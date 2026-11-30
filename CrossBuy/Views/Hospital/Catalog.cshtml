@@ -138,6 +138,14 @@
 }
 
 @section Scripts {
+    <script src="~/js/hospital/hospital-confirm-first.js" asp-append-version="true"></script>
+    <script>
+        // H272: each save here is confirmed first, saying what it saves (the owner: a confirmation before saving)
+        hospConfirmFirst({
+            '[data-join-save]': function () { var n = +(document.querySelector('[data-inv-count]') || {}).textContent || 0; return n ? @(Json.Serialize(T["Add the {0} chosen inventory items to the catalogue?"].Value)).replace('{0}', n) : null; },
+            '[data-save-map]': function () { return @(Json.Serialize(T["Save the categories in the hospital? Every active item of a mapped category becomes a hospital medicine or consumable."].Value)); }
+        });
+    </script>
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;

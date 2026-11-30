@@ -1,0 +1,45 @@
+{
+ "unit": "H272Q - save confirmations",
+ "strings": {
+  "Add the {0} chosen inventory items to the catalogue?": {
+   "ar": "إضافة {0} صنفًا مختارًا من المخزون إلى الدليل؟",
+   "en": "Add the {0} chosen inventory items to the catalogue?",
+   "fr": "Ajouter les {0} articles de stock choisis au catalogue ?"
+  },
+  "Save the categories in the hospital? Every active item of a mapped category becomes a hospital medicine or consumable.": {
+   "ar": "حفظ تصنيفات المستشفى؟ كل صنف نشط في تصنيف مربوط يصبح دواءً أو مستهلكًا للمستشفى.",
+   "en": "Save the categories in the hospital? Every active item of a mapped category becomes a hospital medicine or consumable.",
+   "fr": "Enregistrer les catégories de l'hôpital ? Chaque article actif d'une catégorie liée devient un médicament ou un consommable de l'hôpital."
+  },
+  "Save the selling price of {0}: {1}?": {
+   "ar": "حفظ سعر البيع لـ {0}: {1}؟",
+   "en": "Save the selling price of {0}: {1}?",
+   "fr": "Enregistrer le prix de vente de {0} : {1} ?"
+  },
+  "Save the public price of {0}: {1}?": {
+   "ar": "حفظ سعر الجمهور لـ {0}: {1}؟",
+   "en": "Save the public price of {0}: {1}?",
+   "fr": "Enregistrer le prix public de {0} : {1} ?"
+  },
+  "Add {0} to {1}?": {
+   "ar": "إضافة {0} إلى {1}؟",
+   "en": "Add {0} to {1}?",
+   "fr": "Ajouter {0} à {1} ?"
+  },
+  "Approve the new price of {0} on {1}?": {
+   "ar": "اعتماد السعر الجديد لـ {0} في {1}؟",
+   "en": "Approve the new price of {0} on {1}?",
+   "fr": "Approuver le nouveau prix de {0} sur {1} ?"
+  },
+  "Create the price list {0}?": {
+   "ar": "إنشاء قائمة الأسعار {0}؟",
+   "en": "Create the price list {0}?",
+   "fr": "Créer la liste de prix {0} ?"
+  },
+  "Save the service {0} at {1}?": {
+   "ar": "حفظ الخدمة {0} بسعر {1}؟",
+   "en": "Save the service {0} at {1}?",
+   "fr": "Enregistrer le service {0} au prix de {1} ?"
+  }
+ }
+}

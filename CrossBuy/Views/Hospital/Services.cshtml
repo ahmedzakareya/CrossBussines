@@ -143,6 +143,14 @@
 }
 
 @section Scripts {
+    <script src="~/js/hospital/hospital-confirm-first.js" asp-append-version="true"></script>
+    <script>
+        // H272: each save here is confirmed first, saying what it saves (the owner: a confirmation before saving)
+        hospConfirmFirst({
+            '[data-save]': function (b) { var m = b.closest('.modal'), f = m ? m.querySelector('form') : null; if (!f || !f.elements.name || !f.elements.name.value.trim()) return null;
+                return @(Json.Serialize(T["Save the service {0} at {1}?"].Value)).replace('{0}', f.elements.name.value.trim()).replace('{1}', f.elements.price.value || '0'); }
+        });
+    </script>
     <script>
         (function () {
             var rows = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(rows));

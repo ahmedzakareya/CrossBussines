@@ -10949,4 +10949,12 @@
   <data name="Add the {0} chosen items to {1}?" xml:space="preserve"><value>إضافة {0} بندًا مختارًا إلى {1}؟</value></data>
   <data name="Save the price of {0} on this list?" xml:space="preserve"><value>حفظ سعر {0} في هذه القائمة؟</value></data>
   <data name="Save the list's rules? Every line's price on {0} follows them from now on." xml:space="preserve"><value>حفظ قواعد القائمة؟ يتبعها سعر كل بند في {0} من الآن فصاعدًا.</value></data>
+  <data name="Add the {0} chosen inventory items to the catalogue?" xml:space="preserve"><value>إضافة {0} صنفًا مختارًا من المخزون إلى الدليل؟</value></data>
+  <data name="Save the categories in the hospital? Every active item of a mapped category becomes a hospital medicine or consumable." xml:space="preserve"><value>حفظ تصنيفات المستشفى؟ كل صنف نشط في تصنيف مربوط يصبح دواءً أو مستهلكًا للمستشفى.</value></data>
+  <data name="Save the selling price of {0}: {1}?" xml:space="preserve"><value>حفظ سعر البيع لـ {0}: {1}؟</value></data>
+  <data name="Save the public price of {0}: {1}?" xml:space="preserve"><value>حفظ سعر الجمهور لـ {0}: {1}؟</value></data>
+  <data name="Add {0} to {1}?" xml:space="preserve"><value>إضافة {0} إلى {1}؟</value></data>
+  <data name="Approve the new price of {0} on {1}?" xml:space="preserve"><value>اعتماد السعر الجديد لـ {0} في {1}؟</value></data>
+  <data name="Create the price list {0}?" xml:space="preserve"><value>إنشاء قائمة الأسعار {0}؟</value></data>
+  <data name="Save the service {0} at {1}?" xml:space="preserve"><value>حفظ الخدمة {0} بسعر {1}؟</value></data>
 </root>

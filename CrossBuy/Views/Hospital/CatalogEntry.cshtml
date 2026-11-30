@@ -198,6 +198,20 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/hospital/hospital-confirm-first.js" asp-append-version="true"></script>
+    <script>
+        // H272: each save here is confirmed first, saying what it saves (the owner: a confirmation before saving)
+        (function () {
+            var name = (document.querySelector('.page-heading') || {}).textContent || '';
+            var listOf = function (b) { var tr = b.closest('tr'); return tr ? (tr.querySelector('td') || {}).innerText.trim().split('\n')[0] : ''; };
+            hospConfirmFirst({
+                '[data-save-price]': function () { var v = document.getElementById('sellPrice').value; return @(Json.Serialize(T["Save the selling price of {0}: {1}?"].Value)).replace('{0}', name).replace('{1}', v || '—'); },
+                '[data-save-public]': function () { var v = document.getElementById('publicPrice').value; return @(Json.Serialize(T["Save the public price of {0}: {1}?"].Value)).replace('{0}', name).replace('{1}', v || '—'); },
+                '[data-add-to]': function (b) { return @(Json.Serialize(T["Add {0} to {1}?"].Value)).replace('{0}', name).replace('{1}', listOf(b)); },
+                '[data-approve-in]': function (b) { return @(Json.Serialize(T["Approve the new price of {0} on {1}?"].Value)).replace('{0}', name).replace('{1}', listOf(b)); }
+            });
+        })();
+    </script>
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;

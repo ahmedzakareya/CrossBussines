@@ -10798,4 +10798,12 @@
   <data name="Add the {0} chosen items to {1}?" xml:space="preserve"><value>Add the {0} chosen items to {1}?</value></data>
   <data name="Save the price of {0} on this list?" xml:space="preserve"><value>Save the price of {0} on this list?</value></data>
   <data name="Save the list's rules? Every line's price on {0} follows them from now on." xml:space="preserve"><value>Save the list's rules? Every line's price on {0} follows them from now on.</value></data>
+  <data name="Add the {0} chosen inventory items to the catalogue?" xml:space="preserve"><value>Add the {0} chosen inventory items to the catalogue?</value></data>
+  <data name="Save the categories in the hospital? Every active item of a mapped category becomes a hospital medicine or consumable." xml:space="preserve"><value>Save the categories in the hospital? Every active item of a mapped category becomes a hospital medicine or consumable.</value></data>
+  <data name="Save the selling price of {0}: {1}?" xml:space="preserve"><value>Save the selling price of {0}: {1}?</value></data>
+  <data name="Save the public price of {0}: {1}?" xml:space="preserve"><value>Save the public price of {0}: {1}?</value></data>
+  <data name="Add {0} to {1}?" xml:space="preserve"><value>Add {0} to {1}?</value></data>
+  <data name="Approve the new price of {0} on {1}?" xml:space="preserve"><value>Approve the new price of {0} on {1}?</value></data>
+  <data name="Create the price list {0}?" xml:space="preserve"><value>Create the price list {0}?</value></data>
+  <data name="Save the service {0} at {1}?" xml:space="preserve"><value>Save the service {0} at {1}?</value></data>
 </root>

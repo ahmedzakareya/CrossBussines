@@ -234,6 +234,14 @@
 }
 
 @section Scripts {
+    <script src="~/js/hospital/hospital-confirm-first.js" asp-append-version="true"></script>
+    <script>
+        // H272: each save here is confirmed first, saying what it saves (the owner: a confirmation before saving)
+        hospConfirmFirst({
+            '[data-create]': function (b) { var f = b.closest('.modal') ? b.closest('.modal').querySelector('form') : null, n = f && f.elements.name ? f.elements.name.value.trim() : '';
+                return n ? @(Json.Serialize(T["Create the price list {0}?"].Value)).replace('{0}', n) : null; }
+        });
+    </script>
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, $ = window.jQuery;
