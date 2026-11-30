@@ -144,7 +144,26 @@ namespace CrossBuy.BL.Hospital
 	{
 		public static string Key(int fieldId, string? side) => side == null ? fieldId.ToString(CultureInfo.InvariantCulture) : fieldId + "." + side;
 		public static IEnumerable<string?> Sides(HospitalConcept c) => c.HasLaterality ? new string?[] { "R", "L" } : new string?[] { null };
-		private static decimal? Dec(string? s) => decimal.TryParse((s ?? "").Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var d) ? d : null;
+		private static decimal? Dec(string? s) => decimal.TryParse(Latin(s).Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var d) ? d : null;
+
+		/// H272: a number typed on an Arabic keyboard - Arabic-Indic or Persian digits, the Arabic decimal mark, and the keys
+		/// the Arabic layout puts where "." and "/" are ("ز", "ظ") - read as the number the doctor meant ("٠ز٥" = 0.5).
+		public static string Latin(string? s)
+		{
+			if (string.IsNullOrEmpty(s)) return "";
+			var sb = new System.Text.StringBuilder(s.Length);
+			foreach (var ch in s)
+				sb.Append(ch switch
+				{
+					>= '٠' and <= '٩' => (char)('0' + (ch - '٠')),
+					>= '۰' and <= '۹' => (char)('0' + (ch - '۰')),
+					'٫' or 'ز' => '.',
+					'ظ' => '/',
+					'٬' => ',',
+					_ => ch,
+				});
+			return sb.ToString();
+		}
 
 		/// Shown when it has no condition, or the field it depends on (itself shown) holds a number above the threshold.
 		public static bool Visible(HospitalClinicalTemplateField f, IReadOnlyDictionary<int, HospitalClinicalTemplateField> all, IReadOnlyDictionary<string, string> answers, int depth = 0)
@@ -159,6 +178,7 @@ namespace CrossBuy.BL.Hospital
 		public static (decimal? V, decimal? V2, string? Code, string? Error) Parse(HospitalConcept c, string raw)
 		{
 			raw = (raw ?? "").Trim();
+			if (c.ValueType != HospitalConceptType.Choice) raw = Latin(raw);   // H272: the Arabic keyboard
 			if (raw.Length == 0) return (null, null, null, null);
 			switch (c.ValueType)
 			{

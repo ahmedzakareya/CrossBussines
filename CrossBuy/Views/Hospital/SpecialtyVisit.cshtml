@@ -725,6 +725,14 @@
             }
             function autosave() { clearTimeout(timer); timer = setTimeout(function () { post(base + '/Save', answers()).then(function (res) { if (st) st.textContent = res.ok ? W.saved : (res.error || W.failed); if (!res.ok) toastr.error(res.error || W.failed); else escalation(res); }); }, 900); }
             if (form) { cond();
+                // H272: typed on an Arabic keyboard, a number reads as meant - Arabic digits, the Arabic decimal mark, and the keys
+                // where "." and "/" sit ("ز", "ظ") become 0-9 . / as they are typed (the owner could not write 0.5)
+                form.addEventListener('input', function (e) {
+                    var t = e.target; if (!t.matches('input[data-key]') || t.readOnly) return;
+                    var v = t.value, n = v.replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x6F0); })
+                        .replace(/[٫ز]/g, '.').replace(/ظ/g, '/');
+                    if (n !== v) { var at = t.selectionStart; t.value = n; try { t.setSelectionRange(at, at); } catch (x) { } }
+                }, true);
                 form.addEventListener('input', function (e) { if (e.target.matches('[data-key]')) { mirror(e.target); range(e.target); if (e.target.dataset.alertText) alertOf(e.target); cond(); sums(); if (document.querySelector('[data-sign]')) autosave(); } });
                 form.addEventListener('change', function (e) { if (e.target.matches('[data-key]')) { mirror(e.target); cond(); if (document.querySelector('[data-sign]')) autosave(); } });
                 if (window.jQuery) jQuery(form).find('select[data-key]').on('change', function () { mirror(this); cond(); if (document.querySelector('[data-sign]')) autosave(); });   // select2 changes never reach addEventListener
