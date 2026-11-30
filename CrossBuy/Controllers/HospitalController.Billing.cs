@@ -73,9 +73,16 @@ namespace CrossBuy.Controllers
 			var term = (q ?? "").Trim();
 			var currency = await _facility.CurrencyAsync(ctx, ct);
 			var all = await _billing.ServicesAsync(ctx, null, true, ct);
-			var hits = all.Where(s => s.Category != HospitalServiceCategories.Accommodation
-					&& (!orderable || HospitalServiceCategories.Orderable.Contains(s.Category))
-					&& (term.Length == 0 || s.Code.Contains(term, StringComparison.OrdinalIgnoreCase) || s.Name.Contains(term) || s.NameEn.Contains(term, StringComparison.OrdinalIgnoreCase)))
+			// H272: by the words typed, in any order, the Arabic folded (alef forms, the article) - "مجال الإبصار" found
+			// nothing because the service is "فحص المجال البصري"; the best match first
+			var words = term.Split(new[] { ' ', ',', '،', '+', '/', '-' }, StringSplitOptions.RemoveEmptyEntries)
+				.Select(w => HospitalAllergyText.Fold(w.ToLowerInvariant())).Where(w => w.Length >= 2).Distinct().ToList();
+			var pool = all.Where(s => s.Category != HospitalServiceCategories.Accommodation && (!orderable || HospitalServiceCategories.Orderable.Contains(s.Category)))
+				.Select(s => (Service: s, Hay: HospitalAllergyText.Fold((s.Code + " " + s.Name + " " + s.NameEn).ToLowerInvariant()))).ToList();
+			// a rare word weighs more than a common one ("فحص OCT": OCT before every other "فحص")
+			var weight = words.ToDictionary(w => w, w => 1.0 / Math.Max(1, pool.Count(p => p.Hay.Contains(w, StringComparison.Ordinal))));
+			double Score(string hay) => words.Count == 0 ? 1 : words.Where(w => hay.Contains(w, StringComparison.Ordinal)).Sum(w => weight[w]);
+			var hits = pool.Select(p => (p.Service, Score: Score(p.Hay))).Where(x => x.Score > 0).OrderByDescending(x => x.Score).Select(x => x.Service)
 				.Take(40);
 			return Json(new
 			{

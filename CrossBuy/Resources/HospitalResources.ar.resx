@@ -156,8 +156,8 @@
   <data name="Theatre" xml:space="preserve"><value>عمليات</value></data>
   <data name="Service" xml:space="preserve"><value>خدمات</value></data>
   <data name="Any" xml:space="preserve"><value>الجنسان</value></data>
-  <data name="Male" xml:space="preserve"><value>رجال</value></data>
-  <data name="Female" xml:space="preserve"><value>نساء</value></data>
+  <data name="Male" xml:space="preserve"><value>ذكر</value></data>
+  <data name="Female" xml:space="preserve"><value>أنثى</value></data>
   <data name="kind:Ward" xml:space="preserve"><value>غرفة تنويم</value></data>
   <data name="kind:Icu" xml:space="preserve"><value>عناية مركزة</value></data>
   <data name="kind:Clinic" xml:space="preserve"><value>عيادة</value></data>
