@@ -347,7 +347,7 @@
                                             }
                                             else
                                             {
-                                                <input class="form-control form-control-solid @(HospitalVisitRules.OutOfRange(c, value) ? "is-invalid" : "")" dir="ltr" data-key="@key" data-code="@c.Code" data-side="@side" value="@value" @dis
+                                                <input class="form-control form-control-solid @(HospitalVisitRules.OutOfRange(c, value) ? "is-invalid" : "")" dir="ltr" data-key="@key" data-code="@c.Code" data-side="@side" data-logmar="@(c.Unit == "logMAR" ? "1" : null)" value="@value" @dis
                                                        data-lo="@D(c.NormalLow)" data-hi="@D(c.NormalHigh)" data-hi2="@D(c.NormalHigh2)" data-panel="@(c.ValueType == HospitalConceptType.Panel ? "1" : "")"
                                                        data-alert-above="@D(f.AlertAbove)" data-alert-below="@D(f.AlertBelow)" data-alert-range="@(f.AlertRange != null && (f.AlertRange != HospitalAlertRange.Pregnant || facts?.Trimester != null) ? "1" : "")" data-alert-text="@(isAr ? f.AlertText : f.AlertTextEn ?? f.AlertText)"
                                                        placeholder="@(c.ValueType == HospitalConceptType.Panel ? "120/80" : c.Unit == "logMAR" ? "6/6" : "")" />
@@ -687,15 +687,22 @@
                 var vals = Array.prototype.map.call(form.querySelectorAll('[data-key="' + w + '"],[data-key^="' + w + '."]'), function (i) { return parseFloat(i.value); });
                 b.classList.toggle('d-none', !vals.some(function (v) { return v > parseFloat(b.getAttribute('data-above') || '0'); })); }); }
             // red when out of the concept's normal range
+            // H272: a vision written as Snellen (6/18) or CF / HM is its logMAR here as on the server - it was read as 6
+            function numOf(i, v) {
+                if (!i.dataset.logmar) return parseFloat(v);
+                var t = v.toUpperCase(); if (t === 'CF') return 1.9; if (t === 'HM') return 2.3;
+                var m = /^\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*$/.exec(v);
+                return m ? Math.round(Math.log10(parseFloat(m[2]) / parseFloat(m[1])) * 100) / 100 : parseFloat(v);
+            }
             function range(i) { var v = (i.value || '').trim(); if (!v) { i.classList.remove('is-invalid'); return; } var lo = parseFloat(i.dataset.lo), hi = parseFloat(i.dataset.hi), hi2 = parseFloat(i.dataset.hi2), bad = false;
                 if (i.dataset.panel) { var p = v.split('/'); var a = parseFloat(p[0]), b = parseFloat(p[1]); bad = (!isNaN(hi) && a > hi) || (!isNaN(hi2) && b > hi2) || (!isNaN(lo) && a < lo); }
-                else { var x = parseFloat(v); bad = !isNaN(x) && ((!isNaN(hi) && x > hi) || (!isNaN(lo) && x < lo)); }
+                else { var x = numOf(i, v); bad = !isNaN(x) && ((!isNaN(hi) && x > hi) || (!isNaN(lo) && x < lo)); }
                 i.classList.toggle('is-invalid', bad); }
             // H98: a field with an alert says so the moment its value crosses it (PHQ-9 item 9 — before the patient leaves)
             // H116: outside THIS patient's range (the limits on the field are already hers: sex, age, pregnancy)
             function outside(i) { var v = (i.value || '').trim(); if (!v) return false; var lo = parseFloat(i.dataset.lo), hi = parseFloat(i.dataset.hi), hi2 = parseFloat(i.dataset.hi2);
                 if (i.dataset.panel) { var p = v.split('/'); var a = parseFloat(p[0]), b = parseFloat(p[1]); return (!isNaN(a) && ((!isNaN(hi) && a > hi) || (!isNaN(lo) && a < lo))) || (!isNaN(b) && !isNaN(hi2) && b > hi2); }
-                var x = parseFloat(v); return !isNaN(x) && ((!isNaN(hi) && x > hi) || (!isNaN(lo) && x < lo)); }
+                var x = numOf(i, v); return !isNaN(x) && ((!isNaN(hi) && x > hi) || (!isNaN(lo) && x < lo)); }
             function alertOf(i) { var box = i.parentNode, msg = box.querySelector('[data-alert-msg]'), v = parseFloat(i.value), a = parseFloat(i.dataset.alertAbove), b = parseFloat(i.dataset.alertBelow);
                 var hit = (!isNaN(v) && ((!isNaN(a) && v >= a) || (!isNaN(b) && v <= b))) || (i.dataset.alertRange === '1' && outside(i));
                 if (hit && !msg) { msg = document.createElement('div'); msg.setAttribute('data-alert-msg', ''); msg.className = 'rounded bg-light-danger text-danger fw-bold fs-8 px-3 py-2 mt-2'; box.appendChild(msg); }
