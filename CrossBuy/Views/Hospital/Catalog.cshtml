@@ -52,52 +52,35 @@
             </div>
         </div>
 
+        @* H272: the catalogue as a searched, paged list (the owner: the table had no search). The tabs choose the group; the
+           rows come from Catalog/Data (cbServerList), one page at a time. *@
         <div class="card card-flush mb-5">
-            <div class="card-header pt-5">
+            <div class="card-header pt-5 flex-wrap gap-3">
                 <ul class="nav nav-stretch nav-line-tabs nav-line-tabs-2x border-transparent fs-6 fw-bold">
                     @foreach (var g in HospitalPriceGroups.All)
                     {
-                        <li class="nav-item"><a class="nav-link text-active-primary py-4 me-6 @(g == tab ? "active" : "")" data-bs-toggle="tab" href="#cat_@g">@T["group:" + g] <span class="badge badge-light-primary fs-7 fw-bold ms-1 hp-num">@Model.Count(e => e.Group == g)</span></a></li>
+                        <li class="nav-item"><a class="nav-link text-active-primary py-4 me-6 @(g == tab ? "active" : "")" href="#" data-cat-tab="@g">@T["group:" + g] <span class="badge badge-light-primary fs-7 fw-bold ms-1 hp-num">@Model.Count(e => e.Group == g)</span></a></li>
                     }
                 </ul>
+                <div class="card-toolbar d-flex align-items-center gap-2">
+                    <span class="text-gray-500 fw-semibold fs-7" id="resultCount"></span>
+                    <div class="w-75px"><select id="f_size" class="form-select form-select-solid form-select-sm"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></div>
+                    <button type="button" id="f_reset" class="btn btn-sm btn-icon btn-light btn-active-color-primary" title="@T["Reset"]" data-bs-toggle="tooltip"><i class="ki-outline ki-arrows-circle fs-3"></i></button>
+                </div>
             </div>
-            <div class="card-body pt-4"><div class="tab-content">
-                @foreach (var g in HospitalPriceGroups.All)
-                {
-                    var rows = Model.Where(e => e.Group == g).ToList();
-                    <div class="tab-pane fade @(g == tab ? "show active" : "")" id="cat_@g" role="tabpanel">
-                        @if (rows.Count == 0)
-                        {
-                            <div class="text-center py-10"><i class="ki-outline @(g == HospitalPriceGroups.Service ? "ki-price-tag" : "ki-capsule") fs-3x text-gray-300 mb-4 d-block"></i>
-                                <div class="fs-6 fw-bold text-gray-700">@(g == HospitalPriceGroups.Service ? T["No services yet."] : T["Map an inventory category to the hospital below; its items appear here."])</div></div>
-                        }
-                        else
-                        {
-                            @* H128: table widget (demo39 widgets/tables) — the code rides under the name *@
-                            <div class="table-responsive"><table class="table align-middle gs-0 gy-4 mb-0">
-                                <thead><tr class="fw-bold text-muted bg-light">
-                                    <th class="ps-4 rounded-start">@T["Item"]</th><th>@T["Type"]</th><th class="text-end">@T["Selling price"] (<span class="hp-num">@fac.Code</span>)</th>@if (g == HospitalPriceGroups.Medicine) {<th class="text-end">@T["Public price"]</th>}<th class="pe-4 rounded-end">@T["On other lists"]</th>
-                                </tr></thead>
-                                <tbody>
-                                    @foreach (var e in rows)
-                                    {
-                                        var st = state.GetValueOrDefault(e.Key);
-                                        <tr>
-                                            <td class="ps-4"><div class="d-flex align-items-center">
-                                                <div class="symbol symbol-40px me-3 flex-shrink-0"><span class="symbol-label bg-light-@(g == HospitalPriceGroups.Service ? "primary" : g == HospitalPriceGroups.Medicine ? "primary" : "info")"><i class="ki-outline @(g == HospitalPriceGroups.Service ? "ki-price-tag" : g == HospitalPriceGroups.Medicine ? "ki-capsule" : "ki-package") fs-2 text-@(g == HospitalPriceGroups.Service ? "primary" : g == HospitalPriceGroups.Medicine ? "primary" : "info")"></i></span></div>
-                                                <div class="d-flex flex-column"><a href="@Url.Action("CatalogEntry", new { key = e.Key })" class="text-gray-900 fw-bold text-hover-primary fs-6">@DisplayName.Of(e.Name, e.NameEn)</a><bdi class="text-muted fw-semibold d-block fs-7 hp-num" dir="ltr" style="text-align:start">@e.Code</bdi></div></div></td>
-                                            <td class="text-gray-700 fw-semibold fs-7">@(g == HospitalPriceGroups.Service ? T["cat:" + e.Category].Value : T["group:" + g].Value)</td>
-                                            <td class="text-end"><span class="text-gray-900 fw-bold fs-6 hp-num">@fac.Format(e.MainPrice)</span></td>
-                                            @if (g == HospitalPriceGroups.Medicine) {<td class="text-end hp-num text-gray-700 fw-semibold">@(e.PublicPrice is decimal pp ? fac.Format(pp) : "—")</td>}
-                                            <td class="pe-4"><span class="badge badge-light fs-7 fw-bold hp-num">@T["{0} of {1}", st.On, lists.Count]</span>@if (st.Stale > 0) {<span class="badge badge-light-danger fs-7 fw-bold ms-2"><span class="hp-num">@st.Stale</span>&nbsp;@T["not updated (count)"]</span>}@if (st.On < lists.Count) {<span class="badge badge-light-info fs-7 fw-bold ms-2">@T["New — not added"]</span>}</td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table></div>
-                        }
-                    </div>
-                }
-            </div></div>
+            <div class="card-body pt-4">
+                <input type="hidden" id="f_tab" value="@tab" />
+                <div class="position-relative d-flex align-items-center mb-5"><i class="ki-outline ki-magnifier fs-2 position-absolute ms-5"></i><input type="text" id="f_q" class="form-control form-control-solid ps-14" placeholder="@T["Name or code"]" /></div>
+                <div class="table-responsive"><table class="table align-middle gs-0 gy-4 mb-0">
+                    <thead><tr class="fw-bold text-muted bg-light">
+                        <th class="ps-4 rounded-start">@T["Item"]</th><th>@T["Type"]</th><th class="text-end">@T["Selling price"] (<span class="hp-num">@fac.Code</span>)</th><th class="text-end @(tab == HospitalPriceGroups.Medicine ? "" : "d-none")" data-medicine-col>@T["Public price"]</th><th class="pe-4 rounded-end">@T["On other lists"]</th>
+                    </tr></thead>
+                    <tbody id="rows"></tbody>
+                </table></div>
+                <div class="text-center text-muted py-10 d-none" id="loadingRow"><span class="spinner-border spinner-border-sm text-primary me-2"></span>@T["Loading…"]</div>
+                <div class="text-center py-10 d-none" id="emptyRow"><i class="ki-outline ki-price-tag fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["Nothing matches."]</div></div>
+                <div class="d-flex flex-stack flex-wrap pt-5"><div class="fs-7 text-muted" id="pageInfo"></div><ul class="pagination" id="pager"></ul></div>
+            </div>
         </div>
 
         @if (canManage)
@@ -162,13 +145,30 @@
             var url = @Json.Serialize(Url.Action("SaveItemCategories"));
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function swap() {
-                var active = document.querySelector('.nav-line-tabs .nav-link.active'), tab = active ? active.getAttribute('href').replace('#cat_', '') : '';
+                var tab = (document.getElementById('f_tab') || {}).value || '';
                 return fetch(location.pathname + (tab ? '?tab=' + tab : ''), { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.text(); }).then(function (html) {
                     var fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('kt_app_content');
                     if (fresh) document.getElementById('kt_app_content').innerHTML = fresh.innerHTML;
+                    startList();
                     if (window.jQuery && jQuery.fn.select2) jQuery('#kt_app_content select.form-select:not([data-no-select2])').select2({ minimumResultsForSearch: Infinity, width: '100%', dir: document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr', dropdownParent: jQuery(document.body) });
                 });
             }
+            // H272: the catalogue's rows, searched and paged; a tab chooses the group
+            var list = null;
+            function startList() {
+                list = cbServerList({ url: @Json.Serialize(Url.Action("CatalogData")), isAr: @(DisplayName.IsArabic ? "true" : "false"),
+                    addParams: function (p) { p.set('tab', document.getElementById('f_tab').value); } });
+            }
+            startList();
+            document.addEventListener('click', function (e) {
+                var t = e.target.closest('[data-cat-tab]'); if (!t) return;
+                e.preventDefault();
+                document.querySelectorAll('[data-cat-tab]').forEach(function (a) { a.classList.toggle('active', a === t); });
+                var g = t.getAttribute('data-cat-tab');
+                document.getElementById('f_tab').value = g;
+                var col = document.querySelector('[data-medicine-col]'); if (col) col.classList.toggle('d-none', g !== @Json.Serialize(HospitalPriceGroups.Medicine));
+                if (list) list.reload();
+            });
             // H272: the standard services the list lacks (a clinic added later had no consultation service); confirmed first
             document.addEventListener('click', function (e) {
                 var b = e.target.closest('[data-seed-missing]'); if (!b) return;

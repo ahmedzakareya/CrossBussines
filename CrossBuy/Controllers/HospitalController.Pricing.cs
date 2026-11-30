@@ -48,6 +48,36 @@ namespace CrossBuy.Controllers
 			return View(await _pricing.CatalogAsync(ctx, ct));
 		}
 
+		/// H272: one page of the catalogue's tab, searched (cbServerList) - the owner: the list had no search and no pages.
+		[HospitalReceptionAllowed]   // the catalogue itself is open to the desk (H156); its rows are too
+		[HttpGet("Catalog/Data")]
+		[HospitalPerm(HospitalActions.Read)]
+		public async Task<IActionResult> CatalogData(string? tab, string? q, int page = 1, int pageSize = 25, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound();
+			if (pageSize is < 1 or > 200) pageSize = 25;
+			if (page < 1) page = 1;
+			var group = HospitalPriceGroups.All.Contains(tab ?? "") ? tab! : HospitalPriceGroups.Service;
+			IEnumerable<HospitalCatalogEntry> all = (await _pricing.CatalogAsync(ctx, ct)).Where(e => e.Group == group);
+			foreach (var term in (q ?? "").Split(new[] { ' ', ',', '،' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+			{
+				var t = term;
+				all = all.Where(e => e.Code.Contains(t, StringComparison.OrdinalIgnoreCase) || e.Name.Contains(t, StringComparison.OrdinalIgnoreCase)
+					|| (e.NameEn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase));
+			}
+			var list = all.ToList();
+			int pages = Math.Max(1, (int)Math.Ceiling(list.Count / (double)pageSize));
+			if (page > pages) page = pages;
+			Response.Headers["X-Total"] = list.Count.ToString();
+			Response.Headers["X-Page"] = page.ToString();
+			Response.Headers["X-Pages"] = pages.ToString();
+			ViewBag.Facility = await _pricing.FacilityCurrencyAsync(ctx, ct);
+			ViewBag.ListCount = (await _pricing.ListsAsync(ctx, ct)).Count(r => r.List.Status != HospitalPriceListStatus.Archived);
+			ViewBag.LineState = await CatalogLineStateAsync(ctx, ct);
+			return PartialView("_CatalogRows", ((IReadOnlyList<HospitalCatalogEntry>)list.Skip((page - 1) * pageSize).Take(pageSize).ToList(), group));
+		}
+
 		/// For each catalogue key: on how many other lists it is, and on how many it is not updated.
 		private async Task<Dictionary<string, (int On, int Stale)>> CatalogLineStateAsync(BusinessContext ctx, CancellationToken ct)
 		{

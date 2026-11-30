@@ -10789,4 +10789,5 @@
   <data name="Add the standard services the list lacks: a consultation for every clinic, the common tests and the imaging. The services already here and their prices stay as they are." xml:space="preserve"><value>Ajouter les services standard absents de la liste : une consultation par clinique, les analyses et l'imagerie courantes. Les services existants et leurs prix restent inchangés.</value></data>
   <data name="{0} services added" xml:space="preserve"><value>{0} services ajoutés</value></data>
   <data name="Nothing was missing" xml:space="preserve"><value>Rien ne manquait</value></data>
+  <data name="Name or code" xml:space="preserve"><value>Nom ou code</value></data>
 </root>

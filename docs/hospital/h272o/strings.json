@@ -1,0 +1,10 @@
+{
+ "unit": "H272O - catalogue search",
+ "strings": {
+  "Name or code": {
+   "ar": "الاسم أو الكود",
+   "en": "Name or code",
+   "fr": "Nom ou code"
+  }
+ }
+}

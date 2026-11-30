@@ -10940,4 +10940,5 @@
   <data name="Add the standard services the list lacks: a consultation for every clinic, the common tests and the imaging. The services already here and their prices stay as they are." xml:space="preserve"><value>إضافة الخدمات القياسية غير الموجودة في القائمة: كشف لكل عيادة، والتحاليل والأشعة الشائعة. الخدمات الموجودة وأسعارها تبقى كما هي.</value></data>
   <data name="{0} services added" xml:space="preserve"><value>أُضيفت {0} خدمة</value></data>
   <data name="Nothing was missing" xml:space="preserve"><value>لم يكن هناك ما ينقص</value></data>
+  <data name="Name or code" xml:space="preserve"><value>الاسم أو الكود</value></data>
 </root>
