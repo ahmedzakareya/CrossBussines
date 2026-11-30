@@ -66,7 +66,7 @@ namespace CrossBuy.Controllers
 			ViewBag.CodeCount = await _consult.CodeCountAsync(ctx, ct);
 			ViewBag.Lab = await _lab.HistoryAsync(ctx, patient.ID, true, ct);
 			ViewBag.Rad = await _rad.HistoryAsync(ctx, patient.ID, true, ct);
-			ViewBag.Formulary = await _pharmacy.FormularyAsync(ctx, ct);
+			ViewBag.Formulary = await _pharmacy.MedicinesAsync(ctx, ct);   // H272: medicines only, never a glove or a kit
 			ViewBag.Currency = await _facility.CurrencyAsync(ctx, ct);
 			ViewBag.CanManage = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
 			// At a glance: the patient's earlier visits, newest first, without this one.

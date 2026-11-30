@@ -10833,7 +10833,7 @@
   <data name="This browser cannot encrypt a group call end to end. Use a current Chrome, Edge or Safari." xml:space="preserve">
     <value>لا يستطيع هذا المتصفح تشفير المكالمة الجماعية بين الأجهزة. استخدم إصداراً حديثاً من Chrome أو Edge أو Safari.</value>
   </data>
-  <data name="Allergy: the patient is recorded as allergic to {0}" xml:space="preserve"><value>تنبيه حساسية: المريض مسجَّلة لديه حساسية من {0}</value></data>
+  <data name="Allergy: the patient is recorded as allergic to {0}" xml:space="preserve"><value>تنبيه حساسية: المريض مسجَّل لديه حساسية من {0}</value></data>
   <data name="This prescription has a drug the patient is recorded as allergic to ({0}). Sign anyway?" xml:space="preserve"><value>تتضمن الوصفة دواءً سُجِّلت للمريض حساسية منه ({0}). هل تريد التوقيع رغم ذلك؟</value></data>
   <data name="Add an allergy" xml:space="preserve"><value>إضافة حساسية</value></data>
   <data name="No known allergy" xml:space="preserve"><value>لا توجد حساسية معروفة</value></data>
@@ -10854,7 +10854,7 @@
   <data name="The same allergy is listed twice" xml:space="preserve"><value>الحساسية نفسها مسجَّلة مرتين</value></data>
   <data name="Choose the allergy in every row, or remove the row" xml:space="preserve"><value>اختر الحساسية في كل سطر، أو احذف السطر</value></data>
   <data name="A prescription line has directions but no drug: choose the drug or remove the line" xml:space="preserve"><value>في الوصفة سطر فيه جرعة بلا دواء: اختر الدواء أو احذف السطر</value></data>
-  <data name="{0}: the patient is recorded as allergic to {1}" xml:space="preserve"><value>{0}: المريض مسجَّلة لديه حساسية من {1}</value></data>
+  <data name="{0}: the patient is recorded as allergic to {1}" xml:space="preserve"><value>{0}: المريض مسجَّل لديه حساسية من {1}</value></data>
   <data name="No patient file has this wristband code" xml:space="preserve"><value>لا يوجد ملف مريض بهذا الرمز</value></data>
   <data name="{0} · {1} — this order's patient" xml:space="preserve"><value>{0} · {1} — مريض هذا الأمر</value></data>
   <data name="{0} · {1} — NOT this order's patient" xml:space="preserve"><value>{0} · {1} — ليس مريض هذا الأمر</value></data>

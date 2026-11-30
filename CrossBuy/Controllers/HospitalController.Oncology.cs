@@ -58,7 +58,7 @@ namespace CrossBuy.Controllers
 			var (links, linksReady) = await ChemoPharmacySvc.LinksAsync(ctx, ct);
 			ViewBag.DrugLinks = links; ViewBag.DrugLinksReady = linksReady;
 			ViewBag.CanPharmacy = await _access.CanAsync(ctx, HospitalActions.Pharmacy, null, ct);
-			ViewBag.Medicines = await _pharmacy.FormularyAsync(ctx, ct);
+			ViewBag.Medicines = await _pharmacy.MedicinesAsync(ctx, ct);   // H272: medicines only
 			return View();
 		}
 
