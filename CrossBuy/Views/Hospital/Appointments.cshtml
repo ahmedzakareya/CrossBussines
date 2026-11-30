@@ -21,6 +21,10 @@
     var times = slotMap.Values.SelectMany(x => x).Concat(shown.Select(a => a.StartMinute)).Distinct().OrderBy(m => m).ToList();
     var bySlot = shown.GroupBy(a => (a.PractitionerId, a.StartMinute)).ToDictionary(g => g.Key, g => g.First());
     bool past = day < today;
+    // H272: today, a time already over is closed, and the board opens at the time now (the owner had to scroll from 08:00)
+    int nowMin = day == today ? (int)DateTime.Now.TimeOfDay.TotalMinutes : -1;
+    bool Gone(int i) => nowMin >= 0 && (i + 1 < times.Count ? times[i + 1] : times[i] + 15) <= nowMin;
+    int nowRow = nowMin < 0 ? -1 : Enumerable.Range(0, times.Count).FirstOrDefault(i => !Gone(i), -1);
     string dayLabel = day.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.CurrentUICulture);
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
@@ -100,9 +104,10 @@
                                         <span class="text-muted fw-semibold fs-8 text-truncate">@(d.Department == null ? "" : DisplayName.Of(d.Department.Name, d.Department.NameEn))@if (d.ClinicRoomNumber != null) {<text> · </text>@T["Room"] <span class="hp-num">@d.ClinicRoomNumber</span>}</span></div>
                                 </div></div>
                             }
-                            @foreach (var t in times)
+                            @for (int ti = 0; ti < times.Count; ti++)
                             {
-                                <div class="tm hp-num">@HospitalUi.Clock(t)</div>
+                                var t = times[ti]; bool gone = Gone(ti);
+                                <div class="tm hp-num" @(ti == nowRow ? "data-now" : "")>@HospitalUi.Clock(t)</div>
                                 @foreach (var d in Model)
                                 {
                                     var offers = slotMap[d.Row.ID].Contains(t);
@@ -114,7 +119,7 @@
                                             <div class="fs-8 opacity-75">@T["visit:" + a.VisitType] · @T["appt:" + a.Status]@if (a.QueueNumber != null) {<text> · </text><span class="hp-num">A-@a.QueueNumber.Value.ToString("000")</span>}</div>
                                         </div></div>
                                     }
-                                    else if (offers && licensed && canBook && !past)
+                                    else if (offers && licensed && canBook && !past && !gone)
                                     {
                                         <div class="free" data-doc="@d.Row.ID" data-minute="@t" title="@T["Book"]"></div>
                                     }
@@ -162,6 +167,9 @@
 
 @section Scripts {
     <script>
+        // H272: the board opens at the time now, under its sticky head
+        (function () { var w = document.querySelector('.hp-sched-wrap'), n = w && w.querySelector('[data-now]'), h = w && w.querySelector('.hd');
+            if (n) w.scrollTop = Math.max(0, n.getBoundingClientRect().top - w.getBoundingClientRect().top + w.scrollTop - (h ? h.offsetHeight : 0)); })();
         (function () {
             var $ = window.jQuery, esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
             var isAr = @Json.Serialize(DisplayName.IsArabic), canBook = @Json.Serialize(canBook);
