@@ -65,9 +65,41 @@
     var shift = me.Shift;
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
+@* The desk on a phone (owner 2026-11-30: «Hospital/FrontDesk دي علي الموبايل كارثه»): the toolbar's actions sat on four
+   rows, eight tall figure tiles filled four screens, ten clinic cards stacked into a 2,000px column and the board's
+   toolbar ran 160px off the screen. Below md: the actions scroll sideways on one line, the figures are compact
+   icon-beside-number tiles, the clinics are a sideways strip of cards, the board's filters wrap to the card's width
+   and the desk's ten work tabs scroll on one line. *@
+<style>
+    @@media (max-width: 767.98px) {
+        .fd-page .fd-actions { flex-wrap: nowrap !important; overflow-x: auto; width: 100%; padding-bottom: 4px; scrollbar-width: none; }
+        .fd-page .fd-actions::-webkit-scrollbar { display: none; }
+        .fd-page .fd-actions > * { flex-shrink: 0; white-space: nowrap; }
+        .fd-page .fd-search { padding: 1.25rem !important; }
+        .fd-page .fd-search .min-w-300px { min-width: 100% !important; }
+        .fd-page .fd-search [data-desk-reader], .fd-page .fd-search [data-desk-register] { flex: 1 1 0; white-space: nowrap; }
+        .fd-page .fd-strip { gap: 1rem 1.25rem !important; }
+        .fd-page .fd-tile .card-body { padding: .85rem 1rem !important; display: grid; grid-template-columns: auto 1fr; column-gap: .75rem; align-items: center; }
+        .fd-page .fd-tile .symbol { margin: 0 !important; grid-row: span 2; }
+        .fd-page .fd-tile .fs-2x { font-size: 1.5rem !important; }
+        .fd-page .fd-tile .card-body > .mt-2 { margin-top: .2rem !important; }
+        .fd-page .fd-tile .card-body > .mt-1 { display: none; }
+        .fd-page .fd-clinics { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }
+        .fd-page .fd-clinics > [class*="col-"] { flex: 0 0 86%; max-width: 86%; scroll-snap-align: start; }
+        .fd-page .fd-board-tools { flex-wrap: wrap !important; width: 100%; margin-top: .75rem; }
+        .fd-page .fd-board-tools > .w-150px { flex: 1 1 0; width: auto !important; min-width: 0; }
+        .fd-page .fd-board-tools > .btn-group { width: 100%; }
+        .fd-page .fd-board-tools > .btn-group > .btn { flex: 1 1 0; }
+        .fd-page .fd-board-search { width: 100%; }
+        .fd-page .fd-board-search > .w-250px { flex: 1 1 0; width: auto !important; min-width: 0; }
+        .fd-page .fd-tabs { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+        .fd-page .fd-tabs .nav-link { white-space: nowrap; margin-inline-end: 1rem !important; }
+        .fd-page .card-header { flex-wrap: wrap; }
+    }
+</style>
 @Html.AntiForgeryToken()
 
-<div class="d-flex flex-column flex-column-fluid">
+<div class="d-flex flex-column flex-column-fluid fd-page">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
         <div class="page-title d-flex flex-column justify-content-center gap-1">
             <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T["Front desk"]</h1>
@@ -77,7 +109,7 @@
                 <li class="breadcrumb-item text-muted">@T["Front desk"]</li>
             </ul>
         </div>
-        <div class="d-flex flex-wrap gap-2 align-items-center">
+        <div class="d-flex flex-wrap gap-2 align-items-center fd-actions">
             <span class="badge badge-light-primary fs-8 fw-semibold py-2 px-3" data-conn title="@T["The desk asks the server every half minute"]" data-bs-toggle="tooltip"><i class="ki-outline ki-wifi fs-6 me-1" data-conn-icon></i><span data-conn-text>@T["Connected"]</span></span>   @* H166 *@
             <button type="button" class="btn btn-sm btn-danger" data-desk-arrival=""><i class="ki-outline ki-heart-circle fs-4"></i>@T["Urgent help"]</button>
             <a href="@Url.Action("ClinicDisruptions", new { declare = 1 })" class="btn btn-sm btn-light-danger"><i class="ki-outline ki-information-2 fs-4"></i>@T["Clinic disruption"]</a>
@@ -109,7 +141,7 @@
         @* ---------------- the one search ---------------- *@
         @* H271: the search is where the desk's work starts, so it is the first thing on the page, named, and framed - the
            owner: it floated in the middle of the page, impossible to find for anyone new to the system *@
-        <div class="card mb-5 border border-2 border-primary shadow-sm"><div class="card-body py-7 px-8">
+        <div class="card mb-5 border border-2 border-primary shadow-sm"><div class="card-body py-7 px-8 fd-search">
             <div class="d-flex align-items-center gap-4 mb-5">
                 <span class="symbol symbol-50px flex-shrink-0"><span class="symbol-label bg-primary"><i class="ki-outline ki-magnifier fs-1 text-white"></i></span></span>
                 <div><h2 class="fw-bold text-gray-900 fs-2 mb-1">@T["Find the patient"]</h2>
@@ -136,7 +168,7 @@
         </div></div>
 
         @* ---------------- the desk strip ---------------- *@
-        <div class="card mb-5 bg-light-primary border-0"><div class="card-body py-4 d-flex flex-wrap align-items-center gap-6">
+        <div class="card mb-5 bg-light-primary border-0"><div class="card-body py-4 d-flex flex-wrap align-items-center gap-6 fd-strip">
             <div class="d-flex align-items-center">
                 <div class="symbol symbol-45px symbol-circle flex-shrink-0">@if (me.Photo != null) {<img src="@me.Photo" alt="" style="object-fit:cover" />} else {<span class="symbol-label fw-bold hp-initials">@HospitalUi.Initials(me.Name)</span>}</div>
                 <div class="ms-3"><div class="fw-bold text-gray-900 fs-6"><bdi>@me.Name</bdi></div><div class="text-muted fs-7">@(shift != null ? HospitalUi.DeskName(shift.Shift.Desk, T["Clinics desk"].Value) : T["Front desk"].Value)</div></div>
@@ -156,7 +188,7 @@
             @foreach (var s in tiles)
             {
                 <div class="col-6 col-md-3 col-xxl">
-                    <a href="#" class="card card-flush h-100 hover-elevate-up" @(s.Stage != null ? Html.Raw("data-stage-tile=\"" + s.Stage + "\"") : Html.Raw(""))>
+                    <a href="#" class="card card-flush h-100 hover-elevate-up fd-tile" @(s.Stage != null ? Html.Raw("data-stage-tile=\"" + s.Stage + "\"") : Html.Raw(""))>
                         <div class="card-body p-5">
                             <div class="symbol symbol-35px mb-3"><span class="symbol-label bg-light-@s.Tone"><i class="ki-outline @s.Icon fs-3 text-@s.Tone"></i></span></div>
                             <div class="fs-2x fw-bold text-gray-900 hp-num lh-1">@s.N</div>
@@ -180,7 +212,7 @@
                 {
                     <div class="text-center text-muted py-10"><i class="ki-outline ki-calendar fs-3x text-gray-300 d-block mb-3"></i>@T["No clinic works today."]</div>
                 }
-                <div class="row g-4">
+                <div class="row g-4 fd-clinics">
                     @foreach (var c in clinics)
                     {
                         var p = c.Card.Practitioner; int fill = HospitalFrontDeskRules.Fill(c.Booked, c.FreeLeft);
@@ -219,7 +251,7 @@
                     <div class="card-header border-0 pt-6">
                         <div class="card-title align-items-start flex-column m-0"><span class="card-label fw-bold text-gray-900 fs-4">@T["Today's board"]</span>
                             <span class="text-muted mt-1 fw-semibold fs-7">@T["Those waiting first, the longest wait on top"] · <span id="resultCount">—</span></span></div>
-                        <div class="card-toolbar d-flex flex-nowrap gap-2 align-items-center">
+                        <div class="card-toolbar d-flex flex-nowrap gap-2 align-items-center fd-board-tools">
                             <div class="w-150px"><select class="form-select form-select-solid form-select-sm cb-filter" id="f_dept"><option value="">@T["All departments"]</option>@foreach (var d in departments) { <option value="@d.ID">@DisplayName.Of(d.Name, d.NameEn)</option> }</select></div>
                             <div class="w-150px"><select class="form-select form-select-solid form-select-sm cb-filter" id="f_doc"><option value="">@T["All doctors"]</option>@foreach (var d in doctors) { <option value="@d.Row.ID">@DisplayName.Of(d.Row.Name, d.Row.NameEn)</option> }</select></div>
                             <div class="btn-group">
@@ -238,7 +270,7 @@
                                         <li class="nav-item"><a class="nav-link btn btn-sm btn-color-gray-600 btn-active btn-active-light-primary px-4 py-2 @(s.Key == "" ? "active" : "")" href="#" data-stage="@s.Key">@s.Label <span class="badge badge-light ms-1 hp-num">@n</span></a></li>
                                     }
                                 </ul>
-                                <div class="d-flex gap-2 align-items-center">
+                                <div class="d-flex gap-2 align-items-center fd-board-search cb-search-line">
                                     <div class="w-250px"><input type="text" id="f_q" class="form-control form-control-solid form-control-sm" autocomplete="off" placeholder="@T["Name, file or queue number…"]" /></div>
                                     <div class="w-75px"><select id="f_size" class="form-select form-select-solid form-select-sm"><option value="25">25</option><option value="50">50</option><option value="100">100</option></select></div>
                                     <button type="button" id="f_reset" class="btn btn-sm btn-icon btn-light btn-active-light-primary" title="@T["Reset"]" data-bs-toggle="tooltip"><i class="ki-outline ki-arrows-circle fs-3"></i></button>
@@ -287,7 +319,7 @@
                             <span class="text-muted mt-1 fw-semibold fs-7">@string.Format(T["{0} items"].Value, inbox.Total + unconfirmed + hoOpen + gapN.Mine + gapN.Unassigned + checkouts + toCall)</span></div>
                     </div>
                     <div class="card-body pt-2">
-                        <ul class="nav nav-stretch nav-line-tabs nav-line-tabs-2x border-transparent fs-6 fw-bold mb-6" role="tablist">
+                        <ul class="nav nav-stretch nav-line-tabs nav-line-tabs-2x border-transparent fs-6 fw-bold mb-6 fd-tabs" role="tablist">
                             @for (int i = 0; i < work.Length; i++)
                             {
                                 var w = work[i];
