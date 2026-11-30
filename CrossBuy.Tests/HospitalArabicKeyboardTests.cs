@@ -30,5 +30,20 @@ namespace CrossBuy.Tests
 			Assert.Equal((120m, 80m), (bp.V, bp.V2));
 			Assert.Null(HospitalFormRules.Parse(Num(), "abc").V);
 		}
+
+		// H272: the owner's eye visit took "180" as a cylinder (the axis typed in the wrong box)
+		[Theory]
+		[InlineData("REF-CYL", "180", false)]
+		[InlineData("REF-CYL", "-0.50", true)]
+		[InlineData("REF-AXIS", "181", false)]
+		[InlineData("REF-AXIS", "175", true)]
+		[InlineData("79892-6", "16", true)]
+		[InlineData("CCT", "54", false)]
+		public void A_value_a_field_cannot_hold_is_refused(string code, string raw, bool ok)
+		{
+			var r = HospitalFormRules.Parse(new HospitalConcept { Code = code, ValueType = HospitalConceptType.Number, Decimals = 2 }, raw);
+			Assert.Equal(ok, r.Error == null);
+			if (!ok) Assert.Equal(HospitalFormRules.OutsidePossible, r.Error);
+		}
 	}
 }

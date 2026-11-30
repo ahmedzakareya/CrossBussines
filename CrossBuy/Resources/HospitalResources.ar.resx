@@ -10957,4 +10957,6 @@
   <data name="Approve the new price of {0} on {1}?" xml:space="preserve"><value>اعتماد السعر الجديد لـ {0} في {1}؟</value></data>
   <data name="Create the price list {0}?" xml:space="preserve"><value>إنشاء قائمة الأسعار {0}؟</value></data>
   <data name="Save the service {0} at {1}?" xml:space="preserve"><value>حفظ الخدمة {0} بسعر {1}؟</value></data>
+  <data name="This field holds {0} to {1}" xml:space="preserve"><value>القيم الممكنة لهذا الحقل من {0} إلى {1}</value></data>
+  <data name="{0}: Outside the values this field can hold ({1} to {2})" xml:space="preserve"><value>{0}: خارج القيم الممكنة لهذا الحقل (من {1} إلى {2})</value></data>
 </root>

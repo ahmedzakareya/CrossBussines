@@ -1,0 +1,15 @@
+{
+ "unit": "H272X - possible values of a clinical field",
+ "strings": {
+  "This field holds {0} to {1}": {
+   "ar": "القيم الممكنة لهذا الحقل من {0} إلى {1}",
+   "en": "This field holds {0} to {1}",
+   "fr": "Ce champ accepte de {0} à {1}"
+  },
+  "{0}: Outside the values this field can hold ({1} to {2})": {
+   "ar": "{0}: خارج القيم الممكنة لهذا الحقل (من {1} إلى {2})",
+   "en": "{0}: Outside the values this field can hold ({1} to {2})",
+   "fr": "{0} : hors des valeurs possibles pour ce champ (de {1} à {2})"
+  }
+ }
+}

@@ -146,6 +146,16 @@ namespace CrossBuy.BL.Hospital
 		public static IEnumerable<string?> Sides(HospitalConcept c) => c.HasLaterality ? new string?[] { "R", "L" } : new string?[] { null };
 		private static decimal? Dec(string? s) => decimal.TryParse(Latin(s).Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var d) ? d : null;
 
+		/// H272: the values a field can physically hold - the owner's eye visit took "180" as a cylinder (an axis typed in
+		/// the wrong box). Outside them a signature is refused and the page says so under the field.
+		public static readonly IReadOnlyDictionary<string, (decimal Min, decimal Max)> Possible = new Dictionary<string, (decimal, decimal)>(StringComparer.OrdinalIgnoreCase)
+		{
+			["REF-SPH"] = (-30m, 30m), ["REF-CYL"] = (-10m, 10m), ["REF-AXIS"] = (0m, 180m), ["REF-ADD"] = (0m, 4m),
+			["79892-6"] = (0m, 80m), ["CCT"] = (300m, 800m), ["CDR"] = (0m, 1m),
+			["VA-UC"] = (-0.3m, 3m), ["79880-1"] = (-0.3m, 3m), ["VA-PH"] = (-0.3m, 3m),
+		};
+		public const string OutsidePossible = "Outside the values this field can hold";
+
 		/// H272: a number typed on an Arabic keyboard - Arabic-Indic or Persian digits, the Arabic decimal mark, and the keys
 		/// the Arabic layout puts where "." and "/" are ("ز", "ظ") - read as the number the doctor meant ("٠ز٥" = 0.5).
 		public static string Latin(string? s)
@@ -191,9 +201,10 @@ namespace CrossBuy.BL.Hospital
 					return (a, b, null, null);
 				default:
 					// H96: vision is written as Snellen ("6/18", "20/60", "CF", "HM") and kept as logMAR (the eye clinic's maths and trends)
-					if (c.Unit == "logMAR" && !Dec(raw).HasValue)
-						return HospitalVision.LogMar(raw) is decimal lm ? (lm, null, null, null) : (null, null, null, "Write the vision as Snellen (6/12, 20/40) or CF / HM");
-					return Dec(raw) is decimal d ? (Math.Round(d, Math.Clamp(c.Decimals, 0, 4)), null, null, null) : (null, null, null, "Write a number");
+					decimal? n = c.Unit == "logMAR" && !Dec(raw).HasValue ? HospitalVision.LogMar(raw) : Dec(raw) is decimal d ? Math.Round(d, Math.Clamp(c.Decimals, 0, 4)) : null;
+					if (n == null) return (null, null, null, c.Unit == "logMAR" ? "Write the vision as Snellen (6/12, 20/40) or CF / HM" : "Write a number");
+					if (Possible.TryGetValue(c.Code ?? "", out var lim) && (n < lim.Min || n > lim.Max)) return (null, null, null, OutsidePossible);
+					return (n, null, null, null);
 			}
 		}
 
@@ -211,6 +222,8 @@ namespace CrossBuy.BL.Hospital
 				{
 					answers.TryGetValue(Key(fv.Field.ID, side), out var raw);
 					var (v, v2, code, err) = Parse(fv.Concept, raw ?? "");
+					if (err == OutsidePossible && Possible.TryGetValue(fv.Concept.Code ?? "", out var pl))   // H272: the field, its side and what it can hold
+						return (list, "{0}: " + err + " ({1} to {2})", new object[] { label + (side == null ? "" : " " + side), pl.Min.ToString("0.##", CultureInfo.InvariantCulture), pl.Max.ToString("0.##", CultureInfo.InvariantCulture) });
 					if (err != null) return (list, "{0}: " + err, new object[] { label + (side == null ? "" : " " + side) });
 					if (v == null && code == null) { if (fv.Field.Required) return (list, "Fill the required field: {0}", new object[] { label + (side == null ? "" : " " + side) }); continue; }
 					list.Add(new HospitalFormValue(fv.Field, fv.Concept, side, v, v2, code));

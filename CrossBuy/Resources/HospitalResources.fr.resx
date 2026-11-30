@@ -10806,4 +10806,6 @@
   <data name="Approve the new price of {0} on {1}?" xml:space="preserve"><value>Approuver le nouveau prix de {0} sur {1} ?</value></data>
   <data name="Create the price list {0}?" xml:space="preserve"><value>Créer la liste de prix {0} ?</value></data>
   <data name="Save the service {0} at {1}?" xml:space="preserve"><value>Enregistrer le service {0} au prix de {1} ?</value></data>
+  <data name="This field holds {0} to {1}" xml:space="preserve"><value>Ce champ accepte de {0} à {1}</value></data>
+  <data name="{0}: Outside the values this field can hold ({1} to {2})" xml:space="preserve"><value>{0} : hors des valeurs possibles pour ce champ (de {1} à {2})</value></data>
 </root>
