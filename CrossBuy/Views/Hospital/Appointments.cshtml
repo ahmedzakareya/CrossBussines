@@ -166,6 +166,7 @@
 </div></div></div>
 
 @section Scripts {
+    <script src="~/js/hospital/hospital-journey.js" asp-append-version="true"></script>
     <script>
         // H272: the board opens at the time now, under its sticky head
         (function () { var w = document.querySelector('.hp-sched-wrap'), n = w && w.querySelector('[data-now]'), h = w && w.querySelector('.hd');
@@ -290,9 +291,13 @@
                 f.querySelectorAll('[data-move]').forEach(function (b) {
                     b.addEventListener('click', function () {
                         b.disabled = true;
-                        post(urls.move.replace(/0\/Move$/, a.id + '/Move'), { to: b.getAttribute('data-move') }).then(function (res) {
+                        var to = b.getAttribute('data-move');
+                        post(urls.move.replace(/0\/Move$/, a.id + '/Move'), { to: to }).then(function (res) {
                             if (!res.ok) { b.disabled = false; toast('error', res.error || W.failed); return; }
                             bootstrap.Modal.getInstance(apptEl).hide(); toast('success', W.saved); refresh();
+                            // H272: the patient's next step after the check-in and after the visit ends
+                            var done = to === 'Arrived' ? 'check-in' : to === 'Done' ? 'consult' : null;
+                            if (done && window.HospitalJourney) HospitalJourney.after(a.patientId, done, { root: @Json.Serialize(Url.Content("~/Hospital")) });
                         });
                     });
                 });

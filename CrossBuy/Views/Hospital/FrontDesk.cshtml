@@ -741,7 +741,7 @@
                 if ((t = e.target.closest('[data-move]'))) {
                     e.preventDefault(); var to = t.getAttribute('data-move'), ask = t.getAttribute('data-ask');
                     var go = function () { t.disabled = true; post(U.move + t.getAttribute('data-appt') + '/Move', { to: to })
-                        .then(function (r) { t.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W.saved); refresh(); }); };
+                        .then(function (r) { t.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W.saved); refresh(); if (to === 'Arrived') journey(current, 'check-in'); }); };   // H272: the next step after the check-in
                     if (ask) cbConfirm(ask, { kind: to === 'Arrived' ? 'primary' : 'danger' }).then(function (ok) { if (ok) go(); }); else go();
                     return;
                 }
