@@ -34,6 +34,8 @@
                 <button type="button" class="btn btn-sm btn-primary" data-join><i class="ki-outline ki-plus fs-4"></i>@T["Add from the inventory"]</button>
                 <a href="@Url.Action("CreateItem", "Inventory")" class="btn btn-sm btn-light-primary" target="_blank"><i class="ki-outline ki-package fs-4"></i>@T["New item or consumable"]</a>
                 <a href="@Url.Action("Services")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-plus fs-4"></i>@T["New service"]</a>
+                @* H272: on the screen the menu opens (the owner looked for it here): adds only the standard services the list lacks *@
+                <button type="button" class="btn btn-sm btn-light-primary" data-seed-missing><i class="ki-outline ki-arrow-down fs-4"></i>@T["Add the missing standard services"]</button>
             }
         </div>
     </div></div>
@@ -167,6 +169,17 @@
                     if (window.jQuery && jQuery.fn.select2) jQuery('#kt_app_content select.form-select:not([data-no-select2])').select2({ minimumResultsForSearch: Infinity, width: '100%', dir: document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr', dropdownParent: jQuery(document.body) });
                 });
             }
+            // H272: the standard services the list lacks (a clinic added later had no consultation service); confirmed first
+            document.addEventListener('click', function (e) {
+                var b = e.target.closest('[data-seed-missing]'); if (!b) return;
+                cbConfirm(@Json.Serialize(T["Add the standard services the list lacks: a consultation for every clinic, the common tests and the imaging. The services already here and their prices stay as they are."].Value), { kind: 'primary' }).then(function (ok) {
+                    if (!ok) return; b.disabled = true;
+                    var fd = new FormData(); fd.append('__RequestVerificationToken', token);
+                    fetch(@Json.Serialize(Url.Action("SeedDefaultServices")), { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); })
+                        .then(function (res) { b.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; }
+                            toast('success', res.id ? @(Json.Serialize(T["{0} services added"].Value)).replace('{0}', res.id) : @(Json.Serialize(T["Nothing was missing"].Value))); swap(); });
+                });
+            });
             // Any inventory item joins the catalogue: the same search as a price list's, ticks kept across searches
             var W2 = { none: @Json.Serialize(T["Nothing matches."].Value), inCat: @Json.Serialize(T["In the hospital catalogue"].Value), notIn: @Json.Serialize(T["Not in the hospital catalogue yet"].Value),
                 choose: @Json.Serialize(T["Choose the items to add"].Value), kinds: { Medicine: @Json.Serialize(T["group:Medicine"].Value), Consumable: @Json.Serialize(T["group:Consumable"].Value) } };
