@@ -152,7 +152,8 @@
         p.style.left = (window.scrollX + r.left) + 'px';
         p.style.right = 'auto';
       }
-      p.style.width = Math.max(260, r.width) + 'px';
+      // !important: the panel's w-350px class is itself !important, and on a phone the field is narrower than 350px.
+      p.style.setProperty('width', Math.max(260, r.width) + 'px', 'important');
     }
 
     function hide() { if (box) { box.style.display = 'none'; activeIndex = -1; } spin(false); }
@@ -287,6 +288,37 @@
         go(term);
       }
     }, true);
+
+    // THE PHONE TOGGLE (owner 2026-11-30: «ابحث ال فوق علي الموبايل مش شغال»). The magnifier was KTSearch's
+    // job, through the drop-down retired above, so on a phone it opened nothing. It now opens the form itself
+    // as a bar under the header (.cb-search-open, styled in crossbuy-brand.css) and puts the cursor in it.
+    var toggle = root.querySelector('[data-kt-search-element="toggle"]');
+    function closeBar() { root.classList.remove('cb-search-open'); form.style.left = form.style.top = form.style.right = form.style.width = ''; hide(); }
+    if (toggle && form) {
+      toggle.style.cursor = 'pointer';
+      toggle.setAttribute('role', 'button');
+      toggle.setAttribute('aria-label', isAr ? 'بحث' : 'Search');
+      toggle.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        if (root.classList.contains('cb-search-open')) { closeBar(); return; }
+        var hdr = document.getElementById('kt_app_header') || root;
+        root.classList.add('cb-search-open');
+        // A header ancestor is the fixed bar's containing block (Metronic's sticky header), so left/right:12px
+        // landed inside the header box, not the screen. Measure that box and pin the bar to the window's edges.
+        form.style.right = 'auto';
+        form.style.setProperty('width', (document.documentElement.clientWidth - 24) + 'px', 'important');
+        form.style.left = '0px'; form.style.top = '0px';
+        var fr = form.getBoundingClientRect();
+        form.style.left = (12 - fr.left) + 'px';
+        form.style.top = (hdr.getBoundingClientRect().bottom + 6 - fr.top) + 'px';
+        var el = liveInput(); if (el) setTimeout(function () { el.focus(); }, 30);
+      });
+      root.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeBar(); });
+      document.addEventListener('click', function (e) {
+        if (root.classList.contains('cb-search-open') && !root.contains(e.target) && !(box && box.contains(e.target))) closeBar();
+      });
+      window.addEventListener('resize', function () { if (window.innerWidth >= 992) root.classList.remove('cb-search-open'); });
+    }
 
     if (form) form.addEventListener('submit', function (e) { e.preventDefault(); go(liveInput().value); });
     document.addEventListener('click', function (e) {
