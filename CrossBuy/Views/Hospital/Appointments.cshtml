@@ -13,13 +13,16 @@
     var appts = (ViewBag.Appointments as IReadOnlyList<HospitalAppointmentView>) ?? Array.Empty<HospitalAppointmentView>();
     var docIds = Model.Select(d => d.Row.ID).ToHashSet();
     var shown = appts.Where(a => docIds.Contains(a.PractitionerId)).ToList();
+    // H272: a cancelled appointment frees its slot (the owner cancelled one and could not book anyone in its place) -
+    // the booking already ignored it; the board drew it in the cell, so the cell was never offered
+    var holding = shown.Where(a => a.Status != HospitalAppointmentStatus.Cancelled).ToList();
     // One time column for every doctor: the union of their schedules' times that day (H26: weekly sessions less
     // leave), and every appointment's own time, in order.
     var schedules = (ViewBag.Schedules as Dictionary<int, HospitalDoctorSchedule>) ?? new();
     IReadOnlyList<int> SlotsOf(HospitalPractitioner p) => schedules.TryGetValue(p.ID, out var sc) ? sc.SlotsOn(day).Select(x => x.Minute).ToList() : HospitalOutpatientService.Slots(p);
     var slotMap = Model.ToDictionary(d => d.Row.ID, d => SlotsOf(d.Row).ToHashSet());
-    var times = slotMap.Values.SelectMany(x => x).Concat(shown.Select(a => a.StartMinute)).Distinct().OrderBy(m => m).ToList();
-    var bySlot = shown.GroupBy(a => (a.PractitionerId, a.StartMinute)).ToDictionary(g => g.Key, g => g.First());
+    var times = slotMap.Values.SelectMany(x => x).Concat(holding.Select(a => a.StartMinute)).Distinct().OrderBy(m => m).ToList();
+    var bySlot = holding.GroupBy(a => (a.PractitionerId, a.StartMinute)).ToDictionary(g => g.Key, g => g.First());
     bool past = day < today;
     // H272: today, a time already over is closed, and the board opens at the time now (the owner had to scroll from 08:00)
     int nowMin = day == today ? (int)DateTime.Now.TimeOfDay.TotalMinutes : -1;
