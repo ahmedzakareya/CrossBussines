@@ -830,7 +830,7 @@
                 // H108: OCT + visual fields — both lines, one confirmation; a line already on the visit is reported, not repeated
                 var om = e.target.closest('[data-order-many]'); if (om) { var ids = om.getAttribute('data-order-many').split(',').map(Number);
                     cbConfirm(@(Json.Serialize(T["Order OCT and visual fields on this visit?"].Value))).then(function (ok) { if (!ok) return;
-                        ids.reduce(function (p, id) { return p.then(function (errs) { return post(base + '/Order', { serviceId: id }).then(function (r) { if (!r.ok) errs.push(r.error || W.failed); return errs; }); }); }, Promise.resolve([]))
+                        ids.reduce(function (p, id) { return p.then(function (errs) { return post(base + '/Order', { serviceId: id }).then(function (r) { if (!r.ok && r.key !== 'This test is already ordered on this visit') errs.push(r.error || W.failed); return errs; });   /* H272: one already ordered is skipped, not an error */ }); }, Promise.resolve([]))
                             .then(function (errs) { if (errs.length) toastr.error(errs.join(' · ')); location.reload(); }); }); return; }
                 var a = e.target.closest('[data-apply]'); if (a) { var box = a.closest('[data-set]'); var ids = Array.prototype.map.call(box.querySelectorAll('[data-item]:checked'), function (c) { return Number(c.getAttribute('data-item')); });
                     run(W.set, base + '/OrderSet', { setId: Number(a.getAttribute('data-apply')), itemIds: ids }, function (res) { toastr.success(W.added.replace('{0}', res.id)); }); return; }
