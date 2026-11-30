@@ -25,7 +25,9 @@
     var assistReps = ViewBag.AssistReps as IReadOnlyList<HospitalPatientRepresentative> ?? Array.Empty<HospitalPatientRepresentative>();   // H163
     var gaps = ViewBag.Gaps as IReadOnlyList<HospitalCheckinGap> ?? Array.Empty<HospitalCheckinGap>(); DateTime todayD = ViewBag.Today is DateTime td ? td : DateTime.Today;   // H159
     string WhereIcon(string k) => k switch { HospitalWhereKind.Theatre => "ki-pulse", HospitalWhereKind.Emergency => "ki-heart-circle", HospitalWhereKind.Imaging => "ki-scan-barcode",
-        HospitalWhereKind.Ward => "ki-home-2", _ => "ki-hospital" };
+        HospitalWhereKind.Ward => "ki-home-2",
+        // ki-hospital is not a Keenicon - the square drew empty (owner 2026-11-30: «فين الايقون؟»)
+        HospitalWhereKind.ClinicWaiting => "ki-time", HospitalWhereKind.ClinicInRoom => "ki-user-square", _ => "ki-geolocation" };
     string EventIcon(string k) => k switch { HospitalDeskEventKind.Admission => "ki-home-2", HospitalDeskEventKind.Emergency => "ki-heart-circle", HospitalDeskEventKind.Operation => "ki-pulse", _ => "ki-calendar-tick" };
     var steps = new (string Key, string Icon, string Label)[] {
         ("identity", "ki-profile-circle", T["Identity"].Value), ("payer", "ki-shield-tick", T["Insurance"].Value), ("phone", "ki-notepad-edit", T["Contact details"].Value),
