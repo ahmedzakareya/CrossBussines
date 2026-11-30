@@ -274,8 +274,8 @@
                             <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Known values come from the lab and earlier visits; red is out of range"]</span></div>
                         @if (canEdit && Model.Offer.Count > 0)
                         {
-                            <div class="card-toolbar gap-2"><select class="form-select form-select-solid form-select-sm w-200px" id="addTpl" data-control="none">@foreach (var t in Model.Offer) {<option value="@t.ID">@Nm(t.Name, t.NameEn)</option>}</select>
-                                <button type="button" class="btn btn-sm btn-light-primary" data-addtpl><i class="ki-outline ki-plus fs-4"></i>@T["Add a template"]</button></div>
+                            <div class="card-toolbar d-flex flex-nowrap align-items-center gap-2">@* one line: the picker and its button side by side (owner 2026-11-30) *@<select class="form-select form-select-solid form-select-sm w-200px" id="addTpl" data-control="none">@foreach (var t in Model.Offer) {<option value="@t.ID">@Nm(t.Name, t.NameEn)</option>}</select>
+                                <button type="button" class="btn btn-sm btn-light-primary text-nowrap flex-shrink-0" data-addtpl><i class="ki-outline ki-plus fs-4"></i>@T["Add a template"]</button></div>
                         }
                     </div>
                     <div class="card-body pt-2" id="visitForm">
