@@ -84,6 +84,8 @@ namespace CrossBuy.Controllers
 			ViewBag.Canvas = await CanvasSvc.SummaryAsync(ctx, id, ct);   // H99: the visit's drawings
 			// H272: the visit's own type for the heading (it read "follow-up visit" on a new patient's first visit)
 			ViewBag.VisitType = await _db.HospitalAppointments.AsNoTracking().Where(a => a.ID == m.Visit.Encounter.AppointmentId && a.CompanyId == ctx.CompanyId).Select(a => a.VisitType).FirstOrDefaultAsync(ct);
+			// the doctor is shown by face (owner 2026-11-30: «صورة الطبيب»): the linked employee's photo, company-scoped
+			if (m.Doctor?.EmployeeId is int docEmp) ViewBag.DoctorPhoto = (await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, new[] { docEmp }, ct)).GetValueOrDefault(docEmp);
 			ViewBag.ImmunoSteps = (int)await HospitalClinicalRuleCatalog.ParamAsync(_db, ctx.CompanyId, HospitalClinicalRuleCatalog.Immunotherapy, "restartStepsDown", ct);   // H174
 			if (m?.Clinic?.Code == "OPH")
 			{   // H129: the eye clinic's two tests, chosen from the services list
