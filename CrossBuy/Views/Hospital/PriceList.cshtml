@@ -50,7 +50,7 @@
             @if (canManage)
             {
                 if (draft) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-edit-list><i class="ki-outline ki-pencil fs-4"></i>@T["Edit"]</button> }
-                if (l.Status == HospitalPriceListStatus.Active) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-post="Copy"><i class="ki-outline ki-copy fs-4"></i>@T["Copy as a new version"]</button> }
+                if (l.Status == HospitalPriceListStatus.Active) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-post="Copy" data-confirm="@string.Format(T["Copy {0} as a new draft version?"].Value, DisplayName.Of(l.Name, l.NameEn))"><i class="ki-outline ki-copy fs-4"></i>@T["Copy as a new version"]</button> }
                 if (!archived)
                 {
                     <button type="button" class="btn btn-sm btn-light-primary" data-pick-category><i class="ki-outline ki-category fs-4"></i>@T["Add a category"]</button>
@@ -59,7 +59,7 @@
                 if (draft)
                 {
                     if (stale > 0) { <span title="@T["Review the not-updated prices first"]" data-bs-toggle="tooltip"><button type="button" class="btn btn-sm btn-light" disabled><i class="ki-outline ki-lock fs-4"></i>@T["Approve the list"]</button></span> }
-                    else { <button type="button" class="btn btn-sm btn-primary" data-post="Approve"><i class="ki-outline ki-check fs-4"></i>@T["Approve the list"]</button> }
+                    else { <button type="button" class="btn btn-sm btn-primary" data-post="Approve" data-confirm="@string.Format(T["Approve the list {0}? The bills of its patients are priced from it from now on."].Value, DisplayName.Of(l.Name, l.NameEn))"><i class="ki-outline ki-check fs-4"></i>@T["Approve the list"]</button> }
                 }
                 if (l.Status == HospitalPriceListStatus.Active) { <button type="button" class="btn btn-sm btn-light btn-active-light-danger" data-post="Archive" data-confirm="@T["Archive this list? Patients must be moved off it first."]"><i class="ki-outline ki-archive fs-4"></i>@T["Archive"]</button> }
             }
@@ -76,7 +76,7 @@
                         <h4 class="text-gray-900 fw-bold mb-1">@(draft && l.ApprovedAt == null && Model.Lines.All(x => x.Stale) ? T["A new list — prices not updated:"] : T["Prices not updated:"]) <span class="hp-num">@stale</span></h4>
                         <div class="fs-6 text-gray-700">@(Model.Lines.All(x => x.Stale) ? T["Every item was copied at the main list's latest prices through the discount rule. Review each line and approve it, or approve them all; the list prices no bill before that."] : T["They await review, or their main price changed after they were confirmed. The price shown is the rule applied to the current main price."])</div>
                     </div>
-                    @if (canManage) { <button type="button" class="btn btn-sm btn-danger flex-shrink-0" data-approve-all><i class="ki-outline ki-check-square fs-4"></i>@T["Approve all"]</button> }
+                    @if (canManage) { <button type="button" class="btn btn-sm btn-danger flex-shrink-0" data-approve-all data-count="@stale"><i class="ki-outline ki-check-square fs-4"></i>@T["Approve all"]</button> }
                 </div>
             </div>
         }
@@ -89,7 +89,7 @@
                         <h4 class="text-gray-900 fw-bold mb-1">@T["New main-list items not added here:"] <span class="hp-num">@Model.Pending.Count</span></h4>
                         <div class="fs-6 text-gray-700">@string.Join(DisplayName.IsArabic ? "، " : ", ", Model.Pending.Take(8).Select(e => DisplayName.Of(e.Name, e.NameEn)))@(Model.Pending.Count > 8 ? "…" : "")</div>
                     </div>
-                    @if (canManage) { <button type="button" class="btn btn-sm btn-primary flex-shrink-0" data-add-all><i class="ki-outline ki-plus fs-4"></i>@T["Add by the rule"]</button> }
+                    @if (canManage) { <button type="button" class="btn btn-sm btn-primary flex-shrink-0" data-add-all data-count="@Model.Pending.Count"><i class="ki-outline ki-plus fs-4"></i>@T["Add by the rule"]</button> }
                 </div>
             </div>
         }
@@ -444,11 +444,24 @@
                 toast('success', W.saved); swap(); return true;
             }
             var lineModal = document.getElementById('lineModal'), lineForm = document.getElementById('lineForm');
+            // H272: each change of this list's prices is confirmed, saying what it does and to which list
+            var listName = @Json.Serialize(DisplayName.Of(l.Name, l.NameEn));
+            var C = {
+                approveAll: @Json.Serialize(T["Approve the new prices on {0} lines of {1}? The bills of this list's patients use them from now on."].Value),
+                approveOne: @Json.Serialize(T["Approve the new price of {0}?"].Value),
+                addAll: @Json.Serialize(T["Add the {0} new main-list items to {1}, priced by its rule?"].Value),
+                addPicked: @Json.Serialize(T["Add the {0} chosen items to {1}?"].Value),
+                saveLine: @Json.Serialize(T["Save the price of {0} on this list?"].Value),
+                saveList: @Json.Serialize(T["Save the list's rules? Every line's price on {0} follows them from now on."].Value)
+            };
+            function ask(msg, fn) { cbConfirm(msg, { kind: 'primary' }).then(function (ok) { if (ok) fn(); }); }
+            function fill(m, a, b) { return m.replace('{0}', a).replace('{1}', b == null ? '' : b); }
             document.addEventListener('click', function (e) {
                 var t;
-                if ((t = e.target.closest('[data-approve-all]'))) { t.disabled = true; post(base + '/ApproveLines', { ids: null }).then(function (r) { t.disabled = false; done(r); }); }
-                else if ((t = e.target.closest('[data-approve]'))) { t.disabled = true; post(base + '/ApproveLines', { ids: [+t.getAttribute('data-approve')] }).then(function (r) { t.disabled = false; done(r); }); }
-                else if ((t = e.target.closest('[data-add-all]'))) { t.disabled = true; post(base + '/AddLines', { keys: null }).then(function (r) { t.disabled = false; done(r); }); }
+                if ((t = e.target.closest('[data-approve-all]'))) { var ta = t; ask(fill(C.approveAll, t.getAttribute('data-count'), listName), function () { ta.disabled = true; post(base + '/ApproveLines', { ids: null }).then(function (r) { ta.disabled = false; done(r); }); }); }
+                else if ((t = e.target.closest('[data-approve]'))) { var to = t, ro = rows().filter(function (x) { return x.id === +to.getAttribute('data-approve'); })[0];
+                    ask(fill(C.approveOne, ro ? ro.name : ''), function () { to.disabled = true; post(base + '/ApproveLines', { ids: [+to.getAttribute('data-approve')] }).then(function (r) { to.disabled = false; done(r); }); }); }
+                else if ((t = e.target.closest('[data-add-all]'))) { var tl = t; ask(fill(C.addAll, t.getAttribute('data-count'), listName), function () { tl.disabled = true; post(base + '/AddLines', { keys: null }).then(function (r) { tl.disabled = false; done(r); }); }); }
                 else if ((t = e.target.closest('[data-pick]'))) bootstrap.Modal.getOrCreateInstance(document.getElementById('pickModal')).show();
                 else if ((t = e.target.closest('[data-pick-all]'))) document.querySelectorAll('[data-pick-key]').forEach(function (c) { c.checked = t.checked; });
                 else if ((t = e.target.closest('[data-add-picked]'))) {
@@ -456,12 +469,12 @@
                     if (document.getElementById('pick_inv').classList.contains('active')) {
                         var items = Object.keys(inv.picked).map(function (id) { return { itemId: +id, kind: inv.picked[id] }; });
                         if (!items.length) { toast('error', W.choose); return; }
-                        t.disabled = true; post(base + '/AddItems', { items: items }).then(function (r) { t.disabled = false; if (done(r, pm)) { inv.picked = {}; inv.render(); } });
+                        var ti = t; ask(fill(C.addPicked, items.length, listName), function () { ti.disabled = true; post(base + '/AddItems', { items: items }).then(function (r) { ti.disabled = false; if (done(r, pm)) { inv.picked = {}; inv.render(); } }); });
                         return;
                     }
                     var keys = [].slice.call(document.querySelectorAll('[data-pick-key]:checked')).map(function (c) { return c.getAttribute('data-pick-key'); });
                     if (!keys.length) { toast('error', W.choose); return; }
-                    t.disabled = true; post(base + '/AddLines', { keys: keys }).then(function (r) { t.disabled = false; done(r, pm); });
+                    var tk = t; ask(fill(C.addPicked, keys.length, listName), function () { tk.disabled = true; post(base + '/AddLines', { keys: keys }).then(function (r) { tk.disabled = false; done(r, pm); }); });
                 }
                 else if ((t = e.target.closest('[data-pick-category]'))) bootstrap.Modal.getOrCreateInstance(document.getElementById('categoryModal')).show();
                 else if ((t = e.target.closest('[data-add-category]'))) {
@@ -483,10 +496,12 @@
                     bootstrap.Modal.getOrCreateInstance(lineModal).show();
                 }
                 else if ((t = e.target.closest('[data-save-line]'))) {
-                    var f = lineForm.elements;
-                    t.disabled = true;
-                    post(lineUrl.replace(/0\/Save$/, f.id.value + '/Save'), { fixedPrice: f.fixedPrice.value === '' ? null : +f.fixedPrice.value, isExcluded: f.isExcluded.checked })
-                        .then(function (r) { t.disabled = false; done(r, lineModal); });
+                    var f = lineForm.elements, ts = t;
+                    ask(fill(C.saveLine, lineModal.querySelector('[data-title]').textContent), function () {
+                        ts.disabled = true;
+                        post(lineUrl.replace(/0\/Save$/, f.id.value + '/Save'), { fixedPrice: f.fixedPrice.value === '' ? null : +f.fixedPrice.value, isExcluded: f.isExcluded.checked })
+                            .then(function (r) { ts.disabled = false; done(r, lineModal); });
+                    });
                 }
                 else if ((t = e.target.closest('[data-post]'))) {
                     var msg = t.getAttribute('data-confirm');
@@ -501,11 +516,13 @@
                 }
                 else if ((t = e.target.closest('[data-edit-list]'))) bootstrap.Modal.getOrCreateInstance(document.getElementById('editModal')).show();
                 else if ((t = e.target.closest('[data-save-list]'))) {
-                    var g = document.getElementById('editForm').elements, num = function (n) { return g[n].value === '' ? null : +g[n].value; };
-                    t.disabled = true;
+                    var g = document.getElementById('editForm').elements, num = function (n) { return g[n].value === '' ? null : +g[n].value; }, tu = t;
+                    ask(fill(C.saveList, listName), function () {
+                    tu.disabled = true;
                     post(base + '/Update', { name: g.name.value, nameEn: g.nameEn.value, kind: g.kind.value, servicesAdjPct: num('servicesAdjPct') || 0, medicinesAdjPct: num('medicinesAdjPct') || 0,
                         consumablesAdjPct: num('consumablesAdjPct') || 0, roundingStep: num('roundingStep'), validFrom: g.validFrom.value || null, validTo: g.validTo.value || null })
-                        .then(function (r) { t.disabled = false; done(r, document.getElementById('editModal')); });
+                        .then(function (r) { tu.disabled = false; done(r, document.getElementById('editModal')); });
+                    });
                 }
             });
         })();

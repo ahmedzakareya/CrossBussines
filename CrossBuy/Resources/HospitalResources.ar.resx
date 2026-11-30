@@ -10941,4 +10941,12 @@
   <data name="{0} services added" xml:space="preserve"><value>أُضيفت {0} خدمة</value></data>
   <data name="Nothing was missing" xml:space="preserve"><value>لم يكن هناك ما ينقص</value></data>
   <data name="Name or code" xml:space="preserve"><value>الاسم أو الكود</value></data>
+  <data name="Copy {0} as a new draft version?" xml:space="preserve"><value>نسخ {0} كإصدار جديد في وضع المسودة؟</value></data>
+  <data name="Approve the list {0}? The bills of its patients are priced from it from now on." xml:space="preserve"><value>اعتماد القائمة {0}؟ تُسعَّر فواتير مرضاها منها من الآن فصاعدًا.</value></data>
+  <data name="Approve the new prices on {0} lines of {1}? The bills of this list's patients use them from now on." xml:space="preserve"><value>اعتماد الأسعار الجديدة على {0} بندًا في {1}؟ تستخدمها فواتير مرضى هذه القائمة من الآن فصاعدًا.</value></data>
+  <data name="Approve the new price of {0}?" xml:space="preserve"><value>اعتماد السعر الجديد لـ {0}؟</value></data>
+  <data name="Add the {0} new main-list items to {1}, priced by its rule?" xml:space="preserve"><value>إضافة {0} بندًا جديدًا من القائمة الرئيسية إلى {1} بسعر قاعدتها؟</value></data>
+  <data name="Add the {0} chosen items to {1}?" xml:space="preserve"><value>إضافة {0} بندًا مختارًا إلى {1}؟</value></data>
+  <data name="Save the price of {0} on this list?" xml:space="preserve"><value>حفظ سعر {0} في هذه القائمة؟</value></data>
+  <data name="Save the list's rules? Every line's price on {0} follows them from now on." xml:space="preserve"><value>حفظ قواعد القائمة؟ يتبعها سعر كل بند في {0} من الآن فصاعدًا.</value></data>
 </root>

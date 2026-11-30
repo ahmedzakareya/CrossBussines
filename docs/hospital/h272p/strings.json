@@ -1,0 +1,45 @@
+{
+ "unit": "H272P - price list confirmations",
+ "strings": {
+  "Copy {0} as a new draft version?": {
+   "ar": "نسخ {0} كإصدار جديد في وضع المسودة؟",
+   "en": "Copy {0} as a new draft version?",
+   "fr": "Copier {0} en nouvelle version brouillon ?"
+  },
+  "Approve the list {0}? The bills of its patients are priced from it from now on.": {
+   "ar": "اعتماد القائمة {0}؟ تُسعَّر فواتير مرضاها منها من الآن فصاعدًا.",
+   "en": "Approve the list {0}? The bills of its patients are priced from it from now on.",
+   "fr": "Approuver la liste {0} ? Les factures de ses patients en seront tarifées désormais."
+  },
+  "Approve the new prices on {0} lines of {1}? The bills of this list's patients use them from now on.": {
+   "ar": "اعتماد الأسعار الجديدة على {0} بندًا في {1}؟ تستخدمها فواتير مرضى هذه القائمة من الآن فصاعدًا.",
+   "en": "Approve the new prices on {0} lines of {1}? The bills of this list's patients use them from now on.",
+   "fr": "Approuver les nouveaux prix de {0} lignes de {1} ? Les factures des patients de cette liste les utilisent désormais."
+  },
+  "Approve the new price of {0}?": {
+   "ar": "اعتماد السعر الجديد لـ {0}؟",
+   "en": "Approve the new price of {0}?",
+   "fr": "Approuver le nouveau prix de {0} ?"
+  },
+  "Add the {0} new main-list items to {1}, priced by its rule?": {
+   "ar": "إضافة {0} بندًا جديدًا من القائمة الرئيسية إلى {1} بسعر قاعدتها؟",
+   "en": "Add the {0} new main-list items to {1}, priced by its rule?",
+   "fr": "Ajouter les {0} nouveaux éléments de la liste principale à {1}, au prix de sa règle ?"
+  },
+  "Add the {0} chosen items to {1}?": {
+   "ar": "إضافة {0} بندًا مختارًا إلى {1}؟",
+   "en": "Add the {0} chosen items to {1}?",
+   "fr": "Ajouter les {0} éléments choisis à {1} ?"
+  },
+  "Save the price of {0} on this list?": {
+   "ar": "حفظ سعر {0} في هذه القائمة؟",
+   "en": "Save the price of {0} on this list?",
+   "fr": "Enregistrer le prix de {0} sur cette liste ?"
+  },
+  "Save the list's rules? Every line's price on {0} follows them from now on.": {
+   "ar": "حفظ قواعد القائمة؟ يتبعها سعر كل بند في {0} من الآن فصاعدًا.",
+   "en": "Save the list's rules? Every line's price on {0} follows them from now on.",
+   "fr": "Enregistrer les règles de la liste ? Le prix de chaque ligne de {0} les suit désormais."
+  }
+ }
+}
