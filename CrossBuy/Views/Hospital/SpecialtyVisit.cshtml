@@ -19,7 +19,9 @@
     string clinic = Model.Clinic == null ? T["Clinic"].Value : Nm(Model.Clinic.Name, Model.Clinic.NameEn);
     var W = ViewBag.Widgets as HospitalVisitWidgets;
     var facts = ViewBag.Facts as HospitalPatientFacts;   // H116: her sex, age and trimester — whether a range alert applies
-    string heading = Model.Forms.Count == 0 ? string.Format(T["{0} — follow-up visit"].Value, clinic) : clinic + " — " + Nm(Model.Forms[0].Template.Name, Model.Forms[0].Template.NameEn);
+    // H272: no form yet - the clinic, and the visit's own type beside it (it always read "follow-up visit")
+    string heading = Model.Forms.Count == 0 ? clinic : clinic + " — " + Nm(Model.Forms[0].Template.Name, Model.Forms[0].Template.NameEn);
+    string? visitType = ViewBag.VisitType as string;
     ViewData["Title"] = heading + " — " + name;
     var age = HospitalPatientService.AgeOn(p.BirthDate, DateTime.UtcNow);
     string[] Lines(string? s) => (s ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
@@ -52,7 +54,7 @@
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
         <div class="page-title d-flex flex-column justify-content-center gap-1">
-            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@heading</h1>
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0 d-flex align-items-center gap-2">@heading@if (visitType != null) {<span class="badge badge-light-primary fs-7 fw-bold">@T["visit:" + visitType]</span>}</h1>
             <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
                 <li class="breadcrumb-item text-muted">@T["Specialty clinics"]</li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
                 <li class="breadcrumb-item text-muted"><a href="@Url.Action("Consult", new { id = e.ID })" class="text-muted text-hover-primary">@T["Consultation"]</a></li>

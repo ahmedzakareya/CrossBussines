@@ -2,6 +2,7 @@ using CrossBuy.BL;
 using CrossBuy.BL.Hospital;
 using CrossBuy.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace CrossBuy.Controllers
 {
@@ -81,6 +82,8 @@ namespace CrossBuy.Controllers
 			// H95: growth, dosing, development, scores and vaccines — shown by what the visit holds
 			ViewBag.Widgets = await ActivatorUtilities.CreateInstance<HospitalVisitWidgetsService>(HttpContext.RequestServices).BuildAsync(ctx, m, DateTime.UtcNow, ct);
 			ViewBag.Canvas = await CanvasSvc.SummaryAsync(ctx, id, ct);   // H99: the visit's drawings
+			// H272: the visit's own type for the heading (it read "follow-up visit" on a new patient's first visit)
+			ViewBag.VisitType = await _db.HospitalAppointments.AsNoTracking().Where(a => a.ID == m.Visit.Encounter.AppointmentId && a.CompanyId == ctx.CompanyId).Select(a => a.VisitType).FirstOrDefaultAsync(ct);
 			ViewBag.ImmunoSteps = (int)await HospitalClinicalRuleCatalog.ParamAsync(_db, ctx.CompanyId, HospitalClinicalRuleCatalog.Immunotherapy, "restartStepsDown", ct);   // H174
 			if (m?.Clinic?.Code == "OPH")
 			{   // H129: the eye clinic's two tests, chosen from the services list
