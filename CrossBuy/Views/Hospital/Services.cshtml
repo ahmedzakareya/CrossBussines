@@ -38,7 +38,9 @@
         @if (canManage)
         {
             <div class="d-flex align-items-center gap-2 gap-lg-3 d-print-none">
-                @if (all.Count == 0) { <button type="button" class="btn btn-sm btn-light-primary" data-seed><i class="ki-outline ki-arrow-down fs-4"></i>@T["Load the standard services"]</button> }
+                @* H272: always offered - it adds only what the list lacks (a clinic added later had no consultation service, so its
+                   visit was billed as a general one); what is here, and its price, stays as it is *@
+                <button type="button" class="btn btn-sm btn-light-primary" data-seed @(all.Count == 0 ? "" : "data-ask") ><i class="ki-outline ki-arrow-down fs-4"></i>@(all.Count == 0 ? T["Load the standard services"] : T["Add the missing standard services"])</button>
                 <button type="button" class="btn btn-sm btn-primary" data-new><i class="ki-outline ki-plus fs-4"></i>@T["New service"]</button>
             </div>
         }
@@ -181,10 +183,15 @@
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                         .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } bootstrap.Modal.getInstance(modal).hide(); toast('success', W.saved); swap().then(reloadRows); });
                 } else if ((t = e.target.closest('[data-seed]'))) {
-                    t.disabled = true;
-                    var fd = new FormData(); fd.append('__RequestVerificationToken', token);
-                    fetch(urls.seed, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); })
-                        .then(function (res) { if (!res.ok) { t.disabled = false; toast('error', res.error || W.failed); return; } toast('success', W.saved); swap().then(reloadRows); });
+                    var seedBtn = t;
+                    (seedBtn.hasAttribute('data-ask') ? cbConfirm(@Json.Serialize(T["Add the standard services the list lacks: a consultation for every clinic, the common tests and the imaging. The services already here and their prices stay as they are."].Value), { kind: 'primary' }) : Promise.resolve(true)).then(function (ok) {
+                        if (!ok) return;
+                        seedBtn.disabled = true;
+                        var fd = new FormData(); fd.append('__RequestVerificationToken', token);
+                        fetch(urls.seed, { method: 'POST', body: fd, headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); })
+                            .then(function (res) { seedBtn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; }
+                                toast('success', res.id ? @(Json.Serialize(T["{0} services added"].Value)).replace('{0}', res.id) : @(Json.Serialize(T["Nothing was missing"].Value))); swap().then(reloadRows); });
+                    });
                 }
             });
         })();

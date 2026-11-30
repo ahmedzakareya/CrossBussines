@@ -1,0 +1,25 @@
+{
+ "unit": "H272M - add the missing standard services",
+ "strings": {
+  "Add the missing standard services": {
+   "ar": "إضافة الخدمات القياسية الناقصة",
+   "en": "Add the missing standard services",
+   "fr": "Ajouter les services standard manquants"
+  },
+  "Add the standard services the list lacks: a consultation for every clinic, the common tests and the imaging. The services already here and their prices stay as they are.": {
+   "ar": "إضافة الخدمات القياسية غير الموجودة في القائمة: كشف لكل عيادة، والتحاليل والأشعة الشائعة. الخدمات الموجودة وأسعارها تبقى كما هي.",
+   "en": "Add the standard services the list lacks: a consultation for every clinic, the common tests and the imaging. The services already here and their prices stay as they are.",
+   "fr": "Ajouter les services standard absents de la liste : une consultation par clinique, les analyses et l'imagerie courantes. Les services existants et leurs prix restent inchangés."
+  },
+  "{0} services added": {
+   "ar": "أُضيفت {0} خدمة",
+   "en": "{0} services added",
+   "fr": "{0} services ajoutés"
+  },
+  "Nothing was missing": {
+   "ar": "لم يكن هناك ما ينقص",
+   "en": "Nothing was missing",
+   "fr": "Rien ne manquait"
+  }
+ }
+}

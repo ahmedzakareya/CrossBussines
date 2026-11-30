@@ -217,10 +217,10 @@ namespace CrossBuy.BL.Hospital
 				("NM-MEAL", "وجبة مرافق", "Companion meal", HospitalServiceCategories.Other, 3m),
 			};
 			foreach (var f in fixedOnes) list.Add(New(f.Code, f.Ar, f.En, f.Cat, f.Price, null, taxable: f.Cat == HospitalServiceCategories.Other));
-			int order = 0;
-			foreach (var s in list) { s.SortOrder = order += 10; if (!have.Contains(s.Code)) _db.HospitalServices.Add(s); }
+			int order = 0, added = 0;
+			foreach (var s in list) { s.SortOrder = order += 10; if (!have.Contains(s.Code)) { _db.HospitalServices.Add(s); added++; } }
 			await _db.SaveChangesAsync(ct);
-			return HospitalResult.Success();
+			return HospitalResult.Success(added);   // H272: how many were missing - a clinic added later had no consultation service
 
 			HospitalService New(string code, string ar, string en, string cat, decimal price, int? dept, bool taxable = false) => new()
 			{ CompanyId = ctx.CompanyId, Code = code, Name = ar, NameEn = en, Category = cat, Price = price, DepartmentId = dept, Taxable = taxable, CreatedAt = DateTime.UtcNow, CreatedByEmployeeId = employeeId };

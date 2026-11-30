@@ -10785,4 +10785,8 @@
   <data name="These details of the file will change:" xml:space="preserve"><value>These details of the file will change:</value></data>
   <data name="Nothing in the file was changed." xml:space="preserve"><value>Nothing in the file was changed.</value></data>
   <data name="Save the changes" xml:space="preserve"><value>Save the changes</value></data>
+  <data name="Add the missing standard services" xml:space="preserve"><value>Add the missing standard services</value></data>
+  <data name="Add the standard services the list lacks: a consultation for every clinic, the common tests and the imaging. The services already here and their prices stay as they are." xml:space="preserve"><value>Add the standard services the list lacks: a consultation for every clinic, the common tests and the imaging. The services already here and their prices stay as they are.</value></data>
+  <data name="{0} services added" xml:space="preserve"><value>{0} services added</value></data>
+  <data name="Nothing was missing" xml:space="preserve"><value>Nothing was missing</value></data>
 </root>

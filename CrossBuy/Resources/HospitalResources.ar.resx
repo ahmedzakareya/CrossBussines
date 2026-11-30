@@ -10936,4 +10936,8 @@
   <data name="These details of the file will change:" xml:space="preserve"><value>ستتغير البيانات التالية في الملف:</value></data>
   <data name="Nothing in the file was changed." xml:space="preserve"><value>لم يتغير شيء في بيانات الملف.</value></data>
   <data name="Save the changes" xml:space="preserve"><value>حفظ التعديلات</value></data>
+  <data name="Add the missing standard services" xml:space="preserve"><value>إضافة الخدمات القياسية الناقصة</value></data>
+  <data name="Add the standard services the list lacks: a consultation for every clinic, the common tests and the imaging. The services already here and their prices stay as they are." xml:space="preserve"><value>إضافة الخدمات القياسية غير الموجودة في القائمة: كشف لكل عيادة، والتحاليل والأشعة الشائعة. الخدمات الموجودة وأسعارها تبقى كما هي.</value></data>
+  <data name="{0} services added" xml:space="preserve"><value>أُضيفت {0} خدمة</value></data>
+  <data name="Nothing was missing" xml:space="preserve"><value>لم يكن هناك ما ينقص</value></data>
 </root>
