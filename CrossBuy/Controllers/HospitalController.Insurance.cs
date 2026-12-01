@@ -95,7 +95,9 @@ namespace CrossBuy.Controllers
 			if (!await _access.CanAsync(ctx, HospitalActions.Register, null, ct) && !await _access.CanAsync(ctx, HospitalActions.Bill, null, ct))
 				return Result(HospitalResult.Fail("forbidden"));
 			var page = await _patients.ListAsync(ctx, q, 1, DateTime.UtcNow, ct);
-			return Json(new { ok = true, results = page.Rows.Select(p => new { id = p.Id, text = DisplayName.Of(p.Name, p.NameEn) + " — " + p.Mrn }) });
+			return Json(new { ok = true, results = page.Rows.Select(p => new { id = p.Id, text = DisplayName.Of(p.Name, p.NameEn) + " — " + p.Mrn,
+				// the policy window's patient picker shows the patient by face (crossbuy-person-option.js reads these)
+				name = DisplayName.Of(p.Name, p.NameEn), mrn = p.Mrn, photo = p.PhotoPath, initials = HospitalUi.Initials(p.NameEn ?? p.Name) }) });
 		}
 
 		/// The patient's cover today — the bill and the approval request ask it before they go on.
