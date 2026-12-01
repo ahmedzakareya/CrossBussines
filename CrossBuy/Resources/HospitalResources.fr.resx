@@ -10818,4 +10818,9 @@
   <data name="Record this intervention for the prescriber: {0} · {1} · {2}?" xml:space="preserve"><value>Enregistrer cette intervention pour le prescripteur : {0} · {1} · {2} ?</value></data>
   <data name="Record the prescriber's answer: {0}?" xml:space="preserve"><value>Enregistrer la réponse du prescripteur : {0} ?</value></data>
   <data name="The barcode printed on the medicine's pack: its GS1 code, or the store's own barcode. Without a scanner, type it." xml:space="preserve"><value>Le code-barres imprimé sur la boîte du médicament : son code GS1 ou le code-barres du magasin. Sans lecteur, saisissez-le.</value></data>
+  <data name="Save the policy of {0} with {1}, member no. {2}?" xml:space="preserve"><value>Enregistrer la police de {0} auprès de {1}, n° d'adhérent {2} ?</value></data>
+  <data name="Save the contract {0}?" xml:space="preserve"><value>Enregistrer le contrat {0} ?</value></data>
+  <data name="Save the dental benefit of {0}?" xml:space="preserve"><value>Enregistrer la couverture dentaire de {0} ?</value></data>
+  <data name="Enter the date the policy starts" xml:space="preserve"><value>Saisissez la date de début de la police</value></data>
+  <data name="Choose the insurance company or contract" xml:space="preserve"><value>Choisissez l'assureur ou le contrat</value></data>
 </root>

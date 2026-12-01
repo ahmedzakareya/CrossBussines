@@ -10969,4 +10969,9 @@
   <data name="Record this intervention for the prescriber: {0} · {1} · {2}?" xml:space="preserve"><value>تسجيل هذا التدخل للطبيب الواصف: {0} · {1} · {2}؟</value></data>
   <data name="Record the prescriber's answer: {0}?" xml:space="preserve"><value>تسجيل رد الطبيب الواصف: {0}؟</value></data>
   <data name="The barcode printed on the medicine's pack: its GS1 code, or the store's own barcode. Without a scanner, type it." xml:space="preserve"><value>الباركود المطبوع على عبوة الدواء: رمز GS1 أو باركود المستودع. إن لم يتوفر قارئ فاكتبه يدويًا.</value></data>
+  <data name="Save the policy of {0} with {1}, member no. {2}?" xml:space="preserve"><value>حفظ وثيقة {0} لدى {1}، رقم العضوية {2}؟</value></data>
+  <data name="Save the contract {0}?" xml:space="preserve"><value>حفظ العقد {0}؟</value></data>
+  <data name="Save the dental benefit of {0}?" xml:space="preserve"><value>حفظ تغطية الأسنان لـ {0}؟</value></data>
+  <data name="Enter the date the policy starts" xml:space="preserve"><value>أدخل تاريخ بداية الوثيقة</value></data>
+  <data name="Choose the insurance company or contract" xml:space="preserve"><value>اختر شركة التأمين أو العقد</value></data>
 </root>

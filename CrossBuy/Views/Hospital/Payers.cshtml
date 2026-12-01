@@ -270,6 +270,20 @@
             var isAr = document.documentElement.dir === 'rtl';
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) };
             var urls = { root: @Json.Serialize(Url.Action("Insurance")), patients: @Json.Serialize(Url.Action("SearchInsurancePatients")) };
+            var PW = { askPolicy: @Json.Serialize(T["Save the policy of {0} with {1}, member no. {2}?"].Value), askPayer: @Json.Serialize(T["Save the contract {0}?"].Value),
+                askDental: @Json.Serialize(T["Save the dental benefit of {0}?"].Value), patient: @Json.Serialize(T["Choose the patient"].Value), payer: @Json.Serialize(T["Choose the insurance company or contract"].Value),
+                member: @Json.Serialize(T["Enter the member number (up to 40 characters)"].Value), from: @Json.Serialize(T["Enter the date the policy starts"].Value),
+                code: @Json.Serialize(T["Enter a code of up to 20 characters"].Value), names: @Json.Serialize(T["Enter the name in both languages"].Value),
+                keys: { 'Enter the member number (up to 40 characters)': 'policyNo', 'This member number is already registered with this payer': 'policyNo', 'The policy ends before it starts': 'validTo',
+                        'Enter a code of up to 20 characters': 'code', 'Another contract uses this code': 'code', 'Enter the name in both languages': 'name', 'The discount is 0 to 100%': 'discountPct',
+                        'The co-pay is 0 to 100%': 'copayPct', 'The co-pay cap cannot be negative': 'copayCap', 'The contract ends before it starts': 'validTo' } };
+            function fClear(m) { m.querySelectorAll('[data-f-err]').forEach(function (d) { d.remove(); }); m.querySelectorAll('.is-invalid').forEach(function (i) { i.classList.remove('is-invalid'); }); }
+            function fErr(m, k, text) {
+                var inp = m.querySelector('[data-k="' + k + '"]'); if (!inp) return false;
+                var d = document.createElement('div'); d.className = 'invalid-feedback d-block fs-7 fw-semibold'; d.setAttribute('data-f-err', ''); d.textContent = text;
+                inp.classList.add('is-invalid'); var s2 = inp.nextElementSibling && inp.nextElementSibling.classList.contains('select2') ? inp.nextElementSibling : null; (s2 || inp).after(d); return true;
+            }
+            document.addEventListener('input', function (e) { if (!e.target.getAttribute || !e.target.getAttribute('data-k')) return; e.target.classList.remove('is-invalid'); var d = e.target.parentNode.querySelector('[data-f-err]'); if (d) d.remove(); });
             var today = new Date().toISOString().slice(0, 10);
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) {
@@ -325,11 +339,31 @@
                 body.id = isPayer ? editing.payer : editing.policy;
                 if (isPayer) body.priceListId = body.priceListId == null ? null : Number(body.priceListId);
                 else { body.patientId = Number(body.patientId || 0); body.payerId = Number(body.payerId || 0); }
-                t.disabled = true;
-                post(urls.root + (isPayer ? '/Payer' : '/Policy'), body).then(function (res) {
-                    t.disabled = false;
-                    if (!res.ok) { toast('error', res.error || W.failed); return; }
-                    toast('success', W.saved); bootstrap.Modal.getOrCreateInstance(modal).hide(); swap();
+                // H272: what is missing is said under its field, then the save is confirmed with what it saves, and a refusal
+                // goes under the field it is about (the owner: a confirmation before every save; validation under the field)
+                fClear(modal);
+                var bad = false;
+                if (isPayer) {
+                    if (!(body.code || '').trim()) bad = fErr(modal, 'code', PW.code) || bad;
+                    if (!(body.name || '').trim() || !(body.nameEn || '').trim()) bad = fErr(modal, (body.name || '').trim() ? 'nameEn' : 'name', PW.names) || bad;
+                } else {
+                    if (!body.patientId) bad = fErr(modal, 'patientId', PW.patient) || bad;
+                    if (!body.payerId) bad = fErr(modal, 'payerId', PW.payer) || bad;
+                    if (!(body.policyNo || '').trim()) bad = fErr(modal, 'policyNo', PW.member) || bad;
+                    if (!body.validFrom) bad = fErr(modal, 'validFrom', PW.from) || bad;
+                }
+                if (bad) return;
+                var opt = function (k) { var s = modal.querySelector('[data-k="' + k + '"]'); return s && s.selectedIndex >= 0 ? s.options[s.selectedIndex].text : ''; };
+                var ask = isPayer ? PW.askPayer.replace('{0}', body.code + ' · ' + (isAr ? body.name : body.nameEn))
+                                  : PW.askPolicy.replace('{0}', opt('patientId')).replace('{1}', opt('payerId')).replace('{2}', body.policyNo);
+                cbConfirm(ask).then(function (ok) {
+                    if (!ok) return;
+                    t.disabled = true;
+                    post(urls.root + (isPayer ? '/Payer' : '/Policy'), body).then(function (res) {
+                        t.disabled = false;
+                        if (!res.ok) { var k = PW.keys[res.key]; if (!k || !fErr(modal, k, res.error || W.failed)) fErr(modal, isPayer ? 'code' : 'policyNo', res.error || W.failed); return; }
+                        toast('success', W.saved); bootstrap.Modal.getOrCreateInstance(modal).hide(); swap();
+                    });
                 });
             });
             // the dental benefit (H15)
@@ -356,6 +390,9 @@
                 var cover = {}; dEl.querySelectorAll('[data-db-cat]').forEach(function (i) { cover[i.getAttribute('data-db-cat')] = Number(i.value || 0); });
                 var rules = Array.prototype.slice.call(body.querySelectorAll('[data-db-rule]')).map(function (row) { var f = row.querySelector('[data-r=freq]').value, y = row.querySelector('[data-r=perYear]').value;
                     return { serviceId: +row.querySelector('[data-r=service]').value, frequencyMonths: f ? +f : null, perYear: y ? +y : null, excluded: row.querySelector('[data-r=excluded]').checked }; });
+                // H272: confirmed first, naming the contract (the owner: a confirmation before every save)
+                if (!t.hasAttribute('data-confirmed')) { cbConfirm(PW.askDental.replace('{0}', dEl.querySelector('[data-db-who]').textContent)).then(function (ok) { if (ok) { t.setAttribute('data-confirmed', ''); t.click(); } }); return; }
+                t.removeAttribute('data-confirmed');
                 t.disabled = true;
                 post(@Json.Serialize(Url.Action("DentalSaveBenefit")), { payerId: dentalFor, yearlyLimit: Number(dEl.querySelector('[data-db=limit]').value || 0), cover: cover,
                     waitingMonthsMajor: Number(dEl.querySelector('[data-db=waiting]').value || 0), rules: rules }).then(function (res) {

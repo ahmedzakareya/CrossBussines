@@ -1,0 +1,30 @@
+{
+ "unit": "H272AJ - H272aj: insurance policies and contracts confirmed before saving",
+ "strings": {
+  "Save the policy of {0} with {1}, member no. {2}?": {
+   "ar": "حفظ وثيقة {0} لدى {1}، رقم العضوية {2}؟",
+   "en": "Save the policy of {0} with {1}, member no. {2}?",
+   "fr": "Enregistrer la police de {0} auprès de {1}, n° d'adhérent {2} ?"
+  },
+  "Save the contract {0}?": {
+   "ar": "حفظ العقد {0}؟",
+   "en": "Save the contract {0}?",
+   "fr": "Enregistrer le contrat {0} ?"
+  },
+  "Save the dental benefit of {0}?": {
+   "ar": "حفظ تغطية الأسنان لـ {0}؟",
+   "en": "Save the dental benefit of {0}?",
+   "fr": "Enregistrer la couverture dentaire de {0} ?"
+  },
+  "Enter the date the policy starts": {
+   "ar": "أدخل تاريخ بداية الوثيقة",
+   "en": "Enter the date the policy starts",
+   "fr": "Saisissez la date de début de la police"
+  },
+  "Choose the insurance company or contract": {
+   "ar": "اختر شركة التأمين أو العقد",
+   "en": "Choose the insurance company or contract",
+   "fr": "Choisissez l'assureur ou le contrat"
+  }
+ }
+}
