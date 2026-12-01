@@ -10959,4 +10959,6 @@
   <data name="Save the service {0} at {1}?" xml:space="preserve"><value>حفظ الخدمة {0} بسعر {1}؟</value></data>
   <data name="This field holds {0} to {1}" xml:space="preserve"><value>القيم الممكنة لهذا الحقل من {0} إلى {1}</value></data>
   <data name="{0}: Outside the values this field can hold ({1} to {2})" xml:space="preserve"><value>{0}: خارج القيم الممكنة لهذا الحقل (من {1} إلى {2})</value></data>
+  <data name="The file number printed on the patient's wristband (MRN-…). The reception prints the wristband from the patient's card." xml:space="preserve"><value>رقم الملف المطبوع على سوار المريض (MRN-…). يطبع الاستقبال السوار من بطاقة المريض.</value></data>
+  <data name="The order number printed on the tube's label (LAB-…). Print the label from Print at the top of the order." xml:space="preserve"><value>رقم الطلب المطبوع على ملصق الأنبوب (LAB-…). اطبع الملصق من زر «طباعة» أعلى الطلب.</value></data>
 </root>

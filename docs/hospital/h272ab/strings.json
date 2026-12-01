@@ -1,0 +1,15 @@
+{
+ "unit": "H272AB - H272ab: where the bedside scan's codes are printed",
+ "strings": {
+  "The file number printed on the patient's wristband (MRN-…). The reception prints the wristband from the patient's card.": {
+   "ar": "رقم الملف المطبوع على سوار المريض (MRN-…). يطبع الاستقبال السوار من بطاقة المريض.",
+   "en": "The file number printed on the patient's wristband (MRN-…). The reception prints the wristband from the patient's card.",
+   "fr": "Le numéro de dossier imprimé sur le bracelet du patient (MRN-…). L'accueil imprime le bracelet depuis la fiche du patient."
+  },
+  "The order number printed on the tube's label (LAB-…). Print the label from Print at the top of the order.": {
+   "ar": "رقم الطلب المطبوع على ملصق الأنبوب (LAB-…). اطبع الملصق من زر «طباعة» أعلى الطلب.",
+   "en": "The order number printed on the tube's label (LAB-…). Print the label from Print at the top of the order.",
+   "fr": "Le numéro de demande imprimé sur l'étiquette du tube (LAB-…). Imprimez l'étiquette depuis Imprimer en haut de la demande."
+  }
+ }
+}

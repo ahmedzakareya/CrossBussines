@@ -4,37 +4,54 @@
     the blood unit's bag, the baby's band): a scanner types into the first box and its Enter moves to the second; the
     second Enter confirms. "The scan cannot be made" opens the reason instead. Theme modal; no browser dialogs.
     Usage: hpScanPair({ title, first, second, firstHint, secondHint }).then(function (r) { r = null | { first, second, override } })
+    H272 — optional: firstWhere / secondWhere say under each box where its code is printed; need is the message when neither
+    the two codes nor a reason is given; send(r) → Promise<{ ok, error, key }> keeps the window open and puts a refusal under
+    the box it is about (firstKeys / secondKeys name the server keys of each box; any other refusal goes under the reason
+    or the first box). With send, the promise resolves with r only once the step is saved.
 *@
 <div class="modal fade" id="hpScanPair" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content">
     <div class="modal-header"><h2 class="fw-bold m-0 fs-4" data-sp-title></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10">
-        <div class="mb-4"><label class="form-label"><i class="ki-outline ki-user-square fs-5 me-1"></i><span data-sp-first-label></span></label>
-            <input class="form-control form-control-solid hp-num" dir="ltr" autocomplete="off" maxlength="120" data-sp-first /></div>
-        <div class="mb-3"><label class="form-label"><i class="ki-outline ki-scan-barcode fs-5 me-1"></i><span data-sp-second-label></span></label>
-            <input class="form-control form-control-solid hp-num" dir="ltr" autocomplete="off" maxlength="200" data-sp-second /></div>
-        <a href="#" class="fs-7 fw-semibold" data-sp-noscan>@T["The scan cannot be made"]</a>
-        <div class="mt-3 d-none" data-sp-reason-wrap><label class="form-label required">@T["Why the scan cannot be made"]</label>
-            <input class="form-control form-control-solid" maxlength="300" data-sp-reason />
+        <div class="mb-5"><label class="form-label"><i class="ki-outline ki-user-square fs-5 me-1"></i><span data-sp-first-label></span></label>
+            <input class="form-control form-control-solid hp-num" dir="ltr" autocomplete="off" maxlength="120" data-sp-first />
+            <div class="form-text fs-7 text-gray-600 d-none" data-sp-first-where></div><div data-sp-err="first"></div></div>
+        <div class="mb-5"><label class="form-label"><i class="ki-outline ki-scan-barcode fs-5 me-1"></i><span data-sp-second-label></span></label>
+            <input class="form-control form-control-solid hp-num" dir="ltr" autocomplete="off" maxlength="200" data-sp-second />
+            <div class="form-text fs-7 text-gray-600 d-none" data-sp-second-where></div><div data-sp-err="second"></div></div>
+        <button type="button" class="btn btn-sm btn-light-primary" data-sp-noscan><i class="ki-duotone ki-information-5 fs-4"><span class="path1"></span><span class="path2"></span><span class="path3"></span></i>@T["The scan cannot be made"]</button>
+        <div class="mt-4 d-none" data-sp-reason-wrap><label class="form-label required">@T["Why the scan cannot be made"]</label>
+            <input class="form-control form-control-solid" maxlength="300" data-sp-reason /><div data-sp-err="reason"></div>
             <div class="form-text text-danger">@T["A step done without the scan counts against the ward's scanning."]</div></div>
     </div>
     <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-sp-ok><i class="ki-outline ki-check fs-4"></i>@T["Confirm"]</button></div>
 </div></div></div>
 <script>
     (function () {
-        var el = document.getElementById('hpScanPair'), settle = null;
+        var el = document.getElementById('hpScanPair'), settle = null, opt = {};
         function q(s) { return el.querySelector(s); }
+        function where(k, text) { var w = q('[data-sp-' + k + '-where]'); w.textContent = text || ''; w.classList.toggle('d-none', !text); }
+        function clearErr() { el.querySelectorAll('[data-sp-err]').forEach(function (d) { d.innerHTML = ''; }); el.querySelectorAll('.is-invalid').forEach(function (i) { i.classList.remove('is-invalid'); }); }
+        function err(k, text) {
+            var box = q('[data-sp-err="' + k + '"]'), inp = q(k === 'reason' ? '[data-sp-reason]' : '[data-sp-' + k + ']');
+            box.innerHTML = ''; var m = document.createElement('div'); m.className = 'invalid-feedback d-block fs-7 fw-semibold'; m.textContent = text; box.appendChild(m);
+            if (inp) { inp.classList.add('is-invalid'); inp.focus(); }
+        }
         window.hpScanPair = function (o) {
-            q('[data-sp-title]').textContent = o.title || '';
-            q('[data-sp-first-label]').textContent = o.first; q('[data-sp-second-label]').textContent = o.second;
-            q('[data-sp-first]').placeholder = o.firstHint || ''; q('[data-sp-second]').placeholder = o.secondHint || '';
+            opt = o || {};
+            q('[data-sp-title]').textContent = opt.title || '';
+            q('[data-sp-first-label]').textContent = opt.first; q('[data-sp-second-label]').textContent = opt.second;
+            q('[data-sp-first]').placeholder = opt.firstHint || ''; q('[data-sp-second]').placeholder = opt.secondHint || '';
+            where('first', opt.firstWhere); where('second', opt.secondWhere);
             ['[data-sp-first]', '[data-sp-second]', '[data-sp-reason]'].forEach(function (k) { q(k).value = ''; });
-            q('[data-sp-reason-wrap]').classList.add('d-none');
+            q('[data-sp-reason-wrap]').classList.add('d-none'); clearErr(); q('[data-sp-ok]').disabled = false;
             bootstrap.Modal.getOrCreateInstance(el).show();
             return new Promise(function (resolve) { settle = resolve; });
         };
         function finish(v) { var s = settle; settle = null; if (s) s(v); }
         el.addEventListener('shown.bs.modal', function () { q('[data-sp-first]').focus(); });
         el.addEventListener('hidden.bs.modal', function () { finish(null); });
+        el.addEventListener('input', function (e) { var k = e.target.hasAttribute('data-sp-first') ? 'first' : e.target.hasAttribute('data-sp-second') ? 'second' : e.target.hasAttribute('data-sp-reason') ? 'reason' : null;
+            if (k) { e.target.classList.remove('is-invalid'); q('[data-sp-err="' + k + '"]').innerHTML = ''; } });
         el.addEventListener('keydown', function (e) {
             if (e.key !== 'Enter') return;
             if (e.target.hasAttribute('data-sp-first')) { e.preventDefault(); q('[data-sp-second]').focus(); }
@@ -42,9 +59,23 @@
         });
         el.addEventListener('click', function (e) {
             if (e.target.closest('[data-sp-noscan]')) { e.preventDefault(); q('[data-sp-reason-wrap]').classList.remove('d-none'); q('[data-sp-reason]').focus(); return; }
-            if (!e.target.closest('[data-sp-ok]')) return;
+            var ok = e.target.closest('[data-sp-ok]'); if (!ok) return;
             var r = { first: q('[data-sp-first]').value.trim() || null, second: q('[data-sp-second]').value.trim() || null, override: q('[data-sp-reason]').value.trim() || null };
-            var s = settle; settle = null; bootstrap.Modal.getOrCreateInstance(el).hide(); if (s) s(r);
+            clearErr();
+            if (!opt.send) { var s = settle; settle = null; bootstrap.Modal.getOrCreateInstance(el).hide(); if (s) s(r); return; }
+            // what the window can see is missing is said under its box before anything is sent
+            if (!r.override && !(r.first && r.second)) {
+                var open = !q('[data-sp-reason-wrap]').classList.contains('d-none');
+                err(open ? 'reason' : !r.first ? 'first' : 'second', opt.need || '');
+                return;
+            }
+            ok.disabled = true;
+            Promise.resolve(opt.send(r)).then(function (res) {
+                ok.disabled = false;
+                if (res && res.ok) { var s2 = settle; settle = null; bootstrap.Modal.getOrCreateInstance(el).hide(); if (s2) s2(r); return; }
+                var key = res && res.key, text = (res && res.error) || '';
+                err((opt.firstKeys || []).indexOf(key) >= 0 ? 'first' : (opt.secondKeys || []).indexOf(key) >= 0 ? 'second' : r.override ? 'reason' : 'first', text);
+            }, function () { ok.disabled = false; });
         });
     })();
 </script>

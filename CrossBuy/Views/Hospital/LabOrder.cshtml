@@ -253,13 +253,19 @@
                 cell.innerHTML = f ? '<span class="hp-flag hp-flag-' + f + '">' + f + '</span>' : '<span class="text-gray-400">—</span>';
             });
             // H206: the specimen is collected with the wristband and the tube's label scanned, or with the reason
+            // H272: each box says where its code is printed, and a refusal is said under the box it is about (the owner could
+            // not tell where the wristband's and the tube's codes come from, and the error came as a toast)
             var SP = { title: @Json.Serialize(T["Collect the specimen"].Value), first: @Json.Serialize(T["Wristband"].Value), second: @Json.Serialize(T["Tube label"].Value),
-                firstHint: @Json.Serialize(T["Scan the wristband"].Value), secondHint: @Json.Serialize(T["Scan the tube's label"].Value) };
+                firstHint: @Json.Serialize(T["Scan the wristband"].Value), secondHint: @Json.Serialize(T["Scan the tube's label"].Value),
+                firstWhere: @Json.Serialize(T["The file number printed on the patient's wristband (MRN-…). The reception prints the wristband from the patient's card."].Value),
+                secondWhere: @Json.Serialize(T["The order number printed on the tube's label (LAB-…). Print the label from Print at the top of the order."].Value),
+                need: @Json.Serialize(T[CrossBuy.BL.Hospital.HospitalBedsideScanRules.ScanOrReasonSpecimen].Value),
+                firstKeys: [@Json.Serialize(CrossBuy.BL.Hospital.HospitalBedsideScanRules.WrongPatient)], secondKeys: [@Json.Serialize(CrossBuy.BL.Hospital.HospitalBedsideScanRules.WrongTube)] };
             document.addEventListener('click', function (e) {
                 var c = e.target.closest('[data-collect]'); if (!c) return;
-                hpScanPair(Object.assign({}, SP, { title: SP.title + ' — ' + c.getAttribute('data-what') })).then(function (r) {
-                    if (!r) return; c.disabled = true;
-                    post('Collect', { wristband: r.first, tube: r.second, scanOverride: r.override }).then(done(c));
+                hpScanPair(Object.assign({}, SP, { title: SP.title + ' — ' + c.getAttribute('data-what'),
+                    send: function (r) { return post('Collect', { wristband: r.first, tube: r.second, scanOverride: r.override }); } })).then(function (r) {
+                    if (!r) return; toast('success', W.saved); swap();
                 });
             });
             // H230: the culture's bench work
