@@ -19,6 +19,7 @@ namespace CrossBuy.BL.Hospital
 	public static class HospitalJourney
 	{
 		public const string CheckIn = "check-in", Consult = "consult", LabSample = "lab-sample", Imaging = "imaging",
+			LabReceive = "lab-receive", LabResult = "lab-result", LabVerify = "lab-verify",
 			Dispense = "dispense", Ward = "ward", Collect = "collect", CloseBill = "close-bill";
 
 		/// The open steps of the patient, in the order they are walked. `root` is the module's base path ("/Hospital").
@@ -45,9 +46,19 @@ namespace CrossBuy.BL.Hospital
 			else if (visit != null) Add(Consult, HospitalActions.Consult, "clinic", $"{root}/Worklist?doctor={visit.PractitionerId}");
 
 			// what the visit or the stay ordered and is still waiting
-			var lab = await db.HospitalLabOrders.AsNoTracking().Where(o => o.CompanyId == c && o.PatientId == patientId && o.Status == HospitalLabStatus.Ordered)
-				.OrderBy(o => o.OrderedAt).Select(o => (int?)o.ID).FirstOrDefaultAsync(ct);
-			if (lab is int lo) Add(LabSample, HospitalActions.Lab, "lab", $"{root}/Lab/{lo}");
+			// H272: the lab's own steps too (the owner: after each lab step, offer the next one to whoever may do it) — the
+			// earliest open order says what the lab does next: sample, receive, result, verify
+			var lab = await db.HospitalLabOrders.AsNoTracking().Where(o => o.CompanyId == c && o.PatientId == patientId
+					&& (o.Status == HospitalLabStatus.Ordered || o.Status == HospitalLabStatus.Collected || o.Status == HospitalLabStatus.Received || o.Status == HospitalLabStatus.Resulted))
+				.OrderBy(o => o.OrderedAt).ThenBy(o => o.ID).Select(o => new { o.ID, o.Status }).FirstOrDefaultAsync(ct);
+			if (lab != null)
+			{
+				var (key, action) = lab.Status == HospitalLabStatus.Collected ? (LabReceive, HospitalActions.Lab)
+					: lab.Status == HospitalLabStatus.Received ? (LabResult, HospitalActions.Lab)
+					: lab.Status == HospitalLabStatus.Resulted ? (LabVerify, HospitalActions.LabVerify)
+					: (LabSample, HospitalActions.Lab);
+				Add(key, action, "lab", $"{root}/Lab/{lab.ID}");
+			}
 			var rad = await db.HospitalRadOrders.AsNoTracking().Where(o => o.CompanyId == c && o.PatientId == patientId
 					&& (o.Status == HospitalRadStatus.Scheduled || o.Status == HospitalRadStatus.Arrived || o.Status == HospitalRadStatus.Scanning))
 				.OrderBy(o => o.ID).Select(o => (int?)o.ID).FirstOrDefaultAsync(ct);

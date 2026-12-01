@@ -215,6 +215,7 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/hospital/hospital-journey.js" asp-append-version="true"></script>
     <partial name="_HospitalPrompt" />
     <partial name="_HospitalScanPair" />
     <script>
@@ -239,7 +240,9 @@
                     if (window.bootstrap) document.querySelectorAll('#kt_app_content [data-bs-toggle="tooltip"]').forEach(function (el) { bootstrap.Tooltip.getOrCreateInstance(el); });
                 });
             }
-            function done(btn, msg) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', msg || W.saved); swap(); }; }
+            // H272: after a lab step the patient's journey says what comes next and offers it to whoever may do it
+            function journey(key) { swap(); if (window.HospitalJourney) HospitalJourney.after(@o.PatientId, key, { root: @Json.Serialize(Url.Content("~/Hospital")) }); }
+            function done(btn, msg, key) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } if (key) { journey(key); return; } toast('success', msg || W.saved); swap(); }; }
             // The flag as you type — the same rule as the server (HospitalLabService.Flag); the server's is the one stored.
             function flagOf(inp) {
                 var v = parseFloat(inp.value); if (inp.value.trim() === '' || isNaN(v)) return '';
@@ -265,7 +268,7 @@
                 var c = e.target.closest('[data-collect]'); if (!c) return;
                 hpScanPair(Object.assign({}, SP, { title: SP.title + ' — ' + c.getAttribute('data-what'),
                     send: function (r) { return post('Collect', { wristband: r.first, tube: r.second, scanOverride: r.override }); } })).then(function (r) {
-                    if (!r) return; toast('success', W.saved); swap();
+                    if (!r) return; journey('lab-sample');
                 });
             });
             // H230: the culture's bench work
@@ -319,12 +322,12 @@
                 if (msg && !t.hasAttribute('data-confirmed')) { cbConfirm(msg, { kind: t.getAttribute('data-confirm-kind') || 'primary' }).then(function (ok) { if (ok) { t.setAttribute('data-confirmed', ''); t.click(); } }); return; }
                 t.removeAttribute('data-confirmed');
                 t.disabled = true;
-                if (t.hasAttribute('data-step')) { var s = t.getAttribute('data-step'); post(s).then(done(t, s === 'Verify' ? W.verified : null)); return; }
+                if (t.hasAttribute('data-step')) { var s = t.getAttribute('data-step'); post(s).then(done(t, s === 'Verify' ? W.verified : null, s === 'Receive' ? 'lab-receive' : s === 'Verify' ? 'lab-verify' : null)); return; }
                 if (t.hasAttribute('data-priority')) { post('Priority', { priority: t.getAttribute('data-priority') }).then(done(t)); return; }
                 var values = {};
                 document.querySelectorAll('[data-analyte]').forEach(function (i) { values[i.getAttribute('data-analyte')] = i.value; });
                 var c = document.querySelector('[data-comment]');
-                post('Results', { values: values, comment: c ? c.value : null }).then(done(t));
+                post('Results', { values: values, comment: c ? c.value : null }).then(done(t, null, 'lab-result'));
             });
         })();
     </script>

@@ -66,6 +66,18 @@ namespace CrossBuy.Tests
 			await host.Db.HospitalDispenses.Where(d => d.PatientId == pid).ExecuteUpdateAsync(u => u.SetProperty(d => d.Status, HospitalDispenseStatus.Dispensed));
 			Assert.Equal("collect", await Keys(pid));
 
+			// H272: the lab's own steps follow its order — sample, receive, result, verify — then it leaves the journey
+			var lo = new HospitalLabOrder { CompanyId = 1, AccessionNo = "LAB-T1", PatientId = pid, Code = "LAB-X", Name = "x", Status = HospitalLabStatus.Ordered, OrderedAt = now };
+			host.Seed.HospitalLabOrders.Add(lo); await host.Seed.SaveChangesAsync();
+			foreach (var (status, key) in new[] { (HospitalLabStatus.Ordered, "lab-sample"), (HospitalLabStatus.Collected, "lab-receive"), (HospitalLabStatus.Received, "lab-result"), (HospitalLabStatus.Resulted, "lab-verify"), (HospitalLabStatus.Verified, "") })
+			{
+				await host.Db.HospitalLabOrders.Where(o => o.ID == lo.ID).ExecuteUpdateAsync(u => u.SetProperty(o => o.Status, status));
+				steps = await HospitalJourney.StepsAsync(host.Db, Ctx(), billing, pid, today, now, "/Hospital", default);
+				Assert.Equal(key == "" ? "collect" : key + ",collect", string.Join(",", steps.Select(s => s.Key)));
+				if (key == "lab-verify") Assert.Equal(HospitalActions.LabVerify, steps[0].Action);
+				if (key != "") Assert.Equal($"/Hospital/Lab/{lo.ID}", steps[0].Url);
+			}
+
 			// another patient's work is never his
 			Assert.Equal("", await Keys(other));
 		}

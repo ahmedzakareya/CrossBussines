@@ -10963,4 +10963,7 @@
   <data name="The order number printed on the tube's label (LAB-…). Print the label from Print at the top of the order." xml:space="preserve"><value>رقم الطلب المطبوع على ملصق الأنبوب (LAB-…). اطبع الملصق من زر «طباعة» أعلى الطلب.</value></data>
   <data name="Save the results of {0}: {1}?" xml:space="preserve"><value>حفظ نتائج {0}: {1}؟</value></data>
   <data name="Enter at least one result" xml:space="preserve"><value>أدخل نتيجة واحدة على الأقل</value></data>
+  <data name="Journey step: lab-receive" xml:space="preserve"><value>استلام العينة في المختبر</value></data>
+  <data name="Journey step: lab-result" xml:space="preserve"><value>إدخال نتيجة التحليل</value></data>
+  <data name="Journey step: lab-verify" xml:space="preserve"><value>اعتماد نتيجة التحليل</value></data>
 </root>

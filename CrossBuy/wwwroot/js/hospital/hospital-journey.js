@@ -5,7 +5,7 @@
 (function () {
 	'use strict';
 	var ICONS = {
-		'check-in': ['user-tick', 3], 'consult': ['pulse', 2], 'lab-sample': ['test-tubes', 2], 'imaging': ['picture', 2],
+		'check-in': ['user-tick', 3], 'consult': ['pulse', 2], 'lab-sample': ['test-tubes', 2], 'lab-receive': ['entrance-left', 2], 'lab-result': ['notepad-edit', 2], 'lab-verify': ['shield-tick', 2], 'imaging': ['picture', 2],
 		'dispense': ['capsule', 2], 'ward': ['home-2', 2], 'collect': ['wallet', 4], 'close-bill': ['bill', 6]
 	};
 	function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

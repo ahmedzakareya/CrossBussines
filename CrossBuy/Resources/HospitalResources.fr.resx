@@ -10812,4 +10812,7 @@
   <data name="The order number printed on the tube's label (LAB-…). Print the label from Print at the top of the order." xml:space="preserve"><value>Le numéro de demande imprimé sur l'étiquette du tube (LAB-…). Imprimez l'étiquette depuis Imprimer en haut de la demande.</value></data>
   <data name="Save the results of {0}: {1}?" xml:space="preserve"><value>Enregistrer les résultats de {0} : {1} ?</value></data>
   <data name="Enter at least one result" xml:space="preserve"><value>Saisissez au moins un résultat</value></data>
+  <data name="Journey step: lab-receive" xml:space="preserve"><value>Recevoir l'échantillon au laboratoire</value></data>
+  <data name="Journey step: lab-result" xml:space="preserve"><value>Saisir le résultat de l'analyse</value></data>
+  <data name="Journey step: lab-verify" xml:space="preserve"><value>Valider le résultat de l'analyse</value></data>
 </root>

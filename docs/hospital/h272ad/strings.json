@@ -1,0 +1,20 @@
+{
+ "unit": "H272AD - H272ad: the lab's steps in the patient's journey",
+ "strings": {
+  "Journey step: lab-receive": {
+   "ar": "استلام العينة في المختبر",
+   "en": "Receive the specimen in the lab",
+   "fr": "Recevoir l'échantillon au laboratoire"
+  },
+  "Journey step: lab-result": {
+   "ar": "إدخال نتيجة التحليل",
+   "en": "Enter the test result",
+   "fr": "Saisir le résultat de l'analyse"
+  },
+  "Journey step: lab-verify": {
+   "ar": "اعتماد نتيجة التحليل",
+   "en": "Verify the test result",
+   "fr": "Valider le résultat de l'analyse"
+  }
+ }
+}
