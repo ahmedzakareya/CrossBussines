@@ -34,8 +34,9 @@
     <li><span class="n">Chapter 7</span><span class="t">The visit's bill</span><span class="dots"></span><span class="p"><a href="#ch7"></a></span></li>
     <li><span class="n">Chapter 8</span><span class="t">The laboratory</span><span class="dots"></span><span class="p"><a href="#ch8"></a></span></li>
     <li><span class="n">Chapter 9</span><span class="t">The pharmacy</span><span class="dots"></span><span class="p"><a href="#ch9"></a></span></li>
+    <li><span class="n">Chapter 10</span><span class="t">Collecting the payment</span><span class="dots"></span><span class="p"><a href="#ch10"></a></span></li>
   </ol>
-  <p class="toc-note">The chapters that follow (the payment, closing the bill, and the other clinics) join the book once their steps pass on the system.</p>
+  <p class="toc-note">The chapters that follow (closing the bill, and the other clinics) join the book once their steps pass on the system.</p>
 </section>
 
 <section class="chapter" id="preface">
@@ -185,4 +186,18 @@
   </dl></aside>
   <p><b class="run">Dispensing.</b> <b class="ui">Dispense</b> takes the pen out of the hospital pharmacy's stock, from the batch nearest its expiry (GLAR-2703). Its cost is posted to the accounts, and its line joins the visit's bill at 9.750 KWD, bringing the total to 92.750 KWD. The patient's way then points to the next stop: <b class="ui">collect the payment at the counter</b>.</p>
   <figure><img src="img/en/11-pharmacy.png" alt=""><figcaption><span class="fn">Figure 10.</span>The prescription after dispensing: the three steps done, the pen with its batch, and the pharmacist's intervention, accepted by the doctor.</figcaption></figure>
+</section>
+
+<section class="chapter" id="ch10">
+  <div class="opener" data-running="Chapter 10 · The payment"><div class="num">CHAPTER TEN</div><svg class="rule" viewBox="0 0 60 12" aria-hidden="true"><polyline points="0,6 20,6 24,1 29,11 33,4 36,6 60,6" fill="none" stroke="#3A5795" stroke-width="1.4"/></svg><h2>Collecting the payment</h2>
+    <div class="path">The way: the <b>Next step</b> button on any of the visit's pages, or <b>Patients &amp; front desk › Front desk</b>, then the patient</div></div>
+  <p class="open"><span class="w">After</span> the dispense, all that is left for the patient is to pay. The <b class="ui">Next step</b> button on the prescription says so: “Collect the payment at the counter”. Pressed, it opens the front desk on this patient's card, with the amount due and a <b class="ui">Collect at the counter</b> button.</p>
+  <p>In the payment window the receptionist types the amount, chooses how it is paid and confirms. The system issues a numbered receipt on the open cash shift, and posts a balanced entry to the accounts: cash is debited and the patient's account credited. The bill's <b class="ui">Due from the patient</b> becomes zero, and its second step, collecting the patient's share, is ticked.</p>
+  <aside class="values"><h4>What to type</h4><dl>
+    <dt>Amount</dt><dd>92.750</dd>
+    <dt>Method</dt><dd>Cash</dd>
+    <dt>Receipt</dt><dd>RCPT-000011</dd>
+  </dl></aside>
+  <p>This patient pays for himself, so no insurer has a share. Had he been insured, the bill would split every line between the insurer's share and the patient's, and only the patient's share would be collected at the counter.</p>
+  <figure><img src="img/en/12-paid.png" alt=""><figcaption><span class="fn">Figure 11.</span>The bill after payment: nothing due from the patient, its five lines, and the last step, closed and posted, still to come.</figcaption></figure>
 </section>

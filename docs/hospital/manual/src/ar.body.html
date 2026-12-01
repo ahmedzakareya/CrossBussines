@@ -34,8 +34,9 @@
     <li><span class="n">الفصل السابع</span><span class="t">فاتورة الزيارة</span><span class="dots"></span><span class="p"><a href="#ch7"></a></span></li>
     <li><span class="n">الفصل الثامن</span><span class="t">المختبر</span><span class="dots"></span><span class="p"><a href="#ch8"></a></span></li>
     <li><span class="n">الفصل التاسع</span><span class="t">الصيدلية</span><span class="dots"></span><span class="p"><a href="#ch9"></a></span></li>
+    <li><span class="n">الفصل العاشر</span><span class="t">التحصيل عند الشباك</span><span class="dots"></span><span class="p"><a href="#ch10"></a></span></li>
   </ol>
-  <p class="toc-note">تُضاف الفصول التالية (التحصيل، وإغلاق الفاتورة، وبقية العيادات) بعد أن تنجح خطواتها على النظام.</p>
+  <p class="toc-note">تُضاف الفصول التالية (إغلاق الفاتورة، وبقية العيادات) بعد أن تنجح خطواتها على النظام.</p>
 </section>
 
 <section class="chapter" id="preface">
@@ -185,4 +186,18 @@
   </dl></aside>
   <p><b class="run">الصرف.</b> بزر <b class="ui">صرف</b> يخرج القلم من مخزون صيدلية المستشفى، من التشغيلة الأقرب انتهاءً (<span class="ltr">GLAR-2703</span>). ويُقيَّد ثمنه في الحسابات، ويُضاف سطره إلى فاتورة الزيارة بـ <span class="ltr">9.750</span> د.ك، فيصير إجماليها <span class="ltr">92.750</span> د.ك. ثم تدلّ نافذة مسار المريض على المحطة التالية: <b class="ui">تحصيل المبلغ عند الشباك</b>.</p>
   <figure><img src="img/11-pharmacy.png" alt=""><figcaption><span class="fn">الشكل 10</span>الروشتة بعد الصرف: الخطوات الثلاث وقد تمّت، والقلم من تشغيلته، وتدخّل الصيدلي وقد قبلته الطبيبة.</figcaption></figure>
+</section>
+
+<section class="chapter" id="ch10">
+  <div class="opener" data-running="الفصل العاشر · التحصيل"><div class="num">الفصل العاشر</div><svg class="rule" viewBox="0 0 60 12" aria-hidden="true"><polyline points="60,6 40,6 36,1 31,11 27,4 24,6 0,6" fill="none" stroke="#3A5795" stroke-width="1.4"/></svg><h2>التحصيل عند الشباك</h2>
+    <div class="path">الطريق: زر <b>الخطوة التالية</b> في أي صفحة من صفحات الزيارة، أو <b>المرضى والاستقبال ← مكتب الاستقبال</b> ثم المريض</div></div>
+  <p class="open"><span class="w">بعد</span> الصرف لم يبقَ على المريض إلا أن يدفع. وزر <b class="ui">الخطوة التالية</b> في صفحة الروشتة يقول ذلك: «تحصيل المبلغ عند الشباك». فإذا ضُغط فتح مكتب الاستقبال على بطاقة المريض نفسه، وفيها الإجمالي المستحق وزر <b class="ui">التحصيل عند الشباك</b>.</p>
+  <p>في نافذة التحصيل يكتب الموظف المبلغ ويختار طريقة الدفع، ثم يؤكد. يُصدر النظام إيصالًا مرقّمًا ويُسجّله على وردية الخزينة المفتوحة. ويُقيّد في الحسابات قيدًا متوازنًا: النقدية مدينة، وحساب المريض دائن. وتصير خانة <b class="ui">المتبقي على المريض</b> في الفاتورة صفرًا، وتتعلّم خطوتها الثانية «تحصيل حصة المريض».</p>
+  <aside class="values"><h4>ما يُكتب</h4><dl>
+    <dt>المبلغ</dt><dd class="ltr">92.750</dd>
+    <dt>طريقة الدفع</dt><dd>نقدي</dd>
+    <dt>الإيصال</dt><dd class="ltr">RCPT-000011</dd>
+  </dl></aside>
+  <p>ومريضنا يدفع على نفقته، فلا حصة فيها لشركة تأمين. ولو كان مؤمَّنًا لقسمت الفاتورة كل سطر بين حصة التأمين وحصة المريض، ولم يُحصَّل عند الشباك إلا حصة المريض.</p>
+  <figure><img src="img/12-paid.png" alt=""><figcaption><span class="fn">الشكل 11</span>الفاتورة بعد التحصيل: المتبقي على المريض صفر، وسطورها الخمسة، والخطوة الأخيرة «مغلقة ومرحّلة» بانتظار الإغلاق.</figcaption></figure>
 </section>
