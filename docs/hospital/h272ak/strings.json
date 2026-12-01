@@ -1,0 +1,15 @@
+{
+ "unit": "H272AK - H272ak: insurance verification confirmed before saving",
+ "strings": {
+  "Record the insurance verification: {0}, verified by {1}?": {
+   "ar": "تسجيل التحقق من التأمين: {0}، والتحقق عن طريق {1}؟",
+   "en": "Record the insurance verification: {0}, verified by {1}?",
+   "fr": "Enregistrer la vérification de l'assurance : {0}, vérifiée par {1} ?"
+  },
+  "Ask the insurer to approve {0}?": {
+   "ar": "طلب موافقة شركة التأمين على {0}؟",
+   "en": "Ask the insurer to approve {0}?",
+   "fr": "Demander à l'assureur d'approuver {0} ?"
+  }
+ }
+}

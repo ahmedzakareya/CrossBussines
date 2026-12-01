@@ -422,7 +422,8 @@
             var W9 = { title: @Json.Serialize(T["Documents and contact"].Value), saved: @Json.Serialize(T["Saved"].Value), stop: @Json.Serialize(T["Why is {0} no longer the patient's representative?"].Value),
                 optout: @Json.Serialize(T["Why does the patient want no messages?"].Value), optin: @Json.Serialize(T["Allow messages to the patient again?"].Value), sent: @Json.Serialize(T["The message is queued"].Value),
                 uploaded: @Json.Serialize(T["The scan is saved on the patient's file"].Value), body: @Json.Serialize(T["Write the message"].Value) };   // H163
-            var W8 = { title: @Json.Serialize(T["Insurance for this visit"].Value), saved: @Json.Serialize(T["The verification is recorded"].Value), asked: @Json.Serialize(T["The approval is requested"].Value) };   // H162
+            var W8 = { title: @Json.Serialize(T["Insurance for this visit"].Value), saved: @Json.Serialize(T["The verification is recorded"].Value), asked: @Json.Serialize(T["The approval is requested"].Value),
+                ask: @Json.Serialize(T["Record the insurance verification: {0}, verified by {1}?"].Value), askApproval: @Json.Serialize(T["Ask the insurer to approve {0}?"].Value) };   // H162
             var W7 = { title: @Json.Serialize(T["Check out"].Value), why: @Json.Serialize(T["Something is still open: write why the visit is closed anyway"].Value), done: @Json.Serialize(T["Checked out"].Value) };
             var W6 = { gap: @Json.Serialize(T["Follow up a check-in step"].Value), reason: @Json.Serialize(T["Write why it could not be finished at the counter"].Value), opened: @Json.Serialize(T["Followed up; it is on the check-in gaps list."].Value),
                 done: @Json.Serialize(T["Mark \"{0}\" as finished?"].Value), take: @Json.Serialize(T["Take this follow-up as yours?"].Value) };
@@ -838,14 +839,27 @@
                     var ap = cb2.getAttribute('data-appointment'); ctPost('/Message', { appointmentId: ap ? Number(ap) : null, body: bd }, t, 'messages', W9.sent); return; }
                 if ((t = e.target.closest('[data-ct-scan]'))) { e.preventDefault(); var fi = ctBox().querySelector('[data-ct-file]'); fi.setAttribute('data-kind', t.getAttribute('data-ct-scan')); fi.value = ''; fi.click(); return; }
                 if ((t = e.target.closest('[data-desk-coverage]'))) { e.preventDefault(); windowOf(W8.title, U.coverage + t.getAttribute('data-desk-coverage'), 'mw-850px'); return; }   // H162
+                // H272: the verification and the approval request are confirmed first, saying what they record, and a refusal is
+                // said under the decision in the window (the owner: a confirmation before every save; never a toast)
                 if ((t = e.target.closest('[data-cov-save]'))) { e.preventDefault();
                     var vb = mBody.querySelector('[data-coverage]'), sel = vb.querySelector('[data-cov="decision"]'), opt = sel.options[sel.selectedIndex], f = function (k) { return vb.querySelector('[data-cov="' + k + '"]').value.trim(); };
-                    var vid = t.getAttribute('data-cov-save'), vbtn = t; vbtn.disabled = true;
-                    post(U.coverage + vid, { decision: sel.value, policyId: opt && opt.getAttribute('data-policy') ? Number(opt.getAttribute('data-policy')) : null, source: f('source'), reference: f('reference') || null, note: f('note') || null })
-                        .then(function (r) { vbtn.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W8.saved); windowOf(W8.title, U.coverage + vid, 'mw-850px'); if (current) openCard(current, false); }); return; }
+                    var srcSel = vb.querySelector('[data-cov="source"]');
+                    var vid = t.getAttribute('data-cov-save'), vbtn = t;
+                    var covErr = function (msg) { var old = vb.querySelector('[data-cov-err]'); if (old) old.remove(); if (!msg) return; var d = document.createElement('div'); d.className = 'invalid-feedback d-block fs-7 fw-semibold'; d.setAttribute('data-cov-err', ''); d.textContent = msg; (sel.nextElementSibling && sel.nextElementSibling.classList.contains('select2') ? sel.nextElementSibling : sel).after(d); };
+                    covErr(null);
+                    cbConfirm(W8.ask.replace('{0}', opt ? opt.text.trim() : '').replace('{1}', srcSel && srcSel.selectedIndex >= 0 ? srcSel.options[srcSel.selectedIndex].text : ''), { kind: 'primary' }).then(function (ok) {
+                        if (!ok) return; vbtn.disabled = true;
+                        post(U.coverage + vid, { decision: sel.value, policyId: opt && opt.getAttribute('data-policy') ? Number(opt.getAttribute('data-policy')) : null, source: f('source'), reference: f('reference') || null, note: f('note') || null })
+                            .then(function (r) { vbtn.disabled = false; if (!r.ok) { covErr(r.error || W.failed); return; } toastr.success(W8.saved); windowOf(W8.title, U.coverage + vid, 'mw-850px'); if (current) openCard(current, false); });
+                    }); return; }
                 if ((t = e.target.closest('[data-cov-preauth]'))) { e.preventDefault();
-                    var cid2 = mBody.querySelector('[data-coverage]').getAttribute('data-coverage'), pb = t; pb.disabled = true;
-                    post(U.coverage + cid2 + '/Preauth/' + t.getAttribute('data-cov-preauth')).then(function (r) { pb.disabled = false; if (!r.ok) { toastr.error(r.error || W.failed); return; } toastr.success(W8.asked); windowOf(W8.title, U.coverage + cid2, 'mw-850px'); }); return; }
+                    var cid2 = mBody.querySelector('[data-coverage]').getAttribute('data-coverage'), pb = t, prow = t.closest('tr'), what = prow ? (prow.querySelector('td') || {}).innerText.split(/\r?\n/)[0].trim() : '';
+                    cbConfirm(W8.askApproval.replace('{0}', what), { kind: 'primary' }).then(function (ok) {
+                        if (!ok) return; pb.disabled = true;
+                        post(U.coverage + cid2 + '/Preauth/' + pb.getAttribute('data-cov-preauth')).then(function (r) { pb.disabled = false;
+                            if (!r.ok) { var d = document.createElement('div'); d.className = 'invalid-feedback d-block fs-8 fw-semibold'; d.textContent = r.error || W.failed; pb.after(d); return; }
+                            toastr.success(W8.asked); windowOf(W8.title, U.coverage + cid2, 'mw-850px'); });
+                    }); return; }
                 if ((t = e.target.closest('[data-desk-checkout]'))) { e.preventDefault(); windowOf(W7.title, U.checkout + t.getAttribute('data-desk-checkout'), 'mw-700px'); return; }   // H160
                 if ((t = e.target.closest('[data-co-close]'))) { e.preventDefault();
                     var cbox = mBody.querySelector('[data-checkout]'), note = (cbox.querySelector('[data-co-note]') || {}).value || '';

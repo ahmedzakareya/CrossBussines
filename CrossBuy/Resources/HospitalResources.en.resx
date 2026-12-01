@@ -10823,4 +10823,6 @@
   <data name="Save the dental benefit of {0}?" xml:space="preserve"><value>Save the dental benefit of {0}?</value></data>
   <data name="Enter the date the policy starts" xml:space="preserve"><value>Enter the date the policy starts</value></data>
   <data name="Choose the insurance company or contract" xml:space="preserve"><value>Choose the insurance company or contract</value></data>
+  <data name="Record the insurance verification: {0}, verified by {1}?" xml:space="preserve"><value>Record the insurance verification: {0}, verified by {1}?</value></data>
+  <data name="Ask the insurer to approve {0}?" xml:space="preserve"><value>Ask the insurer to approve {0}?</value></data>
 </root>

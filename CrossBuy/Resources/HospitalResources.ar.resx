@@ -10974,4 +10974,6 @@
   <data name="Save the dental benefit of {0}?" xml:space="preserve"><value>حفظ تغطية الأسنان لـ {0}؟</value></data>
   <data name="Enter the date the policy starts" xml:space="preserve"><value>أدخل تاريخ بداية الوثيقة</value></data>
   <data name="Choose the insurance company or contract" xml:space="preserve"><value>اختر شركة التأمين أو العقد</value></data>
+  <data name="Record the insurance verification: {0}, verified by {1}?" xml:space="preserve"><value>تسجيل التحقق من التأمين: {0}، والتحقق عن طريق {1}؟</value></data>
+  <data name="Ask the insurer to approve {0}?" xml:space="preserve"><value>طلب موافقة شركة التأمين على {0}؟</value></data>
 </root>
