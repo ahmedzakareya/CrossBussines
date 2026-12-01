@@ -74,12 +74,21 @@ namespace CrossBuy.BL.Platform
 
             var visible = await VisibleAsync(context, cancellationToken);
             var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            // Ranked BELOW every direct name match, never excluded. A heading match is a weaker signal than
+            // a screen's own name, but it is the only signal a heading HAS — "Diagnostics" is a heading over
+            // eleven screens and the name of none of them, so without this the word returns nothing at all
+            // while the sidebar shows it every day. Sixty-four headings were invisible this way.
+            const int RankGroup = 5;
             var ranked = new List<(int Rank, int Order, ScreenHit Hit)>();
             int order = 0;
 
-            void Offer(SystemEntry s, string ar, string en, string action, string controller, IReadOnlyDictionary<string, string>? rv)
+            // groupAr/groupEn: the category heading this screen sits under, when it has one. A screen whose
+            // OWN name does not match still counts when its heading does — see the remark on RANK_GROUP.
+            void Offer(SystemEntry s, string ar, string en, string action, string controller,
+                       IReadOnlyDictionary<string, string>? rv, string groupAr = "", string groupEn = "")
             {
                 int rank = Rank(ar, en, t);
+                if (rank < 0 && groupAr.Length + groupEn.Length > 0 && Rank(groupAr, groupEn, t) >= 0) rank = RankGroup;
                 if (rank < 0) return;
                 var key = controller + "/" + action + "?" + (rv == null ? "" : string.Join("&", rv.OrderBy(k => k.Key).Select(k => k.Key + "=" + k.Value)));
                 if (!seen.Add(key)) return;
@@ -89,8 +98,8 @@ namespace CrossBuy.BL.Platform
             foreach (var s in visible)
             {
                 Offer(s, s.NameAr, s.NameEn, s.Action, s.Controller, null);
-                foreach (var i in SystemCatalog.ScreensOf(s))
-                    Offer(s, i.LabelAr, i.LabelEn, i.Action, i.Controller, i.RouteValues);
+                foreach (var (cat, i) in SystemCatalog.ScreensWithCategoryOf(s))
+                    Offer(s, i.LabelAr, i.LabelEn, i.Action, i.Controller, i.RouteValues, cat.LabelAr, cat.LabelEn);
             }
 
             // The platform surfaces — Workspace, the Reports Centre, the agenda — belong to no system and
@@ -107,7 +116,7 @@ namespace CrossBuy.BL.Platform
                         // Same exclusions the catalogue's own Flatten applies: a placeholder is not a screen,
                         // and a permission-hooked row is left out rather than shown to someone who is refused.
                         if (string.IsNullOrEmpty(i.Action) || i.Soon || i.Perm != null) continue;
-                        Offer(platform, i.LabelAr, i.LabelEn, i.Action, i.Controller, i.RouteValues);
+                        Offer(platform, i.LabelAr, i.LabelEn, i.Action, i.Controller, i.RouteValues, c.LabelAr, c.LabelEn);
                     }
             }
 

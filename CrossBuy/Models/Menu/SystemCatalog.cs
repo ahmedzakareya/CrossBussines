@@ -72,26 +72,42 @@ namespace CrossBuy.Models.Menu
 
 		public static IEnumerable<SystemEntry> Sidebar => SidebarOrder.Select(k => All.First(s => s.Key == k));
 
-		/// The screens a system publishes, from its MainMenu method (empty when it publishes none).
-		public static IEnumerable<MenuItem> ScreensOf(SystemEntry s) => s.Menu switch
+		/// The menu a system publishes, as its categories (empty when it publishes none).
+		public static List<MenuCategory> MenuOf(SystemEntry s) => s.Menu switch
 		{
-			"Inventory" => Flatten(MainMenu.Inventory()),
-			"Manufacturing" => Flatten(MainMenu.Manufacturing()),
-			"Accounting" => Flatten(MainMenu.Accounting()),
-			"Admin" => Flatten(MainMenu.Admin()),
-			"Tasks" => Flatten(MainMenu.Tasks()),
-			"Calendar" => Flatten(MainMenu.Calendar()),
-			"Projects" => Flatten(MainMenu.Projects()),
-			"Hospital" => Flatten(MainMenu.Hospital()),
-			"Restaurant" => Flatten(MainMenu.Restaurant()),
-			"Hyper" => Flatten(MainMenu.Hyper()),
-			_ => Array.Empty<MenuItem>(),
+			"Inventory" => MainMenu.Inventory(),
+			"Manufacturing" => MainMenu.Manufacturing(),
+			"Accounting" => MainMenu.Accounting(),
+			"Admin" => MainMenu.Admin(),
+			"Tasks" => MainMenu.Tasks(),
+			"Calendar" => MainMenu.Calendar(),
+			"Projects" => MainMenu.Projects(),
+			"Hospital" => MainMenu.Hospital(),
+			"Restaurant" => MainMenu.Restaurant(),
+			"Hyper" => MainMenu.Hyper(),
+			_ => new List<MenuCategory>(),
 		};
+
+		/// <summary>The screens a system publishes, each still carrying the category it sits under.</summary>
+		/// <remarks>
+		/// THE CATEGORY IS NOT DECORATION. "Diagnostics", "Pharmacy", "Purchasing &amp; sales" are category
+		/// headings, not screens, so a search that only ever compared screen names could not find any of the
+		/// sixty-four of them — a person typing the heading they read in the sidebar every day got nothing
+		/// back. Keeping the pair here means the one flattening rule stays in one place and the caller
+		/// decides whether it cares about the heading.
+		/// </remarks>
+		public static IEnumerable<(MenuCategory Category, MenuItem Item)> ScreensWithCategoryOf(SystemEntry s)
+			=> FlattenWithCategory(MenuOf(s));
+
+		/// The screens a system publishes, from its MainMenu method (empty when it publishes none).
+		public static IEnumerable<MenuItem> ScreensOf(SystemEntry s) => ScreensWithCategoryOf(s).Select(x => x.Item);
 
 		// A placeholder ("soon") is not a screen, and a permission-hooked row is left out rather than shown to
 		// someone who would be refused — the search lists only what opens.
-		private static IEnumerable<MenuItem> Flatten(List<MenuCategory> cats)
-			=> cats.SelectMany(c => c.Items).Where(i => !string.IsNullOrEmpty(i.Action) && !i.Soon && i.Perm == null)
-				.GroupBy(i => i.Controller + "/" + i.Action + "?" + string.Join("&", (i.RouteValues ?? new()).Select(kv => kv.Key + "=" + kv.Value))).Select(g => g.First());
+		private static IEnumerable<(MenuCategory Category, MenuItem Item)> FlattenWithCategory(List<MenuCategory> cats)
+			=> cats.SelectMany(c => c.Items.Select(i => (Category: c, Item: i)))
+				.Where(x => !string.IsNullOrEmpty(x.Item.Action) && !x.Item.Soon && x.Item.Perm == null)
+				.GroupBy(x => x.Item.Controller + "/" + x.Item.Action + "?" + string.Join("&", (x.Item.RouteValues ?? new()).Select(kv => kv.Key + "=" + kv.Value)))
+				.Select(g => g.First());
 	}
 }
