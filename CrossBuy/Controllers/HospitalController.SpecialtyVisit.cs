@@ -127,7 +127,21 @@ namespace CrossBuy.Controllers
 			if (!saved.Ok) return Result(saved);
 			// H106: the alert is sent, and its template opened, BEFORE the signature — which then needs that template filled
 			await ActivatorUtilities.CreateInstance<HospitalFieldAlertEscalation>(HttpContext.RequestServices).RunAsync(ctx, VisitSvc, id, ctx.EmployeeId, now, ct);
-			return Result(await VisitSvc.SignAsync(ctx, _consult, id, null, UiEnglish, ctx.EmployeeId, now, ct));
+			var signed = await VisitSvc.SignAsync(ctx, _consult, id, null, UiEnglish, ctx.EmployeeId, now, ct);
+			if (signed.Ok) await VisitQueuesAsync(ctx, ct);
+			return Result(signed);
+		}
+
+		// H272: what a signed visit ordered reaches its department at once. The lab's, radiology's and the pharmacy's queues
+		// were filled only when their own page opened, so the patient's journey, asked right after the signature, saw no lab
+		// sample and no prescription waiting and sent the patient straight to the cashier.
+		private async Task VisitQueuesAsync(CrossBuy.Models.Platform.BusinessContext ctx, CancellationToken ct)
+		{
+			// the visit is already signed: a queue that fails here is filled again when its own page opens, so the doctor
+			// is never told a committed signature failed
+			try { await _lab.SyncOrdersAsync(ctx, ct); } catch (Exception) when (!ct.IsCancellationRequested) { }
+			try { await _rad.SyncOrdersAsync(ctx, ct); } catch (Exception) when (!ct.IsCancellationRequested) { }
+			try { await _pharmacy.SyncAsync(ctx, ct); } catch (Exception) when (!ct.IsCancellationRequested) { }
 		}
 
 		[HttpPost("Consult/{id:int}/Specialty/OrderSet"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]

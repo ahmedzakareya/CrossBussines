@@ -90,7 +90,9 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
 			// H94: one signature — the visit's specialty forms are checked first and signed with it
-			return Result(await VisitSvc.SignAsync(ctx, _consult, id, input ?? new(), UiEnglish, ctx.EmployeeId, DateTime.UtcNow, ct));
+			var signed = await VisitSvc.SignAsync(ctx, _consult, id, input ?? new(), UiEnglish, ctx.EmployeeId, DateTime.UtcNow, ct);
+			if (signed.Ok) await VisitQueuesAsync(ctx, ct);
+			return Result(signed);
 		}
 
 		/// The diagnosis picker (select2, as the doctor types a code or a word).
