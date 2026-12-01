@@ -165,8 +165,9 @@ aside.values dd { margin: 0; color: var(--text); }
     <li><span class="n">Chapter 8</span><span class="t">The laboratory</span><span class="dots"></span><span class="p"><a href="#ch8"></a></span></li>
     <li><span class="n">Chapter 9</span><span class="t">The pharmacy</span><span class="dots"></span><span class="p"><a href="#ch9"></a></span></li>
     <li><span class="n">Chapter 10</span><span class="t">Collecting the payment</span><span class="dots"></span><span class="p"><a href="#ch10"></a></span></li>
+    <li><span class="n">Chapter 11</span><span class="t">Closing the visit and posting the bill</span><span class="dots"></span><span class="p"><a href="#ch11"></a></span></li>
   </ol>
-  <p class="toc-note">The chapters that follow (closing the bill, and the other clinics) join the book once their steps pass on the system.</p>
+  <p class="toc-note">The other clinics' cases join the book once their steps pass on the system.</p>
 </section>
 
 <section class="chapter" id="preface">
@@ -330,6 +331,20 @@ aside.values dd { margin: 0; color: var(--text); }
   </dl></aside>
   <p>This patient pays for himself, so no insurer has a share. Had he been insured, the bill would split every line between the insurer's share and the patient's, and only the patient's share would be collected at the counter.</p>
   <figure><img src="img/en/12-paid.png" width="1440" height="1150" alt=""><figcaption><span class="fn">Figure 11.</span>The bill after payment: nothing due from the patient, its five lines, and the last step, closed and posted, still to come.</figcaption></figure>
+</section>
+
+<section class="chapter" id="ch11">
+  <div class="opener" data-running="Chapter 11 · Closing and posting"><div class="num">CHAPTER ELEVEN</div><svg class="rule" viewBox="0 0 60 12" aria-hidden="true"><polyline points="0,6 20,6 24,1 29,11 33,4 36,6 60,6" fill="none" stroke="#3A5795" stroke-width="1.4"/></svg><h2>Closing the visit and posting the bill</h2>
+    <div class="path">The way: the visit's bill, <b>Close the visit and post</b></div></div>
+  <p class="open"><span class="w">The</span> last stop of the journey is one the patient never sees, since he left once he had paid. A bill paid in full is closed and posted to the accounts with <b class="ui">Close the visit and post</b> at its top, after a confirmation.</p>
+  <p>Closing posts the revenue. The patient receivables account is cleared by what was collected, and the amount is spread over the revenue accounts by the kind of each service: the consultation, the procedures and the medicine to hospital revenue, the test to lab and imaging revenue. The entry balances, debit against credit. Once closed, no line is added to the bill or taken from it; anything found later is corrected by a credit note with its own reversing entry.</p>
+  <aside class="values"><h4>The closing entry</h4><dl>
+    <dt>Patient receivables (debit)</dt><dd>92.750</dd>
+    <dt>Hospital revenue (credit)</dt><dd>84.750</dd>
+    <dt>Lab &amp; imaging revenue (credit)</dt><dd>8.000</dd>
+  </dl></aside>
+  <p>The patient's way then says “The patient's journey is complete: nothing is waiting”, and the Next step button leaves the visit's pages. That ends case one. A diabetic patient came in at the front desk and was seen by the eye doctor. His sample was taken in the laboratory. The pharmacist reviewed his prescription and caught his allergy. His medicine was dispensed, he paid, and his visit was closed in the accounts.</p>
+  <figure><img src="img/en/13-closed.png" width="1440" height="470" alt=""><figcaption><span class="fn">Figure 12.</span>The bill closed and posted: its three steps done, nothing due from the patient.</figcaption></figure>
 </section>
 </div>
 </body>
