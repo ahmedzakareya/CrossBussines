@@ -63,6 +63,8 @@
             </ul>
         </div>
         <div class="d-flex gap-2">
+            @* H272: the owner — a direct link from this page back to the consultation (sign, prescription, orders) *@
+            <a href="@Url.Action("Consult", new { id = e.ID })" class="btn btn-sm btn-primary" data-to-consult><i class="ki-duotone ki-notepad-edit fs-4"><span class="path1"></span><span class="path2"></span></i>@T["Consultation"]</a>
             @if (W?.Child == true) {<a href="@Url.Content("~/Hospital/Patients/" + p.ID + "/Vaccines")" class="btn btn-sm btn-light"><i class="ki-outline ki-shield-tick fs-4"></i>@T["Vaccines"]</a>}
             @* H109: the patient's emergency plan — an allergy visit, once signed *@
             @if (e.Status == HospitalEncounterStatus.Signed && (W?.Adrenaline?.Needed == true || W?.Spt != null || W?.Immuno != null))
