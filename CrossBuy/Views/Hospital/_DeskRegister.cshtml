@@ -90,7 +90,7 @@
         @* 4 - the consent, as a step of its own *@
         <label class="d-flex align-items-center gap-4 p-5 rounded border border-dashed border-primary bg-light-primary cursor-pointer mb-4">
             @Duo("shield-tick", "fs-2x text-primary flex-shrink-0")
-            <span class="form-check form-check-custom flex-grow-1 m-0"><input class="form-check-input h-25px w-25px flex-shrink-0 bg-white border border-2 border-primary" type="checkbox" data-reg-f="consentSigned" /><span class="form-check-label fs-6 fw-semibold text-gray-800">@T["The patient signed the general consent to treatment and the privacy notice"]</span></span>
+            <span class="form-check form-check-custom flex-grow-1 m-0"><input class="form-check-input hp-check-on-tint h-25px w-25px flex-shrink-0 border border-2 border-primary" type="checkbox" data-reg-f="consentSigned" /><span class="form-check-label fs-6 fw-semibold text-gray-800">@T["The patient signed the general consent to treatment and the privacy notice"]</span></span>
         </label>
         <div class="d-flex align-items-center gap-2 text-gray-600 fs-7">@Duo("information-5", "fs-4 text-gray-500")<span>@T["Insurance and the price list are set from the patient's file after saving."] <a href="@Url.Action("RegisterPatient", "Hospital")" class="fw-semibold">@T["Open the full form"]</a></span></div>
     </div>

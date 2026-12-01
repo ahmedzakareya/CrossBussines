@@ -176,3 +176,8 @@ a.hp-bed:hover, .hp-bed.clickable:hover { transform: translateY(-1px); box-shado
 .hp-tf:hover { border-color: var(--cb-brand, #3A5795); }
 .hp-tf.on { border: 2px solid var(--cb-brand, #3A5795); background: #F5F8FF; }
 .hp-tf[draggable="true"] { cursor: grab; }
+
+/* H272: a checkbox on a tinted panel. bg-white is !important and painted the CHECKED box white too, hiding its white
+   tick: the owner could not see the consent being ticked. White only while unticked; ticked, it takes the brand fill. */
+.form-check-input.hp-check-on-tint:not(:checked) { background-color: #fff; }
+.form-check-input.hp-check-on-tint:checked { background-color: var(--cb-brand-fill, #3A5795); border-color: var(--cb-brand-fill, #3A5795) !important; }
