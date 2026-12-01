@@ -67,6 +67,8 @@
             </ul>
         </div>
         <div class="d-flex align-items-center gap-2 gap-lg-3 d-print-none">
+            @* H272: the patient's next step stays on the page (the owner: after "stay here" nothing led on) - hospital-journey.js draws it *@
+            <span class="d-none" data-journey-next="@b.PatientId" data-root="@Url.Content("~/Hospital")"></span>
             @* the invoice and the receipt are Report Studio layouts of the bill — see _ReportPrintMenu *@
             @await Html.PartialAsync("_ReportPrintMenu", new CrossBuy.BL.Reporting.ReportPrintMenuModel
             {

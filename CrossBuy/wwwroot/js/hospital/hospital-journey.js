@@ -72,12 +72,45 @@
 				var go = el.querySelector('[data-journey-go]');
 				if (go) go.addEventListener('click', function () { going = true; });
 				el.querySelector('[data-journey-stay]').addEventListener('click', function () { bootstrap.Modal.getInstance(el).hide(); });
-				el.addEventListener('hidden.bs.modal', function () { el.remove(); if (!going) stay(); });
+				el.addEventListener('hidden.bs.modal', function () { el.remove(); refreshAll(); if (!going) stay(); });
 				new bootstrap.Modal(el, { backdrop: 'static' }).show();
 				return d;
 			})
 			.catch(function () { stay(); return null; });
 	}
 
-	window.HospitalJourney = { after: after };
+	/* H272 — the next step stays on the page. The owner: after "stay here" the window is gone, and nothing on the
+	 * pharmacy page led on to the counter for this patient. Any element carrying data-journey-next="{patientId}" (and
+	 * data-root, the module's base path) shows the patient's next step as a button: it goes there when the user may take
+	 * it, otherwise it opens the patient's way, which names the department that does. Nothing shows once the journey is
+	 * complete. Pages that swap their content in place get the button again (the observer below). */
+	function chip(el) {
+		var pid = el.getAttribute('data-journey-next'); if (!pid) return;
+		el.setAttribute('data-journey-drawn', '1');
+		var root = el.getAttribute('data-root') || '/Hospital';
+		fetch(root + '/Journey/' + encodeURIComponent(pid), { headers: { 'X-Requested-With': 'XMLHttpRequest' }, credentials: 'same-origin' })
+			.then(function (r) { return r.ok ? r.json() : null; })
+			.then(function (d) {
+				var next = d && d.ok && d.steps && d.steps[0];
+				if (!next) { el.innerHTML = ''; el.classList.add('d-none'); return; }
+				el.classList.remove('d-none');
+				var here = next.url && (location.pathname + location.search) === next.url;
+				var label = '<span class="opacity-75 fw-semibold">' + esc(d.text.next) + ':</span> <span class="fw-bold">' + esc(next.title) + '</span>';
+				var icon = stepIcon(next.key, 'fs-3 ' + (next.allowed ? 'text-white' : 'text-primary'));
+				var html = next.allowed && !here
+					? '<a class="btn btn-sm btn-primary d-inline-flex align-items-center gap-2" href="' + esc(next.url) + '">' + icon + label + '<i class="ki-outline ki-arrow-' + (document.documentElement.dir === 'rtl' ? 'left' : 'right') + ' fs-4"></i></a>'
+					: '<button type="button" class="btn btn-sm btn-light-primary d-inline-flex align-items-center gap-2" data-journey-open>' + icon + label +
+					  '<span class="badge badge-light fs-8">' + esc(next.where) + '</span></button>';
+				el.innerHTML = html;
+				var open = el.querySelector('[data-journey-open]');
+				if (open) open.addEventListener('click', function () { after(pid, null, { root: root }); });
+			})
+			.catch(function () { });
+	}
+	function refreshAll() { document.querySelectorAll('[data-journey-next]').forEach(chip); }
+	function drawNew() { document.querySelectorAll('[data-journey-next]:not([data-journey-drawn])').forEach(chip); }
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', drawNew); else drawNew();
+	if (window.MutationObserver) new MutationObserver(function () { drawNew(); }).observe(document.documentElement, { childList: true, subtree: true });
+
+	window.HospitalJourney = { after: after, refresh: refreshAll };
 })();

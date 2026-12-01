@@ -42,6 +42,8 @@
             </ul>
         </div>
         <div class="d-flex align-items-center gap-2 gap-lg-3 d-print-none">
+            @* H272: the patient's next step stays on the page (the owner: after "stay here" nothing led on) - hospital-journey.js draws it *@
+            <span class="d-none" data-journey-next="@o.PatientId" data-root="@Url.Content("~/Hospital")"></span>
             @* H206: the tube's label (its QR is the accession number the bedside scan reads) — a Report Studio layout *@
             @await Html.PartialAsync("_ReportPrintMenu", new CrossBuy.BL.Reporting.ReportPrintMenuModel { ScreenKey = CrossBuy.BL.Reporting.ReportScreenKeys.HospitalLabOrder, DocumentId = o.ID.ToString(), DocumentTitle = o.AccessionNo })
             @if (canLab && o.Status == HospitalLabStatus.Ordered) { <button type="button" class="btn btn-sm btn-primary" data-collect data-what="@o.AccessionNo — @name"><i class="ki-outline ki-syringe fs-4"></i>@T["Collect"]</button> }
