@@ -141,6 +141,44 @@
         inst.config.onYearChange.push(function () { if (!panel.classList.contains('d-none')) show(); });
     }
 
+    // 7. A STATIC calendar is never cut off (owner 2026-12-01, the policy window's «تبدأ من»). Screens open the calendar
+    //    `static` inside a modal so it stays under its field; but the modal body scrolls, and a field near its bottom
+    //    opened a calendar that the body (and the window's edge) clipped in half. On open it measures the room below
+    //    and above inside the nearest scrolling box: it opens upward when that side fits better, and when neither side
+    //    holds it, the box scrolls just enough to show it whole.
+    function clipBox(el) {
+        var top = 0, bottom = w.innerHeight;
+        for (var p = el.parentElement; p && p !== d.body; p = p.parentElement) {
+            var oy = w.getComputedStyle(p).overflowY;
+            if (oy === 'auto' || oy === 'scroll' || oy === 'hidden') {
+                var r = p.getBoundingClientRect();
+                top = Math.max(top, r.top); bottom = Math.min(bottom, r.bottom);
+            }
+        }
+        return { top: top, bottom: bottom };
+    }
+    function keepInView(inst) {
+        var cal = inst.calendarContainer;
+        if (!cal || !inst.config.static) return;
+        cal.classList.remove('cb-fp-up');
+        cal.style.top = cal.style.bottom = '';
+        var field = (inst.altInput || inst.input).getBoundingClientRect(), box = clipBox(cal), h = cal.offsetHeight;
+        var below = box.bottom - field.bottom - 4, above = field.top - box.top - 4;
+        if (h <= below) return;
+        if (above > below && h <= above) {
+            cal.classList.add('cb-fp-up');
+            cal.classList.remove('arrowTop'); cal.classList.add('arrowBottom');
+            cal.style.top = 'auto'; cal.style.bottom = 'calc(100% + 2px)';
+            return;
+        }
+        try { cal.scrollIntoView({ block: 'nearest' }); } catch (e) { }
+    }
+
+    var prevOpen = fp.defaultConfig.onOpen;
+    var openHooks = Array.isArray(prevOpen) ? prevOpen.slice() : (prevOpen ? [prevOpen] : []);
+    openHooks.push(function (_sel, _str, inst) { try { w.requestAnimationFrame(function () { keepInView(inst); }); } catch (e) { } });
+    fp.defaultConfig.onOpen = openHooks;
+
     var prev = fp.defaultConfig.onReady;
     var hooks = Array.isArray(prev) ? prev.slice() : (prev ? [prev] : []);
     hooks.push(function (_sel, _str, inst) {
