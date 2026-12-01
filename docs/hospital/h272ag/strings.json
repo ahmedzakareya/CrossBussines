@@ -1,0 +1,10 @@
+{
+ "unit": "H272AG - H272ag: where the pack's code is printed",
+ "strings": {
+  "The barcode printed on the medicine's pack: its GS1 code, or the store's own barcode. Without a scanner, type it.": {
+   "ar": "الباركود المطبوع على عبوة الدواء: رمز GS1 أو باركود المستودع. إن لم يتوفر قارئ فاكتبه يدويًا.",
+   "en": "The barcode printed on the medicine's pack: its GS1 code, or the store's own barcode. Without a scanner, type it.",
+   "fr": "Le code-barres imprimé sur la boîte du médicament : son code GS1 ou le code-barres du magasin. Sans lecteur, saisissez-le."
+  }
+ }
+}

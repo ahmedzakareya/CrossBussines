@@ -10815,4 +10815,5 @@
   <data name="Journey step: lab-verify" xml:space="preserve"><value>Verify the test result</value></data>
   <data name="Record this intervention for the prescriber: {0} · {1} · {2}?" xml:space="preserve"><value>Record this intervention for the prescriber: {0} · {1} · {2}?</value></data>
   <data name="Record the prescriber's answer: {0}?" xml:space="preserve"><value>Record the prescriber's answer: {0}?</value></data>
+  <data name="The barcode printed on the medicine's pack: its GS1 code, or the store's own barcode. Without a scanner, type it." xml:space="preserve"><value>The barcode printed on the medicine's pack: its GS1 code, or the store's own barcode. Without a scanner, type it.</value></data>
 </root>

@@ -10817,4 +10817,5 @@
   <data name="Journey step: lab-verify" xml:space="preserve"><value>Valider le résultat de l'analyse</value></data>
   <data name="Record this intervention for the prescriber: {0} · {1} · {2}?" xml:space="preserve"><value>Enregistrer cette intervention pour le prescripteur : {0} · {1} · {2} ?</value></data>
   <data name="Record the prescriber's answer: {0}?" xml:space="preserve"><value>Enregistrer la réponse du prescripteur : {0} ?</value></data>
+  <data name="The barcode printed on the medicine's pack: its GS1 code, or the store's own barcode. Without a scanner, type it." xml:space="preserve"><value>Le code-barres imprimé sur la boîte du médicament : son code GS1 ou le code-barres du magasin. Sans lecteur, saisissez-le.</value></data>
 </root>

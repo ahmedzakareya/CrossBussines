@@ -352,6 +352,8 @@
                                 <div class="input-group input-group-solid input-group-lg bg-white rounded"><span class="input-group-text bg-white">@Duo("scan-barcode", "fs-1 text-primary")</span>
                                     <input type="text" class="form-control form-control-solid form-control-lg hp-num" dir="ltr" autocomplete="off" spellcheck="false" data-scan="@d.ID" placeholder="@T["Scan or type the code"]" aria-label="@T["Scan each pack"]" /></div>
                                 <div class="fs-7 fw-semibold mt-2 d-none" data-scan-note></div>
+                                @* H272: where the code is (the owner asked the same of the wristband and the tube) *@
+                                <div class="text-gray-700 fs-7 mt-2">@T["The barcode printed on the medicine's pack: its GS1 code, or the store's own barcode. Without a scanner, type it."]</div>
                                 <div class="text-gray-600 fs-8 mt-2">@T["The pack's GS1 code is checked: this prescription's medicine, not expired, not recalled, a batch the store holds, and never given twice."]</div>
                                 </div>
                             </div>
