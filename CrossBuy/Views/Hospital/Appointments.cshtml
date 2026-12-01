@@ -28,6 +28,13 @@
     int nowMin = day == today ? (int)DateTime.Now.TimeOfDay.TotalMinutes : -1;
     bool Gone(int i) => nowMin >= 0 && (i + 1 < times.Count ? times[i + 1] : times[i] + 15) <= nowMin;
     int nowRow = nowMin < 0 ? -1 : Enumerable.Range(0, times.Count).FirstOrDefault(i => !Gone(i), -1);
+    // H272: another day opens at its first appointment, else at 08:00 - a doctor on a round-the-clock schedule opened
+    // every other day's board at 00:00 (the owner: the screen looked broken when he changed the day)
+    if (nowMin < 0 && times.Count > 0)
+    {
+        int open = holding.Count > 0 ? holding.Min(a => a.StartMinute) : 480;
+        nowRow = Enumerable.Range(0, times.Count).FirstOrDefault(i => times[i] >= Math.Min(open, 480), times.Count - 1);
+    }
     string dayLabel = day.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.CurrentUICulture);
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
@@ -51,7 +58,7 @@
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         <div class="row g-5 g-xl-8 mb-5">
             @foreach (var s in new[] {
-                (T["Appointments today"].Value, shown.Count, T.GetString("across {0} doctors", Model.Count).Value, "text-gray-900"),
+                (day == today ? T["Appointments today"].Value : T["Appointments this day"].Value, shown.Count, T.GetString("across {0} doctors", Model.Count).Value, "text-gray-900"),
                 (T["Checked in"].Value, shown.Count(a => a.Status is HospitalAppointmentStatus.Arrived or HospitalAppointmentStatus.InRoom or HospitalAppointmentStatus.Done), T.GetString("with a doctor now: {0}", shown.Count(a => a.Status == HospitalAppointmentStatus.InRoom)).Value, "text-primary"),
                 (T["Waiting"].Value, shown.Count(a => a.Status == HospitalAppointmentStatus.Arrived), T["arrived, not yet called"].Value, "text-gray-900"),
                 (T["No-shows"].Value, shown.Count(a => a.Status == HospitalAppointmentStatus.NoShow), T["the slot stays recorded"].Value, "text-gray-900") })
@@ -71,7 +78,8 @@
                     <span class="text-muted mt-1 fw-semibold fs-7">@T["Click an empty slot to book, or an appointment to move it along"]</span>
                 </div>
                 <form class="card-toolbar d-flex flex-wrap gap-2" method="get" action="@Url.Action("Appointments")" id="dayForm">
-                    <input type="hidden" name="date" value="@day.ToString("yyyy-MM-dd")" />
+                    @* H272: the day is picked on the theme's calendar (the owner could only step a day at a time) *@
+                    <div class="w-150px"><input type="date" name="date" class="form-control form-control-sm form-control-solid hp-num" value="@day.ToString("yyyy-MM-dd")" data-day-pick aria-label="@T["Day"]" /></div>
                     <div class="w-200px">
                         <select name="department" class="form-select form-select-sm form-select-solid" data-hide-search="true">
                             <option value="">@T["All departments"]</option>
@@ -201,6 +209,9 @@
             // Changing the department reloads the day for it (a filter is a GET, never a write).
             var dept = document.querySelector('#dayForm [name=department]');
             if (dept) CB.onSelectChange(dept, function () { document.getElementById('dayForm').submit(); });
+            // H272: a day picked on the calendar opens it
+            var dayPick = document.querySelector('[data-day-pick]');
+            if (dayPick) dayPick.addEventListener('change', function () { if (/^\d{4}-\d{2}-\d{2}$/.test(dayPick.value)) document.getElementById('dayForm').submit(); });
 
             // ---------------- book ----------------
             var bookEl = document.getElementById('bookModal'), picker = bookEl.querySelector('[data-book-patient]'), slot = null;

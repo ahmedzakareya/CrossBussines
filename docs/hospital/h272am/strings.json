@@ -1,0 +1,10 @@
+{
+ "unit": "H272AM - H272am: the appointments board picks a day",
+ "strings": {
+  "Appointments this day": {
+   "ar": "مواعيد هذا اليوم",
+   "en": "Appointments this day",
+   "fr": "Rendez-vous de ce jour"
+  }
+ }
+}

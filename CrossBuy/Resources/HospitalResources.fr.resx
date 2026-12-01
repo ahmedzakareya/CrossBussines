@@ -10826,4 +10826,5 @@
   <data name="Record the insurance verification: {0}, verified by {1}?" xml:space="preserve"><value>Enregistrer la vérification de l'assurance : {0}, vérifiée par {1} ?</value></data>
   <data name="Ask the insurer to approve {0}?" xml:space="preserve"><value>Demander à l'assureur d'approuver {0} ?</value></data>
   <data name="Add the session on {0}, {1} to {2}, {3} minutes per patient?" xml:space="preserve"><value>Ajouter la séance du {0}, de {1} à {2}, {3} minutes par patient ?</value></data>
+  <data name="Appointments this day" xml:space="preserve"><value>Rendez-vous de ce jour</value></data>
 </root>
