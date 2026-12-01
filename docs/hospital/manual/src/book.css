@@ -1,0 +1,88 @@
+/* ==========================================================================================
+   The hospital user manual: a book.
+   Trim 170 × 240 mm, the size of a technical handbook. Paged.js lays the text out into real
+   pages, with running heads, folios, and chapters that open on a fresh page.
+   Type: Amiri for Arabic, a book Naskh; EB Garamond for English. Both are stored with the book.
+   Colour: the brand navy #1F2D4D and blue #3A5795 on paper white, nothing else.
+   ========================================================================================== */
+:root {
+  --ink: #1F2D4D;
+  --blue: #3A5795;
+  --text: #22252b;
+  --muted: #6a7080;
+  --hair: #c9d0dc;
+  --paper: #fffefb;
+  --desk: #e7eaf0;
+}
+
+/* ---------------------------------------------------------------- pages */
+@page {
+  size: 170mm 240mm;
+  margin: 22mm 18mm 24mm 18mm;
+  @top-center { content: string(chapter, first-except); font-size: 8.5pt; color: #6a7080; letter-spacing: .06em; padding-top: 9mm; }
+  @bottom-center { content: counter(page); font-size: 9pt; color: #1F2D4D; padding-bottom: 10mm; }
+}
+@page cover { margin: 0; @top-center { content: none; } @bottom-center { content: none; } }
+@page front { @top-center { content: none; } @bottom-center { content: none; } }
+
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--text); font-family: var(--body-font); font-size: var(--body-size); line-height: var(--body-lead); }
+
+/* ---------------------------------------------------------------- the cover */
+.cover { page: cover; break-after: page; height: 240mm; width: 170mm; background: var(--ink); color: #fff; position: relative; overflow: hidden; }
+.cover .frame { position: absolute; inset: 12mm; border: .6pt solid rgba(255,255,255,.35); }
+.cover .inner { position: absolute; inset: 26mm 22mm; display: flex; flex-direction: column; justify-content: space-between; }
+.cover .house { font-family: "EB Garamond", serif; font-size: 10pt; letter-spacing: .32em; text-transform: uppercase; opacity: .75; }
+.cover .beat { width: 46mm; height: 10mm; }
+.cover h1 { font-size: 40pt; line-height: 1.15; margin: 6mm 0 3mm; font-weight: 700; }
+.cover .sub { font-size: 15pt; opacity: .92; margin: 0; }
+.cover .case { font-size: 11pt; opacity: .7; margin: 3mm 0 0; }
+.cover .foot { display: flex; justify-content: space-between; font-size: 10pt; opacity: .7; border-top: .6pt solid rgba(255,255,255,.35); padding-top: 4mm; }
+
+/* ---------------------------------------------------------------- front matter */
+.front { page: front; }
+.front + .front { break-before: page; }
+.half-title { height: 190mm; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+.half-title .t { font-size: 22pt; color: var(--ink); }
+.half-title .s { font-size: 11pt; color: var(--muted); margin-top: 3mm; }
+.colophon { margin-top: 40mm; font-size: 9pt; color: var(--muted); line-height: 1.6; }
+h2.contents { font-size: 20pt; color: var(--ink); font-weight: 700; margin: 18mm 0 10mm; }
+ol.toc { list-style: none; padding: 0; margin: 0; }
+ol.toc li { display: flex; align-items: baseline; gap: 3mm; padding: 2.2mm 0; font-size: 11.5pt; }
+ol.toc .n { color: var(--blue); min-width: 22mm; font-size: 9.5pt; letter-spacing: .04em; }
+ol.toc .t { flex: 0 1 auto; }
+ol.toc .dots { flex: 1; border-bottom: .6pt dotted var(--hair); transform: translateY(-1.2mm); }
+ol.toc .p a::after { content: target-counter(attr(href), page); color: var(--ink); }
+ol.toc a { color: inherit; text-decoration: none; }
+.toc-note { margin-top: 10mm; font-size: 9.5pt; color: var(--muted); }
+
+/* ---------------------------------------------------------------- a chapter */
+section.chapter { break-before: page; }
+section.chapter > .opener { padding-top: 20mm; margin-bottom: 7mm; string-set: chapter attr(data-running); }
+.opener .num { font-size: 10pt; letter-spacing: .14em; color: var(--blue); }
+.opener .rule { display: block; width: 26mm; height: 6mm; margin: 3mm 0 4mm; }
+.opener h2 { font-size: 24pt; line-height: 1.2; color: var(--ink); font-weight: 700; margin: 0 0 4mm; }
+.opener .path { font-size: 9.5pt; color: var(--muted); line-height: 1.6; }
+.opener .path b { color: var(--ink); font-weight: 700; }
+
+p { margin: 0; text-align: justify; hyphens: auto; orphans: 2; widows: 2; }
+p + p { text-indent: 1.4em; }
+p.open::first-line { letter-spacing: .01em; }
+p.open .w { float: inline-start; font-size: 3.15em; line-height: .9; margin-block: .12em 0; margin-inline-end: .14em; color: var(--ink); font-weight: 700; }
+b.ui { color: var(--ink); font-weight: 700; }
+.ltr { direction: ltr; unicode-bidi: isolate; }
+h3.run { font-size: inherit; font-weight: 700; color: var(--ink); display: inline; margin: 0; }
+
+figure { margin: 6mm 0 5mm; break-inside: avoid; }
+figure img { display: block; width: 100%; height: auto; border: .5pt solid var(--hair); }
+figcaption { margin-top: 2.4mm; font-size: 8.8pt; line-height: 1.45; color: var(--muted); font-style: var(--caption-style); }
+figcaption .fn { color: var(--ink); font-style: normal; font-weight: 700; margin-inline-end: 1.5mm; }
+
+aside.values { margin: 5mm 0 6mm; padding: 3mm 0 3.5mm; border-top: .8pt solid var(--ink); border-bottom: .5pt solid var(--hair); break-inside: avoid; font-size: 9.6pt; line-height: 1.55; }
+aside.values h4 { margin: 0 0 2mm; font-size: 8.5pt; letter-spacing: .14em; color: var(--blue); font-weight: 700; text-transform: uppercase; }
+aside.values dl { display: grid; grid-template-columns: max-content 1fr; gap: 1.2mm 6mm; margin: 0; }
+aside.values dt { color: var(--muted); }
+aside.values dd { margin: 0; color: var(--text); }
+
+.endnote { margin-top: 8mm; padding-top: 3mm; border-top: .5pt solid var(--hair); font-size: 9pt; color: var(--muted); text-indent: 0; }
+

@@ -1,0 +1,17 @@
+/* ---------------------------------------------------------------- reading on screen: pages on a desk, as spreads */
+@media screen {
+  html, body { background: var(--desk); }
+  .pagedjs_pages { display: flex; flex-wrap: wrap; justify-content: center; gap: 10mm 0; padding: 16mm 0 24mm; }
+  .pagedjs_page { background: var(--paper); box-shadow: 0 1px 2px rgba(31,45,77,.10), 0 10px 30px rgba(31,45,77,.10); }
+  .pagedjs_first_page { margin-inline: calc((100% - 170mm) / 2); }
+  .rtl-book .pagedjs_pages { flex-direction: row-reverse; }   /* an Arabic book opens from the right */
+  .rtl-book .book-bar { inset-inline-end: auto; left: max(16px, env(safe-area-inset-left, 0px)); }
+  .book-bar { position: fixed; top: 10px; inset-inline-end: max(16px, env(safe-area-inset-right, 0px)); z-index: 50; display: flex; gap: 6px; font-family: "EB Garamond", "Amiri", serif; }
+  .book-bar a { display: inline-block; padding: 5px 14px; border-radius: 999px; background: var(--ink); color: #fff; text-decoration: none; font-size: 15px; }
+  .book-bar a.off { background: #fff; color: var(--ink); border: 1px solid var(--hair); }
+}
+@media screen and (max-width: 760px) {
+  .pagedjs_pages { gap: 4mm 0; padding: 48px 0 16px; }
+  .pagedjs_page { zoom: .56; }
+  .pagedjs_first_page { margin-inline: auto; }
+}
