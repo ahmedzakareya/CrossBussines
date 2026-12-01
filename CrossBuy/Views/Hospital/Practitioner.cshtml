@@ -372,7 +372,7 @@
 
                 // H26: the weekly schedule and the leave
                 var proot = @Json.Serialize(Url.Content("~/Hospital/Practitioner")), pid = @p.ID;
-                var S = { start: @Json.Serialize(T["Start the weekly schedule from the current hours?"].Value), session: @Json.Serialize(T["Add this session?"].Value), sessionRemove: @Json.Serialize(T["Remove this session? Booked appointments in it stay booked."].Value),
+                var S = { start: @Json.Serialize(T["Start the weekly schedule from the current hours?"].Value), session: @Json.Serialize(T["Add this session?"].Value), sessionWhat: @Json.Serialize(T["Add the session on {0}, {1} to {2}, {3} minutes per patient?"].Value), sessionRemove: @Json.Serialize(T["Remove this session? Booked appointments in it stay booked."].Value),
                     leave: @Json.Serialize(T["Save this leave?"].Value), leaveRemove: @Json.Serialize(T["Remove this leave? Its times become bookable again."].Value), days: @Json.Serialize(Enum.GetValues<DayOfWeek>().Select(d => T["day:" + d].Value)) };
                 function minutes(v) { var x = (v || '').split(':'); return x.length < 2 ? -1 : (+x[0]) * 60 + (+x[1]); }
                 // H128: the session and leave clocks are the theme's time-only picker (never the browser's native time popup); the value stays "HH:mm"
@@ -385,7 +385,8 @@
                     if (t.hasAttribute('data-session-open')) { ssDay = +t.getAttribute('data-session-open'); sm.querySelector('[data-ss-dayname]').textContent = S.days[ssDay]; bootstrap.Modal.getOrCreateInstance(sm).show(); return; }
                     if (t.hasAttribute('data-ss-save')) {
                         var sb = { dayOfWeek: ssDay, startMinute: minutes(sm.querySelector('[data-ss=start]').value), endMinute: minutes(sm.querySelector('[data-ss=end]').value), slotMinutes: +sm.querySelector('[data-ss=slot]').value || 0 };
-                        cbConfirm(S.session).then(function (ok) { if (!ok) return; t.disabled = true; post(proot + '/' + pid + '/Sessions', sb).then(done(t, sm)); }); return;
+                        // H272: the confirmation says which session it adds (the owner: a confirmation says what it saves)
+                        cbConfirm(S.sessionWhat.replace('{0}', S.days[ssDay]).replace('{1}', sm.querySelector('[data-ss=start]').value).replace('{2}', sm.querySelector('[data-ss=end]').value).replace('{3}', sb.slotMinutes)).then(function (ok) { if (!ok) return; t.disabled = true; post(proot + '/' + pid + '/Sessions', sb).then(done(t, sm)); }); return;
                     }
                     if (t.hasAttribute('data-session-remove')) { cbConfirm(S.sessionRemove, { kind: 'danger' }).then(function (ok) { if (!ok) return; t.disabled = true; post(proot + '/Sessions/' + t.getAttribute('data-session-remove') + '/Remove').then(done(t)); }); return; }
                     if (t.hasAttribute('data-leave-open')) { lm.querySelector('[data-lv=from]').value = lm.querySelector('[data-lv=to]').value = @Json.Serialize(today.ToString("yyyy-MM-dd", inv)); lm.querySelector('[data-lv=reason]').value = ''; bootstrap.Modal.getOrCreateInstance(lm).show(); return; }

@@ -1,0 +1,10 @@
+{
+ "unit": "H272AL - H272al: the session confirmation says which session",
+ "strings": {
+  "Add the session on {0}, {1} to {2}, {3} minutes per patient?": {
+   "ar": "إضافة فترة يوم {0}، من {1} إلى {2}، {3} دقيقة لكل مريض؟",
+   "en": "Add the session on {0}, {1} to {2}, {3} minutes per patient?",
+   "fr": "Ajouter la séance du {0}, de {1} à {2}, {3} minutes par patient ?"
+  }
+ }
+}

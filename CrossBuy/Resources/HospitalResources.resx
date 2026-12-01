@@ -10823,4 +10823,5 @@
   <data name="Choose the insurance company or contract" xml:space="preserve"><value>Choose the insurance company or contract</value></data>
   <data name="Record the insurance verification: {0}, verified by {1}?" xml:space="preserve"><value>Record the insurance verification: {0}, verified by {1}?</value></data>
   <data name="Ask the insurer to approve {0}?" xml:space="preserve"><value>Ask the insurer to approve {0}?</value></data>
+  <data name="Add the session on {0}, {1} to {2}, {3} minutes per patient?" xml:space="preserve"><value>Add the session on {0}, {1} to {2}, {3} minutes per patient?</value></data>
 </root>
