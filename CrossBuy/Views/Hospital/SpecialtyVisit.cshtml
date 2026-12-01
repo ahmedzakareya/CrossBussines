@@ -673,11 +673,12 @@
 @await Html.PartialAsync("_ReportPreviewModal", (object)name)
 
 @section Scripts {
+    <script src="~/js/hospital/hospital-journey.js" asp-append-version="true"></script>
     <script>
         (function () {
             var tokEl = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tokEl) return; var tok = tokEl.value;
             var base = @Json.Serialize(Url.Content("~/Hospital/Consult/" + e.ID + "/Specialty"));
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), sign: @Json.Serialize(T["Sign this visit? The consultation and its forms are signed together and cannot change afterwards."].Value),
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), sign: @Json.Serialize(T["Sign this visit? The consultation and its forms are signed together and cannot change afterwards."].Value), allergySign: @Json.Serialize(T["This prescription has a drug the patient is recorded as allergic to ({0}). Sign anyway?"].Value),
                       tpl: @Json.Serialize(T["Add this template to the visit?"].Value), set: @Json.Serialize(T["Add the ticked lines to this visit's orders?"].Value), added: @Json.Serialize(T["Lines added: {0}"].Value),
                       order: @Json.Serialize(T["Order this test on this visit?"].Value), probs: @Json.Serialize(T["Add this visit's diagnoses to the patient's problem list?"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b || {}) })
@@ -849,7 +850,22 @@
                 var legend = (h.lat || h.panel) ? '<div class="d-flex gap-4 fs-8 mt-1"><span><span class="d-inline-block rounded-circle me-1" style="width:9px;height:9px;background:#3A5795"></span>' + (h.lat ? LG.od : LG.sys) + '</span><span><span class="d-inline-block rounded-circle me-1" style="width:9px;height:9px;background:#7239EA"></span>' + (h.lat ? LG.os : LG.dia) + '</span></div>' : '';
                 box.innerHTML = '<svg viewBox="0 0 ' + W2 + ' ' + H2 + '" class="w-100" dir="ltr" style="max-height:240px">' + g + '</svg>' + legend; });
             document.addEventListener('click', function (e) {
-                if (e.target.closest('[data-sign]')) { cbConfirm(W.sign).then(function (ok) { if (!ok) return; post(base + '/Sign', answers()).then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); }); }); return; }
+                // H272: signing here signs the whole visit, so it asks what the consultation page asks: a drug on the
+                // prescription the patient is allergic to, then the signature; and afterwards it shows the patient's next step
+                if (e.target.closest('[data-sign]')) {
+                    fetch(@Json.Serialize(Url.Action("ConsultAllergyCheckVisit", new { id = e.ID })), { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).catch(function () { return { ok: true, hits: [] }; }).then(function (al) {
+                        var hit = (al && al.hits || []).map(function (h) { return h.drug + ': ' + h.hits.join(', '); });
+                        return hit.length ? cbConfirm(W.allergySign.replace('{0}', hit.join(' · '))) : true;
+                    }).then(function (go) { return go ? cbConfirm(W.sign) : false; }).then(function (ok) {
+                        if (!ok) return;
+                        post(base + '/Sign', answers()).then(function (res) {
+                            if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                            if (window.HospitalJourney) HospitalJourney.after(@e.PatientId, 'consult', { root: @Json.Serialize(Url.Content("~/Hospital")), onStay: function () { location.reload(); } });
+                            else location.reload();
+                        });
+                    });
+                    return;
+                }
                 if (e.target.closest('[data-addtpl]')) { run(W.tpl, base + '/Template', { templateId: Number(document.getElementById('addTpl').value) }, function () { location.reload(); }); return; }
                 if (e.target.closest('[data-problems]')) { run(W.probs, base + '/Problems', {}, function () { toastr.success(W.saved); }); return; }
                 var o = e.target.closest('[data-order]'); if (o) { run(W.order, base + '/Order', { serviceId: Number(o.getAttribute('data-order')) }, function () { location.reload(); }); return; }
