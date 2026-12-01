@@ -90,6 +90,10 @@
     background-color: #1F2D4D !important;
     border-color: #1F2D4D !important;
 }
+/* ...and its ICON turns white with the label (owner 2026-12-01, the registration window's «تسجيل سريع / كامل» pills):
+   the icon kept its gray/blue ink on the navy fill and vanished on hover. The light/outline cases below set their own
+   icon ink with a stronger selector, so they are untouched. */
+.btn.btn-light-primary:hover i, .btn.btn-active-light-primary:hover i { color: inherit !important; }
 
 /* HOVER LEGIBILITY on a btn-light base. The rule above forces color:#fff with specificity (0,3,0),
    but the theme's `.btn.btn-light:hover:not(.btn-active)` is (0,4,0) and also !important, so it wins
