@@ -592,6 +592,15 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var base = @Json.Serialize(Url.Action("Pharmacy"));
+            var IV = { ask: @Json.Serialize(T["Record this intervention for the prescriber: {0} · {1} · {2}?"].Value), outcome: @Json.Serialize(T["Record the prescriber's answer: {0}?"].Value),
+                problem: @Json.Serialize(T["Write the problem"].Value), recommend: @Json.Serialize(T["Write what you recommend"].Value), minutes: @Json.Serialize(T["The minutes spent are 0 to 600"].Value),
+                keys: { 'Write the problem': 'problem', 'Write what you recommend': 'recommendation', 'The minutes spent are 0 to 600': 'minutes', 'Choose the kind of problem': 'category', 'Choose how serious it is': 'severity' } };
+            function ivClear(m) { m.querySelectorAll('[data-iv-err]').forEach(function (d) { d.remove(); }); m.querySelectorAll('.is-invalid').forEach(function (i) { i.classList.remove('is-invalid'); }); }
+            function ivErr(m, k, text) { var inp = m.querySelector('[data-iv-k="' + k + '"]'); if (!inp) return false;
+                var d = document.createElement('div'); d.className = 'invalid-feedback d-block fs-7 fw-semibold'; d.setAttribute('data-iv-err', ''); d.textContent = text;
+                inp.classList.add('is-invalid'); (inp.nextElementSibling && inp.nextElementSibling.classList.contains('select2') ? inp.nextElementSibling : inp).after(d); return true; }
+            document.addEventListener('input', function (e) { var k = e.target.getAttribute && e.target.getAttribute('data-iv-k'); if (!k) return; e.target.classList.remove('is-invalid');
+                var d = e.target.parentNode.querySelector('[data-iv-err]'); if (d) d.remove(); });
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), dispensed: @Json.Serialize(T["Dispensed — the stock left the store and the bill was charged"].Value),
                 retQty: @Json.Serialize(T["How much of {0} did the patient bring back? (up to {1})"].Value), retWhy: @Json.Serialize(T["Why did it come back? It goes back on the shelf only if it can be sold again."].Value),
                 retAsk: @Json.Serialize(T["Put {0} of {1} back on the shelf and take it off the patient's bill?"].Value), returned: @Json.Serialize(T["Returned: back on the shelf and off the bill"].Value),
@@ -654,16 +663,30 @@
                 if (rj) { cbPrompt(rj.getAttribute('data-ask'), { kind: 'danger' }).then(function (why) { if (!why) return; rj.disabled = true;
                     post(base + '/' + rj.getAttribute('data-reject') + '/Reject', { reason: why }).then(function (r) { rj.disabled = false; if (!r.ok) { toast('error', r.error || W.failed); return; } toast('success', W.saved); swap(); }); }); return; }
                 var oc = e.target.closest('[data-outcome]');
-                if (oc) { oc.disabled = true; post(base + '/Interventions/' + oc.getAttribute('data-iv') + '/Outcome', { outcome: oc.getAttribute('data-outcome') })
+                // H272: the prescriber's answer is confirmed first (the owner: a confirmation before every save)
+                if (oc && !oc.hasAttribute('data-confirmed')) { cbConfirm(IV.outcome.replace('{0}', oc.innerText.trim())).then(function (ok) { if (ok) { oc.setAttribute('data-confirmed', ''); oc.click(); } }); return; }
+                if (oc) { oc.removeAttribute('data-confirmed'); oc.disabled = true; post(base + '/Interventions/' + oc.getAttribute('data-iv') + '/Outcome', { outcome: oc.getAttribute('data-outcome') })
                     .then(function (r) { oc.disabled = false; if (!r.ok) { toast('error', r.error || W.failed); return; } toast('success', W.saved); swap(); }); return; }
                 var sv = e.target.closest('[data-iv-save]');
                 if (sv) {
+                    // H272: what is missing is said under its field, then the intervention is confirmed with what it records,
+                    // and a refusal from the server goes under the field it is about (never a toast)
                     var m2 = document.getElementById('ivModal'), body = {};
                     m2.querySelectorAll('[data-iv-k]').forEach(function (i) { var k = i.getAttribute('data-iv-k'), v = i.value.trim();
                         body[k] = (k === 'lineId' || k === 'minutes') ? (v === '' ? null : Number(v)) : (v || null); });
-                    sv.disabled = true;
-                    post(base + '/' + sv.getAttribute('data-iv-save') + '/Interventions', body).then(function (r) { sv.disabled = false; if (!r.ok) { toast('error', r.error || W.failed); return; }
-                        bootstrap.Modal.getOrCreateInstance(m2).hide(); toast('success', W.saved); swap(); });
+                    ivClear(m2);
+                    var bad = false;
+                    if (!body.problem) bad = ivErr(m2, 'problem', IV.problem) || bad;
+                    if (!body.recommendation) bad = ivErr(m2, 'recommendation', IV.recommend) || bad;
+                    if (body.minutes != null && (isNaN(body.minutes) || body.minutes < 0 || body.minutes > 600)) bad = ivErr(m2, 'minutes', IV.minutes) || bad;
+                    if (bad) return;
+                    var pick = function (k) { var el = m2.querySelector('[data-iv-k="' + k + '"]'); return el && el.selectedIndex >= 0 ? el.options[el.selectedIndex].text : ''; };
+                    cbConfirm(IV.ask.replace('{0}', pick('lineId')).replace('{1}', pick('category')).replace('{2}', pick('severity'))).then(function (ok) {
+                        if (!ok) return; sv.disabled = true;
+                        post(base + '/' + sv.getAttribute('data-iv-save') + '/Interventions', body).then(function (r) { sv.disabled = false;
+                            if (!r.ok) { var f = IV.keys[r.key]; if (!f || !ivErr(m2, f, r.error || W.failed)) toast('error', r.error || W.failed); return; }
+                            bootstrap.Modal.getOrCreateInstance(m2).hide(); toast('success', W.saved); swap(); });
+                    });
                     return;
                 }
                 var fa = e.target.closest('[data-fr-ask]');

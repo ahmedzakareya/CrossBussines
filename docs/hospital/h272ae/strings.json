@@ -1,0 +1,15 @@
+{
+ "unit": "H272AE - H272ae: pharmacist interventions confirmed before saving",
+ "strings": {
+  "Record this intervention for the prescriber: {0} · {1} · {2}?": {
+   "ar": "تسجيل هذا التدخل للطبيب الواصف: {0} · {1} · {2}؟",
+   "en": "Record this intervention for the prescriber: {0} · {1} · {2}?",
+   "fr": "Enregistrer cette intervention pour le prescripteur : {0} · {1} · {2} ?"
+  },
+  "Record the prescriber's answer: {0}?": {
+   "ar": "تسجيل رد الطبيب الواصف: {0}؟",
+   "en": "Record the prescriber's answer: {0}?",
+   "fr": "Enregistrer la réponse du prescripteur : {0} ?"
+  }
+ }
+}
