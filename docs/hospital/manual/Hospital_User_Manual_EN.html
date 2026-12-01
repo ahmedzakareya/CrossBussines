@@ -163,8 +163,9 @@ aside.values dd { margin: 0; color: var(--text); }
     <li><span class="n">Chapter 6</span><span class="t">Signing the visit, and the patient's way</span><span class="dots"></span><span class="p"><a href="#ch6"></a></span></li>
     <li><span class="n">Chapter 7</span><span class="t">The visit's bill</span><span class="dots"></span><span class="p"><a href="#ch7"></a></span></li>
     <li><span class="n">Chapter 8</span><span class="t">The laboratory</span><span class="dots"></span><span class="p"><a href="#ch8"></a></span></li>
+    <li><span class="n">Chapter 9</span><span class="t">The pharmacy</span><span class="dots"></span><span class="p"><a href="#ch9"></a></span></li>
   </ol>
-  <p class="toc-note">The chapters that follow (the pharmacy, the payment, closing the bill, and the other clinics) join the book once their steps pass on the system.</p>
+  <p class="toc-note">The chapters that follow (the payment, closing the bill, and the other clinics) join the book once their steps pass on the system.</p>
 </section>
 
 <section class="chapter" id="preface">
@@ -293,6 +294,27 @@ aside.values dd { margin: 0; color: var(--text); }
   <p><b class="run">Receiving and resulting.</b> Once the sample is received in the lab, the result field opens. The flag appears beside the value as it is typed: 8.4 against a normal range of 4.0–5.6 shows <b class="ui">H</b>. Before saving, the system asks “Save the results of HbA1c: HbA1c = 8.4?”. An empty field, or text that is not a number, is refused with a red line under the field.</p>
   <p><b class="run">Verifying.</b> The lab specialist verifies the result, usually a different person from the technician who entered it. Once verified the result is locked, and it appears to the doctor in the consultation and in the patient's file. The patient's way then moves to the next stop: <b class="ui">dispense the prescription</b>.</p>
   <figure><img src="img/en/10-lab-order.png" width="1440" height="760" alt=""><figcaption><span class="fn">Figure 9.</span>The lab order after verification: the result with its flag, and the specimen log with its four steps.</figcaption></figure>
+</section>
+
+<section class="chapter" id="ch9">
+  <div class="opener" data-running="Chapter 9 · The pharmacy"><div class="num">CHAPTER NINE</div><svg class="rule" viewBox="0 0 60 12" aria-hidden="true"><polyline points="0,6 20,6 24,1 29,11 33,4 36,6 60,6" fill="none" stroke="#3A5795" stroke-width="1.4"/></svg><h2>The pharmacy: from review to dispensing</h2>
+    <div class="path">The way: <b>Pharmacy › Dispensing queue</b>, then the prescription, or <b>Go now</b> in the patient's way window</div></div>
+  <p class="open"><span class="w">The</span> prescription reaches the pharmacy the moment the visit is signed. There it passes through three numbered steps at the top of its page: the pharmacist's review, scanning the packs, and dispensing onto the bill. No step opens before the one before it is done.</p>
+  <p><b class="run">The review.</b> A box headed <i>Check before dispensing</i> gathers what the pharmacist must stop at. Here it said that insulin is a high-alert drug, and that its name looks like another drug's, so its label is read twice. It also said that the sulfacetamide drop conflicts with the patient's sulfa allergy, and that the hospital pharmacy does not stock it.</p>
+  <p>So the pharmacist recorded an <b class="ui">intervention</b> for the doctor, with the + button under <i>Pharmacist interventions</i>. It names the drug, the kind of problem and how serious it is, then the problem and the recommendation. When the doctor agreed, he recorded her answer with <b class="ui">Prescriber accepted</b>, and approved the prescription with <b class="ui">Approve after review</b>. Each of these saves asks first, and a missing field is said under the field.</p>
+  <aside class="values"><h4>The intervention</h4><dl>
+    <dt>About</dt><dd>Sulfacetamide 10% eye drops</dd>
+    <dt>Kind · severity</dt><dd>Allergy · high</dd>
+    <dt>Problem</dt><dd>The patient has a recorded sulfa allergy (rash), and the prescription includes sulfacetamide drops.</dd>
+    <dt>Recommendation</dt><dd>Stop the sulfacetamide drops and replace them with sulfa-free lubricating drops (artificial tears).</dd>
+    <dt>Minutes</dt><dd>5</dd>
+  </dl></aside>
+  <p><b class="run">Scanning the packs.</b> Every pack that leaves the pharmacy is scanned. The system checks that it is this prescription's medicine, not expired, not recalled, and never given before. The code is the barcode printed on the pack, its GS1 code or the store's own barcode, typed by hand when there is no scanner. A drug the pharmacy does not stock is neither scanned nor charged.</p>
+  <aside class="values"><h4>What to type</h4><dl>
+    <dt>Insulin pen barcode</dt><dd>6287010004</dd>
+  </dl></aside>
+  <p><b class="run">Dispensing.</b> <b class="ui">Dispense</b> takes the pen out of the hospital pharmacy's stock, from the batch nearest its expiry (GLAR-2703). Its cost is posted to the accounts, and its line joins the visit's bill at 9.750 KWD, bringing the total to 92.750 KWD. The patient's way then points to the next stop: <b class="ui">collect the payment at the counter</b>.</p>
+  <figure><img src="img/en/11-pharmacy.png" width="1388" height="1301" alt=""><figcaption><span class="fn">Figure 10.</span>The prescription after dispensing: the three steps done, the pen with its batch, and the pharmacist's intervention, accepted by the doctor.</figcaption></figure>
 </section>
 </div>
 </body>

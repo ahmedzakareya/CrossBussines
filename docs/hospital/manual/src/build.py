@@ -76,5 +76,10 @@ if __name__ == '__main__':
         os.makedirs(out, exist_ok=True)
         for code, e in EDITIONS.items():
             with open(os.path.join(out, e['page']), 'w', encoding='utf-8') as f:
-                f.write(build(code, True))
+                if e['page'] == 'index.html':
+                    f.write(build(code, True))
+                else:
+                    # a second page of the artifact is served as it is (no host skeleton): a whole document, with the
+                    # published names in its language switch
+                    f.write(build(code, False).replace(EDITIONS['ar']['file'], 'index.html').replace(EDITIONS['en']['file'], 'en.html'))
     print('built')
