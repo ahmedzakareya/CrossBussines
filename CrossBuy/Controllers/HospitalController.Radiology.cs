@@ -56,6 +56,7 @@ namespace CrossBuy.Controllers
 			ViewBag.RadQuality = await RadQSvc.PanelAsync(ctx, id, v.Patient.ID, DateTime.UtcNow, ct);   // H243
 			ViewBag.RadTemplates = await RadRepSvc.ForModalityAsync(ctx, v.Order.Modality, ct);   // H259
 			ViewBag.RadTemplateUsed = await RadRepSvc.UsedTemplateAsync(ctx, id, ct);
+			if (v.Order.OrderedByEmployeeId is int byEmp) ViewBag.OrderedByPhoto = (await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, new[] { byEmp }, ct)).GetValueOrDefault(byEmp);   // the requesting doctor shows by photo
 			return View(v);
 		}
 

@@ -63,7 +63,7 @@
                     <div class="d-flex flex-wrap fw-semibold fs-6">
                         <span class="d-flex align-items-center text-gray-500 me-5 mb-1"><i class="ki-outline ki-profile-circle fs-4 me-1"></i>@if (age != null) {<span class="hp-num">@age</span><text>&nbsp;@T["y"]&nbsp;·&nbsp;</text>}@(p.Sex == HospitalPatientSex.Male ? T["Male"] : T["Female"])</span>
                         @if (p.BloodGroup != null) { <span class="d-flex align-items-center text-gray-500 me-5 mb-1"><i class="ki-outline ki-drop fs-4 me-1"></i>@T["Blood group"]&nbsp;<bdi class="hp-num text-gray-800 fw-bold" dir="ltr">@p.BloodGroup</bdi></span> }
-                        @if (o.OrderedByEmployeeId != null) { <span class="d-flex align-items-center text-gray-500 me-5 mb-1"><i class="ki-outline ki-briefcase fs-4 me-1"></i>@Who(o.OrderedByEmployeeId)</span> }
+                        @if (o.OrderedByEmployeeId != null) { <span class="d-flex align-items-center text-gray-500 me-5 mb-1"><span class="symbol symbol-25px symbol-circle me-2 flex-shrink-0">@if (ViewBag.OrderedByPhoto is string obp) {<img src="@obp" alt="" style="object-fit:cover" />} else {<span class="symbol-label fs-8 fw-bold bg-light-primary text-primary">@HospitalUi.Initials(Who(o.OrderedByEmployeeId))</span>}</span>@Who(o.OrderedByEmployeeId)</span> }
                     </div>
                 </div>
             </div>
