@@ -292,6 +292,27 @@
                     : { growth: v('growth'), comment: v('comment') };
                 post('Micro/' + a, body).then(done(t));
             });
+            // H272: the results are checked under their fields, then confirmed with what will be saved (the owner: a
+            // confirmation before every save); a number typed on an Arabic keyboard is read as the number meant
+            var RS = { ask: @Json.Serialize(T["Save the results of {0}: {1}?"].Value), none: @Json.Serialize(T["Enter at least one result"].Value), num: @Json.Serialize(T["{0} needs a number"].Value),
+                test: @Json.Serialize(DisplayName.Of(o.Name, o.NameEn)) };
+            function latin(v) { return (v || '').replace(/[٠-٩]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).replace(/[۰-۹]/g, function (d) { return String(d.charCodeAt(0) - 0x6F0); }).replace(/[٫ز]/g, '.').replace(/ظ/g, '/'); }
+            function rsErr(inp, text) { var m = document.createElement('div'); m.className = 'invalid-feedback d-block fs-8 fw-semibold'; m.setAttribute('data-rs-err', ''); m.textContent = text; inp.classList.add('is-invalid'); inp.parentNode.appendChild(m); }
+            document.addEventListener('input', function (e) { if (!e.target.matches('[data-analyte]')) return; e.target.classList.remove('is-invalid'); var m = e.target.parentNode.querySelector('[data-rs-err]'); if (m) m.remove(); });
+            document.addEventListener('click', function (e) {
+                var t = e.target.closest('[data-save]'); if (!t || t.hasAttribute('data-confirmed')) return;
+                document.querySelectorAll('[data-rs-err]').forEach(function (m) { m.remove(); });
+                var ins = [].slice.call(document.querySelectorAll('[data-analyte]')), said = [], bad = null;
+                ins.forEach(function (i) {
+                    var v = latin(i.value).trim(); if (v !== i.value) i.value = v; if (!v) return;
+                    var row = i.closest('tr'), nm = row ? (row.querySelector('td') || {}).innerText.split(/\r?\n/)[0].trim() : '';
+                    if (i.getAttribute('inputmode') === 'decimal' && isNaN(Number(v))) { rsErr(i, RS.num.replace('{0}', nm)); bad = bad || i; return; }
+                    said.push(nm + ' = ' + v);
+                });
+                if (!bad && !said.length && ins.length) { rsErr(ins[0], RS.none); bad = ins[0]; }
+                if (bad) { e.stopImmediatePropagation(); bad.focus(); return; }
+                t.setAttribute('data-confirm', RS.ask.replace('{0}', RS.test).replace('{1}', said.join(' · ')));
+            }, true);
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-step],[data-save],[data-priority]'); if (!t) return;
                 var msg = t.getAttribute('data-confirm');

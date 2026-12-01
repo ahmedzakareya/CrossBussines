@@ -308,7 +308,7 @@ namespace CrossBuy.BL.Hospital
 			foreach (var a in analytes)
 			{
 				order++;
-				var raw = values.GetValueOrDefault(a.ID)?.Trim();
+				var raw = HospitalFormRules.Latin(values.GetValueOrDefault(a.ID))?.Trim();   // H272: typed on an Arabic keyboard (٨٫٤, ٨ز٤)
 				var row = existing.FirstOrDefault(r => r.AnalyteId == a.ID);
 				if (string.IsNullOrEmpty(raw)) { if (row != null) _db.HospitalLabResults.Remove(row); continue; }
 				decimal? num = decimal.TryParse(raw, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var d) ? Math.Round(d, a.Decimals) : null;

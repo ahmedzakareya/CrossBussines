@@ -1,0 +1,15 @@
+{
+ "unit": "H272AC - H272ac: lab results confirmed before saving",
+ "strings": {
+  "Save the results of {0}: {1}?": {
+   "ar": "حفظ نتائج {0}: {1}؟",
+   "en": "Save the results of {0}: {1}?",
+   "fr": "Enregistrer les résultats de {0} : {1} ?"
+  },
+  "Enter at least one result": {
+   "ar": "أدخل نتيجة واحدة على الأقل",
+   "en": "Enter at least one result",
+   "fr": "Saisissez au moins un résultat"
+  }
+ }
+}
