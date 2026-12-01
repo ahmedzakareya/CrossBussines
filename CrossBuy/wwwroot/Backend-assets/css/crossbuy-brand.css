@@ -1975,3 +1975,10 @@
     #kt_app_header_logo img { height: 18px !important; }
     #kt_app_sidebar_mobile_toggle { margin-inline: .5rem .25rem !important; }
 }
+
+/* AN EMPTY SELECT2 KEEPS ITS HEIGHT (owner 2026-12-01, the policy window's payer field): a select with no option chosen
+   and no placeholder rendered an empty line, and the solid field collapsed to 22px - a sliver beside full-height
+   inputs. Every single select2 dressed as a form-select now holds the form-control height. */
+.select2-container .select2-selection--single.form-select { min-height: calc(1.5em + 1.55rem + 2px); }
+.select2-container .select2-selection--single.form-select-sm { min-height: calc(1.5em + 1.1rem + 2px); }
+.select2-container .select2-selection--single.form-select-lg { min-height: calc(1.5em + 1.65rem + 2px); }

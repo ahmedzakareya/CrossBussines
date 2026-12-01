@@ -275,7 +275,7 @@
                 <div class="text-muted fw-semibold fs-5">@T["A patient is covered when the policy and the contract are both valid on the day"]</div></div>
             <div class="row g-6">
                 <div class="col-12 fv-row"><label class="fs-6 fw-semibold mb-2 required">@T["Patient"]</label><select class="form-select form-select-solid" data-k="patientId" data-no-select2 data-placeholder="@T["Search by name or MRN"]"></select></div>
-                <div class="col-md-6 fv-row"><label class="fs-6 fw-semibold mb-2 required">@T["Payer"]</label><select class="form-select form-select-solid" data-k="payerId" data-control="select2" data-hide-search="true" data-dropdown-parent="#policyModal">
+                <div class="col-md-6 fv-row"><label class="fs-6 fw-semibold mb-2 required">@T["Payer"]</label><select class="form-select form-select-solid" data-k="payerId" data-control="select2" data-hide-search="true" data-dropdown-parent="#policyModal" data-placeholder="@T["Choose the insurance company or contract"]"><option></option>
                     @foreach (var r in Model) { <option value="@r.Payer.ID">@r.Payer.Code · @DisplayName.Of(r.Payer.Name, r.Payer.NameEn)</option> }</select></div>
                 <div class="col-md-6 fv-row"><label class="fs-6 fw-semibold mb-2 required">@T["Member no."]</label><input class="form-control form-control-solid hp-num" dir="ltr" data-k="policyNo" maxlength="40" /></div>
                 <div class="col-md-6 fv-row"><label class="fs-6 fw-semibold mb-2">@T["Class"]</label><input class="form-control form-control-solid" data-k="memberClass" maxlength="30" /></div>
