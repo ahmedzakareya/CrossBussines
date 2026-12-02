@@ -71,6 +71,14 @@ namespace CrossBuy.Controllers
 			var (today, minute, _) = DeskClock(now);
 			IEnumerable<HospitalDeskRow> rows = await FrontDeskSvc.BoardAsync(ctx, today, minute, now, ct);
 			if (HospitalDeskStage.All.Contains(stage ?? "")) rows = rows.Where(r => r.Stage == stage);
+			// the desk's figures as slices of the board (owner 2026-12-02: the tiles led nowhere) - each counts what Stats counts
+			else if (stage == "Arrived") rows = rows.Where(r => r.Stage != HospitalDeskStage.Cancelled && r.A.ArrivedAt != null);
+			else if (stage == "Late") rows = rows.Where(r => r.Stage != HospitalDeskStage.Cancelled && r.Late);
+			else if (stage == "Unverified")
+			{
+				var open = rows.Where(r => r.Stage is HospitalDeskStage.Expected or HospitalDeskStage.Waiting).ToList();
+				rows = (await FrontDeskSvc.FlagAsync(ctx, open, today, now, ct)).Where(r => r.Flags?.Unverified == true);
+			}
 			if (doctor is int d) rows = rows.Where(r => r.A.PractitionerId == d);
 			if (department is int dep)
 			{

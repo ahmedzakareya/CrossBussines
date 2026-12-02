@@ -37,13 +37,13 @@
     decimal collected = me.CollectedToday.Values.Sum();
     var tiles = new (string Label, string N, string Note, string Icon, string Tone, string? Stage)[] {
         (T["Booked today"].Value, Model.Expected.ToString(), string.Format(T["{0} walk-ins"].Value, Model.WalkIns), "ki-calendar-tick", "primary", ""),
-        (T["Arrived"].Value, Model.Arrived.ToString(), string.Format(T["{0}% of the day"].Value, Pct(Model.Arrived, Model.Expected)), "ki-entrance-left", "primary", null),
+        (T["Arrived"].Value, Model.Arrived.ToString(), string.Format(T["{0}% of the day"].Value, Pct(Model.Arrived, Model.Expected)), "ki-entrance-left", "primary", "Arrived"),
         (T["Waiting now"].Value, Model.WaitingNow.ToString(), Model.MaxWaitMinutes is int mx && Model.WaitingNow > 0 ? string.Format(T["the longest {0}"].Value, Mins(mx)) : T["nobody waiting"].Value, "ki-timer", Model.WaitingNow > 0 ? "danger" : "primary", HospitalDeskStage.Waiting),
         (T["With the doctor"].Value, Model.WithDoctor.ToString(), T["Average wait"].Value + " " + Mins(Model.AvgWaitMinutes), "ki-pulse", "primary", HospitalDeskStage.WithDoctor),
         (T["No-shows"].Value, Model.NoShow.ToString(), string.Format(T["{0}% of the day"].Value, Pct(Model.NoShow, Model.Expected)), "ki-cross-circle", Model.NoShow > 0 ? "danger" : "primary", HospitalDeskStage.NoShow),
-        (T["Late"].Value, Model.Late.ToString(), T["15 minutes past their time"].Value, "ki-time", Model.Late > 0 ? "danger" : "primary", HospitalDeskStage.Expected),
+        (T["Late"].Value, Model.Late.ToString(), T["15 minutes past their time"].Value, "ki-time", Model.Late > 0 ? "danger" : "primary", "Late"),
         (T["Collected today"].Value, Money(collected), cur + " · " + string.Format(T["{0} receipts"].Value, me.ReceiptsToday), "ki-wallet", "primary", null),
-        (T["Insurance to verify"].Value, Model.ToVerify.ToString(), T["before the doctor"].Value, "ki-shield-search", Model.ToVerify > 0 ? "danger" : "primary", null) };
+        (T["Insurance to verify"].Value, Model.ToVerify.ToString(), T["before the doctor"].Value, "ki-shield-search", Model.ToVerify > 0 ? "danger" : "primary", "Unverified") };
     var stages = new[] { (Key: "", Label: T["All"].Value) }.Concat(HospitalDeskStage.All.Select(s => (Key: s, Label: T["desk:" + s].Value))).ToList();
     int unconfirmed = ViewBag.Unconfirmed is int uc ? uc : 0;
     var (hoOpen, hoOverdue) = ViewBag.Handoffs is ValueTuple<int, int> ho ? ho : (0, 0);   // H158
@@ -188,7 +188,9 @@
             @foreach (var s in tiles)
             {
                 <div class="col-6 col-md-3 col-xxl">
-                    <a href="#" class="card card-flush h-100 hover-elevate-up fd-tile" @(s.Stage != null ? Html.Raw("data-stage-tile=\"" + s.Stage + "\"") : Html.Raw(""))>
+                    @* owner 2026-12-02: «اللينكات دي مش شغالة» - every figure leads somewhere: a stage or a slice of the board (arrived, late,
+                       insurance to verify) filters the list below; the day's collection opens the cashier *@
+                    <a href="@(s.Stage == null ? Url.Action("Cashier") : "#")" class="card card-flush h-100 hover-elevate-up fd-tile" @(s.Stage != null ? Html.Raw("data-stage-tile=\"" + s.Stage + "\"") : Html.Raw(""))>
                         <div class="card-body p-5">
                             <div class="symbol symbol-35px mb-3"><span class="symbol-label bg-light-@s.Tone"><i class="ki-outline @s.Icon fs-3 text-@s.Tone"></i></span></div>
                             <div class="fs-2x fw-bold text-gray-900 hp-num lh-1">@s.N</div>
@@ -503,7 +505,10 @@
             function loadGrid() { var d = document.getElementById('f_dept').value, o = document.getElementById('f_doc').value;
                 gridEl.innerHTML = '<div class="text-center text-muted py-10"><span class="spinner-border spinner-border-sm text-primary me-2"></span>' + W.loading + '</div>';
                 get(U.grid + '?' + new URLSearchParams(Object.assign({}, d ? { department: d } : {}, o ? { doctor: o } : {}))).then(function (h) { gridEl.innerHTML = h; tips(gridEl); }); }
-            function pick(s) { stage = s || ''; document.querySelectorAll('[data-stage]').forEach(function (a) { a.classList.toggle('active', a.getAttribute('data-stage') === stage); }); list.reload(); }
+            function pick(s) { stage = s || ''; document.querySelectorAll('[data-stage]').forEach(function (a) { a.classList.toggle('active', a.getAttribute('data-stage') === stage); });
+                // the figure that filters the board is marked, so a tile that yields an empty list is seen to have acted
+                document.querySelectorAll('[data-stage-tile]').forEach(function (a) { var on = !!stage && a.getAttribute('data-stage-tile') === stage; a.classList.toggle('border', on); a.classList.toggle('border-primary', on); });
+                list.reload(); }
             if (window.jQuery) jQuery('#f_dept, #f_doc').on('change', function () { if (view === 'grid') loadGrid(); });
 
             // the one search
