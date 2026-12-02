@@ -75,6 +75,7 @@ h3.run { font-size: inherit; font-weight: 700; color: var(--ink); display: inlin
 
 figure { margin: 6mm 0 5mm; break-inside: avoid; }
 figure img { display: block; width: 100%; height: auto; border: .5pt solid var(--hair); }
+figure.tall img { width: 62%; margin: 0 auto; }   /* a portrait screen (a card, a window) fits one page with its caption */
 figcaption { margin-top: 2.4mm; font-size: 8.8pt; line-height: 1.45; color: var(--muted); font-style: var(--caption-style); }
 figcaption .fn { color: var(--ink); font-style: normal; font-weight: 700; margin-inline-end: 1.5mm; }
 
