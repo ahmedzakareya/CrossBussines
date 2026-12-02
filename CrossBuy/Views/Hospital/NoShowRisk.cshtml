@@ -14,7 +14,7 @@
     string Link(int p, string? b = null) => Url.Action("NoShowRisk", new { band = b ?? band, q, page = p })!;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     var v = Model.Validation;
-    string BandClass(string b) => b == "High" ? "danger" : b == "Medium" ? "info" : "primary";
+    string BandClass(string b) => b == "High" ? "danger" : b == "Medium" ? "primary" : "secondary";
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()
@@ -33,29 +33,35 @@
 
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         <div class="row g-5 mb-5">
-            <div class="col-md-4"><a href="@Link(1, "High")" class="card card-flush h-100 @(band == "High" ? "border border-primary" : "") text-hover-primary"><div class="card-body py-6">
-                <span class="fs-2hx fw-bold hp-num @(Model.High > 0 ? "text-danger" : "text-gray-900")">@Model.High</span><div class="text-gray-600 fw-semibold fs-6">@T["High-risk appointments this week"]</div></div></a></div>
-            <div class="col-md-8"><div class="card card-flush h-100"><div class="card-body py-6">
-                <div class="d-flex flex-wrap align-items-center gap-6">
-                    <div><div class="text-muted fs-8">@T["Validated on the last 12 months"]</div><div class="fw-bold fs-6"><span class="hp-num">@v.Cases</span> @T["appointments on record"] · <span class="hp-num">@v.Events</span> @T["of them missed"]</div></div>
-                    <div><div class="text-muted fs-8">AUC</div><div class="fw-bold fs-3 hp-num">@(v.Auc?.ToString("0.00", inv) ?? "—")</div></div>
-                    @foreach (var b in v.Bands) {<div><div class="text-muted fs-8">@T["nsb:" + b.Band]</div><div class="fw-bold fs-6 hp-num">@(b.Cases == 0 ? "—" : (100m * b.Events / b.Cases).ToString("0", inv) + "%") <span class="text-muted fs-8">(@b.Cases)</span></div></div>}
+            <div class="col-xl-3 col-md-4"><a href="@Link(1, "High")" class="card card-flush h-100 @(band == "High" ? "border border-primary" : "") text-hover-primary"><div class="card-body d-flex flex-column justify-content-between gap-6 py-7">
+                <span class="symbol symbol-50px"><span class="symbol-label bg-light-danger"><i class="ki-outline ki-calendar-remove fs-2x text-danger"></i></span></span>
+                <div><div class="fs-2hx fw-bold lh-1 hp-num @(Model.High > 0 ? "text-danger" : "text-gray-900")">@Model.High</div><div class="text-gray-600 fw-semibold fs-6 mt-2">@T["High-risk appointments this week"]</div></div>
+            </div></a></div>
+            <div class="col-xl-9 col-md-8"><div class="card card-flush h-100">
+                <div class="card-header pt-6 min-h-auto"><h3 class="card-title align-items-center gap-2"><i class="ki-outline ki-chart-simple fs-2 text-primary"></i><span class="card-label fw-bold text-gray-800 fs-5">@T["Validated on the last 12 months"]</span></h3></div>
+                <div class="card-body pt-5 pb-6">
+                    <div class="d-grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(115px,1fr))">
+                        <div class="border border-gray-300 border-dashed rounded py-3 px-4"><div class="fs-2 fw-bold text-gray-900 hp-num">@v.Cases</div><div class="fw-semibold fs-7 text-gray-500">@T["appointments on record"]</div></div>
+                        <div class="border border-gray-300 border-dashed rounded py-3 px-4"><div class="fs-2 fw-bold text-gray-900 hp-num">@v.Events</div><div class="fw-semibold fs-7 text-gray-500">@T["No-shows"]</div></div>
+                        <div class="border border-gray-300 border-dashed rounded py-3 px-4"><div class="fs-2 fw-bold text-primary hp-num">@(v.Auc?.ToString("0.00", inv) ?? "—")</div><div class="fw-semibold fs-7 text-gray-500">AUC</div></div>
+                        @foreach (var b in v.Bands) {<div class="border border-gray-300 border-dashed rounded py-3 px-4"><div class="d-flex align-items-baseline gap-2"><span class="fs-2 fw-bold text-gray-900 hp-num">@(b.Cases == 0 ? "—" : (100m * b.Events / b.Cases).ToString("0", inv) + "%")</span><span class="text-muted fs-8 hp-num">(@b.Cases)</span></div><div class="d-flex align-items-center gap-2 fw-semibold fs-7 text-gray-500"><span class="bullet bullet-dot @(b.Band == "Low" ? "bg-gray-400" : "bg-" + BandClass(b.Band)) h-8px w-8px"></span>@T["nsb:" + b.Band]</div></div>}
+                    </div>
+                    @if (!v.Reliable) {<div class="notice d-flex align-items-center bg-light-primary rounded border-primary border border-dashed px-4 py-3 mt-5"><i class="ki-outline ki-information-5 fs-2 text-primary me-3"></i><div class="fs-7 text-gray-700 fw-semibold">@T["Fewer than {0} no-shows on record: the validation is not reliable yet; the points follow published risk factors.", HospitalNoShowRules.ReliableEvents]</div></div>}
                 </div>
-                @if (!v.Reliable) {<div class="text-muted fs-8 mt-3"><i class="ki-outline ki-information-5 fs-6 me-1"></i>@T["Fewer than {0} no-shows on record: the validation is not reliable yet; the points follow published risk factors.", HospitalNoShowRules.ReliableEvents]</div>}
-            </div></div></div>
+            </div></div>
         </div>
         <div class="card card-flush">
             <div class="card-header pt-5">
                 <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Booked for the next 7 days"]</span>
                     <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Highest risk first: call them to confirm"]</span></h3>
-                <form class="card-toolbar gap-2" method="get" action="@Url.Action("NoShowRisk")">
-                    <select name="band" class="form-select form-select-sm form-select-solid w-150px" onchange="this.form.submit()">
+                <form class="card-toolbar d-flex flex-wrap flex-md-nowrap align-items-center gap-2 w-100 w-md-auto" method="get" action="@Url.Action("NoShowRisk")">
+                    <select name="band" class="form-select form-select-sm form-select-solid w-125px flex-shrink-0" onchange="this.form.submit()">
                         <option value="">@T["All"]</option>
                         @foreach (var b in HospitalNoShowRules.Bands) {<option value="@b" selected="@(band == b)">@T["nsb:" + b]</option>}
                     </select>
-                    <div class="position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute top-50 translate-middle-y ms-4"></i>
-                        <input type="text" name="q" value="@q" class="form-control form-control-sm form-control-solid w-200px ps-12" placeholder="@T["Search a patient, MRN or phone"]" /></div>
-                    <button type="submit" class="btn btn-sm btn-light-primary">@T["Search"]</button>
+                    <div class="position-relative flex-grow-1"><i class="ki-outline ki-magnifier fs-3 position-absolute top-50 translate-middle-y ms-4"></i>
+                        <input type="text" name="q" value="@q" class="form-control form-control-sm form-control-solid w-100 w-md-250px ps-12" placeholder="@T["Search a patient, MRN or phone"]" /></div>
+                    <button type="submit" class="btn btn-sm btn-primary flex-shrink-0">@T["Search"]</button>
                 </form>
             </div>
             <div class="card-body pt-2">
