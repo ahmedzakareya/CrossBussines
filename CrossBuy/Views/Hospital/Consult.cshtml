@@ -136,7 +136,12 @@
                         {
                             <div class="mb-4"><select class="form-select form-select-solid" data-no-select2 data-dx-picker data-placeholder="@T["Search code or description..."]"></select></div>
                         }
-                        <div data-dx-list></div><div data-fe-at="dx"></div>
+                        @* the diagnoses are a table like the orders and the prescription below (owner 2026-12-02: «اظبط تصميم دي»):
+                           the code in its own column, the kind as a soft badge, the actions as matching icon buttons *@
+                        <div class="table-responsive"><table class="table align-middle gs-0 gy-4 mb-0">
+                            <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Diagnosis"]</th><th class="w-125px d-none d-md-table-cell">@T["Code"]</th><th class="w-md-125px">@T["Type"]</th><th class="w-md-100px pe-4 rounded-end"></th></tr></thead>
+                            <tbody data-dx-list></tbody>
+                        </table></div><div data-fe-at="dx"></div>
                     </div>
                 </div>
 
@@ -334,14 +339,16 @@
             // ---- diagnoses ------------------------------------------------------------------
             var dxList = document.querySelector('[data-dx-list]');
             function drawDx() {
-                if (!dx.length) { dxList.innerHTML = empty('questionnaire-tablet', W.none); return; }
+                if (window.bootstrap) dxList.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) { var t = bootstrap.Tooltip.getInstance(el); if (t) t.dispose(); });
+                if (!dx.length) { dxList.innerHTML = empty('questionnaire-tablet', W.none, 4); return; }
                 dxList.innerHTML = dx.map(function (d, i) {
-                    return (i ? '<div class="separator separator-dashed my-3"></div>' : '') + '<div class="d-flex align-items-center">' +
-                        '<div class="symbol symbol-35px me-4"><span class="symbol-label bg-light-' + (d.primary ? 'primary' : 'secondary') + '"><i class="ki-outline ki-notepad fs-3 text-' + (d.primary ? 'primary' : 'gray-600') + '"></i></span></div>' +
-                        '<div class="flex-grow-1 min-w-0 me-3"><span class="text-gray-800 fw-bold fs-6 d-block">' + esc(d.name) + '</span><span class="text-gray-500 fw-semibold fs-7 hp-num" dir="ltr">' + esc(d.code) + '</span></div>' +
-                        (d.primary ? '<span class="badge badge-light-primary fs-7 fw-bold">' + esc(W.primary) + '</span>' : (canEdit ? '<button type="button" class="btn btn-sm btn-light btn-active-light-primary py-2 px-3 fs-8" data-dx-primary="' + i + '">' + esc(W.makePrimary) + '</button>' : '<span class="badge badge-light fs-7 fw-bold">' + esc(W.secondary) + '</span>')) +
-                        (canEdit ? '<span class="ms-2">' + trash('data-dx-remove', i) + '</span>' : '') + '</div>';
+                    return '<tr><td class="ps-4 min-w-125px" style="white-space:normal"><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3"><span class="symbol-label bg-light-' + (d.primary ? 'primary' : 'secondary') + '"><i class="ki-outline ki-notepad fs-3 text-' + (d.primary ? 'primary' : 'gray-600') + '"></i></span></div>' +
+                        '<div class="min-w-0"><span class="text-gray-800 fw-bold fs-6 d-block">' + esc(d.name) + '</span><span class="text-gray-500 fw-semibold fs-7 hp-num d-md-none" dir="ltr">' + esc(d.code) + '</span></div></div></td>' +
+                        '<td class="d-none d-md-table-cell"><span class="badge badge-light fs-7 fw-bold hp-num" dir="ltr">' + esc(d.code) + '</span></td>' +
+                        '<td>' + (d.primary ? '<span class="badge badge-light-primary fs-7 fw-bold">' + esc(W.primary) + '</span>' : '<span class="badge badge-light fs-7 fw-semibold text-gray-600">' + esc(W.secondary) + '</span>') + '</td>' +
+                        '<td class="pe-4 text-end text-nowrap">' + (canEdit ? (d.primary ? '' : '<button type="button" class="btn btn-icon btn-sm btn-light-primary me-2" title="' + esc(W.makePrimary) + '" data-bs-toggle="tooltip" data-dx-primary="' + i + '"><i class="ki-outline ki-star fs-4"></i></button>') + trash('data-dx-remove', i) : '') + '</td></tr>';
                 }).join('');
+                dxList.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(function (el) { if (window.bootstrap) bootstrap.Tooltip.getOrCreateInstance(el); });
             }
             var picker = document.querySelector('[data-dx-picker]');
             if (picker && $ && $.fn.select2) {
@@ -437,7 +444,7 @@
             function drawOrders() {
                 if (!orders.length) { orderBody.innerHTML = empty('flask', W.noOrder, 4); return; }
                 orderBody.innerHTML = orders.map(function (o, i) {
-                    return '<tr><td class="ps-4"><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3"><span class="symbol-label bg-light-info"><i class="ki-outline ki-flask fs-3 text-info"></i></span></div>' +
+                    return '<tr><td class="ps-4 min-w-125px" style="white-space:normal"><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3"><span class="symbol-label bg-light-info"><i class="ki-outline ki-flask fs-3 text-info"></i></span></div>' +
                         '<div><span class="text-gray-800 fw-bold fs-6 d-block">' + esc(o.name) + '</span><span class="text-gray-500 fw-semibold fs-7 hp-num" dir="ltr">' + esc(o.code) + '</span></div></div></td>' +
                         '<td class="text-end text-nowrap"><span class="text-gray-800 fw-bold fs-6 hp-num">' + fmtMoney(o.price) + '</span>&nbsp;<span class="text-gray-500 fs-8">' + esc(money.label) + '</span></td>' +
                         '<td><span class="badge badge-light-primary fs-7 fw-bold">' + esc(W.cash) + '</span></td>' +
@@ -531,7 +538,7 @@
                 (hit.length ? cbConfirm(W.allergySign.replace('{0}', hit.join(', '))) : Promise.resolve(true)).then(function (go) { return go ? cbConfirm(W.confirm) : false; }).then(function (yes) {
                     if (!yes) return;
                     g.disabled = true;
-                    send(urls.sign, function () { HospitalJourney.after(@e.PatientId, 'consult', { root: @Json.Serialize(Url.Content("~/Hospital")), onStay: function () { location.href = urls.worklist; } }); }).then(function (ok) { if (!ok) g.disabled = false; });
+                    send(urls.sign, function () { HospitalJourney.after(@e.PatientId, 'consult', { root: @Json.Serialize(Url.Content("~/Hospital")), onStay: function () { location.reload(); }   /* H272ao: "stay here" stays - the signed page shows the next step */ }); }).then(function (ok) { if (!ok) g.disabled = false; });
                 });
             }); });
             var seed = document.querySelector('[data-seed-codes]');
