@@ -23,7 +23,7 @@ AR = '''
     <dt>طريقة التحقق</dt><dd>بوابة شركة التأمين</dd>
     <dt>مرجع شركة التأمين</dt><dd class="ltr">GIG-ELG-55021</dd>
   </dl></aside>
-  <p>وبعد الحفظ يعرض الشباك آخر تحقق ومرجعه. فإن سُجّل التحقق مرة ثانية للزيارة نفسها، فالأحدث هو المعتمد. وكشف الباطنة بعشرين دينارًا، وقُدّر على المريض منه دينار وتسعمئة فلس، أي عشرة في المئة. أما حصته النهائية فتُعرف عند إغلاق فاتورة الزيارة.</p>
+  <p>وبعد الحفظ يُغلق الشباك وتتحدّث البطاقة. وإذا فُتح الشباك من جديد عرض آخر تحقق ومرجعه. فإن سُجّل التحقق مرة ثانية للزيارة نفسها، فالأحدث هو المعتمد. وكشف الباطنة بعشرين دينارًا، وقُدّر على المريض منه دينار وتسعمئة فلس، أي عشرة في المئة. أما حصته النهائية فتُعرف عند إغلاق فاتورة الزيارة.</p>
   <figure class="tall"><img src="img/17-coverage.png" alt=""><figcaption><span class="fn">الشكل 16</span>التأمين لهذه الزيارة: آخر تحقق ببوابة شركة التأمين ومرجعه، وتقدير حصة المريض.</figcaption></figure>
 '''
 EN = '''
@@ -44,6 +44,6 @@ EN = '''
     <dt>Verified by</dt><dd>Insurer's portal</dd>
     <dt>Insurer's reference</dt><dd>GIG-ELG-55021</dd>
   </dl></aside>
-  <p>Once saved, the window shows the last check and its reference. If the same visit is checked again, the latest check is the one that counts. The internal medicine consultation costs twenty dinars, and the patient's share was estimated at one dinar nine hundred fils, ten per cent. His final share is known when the visit's bill is closed.</p>
+  <p>Once saved, the window closes and the card is refreshed. Opened again, the window shows the last check and its reference. If the same visit is checked again, the latest check is the one that counts. The internal medicine consultation costs twenty dinars, and the patient's share was estimated at one dinar nine hundred fils, ten per cent. His final share is known when the visit's bill is closed.</p>
   <figure class="tall"><img src="img/en/17-coverage.png" alt=""><figcaption><span class="fn">Figure 16.</span>Insurance for this visit: the last check through the insurer's portal with its reference, and the patient's estimated share.</figcaption></figure>
 '''

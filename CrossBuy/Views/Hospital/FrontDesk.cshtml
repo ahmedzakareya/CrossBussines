@@ -855,7 +855,7 @@
                     cbConfirm(W8.ask.replace('{0}', opt ? opt.text.trim() : '').replace('{1}', srcSel && srcSel.selectedIndex >= 0 ? srcSel.options[srcSel.selectedIndex].text : ''), { kind: 'primary' }).then(function (ok) {
                         if (!ok) return; vbtn.disabled = true;
                         post(U.coverage + vid, { decision: sel.value, policyId: opt && opt.getAttribute('data-policy') ? Number(opt.getAttribute('data-policy')) : null, source: f('source'), reference: f('reference') || null, note: f('note') || null })
-                            .then(function (r) { vbtn.disabled = false; if (!r.ok) { covErr(r.error || W.failed); return; } toastr.success(W8.saved); windowOf(W8.title, U.coverage + vid, 'mw-850px'); if (current) openCard(current, false); });
+                            .then(function (r) { vbtn.disabled = false; if (!r.ok) { covErr(r.error || W.failed); return; } toastr.success(W8.saved); bootstrap.Modal.getOrCreateInstance(modalEl).hide(); if (current) openCard(current, false); });   // H272an: the check is done - the window closes, the card shows it
                     }); return; }
                 if ((t = e.target.closest('[data-cov-preauth]'))) { e.preventDefault();
                     var cid2 = mBody.querySelector('[data-coverage]').getAttribute('data-coverage'), pb = t, prow = t.closest('tr'), what = prow ? (prow.querySelector('td') || {}).innerText.split(/\r?\n/)[0].trim() : '';
