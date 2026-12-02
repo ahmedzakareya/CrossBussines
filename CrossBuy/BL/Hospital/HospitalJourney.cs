@@ -20,7 +20,29 @@ namespace CrossBuy.BL.Hospital
 	{
 		public const string CheckIn = "check-in", Consult = "consult", LabSample = "lab-sample", Imaging = "imaging",
 			LabReceive = "lab-receive", LabResult = "lab-result", LabVerify = "lab-verify",
-			Dispense = "dispense", Ward = "ward", Collect = "collect", CloseBill = "close-bill";
+			Dispense = "dispense", Ward = "ward", Collect = "collect", CloseBill = "close-bill",
+			Preauth = "preauth", PreauthWait = "preauth-wait";
+
+		/// H272ap: what still stands between an imaging order and its scan on the insurer's side. null = nothing (not
+		/// insured for the visit, the payer does not pre-approve this category, or the payer already answered);
+		/// "" = the approval was never asked; Pending = asked, not answered.
+		static async Task<string?> PreauthAsync(CrossDbContext db, int c, int radOrderId, CancellationToken ct)
+		{
+			var o = await db.HospitalRadOrders.AsNoTracking().Where(x => x.ID == radOrderId && x.CompanyId == c)
+				.Select(x => new { x.PatientId, x.EncounterId, x.ServiceId }).FirstOrDefaultAsync(ct);
+			if (o?.EncounterId is not int eid) return null; int sid = o.ServiceId;
+			var apptId = await db.Set<HospitalEncounter>().AsNoTracking().Where(e => e.ID == eid && e.CompanyId == c).Select(e => e.AppointmentId).FirstOrDefaultAsync(ct);
+			if (apptId <= 0) return null; int aid = apptId;
+			var cover = await db.Set<HospitalVisitCoverage>().AsNoTracking().Where(v => v.CompanyId == c && v.AppointmentId == aid)
+				.OrderByDescending(v => v.ID).Select(v => new { v.Decision, v.PolicyId, v.PayerId }).FirstOrDefaultAsync(ct);
+			if (cover is not { Decision: HospitalCoverageDecision.Insured, PolicyId: int pol, PayerId: int pid }) return null;
+			var cats = await db.Set<HospitalPayer>().AsNoTracking().Where(p => p.ID == pid && p.CompanyId == c).Select(p => p.PreauthCategories).FirstOrDefaultAsync(ct);
+			var cat = await db.HospitalServices.AsNoTracking().Where(s => s.ID == sid && s.CompanyId == c).Select(s => s.Category).FirstOrDefaultAsync(ct);
+			if (cat == null || !HospitalInsuranceRules.PreauthCategories(cats).Contains(cat)) return null;
+			var status = await db.Set<HospitalPreauth>().AsNoTracking().Where(x => x.CompanyId == c && x.PatientId == o.PatientId && x.PolicyId == pol && x.ServiceId == sid)
+				.OrderByDescending(x => x.ID).Select(x => x.Status).FirstOrDefaultAsync(ct);
+			return status == null ? "" : status == HospitalPreauthStatus.Pending ? HospitalPreauthStatus.Pending : null;
+		}
 
 		/// The open steps of the patient, in the order they are walked. `root` is the module's base path ("/Hospital").
 		public static async Task<IReadOnlyList<HospitalJourneyStep>> StepsAsync(CrossDbContext db, BusinessContext ctx, HospitalBillingService billing, int patientId,
@@ -62,7 +84,16 @@ namespace CrossBuy.BL.Hospital
 			var rad = await db.HospitalRadOrders.AsNoTracking().Where(o => o.CompanyId == c && o.PatientId == patientId
 					&& (o.Status == HospitalRadStatus.Scheduled || o.Status == HospitalRadStatus.Arrived || o.Status == HospitalRadStatus.Scanning))
 				.OrderBy(o => o.ID).Select(o => (int?)o.ID).FirstOrDefaultAsync(ct);
-			if (rad is int ro) Add(Imaging, HospitalActions.Rad, "radiology", $"{root}/Radiology/{ro}");
+			if (rad is int ro)
+			{
+				// H272ap: an insurer that approves imaging first (its PreauthCategories) gets asked before the scan. The
+				// owner's walk-through showed "do the imaging" straight after signing, with nobody asking the insurer.
+				// Not asked → the desk asks; asked and waiting → the desk waits for the answer; answered either way → the
+				// scan (a refusal is the patient's to pay, which the visit's cover already shows).
+				var pa = await PreauthAsync(db, c, ro, ct);
+				if (pa == null) Add(Imaging, HospitalActions.Rad, "radiology", $"{root}/Radiology/{ro}");
+				else Add(pa == HospitalPreauthStatus.Pending ? PreauthWait : Preauth, HospitalActions.Bill, "desk", $"{root}/FrontDesk?patient={patientId}");
+			}
 			var rx = await db.HospitalDispenses.AsNoTracking().Where(d => d.CompanyId == c && d.PatientId == patientId
 					&& (d.Status == HospitalDispenseStatus.New || d.Status == HospitalDispenseStatus.Verified || d.Status == HospitalDispenseStatus.Partial))
 				.OrderBy(d => d.PrescribedAt).Select(d => (int?)d.ID).FirstOrDefaultAsync(ct);

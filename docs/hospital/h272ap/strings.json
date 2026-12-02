@@ -1,0 +1,15 @@
+{
+ "unit": "H272AP - journey: insurer approval before imaging",
+ "strings": {
+  "Journey step: preauth": {
+   "ar": "طلب موافقة شركة التأمين",
+   "en": "Ask the insurer's approval",
+   "fr": "Demander l'accord de l'assureur"
+  },
+  "Journey step: preauth-wait": {
+   "ar": "انتظار رد شركة التأمين",
+   "en": "Await the insurer's answer",
+   "fr": "Attendre la réponse de l'assureur"
+  }
+ }
+}

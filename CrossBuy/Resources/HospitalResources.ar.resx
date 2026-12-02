@@ -10978,4 +10978,6 @@
   <data name="Ask the insurer to approve {0}?" xml:space="preserve"><value>طلب موافقة شركة التأمين على {0}؟</value></data>
   <data name="Add the session on {0}, {1} to {2}, {3} minutes per patient?" xml:space="preserve"><value>إضافة فترة يوم {0}، من {1} إلى {2}، {3} دقيقة لكل مريض؟</value></data>
   <data name="Appointments this day" xml:space="preserve"><value>مواعيد هذا اليوم</value></data>
+  <data name="Journey step: preauth" xml:space="preserve"><value>طلب موافقة شركة التأمين</value></data>
+  <data name="Journey step: preauth-wait" xml:space="preserve"><value>انتظار رد شركة التأمين</value></data>
 </root>
