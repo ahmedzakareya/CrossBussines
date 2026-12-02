@@ -318,7 +318,8 @@
             var rx = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Prescription.Select(r => new { drug = r.Drug, itemId = r.ItemId, instructions = r.Instructions, instructionsEn = r.InstructionsEn, quantity = r.Quantity })));
             // H10: what the pharmacy stocks — the doctor picks from it, or types a drug the hospital does not stock.
             var formulary = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(((IReadOnlyList<(int Id, string Code, string Name, string NameEn, decimal? Price)>?)ViewBag.Formulary ?? Array.Empty<(int, string, string, string, decimal?)>()).Select(f => { var shown = DisplayName.Of(f.Name, f.NameEn); var other = shown == f.Name ? f.NameEn : f.Name; return new { id = f.Id, name = shown, alt = other == shown ? "" : other, code = f.Code, price = f.Price }; })));
-            var orders = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((Model.Orders ?? Array.Empty<HospitalEncounterOrder>()).Select(o => new { id = o.ServiceId, code = o.Code, name = DisplayName.Of(o.Name, o.NameEn), price = o.Price })));
+            var orders = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((Model.Orders ?? Array.Empty<HospitalEncounterOrder>()).Select(o => new { id = o.ServiceId, code = o.Code, name = DisplayName.Of(o.Name, o.NameEn), price = o.Price, category = o.Category })));
+            var cover = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewBag.Cover is ValueTuple<string, string[]> cv ? new { payer = cv.Item1, preauth = cv.Item2 } : null));   // H272aq: the visit's payer, or null = cash
             var money = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { dp = (ViewBag.Currency as HospitalCurrency)?.Decimals ?? 2, label = (ViewBag.Currency as HospitalCurrency)?.Label(DisplayName.IsArabic) ?? "" }));
             var W = {
                 primary: @Json.Serialize(T["Primary"].Value), secondary: @Json.Serialize(T["Secondary"].Value), makePrimary: @Json.Serialize(T["Make primary"].Value),
@@ -328,7 +329,7 @@
                 allergyHit: @Json.Serialize(T["Allergy: the patient is recorded as allergic to {0}"].Value),
                 needComplaint: @Json.Serialize(T["Enter the chief complaint before signing"].Value), needDx: @Json.Serialize(T["Add at least one diagnosis before signing"].Value),
                 needPrimary: @Json.Serialize(T["Mark exactly one diagnosis as primary"].Value), notStocked: @Json.Serialize(T["Not available in the hospital pharmacy"].Value), rxNoDrug: @Json.Serialize(T["A prescription line has directions but no drug: choose the drug or remove the line"].Value), allergySign: @Json.Serialize(T["This prescription has a drug the patient is recorded as allergic to ({0}). Sign anyway?"].Value),
-                noOrder: @Json.Serialize(T["Nothing ordered."].Value), cash: @Json.Serialize(T["Cash"].Value), remove: @Json.Serialize(T["Remove"].Value)
+                noOrder: @Json.Serialize(T["Nothing ordered."].Value), cash: @Json.Serialize(T["Cash"].Value), preauth: @Json.Serialize(T["Prior approval"].Value), remove: @Json.Serialize(T["Remove"].Value)
             };
             var urls = { services: @Json.Serialize(Url.Action("SearchServices", new { orderable = true })), codes: @Json.Serialize(Url.Action("SearchDiagnosisCodes")), save: @Json.Serialize(Url.Action("SaveConsultation", new { id = e.ID })), sign: @Json.Serialize(Url.Action("SignConsultation", new { id = e.ID })), allergy: @Json.Serialize(Url.Action("ConsultAllergyCheck", new { id = e.ID })), seed: @Json.Serialize(Url.Action("SeedDiagnosisCodes")), worklist: @Json.Serialize(Url.Action("Worklist", new { doctor = e.PractitionerId })) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
@@ -441,13 +442,20 @@
             // ---- orders -------------------------------------------------------------------------
             var orderBody = document.querySelector('[data-order-body]');
             function fmtMoney(v) { return Number(v).toLocaleString('en-US', { minimumFractionDigits: money.dp, maximumFractionDigits: money.dp }); }
+            // H272aq: the visit's payer, and "prior approval" where that payer approves the order's kind first
+            function coverCell(o) {
+                if (!cover) return '<span class="badge badge-light-primary fs-7 fw-bold">' + esc(W.cash) + '</span>';
+                var pa = o.category && cover.preauth.some(function (c) { return c.toLowerCase() === String(o.category).toLowerCase(); });
+                return '<span class="badge badge-light-primary fs-7 fw-bold" style="white-space:normal">' + esc(cover.payer) + '</span>' +
+                    (pa ? '<span class="badge badge-light-danger fs-8 fw-bold d-inline-block mt-1"><i class="ki-outline ki-shield-search fs-8 text-danger me-1"></i>' + esc(W.preauth) + '</span>' : '');
+            }
             function drawOrders() {
                 if (!orders.length) { orderBody.innerHTML = empty('flask', W.noOrder, 4); return; }
                 orderBody.innerHTML = orders.map(function (o, i) {
                     return '<tr><td class="ps-4 min-w-125px" style="white-space:normal"><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3"><span class="symbol-label bg-light-info"><i class="ki-outline ki-flask fs-3 text-info"></i></span></div>' +
                         '<div><span class="text-gray-800 fw-bold fs-6 d-block">' + esc(o.name) + '</span><span class="text-gray-500 fw-semibold fs-7 hp-num" dir="ltr">' + esc(o.code) + '</span></div></div></td>' +
                         '<td class="text-end text-nowrap"><span class="text-gray-800 fw-bold fs-6 hp-num">' + fmtMoney(o.price) + '</span>&nbsp;<span class="text-gray-500 fs-8">' + esc(money.label) + '</span></td>' +
-                        '<td><span class="badge badge-light-primary fs-7 fw-bold">' + esc(W.cash) + '</span></td>' +
+                        '<td>' + coverCell(o) + '</td>' +
                         '<td class="pe-4 text-end">' + (canEdit ? trash('data-order-remove', i) : '') + '</td></tr>';
                 }).join('');
             }
@@ -457,7 +465,7 @@
                     ajax: { url: urls.services, dataType: 'json', delay: 200, data: function (p) { return { q: p.term || '' }; }, processResults: function (d) { return { results: d.results || [] }; } } });
                 $(op).on('select2:select', function (ev) {
                     var s = ev.params.data;
-                    if (!orders.some(function (o) { return o.id === s.id; })) orders.push({ id: s.id, code: s.code, name: s.name, price: s.price });
+                    if (!orders.some(function (o) { return o.id === s.id; })) orders.push({ id: s.id, code: s.code, name: s.name, price: s.price, category: s.category });
                     $(op).val(null).trigger('change'); drawOrders();
                 });
             }

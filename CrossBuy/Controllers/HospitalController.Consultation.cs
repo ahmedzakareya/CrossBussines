@@ -73,6 +73,17 @@ namespace CrossBuy.Controllers
 			ViewBag.History = (await _consult.PatientEncountersAsync(ctx, patient.ID, ct)).Where(e => e.Id != id).Take(5).ToList();
 			ViewBag.Doctors = (await _outpatient.PractitionersAsync(ctx, ct)).ToDictionary(d => d.Row.ID);
 			ViewBag.Addenda = await AddendaSvc.BlockAsync(ctx, CrossBuy.Models.Context.Hospital.HospitalAddendumSubject.Encounter, id, ct);   // H177
+			// H272aq: the orders' cover column said "Cash" for every order, also on a visit the desk verified as insured -
+			// it now shows the visit's payer, and which orders that payer approves first
+			var aid = enc.Encounter.AppointmentId;
+			var cover = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalVisitCoverage>().AsNoTracking()
+				.Where(v => v.CompanyId == ctx.CompanyId && v.AppointmentId == aid).OrderByDescending(v => v.ID)
+				.Select(v => new { v.Decision, v.PayerId }).FirstOrDefaultAsync(ct);
+			if (cover is { Decision: CrossBuy.Models.Context.Hospital.HospitalCoverageDecision.Insured, PayerId: int payerId })
+			{
+				var py = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalPayer>().AsNoTracking().FirstOrDefaultAsync(x => x.ID == payerId && x.CompanyId == ctx.CompanyId, ct);
+				if (py != null) ViewBag.Cover = (Payer: DisplayName.Of(py.Name, py.NameEn), Preauth: HospitalInsuranceRules.PreauthCategories(py.PreauthCategories).ToArray());
+			}
 			return View(enc);
 		}
 
