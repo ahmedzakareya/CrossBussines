@@ -87,6 +87,7 @@
             </select></div>
         <div class="col-md-6"><label class="required fs-7 fw-semibold mb-2">@T["How it was verified"]</label>
             <select class="form-select form-select-solid" data-cov="source">
+                <option value="" selected>@T["Choose how the cover was verified"]</option>   @* H272an: no method is pre-chosen for the clerk *@
                 @foreach (var x in HospitalCoverageSource.All) { <option value="@x">@T["src:" + x]</option> }
             </select></div>
         <div class="col-md-6"><label class="fs-7 fw-semibold mb-2">@T["The insurer's reference"]</label><input class="form-control form-control-solid" data-cov="reference" maxlength="60" /></div>

@@ -423,7 +423,8 @@
                 optout: @Json.Serialize(T["Why does the patient want no messages?"].Value), optin: @Json.Serialize(T["Allow messages to the patient again?"].Value), sent: @Json.Serialize(T["The message is queued"].Value),
                 uploaded: @Json.Serialize(T["The scan is saved on the patient's file"].Value), body: @Json.Serialize(T["Write the message"].Value) };   // H163
             var W8 = { title: @Json.Serialize(T["Insurance for this visit"].Value), saved: @Json.Serialize(T["The verification is recorded"].Value), asked: @Json.Serialize(T["The approval is requested"].Value),
-                ask: @Json.Serialize(T["Record the insurance verification: {0}, verified by {1}?"].Value), askApproval: @Json.Serialize(T["Ask the insurer to approve {0}?"].Value) };   // H162
+                ask: @Json.Serialize(T["Record the insurance verification: {0}, verified by {1}?"].Value), askApproval: @Json.Serialize(T["Ask the insurer to approve {0}?"].Value),
+                needSrc: @Json.Serialize(T["Choose how the cover was verified"].Value), needRef: @Json.Serialize(T["Write the insurer's reference for the check"].Value) };   // H162; H272an
             var W7 = { title: @Json.Serialize(T["Check out"].Value), why: @Json.Serialize(T["Something is still open: write why the visit is closed anyway"].Value), done: @Json.Serialize(T["Checked out"].Value) };
             var W6 = { gap: @Json.Serialize(T["Follow up a check-in step"].Value), reason: @Json.Serialize(T["Write why it could not be finished at the counter"].Value), opened: @Json.Serialize(T["Followed up; it is on the check-in gaps list."].Value),
                 done: @Json.Serialize(T["Mark \"{0}\" as finished?"].Value), take: @Json.Serialize(T["Take this follow-up as yours?"].Value) };
@@ -845,8 +846,12 @@
                     var vb = mBody.querySelector('[data-coverage]'), sel = vb.querySelector('[data-cov="decision"]'), opt = sel.options[sel.selectedIndex], f = function (k) { return vb.querySelector('[data-cov="' + k + '"]').value.trim(); };
                     var srcSel = vb.querySelector('[data-cov="source"]');
                     var vid = t.getAttribute('data-cov-save'), vbtn = t;
-                    var covErr = function (msg) { var old = vb.querySelector('[data-cov-err]'); if (old) old.remove(); if (!msg) return; var d = document.createElement('div'); d.className = 'invalid-feedback d-block fs-7 fw-semibold'; d.setAttribute('data-cov-err', ''); d.textContent = msg; (sel.nextElementSibling && sel.nextElementSibling.classList.contains('select2') ? sel.nextElementSibling : sel).after(d); };
+                    var covErr = function (msg, el) { vb.querySelectorAll('[data-cov-err]').forEach(function (o) { o.remove(); }); if (!msg) return; el = el || sel; var d = document.createElement('div'); d.className = 'invalid-feedback d-block fs-7 fw-semibold'; d.setAttribute('data-cov-err', ''); d.textContent = msg; (el.nextElementSibling && el.nextElementSibling.classList.contains('select2') ? el.nextElementSibling : el).after(d); };
                     covErr(null);
+                    // H272an: the method is chosen, and a portal or phone check carries the insurer's reference - said under the field
+                    var refIn = vb.querySelector('[data-cov="reference"]');
+                    if (!srcSel.value) { covErr(W8.needSrc, srcSel); return; }
+                    if (sel.value === 'Insured' && (srcSel.value === 'Portal' || srcSel.value === 'Phone') && !refIn.value.trim()) { covErr(W8.needRef, refIn); refIn.focus(); return; }
                     cbConfirm(W8.ask.replace('{0}', opt ? opt.text.trim() : '').replace('{1}', srcSel && srcSel.selectedIndex >= 0 ? srcSel.options[srcSel.selectedIndex].text : ''), { kind: 'primary' }).then(function (ok) {
                         if (!ok) return; vbtn.disabled = true;
                         post(U.coverage + vid, { decision: sel.value, policyId: opt && opt.getAttribute('data-policy') ? Number(opt.getAttribute('data-policy')) : null, source: f('source'), reference: f('reference') || null, note: f('note') || null })
