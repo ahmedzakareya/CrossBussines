@@ -80,8 +80,8 @@
     <div class="separator separator-dashed mb-6"></div>
     <div class="fw-bold fs-7 text-gray-800 mb-3">@T["Record the verification"]</div>
     <div class="row g-4">
-        <div class="col-md-6"><label class="required fs-7 fw-semibold mb-2">@T["Decision"]</label>
-            <select class="form-select form-select-solid" data-cov="decision">
+        <div class="col-12"><label class="required fs-7 fw-semibold mb-2">@T["Decision"]</label>   @* H272an: a full row - the policy number is never cut *@
+            <select class="form-select form-select-solid hp-select-wrap" data-cov="decision">
                 @foreach (var x in Model.Policies) { <option value="@HospitalCoverageDecision.Insured" data-policy="@x.Policy.ID" selected="@(Model.Policy?.ID == x.Policy.ID && l?.Decision != HospitalCoverageDecision.SelfPay)">@T["Insured"] — @DisplayName.Of(x.Payer.Name, x.Payer.NameEn) · @x.Policy.PolicyNo</option> }
                 <option value="@HospitalCoverageDecision.SelfPay" data-policy="" selected="@(Model.Policies.Count == 0 || l?.Decision == HospitalCoverageDecision.SelfPay)">@T["Self-pay"]</option>
             </select></div>
@@ -91,7 +91,7 @@
                 @foreach (var x in HospitalCoverageSource.All) { <option value="@x">@T["src:" + x]</option> }
             </select></div>
         <div class="col-md-6"><label class="fs-7 fw-semibold mb-2">@T["The insurer's reference"]</label><input class="form-control form-control-solid" data-cov="reference" maxlength="60" /></div>
-        <div class="col-md-6"><label class="fs-7 fw-semibold mb-2">@T["Note"]</label><input class="form-control form-control-solid" data-cov="note" maxlength="300" /></div>
+        <div class="col-12"><label class="fs-7 fw-semibold mb-2">@T["Note"]</label><input class="form-control form-control-solid" data-cov="note" maxlength="300" /></div>
     </div>
     <div class="text-end mt-6"><button type="button" class="btn btn-primary" data-cov-save="@a.ID"><i class="ki-outline ki-shield-tick fs-4"></i>@T["Record the verification"]</button></div>
 </div>

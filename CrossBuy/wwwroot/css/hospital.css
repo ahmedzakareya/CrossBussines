@@ -181,3 +181,7 @@ a.hp-bed:hover, .hp-bed.clickable:hover { transform: translateY(-1px); box-shado
    tick: the owner could not see the consent being ticked. White only while unticked; ticked, it takes the brand fill. */
 .form-check-input.hp-check-on-tint:not(:checked) { background-color: #fff; }
 .form-check-input.hp-check-on-tint:checked { background-color: var(--cb-brand-fill, #3A5795); border-color: var(--cb-brand-fill, #3A5795) !important; }
+
+/* H272an: a select whose chosen text must be read whole (a payer + policy number) wraps instead of ending in "..." */
+.hp-select-wrap + .select2-container .select2-selection--single { height: auto !important; min-height: calc(1.5em + 1.55rem + 2px); }
+.hp-select-wrap + .select2-container .select2-selection__rendered { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.5 !important; }
