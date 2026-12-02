@@ -130,11 +130,7 @@
                                         <td class="text-end"><span class="text-gray-900 fw-bold fs-6 hp-num">@Money(a.Amount)</span></td>
                                         <td><span class="badge badge-light-@PaBadge(a.Status) fs-7 fw-bold">@T["pa:" + a.Status]</span></td>
                                         <td class="text-end pe-4 text-nowrap">
-                                            @if (canBill && a.Status == HospitalPreauthStatus.Pending)
-                                            {
-                                                <button type="button" class="btn btn-sm btn-light-primary text-nowrap py-1 px-3 me-1" data-decide="@a.ID" data-approve="1" data-ask="@string.Format(T["The payer approved {0} for {1}: enter its approval reference."].Value, DisplayName.Of(r.Service, r.ServiceEn), who)"><i class="ki-outline ki-check fs-4"></i>@T["Record the approval"]</button>   @* H272ar: labelled, not bare icons *@
-                                                <button type="button" class="btn btn-sm btn-light-danger text-nowrap py-1 px-3" data-decide="@a.ID" data-approve="0" data-ask="@string.Format(T["The payer rejected {0} for {1}: enter its reason."].Value, DisplayName.Of(r.Service, r.ServiceEn), who)"><i class="ki-outline ki-cross fs-4"></i>@T["Record the rejection"]</button>
-                                            }
+                                            <button type="button" class="btn btn-sm @(canBill && a.Status == HospitalPreauthStatus.Pending ? "btn-light-primary" : "btn-light") text-nowrap py-1 px-3" data-pa-open="@a.ID"><i class="ki-outline ki-eye fs-4"></i>@(canBill && a.Status == HospitalPreauthStatus.Pending ? T["Review and decide"] : T["Details"])</button>   @* H272at: the decision is taken in the review window, with the request's details *@
                                         </td>
                                     </tr>
                                 }
@@ -243,6 +239,11 @@
     </div></div></div>
 }
 
+<div class="modal fade" id="paReviewModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-900px"><div class="modal-content rounded">
+    <div class="modal-header"><h2 class="fw-bold mb-0">@T["Prior approval request"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-body px-8 py-7" data-pa-body></div>
+</div></div></div>   @* H272at *@
+
 @section Scripts {
     <partial name="_HospitalPrompt" />
     <script>
@@ -250,7 +251,9 @@
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var isAr = document.documentElement.dir === 'rtl';
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), choose: @Json.Serialize(T["Choose the patient and the service"].Value),
-                built: @Json.Serialize(T["Build the {0} batch of {1}? Each closed bill is split into the payer's share and the patient's."].Value) };
+                built: @Json.Serialize(T["Build the {0} batch of {1}? Each closed bill is split into the payer's share and the patient's."].Value),
+                paChoose: @Json.Serialize(T["Choose the insurer's answer"].Value), paRef: @Json.Serialize(T["Enter the payer's approval reference"].Value), paReason: @Json.Serialize(T["Enter the payer's reason for the rejection"].Value),
+                paAskYes: @Json.Serialize(T["Record the insurer's approval of {0} for {1}, reference {2}?"].Value), paAskNo: @Json.Serialize(T["Record the insurer's rejection of {0} for {1}?"].Value), loading: @Json.Serialize(T["Loading…"].Value) };
             var urls = { root: @Json.Serialize(Url.Action("Insurance")), patients: @Json.Serialize(Url.Action("SearchInsurancePatients")), services: @Json.Serialize(Url.Action("SearchServices")),
                 eligibility: @Json.Serialize(Url.Action("Eligibility", new { patientId = 0 })), batch: @Json.Serialize(Url.Action("ClaimBatch", new { id = 0 })) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
@@ -313,6 +316,49 @@
                     btn.disabled = true;
                     post(urls.root + '/Batch', { payerId: Number(payer.value), period: period })
                         .then(done(btn, function (res) { location.href = urls.batch.replace(/0$/, res.id); }));
+                });
+            });
+            // H272at — the review window of a prior-approval request: its details first, the decision inside it
+            var rvEl = document.getElementById('paReviewModal');
+            document.body.appendChild(rvEl);   // outside the content the page swaps in place
+            function rvErr(el, msg) { var b = rvEl.querySelector('[data-pa-body]'); b.querySelectorAll('[data-pa-err]').forEach(function (x) { x.remove(); }); if (!msg) return;
+                var d = document.createElement('div'); d.className = 'invalid-feedback d-block fs-7 fw-semibold'; d.setAttribute('data-pa-err', ''); d.textContent = msg; el.after(d); }
+            document.addEventListener('click', function (e) {
+                var o = e.target.closest('[data-pa-open]'); if (!o) return;
+                e.preventDefault();
+                var body = rvEl.querySelector('[data-pa-body]');
+                body.innerHTML = '<div class="text-center text-muted py-15"><span class="spinner-border spinner-border-sm text-primary me-2"></span>' + W.loading + '</div>';
+                bootstrap.Modal.getOrCreateInstance(rvEl).show();
+                fetch(urls.root + '/Preauth/' + o.getAttribute('data-pa-open'), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (r) { return r.ok ? r.text() : ''; }).then(function (h) { body.innerHTML = h || ('<div class="text-danger">' + W.failed + '</div>'); });
+            });
+            rvEl.addEventListener('change', function (e) {
+                if (!e.target.matches('[data-pa-choice]')) return;
+                var val = e.target.value;
+                rvEl.querySelectorAll('[data-pa-when]').forEach(function (x) { x.classList.toggle('d-none', x.getAttribute('data-pa-when') !== val); });
+                rvEl.querySelectorAll('[data-pa-choice-label]').forEach(function (l) { l.classList.toggle('active', !!l.querySelector('[data-pa-choice]:checked')); });
+                rvErr(null, null);
+            });
+            rvEl.addEventListener('click', function (e) {
+                var t = e.target.closest('[data-pa-save]'); if (!t) return;
+                var root = rvEl.querySelector('[data-pa-review]'), id = root.getAttribute('data-pa-review');
+                var ch = rvEl.querySelector('[data-pa-choice]:checked'), ref = rvEl.querySelector('[data-pa-field="ref"]'), why = rvEl.querySelector('[data-pa-field="reason"]');
+                rvErr(null, null);
+                if (!ch) { rvErr(rvEl.querySelector('[data-pa-choice-wrap]'), W.paChoose); return; }
+                var yes = ch.value === 'approve';
+                if (yes && !ref.value.trim()) { rvErr(ref, W.paRef); ref.focus(); return; }
+                if (!yes && !why.value.trim()) { rvErr(why, W.paReason); why.focus(); return; }
+                var svc = root.getAttribute('data-pa-svc'), who = root.getAttribute('data-pa-who');
+                cbConfirm(yes ? W.paAskYes.replace('{0}', svc).replace('{1}', who).replace('{2}', ref.value.trim()) : W.paAskNo.replace('{0}', svc).replace('{1}', who), { kind: yes ? 'primary' : 'danger' }).then(function (ok) {
+                    if (!ok) return;
+                    t.disabled = true;
+                    post(urls.root + '/Preauth/' + id + '/Decide', yes ? { approve: true, approvalRef: ref.value.trim() } : { approve: false, reason: why.value.trim() }).then(function (res) {
+                        t.disabled = false;
+                        if (!res.ok) { rvErr(yes ? ref : why, res.error || W.failed); return; }
+                        toast('success', W.saved);
+                        rvEl.addEventListener('hidden.bs.modal', function once() { rvEl.removeEventListener('hidden.bs.modal', once); swap().then(function () { var d = document.querySelector('#kt_app_content #paReviewModal'); if (d) d.remove(); }); });
+                        bootstrap.Modal.getOrCreateInstance(rvEl).hide();
+                    });
                 });
             });
         })();

@@ -1,0 +1,90 @@
+{
+ "unit": "H272AT - prior approval review window",
+ "strings": {
+  "Requested on": {
+   "ar": "تاريخ الطلب",
+   "en": "Requested on",
+   "fr": "Demandé le"
+  },
+  "Requested service": {
+   "ar": "الخدمة المطلوبة",
+   "en": "Requested service",
+   "fr": "Service demandé"
+  },
+  "The visit that ordered it": {
+   "ar": "الزيارة التي طلبته",
+   "en": "The visit that ordered it",
+   "fr": "La visite qui l'a prescrit"
+  },
+  "No signed visit carries this service.": {
+   "ar": "لا توجد زيارة موقّعة فيها هذه الخدمة.",
+   "en": "No signed visit carries this service.",
+   "fr": "Aucune visite signée ne porte ce service."
+  },
+  "The insurer's answer": {
+   "ar": "رد شركة التأمين",
+   "en": "The insurer's answer",
+   "fr": "La réponse de l'assureur"
+  },
+  "The insurer approved": {
+   "ar": "وافقت شركة التأمين",
+   "en": "The insurer approved",
+   "fr": "L'assureur a accepté"
+  },
+  "The insurer rejected": {
+   "ar": "رفضت شركة التأمين",
+   "en": "The insurer rejected",
+   "fr": "L'assureur a refusé"
+  },
+  "The insurer's approval reference": {
+   "ar": "رقم موافقة شركة التأمين",
+   "en": "The insurer's approval reference",
+   "fr": "La référence d'accord de l'assureur"
+  },
+  "The insurer's reason for the rejection": {
+   "ar": "سبب رفض شركة التأمين",
+   "en": "The insurer's reason for the rejection",
+   "fr": "Le motif du refus de l'assureur"
+  },
+  "Save the answer": {
+   "ar": "حفظ الرد",
+   "en": "Save the answer",
+   "fr": "Enregistrer la réponse"
+  },
+  "Awaiting the insurer's answer.": {
+   "ar": "بانتظار رد شركة التأمين.",
+   "en": "Awaiting the insurer's answer.",
+   "fr": "En attente de la réponse de l'assureur."
+  },
+  "The patient's other requests": {
+   "ar": "طلبات المريض الأخرى",
+   "en": "The patient's other requests",
+   "fr": "Les autres demandes du patient"
+  },
+  "Review and decide": {
+   "ar": "مراجعة واتخاذ القرار",
+   "en": "Review and decide",
+   "fr": "Examiner et décider"
+  },
+  "Prior approval request": {
+   "ar": "طلب موافقة مسبقة",
+   "en": "Prior approval request",
+   "fr": "Demande d'accord préalable"
+  },
+  "Choose the insurer's answer": {
+   "ar": "اختر رد شركة التأمين",
+   "en": "Choose the insurer's answer",
+   "fr": "Choisissez la réponse de l'assureur"
+  },
+  "Record the insurer's approval of {0} for {1}, reference {2}?": {
+   "ar": "تسجيل موافقة شركة التأمين على {0} للمريض {1}، برقم {2}؟",
+   "en": "Record the insurer's approval of {0} for {1}, reference {2}?",
+   "fr": "Enregistrer l'accord de l'assureur pour {0} de {1}, référence {2} ?"
+  },
+  "Record the insurer's rejection of {0} for {1}?": {
+   "ar": "تسجيل رفض شركة التأمين لـ{0} للمريض {1}؟",
+   "en": "Record the insurer's rejection of {0} for {1}?",
+   "fr": "Enregistrer le refus de l'assureur pour {0} de {1} ?"
+  }
+ }
+}

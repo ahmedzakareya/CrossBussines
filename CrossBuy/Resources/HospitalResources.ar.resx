@@ -10982,4 +10982,21 @@
   <data name="Journey step: preauth-wait" xml:space="preserve"><value>انتظار رد شركة التأمين</value></data>
   <data name="Record the approval" xml:space="preserve"><value>تسجيل الموافقة</value></data>
   <data name="Record the rejection" xml:space="preserve"><value>تسجيل الرفض</value></data>
+  <data name="Requested on" xml:space="preserve"><value>تاريخ الطلب</value></data>
+  <data name="Requested service" xml:space="preserve"><value>الخدمة المطلوبة</value></data>
+  <data name="The visit that ordered it" xml:space="preserve"><value>الزيارة التي طلبته</value></data>
+  <data name="No signed visit carries this service." xml:space="preserve"><value>لا توجد زيارة موقّعة فيها هذه الخدمة.</value></data>
+  <data name="The insurer's answer" xml:space="preserve"><value>رد شركة التأمين</value></data>
+  <data name="The insurer approved" xml:space="preserve"><value>وافقت شركة التأمين</value></data>
+  <data name="The insurer rejected" xml:space="preserve"><value>رفضت شركة التأمين</value></data>
+  <data name="The insurer's approval reference" xml:space="preserve"><value>رقم موافقة شركة التأمين</value></data>
+  <data name="The insurer's reason for the rejection" xml:space="preserve"><value>سبب رفض شركة التأمين</value></data>
+  <data name="Save the answer" xml:space="preserve"><value>حفظ الرد</value></data>
+  <data name="Awaiting the insurer's answer." xml:space="preserve"><value>بانتظار رد شركة التأمين.</value></data>
+  <data name="The patient's other requests" xml:space="preserve"><value>طلبات المريض الأخرى</value></data>
+  <data name="Review and decide" xml:space="preserve"><value>مراجعة واتخاذ القرار</value></data>
+  <data name="Prior approval request" xml:space="preserve"><value>طلب موافقة مسبقة</value></data>
+  <data name="Choose the insurer's answer" xml:space="preserve"><value>اختر رد شركة التأمين</value></data>
+  <data name="Record the insurer's approval of {0} for {1}, reference {2}?" xml:space="preserve"><value>تسجيل موافقة شركة التأمين على {0} للمريض {1}، برقم {2}؟</value></data>
+  <data name="Record the insurer's rejection of {0} for {1}?" xml:space="preserve"><value>تسجيل رفض شركة التأمين لـ{0} للمريض {1}؟</value></data>
 </root>

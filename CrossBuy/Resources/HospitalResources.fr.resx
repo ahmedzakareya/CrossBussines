@@ -10831,4 +10831,21 @@
   <data name="Journey step: preauth-wait" xml:space="preserve"><value>Attendre la réponse de l'assureur</value></data>
   <data name="Record the approval" xml:space="preserve"><value>Enregistrer l'accord</value></data>
   <data name="Record the rejection" xml:space="preserve"><value>Enregistrer le refus</value></data>
+  <data name="Requested on" xml:space="preserve"><value>Demandé le</value></data>
+  <data name="Requested service" xml:space="preserve"><value>Service demandé</value></data>
+  <data name="The visit that ordered it" xml:space="preserve"><value>La visite qui l'a prescrit</value></data>
+  <data name="No signed visit carries this service." xml:space="preserve"><value>Aucune visite signée ne porte ce service.</value></data>
+  <data name="The insurer's answer" xml:space="preserve"><value>La réponse de l'assureur</value></data>
+  <data name="The insurer approved" xml:space="preserve"><value>L'assureur a accepté</value></data>
+  <data name="The insurer rejected" xml:space="preserve"><value>L'assureur a refusé</value></data>
+  <data name="The insurer's approval reference" xml:space="preserve"><value>La référence d'accord de l'assureur</value></data>
+  <data name="The insurer's reason for the rejection" xml:space="preserve"><value>Le motif du refus de l'assureur</value></data>
+  <data name="Save the answer" xml:space="preserve"><value>Enregistrer la réponse</value></data>
+  <data name="Awaiting the insurer's answer." xml:space="preserve"><value>En attente de la réponse de l'assureur.</value></data>
+  <data name="The patient's other requests" xml:space="preserve"><value>Les autres demandes du patient</value></data>
+  <data name="Review and decide" xml:space="preserve"><value>Examiner et décider</value></data>
+  <data name="Prior approval request" xml:space="preserve"><value>Demande d'accord préalable</value></data>
+  <data name="Choose the insurer's answer" xml:space="preserve"><value>Choisissez la réponse de l'assureur</value></data>
+  <data name="Record the insurer's approval of {0} for {1}, reference {2}?" xml:space="preserve"><value>Enregistrer l'accord de l'assureur pour {0} de {1}, référence {2} ?</value></data>
+  <data name="Record the insurer's rejection of {0} for {1}?" xml:space="preserve"><value>Enregistrer le refus de l'assureur pour {0} de {1} ?</value></data>
 </root>

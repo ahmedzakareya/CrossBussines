@@ -1,0 +1,156 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@model HospitalPreauthReview
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    H272at — the review window of one prior-approval request: what it rests on (patient, policy, service, the visit
+    that ordered it) and the decision, taken here instead of from a table row. Theme cards, the 2px navy table rule,
+    errors under their field, a confirmation that names what it saves.
+*@
+@{
+    var a = Model.Request; var p = Model.Patient; var v = Model.Visit; var po = Model.Policy; var py = Model.Payer;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var cur = (ViewBag.Currency as HospitalCurrency)?.Label(DisplayName.IsArabic) ?? "";
+    string Money(decimal x) => x.ToString("N3", inv);
+    bool canDecide = ViewBag.CanBill == true && a.Status == HospitalPreauthStatus.Pending;
+    string who = DisplayName.Of(p.Name, p.NameEn), svc = DisplayName.Of(Model.Service.Name, Model.Service.NameEn);
+    int? age = p.BirthDate is DateTime b ? (int)((DateTime.Today - b).TotalDays / 365.25) : null;
+    string badge = a.Status == HospitalPreauthStatus.Rejected ? "danger" : "primary";
+    bool anyVital = v != null && (v.BpSys != null || v.Pulse != null || v.TempC != null || v.SpO2 != null);
+}
+<div data-pa-review="@a.ID" data-pa-who="@who" data-pa-svc="@svc">
+    @* the request *@
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 border border-dashed border-gray-300 rounded px-5 py-4 mb-6">
+        <div class="d-flex align-items-center">
+            <span class="symbol symbol-40px me-4"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-shield-search fs-2 text-primary"></i></span></span>
+            <div>
+                <div class="fw-bold fs-5 text-gray-900"><bdi class="hp-num" dir="ltr">@a.RequestNo</bdi></div>
+                <div class="fs-7 text-muted">@T["Requested on"] <span class="hp-num" dir="ltr" data-fmt data-utc="@a.RequestedAt.ToString("o")">@a.RequestedAt.ToString("yyyy-MM-dd HH:mm")</span>@if (Model.RequestedBy != null) {<text> · </text><bdi>@Model.RequestedBy</bdi>}</div>
+            </div>
+        </div>
+        <span class="badge badge-light-@badge fs-6 fw-bold px-4 py-2">@T["pa:" + a.Status]</span>
+    </div>
+
+    <div class="row g-5 mb-6">
+        @* the patient *@
+        <div class="col-md-4"><div class="border border-gray-300 rounded p-5 h-100">
+            <div class="fs-7 text-muted fw-semibold mb-3">@T["Patient"]</div>
+            <div class="d-flex align-items-center mb-3">
+                @if (p.PhotoPath != null) {<div class="symbol symbol-45px symbol-circle me-3 flex-shrink-0"><img src="@p.PhotoPath" alt="" style="object-fit:cover" /></div>}
+                else {<div class="symbol symbol-45px symbol-circle me-3 flex-shrink-0"><span class="symbol-label fw-bold fs-7 hp-initials">@HospitalUi.Initials(p.NameEn)</span></div>}
+                <div class="min-w-0"><div class="fw-bold fs-6 text-gray-900"><bdi>@who</bdi></div><bdi class="fs-7 text-muted hp-num" dir="ltr">@p.Mrn</bdi></div>
+            </div>
+            <div class="fs-7 text-gray-700">@T["sex:" + p.Sex]@if (age != null) {<text> · @string.Format(T["{0} years"].Value, age)</text>}@if (p.BloodGroup != null) {<text> · </text><span>@T["Blood group"]</span> <bdi class="hp-num" dir="ltr">@p.BloodGroup</bdi>}</div>
+            @if (!string.IsNullOrWhiteSpace(p.Allergies)) {<div class="fs-7 fw-semibold text-danger mt-2"><i class="ki-outline ki-information-2 fs-6 text-danger me-1"></i>@T["Allergies"]: <bdi style="unicode-bidi:plaintext">@p.Allergies</bdi></div>}
+        </div></div>
+        @* the policy and its terms *@
+        <div class="col-md-4"><div class="border border-gray-300 rounded p-5 h-100">
+            <div class="fs-7 text-muted fw-semibold mb-3">@T["Policy"]</div>
+            <div class="fw-bold fs-6 text-gray-900 mb-1"><bdi>@DisplayName.Of(py.Name, py.NameEn)</bdi></div>
+            @if (po != null)
+            {
+                <div class="fs-7 text-gray-700"><bdi class="hp-num" dir="ltr">@po.PolicyNo</bdi>@if (po.MemberClass != null) {<text> · </text><span>@T["Class"]</span> <bdi class="hp-num" dir="ltr">@po.MemberClass</bdi>}</div>
+                <div class="fs-7 text-gray-700"><span class="hp-num" dir="ltr">@po.ValidFrom.ToString("yyyy-MM-dd")</span>@if (po.ValidTo is DateTime vt) {<text> – </text><span class="hp-num" dir="ltr">@vt.ToString("yyyy-MM-dd")</span>}</div>
+            }
+            <div class="fs-7 text-gray-700 mt-1">@T["Patient share"] <span class="hp-num">@py.CopayPct.ToString("0.##", inv)%</span>@if (py.CopayCap > 0) {<text> · </text>@T["at most"] <span class="hp-num">@Money(py.CopayCap)</span>}</div>
+        </div></div>
+        @* the service *@
+        <div class="col-md-4"><div class="border border-gray-300 rounded p-5 h-100">
+            <div class="fs-7 text-muted fw-semibold mb-3">@T["Requested service"]</div>
+            <div class="fw-bold fs-6 text-gray-900"><bdi>@svc</bdi></div>
+            <div class="fs-7 text-muted mb-3"><bdi class="hp-num" dir="ltr">@Model.Service.Code</bdi> · @T["cat:" + Model.Service.Category]</div>
+            <div class="fs-2 fw-bold text-gray-900 hp-num">@Money(a.Amount) <span class="fs-7 text-muted fw-semibold">@cur</span></div>
+        </div></div>
+    </div>
+
+    @* the visit that ordered it *@
+    <div class="d-flex align-items-center mb-3"><i class="ki-outline ki-pulse fs-2 text-primary me-2"></i><span class="fw-bold fs-5 text-gray-900">@T["The visit that ordered it"]</span></div>
+    @if (v == null)
+    {
+        <div class="text-muted fs-7 mb-6">@T["No signed visit carries this service."]</div>
+    }
+    else
+    {
+        <div class="border border-gray-300 rounded p-5 mb-6">
+            <div class="fs-7 text-gray-700 mb-4"><span class="fw-bold text-gray-900"><bdi>@v.Doctor</bdi></span>@if (v.Department != null) {<text> · </text><bdi>@v.Department</bdi>}@if (v.SignedAt is DateTime sa) {<text> · </text>@T["Signed"] <span class="hp-num" dir="ltr" data-fmt data-utc="@sa.ToString("o")">@sa.ToString("yyyy-MM-dd HH:mm")</span>}</div>
+            <div class="row g-4">
+                <div class="col-md-6"><div class="fs-8 text-muted fw-semibold">@T["Chief complaint"]</div><div class="fs-7 text-gray-800" style="unicode-bidi:plaintext">@(v.Complaint ?? "—")</div></div>
+                <div class="col-md-6"><div class="fs-8 text-muted fw-semibold">@T["History (S)"]</div><div class="fs-7 text-gray-800" style="unicode-bidi:plaintext">@(v.History ?? "—")</div></div>
+                <div class="col-md-6"><div class="fs-8 text-muted fw-semibold">@T["Examination (O)"]</div><div class="fs-7 text-gray-800" style="unicode-bidi:plaintext">@(v.Examination ?? "—")</div></div>
+                <div class="col-md-6"><div class="fs-8 text-muted fw-semibold">@T["Plan"]</div><div class="fs-7 text-gray-800" style="unicode-bidi:plaintext">@(v.Plan ?? "—")</div></div>
+                @if (anyVital)
+                {
+                    <div class="col-12"><div class="fs-8 text-muted fw-semibold mb-1">@T["Vitals"]</div><div class="d-flex flex-wrap gap-2">
+                        @if (v.BpSys != null) {<span class="badge badge-light fs-7"><span>@T["BP"]</span>&nbsp;<span class="hp-num" dir="ltr">@v.BpSys/@v.BpDia</span></span>}
+                        @if (v.Pulse != null) {<span class="badge badge-light fs-7"><span>@T["Pulse"]</span>&nbsp;<span class="hp-num">@v.Pulse</span></span>}
+                        @if (v.TempC != null) {<span class="badge badge-light fs-7"><span>@T["Temperature °C"]</span>&nbsp;<span class="hp-num">@v.TempC.Value.ToString("0.0", inv)</span></span>}
+                        @if (v.SpO2 != null) {<span class="badge badge-light fs-7"><span>SpO₂</span>&nbsp;<span class="hp-num">@v.SpO2%</span></span>}
+                    </div></div>
+                }
+            </div>
+            @if (v.Diagnoses.Count > 0)
+            {
+                <table class="table align-middle gs-0 gy-2 mt-4 mb-0">
+                    <thead><tr class="fw-bold text-muted fs-8" style="border-bottom:2px solid var(--cb-brand-fill,#3A5795)"><th>@T["Diagnosis"]</th><th>@T["Code"]</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var d in v.Diagnoses)
+                        {
+                            <tr><td class="fs-7 text-gray-800"><bdi>@DisplayName.Of(d.Name, d.NameEn)</bdi></td><td><span class="badge badge-light fs-8 hp-num" dir="ltr">@d.Code</span></td>
+                                <td class="text-end">@if (d.IsPrimary) {<span class="badge badge-light-primary fs-8">@T["Primary"]</span>}</td></tr>
+                        }
+                    </tbody>
+                </table>
+            }
+        </div>
+    }
+
+    @* the decision *@
+    <div class="d-flex align-items-center mb-3"><i class="ki-outline ki-shield-tick fs-2 text-primary me-2"></i><span class="fw-bold fs-5 text-gray-900">@T["The insurer's answer"]</span></div>
+    @if (canDecide)
+    {
+        <div class="border border-gray-300 rounded p-5 mb-6" data-pa-form>
+            <div class="row g-3 mb-2" data-pa-choice-wrap>
+                <div class="col-sm-6"><label class="btn btn-outline btn-outline-dashed btn-active-light-primary d-flex align-items-center text-start p-4 w-100" data-pa-choice-label>
+                    <input class="form-check-input me-3" type="radio" name="pa-decision" value="approve" data-pa-choice /><i class="ki-outline ki-check-circle fs-2 text-primary me-2"></i><span class="fw-bold fs-6">@T["The insurer approved"]</span></label></div>
+                <div class="col-sm-6"><label class="btn btn-outline btn-outline-dashed btn-active-light-danger d-flex align-items-center text-start p-4 w-100" data-pa-choice-label>
+                    <input class="form-check-input me-3" type="radio" name="pa-decision" value="reject" data-pa-choice /><i class="ki-outline ki-cross-circle fs-2 text-danger me-2"></i><span class="fw-bold fs-6">@T["The insurer rejected"]</span></label></div>
+            </div>
+            <div class="d-none mt-4" data-pa-when="approve"><label class="required fs-7 fw-semibold mb-2">@T["The insurer's approval reference"]</label>
+                <input class="form-control form-control-solid" data-pa-field="ref" maxlength="60" dir="ltr" /></div>
+            <div class="d-none mt-4" data-pa-when="reject"><label class="required fs-7 fw-semibold mb-2">@T["The insurer's reason for the rejection"]</label>
+                <textarea class="form-control form-control-solid" rows="2" data-pa-field="reason" maxlength="400" style="unicode-bidi:plaintext"></textarea></div>
+            <div class="text-end mt-5"><button type="button" class="btn btn-primary" data-pa-save><i class="ki-outline ki-shield-tick fs-4"></i>@T["Save the answer"]</button></div>
+        </div>
+    }
+    else if (a.Status == HospitalPreauthStatus.Pending)
+    {
+        <div class="text-muted fs-7 mb-6">@T["Awaiting the insurer's answer."]</div>
+    }
+    else
+    {
+        <div class="border border-gray-300 rounded p-5 mb-6 fs-7 text-gray-800">
+            <span class="badge badge-light-@badge fs-7 fw-bold me-2">@T["pa:" + a.Status]</span>
+            @if (a.ApprovalRef != null) {<span>@T["Ref."] <bdi class="hp-num fw-bold" dir="ltr">@a.ApprovalRef</bdi></span>}
+            @if (a.Reason != null) {<span class="text-danger"><bdi style="unicode-bidi:plaintext">@a.Reason</bdi></span>}
+            @if (a.DecidedAt is DateTime da) {<div class="text-muted mt-2"><span class="hp-num" dir="ltr" data-fmt data-utc="@da.ToString("o")">@da.ToString("yyyy-MM-dd HH:mm")</span>@if (Model.DecidedBy != null) {<text> · </text><bdi>@Model.DecidedBy</bdi>}</div>}
+        </div>
+    }
+
+    @* the patient's other requests *@
+    @if (Model.Others.Count > 0)
+    {
+        <div class="d-flex align-items-center mb-3"><i class="ki-outline ki-time fs-2 text-primary me-2"></i><span class="fw-bold fs-5 text-gray-900">@T["The patient's other requests"]</span></div>
+        <table class="table align-middle gs-0 gy-2 mb-0">
+            <thead><tr class="fw-bold text-muted fs-8" style="border-bottom:2px solid var(--cb-brand-fill,#3A5795)"><th>@T["Request"]</th><th>@T["Requested service"]</th><th class="text-end">@T["Amount"]</th><th>@T["Status"]</th></tr></thead>
+            <tbody>
+                @foreach (var o in Model.Others)
+                {
+                    <tr><td><bdi class="fs-7 fw-bold hp-num text-nowrap" dir="ltr">@o.RequestNo</bdi><div class="fs-8 text-muted hp-num" dir="ltr">@o.RequestedAt.ToString("yyyy-MM-dd")</div></td>
+                        <td class="fs-7"><bdi>@o.Service</bdi></td><td class="text-end fs-7 hp-num">@Money(o.Amount)</td>
+                        <td><span class="badge badge-light-@(o.Status == HospitalPreauthStatus.Rejected ? "danger" : "primary") fs-8">@T["pa:" + o.Status]</span></td></tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
