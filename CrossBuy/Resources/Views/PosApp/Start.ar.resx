@@ -100,4 +100,31 @@
   <data name="Open &amp; enter" xml:space="preserve">
     <value>فتح وردية ودخول</value>
   </data>
+  <data name="Hello, {0}" xml:space="preserve">
+    <value>أهلًا، {0}</value>
+  </data>
+  <data name="Opened by" xml:space="preserve">
+    <value>فتحها</value>
+  </data>
+  <data name="Opened at" xml:space="preserve">
+    <value>وقت الفتح</value>
+  </data>
+  <data name="No open shift" xml:space="preserve">
+    <value>لا توجد وردية مفتوحة</value>
+  </data>
+  <data name="Open a {1} on terminal {0} with an opening float of {2}?" xml:space="preserve">
+    <value>فتح {1} على الجهاز {0} برصيد افتتاحي {2}؟</value>
+  </data>
+  <data name="Enter an opening float of zero or more" xml:space="preserve">
+    <value>أدخل رصيدًا افتتاحيًا صفرًا أو أكثر</value>
+  </data>
+  <data name="Open shift" xml:space="preserve">
+    <value>فتح الوردية</value>
+  </data>
+  <data name="This branch has no defined activity: it works as a restaurant branch for now. Setting its activity is recommended." xml:space="preserve">
+    <value>هذا الفرع بلا نشاط محدَّد، فيعمل حاليًا فرعَ مطعم. يُستحسن ضبط نشاطه.</value>
+  </data>
+  <data name="Shift type" xml:space="preserve">
+    <value>نوع الوردية</value>
+  </data>
 </root>

@@ -100,4 +100,31 @@
   <data name="Open &amp; enter" xml:space="preserve">
     <value>Ouvrir &amp; entrer</value>
   </data>
+  <data name="Hello, {0}" xml:space="preserve">
+    <value>Bonjour, {0}</value>
+  </data>
+  <data name="Opened by" xml:space="preserve">
+    <value>Ouverte par</value>
+  </data>
+  <data name="Opened at" xml:space="preserve">
+    <value>Ouverte à</value>
+  </data>
+  <data name="No open shift" xml:space="preserve">
+    <value>Aucun service ouvert</value>
+  </data>
+  <data name="Open a {1} on terminal {0} with an opening float of {2}?" xml:space="preserve">
+    <value>Ouvrir un {1} sur le terminal {0} avec un fonds de caisse de {2} ?</value>
+  </data>
+  <data name="Enter an opening float of zero or more" xml:space="preserve">
+    <value>Saisissez un fonds de caisse égal ou supérieur à zéro</value>
+  </data>
+  <data name="Open shift" xml:space="preserve">
+    <value>Ouvrir le service</value>
+  </data>
+  <data name="This branch has no defined activity: it works as a restaurant branch for now. Setting its activity is recommended." xml:space="preserve">
+    <value>Cette succursale n'a pas d'activité définie : elle fonctionne pour l'instant comme un restaurant. Il est conseillé de définir son activité.</value>
+  </data>
+  <data name="Shift type" xml:space="preserve">
+    <value>Type de service</value>
+  </data>
 </root>

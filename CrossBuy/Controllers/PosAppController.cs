@@ -133,6 +133,12 @@ namespace CrossBuy.Controllers
 			var actCode = await _db.Branches.AsNoTracking().Where(b => b.ID == c.BranchId).Select(b => b.ActivityPresetCode).FirstOrDefaultAsync();
 			ViewBag.NoActivity = string.IsNullOrWhiteSpace(actCode);
 			ViewBag.Ctx = c; ViewBag.Terminals = terminals; ViewBag.OpenShifts = open;
+			// who opened each open shift, shown by their photo (owner 2026-12-02: «الشاشة دي كارثه») - within the branch's company
+			var openerIds = open.Values.Where(s => s?.OpenedByEmployeeId != null).Select(s => s!.OpenedByEmployeeId!.Value).Distinct().ToList();
+			var openers = openerIds.Count == 0 || c.BranchCompanyId is not int coId ? new() : await _db.Employee.AsNoTracking()
+				.Where(e => openerIds.Contains(e.ID) && e.EmpCompanyID == coId)
+				.Select(e => new { e.ID, e.FullName, e.FullNameEn, e.ProfileImage }).ToListAsync();
+			ViewBag.Openers = openers.ToDictionary(e => e.ID, e => (Name: DisplayName.Of(e.FullName ?? "", e.FullNameEn ?? e.FullName ?? ""), Photo: CrossBuy.BL.Platform.EmployeePhotos.Web(e.ProfileImage)));
 			return View();
 		}
 

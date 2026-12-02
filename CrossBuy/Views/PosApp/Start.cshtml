@@ -4,92 +4,138 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @{
     Layout = "~/Views/Shared/_LayoutPosApp.cshtml";
-    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var terminals = ViewBag.Terminals as List<PosTerminal> ?? new();
     var open = ViewBag.OpenShifts as Dictionary<int, PosShift?> ?? new();
+    var openers = ViewBag.Openers as Dictionary<int, (string Name, string? Photo)> ?? new();
+    var c = ViewBag.Ctx as PosAppController.PosCtx;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string me = c == null ? "" : CrossBuy.BL.DisplayName.Of(c.EmployeeName, c.EmployeeNameEn ?? c.EmployeeName);
+    string Initials(string n) => string.Concat((n ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => w[0]));
+    string meWeb = CrossBuy.BL.Platform.EmployeePhotos.Web(c?.EmployeePhoto) ?? "";
+    var now = DateTime.Now;
     ViewData["Title"] = Localizer["Choose terminal"].Value;
 }
-@* Content only — the header/shell come from _LayoutPosApp (the accounting-style shell). *@
-<!--begin::Toolbar-->
-<div id="kt_app_toolbar" class="app-toolbar py-6 py-lg-8">
-    <div class="app-container container-xxl text-center">
-        <h1 class="page-heading fw-bold text-gray-900 fs-2hx mb-2">@Localizer["Choose your terminal"]</h1>
-        <div class="text-muted fs-5">@Localizer["Open a new shift or continue the open one."]</div>
-    </div>
-</div>
-<!--end::Toolbar-->
-<!--begin::Content-->
-<div id="kt_app_content" class="app-content flex-column-fluid">
+@*
+    The cashier's first screen: pick a terminal, continue its open shift or open one (owner 2026-12-02: «الشاشة دي كارثه»).
+    The sign-in's navy scene carries who is signing in and where; each terminal is a theme card in the brand palette (no
+    green, no amber); an open shift shows who opened it (photo), when, and the float; opening one is confirmed first,
+    the float checked under its field.
+*@
+<div id="kt_app_content" class="app-content flex-column-fluid pt-6 pt-lg-8">
     <div class="app-container container-xxl">
+
+        <div class="card border-0 mb-8 overflow-hidden" style="background: radial-gradient(120% 140% at 85% 0%, @CrossBuy.BL.Platform.ProductIdentity.Palette.Primary 0%, @CrossBuy.BL.Platform.ProductIdentity.Palette.Dark 55%, @CrossBuy.BL.Platform.ProductIdentity.Palette.Dark 100%);">
+            <div class="card-body d-flex flex-wrap align-items-center gap-6 py-8 px-8 px-lg-10">
+                <div class="symbol symbol-65px symbol-circle flex-shrink-0">
+                    @if (meWeb != "") {<img src="@meWeb" alt="" style="object-fit:cover" />} else {<span class="symbol-label fs-2 fw-bold bg-white bg-opacity-10 text-white">@Initials(me)</span>}
+                </div>
+                <div class="flex-grow-1 min-w-200px">
+                    <div class="text-white text-opacity-75 fw-semibold fs-6 mb-1">@Localizer["Hello, {0}", me]</div>
+                    <h1 class="text-white fw-bold fs-2qx m-0">@Localizer["Choose your terminal"]</h1>
+                    <div class="text-white text-opacity-75 fs-6 mt-2">@Localizer["Open a new shift or continue the open one."]</div>
+                </div>
+                <div class="d-flex flex-column align-items-end gap-2 ms-auto">
+                    <span class="badge bg-white bg-opacity-10 text-white fs-7 fw-semibold px-4 py-3"><i class="ki-outline ki-geolocation fs-5 text-white me-2"></i>@c?.BranchName</span>
+                    <div class="text-white fw-bold fs-1 lh-1" dir="ltr" data-pos-clock>@now.ToString("HH:mm", inv)</div>
+                    <div class="text-white text-opacity-75 fs-7">@now.ToString("dddd d MMMM yyyy")</div>
+                </div>
+            </div>
+        </div>
+
         @if (TempData["PosErr"] != null)
         {
-            <div class="alert alert-danger d-flex align-items-center mx-auto mb-8" style="max-width:560px">
-                <i class="ki-outline ki-information-5 fs-2 me-3"></i>@TempData["PosErr"]
+            <div class="notice d-flex align-items-center bg-light-danger rounded border-danger border border-dashed p-5 mb-8">
+                <i class="ki-outline ki-information-5 fs-2tx text-danger me-4"></i>
+                <div class="fs-6 text-gray-800 fw-semibold">@TempData["PosErr"]</div>
             </div>
         }
         @if (ViewBag.NoActivity == true)
         {
-            <div class="alert alert-warning d-flex align-items-center mx-auto mb-8" style="max-width:640px">
-                <i class="ki-outline ki-information-5 fs-2 me-3"></i>@(isAr ? "هذا الفرع بلا نشاط محدَّد — يعمل كفرع مطعم توافقيًّا. يُنصح بضبط نشاطه." : "This branch has no defined activity — it operates as a restaurant branch for compatibility. Setting its activity is recommended.")
+            <div class="notice d-flex align-items-center bg-light-primary rounded border-primary border border-dashed p-5 mb-8">
+                <i class="ki-outline ki-information-5 fs-2tx text-primary me-4"></i>
+                <div class="fs-6 text-gray-700 fw-semibold">@Localizer["This branch has no defined activity: it works as a restaurant branch for now. Setting its activity is recommended."]</div>
             </div>
         }
+
         @if (!terminals.Any())
         {
-            <div class="card shadow-sm mx-auto" style="max-width:560px">
+            <div class="card card-flush">
                 <div class="card-body text-center py-15">
-                    <span class="symbol symbol-90px mb-5"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-screen fs-3x text-primary"></i></span></span>
-                    <div class="fw-bold fs-3 text-gray-900 mb-2">@Localizer["No terminals for this branch"]</div>
+                    <i class="ki-outline ki-screen fs-5x text-gray-300 mb-5 d-block"></i>
+                    <div class="fw-bold fs-3 text-gray-800 mb-2">@Localizer["No terminals for this branch"]</div>
                     <div class="text-muted fs-6">@Localizer["Admin defines them in «Cashier terminals»."]</div>
                 </div>
             </div>
         }
         else
         {
-            <div class="row g-6 g-xl-9 justify-content-center">
+            <div class="row g-6 justify-content-center">
                 @foreach (var t in terminals)
                 {
                     open.TryGetValue(t.ID, out var sh);
-                    <div class="col-12 col-sm-6 col-md-4 col-xl-3">
-                        <form method="post" action="/pos/start" class="card card-flush border border-gray-300 shadow-sm h-100">
+                    var tName = CrossBuy.BL.DisplayName.Of(t.Name, t.NameEn ?? t.Name);
+                    <div class="col-12 col-md-6 col-xl-4">
+                        <form method="post" action="/pos/start" class="card card-flush h-100 @(sh != null ? "border border-primary border-opacity-50" : "")" data-pos-start novalidate>
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="terminalId" value="@t.ID" />
-                            <div class="card-header border-0 pt-8 justify-content-center">
-                                <span class="symbol symbol-90px">
-                                    <span class="symbol-label @(sh != null ? "bg-light-success" : "bg-light-primary")">
-                                        <i class="ki-outline ki-screen fs-3x @(sh != null ? "text-primary" : "text-primary")"></i>
-                                    </span>
-                                </span>
-                            </div>
-                            <div class="card-body text-center pt-4 d-flex flex-column">
-                                <div class="fw-bold fs-2 text-gray-900">@t.Code</div>
-                                <div class="text-muted fs-6 mb-6">@t.Name</div>
-                                <div class="mt-auto">
-                                    @if (sh != null)
-                                    {
-                                        <input type="hidden" name="resumeShiftId" value="@sh.ID" />
-                                        <div class="d-flex align-items-center justify-content-center bg-light-success text-primary rounded py-3 mb-4 fw-semibold">
-                                            <i class="ki-outline ki-time fs-5 text-primary me-2"></i>
-                                            @Localizer["Shift open"] · @(sh.ShiftType == "Evening" ? Localizer["Evening"] : Localizer["Morning"])
-                                        </div>
-                                        <button type="submit" class="btn btn-primary w-100"><i class="ki-outline ki-entrance-right fs-4"></i>@Localizer["Enter"]</button>
-                                    }
-                                    else
-                                    {
-                                        <div class="separator separator-dashed mb-4"></div>
-                                        <div class="text-start mb-3">
-                                            <label class="form-label fs-8 text-muted mb-1">@Localizer["Shift type"]</label>
-                                            <select name="shiftType" class="form-select form-select-solid form-select-sm">
-                                                <option value="Morning">@Localizer["Morning shift"]</option>
-                                                <option value="Evening">@Localizer["Evening shift"]</option>
-                                            </select>
-                                        </div>
-                                        <div class="text-start mb-4">
-                                            <label class="form-label fs-8 text-muted mb-1">@Localizer["Opening float"]</label>
-                                            <input type="number" step="0.01" name="openingFloat" value="0" class="form-control form-control-solid form-control-sm" />
-                                        </div>
-                                        <button type="submit" class="btn btn-light-primary w-100"><i class="ki-outline ki-plus fs-4"></i>@Localizer["Open & enter"]</button>
-                                    }
+                            <div class="card-header align-items-center border-0 pt-6">
+                                <div class="d-flex align-items-center gap-4">
+                                    <span class="symbol symbol-50px"><span class="symbol-label @(sh != null ? "bg-primary" : "bg-light-primary")"><i class="ki-outline ki-screen fs-2x @(sh != null ? "text-white" : "text-primary")"></i></span></span>
+                                    <div><div class="fw-bold fs-3 text-gray-900 lh-1" dir="ltr">@t.Code</div><div class="text-gray-500 fw-semibold fs-6 mt-1">@tName</div></div>
                                 </div>
+                                <div class="card-toolbar">
+                                    @if (sh != null) {<span class="badge badge-light-primary fs-7 fw-bold px-3 py-2"><span class="bullet bullet-dot bg-primary h-6px w-6px me-2"></span>@Localizer["Shift open"] · @(sh.ShiftType == "Evening" ? Localizer["Evening"] : Localizer["Morning"])</span>}
+                                    else {<span class="badge badge-light fs-7 fw-semibold text-gray-600 px-3 py-2">@Localizer["No open shift"]</span>}
+                                </div>
+                            </div>
+                            <div class="card-body d-flex flex-column pt-4">
+                                @if (sh != null)
+                                {
+                                    var who = sh.OpenedByEmployeeId is int oid && openers.TryGetValue(oid, out var o) ? o : ((string Name, string? Photo)?)null;
+                                    <input type="hidden" name="resumeShiftId" value="@sh.ID" />
+                                    <div class="border border-dashed border-gray-300 rounded px-5 py-2 mb-6">
+                                        <div class="d-flex align-items-center justify-content-between py-3">
+                                            <span class="text-gray-500 fw-semibold fs-7">@Localizer["Opened by"]</span>
+                                            <span class="d-flex align-items-center gap-2">
+                                                @if (who != null)
+                                                {
+                                                    <span class="symbol symbol-25px symbol-circle">@if (who.Value.Photo != null) {<img src="@who.Value.Photo" alt="" style="object-fit:cover" />} else {<span class="symbol-label fs-8 fw-bold bg-light-primary text-primary">@Initials(who.Value.Name)</span>}</span>
+                                                    <span class="text-gray-800 fw-bold fs-7">@who.Value.Name</span>
+                                                }
+                                                else {<span class="text-muted">—</span>}
+                                            </span>
+                                        </div>
+                                        <div class="separator separator-dashed"></div>
+                                        <div class="d-flex align-items-center justify-content-between py-3">
+                                            <span class="text-gray-500 fw-semibold fs-7">@Localizer["Opened at"]</span>
+                                            <span class="text-gray-800 fw-bold fs-7 cb-tabular" dir="ltr">@sh.OpenedAt.ToLocalTime().ToString("yyyy-MM-dd  HH:mm", inv)</span>
+                                        </div>
+                                        <div class="separator separator-dashed"></div>
+                                        <div class="d-flex align-items-center justify-content-between py-3">
+                                            <span class="text-gray-500 fw-semibold fs-7">@Localizer["Opening float"]</span>
+                                            <span class="text-gray-800 fw-bold fs-7 cb-tabular" dir="ltr">@sh.OpeningFloat.ToString("#,0.###", inv)</span>
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary w-100 mt-auto"><i class="ki-outline ki-entrance-left fs-3"></i>@Localizer["Enter"]</button>
+                                }
+                                else
+                                {
+                                    <div class="mb-5">
+                                        <label class="form-label fs-7 fw-semibold text-gray-600 mb-2">@Localizer["Shift type"]</label>
+                                        <div class="d-flex gap-3">
+                                            <input type="radio" class="btn-check" name="shiftType" value="Morning" id="st_m_@t.ID" checked />
+                                            <label class="btn btn-outline btn-outline-dashed btn-active-light-primary flex-fill py-3 fw-semibold" for="st_m_@t.ID"><i class="ki-outline ki-sun fs-3"></i>@Localizer["Morning shift"]</label>
+                                            <input type="radio" class="btn-check" name="shiftType" value="Evening" id="st_e_@t.ID" />
+                                            <label class="btn btn-outline btn-outline-dashed btn-active-light-primary flex-fill py-3 fw-semibold" for="st_e_@t.ID"><i class="ki-outline ki-moon fs-3"></i>@Localizer["Evening shift"]</label>
+                                        </div>
+                                    </div>
+                                    <div class="mb-6 fv-row">
+                                        <label class="form-label fs-7 fw-semibold text-gray-600 mb-2" for="of_@t.ID">@Localizer["Opening float"]</label>
+                                        <input type="number" step="0.001" min="0" name="openingFloat" id="of_@t.ID" value="0" class="form-control form-control-solid" dir="ltr" />
+                                        <div class="invalid-feedback">@Localizer["Enter an opening float of zero or more"]</div>
+                                    </div>
+                                    <button type="submit" class="btn btn-primary w-100 mt-auto" data-pos-open data-code="@t.Code"><i class="ki-outline ki-plus-square fs-3"></i>@Localizer["Open & enter"]</button>
+                                }
                             </div>
                         </form>
                     </div>
@@ -98,4 +144,31 @@
         }
     </div>
 </div>
-<!--end::Content-->
+@section Scripts {
+    <script src="~/Backend-assets/js/crossbuy-confirm.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var W = { ask: @Json.Serialize(Localizer["Open a {1} on terminal {0} with an opening float of {2}?"].Value), title: @Json.Serialize(Localizer["Open shift"].Value),
+                      m: @Json.Serialize(Localizer["Morning shift"].Value), e: @Json.Serialize(Localizer["Evening shift"].Value) };
+            var clock = document.querySelector('[data-pos-clock]');
+            if (clock) setInterval(function () { var d = new Date(); clock.textContent = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }, 15000);
+            document.querySelectorAll('form[data-pos-start]').forEach(function (f) {
+                var fl = f.querySelector('[name=openingFloat]');
+                if (fl) fl.addEventListener('input', function () { fl.classList.remove('is-invalid'); });
+                f.addEventListener('submit', function (ev) {
+                    var btn = f.querySelector('[data-pos-open]');
+                    if (!btn || f.__ok) return;                       // continuing an open shift saves nothing
+                    ev.preventDefault();
+                    var v = parseFloat(fl.value), bad = fl.value === '' || isNaN(v) || v < 0;
+                    fl.classList.toggle('is-invalid', bad);
+                    if (bad) { fl.focus(); return; }
+                    var type = (f.querySelector('[name=shiftType]:checked') || {}).value === 'Evening' ? W.e : W.m;
+                    var text = W.ask.replace('{0}', btn.getAttribute('data-code')).replace('{1}', type).replace('{2}', v.toLocaleString('en-US', { maximumFractionDigits: 3 }));
+                    var go = function () { f.__ok = true; btn.disabled = true; f.submit(); };
+                    if (window.CB && CB.confirm) CB.confirm({ type: 'save', title: W.title, text: text, confirmText: W.title }).then(function (ok) { if (ok) go(); });
+                    else go();
+                });
+            });
+        })();
+    </script>
+}
