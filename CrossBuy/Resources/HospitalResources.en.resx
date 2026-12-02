@@ -10829,4 +10829,6 @@
   <data name="Appointments this day" xml:space="preserve"><value>Appointments this day</value></data>
   <data name="Journey step: preauth" xml:space="preserve"><value>Ask the insurer's approval</value></data>
   <data name="Journey step: preauth-wait" xml:space="preserve"><value>Await the insurer's answer</value></data>
+  <data name="Record the approval" xml:space="preserve"><value>Record the approval</value></data>
+  <data name="Record the rejection" xml:space="preserve"><value>Record the rejection</value></data>
 </root>

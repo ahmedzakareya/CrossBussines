@@ -1,0 +1,15 @@
+{
+ "unit": "H272AR - approvals: labelled decision buttons",
+ "strings": {
+  "Record the approval": {
+   "ar": "تسجيل الموافقة",
+   "en": "Record the approval",
+   "fr": "Enregistrer l'accord"
+  },
+  "Record the rejection": {
+   "ar": "تسجيل الرفض",
+   "en": "Record the rejection",
+   "fr": "Enregistrer le refus"
+  }
+ }
+}

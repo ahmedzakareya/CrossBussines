@@ -119,7 +119,7 @@
                                     var a = r.Preauth; var who = DisplayName.Of(r.PatientName, r.PatientNameEn);
                                     <tr>
                                         <td class="ps-4"><div class="d-flex flex-column">
-                                            <bdi class="text-gray-900 fw-bold fs-6 hp-num" dir="ltr">@a.RequestNo</bdi>
+                                            <bdi class="text-gray-900 fw-bold fs-6 hp-num text-nowrap" dir="ltr">@a.RequestNo</bdi>
                                             <span class="text-muted fw-semibold d-block fs-7 hp-num" data-fmt data-utc="@a.RequestedAt.ToString("o")">@a.RequestedAt.ToString("yyyy-MM-dd HH:mm")</span></div></td>
                                         <td><div class="d-flex align-items-center">@Html.Raw(Avatar(r.Photo, r.PatientNameEn, 35))
                                             <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = a.PatientId })" class="text-gray-900 fw-bold text-hover-primary fs-6">@who</a><bdi class="text-muted fw-semibold d-block fs-7 hp-num">@r.Mrn</bdi></div></div></td>
@@ -132,8 +132,8 @@
                                         <td class="text-end pe-4 text-nowrap">
                                             @if (canBill && a.Status == HospitalPreauthStatus.Pending)
                                             {
-                                                <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary me-1" title="@T["pa:Approved"]" data-bs-toggle="tooltip" data-decide="@a.ID" data-approve="1" data-ask="@string.Format(T["The payer approved {0} for {1}: enter its approval reference."].Value, DisplayName.Of(r.Service, r.ServiceEn), who)"><i class="ki-outline ki-check fs-3"></i></button>
-                                                <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["pa:Rejected"]" data-bs-toggle="tooltip" data-decide="@a.ID" data-approve="0" data-ask="@string.Format(T["The payer rejected {0} for {1}: enter its reason."].Value, DisplayName.Of(r.Service, r.ServiceEn), who)"><i class="ki-outline ki-cross fs-3"></i></button>
+                                                <button type="button" class="btn btn-sm btn-light-primary text-nowrap py-1 px-3 me-1" data-decide="@a.ID" data-approve="1" data-ask="@string.Format(T["The payer approved {0} for {1}: enter its approval reference."].Value, DisplayName.Of(r.Service, r.ServiceEn), who)"><i class="ki-outline ki-check fs-4"></i>@T["Record the approval"]</button>   @* H272ar: labelled, not bare icons *@
+                                                <button type="button" class="btn btn-sm btn-light-danger text-nowrap py-1 px-3" data-decide="@a.ID" data-approve="0" data-ask="@string.Format(T["The payer rejected {0} for {1}: enter its reason."].Value, DisplayName.Of(r.Service, r.ServiceEn), who)"><i class="ki-outline ki-cross fs-4"></i>@T["Record the rejection"]</button>
                                             }
                                         </td>
                                     </tr>

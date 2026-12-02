@@ -10980,4 +10980,6 @@
   <data name="Appointments this day" xml:space="preserve"><value>مواعيد هذا اليوم</value></data>
   <data name="Journey step: preauth" xml:space="preserve"><value>طلب موافقة شركة التأمين</value></data>
   <data name="Journey step: preauth-wait" xml:space="preserve"><value>انتظار رد شركة التأمين</value></data>
+  <data name="Record the approval" xml:space="preserve"><value>تسجيل الموافقة</value></data>
+  <data name="Record the rejection" xml:space="preserve"><value>تسجيل الرفض</value></data>
 </root>
