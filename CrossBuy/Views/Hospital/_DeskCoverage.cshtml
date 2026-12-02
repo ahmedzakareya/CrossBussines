@@ -64,10 +64,10 @@
     </table></div>
 
     <div class="row g-5 mb-6">
-        <div class="col-6"><div class="bg-light rounded p-4"><div class="fs-8 text-muted fw-semibold">@T["Estimated patient share"]</div>
+        <div class="col-6"><div class="bg-light rounded p-4 h-100"><div class="fs-8 text-muted fw-semibold">@T["Estimated patient share"]</div>
             <div class="fs-3 fw-bold text-gray-900"><span class="hp-num">@Money(Model.EstimatedShare)</span> <span class="fs-8 text-muted">@cur</span></div>
             <div class="fs-8 text-muted">@T["of"] <span class="hp-num">@Money(Model.EstimatedTotal)</span></div></div></div>
-        <div class="col-6"><div class="bg-light rounded p-4"><div class="fs-8 text-muted fw-semibold">@T["Final patient share"]</div>
+        <div class="col-6"><div class="bg-light rounded p-4 h-100"><div class="fs-8 text-muted fw-semibold">@T["Final patient share"]</div>
             @if (Model.FinalShare is decimal fs)
             {
                 <div class="fs-3 fw-bold text-gray-900"><span class="hp-num">@Money(fs)</span> <span class="fs-8 text-muted">@cur</span></div>
