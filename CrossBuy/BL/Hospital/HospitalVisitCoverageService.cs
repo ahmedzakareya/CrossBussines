@@ -52,9 +52,9 @@ namespace CrossBuy.BL.Hospital
 			if (latest == null || latest.VerifiedAt.Date < todayLocal.Date.AddDays(-1)) return coveredToday ? ("next:verify", null) : ("next:decide", null);
 			if (latest.Decision == HospitalCoverageDecision.Insured)
 			{
-				if (services.FirstOrDefault(s => s.NeedsApproval && s.Approval == HospitalPreauthStatus.Rejected) is { } rej) return ("next:refused", rej.Name);
-				if (services.FirstOrDefault(s => s.NeedsApproval && s.Approval == null) is { } req) return ("next:request", req.Name);
-				if (services.FirstOrDefault(s => s.NeedsApproval && s.Approval == HospitalPreauthStatus.Pending) is { } wait) return ("next:await", wait.Name);
+				if (services.FirstOrDefault(s => s.NeedsApproval && s.Approval == HospitalPreauthStatus.Rejected) is { } rej) return ("next:refused", DisplayName.Of(rej.Name, rej.NameEn));   // H272ar: in the reader's language
+				if (services.FirstOrDefault(s => s.NeedsApproval && s.Approval == null) is { } req) return ("next:request", DisplayName.Of(req.Name, req.NameEn));
+				if (services.FirstOrDefault(s => s.NeedsApproval && s.Approval == HospitalPreauthStatus.Pending) is { } wait) return ("next:await", DisplayName.Of(wait.Name, wait.NameEn));
 			}
 			if (shareOwed > 0) return ("next:collect", null);
 			return ("next:none", null);

@@ -39,6 +39,7 @@
     <li><span class="n">Chapter 12</span><span class="t">Case two: registration and the insurance policy</span><span class="dots"></span><span class="p"><a href="#ch12"></a></span></li>
     <li><span class="n">Chapter 13</span><span class="t">Case two: arrival and the insurance check</span><span class="dots"></span><span class="p"><a href="#ch13"></a></span></li>
     <li><span class="n">Chapter 14</span><span class="t">Case two: the internal medicine consultation</span><span class="dots"></span><span class="p"><a href="#ch14"></a></span></li>
+    <li><span class="n">Chapter 15</span><span class="t">Case two: prior approval</span><span class="dots"></span><span class="p"><a href="#ch15"></a></span></li>
   </ol>
   <p class="toc-note">The rest of case two, then the other clinics' cases, join the book once their steps pass on the system.</p>
 </section>
@@ -286,4 +287,17 @@
   <p>On signing, the orders become laboratory and radiology orders and join the visit's bill. The journey window then lists the open steps in order. The chest X-ray does not appear as an imaging step before the insurer's approval is asked; in its place is <b class="ui">Ask the insurer's approval</b> at the front desk. Once asked, the step reads <b class="ui">Await the insurer's answer</b>, and when the answer comes the X-ray returns to radiology.</p>
   <p><b class="ui">Stay here</b> keeps the doctor on the consultation page, with the patient's next step as a button at its top.</p>
   <figure class="tall"><img src="img/en/19-journey-preauth.png" alt=""><figcaption><span class="fn">Figure 18.</span>The journey window after the internal medicine consultation is signed: the sample first, then the insurer's approval for the X-ray, then the payment.</figcaption></figure>
+</section>
+
+<section class="chapter" id="ch15">
+  <div class="opener" data-running="Chapter 15 · Prior approval"><div class="num">CHAPTER FIFTEEN</div><svg class="rule" viewBox="0 0 60 12" aria-hidden="true"><polyline points="0,6 20,6 24,1 29,11 33,4 36,6 60,6" fill="none" stroke="#3A5795" stroke-width="1.4"/></svg><h2>Case two: prior approval for the X-ray</h2>
+    <div class="path">The way: <b>Patients &amp; front desk › Front desk</b>, then <b>Insurance for this visit</b> on the patient card</div></div>
+  <p class="open"><span class="w">The</span> insurer's approval is asked from the same window where the verification was recorded. Its section <b class="ui">The visit's services</b> lists every service of the visit with its price: the consultation fee, the two tests and the chest X-ray. The column <b class="ui">Prior approval</b> reads “not needed” where the contract asks for no approval, and the chest X-ray has the button <b class="ui">Request approval</b>.</p>
+  <p>The button is pressed and the system asks: “Ask the insurer to approve Chest X-ray?” Once confirmed, the request takes a number in the PA series and its status becomes <b class="ui">Pending</b>. The next step at the top of the window says the visit awaits the insurer's answer on the chest X-ray.</p>
+  <aside class="values"><h4>What was recorded</h4><dl>
+    <dt>Request no.</dt><dd>PA-000011</dd>
+    <dt>Service · amount</dt><dd>Chest X-ray · 12.000 KWD</dd>
+    <dt>Status</dt><dd>Pending</dd>
+  </dl></aside>
+  <figure class="tall"><img src="img/en/20-preauth-asked.png" alt=""><figcaption><span class="fn">Figure 19.</span>Insurance for this visit after the request: the chest X-ray awaits the insurer's answer.</figcaption></figure>
 </section>
