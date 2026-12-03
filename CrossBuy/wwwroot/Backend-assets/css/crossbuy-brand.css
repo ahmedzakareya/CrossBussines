@@ -458,6 +458,10 @@
 .nav-pills {
     --bs-nav-pills-link-active-bg: var(--cb-brand-fill);
 }
+/* The ACTIVE pill's icon goes white with its label (owner 2026-12-03: on the screen assistant's tabs the icon
+   kept its dark ink and vanished into the blue fill). Every nav-pill in the product, not one screen. */
+.nav-pills .nav-link.active i, .nav-pills .nav-link.active .ki-outline, .nav-pills .nav-link.active .ki-duotone,
+.nav-pills .nav-link.active .ki-solid, .nav-pills .nav-link.active .ki-duotone [class^="path"] { color: #fff !important; }
 
 /* ============================================================
    Semantic BUTTON families — WCAG AA (TAB-1, visual authority)
