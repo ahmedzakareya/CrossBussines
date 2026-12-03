@@ -79,6 +79,7 @@ section.chapter > .opener { padding-top: 20mm; margin-bottom: 7mm; string-set: c
 .opener .num { font-size: 10pt; letter-spacing: .14em; color: var(--blue); }
 .opener .rule { display: block; width: 26mm; height: 6mm; margin: 3mm 0 4mm; }
 .opener h2 { font-size: 24pt; line-height: 1.2; color: var(--ink); font-weight: 700; margin: 0 0 4mm; }
+.chapter h3 { font-size: 13pt; line-height: 1.3; color: var(--ink); font-weight: 700; margin: 7mm 0 2.5mm; break-after: avoid; }   /* a section inside a chapter */
 .opener .path { font-size: 9.5pt; color: var(--muted); line-height: 1.6; }
 .opener .path b { color: var(--ink); font-weight: 700; }
 
@@ -451,6 +452,14 @@ aside.values dd { margin: 0; color: var(--text); }
   </dl></aside>
   <p>The system matches the wristband to the patient and the label to the order. If one test's label is scanned on the other's order, the scan is refused and the label field says the tube is not this order's. Every scan, matched or refused, is kept in the bedside check log. Once drawn, the order reads “Collected” and its next step is receiving the sample in the laboratory.</p>
   <figure><img src="img/en/22-lab-collected.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 21.</span>The complete blood count order once the sample is drawn: the sample log, the receive button, and the next step at the top.</figcaption></figure>
+  <p>Each sample is then received in the laboratory, its results entered and verified, as in case one. A result above the normal range is shown in red and marked H.</p>
+  <aside class="values"><h4>The results</h4><dl>
+    <dt>Complete blood count</dt><dd>WBC 15.8 H · RBC 4.92 · HGB 14.1 · HCT 42.5 · PLT 310 · NEUT 84 H</dd>
+    <dt>C-reactive protein</dt><dd>CRP 96 H (normal below 5)</dd>
+  </dl></aside>
+  <figure><img src="img/en/23-lab-verified.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 22.</span>The complete blood count once verified: white cells and neutrophils high, and the next step is the payment at the counter.</figcaption></figure>
+  <h3>The order of the steps</h3>
+  <p>The patient's journey orders the steps as outpatient clinics work. The desk comes first, before the services: the insurer's approval where one is needed, then the patient's share, which is due before the service. The laboratory and radiology come next, side by side: both are open at once, and the patient goes to either first. Once every result is in, the patient returns to the doctor who ordered them, in the step <b class="ui">Results review with the doctor</b>. The doctor records the review as an addendum to the visit, then decides. The pharmacy follows, then the bill is closed.</p>
 </section>
 </div>
 </body>
