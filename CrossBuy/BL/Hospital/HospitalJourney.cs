@@ -21,7 +21,26 @@ namespace CrossBuy.BL.Hospital
 		public const string CheckIn = "check-in", Consult = "consult", LabSample = "lab-sample", Imaging = "imaging",
 			LabReceive = "lab-receive", LabResult = "lab-result", LabVerify = "lab-verify",
 			Dispense = "dispense", Ward = "ward", Collect = "collect", CloseBill = "close-bill",
-			Preauth = "preauth", PreauthWait = "preauth-wait";
+			Preauth = "preauth", PreauthWait = "preauth-wait", ResultsReview = "results-review";
+
+		/// H272au: the visit whose results are all in and not yet reviewed by its doctor - the patient's latest visit,
+		/// signed in the last two days, that ordered tests or imaging; reviewed = an addendum to it written after the
+		/// last result came in.
+		static async Task<int?> ReviewAsync(CrossDbContext db, int c, int patientId, DateTime nowUtc, CancellationToken ct)
+		{
+			var since = nowUtc.AddDays(-2);
+			var enc = await db.Set<HospitalEncounter>().AsNoTracking()
+				.Where(e => e.CompanyId == c && e.PatientId == patientId && e.Status == HospitalEncounterStatus.Signed && e.SignedAt >= since)
+				.OrderByDescending(e => e.ID).Select(e => (int?)e.ID).FirstOrDefaultAsync(ct);
+			if (enc is not int id) return null;
+			var labAt = await db.HospitalLabOrders.AsNoTracking().Where(o => o.CompanyId == c && o.EncounterId == id).MaxAsync(o => (DateTime?)(o.VerifiedAt ?? o.OrderedAt), ct);
+			var radAt = await db.HospitalRadOrders.AsNoTracking().Where(o => o.CompanyId == c && o.EncounterId == id).MaxAsync(o => (DateTime?)(o.SignedAt ?? o.OrderedAt), ct);
+			if (labAt == null && radAt == null) return null;   // nothing was ordered: nothing to review
+			var last = labAt > radAt || radAt == null ? labAt!.Value : radAt.Value;
+			bool reviewed = await db.Set<HospitalClinicalAddendum>().AsNoTracking()
+				.AnyAsync(a => a.CompanyId == c && a.Subject == HospitalAddendumSubject.Encounter && a.SubjectId == id && a.CreatedAt >= last, ct);
+			return reviewed ? null : id;
+		}
 
 		/// H272ap: what still stands between an imaging order and its scan on the insurer's side. null = nothing (not
 		/// insured for the visit, the payer does not pre-approve this category, or the payer already answered);
@@ -67,46 +86,60 @@ namespace CrossBuy.BL.Hospital
 			if (visit?.Status == HospitalAppointmentStatus.Booked) Add(CheckIn, HospitalActions.Book, "desk", $"{root}/FrontDesk?patient={patientId}");
 			else if (visit != null) Add(Consult, HospitalActions.Consult, "clinic", $"{root}/Worklist?doctor={visit.PractitionerId}");
 
+			// H272au — the order of an outpatient visit, as the owner asked for the field's practice (he is not a
+			// clinician): the desk settles the insurer and the money BEFORE the services (prior approval, then the
+			// patient's share - a copay is due at the time of service); the laboratory and radiology then run side by
+			// side, in either order (both are "now"); when the last result is in, the patient goes BACK to the doctor
+			// who ordered them, who reviews the results (an addendum to the visit records it) and decides; then the
+			// pharmacy, and the bill is closed. A stay keeps its own money until the discharge.
+
 			// what the visit or the stay ordered and is still waiting
 			// H272: the lab's own steps too (the owner: after each lab step, offer the next one to whoever may do it) — the
 			// earliest open order says what the lab does next: sample, receive, result, verify
 			var lab = await db.HospitalLabOrders.AsNoTracking().Where(o => o.CompanyId == c && o.PatientId == patientId
 					&& (o.Status == HospitalLabStatus.Ordered || o.Status == HospitalLabStatus.Collected || o.Status == HospitalLabStatus.Received || o.Status == HospitalLabStatus.Resulted))
 				.OrderBy(o => o.OrderedAt).ThenBy(o => o.ID).Select(o => new { o.ID, o.Status }).FirstOrDefaultAsync(ct);
+			var rad = await db.HospitalRadOrders.AsNoTracking().Where(o => o.CompanyId == c && o.PatientId == patientId
+					&& (o.Status == HospitalRadStatus.Scheduled || o.Status == HospitalRadStatus.Arrived || o.Status == HospitalRadStatus.Scanning))
+				.OrderBy(o => o.ID).Select(o => (int?)o.ID).FirstOrDefaultAsync(ct);
+			// H272ap: an insurer that approves imaging first (its PreauthCategories) gets asked before the scan. Not asked →
+			// the desk asks; asked and waiting → the desk waits; answered either way → the scan (a refusal is the patient's
+			// to pay, which the visit's cover already shows).
+			string? pa = rad is int r0 ? await PreauthAsync(db, c, r0, ct) : null;
+			var bills = (await billing.BillsAsync(ctx, HospitalBillStatus.Open, patientId, nowUtc, ct))
+				.Where(b => !(b.Inpatient && stay != null)).ToList();
+			bool owed = bills.Any(b => b.Total - b.Paid > 0);
+
+			// 1. the desk, before the services: the insurer's approval, then the patient's share
+			if (pa != null) Add(pa == HospitalPreauthStatus.Pending ? PreauthWait : Preauth, HospitalActions.Bill, "desk", $"{root}/FrontDesk?patient={patientId}");
+			if (owed && stay == null) Add(Collect, HospitalActions.Bill, "desk", $"{root}/FrontDesk?patient={patientId}");
+
+			// 2. the laboratory and radiology side by side: both are open at once when they come first
+			bool diagFirst = steps.Count == 0;
 			if (lab != null)
 			{
 				var (key, action) = lab.Status == HospitalLabStatus.Collected ? (LabReceive, HospitalActions.Lab)
 					: lab.Status == HospitalLabStatus.Received ? (LabResult, HospitalActions.Lab)
 					: lab.Status == HospitalLabStatus.Resulted ? (LabVerify, HospitalActions.LabVerify)
 					: (LabSample, HospitalActions.Lab);
-				Add(key, action, "lab", $"{root}/Lab/{lab.ID}");
+				steps.Add(new(key, action, "lab", $"{root}/Lab/{lab.ID}", diagFirst));
 			}
-			var rad = await db.HospitalRadOrders.AsNoTracking().Where(o => o.CompanyId == c && o.PatientId == patientId
-					&& (o.Status == HospitalRadStatus.Scheduled || o.Status == HospitalRadStatus.Arrived || o.Status == HospitalRadStatus.Scanning))
-				.OrderBy(o => o.ID).Select(o => (int?)o.ID).FirstOrDefaultAsync(ct);
-			if (rad is int ro)
-			{
-				// H272ap: an insurer that approves imaging first (its PreauthCategories) gets asked before the scan. The
-				// owner's walk-through showed "do the imaging" straight after signing, with nobody asking the insurer.
-				// Not asked → the desk asks; asked and waiting → the desk waits for the answer; answered either way → the
-				// scan (a refusal is the patient's to pay, which the visit's cover already shows).
-				var pa = await PreauthAsync(db, c, ro, ct);
-				if (pa == null) Add(Imaging, HospitalActions.Rad, "radiology", $"{root}/Radiology/{ro}");
-				else Add(pa == HospitalPreauthStatus.Pending ? PreauthWait : Preauth, HospitalActions.Bill, "desk", $"{root}/FrontDesk?patient={patientId}");
-			}
+			if (rad is int ro && pa == null) steps.Add(new(Imaging, HospitalActions.Rad, "radiology", $"{root}/Radiology/{ro}", diagFirst));
+
+			// 3. back to the doctor once every result of the visit is in, until the doctor records the review
+			if (lab == null && rad == null && await ReviewAsync(db, c, patientId, nowUtc, ct) is int enc)
+				Add(ResultsReview, HospitalActions.Consult, "clinic", $"{root}/Consult/{enc}");
+
+			// 4. the pharmacy, the ward
 			var rx = await db.HospitalDispenses.AsNoTracking().Where(d => d.CompanyId == c && d.PatientId == patientId
 					&& (d.Status == HospitalDispenseStatus.New || d.Status == HospitalDispenseStatus.Verified || d.Status == HospitalDispenseStatus.Partial))
 				.OrderBy(d => d.PrescribedAt).Select(d => (int?)d.ID).FirstOrDefaultAsync(ct);
 			if (rx is int rid) Add(Dispense, HospitalActions.Pharmacy, "pharmacy", $"{root}/Pharmacy?rx={rid}#rx-detail");
-
 			if (stay != null) Add(Ward, HospitalActions.Admit, "ward", $"{root}/Nursing?ward={stay.WardId}");
 
-			// the money: what is owed is collected at the counter; a bill paid in full is closed and posted (a stay's bill
-			// waits for the discharge)
-			var bills = (await billing.BillsAsync(ctx, HospitalBillStatus.Open, patientId, nowUtc, ct))
-				.Where(b => !(b.Inpatient && stay != null)).ToList();
-			if (bills.Any(b => b.Total - b.Paid > 0)) Add(Collect, HospitalActions.Bill, "desk", $"{root}/FrontDesk?patient={patientId}");
-			else if (bills.FirstOrDefault(b => b.Total > 0) is { } paid) Add(CloseBill, HospitalActions.Bill, "cashier", $"{root}/Bill/{paid.Id}");
+			// 5. the money last only where it could not come first: a stay's own bills; a bill paid in full is closed
+			if (owed && stay != null) Add(Collect, HospitalActions.Bill, "desk", $"{root}/FrontDesk?patient={patientId}");
+			else if (!owed && bills.FirstOrDefault(b => b.Total > 0) is { } paid) Add(CloseBill, HospitalActions.Bill, "cashier", $"{root}/Bill/{paid.Id}");
 			return steps;
 		}
 	}

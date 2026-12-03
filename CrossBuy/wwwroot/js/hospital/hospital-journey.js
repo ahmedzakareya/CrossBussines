@@ -5,7 +5,7 @@
 (function () {
 	'use strict';
 	var ICONS = {
-		'check-in': ['user-tick', 3], 'consult': ['pulse', 2], 'lab-sample': ['test-tubes', 2], 'lab-receive': ['entrance-left', 2], 'lab-result': ['notepad-edit', 2], 'lab-verify': ['shield-tick', 2], 'preauth': ['shield-search', 2], 'preauth-wait': ['time', 2], 'imaging': ['picture', 2],
+		'check-in': ['user-tick', 3], 'consult': ['pulse', 2], 'lab-sample': ['test-tubes', 2], 'lab-receive': ['entrance-left', 2], 'lab-result': ['notepad-edit', 2], 'lab-verify': ['shield-tick', 2], 'preauth': ['shield-search', 2], 'preauth-wait': ['time', 2], 'results-review': ['document', 2], 'imaging': ['picture', 2],
 		'dispense': ['capsule', 2], 'ward': ['home-2', 2], 'collect': ['wallet', 4], 'close-bill': ['bill', 6]
 	};
 	function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -39,9 +39,15 @@
 			if (steps.length > 1) {
 				body += '<div class="fs-7 fw-bold text-gray-600 mt-7 mb-3">' + esc(t.then) + '</div><div class="d-flex flex-column gap-3">';
 				steps.slice(1).forEach(function (s, i) {
-					body += '<div class="d-flex align-items-center gap-3"><span class="badge badge-circle badge-light fs-8 fw-bold">' + (i + 2) + '</span>' +
-						'<div class="symbol symbol-35px"><span class="symbol-label bg-light">' + stepIcon(s.key, 'fs-3 text-gray-600') + '</span></div>' +
-						'<span class="fw-semibold fs-6 text-gray-800 flex-grow-1">' + esc(s.title) + '</span><span class="badge badge-light fs-8">' + esc(s.where) + '</span></div>';
+					// H272au: a step open at the same time as the first (the laboratory and radiology side by side) says so,
+					// and leads there when the user may take it
+					var tag = s.now ? '<span class="badge badge-light-primary fs-8 fw-bold">' + esc(t.alsoNow) + '</span>' : '';
+					var row = '<span class="badge badge-circle ' + (s.now ? 'badge-light-primary' : 'badge-light') + ' fs-8 fw-bold">' + (i + 2) + '</span>' +
+						'<div class="symbol symbol-35px"><span class="symbol-label ' + (s.now ? 'bg-light-primary' : 'bg-light') + '">' + stepIcon(s.key, 'fs-3 ' + (s.now ? 'text-primary' : 'text-gray-600')) + '</span></div>' +
+						'<span class="d-flex flex-column flex-grow-1"><span class="fw-semibold fs-6 text-gray-800">' + esc(s.title) + '</span>' + (tag ? '<span>' + tag + '</span>' : '') + '</span><span class="badge badge-light fs-8">' + esc(s.where) + '</span>';
+					body += s.now && s.allowed && s.url
+						? '<a class="d-flex align-items-center gap-3 rounded p-2 bg-hover-light-primary" href="' + esc(s.url) + '" data-journey-go>' + row + '<i class="ki-outline ki-arrow-' + (rtl ? 'left' : 'right') + ' fs-4 text-primary"></i></a>'
+						: '<div class="d-flex align-items-center gap-3 p-2">' + row + '</div>';
 				});
 				body += '</div>';
 			}
@@ -69,8 +75,7 @@
 				var wrap = document.createElement('div'); wrap.innerHTML = render(d);
 				var el = wrap.firstChild; document.body.appendChild(el);
 				var going = false;
-				var go = el.querySelector('[data-journey-go]');
-				if (go) go.addEventListener('click', function () { going = true; });
+				el.querySelectorAll('[data-journey-go]').forEach(function (go) { go.addEventListener('click', function () { going = true; }); });
 				el.querySelector('[data-journey-stay]').addEventListener('click', function () { bootstrap.Modal.getInstance(el).hide(); });
 				el.addEventListener('hidden.bs.modal', function () { el.remove(); refreshAll(); if (!going) stay(); });
 				new bootstrap.Modal(el, { backdrop: 'static' }).show();

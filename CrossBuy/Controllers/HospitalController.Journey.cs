@@ -42,7 +42,7 @@ namespace CrossBuy.Controllers
 				{
 					title = _t["The patient's way"].Value, next = _t["Next step"].Value, go = _t["Go now"].Value, stay = _t["Stay here"].Value,
 					stepDone = _t["Step done"].Value, complete = _t["The patient's journey is complete: nothing is waiting."].Value,
-					notYours = _t["This step is done at: {0}. It is not in your permissions."].Value, then = _t["After that"].Value,
+					notYours = _t["This step is done at: {0}. It is not in your permissions."].Value, then = _t["After that"].Value, alsoNow = _t["Open now too - any order"].Value,   // H272au: the lab and radiology side by side
 				},
 			});
 		}

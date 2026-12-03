@@ -1,0 +1,15 @@
+{
+ "unit": "H272AU - journey: desk first, diagnostics side by side, results back to the doctor",
+ "strings": {
+  "Journey step: results-review": {
+   "ar": "مراجعة النتائج عند الطبيب",
+   "en": "Results review with the doctor",
+   "fr": "Revue des résultats avec le médecin"
+  },
+  "Open now too - any order": {
+   "ar": "متاح الآن أيضًا — بأي ترتيب",
+   "en": "Open now too — any order",
+   "fr": "Ouvert aussi maintenant — dans n'importe quel ordre"
+  }
+ }
+}

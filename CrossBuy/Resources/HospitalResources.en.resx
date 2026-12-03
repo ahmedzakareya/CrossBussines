@@ -10848,4 +10848,6 @@
   <data name="Choose the insurer's answer" xml:space="preserve"><value>Choose the insurer's answer</value></data>
   <data name="Record the insurer's approval of {0} for {1}, reference {2}?" xml:space="preserve"><value>Record the insurer's approval of {0} for {1}, reference {2}?</value></data>
   <data name="Record the insurer's rejection of {0} for {1}?" xml:space="preserve"><value>Record the insurer's rejection of {0} for {1}?</value></data>
+  <data name="Journey step: results-review" xml:space="preserve"><value>Results review with the doctor</value></data>
+  <data name="Open now too - any order" xml:space="preserve"><value>Open now too — any order</value></data>
 </root>

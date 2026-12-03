@@ -10999,4 +10999,6 @@
   <data name="Choose the insurer's answer" xml:space="preserve"><value>اختر رد شركة التأمين</value></data>
   <data name="Record the insurer's approval of {0} for {1}, reference {2}?" xml:space="preserve"><value>تسجيل موافقة شركة التأمين على {0} للمريض {1}، برقم {2}؟</value></data>
   <data name="Record the insurer's rejection of {0} for {1}?" xml:space="preserve"><value>تسجيل رفض شركة التأمين لـ{0} للمريض {1}؟</value></data>
+  <data name="Journey step: results-review" xml:space="preserve"><value>مراجعة النتائج عند الطبيب</value></data>
+  <data name="Open now too - any order" xml:space="preserve"><value>متاح الآن أيضًا — بأي ترتيب</value></data>
 </root>

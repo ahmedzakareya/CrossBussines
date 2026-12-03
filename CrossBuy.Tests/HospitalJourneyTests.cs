@@ -47,13 +47,13 @@ namespace CrossBuy.Tests
 			host.Seed.HospitalBillLines.Add(new HospitalBillLine { CompanyId = 1, BillId = bill.ID, Code = "C1", Description = "كشف", DescriptionEn = "Consultation", UnitPrice = 25, AddedAt = now });
 			await host.Seed.SaveChangesAsync();
 
-			// booked today: the desk checks him in first; the pharmacy and the counter wait after it
+			// booked today: the desk checks him in first; H272au: the counter (the share is due before the service) comes before the pharmacy
 			var steps = await HospitalJourney.StepsAsync(host.Db, Ctx(), billing, pid, today, now, "/Hospital", default);
-			Assert.Equal("check-in,dispense,collect", string.Join(",", steps.Select(s => s.Key)));
+			Assert.Equal("check-in,collect,dispense", string.Join(",", steps.Select(s => s.Key)));
 			Assert.True(steps[0].Now); Assert.All(steps.Skip(1), s => Assert.False(s.Now));
 			Assert.Equal($"/Hospital/FrontDesk?patient={pid}", steps[0].Url);
 			Assert.Equal(HospitalActions.Book, steps[0].Action);
-			Assert.Equal(HospitalActions.Bill, steps[2].Action);
+			Assert.Equal(HospitalActions.Bill, steps[1].Action);
 
 			// checked in: the doctor is next, on his own list
 			await host.Db.HospitalAppointments.Where(a => a.ID == appt.ID).ExecuteUpdateAsync(u => u.SetProperty(a => a.Status, HospitalAppointmentStatus.Arrived));
@@ -73,9 +73,9 @@ namespace CrossBuy.Tests
 			{
 				await host.Db.HospitalLabOrders.Where(o => o.ID == lo.ID).ExecuteUpdateAsync(u => u.SetProperty(o => o.Status, status));
 				steps = await HospitalJourney.StepsAsync(host.Db, Ctx(), billing, pid, today, now, "/Hospital", default);
-				Assert.Equal(key == "" ? "collect" : key + ",collect", string.Join(",", steps.Select(s => s.Key)));
-				if (key == "lab-verify") Assert.Equal(HospitalActions.LabVerify, steps[0].Action);
-				if (key != "") Assert.Equal($"/Hospital/Lab/{lo.ID}", steps[0].Url);
+				Assert.Equal(key == "" ? "collect" : "collect," + key, string.Join(",", steps.Select(s => s.Key)));
+				if (key == "lab-verify") Assert.Equal(HospitalActions.LabVerify, steps[1].Action);
+				if (key != "") Assert.Equal($"/Hospital/Lab/{lo.ID}", steps[1].Url);
 			}
 
 			// another patient's work is never his
