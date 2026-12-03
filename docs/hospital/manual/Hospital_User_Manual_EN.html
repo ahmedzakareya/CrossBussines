@@ -171,6 +171,7 @@ aside.values dd { margin: 0; color: var(--text); }
     <li><span class="n">Chapter 13</span><span class="t">Case two: arrival and the insurance check</span><span class="dots"></span><span class="p"><a href="#ch13"></a></span></li>
     <li><span class="n">Chapter 14</span><span class="t">Case two: the internal medicine consultation</span><span class="dots"></span><span class="p"><a href="#ch14"></a></span></li>
     <li><span class="n">Chapter 15</span><span class="t">Case two: prior approval</span><span class="dots"></span><span class="p"><a href="#ch15"></a></span></li>
+    <li><span class="n">Chapter 16</span><span class="t">Case two: collecting the samples</span><span class="dots"></span><span class="p"><a href="#ch16"></a></span></li>
   </ol>
   <p class="toc-note">The rest of case two, then the other clinics' cases, join the book once their steps pass on the system.</p>
 </section>
@@ -438,6 +439,18 @@ aside.values dd { margin: 0; color: var(--text); }
     <dt>Approval reference</dt><dd>GIG-PA-77310</dd>
   </dl></aside>
   <figure><img src="img/en/21-preauth-review.png" width="900" height="849" alt=""><figcaption><span class="fn">Figure 20.</span>A prior approval request once answered: the patient, the policy and the service, the visit that ordered it, and the insurer's answer with its reference.</figcaption></figure>
+</section>
+
+<section class="chapter" id="ch16">
+  <div class="opener" data-running="Chapter 16 · The samples"><div class="num">CHAPTER SIXTEEN</div><svg class="rule" viewBox="0 0 60 12" aria-hidden="true"><polyline points="0,6 20,6 24,1 29,11 33,4 36,6 60,6" fill="none" stroke="#3A5795" stroke-width="1.4"/></svg><h2>Case two: two samples for two tests</h2>
+    <div class="path">The way: <b>Diagnostics › Laboratory</b>, then the order, or the <b>Next step</b> button on the patient card</div></div>
+  <p class="open"><span class="w">Each</span> test has its own laboratory order, and each order its own tube and label. The complete blood count is drawn into one tube and the C-reactive protein into another. Each time, the patient's wristband is scanned and then the tube's label, as in case one. The wristband carries the patient's file number and the label carries the order number.</p>
+  <aside class="values"><h4>What is scanned</h4><dl>
+    <dt>Complete blood count</dt><dd>Wristband MRN-100033 · label LAB-000023</dd>
+    <dt>C-reactive protein</dt><dd>Wristband MRN-100033 · label LAB-000024</dd>
+  </dl></aside>
+  <p>The system matches the wristband to the patient and the label to the order. If one test's label is scanned on the other's order, the scan is refused and the label field says the tube is not this order's. Every scan, matched or refused, is kept in the bedside check log. Once drawn, the order reads “Collected” and its next step is receiving the sample in the laboratory.</p>
+  <figure><img src="img/en/22-lab-collected.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 21.</span>The complete blood count order once the sample is drawn: the sample log, the receive button, and the next step at the top.</figcaption></figure>
 </section>
 </div>
 </body>
