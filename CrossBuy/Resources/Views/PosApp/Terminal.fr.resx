@@ -483,4 +483,28 @@
   <data name="{0} sent to the kitchen" xml:space="preserve">
     <value>{0} envoyé(s) en cuisine</value>
   </data>
+  <data name="Server" xml:space="preserve">
+    <value>Serveur</value>
+  </data>
+  <data name="Waiter" xml:space="preserve">
+    <value>Serveur</value>
+  </data>
+  <data name="Serving now" xml:space="preserve">
+    <value>Sert actuellement</value>
+  </data>
+  <data name="Transfer this bill to {0}?" xml:space="preserve">
+    <value>Transférer cette addition à {0} ?</value>
+  </data>
+  <data name="Yes, transfer" xml:space="preserve">
+    <value>Oui, transférer</value>
+  </data>
+  <data name="The bill is now served by {0}" xml:space="preserve">
+    <value>L'addition est désormais servie par {0}</value>
+  </data>
+  <data name="Choose who looks after this bill. Choosing someone else transfers it to them." xml:space="preserve">
+    <value>Choisissez qui s'occupe de cette addition. En choisir un autre la lui transfère.</value>
+  </data>
+  <data name="No serving staff on this branch" xml:space="preserve">
+    <value>Aucun personnel de service dans cette succursale</value>
+  </data>
 </root>

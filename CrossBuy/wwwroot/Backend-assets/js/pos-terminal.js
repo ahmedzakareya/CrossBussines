@@ -756,9 +756,62 @@
         var n = nextFire(), lbl = btnKitchen.querySelector('[data-kitchen-label]');
         if (lbl) lbl.textContent = n ? (L.fireCourse || '{0}').replace('{0}', COURSES[n] || n) : (L.kitchenBadge || '');
     }
+    // SERVER (WAITER): the bill's server by photo and name; tapping opens the branch's serving staff to assign or
+    // transfer (a transfer asks first). A dine-in bill opens with the employee who opened it.
+    var btnServer = document.getElementById('btnServer');
+    function avatar(photo, name, size) {
+        var px = 'symbol-' + (size || 30) + 'px';
+        return photo ? '<span class="symbol ' + px + ' symbol-circle"><img src="' + esc(photo) + '" alt=""></span>'
+            : '<span class="symbol ' + px + ' symbol-circle"><span class="symbol-label bg-light-primary text-primary fw-bold">' + esc((name || '?').trim().charAt(0)) + '</span></span>';
+    }
+    function paintServer() {
+        if (!btnServer) return;
+        btnServer.classList.toggle('d-none', !(order && order.id) || off());
+        var lbl = btnServer.querySelector('[data-server-label]'), ic = btnServer.querySelector('i.ki-user-tick'), av = btnServer.querySelector('.symbol');
+        if (av) av.remove();
+        if (order && order.serverName) {
+            if (ic) ic.classList.add('d-none');
+            btnServer.insertAdjacentHTML('afterbegin', avatar(order.serverPhoto, order.serverName, 20).replace('symbol-circle', 'symbol-circle me-1'));
+            if (lbl) lbl.textContent = order.serverName;
+        } else { if (ic) ic.classList.remove('d-none'); if (lbl) lbl.textContent = L.server || ''; }
+    }
+    if (btnServer) btnServer.addEventListener('click', function () {
+        if (!(order && order.id) || off()) return;
+        var list = document.getElementById('serverList'), empty = document.getElementById('serverEmpty');
+        list.innerHTML = ''; empty.classList.add('d-none');
+        var m = modal('serverModal'); if (m) m.show();
+        fetch(U.servers, { headers: { 'X-Requested-With': 'fetch' }, cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+            var xs = (j && j.servers) || [];
+            empty.classList.toggle('d-none', xs.length > 0);
+            list.innerHTML = xs.map(function (x) {
+                var cur = order && order.serverEmployeeId === x.id;
+                return '<button type="button" class="btn btn-flex w-100 align-items-center gap-3 px-4 py-3 text-start ' + (cur ? 'btn-light-primary border border-primary' : 'btn-light') + '" data-server-pick="' + x.id + '" data-name="' + esc(x.name) + '">'
+                    + avatar(x.photo, x.name, 40)
+                    + '<span class="flex-grow-1"><span class="d-block fw-bold text-gray-900 fs-6">' + esc(x.name) + '</span>'
+                    + (x.waiter ? '<span class="badge badge-light-primary fs-9 mt-1">' + esc(L.waiter || '') + '</span>' : '') + '</span>'
+                    + (cur ? '<span class="badge badge-primary fs-8"><i class="ki-outline ki-check fs-8 text-white me-1"></i>' + esc(L.serverNow || '') + '</span>' : '')
+                    + '</button>';
+            }).join('');
+        }).catch(function () { empty.classList.remove('d-none'); });
+    });
+    var serverListEl = document.getElementById('serverList');
+    if (serverListEl) serverListEl.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-server-pick]'); if (!b || busy || !order) return;
+        var id = parseInt(b.getAttribute('data-server-pick')), name = b.getAttribute('data-name');
+        if (order.serverEmployeeId === id) { var m0 = modal('serverModal'); if (m0) m0.hide(); return; }
+        var go = function () {
+            busy = true;
+            post(U.orderServer, { orderId: order.id, employeeId: id }).then(function (j) {
+                if (j.ok && j.order) { order = j.order; render(); var m1 = modal('serverModal'); if (m1) m1.hide(); toast('success', (L.serverSet || '{0}').replace('{0}', name)); }
+                else toast('error', j.error || '');
+            }).finally(function () { busy = false; });
+        };
+        if (order.serverEmployeeId == null) { go(); return; }   // first assignment: nothing is taken from anyone
+        if (window.Swal) Swal.fire({ title: (L.transferQ || '{0}').replace('{0}', name), icon: 'question', showCancelButton: true, confirmButtonText: L.transferYes || 'OK', cancelButtonText: L.back || '', confirmButtonColor: '#3A5795', reverseButtons: true }).then(function (r) { if (r.isConfirmed) go(); });
+    });
     function render() {
         var has = order && order.lines && order.lines.length;
-        paintCustomer();
+        paintCustomer(); paintServer();
         emptyEl.classList.toggle('d-none', !!has);
         if (btnKitchen) btnKitchen.classList.toggle('d-none', !hasUnsent());
         paintKitchenBtn();

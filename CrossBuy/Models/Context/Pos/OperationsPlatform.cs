@@ -163,6 +163,8 @@ namespace CrossBuy.Models.Context.Pos
 		public int? ShiftId { get; set; }                     // POS-1: which shift (nullable)
 		public string? ReceiptNo { get; set; }                // POS-1: terminal-local receipt no (offline-safe; distinct from accounting InvoiceNo)
 		public int? CashierUserId { get; set; }
+		// The server (waiter) looking after this bill - Employee.ID (deploy/sql/pos_order_server.sql). Null = none yet.
+		public int? ServerEmployeeId { get; set; }
 		public string? Notes { get; set; }
 		public DateTime OpenedAt { get; set; }
 		public DateTime? ClosedAt { get; set; }

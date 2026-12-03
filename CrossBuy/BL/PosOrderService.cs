@@ -97,8 +97,15 @@ namespace CrossBuy.BL
 		public int? DriverId { get; set; }
 		public string? DriverName { get; set; }
 		public string? DeliveryStatus { get; set; }
+		// The server (waiter) looking after this bill - shown by photo and name (owner: show the person, not a glyph)
+		public int? ServerEmployeeId { get; set; }
+		public string? ServerName { get; set; }
+		public string? ServerPhoto { get; set; }
 		public List<PosOrderLineDto> Lines { get; set; } = new();
 	}
+
+	// A member of the branch's POS staff who can look after a bill (waiter / cashier / manager).
+	public class PosServerDto { public int Id { get; set; } public string Name { get; set; } = ""; public string? Photo { get; set; } public bool Waiter { get; set; } }
 
 	public interface IPosOrderService
 	{
@@ -135,7 +142,10 @@ namespace CrossBuy.BL
 		// arithmetic; this is a door to it, not a second copy.
 		Task<(bool ok, string? error)> RecalcOrderAsync(int companyId, int orderId);
 		Task<(bool ok, string? error, int sentLines)> SendToKitchenAsync(int companyId, int orderId, int? course = null);
-		Task<(bool ok, string? error)> SetLineCourseAsync(int companyId, int orderId, int lineId, int? course);   // coursing: 1 starters / 2 mains / 3 dessert / null none
+		Task<(bool ok, string? error)> SetLineCourseAsync(int companyId, int orderId, int lineId, int? course);
+		// Server (waiter): who looks after the bill. onlyIfUnset = the default taken when a dine-in bill opens.
+		Task<(bool ok, string? error)> SetOrderServerAsync(int companyId, int orderId, int employeeId, bool onlyIfUnset = false);
+		Task<List<PosServerDto>> GetBranchServersAsync(int branchId);   // coursing: 1 starters / 2 mains / 3 dessert / null none
 		Task<(bool ok, string? error)> SetLineKdsStatusAsync(int companyId, int orderId, int lineId, string status);   // RC-3a: kitchen advances New→Preparing→Ready
 		Task<List<KitchenTicketDto>> GetKitchenTicketsAsync(int companyId, int branchId);   // RC-3b: open orders with sent lines, for the KDS
 		Task<(bool ok, string? error)> MoveOrderToTableAsync(int companyId, int orderId, int toTableId);
@@ -186,7 +196,7 @@ namespace CrossBuy.BL
 
 	// RC-3b: a KDS "ticket" = one open order with its SENT lines + prep state (operational, read-only for the kitchen).
 	public class KitchenLineDto { public int LineId { get; set; } public string Name { get; set; } = ""; public decimal Qty { get; set; } public string? KdsStatus { get; set; } public string SinceUtcIso { get; set; } = ""; public int? StationId { get; set; } public string StationName { get; set; } = ""; public string? Image { get; set; } public List<string> Modifiers { get; set; } = new(); public int? Course { get; set; } }
-	public class KitchenTicketDto { public int OrderId { get; set; } public string OrderType { get; set; } = ""; public string TableCode { get; set; } = ""; public string OrderKds { get; set; } = "New"; public string SinceUtcIso { get; set; } = ""; public List<KitchenLineDto> Lines { get; set; } = new(); }
+	public class KitchenTicketDto { public int OrderId { get; set; } public string OrderType { get; set; } = ""; public string TableCode { get; set; } = ""; public string OrderKds { get; set; } = "New"; public string SinceUtcIso { get; set; } = ""; public List<KitchenLineDto> Lines { get; set; } = new(); public string? ServerName { get; set; } public string? ServerPhoto { get; set; } }
 	// POS-C1 Delivery DTOs
 	public class DeliveryZoneDto { public int Id { get; set; } public string Name { get; set; } = ""; public decimal Fee { get; set; } }
 	public class CustomerAddressDto { public int Id { get; set; } public int? ZoneId { get; set; } public string Area { get; set; } = ""; public string Address { get; set; } = ""; public string Phone { get; set; } = ""; public bool IsDefault { get; set; } }
@@ -1107,6 +1117,40 @@ namespace CrossBuy.BL
 			return (true, null);
 		}
 
+		// SERVER (WAITER): who looks after a bill. Anyone holding an active waiter / cashier / manager POS role on the bill's
+		// branch may be assigned; another branch's staff or a kitchen-only role is refused. Transfer is the same call with
+		// another employee. Operational only - no GL, no stock.
+		private static readonly string[] ServerRoles = { "pos-waiter", "pos-cashier", "pos-manager" };
+		public async Task<(bool ok, string? error)> SetOrderServerAsync(int companyId, int orderId, int employeeId, bool onlyIfUnset = false)
+		{
+			var o = await _db.PosOrders.FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == companyId);
+			if (o == null) return (false, "Order not found");
+			if (o.Status != "Open") return (false, "The order is not open");
+			if (onlyIfUnset && o.ServerEmployeeId != null) return (true, null);
+			bool staff = await _db.BranchUserRoles.AsNoTracking().AnyAsync(r => r.BranchId == o.BranchId && r.EmployeeId == employeeId && r.IsActive && ServerRoles.Contains(r.PosRole));
+			if (!staff) return (false, "This employee does not serve on this branch");
+			o.ServerEmployeeId = employeeId;
+			await _db.SaveChangesAsync();
+			return (true, null);
+		}
+
+		public async Task<List<PosServerDto>> GetBranchServersAsync(int branchId)
+		{
+			var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+			var roles = await _db.BranchUserRoles.AsNoTracking().Where(r => r.BranchId == branchId && r.IsActive && ServerRoles.Contains(r.PosRole))
+				.Select(r => new { r.EmployeeId, r.PosRole }).ToListAsync();
+			var ids = roles.Select(r => r.EmployeeId).Distinct().ToList();
+			var emps = await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID) && e.IsActive)
+				.Select(e => new { e.ID, e.FullName, e.FullNameEn, e.ProfileImage }).ToListAsync();
+			return emps.Select(e => new PosServerDto
+			{
+				Id = e.ID,
+				Name = (isAr ? e.FullName : DisplayName.Or(e.FullNameEn, e.FullName)) ?? ("#" + e.ID),
+				Photo = CrossBuy.BL.Platform.EmployeePhotos.Web(e.ProfileImage),
+				Waiter = roles.Any(r => r.EmployeeId == e.ID && r.PosRole == "pos-waiter"),
+			}).OrderByDescending(x => x.Waiter).ThenBy(x => x.Name).ToList();
+		}
+
 		// RC-3a: kitchen advances a SENT line's prep state — New → Preparing → Ready (forward-only). Operational, NO GL/stock.
 		private static readonly string[] KdsFlow = { "New", "Preparing", "Ready" };
 		public static string? DeriveOrderKds(IEnumerable<(decimal sentQty, string? kds)> lines)
@@ -1154,6 +1198,9 @@ namespace CrossBuy.BL
 			var modsByLine = (await _db.PosOrderLineModifiers.AsNoTracking().Where(m => sentLineIds.Contains(m.OrderLineId)).OrderBy(m => m.Sort).ThenBy(m => m.ID).Select(m => new { m.OrderLineId, m.Name }).ToListAsync()).ToLookup(x => x.OrderLineId, x => x.Name);
 			var tblIds = orders.Where(o => o.TableId != null).Select(o => o.TableId!.Value).Distinct().ToList();
 			var tcodes = await _db.RestaurantTables.AsNoTracking().Where(t => tblIds.Contains(t.ID)).ToDictionaryAsync(t => t.ID, t => t.Code);
+			var srvIds = orders.Where(o => o.ServerEmployeeId != null).Select(o => o.ServerEmployeeId!.Value).Distinct().ToList();
+			var srv = await _db.Employee.AsNoTracking().Where(e => srvIds.Contains(e.ID)).Select(e => new { e.ID, e.FullName, e.FullNameEn, e.ProfileImage })
+				.ToDictionaryAsync(e => e.ID, e => (Name: isAr ? e.FullName : DisplayName.Or(e.FullNameEn, e.FullName), Photo: CrossBuy.BL.Platform.EmployeePhotos.Web(e.ProfileImage)));
 			var stNames = await _db.KitchenStations.AsNoTracking().Where(s => s.BranchId == branchId)
 				.ToDictionaryAsync(s => s.ID, s => isAr ? s.Name : (!string.IsNullOrWhiteSpace(s.NameEn) ? s.NameEn! : s.Name));   // RC-3e: culture-aware station name
 			var result = new List<KitchenTicketDto>();
@@ -1175,6 +1222,8 @@ namespace CrossBuy.BL
 					OrderId = o.ID, OrderType = o.OrderType,
 					TableCode = (o.TableId != null && tcodes.ContainsKey(o.TableId.Value)) ? tcodes[o.TableId.Value] : "",
 					OrderKds = DeriveOrderKds(ls.Select(x => (x.SentQty, x.KdsStatus))) ?? "New",
+					ServerName = o.ServerEmployeeId != null && srv.TryGetValue(o.ServerEmployeeId.Value, out var sv) ? sv.Name : null,
+					ServerPhoto = o.ServerEmployeeId != null && srv.TryGetValue(o.ServerEmployeeId.Value, out var sp) ? sp.Photo : null,
 					SinceUtcIso = DateTime.SpecifyKind(since, DateTimeKind.Utc).ToString("o"),
 					Lines = lines
 				});
@@ -1252,6 +1301,9 @@ namespace CrossBuy.BL
 			var driverName = o.DriverId != null
 				? await _db.Drivers.Where(d => d.ID == o.DriverId).Select(d => d.Name).FirstOrDefaultAsync()
 				: null;
+			var server = o.ServerEmployeeId != null
+				? await _db.Employee.AsNoTracking().Where(e => e.ID == o.ServerEmployeeId).Select(e => new { e.FullName, e.FullNameEn, e.ProfileImage }).FirstOrDefaultAsync()
+				: null;
 			return new PosOrderDto
 			{
 				Id = o.ID, Status = o.Status, OrderType = o.OrderType, TableId = o.TableId,
@@ -1260,6 +1312,9 @@ namespace CrossBuy.BL
 				KdsStatus = DeriveOrderKds(lines.Select(x => (x.SentQty, x.KdsStatus))),
 				DeliveryFee = o.DeliveryFee, DeliveryZoneId = o.DeliveryZoneId, DeliveryArea = o.DeliveryArea, DeliveryAddress = o.DeliveryAddress, DeliveryPhone = o.DeliveryPhone,
 				DriverId = o.DriverId, DriverName = driverName, DeliveryStatus = o.DeliveryStatus,
+				ServerEmployeeId = o.ServerEmployeeId,
+				ServerName = server == null ? null : (isAr ? server.FullName : DisplayName.Or(server.FullNameEn, server.FullName)),
+				ServerPhoto = server == null ? null : CrossBuy.BL.Platform.EmployeePhotos.Web(server.ProfileImage),
 				Lines = lines,
 			};
 		}

@@ -552,4 +552,28 @@
   <data name="{0} sent to the kitchen" xml:space="preserve">
     <value>أُرسلت {0} إلى المطبخ</value>
   </data>
+  <data name="Server" xml:space="preserve">
+    <value>النادل</value>
+  </data>
+  <data name="Waiter" xml:space="preserve">
+    <value>نادل</value>
+  </data>
+  <data name="Serving now" xml:space="preserve">
+    <value>يخدمها الآن</value>
+  </data>
+  <data name="Transfer this bill to {0}?" xml:space="preserve">
+    <value>نقل هذه الفاتورة إلى {0}؟</value>
+  </data>
+  <data name="Yes, transfer" xml:space="preserve">
+    <value>نعم، انقلها</value>
+  </data>
+  <data name="The bill is now served by {0}" xml:space="preserve">
+    <value>أصبح {0} يخدم هذه الفاتورة</value>
+  </data>
+  <data name="Choose who looks after this bill. Choosing someone else transfers it to them." xml:space="preserve">
+    <value>اختر من يخدم هذه الفاتورة. اختيار شخص آخر ينقلها إليه.</value>
+  </data>
+  <data name="No serving staff on this branch" xml:space="preserve">
+    <value>لا يوجد طاقم خدمة في هذا الفرع</value>
+  </data>
 </root>

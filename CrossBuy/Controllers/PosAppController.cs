@@ -227,6 +227,7 @@ namespace CrossBuy.Controllers
 		{
 			var c = Ctx(); if (c?.TerminalId == null || c.ShiftId == null) return Json(new { ok = false, error = L["Session expired"].Value }); if (!_access.CanOrder(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to operate orders"].Value });
 			var (ok, err, id) = await _orders.CreateOrderAsync(PosCompanyId, c.BranchId, orderType, tableId, null, c.TerminalId, c.ShiftId);
+			if (ok && (tableId != null || orderType == "Dine-in")) await _orders.SetOrderServerAsync(PosCompanyId, id, c.EmployeeId, onlyIfUnset: true);
 			return Json(new { ok, error = err, order = ok ? await _orders.GetOrderAsync(PosCompanyId, id) : null });
 		}
 
@@ -256,6 +257,7 @@ namespace CrossBuy.Controllers
 				{
 					var (ok, err, id) = await _orders.CreateOrderAsync(PosCompanyId, c.BranchId, "Dine-in", tableId, null, c.TerminalId, c.ShiftId);
 					if (!ok) return Json(new { ok = false, error = err });
+					await _orders.SetOrderServerAsync(PosCompanyId, id, c.EmployeeId, onlyIfUnset: true);   // the opener serves the table
 					oid = id; recalled = false;
 				}
 			}
@@ -278,6 +280,7 @@ namespace CrossBuy.Controllers
 		{
 			var c = Ctx(); if (c?.TerminalId == null || c.ShiftId == null) return Json(new { ok = false, error = L["Session expired"].Value }); if (!_access.CanOrder(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to operate orders"].Value });
 			var (ok, err, id) = await _orders.AddOrderOnTableAsync(PosCompanyId, c.BranchId, tableId, null, c.TerminalId, c.ShiftId);
+			if (ok) await _orders.SetOrderServerAsync(PosCompanyId, id, c.EmployeeId, onlyIfUnset: true);
 			return Json(new { ok, error = err, order = ok ? await _orders.GetOrderAsync(PosCompanyId, id) : null });
 		}
 
@@ -468,6 +471,26 @@ namespace CrossBuy.Controllers
 		}
 
 		// POS-4b: send the order's new items to the kitchen (operational marker only — no invoice/stock/GL).
+		// SERVER (WAITER): the branch's POS staff who can look after a bill, by photo and name (waiters first).
+		[HttpGet("servers")]
+		public async Task<IActionResult> Servers()
+		{
+			var c = Ctx(); if (c?.TerminalId == null || c.ShiftId == null) return Json(new { ok = false, error = L["Session expired"].Value });
+			return Json(new { ok = true, me = c.EmployeeId, servers = await _orders.GetBranchServersAsync(c.BranchId) });
+		}
+
+		// Assign / transfer the bill's server. The service refuses anyone without a serving role on this branch.
+		[HttpPost("order/server")][ValidateAntiForgeryToken]
+		public async Task<IActionResult> SetOrderServer(int orderId, int employeeId)
+		{
+			var c = Ctx(); if (c?.TerminalId == null || c.ShiftId == null) return Json(new { ok = false, error = L["Session expired"].Value }); if (!_access.CanOrder(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to operate orders"].Value });
+			var own = await _db.PosOrders.AsNoTracking().AnyAsync(o => o.ID == orderId && o.CompanyId == PosCompanyId && o.BranchId == c.BranchId);
+			if (!own) return Json(new { ok = false, error = L["Order not found"].Value });
+			var (ok, err) = await _orders.SetOrderServerAsync(PosCompanyId, orderId, employeeId);
+			if (ok) await PosBroadcast(c.BranchId, "OrderServerChanged", new { orderId });
+			return Json(new { ok, error = err, order = ok ? await _orders.GetOrderAsync(PosCompanyId, orderId) : null });
+		}
+
 		// COURSING: the line's course (1 starters / 2 mains / 3 dessert / 0 = none) - only before it reaches the kitchen.
 		[HttpPost("order/line-course")][ValidateAntiForgeryToken]
 		public async Task<IActionResult> SetLineCourse(int orderId, int lineId, int course)

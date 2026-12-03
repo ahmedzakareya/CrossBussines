@@ -134,6 +134,7 @@
             <div class="posx-order-acts">
                 <button type="button" class="posx-abtn d-none" id="btnPickTable"><i class="ki-outline ki-geolocation fs-5"></i>@Localizer["Table"]</button>
                 <button type="button" class="posx-abtn" id="btnCustomer"><i class="ki-outline ki-user-edit fs-5"></i>@Localizer["Customer"]</button>
+                <button type="button" class="posx-abtn d-none" id="btnServer" title="@Localizer["Server"]"><i class="ki-outline ki-user-tick fs-5"></i><span data-server-label>@Localizer["Server"]</span></button>
                 <button type="button" class="posx-abtn d-none" id="btnMoveTable"><i class="ki-outline ki-arrow-two-diagonals fs-5"></i>@Localizer["Move"]</button>
                 <button type="button" class="posx-abtn d-none" id="btnMergeTable"><i class="ki-outline ki-arrows-loop fs-5"></i>@Localizer["Merge"]</button>
                 <button type="button" class="posx-abtn d-none" id="btnKitchen"><i class="ki-outline ki-tablet-text fs-5"></i><span data-kitchen-label>@Localizer["Kitchen"]</span></button>
@@ -368,6 +369,22 @@
 </div>
 <!--end::Customer modal-->
 
+<!--begin::Server (waiter) modal - assign / transfer the bill-->
+<div class="modal fade" id="serverModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered mw-500px">
+        <div class="modal-content">
+            <div class="modal-header bg-primary py-3"><h3 class="text-white mb-0"><i class="ki-outline ki-user-tick fs-2 text-white me-2"></i>@Localizer["Server"]</h3>
+                <div class="btn btn-icon btn-sm btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1 text-white"></i></div></div>
+            <div class="modal-body">
+                <div class="text-muted fs-7 mb-4">@Localizer["Choose who looks after this bill. Choosing someone else transfers it to them."]</div>
+                <div id="serverList" class="d-flex flex-column gap-2" style="max-height:60vh;overflow:auto"></div>
+                <div id="serverEmpty" class="text-center text-gray-500 py-10 d-none"><i class="ki-outline ki-information-5 fs-3x d-block mb-2"></i>@Localizer["No serving staff on this branch"]</div>
+            </div>
+        </div>
+    </div>
+</div>
+<!--end::Server modal-->
+
 <!-- Per-table floating action menu -->
 <div id="tblMenu" style="display:none;position:fixed;z-index:3000;width:250px;max-height:82vh;overflow:auto;background:#fff;border-radius:14px;box-shadow:0 14px 44px rgba(0,0,0,.30);border:1px solid #e4e6ef"></div>
 
@@ -575,7 +592,7 @@ window.POS = {
   rtl: @(isAr ? "true" : "false"),
   serverNowMs: @(DateTimeOffset.Now.ToUnixTimeMilliseconds()),
   cur: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(CUR)),
-  urls: { create: '/pos/order/create', add: '/pos/order/add', setq: '/pos/order/setqty', del: '/pos/order/remove', pay: '/pos/order/pay', board: '/pos/tables', tstatus: '/pos/tables/status', tadd: '/pos/tables/add', openTable: '/pos/order/open-table', sendKitchen: '/pos/order/send-kitchen', hold: '/pos/order/hold', held: '/pos/orders/held', recall: '/pos/order/recall', move: '/pos/order/move', merge: '/pos/order/merge', discard: '/pos/order/discard', custSearch: '/pos/customers/search', custAdd: '/pos/customers/add', setCust: '/pos/order/customer', tableOrders: '/pos/table/orders', newOnTable: '/pos/order/new-on-table', seat: '/pos/order/seat', openInv: '/pos/orders/open', guests: '/pos/order/guests', paySplitItems: '/pos/order/pay-split-items', payTenders: '/pos/order/pay-tenders', lineCourse: '/pos/order/line-course', orderPoints: '/pos/order/points', load: '/pos/order/load', reservationArrive: '/pos/reservation/arrive', reservationNoShow: '/pos/reservation/noshow', itemMods: '/pos/item/modifiers', shiftZ: '/pos/shift/z', shiftClose: '/pos/shift/close', recent: '/pos/orders/recent', voidPaid: '/pos/order/void-paid', returnLines: '/pos/order/return-lines', orderDetail: '/pos/order/detail', note: '/pos/order/note' },
+  urls: { create: '/pos/order/create', add: '/pos/order/add', setq: '/pos/order/setqty', del: '/pos/order/remove', pay: '/pos/order/pay', board: '/pos/tables', tstatus: '/pos/tables/status', tadd: '/pos/tables/add', openTable: '/pos/order/open-table', sendKitchen: '/pos/order/send-kitchen', hold: '/pos/order/hold', held: '/pos/orders/held', recall: '/pos/order/recall', move: '/pos/order/move', merge: '/pos/order/merge', discard: '/pos/order/discard', custSearch: '/pos/customers/search', custAdd: '/pos/customers/add', setCust: '/pos/order/customer', tableOrders: '/pos/table/orders', newOnTable: '/pos/order/new-on-table', seat: '/pos/order/seat', openInv: '/pos/orders/open', guests: '/pos/order/guests', paySplitItems: '/pos/order/pay-split-items', payTenders: '/pos/order/pay-tenders', lineCourse: '/pos/order/line-course', servers: '/pos/servers', orderServer: '/pos/order/server', orderPoints: '/pos/order/points', load: '/pos/order/load', reservationArrive: '/pos/reservation/arrive', reservationNoShow: '/pos/reservation/noshow', itemMods: '/pos/item/modifiers', shiftZ: '/pos/shift/z', shiftClose: '/pos/shift/close', recent: '/pos/orders/recent', voidPaid: '/pos/order/void-paid', returnLines: '/pos/order/return-lines', orderDetail: '/pos/order/detail', note: '/pos/order/note' },
   modItemIds: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((ViewBag.ModItemIds as List<int>) ?? new List<int>())),
   payMethods: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
       new[]{ new { method = "Cash", name = isAr ? "نقدي" : "Cash" } }
@@ -620,6 +637,13 @@ window.POS = {
     kitchen: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Send to kitchen"].Value)),
     sentKitchen: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Sent to kitchen"].Value)),
     courses: ['', @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Starters"].Value)), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Mains"].Value)), @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Dessert"].Value))],
+    server: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Server"].Value)),
+    waiter: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Waiter"].Value)),
+    serverNow: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Serving now"].Value)),
+    transferQ: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Transfer this bill to {0}?"].Value)),
+    transferYes: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Yes, transfer"].Value)),
+    back: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Back"].Value)),
+    serverSet: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The bill is now served by {0}"].Value)),
     courseNone: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Course"].Value)),
     courseTip: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Tap to choose the course: starters, mains, dessert"].Value)),
     fireCourse: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Fire {0}"].Value)),
