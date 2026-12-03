@@ -510,4 +510,25 @@
   <data name="Voided" xml:space="preserve">
     <value>ملغاة</value>
   </data>
+  <data name="Loyalty points" xml:space="preserve">
+    <value>نقاط الولاء</value>
+  </data>
+  <data name="Points to redeem" xml:space="preserve">
+    <value>النقاط المُستبدَلة</value>
+  </data>
+  <data name="Use all" xml:space="preserve">
+    <value>استخدم الكل</value>
+  </data>
+  <data name="Points cover" xml:space="preserve">
+    <value>تغطي النقاط</value>
+  </data>
+  <data name="Due after points" xml:space="preserve">
+    <value>المستحق بعد النقاط</value>
+  </data>
+  <data name="Balance" xml:space="preserve">
+    <value>الرصيد</value>
+  </data>
+  <data name="Enter whole points from 0 to {0}" xml:space="preserve">
+    <value>أدخل عددًا صحيحًا من النقاط بين 0 و{0}</value>
+  </data>
 </root>

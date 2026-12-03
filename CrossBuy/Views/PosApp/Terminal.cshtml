@@ -318,8 +318,8 @@
                 <div class="fw-semibold text-muted mb-2">@Localizer["Set table status"]</div>
                 <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-sm btn-light-primary setstat" data-s="Available">@Localizer["Available"]</button>
-                    <button type="button" class="btn btn-sm btn-light-warning setstat" data-s="Reserved">@Localizer["Reserved"]</button>
-                    <button type="button" class="btn btn-sm setstat" style="background:#a16207;color:#fff" data-s="Cleaning">@Localizer["Cleaning"]</button>
+                    <button type="button" class="btn btn-sm btn-light-info setstat" data-s="Reserved">@Localizer["Reserved"]</button>
+                    <button type="button" class="btn btn-sm btn-light setstat" data-s="Cleaning">@Localizer["Cleaning"]</button>
                     <button type="button" class="btn btn-sm btn-light-dark setstat" data-s="Closed">@Localizer["Closed"]</button>
                 </div>
             </div>
@@ -381,6 +381,21 @@
             </div>
             <div class="modal-body pt-6">
                 <div class="d-flex flex-wrap gap-3 mb-4" id="payMethods"></div>
+                @* LOYALTY REDEEM: drawn only when the attached customer has points this order can absorb (GET /pos/order/points) *@
+                <div id="pointsPanel" class="d-none border border-dashed border-primary bg-light-primary rounded-3 p-4 mb-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <span class="fw-bold text-gray-900 fs-6"><i class="ki-outline ki-gift fs-2 text-primary me-2"></i>@Localizer["Loyalty points"]</span>
+                        <span class="fs-7 text-gray-700">@Localizer["Balance"]: <b class="text-gray-900 cb-tabular" id="ptsBalance">0</b></span>
+                    </div>
+                    <label class="fs-7 fw-semibold text-gray-700 mb-2" for="ptsUse">@Localizer["Points to redeem"]</label>
+                    <div class="d-flex gap-2">
+                        <input type="number" step="1" min="0" id="ptsUse" class="form-control form-control-solid text-end cb-tabular" placeholder="0" inputmode="numeric">
+                        <button type="button" class="btn btn-light-primary fw-bold text-nowrap" id="ptsAll">@Localizer["Use all"]</button>
+                    </div>
+                    <div class="invalid-feedback d-block d-none" id="ptsErr"></div>
+                    <div class="d-flex justify-content-between fs-7 mt-3"><span class="text-gray-700">@Localizer["Points cover"]</span><b class="text-primary cb-tabular" id="ptsValue">0.00</b></div>
+                    <div class="d-flex justify-content-between fs-7"><span class="text-gray-700">@Localizer["Due after points"]</span><b class="text-gray-900 cb-tabular" id="ptsDue">0.00</b></div>
+                </div>
                 <button type="button" class="btn btn-sm btn-light-primary w-100 mb-4 fw-bold" id="btnTenders"><i class="ki-outline ki-arrows-loop fs-4 me-1"></i>@(isAr ? "دفع بوسائل متعددة (تقسيم المبلغ)" : "Split across payment methods")</button>
                 <div id="tendersPanel" class="d-none border border-dashed border-gray-300 rounded-3 p-4 mb-4">
                     <div id="tenderRows" class="d-flex flex-column gap-2 mb-3"></div>
@@ -390,9 +405,9 @@
                 <div class="row g-4 mb-5">
                     <div class="col-4"><div class="bg-light-primary rounded-3 text-center py-4 h-100"><div class="text-muted fw-semibold fs-8">@Localizer["Total"]</div><div class="fw-bold text-primary fs-2x" id="payTotal">0.00</div></div></div>
                     <div class="col-4"><div class="bg-light rounded-3 text-center py-4 h-100"><div class="text-muted fw-semibold fs-8">@Localizer["Paid"]</div><div class="fw-bold text-gray-900 fs-2x" id="payPaid">0.00</div></div></div>
-                    <div class="col-4"><div class="bg-light-success rounded-3 text-center py-4 h-100"><div class="text-muted fw-semibold fs-8">@Localizer["Change"]</div><div class="fw-bold text-primary fs-2x" id="payChange">0.00</div></div></div>
+                    <div class="col-4"><div class="bg-light-primary rounded-3 text-center py-4 h-100"><div class="text-muted fw-semibold fs-8">@Localizer["Change"]</div><div class="fw-bold text-primary fs-2x" id="payChange">0.00</div></div></div>
                 </div>
-                <div class="d-flex align-items-center justify-content-between bg-light-warning rounded-3 px-4 py-2 mb-3" id="tipRow">
+                <div class="d-flex align-items-center justify-content-between bg-light rounded-3 px-4 py-2 mb-3" id="tipRow">
                     <span class="fw-semibold text-gray-800 fs-7"><i class="ki-outline ki-heart fs-5 me-1"></i>@(isAr ? "إكرامية (اختياري)" : "Tip (optional)")</span>
                     <div class="d-flex align-items-center gap-2">
                         <input type="number" step="0.01" min="0" id="tipAmount" class="form-control form-control-sm form-control-solid text-end" style="max-width:110px" placeholder="0.00">
@@ -426,7 +441,7 @@
                                 <div class="col-4"><button type="button" class="btn btn-light w-100 fs-2 py-4 padkey" data-k="@k">@k</button></div>
                             }
                         }
-                        <div class="col-12"><button type="button" class="btn btn-light-warning w-100 fw-bold py-3 padkey" data-k="clear">@Localizer["Clear"]</button></div>
+                        <div class="col-12"><button type="button" class="btn btn-light w-100 fw-bold py-3 padkey" data-k="clear">@Localizer["Clear"]</button></div>
                     </div>
                 </div>
             </div>
@@ -463,7 +478,7 @@
                         <tfoot id="siFoot" class="fw-bold"></tfoot>
                     </table>
                 </div>
-                <div id="siWarn" class="alert alert-warning d-none mt-3 mb-0 py-2 px-3 fs-8"></div>
+                <div id="siWarn" class="alert alert-danger d-none mt-3 mb-0 py-2 px-3 fs-8"></div>
             </div>
             <div class="modal-footer">
                 <button type="button" id="siConfirm" class="btn btn-primary fs-4 w-100 py-4" disabled><i class="ki-outline ki-check-circle fs-1"></i>@(isAr ? "دفع وإنشاء الفواتير (نقدي)" : "Pay & create bills (cash)")</button>
@@ -560,14 +575,15 @@ window.POS = {
   rtl: @(isAr ? "true" : "false"),
   serverNowMs: @(DateTimeOffset.Now.ToUnixTimeMilliseconds()),
   cur: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(CUR)),
-  urls: { create: '/pos/order/create', add: '/pos/order/add', setq: '/pos/order/setqty', del: '/pos/order/remove', pay: '/pos/order/pay', board: '/pos/tables', tstatus: '/pos/tables/status', tadd: '/pos/tables/add', openTable: '/pos/order/open-table', sendKitchen: '/pos/order/send-kitchen', hold: '/pos/order/hold', held: '/pos/orders/held', recall: '/pos/order/recall', move: '/pos/order/move', merge: '/pos/order/merge', discard: '/pos/order/discard', custSearch: '/pos/customers/search', custAdd: '/pos/customers/add', setCust: '/pos/order/customer', tableOrders: '/pos/table/orders', newOnTable: '/pos/order/new-on-table', seat: '/pos/order/seat', openInv: '/pos/orders/open', guests: '/pos/order/guests', paySplitItems: '/pos/order/pay-split-items', payTenders: '/pos/order/pay-tenders', load: '/pos/order/load', reservationArrive: '/pos/reservation/arrive', reservationNoShow: '/pos/reservation/noshow', itemMods: '/pos/item/modifiers', shiftZ: '/pos/shift/z', shiftClose: '/pos/shift/close', recent: '/pos/orders/recent', voidPaid: '/pos/order/void-paid', returnLines: '/pos/order/return-lines', orderDetail: '/pos/order/detail' },
+  urls: { create: '/pos/order/create', add: '/pos/order/add', setq: '/pos/order/setqty', del: '/pos/order/remove', pay: '/pos/order/pay', board: '/pos/tables', tstatus: '/pos/tables/status', tadd: '/pos/tables/add', openTable: '/pos/order/open-table', sendKitchen: '/pos/order/send-kitchen', hold: '/pos/order/hold', held: '/pos/orders/held', recall: '/pos/order/recall', move: '/pos/order/move', merge: '/pos/order/merge', discard: '/pos/order/discard', custSearch: '/pos/customers/search', custAdd: '/pos/customers/add', setCust: '/pos/order/customer', tableOrders: '/pos/table/orders', newOnTable: '/pos/order/new-on-table', seat: '/pos/order/seat', openInv: '/pos/orders/open', guests: '/pos/order/guests', paySplitItems: '/pos/order/pay-split-items', payTenders: '/pos/order/pay-tenders', orderPoints: '/pos/order/points', load: '/pos/order/load', reservationArrive: '/pos/reservation/arrive', reservationNoShow: '/pos/reservation/noshow', itemMods: '/pos/item/modifiers', shiftZ: '/pos/shift/z', shiftClose: '/pos/shift/close', recent: '/pos/orders/recent', voidPaid: '/pos/order/void-paid', returnLines: '/pos/order/return-lines', orderDetail: '/pos/order/detail', note: '/pos/order/note' },
   modItemIds: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((ViewBag.ModItemIds as List<int>) ?? new List<int>())),
   payMethods: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
       new[]{ new { method = "Cash", name = isAr ? "نقدي" : "Cash" } }
       .Concat(((ViewBag.PayMethods as IEnumerable<dynamic>) ?? Enumerable.Empty<dynamic>())
-        .Where(m => (bool)m.IsActive && (string)m.PaymentMethod != "Cash")
+        .Where(m => (bool)m.IsActive && (string)m.PaymentMethod != "Cash" && (string)m.PaymentMethod != "Points")   // points are priced by the server only (pointsPanel)
         .Select(m => new { method = (string)m.PaymentMethod, name = (string)(m.DisplayName ?? m.PaymentMethod) })))),
   L: {
+    ptsRange: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Enter whole points from 0 to {0}"].Value)),
     receipt: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Receipt"].Value)),
     terminal: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Terminal"].Value)),
     shift: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Shift"].Value)),

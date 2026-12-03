@@ -35,8 +35,10 @@ namespace CrossBuy.Controllers
 		private readonly IStringLocalizer<CrossBuy.SharedResources> L;
 		public PosAppController(SignInManager<Users> signIn, UserManager<Users> users, IPosAccessService access,
 			IPosSetupService pos, IPosOrderService orders, IBrandService brand, IReceivableService receivables, CrossDbContext db,
-			Microsoft.AspNetCore.SignalR.IHubContext<CrossBuy.Hubs.PosHub> hub, IStringLocalizer<CrossBuy.SharedResources> localizer, Microsoft.Extensions.Options.IOptions<CrossBuy.Models.Platform.PosCompanyOptions> posCompany)
-		{ _signIn = signIn; _users = users; _access = access; _pos = pos; _orders = orders; _brand = brand; _receivables = receivables; _db = db; _hub = hub; L = localizer; PosCompanyId = posCompany.Value.CatalogCompanyId; }
+			Microsoft.AspNetCore.SignalR.IHubContext<CrossBuy.Hubs.PosHub> hub, IStringLocalizer<CrossBuy.SharedResources> localizer, Microsoft.Extensions.Options.IOptions<CrossBuy.Models.Platform.PosCompanyOptions> posCompany, ICurrencyRounding rounding)
+		{ _signIn = signIn; _users = users; _access = access; _pos = pos; _orders = orders; _brand = brand; _receivables = receivables; _db = db; _hub = hub; L = localizer; PosCompanyId = posCompany.Value.CatalogCompanyId; PointValue = posCompany.Value.LoyaltyPointValue; _rounding = rounding; }
+		private readonly decimal PointValue;
+		private readonly ICurrencyRounding _rounding;
 
 		// RC-3c: broadcast a POS event to the branch group. Fire-and-safe — SignalR is a notification layer only,
 		// called AFTER a completed service op; a broadcast failure never affects the operation/GL.
@@ -80,36 +82,48 @@ namespace CrossBuy.Controllers
 			return RedirectToAction(nameof(Start));
 		}
 
+		// The owner opened "Kitchen display" from the back-office menu: /pos/kitchen had no POS session, sent him to the
+		// login, and the login then landed a manager on the cashier start - the kitchen was lost. The screen that sent
+		// the user to the login now rides along as returnUrl and is honoured after it - only a local /pos/ path, never
+		// the login itself (no open redirect, no loop). The screen's own role check still decides (Kitchen → Start).
+		private static string? PosReturn(string? r) =>
+			!string.IsNullOrEmpty(r) && r.StartsWith("/pos/", StringComparison.OrdinalIgnoreCase) && !r.StartsWith("//") && !r.Contains('\\')
+			&& !r.StartsWith("/pos/login", StringComparison.OrdinalIgnoreCase) && !r.StartsWith("/pos/logout", StringComparison.OrdinalIgnoreCase) ? r : null;
+		private IActionResult ToLogin(string? returnUrl = null) =>
+			PosReturn(returnUrl) is string r ? RedirectToAction(nameof(Login), new { returnUrl = r }) : RedirectToAction(nameof(Login));
+
 		// ==================== LOGIN (independent) ====================
 		[HttpGet("login")][AllowAnonymous]
-		public IActionResult Login()
+		public IActionResult Login(string? returnUrl)
 		{
 			var c = Ctx();
-			if (c != null) return HomeFor(c);
+			if (c != null) return PosReturn(returnUrl) is string r ? LocalRedirect(r) : HomeFor(c);
+			ViewBag.ReturnUrl = PosReturn(returnUrl);
 			return View();
 		}
 
 		[HttpPost("login")][AllowAnonymous][ValidateAntiForgeryToken]
-		public async Task<IActionResult> Login(string username, string password)
+		public async Task<IActionResult> Login(string username, string password, string? returnUrl)
 		{
 			var user = await _users.FindByNameAsync(username ?? "");
-			if (user == null || !user.IsActive) { TempData["PosErr"] = L["Invalid login credentials"].Value; return RedirectToAction(nameof(Login)); }
+			if (user == null || !user.IsActive) { TempData["PosErr"] = L["Invalid login credentials"].Value; return ToLogin(returnUrl); }
 			var result = await _signIn.PasswordSignInAsync(user, password ?? "", false, false);
-			if (!result.Succeeded) { TempData["PosErr"] = L["Invalid login credentials"].Value; return RedirectToAction(nameof(Login)); }
+			if (!result.Succeeded) { TempData["PosErr"] = L["Invalid login credentials"].Value; return ToLogin(returnUrl); }
 			var acc = await _access.ResolveByUserIdAsync(user.Id);
-			if (acc == null) { await _signIn.SignOutAsync(); TempData["PosErr"] = L["You do not have cashier permission for any branch"].Value; return RedirectToAction(nameof(Login)); }
+			if (acc == null) { await _signIn.SignOutAsync(); TempData["PosErr"] = L["You do not have cashier permission for any branch"].Value; return ToLogin(returnUrl); }
 			// HM-1-أ (صفر-1/صفر-2): WHITELIST — the restaurant lane serves { Restaurant, Cafe } + no-activity branches
 			// only, via the single shared helper. A hypermarket (or any other) branch is rejected with a clear message.
 			var actPreset = await _db.Branches.AsNoTracking().Where(b => b.ID == acc.BranchId).Select(b => b.ActivityPresetCode).FirstOrDefaultAsync();
 			var (laneOk, _) = _access.IsActivityAllowedForLane(actPreset, "restaurant");
-			if (!laneOk) { await _signIn.SignOutAsync(); TempData["PosErr"] = L["This branch does not belong to the restaurant system"].Value; return RedirectToAction(nameof(Login)); }
+			if (!laneOk) { await _signIn.SignOutAsync(); TempData["PosErr"] = L["This branch does not belong to the restaurant system"].Value; return ToLogin(returnUrl); }
 			// HM-1/HM-D34: COMPANY GUARD at the gateway (HARD REJECT). After the HM-D34 relabel every legitimate employee/branch is
 			// company 1, so an employee whose company differs from the branch's is a real cross-company login — refuse.
 			var gEmpCo = await _db.Employee.AsNoTracking().Where(e => e.ID == acc.EmployeeId).Select(e => (int?)e.EmpCompanyID).FirstOrDefaultAsync();
 			var gBrCo = await _db.Branches.AsNoTracking().Where(b => b.ID == acc.BranchId).Select(b => (int?)b.CompanyID).FirstOrDefaultAsync();
-			if (gEmpCo == null || gBrCo == null || gEmpCo.Value != gBrCo.Value) { await _signIn.SignOutAsync(); TempData["PosErr"] = L["Your account belongs to another company than this branch — cross-company operations are blocked."].Value; return RedirectToAction(nameof(Login)); }
+			if (gEmpCo == null || gBrCo == null || gEmpCo.Value != gBrCo.Value) { await _signIn.SignOutAsync(); TempData["PosErr"] = L["Your account belongs to another company than this branch — cross-company operations are blocked."].Value; return ToLogin(returnUrl); }
 			var ctx = new PosCtx { EmployeeId = acc.EmployeeId, EmployeeName = acc.EmployeeName, EmployeeNameEn = acc.EmployeeNameEn, EmployeePhoto = acc.EmployeePhoto, BranchId = acc.BranchId, BranchName = acc.BranchName, BranchCompanyId = acc.BranchCompanyId, Roles = acc.Roles };
 			SetCtx(ctx);
+			if (PosReturn(returnUrl) is string back) return LocalRedirect(back);   // the screen that asked for the login
 			return HomeFor(ctx);   // kitchen-only → KDS; others → start
 		}
 
@@ -467,7 +481,7 @@ namespace CrossBuy.Controllers
 		[HttpGet("kitchen")]
 		public async Task<IActionResult> Kitchen()
 		{
-			var c = Ctx(); if (c == null) return RedirectToAction(nameof(Login));
+			var c = Ctx(); if (c == null) return ToLogin(Request.Path + Request.QueryString);
 			if (!_access.IsKitchen(c.Roles)) { TempData["PosErr"] = L["The kitchen screen is for kitchen/manager roles only"].Value; return RedirectToAction(nameof(Start)); }
 			// KDS now renders under _LayoutAccounting; that shell reads Session["Employee"] for the header user.
 			// A POS user signs in via Identity (not the admin Session), so seed it from the POS context.
@@ -547,6 +561,7 @@ namespace CrossBuy.Controllers
 			return Json(new { ok, error = err, order = ok ? await _orders.GetOrderAsync(PosCompanyId, orderId) : null });
 		}
 
+		// Set/clear the free-text note on the current bill (a kitchen/cashier instruction; operational, no GL).
 		// POS-C1 Delivery — set/freeze delivery info on a Delivery order (operational, no GL; the fee enters the invoice at pay).
 		[HttpPost("order/delivery")][ValidateAntiForgeryToken]
 		public async Task<IActionResult> SetDelivery(int orderId, int? customerId, int? zoneId, string? address, string? area, string? phone)
@@ -778,17 +793,65 @@ namespace CrossBuy.Controllers
 			return Json(new { ok, error = err, invoiceId, receiptNo });
 		}
 
+		// LOYALTY REDEEM (restaurant lane, on the hyper lane's engine - HM-22). What the attached customer may spend on this
+		// order: the gates are the hyper lane's (a point value configured, Loyalty on the branch, a «Points» method with an
+		// account, a named customer - never the walk-in), and the most that may be spent is capped IN WHOLE POINTS at what
+		// the order is worth, the value re-derived from the points. A refusal is a reason, never a dead field.
+		private async Task<(string? error, long balance, long maxPoints, decimal value, int dp)> PointsPlanAsync(PosCtx c, CrossBuy.Models.Context.Pos.PosOrder o, long want)
+		{
+			int dp = await _rounding.DecimalsAsync(PosCompanyId, o.CurrencyId, o.BranchId);
+			if (PointValue <= 0m) return (L["Points redemption is not configured on this deployment."].Value, 0, 0, 0, dp);
+			if (!await _pos.IsCapabilityEnabledAsync(c.BranchId, "Loyalty")) return (L["Loyalty is not enabled on this branch."].Value, 0, 0, 0, dp);
+			if (!await _db.BranchPaymentMethods.AsNoTracking().AnyAsync(m => m.BranchId == c.BranchId && m.IsActive && m.PaymentMethod == "Points" && m.TargetAccountId != null))
+				return (L["This branch has no «Points» payment method with an account — points cannot be settled."].Value, 0, 0, 0, dp);
+			int custId = o.CustomerId ?? 0;
+			if (custId <= 0 || await CrossBuy.BL.LoyaltyPointsHelper.IsWalkInAsync(_db, PosCompanyId, custId))
+				return (L["Attach the customer to this sale before spending their points."].Value, 0, 0, 0, dp);
+			long balance = await CrossBuy.BL.LoyaltyPointsHelper.GetBalanceAsync(_db, PosCompanyId, custId);
+			long maxPoints = Math.Min(balance, (long)Math.Floor(o.GrandTotal / PointValue));
+			if (want > balance) return (L["That is more points than the customer has ({0}).", balance].Value, balance, maxPoints, 0, dp);
+			long use = Math.Min(want, maxPoints);
+			decimal value = Math.Round(use * PointValue, dp, MidpointRounding.AwayFromZero);
+			return (null, balance, maxPoints, value, dp);
+		}
+
+		[HttpGet("order/points")]
+		public async Task<IActionResult> OrderPoints(int orderId)
+		{
+			var c = Ctx(); if (c?.TerminalId == null || c.ShiftId == null) return Json(new { ok = false, error = L["Session expired"].Value });
+			if (!_access.CanSell(c.Roles)) return Json(new { ok = false });
+			var o = await _db.PosOrders.AsNoTracking().FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == PosCompanyId && x.BranchId == c.BranchId && x.Status == "Open");
+			if (o == null) return Json(new { ok = false });
+			var (err, balance, maxPoints, _, dp) = await PointsPlanAsync(c, o, 0);
+			return Json(new { ok = err == null && balance > 0 && maxPoints > 0, balance, maxPoints, pointValue = PointValue, dp });
+		}
+
 		// POS-7: MULTI-TENDER pay — `tenders` = JSON array [{method, amount}] (one method or a split across several).
+		// redeemPoints (optional, default 0): the engine adds nothing when it is 0, so an ordinary pay is unchanged. When it
+		// is set, the «Points» tender is built HERE from the server's own arithmetic - the client's tenders cover the rest.
 		[HttpPost("order/pay-tenders")][ValidateAntiForgeryToken]
-		public async Task<IActionResult> PayTenders(int orderId, string tenders, decimal tipAmount = 0, string? tipMethod = null)
+		public async Task<IActionResult> PayTenders(int orderId, string tenders, decimal tipAmount = 0, string? tipMethod = null, long redeemPoints = 0)
 		{
 			var c = Ctx(); if (c?.TerminalId == null || c.ShiftId == null) return Json(new { ok = false, error = L["Session expired"].Value }); if (!_access.CanOrder(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to operate orders"].Value });
 			if (!_access.CanSell(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to take payment/collection"].Value });
 			List<CrossBuy.BL.PosTenderInput>? parsed;
 			try { parsed = System.Text.Json.JsonSerializer.Deserialize<List<CrossBuy.BL.PosTenderInput>>(tenders ?? "", new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }); }
 			catch { return Json(new { ok = false, error = L["Invalid payment data"].Value }); }
-			if (parsed == null || parsed.Count == 0) return Json(new { ok = false, error = L["No payment method"].Value });
-			var (ok, err, invoiceId) = await _orders.PayTendersAsync(PosCompanyId, orderId, parsed, null, tipAmount, tipMethod);
+			parsed ??= new();
+			if (redeemPoints > 0)
+			{
+				parsed.RemoveAll(t => string.Equals(t.Method, "Points", StringComparison.OrdinalIgnoreCase));   // only the server prices points
+				var o = await _db.PosOrders.AsNoTracking().FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == PosCompanyId && x.BranchId == c.BranchId);
+				if (o == null) return Json(new { ok = false, error = L["Order not found"].Value });
+				var (perr, _, maxPoints, value, _) = await PointsPlanAsync(c, o, redeemPoints);
+				if (perr != null) return Json(new { ok = false, error = perr });
+				if (maxPoints <= 0) return Json(new { ok = false, error = L["This sale is worth less than a single point — there is nothing to redeem against."].Value });
+				if (value <= 0m) return Json(new { ok = false, error = L["Those points are worth less than this sale's smallest unit."].Value });
+				redeemPoints = Math.Min(redeemPoints, maxPoints);
+				parsed.Add(new CrossBuy.BL.PosTenderInput { Method = "Points", Amount = value });
+			}
+			if (parsed.Count == 0) return Json(new { ok = false, error = L["No payment method"].Value });
+			var (ok, err, invoiceId) = await _orders.PayTendersAsync(PosCompanyId, orderId, parsed, null, tipAmount, tipMethod, redeemPoints);
 			string? receiptNo = ok ? await _db.PosOrders.Where(o => o.ID == orderId).Select(o => o.ReceiptNo).FirstOrDefaultAsync() : null;
 			if (ok) await PosBroadcast(c.BranchId, "OrderPaid", new { orderId });
 			return Json(new { ok, error = err, invoiceId, receiptNo });

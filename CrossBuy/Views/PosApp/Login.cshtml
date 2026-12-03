@@ -63,6 +63,7 @@
 						<!--begin::Form-->
 						<form method="post" action="/pos/login">
 							@Html.AntiForgeryToken()
+							@if (ViewBag.ReturnUrl is string back) {<input type="hidden" name="returnUrl" value="@back" />}   @* the screen that asked for the login (e.g. the kitchen display) *@
 							<!--begin::Heading-->
 							<div class="text-center mb-11">
 								<!--begin::Title-->

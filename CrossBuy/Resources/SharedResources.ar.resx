@@ -5998,4 +5998,28 @@
   <data name="This item cannot be sold {0}" xml:space="preserve">
     <value>لا يمكن بيع هذا الصنف {0}</value>
   </data>
+  <data name="Order not found" xml:space="preserve">
+    <value>الطلب غير موجود</value>
+  </data>
+  <data name="Points redemption is not configured on this deployment." xml:space="preserve">
+    <value>استبدال النقاط غير مُعَدّ في هذا النظام.</value>
+  </data>
+  <data name="Loyalty is not enabled on this branch." xml:space="preserve">
+    <value>برنامج الولاء غير مُفعَّل في هذا الفرع.</value>
+  </data>
+  <data name="This branch has no «Points» payment method with an account — points cannot be settled." xml:space="preserve">
+    <value>لا توجد في هذا الفرع وسيلة دفع «نقاط» مربوطة بحساب — لا يمكن السداد بالنقاط.</value>
+  </data>
+  <data name="Attach the customer to this sale before spending their points." xml:space="preserve">
+    <value>اربط العميل بهذا البيع قبل استخدام نقاطه.</value>
+  </data>
+  <data name="That is more points than the customer has ({0})." xml:space="preserve">
+    <value>هذا أكثر من نقاط العميل ({0}).</value>
+  </data>
+  <data name="This sale is worth less than a single point — there is nothing to redeem against." xml:space="preserve">
+    <value>قيمة هذا البيع أقل من نقطة واحدة — لا شيء يُستبدَل به.</value>
+  </data>
+  <data name="Those points are worth less than this sale's smallest unit." xml:space="preserve">
+    <value>قيمة هذه النقاط أقل من أصغر وحدة في عملة البيع.</value>
+  </data>
 </root>

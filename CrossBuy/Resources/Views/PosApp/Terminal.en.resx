@@ -441,4 +441,25 @@
   <data name="Language" xml:space="preserve">
     <value>Language</value>
   </data>
+  <data name="Loyalty points" xml:space="preserve">
+    <value>Loyalty points</value>
+  </data>
+  <data name="Points to redeem" xml:space="preserve">
+    <value>Points to redeem</value>
+  </data>
+  <data name="Use all" xml:space="preserve">
+    <value>Use all</value>
+  </data>
+  <data name="Points cover" xml:space="preserve">
+    <value>Points cover</value>
+  </data>
+  <data name="Due after points" xml:space="preserve">
+    <value>Due after points</value>
+  </data>
+  <data name="Balance" xml:space="preserve">
+    <value>Balance</value>
+  </data>
+  <data name="Enter whole points from 0 to {0}" xml:space="preserve">
+    <value>Enter whole points from 0 to {0}</value>
+  </data>
 </root>
