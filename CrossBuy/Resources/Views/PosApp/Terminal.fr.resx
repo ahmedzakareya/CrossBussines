@@ -462,4 +462,25 @@
   <data name="Enter whole points from 0 to {0}" xml:space="preserve">
     <value>Saisissez un nombre entier de points entre 0 et {0}</value>
   </data>
+  <data name="Starters" xml:space="preserve">
+    <value>Entrées</value>
+  </data>
+  <data name="Mains" xml:space="preserve">
+    <value>Plats</value>
+  </data>
+  <data name="Dessert" xml:space="preserve">
+    <value>Dessert</value>
+  </data>
+  <data name="Course" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="Tap to choose the course: starters, mains, dessert" xml:space="preserve">
+    <value>Touchez pour choisir le service : entrées, plats, dessert</value>
+  </data>
+  <data name="Fire {0}" xml:space="preserve">
+    <value>Lancer : {0}</value>
+  </data>
+  <data name="{0} sent to the kitchen" xml:space="preserve">
+    <value>{0} envoyé(s) en cuisine</value>
+  </data>
 </root>

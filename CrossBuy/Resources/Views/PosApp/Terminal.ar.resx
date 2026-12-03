@@ -531,4 +531,25 @@
   <data name="Enter whole points from 0 to {0}" xml:space="preserve">
     <value>أدخل عددًا صحيحًا من النقاط بين 0 و{0}</value>
   </data>
+  <data name="Starters" xml:space="preserve">
+    <value>المقبلات</value>
+  </data>
+  <data name="Mains" xml:space="preserve">
+    <value>الأطباق الرئيسية</value>
+  </data>
+  <data name="Dessert" xml:space="preserve">
+    <value>الحلو</value>
+  </data>
+  <data name="Course" xml:space="preserve">
+    <value>المرحلة</value>
+  </data>
+  <data name="Tap to choose the course: starters, mains, dessert" xml:space="preserve">
+    <value>اضغط لاختيار المرحلة: المقبلات، الرئيسية، الحلو</value>
+  </data>
+  <data name="Fire {0}" xml:space="preserve">
+    <value>أرسل {0}</value>
+  </data>
+  <data name="{0} sent to the kitchen" xml:space="preserve">
+    <value>أُرسلت {0} إلى المطبخ</value>
+  </data>
 </root>

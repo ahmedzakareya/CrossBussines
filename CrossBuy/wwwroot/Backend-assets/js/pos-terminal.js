@@ -733,11 +733,35 @@
     // ================= order render =================
     var btnKitchen = document.getElementById('btnKitchen');
     function hasUnsent() { return !!(order && order.lines && order.lines.some(function (l) { return (l.qty - (l.sentQty || 0)) > 0.0001; })); }
+    // COURSING (server rule in SendToKitchenAsync): a new line of a course later than the first / the last fired one
+    // WAITS; «Kitchen» sends the rest, and when only waiting courses are left it fires the next one.
+    var COURSES = L.courses || ['', '1', '2', '3'];
+    function unsentOf(l) { return (l.qty - (l.sentQty || 0)) > 0.0001; }
+    function firedCourse() { var f = 1; (order && order.lines || []).forEach(function (l) { if ((l.sentQty || 0) > 0 && l.course > f) f = l.course; }); return f; }
+    function isWaiting(l) { return unsentOf(l) && l.course != null && l.course > firedCourse(); }
+    function nextFire() {   // what the next «Kitchen» press sends: null = the ordinary send, N = it fires course N
+        var ls = (order && order.lines || []).filter(unsentOf); if (!ls.length) return null;
+        if (ls.some(function (l) { return !isWaiting(l); })) return null;
+        return ls.reduce(function (m, l) { return Math.min(m, l.course); }, 99);
+    }
+    function courseChip(l) {
+        if (!unsentOf(l) || (l.sentQty || 0) > 0)   // reached the kitchen: its course is history, shown, not changed
+            return l.course ? ' <span class="badge badge-light-primary fs-9 px-2 py-1">' + esc(COURSES[l.course] || '') + '</span>' : '';
+        var wait = isWaiting(l);
+        return ' <button type="button" class="badge border-0 fs-8 px-3 py-2 posx-course ' + (l.course ? (wait ? 'badge-light' : 'badge-light-primary') : 'badge-light text-muted') + '" data-course-line="' + l.id + '" title="' + esc(L.courseTip || '') + '">'
+            + (wait ? '<i class="ki-outline ki-time fs-8 me-1"></i>' : '') + esc(l.course ? COURSES[l.course] : (L.courseNone || '')) + '</button>';
+    }
+    function paintKitchenBtn() {
+        if (!btnKitchen) return;
+        var n = nextFire(), lbl = btnKitchen.querySelector('[data-kitchen-label]');
+        if (lbl) lbl.textContent = n ? (L.fireCourse || '{0}').replace('{0}', COURSES[n] || n) : (L.kitchenBadge || '');
+    }
     function render() {
         var has = order && order.lines && order.lines.length;
         paintCustomer();
         emptyEl.classList.toggle('d-none', !!has);
         if (btnKitchen) btnKitchen.classList.toggle('d-none', !hasUnsent());
+        paintKitchenBtn();
         var statT = document.getElementById('statTotal'), statC = document.getElementById('statCount');
         var statG = document.getElementById('statGuests'); if (statG) statG.textContent = (order && order.guests) ? order.guests : 1;
         if (!has) {
@@ -748,7 +772,7 @@
         linesEl.innerHTML = order.lines.map(function (l) {
             var sent = (l.sentQty || 0), fullySent = sent >= l.qty - 0.0001, minusOff = l.qty <= sent + 0.0001;
             var img = l.image ? ('<img src="' + l.image + '" alt="">') : ('<span class="ph d-flex align-items-center justify-content-center"><i class="ki-outline ki-cup"></i></span>');
-            var badge = sent > 0 ? (' <span class="posx-chip green" style="font-size:9px;padding:1px 6px">' + esc(L.kitchenBadge || '') + '</span>') : '';
+            var badge = (sent > 0 ? (' <span class="badge badge-light-primary fs-9 px-2 py-1"><i class="ki-outline ki-tablet-text fs-9 text-primary me-1"></i>' + esc(L.kitchenBadge || '') + '</span>') : '') + courseChip(l);
             var mods = (l.modifiers && l.modifiers.length)
                 ? '<div class="text-muted fs-8">' + l.modifiers.map(function (m) { return esc(m.name) + (m.extraPrice > 0 ? ' +' + fmt(m.extraPrice) : ''); }).join(', ') + '</div>' : '';
             return '<div class="posx-line">' + img
@@ -767,8 +791,9 @@
     }
     if (btnKitchen) btnKitchen.addEventListener('click', function () {
         if (!order || !order.lines.length || busy) return; busy = true;
+        var firing = nextFire();
         post(U.sendKitchen, { orderId: order.id }).then(function (j) {
-            if (j.ok) { order = j.order; render(); toast('success', L.sentKitchen || ''); }
+            if (j.ok) { order = j.order; render(); toast('success', firing ? (L.courseFired || '{0}').replace('{0}', COURSES[firing] || firing) : (L.sentKitchen || '')); }
             else toast('info', j.error || L.noNewKitchen || '');
         }).finally(function () { busy = false; });
     });
@@ -1077,6 +1102,16 @@
     document.querySelectorAll('.pos-item').forEach(function (b) { b.addEventListener('click', function () { addItem(parseInt(b.getAttribute('data-id'))); }); });
     linesEl.addEventListener('click', function (e) {
         if (!order) return;
+        var cc = e.target.closest('[data-course-line]');
+        if (cc) {   // coursing: none → starters → mains → dessert → none
+            if (busy || off()) return;
+            var cl = order.lines.find(function (x) { return x.id == cc.getAttribute('data-course-line'); }); if (!cl) return;
+            busy = true;
+            post(U.lineCourse, { orderId: order.id, lineId: cl.id, course: ((cl.course || 0) + 1) % 4 }).then(function (j) {
+                if (j.ok && j.order) { order = j.order; render(); } else toast('error', j.error || '');
+            }).finally(function () { busy = false; });
+            return;
+        }
         var m = e.target.closest('.qminus'), p = e.target.closest('.qplus'), d = e.target.closest('.qdel');
         if (m) { var l = order.lines.find(function (x) { return x.id == m.getAttribute('data-line'); }); if (l) setQty(l.id, l.qty - 1); }
         else if (p) { var l2 = order.lines.find(function (x) { return x.id == p.getAttribute('data-line'); }); if (l2) setQty(l2.id, l2.qty + 1); }

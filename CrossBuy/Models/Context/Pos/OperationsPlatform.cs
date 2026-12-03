@@ -290,6 +290,8 @@ namespace CrossBuy.Models.Context.Pos
 		public string? KdsStatus { get; set; }
 		// RC-3e: which kitchen station prepares this line — FROZEN at send-to-kitchen (later config changes don't move a sent line).
 		public int? StationId { get; set; }
+		// Coursing (deploy/sql/pos_order_line_course.sql): null = no course; 1 starters, 2 mains, 3 dessert. Later courses wait to be fired.
+		public int? Course { get; set; }
 	}
 
 	// ===== POS-1: cashier terminals (isolated till) — setup only, no GL/stock. =====

@@ -112,7 +112,7 @@
 .posx-inv .amt { font-weight: 800; font-size: 16px; color: var(--green-2); }
 .posx-inv .amt small { color: var(--muted); font-weight: 600; }
 .posx-chip { font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 20px; }
-.posx-chip.green { background: rgba(31,157,92,.18); color: #4ade80; }
+.posx-chip.green { background: #3A5795; color: #fff; }   /* table / takeaway chip: brand blue, never green (owner) */
 .posx-chip.amber { background: rgba(100,116,139,.2); color: #aebbce; }
 .posx-chip.purple { background: rgba(139,92,246,.2); color: #c4b5fd; }
 .posx-subhead { font-size: 12px; font-weight: 800; color: var(--muted); margin: 14px 0 8px; display: flex; align-items: center; gap: 6px; }

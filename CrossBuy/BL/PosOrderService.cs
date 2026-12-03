@@ -27,6 +27,7 @@ namespace CrossBuy.BL
 		public decimal LineTotal { get; set; }
 		public decimal SentQty { get; set; }   // POS-4b: how much of this line is already at the kitchen
 		public string? KdsStatus { get; set; }  // RC-3a: kitchen prep state (null before sent → New → Preparing → Ready)
+		public int? Course { get; set; }        // coursing: null = no course; 1 starters, 2 mains, 3 dessert
 		public List<PosOrderLineModifierDto> Modifiers { get; set; } = new();   // RC-4: chosen add-ons/alternatives on this line
 	}
 
@@ -133,7 +134,8 @@ namespace CrossBuy.BL
 		// line (today: a coupon). RecomputeAsync is private and must stay the only implementation of that
 		// arithmetic; this is a door to it, not a second copy.
 		Task<(bool ok, string? error)> RecalcOrderAsync(int companyId, int orderId);
-		Task<(bool ok, string? error, int sentLines)> SendToKitchenAsync(int companyId, int orderId);
+		Task<(bool ok, string? error, int sentLines)> SendToKitchenAsync(int companyId, int orderId, int? course = null);
+		Task<(bool ok, string? error)> SetLineCourseAsync(int companyId, int orderId, int lineId, int? course);   // coursing: 1 starters / 2 mains / 3 dessert / null none
 		Task<(bool ok, string? error)> SetLineKdsStatusAsync(int companyId, int orderId, int lineId, string status);   // RC-3a: kitchen advances New→Preparing→Ready
 		Task<List<KitchenTicketDto>> GetKitchenTicketsAsync(int companyId, int branchId);   // RC-3b: open orders with sent lines, for the KDS
 		Task<(bool ok, string? error)> MoveOrderToTableAsync(int companyId, int orderId, int toTableId);
@@ -183,7 +185,7 @@ namespace CrossBuy.BL
 	}
 
 	// RC-3b: a KDS "ticket" = one open order with its SENT lines + prep state (operational, read-only for the kitchen).
-	public class KitchenLineDto { public int LineId { get; set; } public string Name { get; set; } = ""; public decimal Qty { get; set; } public string? KdsStatus { get; set; } public string SinceUtcIso { get; set; } = ""; public int? StationId { get; set; } public string StationName { get; set; } = ""; public string? Image { get; set; } public List<string> Modifiers { get; set; } = new(); }
+	public class KitchenLineDto { public int LineId { get; set; } public string Name { get; set; } = ""; public decimal Qty { get; set; } public string? KdsStatus { get; set; } public string SinceUtcIso { get; set; } = ""; public int? StationId { get; set; } public string StationName { get; set; } = ""; public string? Image { get; set; } public List<string> Modifiers { get; set; } = new(); public int? Course { get; set; } }
 	public class KitchenTicketDto { public int OrderId { get; set; } public string OrderType { get; set; } = ""; public string TableCode { get; set; } = ""; public string OrderKds { get; set; } = "New"; public string SinceUtcIso { get; set; } = ""; public List<KitchenLineDto> Lines { get; set; } = new(); }
 	// POS-C1 Delivery DTOs
 	public class DeliveryZoneDto { public int Id { get; set; } public string Name { get; set; } = ""; public decimal Fee { get; set; } }
@@ -1034,12 +1036,27 @@ namespace CrossBuy.BL
 		}
 
 		// POS-4b: mark all not-yet-sent quantity of an open order as sent to the kitchen (operational only, NO GL/stock).
-		public async Task<(bool ok, string? error, int sentLines)> SendToKitchenAsync(int companyId, int orderId)
+		// COURSING: course == null is the ordinary «send» - it sends every new line that has no course, of the first
+		// course, or of a course already fired on this order; later courses WAIT at the till. When only waiting courses
+		// are left, the same «send» fires the next one, so pressing it again walks the meal course by course. An order
+		// whose lines carry no course sends exactly what it always sent. course = N fires that course's new lines only.
+		public async Task<(bool ok, string? error, int sentLines)> SendToKitchenAsync(int companyId, int orderId, int? course = null)
 		{
 			var o = await _db.PosOrders.FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == companyId);
 			if (o == null) return (false, "Order not found", 0);
 			if (o.Status != "Open") return (false, "The order is not open", 0);
-			var lines = await _db.PosOrderLines.Where(l => l.OrderId == orderId && l.SentQty < l.Qty).ToListAsync();
+			var all = await _db.PosOrderLines.Where(l => l.OrderId == orderId).ToListAsync();
+			var unsent = all.Where(l => l.SentQty < l.Qty).ToList();
+			if (unsent.Count == 0) return (false, "There are no new items to send", 0);
+			int fired = all.Where(l => l.SentQty > 0 && l.Course != null).Select(l => l.Course!.Value).DefaultIfEmpty(1).Max();
+			var lines = course != null
+				? unsent.Where(l => l.Course == course).ToList()
+				: unsent.Where(l => l.Course == null || l.Course <= Math.Max(1, fired)).ToList();
+			if (course == null && lines.Count == 0)
+			{
+				int next = unsent.Where(l => l.Course != null).Min(l => l.Course!.Value);
+				lines = unsent.Where(l => l.Course == next).ToList();
+			}
 			if (lines.Count == 0) return (false, "There are no new items to send", 0);
 			var now = DateTime.UtcNow;
 			// RC-3e: resolve each newly-sent line's kitchen station (its menu tab → station; else default = first active Kitchen station).
@@ -1072,6 +1089,22 @@ namespace CrossBuy.BL
 				if (!prep.Ok) return (false, prep.Error, 0);
 			}
 			return (true, null, lines.Count);
+		}
+
+		// COURSING: which course a line belongs to. Only a line nothing of which has reached the kitchen may change course
+		// (a sent line's course is history on the ticket). Out-of-range values clear the course. Operational, no GL/stock.
+		public async Task<(bool ok, string? error)> SetLineCourseAsync(int companyId, int orderId, int lineId, int? course)
+		{
+			if (course is < 1 or > 3) course = null;
+			var o = await _db.PosOrders.FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == companyId);
+			if (o == null) return (false, "Order not found");
+			if (o.Status != "Open") return (false, "The order is not open");
+			var l = await _db.PosOrderLines.FirstOrDefaultAsync(x => x.ID == lineId && x.OrderId == orderId);
+			if (l == null) return (false, "Line not found");
+			if (l.SentQty > 0) return (false, "The item has already been sent to the kitchen");
+			l.Course = course;
+			await _db.SaveChangesAsync();
+			return (true, null);
 		}
 
 		// RC-3a: kitchen advances a SENT line's prep state — New → Preparing → Ready (forward-only). Operational, NO GL/stock.
@@ -1114,7 +1147,7 @@ namespace CrossBuy.BL
 							  from i in gi.DefaultIfEmpty()
 							  where orderIds.Contains(l.OrderId) && l.SentQty > 0
 							  orderby l.Sort
-							  select new { l.OrderId, l.ID, l.ItemName, NameEn = i != null ? i.NameEn : null, Img = i != null ? i.ImagePath : null, l.SentQty, l.KdsStatus, l.SentAt, l.StationId }).ToListAsync();
+							  select new { l.OrderId, l.ID, l.ItemName, NameEn = i != null ? i.NameEn : null, Img = i != null ? i.ImagePath : null, l.SentQty, l.KdsStatus, l.SentAt, l.StationId, l.Course }).ToListAsync();
 			var byOrder = sent.GroupBy(x => x.OrderId).ToDictionary(g => g.Key, g => g.ToList());
 			// RC-4c: chosen modifiers per sent line → shown on the kitchen ticket
 			var sentLineIds = sent.Select(x => x.ID).ToList();
@@ -1134,7 +1167,7 @@ namespace CrossBuy.BL
 					Qty = x.SentQty, KdsStatus = x.KdsStatus, Image = x.Img,
 					SinceUtcIso = x.SentAt.HasValue ? DateTime.SpecifyKind(x.SentAt.Value, DateTimeKind.Utc).ToString("o") : "",
 					StationId = x.StationId, StationName = (x.StationId != null && stNames.ContainsKey(x.StationId.Value)) ? stNames[x.StationId.Value] : "",
-					Modifiers = modsByLine[x.ID].ToList()
+					Modifiers = modsByLine[x.ID].ToList(), Course = x.Course
 				}).ToList();
 				var since = ls.Where(x => x.SentAt.HasValue).Select(x => x.SentAt!.Value).DefaultIfEmpty(o.OpenedAt).Min();
 				result.Add(new KitchenTicketDto
@@ -1196,7 +1229,7 @@ namespace CrossBuy.BL
 								   Id = l.ID, ItemId = l.ItemId, Name = isAr ? l.ItemName : (i.NameEn != null && i.NameEn != "" ? i.NameEn : l.ItemName), Image = i.ImagePath,
 								   UoMId = l.UoMId, UoMName = l.UoMId == null ? null : _db.UnitsOfMeasure.Where(u => u.ID == l.UoMId).Select(u => isAr ? u.Name : DisplayName.Or(u.NameEn, u.Name)).FirstOrDefault(),
 								   Qty = l.Qty, UnitPrice = l.UnitPrice, DiscountAmount = l.DiscountAmount, TaxRate = l.TaxRate, LineTotal = l.LineTotal,
-								   SentQty = l.SentQty, KdsStatus = l.KdsStatus,
+								   SentQty = l.SentQty, KdsStatus = l.KdsStatus, Course = l.Course,
 							   }).ToListAsync();
 			// RC-4: attach chosen modifiers to their lines (one query for the whole order)
 			if (lines.Count > 0)

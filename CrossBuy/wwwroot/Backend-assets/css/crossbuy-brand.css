@@ -1038,7 +1038,7 @@
  * stays readable rather than becoming decoration.
  *
  * SCOPED to .cbnb-toast - the notification bell's own toasts. CB.toast uses the same plugin for
- * save confirmations and refusals, and those keep their green and red. */
+ * save confirmations and refusals: refusals keep their red; success is navy (end of this file - owner: no green). */
 .cbnb-toast.toastr-info,
 .cbnb-toast.toast-info {
     background-color: var(--cb-blue-500) !important;
@@ -1985,7 +1985,7 @@
 
 /* The success toast is the brand's navy, never Metronic's green (owner: no green). One rule for every layout that
    loads this file - the POS cashier's «table opened» toast was the visible case. */
-#toast-container > .toast-success { background-color: #1F2D4D; }
+.toastr.toastr-success, #toastr-container > .toastr-success, #toast-container > .toast-success { background-color: #1F2D4D !important; color: #fff !important; }
 /* The SweetAlert success tick is the brand's blue, not the plugin's green - same rule as the toast above. */
 .swal2-icon.swal2-success { border-color: rgba(58,87,149,.3) !important; color: #3A5795 !important; }
 .swal2-icon.swal2-success .swal2-success-ring { border-color: rgba(58,87,149,.3) !important; }

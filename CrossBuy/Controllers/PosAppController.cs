@@ -468,11 +468,21 @@ namespace CrossBuy.Controllers
 		}
 
 		// POS-4b: send the order's new items to the kitchen (operational marker only — no invoice/stock/GL).
-		[HttpPost("order/send-kitchen")][ValidateAntiForgeryToken]
-		public async Task<IActionResult> SendKitchen(int orderId)
+		// COURSING: the line's course (1 starters / 2 mains / 3 dessert / 0 = none) - only before it reaches the kitchen.
+		[HttpPost("order/line-course")][ValidateAntiForgeryToken]
+		public async Task<IActionResult> SetLineCourse(int orderId, int lineId, int course)
 		{
 			var c = Ctx(); if (c?.TerminalId == null || c.ShiftId == null) return Json(new { ok = false, error = L["Session expired"].Value }); if (!_access.CanOrder(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to operate orders"].Value });
-			var (ok, err, sent) = await _orders.SendToKitchenAsync(PosCompanyId, orderId);
+			var (ok, err) = await _orders.SetLineCourseAsync(PosCompanyId, orderId, lineId, course > 0 ? course : null);
+			return Json(new { ok, error = err, order = ok ? await _orders.GetOrderAsync(PosCompanyId, orderId) : null });
+		}
+
+		// course (optional): fire that course's new lines; omitted = the ordinary send (see SendToKitchenAsync).
+		[HttpPost("order/send-kitchen")][ValidateAntiForgeryToken]
+		public async Task<IActionResult> SendKitchen(int orderId, int? course = null)
+		{
+			var c = Ctx(); if (c?.TerminalId == null || c.ShiftId == null) return Json(new { ok = false, error = L["Session expired"].Value }); if (!_access.CanOrder(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to operate orders"].Value });
+			var (ok, err, sent) = await _orders.SendToKitchenAsync(PosCompanyId, orderId, course);
 			if (ok) await PosBroadcast(c.BranchId, "OrderSentToKitchen", new { orderId });   // RC-3c: KDS shows the ticket instantly
 			return Json(new { ok, error = err, sentLines = sent, order = await _orders.GetOrderAsync(PosCompanyId, orderId) });
 		}
