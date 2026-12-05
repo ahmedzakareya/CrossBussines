@@ -373,6 +373,13 @@ namespace CrossBuy.BL.Reporting
 
         // TABLE ONLY: alternate rows on a faint tint, light dividers - easier to follow across a wide row.
         public bool Striped { get; set; }
+
+        // TEXT / FIELD IN THE REPORT HEADER: the box grows to fit its text, everything below it moves down, and a text
+        // longer than the page continues on the next one instead of being cut at the box's edge - a discharge summary's
+        // course of treatment, a letter's body. Off by default, so every existing layout prints exactly as before.
+        public bool CanGrow { get; set; }
+
+        internal ReportElement Copy() { var c = (ReportElement)MemberwiseClone(); c.Style = (Style ?? new()).Clone(); return c; }
     }
 
     // ---- band -----------------------------------------------------------------------------------

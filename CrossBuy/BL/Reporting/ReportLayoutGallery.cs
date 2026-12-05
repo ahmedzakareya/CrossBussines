@@ -154,7 +154,7 @@ namespace CrossBuy.BL.Reporting
 				r.AfterDue = new[] { "Paid", "Remaining" }.Select(k => Key(k)).Where(c => c != null).Cast<ReportColumn>().ToList();
 				// CLINICAL SECTIONS: the long texts a medical document is made of, in the order a reader expects them
 				string[] clinicalOrder = { "ChiefComplaint", "AdmissionReason", "Reason", "MedicalCondition", "History", "Findings", "Examination", "Diagnosis", "FinalDiagnosis", "Diagnoses",
-					"Impression", "TreatmentPlan", "Procedures", "Medicines", "Medications", "Instructions", "Recommendation", "Recommendations", "FollowUp", "Summary",
+					"Impression", "Course", "HospitalCourse", "TreatmentPlan", "Procedures", "Medicines", "Medications", "Instructions", "Recommendation", "Recommendations", "FollowUp", "Summary",
 					"DischargeCondition", "ConditionAtDischarge", "Condition", "Notes" };
 				r.Clinical = clinicalOrder.Select(k => Key(k)).Where(c => c != null && Texty(c!)).Cast<ReportColumn>().Distinct().ToList();
 				r.ClinicalFacts = all.Where(c => (c.Type is ReportFieldType.Date or ReportFieldType.DateTime && c != r.DocDate && c != r.SignedAt)
@@ -472,16 +472,19 @@ namespace CrossBuy.BL.Reporting
 
 			// one section per clinical field: a blue heading over a rule, the text below it (starts at the top of its box).
 			// SHORT fields (reason, diagnosis, procedures, condition…) sit two to a row; LONG ones (medicines, instructions,
-			// plan, summary) take the full width and three lines - so a discharge summary stays on one page.
+			// plan, summary) take the full width and three lines. Each text GROWS to fit (CanGrow): a short summary stays on
+			// one page, and a long course of treatment pushes what follows down and carries on to the next page.
 			var leftover = r.Lines(true).Where(c => Texty(c) && !r.Clinical.Contains(c) && !r.ClinicalFacts.Contains(c) && c != r.Allergies
 				&& !K(c, "Drug", "Medicine", "Dose", "Frequency", "Duration", "Test", "Result", "Service", "Code")).Take(2);
 			var sections = r.Clinical.Where(c => c != r.Allergies).Concat(leftover).Distinct().ToList();
-			bool Long(ReportColumn c) => K(c, "Medicines", "Medications", "Instructions", "Summary", "TreatmentPlan", "Findings", "History");
+			bool Long(ReportColumn c) => K(c, "Medicines", "Medications", "Instructions", "Summary", "TreatmentPlan", "Findings", "History", "Course");
 			void Section(ReportColumn c, double x, double w, int lines)
 			{
 				head.Elements.Add(b.Text(c.TitleAr + " · " + c.TitleEn, c.TitleEn + " · " + c.TitleAr, x, y, w, Need(8.5), B.S(8.5, true, Blue)));
 				head.Elements.Add(b.Line(x, y + Need(8.5), w));
-				head.Elements.Add(b.Field(c.Key, x, y + Need(8.5) + 0.8, w, Need(8.5) * lines - 2, B.S(8.5, color: Ink, v: ReportVerticalAlign.Top)));
+				var body = b.Field(c.Key, x, y + Need(8.5) + 0.8, w, Need(8.5) * lines - 2, B.S(8.5, color: Ink, v: ReportVerticalAlign.Top));
+				body.CanGrow = true;   // a long text grows and continues on the next page; it is never cut at the box
+				head.Elements.Add(body);
 			}
 			double secH(int lines) => Need(8.5) + 0.8 + Need(8.5) * lines - 2 + 2;
 			var shorts = sections.Where(c => !Long(c)).ToList();

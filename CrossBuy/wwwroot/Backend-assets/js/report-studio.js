@@ -327,7 +327,7 @@
             categoryFieldKey: null, seriesFieldKey: null, chartKind: CHART.Column,
             maxCategories: 12, showValues: true, showGrandTotals: true,
             subReportCode: null, linkChildFieldKey: null,
-            shareOfTotal: false, bilingual: false, striped: false,
+            shareOfTotal: false, bilingual: false, striped: false, canGrow: false,
             style: {
                 fontFamily: null, fontSizePt: 9, bold: false, italic: false, underline: false,
                 align: 0, verticalAlign: 0, color: null, background: null, borderColor: null,
@@ -1379,6 +1379,14 @@
                 esc(AR ? "الإنجليزية صغيرة تحت العربية" : "the other language small beneath") + "</span></label>"));
         }
 
+        // A LONG TEXT GROWS instead of being cut at its box: what is below moves down and the rest continues on the
+        // next page. The engine applies it in the report header (where a document's own texts live).
+        if (e.kind === KIND.Text || e.kind === KIND.Field) {
+            h.push(row(AR ? "يتمدد مع النص" : "Grows with its text",
+                "<label class='form-check form-switch'><input id='p-grow' type='checkbox' class='form-check-input' " + (e.canGrow ? "checked" : "") + "><span class='form-check-label fs-8 text-muted'>" +
+                esc(AR ? "النص الطويل يُكمل في الصفحة التالية ولا يُقطع (في رأس التقرير)" : "a long text continues on the next page instead of being cut (report header)") + "</span></label>"));
+        }
+
         if (e.kind === KIND.QrCode) {
              // WHAT THE CODE CARRIES. A bound field wins over the text — the renderer says so — so the
                // picker offers an explicit "no field" entry rather than leaving the author to guess why
@@ -1871,6 +1879,7 @@
         on("p-bilingual", "change", function () { edit(function () { e.bilingual = $("p-bilingual").checked; }); });
         on("p-striped", "change", function () { edit(function () { e.striped = $("p-striped").checked; }); });
         on("p-share", "change", function () { edit(function () { e.shareOfTotal = $("p-share").checked; }); });
+        on("p-grow", "change", function () { edit(function () { e.canGrow = $("p-grow").checked; }); });
         on("p-currency", "change", function () { edit(function () { e.text = $("p-currency").value || null; }); });
         on("p-showtotals", "change", function () { edit(function () { e.showGrandTotals = $("p-showtotals").checked; }); });
         on("p-maxcat", "change", function () {

@@ -227,7 +227,14 @@ namespace CrossBuy.BL.Reporting
 
             var pages = new List<List<(string Kind, ReportRow? Row, string? GroupKey, List<ReportRow>? GroupRows)>>();
             var current = new List<(string, ReportRow?, string?, List<ReportRow>?)>();
-            double used = Charged(reportHeader);   // the report header prints once, on page 1
+
+            // THE REPORT HEADER MAY RUN OVER SEVERAL PAGES when it holds growing text (CanGrow): it is cut into
+            // page-sized slices, each drawn on its own page, and the rows start after the last slice.
+            var headSlices = Charged(reportHeader) > 0
+                ? HeaderSlices(ctx, reportHeader!, rows.FirstOrDefault(), contentH - repeatH)
+                : new List<ReportBand>();
+            for (int hp = 0; hp < headSlices.Count - 1; hp++) pages.Add(new());
+            double used = headSlices.Count > 0 ? headSlices[^1].HeightMm : 0;   // the report header prints once, at the start
 
             bool headCharged = false;
 
@@ -254,7 +261,7 @@ namespace CrossBuy.BL.Reporting
             // there is a footer to print. An empty band asking for a sheet of its own is the blank
             // trailing page this rule removes.
             double footerH = Charged(reportFooter);
-            if (current.Count > 0) pages.Add(current.Select(x => (x.Item1, x.Item2, x.Item3, x.Item4)).ToList());
+            if (current.Count > 0 || pages.Count < headSlices.Count) pages.Add(current.Select(x => (x.Item1, x.Item2, x.Item3, x.Item4)).ToList());
             if (pages.Count == 0) pages.Add(new List<(string, ReportRow?, string?, List<ReportRow>?)>());
 
             // THE TOTALS ROW IS A ROW. It prints after the last detail row and was never charged, so a full
@@ -358,7 +365,7 @@ namespace CrossBuy.BL.Reporting
                 // DRAWN EXACTLY AS CHARGED. Pagination gives an empty band no paper (Charged), and the drawing
                 // used to advance past it anyway: an empty 12mm page header pushed every page's last 12mm of rows
                 // into the bottom margin, under the page number.
-                if (first && Charged(reportHeader) > 0)
+                if (first && headSlices.Count > 0)
                 {
                     // THE FIRST ROW, so a Field element in the letterhead resolves.
                     //
@@ -375,9 +382,9 @@ namespace CrossBuy.BL.Reporting
                     //
                     // Safe by inspection: these elements previously rendered EMPTY, so nothing that reads
                     // correctly today can start reading differently.
-                    Band(sb, ctx, reportHeader!, rows.FirstOrDefault(), rows.ToList(), y, contentW,
+                    Band(sb, ctx, headSlices[0], rows.FirstOrDefault(), rows.ToList(), y, contentW,
                          p + 1, totalPages);
-                    y += reportHeader!.HeightMm;
+                    y += headSlices[0].HeightMm;
                 }
 
                 if (Charged(pageHeader) > 0)
@@ -386,6 +393,13 @@ namespace CrossBuy.BL.Reporting
                     // does (they rendered EMPTY before, so nothing that reads correctly today changes).
                     Band(sb, ctx, pageHeader!, rows.FirstOrDefault(), null, y, contentW, p + 1, totalPages);
                     y += pageHeader!.HeightMm;
+                }
+
+                // the continuation of a report header that grew past its first page
+                if (!first && p < headSlices.Count)
+                {
+                    Band(sb, ctx, headSlices[p], rows.FirstOrDefault(), rows.ToList(), y, contentW, p + 1, totalPages);
+                    y += headSlices[p].HeightMm;
                 }
 
                 var run = new List<ReportRow>();
@@ -467,6 +481,154 @@ namespace CrossBuy.BL.Reporting
             return sb.ToString();
         }
 
+        // ---- the growing report header -----------------------------------------------------------------
+        //
+        // A TEXT THAT DOES NOT FIT ITS BOX USED TO BE CUT AT THE BOX'S EDGE (.cbv-el is overflow:hidden), so a long
+        // course of treatment printed its first three lines and silently lost the rest. An element marked CanGrow is
+        // measured against its own text, grows, and pushes down what is below it; when the band then runs past the
+        // page it is cut into page-sized slices, and a text that straddles the cut continues at the top of the next.
+        //
+        // THE MEASURE IS AN ESTIMATE, AND IT ERRS LARGE: words are wrapped with a generous average glyph width, so
+        // the worst case is some white space under a paragraph, never a lost line. The printed line height is pinned
+        // to the same figure (GrowLineEm) so the two agree.
+        private const double GrowLineEm = 1.7;
+        private const double GrowCharEm = 0.58;
+        private static double PtToMm(double pt) => pt * 0.3528;
+
+        internal static List<string> WrapLines(string text, double widthMm, double pt)
+        {
+            var lines = new List<string>();
+            double charMm = PtToMm(pt) * GrowCharEm;
+            int perLine = Math.Max(4, (int)Math.Floor(Math.Max(1, widthMm) / charMm));
+            foreach (var para in (text ?? "").Replace("\r\n", "\n").Split('\n'))
+            {
+                var words = para.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                if (words.Length == 0) { lines.Add(ParaEnd.ToString()); continue; }
+                var line = new StringBuilder();
+                foreach (var w0 in words)
+                {
+                    var w = w0;
+                    while (w.Length > perLine) { if (line.Length > 0) { lines.Add(line.ToString()); line.Clear(); } lines.Add(w[..perLine]); w = w[perLine..]; }
+                    if (line.Length > 0 && line.Length + 1 + w.Length > perLine) { lines.Add(line.ToString()); line.Clear(); }
+                    if (line.Length > 0) line.Append(' ');
+                    line.Append(w);
+                }
+                if (line.Length > 0) lines.Add(line.ToString());
+                lines[^1] += ParaEnd;   // where the author's paragraph ends - kept when a split part is re-joined
+            }
+            return lines;
+        }
+
+        // A SPLIT PART IS RE-JOINED AS RUNNING TEXT, not as the estimate's lines: the estimate wraps narrower than the
+        // print does, so hard breaks would leave every line short. Only the author's own paragraph breaks survive.
+        private const char ParaEnd = '\u2029';
+        private static string JoinLines(IEnumerable<string> lines)
+        {
+            var sb = new StringBuilder();
+            foreach (var l in lines)
+            {
+                bool end = l.EndsWith(ParaEnd);
+                sb.Append(end ? l[..^1] : l).Append(end ? '\n' : ' ');
+            }
+            return sb.ToString().TrimEnd();
+        }
+
+        internal static List<ReportBand> HeaderSlices(ReportVisualRenderContext ctx, ReportBand head, ReportRow? row, double pageMm)
+        {
+            var single = new List<ReportBand> { head };
+            if (!head.Elements.Any(e => e.CanGrow)) return single;
+            pageMm = Math.Max(20, pageMm);
+
+            // work on copies: the saved layout is never touched. A growing element becomes a plain Text holding its
+            // resolved words, so a slice can carry part of them.
+            var els = head.Elements.Select(e => e.Copy()).ToList();
+            var lines = new Dictionary<ReportElement, List<string>>();
+            double LineMm(ReportElement e) => PtToMm((e.Style ?? new()).FontSizePt) * GrowLineEm;
+            double Pad(ReportElement e) => 2 * Math.Max(0, (e.Style ?? new()).PaddingMm) + 0.6;
+            foreach (var e in els.Where(e => e.CanGrow && (e.Style ?? new()).Visible && e.Kind is ReportElementKind.Text or ReportElementKind.Field))
+            {
+                var text = e.Kind == ReportElementKind.Field ? Format(Value(row, e.FieldKey), e, ctx) : TextFor(ctx, e);
+                var st = e.Style ?? new();
+                lines[e] = WrapLines(text, e.WidthMm - 2 * Math.Max(0, st.PaddingMm), st.FontSizePt);
+                e.Kind = ReportElementKind.Text; e.Text = text; e.TextEn = text; e.Bilingual = false; e.FieldKey = null;
+            }
+            if (lines.Count == 0) return single;
+
+            // 1) FIT. Elements sharing a bottom edge are one row (two short sections side by side): the row takes the
+            // height of its tallest member's text - taller than the box when the text is long, shorter (one line at
+            // least) when it is short or empty, so an unused section does not push a document onto a second page -
+            // and everything below it moves by that difference once.
+            double bandH = head.HeightMm;
+            foreach (var grp in lines.Keys.GroupBy(e => Math.Round(e.YMm + e.HeightMm, 1)).OrderBy(g => g.Key).ToList())
+            {
+                var members = grp.ToList();
+                double bottom = members[0].YMm + members[0].HeightMm;
+                double delta = members.Max(e => Math.Max(1, lines[e].Count) * LineMm(e) + Pad(e)) - members.Max(e => e.HeightMm);
+                if (Math.Abs(delta) <= 0.01) continue;
+                foreach (var e in members) e.HeightMm = Math.Max(LineMm(e) + Pad(e), e.HeightMm + delta);
+                foreach (var e in els)
+                {
+                    if (members.Contains(e)) continue;
+                    if (e.YMm >= bottom - 0.05) e.YMm += delta;
+                    else if (e.YMm + e.HeightMm > bottom - 0.05) e.HeightMm += delta;   // a frame around the row grows with it
+                }
+                bandH += delta;
+            }
+            if (bandH <= pageMm + 0.01)
+                return new List<ReportBand> { new ReportBand { Kind = head.Kind, HeightMm = bandH, Elements = els } };
+
+            // 2) CUT INTO PAGES. Whatever straddles a cut: a growing text is split between two lines, a frame is split
+            // in two, and anything else (a picture, a code, a one-line label) moves to the next page with all below it.
+            var slices = new List<ReportBand>();
+            var pending = els;
+            double start = 0;
+            for (int guard = 0; guard < 200 && pending.Count > 0; guard++)
+            {
+                double end = start + pageMm;
+                bool last = bandH <= end + 0.01;
+                var here = new List<ReportElement>();
+                var next = new List<ReportElement>();
+                foreach (var e in pending.OrderBy(e => e.YMm).ToList())
+                {
+                    if (last || e.YMm + e.HeightMm <= end + 0.05) { here.Add(e); continue; }
+                    if (e.YMm >= end - 0.05) { next.Add(e); continue; }
+                    if (lines.TryGetValue(e, out var ls))
+                    {
+                        int fit = (int)Math.Floor((end - e.YMm - Pad(e)) / LineMm(e));
+                        if (fit >= 1 && fit < ls.Count)
+                        {
+                            var rest = e.Copy();
+                            var tail = ls.Skip(fit).ToList();
+                            e.Text = e.TextEn = JoinLines(ls.Take(fit)); e.HeightMm = end - e.YMm; lines[e] = ls.Take(fit).ToList();
+                            rest.Text = rest.TextEn = JoinLines(tail); rest.YMm = end; rest.HeightMm = tail.Count * LineMm(rest) + Pad(rest);
+                            lines[rest] = tail;
+                            here.Add(e); next.Add(rest);
+                            continue;
+                        }
+                    }
+                    if (e.Kind is ReportElementKind.Rectangle && e.HeightMm > 1)
+                    {
+                        var rest = e.Copy();
+                        rest.YMm = end; rest.HeightMm = e.YMm + e.HeightMm - end; e.HeightMm = end - e.YMm;
+                        here.Add(e); next.Add(rest);
+                        continue;
+                    }
+                    // move it, and everything at or below it that is not yet placed, to the next page
+                    double push = end - e.YMm;
+                    if (push <= 0.05) { here.Add(e); continue; }   // already at the top of a page: taller than a page, it is clipped rather than chased forever
+                    foreach (var o in pending) if (o.YMm >= e.YMm - 0.05 && !here.Contains(o)) o.YMm += push;
+                    bandH += push;
+                    next.Add(e);
+                }
+                foreach (var e in here) e.YMm -= start;
+                slices.Add(new ReportBand { Kind = head.Kind, HeightMm = last ? Math.Max(0, bandH - start) : pageMm, Elements = here });
+                pending = next.Distinct().ToList();
+                start = end;
+                if (last) break;
+            }
+            return slices.Count > 0 ? slices : single;
+        }
+
         // ---- one band ---------------------------------------------------------------------------------
         private static void Band(StringBuilder sb, ReportVisualRenderContext ctx, ReportBand band,
             ReportRow? row, List<ReportRow>? scope, double topMm, double contentW, int pageNo, int totalPages,
@@ -514,6 +676,7 @@ namespace CrossBuy.BL.Reporting
             style.Append("z-index:").Append(e.Z).Append(';');
             // A LINE DRAWS ITS OWN RULE (border-block-start, below); its style's border would ALSO frame the zero-height
             // box - a dashed separator printed as a dashed double line. So a line's style is applied without the frame.
+            if (e.CanGrow) style.Append("line-height:").Append(GrowLineEm.ToString("0.##", CultureInfo.InvariantCulture)).Append(';');
             if (e.Kind == ReportElementKind.Line) { var unframed = s.Clone(); unframed.BorderStyle = ReportBorderStyle.None; Style(style, unframed); }
             else Style(style, s);
 

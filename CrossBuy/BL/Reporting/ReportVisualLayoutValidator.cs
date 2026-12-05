@@ -229,6 +229,7 @@ namespace CrossBuy.BL.Reporting
                 Style = ValidateStyle(e.Style, result, strict),
                 Bilingual = e.Bilingual,
                 Striped = e.Striped && e.Kind == ReportElementKind.Table,
+                CanGrow = e.CanGrow && e.Kind is ReportElementKind.Text or ReportElementKind.Field,
             };
 
             switch (e.Kind)
