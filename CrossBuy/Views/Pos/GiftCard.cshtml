@@ -1,0 +1,111 @@
+@using CrossBuy.BL
+@using CrossBuy.Models.Context.Admin
+@{
+    Layout = "~/Views/Shared/_LayoutBackend.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    var card = ViewBag.Card as GiftCardDto;
+    var moves = ViewBag.Moves as List<GiftCardMoveDto> ?? new();
+    var branches = ViewBag.Branches as List<Branch> ?? new();
+    int dp = ViewBag.Dp ?? 2; string fmt = "#,##0." + new string('0', dp);
+    string L(string ar, string en) => isAr ? ar : en;
+    string Money(decimal v) => v.ToString(fmt, System.Globalization.CultureInfo.InvariantCulture);
+    string BranchName(Branch b) => isAr ? (string.IsNullOrWhiteSpace(b.NameAr) ? b.Name : b.NameAr) : b.Name;
+    (string ar, string en, bool pos) km(string k) => k switch {
+        "Issue" => ("إصدار","Issued",true), "TopUp" => ("شحن","Top-up",true),
+        "Redeem" => ("استخدام","Redeemed",false), "RedeemReversal" => ("ردّ استخدام","Redeem reversal",true),
+        "Void" => ("إلغاء","Voided",false), _ => (k,k,true) };
+    ViewData["Title"] = card?.Code ?? "";
+}
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+        @if (TempData["PosMsg"] != null) { <div class="alert alert-light-primary border border-primary border-dashed mb-4"><i class="ki-outline ki-check-circle fs-3 text-primary me-2"></i>@TempData["PosMsg"]</div> }
+        @if (TempData["PosErr"] != null) { <div class="alert alert-light-danger border border-danger border-dashed mb-4"><i class="ki-outline ki-information-5 fs-3 text-danger me-2"></i>@TempData["PosErr"]</div> }
+        <div class="mb-4"><a href="@Url.Action("GiftCards","Pos")" class="text-muted fs-7 text-hover-primary"><i class="ki-outline ki-arrow-@(isAr?"right":"left") fs-6 me-1"></i>@L("كل البطاقات", "All cards")</a></div>
+
+        @if (card == null)
+        {
+            <div class="card"><div class="card-body text-center text-muted py-15">@L("البطاقة غير موجودة.", "Gift card not found.")</div></div>
+        }
+        else
+        {
+            <div class="card card-flush shadow-sm mb-5">
+                <div class="card-body d-flex flex-wrap align-items-center gap-4 py-6">
+                    <div class="symbol symbol-70px"><span class="symbol-label text-white" style="background:linear-gradient(135deg,#1F2D4D,#3A5795)"><i class="ki-outline ki-handcart fs-2x text-white"></i></span></div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center flex-wrap gap-2">
+                            <span class="fs-2 fw-bold text-gray-900" dir="ltr">@card.Code</span>
+                            @if (card.Status == "Active") { <span class="badge badge-light-primary">@L("فعّالة", "Active")</span> } else { <span class="badge badge-light-dark">@L("موقوفة", "Void")</span> }
+                        </div>
+                        <div class="d-flex flex-wrap gap-4 mt-2 text-muted fs-7">
+                            @if (!string.IsNullOrWhiteSpace(card.CustomerName)) { <span><i class="ki-outline ki-profile-circle fs-6 me-1"></i>@card.CustomerName</span> }
+                            <span><i class="ki-outline ki-calendar fs-6 me-1"></i>@L("صدرت", "Issued") <span style="unicode-bidi:plaintext">@card.CreatedAt.ToString("yyyy-MM-dd")</span></span>
+                            @if (card.ExpiryDate != null) { <span><i class="ki-outline ki-time fs-6 me-1"></i>@L("تنتهي", "Expires") <span style="unicode-bidi:plaintext">@card.ExpiryDate.Value.ToString("yyyy-MM-dd")</span></span> }
+                        </div>
+                    </div>
+                    @if (card.Status == "Active")
+                    {
+                        <button type="button" class="btn btn-sm btn-light-danger" data-bs-toggle="modal" data-bs-target="#voidModal"><i class="ki-outline ki-cross-circle fs-5"></i>@L("إلغاء البطاقة", "Void card")</button>
+                    }
+                </div>
+            </div>
+
+            <div class="row g-4 mb-5">
+                <div class="col-6 col-lg-3"><div class="card card-flush h-100"><div class="card-body text-center py-5">
+                    <div class="fs-2 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums">@Money(card.InitialAmount)</div><div class="fs-8 text-muted">@L("القيمة الأصلية", "Face value")</div></div></div></div>
+                <div class="col-6 col-lg-3"><div class="card card-flush h-100"><div class="card-body text-center py-5">
+                    <div class="fs-2 fw-bold text-primary" style="font-variant-numeric:tabular-nums">@Money(card.Balance)</div><div class="fs-8 text-muted">@L("الرصيد الحالي", "Current balance")</div></div></div></div>
+            </div>
+
+            <div class="card card-flush shadow-sm">
+                <div class="card-header pt-6"><div class="card-title"><h3 class="fw-bold">@L("حركة البطاقة", "Card activity")</h3></div></div>
+                <div class="card-body pt-2">
+                    <div class="table-responsive">
+                        <table class="table table-row-dashed align-middle gs-0 gy-3">
+                            <thead><tr class="fw-bold fs-8 text-uppercase text-muted cb-thead-rule">
+                                <th class="ps-4">@L("الحركة", "Movement")</th><th>@L("التاريخ", "Date")</th>
+                                <th>@L("الفاتورة", "Invoice")</th><th class="text-end pe-4">@L("المبلغ", "Amount")</th>
+                            </tr></thead>
+                            <tbody>
+                                @if (moves.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-8">@L("لا حركة.", "No activity.")</td></tr> }
+                                @foreach (var m in moves)
+                                {
+                                    var k = km(m.Kind);
+                                    <tr>
+                                        <td class="ps-4 fw-semibold text-gray-800">@(isAr ? k.ar : k.en)</td>
+                                        <td class="text-muted fs-7" style="unicode-bidi:plaintext">@m.CreatedAt.ToString("yyyy-MM-dd")</td>
+                                        <td class="text-muted fs-7">@(m.SourceInvoiceId != null ? ("#" + m.SourceInvoiceId) : "—")</td>
+                                        <td class="text-end pe-4"><span class="badge @(m.Amount >= 0 ? "badge-light-primary" : "badge-light-dark")" style="font-variant-numeric:tabular-nums">@(m.Amount > 0 ? "+" : "")@Money(m.Amount)</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- themed void confirm (NOT a browser confirm) -->
+            <div class="modal fade" id="voidModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header"><h3 class="modal-title">@L("إلغاء بطاقة الهدية", "Void gift card")</h3>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                        <form asp-action="VoidGiftCard" method="post">@Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@card.Id" />
+                            <div class="modal-body">
+                                <p class="text-gray-700">@L("هيتم إيقاف البطاقة وردّ الرصيد المتبقّي محاسبيًا. لا يمكن التراجع.", "The card will be stopped and its remaining balance reversed in the ledger. This cannot be undone.")</p>
+                                <label class="required fw-semibold fs-7 mb-1">@L("الفرع (للقيد)", "Branch (for the entry)")</label>
+                                <select name="branchId" class="form-select form-select-solid form-select-sm" required>
+                                    @foreach (var b in branches) { <option value="@b.ID">@BranchName(b)</option> }
+                                </select>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">@L("رجوع", "Back")</button>
+                                <button type="submit" class="btn btn-sm btn-danger">@L("تأكيد الإلغاء", "Confirm void")</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

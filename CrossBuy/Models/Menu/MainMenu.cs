@@ -233,6 +233,7 @@
 				new() { LabelAr = "الأصناف السريعة", LabelEn = "Quick items", Action = "QuickMenu", Controller = "Pos" },
 				new() { LabelAr = "الإضافات (Modifiers)", LabelEn = "Modifiers", Action = "Modifiers", Controller = "Pos" },
 				new() { LabelAr = "معاينة الكاشير", LabelEn = "Cashier preview", Action = "Preview", Controller = "Pos" },
+				new() { LabelAr = "بطاقات الهدايا", LabelEn = "Gift cards", Action = "GiftCards", Controller = "Pos" },
 			}},
 			new() { LabelAr = "الإعداد", LabelEn = "Setup", Icon = "ki-outline ki-setting-2", Items = new()
 			{

@@ -2993,5 +2993,26 @@
   <data name="This item cannot be sold {0}" xml:space="preserve">
     <value>This item cannot be sold {0}</value>
   </data>
+  <data name="Enter the gift card number." xml:space="preserve">
+    <value>Enter the gift card number.</value>
+  </data>
+  <data name="No gift card has this number." xml:space="preserve">
+    <value>No gift card has this number.</value>
+  </data>
+  <data name="This gift card has been cancelled." xml:space="preserve">
+    <value>This gift card has been cancelled.</value>
+  </data>
+  <data name="This gift card has expired." xml:space="preserve">
+    <value>This gift card has expired.</value>
+  </data>
+  <data name="The gift card balance is not enough." xml:space="preserve">
+    <value>The gift card balance is not enough.</value>
+  </data>
+  <data name="This gift card has no balance left." xml:space="preserve">
+    <value>This gift card has no balance left.</value>
+  </data>
+  <data name="This branch has no «GiftCard» payment method with an account — gift cards cannot be accepted." xml:space="preserve">
+    <value>This branch has no «GiftCard» payment method with an account — gift cards cannot be accepted.</value>
+  </data>
 </root>
 

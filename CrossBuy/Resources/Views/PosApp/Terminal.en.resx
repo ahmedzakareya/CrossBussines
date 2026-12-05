@@ -507,4 +507,25 @@
   <data name="No serving staff on this branch" xml:space="preserve">
     <value>No serving staff on this branch</value>
   </data>
+  <data name="Gift card" xml:space="preserve">
+    <value>Gift card</value>
+  </data>
+  <data name="Card number" xml:space="preserve">
+    <value>Card number</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Gift card covers" xml:space="preserve">
+    <value>Gift card covers</value>
+  </data>
+  <data name="Due after the card" xml:space="preserve">
+    <value>Due after the card</value>
+  </data>
+  <data name="Enter the gift card number." xml:space="preserve">
+    <value>Enter the gift card number.</value>
+  </data>
 </root>

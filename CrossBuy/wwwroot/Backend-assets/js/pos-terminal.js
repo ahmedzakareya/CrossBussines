@@ -1275,7 +1275,52 @@
     var ptsPanel = document.getElementById('pointsPanel'), ptsUseEl = document.getElementById('ptsUse'), ptsErrEl = document.getElementById('ptsErr');
     function r2(v) { var f = Math.pow(10, pts.dp); return Math.round(v * f) / f; }
     function ptsValue() { return pts.on && pts.use > 0 ? r2(Math.min(pts.use, pts.max) * pts.pv) : 0; }
-    function due() { var d = r2(grand() - ptsValue()); return d > 0 ? d : 0; }
+    function due() { var d = r2(grand() - ptsValue() - giftValue()); return d > 0 ? d : 0; }
+    // GIFT CARD: the cashier types the card number and presses Apply; the server answers with the balance and what it
+    // may pay (capped at the bill after points). The server builds the «GiftCard» tender again at pay from its own
+    // arithmetic, so what is shown here is a preview, never trusted. gift.code = '' leaves every pay path unchanged.
+    var gift = { code: '', balance: 0, use: 0 };
+    var giftPanel = document.getElementById('giftPanel'), giftCodeEl = document.getElementById('giftCode'), giftErrEl = document.getElementById('giftErr');
+    function giftValue() { return gift.code ? gift.use : 0; }
+    function giftError(msg) {
+        if (giftCodeEl) giftCodeEl.classList.toggle('is-invalid', !!msg);
+        if (giftErrEl) { giftErrEl.classList.toggle('d-none', !msg); giftErrEl.textContent = msg || ''; }
+    }
+    function paintGift() {
+        if (!giftPanel) return;
+        giftPanel.classList.toggle('d-none', !P.giftOn || off());
+        var on = !!gift.code;
+        document.getElementById('giftBalanceRow').classList.toggle('d-none', !on);
+        document.getElementById('giftUseRows').classList.toggle('d-none', !on);
+        document.getElementById('giftClear').classList.toggle('d-none', !on);
+        document.getElementById('giftApply').classList.toggle('d-none', on);
+        if (giftCodeEl) giftCodeEl.readOnly = on;
+        if (!on) return;
+        document.getElementById('giftBalance').textContent = fmt(gift.balance);
+        document.getElementById('giftUse').textContent = fmt(gift.use);
+        document.getElementById('giftDue').textContent = fmt(due());
+        var sp = document.getElementById('btnSplitItems');
+        if (splitRowEl) splitRowEl.classList.add('d-none');                    // equal-split / split-by-item settle without the card
+        if (sp) sp.classList.add('d-none');
+    }
+    function giftChanged() {
+        payPaidStr = ''; buildQuick(); refreshPay();
+        if (tenderMode && tenderRowsEl) { tenderRowsEl.innerHTML = ''; addTenderRow('Cash', due().toFixed(2)); }
+    }
+    function resetGift() { gift = { code: '', balance: 0, use: 0 }; if (giftCodeEl) giftCodeEl.value = ''; giftError(''); paintGift(); }
+    function applyGift() {
+        var code = (giftCodeEl && giftCodeEl.value || '').trim();
+        if (!code) { giftError(L.giftNeedCode); if (giftCodeEl) giftCodeEl.focus(); return; }
+        if (!order || !order.id) return;
+        var q = '?orderId=' + order.id + '&code=' + encodeURIComponent(code) + '&pointsValue=' + ptsValue();
+        fetch(U.orderGift + q, { headers: { 'X-Requested-With': 'fetch' }, cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+            if (!j || !j.ok) { gift = { code: '', balance: 0, use: 0 }; giftError(j && j.error); paintGift(); giftChanged(); return; }
+            giftError(''); gift = { code: code, balance: j.balance, use: j.use }; paintGift(); giftChanged();
+        }).catch(function () { giftError(L.payFailed); });
+    }
+    var giftApplyBtn = document.getElementById('giftApply'); if (giftApplyBtn) giftApplyBtn.addEventListener('click', applyGift);
+    if (giftCodeEl) giftCodeEl.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); applyGift(); } });
+    var giftClearBtn = document.getElementById('giftClear'); if (giftClearBtn) giftClearBtn.addEventListener('click', function () { resetGift(); giftChanged(); });
     function paintPoints() {
         if (!ptsPanel) return;
         ptsPanel.classList.toggle('d-none', !pts.on);
@@ -1292,7 +1337,7 @@
         var bad = !(n >= 0 && Math.floor(n) === n && n <= pts.max);
         if (ptsUseEl) ptsUseEl.classList.toggle('is-invalid', bad);
         if (ptsErrEl) { ptsErrEl.classList.toggle('d-none', !bad); ptsErrEl.textContent = (L.ptsRange || '').replace('{0}', pts.max); }
-        pts.use = bad ? 0 : n; payPaidStr = ''; buildQuick(); refreshPay();
+        pts.use = bad ? 0 : n; payPaidStr = ''; if (gift.code) { applyGift(); return; } buildQuick(); refreshPay();
         if (tenderMode && tenderRowsEl) { tenderRowsEl.innerHTML = ''; addTenderRow('Cash', due().toFixed(2)); }
     }
     if (ptsUseEl) ptsUseEl.addEventListener('input', readPoints);
@@ -1320,7 +1365,7 @@
         if (cashPanel) cashPanel.classList.toggle('d-none', !cash);
         if (splitRowEl) splitRowEl.classList.toggle('d-none', !cash);   // equal-cash-split is a CASH concept
         if (payConfirm) payConfirm.disabled = !(order && order.lines && order.lines.length) || (cash && paid + 0.0001 < g);
-        paintPoints();
+        paintPoints(); paintGift();
     }
     // ---- payment methods rendered from the branch config (Cash + configured) ----
     function renderMethods() {
@@ -1384,6 +1429,7 @@
         if (busy) return; busy = true; payConfirm.disabled = true;
         var body = withTip({ orderId: snapshot.id, tenders: JSON.stringify(ts) });
         if (ptsValue() > 0) body.redeemPoints = Math.min(pts.use, pts.max);
+        if (giftValue() > 0) body.giftCardCode = gift.code;
         post(U.payTenders, body).then(function (j) {
             if (j.ok) {
                 var m = modal('payModal'); if (m) m.hide();
@@ -1416,6 +1462,7 @@
     document.addEventListener('keydown', function (e) {
         var pm = document.getElementById('payModal'); if (!pm || !pm.classList.contains('show')) return;
         if (e.ctrlKey || e.altKey || e.metaKey) return;
+        if (e.target && (e.target.id === 'giftCode' || e.target.id === 'ptsUse' || e.target.classList.contains('tamount') || e.target.id === 'tipAmount')) return;   // a field of its own
         if (e.key >= '0' && e.key <= '9') { padPress(e.key); e.preventDefault(); }
         else if (e.key === '.' || e.key === ',') { padPress('.'); e.preventDefault(); }
         else if (e.key === 'Backspace') { padPress('back'); e.preventDefault(); }
@@ -1430,7 +1477,7 @@
         renderMethods();
         if (methodsEl) methodsEl.classList.remove('d-none');
         if (tendersPanel) tendersPanel.classList.add('d-none');
-        loadPoints(); buildQuick(); refreshPay();
+        loadPoints(); resetGift(); buildQuick(); refreshPay();
         var m = modal('payModal'); if (m) m.show();
     });
     // does the actual settlement + receipt print (called only AFTER the cashier confirms the change)
@@ -1468,13 +1515,13 @@
             return;
         }
         if (ptsUseEl && ptsUseEl.classList.contains('is-invalid')) { ptsUseEl.focus(); return; }
-        var usingPts = ptsValue() > 0;
+        var usingPts = ptsValue() > 0 || giftValue() > 0;   // points or a gift card: settle through pay-tenders
         if (tenderMode) {   // split across multiple methods
             var ts = collectTenders(), sum = ts.reduce(function (a, t) { return a + t.amount; }, 0);
             if (sum + 0.0001 < g0) { toast('warning', L.needPaid); return; }
             doPayTenders(order, ts, sum, sum - g0); return;
         }
-        if (usingPts && g0 <= 0) { doPayTenders(order, [], 0, 0); return; }   // the points cover the whole bill
+        if (usingPts && g0 <= 0) { doPayTenders(order, [], 0, 0); return; }   // points / the card cover the whole bill
         if (payMethod !== 'Cash') {   // single non-cash → exact, no change
             doPayTenders(order, [{ method: payMethod, amount: g0 }], g0, 0); return;
         }

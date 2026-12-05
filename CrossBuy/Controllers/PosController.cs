@@ -70,12 +70,14 @@ namespace CrossBuy.Controllers
 		private readonly CrossBuy.BL.Platform.IRequestCompanyResolver _company;
 		private readonly CrossBuy.BL.Platform.IBusinessContextAccessor _businessContexts;
 		private readonly AccountingAccessService _accounting;
+		private readonly ICurrencyRounding _rounding;              // report currency precision
+		private readonly IGiftCardService _giftCards;             // gift cards / stored value
 		private readonly IStringLocalizer<CrossBuy.SharedResources> L;
 		public PosController(IPosSetupService pos, IWarehouseService warehouses, CrossDbContext context, IPosOrderService orders, IReceivableService receivables,
 			PosAccessService posAccess, CrossBuy.BL.Platform.IRequestCompanyResolver company,
 			CrossBuy.BL.Platform.IBusinessContextAccessor businessContexts, AccountingAccessService accounting,
-			IStringLocalizer<CrossBuy.SharedResources> localizer)
-		{ _pos = pos; _warehouses = warehouses; _context = context; _orders = orders; _receivables = receivables; L = localizer; _posAccess = posAccess; _company = company; _businessContexts = businessContexts; _accounting = accounting; }
+			IStringLocalizer<CrossBuy.SharedResources> localizer, ICurrencyRounding rounding, IGiftCardService giftCards)
+		{ _pos = pos; _warehouses = warehouses; _context = context; _orders = orders; _receivables = receivables; L = localizer; _posAccess = posAccess; _company = company; _businessContexts = businessContexts; _accounting = accounting; _rounding = rounding; _giftCards = giftCards; }
 		// =====================================================================================
 		// STAGE 1 BATCH D1 WAVE 1 — THE POS ADMIN GATE
 		//
@@ -652,6 +654,53 @@ namespace CrossBuy.Controllers
 				ViewBag.Categories = await _context.ItemCategories.AsNoTracking().Where(c => c.CompanyID == co && c.IsActive).OrderBy(c => c.Kind).ThenBy(c => c.Code).ToListAsync();
 			}
 			return View();
+		}
+
+		// ---------------- Gift cards / stored value ----------------
+		// Issuing a card POSTS GL (Dr cash / Cr liability) via GiftCardService → JournalEntryService (the sole writer).
+		// The mutating actions are gated by PosGateAsync with requireAccountingPost — the same gate the shift-close uses.
+		[HttpGet]
+		public async Task<IActionResult> GiftCards(string? term, string? status)
+		{
+			if (co == 0) return CompanyRefusedView();
+			ViewBag.Cards = await _giftCards.ListAsync(co, term, status);
+			ViewBag.Term = term; ViewBag.StatusSel = status;
+			ViewBag.Branches = await _context.Branches.AsNoTracking().Where(b => b.CompanyID == co).OrderBy(b => b.Name).ToListAsync();
+			int dp = await _rounding.DecimalsAsync(co, null); ViewBag.Dp = dp;
+			return View();
+		}
+
+		[HttpPost][ValidateAntiForgeryToken]
+		public async Task<IActionResult> IssueGiftCard(int branchId, decimal amount, string? code, int? customerId, string? paidBy)
+		{
+			var gate = await PosGateAsync("manage", branchId, requireAccountingPost: true);
+			if (!gate.Ok) { TempData["PosErr"] = L["You are not authorized to issue gift cards at this branch."]; return RedirectToAction("GiftCards"); }
+			var (ok, err, id, cardCode) = await _giftCards.IssueAsync(gate.CompanyId, branchId, amount, code, customerId, paidBy, null, gate.EmployeeId);
+			if (!ok) { TempData["PosErr"] = err; return RedirectToAction("GiftCards"); }
+			TempData["PosMsg"] = string.Format(L["Gift card {0} issued."].Value, cardCode);
+			return RedirectToAction("GiftCard", new { id });
+		}
+
+		[HttpGet]
+		public async Task<IActionResult> GiftCard(int id)
+		{
+			if (co == 0) return CompanyRefusedView();
+			var (card, moves) = await _giftCards.GetAsync(co, id);
+			if (card == null) { TempData["PosErr"] = L["Gift card not found."]; return RedirectToAction("GiftCards"); }
+			ViewBag.Card = card; ViewBag.Moves = moves;
+			ViewBag.Branches = await _context.Branches.AsNoTracking().Where(b => b.CompanyID == co).OrderBy(b => b.Name).ToListAsync();
+			int dp = await _rounding.DecimalsAsync(co, null); ViewBag.Dp = dp;
+			return View();
+		}
+
+		[HttpPost][ValidateAntiForgeryToken]
+		public async Task<IActionResult> VoidGiftCard(int id, int branchId)
+		{
+			var gate = await PosGateAsync("manage", branchId, requireAccountingPost: true);
+			if (!gate.Ok) { TempData["PosErr"] = L["You are not authorized."]; return RedirectToAction("GiftCard", new { id }); }
+			var (ok, err) = await _giftCards.VoidAsync(gate.CompanyId, id, gate.EmployeeId);
+			if (!ok) TempData["PosErr"] = err; else TempData["PosMsg"] = L["Gift card voided."].Value;
+			return RedirectToAction("GiftCard", new { id });
 		}
 
 		// server-side item search for the picker popup — data-table style, paged; filters: group / category(+its groups) / barcode / name

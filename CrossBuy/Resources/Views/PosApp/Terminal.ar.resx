@@ -576,4 +576,25 @@
   <data name="No serving staff on this branch" xml:space="preserve">
     <value>لا يوجد طاقم خدمة في هذا الفرع</value>
   </data>
+  <data name="Gift card" xml:space="preserve">
+    <value>بطاقة هدية</value>
+  </data>
+  <data name="Card number" xml:space="preserve">
+    <value>رقم البطاقة</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>تطبيق</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>إزالة</value>
+  </data>
+  <data name="Gift card covers" xml:space="preserve">
+    <value>تغطّيه البطاقة</value>
+  </data>
+  <data name="Due after the card" xml:space="preserve">
+    <value>المستحق بعد البطاقة</value>
+  </data>
+  <data name="Enter the gift card number." xml:space="preserve">
+    <value>أدخل رقم بطاقة الهدية.</value>
+  </data>
 </root>

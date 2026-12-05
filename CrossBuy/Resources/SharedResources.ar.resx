@@ -6022,4 +6022,25 @@
   <data name="Those points are worth less than this sale's smallest unit." xml:space="preserve">
     <value>قيمة هذه النقاط أقل من أصغر وحدة في عملة البيع.</value>
   </data>
+  <data name="Enter the gift card number." xml:space="preserve">
+    <value>أدخل رقم بطاقة الهدية.</value>
+  </data>
+  <data name="No gift card has this number." xml:space="preserve">
+    <value>لا توجد بطاقة هدية بهذا الرقم.</value>
+  </data>
+  <data name="This gift card has been cancelled." xml:space="preserve">
+    <value>هذه البطاقة ملغاة.</value>
+  </data>
+  <data name="This gift card has expired." xml:space="preserve">
+    <value>انتهت صلاحية هذه البطاقة.</value>
+  </data>
+  <data name="The gift card balance is not enough." xml:space="preserve">
+    <value>رصيد البطاقة لا يكفي.</value>
+  </data>
+  <data name="This gift card has no balance left." xml:space="preserve">
+    <value>لم يتبقَّ رصيد في هذه البطاقة.</value>
+  </data>
+  <data name="This branch has no «GiftCard» payment method with an account — gift cards cannot be accepted." xml:space="preserve">
+    <value>لا توجد في هذا الفرع وسيلة دفع «بطاقة هدية» مربوطة بحساب، فلا يمكن قبول بطاقات الهدايا.</value>
+  </data>
 </root>

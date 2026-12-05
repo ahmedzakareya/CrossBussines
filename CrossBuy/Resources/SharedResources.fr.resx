@@ -4147,4 +4147,25 @@
   <data name="Those points are worth less than this sale's smallest unit." xml:space="preserve">
     <value>Ces points valent moins que la plus petite unité de cette vente.</value>
   </data>
+  <data name="Enter the gift card number." xml:space="preserve">
+    <value>Saisissez le numéro de la carte cadeau.</value>
+  </data>
+  <data name="No gift card has this number." xml:space="preserve">
+    <value>Aucune carte cadeau ne porte ce numéro.</value>
+  </data>
+  <data name="This gift card has been cancelled." xml:space="preserve">
+    <value>Cette carte cadeau a été annulée.</value>
+  </data>
+  <data name="This gift card has expired." xml:space="preserve">
+    <value>Cette carte cadeau a expiré.</value>
+  </data>
+  <data name="The gift card balance is not enough." xml:space="preserve">
+    <value>Le solde de la carte cadeau est insuffisant.</value>
+  </data>
+  <data name="This gift card has no balance left." xml:space="preserve">
+    <value>Cette carte cadeau n'a plus de solde.</value>
+  </data>
+  <data name="This branch has no «GiftCard» payment method with an account — gift cards cannot be accepted." xml:space="preserve">
+    <value>Cette succursale n'a pas de moyen de paiement « GiftCard » lié à un compte — les cartes cadeaux ne peuvent pas être acceptées.</value>
+  </data>
 </root>

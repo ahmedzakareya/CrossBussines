@@ -859,11 +859,37 @@ namespace CrossBuy.Controllers
 			return Json(new { ok = err == null && balance > 0 && maxPoints > 0, balance, maxPoints, pointValue = PointValue, dp });
 		}
 
+		// GIFT CARD at the till. The gates: a «GiftCard» payment method with an account on this branch (its account IS the
+		// card liability), and a usable card. What it may pay is its balance, capped at what is left of the bill after any
+		// points. A refusal is a reason the cashier can read, never a dead field.
+		private async Task<(string? error, decimal balance, decimal use, int dp)> GiftPlanAsync(PosCtx c, CrossBuy.Models.Context.Pos.PosOrder o, string? code, decimal pointsValue)
+		{
+			int dp = await _rounding.DecimalsAsync(PosCompanyId, o.CurrencyId, o.BranchId);
+			if (!await _db.BranchPaymentMethods.AsNoTracking().AnyAsync(m => m.BranchId == c.BranchId && m.IsActive && m.PaymentMethod == "GiftCard" && m.TargetAccountId != null))
+				return (L["This branch has no «GiftCard» payment method with an account — gift cards cannot be accepted."].Value, 0, 0, dp);
+			var (card, balance, err) = await CrossBuy.BL.GiftCardLedger.FindUsableAsync(_db, PosCompanyId, code);
+			if (card == null) return (L[err!].Value, 0, 0, dp);
+			if (balance <= 0) return (L["This gift card has no balance left."].Value, 0, 0, dp);
+			decimal left = Math.Max(0m, o.GrandTotal - pointsValue);
+			return (null, balance, Math.Round(Math.Min(balance, left), dp, MidpointRounding.AwayFromZero), dp);
+		}
+
+		[HttpGet("order/giftcard")]
+		public async Task<IActionResult> OrderGiftCard(int orderId, string? code, decimal pointsValue = 0)
+		{
+			var c = Ctx(); if (c?.TerminalId == null || c.ShiftId == null) return Json(new { ok = false, error = L["Session expired"].Value });
+			if (!_access.CanSell(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to take payment/collection"].Value });
+			var o = await _db.PosOrders.AsNoTracking().FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == PosCompanyId && x.BranchId == c.BranchId && x.Status == "Open");
+			if (o == null) return Json(new { ok = false, error = L["Order not found"].Value });
+			var (err, balance, use, dp) = await GiftPlanAsync(c, o, code, Math.Max(0m, pointsValue));
+			return Json(new { ok = err == null, error = err, balance, use, dp });
+		}
+
 		// POS-7: MULTI-TENDER pay — `tenders` = JSON array [{method, amount}] (one method or a split across several).
 		// redeemPoints (optional, default 0): the engine adds nothing when it is 0, so an ordinary pay is unchanged. When it
 		// is set, the «Points» tender is built HERE from the server's own arithmetic - the client's tenders cover the rest.
 		[HttpPost("order/pay-tenders")][ValidateAntiForgeryToken]
-		public async Task<IActionResult> PayTenders(int orderId, string tenders, decimal tipAmount = 0, string? tipMethod = null, long redeemPoints = 0)
+		public async Task<IActionResult> PayTenders(int orderId, string tenders, decimal tipAmount = 0, string? tipMethod = null, long redeemPoints = 0, string? giftCardCode = null)
 		{
 			var c = Ctx(); if (c?.TerminalId == null || c.ShiftId == null) return Json(new { ok = false, error = L["Session expired"].Value }); if (!_access.CanOrder(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to operate orders"].Value });
 			if (!_access.CanSell(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to take payment/collection"].Value });
@@ -883,8 +909,20 @@ namespace CrossBuy.Controllers
 				redeemPoints = Math.Min(redeemPoints, maxPoints);
 				parsed.Add(new CrossBuy.BL.PosTenderInput { Method = "Points", Amount = value });
 			}
+			// GIFT CARD: like points, the «GiftCard» tender is built HERE from the card's own balance - never taken from the
+			// client - and capped at what is left of the bill after the points.
+			parsed.RemoveAll(t => string.Equals(t.Method, "GiftCard", StringComparison.OrdinalIgnoreCase));
+			if (!string.IsNullOrWhiteSpace(giftCardCode))
+			{
+				var o = await _db.PosOrders.AsNoTracking().FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == PosCompanyId && x.BranchId == c.BranchId);
+				if (o == null) return Json(new { ok = false, error = L["Order not found"].Value });
+				var (gerr, _, use, _) = await GiftPlanAsync(c, o, giftCardCode, parsed.Where(t => t.Method == "Points").Sum(t => t.Amount));
+				if (gerr != null) return Json(new { ok = false, error = gerr });
+				if (use > 0) parsed.Add(new CrossBuy.BL.PosTenderInput { Method = "GiftCard", Amount = use });
+			}
 			if (parsed.Count == 0) return Json(new { ok = false, error = L["No payment method"].Value });
-			var (ok, err, invoiceId) = await _orders.PayTendersAsync(PosCompanyId, orderId, parsed, null, tipAmount, tipMethod, redeemPoints);
+			var (ok, err, invoiceId) = await _orders.PayTendersAsync(PosCompanyId, orderId, parsed, null, tipAmount, tipMethod, redeemPoints, giftCardCode?.Trim());
+			if (err != null) err = L[err].Value;   // the gift-card keys are resources; any other message passes through unchanged
 			string? receiptNo = ok ? await _db.PosOrders.Where(o => o.ID == orderId).Select(o => o.ReceiptNo).FirstOrDefaultAsync() : null;
 			if (ok) await PosBroadcast(c.BranchId, "OrderPaid", new { orderId });
 			return Json(new { ok, error = err, invoiceId, receiptNo });

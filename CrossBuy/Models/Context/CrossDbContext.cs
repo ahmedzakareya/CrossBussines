@@ -181,6 +181,8 @@ namespace CrossBuy.Models.Context
 				["Subcontracts.RetentionPercent"] = (9, 4),
 				// kitchen-dispatched quantity — decimal(18,3)
 				["PosOrderLines.SentQty"] = (18, 3),
+				// gift-card money columns — decimal(18,3), the product money convention
+				["GiftCards.InitialAmount"] = (18, 3), ["GiftCardMovements.Amount"] = (18, 3),
 				// hours / layout coordinates / rating / legacy 2dp price — scale 2 (their columns are 2dp by design)
 				["Items.StoreRating"] = (3, 2), ["AttendancePolicies.WorkHoursPerDay"] = (4, 2), ["AttendanceRecords.WorkedHours"] = (9, 2),
 				["RestaurantTables.H"] = (9, 2), ["RestaurantTables.W"] = (9, 2), ["RestaurantTables.X"] = (9, 2), ["RestaurantTables.Y"] = (9, 2),
@@ -1018,6 +1020,8 @@ namespace CrossBuy.Models.Context
         public DbSet<Pos.BranchCapability> BranchCapabilities { get; set; }
         public DbSet<Pos.BranchPosSetting> BranchPosSettings { get; set; }
         public DbSet<Loyalty.PointsMovement> PointsMovements { get; set; }   // HM-9 slice 2: loyalty points ledger (derived balance)
+        public DbSet<Loyalty.GiftCard> GiftCards { get; set; }               // stored value — the card header (balance is derived)
+        public DbSet<Loyalty.GiftCardMovement> GiftCardMovements { get; set; }   // the signed money ledger per card
         public DbSet<Pos.HyperPayToken> HyperPayTokens { get; set; }         // HM-10 slice A: hyper pay-idempotency keys (INSERT-keyed)
         public DbSet<Pos.DiningArea> DiningAreas { get; set; }
         public DbSet<Pos.KitchenStation> KitchenStations { get; set; }

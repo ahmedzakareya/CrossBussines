@@ -556,6 +556,7 @@ builder.Services.AddScoped<IEquipmentDepreciationService, EquipmentDepreciationS
 builder.Services.AddScoped<IMaintenanceService, MaintenanceService>();
 builder.Services.AddScoped<IPosSetupService, PosSetupService>();
 builder.Services.AddScoped<IPosOrderService, PosOrderService>();
+builder.Services.AddScoped<IGiftCardService, GiftCardService>();   // gift cards / stored value — issue posts GL liability via JournalEntryService
 builder.Services.AddScoped<IPosCouponService, PosCouponService>();   // HM-26: basket coupons with redemption limits
 builder.Services.AddScoped<IPosPromotionEngine, PosPromotionEngine>();   // HM-12: the "Promotions" capability's first consumer
 // POS authorization (Phase 3C-2). Three registrations, not one: the concrete type, the module

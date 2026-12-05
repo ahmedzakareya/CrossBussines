@@ -507,4 +507,25 @@
   <data name="No serving staff on this branch" xml:space="preserve">
     <value>Aucun personnel de service dans cette succursale</value>
   </data>
+  <data name="Gift card" xml:space="preserve">
+    <value>Carte cadeau</value>
+  </data>
+  <data name="Card number" xml:space="preserve">
+    <value>Numéro de carte</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Appliquer</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="Gift card covers" xml:space="preserve">
+    <value>Couvert par la carte</value>
+  </data>
+  <data name="Due after the card" xml:space="preserve">
+    <value>Reste après la carte</value>
+  </data>
+  <data name="Enter the gift card number." xml:space="preserve">
+    <value>Saisissez le numéro de la carte cadeau.</value>
+  </data>
 </root>

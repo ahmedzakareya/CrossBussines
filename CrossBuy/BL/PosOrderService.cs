@@ -135,7 +135,7 @@ namespace CrossBuy.BL
 		Task<(bool ok, string? error, int? workOrderId)> PrepareSemiFinishedAsync(int companyId, int branchId, int itemId, decimal qty, decimal labor, decimal overhead, DateTime date, string? userId);   // BIS-3 method 3
 		// HM-22: redeemPoints is OPTIONAL and defaults to 0, so every existing caller is unchanged. When it
 		// is set, the points are spent inside this method's settlement transaction — never before or after it.
-		Task<(bool ok, string? error, int? invoiceId)> PayTendersAsync(int companyId, int orderId, List<PosTenderInput> tenders, int? userId, decimal tipAmount = 0, string? tipMethod = null, long redeemPoints = 0);
+		Task<(bool ok, string? error, int? invoiceId)> PayTendersAsync(int companyId, int orderId, List<PosTenderInput> tenders, int? userId, decimal tipAmount = 0, string? tipMethod = null, long redeemPoints = 0, string? giftCardCode = null);
 
 		// HM-26: recompute an open basket's totals and tax after something OUTSIDE this service changed a
 		// line (today: a coupon). RecomputeAsync is private and must stay the only implementation of that
@@ -1466,13 +1466,16 @@ namespace CrossBuy.BL
 		// Builds a single sales invoice (revenue/stock/tax once) then settles it with one receipt per tender to that
 		// method's configured GL account (BranchPaymentMethod.TargetAccountId; Cash → terminal drawer → branch cash → 110101).
 		// The tender amounts (the portions ALLOCATED to the invoice) must sum to the grand total.
-		public async Task<(bool ok, string? error, int? invoiceId)> PayTendersAsync(int companyId, int orderId, List<PosTenderInput> tenders, int? userId, decimal tipAmount = 0, string? tipMethod = null, long redeemPoints = 0)
+		public async Task<(bool ok, string? error, int? invoiceId)> PayTendersAsync(int companyId, int orderId, List<PosTenderInput> tenders, int? userId, decimal tipAmount = 0, string? tipMethod = null, long redeemPoints = 0, string? giftCardCode = null)
 		{
 			var o = await _db.PosOrders.FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == companyId);
 			if (o == null) return (false, "Order not found", null);
 			if (o.Status != "Open") return (false, "The order is not open", null);
 			tenders = (tenders ?? new()).Where(t => t.Amount > 0 && !string.IsNullOrWhiteSpace(t.Method)).ToList();
 			if (tenders.Count == 0) return (false, "No payment method", null);
+			// GIFT CARD: a «GiftCard» tender draws down the card liability, so it is only accepted with the card it
+			// spends — otherwise the GL would pay with money no card gives up.
+			if (tenders.Any(t => t.Method == "GiftCard") && string.IsNullOrWhiteSpace(giftCardCode)) return (false, "Enter the gift card number.", null);
 			// HM-2 (4-أ): tender amounts round to the order's DOCUMENT currency (was the static 2dp R → dropped fils on KWD).
 			int __dp = await _rounding.DecimalsAsync(companyId, o.CurrencyId, o.BranchId);
 			decimal R(decimal v) => Math.Round(v, __dp, MidpointRounding.AwayFromZero);
@@ -1577,6 +1580,14 @@ namespace CrossBuy.BL
 				var (rok, rerr, _) = await CrossBuy.BL.LoyaltyPointsHelper.RedeemForInvoiceAsync(
 					_db, companyId, o.BranchId, inv.ID, o.CustomerId ?? 0, redeemPoints, userId);
 				if (!rok) { await tx.RollbackAsync(); return (false, rerr, null); }
+			}
+			// GIFT CARD — spend from the card exactly what its tender settled (after the largest-tender rounding above),
+			// inside this transaction: if the card cannot pay it, the whole sale rolls back.
+			decimal __gift = recv.Where(r => r.method == "GiftCard").Sum(r => r.amt);
+			if (__gift > 0)
+			{
+				var (gok, gerr, _) = await CrossBuy.BL.GiftCardLedger.RedeemAsync(_db, companyId, inv.ID, giftCardCode!, __gift, userId);
+				if (!gok) { await tx.RollbackAsync(); return (false, gerr, null); }
 			}
 			await tx.CommitAsync();
 			return (true, null, inv.ID);
@@ -1796,6 +1807,8 @@ namespace CrossBuy.BL
 			// HM-22: and give back whatever points PAID for it. The JE reversal above has already credited the
 			// loyalty account, so without this the shop recovers its liability and the customer's points vanish.
 			await CrossBuy.BL.LoyaltyPointsHelper.ReverseRedeemForInvoiceAsync(_db, companyId, o.InvoiceId ?? 0, userId);
+			// and give each gift card back what it paid (the receipt reversal above has already restored its liability).
+			await CrossBuy.BL.GiftCardLedger.ReverseRedeemForInvoiceAsync(_db, companyId, o.InvoiceId ?? 0, userId);
 
 			// HM-25: AND REVERSE THE DEFERRAL ITSELF. The two calls above move POINTS, which are a memo
 			// ledger; the deferral is the GL half - Dr revenue / Cr loyalty contract liability - and nothing
@@ -2028,7 +2041,7 @@ namespace CrossBuy.BL
 				}
 			}
 
-			if (receiptAnomaly != null)
+			if (receiptAnomaly != null)
 			{
 				var conflict = new PosSyncConflict { CompanyId = companyId, SyncLogId = syncLogId, OrderId = orderId, ConflictType = "ReceiptNoMismatch", Detail = receiptAnomaly, Status = "Open", CreatedAt = DateTime.UtcNow };
 				try {
