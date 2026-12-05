@@ -133,6 +133,21 @@ namespace CrossBuy.Controllers.Api
 
         // Validate without running. The screen calls this as the user builds, so the errors it shows are the
         // SAME strings the run would produce — one validator, one vocabulary.
+        // THE DESIGN ASSISTANT (owner 2026-12-05). A sentence in, ONE command out, from a fixed list
+        // (ReportStudioAssistant): the browser carries it out on the layout being edited. No dataset, no layout and no
+        // row reaches this endpoint, so it needs no dataset gate - only a signed-in Studio user.
+        public sealed class StudioAssistRequest { public string? Text { get; set; } }
+
+        [HttpPost("assist")]
+        public async Task<IActionResult> Assist([FromBody] StudioAssistRequest request, CancellationToken ct)
+        {
+            // the same gate an upload uses: only someone allowed to AUTHOR in the Studio may ask it to change a design
+            if (!await AuthorizeAuthorAsync(ct)) return NotFound();
+            var r = await ReportStudioAssistant.AnswerAsync(request?.Text ?? "", ct);
+            bool ar = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+            return Ok(new { intent = r.Intent, arg = r.Arg, reply = ar ? r.ReplyAr : r.ReplyEn, source = r.Source });
+        }
+
         [HttpPost("validate")]
         public async Task<IActionResult> Validate([FromBody] StudioDraft draft, CancellationToken ct)
         {

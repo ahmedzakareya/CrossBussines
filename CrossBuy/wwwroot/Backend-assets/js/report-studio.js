@@ -3042,6 +3042,222 @@
     // A report opened from a link. The view resolved and re-validated it SERVER-SIDE; null means
     // there was nothing to open, or nothing this caller may open - the two are one answer.
     if (CBD.openDraft) applyDraft(CBD.openDraft);
+
+    // =============================================================================================
+    // THE DESIGN ASSISTANT (owner 2026-12-05: «توفر المساعد اثناء التصميم وليس القوالب فقط»).
+    //
+    // The server turns the author's sentence into ONE command (ReportStudioAssistant: rules first, the local model
+    // only for what the rules miss, never a wait). EVERY command is carried out HERE on the layout being edited,
+    // through snapshot() like any other edit - so Undo takes it back - and nothing is saved until the author saves.
+    // The review is deterministic: rules about paper, type, colour and boxes, each with a one-click fix.
+    // =============================================================================================
+    var BRAND = { navy: "#1F2D4D", blue: "#3A5795", soft: "#EDF1F8", muted: "#78829D" };
+    function needMm(pt) { return Math.ceil((pt * 0.3528 * 1.9 + 1.4) * 2) / 2; }   // the height a line of text needs (HospitalDeskLayouts.Need)
+    function bandOrNew(kind, heightMm) {
+        var b = band(kind);
+        if (b) { return b; }
+        b = { kind: kind, heightMm: heightMm, groupFieldKey: null, elements: [] };
+        var i = 0; while (i < S.layout.bands.length && S.layout.bands[i].kind < kind) { i++; }
+        S.layout.bands.splice(i, 0, b);
+        return b;
+    }
+    function bottomOf(b) { var m = 0; b.elements.forEach(function (e) { m = Math.max(m, (e.yMm || 0) + (e.heightMm || 0)); }); return m; }
+    function moneyField() {
+        var pref = ["NetDue", "GrandTotal", "TotalAmount", "Total", "NetAmount", "Amount"];
+        for (var i = 0; i < pref.length; i++) { var f = fieldOf(pref[i]); if (f) { return f; } }
+        for (var j = S.fields.length - 1; j >= 0; j--) { if (S.fields[j].type === 3) { return S.fields[j]; } }
+        return null;
+    }
+    function docNoField() {
+        var pref = ["DocumentNo", "InvoiceNo", "ReceiptNo", "OrderNo"];
+        for (var i = 0; i < pref.length; i++) { var f = fieldOf(pref[i]); if (f) { return f; } }
+        return S.fields.filter(function (f) { return /No$|Number$/.test(f.key) && !/Line|Phone|Tax/.test(f.key); })[0] || null;
+    }
+    function textual(e) { return e.kind !== KIND.Line && e.kind !== KIND.Rectangle && e.kind !== KIND.Image && e.kind !== KIND.QrCode && e.kind !== KIND.Chart && e.kind !== KIND.Icon; }
+    function titleElement() {
+        var h = band(BAND.ReportHeader); if (!h) { return null; }
+        var t = h.elements.filter(function (e) { return e.kind === KIND.SystemField && e.systemField === SYS.ReportName; })[0];
+        if (t) { return t; }
+        return h.elements.filter(textual).sort(function (a, b2) { return (b2.style.fontSizePt || 0) - (a.style.fontSizePt || 0); })[0] || null;
+    }
+    function grow(e, by) {
+        var pt = Math.max(6, Math.min(48, (e.style.fontSizePt || 9) + by));
+        e.style.fontSizePt = pt;
+        e.heightMm = Math.max(e.heightMm || 0, needMm(pt));
+    }
+
+    // ---- the commands ----
+    var ACT = {
+        look: function (arg) {
+            if (!S.datasetCode) { return AR ? "اختر البيانات أولًا من «ماذا تطبع؟»، ثم أطلب الشكل." : "Pick the data first, then ask for the look."; }
+            confirmThen(AR ? "تغيير شكل التصميم؟" : "Change the look?",
+                AR ? "سيُبنى التصميم من جديد بالشكل الذي طلبته، ويُلغى التعديل الحالي غير المحفوظ. أي نموذج محفوظ لا يتأثر." : "The design is rebuilt in the look you asked for; unsaved changes are discarded. Saved layouts are not affected.",
+                AR ? "نعم، غيّر الشكل" : "Yes, change it",
+                function () { location.href = "/Reports/Studio?code=" + encodeURIComponent(S.datasetCode) + "&look=" + encodeURIComponent(arg); });
+            return null;
+        },
+        landscape: function () { S.layout.page.orientation = 1; },
+        portrait: function () { S.layout.page.orientation = 0; },
+        paper: function (arg) { S.layout.page.pageSize = arg === "A5" ? 1 : 0; },
+        "title-bigger": function () { var t = titleElement(); if (!t) { return AR ? "لا يوجد عنوان في رأس التقرير." : "There is no title in the report header."; } grow(t, 2); },
+        "title-smaller": function () { var t = titleElement(); if (!t) { return AR ? "لا يوجد عنوان في رأس التقرير." : "There is no title in the report header."; } grow(t, -2); },
+        "font-bigger": function () { allElements().forEach(function (x) { if (textual(x.e) && x.e.kind !== KIND.Table) { grow(x.e, 1); } else if (x.e.kind === KIND.Table) { x.e.style.fontSizePt = Math.min(14, (x.e.style.fontSizePt || 9) + 1); } }); },
+        "font-smaller": function () { allElements().forEach(function (x) { if (textual(x.e)) { x.e.style.fontSizePt = Math.max(6, (x.e.style.fontSizePt || 9) - 1); } }); },
+        "add-words": function () {
+            var f = moneyField(); if (!f) { return AR ? "لا يوجد حقل مبلغ في هذه البيانات." : "This data has no amount field."; }
+            var foot = bandOrNew(BAND.ReportFooter, 25), y = bottomOf(foot) + 2;
+            foot.elements.push(el(KIND.AmountWords, { fieldKey: f.key, aggregate: AGG.Sum, text: (window.CBD && window.CBD.currency) || null, xMm: 0, yMm: y, widthMm: Math.min(130, contentWidthMm()), heightMm: needMm(8.5) * 2, z: nextZ(foot), style: { fontSizePt: 8.5, color: "#4B5675", background: "#F6F8FC" } }));
+            foot.heightMm = Math.max(foot.heightMm, y + needMm(8.5) * 2 + 2);
+        },
+        "add-logo": function (arg) {
+            var role = arg === "branch" ? 4 : 1;
+            if (allElements().some(function (x) { return x.e.kind === KIND.Image && x.e.imageRole === role; })) { return AR ? "الشعار موجود بالفعل." : "The logo is already there."; }
+            var h = bandOrNew(BAND.ReportHeader, 30);
+            h.elements.push(el(KIND.Image, { imageRole: role, xMm: role === 4 ? contentWidthMm() - 26 : 0, yMm: 0, widthMm: role === 4 ? 26 : 30, heightMm: 16, z: nextZ(h) }));
+            h.heightMm = Math.max(h.heightMm, 18);
+        },
+        "add-qr": function () {
+            var f = docNoField(), foot = bandOrNew(BAND.ReportFooter, 30), y = bottomOf(foot) + 2;
+            foot.elements.push(el(KIND.QrCode, { fieldKey: f ? f.key : null, text: f ? null : "", xMm: 0, yMm: y, widthMm: 22, heightMm: 22, z: nextZ(foot) }));
+            foot.heightMm = Math.max(foot.heightMm, y + 24);
+        },
+        "add-page": function () {
+            var pf = bandOrNew(BAND.PageFooter, 9);
+            if (pf.elements.some(function (e) { return e.kind === KIND.SystemField && (e.systemField === SYS.PageXOfY || e.systemField === SYS.PageNumber); })) { return AR ? "رقم الصفحة موجود بالفعل." : "The page number is already there."; }
+            pf.elements.push(el(KIND.SystemField, { systemField: SYS.PageXOfY, xMm: contentWidthMm() - 50, yMm: 2, widthMm: 50, heightMm: needMm(7.5), z: nextZ(pf), style: { fontSizePt: 7.5, align: 2, color: BRAND.muted } }));
+        },
+        "add-date": function () {
+            var h = bandOrNew(BAND.ReportHeader, 30), y = bottomOf(h);
+            h.elements.push(el(KIND.SystemField, { systemField: SYS.CurrentDateTime, xMm: contentWidthMm() - 60, yMm: y, widthMm: 60, heightMm: needMm(8), z: nextZ(h), style: { fontSizePt: 8, align: 2, color: BRAND.muted } }));
+            h.heightMm = Math.max(h.heightMm, y + needMm(8) + 1);
+        },
+        "add-signature": function () {
+            var foot = bandOrNew(BAND.ReportFooter, 25), y = bottomOf(foot) + 10, w = Math.min(60, contentWidthMm() / 2 - 10);
+            [[0, AR ? "التوقيع" : "Signature", "Signature"], [contentWidthMm() - w, AR ? "الختم" : "Stamp", "Stamp"]].forEach(function (s0) {
+                foot.elements.push(el(KIND.Line, { xMm: s0[0], yMm: y, widthMm: w, heightMm: 0, z: nextZ(foot), style: { borderColor: "#99A1B7", borderWidthMm: 0.3 } }));
+                foot.elements.push(el(KIND.Text, { text: s0[1] === "Signature" || s0[1] === "التوقيع" ? "التوقيع" : "الختم", textEn: s0[2], xMm: s0[0], yMm: y + 1, widthMm: w, heightMm: needMm(8), z: nextZ(foot), style: { fontSizePt: 8, color: BRAND.muted } }));
+            });
+            foot.heightMm = Math.max(foot.heightMm, y + needMm(8) + 3);
+        },
+        "add-totals": function () {
+            var n = 0;
+            allElements().forEach(function (x) { if (x.e.kind === KIND.Table) { x.e.columns.forEach(function (c) { var f = fieldOf(c.fieldKey); if (f && f.type === 3 && !/Price|Rate|Balance/.test(c.fieldKey)) { c.total = AGG.Sum; n++; } }); } });
+            if (!n) { return AR ? "لا توجد أعمدة مبالغ في الجدول." : "The table has no amount columns."; }
+        },
+        "remove-logo": function () { removeWhere(function (e) { return e.kind === KIND.Image && (e.imageRole === 1 || e.imageRole === 4); }); },
+        "remove-qr": function () { removeWhere(function (e) { return e.kind === KIND.QrCode; }); },
+        striped: function (arg) { allElements().forEach(function (x) { if (x.e.kind === KIND.Table) { x.e.striped = arg !== "off"; } }); },
+        bilingual: function (arg) { allElements().forEach(function (x) { if (x.e.kind === KIND.Table || (x.e.kind === KIND.Text && x.e.textEn)) { x.e.bilingual = arg !== "off"; } }); }
+    };
+    function removeWhere(pred) { S.layout.bands.forEach(function (b) { b.elements = b.elements.filter(function (e) { return !pred(e); }); }); S.selection = []; }
+
+    // ---- the review: rules a printed page should keep, each with a one-click fix ----
+    function hue(hex) {
+        var m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) { return null; }
+        var n = parseInt(m[1], 16), r = (n >> 16) / 255, g = ((n >> 8) & 255) / 255, b2 = (n & 255) / 255;
+        var mx = Math.max(r, g, b2), mn = Math.min(r, g, b2), d = mx - mn; if (d < 0.15) { return null; }
+        var h = mx === r ? ((g - b2) / d) % 6 : mx === g ? (b2 - r) / d + 2 : (r - g) / d + 4;
+        return (h * 60 + 360) % 360;
+    }
+    function review() {
+        var out = [], cw = contentWidthMm();
+        allElements().forEach(function (x) {
+            var e = x.e, s0 = e.style || {};
+            if ((e.xMm || 0) + (e.widthMm || 0) > cw + 0.5) {
+                out.push({ t: AR ? "عنصر يخرج عن عرض الصفحة وسيُقصّ عند الطباعة." : "An element runs past the page width and will be cut.", fix: function () { e.widthMm = Math.max(5, cw - (e.xMm || 0)); } });
+            }
+            if (textual(e) && (s0.fontSizePt || 9) < 7) {
+                out.push({ t: AR ? "نص بخط أصغر من 7 نقاط يصعب قراءته مطبوعًا." : "Text below 7pt is hard to read on paper.", fix: function () { e.style.fontSizePt = 7; } });
+            }
+            if (textual(e) && e.kind !== KIND.Table && e.kind !== KIND.CrossTab && e.kind !== KIND.SubReport && (e.heightMm || 0) + 0.2 < needMm(s0.fontSizePt || 9)) {
+                out.push({ t: AR ? "مربع نص أقصر من خطه — ستُقصّ الحروف العربية." : "A text box is shorter than its font - Arabic letters will be clipped.", fix: function () { e.heightMm = needMm(e.style.fontSizePt || 9); } });
+            }
+            [["color", "اللون"], ["background", "الخلفية"]].forEach(function (k) {
+                var h = hue(s0[k[0]]);
+                if (h !== null && ((h >= 80 && h <= 170) || (h >= 35 && h < 70))) {
+                    out.push({ t: AR ? ("لون أخضر أو أصفر في " + k[1] + " — خارج ألوان الهوية.") : "A green or amber colour - outside the brand palette.", fix: function () { e.style[k[0]] = k[0] === "background" ? BRAND.soft : BRAND.blue; } });
+                }
+            });
+        });
+        var hasLogo = allElements().some(function (x) { return x.e.kind === KIND.Image && (x.e.imageRole === 1 || x.e.imageRole === 4); });
+        if (!hasLogo && S.layout.page.pageSize !== 5 && S.layout.page.pageSize !== 6) {
+            out.push({ t: AR ? "لا يوجد شعار للشركة في التصميم." : "There is no company logo.", fix: function () { ACT["add-logo"]("company"); } });
+        }
+        allElements().forEach(function (x) {
+            if (x.e.kind !== KIND.Table) { return; }
+            var money = x.e.columns.filter(function (c) { var f = fieldOf(c.fieldKey); return f && f.type === 3 && !/Price|Rate|Balance/.test(c.fieldKey); });
+            if (money.length && !money.some(function (c) { return c.total; })) {
+                out.push({ t: AR ? "في الجدول أعمدة مبالغ بلا سطر إجمالي." : "The table has amount columns with no totals row.", fix: function () { ACT["add-totals"](); } });
+            }
+        });
+        var pageH = contentHeightMm(), used = S.layout.bands.reduce(function (a, b) { return a + (b.kind === BAND.Detail ? 0 : (b.heightMm || 0)); }, 0);
+        if (used > pageH) { out.push({ t: AR ? "الأحزمة الثابتة أطول من الصفحة — لن يتسع المحتوى في صفحة واحدة." : "The fixed bands are taller than the page.", fix: null }); }
+        return out;
+    }
+
+    // ---- the panel ----
+    function aLog(html, me) {
+        var log = $("cbd-assist-log"); if (!log) { return; }
+        var d = document.createElement("div");
+        d.className = "cbd-msg " + (me ? "cbd-msg-me" : "cbd-msg-bot");
+        d.innerHTML = html; log.appendChild(d); log.scrollTop = log.scrollHeight;
+        return d;
+    }
+    function showReview() {
+        var found = review();
+        if (!found.length) { aLog(esc(AR ? "راجعت التصميم: لا ملاحظات — جاهز للطباعة." : "Reviewed: nothing to fix - ready to print.")); return; }
+        var k = found.length, arCount = k === 1 ? "ملاحظة واحدة" : k === 2 ? "ملاحظتين" : k <= 10 ? (k + " ملاحظات") : (k + " ملاحظة");
+        var box = aLog(esc(AR ? ("راجعت التصميم ووجدت " + arCount + ":") : ("I found " + k + " point(s):")));
+        found.slice(0, 8).forEach(function (f) {
+            var row = document.createElement("div"); row.className = "cbd-finding";
+            row.innerHTML = "<div>" + esc(f.t) + "</div>";
+            if (f.fix) {
+                var btn = document.createElement("button"); btn.type = "button"; btn.className = "btn btn-sm btn-light-primary py-1 px-3 fs-8 cbd-fix";
+                btn.textContent = AR ? "أصلحها" : "Fix it";
+                btn.addEventListener("click", function () { snapshot(); f.fix(); renderAll(); btn.disabled = true; btn.textContent = AR ? "تم ✓" : "Done ✓"; });
+                row.appendChild(btn);
+            }
+            box.appendChild(row);
+        });
+    }
+    function runCommand(r) {
+        if (r.intent === "review") { aLog(esc(r.reply)); showReview(); return; }
+        if (r.intent === "none" || r.intent === "help" || !ACT[r.intent]) { aLog(esc(r.reply)); return; }
+        var before = JSON.stringify(S.layout);
+        var undoLen = undoStack.length;
+        snapshot();
+        var msg = ACT[r.intent](r.arg);
+        if (msg === null) { undoStack.length = undoLen; syncUndoButtons(); aLog(esc(r.reply)); return; }   // waits for a confirmation
+        if (typeof msg === "string") { undoStack.length = undoLen; syncUndoButtons(); aLog(esc(msg)); return; }
+        if (JSON.stringify(S.layout) === before) { undoStack.length = undoLen; syncUndoButtons(); aLog(esc(AR ? "لا شيء تغيّر." : "Nothing changed.")); return; }
+        renderAll();
+        aLog(esc(r.reply) + (r.source === "model" ? " <span class='text-muted fs-9'>(" + esc(AR ? "فهمته بالنموذج المحلي" : "understood by the local model") + ")</span>" : "")
+            + " <span class='text-muted fs-9'>" + esc(AR ? "— يمكنك التراجع بزر «تراجع»." : "- Undo takes it back.") + "</span>");
+    }
+    function ask(text) {
+        text = (text || "").trim(); if (!text) { return; }
+        aLog(esc(text), true);
+        var input = $("cbd-assist-input"); if (input) { input.value = ""; input.disabled = true; }
+        var wait = aLog("<span class='spinner-border spinner-border-sm me-2'></span>" + esc(AR ? "أفكّر…" : "Thinking…"));
+        studioFetch("/api/reports/studio/assist", {
+            method: "POST", credentials: "same-origin",
+            headers: { "Content-Type": "application/json", "RequestVerificationToken": token() },
+            body: JSON.stringify({ text: text })
+        }).then(function (res) { return res.ok ? res.json() : null; })
+          .then(function (r) { if (wait) { wait.remove(); } if (r) { runCommand(r); } else { aLog(esc(AR ? "تعذّر الوصول إلى المساعد الآن." : "The assistant is not reachable right now.")); } })
+          .catch(function () { if (wait) { wait.remove(); } aLog(esc(AR ? "تعذّر الوصول إلى المساعد الآن." : "The assistant is not reachable right now.")); })
+          .finally(function () { if (input) { input.disabled = false; input.focus(); } });
+    }
+    function wireAssistant() {
+        var panel = $("cbd-assist"), open = $("cbd-assist-open"); if (!panel || !open) { return; }
+        open.addEventListener("click", function () { panel.classList.toggle("d-none"); if (!panel.classList.contains("d-none")) { var i = $("cbd-assist-input"); if (i) { i.focus(); } } });
+        $("cbd-assist-close").addEventListener("click", function () { panel.classList.add("d-none"); });
+        $("cbd-assist-send").addEventListener("click", function () { ask($("cbd-assist-input").value); });
+        $("cbd-assist-input").addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); ask(this.value); } });
+        Array.prototype.forEach.call(panel.querySelectorAll("[data-assist-say]"), function (b) { b.addEventListener("click", function () { ask(b.getAttribute("data-assist-say")); }); });
+    }
+    wireAssistant();
+
     wireStart();
     if ($("cbd-all-tools")) {
         $("cbd-all-tools").addEventListener("change", function () {
