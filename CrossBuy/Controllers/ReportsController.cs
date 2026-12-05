@@ -118,7 +118,7 @@ namespace CrossBuy.Controllers
         public IActionResult Datasets() => View();
 
         [HttpGet]
-        public async Task<IActionResult> Studio(int? open, string? code, CancellationToken cancellationToken)
+        public async Task<IActionResult> Studio(int? open, string? code, string? look, CancellationToken cancellationToken)
         {
             ReportStudioModel model;
             try
@@ -199,13 +199,24 @@ namespace CrossBuy.Controllers
                         // the column list was in state but Studio V2 draws the Visual layout, so "edit the
                         // current look" showed a blank page. StarterFor lays the report's title, date and
                         // table onto it, which is the look being edited.
-                        Visual = ReportVisualLayout.StarterFor(
-                            definition.TitleAr ?? definition.TitleEn ?? code, definition.Columns),
+                        // THE LOOK the author picked in the start gallery (ReportLayoutGallery): a designed family
+                        // built from this dataset's own fields. No look = the plain starter, exactly as before. A
+                        // family the dataset cannot fill (no field to group by, nothing to categorise) opens the
+                        // plain look and SAYS so - the studio shows the notice rather than a half-built page.
+                        Visual = BuildLook(look, definition.TitleAr ?? definition.TitleEn ?? code, definition.Columns),
                     };
                 }
             }
 
             return View(model);
+        }
+
+        private ReportVisualLayout BuildLook(string? look, string title, IReadOnlyList<ReportColumn> columns)
+        {
+            if (!ReportLayoutGallery.IsKnown(look)) return ReportVisualLayout.StarterFor(title, columns);
+            var built = ReportLayoutGallery.Build(look, title, columns);
+            if (built.FellBack) ViewData["StudioLookFellBack"] = look;
+            return built.Layout;
         }
 
         // =========================================================================================

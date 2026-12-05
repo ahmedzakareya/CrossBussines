@@ -1830,8 +1830,8 @@ namespace CrossBuy.BL.Reporting
             sb.Append(".cbv-foot-no{flex:1 1 0;text-align:end;white-space:nowrap;unicode-bidi:isolate}");
             sb.Append(".cbv-table{width:100%;border-collapse:collapse;font-size:inherit;}");
             sb.Append(".cbv-table th,.cbv-table td{border-block-end:.2mm solid #ccc;padding:.6mm 1mm;}");
-            sb.Append(".cbv-table thead th{border-block-end:.4mm solid #0E4A9E;font-weight:700;}");
-            sb.Append(".cbv-table tfoot td{border-block-start:.4mm solid #0E4A9E;font-weight:700;}");
+            sb.Append(".cbv-table thead th{border-block-end:.5mm solid #1F2D4D;color:#1F2D4D;font-weight:700;}");
+            sb.Append(".cbv-table tfoot td{border-block-start:.5mm solid #1F2D4D;color:#1F2D4D;font-weight:700;}");
 
             // A CROSS-TAB'S ROW HEADINGS ARE <th scope=row>, so they need the column headings' weight
             // without their bottom rule — the grid reads as a matrix, not as a stack of tables.

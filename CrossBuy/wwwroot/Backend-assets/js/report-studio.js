@@ -2051,6 +2051,34 @@
                 applyDraft({ templateId: 0, datasetCode: "", name: "", nameEn: "", columns: [], filters: [], sorts: [], parameters: {}, visual: blankLayout() });
             });
         }
+        // STEP 2 - THE LOOK (ReportLayoutGallery). A data set card no longer opens the plain starter at once: it
+        // asks which designed look to build from that data, and the chosen card opens ?code=...&look=... . A page
+        // without the gallery keeps the plain link it always was.
+        var lookStep = $("cbd-look-step"), lookHref = null;
+        function showLooks(on) {
+            Array.prototype.forEach.call(document.querySelectorAll(".cbd-start-group"), function (g) { g.classList.toggle("d-none", on); });
+            var bar = $("cbd-start-searchbar"); if (bar) { bar.classList.toggle("d-none", on); }
+            if (on) { $("cbd-start-none").classList.add("d-none"); }
+            if (lookStep) { lookStep.classList.toggle("d-none", !on); }
+        }
+        if (lookStep) {
+            Array.prototype.forEach.call(document.querySelectorAll(".cbd-start-card"), function (a) {
+                a.addEventListener("click", function (e) {
+                    e.preventDefault();
+                    lookHref = a.getAttribute("href");
+                    var t = a.querySelector(".fw-bold"); $("cbd-look-for").textContent = t ? t.textContent : (a.getAttribute("data-start-code") || "");
+                    showLooks(true);
+                });
+            });
+            Array.prototype.forEach.call(document.querySelectorAll(".cbd-look-card"), function (c) {
+                c.addEventListener("click", function (e) {
+                    e.preventDefault(); if (!lookHref) { return; }
+                    location.href = lookHref + (lookHref.indexOf("?") >= 0 ? "&" : "?") + "look=" + encodeURIComponent(c.getAttribute("data-look"));
+                });
+            });
+            var back = $("cbd-look-back"); if (back) { back.addEventListener("click", function () { showLooks(false); }); }
+            var sm = $("cbd-start-modal"); if (sm) { sm.addEventListener("show.bs.modal", function () { showLooks(false); }); }
+        }
         var change = $("cbd-start-open");
         if (change) {
             change.addEventListener("click", function () {

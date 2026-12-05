@@ -94,11 +94,11 @@ namespace CrossBuy.BL.Reporting
             sb.Append(".cbrep-notice-body h4{margin:0 0 1px;font-size:10pt;font-weight:700;}");
             sb.Append(".cbrep-notice-body div{font-size:8.5pt;font-weight:500;}");
 
-            sb.Append(".cbrep-notice-preview{background:").Append(b.WarningSurface)
-              .Append(";border-color:").Append(b.WarningBorder)
-              .Append(";color:").Append(b.WarningText).Append(";}");
-            sb.Append(".cbrep-notice-preview .cbrep-notice-tile{background:").Append(b.WarningColor)
-              .Append(";color:").Append(b.WarningInverse).Append(";}");
+            // THE PREVIEW NOTICE IS THE BRAND'S SOFT BLUE, not the warning amber (owner: amber/yellow is rejected
+            // everywhere). It informs - "limited rows, not the final copy" - and changes nothing about the numbers;
+            // the truncation notice below keeps the danger tone because that one does.
+            sb.Append(".cbrep-notice-preview{background:#EDF1F8;border-color:#3A5795;color:#1F2D4D;}");
+            sb.Append(".cbrep-notice-preview .cbrep-notice-tile{background:#3A5795;color:#FFFFFF;}");
 
             sb.Append(".cbrep-notice-truncated{background:").Append(b.DangerSurface)
               .Append(";border-color:").Append(b.DangerBorder)

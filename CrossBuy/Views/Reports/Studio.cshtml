@@ -243,6 +243,18 @@
 
     <div class="app-container container-fluid">
 
+        @if (ViewData["StudioLookFellBack"] is string fellBack)
+        {
+            var fam = ReportLayoutGallery.Families.FirstOrDefault(f => f.Key == fellBack);
+            <div class="notice d-flex align-items-center bg-light-primary rounded border-primary border border-dashed p-4 mb-5">
+                <i class="ki-outline ki-information-5 fs-2tx text-primary me-4"></i>
+                <div class="fs-6 text-gray-800">
+                    @(arabic ? $"شكل «{fam?.TitleAr}» {fam?.NeedsAr} ولا يوجد في هذه البيانات، ففُتح الشكل البسيط. يمكنك اختيار شكل آخر من «ماذا تطبع؟»."
+                             : $"The “{fam?.TitleEn}” look {fam?.NeedsEn?.ToLowerInvariant()} and this data has none, so the plain look opened. You can pick another from “What to print?”.")
+                </div>
+            </div>
+        }
+
         @if (Model.HasNoDatasets)
         {
             @* A REAL STATE, not an error page: nothing this caller may build over. *@
@@ -702,6 +714,23 @@
         ["Platform"] = ("المنصة", "Platform"), ["Manufacturing"] = ("التصنيع", "Manufacturing"),
     };
     string ModuleName(string code) => moduleNames.TryGetValue(code, out var n) ? (arabic ? n.Ar : n.En) : code;
+    string LookThumb(string key)
+    {
+        const string N = "#1F2D4D", B = "#3A5795", S = "#EDF1F8", R = "#DBDFE9";
+        string rows(double y0, int n, double x = 14, double w = 132) { var sb = new System.Text.StringBuilder(); for (int i = 0; i < n; i++) sb.Append($"<rect x='{x}' y='{y0 + i * 7}' width='{w}' height='1.2' fill='{R}'/>"); return sb.ToString(); }
+        string head = $"<rect x='14' y='10' width='18' height='12' rx='2' fill='{S}' stroke='{R}'/><rect x='92' y='11' width='54' height='5' rx='1' fill='{N}'/><rect x='112' y='19' width='34' height='2.5' rx='1' fill='{R}'/><rect x='14' y='26' width='132' height='1.4' fill='{N}'/>";
+        string inner = key switch
+        {
+            "invoice" => head + $"<rect x='14' y='31' width='132' height='16' rx='2' fill='{S}' stroke='{R}'/><rect x='14' y='51' width='132' height='1.4' fill='{N}'/>" + rows(58, 4) + $"<rect x='96' y='86' width='50' height='9' rx='1.5' fill='{N}'/><rect x='14' y='92' width='34' height='1' fill='#78829D'/>",
+            "receipt" => $"<rect x='55' y='6' width='50' height='98' rx='3' fill='#fff' stroke='{R}'/><rect x='72' y='11' width='16' height='9' rx='2' fill='{S}' stroke='{R}'/><rect x='64' y='24' width='32' height='4' rx='1' fill='{B}'/><rect x='60' y='32' width='40' height='1' fill='{R}'/>" + rows(38, 5, 61, 38) + $"<rect x='66' y='76' width='28' height='8' rx='1' fill='{N}'/><rect x='60' y='90' width='40' height='1' fill='{R}'/>",
+            "statement" => head + $"<rect x='14' y='31' width='132' height='10' rx='2' fill='{S}'/><rect x='18' y='34' width='50' height='4' rx='1' fill='{N}'/><rect x='14' y='45' width='132' height='1.4' fill='{N}'/>" + rows(51, 4) + $"<rect x='14' y='82' width='41' height='14' rx='2' fill='{S}' stroke='{R}'/><rect x='59' y='82' width='41' height='14' rx='2' fill='{S}' stroke='{R}'/><rect x='104' y='82' width='42' height='14' rx='2' fill='{N}'/>",
+            "grouped" => head + $"<rect x='14' y='31' width='132' height='7' rx='1' fill='{S}'/><rect x='14' y='31' width='2' height='7' fill='{B}'/>" + rows(42, 2) + $"<rect x='100' y='54' width='46' height='1.2' fill='{B}'/><rect x='14' y='58' width='132' height='7' rx='1' fill='{S}'/><rect x='14' y='58' width='2' height='7' fill='{B}'/>" + rows(69, 2) + $"<rect x='14' y='86' width='132' height='9' rx='1.5' fill='{N}'/>",
+            "summary" => head + $"<rect x='14' y='31' width='41' height='13' rx='2' fill='{S}' stroke='{R}'/><rect x='59' y='31' width='41' height='13' rx='2' fill='{S}' stroke='{R}'/><rect x='104' y='31' width='42' height='13' rx='2' fill='{S}' stroke='{R}'/>"
+                         + $"<rect x='14' y='50' width='96' height='5' rx='1' fill='{B}'/><rect x='14' y='58' width='70' height='5' rx='1' fill='{B}'/><rect x='14' y='66' width='50' height='5' rx='1' fill='{B}' opacity='.7'/><rect x='14' y='74' width='30' height='5' rx='1' fill='{B}' opacity='.5'/>" + rows(86, 2),
+            _ => $"<rect x='14' y='10' width='70' height='6' rx='1' fill='{N}'/><rect x='110' y='11' width='36' height='3' rx='1' fill='{R}'/><rect x='14' y='26' width='132' height='1.2' fill='{N}'/>" + rows(33, 9),
+        };
+        return $"<svg viewBox='0 0 160 110' width='160' height='110' aria-hidden='true'><rect x='4' y='2' width='152' height='106' rx='4' fill='#fff'/>{inner}</svg>";
+    }
     var groups = Model.Datasets.GroupBy(d => d.Module).OrderBy(g => ModuleName(g.Key), StringComparer.CurrentCulture);
     <div class="modal fade" id="cbd-start-modal" tabindex="-1" aria-hidden="true" aria-labelledby="cbd-start-title">
         <div class="modal-dialog modal-dialog-scrollable modal-fullscreen-lg-down modal-xl">
@@ -715,7 +744,7 @@
                         <i class="ki-outline ki-cross fs-2"></i>
                     </div>
                 </div>
-                <div class="px-8 pt-5 pb-3 border-bottom">
+                <div class="px-8 pt-5 pb-3 border-bottom" id="cbd-start-searchbar">
                     <div class="position-relative">
                         <i class="ki-outline ki-magnifier fs-3 text-gray-500 position-absolute top-50 translate-middle-y ms-4"></i>
                         <input id="cbd-start-search" type="search" class="form-control form-control-solid ps-12"
@@ -749,6 +778,36 @@
                         </div>
                     }
                     <div id="cbd-start-none" class="text-center text-muted py-10 d-none">@(arabic ? "لا يوجد ما يطابق بحثك." : "Nothing matches your search.")</div>
+
+                    @* STEP 2 — THE LOOK (ReportLayoutGallery). Each family is built from the chosen data's own fields, so
+                       every card works for every data set; the two that need a particular kind of field say so. *@
+                    <div id="cbd-look-step" class="d-none">
+                        <div class="d-flex align-items-center gap-3 mb-5">
+                            <button type="button" id="cbd-look-back" class="btn btn-sm btn-icon btn-light-primary" aria-label="@(arabic ? "رجوع" : "Back")"><i class="ki-outline ki-arrow-right fs-3 cbd-flip"></i></button>
+                            <div>
+                                <div class="fs-4 fw-bold text-gray-900">@(arabic ? "اختر الشكل" : "Choose the look")</div>
+                                <div class="text-muted fs-7">@(arabic ? "للبيانات: " : "For: ")<span id="cbd-look-for" class="fw-semibold text-gray-800"></span></div>
+                            </div>
+                        </div>
+                        <div class="row g-5">
+                            @foreach (var f in ReportLayoutGallery.Families)
+                            {
+                                <div class="col-12 col-md-6 col-xl-4">
+                                    <a href="#" data-look="@f.Key" class="cbd-look-card d-flex flex-column h-100 rounded border border-gray-300 overflow-hidden text-gray-800">
+                                        <span class="cbd-look-thumb d-flex align-items-center justify-content-center bg-light py-4">@Html.Raw(LookThumb(f.Key))</span>
+                                        <span class="d-flex flex-column p-4 gap-1">
+                                            <span class="fw-bold fs-6">@(arabic ? f.TitleAr : f.TitleEn)</span>
+                                            <span class="text-muted fs-8">@(arabic ? f.DescriptionAr : f.DescriptionEn)</span>
+                                            @if (f.NeedsAr != null)
+                                            {
+                                                <span class="badge badge-light-primary fs-9 mt-1 align-self-start"><i class="ki-outline ki-information-2 fs-9 text-primary me-1"></i>@(arabic ? f.NeedsAr : f.NeedsEn)</span>
+                                            }
+                                        </span>
+                                    </a>
+                                </div>
+                            }
+                        </div>
+                    </div>
                 </div>
                 <div class="modal-footer py-3 justify-content-between">
                     <button type="button" id="cbd-start-blank" class="btn btn-sm btn-light">
@@ -773,6 +832,10 @@
     .cbd-datacard .cbd-tool { text-align: start; }
     .cbd-start-card { background: #fff; transition: border-color .15s, box-shadow .15s; }
     .cbd-start-card:hover, .cbd-start-card:focus { border-color: #3A5795 !important; box-shadow: 0 2px 10px rgba(58,87,149,.12); }
+    .cbd-look-card { background: #fff; transition: border-color .15s, box-shadow .15s; }
+    .cbd-look-card:hover, .cbd-look-card:focus { border-color: #3A5795 !important; box-shadow: 0 2px 12px rgba(58,87,149,.16); }
+    [dir=rtl] .cbd-look-thumb svg { transform: scaleX(-1); }
+    html:not([dir=rtl]) .cbd-flip { transform: scaleX(-1); }
     .cbd-start-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     /* Where the automatic page number will print: drawn on the sheet so nobody designs over it. */
     .cbd-pageno-zone { position: absolute; display: flex; align-items: center; justify-content: space-between; gap: 8px;
