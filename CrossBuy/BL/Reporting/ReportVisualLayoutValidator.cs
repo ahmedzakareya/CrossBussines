@@ -227,6 +227,8 @@ namespace CrossBuy.BL.Reporting
                 HeightMm = e.HeightMm,
                 Z = e.Z,
                 Style = ValidateStyle(e.Style, result, strict),
+                Bilingual = e.Bilingual,
+                Striped = e.Striped && e.Kind == ReportElementKind.Table,
             };
 
             switch (e.Kind)
@@ -331,6 +333,25 @@ namespace CrossBuy.BL.Reporting
                     if (!AggregateAllowed(field!, e.Aggregate, result, strict)) return null;
                     clean.FieldKey = field!.Key;
                     clean.Aggregate = e.Aggregate;
+                    clean.ShareOfTotal = e.ShareOfTotal;
+                    break;
+                }
+
+                case ReportElementKind.AmountWords:
+                {
+                    // MEASURED LIKE A SUMMARY, by the same two gates, and refused in the page bands for the same
+                    // reason a chart is: they have no scope of rows to add up. The currency is a CODE from a fixed
+                    // table - an unknown one is dropped to "number words only" rather than printed as typed.
+                    if (band.Kind is ReportBandKind.PageHeader or ReportBandKind.PageFooter)
+                    {
+                        Reject(result, strict, "An amount in words adds up a scope of rows and belongs in a report or group band.");
+                        return null;
+                    }
+                    if (!Bind(e.FieldKey, fields, permitted, result, strict, out var amount)) return null;
+                    if (!AggregateAllowed(amount!, e.Aggregate, result, strict)) return null;
+                    clean.FieldKey = amount!.Key;
+                    clean.Aggregate = e.Aggregate;
+                    clean.Text = ReportAmountWords.Known(e.Text) ? e.Text!.Trim().ToUpperInvariant() : null;
                     break;
                 }
 
@@ -460,7 +481,7 @@ namespace CrossBuy.BL.Reporting
                         // and got a chart answering a different question would have no way to tell.
                         if (!string.IsNullOrWhiteSpace(e.SeriesFieldKey))
                         {
-                            if (clean.ChartKind == ReportChartKind.Pie)
+                            if (clean.ChartKind is ReportChartKind.Pie or ReportChartKind.Stacked)
                             {
                                 Reject(result, strict,
                                     "A pie chart's slices are already its categories; it takes no series field. "

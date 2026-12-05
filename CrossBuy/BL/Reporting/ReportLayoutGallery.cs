@@ -1,24 +1,24 @@
 namespace CrossBuy.BL.Reporting
 {
 	// ============================================================================================
-	// REPORT STUDIO — THE LAYOUT GALLERY (owner 2026-12-05, phase 1 of the AI-assisted studio).
+	// REPORT STUDIO — THE LAYOUT GALLERY (owner 2026-12-05).
 	//
-	// Opening a new report used to give one look for every dataset: a title, a date and a plain table
-	// (ReportVisualLayout.StarterFor). The gallery offers DESIGNED looks instead — an invoice, a receipt, an
-	// account statement, a grouped list with subtotals, a summary with KPI cards and a chart — each BUILT
-	// from the chosen dataset's own fields, so one family serves every dataset rather than one hand-made
-	// layout per report.
+	// Opening a new report used to give one look for every dataset (title, date, plain table). The gallery
+	// offers DESIGNED looks instead — a tax invoice, an 80 mm receipt, an account statement, a grouped list
+	// with each group's share, a one-page executive summary — each BUILT from the chosen dataset's own fields,
+	// so one family serves every dataset. The shapes follow the approved mock (owner: «كدا تمام اوي نفذ»),
+	// which itself follows the research: the amount due is the largest figure; Arabic leads and English
+	// follows; light dividers instead of heavy borders; totals in one block; a statement shows its balance in
+	// seconds and its ageing as a band; a summary is one page of few KPIs.
 	//
-	// WHAT IT IS NOT: a second layout format or a privileged path. Every family returns an ordinary
-	// ReportVisualLayout that the Studio opens, the validator re-checks, and the author edits, versions and
-	// forks like any other. Phase 2's AI "suggest a design" picks a family and its fields and calls THIS —
-	// the model never writes a layout itself (a full layout at the local model's speed is minutes; a pick is
-	// seconds), and it never sees a row: only field names and types.
+	// FULL FLEXIBILITY IS THE CONTRACT: every family returns an ordinary ReportVisualLayout of ordinary
+	// elements. The author moves, deletes, restyles and rebinds any of it in the Studio, the validator
+	// re-checks it, versions and forks work as for anything else. Nothing here is privileged.
 	//
-	// The fields are read from the definition's metadata by role (a document number, a date, the party, the
-	// money columns, a groupable field). A family that needs a role the dataset lacks (grouped needs a
-	// groupable field; the summary needs a category) says so through `FellBack` and builds the plain look,
-	// never a half-built page. Colours are the brand palette: navy, blue, soft blue; no green, no amber.
+	// Fields are read by ROLE from the definition's metadata (document number, date, due date, party,
+	// amounts, a groupable field, a debt-age bucket…). A role the dataset lacks is simply left out of the
+	// page; a family that cannot stand without one (grouped needs a groupable field; the summary needs a
+	// category) builds the plain look and says so (`FellBack`). Colours: navy, blue, soft blue; no green, no amber.
 	// ============================================================================================
 	public static class ReportLayoutGallery
 	{
@@ -26,14 +26,13 @@ namespace CrossBuy.BL.Reporting
 
 		public sealed record Family(string Key, string TitleAr, string TitleEn, string DescriptionAr, string DescriptionEn, string? NeedsAr, string? NeedsEn);
 
-		/// The families in the order the gallery shows them. The plain look stays, last: some authors want the bare table.
 		public static readonly IReadOnlyList<Family> Families = new[]
 		{
-			new Family(Invoice, "فاتورة / مستند", "Invoice / document", "ترويسة بالشعار، بيانات المستند في مربع، جدول الأصناف، والإجماليات مع التوقيع والختم.", "Letterhead with logo, the document's details in a box, the lines table, totals with signature and stamp.", null, null),
-			new Family(Receipt, "إيصال حراري", "Thermal receipt", "ورق ٨٠ مم: الشعار، الرقم والتاريخ، الأصناف، والإجمالي بخط كبير.", "80 mm roll: logo, number and date, the lines, the total in large type.", null, null),
-			new Family(Statement, "كشف حساب", "Account statement", "ترويسة، صاحب الحساب، الحركات بالتاريخ، وبطاقات الإجماليات في الآخر.", "Letterhead, the account holder, movements by date, total cards at the end.", null, null),
-			new Family(Grouped, "قائمة مجمّعة بإجماليات", "Grouped list with subtotals", "الصفوف مقسّمة بمجموعات، لكل مجموعة إجمالي، وإجمالي عام في الآخر.", "Rows split into groups, a subtotal per group and a grand total at the end.", "يحتاج حقلًا يمكن التجميع به", "Needs a field to group by"),
-			new Family(Summary, "ملخص برسم بياني", "Summary with chart", "بطاقات أرقام في الأعلى، رسم بياني، ثم التفاصيل.", "KPI cards on top, a chart, then the details.", "يحتاج حقلًا نصيًا للتصنيف", "Needs a text field to categorise by"),
+			new Family(Invoice, "فاتورة ضريبية / مستند", "Tax invoice / document", "ترويسة بالشعار، شريط بيانات المستند، بطاقتا «من» و«إلى»، جدول الأصناف، كتلة الإجماليات والمستحق بخط كبير، المبلغ بالحروف، السداد والختم.", "Letterhead, the document's facts strip, From and Bill-to cards, the lines, the totals block with the amount due large, amount in words, payment and stamp.", null, null),
+			new Family(Receipt, "إيصال حراري 80 مم", "80 mm receipt", "فاتورة مبسطة: بيانات المحل والإيصال، الأصناف، الإجمالي بخط كبير، ورمز QR.", "Simplified invoice: shop and receipt details, the lines, the total large, a QR code.", null, null),
+			new Family(Statement, "كشف حساب", "Account statement", "صاحب الحساب وتاريخ الكشف، بطاقات الأرصدة، شريط أعمار الديون، والحركات بالتاريخ.", "Account holder and statement date, balance cards, the ageing band, movements by date.", null, null),
+			new Family(Grouped, "قائمة مجمّعة بإجماليات", "Grouped list with subtotals", "كل مجموعة بعنوانها ونسبتها من الإجمالي، إجمالي لكل مجموعة تحت أعمدته، وإجمالي عام.", "Each group with its heading and share of the total, a subtotal under its columns, a grand total.", "يحتاج حقلًا يمكن التجميع به", "Needs a field to group by"),
+			new Family(Summary, "ملخص الإدارة (صفحة واحدة)", "Executive summary (one page)", "بطاقات المؤشرات، رسم شهري، التوزيع حسب التصنيف، ثم التفاصيل.", "KPI cards, a monthly chart, the split by category, then the details.", "يحتاج حقلًا نصيًا للتصنيف", "Needs a text field to categorise by"),
 			new Family(Plain, "بسيط", "Plain", "العنوان والتاريخ وجدول واحد، كما كان.", "Title, date and one table, as before.", null, null),
 		};
 
@@ -41,101 +40,126 @@ namespace CrossBuy.BL.Reporting
 
 		public sealed record Result(ReportVisualLayout Layout, bool FellBack);
 
-		// ---- palette & type ------------------------------------------------------------------------
-		private const string Navy = "#1F2D4D", Blue = "#3A5795", Soft = "#EDF1F8", Ink = "#071437", Muted = "#78829D", Rule = "#DBDFE9", White = "#FFFFFF";
+		// ---- palette ---------------------------------------------------------------------------------
+		private const string Navy = "#1F2D4D", Blue = "#3A5795", Soft = "#EDF1F8", Soft2 = "#F6F8FC", Ink = "#071437", Body = "#4B5675", Muted = "#78829D", Rule = "#DBDFE9", White = "#FFFFFF", SoftText = "#B9C3DA";
 
-		private static ReportPageSetup A4() => new() { PageSize = ReportPageSize.A4, MarginTopMm = 14, MarginBottomMm = 12, MarginLeftMm = 15, MarginRightMm = 15, ShowHeader = false, ShowFooter = false, ShowPageNumbers = false, RepeatHeaderRow = true };
+		private static ReportPageSetup A4() => new() { PageSize = ReportPageSize.A4, MarginTopMm = 13, MarginBottomMm = 12, MarginLeftMm = 14, MarginRightMm = 14, ShowHeader = false, ShowFooter = false, ShowPageNumbers = false, RepeatHeaderRow = true };
 		private static ReportPageSetup Roll() => new() { PageSize = ReportPageSize.Thermal80, MarginTopMm = 4, MarginBottomMm = 4, MarginLeftMm = 4, MarginRightMm = 4, ShowHeader = false, ShowFooter = false, ShowPageNumbers = false, RepeatHeaderRow = false };
-
 		private static double Need(double pt) => HospitalDeskLayouts.Need(pt);
 
+		// ---- element helpers -------------------------------------------------------------------------
 		private sealed class B
 		{
 			private int _n;
 			public string Id() => "g" + (++_n);
 
 			public static ReportElementStyle S(double pt, bool bold = false, string color = Ink, ReportTextAlign align = ReportTextAlign.Start,
-				string? background = null, string? border = null, string? number = null, string? date = null) => new()
+				string? background = null, string? border = null, string? number = null, string? date = null, ReportVerticalAlign v = ReportVerticalAlign.Middle) => new()
 			{
-				FontSizePt = pt, Bold = bold, Color = color, Align = align, VerticalAlign = ReportVerticalAlign.Middle,
+				FontSizePt = pt, Bold = bold, Color = color, Align = align, VerticalAlign = v,
 				Background = background, BorderColor = border, BorderStyle = border == null ? ReportBorderStyle.None : ReportBorderStyle.Solid,
 				BorderWidthMm = 0.3, PaddingMm = background != null ? 1.2 : 0.5, NumberFormat = number, DateFormat = date,
 			};
 
-			public ReportElement Text(string ar, string en, double x, double y, double w, double h, ReportElementStyle s)
-				=> new() { Id = Id(), Kind = ReportElementKind.Text, Text = ar, TextEn = en, XMm = x, YMm = y, WidthMm = w, HeightMm = h, Style = s };
+			public ReportElement Text(string ar, string en, double x, double y, double w, double h, ReportElementStyle s, bool bilingual = false)
+				=> new() { Id = Id(), Kind = ReportElementKind.Text, Text = ar, TextEn = en, XMm = x, YMm = y, WidthMm = w, HeightMm = h, Style = s, Bilingual = bilingual };
+			public ReportElement Label(ReportColumn c, double x, double y, double w)
+				=> Text(c.TitleAr, c.TitleEn, x, y, w, Need(7.5) + Need(6), S(7.5, true, Muted, v: ReportVerticalAlign.Top), bilingual: true);
 			public ReportElement Field(string key, double x, double y, double w, double h, ReportElementStyle s)
 				=> new() { Id = Id(), Kind = ReportElementKind.Field, FieldKey = key, XMm = x, YMm = y, WidthMm = w, HeightMm = h, Style = s };
 			public ReportElement Sys(ReportSystemField f, double x, double y, double w, double h, ReportElementStyle s)
 				=> new() { Id = Id(), Kind = ReportElementKind.SystemField, SystemField = f, XMm = x, YMm = y, WidthMm = w, HeightMm = h, Style = s };
-			public ReportElement Sum(string key, ReportAggregate agg, double x, double y, double w, double h, ReportElementStyle s)
-				=> new() { Id = Id(), Kind = ReportElementKind.Summary, FieldKey = key, Aggregate = agg, XMm = x, YMm = y, WidthMm = w, HeightMm = h, Style = s };
+			public ReportElement Sum(string key, ReportAggregate agg, double x, double y, double w, double h, ReportElementStyle s, bool share = false)
+				=> new() { Id = Id(), Kind = ReportElementKind.Summary, FieldKey = key, Aggregate = agg, ShareOfTotal = share, XMm = x, YMm = y, WidthMm = w, HeightMm = h, Style = s };
+			public ReportElement Words(string key, string? currency, double x, double y, double w, double h, ReportElementStyle s)
+				=> new() { Id = Id(), Kind = ReportElementKind.AmountWords, FieldKey = key, Aggregate = ReportAggregate.Sum, Text = currency, XMm = x, YMm = y, WidthMm = w, HeightMm = h, Style = s };
 			public ReportElement Logo(double x, double y, double w, double h)
 				=> new() { Id = Id(), Kind = ReportElementKind.Image, ImageRole = ReportImageRole.CompanyLogo, Fit = ReportImageFit.Contain, XMm = x, YMm = y, WidthMm = w, HeightMm = h, Style = new ReportElementStyle() };
-			public ReportElement Line(double x, double y, double w, string color = Rule, double width = 0.3)
-				=> new() { Id = Id(), Kind = ReportElementKind.Line, XMm = x, YMm = y, WidthMm = w, HeightMm = 0, Style = new ReportElementStyle { BorderColor = color, BorderWidthMm = width } };
-			public ReportElement Box(double x, double y, double w, double h, string? border, string? fill)
-				=> new() { Id = Id(), Kind = ReportElementKind.Rectangle, XMm = x, YMm = y, WidthMm = w, HeightMm = h, Style = new ReportElementStyle { BorderColor = border, BorderStyle = border == null ? ReportBorderStyle.None : ReportBorderStyle.Solid, BorderWidthMm = 0.3, Background = fill } };
+			public ReportElement Line(double x, double y, double w, string color = Rule, double width = 0.3, ReportBorderStyle style = ReportBorderStyle.None)
+				=> new() { Id = Id(), Kind = ReportElementKind.Line, XMm = x, YMm = y, WidthMm = w, HeightMm = 0, Style = new ReportElementStyle { BorderColor = color, BorderWidthMm = width, BorderStyle = style } };
+			// a VERTICAL rule is a 0.3 mm filled rectangle: the Line element draws a top border only
+			public ReportElement VLine(double x, double y, double h, string color = Rule)
+				=> new() { Id = Id(), Kind = ReportElementKind.Rectangle, XMm = x, YMm = y, WidthMm = 0.3, HeightMm = h, Style = new ReportElementStyle { Background = color, PaddingMm = 0 } };
+			public ReportElement Box(double x, double y, double w, double h, string? border, string? fill, ReportBorderStyle style = ReportBorderStyle.Solid)
+				=> new() { Id = Id(), Kind = ReportElementKind.Rectangle, XMm = x, YMm = y, WidthMm = w, HeightMm = h, Style = new ReportElementStyle { BorderColor = border, BorderStyle = border == null ? ReportBorderStyle.None : style, BorderWidthMm = 0.3, Background = fill } };
+			public ReportElement Qr(string key, double x, double y, double size)
+				=> new() { Id = Id(), Kind = ReportElementKind.QrCode, FieldKey = key, XMm = x, YMm = y, WidthMm = size, HeightMm = size, Style = new ReportElementStyle() };
 			public ReportElement Icon(ReportIcon icon, double x, double y, double size, string color)
 				=> new() { Id = Id(), Kind = ReportElementKind.Icon, Icon = icon, XMm = x, YMm = y, WidthMm = size, HeightMm = size, Style = new ReportElementStyle { Color = color } };
 		}
 
-		/// AN AMOUNT TO ADD UP: money, or a number the dataset sums - but never a unit price, a rate or a quantity
-		/// (an invoice's totals panel printed «السعر 11.00», the sum of two unit prices, which means nothing).
+		// ---- reading the dataset by role ---------------------------------------------------------------
+		private static bool K(ReportColumn c, params string[] parts) => parts.Any(p => c.Key.Contains(p, StringComparison.OrdinalIgnoreCase));
+		private static bool Texty(ReportColumn c) => c.Type is ReportFieldType.String or ReportFieldType.EntityRef;
+		private static string? DateFmt(ReportColumn c) => c.Type is ReportFieldType.Date ? "yyyy-MM-dd" : c.Type is ReportFieldType.DateTime ? "yyyy-MM-dd HH:mm" : null;
+
+		/// AN AMOUNT TO ADD UP: money, or a number the dataset sums - never a unit price, a rate, a quantity, or a
+		/// running balance (summing a balance column adds every row's balance together, which means nothing).
 		private static bool IsAmount(ReportColumn c)
 			=> (c.Type == ReportFieldType.Money || (c.IsNumeric && c.Aggregate == ReportAggregate.Sum))
-			   && !new[] { "Price", "Rate", "Qty", "Quantity", "UnitCost", "Percent", "Pct" }.Any(p => c.Key.Contains(p, StringComparison.OrdinalIgnoreCase));
+			   && !K(c, "Price", "Rate", "Qty", "Quantity", "UnitCost", "Percent", "Pct", "Balance");
 
-		// ---- reading the dataset by role -----------------------------------------------------------
 		private sealed class Roles
 		{
+			public required List<ReportColumn> All { get; init; }
 			public required List<ReportColumn> Visible { get; init; }
-			public ReportColumn? DocNo, DocDate, Party, Company, MainMoney, Category, Group;
-			public List<ReportColumn> Money = new();
-			public List<ReportColumn> HeaderExtras = new();
+			public string Title { get; set; } = "";
+			public ReportColumn? DocNo, DocDate, DueDate, Reference, Status, Party, Company, CompanyAddress, CompanyPhone, CompanyTax, Branch, MainMoney, Category, Group, AgeBucket, Description, Quantity;
+			public List<ReportColumn> Money = new(), PartyExtras = new();
 
 			public static Roles Of(IReadOnlyList<ReportColumn> columns)
 			{
 				var all = columns.Where(c => !c.Internal).ToList();
 				var visible = all.Where(c => c.VisibleByDefault).ToList();
 				if (visible.Count == 0) visible = all;
-				static bool K(ReportColumn c, params string[] parts) => parts.Any(p => c.Key.Contains(p, StringComparison.OrdinalIgnoreCase));
-				bool Texty(ReportColumn c) => c.Type is ReportFieldType.String or ReportFieldType.EntityRef;
+				ReportColumn? Key(params string[] keys) => keys.Select(k => all.FirstOrDefault(c => c.Key.Equals(k, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(c => c != null);
 
-				var r = new Roles { Visible = visible };
-				r.Company = all.FirstOrDefault(c => c.Key.Equals("CompanyName", StringComparison.OrdinalIgnoreCase));
-				// THE DOCUMENT'S number, not a line's: the named keys first, then any "...No" that is not a line,
-				// sequence, phone or account number (a line-number column «م» was taken for the invoice number).
-				string[] docKeys = { "DocumentNo", "InvoiceNo", "ReceiptNo", "OrderNo", "ReturnNo", "VoucherNo", "EntryNo", "QuotationNo", "Number" };
-				r.DocNo = docKeys.Select(k => visible.FirstOrDefault(c => c.Key.Equals(k, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(c => c != null)
+				var r = new Roles { All = all, Visible = visible };
+				r.Company = Key("CompanyName");
+				r.CompanyAddress = Key("CompanyAddress");
+				r.CompanyPhone = Key("CompanyPhone");
+				r.CompanyTax = Key("CompanyTaxNo", "CompanyVatNo", "CompanyTaxNumber", "TaxRegistrationNo");
+				r.Branch = Key("BranchName", "Branch");
+				// THE DOCUMENT'S number, not a line's (a line-number column «م» was once taken for the invoice number)
+				r.DocNo = Key("DocumentNo", "InvoiceNo", "ReceiptNo", "OrderNo", "ReturnNo", "VoucherNo", "EntryNo", "QuotationNo", "Number")
 					?? visible.FirstOrDefault(c => (c.Type is ReportFieldType.String or ReportFieldType.Integer) && (c.Key.EndsWith("No", StringComparison.OrdinalIgnoreCase) || c.Key.EndsWith("Number", StringComparison.OrdinalIgnoreCase))
 						&& !K(c, "Line", "Seq", "Row", "Phone", "Mobile", "Tax", "Iban", "Account"));
-				r.DocDate = visible.FirstOrDefault(c => c.Type is ReportFieldType.Date or ReportFieldType.DateTime);
-				r.Party = visible.FirstOrDefault(c => Texty(c) && K(c, "Customer", "Supplier", "Vendor", "Party", "Patient", "Employee", "Client", "Account"))
-					?? visible.FirstOrDefault(c => Texty(c) && K(c, "Name") && c != r.Company);
+				r.DueDate = all.FirstOrDefault(c => c.Type is ReportFieldType.Date or ReportFieldType.DateTime && K(c, "Due"));
+				r.DocDate = Key("DocumentDate", "InvoiceDate", "Date") ?? visible.FirstOrDefault(c => c.Type is ReportFieldType.Date or ReportFieldType.DateTime && c != r.DueDate);
+				r.Reference = all.FirstOrDefault(c => Texty(c) && K(c, "Reference", "PoNo", "PurchaseOrder", "RefNo") && c != r.DocNo);
+				r.Status = Key("Status", "StatusName", "State");
+				r.Party = all.FirstOrDefault(c => Texty(c) && K(c, "Customer", "Supplier", "Vendor", "Party", "Patient", "Client") && K(c, "Name"))
+					?? all.FirstOrDefault(c => Texty(c) && K(c, "Customer", "Supplier", "Vendor", "Party", "Patient", "Client", "Employee"))
+					?? visible.FirstOrDefault(c => Texty(c) && K(c, "Name") && c != r.Company && c != r.Branch);
+				r.PartyExtras = all.Where(c => Texty(c) && c != r.Party && K(c, "Customer", "Supplier", "Vendor", "Party", "Patient", "Client")
+					&& K(c, "Phone", "Mobile", "Address", "Tax", "Vat", "Code", "Mrn", "File")).Take(3).ToList();
 				r.Money = visible.Where(IsAmount).ToList();
-				string[] preferred = { "GrandTotal", "NetTotal", "Total", "NetAmount", "Amount", "Balance" };
+				string[] preferred = { "GrandTotal", "NetTotal", "Total", "TotalAmount", "NetAmount", "Amount" };
 				r.MainMoney = preferred.Select(p => r.Money.FirstOrDefault(m => m.Key.Equals(p, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(m => m != null) ?? r.Money.LastOrDefault();
-				r.Group = visible.FirstOrDefault(c => c.Groupable && Texty(c) && c != r.DocNo) ?? all.FirstOrDefault(c => c.Groupable && Texty(c));
-				r.Category = r.Group ?? visible.FirstOrDefault(c => Texty(c) && c != r.DocNo && c != r.Company);
-				r.HeaderExtras = visible.Where(c => Texty(c) && c != r.DocNo && c != r.Party && c != r.Company && c != r.Group
-					&& K(c, "Branch", "Warehouse", "Phone", "Address", "Reference", "Status", "Method", "Cashier", "Doctor", "Department")).Take(4).ToList();
+				r.AgeBucket = all.FirstOrDefault(c => Texty(c) && K(c, "Bucket", "Aging", "Ageing", "AgeBand"));
+				r.Group = visible.FirstOrDefault(c => c.Groupable && Texty(c) && c != r.DocNo && c != r.AgeBucket) ?? all.FirstOrDefault(c => c.Groupable && Texty(c));
+				r.Category = r.Group ?? visible.FirstOrDefault(c => Texty(c) && c != r.DocNo && c != r.Company && c != r.Status);
+				r.Description = all.FirstOrDefault(c => Texty(c) && K(c, "Description", "ItemName", "ServiceName")) ?? visible.FirstOrDefault(c => Texty(c) && K(c, "Name") && c != r.Party && c != r.Company && c != r.Branch);
+				r.Quantity = visible.FirstOrDefault(c => c.IsNumeric && K(c, "Qty", "Quantity"));
 				return r;
 			}
 
-			/// The line columns: what the table shows once the header has taken the document's own fields.
-			public List<ReportColumn> Lines(bool documentHeader, ReportColumn? exclude = null)
+			/// The line columns once the header has taken the document's own fields (they repeat on every line).
+			public List<ReportColumn> Lines(bool documentHeader, params ReportColumn?[] exclude)
 			{
-				var used = new HashSet<ReportColumn>();
-				if (documentHeader) { foreach (var c in new[] { DocNo, DocDate, Party, Company }) if (c != null) used.Add(c); foreach (var c in HeaderExtras) used.Add(c); }
-				if (exclude != null) used.Add(exclude);
-				var lines = Visible.Where(c => !used.Contains(c)).ToList();
+				var used = new HashSet<ReportColumn>(exclude.Where(c => c != null).Cast<ReportColumn>());
+				if (documentHeader)
+					foreach (var c in new[] { DocNo, DocDate, DueDate, Reference, Status, Party, Company, CompanyAddress, CompanyPhone, CompanyTax, Branch }.Concat(PartyExtras))
+						if (c != null) used.Add(c);
+				var lines = Visible.Where(c => !used.Contains(c) && !K(c, "Company")).ToList();
 				return lines.Count > 0 ? lines : Visible.ToList();
 			}
 		}
 
-		// ---- the table, scaled to the paper (the same arithmetic as StarterFor) -----------------------
-		private static ReportElement Table(B b, IReadOnlyList<ReportColumn> cols, double width, double rowMm, bool totals, int maxCols = 9)
+		// ---- the table, scaled to the paper; returns where each column sits so totals can align under it --
+		private sealed record Col(string Key, double X, double W);
+
+		private static (ReportElement Table, List<Col> Cols) Table(B b, IReadOnlyList<ReportColumn> cols, double width, double rowMm, bool totals, int maxCols = 9, bool bilingual = true)
 		{
 			var use = cols.Take(maxCols).ToList();
 			double declared = use.Sum(c => c.WidthMm > 0 ? c.WidthMm : 0);
@@ -143,19 +167,23 @@ namespace CrossBuy.BL.Reporting
 			double each = unsized > 0 ? Math.Max(0, width - declared) / unsized : 0;
 			if (unsized > 0 && each < 12) each = 12;
 			double total = declared + unsized * each, scale = total > 0 ? width / total : 1;
-			var t = new ReportElement { Id = b.Id(), Kind = ReportElementKind.Table, XMm = 0, YMm = 0, WidthMm = width, HeightMm = rowMm, Style = B.S(8.5) };
+			var t = new ReportElement { Id = b.Id(), Kind = ReportElementKind.Table, XMm = 0, YMm = 0, WidthMm = width, HeightMm = rowMm, Style = B.S(8.5), Striped = true, Bilingual = bilingual };
+			var pos = new List<Col>(); double x = 0;
 			foreach (var c in use)
+			{
+				double w = Math.Clamp((c.WidthMm > 0 ? c.WidthMm : each) * scale, 5, width);
 				t.Columns.Add(new ReportTableColumn
 				{
-					FieldKey = c.Key, HeaderText = null, Format = c.Format,
-					WidthMm = Math.Clamp((c.WidthMm > 0 ? c.WidthMm : each) * scale, 5, width),
+					FieldKey = c.Key, HeaderText = null, Format = c.Format, WidthMm = w,
 					Align = c.EffectiveAlign == ReportAlign.End ? ReportTextAlign.End : c.EffectiveAlign == ReportAlign.Center ? ReportTextAlign.Center : ReportTextAlign.Start,
 					Total = totals && IsAmount(c) ? ReportAggregate.Sum : ReportAggregate.None,
 				});
-			return t;
+				pos.Add(new Col(c.Key, x, w)); x += w;
+			}
+			return (t, pos);
 		}
 
-		private static ReportBand Band(ReportBandKind kind, double h, string? group = null) => new() { Kind = kind, HeightMm = h, GroupFieldKey = group };
+		private static ReportBand Band(ReportBandKind kind, double h = 0, string? group = null) => new() { Kind = kind, HeightMm = h, GroupFieldKey = group };
 
 		private static ReportVisualLayout Layout(ReportPageSetup page, params ReportBand[] bands)
 		{
@@ -164,52 +192,74 @@ namespace CrossBuy.BL.Reporting
 			return l;
 		}
 
-		/// The letterhead every A4 family opens with: the logo at the start edge (the company name beside it when the
-		/// dataset carries one), the report's own name at the end edge, the print date under it, a navy rule.
-		/// The NAME is the ReportName system field, never frozen text, so renaming the report renames the heading.
-		private static double Letterhead(B b, ReportBand band, Roles r, double W, double y = 0)
+		/// THE LETTERHEAD: logo and company at the start edge (name, then address/phone/tax lines when the dataset
+		/// carries them), the report's own name large at the end edge with the status chip (or the print time), then
+		/// a navy rule. The heading is the ReportName system field, never frozen text, so renaming the report renames it.
+		private static double Letterhead(B b, ReportBand band, Roles r, double W, bool document = false, string? title = null)
 		{
-			band.Elements.Add(b.Logo(0, y, 30, 18));
-			if (r.Company != null) band.Elements.Add(b.Field(r.Company.Key, 32, y + 4, W * 0.4, Need(10), B.S(10, true, Navy)));
-			band.Elements.Add(b.Sys(ReportSystemField.ReportName, W * 0.45, y + 1, W * 0.55, Need(17), B.S(17, true, Navy, ReportTextAlign.End)));
-			band.Elements.Add(b.Sys(ReportSystemField.CurrentDateTime, W * 0.45, y + 1 + Need(17), W * 0.55, Need(8), B.S(8, color: Muted, align: ReportTextAlign.End)));
-			y += 21;
-			band.Elements.Add(b.Line(0, y, W, Navy, 0.6));
-			return y + 3;
+			band.Elements.Add(b.Logo(0, 0, 16, 16));
+			double tx = 19, ty = 1;
+			if (r.Company != null) { band.Elements.Add(b.Field(r.Company.Key, tx, ty, W * 0.5, Need(13), B.S(13, true, Navy))); ty += Need(13); }
+			var meta = new[] { r.CompanyAddress, r.CompanyPhone, r.CompanyTax, r.Branch }.Where(c => c != null).Cast<ReportColumn>().Take(2).ToList();
+			foreach (var m in meta) { band.Elements.Add(b.Field(m.Key, tx, ty, W * 0.5, Need(7.5), B.S(7.5, color: Muted))); ty += Need(7.5); }
+			// A LONG NAME takes two lines at a smaller size rather than overrunning its box.
+			bool longName = (title ?? "").Length > 24;
+			double tpt = longName ? 15 : 19, th = longName ? Need(15) * 2 - 1 : Need(19);
+			band.Elements.Add(b.Sys(ReportSystemField.ReportName, W * 0.4, 0, W * 0.6, th, B.S(tpt, true, Navy, ReportTextAlign.End, v: ReportVerticalAlign.Top)));
+			double ey = th;
+			if (document && r.Status != null) { band.Elements.Add(b.Field(r.Status.Key, W - 34, ey + 1, 34, Need(8) + 1, B.S(7.5, true, Blue, ReportTextAlign.Center, background: Soft))); ey += Need(8) + 2; }
+			else { band.Elements.Add(b.Sys(ReportSystemField.CurrentDateTime, W * 0.45, ey, W * 0.55, Need(7.5), B.S(7.5, color: Muted, align: ReportTextAlign.End))); ey += Need(7.5); }
+			double y = Math.Max(Math.Max(ty, ey), 17) + 2;
+			band.Elements.Add(b.Line(0, y, W, Navy, 0.7));
+			return y + 4;
 		}
 
-		private static ReportBand Footer(B b, double W)
+		private static ReportBand PageFoot(B b, double W, string ar, string en)
 		{
 			var f = Band(ReportBandKind.PageFooter, 9);
 			f.Elements.Add(b.Line(0, 1.5, W));
-			f.Elements.Add(b.Sys(ReportSystemField.ReportName, 0, 3, W * 0.6, Need(7.5), B.S(7.5, color: Muted)));
-			f.Elements.Add(b.Sys(ReportSystemField.PageXOfY, W * 0.6, 3, W * 0.4, Need(7.5), B.S(7.5, color: Muted, align: ReportTextAlign.End)));
+			f.Elements.Add(b.Text(ar, en, 0, 3, W * 0.6, Need(7), B.S(7, color: Muted)));
+			f.Elements.Add(b.Sys(ReportSystemField.PageXOfY, W * 0.6, 3, W * 0.4, Need(7), B.S(7, color: Muted, align: ReportTextAlign.End)));
 			return f;
 		}
 
-		/// Label above value, the way a document's details read; two columns inside a soft box.
-		private static double DetailsBox(B b, ReportBand band, IEnumerable<ReportColumn> fields, double W, double y)
+		/// A strip of facts: label (Arabic over English) above the value, cells divided by thin rules; `highlight` tints
+		/// one cell soft blue - the due date on an invoice.
+		private static double Facts(B b, ReportBand band, IList<ReportColumn> cells, double W, double y, ReportColumn? highlight = null)
 		{
-			var list = fields.Where(c => c != null).Distinct().Take(8).ToList();
-			if (list.Count == 0) return y;
-			int rows = (list.Count + 1) / 2; double cell = Need(7.5) + Need(10) + 1, half = (W - 8) / 2;
-			band.Elements.Add(b.Box(0, y, W, rows * cell + 4, Rule, Soft));
-			for (int i = 0; i < list.Count; i++)
+			if (cells.Count == 0) return y;
+			double h = Need(7.5) + Need(6) + Need(10.5) + 2, cw = W / cells.Count;
+			for (int i = 0; i < cells.Count; i++)
+				if (cells[i] == highlight) band.Elements.Add(b.Box(i * cw, y, cw, h, null, Soft));
+			band.Elements.Add(b.Box(0, y, W, h, Rule, null));
+			for (int i = 0; i < cells.Count; i++)
 			{
-				double x = 4 + (i % 2) * half, yy = y + 2 + (i / 2) * cell; var c = list[i];
-				band.Elements.Add(b.Text(c.TitleAr, c.TitleEn, x, yy, half - 2, Need(7.5), B.S(7.5, color: Muted)));
-				band.Elements.Add(b.Field(c.Key, x, yy + Need(7.5), half - 2, Need(10), B.S(10, true, Ink, date: c.Type is ReportFieldType.Date ? "yyyy-MM-dd" : c.Type is ReportFieldType.DateTime ? "yyyy-MM-dd HH:mm" : null)));
+				double x = i * cw; var c = cells[i];
+				if (i > 0) band.Elements.Add(b.VLine(x, y, h));
+				band.Elements.Add(b.Label(c, x + 3, y + 1.2, cw - 6));
+				band.Elements.Add(b.Field(c.Key, x + 3, y + 1.2 + Need(7.5) + Need(6), cw - 6, Need(10.5), B.S(10.5, true, c == highlight ? Navy : Ink, date: DateFmt(c))));
 			}
-			return y + rows * cell + 4 + 4;
+			return y + h + 4;
 		}
 
-		// ---- the families --------------------------------------------------------------------------
-		public static Result Build(string? family, string title, IReadOnlyList<ReportColumn> columns, ReportPageSetup? page = null)
+		/// A card: a small blue heading («من · From»), the name large, up to three detail lines.
+		private static void Card(B b, ReportBand band, string ar, string en, ReportColumn? name, IEnumerable<ReportColumn> lines, double x, double y, double w, double h)
+		{
+			band.Elements.Add(b.Box(x, y, w, h, Rule, Soft2));
+			band.Elements.Add(b.Text(ar + " · " + en, en + " · " + ar, x + 3.5, y + 2, w - 7, Need(8), B.S(8, true, Blue)));
+			double yy = y + 2 + Need(8);
+			if (name != null) { band.Elements.Add(b.Field(name.Key, x + 3.5, yy, w - 7, Need(11), B.S(11, true, Ink))); yy += Need(11); }
+			foreach (var l in lines.Take(3)) { band.Elements.Add(b.Field(l.Key, x + 3.5, yy, w - 7, Need(8), B.S(8, color: Body))); yy += Need(8); }
+		}
+
+		// =============================================================================================
+		public static Result Build(string? family, string title, IReadOnlyList<ReportColumn> columns, ReportPageSetup? page = null, string? currency = null)
 		{
 			var r = Roles.Of(columns);
+			r.Title = title;
 			switch (family)
 			{
-				case Invoice: return new(BuildInvoice(r), false);
+				case Invoice: return new(BuildInvoice(r, currency), false);
 				case Receipt: return new(BuildReceipt(r), false);
 				case Statement: return new(BuildStatement(r), false);
 				case Grouped: return r.Group == null ? new(ReportVisualLayout.StarterFor(title, columns, page), true) : new(BuildGrouped(r), false);
@@ -218,203 +268,290 @@ namespace CrossBuy.BL.Reporting
 			}
 		}
 
-		private static ReportVisualLayout BuildInvoice(Roles r)
+		// ---- 1. TAX INVOICE ----------------------------------------------------------------------------
+		private static ReportVisualLayout BuildInvoice(Roles r, string? currency)
 		{
 			var b = new B(); var page = A4(); double W = ReportPaper.ContentWidthMm(page);
-			var head = Band(ReportBandKind.ReportHeader, 0);
-			double y = Letterhead(b, head, r, W);
-			var details = new List<ReportColumn?> { r.DocNo, r.DocDate, r.Party }.Concat(r.HeaderExtras).Where(c => c != null).Cast<ReportColumn>();
-			y = DetailsBox(b, head, details, W, y);
+			var head = Band(ReportBandKind.ReportHeader);
+			double y = Letterhead(b, head, r, W, document: true, title: r.Title);
+
+			var facts = new[] { r.DocNo, r.DocDate, r.Reference, r.DueDate }.Where(c => c != null).Cast<ReportColumn>().ToList();
+			y = Facts(b, head, facts, W, y, r.DueDate);
+
+			// From / Bill-to. Without the company's own fields the seller card has nothing to say, so Bill-to takes the row.
+			var seller = new[] { r.Branch, r.CompanyTax, r.CompanyAddress }.Where(c => c != null).Cast<ReportColumn>().ToList();
+			double ph = Need(8) + Need(11) + Need(8) * Math.Max(1, Math.Max(r.Company != null ? seller.Count : 0, r.PartyExtras.Count)) + 4;
+			if (r.Party != null)
+			{
+				if (r.Company != null)
+				{
+					double half = (W - 5) / 2;
+					Card(b, head, "من", "From", r.Company, seller, 0, y, half, ph);
+					Card(b, head, "إلى", "Bill to", r.Party, r.PartyExtras, half + 5, y, half, ph);
+				}
+				else Card(b, head, "إلى", "Bill to", r.Party, r.PartyExtras, 0, y, W, ph);
+				y += ph + 4;
+			}
 			head.HeightMm = y;
 
 			var detail = Band(ReportBandKind.Detail, 9);
-			detail.Elements.Add(Table(b, r.Lines(true), W, 9, totals: false));
+			detail.Elements.Add(Table(b, r.Lines(true), W, 9, totals: false).Table);
 
-			// totals panel at the END edge; signature and stamp at the START edge
-			var foot = Band(ReportBandKind.ReportFooter, 0);
-			double fy = 4, panelW = Math.Min(80, W * 0.45), px = W - panelW, rowH = Need(10) + 1;
-			var money = r.Money.Where(m => m != r.MainMoney).Take(2).ToList();
+			// ---- the closing block: payment/terms/QR at the start edge, totals at the end edge ----
+			var foot = Band(ReportBandKind.ReportFooter);
+			double tw = 72, tx = W - tw, fy = 4, rowH = Need(8.5) + 1.5;
+			var money = r.Money.Where(m => m != r.MainMoney).Take(4).ToList();
+			double yy = fy;
+			if (money.Count > 0) foot.Elements.Add(b.Box(tx, fy, tw, money.Count * rowH, Rule, null));
 			foreach (var m in money)
 			{
-				foot.Elements.Add(b.Text(m.TitleAr, m.TitleEn, px, fy, panelW * 0.5, rowH, B.S(9, color: Muted)));
-				foot.Elements.Add(b.Sum(m.Key, ReportAggregate.Sum, px + panelW * 0.5, fy, panelW * 0.5, rowH, B.S(10, true, Ink, ReportTextAlign.End, number: m.Format)));
-				fy += rowH; foot.Elements.Add(b.Line(px, fy, panelW)); fy += 1;
+				foot.Elements.Add(b.Text(m.TitleAr, m.TitleEn, tx + 3, yy, tw * 0.55, rowH, B.S(8.5, color: Body)));
+				foot.Elements.Add(b.Sum(m.Key, ReportAggregate.Sum, tx + tw * 0.5, yy, tw * 0.5 - 3, rowH, B.S(8.5, true, Ink, ReportTextAlign.End, number: m.Format)));
+				yy += rowH; foot.Elements.Add(b.Line(tx, yy, tw, "#E6E9F1", 0.25));
 			}
 			if (r.MainMoney != null)
 			{
-				double h = Need(13) + 2;
-				foot.Elements.Add(b.Box(px, fy + 1, panelW, h, null, Navy));
-				foot.Elements.Add(b.Text("الإجمالي", "Total", px + 2, fy + 1, panelW * 0.45, h, B.S(10, true, White)));
-				foot.Elements.Add(b.Sum(r.MainMoney.Key, ReportAggregate.Sum, px + panelW * 0.45, fy + 1, panelW * 0.55 - 2, h, B.S(13, true, White, ReportTextAlign.End, number: r.MainMoney.Format)));
-				fy += h + 2;
+				double gh = Need(17) + 4;
+				foot.Elements.Add(b.Box(tx, yy, tw, gh, null, Navy));
+				foot.Elements.Add(b.Text("المستحق", "Amount due" + (currency != null ? " · " + currency : ""), tx + 3, yy + 1, tw * 0.42, gh - 2, B.S(9.5, true, White), bilingual: true));
+				foot.Elements.Add(b.Sum(r.MainMoney.Key, ReportAggregate.Sum, tx + tw * 0.4, yy, tw * 0.6 - 3, gh, B.S(17, true, White, ReportTextAlign.End, number: r.MainMoney.Format)));
+				yy += gh + 3;
+				double wh = Need(8) * 2 + 3;
+				foot.Elements.Add(b.Box(tx, yy, tw, wh, null, Soft2));
+				foot.Elements.Add(b.Box(tx, yy, 1, wh, null, Blue));
+				foot.Elements.Add(b.Words(r.MainMoney.Key, currency, tx + 3, yy + 0.5, tw - 5, wh - 1, B.S(8, color: Body)));
+				yy += wh + 8;
 			}
-			double sw = Math.Min(70, W - panelW - 10);
-			foot.Elements.Add(b.Text("التوقيع", "Signature", 0, 6, sw, Need(8.5), B.S(8.5, color: Muted)));
-			foot.Elements.Add(b.Line(0, 6 + Need(8.5) + 10, sw, Muted));
-			foot.Elements.Add(b.Text("الختم", "Stamp", 0, 6 + Need(8.5) + 13, sw, Need(8.5), B.S(8.5, color: Muted)));
-			foot.HeightMm = Math.Max(fy, 6 + Need(8.5) * 2 + 15) + 2;
-			return Layout(page, head, detail, foot, Footer(b, W));
+			foot.Elements.Add(b.Line(tx, yy, tw * 0.45, "#99A1B7"));
+			foot.Elements.Add(b.Line(tx + tw * 0.55, yy, tw * 0.45, "#99A1B7"));
+			foot.Elements.Add(b.Text("المستلم", "Received by", tx, yy + 1, tw * 0.45, Need(7.5), B.S(7.5, color: Muted)));
+			foot.Elements.Add(b.Text("الختم", "Stamp", tx + tw * 0.55, yy + 1, tw * 0.45, Need(7.5), B.S(7.5, color: Muted)));
+			yy += Need(7.5) + 2;
+
+			double lw = W - tw - 6, ly = fy, payH = Need(8) + Need(8) * 3 + 4;
+			foot.Elements.Add(b.Box(0, ly, lw, payH, Rule, null, ReportBorderStyle.Dashed));
+			foot.Elements.Add(b.Text("طريقة السداد · Payment", "Payment · طريقة السداد", 3, ly + 1.5, lw - 6, Need(8), B.S(8, true, Blue)));
+			foot.Elements.Add(b.Text("تحويل بنكي — اكتب هنا اسم البنك ورقم الحساب (IBAN). يرجى ذكر رقم الفاتورة في التحويل.",
+				"Bank transfer — write the bank name and IBAN here. Please quote the invoice number.", 3, ly + 1.5 + Need(8), lw - 6, Need(8) * 3, B.S(8, color: Body, v: ReportVerticalAlign.Top)));
+			ly += payH + 3;
+			foot.Elements.Add(b.Text("الشروط · Terms", "Terms · الشروط", 0, ly, lw, Need(8), B.S(8, true, Blue)));
+			foot.Elements.Add(b.Text("السداد خلال 30 يومًا من تاريخ الإصدار. تُطبَّق شروط الضمان حسب الشركة المصنعة.",
+				"Payment within 30 days of issue. Manufacturer warranty terms apply.", 0, ly + Need(8), lw, Need(7.5) * 2, B.S(7.5, color: Body, v: ReportVerticalAlign.Top)));
+			ly += Need(8) + Need(7.5) * 2 + 3;
+			if (r.DocNo != null)
+			{
+				foot.Elements.Add(b.Qr(r.DocNo.Key, 0, ly, 24));
+				foot.Elements.Add(b.Text("رمز الفاتورة", "Scan to verify", 27, ly + 7, lw - 27, Need(7.5) + Need(6), B.S(7.5, true, Muted, v: ReportVerticalAlign.Top), bilingual: true));
+				ly += 25;
+			}
+			foot.HeightMm = Math.Max(yy, ly) + 2;
+			return Layout(page, head, detail, foot, PageFoot(b, W, "شكرًا لتعاملكم معنا", "Thank you for your business"));
 		}
 
+		// ---- 2. 80 mm RECEIPT --------------------------------------------------------------------------
 		private static ReportVisualLayout BuildReceipt(Roles r)
 		{
 			var b = new B(); var page = Roll(); const double W = 72;
-			var head = Band(ReportBandKind.ReportHeader, 0); double y = 0;
-			head.Elements.Add(b.Logo((W - 24) / 2, y, 24, 14)); y += 15;
+			var head = Band(ReportBandKind.ReportHeader); double y = 0;
+			head.Elements.Add(b.Logo((W - 13) / 2, y, 13, 13)); y += 14;
 			if (r.Company != null) { head.Elements.Add(b.Field(r.Company.Key, 0, y, W, Need(11), B.S(11, true, Navy, ReportTextAlign.Center))); y += Need(11); }
-			head.Elements.Add(b.Sys(ReportSystemField.ReportName, 0, y, W, Need(13), B.S(13, true, Blue, ReportTextAlign.Center))); y += Need(13);
-			head.Elements.Add(b.Sys(ReportSystemField.CurrentDateTime, 0, y, W, Need(8), B.S(8, color: Muted, align: ReportTextAlign.Center))); y += Need(8) + 1;
-			head.Elements.Add(b.Line(0, y, W)); y += 2;
-			foreach (var c in new[] { r.DocNo, r.Party }.Where(c => c != null).Cast<ReportColumn>())
+			foreach (var m in new[] { r.Branch, r.CompanyPhone, r.CompanyTax }.Where(c => c != null).Cast<ReportColumn>())
+			{ head.Elements.Add(b.Field(m.Key, 0, y, W, Need(7.5), B.S(7.5, color: Muted, align: ReportTextAlign.Center))); y += Need(7.5); }
+			y += 1;
+			head.Elements.Add(b.Sys(ReportSystemField.ReportName, 12, y, W - 24, Need(8) + 1, B.S(7.5, true, Blue, ReportTextAlign.Center, background: Soft))); y += Need(8) + 3;
+			head.Elements.Add(b.Line(0, y, W, "#99A1B7", 0.35, ReportBorderStyle.Dashed)); y += 2;
+			var kv = new[] { r.DocNo, r.DocDate, r.Party }.Concat(r.All.Where(c => Texty(c) && K(c, "Table", "OrderType", "Cashier", "Waiter", "Server")).Take(3))
+				.Where(c => c != null).Cast<ReportColumn>().Distinct().ToList();
+			foreach (var c in kv)
 			{
-				head.Elements.Add(b.Text(c.TitleAr, c.TitleEn, 0, y, 24, Need(9.5), B.S(8, color: Muted)));
-				head.Elements.Add(b.Field(c.Key, 24, y, W - 24, Need(9.5), B.S(9.5, true))); y += Need(9.5);
+				head.Elements.Add(b.Text(c.TitleAr, c.TitleEn, 0, y, 26, Need(8.5), B.S(8, color: Muted)));
+				head.Elements.Add(b.Field(c.Key, 26, y, W - 26, Need(8.5), B.S(8.5, c == r.DocNo, Ink, ReportTextAlign.End, date: DateFmt(c)))); y += Need(8.5);
+			}
+			y += 1; head.Elements.Add(b.Line(0, y, W, "#99A1B7", 0.35, ReportBorderStyle.Dashed)); head.HeightMm = y + 2;
+
+			// a roll is narrow: the line's description, its quantity, its amount
+			var lines = r.Lines(true);
+			var cols = new[] { r.Description, r.Quantity, r.MainMoney }.Where(c => c != null && lines.Contains(c)).Cast<ReportColumn>().ToList();
+			if (cols.Count < 2) cols = lines.Take(3).ToList();
+			var detail = Band(ReportBandKind.Detail, 7);
+			detail.Elements.Add(Table(b, cols, W, 7, totals: false, maxCols: 3, bilingual: false).Table);
+
+			// the closing block FOLLOWS the lines on a roll (the renderer does not pin a roll's footer to a page bottom)
+			var foot = Band(ReportBandKind.ReportFooter); double fy = 1;
+			foreach (var m in r.Money.Where(m => m != r.MainMoney).Take(3))
+			{
+				foot.Elements.Add(b.Text(m.TitleAr, m.TitleEn, 0, fy, W * 0.55, Need(8.5), B.S(8, color: Muted)));
+				foot.Elements.Add(b.Sum(m.Key, ReportAggregate.Sum, W * 0.5, fy, W * 0.5, Need(8.5), B.S(8.5, false, Ink, ReportTextAlign.End, number: m.Format))); fy += Need(8.5);
 			}
 			if (r.MainMoney != null)
 			{
-				// THE AMOUNT LARGE, framed, under who and what: a Summary in the report header sums every row. It is here and
-				// not in a report footer because the renderer pins a footer to the foot of the page - on a 297 mm roll, the
-				// far end of the paper.
-				y += 2; double fh = Need(9) + Need(22) + 2;
-				head.Elements.Add(b.Box(4, y, W - 8, fh, Navy, null));
-				head.Elements.Add(b.Text("الإجمالي", "Total", 4, y + 1, W - 8, Need(9), B.S(9, color: Muted, align: ReportTextAlign.Center)));
-				head.Elements.Add(b.Sum(r.MainMoney.Key, ReportAggregate.Sum, 4, y + 1 + Need(9), W - 8, Need(22), B.S(22, true, Navy, ReportTextAlign.Center, number: r.MainMoney.Format)));
-				y += fh + 2;
+				double th = Need(16) + 2; fy += 1;
+				foot.Elements.Add(b.Box(0, fy, W, th, null, Navy));
+				foot.Elements.Add(b.Text("الإجمالي", "Total", 3, fy, W * 0.4, th, B.S(9, true, White)));
+				foot.Elements.Add(b.Sum(r.MainMoney.Key, ReportAggregate.Sum, W * 0.35, fy, W * 0.65 - 3, th, B.S(16, true, White, ReportTextAlign.End, number: r.MainMoney.Format))); fy += th + 2;
 			}
-			y += 1; head.Elements.Add(b.Line(0, y, W)); head.HeightMm = y + 2;
-
-			// a roll is narrow: the line's name and its amount, no more than three columns
-			var lines = r.Lines(true);
-			var texts = lines.Where(c => !c.IsNumeric && c.Type is not (ReportFieldType.Date or ReportFieldType.DateTime)).ToList();
-			var cols = texts.Where(c => c.Key.Contains("Description", StringComparison.OrdinalIgnoreCase) || c.Key.Contains("Name", StringComparison.OrdinalIgnoreCase)).Concat(texts).Take(1)
-				.Concat(lines.Where(c => c.IsNumeric && c != r.MainMoney && (c.Key.Contains("Qty", StringComparison.OrdinalIgnoreCase) || c.Key.Contains("Quantity", StringComparison.OrdinalIgnoreCase))).Take(1))
-				.Concat(r.MainMoney != null && lines.Contains(r.MainMoney) ? new[] { r.MainMoney } : lines.Where(c => c.IsNumeric).Skip(1).Take(1)).ToList();
-			if (cols.Count == 0) cols = lines.Take(3).ToList();
-			var detail = Band(ReportBandKind.Detail, 7);
-			detail.Elements.Add(Table(b, cols, W, 7, totals: false, maxCols: 3));
-
-			return Layout(page, head, detail);
+			foot.Elements.Add(b.Line(0, fy, W, "#99A1B7", 0.35, ReportBorderStyle.Dashed)); fy += 2;
+			if (r.DocNo != null) { foot.Elements.Add(b.Qr(r.DocNo.Key, (W - 22) / 2, fy, 22)); fy += 23; }
+			foot.Elements.Add(b.Text("شكرًا لزيارتكم", "Thank you for your visit", 0, fy, W, Need(9), B.S(9, true, Navy, ReportTextAlign.Center))); fy += Need(9);
+			foot.HeightMm = fy + 2;
+			return Layout(page, head, detail, foot);
 		}
 
+		// ---- 3. ACCOUNT STATEMENT ----------------------------------------------------------------------
 		private static ReportVisualLayout BuildStatement(Roles r)
 		{
 			var b = new B(); var page = A4(); double W = ReportPaper.ContentWidthMm(page);
-			var head = Band(ReportBandKind.ReportHeader, 0);
-			double y = Letterhead(b, head, r, W);
-			if (r.Party != null)
+			var head = Band(ReportBandKind.ReportHeader);
+			double y = Letterhead(b, head, r, W, title: r.Title);
+
+			double ph = Need(8) + Need(11) + Need(8) * Math.Max(1, Math.Min(2, r.PartyExtras.Count)) + 4, half = (W - 5) / 2;
+			double sx = 0, sw = W;
+			if (r.Party != null) { Card(b, head, "صاحب الحساب", "Account holder", r.Party, r.PartyExtras, 0, y, half, ph); sx = half + 5; sw = half; }
+			head.Elements.Add(b.Box(sx, y, sw, ph, Rule, Soft2));
+			head.Elements.Add(b.Text("تاريخ الكشف · Statement date", "Statement date · تاريخ الكشف", sx + 3.5, y + 2, sw - 7, Need(8), B.S(8, true, Blue)));
+			head.Elements.Add(b.Sys(ReportSystemField.CurrentDate, sx + 3.5, y + 2 + Need(8), sw - 7, Need(11), B.S(11, true, Ink)));
+			head.Elements.Add(b.Text("كل الأعمار محسوبة حتى هذا التاريخ", "All ageing is as of this date", sx + 3.5, y + 2 + Need(8) + Need(11), sw - 7, Need(8), B.S(8, color: Body)));
+			y += ph + 4;
+
+			// balance cards across the page; the main amount is the navy one
+			var cards = r.Money.Take(4).ToList();
+			if (cards.Count > 0)
 			{
-				head.Elements.Add(b.Box(0, y, W, Need(13) + Need(7.5) + 3, null, Soft));
-				head.Elements.Add(b.Text(r.Party.TitleAr, r.Party.TitleEn, 4, y + 1, W - 8, Need(7.5), B.S(7.5, color: Muted)));
-				head.Elements.Add(b.Field(r.Party.Key, 4, y + 1 + Need(7.5), W - 8, Need(13), B.S(13, true, Navy)));
-				y += Need(13) + Need(7.5) + 3 + 4;
+				double gap = 3, cw = (W - gap * (cards.Count - 1)) / cards.Count, ch = Need(7.5) + Need(6) + Need(13) + 3;
+				for (int i = 0; i < cards.Count; i++)
+				{
+					var m = cards[i]; double x = i * (cw + gap); bool main = m == r.MainMoney;
+					head.Elements.Add(b.Box(x, y, cw, ch, main ? Navy : Rule, main ? Navy : White));
+					head.Elements.Add(b.Text(m.TitleAr, m.TitleEn, x + 3, y + 1.5, cw - 6, Need(7.5) + Need(6), B.S(7.5, true, main ? SoftText : Muted, v: ReportVerticalAlign.Top), bilingual: true));
+					head.Elements.Add(b.Sum(m.Key, ReportAggregate.Sum, x + 3, y + 1.5 + Need(7.5) + Need(6), cw - 6, Need(13), B.S(13, true, main ? White : Navy, number: m.Format)));
+				}
+				y += ch + 4;
+			}
+
+			// the ageing band, when the data carries an age bucket
+			if (r.AgeBucket != null && r.MainMoney != null)
+			{
+				double ah = 26, top = Need(7.5) + Need(6);
+				head.Elements.Add(b.Box(0, y, W, ah, Rule, null));
+				head.Elements.Add(b.Text("أعمار الديون في تاريخ الكشف", "Ageing at statement date", 4, y + 1.5, W - 8, top, B.S(7.5, true, Muted, v: ReportVerticalAlign.Top), bilingual: true));
+				head.Elements.Add(new ReportElement
+				{
+					Id = b.Id(), Kind = ReportElementKind.Chart, ChartKind = ReportChartKind.Stacked, FieldKey = r.MainMoney.Key, Aggregate = ReportAggregate.Sum,
+					CategoryFieldKey = r.AgeBucket.Key, MaxCategories = 6, ShowValues = true,
+					XMm = 4, YMm = y + 2 + top, WidthMm = W - 8, HeightMm = ah - 4 - top, Style = new ReportElementStyle { FontSizePt = 8, Color = Navy },
+				});
+				y += ah + 4;
 			}
 			head.HeightMm = y;
 
 			var detail = Band(ReportBandKind.Detail, 8.5);
-			var lines = r.Lines(false, r.Party);
+			var lines = r.Lines(false, r.Party, r.Company, r.Branch, r.AgeBucket);
 			if (r.DocDate != null && lines.Contains(r.DocDate)) { lines.Remove(r.DocDate); lines.Insert(0, r.DocDate); }
-			detail.Elements.Add(Table(b, lines, W, 8.5, totals: true));
+			detail.Elements.Add(Table(b, lines, W, 8.5, totals: true).Table);
 
-			// total cards, one per money column (at most three), across the page
-			var foot = Band(ReportBandKind.ReportFooter, 0);
-			var cards = r.Money.Take(3).ToList();
-			if (cards.Count > 0)
-			{
-				double gap = 4, cw = (W - gap * (cards.Count - 1)) / cards.Count, ch = Need(8) + Need(14) + 4;
-				for (int i = 0; i < cards.Count; i++)
-				{
-					var m = cards[i]; double x = i * (cw + gap); bool main = m == r.MainMoney;
-					foot.Elements.Add(b.Box(x, 5, cw, ch, main ? null : Rule, main ? Navy : Soft));
-					foot.Elements.Add(b.Text(m.TitleAr, m.TitleEn, x + 3, 6, cw - 6, Need(8), B.S(8, color: main ? White : Muted)));
-					foot.Elements.Add(b.Sum(m.Key, ReportAggregate.Sum, x + 3, 6 + Need(8), cw - 6, Need(14), B.S(14, true, main ? White : Navy, number: m.Format)));
-				}
-				foot.HeightMm = 5 + ch + 3;
-			}
-			return Layout(page, head, detail, foot, Footer(b, W));
+			var foot = Band(ReportBandKind.ReportFooter); double half2 = (W - 5) / 2, bh = Need(8) + Need(8) * 3 + 4;
+			foot.Elements.Add(b.Box(0, 4, half2, bh, Rule, null, ReportBorderStyle.Dashed));
+			foot.Elements.Add(b.Text("للسداد · How to pay", "How to pay · للسداد", 3, 5.5, half2 - 6, Need(8), B.S(8, true, Blue)));
+			foot.Elements.Add(b.Text("اكتب هنا اسم البنك ورقم الحساب (IBAN)، أو السداد نقدًا/شيك في خزينة الفرع.", "Write the bank and IBAN here, or pay in cash/cheque at the branch.", 3, 5.5 + Need(8), half2 - 6, Need(8) * 3, B.S(8, color: Body, v: ReportVerticalAlign.Top)));
+			foot.Elements.Add(b.Box(half2 + 5, 4, half2, bh, Rule, null, ReportBorderStyle.Dashed));
+			foot.Elements.Add(b.Text("ملاحظة · Note", "Note · ملاحظة", half2 + 8, 5.5, half2 - 6, Need(8), B.S(8, true, Blue)));
+			foot.Elements.Add(b.Text("إذا كان لديكم أي اختلاف على هذا الكشف يرجى إبلاغنا خلال 15 يومًا من تاريخه، وإلا اعتُبر الرصيد صحيحًا.", "Please report any difference within 15 days; otherwise the balance is taken as agreed.", half2 + 8, 5.5 + Need(8), half2 - 6, Need(8) * 3, B.S(8, color: Body, v: ReportVerticalAlign.Top)));
+			foot.HeightMm = 4 + bh + 2;
+			return Layout(page, head, detail, foot, PageFoot(b, W, "كشف حساب", "Statement of account"));
 		}
 
+		// ---- 4. GROUPED LIST ---------------------------------------------------------------------------
 		private static ReportVisualLayout BuildGrouped(Roles r)
 		{
 			var b = new B(); var page = A4(); double W = ReportPaper.ContentWidthMm(page);
-			var head = Band(ReportBandKind.ReportHeader, 0);
-			head.HeightMm = Letterhead(b, head, r, W);
+			var head = Band(ReportBandKind.ReportHeader);
+			double y = Letterhead(b, head, r, W, title: r.Title);
+			head.Elements.Add(b.Text("طُبع", "Printed", 0, y, 14, Need(7.5) + 1, B.S(7.5, false, Body, ReportTextAlign.Center, background: Soft2, border: Rule)));
+			head.Elements.Add(b.Sys(ReportSystemField.CurrentDateTime, 15, y, 34, Need(7.5) + 1, B.S(7.5, color: Body, align: ReportTextAlign.Center, background: Soft2, border: Rule)));
+			head.HeightMm = y + Need(7.5) + 4;
 
 			var g = r.Group!;
-			var gh = Band(ReportBandKind.GroupHeader, Need(11) + 3, g.Key);
-			gh.Elements.Add(b.Box(0, 1, W, Need(11) + 1, null, Soft));
-			gh.Elements.Add(b.Box(0, 1, 1.2, Need(11) + 1, null, Blue));
-			gh.Elements.Add(b.Field(g.Key, 4, 1, W * 0.6, Need(11) + 1, B.S(11, true, Navy)));
-			var countOn = r.Lines(false, g).FirstOrDefault();
-			if (countOn != null)
-			{
-				gh.Elements.Add(b.Sum(countOn.Key, ReportAggregate.Count, W * 0.6, 1, W * 0.4 - 18, Need(11) + 1, B.S(9, true, Blue, ReportTextAlign.End, number: "0")));
-				gh.Elements.Add(b.Text("صف", "rows", W - 17, 1, 15, Need(11) + 1, B.S(8, color: Muted, align: ReportTextAlign.End)));
-			}
+			var (table, pos) = Table(b, r.Lines(false, g), W, 8, totals: false);
+			var gh = Band(ReportBandKind.GroupHeader, Need(11) + 4, g.Key);
+			gh.Elements.Add(b.Box(0, 1.5, W, Need(11) + 1, null, Soft));
+			gh.Elements.Add(b.Box(0, 1.5, 1.2, Need(11) + 1, null, Blue));
+			gh.Elements.Add(b.Field(g.Key, 4, 1.5, W * 0.55, Need(11) + 1, B.S(11, true, Navy)));
+			if (r.MainMoney != null)
+				gh.Elements.Add(b.Sum(r.MainMoney.Key, ReportAggregate.Sum, W * 0.62, 1.5, W * 0.38 - 4, Need(11) + 1, B.S(8, true, Body), share: true));
 
 			var detail = Band(ReportBandKind.Detail, 8);
-			detail.Elements.Add(Table(b, r.Lines(false, g), W, 8, totals: false));
+			detail.Elements.Add(table);
 
-			var gf = Band(ReportBandKind.GroupFooter, 0, g.Key);
-			var money = r.Money.Take(3).ToList();
-			double cell = money.Count > 0 ? Math.Min(55, (W * 0.7) / money.Count) : 0, fy = 1;
-			if (money.Count > 0)
-			{
-				gf.Elements.Add(b.Text("إجمالي المجموعة", "Group total", 0, fy, W - cell * money.Count, Need(9.5), B.S(9, true, Muted)));
-				for (int i = 0; i < money.Count; i++)
-					gf.Elements.Add(b.Sum(money[i].Key, ReportAggregate.Sum, W - cell * (money.Count - i), fy, cell, Need(9.5), B.S(9.5, true, Navy, ReportTextAlign.End, number: money[i].Format)));
-				fy += Need(9.5); gf.Elements.Add(b.Line(0, fy, W, Blue, 0.4)); gf.HeightMm = fy + 3;
-			}
+			// the subtotal row sits UNDER its columns: each sum takes its column's x and width
+			var sums = pos.Where(p => r.Money.Any(m => m.Key == p.Key)).ToList();
+			if (sums.Count == 0) return Layout(page, head, gh, detail, PageFoot(b, W, "تقرير تحليلي", "Analytical report"));
 
-			var foot = Band(ReportBandKind.ReportFooter, 0);
-			if (money.Count > 0)
-			{
-				double h = Need(11) + 2;
-				foot.Elements.Add(b.Box(0, 3, W, h, null, Navy));
-				foot.Elements.Add(b.Text("الإجمالي العام", "Grand total", 3, 3, W - cell * money.Count - 3, h, B.S(10, true, White)));
-				for (int i = 0; i < money.Count; i++)
-					foot.Elements.Add(b.Sum(money[i].Key, ReportAggregate.Sum, W - cell * (money.Count - i), 3, cell - 1, h, B.S(11, true, White, ReportTextAlign.End, number: money[i].Format)));
-				foot.HeightMm = h + 6;
-			}
-			return Layout(page, head, gh, detail, gf, foot, Footer(b, W));
+			double first = sums.Min(p => p.X), h = Need(9) + 1;
+			string? Fmt(string key) => r.Money.First(m => m.Key == key).Format;
+			var gf = Band(ReportBandKind.GroupFooter, h + 4, g.Key);
+			gf.Elements.Add(b.Line(0, 0.5, W, Blue, 0.4));
+			gf.Elements.Add(b.Text("إجمالي المجموعة", "Group total", 1, 1, Math.Max(20, first - 2), h, B.S(9, true, Navy)));
+			foreach (var p in sums) gf.Elements.Add(b.Sum(p.Key, ReportAggregate.Sum, p.X, 1, p.W, h, B.S(9, true, Navy, ReportTextAlign.End, number: Fmt(p.Key))));
+
+			var foot = Band(ReportBandKind.ReportFooter); double fh = Need(10.5) + 3;
+			foot.Elements.Add(b.Box(0, 4, W, fh, null, Navy));
+			foot.Elements.Add(b.Text("الإجمالي العام", "Grand total", 3, 4, Math.Max(20, first - 4), fh, B.S(10, true, White)));
+			foreach (var p in sums) foot.Elements.Add(b.Sum(p.Key, ReportAggregate.Sum, p.X, 4, p.W, fh, B.S(10.5, true, White, ReportTextAlign.End, number: Fmt(p.Key))));
+			foot.HeightMm = fh + 6;
+			return Layout(page, head, gh, detail, gf, foot, PageFoot(b, W, "تقرير تحليلي", "Analytical report"));
 		}
 
+		// ---- 5. EXECUTIVE SUMMARY ----------------------------------------------------------------------
 		private static ReportVisualLayout BuildSummary(Roles r)
 		{
 			var b = new B(); var page = A4(); double W = ReportPaper.ContentWidthMm(page);
-			var head = Band(ReportBandKind.ReportHeader, 0);
-			double y = Letterhead(b, head, r, W);
+			var head = Band(ReportBandKind.ReportHeader);
+			double y = Letterhead(b, head, r, W, title: r.Title);
 
-			// KPI cards: the money columns (up to three), else the row count
-			var cardsFrom = r.Money.Take(3).Select(m => (col: m, agg: ReportAggregate.Sum, icon: ReportIcon.Money)).ToList();
-			if (cardsFrom.Count == 0) cardsFrom.Add((r.Visible[0], ReportAggregate.Count, ReportIcon.Invoice));
-			double gap = 4, cw = (W - gap * (cardsFrom.Count - 1)) / cardsFrom.Count, ch = Need(8) + Need(16) + 5;
-			for (int i = 0; i < cardsFrom.Count; i++)
+			// KPI cards: the amounts (up to three) and the record count
+			var cards = r.Money.Take(3).Select(m => (col: m, agg: ReportAggregate.Sum, icon: ReportIcon.Money)).ToList();
+			cards.Add((r.DocNo ?? r.Visible[0], ReportAggregate.Count, ReportIcon.Invoice));
+			double gap = 3, cw = (W - gap * (cards.Count - 1)) / cards.Count, ch = Need(7.5) + Need(15) + 5;
+			for (int i = 0; i < cards.Count; i++)
 			{
-				var (col, agg, icon) = cardsFrom[i]; double x = i * (cw + gap);
-				head.Elements.Add(b.Box(x, y, cw, ch, Rule, Soft));
-				head.Elements.Add(b.Icon(icon, x + cw - 11, y + 3, 8, Blue));
-				head.Elements.Add(b.Text(agg == ReportAggregate.Count ? "عدد الصفوف" : col.TitleAr, agg == ReportAggregate.Count ? "Rows" : col.TitleEn, x + 3, y + 2, cw - 16, Need(8), B.S(8, color: Muted)));
-				head.Elements.Add(b.Sum(col.Key, agg, x + 3, y + 2 + Need(8), cw - 16, Need(16), B.S(16, true, Navy, number: agg == ReportAggregate.Count ? "0" : col.Format)));
+				var (col, agg, icon) = cards[i]; double x = i * (cw + gap);
+				head.Elements.Add(b.Box(x, y, cw, ch, Rule, White));
+				head.Elements.Add(b.Icon(icon, x + cw - 9, y + 2.5, 6, Blue));
+				head.Elements.Add(b.Text(agg == ReportAggregate.Count ? "عدد السجلات" : col.TitleAr, agg == ReportAggregate.Count ? "Records" : col.TitleEn, x + 3, y + 2, cw - 13, Need(7.5), B.S(7.5, true, Muted)));
+				head.Elements.Add(b.Sum(col.Key, agg, x + 3, y + 2 + Need(7.5), cw - 6, Need(15), B.S(15, true, Navy, number: agg == ReportAggregate.Count ? "0" : col.Format)));
 			}
-			y += ch + 5;
+			y += ch + 4;
 
-			// the chart: the main measure by the category (a bar chart survives long Arabic labels)
+			// the trend over time (months), and the split by category beside it
 			var measure = r.MainMoney;
+			double panelH = 62, sideW = 64, mainW = W - sideW - 4;
+			if (r.DocDate != null)
+			{
+				head.Elements.Add(b.Box(0, y, mainW, panelH, Rule, null));
+				head.Elements.Add(b.Text("الحركة الشهرية", "By month", 4, y + 2, mainW - 8, Need(9.5), B.S(9.5, true, Navy)));
+				head.Elements.Add(new ReportElement
+				{
+					Id = b.Id(), Kind = ReportElementKind.Chart, ChartKind = ReportChartKind.Column, FieldKey = (measure ?? r.Visible[0]).Key,
+					Aggregate = measure != null ? ReportAggregate.Sum : ReportAggregate.Count, CategoryFieldKey = r.DocDate.Key, MaxCategories = 12, ShowValues = false,
+					XMm = 4, YMm = y + 3 + Need(9.5), WidthMm = mainW - 8, HeightMm = panelH - 6 - Need(9.5), Style = new ReportElementStyle { FontSizePt = 7, Color = Navy, DateFormat = "yyyy-MM" },
+				});
+			}
+			double sx = r.DocDate != null ? mainW + 4 : 0, sw = r.DocDate != null ? sideW : W;
+			head.Elements.Add(b.Box(sx, y, sw, panelH, Rule, null));
+			head.Elements.Add(b.Text("حسب " + r.Category!.TitleAr, "By " + r.Category.TitleEn, sx + 4, y + 2, sw - 8, Need(9.5), B.S(9.5, true, Navy)));
 			head.Elements.Add(new ReportElement
 			{
-				Id = b.Id(), Kind = ReportElementKind.Chart, ChartKind = ReportChartKind.Bar,
-				FieldKey = (measure ?? r.Visible[0]).Key, Aggregate = measure != null ? ReportAggregate.Sum : ReportAggregate.Count,
-				CategoryFieldKey = r.Category!.Key, MaxCategories = 10, ShowValues = true,
-				XMm = 0, YMm = y, WidthMm = W, HeightMm = 75, Style = new ReportElementStyle { FontSizePt = 8, Color = Blue },
+				Id = b.Id(), Kind = ReportElementKind.Chart, ChartKind = ReportChartKind.Bar, FieldKey = (measure ?? r.Visible[0]).Key,
+				Aggregate = measure != null ? ReportAggregate.Sum : ReportAggregate.Count, CategoryFieldKey = r.Category.Key, MaxCategories = 6, ShowValues = true,
+				XMm = sx + 3, YMm = y + 3 + Need(9.5), WidthMm = sw - 6, HeightMm = panelH - 6 - Need(9.5), Style = new ReportElementStyle { FontSizePt = 7, Color = Blue },
 			});
-			y += 75 + 4;
-			head.Elements.Add(b.Text("التفاصيل", "Details", 0, y, W, Need(11), B.S(11, true, Navy))); y += Need(11);
-			head.Elements.Add(b.Line(0, y, W, Navy, 0.4)); y += 2;
+			y += panelH + 5;
+			head.Elements.Add(b.Text("التفاصيل", "Details", 0, y, W, Need(10.5), B.S(10.5, true, Navy))); y += Need(10.5) + 1;
 			head.HeightMm = y;
 
 			var detail = Band(ReportBandKind.Detail, 8);
-			detail.Elements.Add(Table(b, r.Lines(false), W, 8, totals: true));
-			return Layout(page, head, detail, Footer(b, W));
+			detail.Elements.Add(Table(b, r.Lines(false, r.Company, r.Branch), W, 8, totals: true).Table);
+			return Layout(page, head, detail, PageFoot(b, W, "ملخص الإدارة", "Executive summary"));
 		}
 	}
 }

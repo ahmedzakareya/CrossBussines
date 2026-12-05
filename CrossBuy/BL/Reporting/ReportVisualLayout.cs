@@ -81,6 +81,11 @@ namespace CrossBuy.BL.Reporting
         //
         // ADDITIVE at the end, same rule as every kind above it: a stored layout holds the integer.
         Icon = 12,
+
+        // AN AMOUNT IN WORDS («التفقيط»): a Summary written out as the sentence an Arabic invoice prints under its
+        // total. Measured exactly like a Summary (FieldKey + Aggregate over the band's scope); `Text` holds the
+        // CURRENCY CODE (EGP, KWD…) that names the unit and its fraction — see ReportAmountWords. Additive.
+        AmountWords = 13,
     }
 
     /// WHAT A SUMMARY IS MEASURED AGAINST. A figure on its own says how much and not whether that is
@@ -136,6 +141,11 @@ namespace CrossBuy.BL.Reporting
         Bar = 1,      // horizontal bars, categories down the side — survives long Arabic labels
         Line = 2,
         Pie = 3,
+
+        // ONE BAR SPLIT BY CATEGORY, with its legend underneath - a debt-ageing band («غير مستحق، 1–30 … +90»), a
+        // status mix. The categories keep the DATA'S order (an ageing band is read left-to-right in age, not by size),
+        // and the shade deepens along it. Like a pie it takes no series field. Additive.
+        Stacked = 4,
     }
 
     public enum ReportSystemField
@@ -349,6 +359,20 @@ namespace CrossBuy.BL.Reporting
 
         public List<ReportTableColumn> Columns { get; set; } = new();
         public ReportElementStyle Style { get; set; } = new();
+
+        // ---- document presentation (owner 2026-12-05: the designed templates) ------------------------
+        //
+        // SUMMARY ONLY: print this scope's share of the WHOLE report («58%») with a small bar, instead of the
+        // figure. In a group band that is the group's share of the total - the "sales by branch" heading.
+        public bool ShareOfTotal { get; set; }
+
+        // BOTH LANGUAGES AT ONCE: a Text prints the run's language with the other one small beneath it, and a
+        // Table's head prints each column's title the same way - the bilingual tax-invoice convention (Arabic
+        // leads, English follows). Off by default, so every existing layout prints exactly as before.
+        public bool Bilingual { get; set; }
+
+        // TABLE ONLY: alternate rows on a faint tint, light dividers - easier to follow across a wide row.
+        public bool Striped { get; set; }
     }
 
     // ---- band -----------------------------------------------------------------------------------

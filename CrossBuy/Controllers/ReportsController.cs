@@ -138,6 +138,11 @@ namespace CrossBuy.Controllers
                 });
             }
 
+            // THE COMPANY'S CURRENCY, for the amount-in-words element: the designer offers it as the default, and a
+            // designed look names it on its words line. Resolved once per screen; a failure just means no default.
+            var currency = await CompanyCurrencyAsync(cancellationToken);
+            ViewData["StudioCurrency"] = currency;
+
             // `open` reopens a saved report. It is resolved SERVER-SIDE and re-validated against today's
             // permissions — a stale bookmark to somebody else's template simply yields an empty canvas rather
             // than an error that would confirm the template exists.
@@ -203,7 +208,7 @@ namespace CrossBuy.Controllers
                         // built from this dataset's own fields. No look = the plain starter, exactly as before. A
                         // family the dataset cannot fill (no field to group by, nothing to categorise) opens the
                         // plain look and SAYS so - the studio shows the notice rather than a half-built page.
-                        Visual = BuildLook(look, definition.TitleAr ?? definition.TitleEn ?? code, definition.Columns),
+                        Visual = BuildLook(look, definition.TitleAr ?? definition.TitleEn ?? code, definition.Columns, currency),
                     };
                 }
             }
@@ -211,10 +216,27 @@ namespace CrossBuy.Controllers
             return View(model);
         }
 
-        private ReportVisualLayout BuildLook(string? look, string title, IReadOnlyList<ReportColumn> columns)
+        private async Task<string?> CompanyCurrencyAsync(CancellationToken ct)
+        {
+            try
+            {
+                var bc = await _contexts.TryGetCurrentAsync(ct);
+                if (bc == null) return null;
+                var svc = HttpContext.RequestServices.GetService<CrossBuy.BL.ICurrencyService>();
+                var db = HttpContext.RequestServices.GetService<CrossBuy.Models.Context.CrossDbContext>();
+                if (svc == null || db == null) return null;
+                int id = await svc.GetFunctionalCurrencyIdAsync(bc.CompanyId, bc.BranchId);
+                var code = await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.FirstOrDefaultAsync(
+                    db.Currencies.Where(c => c.ID == id).Select(c => c.Code), ct);
+                return ReportAmountWords.Known(code) ? code : null;
+            }
+            catch (Exception) { return null; }
+        }
+
+        private ReportVisualLayout BuildLook(string? look, string title, IReadOnlyList<ReportColumn> columns, string? currency)
         {
             if (!ReportLayoutGallery.IsKnown(look)) return ReportVisualLayout.StarterFor(title, columns);
-            var built = ReportLayoutGallery.Build(look, title, columns);
+            var built = ReportLayoutGallery.Build(look, title, columns, currency: currency);
             if (built.FellBack) ViewData["StudioLookFellBack"] = look;
             return built.Layout;
         }

@@ -441,7 +441,11 @@ namespace CrossBuy.BL.Reporting
                 {
                     // Anchored to the bottom of the printable box rather than after the last row: a totals
                     // block that floats up the page when a report is short looks like a bug to the reader.
-                    var footerY = Math.Max(y, contentH - Charged(pageFooter) - reportFooter.HeightMm);
+                    // EXCEPT ON A ROLL: an 80 mm receipt has no page bottom - pinning its totals to the foot of the
+                    // 297 mm sheet printed them at the far end of the paper. On a roll the footer follows the rows.
+                    var footerY = ctx.Layout.Page.PageSize == ReportPageSize.Thermal80
+                        ? y
+                        : Math.Max(y, contentH - Charged(pageFooter) - reportFooter.HeightMm);
                     // Same reasoning for the closing band: a Summary already worked here because the
                     // scope was passed, but a Field did not — and a document's stored totals are FIELDS,
                     // not sums of the lines. A footer that could only add up the rows would print a total
@@ -508,7 +512,10 @@ namespace CrossBuy.BL.Reporting
             style.Append("width:").Append(Mm(e.WidthMm)).Append(';');
             if (heightMm > 0) style.Append("height:").Append(Mm(heightMm)).Append(';');
             style.Append("z-index:").Append(e.Z).Append(';');
-            Style(style, s);
+            // A LINE DRAWS ITS OWN RULE (border-block-start, below); its style's border would ALSO frame the zero-height
+            // box - a dashed separator printed as a dashed double line. So a line's style is applied without the frame.
+            if (e.Kind == ReportElementKind.Line) { var unframed = s.Clone(); unframed.BorderStyle = ReportBorderStyle.None; Style(style, unframed); }
+            else Style(style, s);
 
             switch (e.Kind)
             {
@@ -606,6 +613,28 @@ namespace CrossBuy.BL.Reporting
                 }
             }
 
+            // A SHARE OF THE WHOLE: this scope's figure over the whole report's, as a percentage with a small bar.
+            if (e.Kind == ReportElementKind.Summary && e.ShareOfTotal)
+            {
+                var part = Dec(Summarise(scope, e.FieldKey, e.Aggregate));
+                var whole = Dec(Summarise(ctx.Data.Rows.ToList(), e.FieldKey, e.Aggregate));
+                var pct = whole == 0m ? 0m : Math.Round(part / whole * 100m, 1);
+                var bar = Math.Clamp((double)pct, 0, 100);
+                sb.Append("<div class=\"cbv-el\" style=\"").Append(style).Append("\"><span class=\"cbv-share\"><b>")
+                  .Append(Enc(pct.ToString("0.#", CultureInfo.InvariantCulture))).Append("%</b><i><u style=\"width:")
+                  .Append(bar.ToString("0.#", CultureInfo.InvariantCulture)).Append("%\"></u></i></span></div>");
+                return;
+            }
+
+            // BOTH LANGUAGES: the run's language, and the other one small beneath it.
+            if (e.Kind == ReportElementKind.Text && e.Bilingual && !string.IsNullOrWhiteSpace(e.Text) && !string.IsNullOrWhiteSpace(e.TextEn))
+            {
+                sb.Append("<div class=\"cbv-el\" style=\"").Append(style).Append("\"><span>")
+                  .Append(Enc(ctx.Arabic ? e.Text : e.TextEn)).Append("<small class=\"cbv-en\">")
+                  .Append(Enc(ctx.Arabic ? e.TextEn : e.Text)).Append("</small></span></div>");
+                return;
+            }
+
             var text = e.Kind switch
             {
                 // The author's own words, in the reader's language when there is one for it.
@@ -613,6 +642,7 @@ namespace CrossBuy.BL.Reporting
                 ReportElementKind.Field => Format(Value(row, e.FieldKey), e, ctx),
                 ReportElementKind.SystemField => System(e.SystemField, ctx, pageNo, totalPages),
                 ReportElementKind.Summary => Format(Summarise(scope, e.FieldKey, e.Aggregate), e, ctx),
+                ReportElementKind.AmountWords => ReportAmountWords.Of(Dec(Summarise(scope, e.FieldKey, e.Aggregate)), e.Text, ctx.Arabic),
                 _ => "",
             };
 
@@ -891,8 +921,8 @@ namespace CrossBuy.BL.Reporting
         {
             var rows = scope ?? new List<ReportRow>();
             var s = e.Style ?? new ReportElementStyle();
-            var natural = e.ChartKind == ReportChartKind.Line;
-            var multi = !string.IsNullOrWhiteSpace(e.SeriesFieldKey) && e.ChartKind != ReportChartKind.Pie;
+            var natural = e.ChartKind is ReportChartKind.Line or ReportChartKind.Stacked;
+            var multi = !string.IsNullOrWhiteSpace(e.SeriesFieldKey) && e.ChartKind is not (ReportChartKind.Pie or ReportChartKind.Stacked);
             var data = Buckets(ctx, rows, e, naturalOrder: natural);
 
             sb.Append("<div class=\"cbv-el cbv-chart\" style=\"").Append(style).Append("\">");
@@ -944,6 +974,7 @@ namespace CrossBuy.BL.Reporting
                 switch (e.ChartKind)
                 {
                     case ReportChartKind.Pie: Pie(sb, ctx, e, data, w, h, baseColor, ink, fs); break;
+                    case ReportChartKind.Stacked: Stacked(sb, ctx, e, data, w, h, baseColor, ink, fs); break;
                     case ReportChartKind.Bar: Bars(sb, ctx, e, data, w, h, baseColor, ink, fs, horizontal: true); break;
                     case ReportChartKind.Line: Line(sb, ctx, e, data, w, h, baseColor, ink, fs); break;
                     default: Bars(sb, ctx, e, data, w, h, baseColor, ink, fs, horizontal: false); break;
@@ -1180,6 +1211,41 @@ namespace CrossBuy.BL.Reporting
                 sb.Append("<text x=\"").Append(Num(x)).Append("\" y=\"").Append(Num(fs + plotH + fs * 1.15))
                   .Append("\" text-anchor=\"middle\" font-size=\"").Append(Num(fs)).Append("\" fill=\"").Append(ink)
                   .Append("\">").Append(Enc(Clip(data[i].Label, 10))).Append("</text>");
+            }
+        }
+
+        /// ONE BAR SPLIT BY CATEGORY, in the data's order, with the legend (label over value) underneath in as many
+        /// columns as there are categories. An Arabic run lays the segments from the right, as it reads.
+        private static void Stacked(StringBuilder sb, ReportVisualRenderContext ctx, ReportElement e,
+            List<(string Label, decimal Value)> data, double w, double h, string color, string ink, double fs)
+        {
+            var total = data.Sum(d => Math.Abs(d.Value));
+            if (total <= 0) total = 1;
+            var barH = Math.Min(Math.Max(6.0, h * 0.28), 16.0);
+            double x = 0;
+            for (var i = 0; i < data.Count; i++)
+            {
+                var segW = (double)(Math.Abs(data[i].Value) / total) * w;
+                var sx = ctx.Arabic ? w - x - segW : x;
+                sb.Append("<rect x=\"").Append(Num(sx)).Append("\" y=\"0\" width=\"").Append(Num(Math.Max(0, segW)))
+                  .Append("\" height=\"").Append(Num(barH)).Append("\" fill=\"").Append(Shade(color, data.Count - 1 - i, data.Count)).Append("\"></rect>");
+                x += segW;
+            }
+            var colW = w / data.Count;
+            for (var i = 0; i < data.Count; i++)
+            {
+                var cx = ctx.Arabic ? w - colW * (i + 1) : colW * i;
+                var ly = barH + fs * 1.6;
+                sb.Append("<rect x=\"").Append(Num(ctx.Arabic ? cx + colW - fs * .8 : cx)).Append("\" y=\"").Append(Num(ly - fs * .75))
+                  .Append("\" width=\"").Append(Num(fs * .75)).Append("\" height=\"").Append(Num(fs * .75))
+                  .Append("\" rx=\"").Append(Num(fs * .4)).Append("\" fill=\"").Append(Shade(color, data.Count - 1 - i, data.Count)).Append("\"></rect>");
+                sb.Append("<text x=\"").Append(Num(ctx.Arabic ? cx + colW - fs * 1.2 : cx + fs * 1.1)).Append("\" y=\"").Append(Num(ly))
+                  .Append("\" font-size=\"").Append(Num(fs * .85)).Append("\" fill=\"").Append(ink).Append("\" text-anchor=\"")
+                  .Append(ctx.Arabic ? "end" : "start").Append("\">").Append(Enc(Clip(data[i].Label, 18))).Append("</text>");
+                if (e.ShowValues)
+                    sb.Append("<text x=\"").Append(Num(ctx.Arabic ? cx + colW - fs * .1 : cx)).Append("\" y=\"").Append(Num(ly + fs * 1.35))
+                      .Append("\" font-size=\"").Append(Num(fs)).Append("\" font-weight=\"700\" fill=\"").Append(ink).Append("\" text-anchor=\"")
+                      .Append(ctx.Arabic ? "end" : "start").Append("\">").Append(Enc(Format(data[i].Value, e, ctx))).Append("</text>");
             }
         }
 
@@ -1500,10 +1566,19 @@ namespace CrossBuy.BL.Reporting
             // their natural height, so a short one left the page half empty and a wrapped one ran past the
             // printable box into the footer. A cell longer than its column now ends in an ellipsis instead.
             sb.Append("<div class=\"cbv-el cbv-table-wrap\" style=\"").Append(style).Append("\">");
-            sb.Append(rowHeightMm is > 0 ? "<table class=\"cbv-table cbv-table-fixed\" style=\"--cbv-row:" + Mm(rowHeightMm.Value) + "\"><thead><tr>" : "<table class=\"cbv-table\"><thead><tr>");
+            var tcls = "cbv-table" + (rowHeightMm is > 0 ? " cbv-table-fixed" : "") + (e.Striped ? " cbv-striped" : "") + (e.Bilingual ? " cbv-bilingual" : "");
+            sb.Append("<table class=\"").Append(tcls).Append('"').Append(rowHeightMm is > 0 ? " style=\"--cbv-row:" + Mm(rowHeightMm.Value) + "\"" : "").Append("><thead><tr>");
             foreach (var c in e.Columns)
+            {
                 sb.Append("<th style=\"width:").Append(Mm(c.WidthMm)).Append(";text-align:").Append(Align(c.Align))
-                  .Append("\">").Append(Enc(HeaderFor(ctx, c))).Append("</th>");
+                  .Append("\">").Append(Enc(HeaderFor(ctx, c)));
+                if (e.Bilingual)
+                {
+                    var other = HeaderFor(new ReportVisualRenderContext { Layout = ctx.Layout, Definition = ctx.Definition, Data = ctx.Data, Arabic = !ctx.Arabic }, c);
+                    if (!string.Equals(other, HeaderFor(ctx, c), StringComparison.Ordinal)) sb.Append("<small class=\"cbv-en\">").Append(Enc(other)).Append("</small>");
+                }
+                sb.Append("</th>");
+            }
             sb.Append("</tr></thead><tbody>");
 
             // ROWS REPEAT FROM THE DATASET. §7 is explicit that a user must not hand-place one text element per
@@ -1849,7 +1924,11 @@ namespace CrossBuy.BL.Reporting
             sb.Append(".cbv-delta{display:block;font-size:.58em;font-weight:600;margin-block-start:.6mm;");
             sb.Append("line-height:1.25;}");
             sb.Append(".cbv-delta-note{font-weight:400;opacity:.72;}");
-            sb.Append(".cbv-delta-good{color:#17805A;}");
+            sb.Append(".cbv-delta-good{color:#3A5795;}");   // the brand's blue: green is not in this product's palette
+            sb.Append(".cbv-en{display:block;font-size:.72em;font-weight:600;color:#78829D;letter-spacing:.01em;}");
+            sb.Append(".cbv-striped tbody tr:nth-child(even) td{background:#F7F9FC;}.cbv-striped td{border-block-end-color:#E6E9F1;}");
+            sb.Append(".cbv-share{display:flex;align-items:center;gap:1.5mm;width:100%;}.cbv-share b{white-space:nowrap;}");
+            sb.Append(".cbv-share i{flex:1;height:1.8mm;background:#EDF1F8;border-radius:1mm;overflow:hidden;display:flex;}.cbv-share u{display:block;height:100%;background:#3A5795;border-radius:1mm;}");
             sb.Append(".cbv-delta-bad{color:#C23A3A;}");
             sb.Append(".cbv-delta-flat,.cbv-delta-na{color:#7E8299;font-weight:500;}");
             sb.Append(".cbv-icon{display:flex;align-items:center;justify-content:center;overflow:visible;}");

@@ -30,7 +30,7 @@
     }
 
     var BAND = { ReportHeader: 0, PageHeader: 1, GroupHeader: 2, Detail: 3, GroupFooter: 4, PageFooter: 5, ReportFooter: 6 };
-    var KIND = { Text: 0, Field: 1, Image: 2, Line: 3, Rectangle: 4, SystemField: 5, Summary: 6, Table: 7, QrCode: 8, Chart: 9, CrossTab: 10, SubReport: 11, Icon: 12 };
+    var KIND = { Text: 0, Field: 1, Image: 2, Line: 3, Rectangle: 4, SystemField: 5, Summary: 6, Table: 7, QrCode: 8, Chart: 9, CrossTab: 10, SubReport: 11, Icon: 12, AmountWords: 13 };
 
     // The server's own drawings, handed over in window.CBD so there is exactly one definition of each
     // mark. See the comment beside `icons:` in Studio.cshtml for why a second copy would be a bug.
@@ -44,7 +44,11 @@
                (colour || "currentColor") + "' stroke-width='1.7' stroke-linecap='round' " +
                "stroke-linejoin='round' aria-hidden='true'>" + iconArt(v).d + "</svg>";
     }
-    var CHART = { Column: 0, Bar: 1, Line: 2, Pie: 3 };
+    var CHART = { Column: 0, Bar: 1, Line: 2, Pie: 3, Stacked: 4 };
+    // The currencies the amount-in-words element can name (ReportAmountWords' table). The default is the company's own.
+    var CURRENCIES = [["EGP", "جنيه مصري", "Egyptian pound"], ["KWD", "دينار كويتي", "Kuwaiti dinar"], ["SAR", "ريال سعودي", "Saudi riyal"],
+        ["AED", "درهم إماراتي", "UAE dirham"], ["QAR", "ريال قطري", "Qatari riyal"], ["BHD", "دينار بحريني", "Bahraini dinar"],
+        ["OMR", "ريال عماني", "Omani rial"], ["JOD", "دينار أردني", "Jordanian dinar"], ["USD", "دولار أمريكي", "US dollar"], ["EUR", "يورو", "Euro"]];
 
     // A sub-report links to a GROUP, so a group band is where a linked one belongs; a report band
     // embeds the child whole and unlinked. Detail is out for the same reason a chart is: it renders
@@ -281,6 +285,8 @@
         { id: "min",     icon: "ki-down",              label: AR ? "أصغر قيمة"       : "Minimum",        make: function () { return el(KIND.Summary, { aggregate: AGG.Min, widthMm: 35, heightMm: 6, style: { align: 2 } }); } },
         { id: "max",     icon: "ki-up",                label: AR ? "أكبر قيمة"       : "Maximum",        make: function () { return el(KIND.Summary, { aggregate: AGG.Max, widthMm: 35, heightMm: 6, style: { align: 2 } }); } },
         { id: "count",   icon: "ki-abstract-14",       label: AR ? "عدد"             : "Count",          make: function () { return el(KIND.Summary, { aggregate: AGG.Count, widthMm: 30, heightMm: 6, style: { align: 2 } }); } },
+        { id: "share",   icon: "ki-percentage",        label: AR ? "النسبة من الإجمالي" : "Share of total", make: function () { return el(KIND.Summary, { aggregate: AGG.Sum, shareOfTotal: true, widthMm: 40, heightMm: 6 }); } },
+        { id: "words",   icon: "ki-text",              label: AR ? "المبلغ بالحروف"   : "Amount in words", make: function () { return el(KIND.AmountWords, { aggregate: AGG.Sum, text: (window.CBD && window.CBD.currency) || null, widthMm: 120, heightMm: 8, style: { fontSizePt: 8.5 } }); } },
         { id: "pageno",  icon: "ki-abstract-24",       label: AR ? "رقم الصفحة"      : "Page number",    make: function () { return el(KIND.SystemField, { systemField: SYS.PageNumber, widthMm: 20, heightMm: 6, style: { align: 1 } }); } },
         { id: "pagexy",  icon: "ki-abstract-23",       label: AR ? "صفحة س من ص"     : "Page X of Y",    make: function () { return el(KIND.SystemField, { systemField: SYS.PageXOfY, widthMm: 32, heightMm: 6, style: { align: 1 } }); } },
         { id: "pages",   icon: "ki-abstract-22",       label: AR ? "عدد الصفحات"     : "Total pages",    make: function () { return el(KIND.SystemField, { systemField: SYS.TotalPages, widthMm: 20, heightMm: 6 }); } },
@@ -292,6 +298,7 @@
         { id: "barchart",icon: "ki-chart-simple-3",    label: AR ? "أشرطة بيانية"    : "Bar chart",      make: function () { return el(KIND.Chart, { chartKind: CHART.Bar, widthMm: 90, heightMm: 55 }); } },
         { id: "linechart",icon: "ki-chart-line-down",  label: AR ? "خط بياني"        : "Line chart",     make: function () { return el(KIND.Chart, { chartKind: CHART.Line, widthMm: 90, heightMm: 50 }); } },
         { id: "piechart",icon: "ki-chart-pie-simple",  label: AR ? "دائرة بيانية"    : "Pie chart",      make: function () { return el(KIND.Chart, { chartKind: CHART.Pie, widthMm: 85, heightMm: 50 }); } },
+        { id: "stackchart",icon: "ki-row-horizontal",  label: AR ? "شريط النِّسب"     : "Share band",     make: function () { return el(KIND.Chart, { chartKind: CHART.Stacked, widthMm: 150, heightMm: 18, style: { color: "#1F2D4D" } }); } },
         { id: "icon",    icon: "ki-medal-star",        label: AR ? "أيقونة"          : "Icon",           make: function () { return el(KIND.Icon, { icon: 0, widthMm: 12, heightMm: 12, style: { color: "#166fe5" } }); } },
         { id: "crosstab",icon: "ki-abstract-26",       label: AR ? "جدول محوري"      : "Cross-tab",      make: function () { return el(KIND.CrossTab, { widthMm: 120, heightMm: 50 }); } },
         { id: "subrep",  icon: "ki-questionnaire-tablet", label: AR ? "تقرير فرعي"   : "Sub-report",     make: function () { return el(KIND.SubReport, { widthMm: 130, heightMm: 40 }); } }
@@ -320,6 +327,7 @@
             categoryFieldKey: null, seriesFieldKey: null, chartKind: CHART.Column,
             maxCategories: 12, showValues: true, showGrandTotals: true,
             subReportCode: null, linkChildFieldKey: null,
+            shareOfTotal: false, bilingual: false, striped: false,
             style: {
                 fontFamily: null, fontSizePt: 9, bold: false, italic: false, underline: false,
                 align: 0, verticalAlign: 0, color: null, background: null, borderColor: null,
@@ -612,7 +620,13 @@
             case KIND.Summary: {
                 var f2 = fieldOf(e.fieldKey);
                 var agg = ["", "SUM", "AVG", "MIN", "MAX", "COUNT"][e.aggregate] || "";
-                return "<span class='text-success'>" + esc(agg) + "(" + esc(f2 ? f2.title : (e.fieldKey || "?")) + ")</span>";
+                if (e.shareOfTotal) return "<span class='text-primary'>% " + esc(f2 ? f2.title : (e.fieldKey || "?")) + " ▬▬</span>";
+                return "<span class='text-primary'>" + esc(agg) + "(" + esc(f2 ? f2.title : (e.fieldKey || "?")) + ")</span>";
+            }
+            case KIND.AmountWords: {
+                var fw = fieldOf(e.fieldKey);
+                return "<span class='text-primary fs-8'>" + esc(AR ? "{المبلغ بالحروف: " : "{Amount in words: ") + esc(fw ? fw.title : (e.fieldKey || "?")) +
+                       (e.text ? " · " + esc(e.text) : "") + "}</span>";
             }
             case KIND.QrCode: {
                 // A DESIGN-TIME FACE, like every other element here: the canvas says what the code
@@ -636,8 +650,8 @@
                 // A DESIGN-TIME FACE, same rule as the QR: the canvas names what will be drawn, it does
                 // not draw it. The real bars need the real rows, and Preview runs the real report.
                 var cf = fieldOf(e.categoryFieldKey), mf = fieldOf(e.fieldKey);
-                var icons = ["ki-chart-simple-2", "ki-chart-simple-3", "ki-chart-line-down", "ki-chart-pie-simple"];
-                var kinds = AR ? ["أعمدة", "أشرطة", "خط", "دائرة"] : ["Column", "Bar", "Line", "Pie"];
+                var icons = ["ki-chart-simple-2", "ki-chart-simple-3", "ki-chart-line-down", "ki-chart-pie-simple", "ki-row-horizontal"];
+                var kinds = AR ? ["أعمدة", "أشرطة", "خط", "دائرة", "شريط النِّسب"] : ["Column", "Bar", "Line", "Pie", "Share band"];
                 var agg3 = ["", "SUM", "AVG", "MIN", "MAX", "COUNT", "COUNTD"][e.aggregate] || "";
                 return "<span class='text-primary fs-8 d-inline-flex align-items-center gap-1'>" +
                        "<i class='ki-outline " + (icons[e.chartKind] || icons[0]) + " fs-3'></i>" +
@@ -1360,6 +1374,9 @@
                 "<textarea id='p-text-en' rows='2' class='form-control form-control-sm' " +
                 "placeholder='" + esc(AR ? "يُطبع عند اختيار الإنجليزية" : "printed when the report is in English") + "'>" +
                 esc(e.textEn || "") + "</textarea>"));
+            h.push(row(AR ? "اللغتان معًا" : "Both languages",
+                "<label class='form-check form-switch'><input id='p-bilingual' type='checkbox' class='form-check-input' " + (e.bilingual ? "checked" : "") + "><span class='form-check-label fs-8 text-muted'>" +
+                esc(AR ? "الإنجليزية صغيرة تحت العربية" : "the other language small beneath") + "</span></label>"));
         }
 
         if (e.kind === KIND.QrCode) {
@@ -1391,7 +1408,7 @@
             var inReport = SUB_REPORT_BANDS.indexOf(p.b.kind) >= 0;
 
             if (!inGroup && !inReport) {
-                h.push("<div class='alert alert-warning py-2 px-3 fs-8 mb-3'>" +
+                h.push("<div class='alert alert-danger py-2 px-3 fs-8 mb-3'>" +
                     esc(AR ? "التقرير الفرعي يرتبط بمجموعة، أو يُدرَج كاملًا في حِزمة تقرير — لن يُقبل هنا."
                            : "A sub-report is linked to a group, or embedded whole in a report band.") +
                     "</div>");
@@ -1452,7 +1469,7 @@
                         "</div>");
                 }
             } else if (e.compare) {
-                h.push("<div class='alert alert-warning py-2 px-3 fs-8 mb-3'>" +
+                h.push("<div class='alert alert-danger py-2 px-3 fs-8 mb-3'>" +
                     esc(AR ? "المقارنة تعمل في رأس أو تذييل التقرير فقط — نطاق المجموعة قد لا يكون له مقابل في الفترة السابقة."
                            : "A comparison works only in a report header or footer - a group's scope may have no equivalent in the other period.") +
                     "</div>");
@@ -1482,7 +1499,7 @@
              // THE BAND WARNING IS SHOWN, NOT ENFORCED HERE. The server refuses the placement either way;
                // saying so at the point of confusion beats a rejected save the author has to decode.
             if (SCOPED_BANDS.indexOf(p.b.kind) < 0) {
-                h.push("<div class='alert alert-warning py-2 px-3 fs-8 mb-3'>" +
+                h.push("<div class='alert alert-danger py-2 px-3 fs-8 mb-3'>" +
                     esc(AR ? "هذا العنصر يلخّص نطاقًا كاملًا من الصفوف، ومكانه حِزمة تقرير أو مجموعة — لن يُقبل هنا."
                            : "This element summarises a whole scope of rows and belongs in a report or group band.") +
                     "</div>");
@@ -1493,7 +1510,8 @@
                     { v: CHART.Column, t: AR ? "أعمدة" : "Column" },
                     { v: CHART.Bar, t: AR ? "أشرطة" : "Bar" },
                     { v: CHART.Line, t: AR ? "خط" : "Line" },
-                    { v: CHART.Pie, t: AR ? "دائرة" : "Pie" }
+                    { v: CHART.Pie, t: AR ? "دائرة" : "Pie" },
+                    { v: CHART.Stacked, t: AR ? "شريط النِّسب (مثل أعمار الديون)" : "Share band (e.g. ageing)" }
                 ], e.chartKind == null ? CHART.Column : e.chartKind)));
             }
 
@@ -1511,7 +1529,7 @@
             // A PIE IS OFFERED NOTHING. Its slices already ARE the categories and their whole claim is
             // that they sum to the circle, so the server refuses a series field on one. A control whose
             // every value is rejected on save is worse than no control.
-            var isPie = !isCt && (e.chartKind === CHART.Pie);
+            var isPie = !isCt && (e.chartKind === CHART.Pie || e.chartKind === CHART.Stacked);
             if (isCt) {
                 h.push(row(AR ? "حقل الأعمدة" : "Column field",
                     select("p-series", fieldOpts, e.seriesFieldKey || "")));
@@ -1522,7 +1540,7 @@
             } else if (e.seriesFieldKey) {
                 // Carried over from another chart kind. Say so rather than drop it silently: switching
                 // back to a column restores it, and saving while it is a pie is refused for this reason.
-                h.push("<div class='alert alert-warning py-2 px-3 fs-8 mb-3'>" +
+                h.push("<div class='alert alert-danger py-2 px-3 fs-8 mb-3'>" +
                     esc(AR ? "الدائرة لا تقبل تقسيمًا بسلسلة — شرائحها هي الفئات نفسها. غيّر النوع إلى أعمدة أو أشرطة أو خط لاستخدامه."
                            : "A pie takes no series field - its slices already are the categories. Switch to column, bar or line to use it.") +
                     "</div>");
@@ -1575,17 +1593,29 @@
             }
         }
 
-        if (e.kind === KIND.Field || e.kind === KIND.Summary) {
+        if (e.kind === KIND.Field || e.kind === KIND.Summary || e.kind === KIND.AmountWords) {
             h.push(row(AR ? "الحقل" : "Field", select("p-field", S.fields.map(function (f) {
                 return { v: f.key, t: f.title };
             }), e.fieldKey)));
         }
 
-        if (e.kind === KIND.Summary) {
+        if (e.kind === KIND.Summary || e.kind === KIND.AmountWords) {
             h.push(row(AR ? "الدالة" : "Function", select("p-agg", [
                 { v: AGG.Sum, t: "SUM" }, { v: AGG.Average, t: "AVG" },
                 { v: AGG.Min, t: "MIN" }, { v: AGG.Max, t: "MAX" }, { v: AGG.Count, t: "COUNT" }
             ], e.aggregate)));
+        }
+        if (e.kind === KIND.Summary) {
+            h.push(row(AR ? "النسبة من الإجمالي" : "Share of total",
+                "<label class='form-check form-switch'><input id='p-share' type='checkbox' class='form-check-input' " + (e.shareOfTotal ? "checked" : "") + "><span class='form-check-label fs-8 text-muted'>" +
+                esc(AR ? "تُطبع نسبة هذا النطاق من الإجمالي مع شريط (مثل حصة الفرع)" : "prints this scope's share of the whole, with a bar") + "</span></label>"));
+        }
+        if (e.kind === KIND.AmountWords) {
+            h.push(row(AR ? "العملة" : "Currency", select("p-currency",
+                [{ v: "", t: AR ? "— الأرقام فقط بلا عملة —" : "— words only —" }].concat(CURRENCIES.map(function (c) { return { v: c[0], t: c[0] + " · " + (AR ? c[1] : c[2]) }; })),
+                e.text || "")));
+            h.push("<div class='text-muted fs-8 mb-3'>" + esc(AR ? "مثال: «فقط اثنان وأربعون ألفًا ومئتان وسبعة وثلاثون جنيهًا مصريًا لا غير». يُكتب بالإنجليزية عند طباعة التقرير بالإنجليزية."
+                : "e.g. «Forty-two thousand two hundred thirty-seven Egyptian pounds only». Arabic when the report prints in Arabic.") + "</div>");
         }
 
         if (e.kind === KIND.SystemField) {
@@ -1640,6 +1670,9 @@
 
         if (e.kind === KIND.Table) {
             h.push(tableEditor(e));
+            h.push(row(AR ? "شكل الجدول" : "Table look",
+                "<label class='form-check form-switch mb-2'><input id='p-striped' type='checkbox' class='form-check-input' " + (e.striped ? "checked" : "") + "><span class='form-check-label fs-8'>" + esc(AR ? "صفوف متناوبة اللون" : "Alternate row shading") + "</span></label>" +
+                "<label class='form-check form-switch'><input id='p-bilingual' type='checkbox' class='form-check-input' " + (e.bilingual ? "checked" : "") + "><span class='form-check-label fs-8'>" + esc(AR ? "عناوين الأعمدة باللغتين" : "Column titles in both languages") + "</span></label>"));
         }
 
         // ---- text style, for everything that draws text ----
@@ -1835,6 +1868,10 @@
             edit(function () { e.style.dateFormat = $("p-datebucket").value || null; });
         });
         on("p-showvals", "change", function () { edit(function () { e.showValues = $("p-showvals").checked; }); });
+        on("p-bilingual", "change", function () { edit(function () { e.bilingual = $("p-bilingual").checked; }); });
+        on("p-striped", "change", function () { edit(function () { e.striped = $("p-striped").checked; }); });
+        on("p-share", "change", function () { edit(function () { e.shareOfTotal = $("p-share").checked; }); });
+        on("p-currency", "change", function () { edit(function () { e.text = $("p-currency").value || null; }); });
         on("p-showtotals", "change", function () { edit(function () { e.showGrandTotals = $("p-showtotals").checked; }); });
         on("p-maxcat", "change", function () {
             edit(function () {

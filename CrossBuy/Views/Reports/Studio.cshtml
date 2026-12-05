@@ -864,6 +864,7 @@
 <script>
     window.CBD = {
         arabic: @(arabic ? "true" : "false"),
+        currency: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewData["StudioCurrency"] as string)),   // the amount-in-words default
 
         // The faces the RENDERERS will accept, not a list typed here. A designer offering a font the
         // renderer refuses shows one thing in the browser and another on paper, with nothing to
