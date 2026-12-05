@@ -22,7 +22,8 @@ namespace CrossBuy.BL.Reporting
 	// ============================================================================================
 	public static class ReportLayoutGallery
 	{
-		public const string Plain = "plain", Invoice = "invoice", Receipt = "receipt", Statement = "statement", Grouped = "grouped", Summary = "summary";
+		public const string Plain = "plain", Invoice = "invoice", Receipt = "receipt", Statement = "statement", Grouped = "grouped", Summary = "summary", Medical = "medical";
+		private const string Alert = "#C62A3E";
 
 		public sealed record Family(string Key, string TitleAr, string TitleEn, string DescriptionAr, string DescriptionEn, string? NeedsAr, string? NeedsEn);
 
@@ -33,6 +34,7 @@ namespace CrossBuy.BL.Reporting
 			new Family(Statement, "كشف حساب", "Account statement", "صاحب الحساب وتاريخ الكشف، بطاقات الأرصدة، شريط أعمار الديون، والحركات بالتاريخ.", "Account holder and statement date, balance cards, the ageing band, movements by date.", null, null),
 			new Family(Grouped, "قائمة مجمّعة بإجماليات", "Grouped list with subtotals", "كل مجموعة بعنوانها ونسبتها من الإجمالي، إجمالي لكل مجموعة تحت أعمدته، وإجمالي عام.", "Each group with its heading and share of the total, a subtotal under its columns, a grand total.", "يحتاج حقلًا يمكن التجميع به", "Needs a field to group by"),
 			new Family(Summary, "ملخص الإدارة (صفحة واحدة)", "Executive summary (one page)", "بطاقات المؤشرات، رسم شهري، التوزيع حسب التصنيف، ثم التفاصيل.", "KPI cards, a monthly chart, the split by category, then the details.", "يحتاج حقلًا نصيًا للتصنيف", "Needs a text field to categorise by"),
+			new Family(Medical, "مستند طبي", "Medical document", "شريط المريض والطبيب، التواريخ، قسم لكل بيان سريري (الشكوى، التشخيص، الخطة، الأدوية، التعليمات) والحساسية بالأحمر، ثم توقيع الطبيب والختم.", "Patient and doctor band, the dates, a section per clinical field (complaint, diagnosis, plan, medicines, instructions) with allergies in red, then the doctor's signature and stamp.", null, null),
 			new Family(Plain, "بسيط", "Plain", "العنوان والتاريخ وجدول واحد، كما كان.", "Title, date and one table, as before.", null, null),
 		};
 
@@ -105,6 +107,9 @@ namespace CrossBuy.BL.Reporting
 			public required List<ReportColumn> Visible { get; init; }
 			public string Title { get; set; } = "";
 			public ReportColumn? DocNo, DocDate, DueDate, Reference, Status, Party, Company, CompanyAddress, CompanyPhone, CompanyTax, Branch, MainMoney, Category, Group, AgeBucket, Description, Quantity;
+			// the people on a medical document, and a document's STORED totals (header fields, repeated on every line)
+			public ReportColumn? Payer, Policy, Doctor, DoctorTitle, DoctorLicense, Due, Allergies, SignedBy, SignedAt;
+			public List<ReportColumn> HeaderTotals = new(), AfterDue = new(), Clinical = new(), ClinicalFacts = new();
 			public List<ReportColumn> Money = new(), PartyExtras = new();
 
 			public static Roles Of(IReadOnlyList<ReportColumn> columns)
@@ -131,8 +136,29 @@ namespace CrossBuy.BL.Reporting
 				r.Party = all.FirstOrDefault(c => Texty(c) && K(c, "Customer", "Supplier", "Vendor", "Party", "Patient", "Client") && K(c, "Name"))
 					?? all.FirstOrDefault(c => Texty(c) && K(c, "Customer", "Supplier", "Vendor", "Party", "Patient", "Client", "Employee"))
 					?? visible.FirstOrDefault(c => Texty(c) && K(c, "Name") && c != r.Company && c != r.Branch);
-				r.PartyExtras = all.Where(c => Texty(c) && c != r.Party && K(c, "Customer", "Supplier", "Vendor", "Party", "Patient", "Client")
-					&& K(c, "Phone", "Mobile", "Address", "Tax", "Vat", "Code", "Mrn", "File")).Take(3).ToList();
+				r.PartyExtras = all.Where(c => c != r.Party && (Texty(c) || c.IsNumeric) && K(c, "Customer", "Supplier", "Vendor", "Party", "Patient", "Client")
+					&& K(c, "Phone", "Mobile", "Address", "Tax", "Vat", "Code", "Mrn", "File", "Age", "Sex")).Take(4).ToList();
+				r.Payer = Key("Payer", "PayerName", "Insurer", "InsurerName");
+				r.Policy = Key("PolicyNo", "PolicyNumber", "MembershipNo");
+				r.Doctor = Key("Attending", "DoctorName", "Doctor", "PhysicianName");   // the attending doctor of a stay before the visit doctor
+				r.DoctorTitle = Key("DoctorTitle", "Specialty", "DoctorSpecialty");
+				r.DoctorLicense = Key("DoctorLicense", "LicenseNo");
+				r.Allergies = Key("Allergies", "Allergy");
+				r.SignedBy = Key("SignedBy"); r.SignedAt = Key("SignedAt");
+				// A DOCUMENT'S TOTALS ARE ITS STORED FIELDS, not a sum of its lines (a header discount is not on any line):
+				// the subtotal-type lines, the amount due, and what follows it (paid, waived, remaining).
+				r.HeaderTotals = new[] { "SubTotal", "TotalGross", "Discount", "TotalDiscount", "TaxTotal", "TotalVat", "TotalInsurer", "TotalPatient" }
+					.Select(k => Key(k)).Where(c => c != null).Cast<ReportColumn>().ToList();
+				r.Due = Key("NetDue", "GrandTotal", "AmountDue", "TotalAmount");
+				if (r.Due != null) r.HeaderTotals.Remove(r.Due);
+				r.AfterDue = new[] { "Paid", "Remaining" }.Select(k => Key(k)).Where(c => c != null).Cast<ReportColumn>().ToList();
+				// CLINICAL SECTIONS: the long texts a medical document is made of, in the order a reader expects them
+				string[] clinicalOrder = { "ChiefComplaint", "AdmissionReason", "Reason", "MedicalCondition", "History", "Findings", "Examination", "Diagnosis", "FinalDiagnosis", "Diagnoses",
+					"Impression", "TreatmentPlan", "Procedures", "Medicines", "Medications", "Instructions", "Recommendation", "Recommendations", "FollowUp", "Summary",
+					"DischargeCondition", "ConditionAtDischarge", "Condition", "Notes" };
+				r.Clinical = clinicalOrder.Select(k => Key(k)).Where(c => c != null && Texty(c!)).Cast<ReportColumn>().Distinct().ToList();
+				r.ClinicalFacts = all.Where(c => (c.Type is ReportFieldType.Date or ReportFieldType.DateTime && c != r.DocDate && c != r.SignedAt)
+					|| K(c, "StayDays", "Ward", "Bed", "Attending", "FollowUpWith", "Room", "Clinic", "Department")).Where(c => c != r.Doctor).Take(6).ToList();
 				r.Money = visible.Where(IsAmount).ToList();
 				string[] preferred = { "GrandTotal", "NetTotal", "Total", "TotalAmount", "NetAmount", "Amount" };
 				r.MainMoney = preferred.Select(p => r.Money.FirstOrDefault(m => m.Key.Equals(p, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(m => m != null) ?? r.Money.LastOrDefault();
@@ -149,9 +175,10 @@ namespace CrossBuy.BL.Reporting
 			{
 				var used = new HashSet<ReportColumn>(exclude.Where(c => c != null).Cast<ReportColumn>());
 				if (documentHeader)
-					foreach (var c in new[] { DocNo, DocDate, DueDate, Reference, Status, Party, Company, CompanyAddress, CompanyPhone, CompanyTax, Branch }.Concat(PartyExtras))
+					foreach (var c in new[] { DocNo, DocDate, DueDate, Reference, Status, Party, Company, CompanyAddress, CompanyPhone, CompanyTax, Branch,
+						Payer, Policy, Doctor, DoctorTitle, DoctorLicense, Due, SignedBy, SignedAt }.Concat(PartyExtras).Concat(HeaderTotals).Concat(AfterDue))
 						if (c != null) used.Add(c);
-				var lines = Visible.Where(c => !used.Contains(c) && !K(c, "Company")).ToList();
+				var lines = Visible.Where(c => !used.Contains(c) && !K(c, "Company", "Currency")).ToList();
 				return lines.Count > 0 ? lines : Visible.ToList();
 			}
 		}
@@ -237,7 +264,9 @@ namespace CrossBuy.BL.Reporting
 				double x = i * cw; var c = cells[i];
 				if (i > 0) band.Elements.Add(b.VLine(x, y, h));
 				band.Elements.Add(b.Label(c, x + 3, y + 1.2, cw - 6));
-				band.Elements.Add(b.Field(c.Key, x + 3, y + 1.2 + Need(7.5) + Need(6), cw - 6, Need(10.5), B.S(10.5, true, c == highlight ? Navy : Ink, date: DateFmt(c))));
+				bool tight = cells.Count >= 5;
+				band.Elements.Add(b.Field(c.Key, x + 3, y + 1.2 + Need(7.5) + Need(6), cw - 6, Need(10.5), B.S(tight ? 9 : 10.5, true, c == highlight ? Navy : Ink,
+					date: tight && c.Type is ReportFieldType.DateTime ? "yyyy-MM-dd" : DateFmt(c))));
 			}
 			return y + h + 4;
 		}
@@ -249,7 +278,7 @@ namespace CrossBuy.BL.Reporting
 			band.Elements.Add(b.Text(ar + " · " + en, en + " · " + ar, x + 3.5, y + 2, w - 7, Need(8), B.S(8, true, Blue)));
 			double yy = y + 2 + Need(8);
 			if (name != null) { band.Elements.Add(b.Field(name.Key, x + 3.5, yy, w - 7, Need(11), B.S(11, true, Ink))); yy += Need(11); }
-			foreach (var l in lines.Take(3)) { band.Elements.Add(b.Field(l.Key, x + 3.5, yy, w - 7, Need(8), B.S(8, color: Body))); yy += Need(8); }
+			foreach (var l in lines.Take(2)) { band.Elements.Add(b.Field(l.Key, x + 3.5, yy, w - 7, Need(8), B.S(8, color: Body))); yy += Need(8); }
 		}
 
 		// =============================================================================================
@@ -264,6 +293,7 @@ namespace CrossBuy.BL.Reporting
 				case Statement: return new(BuildStatement(r), false);
 				case Grouped: return r.Group == null ? new(ReportVisualLayout.StarterFor(title, columns, page), true) : new(BuildGrouped(r), false);
 				case Summary: return r.Category == null ? new(ReportVisualLayout.StarterFor(title, columns, page), true) : new(BuildSummary(r), false);
+				case Medical: return new(BuildMedical(r), false);
 				default: return new(ReportVisualLayout.StarterFor(title, columns, page), false);
 			}
 		}
@@ -280,8 +310,16 @@ namespace CrossBuy.BL.Reporting
 
 			// From / Bill-to. Without the company's own fields the seller card has nothing to say, so Bill-to takes the row.
 			var seller = new[] { r.Branch, r.CompanyTax, r.CompanyAddress }.Where(c => c != null).Cast<ReportColumn>().ToList();
-			double ph = Need(8) + Need(11) + Need(8) * Math.Max(1, Math.Max(r.Company != null ? seller.Count : 0, r.PartyExtras.Count)) + 4;
-			if (r.Party != null)
+			double ph = Need(8) + Need(11) + Need(8) * Math.Min(2, Math.Max(1, Math.Max(r.Company != null ? seller.Count : 0, r.PartyExtras.Count))) + 3;
+			if (r.Party != null && r.Payer != null)
+			{
+				// A PATIENT BILL: who was treated, and who pays (the insurer and the policy)
+				double half = (W - 5) / 2;
+				Card(b, head, "المريض", "Patient", r.Party, r.PartyExtras, 0, y, half, ph);
+				Card(b, head, "جهة الدفع", "Payer", r.Payer, new[] { r.Policy, r.Doctor }.Where(c => c != null).Cast<ReportColumn>(), half + 5, y, half, ph);
+				y += ph + 4;
+			}
+			else if (r.Party != null)
 			{
 				if (r.Company != null)
 				{
@@ -299,28 +337,45 @@ namespace CrossBuy.BL.Reporting
 
 			// ---- the closing block: payment/terms/QR at the start edge, totals at the end edge ----
 			var foot = Band(ReportBandKind.ReportFooter);
-			double tw = 72, tx = W - tw, fy = 4, rowH = Need(8.5) + 1.5;
-			var money = r.Money.Where(m => m != r.MainMoney).Take(4).ToList();
+			double tw = 72, tx = W - tw, fy = 3, rowH = Need(8) + 0.5;
+			// THE STORED TOTALS when the document has them (a Field reads the first row: one document, one value) - else the
+			// lines' amounts summed. The due line is the largest figure on the page; paid/remaining follow it.
+			bool stored = r.Due != null;
+			var lineTotals = stored ? r.HeaderTotals.Take(5).ToList() : r.Money.Where(m => m != r.MainMoney).Take(4).ToList();
+			var due = stored ? r.Due : r.MainMoney;
+			ReportElement Amount(ReportColumn c, double x, double y0, double w, double h, ReportElementStyle st)
+				=> stored ? b.Field(c.Key, x, y0, w, h, st) : b.Sum(c.Key, ReportAggregate.Sum, x, y0, w, h, st);
 			double yy = fy;
-			if (money.Count > 0) foot.Elements.Add(b.Box(tx, fy, tw, money.Count * rowH, Rule, null));
-			foreach (var m in money)
+			if (lineTotals.Count > 0) foot.Elements.Add(b.Box(tx, fy, tw, lineTotals.Count * rowH, Rule, null));
+			foreach (var m in lineTotals)
 			{
-				foot.Elements.Add(b.Text(m.TitleAr, m.TitleEn, tx + 3, yy, tw * 0.55, rowH, B.S(8.5, color: Body)));
-				foot.Elements.Add(b.Sum(m.Key, ReportAggregate.Sum, tx + tw * 0.5, yy, tw * 0.5 - 3, rowH, B.S(8.5, true, Ink, ReportTextAlign.End, number: m.Format)));
+				foot.Elements.Add(b.Text(m.TitleAr, m.TitleEn, tx + 3, yy, tw * 0.55, rowH, B.S(8, color: Body)));
+				var st = B.S(8.5, true, Ink, ReportTextAlign.End, number: m.Format ?? "N2"); st.NumberFormat = m.Format ?? "N2";
+				foot.Elements.Add(Amount(m, tx + tw * 0.5, yy, tw * 0.5 - 3, rowH, st));
 				yy += rowH; foot.Elements.Add(b.Line(tx, yy, tw, "#E6E9F1", 0.25));
 			}
-			if (r.MainMoney != null)
+			if (due != null)
 			{
-				double gh = Need(17) + 4;
+				double gh = Need(15) + 3;
 				foot.Elements.Add(b.Box(tx, yy, tw, gh, null, Navy));
 				foot.Elements.Add(b.Text("المستحق", "Amount due" + (currency != null ? " · " + currency : ""), tx + 3, yy + 1, tw * 0.42, gh - 2, B.S(9.5, true, White), bilingual: true));
-				foot.Elements.Add(b.Sum(r.MainMoney.Key, ReportAggregate.Sum, tx + tw * 0.4, yy, tw * 0.6 - 3, gh, B.S(17, true, White, ReportTextAlign.End, number: r.MainMoney.Format)));
-				yy += gh + 3;
+				foot.Elements.Add(Amount(due, tx + tw * 0.4, yy, tw * 0.6 - 3, gh, B.S(15, true, White, ReportTextAlign.End, number: due.Format ?? "N2")));
+				yy += gh;
+				foreach (var a in stored ? r.AfterDue : new List<ReportColumn>())
+				{
+					foot.Elements.Add(b.Text(a.TitleAr, a.TitleEn, tx + 3, yy, tw * 0.55, rowH, B.S(8, color: Body)));
+					foot.Elements.Add(b.Field(a.Key, tx + tw * 0.5, yy, tw * 0.5 - 3, rowH, B.S(8.5, true, a.Key.Contains("Remaining") ? Navy : Ink, ReportTextAlign.End, number: a.Format ?? "N2")));
+					yy += rowH; foot.Elements.Add(b.Line(tx, yy, tw, "#E6E9F1", 0.25));
+				}
+				yy += 3;
 				double wh = Need(8) * 2 + 3;
 				foot.Elements.Add(b.Box(tx, yy, tw, wh, null, Soft2));
 				foot.Elements.Add(b.Box(tx, yy, 1, wh, null, Blue));
-				foot.Elements.Add(b.Words(r.MainMoney.Key, currency, tx + 3, yy + 0.5, tw - 5, wh - 1, B.S(8, color: Body)));
-				yy += wh + 8;
+				// the words of a STORED due read it once (Max of a value repeated on every line); of summed lines, the sum
+				var words = b.Words(due.Key, currency, tx + 3, yy + 0.5, tw - 5, wh - 1, B.S(8, color: Body));
+				if (stored) words.Aggregate = ReportAggregate.Max;
+				foot.Elements.Add(words);
+				yy += wh + 7;
 			}
 			foot.Elements.Add(b.Line(tx, yy, tw * 0.45, "#99A1B7"));
 			foot.Elements.Add(b.Line(tx + tw * 0.55, yy, tw * 0.45, "#99A1B7"));
@@ -329,6 +384,24 @@ namespace CrossBuy.BL.Reporting
 			yy += Need(7.5) + 2;
 
 			double lw = W - tw - 6, ly = fy, payH = Need(8) + Need(8) * 3 + 4;
+			var notes = r.All.FirstOrDefault(c => Texty(c) && c.Key.Equals("Notes", StringComparison.OrdinalIgnoreCase));
+			if (r.Payer != null)
+			{
+				// A PATIENT BILL carries its own notes and how it was paid - a trade invoice's warranty terms mean nothing here
+				foot.Elements.Add(b.Box(0, ly, lw, payH, Rule, null, ReportBorderStyle.Dashed));
+				foot.Elements.Add(b.Text("ملاحظات · Notes", "Notes · ملاحظات", 3, ly + 1.5, lw - 6, Need(8), B.S(8, true, Blue)));
+				if (notes != null) foot.Elements.Add(b.Field(notes.Key, 3, ly + 1.5 + Need(8), lw - 6, Need(8) * 3, B.S(8, color: Body, v: ReportVerticalAlign.Top)));
+				ly += payH + 3;
+				foreach (var c in r.All.Where(c => K(c, "PaymentMethod", "ReceiptNo")).Take(2))
+				{
+					foot.Elements.Add(b.Text(c.TitleAr, c.TitleEn, 0, ly, 30, Need(8), B.S(8, color: Muted)));
+					foot.Elements.Add(b.Field(c.Key, 30, ly, lw - 30, Need(8), B.S(8.5, true, Ink))); ly += Need(8);
+				}
+				ly += 2;
+				if (r.DocNo != null) { foot.Elements.Add(b.Qr(r.DocNo.Key, 0, ly, 22)); ly += 23; }
+				foot.HeightMm = Math.Max(yy, ly) + 2;
+				return Layout(page, head, detail, foot, PageFoot(b, W, "نتمنى لكم دوام الصحة", "Wishing you good health"));
+			}
 			foot.Elements.Add(b.Box(0, ly, lw, payH, Rule, null, ReportBorderStyle.Dashed));
 			foot.Elements.Add(b.Text("طريقة السداد · Payment", "Payment · طريقة السداد", 3, ly + 1.5, lw - 6, Need(8), B.S(8, true, Blue)));
 			foot.Elements.Add(b.Text("تحويل بنكي — اكتب هنا اسم البنك ورقم الحساب (IBAN). يرجى ذكر رقم الفاتورة في التحويل.",
@@ -346,6 +419,104 @@ namespace CrossBuy.BL.Reporting
 			}
 			foot.HeightMm = Math.Max(yy, ly) + 2;
 			return Layout(page, head, detail, foot, PageFoot(b, W, "شكرًا لتعاملكم معنا", "Thank you for your business"));
+		}
+
+		// ---- 6. MEDICAL DOCUMENT -------------------------------------------------------------------------
+		// The research's shape for a clinical letter (discharge summary, prescription, medical report): patient identity
+		// first, then the dates, then structured sections in the order a reader expects - never one free-text block -
+		// allergies in red where the eye lands, and the responsible doctor with the signature and stamp at the foot.
+		private static ReportVisualLayout BuildMedical(Roles r)
+		{
+			var b = new B(); var page = A4(); double W = ReportPaper.ContentWidthMm(page);
+			var head = Band(ReportBandKind.ReportHeader);
+			double y = Letterhead(b, head, r, W, document: true, title: r.Title);
+
+			// the patient band: the name large on soft blue, identity facts beside it, the doctor at the end edge
+			double bandH = Need(12) + Need(7.5) + Need(9.5) + 4;
+			head.Elements.Add(b.Box(0, y, W, bandH, null, Soft));
+			head.Elements.Add(b.Box(0, y, 1.2, bandH, null, Blue));
+			if (r.Party != null)
+			{
+				head.Elements.Add(b.Text(r.Party.TitleAr, r.Party.TitleEn, 4, y + 1.5, W * 0.5, Need(7.5), B.S(7.5, true, Muted)));
+				head.Elements.Add(b.Field(r.Party.Key, 4, y + 1.5 + Need(7.5), W * 0.55, Need(12), B.S(12, true, Navy)));
+			}
+			double fx = 4, fyy = y + 1.5 + Need(7.5) + Need(12);
+			foreach (var c in new[] { r.DocNo }.Concat(r.PartyExtras).Where(c => c != null).Cast<ReportColumn>().Take(5))
+			{
+				head.Elements.Add(b.Text(c.TitleAr, c.TitleEn, fx, fyy, 18, Need(8), B.S(7.5, color: Muted)));
+				head.Elements.Add(b.Field(c.Key, fx + 18, fyy, 20, Need(8), B.S(8.5, true, Ink)));
+				fx += 39; if (fx > W * 0.6) break;
+			}
+			if (r.Doctor != null)
+			{
+				double dx = W * 0.62, dw = W - dx - 3;
+				head.Elements.Add(b.Text("الطبيب · Doctor", "Doctor · الطبيب", dx, y + 1.5, dw, Need(7.5), B.S(7.5, true, Muted, ReportTextAlign.End)));
+				head.Elements.Add(b.Field(r.Doctor.Key, dx, y + 1.5 + Need(7.5), dw, Need(10.5), B.S(10.5, true, Ink, ReportTextAlign.End)));
+				if (r.DoctorTitle != null) head.Elements.Add(b.Field(r.DoctorTitle.Key, dx, y + 1.5 + Need(7.5) + Need(10.5), dw, Need(8), B.S(8, color: Body, align: ReportTextAlign.End)));
+			}
+			y += bandH + 4;
+
+			// the dates and places of the episode (admitted, discharged, follow-up, ward, length of stay…)
+			var facts = new[] { r.DocDate }.Concat(r.ClinicalFacts).Where(c => c != null).Cast<ReportColumn>().Take(5).ToList();
+			if (facts.Count > 1) y = Facts(b, head, facts, W, y);
+
+			// allergies: a red band where the eye lands, before any section
+			if (r.Allergies != null)
+			{
+				double ah = Need(9) + 3;
+				head.Elements.Add(b.Box(0, y, W, ah, Alert, "#FDECEE"));
+				head.Elements.Add(b.Text("الحساسية · Allergies", "Allergies · الحساسية", 3, y + 1, 40, ah - 2, B.S(8.5, true, Alert)));
+				head.Elements.Add(b.Field(r.Allergies.Key, 44, y + 1, W - 47, ah - 2, B.S(9, true, Alert)));
+				y += ah + 4;
+			}
+
+			// one section per clinical field: a blue heading over a rule, the text below it (starts at the top of its box).
+			// SHORT fields (reason, diagnosis, procedures, condition…) sit two to a row; LONG ones (medicines, instructions,
+			// plan, summary) take the full width and three lines - so a discharge summary stays on one page.
+			var leftover = r.Lines(true).Where(c => Texty(c) && !r.Clinical.Contains(c) && !r.ClinicalFacts.Contains(c) && c != r.Allergies
+				&& !K(c, "Drug", "Medicine", "Dose", "Frequency", "Duration", "Test", "Result", "Service", "Code")).Take(2);
+			var sections = r.Clinical.Where(c => c != r.Allergies).Concat(leftover).Distinct().ToList();
+			bool Long(ReportColumn c) => K(c, "Medicines", "Medications", "Instructions", "Summary", "TreatmentPlan", "Findings", "History");
+			void Section(ReportColumn c, double x, double w, int lines)
+			{
+				head.Elements.Add(b.Text(c.TitleAr + " · " + c.TitleEn, c.TitleEn + " · " + c.TitleAr, x, y, w, Need(8.5), B.S(8.5, true, Blue)));
+				head.Elements.Add(b.Line(x, y + Need(8.5), w));
+				head.Elements.Add(b.Field(c.Key, x, y + Need(8.5) + 0.8, w, Need(8.5) * lines - 2, B.S(8.5, color: Ink, v: ReportVerticalAlign.Top)));
+			}
+			double secH(int lines) => Need(8.5) + 0.8 + Need(8.5) * lines - 2 + 2;
+			var shorts = sections.Where(c => !Long(c)).ToList();
+			for (int i = 0; i < shorts.Count; i += 2)
+			{
+				double half2 = (W - 6) / 2;
+				Section(shorts[i], 0, i + 1 < shorts.Count ? half2 : W, 2);
+				if (i + 1 < shorts.Count) Section(shorts[i + 1], half2 + 6, half2, 2);
+				y += secH(2);
+			}
+			foreach (var c in sections.Where(Long)) { Section(c, 0, W, 3); y += secH(3); }
+			head.HeightMm = y;
+
+			// a line-based document (a prescription's medicines) gets its table; a single-record letter has none
+			var lines = r.Lines(true).Where(c => !r.Clinical.Contains(c) && !r.ClinicalFacts.Contains(c) && c != r.Allergies).ToList();
+			var detail = Band(ReportBandKind.Detail, 9);
+			// only a document made of LINES gets a table (a prescription's medicines, a request's tests, a bill's services);
+			// a one-record letter's leftover fields are not a table
+			bool lineBased = lines.Any(c => K(c, "Drug", "Medicine", "Dose", "Frequency", "Duration", "Test", "Result", "Quantity", "Qty", "Service"));
+			if (lineBased) detail.Elements.Add(Table(b, lines, W, 9, totals: false).Table);
+
+			// the responsible doctor: name, specialty, licence; signature and stamp; who signed and when, if recorded
+			var foot = Band(ReportBandKind.ReportFooter);
+			double half = (W - 6) / 2, bh = Need(8) + Need(10.5) + Need(8) + 3;
+			foot.Elements.Add(b.Box(0, 4, half, bh, Rule, Soft2));
+			foot.Elements.Add(b.Text("الطبيب المسؤول · Responsible doctor", "Responsible doctor · الطبيب المسؤول", 3.5, 6, half - 7, Need(8), B.S(8, true, Blue)));
+			double dy = 6 + Need(8);
+			if (r.Doctor != null) { foot.Elements.Add(b.Field(r.Doctor.Key, 3.5, dy, half - 7, Need(10.5), B.S(10.5, true, Ink))); dy += Need(10.5); }
+			foreach (var c in new[] { r.DoctorTitle, r.DoctorLicense, r.SignedAt }.Where(c => c != null).Cast<ReportColumn>().Take(1))
+			{ foot.Elements.Add(b.Field(c.Key, 3.5, dy, half - 7, Need(8), B.S(8, color: Body, date: DateFmt(c)))); dy += Need(8); }
+			foot.Elements.Add(b.Box(half + 6, 4, half, bh, Rule, null, ReportBorderStyle.Dashed));
+			foot.Elements.Add(b.Text("التوقيع والختم · Signature and stamp", "Signature and stamp · التوقيع والختم", half + 9.5, 6, half - 7, Need(8), B.S(8, true, Muted)));
+			if (r.DocNo != null) foot.Elements.Add(b.Qr(r.DocNo.Key, W - bh + 2, 5, bh - 2));
+			foot.HeightMm = 4 + bh + 2;
+			return Layout(page, head, detail, foot, PageFoot(b, W, "مستند طبي سري — لا يُسلَّم إلا لصاحبه", "Confidential medical document"));
 		}
 
 		// ---- 2. 80 mm RECEIPT --------------------------------------------------------------------------
