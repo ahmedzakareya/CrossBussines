@@ -6043,4 +6043,16 @@
   <data name="This branch has no «GiftCard» payment method with an account — gift cards cannot be accepted." xml:space="preserve">
     <value>لا توجد في هذا الفرع وسيلة دفع «بطاقة هدية» مربوطة بحساب، فلا يمكن قبول بطاقات الهدايا.</value>
   </data>
+  <data name="Nothing of this order is waiting at the pass." xml:space="preserve">
+    <value>لا شيء من هذا الطلب ينتظر التقديم.</value>
+  </data>
+  <data name="Some items of this order are not ready yet." xml:space="preserve">
+    <value>بعض أصناف هذا الطلب لم تجهز بعد.</value>
+  </data>
+  <data name="Enter a target between 1 and 240 minutes." xml:space="preserve">
+    <value>أدخل هدفًا بين 1 و240 دقيقة.</value>
+  </data>
+  <data name="Station not found" xml:space="preserve">
+    <value>المحطة غير موجودة</value>
+  </data>
 </root>

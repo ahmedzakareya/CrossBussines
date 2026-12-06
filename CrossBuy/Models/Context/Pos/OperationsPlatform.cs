@@ -94,6 +94,9 @@ namespace CrossBuy.Models.Context.Pos
 		public string? NameEn { get; set; }   // English display name (KDS shows this in EN; falls back to Name)
 		public string StationType { get; set; } = "Kitchen";   // Kitchen / Bar / Grill / Prep
 		public bool IsActive { get; set; } = true;
+		// Prep-time target (deploy/sql/pos_kds_expo_sla.sql): minutes a line here may take before the board calls it late.
+		// null = KdsBoardService.DefaultTargetMinutes.
+		public int? TargetMinutes { get; set; }
 	}
 
 	// ===== Cashier setup (RC-1): quick-touch buttons per branch =====
@@ -294,6 +297,9 @@ namespace CrossBuy.Models.Context.Pos
 		public int? StationId { get; set; }
 		// Coursing (deploy/sql/pos_order_line_course.sql): null = no course; 1 starters, 2 mains, 3 dessert. Later courses wait to be fired.
 		public int? Course { get; set; }
+		// The expo pass (deploy/sql/pos_kds_expo_sla.sql): when the runner took the ready plate out. A served line leaves
+		// the kitchen display; KdsStatus stays "Ready", so nothing that reads the kitchen status changes.
+		public DateTime? ServedAt { get; set; }
 	}
 
 	// ===== POS-1: cashier terminals (isolated till) — setup only, no GL/stock. =====

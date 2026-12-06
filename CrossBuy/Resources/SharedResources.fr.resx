@@ -4168,4 +4168,16 @@
   <data name="This branch has no «GiftCard» payment method with an account — gift cards cannot be accepted." xml:space="preserve">
     <value>Cette succursale n'a pas de moyen de paiement « GiftCard » lié à un compte — les cartes cadeaux ne peuvent pas être acceptées.</value>
   </data>
+  <data name="Nothing of this order is waiting at the pass." xml:space="preserve">
+    <value>Rien de cette commande n'attend au passe.</value>
+  </data>
+  <data name="Some items of this order are not ready yet." xml:space="preserve">
+    <value>Certains articles de cette commande ne sont pas encore prêts.</value>
+  </data>
+  <data name="Enter a target between 1 and 240 minutes." xml:space="preserve">
+    <value>Saisissez un objectif entre 1 et 240 minutes.</value>
+  </data>
+  <data name="Station not found" xml:space="preserve">
+    <value>Poste introuvable</value>
+  </data>
 </root>

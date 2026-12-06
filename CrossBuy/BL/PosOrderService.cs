@@ -195,8 +195,8 @@ namespace CrossBuy.BL
 	}
 
 	// RC-3b: a KDS "ticket" = one open order with its SENT lines + prep state (operational, read-only for the kitchen).
-	public class KitchenLineDto { public int LineId { get; set; } public string Name { get; set; } = ""; public decimal Qty { get; set; } public string? KdsStatus { get; set; } public string SinceUtcIso { get; set; } = ""; public int? StationId { get; set; } public string StationName { get; set; } = ""; public string? Image { get; set; } public List<string> Modifiers { get; set; } = new(); public int? Course { get; set; } }
-	public class KitchenTicketDto { public int OrderId { get; set; } public string OrderType { get; set; } = ""; public string TableCode { get; set; } = ""; public string OrderKds { get; set; } = "New"; public string SinceUtcIso { get; set; } = ""; public List<KitchenLineDto> Lines { get; set; } = new(); public string? ServerName { get; set; } public string? ServerPhoto { get; set; } }
+	public class KitchenLineDto { public int TargetMinutes { get; set; } = 15; public int LineId { get; set; } public string Name { get; set; } = ""; public decimal Qty { get; set; } public string? KdsStatus { get; set; } public string SinceUtcIso { get; set; } = ""; public int? StationId { get; set; } public string StationName { get; set; } = ""; public string? Image { get; set; } public List<string> Modifiers { get; set; } = new(); public int? Course { get; set; } }
+	public class KitchenTicketDto { public int HeldCount { get; set; } public int OrderId { get; set; } public string OrderType { get; set; } = ""; public string TableCode { get; set; } = ""; public string OrderKds { get; set; } = "New"; public string SinceUtcIso { get; set; } = ""; public List<KitchenLineDto> Lines { get; set; } = new(); public string? ServerName { get; set; } public string? ServerPhoto { get; set; } }
 	// POS-C1 Delivery DTOs
 	public class DeliveryZoneDto { public int Id { get; set; } public string Name { get; set; } = ""; public decimal Fee { get; set; } }
 	public class CustomerAddressDto { public int Id { get; set; } public int? ZoneId { get; set; } public string Area { get; set; } = ""; public string Address { get; set; } = ""; public string Phone { get; set; } = ""; public bool IsDefault { get; set; } }
@@ -1189,9 +1189,13 @@ namespace CrossBuy.BL
 			var sent = await (from l in _db.PosOrderLines.AsNoTracking()
 							  join i in _db.Items.AsNoTracking() on l.ItemId equals i.ID into gi
 							  from i in gi.DefaultIfEmpty()
-							  where orderIds.Contains(l.OrderId) && l.SentQty > 0
+							  where orderIds.Contains(l.OrderId) && l.SentQty > 0 && l.ServedAt == null   // a served line has left the pass
 							  orderby l.Sort
 							  select new { l.OrderId, l.ID, l.ItemName, NameEn = i != null ? i.NameEn : null, Img = i != null ? i.ImagePath : null, l.SentQty, l.KdsStatus, l.SentAt, l.StationId, l.Course }).ToListAsync();
+			// coursing: lines of a later course still waiting at the till to be fired (shown on the ticket, never prepared)
+			var heldByOrder = (await _db.PosOrderLines.AsNoTracking()
+				.Where(l => orderIds.Contains(l.OrderId) && l.Course >= 2 && l.SentQty < l.Qty)
+				.Select(l => l.OrderId).ToListAsync()).GroupBy(x => x).ToDictionary(g => g.Key, g => g.Count());
 			var byOrder = sent.GroupBy(x => x.OrderId).ToDictionary(g => g.Key, g => g.ToList());
 			// RC-4c: chosen modifiers per sent line → shown on the kitchen ticket
 			var sentLineIds = sent.Select(x => x.ID).ToList();
@@ -1201,6 +1205,8 @@ namespace CrossBuy.BL
 			var srvIds = orders.Where(o => o.ServerEmployeeId != null).Select(o => o.ServerEmployeeId!.Value).Distinct().ToList();
 			var srv = await _db.Employee.AsNoTracking().Where(e => srvIds.Contains(e.ID)).Select(e => new { e.ID, e.FullName, e.FullNameEn, e.ProfileImage })
 				.ToDictionaryAsync(e => e.ID, e => (Name: isAr ? e.FullName : DisplayName.Or(e.FullNameEn, e.FullName), Photo: CrossBuy.BL.Platform.EmployeePhotos.Web(e.ProfileImage)));
+			var stTarget = await _db.KitchenStations.AsNoTracking().Where(s => s.BranchId == branchId)
+				.ToDictionaryAsync(s => s.ID, s => s.TargetMinutes ?? KdsBoardService.DefaultTargetMinutes);   // the prep-time target the board measures against
 			var stNames = await _db.KitchenStations.AsNoTracking().Where(s => s.BranchId == branchId)
 				.ToDictionaryAsync(s => s.ID, s => isAr ? s.Name : (!string.IsNullOrWhiteSpace(s.NameEn) ? s.NameEn! : s.Name));   // RC-3e: culture-aware station name
 			var result = new List<KitchenTicketDto>();
@@ -1214,7 +1220,8 @@ namespace CrossBuy.BL
 					Qty = x.SentQty, KdsStatus = x.KdsStatus, Image = x.Img,
 					SinceUtcIso = x.SentAt.HasValue ? DateTime.SpecifyKind(x.SentAt.Value, DateTimeKind.Utc).ToString("o") : "",
 					StationId = x.StationId, StationName = (x.StationId != null && stNames.ContainsKey(x.StationId.Value)) ? stNames[x.StationId.Value] : "",
-					Modifiers = modsByLine[x.ID].ToList(), Course = x.Course
+					Modifiers = modsByLine[x.ID].ToList(), Course = x.Course,
+					TargetMinutes = x.StationId != null && stTarget.TryGetValue(x.StationId.Value, out var tm) ? tm : KdsBoardService.DefaultTargetMinutes
 				}).ToList();
 				var since = ls.Where(x => x.SentAt.HasValue).Select(x => x.SentAt!.Value).DefaultIfEmpty(o.OpenedAt).Min();
 				result.Add(new KitchenTicketDto
@@ -1225,6 +1232,7 @@ namespace CrossBuy.BL
 					ServerName = o.ServerEmployeeId != null && srv.TryGetValue(o.ServerEmployeeId.Value, out var sv) ? sv.Name : null,
 					ServerPhoto = o.ServerEmployeeId != null && srv.TryGetValue(o.ServerEmployeeId.Value, out var sp) ? sp.Photo : null,
 					SinceUtcIso = DateTime.SpecifyKind(since, DateTimeKind.Utc).ToString("o"),
+					HeldCount = heldByOrder.TryGetValue(o.ID, out var hc) ? hc : 0,
 					Lines = lines
 				});
 			}

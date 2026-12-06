@@ -3014,5 +3014,17 @@
   <data name="This branch has no «GiftCard» payment method with an account — gift cards cannot be accepted." xml:space="preserve">
     <value>This branch has no «GiftCard» payment method with an account — gift cards cannot be accepted.</value>
   </data>
+  <data name="Nothing of this order is waiting at the pass." xml:space="preserve">
+    <value>Nothing of this order is waiting at the pass.</value>
+  </data>
+  <data name="Some items of this order are not ready yet." xml:space="preserve">
+    <value>Some items of this order are not ready yet.</value>
+  </data>
+  <data name="Enter a target between 1 and 240 minutes." xml:space="preserve">
+    <value>Enter a target between 1 and 240 minutes.</value>
+  </data>
+  <data name="Station not found" xml:space="preserve">
+    <value>Station not found</value>
+  </data>
 </root>
 

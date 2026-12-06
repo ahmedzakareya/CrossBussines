@@ -575,6 +575,39 @@ namespace CrossBuy.Controllers
 			return Json(new { ok, error = err, order = ord });
 		}
 
+		// THE EXPO PASS: the runner takes an order out. Every Ready line is stamped served and leaves the board; refused
+		// while any sent line is not Ready. Kitchen/manager roles, like the line status. Operational, no GL.
+		[HttpPost("kds/serve")][ValidateAntiForgeryToken]
+		public async Task<IActionResult> KdsServe(int orderId, [FromServices] KdsBoardService board)
+		{
+			var c = Ctx(); if (c == null) return Json(new { ok = false, error = L["Session expired"].Value });
+			if (!_access.IsKitchen(c.Roles)) return Json(new { ok = false, error = L["This action is for kitchen/manager roles only"].Value });
+			var (ok, err, served) = await board.ServeAsync(PosCompanyId, c.BranchId, orderId);
+			if (ok) await PosBroadcast(c.BranchId, "OrderServed", new { orderId });
+			return Json(new { ok, error = err == null ? null : L[err].Value, served });
+		}
+
+		// A station's prep-time target - managers only (it changes what the whole kitchen is measured against).
+		[HttpPost("kds/station-target")][ValidateAntiForgeryToken]
+		public async Task<IActionResult> KdsStationTarget(int stationId, int? minutes, [FromServices] KdsBoardService board)
+		{
+			var c = Ctx(); if (c == null) return Json(new { ok = false, error = L["Session expired"].Value });
+			if (!_access.IsManager(c.Roles)) return Json(new { ok = false, error = L["Manager permission required"].Value });
+			var (ok, err) = await board.SetTargetAsync(c.BranchId, stationId, minutes);
+			if (ok) await PosBroadcast(c.BranchId, "KdsTargetsChanged", new { stationId });
+			return Json(new { ok, error = err == null ? null : L[err].Value });
+		}
+
+		// THE BOARD, READ - the one server-side measure of late / oldest / waiting-to-fire. The page assistant reads this
+		// and computes nothing of its own. Read-only; the same roles that see the board.
+		[HttpGet("kds/board-signal")]
+		public async Task<IActionResult> KdsBoardSignal(int? stationId, [FromServices] KdsBoardService board)
+		{
+			var c = Ctx(); if (c == null) return Json(new { ok = false, error = L["Session expired"].Value });
+			if (!_access.IsKitchen(c.Roles)) return Json(new { ok = false, error = L["Not authorized"].Value });
+			return Json(new { ok = true, signal = await board.BoardSignalAsync(PosCompanyId, c.BranchId, stationId) });
+		}
+
 		// ==================== CUSTOMERS (over the existing Customer entity) ====================
 		// Link the order to a chosen customer (instead of the default Walk-in).
 		[HttpPost("order/customer")][ValidateAntiForgeryToken]

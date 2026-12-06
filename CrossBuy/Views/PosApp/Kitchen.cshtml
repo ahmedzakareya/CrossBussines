@@ -20,6 +20,8 @@
     #kdsGrid .border-success{border-color:#0891B2!important}#kdsGrid .border-warning{border-color:#64748B!important}
     #kdsGrid .bg-light-success{background:#D4F3F8!important}#kdsGrid .bg-light-warning{background:#EEF1F6!important}
     #kdsGrid .bg-success,#kdsGrid .progress-bar{background-color:#0891B2!important}
+    /* a ticket past its station's prep target: a red frame the eye finds across the room */
+    #kdsGrid .card.kds-late{box-shadow:0 0 0 2px var(--bs-danger),0 10px 28px -14px var(--bs-danger)}
 </style>
 <div class="d-flex flex-column flex-column-fluid">
     <!--begin::Toolbar-->
@@ -35,6 +37,10 @@
         <div class="d-flex align-items-center gap-2 flex-wrap">
             <span class="badge badge-light-secondary fs-7 py-2"><i class="ki-outline ki-time fs-6 me-1"></i><span id="kdsClock">--:--:--</span></span>
             <span class="badge badge-light-primary fs-7 py-2">@Localizer["Tickets"]: <span id="kdsCount">0</span></span>
+            @if (isManager && stations.Count > 0)
+            {
+                <button type="button" id="kdsTargets" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-timer fs-3"></i>@(isAr ? "أهداف وقت التحضير" : "Prep-time targets")</button>
+            }
             <button type="button" id="kdsRefresh" class="btn btn-sm btn-light"><i class="ki-outline ki-arrows-circle fs-3"></i>@Localizer["Refresh"]</button>
             <a href="/pos/start" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-exit-left fs-3"></i>@SR["Back"]</a>
         </div>
@@ -46,6 +52,10 @@
         <!--begin::Station tabs-->
         <ul class="nav nav-line-tabs nav-line-tabs-2x fs-5 fw-bold mb-7" id="kdsTabs"></ul>
         <!--end::Station tabs-->
+
+        <!--begin::All-day counts (how many of each item still to make, across the station's tickets)-->
+        <div id="kdsAllDay" class="mb-5"></div>
+        <!--end::All-day counts-->
 
         <!--begin::Tickets grid-->
         <div class="row g-5" id="kdsGrid"></div>
@@ -64,14 +74,34 @@
 
 <form id="af">@Html.AntiForgeryToken()</form>
 
+@if (isManager && stations.Count > 0)
+{
+    <!--begin::Prep-time targets (managers): how long a line at each station may take before the board calls it late-->
+    <div class="modal fade" id="kdsTargetsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-450px"><div class="modal-content">
+        <div class="modal-header bg-primary py-4">
+            <h3 class="modal-title text-white"><i class="ki-outline ki-timer fs-2 text-white me-2"></i>@(isAr ? "أهداف وقت التحضير" : "Prep-time targets")</h3>
+            <div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1 text-white"></i></div>
+        </div>
+        <div class="modal-body">
+            <div class="text-gray-600 fs-7 mb-6">@(isAr ? "الصنف الذي يتجاوز هدف محطته ولم يجهز يظهر «متأخرًا» بإطار أحمر." : "An item past its station's target that is not ready shows as late, with a red frame.")</div>
+            <div id="kdsTargetsBody"></div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" class="btn btn-light" data-bs-dismiss="modal">@(isAr ? "إلغاء" : "Cancel")</button>
+            <button type="button" class="btn btn-primary" id="kdsTargetsSave"><i class="ki-outline ki-check fs-3"></i>@(isAr ? "حفظ" : "Save")</button>
+        </div>
+    </div></div></div>
+    <!--end::Prep-time targets-->
+}
+
 @section Scripts {
     <script src="~/Backend-assets/plugins/signalr.min.js" asp-append-version="true"></script>
     <script>
         window.KDS = {
             rtl: @(isAr ? "true" : "false"),
             isManager: @(isManager ? "true" : "false"),
-            stations: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(stations.Select(s => new { id = s.ID, name = isAr ? s.Name : (!string.IsNullOrWhiteSpace(s.NameEn) ? s.NameEn! : s.Name) }), new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase })),
-            urls: { tickets: '/pos/kds/tickets', lineStatus: '/pos/kds/line-status' },
+            stations: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(stations.Select(s => new { id = s.ID, name = isAr ? s.Name : (!string.IsNullOrWhiteSpace(s.NameEn) ? s.NameEn! : s.Name), targetMinutes = s.TargetMinutes }), new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase })),
+            urls: { tickets: '/pos/kds/tickets', lineStatus: '/pos/kds/line-status', serve: '/pos/kds/serve', target: '/pos/kds/station-target' },
             L: {
                 "new": @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["New"].Value)),
                 preparing: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Preparing"].Value)),
