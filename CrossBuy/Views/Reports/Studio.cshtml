@@ -868,36 +868,36 @@
     /* The Data card: the field list scrolls inside it, so Properties stays in reach below. */
     .cbd-fieldlist { max-height: 34vh; overflow-y: auto; }
     .cbd-datacard .cbd-tool { text-align: start; }
-    .cbd-start-card { background: #fff; transition: border-color .15s, box-shadow .15s; }
-    .cbd-start-card:hover, .cbd-start-card:focus { border-color: #3A5795 !important; box-shadow: 0 2px 10px rgba(58,87,149,.12); }
-    .cbd-look-card { background: #fff; transition: border-color .15s, box-shadow .15s; }
-    #cbd-assist { position: fixed; inset-inline-end: 24px; bottom: 24px; width: 380px; max-width: calc(100vw - 32px); height: 520px; max-height: calc(100vh - 120px); z-index: 1060; border-radius: 12px; overflow: hidden; }
-    #cbd-assist { display: flex; flex-direction: column; }
-    #cbd-assist .card-header { border-radius: 0; flex: 0 0 auto; }
-    #cbd-assist .card-body { flex: 1 1 auto; min-height: 0; }
-    #cbd-assist-log { min-height: 0; }
+    .cbd-start-card { background: var(--bs-body-bg); transition: border-color .15s, box-shadow .15s; }
+    .cbd-start-card:hover, .cbd-start-card:focus { border-color: var(--bs-primary) !important; box-shadow: 0 2px 10px color-mix(in srgb, var(--bs-primary) 12%, transparent); }
+    .cbd-look-card { background: var(--bs-body-bg); transition: border-color .15s, box-shadow .15s; }
+    [id="cbd-assist"] { position: fixed; inset-inline-end: 24px; bottom: 24px; width: 380px; max-width: calc(100vw - 32px); height: 520px; max-height: calc(100vh - 120px); z-index: 1060; border-radius: 12px; overflow: hidden; }
+    [id="cbd-assist"] { display: flex; flex-direction: column; }
+    [id="cbd-assist"] .card-header { border-radius: 0; flex: 0 0 auto; }
+    [id="cbd-assist"] .card-body { flex: 1 1 auto; min-height: 0; }
+    [id="cbd-assist-log"] { min-height: 0; }
     .cbd-msg { font-size: .9rem; line-height: 1.6; padding: .6rem .85rem; border-radius: 10px; margin-bottom: .6rem; max-width: 92%; }
-    .cbd-msg-bot { background: #EDF1F8; color: #1F2D4D; }
-    .cbd-msg-me { background: #3A5795; color: #fff; margin-inline-start: auto; }
+    .cbd-msg-bot { background: var(--cb-brand-surface); color: var(--cb-brand-ink); }
+    .cbd-msg-me { background: var(--bs-primary); color: var(--bs-primary-inverse); margin-inline-start: auto; }
     .cbd-msg .cbd-fix { margin-top: .4rem; }
-    .cbd-finding { border: 1px dashed #DBDFE9; border-radius: 8px; padding: .45rem .6rem; margin-top: .4rem; background: #fff; color: #1F2D4D; font-size: .82rem; }
-    .cbd-tb-assist { color: #3A5795 !important; font-weight: 700; }
-    .cbd-look-card:hover, .cbd-look-card:focus { border-color: #3A5795 !important; box-shadow: 0 2px 12px rgba(58,87,149,.16); }
+    .cbd-finding { border: 1px dashed var(--bs-gray-300); border-radius: 8px; padding: .45rem .6rem; margin-top: .4rem; background: var(--bs-body-bg); color: var(--cb-brand-ink); font-size: .82rem; }
+    .cbd-tb-assist { color: var(--bs-primary) !important; font-weight: 700; }
+    .cbd-look-card:hover, .cbd-look-card:focus { border-color: var(--bs-primary) !important; box-shadow: 0 2px 12px color-mix(in srgb, var(--bs-primary) 16%, transparent); }
     [dir=rtl] .cbd-look-thumb svg { transform: scaleX(-1); }
     html:not([dir=rtl]) .cbd-flip { transform: scaleX(-1); }
     .cbd-start-desc { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
     /* Where the automatic page number will print: drawn on the sheet so nobody designs over it. */
     .cbd-pageno-zone { position: absolute; display: flex; align-items: center; justify-content: space-between; gap: 8px;
-        border-top: 1px dashed rgba(58,87,149,.35); color: #7e8299; font-size: 10px; pointer-events: none; padding: 0 2px; }
-    .cbd-pageno-zone b { color: #3A5795; font-weight: 600; }
+        border-top: 1px dashed color-mix(in srgb, var(--bs-primary) 35%, transparent); color: var(--bs-text-muted); font-size: 10px; pointer-events: none; padding: 0 2px; }
+    .cbd-pageno-zone b { color: var(--bs-primary); font-weight: 600; }
     /* Simple mode: the section heights tab is for the advanced author (dragging a section's edge still works). */
     body.cbd-simple .cbd-adv-only { display: none !important; }
     /* Section labels show only on the section under the pointer, or the selected one: always shown, they sat
        over the title and the table header, and beside the sheet there is no room at a fitted zoom. */
     .cbd-band .cbd-band-tag { opacity: 0; transition: opacity .12s; z-index: 50; font-size: 10px; padding: 2px 6px;
-        background: #E7F0FF; color: #1F2D4D; white-space: nowrap; }
+        background: var(--cb-brand-surface); color: var(--cb-brand-ink); white-space: nowrap; }
     .cbd-band:hover .cbd-band-tag { opacity: 1; }
-    .cbd-band.sel .cbd-band-tag { opacity: 1; background: #3A5795; color: #fff; }
+    .cbd-band.sel .cbd-band-tag { opacity: 1; background: var(--bs-primary); color: var(--bs-primary-inverse); }
 </style>
 }
 
