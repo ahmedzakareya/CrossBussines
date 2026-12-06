@@ -3207,9 +3207,14 @@
     // ---- the panel ----
     function aLog(html, me) {
         var log = $("cbd-assist-log"); if (!log) { return; }
+        // one row per message: the assistant's carries its mark, the author's sits on the other side
+        var row = document.createElement("div");
+        row.className = "cbd-row " + (me ? "cbd-row-me" : "cbd-row-bot");
+        if (!me) { row.innerHTML = "<span class='cbd-as-mark cbd-as-mark-sm'><i class='ki-outline ki-message-programming fs-5'></i></span>"; }
         var d = document.createElement("div");
         d.className = "cbd-msg " + (me ? "cbd-msg-me" : "cbd-msg-bot");
-        d.innerHTML = html; log.appendChild(d); log.scrollTop = log.scrollHeight;
+        d.innerHTML = html; row.appendChild(d); log.appendChild(row); log.scrollTop = log.scrollHeight;
+        d.dropRow = function () { row.remove(); };
         return d;
     }
     function showReview() {
@@ -3247,22 +3252,42 @@
         text = (text || "").trim(); if (!text) { return; }
         aLog(esc(text), true);
         var input = $("cbd-assist-input"); if (input) { input.value = ""; input.disabled = true; }
-        var wait = aLog("<span class='spinner-border spinner-border-sm me-2'></span>" + esc(AR ? "أفكّر…" : "Thinking…"));
+        var wait = aLog("<span class='cbd-typing' role='status' aria-label='" + esc(AR ? "أفكّر…" : "Thinking…") + "'><span></span><span></span><span></span></span>");
         studioFetch("/api/reports/studio/assist", {
             method: "POST", credentials: "same-origin",
             headers: { "Content-Type": "application/json", "RequestVerificationToken": token() },
             body: JSON.stringify({ text: text })
         }).then(function (res) { return res.ok ? res.json() : null; })
-          .then(function (r) { if (wait) { wait.remove(); } if (r) { runCommand(r); } else { aLog(esc(AR ? "تعذّر الوصول إلى المساعد الآن." : "The assistant is not reachable right now.")); } })
-          .catch(function () { if (wait) { wait.remove(); } aLog(esc(AR ? "تعذّر الوصول إلى المساعد الآن." : "The assistant is not reachable right now.")); })
-          .finally(function () { if (input) { input.disabled = false; input.focus(); } });
+          .then(function (r) { if (wait) { wait.dropRow(); } if (r) { runCommand(r); } else { aLog(esc(AR ? "تعذّر الوصول إلى المساعد الآن." : "The assistant is not reachable right now.")); } })
+          .catch(function () { if (wait) { wait.dropRow(); } aLog(esc(AR ? "تعذّر الوصول إلى المساعد الآن." : "The assistant is not reachable right now.")); })
+          .finally(function () { if (input) { input.disabled = false; input.style.height = ""; input.focus(); } });
     }
     function wireAssistant() {
         var panel = $("cbd-assist"), open = $("cbd-assist-open"); if (!panel || !open) { return; }
-        open.addEventListener("click", function () { panel.classList.toggle("d-none"); if (!panel.classList.contains("d-none")) { var i = $("cbd-assist-input"); if (i) { i.focus(); } } });
-        $("cbd-assist-close").addEventListener("click", function () { panel.classList.add("d-none"); });
+        // the theme's offcanvas: no backdrop, the canvas stays live; a wide screen makes room for it (body class)
+        var oc = bootstrap.Offcanvas.getOrCreateInstance(panel);
+        open.addEventListener("click", function () { oc.toggle(); });
+        // Below a very wide screen the Tools palette folds into its tab while the assistant is open (the assistant is the
+        // other way to add things), and comes back when it closes - only if it was open before.
+        var foldedTools = false;
+        panel.addEventListener("show.bs.offcanvas", function () {
+            document.body.classList.add("cbd-assist-on");
+            var tp = $("cbd-tools-panel"), tc = $("cbd-tools-close");
+            foldedTools = window.innerWidth < 1800 && !!tp && !tp.hidden && !!tc;
+            if (foldedTools) { tc.click(); }
+        });
+        panel.addEventListener("shown.bs.offcanvas", function () { var i = $("cbd-assist-input"); if (i) { i.focus(); } window.dispatchEvent(new Event("resize")); });
+        panel.addEventListener("hide.bs.offcanvas", function () {
+            document.body.classList.remove("cbd-assist-on");
+            var tp = $("cbd-tools-panel"), tt = $("cbd-tools-tab");
+            if (foldedTools && tp && tp.hidden && tt) { tt.click(); }
+            foldedTools = false;
+        });
+        panel.addEventListener("hidden.bs.offcanvas", function () { window.dispatchEvent(new Event("resize")); });
         $("cbd-assist-send").addEventListener("click", function () { ask($("cbd-assist-input").value); });
-        $("cbd-assist-input").addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); ask(this.value); } });
+        var inp = $("cbd-assist-input");
+        inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); ask(this.value); } });
+        inp.addEventListener("input", function () { this.style.height = "auto"; this.style.height = Math.min(this.scrollHeight, 140) + "px"; });
         Array.prototype.forEach.call(panel.querySelectorAll("[data-assist-say]"), function (b) { b.addEventListener("click", function () { ask(b.getAttribute("data-assist-say")); }); });
     }
     wireAssistant();

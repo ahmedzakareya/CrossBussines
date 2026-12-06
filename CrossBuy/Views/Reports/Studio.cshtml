@@ -829,32 +829,38 @@
 
 @* THE DESIGN ASSISTANT PANEL (owner 2026-12-05): the author says what they want, the assistant carries it out on the
    canvas (undoable like any edit), reviews the design on request, and never saves on its own. *@
-<div id="cbd-assist" class="card shadow-lg d-none" role="dialog" aria-labelledby="cbd-assist-title">
-    <div class="card-header min-h-50px px-5 bg-primary">
-        <div class="card-title m-0 d-flex align-items-center gap-2">
-            <span class="symbol symbol-30px"><span class="symbol-label bg-white bg-opacity-25"><i class="ki-outline ki-message-programming fs-3 text-white"></i></span></span>
-            <span id="cbd-assist-title" class="fw-bold fs-6 text-white">@(arabic ? "مساعد التصميم" : "Design assistant")</span>
+@* A SIDE PANEL, NOT A FLOATING CARD (owner 2026-12-06: "it looked like a slide"). It opens full height beside the
+   designer with no backdrop - the canvas stays live - and on a wide screen it makes room for itself instead of covering
+   the Properties column. Same shape as the screen assistants (_PageAi), so every assistant reads as one product. *@
+<div id="cbd-assist" class="offcanvas offcanvas-end" tabindex="-1" aria-labelledby="cbd-assist-title"
+     data-bs-backdrop="false" data-bs-scroll="true">
+    <div class="cbd-as-head">
+        <span class="cbd-as-mark"><i class="ki-outline ki-message-programming fs-2"></i></span>
+        <div class="flex-grow-1 min-w-0">
+            <div id="cbd-assist-title" class="fw-bold fs-5 text-gray-900">@(arabic ? "مساعد التصميم" : "Design assistant")</div>
+            <div class="cbd-as-sub">@(arabic ? "ينفّذ طلبك على التصميم مباشرة، ويمكن التراجع عن كل خطوة" : "Carries out your request on the canvas - every step can be undone")</div>
         </div>
-        <div class="card-toolbar m-0"><button type="button" id="cbd-assist-close" class="btn btn-sm btn-icon btn-active-light" aria-label="@(arabic ? "إغلاق" : "Close")"><i class="ki-outline ki-cross fs-2 text-white"></i></button></div>
+        <button type="button" id="cbd-assist-close" class="btn btn-sm btn-icon btn-active-light-primary" data-bs-dismiss="offcanvas" aria-label="@(arabic ? "إغلاق" : "Close")"><i class="ki-outline ki-cross fs-2"></i></button>
     </div>
-    <div class="card-body p-0 d-flex flex-column">
-        <div id="cbd-assist-log" class="px-5 py-4 flex-grow-1 overflow-auto">
-            <div class="cbd-msg cbd-msg-bot">@(arabic ? "أهلًا! قل لي ماذا تريد وسأنفّذه على التصميم مباشرة — ويمكنك التراجع عن أي خطوة. مثلًا:" : "Hi! Tell me what you want and I will do it on the canvas - every step can be undone. For example:")</div>
-            <div class="d-flex flex-wrap gap-2 mt-3" id="cbd-assist-chips">
+    <div id="cbd-assist-log" class="cbd-as-thread">
+        <div class="cbd-as-hello">
+            <div class="fw-semibold text-gray-900 mb-1">@(arabic ? "قل لي ماذا تريد في هذا التصميم." : "Tell me what you want in this design.")</div>
+            <div class="cbd-as-sub mb-3">@(arabic ? "أو ابدأ بأحد هذه الطلبات:" : "Or start with one of these:")</div>
+            <div class="cbd-as-chips" id="cbd-assist-chips">
                 @foreach (var ex in (arabic ? ReportStudioAssistant.ExamplesAr : new[] { "make the page landscape", "add the amount in words", "bigger title", "review the design" }))
                 {
-                    <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-8" data-assist-say="@ex">@ex</button>
+                    <button type="button" class="cbd-as-chip" data-assist-say="@ex"><i class="ki-outline ki-magic-star fs-5"></i><span>@ex</span></button>
                 }
             </div>
         </div>
-        <div class="border-top p-4">
-            <div class="d-flex gap-2">
-                <input id="cbd-assist-input" type="text" class="form-control form-control-solid" maxlength="300" autocomplete="off"
-                       placeholder="@(arabic ? "اكتب طلبك… مثل: اجعل الصفحة بالعرض" : "Type a request… e.g. make the page landscape")" aria-label="@(arabic ? "طلبك" : "Your request")" />
-                <button type="button" id="cbd-assist-send" class="btn btn-primary btn-icon" aria-label="@(arabic ? "إرسال" : "Send")"><i class="ki-outline ki-send fs-3 cbd-flip"></i></button>
-            </div>
-            <div class="text-muted fs-9 mt-2">@(arabic ? "المساعد لا يرى بياناتك ولا يحفظ شيئًا — أنت من يحفظ." : "The assistant never sees your data and never saves - you do.")</div>
+    </div>
+    <div class="cbd-as-compose">
+        <div class="cbd-as-box">
+            <textarea id="cbd-assist-input" class="form-control form-control-flush" rows="1" maxlength="300" autocomplete="off"
+                      placeholder="@(arabic ? "اكتب طلبك… مثل: اجعل الصفحة بالعرض" : "Type a request… e.g. make the page landscape")" aria-label="@(arabic ? "طلبك" : "Your request")"></textarea>
+            <button type="button" id="cbd-assist-send" class="btn btn-primary btn-icon btn-sm" aria-label="@(arabic ? "إرسال" : "Send")"><i class="ki-outline ki-send fs-3 cbd-flip"></i></button>
         </div>
+        <div class="cbd-as-note"><i class="ki-outline ki-shield-tick fs-6"></i>@(arabic ? "المساعد لا يرى بياناتك ولا يحفظ شيئًا، فالحفظ بيدك." : "The assistant never sees your data and never saves - you do.")</div>
     </div>
 </div>
 
@@ -871,16 +877,50 @@
     .cbd-start-card { background: var(--bs-body-bg); transition: border-color .15s, box-shadow .15s; }
     .cbd-start-card:hover, .cbd-start-card:focus { border-color: var(--bs-primary) !important; box-shadow: 0 2px 10px color-mix(in srgb, var(--bs-primary) 12%, transparent); }
     .cbd-look-card { background: var(--bs-body-bg); transition: border-color .15s, box-shadow .15s; }
-    [id="cbd-assist"] { position: fixed; inset-inline-end: 24px; bottom: 24px; width: 380px; max-width: calc(100vw - 32px); height: 520px; max-height: calc(100vh - 120px); z-index: 1060; border-radius: 12px; overflow: hidden; }
-    [id="cbd-assist"] { display: flex; flex-direction: column; }
-    [id="cbd-assist"] .card-header { border-radius: 0; flex: 0 0 auto; }
-    [id="cbd-assist"] .card-body { flex: 1 1 auto; min-height: 0; }
-    [id="cbd-assist-log"] { min-height: 0; }
-    .cbd-msg { font-size: .9rem; line-height: 1.6; padding: .6rem .85rem; border-radius: 10px; margin-bottom: .6rem; max-width: 92%; }
-    .cbd-msg-bot { background: var(--cb-brand-surface); color: var(--cb-brand-ink); }
-    .cbd-msg-me { background: var(--bs-primary); color: var(--bs-primary-inverse); margin-inline-start: auto; }
-    .cbd-msg .cbd-fix { margin-top: .4rem; }
-    .cbd-finding { border: 1px dashed var(--bs-gray-300); border-radius: 8px; padding: .45rem .6rem; margin-top: .4rem; background: var(--bs-body-bg); color: var(--cb-brand-ink); font-size: .82rem; }
+    /* ---- the design assistant: a full-height side panel ---- */
+    [id="cbd-assist"] { --bs-offcanvas-width: min(420px, 96vw); width: var(--bs-offcanvas-width); display: flex; flex-direction: column; background: var(--bs-body-bg);
+        border-inline-start: 1px solid var(--bs-gray-200); box-shadow: 0 0 40px color-mix(in srgb, var(--cb-brand-ink) 10%, transparent); }
+    /* A wide screen makes room for the panel rather than hiding the Properties column under it. */
+    /* While it is open: the people-chat button steps aside so it never sits on the Send button, and the general
+       assistant's button hides - this panel IS the assistant on this screen (the _PageAi rule, for the same reason). */
+    body.cbd-assist-on .cm-fab { margin-inline-end: min(420px, 96vw); transition: margin .25s ease; }
+    body.cbd-assist-on .cb-ai-fab { display: none !important; }
+    @@media (min-width: 1400px) {
+        body.cbd-assist-on [id="kt_app_wrapper"] { margin-inline-end: min(420px, 96vw); }
+        [id="kt_app_wrapper"] { transition: margin .25s ease; }
+    }
+    .cbd-as-head { display: flex; align-items: center; gap: .85rem; padding: 1.25rem 1.25rem 1rem; border-bottom: 1px solid var(--bs-gray-200); flex: 0 0 auto; }
+    .cbd-as-mark { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 12px; display: grid; place-items: center;
+        background: color-mix(in srgb, var(--bs-primary) 10%, transparent); color: var(--bs-primary); }
+    .cbd-as-mark-sm { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 9px; }
+    .cbd-as-sub { font-size: .8rem; color: var(--bs-text-muted); line-height: 1.5; }
+    .cbd-as-thread { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 1.25rem; display: flex; flex-direction: column; gap: .85rem;
+        background: color-mix(in srgb, var(--bs-primary) 3%, var(--bs-body-bg)); }
+    .cbd-as-hello { padding: 1rem 1.1rem; border-radius: 14px; background: var(--bs-body-bg); border: 1px solid var(--bs-gray-200); }
+    .cbd-as-chips { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+    .cbd-as-chip { display: flex; align-items: center; gap: .45rem; width: 100%; text-align: start; padding: .5rem .65rem; border-radius: 10px;
+        border: 1px solid var(--bs-gray-200); background: var(--bs-body-bg); color: var(--cb-brand-ink); font-size: .8rem; font-weight: 500; line-height: 1.4;
+        transition: border-color .15s, background .15s; }
+    .cbd-as-chip i { color: var(--bs-primary); }
+    .cbd-as-chip:hover, .cbd-as-chip:focus-visible { border-color: var(--bs-primary); background: color-mix(in srgb, var(--bs-primary) 6%, var(--bs-body-bg)); outline: none; }
+    .cbd-row { display: flex; gap: .55rem; align-items: flex-end; }
+    .cbd-row-me { justify-content: flex-end; }
+    .cbd-msg { font-size: .9rem; line-height: 1.65; padding: .65rem .9rem; border-radius: 14px; max-width: 86%; word-break: break-word; unicode-bidi: plaintext; }
+    .cbd-msg-bot { background: var(--bs-body-bg); color: var(--cb-brand-ink); border: 1px solid var(--bs-gray-200); border-end-start-radius: 4px; }
+    .cbd-msg-me { background: var(--bs-primary); color: var(--bs-primary-inverse); border-end-end-radius: 4px; }
+    .cbd-msg .cbd-fix { margin-top: .45rem; }
+    .cbd-finding { border: 1px dashed var(--bs-gray-300); border-radius: 10px; padding: .55rem .7rem; margin-top: .5rem; background: color-mix(in srgb, var(--bs-primary) 3%, var(--bs-body-bg)); color: var(--cb-brand-ink); font-size: .84rem; }
+    .cbd-typing { display: inline-flex; gap: 4px; padding: .2rem 0; }
+    .cbd-typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--bs-primary); opacity: .35; animation: cbd-typing 1.1s infinite ease-in-out; }
+    .cbd-typing span:nth-child(2) { animation-delay: .15s; } .cbd-typing span:nth-child(3) { animation-delay: .3s; }
+    @@keyframes cbd-typing { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+    .cbd-as-compose { flex: 0 0 auto; padding: .9rem 1.25rem 1.1rem; border-top: 1px solid var(--bs-gray-200); background: var(--bs-body-bg); }
+    .cbd-as-box { display: flex; align-items: flex-end; gap: .5rem; padding: .4rem .4rem .4rem .75rem; border-radius: 14px;
+        border: 1px solid var(--bs-gray-300); background: var(--bs-body-bg); transition: border-color .15s, box-shadow .15s; }
+    [dir=rtl] .cbd-as-box { padding: .4rem .75rem .4rem .4rem; }
+    .cbd-as-box:focus-within { border-color: var(--bs-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bs-primary) 12%, transparent); }
+    .cbd-as-box textarea { resize: none; max-height: 140px; min-height: 36px; padding: .45rem 0; unicode-bidi: plaintext; }
+    .cbd-as-note { display: flex; align-items: center; gap: .35rem; margin-top: .55rem; font-size: .75rem; color: var(--bs-text-muted); }
     .cbd-tb-assist { color: var(--bs-primary) !important; font-weight: 700; }
     .cbd-look-card:hover, .cbd-look-card:focus { border-color: var(--bs-primary) !important; box-shadow: 0 2px 12px color-mix(in srgb, var(--bs-primary) 16%, transparent); }
     [dir=rtl] .cbd-look-thumb svg { transform: scaleX(-1); }
