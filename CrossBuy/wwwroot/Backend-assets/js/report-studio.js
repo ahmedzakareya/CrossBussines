@@ -3250,13 +3250,18 @@
     }
     function ask(text) {
         text = (text || "").trim(); if (!text) { return; }
+        // the last turns of THIS conversation, as the author saw them - so the assistant does not repeat itself
+        var history = Array.prototype.slice.call(document.querySelectorAll("#cbd-assist-log .cbd-row")).slice(-6).map(function (row) {
+            var m = row.querySelector(".cbd-msg"); return { role: row.classList.contains("cbd-row-me") ? "me" : "bot", text: m ? m.innerText.slice(0, 300) : "" };
+        }).filter(function (t) { return t.text; });
         aLog(esc(text), true);
         var input = $("cbd-assist-input"); if (input) { input.value = ""; input.disabled = true; }
         var wait = aLog("<span class='cbd-typing' role='status' aria-label='" + esc(AR ? "أفكّر…" : "Thinking…") + "'><span></span><span></span><span></span></span>");
         studioFetch("/api/reports/studio/assist", {
             method: "POST", credentials: "same-origin",
-            headers: { "Content-Type": "application/json", "RequestVerificationToken": token() },
-            body: JSON.stringify({ text: text })
+            // X-No-Busy: a question to the assistant is not a save - the site's "saving…" card must not cover the page
+            headers: { "Content-Type": "application/json", "RequestVerificationToken": token(), "X-No-Busy": "1" },
+            body: JSON.stringify({ text: text, history: history })
         }).then(function (res) { return res.ok ? res.json() : null; })
           .then(function (r) { if (wait) { wait.dropRow(); } if (r) { runCommand(r); } else { aLog(esc(AR ? "تعذّر الوصول إلى المساعد الآن." : "The assistant is not reachable right now.")); } })
           .catch(function () { if (wait) { wait.dropRow(); } aLog(esc(AR ? "تعذّر الوصول إلى المساعد الآن." : "The assistant is not reachable right now.")); })

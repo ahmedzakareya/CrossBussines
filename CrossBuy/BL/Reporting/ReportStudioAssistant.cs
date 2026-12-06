@@ -15,11 +15,16 @@ namespace CrossBuy.BL.Reporting
 	// RULES FIRST, MODEL SECOND. Arabic is matched by WORDS after folding (alef/yaa/taa-marbuta forms, the
 	// article «ال» stripped from both sides, the و- prefix, bidi marks and odd spaces) — a substring match
 	// refused correct sentences and accepted wrong ones. Only a sentence the rules do not recognise goes to the
-	// local model (the hospital assistant's engine, 127.0.0.1:8091), and only if it is up NOW: a 0.5 s health
-	// check, an 8 s reply cap, and the model sees the sentence and the command list - nothing else. Busy,
-	// loading or silent all answer the same way: "I did not understand", with examples. Never a wait.
+	// local model (the hospital assistant's engine, 127.0.0.1:8091), and only if it is up NOW (a 0.5 s health
+	// check). The model sees the sentence, the last few turns of THIS conversation and the command list -
+	// never a layout, a dataset or a row. It answers with a command OR a reply in its own words (owner
+	// 2026-12-06: «الإجابة دائمًا واحدة… يكرر نفس الكلام»): a question about designing gets an answer, a stray
+	// question a polite redirection - not one canned sentence forever. Model busy or silent: a fallback that
+	// names the commands closest to what was typed, so even the fallback does not repeat itself word for word.
 	// ============================================================================================
 	public sealed record StudioAssistReply(string Intent, string? Arg, string ReplyAr, string ReplyEn, string Source);
+	/// One earlier turn of the panel's conversation: "me" (the author) or "bot".
+	public sealed record StudioAssistTurn(string Role, string Text);
 
 	public static class ReportStudioAssistant
 	{
@@ -72,6 +77,26 @@ namespace CrossBuy.BL.Reporting
 			"حوّله لكشف حساب", "اجعل الصفحة بالعرض", "كبّر العنوان", "أضف المبلغ بالحروف", "أضف شعار الفرع", "صفوف متناوبة", "أضف رقم الصفحة", "راجع التصميم",
 		};
 
+		// what each command does, in words - for the model's command list and for the closest-command fallback
+		private static readonly Dictionary<string, (string Ar, string En)> Said = new()
+		{
+			["look:invoice"] = ("حوّله لشكل فاتورة", "make it an invoice"), ["look:receipt"] = ("حوّله لإيصال حراري", "make it a thermal receipt"),
+			["look:statement"] = ("حوّله لكشف حساب", "make it an account statement"), ["look:grouped"] = ("حوّله لقائمة مجمّعة", "make it a grouped list"),
+			["look:summary"] = ("حوّله لملخص الإدارة", "make it an executive summary"), ["look:medical"] = ("حوّله لمستند طبي", "make it a medical document"),
+			["look:plain"] = ("حوّله للشكل البسيط", "make it plain"), ["landscape"] = ("اجعل الصفحة بالعرض", "make the page landscape"),
+			["portrait"] = ("اجعل الصفحة بالطول", "make the page portrait"), ["paper:A5"] = ("اجعل الورق A5", "A5 paper"), ["paper:A4"] = ("اجعل الورق A4", "A4 paper"),
+			["title-bigger"] = ("كبّر العنوان", "bigger title"), ["title-smaller"] = ("صغّر العنوان", "smaller title"),
+			["font-bigger"] = ("كبّر الخط", "bigger text"), ["font-smaller"] = ("صغّر الخط", "smaller text"),
+			["add-words"] = ("أضف المبلغ بالحروف", "add the amount in words"), ["add-logo:company"] = ("أضف شعار الشركة", "add the company logo"),
+			["add-logo:branch"] = ("أضف شعار الفرع", "add the branch logo"), ["add-qr"] = ("أضف رمز QR", "add a QR code"),
+			["add-page"] = ("أضف رقم الصفحة", "add the page number"), ["add-date"] = ("أضف تاريخ الطباعة", "add the print date"),
+			["add-signature"] = ("أضف مكان التوقيع والختم", "add a signature area"), ["add-totals"] = ("أضف سطر الإجماليات", "add a totals row"),
+			["remove-logo"] = ("احذف الشعار", "remove the logo"), ["remove-qr"] = ("احذف رمز QR", "remove the QR code"),
+			["striped:on"] = ("صفوف متناوبة", "striped rows"), ["bilingual:on"] = ("عناوين باللغتين", "headings in both languages"),
+			["bilingual:off"] = ("عناوين بلغة واحدة", "headings in one language"), ["review"] = ("راجع التصميم", "review the design"),
+		};
+		private static string Key(Cmd c) => c.Intent + (c.Arg != null ? ":" + c.Arg : "");
+
 		// ---- folding Arabic so a phone's spelling matches the list's -------------------------------------
 		private static readonly Regex Marks = new("[ً-ٰٟـ​-‏‪-‮⁦-⁩]", RegexOptions.Compiled);
 
@@ -118,15 +143,33 @@ namespace CrossBuy.BL.Reporting
 			"أستطيع تغيير الشكل كله (فاتورة، إيصال، كشف حساب، قائمة مجمّعة، ملخص، مستند طبي)، وتعديل الصفحة والخط والعنوان، وإضافة الشعار أو المبلغ بالحروف أو رمز QR أو رقم الصفحة أو التوقيع، ومراجعة التصميم. جرّب: «" + string.Join("»، «", ExamplesAr.Take(4)) + "».",
 			"I can switch the whole look, change the page, font and title, add the logo, the amount in words, a QR code, the page number or a signature, and review the design.", source);
 
-		public static StudioAssistReply NotUnderstood() => new("none", null,
-			"لم أفهم الطلب بدقة. جرّب مثلًا: «" + string.Join("»، «", ExamplesAr.Take(5)) + "».",
-			"I did not catch that. Try, for example: “make the page landscape”, “add the amount in words”.", "none");
+		/// The fallback when the model cannot answer. It is shaped by the sentence: it names the commands whose words
+		/// come closest to what was typed, and the opening varies with the sentence - never one fixed line.
+		public static StudioAssistReply NotUnderstood(string? text = null)
+		{
+			var words = Words(text ?? "");
+			var near = Commands.Where(c => c.Intent != "help" && c.Words.Any(set => set.Any(n => Has(words, n))))
+				.Select(Key).Distinct().Where(Said.ContainsKey).Take(3).ToList();
+			int seed = (text ?? "").Sum(ch => (int)ch);   // stable per sentence, different across sentences
+			if (near.Count == 0)
+				near = Said.Keys.Skip(seed % (Said.Count - 3)).Take(3).ToList();
+			var ar = near.Select(k => Said[k].Ar).ToList(); var en = near.Select(k => Said[k].En).ToList();
+			string[] openAr = { "لم أجد أمرًا يطابق طلبك تمامًا.", "هذا ليس شيئًا أستطيع تنفيذه على التصميم كما هو.", "لم يتضح لي ما المطلوب تغييره في التصميم." };
+			string[] openEn = { "I found no command that matches that exactly.", "That is not something I can do to the design as it stands.", "I could not tell what to change in the design." };
+			int i = seed % openAr.Length;
+			return new StudioAssistReply("none", null,
+				openAr[i] + " هل تقصد: «" + string.Join("»، أو «", ar) + "»؟",
+				openEn[i] + " Did you mean: “" + string.Join("”, or “", en) + "”?", "none");
+		}
 
 		// ---- the model, only for what the rules did not recognise ---------------------------------------
-		private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(9) };
+		private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
 		private const string Engine = "http://127.0.0.1:8091";
+		private static readonly Regex ArabicLetter = new(@"\p{IsArabic}", RegexOptions.Compiled);
 
-		public static async Task<StudioAssistReply> AnswerAsync(string text, CancellationToken ct)
+		public static Task<StudioAssistReply> AnswerAsync(string text, CancellationToken ct) => AnswerAsync(text, null, true, ct);
+
+		public static async Task<StudioAssistReply> AnswerAsync(string text, IReadOnlyList<StudioAssistTurn>? history, bool ar, CancellationToken ct)
 		{
 			text = (text ?? "").Trim();
 			if (text.Length == 0) return Help("rules");
@@ -138,26 +181,79 @@ namespace CrossBuy.BL.Reporting
 			{
 				using var hc = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
 				using var health = await Http.GetAsync(Engine + "/health", CancellationTokenSource.CreateLinkedTokenSource(ct, hc.Token).Token);
-				if (!health.IsSuccessStatusCode) return NotUnderstood();
+				if (!health.IsSuccessStatusCode) return NotUnderstood(text);
 
-				var intents = Commands.Select(c => c.Intent + (c.Arg != null ? ":" + c.Arg : "")).Distinct().ToList();
-				var prompt = "You map a report designer's request to ONE command. Commands: " + string.Join(", ", intents)
-					+ ", none. Reply with the command only, nothing else.\nRequest: " + text;
-				using var cc = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+				// KEPT SHORT ON PURPOSE: on this card the prompt's length is most of the wait, so the command list is the bare
+				// keys (they read as what they do) and the Studio facts are the few the author actually asks about.
+				var list = string.Join(", ", Commands.Where(c => c.Intent != "help").Select(Key).Distinct());
+				var system =
+					"You are the design assistant of a report designer (Report Studio). Commands you can run on the page: " + list + ".\n"
+					+ "Facts: the Tools tab has text, field, table, image, logo, signature, QR and line - drag one onto the page. "
+					+ "Click an element to see its Properties (font, size, alignment, colour). A table's Properties list its columns with an "
+					+ "Add column button; each column picks its field, header, width, alignment, format and total. Fields are in the Data card. "
+					+ "Preview shows real data. Undo takes back any step. Nothing is stored until Save.\n"
+					+ "Reply as JSON only: {\"command\":\"<a command, or none>\",\"reply\":\"<answer>\"}. Use a command only when clearly asked. "
+					+ "Otherwise explain how to do it with the facts above - never name a button or feature not listed; if unsure, say so. "
+					+ "Off-topic: one kind sentence that you help with the design, plus one thing they could ask. "
+					+ "Never repeat an earlier reply. Two short sentences at most, no double quotes. "
+					+ (ar ? "Reply in Modern Standard Arabic (فصحى), never a dialect." : "Reply in English.");
+				var msgs = new List<object> { new { role = "system", content = system } };
+				var said = new HashSet<string>();
+				foreach (var t in (history ?? Array.Empty<StudioAssistTurn>()).TakeLast(4))
+				{
+					var body = (t.Text ?? "").Trim(); if (body.Length == 0) continue;
+					if (body.Length > 300) body = body[..300];
+					msgs.Add(new { role = t.Role == "me" ? "user" : "assistant", content = body });
+					if (t.Role != "me") said.Add(Squash(body));
+				}
+				msgs.Add(new { role = "user", content = text });
+
+				using var cc = new CancellationTokenSource(TimeSpan.FromSeconds(25));
 				var resp = await Http.PostAsJsonAsync(Engine + "/v1/chat/completions", new
 				{
-					messages = new[] { new { role = "user", content = prompt } },
-					temperature = 0.0, max_tokens = 12, stream = false,
+					messages = msgs, temperature = 0.5, max_tokens = 120, stream = false, cache_prompt = true,
 				}, CancellationTokenSource.CreateLinkedTokenSource(ct, cc.Token).Token);
-				if (!resp.IsSuccessStatusCode) return NotUnderstood();
+				if (!resp.IsSuccessStatusCode) return NotUnderstood(text);
 				using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-				var answer = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString()?.Trim().Trim('.', '"', '\'', '`').ToLowerInvariant() ?? "";
-				// the answer must be ONE of the listed commands, exactly - anything else is "not understood"
-				var hit = Commands.FirstOrDefault(c => (c.Intent + (c.Arg != null ? ":" + c.Arg : "")) == answer);
-				if (hit == null || hit.Intent == "help") return hit?.Intent == "help" ? Help("model") : NotUnderstood();
-				return new StudioAssistReply(hit.Intent, hit.Arg, hit.ReplyAr, hit.ReplyEn, "model");
+				var raw = doc.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString() ?? "";
+				// The small model does not always keep to the JSON: it may answer in plain words, or put an unescaped quote
+				// inside the reply. A good answer is not thrown away for its wrapping.
+				string command = "none", reply;
+				int a = raw.IndexOf('{'), b = raw.LastIndexOf('}');
+				if (a < 0 || b <= a) reply = raw.Trim();
+				else
+				{
+					var json = raw[a..(b + 1)];
+					try
+					{
+						using var j = JsonDocument.Parse(json);
+						command = (j.RootElement.TryGetProperty("command", out var cmdEl) && cmdEl.ValueKind == JsonValueKind.String ? cmdEl.GetString() : null)?.Trim().ToLowerInvariant() ?? "none";
+						reply = (j.RootElement.TryGetProperty("reply", out var repEl) && repEl.ValueKind == JsonValueKind.String ? repEl.GetString() : null)?.Trim() ?? "";
+					}
+					catch (JsonException)
+					{
+						var cm = Regex.Match(json, "\"command\"\\s*:\\s*\"([^\"]*)\"");
+						if (cm.Success) command = cm.Groups[1].Value.Trim().ToLowerInvariant();
+						var rm = Regex.Match(json, "\"reply\"\\s*:\\s*\"(.*)\"\\s*\\}\\s*$", RegexOptions.Singleline);
+						reply = rm.Success ? rm.Groups[1].Value.Replace("\\\"", "\"").Trim() : "";
+					}
+				}
+				reply = Regex.Replace(reply, @"[*#`_]+", "").Trim();
+				if (reply.Length > 400) reply = reply[..400].TrimEnd() + "…";
+
+				// a command is taken only when it is EXACTLY one of the list, and its confirmation stays ours: the model may
+				// not claim a change the canvas did not make
+				var hit = Commands.FirstOrDefault(c => c.Intent != "help" && Key(c).ToLowerInvariant() == command);
+				if (hit != null) return new StudioAssistReply(hit.Intent, hit.Arg, hit.ReplyAr, hit.ReplyEn, "model");
+				// a reply of its own is kept only in the screen's language
+				if (reply.Length < 4 || (ar && !ArabicLetter.IsMatch(reply)) || (!ar && ArabicLetter.IsMatch(reply))) return NotUnderstood(text);
+				// the same words twice in one conversation is what the owner objected to: point at the commands instead
+				if (said.Contains(Squash(reply))) return NotUnderstood(text);
+				return new StudioAssistReply("none", null, reply, reply, "model");
 			}
-			catch (Exception) { return NotUnderstood(); }
+			catch (Exception) { return NotUnderstood(text); }
 		}
+
+		private static string Squash(string s) => Regex.Replace(Marks.Replace(s, ""), @"[\s\p{P}]+", "");
 	}
 }

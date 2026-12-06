@@ -136,15 +136,17 @@ namespace CrossBuy.Controllers.Api
         // THE DESIGN ASSISTANT (owner 2026-12-05). A sentence in, ONE command out, from a fixed list
         // (ReportStudioAssistant): the browser carries it out on the layout being edited. No dataset, no layout and no
         // row reaches this endpoint, so it needs no dataset gate - only a signed-in Studio user.
-        public sealed class StudioAssistRequest { public string? Text { get; set; } }
+        // History: the panel's own last few turns (what the author typed and what the assistant answered) so the model
+        // does not repeat itself - text the author already saw, never a layout or a row.
+        public sealed class StudioAssistRequest { public string? Text { get; set; } public List<StudioAssistTurn>? History { get; set; } }
 
         [HttpPost("assist")]
         public async Task<IActionResult> Assist([FromBody] StudioAssistRequest request, CancellationToken ct)
         {
             // the same gate an upload uses: only someone allowed to AUTHOR in the Studio may ask it to change a design
             if (!await AuthorizeAuthorAsync(ct)) return NotFound();
-            var r = await ReportStudioAssistant.AnswerAsync(request?.Text ?? "", ct);
             bool ar = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+            var r = await ReportStudioAssistant.AnswerAsync(request?.Text ?? "", request?.History, ar, ct);
             return Ok(new { intent = r.Intent, arg = r.Arg, reply = ar ? r.ReplyAr : r.ReplyEn, source = r.Source });
         }
 
