@@ -920,6 +920,8 @@
     [dir=rtl] .cbd-as-box { padding: .4rem .75rem .4rem .4rem; }
     .cbd-as-box:focus-within { border-color: var(--bs-primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--bs-primary) 12%, transparent); }
     .cbd-as-box textarea { resize: none; max-height: 140px; min-height: 36px; padding: .45rem 0; unicode-bidi: plaintext; }
+    /* one frame only - the outer box; the theme's own textarea border is removed in every state */
+    .cbd-as-box textarea, .cbd-as-box textarea:focus, .cbd-as-box textarea:hover { border: 0 !important; box-shadow: none !important; outline: 0 !important; background: transparent !important; }
     .cbd-as-note { display: flex; align-items: center; gap: .35rem; margin-top: .55rem; font-size: .75rem; color: var(--bs-text-muted); }
     .cbd-tb-assist { color: var(--bs-primary) !important; font-weight: 700; }
     .cbd-look-card:hover, .cbd-look-card:focus { border-color: var(--bs-primary) !important; box-shadow: 0 2px 12px color-mix(in srgb, var(--bs-primary) 16%, transparent); }
