@@ -110,6 +110,18 @@
     background-color: #E7F0FF !important;
     border-color: #E7F0FF !important;
 }
+/* ...and on NO base at all (owner 2026-12-08, the assistant panel's refresh / new / close icons vanished on hover).
+   The "navy fill where white reads 13.6:1" promised above for the bare `btn btn-icon btn-active-light-primary`
+   no longer happens: the theme's `.btn.btn-active-light-primary:hover:not(.btn-active)` is (0,4,0) !important and
+   wins the BACKGROUND (measured #F5F7FB) while the (0,3,0) rule above still wins the COLOUR (#fff) - white on
+   near-white, the icon gone. Same selector weight here, loaded after the theme, so it now wins both halves:
+   brand ink on the brand surface, exactly as the btn-light case. The outline case below is heavier and keeps its own. */
+.btn.btn-active-light-primary:hover:not(.btn-active),
+.btn.btn-active-light-primary:focus-visible:not(.btn-active) {
+    color: #3A5795 !important;
+    background-color: #E7F0FF !important;
+    border-color: #E7F0FF !important;
+}
 /* The same trap on a btn-outline base (2026-11-16): the payment-method tiles on /Hospital/Bill are
    `btn-check + btn btn-outline btn-outline-dashed btn-active-light-primary`. The theme's outline hover keeps a
    near-white background while the rule above forces white text, so the label vanished on hover. Hover now
