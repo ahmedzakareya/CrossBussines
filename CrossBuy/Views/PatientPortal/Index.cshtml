@@ -40,7 +40,7 @@
         }
         @* H266: the patient's assistant — questions about the account's own file; never medical advice *@
         <div class="card card-flush mb-5 mb-xl-10" id="ppAsk">
-            <div class="card-header pt-7"><h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-900"><i class="ki-outline ki-message-question fs-2 text-primary me-2"></i>@T["Ask about your file"]</span>
+            <div class="card-header pt-7"><h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-900"><span class="text-primary me-2"><partial name="_AiGlyph" model="@("fs-2")" /></span>@T["Ask about your file"]</span>
                 <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Your appointments, results, bills and medicines — for medical questions, message the clinic"]</span></h3></div>
             <div class="card-body pt-4">
                 <form class="d-flex gap-2" data-pp-ask-form><input type="text" maxlength="300" dir="auto" class="form-control form-control-solid" data-pp-ask placeholder="@T["For example: when is my next appointment?"]" /><button type="submit" class="btn btn-primary">@T["Ask"]</button></form>

@@ -1,0 +1,9 @@
+@model string
+@* THE ASSISTANT'S ONE MARK. The owner: the old icons (a chat bubble, a question bubble, a code
+   bubble, a grid) "never said it was AI". Sparkles are the sign people already read as AI, so every
+   assistant door - the floating button, the page assistant, the Report Studio assistant - draws
+   this one glyph, from here, and nowhere else. It paints in currentColor and sizes in em, so the
+   caller's text colour and fs-* class decide it exactly as they did for the font icon it replaces.
+   JS that builds an assistant turn clones this SVG from the panel head rather than spelling it again.
+   Model: extra classes for the svg (e.g. "fs-4"). *@
+<svg class="cb-ai-glyph @Model" viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false" style="flex:none;vertical-align:-.125em"><path d="M10 4c.75 5.1 2.9 7.25 8 8-5.1.75-7.25 2.9-8 8-.75-5.1-2.9-7.25-8-8 5.1-.75 7.25-2.9 8-8z"/><path d="M19 1.5c.35 2.1 1.4 3.15 3.5 3.5-2.1.35-3.15 1.4-3.5 3.5-.35-2.1-1.4-3.15-3.5-3.5 2.1-.35 3.15-1.4 3.5-3.5z"/><path d="M19.5 16.5c.2 1.2.8 1.8 2 2-1.2.2-1.8.8-2 2-.2-1.2-.8-1.8-2-2 1.2-.2 1.8-.8 2-2z"/></svg>

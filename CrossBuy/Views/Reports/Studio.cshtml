@@ -220,7 +220,7 @@
                 <div class="btn-group">
                     <button disabled="@(Model.SchemaUnavailable ? "disabled" : null)" type="button" id="cbd-assist-open" class="cbd-tb-btn cbd-tb-assist"
                             title="@(arabic ? "مساعد التصميم" : "Design assistant")"
-                            aria-label="@(arabic ? "مساعد التصميم" : "Design assistant")"><i class="ki-outline ki-message-programming fs-4"></i><span class="cbd-tb-btn-text">@(arabic ? "المساعد" : "Assistant")</span></button>
+                            aria-label="@(arabic ? "مساعد التصميم" : "Design assistant")"><partial name="_AiGlyph" model="@("fs-4")" /><span class="cbd-tb-btn-text">@(arabic ? "المساعد" : "Assistant")</span></button>
                     <button disabled="@(Model.SchemaUnavailable ? "disabled" : null)" type="button" id="cbd-preview" class="cbd-tb-btn"
                             title="@(arabic ? "معاينة" : "Preview")"
                             aria-label="@(arabic ? "معاينة" : "Preview")">@Ico("eye")<span class="cbd-tb-btn-text">@(arabic ? "معاينة" : "Preview")</span></button>
@@ -835,7 +835,7 @@
 <div id="cbd-assist" class="offcanvas offcanvas-end" tabindex="-1" aria-labelledby="cbd-assist-title"
      data-bs-backdrop="false" data-bs-scroll="true">
     <div class="cbd-as-head">
-        <span class="cbd-as-mark"><i class="ki-outline ki-message-programming fs-2"></i></span>
+        <span class="cbd-as-mark" data-as-glyph><partial name="_AiGlyph" model="@("fs-2")" /></span>
         <div class="flex-grow-1 min-w-0">
             <div id="cbd-assist-title" class="fw-bold fs-5 text-gray-900">@(arabic ? "مساعد التصميم" : "Design assistant")</div>
             <div class="cbd-as-sub">@(arabic ? "ينفّذ طلبك على التصميم مباشرة، ويمكن التراجع عن كل خطوة" : "Carries out your request on the canvas - every step can be undone")</div>

@@ -3210,7 +3210,12 @@
         // one row per message: the assistant's carries its mark, the author's sits on the other side
         var row = document.createElement("div");
         row.className = "cbd-row " + (me ? "cbd-row-me" : "cbd-row-bot");
-        if (!me) { row.innerHTML = "<span class='cbd-as-mark cbd-as-mark-sm'><i class='ki-outline ki-message-programming fs-5'></i></span>"; }
+        if (!me) {   // the assistant's one glyph (_AiGlyph), cloned from the panel head - never spelled twice
+            var mk = document.createElement("span"); mk.className = "cbd-as-mark cbd-as-mark-sm";
+            var g = document.querySelector("[data-as-glyph] svg");
+            if (g) { g = g.cloneNode(true); g.setAttribute("class", "cb-ai-glyph fs-5"); mk.appendChild(g); }
+            row.appendChild(mk);
+        }
         var d = document.createElement("div");
         d.className = "cbd-msg " + (me ? "cbd-msg-me" : "cbd-msg-bot");
         d.innerHTML = html; row.appendChild(d); log.appendChild(row); log.scrollTop = log.scrollHeight;

@@ -221,12 +221,12 @@
         <button type="button" class="cb-ai-fab" id="cbAiFab"
                 title="@Localizer["Assistant"]" aria-label="@Localizer["Assistant"]"
                 aria-expanded="false" aria-controls="cbAiPanel">
-            <i class="ki-outline ki-message-text-2 fs-2x" style="color:#fff"></i>
+            <span style="color:#fff;display:inline-flex"><partial name="_AiGlyph" model="@("fs-2x")" /></span>
         </button>
 
         <div class="cb-ai-panel" id="cbAiPanel" role="dialog" aria-modal="false" aria-labelledby="cbAiTitle">
             <div class="cb-ai-head">
-                <span class="cb-ai-mark"><i class="ki-outline ki-abstract-26 fs-4" style="color:#fff"></i></span>
+                <span class="cb-ai-mark" style="color:#fff"><partial name="_AiGlyph" model="@("fs-4")" /></span>
                 <div class="min-w-0">
                     <div class="cb-ai-title" id="cbAiTitle">@Localizer["Assistant"]</div>
                     <div class="cb-ai-sub">@Localizer["Answers only within your permissions"]</div>
