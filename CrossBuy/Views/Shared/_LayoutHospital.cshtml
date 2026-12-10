@@ -4134,6 +4134,7 @@ License: For each use you must have a valid license purchased only from above li
 				}
 				document.addEventListener('DOMContentLoaded', function () { enhance(document); });
 				document.addEventListener('shown.bs.modal', function (e) { enhance(e.target); });
+				if (window.CB && CB.watchNewSelects) CB.watchNewSelects(enhance);   // lines added after load (crossbuy-confirm.js)
 			})();
 			</script>
 			<!--end::Accounting Select2 enhancer-->

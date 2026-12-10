@@ -48,7 +48,7 @@
 var ITEMS=[]; var itemPickUrl='@Url.Action("ItemPickData","Inventory")';
 var WH=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(invWh.Select(w=>new{iD=w.ID,code=w.Code})));
 function iopts(){var o='<option value="">@Localizer["Select"]</option>';ITEMS.forEach(function(i){o+='<option value="'+i.iD+'" data-cost="'+(i.cost||0)+'" data-name="'+(i.name||'').replace(/"/g,'&quot;')+'">'+i.itemCode+' — '+i.name+'</option>';});return o;}
-function wopts(){var o='<option value="">—</option>';WH.forEach(function(w){o+='<option value="'+w.iD+'">'+w.code+'</option>';});return o;}
+function wopts(){var o='<option value="">—</option>';WH.forEach(function(w){o+='<option value="'+w.iD+'">'+w.code+(w.name?' — '+String(w.name).replace(/&/g,'&amp;').replace(/</g,'&lt;'):'')+'</option>';});return o;}
 function addRow(){var tr=document.createElement('tr');tr.innerHTML=
  '<td><select class="form-select form-select-solid it">'+iopts()+'</select></td>'+
  '<td><select class="form-select form-select-solid wh">'+wopts()+'</select></td>'+

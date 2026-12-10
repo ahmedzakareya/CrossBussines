@@ -367,6 +367,60 @@
         return el;
     };
 
+    // ROWS ADDED AFTER LOAD GET THE THEME'S DROPDOWN TOO (owner 2026-12-10: «in the invoices, the
+    // warehouse dropdown of a line is not the theme's at all»).
+    //
+    // Each back-office layout carries a select2 enhancer, but it ran once - on DOMContentLoaded and on
+    // a modal opening. A document's lines are built by addRow() AFTER that, so every line's warehouse,
+    // unit and account stayed the browser's native list while the item beside it (cbItemSelect) was
+    // themed. 13 line screens had it: the sales/purchase invoices and returns, the journal, and the
+    // inventory documents.
+    //
+    // The layout hands its own enhance() here, so there is still ONE set of select2 options per layout
+    // and nothing is copied. Two things are added:
+    //   1. a watcher: when a <select> is inserted, run the layout's enhancer over the page again
+    //      (it skips what it already did);
+    //   2. the label follows the value: the screens set a line's warehouse/unit in code (`wh.value = id`
+    //      on item pick, on edit prefill). That never fires an event, so select2 would keep showing the
+    //      old label over the new value. Each enhanced select gets a `value` setter that refreshes only
+    //      select2's display ('change.select2' - no change handler of the screen runs twice).
+    CB.watchNewSelects = function (enhance) {
+        if (typeof enhance !== 'function' || !window.jQuery || !window.MutationObserver) return;
+        var $ = window.jQuery;
+        var native = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value');
+        function follow(scope) {
+            $(scope).find('select.select2-hidden-accessible').each(function () {
+                var el = this;
+                if (el.__cbValueFollows || !native) return;
+                el.__cbValueFollows = true;
+                Object.defineProperty(el, 'value', {
+                    configurable: true,
+                    get: function () { return native.get.call(el); },
+                    set: function (v) { native.set.call(el, v); $(el).trigger('change.select2'); }
+                });
+            });
+        }
+        var queued = false;
+        function run() { queued = false; enhance(document); follow(document); }
+        function start() {
+            follow(document);
+            new MutationObserver(function (muts) {
+                if (queued) return;
+                for (var i = 0; i < muts.length; i++) {
+                    var added = muts[i].addedNodes;
+                    for (var j = 0; j < added.length; j++) {
+                        var n = added[j];
+                        if (n.nodeType === 1 && (n.tagName === 'SELECT' || (n.querySelector && n.querySelector('select')))) {
+                            queued = true; (window.requestAnimationFrame || setTimeout)(run); return;
+                        }
+                    }
+                }
+            }).observe(document.body, { childList: true, subtree: true });
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+        else start();
+    };
+
     document.addEventListener('submit', handleSubmit, true);
     document.addEventListener('click', handleClick, true);
 

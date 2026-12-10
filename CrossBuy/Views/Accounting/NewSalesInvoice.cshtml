@@ -90,7 +90,7 @@ function uopts(sel){var o='<option value="">—</option>';UNITS.forEach(function
 var WH=@Html.Raw(System.Text.Json.JsonSerializer.Serialize(invWh.Select(w=>new{iD=w.ID,code=w.Code,name=(isAr?w.Name:DisplayName.Or(w.NameEn, w.Name))})));
 function opts(){var o='';REV.forEach(function(a){o+='<option value="'+a.id+'">'+a.code+' — '+a.name+'</option>';});return o;}
 function iopts(){return '<option value="">@Localizer["— None —"]</option>';}
-function wopts(){var o='<option value="">—</option>';WH.forEach(function(w){o+='<option value="'+w.iD+'">'+w.code+'</option>';});return o;}
+function wopts(){var o='<option value="">—</option>';WH.forEach(function(w){o+='<option value="'+w.iD+'">'+w.code+(w.name?' — '+String(w.name).replace(/&/g,'&amp;').replace(/</g,'&lt;'):'')+'</option>';});return o;}
 function addRow(){var tr=document.createElement('tr');tr.innerHTML=
  '<td data-l="@Localizer["Item (stock)"]"><select class="form-select form-select-solid it">'+iopts()+'</select></td>'+
  '<td data-l="@SR["Warehouse"]"><select class="form-select form-select-solid wh">'+wopts()+'</select></td>'+

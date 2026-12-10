@@ -321,6 +321,21 @@
             var bc = sel.closest && sel.closest('tr') && sel.closest('tr').querySelector('.cb-bc');
             if (bc) bc.value = '';
         });
+        // A PICK MUST REACH THE SCREEN'S OWN LISTENER (measured 2026-12-10 on a new sales invoice: picking
+        // an item filled no description, no price, no warehouse). select2 announces a pick only through
+        // jQuery's trigger, which never reaches a plain addEventListener('change') - and the document
+        // screens listen exactly that way, delegated on #rows. Re-dispatch it as a real DOM event, guarded
+        // against its own echo: the same relay the layouts' select2 enhancer gives every other dropdown.
+        // One tick later, not at once: select2 fires 'change' BEFORE 'select2:select', and it is the
+        // select2:select handler above that stamps the option with the item's name and price - relayed
+        // at once, the screen read an option with no data-name and left the description empty.
+        $sel.on('change.relay', function () {
+            if (sel.__relaying) return;
+            setTimeout(function () {
+                sel.__relaying = true;
+                try { sel.dispatchEvent(new Event('change', { bubbles: true })); } finally { sel.__relaying = false; }
+            }, 0);
+        });
         return $sel;
     }
     // programmatically pick an item (barcode scan): inject a stamped option + fire change
