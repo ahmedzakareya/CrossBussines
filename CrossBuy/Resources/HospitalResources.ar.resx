@@ -11077,4 +11077,8 @@
   <data name="The smallest dose cannot be above the single limit" xml:space="preserve"><value>لا يمكن أن تكون أصغر جرعة أكبر من حد الجرعة المفردة</value></data>
   <data name="An age is between 0 and 130 years" xml:space="preserve"><value>العمر بين ٠ و١٣٠ سنة</value></data>
   <data name="The age band ends after it starts" xml:space="preserve"><value>يجب أن تنتهي فئة العمر بعد بدايتها</value></data>
+  <data name="Deduct the lab cost first (dental work)" xml:space="preserve"><value>اخصم تكلفة المعمل أولًا (أعمال الأسنان)</value></data>
+  <data name="The percent is taken of what was collected minus the lab's bill for that work (a crown, a bridge, a denture)." xml:space="preserve"><value>تُحسب النسبة من المبلغ المحصَّل بعد خصم فاتورة المعمل لهذا العمل (تاج أو جسر أو طقم).</value></data>
+  <data name="after the lab cost" xml:space="preserve"><value>بعد تكلفة المعمل</value></data>
+  <data name="lab cost" xml:space="preserve"><value>تكلفة المعمل</value></data>
 </root>

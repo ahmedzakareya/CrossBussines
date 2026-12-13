@@ -52,6 +52,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public string Basis { get; set; } = HospitalFeeBasis.Percent;
 		/// The percent (Percent) or the amount per unit in the facility's currency (PerUnit).
 		public decimal Value { get; set; }
+		/// Dental phase 3a: a percent rule takes its share after the lab's cost of the work (a crown's lab fee).
+		public bool DeductLabCost { get; set; }
 	}
 
 	/// Where an approved statement posts (one row per company).
@@ -102,6 +104,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public string Basis { get; set; } = HospitalFeeBasis.Percent;
 		public decimal Rate { get; set; }
 		public decimal Share { get; set; }
+		/// Dental phase 3a: the lab cost deducted on this line before the percent (null: none).
+		public decimal? LabCost { get; set; }
 	}
 
 	public static class HospitalFeesModel
@@ -134,6 +138,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.ToTable("HospitalFeeStatementLines");
 				foreach (var p in new[] { nameof(HospitalFeeStatementLine.Billed), nameof(HospitalFeeStatementLine.Collected), nameof(HospitalFeeStatementLine.Rate), nameof(HospitalFeeStatementLine.Share) })
 					e.Property<decimal>(p).HasPrecision(18, 3);
+				e.Property(x => x.LabCost).HasPrecision(18, 3);   // dental phase 3a
 				e.Property(x => x.CollectedOn).HasColumnType("date");
 				// each part of a bill line is counted once, ever
 				e.HasIndex(x => new { x.BillLineId, x.Part }).IsUnique();

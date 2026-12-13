@@ -1,0 +1,6 @@
+{"unit": "dental-p3a-doctor-share", "strings": {
+ "Deduct the lab cost first (dental work)": {"ar": "اخصم تكلفة المعمل أولًا (أعمال الأسنان)", "en": "Deduct the lab cost first (dental work)", "fr": "Déduire d'abord le coût du laboratoire (soins dentaires)"},
+ "The percent is taken of what was collected minus the lab's bill for that work (a crown, a bridge, a denture).": {"ar": "تُحسب النسبة من المبلغ المحصَّل بعد خصم فاتورة المعمل لهذا العمل (تاج أو جسر أو طقم).", "en": "The percent is taken of what was collected minus the lab's bill for that work (a crown, a bridge, a denture).", "fr": "Le pourcentage est pris sur l'encaissé moins la facture du laboratoire pour ce travail (couronne, bridge, prothèse)."},
+ "after the lab cost": {"ar": "بعد تكلفة المعمل", "en": "after the lab cost", "fr": "après le coût du laboratoire"},
+ "lab cost": {"ar": "تكلفة المعمل", "en": "lab cost", "fr": "coût du laboratoire"}
+}}

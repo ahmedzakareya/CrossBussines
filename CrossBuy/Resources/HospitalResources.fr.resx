@@ -10926,4 +10926,8 @@
   <data name="The smallest dose cannot be above the single limit" xml:space="preserve"><value>La plus petite dose ne peut pas dépasser la limite unitaire</value></data>
   <data name="An age is between 0 and 130 years" xml:space="preserve"><value>Un âge est compris entre 0 et 130 ans</value></data>
   <data name="The age band ends after it starts" xml:space="preserve"><value>La tranche d'âge se termine après son début</value></data>
+  <data name="Deduct the lab cost first (dental work)" xml:space="preserve"><value>Déduire d'abord le coût du laboratoire (soins dentaires)</value></data>
+  <data name="The percent is taken of what was collected minus the lab's bill for that work (a crown, a bridge, a denture)." xml:space="preserve"><value>Le pourcentage est pris sur l'encaissé moins la facture du laboratoire pour ce travail (couronne, bridge, prothèse).</value></data>
+  <data name="after the lab cost" xml:space="preserve"><value>après le coût du laboratoire</value></data>
+  <data name="lab cost" xml:space="preserve"><value>coût du laboratoire</value></data>
 </root>

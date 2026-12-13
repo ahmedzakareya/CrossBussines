@@ -215,8 +215,23 @@
 
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var btn = root.querySelector('[data-c-sign]');
+            // a refusal shows in red under the control it is about (never a toast): the key names the field
+            var errAt = { 'Choose the consent form': '[data-c=formId]', 'Choose the language the signer read': '[data-c-lang]', 'Write the procedure the consent is for': '[data-c=procedureName]',
+                'Choose whether consent is given or refused': '[data-c-decision]', 'Choose who signs': '[data-c-signer]', "A minor's consent is signed by a parent or guardian": '[data-c-signer]',
+                "Give the representative's name and relation to the patient": '[data-c=signerName]', 'Choose why the representative signs': '[data-c=proxyReason]',
+                'Choose what the photographs may be used for': '[data-c-scope-wrap]', 'Choose the witness': '[data-c=witnessEmployeeId]',
+                'The witness must be someone other than the clinician who explained': '[data-c=witnessEmployeeId]', 'Sign in the box': '[data-c-pad]' };
+            function clearErr() { root.querySelectorAll('[data-c-err]').forEach(function (x) { x.remove(); }); }
+            function showErr(key, msg) {
+                clearErr();
+                var el = root.querySelector(errAt[key] || '[data-c-sign]'), host = el.closest('.fv-row, .col-12, .col-md-6, .card-body') || el.parentElement;
+                if (!errAt[key]) host = btn.parentElement;
+                var div = document.createElement('div'); div.className = 'text-danger fs-7 fw-semibold mt-2'; div.setAttribute('data-c-err', ''); div.textContent = msg;
+                host.appendChild(div); div.scrollIntoView({ block: 'center', behavior: 'smooth' });
+            }
             btn.addEventListener('click', function () {
-                if (!strokes) { if (window.toastr) toastr.error(W.sign); return; }
+                clearErr();
+                if (!strokes) { showErr('Sign in the box', W.sign); return; }
                 var decision = root.querySelector('[data-c-decision]:checked').value;
                 cbConfirm(decision === 'Given' ? W.given : W.refused).then(function (ok) {
                     if (!ok) return; btn.disabled = true;
@@ -228,7 +243,7 @@
                     fetch(@Json.Serialize(Url.Action("SignConsent", new { id = Model.ID })), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body) })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                         .then(function (res) {
-                            if (!res.ok) { btn.disabled = false; if (window.toastr) toastr.error(res.error || W.failed); return; }
+                            if (!res.ok) { btn.disabled = false; showErr(res.key, res.error || W.failed); return; }
                             if (window.toastr) toastr.success(W.done);
                             location.href = @Json.Serialize(dentalPlanId is int dpl ? Url.Action("DentalPlan", new { id = dpl }) : Url.Action("Patient", new { id = Model.ID }) + "#pfConsents");
                         });

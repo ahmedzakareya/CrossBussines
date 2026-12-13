@@ -10924,4 +10924,8 @@
   <data name="The smallest dose cannot be above the single limit" xml:space="preserve"><value>The smallest dose cannot be above the single limit</value></data>
   <data name="An age is between 0 and 130 years" xml:space="preserve"><value>An age is between 0 and 130 years</value></data>
   <data name="The age band ends after it starts" xml:space="preserve"><value>The age band ends after it starts</value></data>
+  <data name="Deduct the lab cost first (dental work)" xml:space="preserve"><value>Deduct the lab cost first (dental work)</value></data>
+  <data name="The percent is taken of what was collected minus the lab's bill for that work (a crown, a bridge, a denture)." xml:space="preserve"><value>The percent is taken of what was collected minus the lab's bill for that work (a crown, a bridge, a denture).</value></data>
+  <data name="after the lab cost" xml:space="preserve"><value>after the lab cost</value></data>
+  <data name="lab cost" xml:space="preserve"><value>lab cost</value></data>
 </root>

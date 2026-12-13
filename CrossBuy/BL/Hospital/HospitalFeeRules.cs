@@ -44,6 +44,32 @@ namespace CrossBuy.BL.Hospital
 		public static bool IsPeriod(string? p) => p is { Length: 7 } && DateTime.TryParseExact(p + "-01", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out _);
 
 		/// Why a rule cannot be kept, or null.
+		/// Dental phase 3a: the part of a line's lab cost that one part of the line carries, in proportion to what that
+		/// part billed (a crown billed half to the patient, half to the payer carries half its lab cost on each). Never
+		/// more than the part collected: a share is never negative because of a lab bill.
+		public static decimal LabPart(decimal labCost, decimal partBilled, decimal lineBilled, decimal collected, int decimals)
+		{
+			if (labCost <= 0 || lineBilled <= 0 || partBilled <= 0) return 0;
+			var part = Math.Round(labCost * partBilled / lineBilled, decimals, MidpointRounding.AwayFromZero);
+			return Math.Min(part, Math.Max(0, collected));
+		}
+
+		/// Dental phase 3a: the bill lines of a dentist's work that sit on a patient's general bill (no visit): his done
+		/// plan lines (the line's provider, else the plan's dentist) and his ortho cases' instalments. Each bill maps to
+		/// the lines of it that are his; a bill of his own visits counts whole (null).
+		public static Dictionary<int, HashSet<int>?> DentistBills(IEnumerable<int> visitBills, IEnumerable<(int BillId, int LineId)> dentalLines)
+		{
+			var map = new Dictionary<int, HashSet<int>?>();
+			foreach (var b in visitBills) map[b] = null;
+			foreach (var (bill, line) in dentalLines)
+			{
+				if (map.TryGetValue(bill, out var set) && set == null) continue;   // the whole bill is already his
+				if (set == null) { set = new HashSet<int>(); map[bill] = set; }
+				set.Add(line);
+			}
+			return map;
+		}
+
 		public static string? RuleRefusal(string category, string basis, decimal value)
 		{
 			if (!HospitalServiceCategories.IsKnown(category)) return "Choose the category";

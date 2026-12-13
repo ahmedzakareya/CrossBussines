@@ -27,6 +27,8 @@ namespace CrossBuy.BL.Hospital
 		public int? ServiceId { get; set; }
 		public string Basis { get; set; } = HospitalFeeBasis.Percent;
 		public decimal Value { get; set; }
+		/// Dental phase 3a: take the percent after the lab's cost of the work.
+		public bool DeductLabCost { get; set; }
 	}
 
 	public sealed class HospitalFeeSettingsInput
@@ -95,6 +97,7 @@ namespace CrossBuy.BL.Hospital
 			var r = await Rules(ctx).FirstOrDefaultAsync(x => x.PractitionerId == input.PractitionerId && x.ServiceId == input.ServiceId && (input.ServiceId != null || x.Category == category), ct);
 			if (r == null) { r = new HospitalFeeRule { CompanyId = ctx.CompanyId, PractitionerId = input.PractitionerId }; _db.Add(r); }
 			r.Category = category; r.ServiceId = input.ServiceId; r.Basis = input.Basis; r.Value = input.Value;
+			r.DeductLabCost = input.Basis == HospitalFeeBasis.Percent && input.DeductLabCost;   // dental phase 3a: a fixed amount has nothing to deduct from
 			var res = await SaveAsync(ct);
 			return res.Ok ? HospitalResult.Success(r.ID) : res;
 		}
@@ -160,6 +163,12 @@ namespace CrossBuy.BL.Hospital
 							   join e in _db.HospitalEncounters.AsNoTracking() on b.EncounterId equals e.ID
 							   where b.CompanyId == ctx.CompanyId && e.CompanyId == ctx.CompanyId && e.PractitionerId == practitionerId && b.Status == HospitalBillStatus.Closed && b.CurrencyId == null
 							   select b.ID).ToListAsync(ct);
+			// Dental phase 3a: dental work goes on the patient's general bill, which names no visit — so the dentist's
+			// lines are found from the work itself: his done plan lines and his ortho cases' instalments, on closed bills
+			var dentalLines = await DentalLinesAsync(ctx, practitionerId, ct);
+			var mine = HospitalFeeRules.DentistBills(bills, dentalLines.Select(d => (d.BillId, d.LineId)));
+			bills = mine.Keys.ToList();
+			var labCost = dentalLines.Where(d => d.LabCost > 0).GroupBy(d => d.LineId).ToDictionary(g => g.Key, g => g.Sum(x => x.LabCost));
 			var counted = (await (from l in SLines(ctx) join s in Statements(ctx) on l.StatementId equals s.ID
 								  where existing == null || s.ID != existing.ID select new { l.BillLineId, l.Part }).ToListAsync(ct)).Select(x => (x.BillLineId, x.Part)).ToHashSet();
 			var accepted = await (from cl in _db.Set<HospitalClaimLine>().AsNoTracking()
@@ -178,7 +187,8 @@ namespace CrossBuy.BL.Hospital
 				decimal owedGross = v.Totals.Patient + v.Totals.Vat, owedNet = owedGross - v.Totals.Waived;
 				decimal paidShare = owedGross <= 0 ? 1 : Math.Max(0, owedNet) / owedGross;
 				var paidOn = HospitalFeeRules.PatientCollectedOn(owedNet, v.Payments.Select(p => (p.ReceivedAt, p.Amount)));
-				foreach (var l in v.Lines.Where(l => l.Id != null))
+				var only = mine[billId];
+				foreach (var l in v.Lines.Where(l => l.Id != null && (only == null || only.Contains(l.Id!.Value))))
 				{
 					var stored = await _db.HospitalBillLines.AsNoTracking().Where(x => x.ID == l.Id).Select(x => new { x.ServiceId }).FirstAsync(ct);
 					var rule = HospitalFeeRules.Pick(rules, stored.ServiceId, l.Category);
@@ -186,12 +196,12 @@ namespace CrossBuy.BL.Hospital
 					bool owes = l.Patient > 0;
 					// the patient's part: collected when he finished paying the bill, in this month
 					if (owes && paidOn is DateTime pd && HospitalFeeRules.Period(pd) == period && !counted.Contains((l.Id!.Value, HospitalFeePart.Patient)))
-						lines.Add(Line(ctx, l, v, HospitalFeePart.Patient, null, pd, l.Patient, Math.Round(l.Patient * paidShare, 4), rule, owes, dec));
+						lines.Add(Line(ctx, l, v, HospitalFeePart.Patient, null, pd, l.Patient, Math.Round(l.Patient * paidShare, 4), rule, owes, dec, labCost.GetValueOrDefault(l.Id!.Value)));
 					// the payer's part: collected when its claim line was accepted, in this month
 					foreach (var a in accepted.Where(a => a.BillLineId == l.Id && HospitalFeeRules.Period(a.DecidedAt) == period && HospitalFeeRules.PayerPartCounts(l.Insurer, v.Cover?.PayerId, a.PayerId)))
 						if (!counted.Contains((l.Id!.Value, HospitalFeePart.Payer)))
 							// H82: a part not counted yet is counted net of what the payer already took back
-							lines.Add(Line(ctx, l, v, HospitalFeePart.Payer, a.PayerId, a.DecidedAt, a.InsurerAmount, HospitalRecoupRules.NetAccepted(a.AcceptedAmount ?? a.InsurerAmount, a.RecoupedAmount), rule, owes, dec));
+							lines.Add(Line(ctx, l, v, HospitalFeePart.Payer, a.PayerId, a.DecidedAt, a.InsurerAmount, HospitalRecoupRules.NetAccepted(a.AcceptedAmount ?? a.InsurerAmount, a.RecoupedAmount), rule, owes, dec, labCost.GetValueOrDefault(l.Id!.Value)));
 					// H82: the payer took back, this month, part of a line whose payer part an EARLIER statement already counted
 					foreach (var a in accepted.Where(a => a.BillLineId == l.Id && a.RecoupedAmount is decimal && a.RecoupedAt is DateTime ra && HospitalFeeRules.Period(ra) == period
 						&& HospitalFeeRules.PayerPartCounts(l.Insurer, v.Cover?.PayerId, a.PayerId)))
@@ -226,12 +236,53 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		private static HospitalFeeStatementLine Line(BusinessContext ctx, HospitalBillLineView l, HospitalBillView v, string part, int? payerId, DateTime on, decimal billed, decimal collected,
-			HospitalFeeRule rule, bool owes, int dec) => new()
+			HospitalFeeRule rule, bool owes, int dec, decimal lineLabCost = 0)
 		{
-			CompanyId = ctx.CompanyId, BillLineId = l.Id!.Value, Part = part, PatientId = v.Bill.PatientId, PayerId = payerId, CollectedOn = on.Date,
-			Description = l.Description, DescriptionEn = l.DescriptionEn, Billed = billed, Collected = collected, Basis = rule.Basis, Rate = rule.Value,
-			Share = HospitalFeeRules.Share(rule, part, collected, l.Quantity, owes, dec),
-		};
+			// dental phase 3a: a percent rule that deducts the lab takes its share of what is left after this part's lab cost
+			decimal lab = rule.DeductLabCost && rule.Basis == HospitalFeeBasis.Percent ? HospitalFeeRules.LabPart(lineLabCost, billed, l.Patient + l.Insurer, collected, dec) : 0;
+			return new()
+			{
+				CompanyId = ctx.CompanyId, BillLineId = l.Id!.Value, Part = part, PatientId = v.Bill.PatientId, PayerId = payerId, CollectedOn = on.Date,
+				Description = l.Description, DescriptionEn = l.DescriptionEn, Billed = billed, Collected = collected, Basis = rule.Basis, Rate = rule.Value,
+				Share = HospitalFeeRules.Share(rule, part, collected - lab, l.Quantity, owes, dec), LabCost = lab > 0 ? lab : null,
+			};
+		}
+
+		/// Dental phase 3a: the bill lines of a dentist's dental work on CLOSED bills in the facility currency, with the
+		/// lab cost of each plan line (its received lab cases). A table not installed yet adds nothing.
+		private async Task<List<(int BillId, int LineId, decimal LabCost)>> DentalLinesAsync(BusinessContext ctx, int practitionerId, CancellationToken ct)
+		{
+			var outp = new List<(int, int, decimal)>();
+			try
+			{
+				var plan = await (from pl in _db.Set<HospitalDentalPlanLine>().AsNoTracking()
+								  join p in _db.Set<HospitalDentalPlan>().AsNoTracking() on pl.PlanId equals p.ID
+								  join bl in _db.HospitalBillLines.AsNoTracking() on pl.BillLineId equals bl.ID
+								  join b in _db.HospitalBills.AsNoTracking() on bl.BillId equals b.ID
+								  where pl.CompanyId == ctx.CompanyId && p.CompanyId == ctx.CompanyId && b.CompanyId == ctx.CompanyId && (pl.ProviderId ?? p.PractitionerId) == practitionerId
+									&& b.Status == HospitalBillStatus.Closed && b.CurrencyId == null
+								  select new { b.ID, LineId = bl.ID, PlanLineId = pl.ID }).ToListAsync(ct);
+				var planLineIds = plan.Select(x => (int?)x.PlanLineId).ToList();
+				var labs = await _db.Set<HospitalDentalLabCase>().AsNoTracking()
+					.Where(c => c.CompanyId == ctx.CompanyId && planLineIds.Contains(c.PlanLineId) && c.ReceivedAt != null)
+					.GroupBy(c => c.PlanLineId!.Value).Select(g => new { g.Key, Cost = g.Sum(c => c.Cost) }).ToDictionaryAsync(x => x.Key, x => x.Cost, ct);
+				outp.AddRange(plan.Select(x => (x.ID, x.LineId, labs.GetValueOrDefault(x.PlanLineId))));
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { }
+			try
+			{
+				var ortho = await (from op in _db.Set<HospitalOrthoPayment>().AsNoTracking()
+								   join c in _db.Set<HospitalOrthoCase>().AsNoTracking() on op.CaseId equals c.ID
+								   join bl in _db.HospitalBillLines.AsNoTracking() on op.BillLineId equals bl.ID
+								   join b in _db.HospitalBills.AsNoTracking() on bl.BillId equals b.ID
+								   where op.CompanyId == ctx.CompanyId && c.CompanyId == ctx.CompanyId && b.CompanyId == ctx.CompanyId && c.PractitionerId == practitionerId
+									 && b.Status == HospitalBillStatus.Closed && b.CurrencyId == null
+								   select new { b.ID, LineId = bl.ID }).ToListAsync(ct);
+				outp.AddRange(ortho.Select(x => (x.ID, x.LineId, 0m)));
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { }
+			return outp;
+		}
 
 		/// The next approval: the medical director (`manage`), then finance (`bill`) — which posts for a vendor doctor.
 		public async Task<HospitalResult> ApproveAsync(BusinessContext ctx, int statementId, int? employeeId, DateTime nowUtc, CancellationToken ct = default)

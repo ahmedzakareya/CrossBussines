@@ -71,7 +71,7 @@ namespace CrossBuy.Tests
 
 		// ---------------- model and slice ----------------
 
-		private static string Slice() => HospitalSliceParity.Slice("hospital_h19_doctor_fees.sql");
+		private static string Slice() => HospitalSliceParity.Slice("hospital_h19_doctor_fees.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_dental_p3a_doctor_share.sql");   // dental 3a: lab deduction
 		private static Microsoft.EntityFrameworkCore.Metadata.IModel Model() => HospitalSliceParity.Model(HospitalFeesModel.Configure);
 
 		public static IEnumerable<object[]> Tables() => new[]
