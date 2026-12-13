@@ -138,10 +138,34 @@ namespace CrossBuy.Controllers
 			ViewBag.Corrections = await DentalCorrectionSvc().ListAsync(ctx, id, ct);   // H184
 			ViewBag.KitCells = await DentalKitSvc.CellsAsync(ctx, view.Phases.SelectMany(p => p.Lines).Select(l => l.Line.ID).ToList(), ct);   // dental phase 0b
 			ViewBag.Unrecorded = await sessions.UnrecordedAsync(ctx, view.Row.Plan.PatientId, ct);
+			// dental phase 3b: the plan's payment terms, what was paid toward it, and the instalments
+			ViewBag.Terms = await PlanTermsSvc.TermsAsync(ctx, id, DateTime.UtcNow, DateTime.Now, ct);
+			ViewBag.CanBill = await _access.CanAsync(ctx, HospitalActions.Bill, null, ct);
 			ViewBag.SessionAddenda = new Dictionary<int, HospitalAddendaBlock>();
 			foreach (var srow in (IReadOnlyList<HospitalDentalSessionRow>)ViewBag.Sessions)
 				((Dictionary<int, HospitalAddendaBlock>)ViewBag.SessionAddenda)[srow.Session.ID] = await AddendaSvc.BlockAsync(ctx, CrossBuy.Models.Context.Hospital.HospitalAddendumSubject.DentalSession, srow.Session.ID, ct);
 			return View(view);
+		}
+
+		// ---------------- dental phase 3b: payment terms on any plan ----------------
+
+		private HospitalDentalPlanTermsService? _planTerms;
+		private HospitalDentalPlanTermsService PlanTermsSvc => _planTerms ??= ActivatorUtilities.CreateInstance<HospitalDentalPlanTermsService>(HttpContext.RequestServices, DentalSvc, DepositSvc);
+
+		[HttpPost("Dental/Plan/{id:int}/Terms"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		public async Task<IActionResult> DentalPlanTerms(int id, [FromBody] HospitalDentalPlanTermsInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await PlanTermsSvc.SaveAsync(ctx, id, input, DateTime.UtcNow, ct));
+		}
+
+		[HttpPost("Dental/Plan/{id:int}/Pay"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill), HospitalIdempotent]
+		public async Task<IActionResult> DentalPlanPay(int id, [FromBody] HospitalDentalPlanPayInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx?.EmployeeId is not int me || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await PlanTermsSvc.PayAsync(ctx, id, input, me, DateTime.UtcNow, ct));
 		}
 
 		// H180: the teeth an image shows

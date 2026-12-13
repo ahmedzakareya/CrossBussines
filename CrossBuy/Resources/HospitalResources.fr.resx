@@ -10930,4 +10930,35 @@
   <data name="The percent is taken of what was collected minus the lab's bill for that work (a crown, a bridge, a denture)." xml:space="preserve"><value>Le pourcentage est pris sur l'encaissé moins la facture du laboratoire pour ce travail (couronne, bridge, prothèse).</value></data>
   <data name="after the lab cost" xml:space="preserve"><value>après le coût du laboratoire</value></data>
   <data name="lab cost" xml:space="preserve"><value>coût du laboratoire</value></data>
+  <data name="Payment terms" xml:space="preserve"><value>Conditions de paiement</value></data>
+  <data name="A deposit before the work, and instalments for the rest" xml:space="preserve"><value>Un acompte avant les soins, et des échéances pour le reste</value></data>
+  <data name="Set the terms" xml:space="preserve"><value>Fixer les conditions</value></data>
+  <data name="The patient's share of the plan" xml:space="preserve"><value>La part du patient dans le plan</value></data>
+  <data name="Paid toward the plan" xml:space="preserve"><value>Payé sur le plan</value></data>
+  <data name="Behind the schedule" xml:space="preserve"><value>En retard sur l'échéancier</value></data>
+  <data name="Deposit before the work" xml:space="preserve"><value>Acompte avant les soins</value></data>
+  <data name="Deposit paid" xml:space="preserve"><value>Acompte payé</value></data>
+  <data name="Deposit not paid: the work waits" xml:space="preserve"><value>Acompte non payé : les soins attendent</value></data>
+  <data name="paid so far" xml:space="preserve"><value>payé à ce jour</value></data>
+  <data name="inst:Paid" xml:space="preserve"><value>Payée</value></data>
+  <data name="inst:Partly" xml:space="preserve"><value>Payée en partie</value></data>
+  <data name="inst:Overdue" xml:space="preserve"><value>En retard</value></data>
+  <data name="inst:DueToday" xml:space="preserve"><value>Due aujourd'hui</value></data>
+  <data name="inst:Upcoming" xml:space="preserve"><value>À venir</value></data>
+  <data name="No terms set: the patient pays each piece of work when it is done." xml:space="preserve"><value>Aucune condition : le patient paie chaque soin une fois fait.</value></data>
+  <data name="Payments toward the plan" xml:space="preserve"><value>Paiements sur le plan</value></data>
+  <data name="Take a payment toward the plan" xml:space="preserve"><value>Encaisser un paiement sur le plan</value></data>
+  <data name="Empty: no deposit. The work is not marked done until it is paid." xml:space="preserve"><value>Vide : aucun acompte. Aucun soin n'est marqué fait avant son paiement.</value></data>
+  <data name="Monthly instalments" xml:space="preserve"><value>Échéances mensuelles</value></data>
+  <data name="First instalment due on" xml:space="preserve"><value>Première échéance le</value></data>
+  <data name="Left to pay" xml:space="preserve"><value>Reste à payer</value></data>
+  <data name="Take the payment" xml:space="preserve"><value>Encaisser</value></data>
+  <data name="Save these payment terms?" xml:space="preserve"><value>Enregistrer ces conditions de paiement ?</value></data>
+  <data name="Take {0} toward the plan into your cashier shift?" xml:space="preserve"><value>Encaisser {0} sur le plan dans votre caisse ?</value></data>
+  <data name="A deposit cannot be negative" xml:space="preserve"><value>Un acompte ne peut pas être négatif</value></data>
+  <data name="The deposit is more than the patient's share of the plan" xml:space="preserve"><value>L'acompte dépasse la part du patient dans le plan</value></data>
+  <data name="Instalments are 1 to 60" xml:space="preserve"><value>De 1 à 60 échéances</value></data>
+  <data name="Choose when the first instalment falls due" xml:space="preserve"><value>Choisissez la date de la première échéance</value></data>
+  <data name="Nothing is left to split after the deposit" xml:space="preserve"><value>Il ne reste rien à échelonner après l'acompte</value></data>
+  <data name="Take the plan's deposit before the work starts ({0} of {1} paid)" xml:space="preserve"><value>Encaissez l'acompte du plan avant les soins ({0} payé sur {1})</value></data>
 </root>

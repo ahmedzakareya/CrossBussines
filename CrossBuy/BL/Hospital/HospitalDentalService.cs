@@ -545,6 +545,13 @@ namespace CrossBuy.BL.Hospital
 			var category = await Procedures(ctx).Where(p => p.ServiceId == line.ServiceId).Select(p => p.Category).FirstOrDefaultAsync(ct) ?? HospitalDentalCategory.Restorative;
 			if (HospitalDentalSessionRules.NeedsConsent(category) && !await HospitalDentalSessionRules.CoveringPhase(_db.Set<HospitalConsent>(), ctx.CompanyId, line.PhaseId).AnyAsync(ct))
 				return HospitalResult.Fail(HospitalDentalSessionRules.NoPhaseConsent);
+			// dental phase 3b: a plan that asks a deposit starts its work once the deposit is paid
+			var need = await Plans(ctx).Where(p => p.ID == line.PlanId).Select(p => p.DepositRequired).FirstOrDefaultAsync(ct);
+			if (need is decimal dep && dep > 0)
+			{
+				var paid = await HospitalDentalPlanTermsService.PaidAsync(_db, ctx.CompanyId, line.PlanId, ct);
+				if (!HospitalDentalPlanTermsRules.DepositMet(dep, paid)) return HospitalResult.Fail(HospitalDentalPlanTermsRules.DepositFirst, paid.ToString("0.###"), dep.ToString("0.###"));
+			}
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			int n = await Lines(ctx).Where(l => l.ID == lineId && l.Status == HospitalDentalLineStatus.Planned).ExecuteUpdateAsync(u => u
 				.SetProperty(l => l.Status, HospitalDentalLineStatus.Completed).SetProperty(l => l.CompletedAt, nowUtc).SetProperty(l => l.CompletedByEmployeeId, employeeId), ct);

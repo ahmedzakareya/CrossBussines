@@ -18,6 +18,9 @@
     var sessionAddenda = (ViewBag.SessionAddenda as Dictionary<int, HospitalAddendaBlock>) ?? new Dictionary<int, HospitalAddendaBlock>();
     var corrections = (ViewBag.Corrections as IReadOnlyList<HospitalDentalCorrectionRow>) ?? Array.Empty<HospitalDentalCorrectionRow>();   // H184
     var kitCells = (ViewBag.KitCells as IReadOnlyDictionary<int, HospitalDentalKitCell>) ?? new Dictionary<int, HospitalDentalKitCell>();   // dental phase 0b
+    var terms = ViewBag.Terms as HospitalDentalPlanTermsView;   // dental phase 3b
+    bool canBill = ViewBag.CanBill == true;
+    string Tone(string st) => st switch { "Paid" => "primary", "Overdue" => "danger", "DueToday" => "info", "Partly" => "info", _ => "secondary" };
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()
@@ -267,6 +270,63 @@
                         }
                     </div>
                 </div>
+                @* dental phase 3b: the plan's payment terms — a deposit before the work, and monthly instalments for the rest *@
+                @if (terms != null)
+                {
+                    <div class="card card-flush mb-5">
+                        <div class="card-header pt-5">
+                            <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Payment terms"]</span>
+                                <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["A deposit before the work, and instalments for the rest"]</span></h3>
+                            @if (canBill) { <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-terms-open><i class="ki-outline ki-setting-2 fs-4"></i>@T["Set the terms"]</button></div> }
+                        </div>
+                        <div class="card-body pt-2">
+                            @{ var figs = new[] { (T["The patient's share of the plan"].Value, terms.PlanShare, "wallet", "primary", false), (T["Paid toward the plan"].Value, terms.Paid, "dollar", "primary", false),
+                                   (T["Behind the schedule"].Value, terms.Behind, "time", terms.Behind > 0 ? "danger" : "primary", terms.Behind > 0) }; }
+                            @foreach (var (label, v, icon, tone, warn) in figs)
+                            {
+                                <div class="d-flex align-items-center mb-4">
+                                    <div class="symbol symbol-30px me-3 flex-shrink-0"><span class="symbol-label bg-light-@tone"><i class="ki-outline ki-@icon fs-4 text-@tone"></i></span></div>
+                                    <span class="text-gray-700 fw-semibold fs-7 flex-grow-1 me-2">@label</span>
+                                    <span class="text-nowrap"><span class="fw-bold fs-5 hp-num @(warn ? "text-danger" : "text-gray-900")">@N(v)</span>&nbsp;<span class="fs-8 text-muted">@r.Currency</span></span>
+                                </div>
+                            }
+                            @if (terms.DepositRequired is decimal need)
+                            {
+                                <div class="rounded border border-dashed @(terms.DepositMet ? "border-primary bg-light-primary" : "border-danger bg-light-danger") p-3 mb-4">
+                                    <div class="d-flex flex-stack fs-7 fw-semibold text-gray-800"><span>@T["Deposit before the work"]</span><span class="hp-num fw-bold text-nowrap">@N(need) <span class="fs-8 text-muted">@r.Currency</span></span></div>
+                                    <div class="fs-8 fw-bold mt-1 @(terms.DepositMet ? "text-primary" : "text-danger")">@(terms.DepositMet ? T["Deposit paid"] : T["Deposit not paid: the work waits"])</div>
+                                </div>
+                            }
+                            @if (terms.Schedule.Count > 0)
+                            {
+                                <table class="table table-row-dashed align-middle gs-0 gy-2 my-0 fs-7">
+                                    <thead><tr class="fs-8 fw-bold text-gray-500 border-bottom-0 text-nowrap"><th class="ps-0">#</th><th>@T["Due on"]</th><th class="text-end">@T["Amount"]</th><th class="text-end pe-0">@T["State"]</th></tr></thead>
+                                    <tbody>@foreach (var x in terms.Schedule)
+                                    {
+                                        <tr><td class="ps-0 hp-num fw-bold text-gray-800">@x.No</td>
+                                            <td class="hp-num text-gray-700 text-nowrap" dir="ltr">@x.DueOn.ToString("yyyy-MM-dd")</td>
+                                            <td class="text-end"><span class="hp-num fw-bold text-gray-900">@N(x.Amount)</span>@if (x.State == HospitalInstalmentState.Partly || (x.Covered > 0 && x.Covered < x.Amount)) {<div class="text-muted fs-8">@T["paid so far"] <span class="hp-num">@N(x.Covered)</span></div>}</td>
+                                            <td class="text-end pe-0"><span class="badge badge-light-@Tone(x.State) fw-bold fs-9 text-nowrap">@T["inst:" + x.State]</span></td></tr>
+                                    }</tbody></table>
+                            }
+                            else if (terms.DepositRequired == null) { <div class="text-gray-600 fw-semibold fs-7">@T["No terms set: the patient pays each piece of work when it is done."]</div> }
+                            @if (terms.Deposits.Count > 0)
+                            {
+                                <div class="separator separator-dashed my-4"></div>
+                                <div class="fs-7 fw-bold text-gray-800 mb-2">@T["Payments toward the plan"]</div>
+                                @foreach (var dp in terms.Deposits)
+                                {
+                                    <div class="d-flex flex-stack fs-7 mb-1"><span><bdi class="hp-num fw-bold text-gray-800">@dp.DepositNo</bdi> <span class="text-muted hp-num" dir="ltr">@dp.ReceivedAt.ToLocalTime().ToString("yyyy-MM-dd")</span> · @T["pm:" + dp.Method]</span>
+                                        <span class="hp-num fw-bold text-gray-900">@N(dp.Amount - dp.Refunded)</span></div>
+                                }
+                            }
+                            @if (canBill && terms.Left > 0)
+                            {
+                                <div class="d-grid mt-5"><button type="button" class="btn btn-primary" data-pay-open><i class="ki-outline ki-dollar fs-4"></i>@T["Take a payment toward the plan"]</button></div>
+                            }
+                        </div>
+                    </div>
+                }
                 <div class="card card-flush mb-5">
                     <div class="card-header pt-5"><h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Dental billing rules"]</span></h3></div>
                     <div class="card-body pt-2">
@@ -287,6 +347,36 @@
 </div>
 
 @await Html.PartialAsync("_ReportPreviewModal", (object)(T["Treatment plan"].Value + " " + r.Plan.PlanNo))
+
+@if (terms != null && canBill)
+{
+    @* dental phase 3b: the plan's terms, and a payment toward it (an H143 deposit taken for the plan) *@
+    <div class="modal fade" id="termsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-15">
+            <div class="mb-10 text-center"><h1 class="mb-3">@T["Payment terms"]</h1><div class="text-muted fw-semibold fs-6">@T["The patient's share of the plan"] <span class="hp-num fw-bold">@N(terms.PlanShare)</span> @r.Currency</div></div>
+            <div class="row g-8 mb-8">
+                <div class="col-12 fv-row"><label class="fs-6 fw-semibold mb-2">@T["Deposit before the work"]</label><input type="number" min="0" step="0.001" class="form-control form-control-solid hp-num" dir="ltr" data-pt="depositRequired" value="@(terms.DepositRequired?.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" />
+                    <div class="text-muted fs-7 mt-1">@T["Empty: no deposit. The work is not marked done until it is paid."]</div></div>
+                <div class="col-md-6 fv-row"><label class="fs-6 fw-semibold mb-2">@T["Monthly instalments"]</label><input type="number" min="0" max="60" step="1" class="form-control form-control-solid hp-num" dir="ltr" data-pt="instalments" value="@terms.Instalments" /></div>
+                <div class="col-md-6 fv-row"><label class="fs-6 fw-semibold mb-2">@T["First instalment due on"]</label><input type="date" class="form-control form-control-solid hp-num" data-pt="firstDueOn" value="@terms.FirstDueOn?.ToString("yyyy-MM-dd")" /></div>
+            </div>
+            <div class="text-center pt-5"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-terms-save>@T["Save"]</button></div>
+        </div>
+    </div></div></div>
+    <div class="modal fade" id="payModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-450px"><div class="modal-content rounded">
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-15">
+            <div class="mb-10 text-center"><h1 class="mb-3">@T["Take a payment toward the plan"]</h1><div class="text-muted fw-semibold fs-6">@T["Left to pay"] <span class="hp-num fw-bold">@N(terms.Left)</span> @r.Currency</div></div>
+            <div class="row g-8 mb-8">
+                <div class="col-12 fv-row"><label class="required fs-6 fw-semibold mb-2">@T["Amount"]</label><input type="number" min="0" step="0.001" class="form-control form-control-solid hp-num" dir="ltr" data-pp="amount" value="@(Math.Round(terms.Behind > 0 ? terms.Behind : terms.Left, r.Decimals).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" /></div>
+                <div class="col-12 fv-row"><label class="required fs-6 fw-semibold mb-2">@T["Payment method"]</label>
+                    <select class="form-select form-select-solid" data-pp="method">@foreach (var m in HospitalPaymentMethods.All) {<option value="@m">@T["pm:" + m]</option>}</select></div>
+            </div>
+            <div class="text-center pt-5"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-pay-save>@T["Take the payment"]</button></div>
+        </div>
+    </div></div></div>
+}
 
 @if (canConsult && unrecorded.Count > 0)
 {
@@ -387,4 +477,48 @@
             });
         })();
     </script>
+    @if (terms != null && canBill)
+    {
+    <script>
+        // dental phase 3b: the plan's terms and a payment toward it; a refusal shows in red under its field
+        (function () {
+            var token = document.querySelector('input[name="__RequestVerificationToken"]').value, url = @Json.Serialize(Url.Content("~/Hospital/Dental/Plan/" + r.Plan.ID));
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
+                terms: @Json.Serialize(T["Save these payment terms?"].Value), pay: @Json.Serialize(T["Take {0} toward the plan into your cashier shift?"].Value) };
+            var at = { 'A deposit cannot be negative': 'depositRequired', "The deposit is more than the patient's share of the plan": 'depositRequired', 'Instalments are 1 to 60': 'instalments',
+                'Choose when the first instalment falls due': 'firstDueOn', 'Nothing is left to split after the deposit': 'instalments',
+                'Enter an amount above zero': 'amount', 'Choose the payment method': 'method' };
+            function clear(m) { m.querySelectorAll('[data-pt-err]').forEach(function (x) { x.remove(); }); }
+            function err(m, attr, key, msg) {
+                // a refusal about no field (the cashier shift, the accounts) shows above the buttons
+                var f = at[key] ? m.querySelector('[' + attr + '=' + at[key] + ']') : null;
+                var host = (f && f.closest('.fv-row')) || m.querySelector('.text-center.pt-5');
+                var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-pt-err', ''); d.textContent = msg; host.appendChild(d);
+            }
+            function post(path, body) {
+                return fetch(url + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token, 'X-Idempotency-Key': Date.now() + '-' + Math.random().toString(36).slice(2) }, body: JSON.stringify(body) })
+                    .then(function (x) { return x.json().catch(function () { return { ok: false }; }); });
+            }
+            function finish(btn, m, attr) { return function (res) { btn.disabled = false; if (!res.ok) { err(m, attr, res.key, res.error || W.failed); return; }
+                bootstrap.Modal.getOrCreateInstance(m).hide(); if (window.toastr) toastr.success(W.saved); location.reload(); }; }
+            document.addEventListener('click', function (e) {
+                var t = e.target.closest('[data-terms-open],[data-pay-open],[data-terms-save],[data-pay-save]'); if (!t) return;
+                var tm = document.getElementById('termsModal'), pm = document.getElementById('payModal');
+                if (t.hasAttribute('data-terms-open')) { clear(tm); bootstrap.Modal.getOrCreateInstance(tm).show(); return; }
+                if (t.hasAttribute('data-pay-open')) { clear(pm); bootstrap.Modal.getOrCreateInstance(pm).show(); return; }
+                if (t.hasAttribute('data-terms-save')) {
+                    clear(tm);
+                    var dv = tm.querySelector('[data-pt=depositRequired]').value, nv = tm.querySelector('[data-pt=instalments]').value, fv = tm.querySelector('[data-pt=firstDueOn]').value;
+                    var body = { depositRequired: dv === '' ? null : +dv, instalments: nv === '' ? null : +nv, firstDueOn: fv || null };
+                    cbConfirm(W.terms).then(function (ok) { if (!ok) return; t.disabled = true; post('/Terms', body).then(finish(t, tm, 'data-pt')); });
+                    return;
+                }
+                clear(pm);
+                var amount = +pm.querySelector('[data-pp=amount]').value || 0, method = pm.querySelector('[data-pp=method]').value;
+                if (amount <= 0) { err(pm, 'data-pp', 'Enter an amount above zero', @Json.Serialize(T["Enter an amount above zero"].Value)); return; }
+                cbConfirm(W.pay.replace('{0}', amount)).then(function (ok) { if (!ok) return; t.disabled = true; post('/Pay', { amount: amount, method: method }).then(finish(t, pm, 'data-pp')); });
+            });
+        })();
+    </script>
+    }
 }

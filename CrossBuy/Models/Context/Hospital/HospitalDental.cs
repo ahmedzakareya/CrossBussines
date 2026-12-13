@@ -185,6 +185,12 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? CurrencyId { get; set; }
 		public DateTime CreatedAt { get; set; }
 		public int? CreatedByEmployeeId { get; set; }
+		/// Dental phase 3b: the deposit paid before the work starts (null = none).
+		public decimal? DepositRequired { get; set; }
+		/// Dental phase 3b: the monthly instalments the rest is split into (null = paid as the work is done).
+		public int? Instalments { get; set; }
+		/// Dental phase 3b: when the first instalment falls due.
+		public DateTime? FirstDueOn { get; set; }
 	}
 
 	public class HospitalDentalPlanPhase
@@ -299,6 +305,8 @@ namespace CrossBuy.Models.Context.Hospital
 			b.Entity<HospitalDentalPlan>(e =>
 			{
 				e.ToTable("HospitalDentalPlans");
+				e.Property(x => x.DepositRequired).HasPrecision(18, 3);   // dental phase 3b
+				e.Property(x => x.FirstDueOn).HasColumnType("date");
 				e.HasIndex(x => new { x.CompanyId, x.PlanNo }).IsUnique();
 				e.HasIndex(x => new { x.CompanyId, x.PatientId });
 			});

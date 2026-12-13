@@ -85,13 +85,16 @@ namespace CrossBuy.BL.Hospital
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { return 0; }
 		}
 
-		public async Task<HospitalResult> TakeAsync(BusinessContext ctx, int patientId, decimal amount, string? method, string? purpose, string? note, int employeeId, DateTime nowUtc, CancellationToken ct = default)
+		public async Task<HospitalResult> TakeAsync(BusinessContext ctx, int patientId, decimal amount, string? method, string? purpose, string? note, int employeeId, DateTime nowUtc, CancellationToken ct = default,
+			int? dentalPlanId = null)
 		{
 			if (!await _access.CanAsync(ctx, HospitalActions.Bill, null, ct)) return HospitalResult.Fail("forbidden");
 			amount = Math.Round(amount, 4);
 			var why = HospitalDepositRules.RefuseTake(amount, method, purpose);
 			if (why != null) return HospitalResult.Fail(why);
 			if (!await _db.HospitalPatients.AnyAsync(p => p.ID == patientId && p.CompanyId == ctx.CompanyId && p.MergedIntoPatientId == null, ct)) return HospitalResult.Fail("not_found");
+			// dental phase 3b: a deposit taken for a treatment plan is the plan's own patient's
+			if (dentalPlanId is int dpl && !await _db.Set<HospitalDentalPlan>().AnyAsync(x => x.ID == dpl && x.CompanyId == ctx.CompanyId && x.PatientId == patientId, ct)) return HospitalResult.Fail("not_found");
 			var shift = await ShiftAsync(ctx, employeeId, ct);
 			if (shift == null) return HospitalResult.Fail("Open your cashier shift before taking a payment");
 			var s = await _billing.SettingsAsync(ctx, ct);
@@ -105,7 +108,7 @@ namespace CrossBuy.BL.Hospital
 			var d = new HospitalPatientDeposit
 			{
 				CompanyId = ctx.CompanyId, PatientId = patientId, Purpose = purpose!, Note = note, Amount = amount, Method = method!, ShiftId = shift.ID,
-				CashierEmployeeId = employeeId, ReceivedAt = nowUtc, DepositNo = await NextAsync(Deposits(ctx).Select(x => x.DepositNo), "DEP-", ct),
+				CashierEmployeeId = employeeId, ReceivedAt = nowUtc, DentalPlanId = dentalPlanId, DepositNo = await NextAsync(Deposits(ctx).Select(x => x.DepositNo), "DEP-", ct),
 			};
 			_db.Add(d);
 			await _db.SaveChangesAsync(ct);

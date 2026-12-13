@@ -11081,4 +11081,35 @@
   <data name="The percent is taken of what was collected minus the lab's bill for that work (a crown, a bridge, a denture)." xml:space="preserve"><value>تُحسب النسبة من المبلغ المحصَّل بعد خصم فاتورة المعمل لهذا العمل (تاج أو جسر أو طقم).</value></data>
   <data name="after the lab cost" xml:space="preserve"><value>بعد تكلفة المعمل</value></data>
   <data name="lab cost" xml:space="preserve"><value>تكلفة المعمل</value></data>
+  <data name="Payment terms" xml:space="preserve"><value>شروط الدفع</value></data>
+  <data name="A deposit before the work, and instalments for the rest" xml:space="preserve"><value>عربون قبل بدء العمل، وأقساط للباقي</value></data>
+  <data name="Set the terms" xml:space="preserve"><value>حدّد الشروط</value></data>
+  <data name="The patient's share of the plan" xml:space="preserve"><value>حصة المريض من الخطة</value></data>
+  <data name="Paid toward the plan" xml:space="preserve"><value>المدفوع على الخطة</value></data>
+  <data name="Behind the schedule" xml:space="preserve"><value>المتأخر عن الجدول</value></data>
+  <data name="Deposit before the work" xml:space="preserve"><value>العربون قبل بدء العمل</value></data>
+  <data name="Deposit paid" xml:space="preserve"><value>العربون مدفوع</value></data>
+  <data name="Deposit not paid: the work waits" xml:space="preserve"><value>العربون غير مدفوع: العمل ينتظر</value></data>
+  <data name="paid so far" xml:space="preserve"><value>المدفوع حتى الآن</value></data>
+  <data name="inst:Paid" xml:space="preserve"><value>مدفوع</value></data>
+  <data name="inst:Partly" xml:space="preserve"><value>مدفوع جزئيًا</value></data>
+  <data name="inst:Overdue" xml:space="preserve"><value>متأخر</value></data>
+  <data name="inst:DueToday" xml:space="preserve"><value>مستحق اليوم</value></data>
+  <data name="inst:Upcoming" xml:space="preserve"><value>قادم</value></data>
+  <data name="No terms set: the patient pays each piece of work when it is done." xml:space="preserve"><value>لا شروط محددة: يدفع المريض كل عمل عند إنجازه.</value></data>
+  <data name="Payments toward the plan" xml:space="preserve"><value>الدفعات على الخطة</value></data>
+  <data name="Take a payment toward the plan" xml:space="preserve"><value>استلم دفعة على الخطة</value></data>
+  <data name="Empty: no deposit. The work is not marked done until it is paid." xml:space="preserve"><value>اتركه فارغًا إن لم يكن هناك عربون. لا يُسجَّل أي عمل منجزًا قبل دفعه.</value></data>
+  <data name="Monthly instalments" xml:space="preserve"><value>عدد الأقساط الشهرية</value></data>
+  <data name="First instalment due on" xml:space="preserve"><value>تاريخ استحقاق القسط الأول</value></data>
+  <data name="Left to pay" xml:space="preserve"><value>المتبقي للدفع</value></data>
+  <data name="Take the payment" xml:space="preserve"><value>استلم الدفعة</value></data>
+  <data name="Save these payment terms?" xml:space="preserve"><value>هل تريد حفظ شروط الدفع هذه؟</value></data>
+  <data name="Take {0} toward the plan into your cashier shift?" xml:space="preserve"><value>هل تريد استلام {0} على الخطة في ورديتك؟</value></data>
+  <data name="A deposit cannot be negative" xml:space="preserve"><value>لا يكون العربون سالبًا</value></data>
+  <data name="The deposit is more than the patient's share of the plan" xml:space="preserve"><value>العربون أكبر من حصة المريض في الخطة</value></data>
+  <data name="Instalments are 1 to 60" xml:space="preserve"><value>عدد الأقساط من 1 إلى 60</value></data>
+  <data name="Choose when the first instalment falls due" xml:space="preserve"><value>اختر تاريخ استحقاق القسط الأول</value></data>
+  <data name="Nothing is left to split after the deposit" xml:space="preserve"><value>لا يتبقى بعد العربون شيء يُقسَّط</value></data>
+  <data name="Take the plan's deposit before the work starts ({0} of {1} paid)" xml:space="preserve"><value>استلم عربون الخطة قبل بدء العمل (دُفع {0} من {1})</value></data>
 </root>

@@ -10930,4 +10930,35 @@
   <data name="The percent is taken of what was collected minus the lab's bill for that work (a crown, a bridge, a denture)." xml:space="preserve"><value>The percent is taken of what was collected minus the lab's bill for that work (a crown, a bridge, a denture).</value></data>
   <data name="after the lab cost" xml:space="preserve"><value>after the lab cost</value></data>
   <data name="lab cost" xml:space="preserve"><value>lab cost</value></data>
+  <data name="Payment terms" xml:space="preserve"><value>Payment terms</value></data>
+  <data name="A deposit before the work, and instalments for the rest" xml:space="preserve"><value>A deposit before the work, and instalments for the rest</value></data>
+  <data name="Set the terms" xml:space="preserve"><value>Set the terms</value></data>
+  <data name="The patient's share of the plan" xml:space="preserve"><value>The patient's share of the plan</value></data>
+  <data name="Paid toward the plan" xml:space="preserve"><value>Paid toward the plan</value></data>
+  <data name="Behind the schedule" xml:space="preserve"><value>Behind the schedule</value></data>
+  <data name="Deposit before the work" xml:space="preserve"><value>Deposit before the work</value></data>
+  <data name="Deposit paid" xml:space="preserve"><value>Deposit paid</value></data>
+  <data name="Deposit not paid: the work waits" xml:space="preserve"><value>Deposit not paid: the work waits</value></data>
+  <data name="paid so far" xml:space="preserve"><value>paid so far</value></data>
+  <data name="inst:Paid" xml:space="preserve"><value>Paid</value></data>
+  <data name="inst:Partly" xml:space="preserve"><value>Partly paid</value></data>
+  <data name="inst:Overdue" xml:space="preserve"><value>Overdue</value></data>
+  <data name="inst:DueToday" xml:space="preserve"><value>Due today</value></data>
+  <data name="inst:Upcoming" xml:space="preserve"><value>Upcoming</value></data>
+  <data name="No terms set: the patient pays each piece of work when it is done." xml:space="preserve"><value>No terms set: the patient pays each piece of work when it is done.</value></data>
+  <data name="Payments toward the plan" xml:space="preserve"><value>Payments toward the plan</value></data>
+  <data name="Take a payment toward the plan" xml:space="preserve"><value>Take a payment toward the plan</value></data>
+  <data name="Empty: no deposit. The work is not marked done until it is paid." xml:space="preserve"><value>Empty: no deposit. The work is not marked done until it is paid.</value></data>
+  <data name="Monthly instalments" xml:space="preserve"><value>Monthly instalments</value></data>
+  <data name="First instalment due on" xml:space="preserve"><value>First instalment due on</value></data>
+  <data name="Left to pay" xml:space="preserve"><value>Left to pay</value></data>
+  <data name="Take the payment" xml:space="preserve"><value>Take the payment</value></data>
+  <data name="Save these payment terms?" xml:space="preserve"><value>Save these payment terms?</value></data>
+  <data name="Take {0} toward the plan into your cashier shift?" xml:space="preserve"><value>Take {0} toward the plan into your cashier shift?</value></data>
+  <data name="A deposit cannot be negative" xml:space="preserve"><value>A deposit cannot be negative</value></data>
+  <data name="The deposit is more than the patient's share of the plan" xml:space="preserve"><value>The deposit is more than the patient's share of the plan</value></data>
+  <data name="Instalments are 1 to 60" xml:space="preserve"><value>Instalments are 1 to 60</value></data>
+  <data name="Choose when the first instalment falls due" xml:space="preserve"><value>Choose when the first instalment falls due</value></data>
+  <data name="Nothing is left to split after the deposit" xml:space="preserve"><value>Nothing is left to split after the deposit</value></data>
+  <data name="Take the plan's deposit before the work starts ({0} of {1} paid)" xml:space="preserve"><value>Take the plan's deposit before the work starts ({0} of {1} paid)</value></data>
 </root>

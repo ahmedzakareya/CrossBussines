@@ -174,7 +174,7 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void Every_column_is_read_in_the_type_its_slice_creates()
 		{
-			HospitalSliceParity.ColumnsMatch(Model(), HospitalSliceParity.Slice("hospital_h143_deposits.sql"), typeof(HospitalPatientDeposit), "HospitalPatientDeposits");
+			HospitalSliceParity.ColumnsMatch(Model(), HospitalSliceParity.Slice("hospital_h143_deposits.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_dental_p3b_plan_terms.sql"), typeof(HospitalPatientDeposit), "HospitalPatientDeposits");   // + dental phase 3b DentalPlanId
 			HospitalSliceParity.ColumnsMatch(Model(), HospitalSliceParity.Slice("hospital_h143_deposits.sql"), typeof(HospitalDepositMove), "HospitalDepositMoves");
 		}
 	}

@@ -46,6 +46,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? JournalEntryId { get; set; }
 		public decimal Used { get; set; }
 		public decimal Refunded { get; set; }
+		/// Dental phase 3b: the treatment plan this deposit was taken for (null = a general deposit).
+		public int? DentalPlanId { get; set; }
 	}
 
 	/// One use of a deposit on a bill, or one refund of it.
@@ -77,6 +79,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Purpose).HasMaxLength(20);
 				e.Property(x => x.Note).HasMaxLength(300);
 				e.Property(x => x.Method).HasMaxLength(20);
+				e.HasIndex(x => new { x.CompanyId, x.DentalPlanId }).HasDatabaseName("IX_HospitalPatientDeposits_DentalPlan").HasFilter("[DentalPlanId] IS NOT NULL");   // dental phase 3b
 				foreach (var p in new[] { nameof(HospitalPatientDeposit.Amount), nameof(HospitalPatientDeposit.Used), nameof(HospitalPatientDeposit.Refunded) }) e.Property(p).HasPrecision(18, 4);
 				e.HasIndex(x => new { x.CompanyId, x.DepositNo }).IsUnique();
 				e.HasIndex(x => new { x.CompanyId, x.PatientId });
