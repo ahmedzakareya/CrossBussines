@@ -15,6 +15,7 @@
     var typed = TempData["BudForm"] as string;
     System.Text.Json.JsonElement? f = typed == null ? null : System.Text.Json.JsonDocument.Parse(typed).RootElement;
     string? Typed(string k) => f != null && f.Value.TryGetProperty(k, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
+    bool typedWarn = !(f != null && f.Value.TryGetProperty("warnOnPosting", out var tw) && tw.ValueKind == System.Text.Json.JsonValueKind.False);   // a refused form keeps what was chosen
     int typedYear = f != null && f.Value.TryGetProperty("fiscalYearId", out var fy) && fy.ValueKind == System.Text.Json.JsonValueKind.Number ? fy.GetInt32() : (years.Count > 0 ? years[0].ID : 0);
     var eName = ErrFor("name"); var eYear = ErrFor("fiscalYearId"); var eForm = FormErr();
     string Nm(GlBudgetRow r) => isAr || string.IsNullOrWhiteSpace(r.NameEn) ? r.Name : r.NameEn!;
@@ -116,7 +117,7 @@
             <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Name (Arabic)"]</label><input name="name" maxlength="200" value="@Typed("name")" class="form-control form-control-solid @(eName != null ? "is-invalid" : "")" />
                 @if (eName != null) { <div class="invalid-feedback d-block">@eName</div> }</div>
             <div class="mb-4"><label class="fw-semibold fs-6 mb-2">@SR["Name (English)"]</label><input name="nameEn" maxlength="200" value="@Typed("nameEn")" class="form-control form-control-solid" dir="ltr" /></div>
-            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" name="warnOnPosting" value="true" checked /><input type="hidden" name="warnOnPosting" value="false" /><span class="form-check-label">@SR["Show a notice on a posted entry that takes an expense over its budget"]</span></label>
+            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" name="warnOnPosting" value="true" checked="@typedWarn" /><input type="hidden" name="warnOnPosting" value="false" /><span class="form-check-label">@SR["Show a notice on a posted entry that takes an expense over its budget"]</span></label>
         </div>
         <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Save"]</button></div>
     </form>

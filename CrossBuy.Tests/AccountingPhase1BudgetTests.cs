@@ -160,6 +160,22 @@ namespace CrossBuy.Tests
 			Assert.Contains("OverBudgetForEntryAsync(", s);
 		}
 
+		// A refused "new budget" form reopens with what was typed: the over-budget switch must come back as
+		// the user left it, not forced on by a bare `checked`. And dates are culture-invariant and isolated,
+		// or the Arabic date separator (it carries a right-to-left mark) scrambles "2026/12/31".
+		[Fact]
+		public void Refused_form_keeps_the_switch_and_dates_are_isolated()
+		{
+			var list = Src("Views", "Accounting", "Budgets.cshtml");
+			Assert.DoesNotContain("name=\"warnOnPosting\" value=\"true\" checked />", list);
+			Assert.Contains("checked=\"@typedWarn\"", list);
+			foreach (var v in new[] { "BudgetVsActual.cshtml", "JournalEntry.cshtml" })
+			{
+				var s = Src("Views", "Accounting", v);
+				Assert.DoesNotMatch(@"ToString\(""yyyy/MM/dd""\)", s);
+			}
+		}
+
 		private static string Src(params string[] parts) => File.ReadAllText(Path.Combine(new[] { Root(), "CrossBuy" }.Concat(parts).ToArray()));
 		private static string Root()
 		{
