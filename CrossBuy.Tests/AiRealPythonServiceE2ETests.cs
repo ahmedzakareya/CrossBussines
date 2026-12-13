@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using CrossBuy.BL;
 using CrossBuy.BL.Platform;
 using CrossBuy.BL.Platform.Ai;
@@ -349,13 +350,63 @@ namespace CrossBuy.Tests
                              || l.StartsWith("from ", StringComparison.Ordinal))
                     .ToList();
 
-                foreach (var forbidden in new[] { "anthropic", "openai", "httpx", "requests", "urllib", "http.client" })
+                // A PROVIDER SDK IS NEVER ALLOWED ANYWHERE. There is no loopback reading of
+                // "anthropic" or "openai": importing one is the thing the owner's rule forbids.
+                foreach (var never in new[] { "anthropic", "openai" })
                 {
-                    var hit = imports.FirstOrDefault(l => l.Contains(forbidden, StringComparison.OrdinalIgnoreCase));
+                    var hit = imports.FirstOrDefault(l => l.Contains(never, StringComparison.OrdinalIgnoreCase));
                     Assert.True(hit == null,
-                        $"{Path.GetFileName(file)} imports {forbidden} — local ML must make no network call. Line: {hit}");
+                        $"{Path.GetFileName(file)} imports {never} — local ML must never reach an AI provider. Line: {hit}");
+                }
+
+                // AN HTTP CLIENT IS ALLOWED IN ONE PLACE, AND ONLY UNDER A STRONGER CHECK.
+                //
+                // The model now runs on this machine's graphics card, behind llama.cpp's own server on
+                // 127.0.0.1 — and talking to it needs an HTTP client. The blanket ban could not express
+                // that, so it failed on gpu_llm.py and said "local ML must make no network call" about a
+                // file whose every call is to localhost. A guard that is WRONG about the one file it
+                // fires on is a guard somebody deletes, and this one is the only automated enforcement
+                // of «ممنوع تستخدم اي شئ خارجي».
+                //
+                // So the exemption BUYS a stricter test rather than paying for silence: in an allowed
+                // module every URL in the file — not merely on an import line — must point at this
+                // machine. Add a remote host to gpu_llm.py and this fails, where before it was already
+                // failing and told nobody anything.
+                bool loopbackOnly = LoopbackClients.Contains(Path.GetFileName(file));
+                foreach (var client in new[] { "httpx", "requests", "urllib", "http.client" })
+                {
+                    var hit = imports.FirstOrDefault(l => l.Contains(client, StringComparison.OrdinalIgnoreCase));
+                    if (hit == null) continue;
+                    Assert.True(loopbackOnly,
+                        $"{Path.GetFileName(file)} imports {client} — local ML must make no network call. "
+                        + $"If it talks to the model on this machine, add it to LoopbackClients and it will be "
+                        + $"held to the loopback-URL check instead. Line: {hit}");
+                }
+
+                if (!loopbackOnly) continue;
+
+                foreach (Match m in Regex.Matches(File.ReadAllText(file), @"https?://(?<host>[^/\s""'):]+)"))
+                {
+                    var host = m.Groups["host"].Value;
+                    // Two spellings, deliberately. A bracketed IPv6 literal would be captured as
+                    // "[" by this pattern and FAIL — which is the safe direction for a guard: the
+                    // loopback address is written one of these two ways or the test objects.
+                    Assert.True(host is "127.0.0.1" or "localhost",
+                        $"{Path.GetFileName(file)} contains the URL host '{host}'. A module allowed an HTTP "
+                        + $"client may only address this machine — anything else is the external call the "
+                        + $"owner forbade.");
                 }
             }
         }
+
+        /// <summary>The ml modules permitted an HTTP client, because they drive the model on THIS machine.</summary>
+        /// <remarks>
+        /// One name, so the exemption is a list somebody reviews rather than a rule somebody infers.
+        /// gpu_llm.py starts llama.cpp's server as a child process on 127.0.0.1 and asks it for
+        /// completions; the modules that USE it (calls.py, intent_llm.py) import gpu_llm, not a client,
+        /// so they stay under the blanket ban.
+        /// </remarks>
+        private static readonly HashSet<string> LoopbackClients =
+            new(StringComparer.OrdinalIgnoreCase) { "gpu_llm.py" };
     }
 }

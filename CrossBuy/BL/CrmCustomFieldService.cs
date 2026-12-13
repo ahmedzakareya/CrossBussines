@@ -28,7 +28,8 @@ namespace CrossBuy.BL
 		public Task<List<CrmCustomField>> GetFieldsAsync(int companyId, string? entityType, bool activeOnly)
 		{
 			var q = _db.CrmCustomFields.AsNoTracking().Where(f => f.CompanyID == companyId);
-			if (!string.IsNullOrWhiteSpace(entityType)) q = q.Where(f => f.EntityType == entityType);
+			// No type asked = the CRM fields screen's list: task fields (Tasks hub §10.11) are curated on /Tasks/Fields, not there.
+			q = !string.IsNullOrWhiteSpace(entityType) ? q.Where(f => f.EntityType == entityType) : q.Where(f => f.EntityType != "Task");
 			if (activeOnly) q = q.Where(f => f.IsActive);
 			return q.OrderBy(f => f.EntityType).ThenBy(f => f.SortOrder).ThenBy(f => f.ID).ToListAsync();
 		}
@@ -36,7 +37,7 @@ namespace CrossBuy.BL
 		public async Task<(bool ok, string? error, int id)> SaveFieldAsync(CrmCustomField dto)
 		{
 			if (string.IsNullOrWhiteSpace(dto.Label)) return (false, "A label is required", 0);
-			var et = new[] { "Lead", "Opportunity", "Account", "Activity" }.Contains(dto.EntityType) ? dto.EntityType : "Lead";
+			var et = new[] { "Lead", "Opportunity", "Account", "Activity", "Task" }.Contains(dto.EntityType) ? dto.EntityType : "Lead";
 			var ft = new[] { "Text", "Number", "Date", "Select", "Checkbox" }.Contains(dto.FieldType) ? dto.FieldType : "Text";
 			// derive a stable key if not supplied
 			var key = string.IsNullOrWhiteSpace(dto.FieldKey) ? "cf_" + Guid.NewGuid().ToString("N").Substring(0, 8) : dto.FieldKey.Trim();
@@ -45,6 +46,7 @@ namespace CrossBuy.BL
 			else { e = new CrmCustomField { CompanyID = dto.CompanyID, FieldKey = key }; _db.CrmCustomFields.Add(e); }
 			e.EntityType = et; e.Label = dto.Label.Trim(); e.LabelEn = dto.LabelEn; e.FieldType = ft;
 			e.Options = dto.Options; e.OptionsEn = dto.OptionsEn; e.Required = dto.Required; e.SortOrder = dto.SortOrder; e.IsActive = dto.IsActive;
+			e.Scope = et == "Task" && !string.IsNullOrWhiteSpace(dto.Scope) ? dto.Scope.Trim() : null;   // a task type, Tasks hub §10.11
 			await _db.SaveChangesAsync();
 			return (true, null, e.ID);
 		}

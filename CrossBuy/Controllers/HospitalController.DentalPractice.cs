@@ -42,6 +42,14 @@ namespace CrossBuy.Controllers
 			ViewBag.AllChairs = await PracticeSvc.ChairsAsync(ctx, false, ct);
 			ViewBag.CanBook = await _access.CanAsync(ctx, HospitalActions.Book, null, ct);
 			ViewBag.CanManage = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
+			if (ViewBag.CanManage == true)   // dental phase 0b: the consumables card — the store and each procedure's kit
+			{
+				ViewBag.DentalStore = await DentalKitSvc.StoreAsync(ctx, ct);
+				ViewBag.ProcedureKits = await DentalKitSvc.ProcedureKitsAsync(ctx, ct);
+				ViewBag.KitItems = await KitSvc.KitItemsAsync(ctx, ct);
+				ViewBag.Stores = await _db.Warehouses.AsNoTracking().Where(w => w.CompanyID == ctx.CompanyId && w.IsActive).OrderBy(w => w.Code)
+					.Select(w => new HospitalChoice(w.ID, w.Name, w.NameEn, w.Code)).ToListAsync(ct);
+			}
 			return View(await PracticeSvc.DayAsync(ctx, d, DateTime.Now, ct));
 		}
 

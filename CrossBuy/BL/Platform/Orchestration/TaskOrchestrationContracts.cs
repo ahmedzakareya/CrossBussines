@@ -43,6 +43,17 @@ namespace CrossBuy.BL.Platform.Orchestration
         /// It carries no title, assignee, due date or priority on purpose. A person may have edited
         /// those, and a progress fact has no business overwriting a human's routing decision.
         SyncProgress,
+
+        /// Tasks Hub step 4: somebody PICKED UP the work. A team-queue task (a consult request sent
+        /// to a specialty) is claimed by the person whose acceptance the event records. The task
+        /// moves to InProgress, StartedAt takes the SOURCE's time, and the assignee is set only when
+        /// nobody holds it yet: a manager's routing is never overwritten by a fact.
+        Start,
+
+        /// Tasks hub: the SOURCE's deadline moved (a support ticket's priority changed and its SLA was
+        /// re-stamped). Writes exactly one column, DueDate, on the open task found by the prefix - the
+        /// same narrowness as SyncProgress: no status, title, assignee or priority. A Done task is left alone.
+        Reschedule,
     }
 
     /// The canonical shape of work a rule wants to exist. It carries only fields TaskItem already
@@ -64,6 +75,12 @@ namespace CrossBuy.BL.Platform.Orchestration
         /// to guess a manager. Escalation resolves managers; assignment does not.
         public int AssigneeEmployeeId { get; init; }
 
+        /// Tell the assignee, after the commit, that the task is theirs (the hub's own "assigned to you" notice).
+        /// OPT-IN, because many sources already notify the person themselves (a leave request tells its approver, a
+        /// discount request its approvers) and a second notice for the same thing is noise. A rule sets it when the task
+        /// is the ONLY way the person would learn of the work - §9.36: a deal past its close date tells nobody.
+        public bool NotifyAssignee { get; init; }
+
         /// A deadline the BUSINESS FACT carries — an expiry, a milestone, a promised date. Null
         /// when the source names none, in which case the work policy supplies the offset. A rule
         /// never computes `now + N` of its own: that is a configurable decision with one home.
@@ -74,6 +91,28 @@ namespace CrossBuy.BL.Platform.Orchestration
         /// permission model that already understand these two fields.
         public required string EntityType { get; init; }
         public required int EntityId { get; init; }
+
+        // ---- Tasks Hub step 4 (all optional; an intent that sets none behaves exactly as before) ----
+
+        /// Catalogue key (TaskTypeCatalogue). The service makes sure the company's type row exists,
+        /// copies its CountsForProductivity and, when no person is named, queues to its DefaultTeamId.
+        public string? TaskTypeCode { get; init; }
+
+        /// TaskOrigins value. Null keeps the rule's historical meaning: Projection.
+        public string? Origin { get; init; }
+
+        /// A priority the SOURCE states (Tasks hub §10: a recurring task's definition names its own). Null keeps the
+        /// rule's work policy, which is what every rule before it relies on.
+        public string? Priority { get; init; }
+
+        /// A specific team queue. Wins over the type's default team.
+        public int? AssigneeTeamId { get; init; }
+
+        /// When the work actually started, from the SOURCE record (never the time of projection).
+        public DateTime? StartedAt { get; init; }
+
+        /// Set only for WORK ALREADY DONE (Origin WorkDone): the task is created Done with this time.
+        public DateTime? CompletedAt { get; init; }
     }
 
     public sealed class TaskProjectionDecision
@@ -92,6 +131,22 @@ namespace CrossBuy.BL.Platform.Orchestration
         /// payload actually carries. Never a guess, and never an hours figure.
         public int? ProgressPct { get; init; }
 
+        /// Start / Complete (Tasks Hub step 4): who did it and when, as the SOURCE recorded them.
+        /// Null keeps the historical behaviour (no assignee stamp, completion time = now).
+        public int? ActorEmployeeId { get; init; }
+        public DateTime? At { get; init; }
+
+        /// Complete only: the work was CANCELLED, not done. The task closes but does not count
+        /// toward anyone's productivity (CountsForProductivity = false). There is no Cancelled
+        /// status in TaskStatuses, and inventing one would break every Done-based screen.
+        public bool NotWork { get; init; }
+
+        public static TaskProjectionDecision Start(string ruleKeyPrefix, int? actorEmployeeId, DateTime? at) =>
+            new() { Action = TaskProjectionAction.Start, CompleteRuleKeyPrefix = ruleKeyPrefix, ActorEmployeeId = actorEmployeeId, At = at };
+
+        public static TaskProjectionDecision Complete(string ruleKeyPrefix, int? actorEmployeeId, DateTime? at, bool notWork = false) =>
+            new() { Action = TaskProjectionAction.Complete, CompleteRuleKeyPrefix = ruleKeyPrefix, ActorEmployeeId = actorEmployeeId, At = at, NotWork = notWork };
+
         public static readonly TaskProjectionDecision Ignore =
             new() { Action = TaskProjectionAction.Ignore };
 
@@ -100,6 +155,10 @@ namespace CrossBuy.BL.Platform.Orchestration
 
         public static TaskProjectionDecision Complete(string ruleKeyPrefix) =>
             new() { Action = TaskProjectionAction.Complete, CompleteRuleKeyPrefix = ruleKeyPrefix };
+
+        /// The source's deadline moved: the open task under this prefix takes the new due date.
+        public static TaskProjectionDecision Reschedule(string ruleKeyPrefix, DateTime dueDate) =>
+            new() { Action = TaskProjectionAction.Reschedule, CompleteRuleKeyPrefix = ruleKeyPrefix, At = dueDate };
 
         /// Progress on work that already exists. The prefix locates it the same way Complete does.
         public static TaskProjectionDecision SyncProgress(string ruleKeyPrefix, int progressPct) =>

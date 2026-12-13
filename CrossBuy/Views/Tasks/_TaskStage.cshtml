@@ -1,0 +1,84 @@
+@model int
+@{
+    @* THE TASK'S STAGE (Tasks hub §10.12). Shown only when the task's type has its own stages (/Tasks/Stages): the flow,
+       where the task is, and a button for each stage it may move to next. Read with READ on the task (/Tasks/TaskStage),
+       moved with EDIT on it (/Tasks/MoveTaskStage) — the move changes the status through the one status path. Every move
+       asks first; a refusal lands in red under the buttons. *@
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    int taskId = Model;
+}
+<style>
+    .ts-err { color: var(--bs-danger); font-size: .8rem; margin-top: .5rem; }
+    .ts-err:empty { display: none; }
+    .ts-flow { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+    .ts-flow .badge { font-size: .8rem; }
+    .ts-flow .ts-here { outline: 2px solid #3A5795; outline-offset: 2px; }
+</style>
+<div class="card card-flush mb-5 d-none" id="tsCard" data-task="@taskId">
+    <div class="card-header py-4 align-items-center">
+        <h3 class="card-title fw-bold text-gray-900 m-0">@T("مرحلة العمل", "Work stage")</h3>
+        <div class="card-toolbar"><span class="text-muted fs-7" id="tsNow"></span></div>
+    </div>
+    <div class="card-body pt-0">
+        @Html.AntiForgeryToken()
+        <div class="ts-flow mb-4" id="tsFlow"></div>
+        <div id="tsMoves" class="d-flex flex-wrap gap-2"></div>
+        <div class="ts-err" id="tsErr"></div>
+    </div>
+</div>
+<script>
+window.addEventListener('load', function () {
+    var AR = @(isAr ? "true" : "false");
+    function L(a, e) { return AR ? a : e; }
+    var card = document.getElementById('tsCard'), taskId = card.getAttribute('data-task');
+    var flow = document.getElementById('tsFlow'), moves = document.getElementById('tsMoves'), err = document.getElementById('tsErr');
+    var BADGE = { New: 'badge-light-info', InProgress: 'badge-light-primary', Done: 'badge-primary' };
+    var ARROW = AR ? 'ki-arrow-left' : 'ki-arrow-right';
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function load() {
+        fetch('/Tasks/TaskStage/' + taskId, { credentials: 'same-origin' })
+            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(function (s) {
+                if (!s.has) { card.classList.add('d-none'); return; }
+                card.classList.remove('d-none');
+                var here = s.current ? s.current.code : null;
+                flow.innerHTML = s.all.map(function (x, i) {
+                    return (i ? '<i class="ki-outline ' + ARROW + ' text-gray-500"></i>' : '') +
+                        '<span class="badge ' + (BADGE[x.category] || 'badge-light-primary') + (x.code === here ? ' ts-here' : '') + '">' + esc(x.name) + '</span>';
+                }).join('');
+                document.getElementById('tsNow').textContent = s.current ? L('الآن: ', 'Now: ') + s.current.name : L('لم تُحدَّد مرحلتها بعد', 'No stage chosen yet');
+                moves.innerHTML = !s.canEdit ? '' : s.next.map(function (x) {
+                    return '<button type="button" class="btn btn-sm btn-light-primary" data-ts="' + esc(x.code) + '" data-name="' + esc(x.name) + '"><i class="ki-outline ' + ARROW + ' fs-6"></i>' + esc(x.name) + '</button>';
+                }).join('');
+                if (s.canEdit && s.next.length === 0) moves.innerHTML = '<span class="text-muted fs-7">' + L('هذه آخر مرحلة في المسار.', 'This is the last stage of the flow.') + '</span>';
+            })
+            .catch(function () { card.classList.add('d-none'); });
+    }
+    moves.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-ts]'); if (!b) return;
+        err.textContent = '';
+        var name = b.getAttribute('data-name');
+        CB.confirmSave({
+            title: L('نقل المهمة إلى مرحلة أخرى؟', 'Move the task to another stage?'),
+            text: L('تنتقل المهمة إلى «' + name + '»، وتتغيّر حالتها لتوافق المرحلة إن لزم.', 'The task moves to "' + name + '", and its status follows the stage if needed.'),
+            confirmText: L('نقل', 'Move')
+        }).then(function (ok) {
+            if (!ok) return;
+            var fd = new FormData();
+            fd.append('__RequestVerificationToken', card.querySelector('input[name="__RequestVerificationToken"]').value);
+            fd.append('stage', b.getAttribute('data-ts'));
+            fetch('/Tasks/MoveTaskStage/' + taskId, { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                .then(function (res) {
+                    if (!res.ok) { err.textContent = Object.values(res.errors || {})[0] || L('تعذّر النقل.', 'Could not move.'); return; }
+                    CB.toast.success(L('نُقلت المهمة إلى «' + name + '».', 'The task moved to "' + name + '".'));
+                    // The status badge and the timeline above changed too: reload the page.
+                    setTimeout(function () { location.reload(); }, 600);
+                })
+                .catch(function () { err.textContent = L('تعذّر النقل؛ أعد المحاولة.', 'Could not move; try again.'); });
+        });
+    });
+    load();
+});
+</script>

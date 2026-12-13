@@ -461,8 +461,8 @@ namespace CrossBuy.Controllers
 			};
 			var (ok, error, taskId) = await tasks.SaveAsync(me.Value.companyId, input, me.Value.empId);
 			if (ok && taskId > 0)
-				await Plus.PostAsync(me.Value.companyId, c, me.Value.empId, new ChatPlusService.PostInput { Body = "✅ " + input.Title + "\n" + Url.Content("~/Tasks/Details/" + taskId), ThreadRootId = msg.ThreadRootId });
-			return Json(new { ok, error, id = taskId, url = Url.Content("~/Tasks/Details/" + taskId) });
+				await Plus.PostAsync(me.Value.companyId, c, me.Value.empId, new ChatPlusService.PostInput { Body = "✅ " + input.Title + "\n" + Url.Content("~/Tasks/Detail/" + taskId), ThreadRootId = msg.ThreadRootId });
+			return Json(new { ok, error, id = taskId, url = Url.Content("~/Tasks/Detail/" + taskId) });
 		}
 
 		// ---------------- a record from the system, as a card ----------------

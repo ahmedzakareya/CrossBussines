@@ -341,6 +341,20 @@ namespace CrossBuy.Tests
                 // 2026-11-24: a conversation on every hospital record (HospitalController.Conversations)
                 EntityRegistry.HospitalEncounter, EntityRegistry.HospitalLabOrder, EntityRegistry.HospitalBill, EntityRegistry.HospitalEstimate,
                 EntityRegistry.HospitalLabour, EntityRegistry.HospitalPregnancy, EntityRegistry.HospitalRehabEpisode, EntityRegistry.HospitalMorgueCase,
+                // 2026-12-09/10, Tasks hub: work sources that become WorkDone or queued tasks (event + task link only).
+                EntityRegistry.HospitalConsultRequest, EntityRegistry.HospitalDispense, EntityRegistry.HospitalReferral, EntityRegistry.PosShift, EntityRegistry.DailySiteReport, EntityRegistry.FixedAsset, EntityRegistry.BankReconciliation,
+                // 2026-12-11, Tasks hub §9.31: an inpatient stay and an insurance pre-authorization.
+                EntityRegistry.HospitalAdmission, EntityRegistry.HospitalPreauth, EntityRegistry.HospitalClaimBatch,
+                // 2026-12-11, Tasks hub §9.37: a filed VAT return and a tax period still without one.
+                EntityRegistry.VatReturn, EntityRegistry.VatPeriod,
+                // 2026-12-12, Tasks hub §9.38/§9.39: a POS sync conflict and an accounting period to close.
+                EntityRegistry.PosSyncConflict, EntityRegistry.FiscalPeriod,
+                // 2026-12-12, Tasks hub §9.41: an inbox conversation awaiting a reply.
+                EntityRegistry.CrmConversation,
+                // 2026-12-12, Tasks hub §9.44: a dated stock batch close to its expiry.
+                EntityRegistry.StockBatch,
+                // 2026-12-12, Tasks hub §10.2: a recurring-task definition.
+                EntityRegistry.TaskRecurrence,
             };
 
             Assert.All(preCrm, c => Assert.Contains(c, codes));

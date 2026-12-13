@@ -89,7 +89,19 @@ namespace CrossBuy.BL.Hospital
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;
 
-		public HospitalRadiologyService(CrossDbContext db, IHospitalAccessService access) { _db = db; _access = access; }
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Tasks hub §9.30 (optional)
+
+		public HospitalRadiologyService(CrossDbContext db, IHospitalAccessService access, CrossBuy.BL.Platform.IBusinessEventService? events = null) { _db = db; _access = access; _events = events; }
+
+		// Tasks hub §9.30: one imaging step done by one person is one fact, committed with the step itself.
+		private async Task SaveWithStepAsync(HospitalRadOrder o, string eventType, DateTime? startedAt, DateTime at, CancellationToken ct)
+		{
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			await _db.SaveChangesAsync(ct);
+			await CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, CrossBuy.BL.Platform.EntityRegistry.HospitalRadOrder, o.ID, eventType,
+				new CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkPayload(o.AccessionNo, o.Name, o.NameEn, startedAt, at), o.CompanyId, "once", at, ct);
+			await tx.CommitAsync();
+		}
 
 		private Task<bool> Can(BusinessContext ctx, string action, CancellationToken ct) => _access.CanAsync(ctx, action, null, ct);
 
@@ -280,7 +292,8 @@ namespace CrossBuy.BL.Hospital
 				var ex = await _db.HospitalRadExams.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId && x.ServiceId == o.ServiceId, ct);
 				o.Findings = DisplayName.IsArabic ? ex?.Template ?? ex?.TemplateEn : ex?.TemplateEn ?? ex?.Template;
 			}
-			await _db.SaveChangesAsync(ct); return HospitalResult.Success(o.ID);
+			await SaveWithStepAsync(o, CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkEvents.RadScanned, o.ScanStartedAt, nowUtc, ct);
+			return HospitalResult.Success(o.ID);
 		}
 
 		public async Task<HospitalResult> SetPriorityAsync(BusinessContext ctx, int id, string priority, CancellationToken ct = default)
@@ -318,7 +331,8 @@ namespace CrossBuy.BL.Hospital
 			if (missing.Count > 0) return HospitalResult.Fail("Write the required sections before signing: {0}", string.Join(" · ", missing.Select(m => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? m.Heading : m.HeadingEn)));
 			o.Status = HospitalRadStatus.Signed; o.SignedAt = nowUtc; o.SignedByEmployeeId = employeeId;
 			o.IsCritical = o.ImpressionCategory == HospitalRadImpression.Critical;
-			await _db.SaveChangesAsync(ct); return HospitalResult.Success(o.ID);
+			await SaveWithStepAsync(o, CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkEvents.RadSigned, o.ScanEndedAt, nowUtc, ct);
+			return HospitalResult.Success(o.ID);
 		}
 
 		/// H34: English for a SIGNED report. Only the English twins are written; the signed Arabic, the category and the

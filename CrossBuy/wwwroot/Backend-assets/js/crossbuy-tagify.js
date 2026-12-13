@@ -275,6 +275,9 @@
             if (typeof opts.onReset === 'function') opts.onReset();
             reload();
         });
+        // Something on this page saved a row without leaving it (the assistant panel does): show it.
+        // Page 1 because every list here is newest-first, so that is where the new row lands.
+        document.addEventListener('cb:data-changed', function () { reload(); });
         if (!seeded) load();
         return { reload: reload, search: search };
     }

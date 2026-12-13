@@ -59,7 +59,7 @@ namespace CrossBuy.BL.Platform.Ai
 		// Naming no item is not a loss: a question that names none makes the handler ASK which one,
 		// which is behaviour this already has. The chip teaches the shape and the assistant asks
 		// for the noun.
-		public AskText Example => AskText.Of("كام رصيد صنف معيّن؟", "How much of an item do we hold?", "Quelle quantité avons-nous en stock pour cet article ?");
+		public AskText Example => AskText.Of("كم رصيد صنف معيّن؟", "How much of an item do we hold?", "Quelle quantité avons-nous en stock pour cet article ?");
 
 		// ONLY WORDS THAT IDENTIFY THIS QUESTION. The first version of this list held "كام",
 		// "عندنا" and "كمية", and the screen proved why that was wrong within three questions:

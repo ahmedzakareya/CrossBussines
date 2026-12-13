@@ -12,6 +12,11 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Blood bank"].Value;
+    // The bank's own assistant: the shelf by group and the transfusion queue are two different
+    // questions, and it keeps them apart - expired bags lead, because every other number here
+    // is about having enough and that one is about having something wrong.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.BloodBankPage.PageKey;
+    ViewData["PageAiTitle"] = T["Blood bank"].Value;
     bool ready = ViewBag.Ready == true, canLab = ViewBag.CanLab == true, canConsult = ViewBag.CanConsult == true, canAdmit = ViewBag.CanAdmit == true;
     var b = Model;
     var inv = System.Globalization.CultureInfo.InvariantCulture;

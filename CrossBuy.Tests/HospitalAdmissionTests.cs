@@ -140,6 +140,36 @@ namespace CrossBuy.Tests
 			Assert.Equal("The patient is already in this bed", (await w.Admissions.TransferAsync(Ctx(7), adm, beds["101"], 7, Now.AddHours(6))).Error);
 		}
 
+		// Tasks hub §9.31: admitting and discharging each record one fact on the stay, in the same transaction as the step.
+		private sealed class RecordingEvents : IBusinessEventService
+		{
+			public readonly List<BusinessEventRecord> Recorded = new();
+			public Task<long> RecordAsync(BusinessEventRecord record, CancellationToken cancellationToken = default)
+			{ Recorded.Add(record); return Task.FromResult((long)Recorded.Count); }
+			public BusinessEventEnvelope BuildEnvelope(BusinessEvent stored) => throw new InvalidOperationException("not used");
+		}
+
+		[Fact]
+		public async Task Admitting_and_discharging_each_record_one_work_fact_and_a_refused_step_records_none()
+		{
+			using var host = new PlatformTestHost(); var w = Make(host);
+			var beds = await BuildingAsync(w);
+			var omar = await PatientAsync(w, "Omar", HospitalPatientSex.Male);
+			var ev = new RecordingEvents();
+			var access = new HospitalAccessService(new PlatformRoleDirectory(host.Db, NullLogger<PlatformRoleDirectory>.Instance), NullLogger<HospitalAccessService>.Instance);
+			var admissions = new HospitalAdmissionService(host.Db, access, null, ev);
+
+			var adm = (await admissions.AdmitAsync(Ctx(7), new HospitalAdmitInput { PatientId = omar, BedId = beds["101"] }, 7, Now)).Id!.Value;
+			Assert.Equal("This patient is already admitted", (await admissions.AdmitAsync(Ctx(7), new HospitalAdmitInput { PatientId = omar, BedId = beds["102-A"] }, 7, Now)).Error);
+			Assert.True((await admissions.DischargeAsync(Ctx(8), adm, 8, Now.AddDays(3))).Ok);
+			Assert.Equal("not_found", (await admissions.DischargeAsync(Ctx(8), adm, 8, Now.AddDays(4))).Error);
+
+			Assert.Equal(
+				new[] { (CrossBuy.BL.Platform.Orchestration.HospitalStayWorkEvents.Admitted, Now), (CrossBuy.BL.Platform.Orchestration.HospitalStayWorkEvents.Discharged, Now.AddDays(3)) },
+				ev.Recorded.Select(r => (r.EventType, ((CrossBuy.BL.Platform.Orchestration.HospitalStayWorkPayload)r.Payload!).At)).ToArray());
+			Assert.All(ev.Recorded, r => Assert.Equal((EntityRegistry.HospitalAdmission, adm), (r.EntityCode, r.EntityId)));
+		}
+
 		[Fact]
 		public async Task Discharge_empties_the_bed_into_cleaning_and_closes_the_admission()
 		{

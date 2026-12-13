@@ -27,7 +27,12 @@
         <div class="card card-flush">
             <div class="card-header align-items-center py-4">
                 <div class="card-title"><h3 class="fw-bold text-gray-900 fs-4 m-0">@Localizer["Calendar"]</h3></div>
-                <div class="card-toolbar">
+                <div class="card-toolbar d-flex gap-2">
+                    @await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+                        CrossBuy.BL.Platform.Ai.Pages.CalendarPage.PageKey,
+                        System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "التقويم" : "Calendar",
+                        Url.Action("AiReport", "CalendarAi")!, Url.Action("AiActions", "CalendarAi")!, Url.Action("AiPlan", "CalendarAi")!,
+                        Url.Action("AiRun", "CalendarAi")!, Url.Action("AiChat", "CalendarAi")!))
                     <button class="btn btn-flex btn-primary" data-kt-calendar="add"><i class="ki-outline ki-plus fs-2"></i>@Localizer["Add Event"]</button>
                 </div>
             </div>

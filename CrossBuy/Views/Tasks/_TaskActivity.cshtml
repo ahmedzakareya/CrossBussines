@@ -162,7 +162,7 @@
                 root.innerHTML = '';
                 if (!rows.length) root.innerHTML = '<div class="text-muted text-center fs-7 py-8">@T("لا سجل بعد", "No activity yet")</div>';
                 root.insertAdjacentHTML('beforeend', rows.map(row).join(''));
-                if (page.degraded) root.insertAdjacentHTML('beforeend', '<div data-cbtl-degraded class="text-warning fs-7 py-3">@T("تعذّر تحميل بعض مصادر النشاط؛ السجل المعروض غير مكتمل", "Some activity sources could not be loaded; this history is incomplete")</div>');
+                if (page.degraded) root.insertAdjacentHTML('beforeend', '<div data-cbtl-degraded class="text-primary fs-7 py-3">@T("تعذّر تحميل بعض مصادر النشاط؛ السجل المعروض غير مكتمل", "Some activity sources could not be loaded; this history is incomplete")</div>');
                 if (page.nextBefore) root.insertAdjacentHTML('beforeend', '<div class="text-muted fs-7 py-3">@T("يُعرض أحدث 100 نشاط؛ توجد أنشطة أقدم غير معروضة", "Showing the latest 100 activities; older activity is not shown")</div>');
                 wireMore(root);
                 loaded = true;

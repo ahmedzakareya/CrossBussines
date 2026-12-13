@@ -132,3 +132,8 @@ crossbuy_ai/models/*.gguf
 CrossBuy.Tests/TestResults/
 # A stray duplicate of a build output folder ("bin" copied as "binphase3 2").
 CrossBuy.Analyzers/binphase3 2/
+
+# 2026-12-13 whole-tree push: model weights in sub-folders (GitHub refuses blobs over 100 MB) and the AI tab's build/test output copies
+crossbuy_ai/models/**/*.gguf
+/.aitestout*/
+/.aibin*/

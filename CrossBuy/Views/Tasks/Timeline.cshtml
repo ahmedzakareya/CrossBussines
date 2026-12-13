@@ -1,0 +1,184 @@
+@model List<CrossBuy.BL.TaskRowDto>
+@using CrossBuy.BL.TasksCalendar
+@{
+    @* TIMELINE (Tasks hub §10.4). The theme's own vis-timeline (Backend-assets/plugins/custom/vis-timeline), no CDN.
+       One row per person, one bar per open task with a due date: created → due. Overdue in danger, blocked hatched,
+       urgent marked. Clicking a bar opens the task. Read-only by design (see TasksController.Timeline). *@
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    var employees = ViewBag.Employees as List<(int Id, string Name)> ?? new();
+    var blocking = ViewBag.Blocking as Dictionary<int, TaskBlockingState> ?? new();
+    string scope = (string)(ViewBag.Scope ?? "mine");
+    string q = ViewBag.Q as string ?? ""; string curPriority = ViewBag.Priority as string ?? ""; int? curAssignee = ViewBag.Assignee as int?;
+    bool capped = (bool)(ViewBag.Capped ?? false); int noDue = (int)(ViewBag.NoDue ?? 0);
+    ViewData["Title"] = T("الجدول الزمني للمهام", "Task timeline");
+    var now = DateTime.Now;
+    var groups = Model.GroupBy(r => r.AssigneeEmployeeId).Select(g => g.First())
+        .Select(r => new { id = r.AssigneeEmployeeId, name = string.IsNullOrEmpty(r.AssigneeName) ? T("بلا مكلَّف", "Unassigned") : r.AssigneeName, photo = r.AssigneePhoto })
+        .OrderBy(g => g.name, StringComparer.CurrentCulture).ToList();
+    var items = Model.Select(r =>
+    {
+        var due = r.DueDate!.Value;
+        // At least one day long, so a task created on its due day is still a bar one can read and click.
+        var start = r.CreatedAt < due.AddDays(-1) ? r.CreatedAt : due.AddDays(-1);
+        blocking.TryGetValue(r.Id, out var b);
+        bool blocked = b?.IsBlocked == true, late = due < now;
+        string cls = late ? "tl-late" : blocked ? "tl-blocked" : r.Status == "InProgress" ? "tl-doing" : "tl-new";
+        if (r.Priority == "Urgent") cls += " tl-urgent";
+        string tip = r.Title + "\n" + T("الاستحقاق: ", "Due: ") + due.ToString("yyyy-MM-dd")
+            + (late ? "\n" + T("متأخرة", "Overdue") : "")
+            + (blocked ? "\n" + T("بانتظار: ", "Waiting for: ") + string.Join(isAr ? "، " : ", ", b!.BlockedByTitles) : "");
+        return new { id = r.Id, group = r.AssigneeEmployeeId, content = r.Title, start = start.ToString("yyyy-MM-ddTHH:mm:ss"), end = due.ToString("yyyy-MM-ddTHH:mm:ss"), className = cls, title = tip };
+    }).ToList();
+    var opts = new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default };
+}
+@section Styles {
+    <link href="~/Backend-assets/plugins/custom/vis-timeline/vis-timeline.bundle@(isAr ? ".rtl" : "").css" rel="stylesheet" type="text/css" asp-append-version="true" />
+    <style>
+        #tlChart .vis-item { border-radius: .45rem; border-width: 0; color: #fff; font-size: .78rem; font-weight: 600; cursor: pointer; }
+        #tlChart .vis-item .vis-item-content { padding: .2rem .5rem; unicode-bidi: plaintext; }
+        #tlChart .vis-item.tl-new { background: #8FA9D6; }
+        #tlChart .vis-item.tl-doing { background: #3A5795; }
+        #tlChart .vis-item.tl-late { background: var(--bs-danger); }
+        #tlChart .vis-item.tl-blocked { background: repeating-linear-gradient(135deg, #6C7A96, #6C7A96 6px, #8592AD 6px, #8592AD 12px); }
+        #tlChart .vis-item.tl-urgent { box-shadow: inset 0 0 0 2px #0E2A5C; }
+        #tlChart .vis-item.vis-selected { box-shadow: 0 0 0 2px #0E2A5C; }
+        #tlChart .vis-current-time { background-color: var(--bs-danger); width: 2px; }
+        #tlChart .vis-labelset .vis-label .vis-inner { display: flex; align-items: center; gap: .5rem; font-weight: 600; color: var(--bs-gray-800); }
+        .tl-av { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+        .tl-ini { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .66rem; font-weight: 700; background: var(--cb-blue-50, #E7F0FF); color: var(--cb-brand, #3A5795); }
+        .tl-key { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; color: var(--bs-gray-700); }
+        .tl-key i { width: 18px; height: 10px; border-radius: 3px; display: inline-block; }
+    </style>
+}
+<div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+    <div class="page-title d-flex flex-column justify-content-center gap-1">
+        <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T("الجدول الزمني للمهام", "Task timeline")</h1>
+        <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+            <li class="breadcrumb-item text-muted"><a href="/Tasks/Index" class="text-muted text-hover-primary">@T("المهام", "Tasks")</a></li>
+            <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+            <li class="breadcrumb-item text-muted">@T("الجدول الزمني", "Timeline")</li>
+        </ul>
+        <span class="text-muted fs-7">@T("كل مهمة مفتوحة شريطٌ من يوم إنشائها إلى يوم استحقاقها، وكل صف شخص. اضغط على الشريط لفتح المهمة.", "Each open task is a bar from the day it was created to its due day, one row per person. Click a bar to open the task.")</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="/Tasks/Board?scope=@scope" class="btn btn-sm btn-light"><i class="ki-outline ki-element-11 fs-4"></i>@T("اللوحة", "Board")</a>
+        <a href="/Tasks/@(scope == "all" ? "All" : "Index")" class="btn btn-sm btn-light"><i class="ki-outline ki-row-horizontal fs-4"></i>@T("القائمة", "List")</a>
+    </div>
+</div></div>
+
+<div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+    <form method="get" class="card card-flush mb-5">
+        <div class="card-body py-4">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-2">
+                    <label class="form-label fs-7 text-muted" for="tlScope">@T("النطاق", "Scope")</label>
+                    <select id="tlScope" name="scope" class="form-select form-select-sm form-select-solid" data-control="select2" data-hide-search="true">
+                        <option value="mine" selected="@(scope == "mine")">@T("مهامي", "My tasks")</option>
+                        <option value="all" selected="@(scope == "all")">@T("كل ما أراه", "Everything I can see")</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fs-7 text-muted" for="tlQ">@T("بحث", "Search")</label>
+                    <input id="tlQ" type="search" name="q" value="@q" class="form-control form-control-sm form-control-solid" placeholder="@T("عنوان المهمة", "Task title")" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label fs-7 text-muted" for="tlAssignee">@T("المكلَّف", "Assignee")</label>
+                    <select id="tlAssignee" name="assignee" class="form-select form-select-sm form-select-solid" data-control="select2" data-allow-clear="true" data-placeholder="@T("الكل", "All")">
+                        <option value=""></option>
+                        @foreach (var e in employees) { <option value="@e.Id" selected="@(curAssignee == e.Id)">@e.Name</option> }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label fs-7 text-muted" for="tlPriority">@T("الأولوية", "Priority")</label>
+                    <select id="tlPriority" name="priority" class="form-select form-select-sm form-select-solid" data-control="select2" data-hide-search="true">
+                        <option value="">@T("الكل", "All")</option>
+                        <option value="Urgent" selected="@(curPriority == "Urgent")">@T("عاجلة", "Urgent")</option>
+                        <option value="High" selected="@(curPriority == "High")">@T("عالية", "High")</option>
+                        <option value="Normal" selected="@(curPriority == "Normal")">@T("متوسطة", "Normal")</option>
+                        <option value="Low" selected="@(curPriority == "Low")">@T("منخفضة", "Low")</option>
+                    </select>
+                </div>
+                <div class="col-md-2"><button type="submit" class="btn btn-sm btn-primary w-100"><i class="ki-outline ki-filter fs-5"></i>@T("تطبيق", "Apply")</button></div>
+            </div>
+        </div>
+    </form>
+
+    <div class="card card-flush">
+        <div class="card-header align-items-center py-4 gap-3">
+            <div class="d-flex flex-wrap gap-4">
+                <span class="tl-key"><i style="background:#8FA9D6"></i>@T("جديدة", "New")</span>
+                <span class="tl-key"><i style="background:#3A5795"></i>@T("قيد التنفيذ", "In progress")</span>
+                <span class="tl-key"><i style="background:repeating-linear-gradient(135deg,#6C7A96,#6C7A96 3px,#8592AD 3px,#8592AD 6px)"></i>@T("بانتظار مهمة سابقة", "Waiting for a predecessor")</span>
+                <span class="tl-key"><i class="bg-danger"></i>@T("متأخرة", "Overdue")</span>
+            </div>
+            <div class="card-toolbar gap-2">
+                <span class="text-muted fs-7">@T("المهام المعروضة:", "Tasks shown:") @Model.Count</span>
+                @if (noDue > 0) { <span class="badge badge-light-primary">@T("بلا تاريخ استحقاق (لا تظهر هنا):", "No due date (not shown here):") @noDue</span> }
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-light-primary" data-zoom="7">@T("أسبوع", "Week")</button>
+                    <button type="button" class="btn btn-light-primary" data-zoom="31">@T("شهر", "Month")</button>
+                    <button type="button" class="btn btn-light-primary" data-zoom="92">@T("ربع سنة", "Quarter")</button>
+                </div>
+            </div>
+        </div>
+        <div class="card-body pt-0">
+            @if (capped)
+            {
+                <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-4 mb-4 fs-7">
+                    @T("يعرض الجدول أقرب 200 مهمة استحقاقًا فقط. ضيّق النطاق بالبحث أو المكلَّف لرؤية الباقي.", "The timeline shows only the 200 nearest-due tasks. Narrow it by search or assignee to see the rest.")
+                </div>
+            }
+            @if (Model.Count == 0)
+            {
+                <div class="text-center py-15">
+                    <i class="ki-outline ki-calendar-8 fs-3x text-gray-400"></i>
+                    <div class="fs-5 fw-bold text-gray-700 mt-4">@T("لا مهام مفتوحة لها تاريخ استحقاق", "No open task has a due date")</div>
+                </div>
+            }
+            else
+            {
+                <div id="tlChart"></div>
+            }
+        </div>
+    </div>
+</div></div>
+
+<script type="application/json" id="tlGroups">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(groups, opts))</script>
+<script type="application/json" id="tlItems">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(items, opts))</script>
+@section Scripts {
+<script src="~/Backend-assets/plugins/custom/vis-timeline/vis-timeline.bundle.js" asp-append-version="true"></script>
+<script>
+(function () {
+    var el = document.getElementById('tlChart'); if (!el || !window.vis) return;
+    var AR = @(isAr ? "true" : "false");
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function ini(n) { return String(n || '').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join(''); }
+    var groups = JSON.parse(document.getElementById('tlGroups').textContent).map(function (g) {
+        var wrap = document.createElement('span'); wrap.className = 'd-inline-flex align-items-center gap-2';
+        var av = document.createElement(g.photo ? 'img' : 'span');
+        if (g.photo) { av.className = 'tl-av'; av.src = g.photo; av.alt = ''; av.onerror = function () { var s = document.createElement('span'); s.className = 'tl-ini'; s.textContent = ini(g.name); av.replaceWith(s); }; }
+        else { av.className = 'tl-ini'; av.textContent = ini(g.name); }
+        var nm = document.createElement('span'); nm.textContent = g.name; nm.dir = 'auto';
+        wrap.appendChild(av); wrap.appendChild(nm);
+        return { id: g.id, content: wrap };
+    });
+    var items = JSON.parse(document.getElementById('tlItems').textContent).map(function (i) {
+        var c = document.createElement('span'); c.textContent = i.content;
+        return { id: i.id, group: i.group, content: c, start: i.start, end: i.end, className: i.className, title: esc(i.title).replace(/\n/g, '<br>') };
+    });
+    var today = new Date();
+    var tl = new vis.Timeline(el, new vis.DataSet(items), new vis.DataSet(groups), {
+        rtl: AR, stack: true, orientation: 'top', zoomMin: 1000 * 60 * 60 * 24, zoomMax: 1000 * 60 * 60 * 24 * 400,
+        start: new Date(today.getTime() - 3 * 864e5), end: new Date(today.getTime() + 11 * 864e5),
+        margin: { item: { horizontal: 2, vertical: 6 } }, groupHeightMode: 'auto', maxHeight: 640, locale: AR ? 'ar' : 'en',
+        tooltip: { followMouse: true }, selectable: true, editable: false
+    });
+    tl.on('click', function (p) { if (p.item) location.href = '/Tasks/Detail/' + p.item; });
+    document.querySelectorAll('[data-zoom]').forEach(function (b) {
+        b.addEventListener('click', function () { var d = +b.getAttribute('data-zoom'); tl.setWindow(new Date(today.getTime() - Math.round(d / 4) * 864e5), new Date(today.getTime() + Math.round(3 * d / 4) * 864e5)); });
+    });
+})();
+</script>
+}

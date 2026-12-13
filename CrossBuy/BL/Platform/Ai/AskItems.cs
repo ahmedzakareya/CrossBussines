@@ -33,10 +33,10 @@ namespace CrossBuy.BL.Platform.Ai
 		/// The phrasings a suggestion is offered in. Each must be a question THIS matcher can
 		/// actually answer — offering one that gets refused is worse than offering nothing.
 		public static string StockQuestion(string name, bool ar) =>
-			ar ? "كام رصيد " + name : "stock of " + name;
+			ar ? "كم رصيد " + name : "stock of " + name;
 
 		public static string ValueQuestion(string name, bool ar) =>
-			ar ? "كام تكلفة " + name : "cost of " + name;
+			ar ? "كم تكلفة " + name : "cost of " + name;
 
 		public static string MovementsQuestion(string name, bool ar) =>
 			ar ? "اخر حركات " + name : "last movements of " + name;

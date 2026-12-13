@@ -1,4 +1,4 @@
-﻿using CrossBuy.BL;
+using CrossBuy.BL;
 using CrossBuy.BL.Platform;    // Client Portal: AddCrossBuyPortalAuthentication()
 using CrossBuy.BL.Reporting;   // ADR-037: AddCrossBusinessReporting()
 using CrossBuy.BL.Workspace;   // CrossBusiness Workspace: AddCrossBusinessWorkspace()
@@ -310,6 +310,7 @@ builder.Services.AddScoped<CrossBuy.BL.Hr.IAttendanceBaselineResolver, CrossBuy.
 builder.Services.AddCrossBusinessWorkspace();
 
 builder.Services.AddScoped<ICalendarService, CalendarService>();  // Company calendar (Metronic FullCalendar)
+builder.Services.AddScoped<ICalendarInvitations, CalendarInvitations>();  // after-save bell + e-mail invite + refetch, shared by the screen and the assistant
 builder.Services.AddScoped<CrossBuy.BL.TasksCalendar.IWorkspaceAgendaService, CrossBuy.BL.TasksCalendar.WorkspaceAgendaService>();
 builder.Services.AddScoped<CrossBuy.BL.Uat.IUatDatasetSeeder, CrossBuy.BL.Uat.UatDatasetSeeder>();
 builder.Services.AddScoped<CrossBuy.BL.TasksCalendar.ITaskChecklistService, CrossBuy.BL.TasksCalendar.TaskChecklistService>();
@@ -557,9 +558,11 @@ builder.Services.AddScoped<IMaintenanceService, MaintenanceService>();
 builder.Services.AddScoped<IPosSetupService, PosSetupService>();
 builder.Services.AddScoped<IPosOrderService, PosOrderService>();
 builder.Services.AddScoped<KdsBoardService>();   // kitchen board: the expo pass, prep-time targets, and the board signal the page assistant reads
-builder.Services.AddScoped<IGiftCardService, GiftCardService>();   // gift cards / stored value — issue posts GL liability via JournalEntryService
 builder.Services.AddScoped<IPosCouponService, PosCouponService>();   // HM-26: basket coupons with redemption limits
 builder.Services.AddScoped<IPosPromotionEngine, PosPromotionEngine>();   // HM-12: the "Promotions" capability's first consumer
+builder.Services.AddScoped<IPosSalesAnalytics, PosSalesAnalytics>();   // shared per-item sales + COGS (hyper reports + restaurant menu engineering)
+builder.Services.AddScoped<SelfOrderService>();   // QR self-ordering — anonymous guest lane, reuses IPosOrderService + IPosSetupService
+builder.Services.AddScoped<IGiftCardService, GiftCardService>();   // gift cards / stored value — issue posts GL liability via JournalEntryService
 // POS authorization (Phase 3C-2). Three registrations, not one: the concrete type, the module
 // interface used by POS screens, and IModuleAccessService — the last is how the platform finds
 // POS by scope, and without it the service resolves fine while authorizing nothing.
@@ -728,6 +731,34 @@ builder.Services.AddScoped<CrossBuy.BL.Platform.ITaskSourceReadEntrance, CrossBu
 builder.Services.AddScoped<Func<CrossBuy.BL.Platform.ITaskSourceVisibility>>(sp => () => sp.GetRequiredService<CrossBuy.BL.Platform.ITaskSourceVisibility>());
 builder.Services.AddScoped<Func<CrossBuy.BL.Platform.ITaskSourceReadEntrance>>(sp => () => sp.GetRequiredService<CrossBuy.BL.Platform.ITaskSourceReadEntrance>());
 builder.Services.AddScoped<ITaskReadAuthorizer, TaskReadAuthorizer>();
+// Tasks Hub: assignment to teams, team queue claim, auto-pick (docs/CrossBuy_Tasks_Hub_Design.md section 4).
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskAssignmentService>(sp => new CrossBuy.BL.TasksHub.TaskAssignmentService(
+    sp.GetRequiredService<CrossDbContext>(),
+    sp.GetRequiredService<CrossBuy.BL.Platform.IBusinessEventService>(),
+    sp.GetService<CrossBuy.BL.TasksCalendar.ITaskNotificationService>()));
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskDurationStats>(sp => new CrossBuy.BL.TasksHub.TaskDurationStats(sp.GetRequiredService<CrossDbContext>()));
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskCapacityService>(sp => new CrossBuy.BL.TasksHub.TaskCapacityService(sp.GetRequiredService<CrossDbContext>(), sp.GetRequiredService<CrossBuy.BL.TasksHub.ITaskDurationStats>()));
+// Tasks Hub step 5: tasks.work / tasks.activity read rows for the AI tab (authorizer-filtered, bounded).
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskHubReadService, CrossBuy.BL.TasksHub.TaskHubReadService>();
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskHandoverService>(sp => new CrossBuy.BL.TasksHub.TaskHandoverService(
+    sp.GetRequiredService<CrossDbContext>(),
+    sp.GetRequiredService<CrossBuy.BL.Platform.IBusinessEventService>(),
+    sp.GetService<CrossBuy.BL.TasksCalendar.ITaskNotificationService>()));
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskTeamAdminService>(sp => new CrossBuy.BL.TasksHub.TaskTeamAdminService(sp.GetRequiredService<CrossDbContext>()));
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskRecurrenceService, CrossBuy.BL.TasksHub.TaskRecurrenceService>();   // Tasks hub §10.2
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskRelationsService, CrossBuy.BL.TasksHub.TaskRelationsService>();
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskSkillService, CrossBuy.BL.TasksHub.TaskSkillService>();   // Tasks hub §10.10: skill-based routing   // Tasks hub §10.3 sub-tasks + followers
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskFieldService, CrossBuy.BL.TasksHub.TaskFieldService>();   // Tasks hub §10.11: custom fields per task type
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskStageService, CrossBuy.BL.TasksHub.TaskStageService>();   // Tasks hub §10.12: stages per task type
+// Tasks Hub §9.24: hourly queue sweep (run by TaskEscalationHostedService) — adopt teamless typed tasks, hand out day-old queue tasks.
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskQueueSweepService>(sp => new CrossBuy.BL.TasksHub.TaskQueueSweepService(
+    sp.GetRequiredService<CrossDbContext>(),
+    sp.GetRequiredService<CrossBuy.BL.TasksHub.ITaskAssignmentService>(),
+    sp.GetRequiredService<CrossBuy.BL.Platform.IBusinessEventService>(),
+    sp.GetService<CrossBuy.BL.TasksCalendar.ITaskNotificationService>(),
+    sp.GetService<CrossBuy.BL.Platform.IBusinessContextAccessor>(),
+    null,
+    sp.GetService<Microsoft.Extensions.Configuration.IConfiguration>()));
 builder.Services.AddScoped<ITaskService>(sp => new TaskService(
     sp.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>(),
     sp.GetRequiredService<CrossBuy.BL.TasksCalendar.ITaskCalendarEventPublisher>(),
@@ -919,8 +950,247 @@ builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IAskService, CrossBuy.BL.Plat
 // anecdote. Singleton: it holds a write lock over one file per day and keeps no per-request
 // state. It records the question and never who asked it - see the type's own header.
 builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IAskRefusalLog, CrossBuy.BL.Platform.Ai.AskRefusalLog>();
+// WHAT IT LEARNED FROM BEING WRONG. A refusal followed, minutes later and on the same visit, by
+// that same job getting done is evidence about what the refused wording meant. Singleton for the
+// same reasons the refusal log is one, and it holds the unpaired refusals in memory only.
+// A wording learned for a QUESTION comes into force on its own; a wording learned for an ACT never
+// does, at any count - it waits for somebody who holds that act's own authority. See AskLearning.
+builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IAskLearning, CrossBuy.BL.Platform.Ai.AskLearning>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IAskConversation, CrossBuy.BL.Platform.Ai.AskConversation>();
+
+// ---- THE ASSISTANT ON THE PAGE: it reports on one screen, or it does that screen's work ----------
+//
+// A SEPARATE CATALOGUE FROM IAskHandler, ON PURPOSE. Ask's guarantee is that no path exists from
+// text to a mutation; bolting a write onto IAskHandler would spend it. An IPageAction instead
+// PLANS, the plan is shown field by field and confirmed, and only then does it run — which is the
+// owner's standing rule (every save asks first and names what it saves) surviving contact with an
+// assistant that acts.
+//
+// The plan store is a SINGLETON over IMemoryCache because a plan outlives the request that drew it;
+// it is keyed by the authenticated user as well as the plan id, so a guessed id reaches nothing.
+builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IPagePlanStore, CrossBuy.BL.Platform.Ai.PagePlanStore>();
+// HOW FAR A WRONG IDEA MAY TRAVEL. A singleton for the same reason the plan store is one: the
+// ceiling it enforces is per person across their requests, not inside any one of them.
+builder.Services.AddSingleton(new CrossBuy.BL.Platform.Ai.ActBudgetOptions());
+builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IActBudget, CrossBuy.BL.Platform.Ai.ActBudget>();
+// SKILLS, in the open Agent Skills format (a folder holding SKILL.md). The product's own ship in
+// AiSkills/ and load first; a customer's go in App_Data/ai-skills and may add, never replace. Read
+// again whenever a SKILL.md changes, so installing one needs no restart. A skill is text only: a
+// folder carrying any script is refused, and nothing in one is ever run. See AiSkills.
+builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IAiSkills>(sp => new CrossBuy.BL.Platform.Ai.AiSkillCatalog(
+	new[]
+	{
+		new CrossBuy.BL.Platform.Ai.AiSkillRoot(System.IO.Path.Combine(builder.Environment.ContentRootPath, "AiSkills"), "built-in"),
+		new CrossBuy.BL.Platform.Ai.AiSkillRoot(System.IO.Path.Combine(builder.Environment.ContentRootPath, "App_Data", "ai-skills"), "installed"),
+	},
+	sp.GetService<Microsoft.Extensions.Logging.ILogger<CrossBuy.BL.Platform.Ai.AiSkillCatalog>>()));
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAssistant, CrossBuy.BL.Platform.Ai.PageAssistant>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.Pages.FrontDeskPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi>(sp => sp.GetRequiredService<CrossBuy.BL.Platform.Ai.Pages.FrontDeskPage>());
+// The hospital-wide page: every one of the hospital's 121 screens gets the assistant, and a screen
+// that knows better takes over by registering its own IPageAi under its own key.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.HospitalPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.PharmacyPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.LabPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.BillingPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.EmergencyPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.WardPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.RadiologyPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AppointmentsPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.ConsultsPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.TheatrePage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.BloodBankPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.DialysisPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.FrontDeskArriveAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.FrontDeskWalkInAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.FrontDeskNoShowAction>();
+// Opening a patient file. It was a described TASK — "that is done on its own screen" — until the
+// owner asked why the assistant points instead of doing. It is an act now: same REGISTER
+// permission, same duplicate check, and the screen's own SaveAsync does the writing.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.PatientRegisterAction>();
+// The bench's acts. Collecting a specimen is deliberately absent — it needs a wristband scan,
+// and an assistant can only reach it by sending the override that the scan rule exists to stop.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.LabReceiveAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.LabVerifyAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.LabAcknowledgeCriticalAction>();
+// The counter's acts. Reviewing a prescription that carries a drug warning is deliberately NOT
+// offered: the pharmacist decides that with the drug and the allergy in front of them, and this
+// panel names no medicines (it is read with patients standing on the other side of the counter).
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.PharmacyVerifyAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.PharmacyDispenseAction>();
+// The cashier's acts, on the bills list AND on the till. Writing off, waiving and refunding are
+// deliberately absent: each is somebody deciding the hospital will not be paid, which needs an
+// approver and a reason, on a screen that asks for both.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.BillingCollectAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.BillingCloseAction>();
+// The emergency board's acts. Triage is deliberately absent - the severity level is the one
+// number the whole board is sorted by, and it is arrived at by looking at the patient. So is
+// closing a visit, which is a clinical outcome and not the easiest word to type.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.ErBayAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.ErMoveAction>();
+// The ward's acts. Recording a dose is deliberately absent: it is guarded by a wristband scan and
+// a pack scan, and an assistant can only reach it by sending the override those scans exist to
+// stop - which would also spoil the number that measures whether they are being used.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.WardTaskDoneAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.WardHandoverAction>();
+// The imaging department's acts. Writing and SIGNING a report are deliberately absent: the words
+// of a report are a radiologist putting their name to what an image shows, and an assistant could
+// only sign an empty template or compose findings it has no business composing.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.RadArriveAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.RadStartScanAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.RadEndScanAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.RadPriorityAction>();
+// The book's acts. BOOKING is deliberately absent: a booking is a patient, a doctor, a date and a
+// SLOT, and a confidently wrong slot tells a patient a time nobody is expecting them at. The grid
+// books; the assistant does the two things the grid is a long walk for.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.ApptCancelAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.ApptCallNextAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.ApptRescheduleAction>();
+// The consultations' acts. ANSWERING is deliberately absent: an answer is findings and
+// recommendations - a specialist's opinion on a patient they went and saw - and saving an empty
+// pair of them to make a red number go down is the worst thing this layer could do.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.ConsultAcceptAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.ConsultCancelAction>();
+// The theatres' acts. TICKING THE SAFETY CHECKLIST is deliberately absent: each tick is a person
+// in the theatre stating they have physically checked something, and a tick produced by typing is
+// the paperwork of a check with the check removed. Booking is absent for accuracy, not safety.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.TheatreStartAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.TheatreFinishAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.TheatreCancelAction>();
+// The blood bank's single act. Marking a request COMPATIBLE or INCOMPATIBLE is a cross-match
+// result produced by a test in the laboratory, and ISSUING hands physical blood across a counter
+// against the bag in somebody's hand. None of the three can be made true by a sentence.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.BloodCancelRequestAction>();
+// The dialysis unit's single act. Starting, observing and finishing a session are MEASUREMENTS -
+// a weight, a blood pressure, what was actually removed - and the unit computes its clinical
+// warnings from exactly those numbers. Recording an ABSENCE measures nothing: it is the one entry
+// here that exists purely to be written down, and the one most often guessed at later.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.DialysisMissAction>();
+
+// ---- THE FIRST SCREEN OUTSIDE THE HOSPITAL ------------------------------------------------------
+// The store's three real questions - what has run out, what is about to expire, what is waiting on
+// a signature - were answerable by nothing: the inventory dashboard counts the CATALOGUE.
+builder.Services.AddScoped<CrossBuy.BL.InventoryBoardService>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.InventoryPage>();
+// Its single act. A write-off destroys value and needs a signed reason; a count is a sheet of
+// counted quantities, not a sentence. A transfer is the one instruction that genuinely fits in a
+// line - and it goes through the SAME approval limit the form does, so the assistant is not a way
+// around the signature. See InventoryActions.cs.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.InventoryTransferAction>();
+
+// BUYING. The store's own figures end at a purchase order, so the screen that reports what has
+// been ordered is the other half of the inventory assistant. Its leading number - goods received
+// with no supplier invoice against them - has no screen anywhere in the product today.
+builder.Services.AddScoped<CrossBuy.BL.PurchasingBoardService>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.PurchasingPage>();
+// Food safety (HACCP) — the kitchen's daily-checks board, and its on-screen assistant.
+builder.Services.AddScoped<CrossBuy.BL.IFoodSafetyService, CrossBuy.BL.FoodSafetyService>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.FoodSafetyPage>();
+// TASKS — the first assistant every employee has. Create is gated on `create`; complete is asked of the
+// task row itself, in plan and run (see TaskActs).
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.TasksPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.TasksTeamsPage>();
+// Tasks hub — the screen's own numbers (ITaskHubReadService + TaskHubScreen.Build), read aloud. Tasks `read`.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.TasksHubPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.TaskCreateAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.TaskCompleteAction>();
+// ACCOUNTING — receipt and payment vouchers. `pay` like the screens; materiality via AccountingApproval.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AccReceiptsPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AccPaymentsPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.AccReceiptAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.AccPaymentAction>();
+// A new customer / supplier card by sentence: Accounting "post", the quick-add's own writer. See AccountingPartyActs.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.AccCustomerCreateAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.AccVendorCreateAction>();
+// Journal entries: the screen read aloud, and a two-line entry by sentence (Accounting "post"; a draft at/above the threshold, as CreateJournal). See AccountingJournalAct.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AccJournalsPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.AccJournalAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AccPeriodsPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.AccPeriodCloseAction>();
+// HR (People › Leaves) — self-service: asked of HR about the CALLER (PageAuthority.Self); deciding asks the row's gate.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.HrLeavesPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.HrLeaveRequestAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.HrLeaveDecideAction>();
+// CRM (Opportunities) — read is CRM `read`; moving a deal and logging a follow-up are CRM `edit`, on rows the caller sees.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.CrmDealsPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.CrmDealMoveAction>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.CrmActivityLogAction>();
+// BACKGROUND AGENTS (2026-12-10): each finds work and PREPARES the sentence for an existing act; the person gets a
+// notification that opens the act's screen with it asked - the plan and the confirmation stay theirs. See AssistantAgents.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IAssistantAgent, CrossBuy.BL.Platform.Ai.Agents.PayablesOverdueAgent>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IAssistantAgent, CrossBuy.BL.Platform.Ai.Agents.CrmIdleDealsAgent>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IAssistantAgentRunner, CrossBuy.BL.Platform.Ai.AssistantAgentRunner>();
+// The invoice reader's memory: the duplicate check, the picture held until Save, what it learns (2026-12-10).
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.InvoiceReadingMemory>();
+// Ungated here on purpose: the service itself stands down under certification (CertificationRuntimeState), and
+// BusinessEventDispatchWorkerCompositionTests pins the dispatcher as the ONLY Program.cs-gated hosted service.
+builder.Services.AddHostedService<CrossBuy.BL.Platform.Ai.AssistantAgentsHostedService>();
+// Auto-replenishment — the scheduled arm of suggested purchasing, its assistant, and the night worker.
+builder.Services.AddScoped<CrossBuy.BL.IAutoReplenishService, CrossBuy.BL.AutoReplenishService>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AutoReplenishPage>();
+builder.Services.AddHostedService<CrossBuy.BL.AutoReplenishWorker>();
+// Menu engineering (restaurant) — its on-screen assistant.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.MenuEngineeringPage>();
+// The bulk price screen read aloud, and ONE item set to ONE price by sentence: POS "manage", the screen's own writer (IPosSetupService Set mode). See PosPriceAct.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.PosBulkPricePage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.PosItemPriceAction>();
+// The calendar read aloud, and a meeting booked by sentence: Calendar "create", ICalendarService the writer, ICalendarInvitations the announcer. See CalendarMeetingAct.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.CalendarPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.CalendarMeetingAction>();
+// «أضف صنفًا جديدًا اسمه … بسعر …» — a new item through IItemService.CreateItemAsync, the Items screen's writer.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.InventoryItemCreateAction>();
+// Kitchen display (KDS) assistant — reads Design's KdsBoardService signal; gated by the kitchen role.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.KdsPage>();
+// Its single act, and the one the report points at. Raising a purchase order is a form another
+// engineer's SuggestedPurchasing already drafts; receiving goods is a physical count with a batch
+// and an expiry per line. Invoicing needs nothing that is not already recorded.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.PurchasingInvoiceAction>();
+
+// SELLING. The mirror of buying, and the mirror is worse for the company that owns it: the buying
+// side's unbilled goods are a liability outside the books, the selling side's are stock that left
+// the building for which there is no money and no receivable to chase. Nothing shows it today.
+builder.Services.AddScoped<CrossBuy.BL.SellingBoardService>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.SellingPage>();
+// Gated by "doc", NOT "purchase" - the selling screen's own ConvertSoToInvoice carries "doc", and
+// the two sides of the module do not mirror each other on permissions. Checked, not assumed.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.SellingInvoiceAction>();
+
+// THE MODEL READS THE SENTENCE; the hand-written vocabularies become the fallback behind it.
+// It chooses from the registered catalogue only, holds no authority, sees no rows and never
+// writes - the gate re-derives everything after it. Local engine, as the standing rule requires.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageRouter, CrossBuy.BL.Platform.Ai.PageRouter>();
+
+// ---- THE CONVERSATION: a LOCAL model, writing from rows the gate already released ----------------
+//
+// Owner 2026-12-03: «ممنوع تستخدم اي شئ خارجي». One engine, llama.cpp's own server on the graphics
+// card, bound to 127.0.0.1. The model never queries and never saves: it is handed rows that were
+// already fetched for this person under this company's permission, and writes sentences from them.
+// Acts still go through IPageAction — plan, show, confirm — so nothing is saved by a sentence.
+//
+// Singleton, because the engine it speaks to is one process that costs the better part of a minute
+// to load onto the card; a scoped client would re-probe it on every request.
+builder.Services.AddHttpClient("localchat");
+builder.Services.AddSingleton(new CrossBuy.BL.Platform.Ai.LocalChatOptions());
+builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.ILocalChat, CrossBuy.BL.Platform.Ai.LocalChat>();
+builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IChatMemory, CrossBuy.BL.Platform.Ai.ChatMemory>();
+
+// THE SENTENCE READ INTO THE FIELDS AN ACT DECLARED, under a schema the engine decodes inside.
+// It labels the parts of ONE sentence the person typed - no rows, no database, no writing - and a
+// value that is not in what they typed is thrown away before any act sees it (PageReading, the
+// grounding rule). With no engine it reads nothing and every act keeps the reading it has today.
+builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IPageReader, CrossBuy.BL.Platform.Ai.PageReader>();
+
+// THE SECOND READER: a larger local model on its own port may say NO to an act the matcher chose
+// (never choose one). Not started by the app; when nothing answers on LocalAi:CheckPort it checks
+// nothing. 0 turns it off. See ActCheck.
+builder.Services.AddHttpClient("actcheck");
+builder.Services.AddSingleton(new CrossBuy.BL.Platform.Ai.ActCheckOptions
+{
+	Port = builder.Configuration.GetValue("LocalAi:CheckPort", 8093),
+});
+builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IActCheck, CrossBuy.BL.Platform.Ai.ActCheck>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IAssistantChat, CrossBuy.BL.Platform.Ai.AssistantChat>();
 
 // WHICH QUESTION IS THIS — the interchangeable part, registered in CAPABILITY ORDER.
 //
@@ -1317,6 +1587,57 @@ builder.Services.AddAutoMapper(typeof(Program));
 
 builder.Services.AddScoped<CrossBuy.BL.Platform.ITagService, CrossBuy.BL.Platform.TagService>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.CrmFollowUpRule>();
+// Tasks Hub step 4: hospital and pharmacy work becomes tasks (consultation, consult request, dispense).
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.HospitalConsultationWorkRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.HospitalConsultRequestRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.PharmacyDispenseWorkRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.HospitalReferralRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.PharmacyReturnWorkRule>();   // §9.30 lab and radiology work below
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.LabResultWorkRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.LabVerifyWorkRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.RadScanWorkRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.RadReportWorkRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.HospitalAdmitWorkRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.HospitalDischargeWorkRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.HospitalDischargeSummaryWorkRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.HospitalPreauthRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.OrderFollowUpRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.CrmDiscountApprovalRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.HospitalClaimBatchRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.DeliveryInvoicingRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.CrmDealPastCloseRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.VatReturnRule>();   // Tasks hub §9.37
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.PosSyncConflictRule>();   // Tasks hub §9.38
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.PeriodCloseRule>();   // Tasks hub §9.39
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.CrmLeadFirstContactRule>();   // Tasks hub §9.40
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.CrmConversationReplyRule>();   // Tasks hub §9.41
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.PosShiftLeftOpenRule>();   // Tasks hub §9.43
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.StockBatchExpiryRule>();   // Tasks hub §9.44
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.TaskRecurrenceRule>();   // Tasks hub §10.2
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.StockDocumentWorkRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.BusinessDocumentWorkRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.PosShiftWorkRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.SiteReportWorkRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.SiteReportReviewRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.SiteReportApprovalRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.AssetWorkRule>();
+// order matters: close the schedule's previous due task before opening the next one
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.MaintenanceDueCloseRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.MaintenanceDueOpenRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.KitchenShortageRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.KitchenWasteReviewRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.HrRenewalCloseRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.CrmTicketCloseRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.CrmTicketOpenRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.CrmTicketReplyCloseRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.CrmTicketReplyOpenRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.CrmTicketRescheduleRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.CrmTicketReplyRescheduleRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.BankReconciliationWorkRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.BankReconDifferenceCloseRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.BankReconDifferenceOpenRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.WorkOrderProductionCloseRule>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.WorkOrderProductionOpenRule>();
 var app = builder.Build();
 
 // [DIAG] confirm DataProtection key ring is shared across run modes (CLI vs IIS Express vs VS)

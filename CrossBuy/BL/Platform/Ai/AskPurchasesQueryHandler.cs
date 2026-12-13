@@ -30,7 +30,7 @@ namespace CrossBuy.BL.Platform.Ai
 			"Questions sur les achats : montants ou quantités regroupés par article, fournisseur ou mois");
 
 		public override AskText Example => AskText.Of(
-			"إيه الأصناف اللي اشتريناها؟", "What items have we purchased?", "Quels articles avons-nous achetés ?");
+			"ما الأصناف التي اشتريناها؟", "What items have we purchased?", "Quels articles avons-nous achetés ?");
 
 		// THE WORDS PEOPLE ACTUALLY USED. "المشتراه" is here because it is the exact spelling in the
 		// question that was refused, and "مشتريات" because it is the word anyone else would reach

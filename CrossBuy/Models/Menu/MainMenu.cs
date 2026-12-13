@@ -68,6 +68,13 @@
 				// [PlatformOps] filter uses, so the link is hidden exactly when the screen would refuse.
 				new() { LabelAr = "مراقب أحداث المنصّة", LabelEn = "Business event monitor", Action = "Index",
 					Controller = "BusinessEventMonitor", Perm = "platform-ops" },
+				// NO Perm, and that is not an oversight. The screen lists only wordings whose own act
+				// or own screen this person already holds the authority for, and it re-asks for that
+				// authority when a verdict is posted. Somebody who holds none of it opens an empty
+				// screen, which is a true statement; hiding the row would instead hide the fact that
+				// the assistant learns at all.
+				new() { LabelAr = "ما تعلّمه المساعد", LabelEn = "What the assistant learned",
+					Action = "Index", Controller = "AiLearning" },
 			}},
 
 			// ===== Reporting =====
@@ -147,6 +154,8 @@
 				new() { LabelAr = "أذون الاستلام", LabelEn = "Goods receipts", Action = "GoodsReceipts", Controller = "Inventory" },
 				new() { LabelAr = "فواتير المشتريات", LabelEn = "Purchase invoices", Action = "PurchaseInvoices", Controller = "Accounting" },
 				new() { LabelAr = "تخطيط النواقص", LabelEn = "Replenishment", Action = "Planning", Controller = "Inventory" },
+				new() { LabelAr = "الشراء المقترح", LabelEn = "Suggested purchasing", Action = "SuggestedPurchasing", Controller = "Inventory" },
+				new() { LabelAr = "التعبئة التلقائية", LabelEn = "Auto-replenishment", Action = "AutoReplenish", Controller = "Inventory" },
 				new() { LabelAr = "قوائم الأسعار", LabelEn = "Price lists", Action = "PriceLists", Controller = "Inventory" },
 				new() { LabelAr = "العروض والخصومات", LabelEn = "Promotions", Action = "Promotions", Controller = "Inventory" },
 					new() { LabelAr = "عروض الأسعار", LabelEn = "Quotations", Action = "Quotations", Controller = "Inventory" },
@@ -223,17 +232,23 @@
 				new() { LabelAr = "شاشة الكاشير", LabelEn = "Cashier terminal", Action = "Start", Controller = "PosApp" },
 				new() { LabelAr = "شاشة المطبخ", LabelEn = "Kitchen display", Action = "Kitchen", Controller = "PosApp" },
 				new() { LabelAr = "لوحة التوصيل", LabelEn = "Delivery board", Action = "Delivery", Controller = "PosApp" },
+				new() { LabelAr = "سلامة الغذاء", LabelEn = "Food safety", Action = "Index", Controller = "FoodSafety" },
 			}},
 			new() { LabelAr = "القاعة والقائمة", LabelEn = "Floor & menu", Icon = "ki-outline ki-geolocation", Items = new()
 			{
 				new() { LabelAr = "تأسيس منصة العمليات", LabelEn = "Operations setup", Action = "Setup", Controller = "Pos" },
 				new() { LabelAr = "الصالات والمطابخ", LabelEn = "Areas & stations", Action = "Areas", Controller = "Pos" },
 				new() { LabelAr = "مخطط الطاولات", LabelEn = "Floor plan", Action = "FloorPlan", Controller = "Pos" },
+				new() { LabelAr = "رموز QR للطاولات", LabelEn = "Table QR codes", Action = "QrCodes", Controller = "Pos" },
 				new() { LabelAr = "الحجوزات", LabelEn = "Reservations", Action = "Reservations", Controller = "Pos" },
 				new() { LabelAr = "الأصناف السريعة", LabelEn = "Quick items", Action = "QuickMenu", Controller = "Pos" },
 				new() { LabelAr = "الإضافات (Modifiers)", LabelEn = "Modifiers", Action = "Modifiers", Controller = "Pos" },
 				new() { LabelAr = "معاينة الكاشير", LabelEn = "Cashier preview", Action = "Preview", Controller = "Pos" },
-				new() { LabelAr = "بطاقات الهدايا", LabelEn = "Gift cards", Action = "GiftCards", Controller = "Pos" },
+					new() { LabelAr = "تحليل الأصناف", LabelEn = "Menu engineering", Action = "MenuEngineering", Controller = "Pos" },
+					new() { LabelAr = "خدمة الصالة", LabelEn = "Floor service", Action = "ServiceReport", Controller = "Pos" },
+					new() { LabelAr = "أفضل العملاء", LabelEn = "Top customers", Action = "CustomerReport", Controller = "Pos" },
+						new() { LabelAr = "ملفات العملاء", LabelEn = "Guest profiles", Action = "Guests", Controller = "Pos" },
+						new() { LabelAr = "بطاقات الهدايا", LabelEn = "Gift cards", Action = "GiftCards", Controller = "Pos" },
 			}},
 			new() { LabelAr = "الإعداد", LabelEn = "Setup", Icon = "ki-outline ki-setting-2", Items = new()
 			{
@@ -402,14 +417,27 @@
                 new() { LabelAr = "مهامي", LabelEn = "My tasks", Action = "Index", Controller = "Tasks", Aliases = new() { "Summary" } },
 				new() { LabelAr = "كل المهام", LabelEn = "All tasks", Action = "All", Controller = "Tasks" },
 				new() { LabelAr = "اللوحة", LabelEn = "Board", Action = "Board", Controller = "Tasks", Aliases = new() { "Detail" } },
+				new() { LabelAr = "الجدول الزمني", LabelEn = "Timeline", Action = "Timeline", Controller = "Tasks" },
+				new() { LabelAr = "مركز المهام", LabelEn = "Tasks hub", Action = "Hub", Controller = "Tasks" },
 			}},
-			new() { LabelAr = "التقارير", LabelEn = "Reports", Icon = "ki-outline ki-chart-simple", Items = new()
+			// NAMED «تقارير المهام», NOT «التقارير». The platform's own Reporting group is also called
+			// «التقارير» in Arabic and carries the same icon, so the Tasks sidebar showed the word twice,
+			// four rows apart, with nothing to tell them apart. In English they differ by a single letter
+			// — Reporting and Reports — which is no help to anybody and none at all to an Arabic reader.
+			// The platform group is the Reports Center and belongs to the reporting programme; this one is
+			// the Tasks module's own two reports, so this is the half that can be made specific.
+			new() { LabelAr = "تقارير المهام", LabelEn = "Task reports", Icon = "ki-outline ki-chart-simple", Items = new()
 			{
 				new() { LabelAr = "لوحة التقارير", LabelEn = "Reports dashboard", Action = "Reports", Controller = "Tasks" },
 				new() { LabelAr = "تقرير الساعات", LabelEn = "Hours report", Action = "HoursReport", Controller = "Tasks" },
 			}},
 			new() { LabelAr = "الإعداد", LabelEn = "Setup", Icon = "ki-outline ki-gear", Items = new()
 			{
+				new() { LabelAr = "فرق العمل", LabelEn = "Teams", Action = "Teams", Controller = "Tasks" },
+				new() { LabelAr = "المهام المتكررة", LabelEn = "Recurring tasks", Action = "Recurring", Controller = "Tasks" },
+				new() { LabelAr = "المهارات", LabelEn = "Skills", Action = "Skills", Controller = "Tasks" },
+				new() { LabelAr = "الحقول المخصّصة", LabelEn = "Custom fields", Action = "Fields", Controller = "Tasks" },
+				new() { LabelAr = "مراحل العمل", LabelEn = "Work stages", Action = "Stages", Controller = "Tasks" },
 				new() { LabelAr = "قواعد التوليد التلقائي", LabelEn = "Auto-task rules", Action = "AutoRules", Controller = "Tasks" },
 					new() { LabelAr = "مطابقات مقترحة", LabelEn = "Match suggestions", Action = "MatchSuggestions", Controller = "Tasks" },
 					new() { LabelAr = "قوالب المهام", LabelEn = "Task templates", Action = "Templates", Controller = "Tasks" },
@@ -502,7 +530,7 @@
 				new() { LabelAr = "الجرد", LabelEn = "Stock count", Action = "Plan", Controller = "Hyper", Soon = true, RouteValues = new() { ["key"] = "count" } },
 				new() { LabelAr = "التحويلات بين الفروع", LabelEn = "Branch transfers", Action = "Plan", Controller = "Hyper", Soon = true, RouteValues = new() { ["key"] = "transfers" } },
 				new() { LabelAr = "الهالك والتلف", LabelEn = "Waste & write-off", Action = "Plan", Controller = "Hyper", Soon = true, RouteValues = new() { ["key"] = "waste" } },
-				new() { LabelAr = "تتبّع الصلاحية", LabelEn = "Expiry control", Action = "Plan", Controller = "Hyper", Soon = true, RouteValues = new() { ["key"] = "expiry" } },
+				new() { LabelAr = "تتبّع الصلاحية", LabelEn = "Expiry control", Action = "ExpiryControl", Controller = "Hyper" },
 				new() { LabelAr = "إعادة الطلب", LabelEn = "Replenishment", Action = "Plan", Controller = "Hyper", Soon = true, RouteValues = new() { ["key"] = "replenish" } },
 			}},
 
@@ -526,7 +554,7 @@
 				new() { LabelAr = "تقرير الوردية Z", LabelEn = "Z report", Action = "ZReport", Controller = "Hyper" },
 				new() { LabelAr = "الأكثر مبيعاً", LabelEn = "Top sellers", Action = "Plan", Controller = "Hyper", Soon = true, RouteValues = new() { ["key"] = "topsellers" } },
 				new() { LabelAr = "تحليل السلة", LabelEn = "Basket analysis", Action = "Plan", Controller = "Hyper", Soon = true, RouteValues = new() { ["key"] = "basket" } },
-				new() { LabelAr = "الفاقد والانكماش", LabelEn = "Shrinkage", Action = "Plan", Controller = "Hyper", Soon = true, RouteValues = new() { ["key"] = "shrinkage" } },
+				new() { LabelAr = "الفاقد والانكماش", LabelEn = "Shrinkage", Action = "Shrinkage", Controller = "Hyper" },
 			}},
 
 			new() { LabelAr = "الإعدادات", LabelEn = "Setup", Icon = "ki-outline ki-setting-2", Items = new()

@@ -2,6 +2,9 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @{
+    // This screen IS the store, so it says so rather than being assumed to be.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.InventoryPage.PageKey;
+
     Layout = "~/Views/Shared/_LayoutInventory.cshtml";
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var whs = ViewBag.Warehouses as List<Warehouse> ?? new();

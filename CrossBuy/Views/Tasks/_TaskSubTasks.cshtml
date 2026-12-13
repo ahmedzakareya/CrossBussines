@@ -1,0 +1,158 @@
+@model int
+@{
+    @* SUB-TASKS (Tasks hub §10.3). A card above the tabs. On a parent: the list with progress and an «add» modal
+       (Edit on the parent + Create). On a sub-task: one line naming its parent. Data: /Tasks/TaskRelations, shared
+       with _TaskFollowers through window.cbTaskRel so the page asks once. *@
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    int taskId = Model;
+}
+<style>
+    .st-row { display: flex; align-items: center; gap: .7rem; padding: .55rem 0; border-bottom: 1px dashed var(--bs-gray-300); }
+    .st-row:last-child { border-bottom: 0; }
+    .st-av { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .st-ini { width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: .66rem; font-weight: 700; background: var(--cb-blue-50, #E7F0FF); color: var(--cb-brand, #3A5795); }
+    .st-done .st-title { text-decoration: line-through; color: var(--bs-gray-500) !important; }
+    .st-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
+    .st-err:empty { display: none; }
+</style>
+
+<div class="card card-flush mb-5 d-none" id="stCard" data-task="@taskId">
+    <div class="card-header py-4 align-items-center">
+        <h3 class="card-title fw-bold text-gray-900 m-0" id="stHead">@T("المهام الفرعية", "Sub-tasks")</h3>
+        <div class="card-toolbar gap-3">
+            <span class="text-muted fs-7" id="stCount"></span>
+            <button type="button" class="btn btn-sm btn-light-primary d-none" id="stAdd"><i class="ki-outline ki-plus-square fs-5"></i>@T("مهمة فرعية", "Sub-task")</button>
+        </div>
+    </div>
+    <div class="card-body pt-0">
+        <div class="progress h-6px bg-light-primary mb-3 d-none" id="stBarWrap"><div class="progress-bar bg-primary" id="stBar" role="progressbar" style="width:0%"></div></div>
+        <div id="stList"></div>
+    </div>
+</div>
+
+<div class="modal fade" id="stModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered mw-550px">
+        <div class="modal-content">
+            <form id="stForm" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="modal-header py-4">
+                    <h3 class="modal-title fs-5">@T("مهمة فرعية جديدة", "New sub-task")</h3>
+                    <div class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-5">
+                        <label class="form-label required" for="stTitle">@T("العنوان بالعربية", "Title (Arabic)")</label>
+                        <input id="stTitle" name="Title" class="form-control form-control-solid" dir="rtl" maxlength="250" />
+                        <div class="st-err" data-st-err="title"></div>
+                    </div>
+                    <div class="mb-5">
+                        <label class="form-label" for="stTitleEn">@T("العنوان بالإنجليزية", "Title (English)")</label>
+                        <input id="stTitleEn" name="TitleEn" class="form-control form-control-solid" dir="ltr" maxlength="250" />
+                        <div class="st-err" data-st-err="titleEn"></div>
+                    </div>
+                    <div class="mb-5">
+                        <label class="form-label" for="stAssignee">@T("المكلَّف", "Assignee")</label>
+                        <select id="stAssignee" name="AssigneeEmployeeId" class="form-select form-select-solid" data-person-select data-allow-clear
+                                data-person-ajax="/Tasks/SearchTaskPeople" data-searching="@T("جارٍ البحث…", "Searching…")" data-no-results="@T("لا أحد بهذا الاسم", "Nobody by that name")"
+                                data-placeholder="@T("مكلَّف المهمة الأصلية", "The parent task's assignee")"><option value=""></option></select>
+                        <div class="st-err" data-st-err="assigneeEmployeeId"></div>
+                    </div>
+                    <div class="row g-5">
+                        <div class="col-6">
+                            <label class="form-label" for="stDue">@T("تاريخ الاستحقاق", "Due date")</label>
+                            <input id="stDue" name="DueDate" type="date" class="form-control form-control-solid" />
+                            <div class="st-err" data-st-err="dueDate"></div>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="stPriority">@T("الأولوية", "Priority")</label>
+                            <select id="stPriority" name="Priority" class="form-select form-select-solid">
+                                <option value="Low">@T("منخفضة", "Low")</option><option value="Normal" selected>@T("متوسطة", "Normal")</option>
+                                <option value="High">@T("عالية", "High")</option><option value="Urgent">@T("عاجلة", "Urgent")</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer py-4">
+                    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">@T("إلغاء", "Cancel")</button>
+                    <button type="submit" class="btn btn-sm btn-primary">@T("حفظ", "Save")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@await Html.PartialAsync("_PersonSelect")
+<script>
+window.cbTaskRel = window.cbTaskRel || function (force) {
+    if (force || !window.cbTaskRelP) {
+        var id = document.querySelector('[data-task]').getAttribute('data-task');
+        window.cbTaskRelP = fetch('/Tasks/TaskRelations/' + id, { credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+    }
+    return window.cbTaskRelP;
+};
+window.addEventListener('load', function () {
+    var AR = @(isAr ? "true" : "false");
+    function L(a, e) { return AR ? a : e; }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    var card = document.getElementById('stCard'), taskId = card.getAttribute('data-task');
+    var form = document.getElementById('stForm'), token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+    var ST = { New: [L('جديدة', 'New'), 'info'], InProgress: [L('قيد التنفيذ', 'In progress'), 'primary'], Done: [L('مكتملة', 'Done'), 'secondary'], Cancelled: [L('ملغاة', 'Cancelled'), 'secondary'] };
+    function av(p) { return !p ? '<span class="st-ini">—</span>' : p.photo ? '<img class="st-av" src="' + esc(p.photo) + '" alt="" title="' + esc(p.name) + '" data-ini="' + esc(p.initials) + '" onerror="var s=document.createElement(\'span\');s.className=\'st-ini\';s.textContent=this.dataset.ini;this.replaceWith(s)" />' : '<span class="st-ini" title="' + esc(p.name) + '">' + esc(p.initials) + '</span>'; }
+    window.cbTaskAv = av;
+
+    function paint(s) {
+        var list = document.getElementById('stList');
+        if (s.parent) {
+            // This task is itself a sub-task: one line back to the whole piece of work.
+            document.getElementById('stHead').textContent = L('جزء من مهمة', 'Part of a task');
+            list.innerHTML = '<a class="d-flex align-items-center gap-2 fw-semibold text-gray-800 text-hover-primary" href="/Tasks/Detail/' + s.parent.id + '"><i class="ki-outline ki-arrow-up-right fs-5 text-primary"></i><span style="unicode-bidi:plaintext">' + esc(s.parent.title) + '</span><span class="badge badge-light-' + (ST[s.parent.status] || ['', 'info'])[1] + ' fs-9">' + esc((ST[s.parent.status] || [s.parent.status])[0]) + '</span></a>';
+            card.classList.remove('d-none');
+            return;
+        }
+        var n = s.subtasks.length;
+        document.getElementById('stAdd').classList.toggle('d-none', !s.canCreate);
+        if (!n && !s.canCreate) { card.classList.add('d-none'); return; }
+        card.classList.remove('d-none');
+        document.getElementById('stCount').textContent = n ? L('المكتمل: ' + s.done + ' من ' + n, 'Done: ' + s.done + ' of ' + n) : '';
+        document.getElementById('stBarWrap').classList.toggle('d-none', !n);
+        document.getElementById('stBar').style.width = (n ? Math.round(100 * s.done / n) : 0) + '%';
+        list.innerHTML = n ? s.subtasks.map(function (x) {
+            var st = ST[x.status] || [x.status, 'info'];
+            var title = '<span class="st-title fw-semibold text-gray-800" style="unicode-bidi:plaintext">' + esc(x.title) + '</span>';
+            return '<div class="st-row' + (x.status === 'Done' ? ' st-done' : '') + '">' + av(x.assignee)
+                + '<div class="flex-grow-1 min-w-0">' + (x.open ? '<a class="text-hover-primary" href="/Tasks/Detail/' + x.id + '">' + title + '</a>' : title)
+                + '<div class="text-muted fs-8">' + esc(x.assignee ? x.assignee.name : '') + (x.due ? ' · <span dir="ltr" class="' + (x.overdue ? 'text-danger fw-bold' : '') + '">' + x.due + '</span>' : '') + '</div></div>'
+                + '<span class="badge badge-light-' + st[1] + ' fs-9">' + esc(st[0]) + '</span></div>';
+        }).join('') : '<div class="text-muted fs-7 py-3">' + L('قسّم هذه المهمة إلى أجزاء، لكل جزء مكلَّف وموعد وحالة.', 'Split this task into parts, each with its own assignee, due date and status.') + '</div>';
+    }
+    function load(force) { window.cbTaskRel(force).then(paint).catch(function () { card.classList.add('d-none'); }); }
+
+    function clearErr() { form.querySelectorAll('[data-st-err]').forEach(function (d) { d.textContent = ''; }); form.querySelectorAll('.is-invalid').forEach(function (c) { c.classList.remove('is-invalid'); }); }
+    function showErr(e) { Object.keys(e || {}).forEach(function (k) { var d = form.querySelector('[data-st-err="' + k + '"]'); if (d) d.textContent = e[k]; var c = form.querySelector('[name="' + ({ title: 'Title', titleEn: 'TitleEn', assigneeEmployeeId: 'AssigneeEmployeeId', dueDate: 'DueDate' }[k] || '') + '"]'); if (c) c.classList.add('is-invalid'); }); }
+    document.getElementById('stAdd').addEventListener('click', function () {
+        clearErr(); form.reset(); if (window.$) $('#stAssignee').val(null).trigger('change');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('stModal')).show();
+    });
+    form.addEventListener('submit', function (ev) {
+        ev.preventDefault(); clearErr();
+        var title = form.Title.value.trim();
+        if (!title) { showErr({ title: L('اكتب عنوان المهمة الفرعية.', 'Write the sub-task title.') }); return; }
+        CB.confirmSave({ title: L('إضافة المهمة الفرعية؟', 'Add the sub-task?'),
+                         text: L('«' + title + '» مهمة مستقلة بمكلَّفها وموعدها، مرتبطة بهذه المهمة.', '"' + title + '" becomes a task of its own, with its own assignee and due date, linked to this task.'),
+                         confirmText: L('حفظ', 'Save') })
+            .then(function (ok) { if (!ok) return;
+                var fd = new FormData(form); fd.append('id', taskId);
+                fetch('/Tasks/AddSubTask', { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (r) {
+                        if (!r.ok) { showErr(r.errors); return; }
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById('stModal')).hide();
+                        CB.toast.success(L('أُضيفت المهمة الفرعية.', 'The sub-task was added.'));
+                        load(true);
+                    })
+                    .catch(function () { showErr({ title: L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.') }); });
+            });
+    });
+    load(false);
+});
+</script>

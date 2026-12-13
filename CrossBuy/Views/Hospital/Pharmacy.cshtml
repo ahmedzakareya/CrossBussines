@@ -1,4 +1,4 @@
-@using Microsoft.AspNetCore.Html
+﻿@using Microsoft.AspNetCore.Html
 @using CrossBuy.BL
 @using CrossBuy.BL.Hospital
 @using CrossBuy.Models.Context.Hospital
@@ -7,6 +7,10 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Pharmacy (module)"].Value;
+    // This screen has its own assistant — the prescription queue, not the patient board — so the
+    // layout serves it that one instead of the hospital-wide page.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.PharmacyPage.PageKey;
+    ViewData["PageAiTitle"] = T["Pharmacy (module)"].Value;
     var stats = (HospitalPharmacyStats)ViewBag.Stats;
     var sel = ViewBag.Selected as HospitalRxView;
     var settings = (HospitalPharmacySettings)ViewBag.Settings;

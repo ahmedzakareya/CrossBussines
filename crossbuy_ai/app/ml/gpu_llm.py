@@ -79,6 +79,11 @@ def server(model_path: str) -> "ServerLlm | None":
     with _lock:
         if _proc is not None and _proc.poll() is None and _get("/health") == 200:
             return ServerLlm()
+        # A SERVER ALREADY ANSWERS ON THE PORT (left by an earlier copy of this service): use it, never start a
+        # second. Each restart used to spawn one more; the extra copies could not take the port but each held
+        # ~4 GB - seven of them left 3 GB free of 31 and the machine crawled (2026-12-10).
+        if _proc is None and _get("/health") == 200:
+            return ServerLlm()
         if time.time() - _failed_at < 300:      # it failed a moment ago: not again on every request
             return None
         _stop()

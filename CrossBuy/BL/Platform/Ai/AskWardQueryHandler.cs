@@ -22,12 +22,12 @@ namespace CrossBuy.BL.Platform.Ai
 		public override string Intent => IntentId;
 
 		public override AskText Description => AskText.Of(
-			"أي سؤال عن الأسرّة: العدد والمتاح والمشغول دلوقتي، حسب الجناح أو الغرفة أو نوع الغرفة",
+			"أي سؤال عن الأسرّة: العدد والمتاح والمشغول الآن، حسب الجناح أو الغرفة أو نوع الغرفة",
 			"Any question about beds: how many, and which are free or occupied right now, by ward, room or room type",
 			"Questions sur les lits : nombre, lits libres ou occupés, par unité, chambre ou type de chambre");
 
 		public override AskText Example => AskText.Of(
-			"كام سرير فاضي", "How many beds are free", "Combien de lits sont libres ?");
+			"كم سريرًا شاغرًا", "How many beds are free", "Combien de lits sont libres ?");
 
 		public override IReadOnlyCollection<string> Keywords { get; } = new[]
 		{
@@ -69,16 +69,16 @@ namespace CrossBuy.BL.Platform.Ai
 
 			if (Mentions(Occupancy))
 				return AskText.Of(
-					"دي صورة لحظية للأسرّة دلوقتي. نسبة الإشغال كمؤشر شهري (أيام المرضى ÷ الأسرّة × "
-					+ "الأيام) محسوبة في شاشة جودة الخدمة، ورقمها بيختلف عن ده عن قصد:",
+					"هذه صورة لحظية للأسرّة الآن. ونسبة الإشغال كمؤشر شهري (أيام المرضى ÷ الأسرّة × "
+					+ "الأيام) محسوبة في شاشة جودة الخدمة، ورقمها يختلف عن هذا عن قصد:",
 					"This is a snapshot of the beds right now. The monthly occupancy indicator "
 					+ "(patient-days ÷ beds × days) is computed on the Quality screen, and reads a "
 					+ "different number on purpose:");
 
 			if (Mentions(Patients))
 				return AskText.Of(
-					"ده عدد الأسرّة مش عدد المرضى — السرير اللي فيه إقامة مفتوحة بيتحسب مشغول، "
-					+ "والمريض المنوّم اللي مش في سرير دلوقتي مش بيبان هنا:",
+					"هذا عدد الأسرّة لا عدد المرضى — فالسرير الذي فيه إقامة مفتوحة يُحسب مشغولًا، "
+					+ "والمريض المنوَّم الذي ليس في سرير الآن لا يظهر هنا:",
 					"This counts BEDS, not patients — a bed with an open stay counts as occupied, and "
 					+ "a patient admitted but not currently in a bed does not appear here:");
 

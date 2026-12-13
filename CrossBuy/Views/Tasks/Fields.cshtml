@@ -1,0 +1,265 @@
+@model List<CrossBuy.BL.TasksHub.TaskFieldDef>
+@using CrossBuy.BL.TasksHub
+@{
+    @* CUSTOM FIELDS ON TASKS (Tasks hub §10.11). The definitions are CRM's own user-defined fields with EntityType Task
+       (no second copy); a field belongs to one task type or to every task. Same shell, list and modal as /Tasks/Skills:
+       every save asks first (CB.confirmSave) and every refusal lands in red under its own field. *@
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    var typeOptions = ViewBag.TypeOptions as IReadOnlyList<TaskTeamTypeOption> ?? Array.Empty<TaskTeamTypeOption>();
+    string type = ViewBag.Type as string ?? "";
+    string q = ViewBag.Q as string ?? "";
+    int page = (int)(ViewBag.Page ?? 1), pages = (int)(ViewBag.Pages ?? 1), total = (int)(ViewBag.Total ?? 0);
+    ViewData["Title"] = T("الحقول المخصّصة", "Custom fields");
+    Func<string?, string> TypeName = code =>
+    {
+        if (string.IsNullOrEmpty(code)) return T("كل المهام", "Every task");
+        var o = typeOptions.FirstOrDefault(x => x.Code == code);
+        return o == null ? code : T(o.NameAr, o.NameEn);
+    };
+    Func<string, string> KindName = k => k switch
+    {
+        "Number" => T("رقم", "Number"),
+        "Date" => T("تاريخ", "Date"),
+        "Select" => T("قائمة اختيار", "Choice list"),
+        "Checkbox" => T("تأكيد (نعم/لا)", "Tick box (yes/no)"),
+        _ => T("نص", "Text"),
+    };
+}
+<style>
+    .fd-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
+    .fd-err:empty { display: none; }
+</style>
+<div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2">
+    <div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T("الحقول المخصّصة", "Custom fields")</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="/Tasks/Index" class="text-muted text-hover-primary">@T("المهام", "Tasks")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@T("الحقول المخصّصة", "Custom fields")</li></ul>
+            <span class="text-muted fs-7">@T("بيانات إضافية تُطلب في المهمة: لنوع واحد من المهام أو لكل المهام. تظهر في بطاقة «بيانات إضافية» في صفحة المهمة، ويُرفض الحفظ إن نقص حقل مطلوب.", "Extra data asked for on a task: for one task type or for every task. They appear in the \"Additional data\" card on the task's page, and a save is refused while a required one is empty.")</span>
+        </div>
+    </div>
+</div>
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-fluid">
+        <div class="card card-flush">
+            <div class="card-header align-items-center py-4 gap-2">
+                <form method="get" class="d-flex flex-wrap align-items-center gap-3" role="search">
+                    <div class="d-flex align-items-center position-relative">
+                        <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                        <input type="search" name="q" value="@q" class="form-control form-control-solid form-control-sm w-225px ps-12" placeholder="@T("ابحث باسم الحقل", "Search by name")" aria-label="@T("ابحث باسم الحقل", "Search by name")" />
+                    </div>
+                    <select name="type" class="form-select form-select-solid form-select-sm w-250px" data-control="select2" onchange="this.form.submit()" aria-label="@T("نوع المهمة", "Task type")">
+                        <option value="" selected="@(type == "")">@T("كل الحقول", "All fields")</option>
+                        <option value="*" selected="@(type == "*")">@T("حقول كل المهام", "Fields for every task")</option>
+                        @foreach (var g in typeOptions.GroupBy(o => T(o.ModuleAr, o.ModuleEn)))
+                        {
+                            <optgroup label="@g.Key">
+                                @foreach (var o in g) { <option value="@o.Code" selected="@(o.Code == type)">@T(o.NameAr, o.NameEn)</option> }
+                            </optgroup>
+                        }
+                    </select>
+                </form>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted fs-7">@T("العدد:", "Count:") @total</span>
+                    <button type="button" class="btn btn-sm btn-primary" onclick="fdOpen(0)"><i class="ki-outline ki-plus-square fs-4"></i>@T("حقل جديد", "New field")</button>
+                </div>
+            </div>
+            <div class="card-body pt-0">
+                @if (Model.Count == 0)
+                {
+                    <div class="text-center py-15">
+                        <i class="ki-outline ki-notepad-edit fs-3x text-gray-400"></i>
+                        <div class="fs-5 fw-bold text-gray-700 mt-4">@(string.IsNullOrEmpty(q) ? T("لا حقول بعد", "No fields yet") : T("لا حقل بهذا الاسم", "No field by that name"))</div>
+                        <div class="text-muted fs-7 mt-1">@T("أضف حقلًا ليُطلب في مهام نوع معيّن، مثل «رقم العيّنة» لمهام المختبر.", "Add a field to be asked for on one type's tasks, such as \"Sample number\" on lab tasks.")</div>
+                    </div>
+                }
+                else
+                {
+                    <table class="table align-middle table-row-dashed fs-6 gy-4 mb-0">
+                        <thead>
+                            <tr class="text-start text-gray-700 fw-bold fs-7 text-uppercase gs-0">
+                                <th>@T("الحقل", "Field")</th><th>@T("النوع", "Kind")</th><th>@T("لمهام", "For")</th>
+                                <th class="text-center">@T("مطلوب", "Required")</th><th class="text-center">@T("الترتيب", "Order")</th><th>@T("الحالة", "Status")</th><th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var f in Model)
+                            {
+                                <tr>
+                                    <td><span class="fw-bold text-gray-800" dir="auto">@T(f.Label, string.IsNullOrWhiteSpace(f.LabelEn) ? f.Label : f.LabelEn)</span>
+                                        @if (f.FieldType == "Select") { <div class="text-muted fs-8" dir="auto">@string.Join(T("، ", ", "), TaskFieldService.OptionsOf(T(f.Options ?? "", string.IsNullOrWhiteSpace(f.OptionsEn) ? (f.Options ?? "") : f.OptionsEn)))</div> }</td>
+                                    <td class="text-gray-700">@KindName(f.FieldType)</td>
+                                    <td class="text-gray-700">@TypeName(f.Scope)</td>
+                                    <td class="text-center">@(f.Required ? T("نعم", "Yes") : T("لا", "No"))</td>
+                                    <td class="text-center">@f.SortOrder</td>
+                                    <td><span class="badge @(f.IsActive ? "badge-light-primary" : "badge-light-secondary text-gray-700")">@(f.IsActive ? T("مفعّل", "Active") : T("موقوف", "Stopped"))</span></td>
+                                    <td class="text-end text-nowrap">
+                                        <button type="button" class="btn btn-sm btn-light-primary" onclick="fdOpen(@f.Id)" data-fd="@f.Id"
+                                            data-label="@f.Label" data-label-en="@(f.LabelEn ?? "")" data-kind="@f.FieldType" data-options="@(f.Options ?? "")" data-options-en="@(f.OptionsEn ?? "")"
+                                            data-required="@(f.Required ? "1" : "0")" data-order="@f.SortOrder" data-active="@(f.IsActive ? "1" : "0")" data-scope="@(f.Scope ?? "")"><i class="ki-outline ki-pencil fs-6"></i>@T("تعديل", "Edit")</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    @if (pages > 1)
+                    {
+                        <ul class="pagination justify-content-center mt-5">
+                            @for (int pg = 1; pg <= pages; pg++)
+                            {
+                                <li class="page-item @(pg == page ? "active" : "")"><a class="page-link" href="?type=@Uri.EscapeDataString(type)&q=@Uri.EscapeDataString(q)&page=@pg">@pg</a></li>
+                            }
+                        </ul>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="fdModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered mw-650px">
+        <div class="modal-content">
+            <form id="fdForm" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="0" />
+                <div class="modal-header">
+                    <h2 class="fw-bold m-0" id="fdTitle">@T("حقل جديد", "New field")</h2>
+                    <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")"><i class="ki-outline ki-cross fs-1"></i></button>
+                </div>
+                <div class="modal-body py-8 px-lg-10">
+                    <div class="row g-5">
+                        <div class="col-md-6">
+                            <label class="form-label required" for="fdLabel">@T("اسم الحقل (عربي)", "Name (Arabic)")</label>
+                            <input id="fdLabel" name="label" class="form-control form-control-solid" maxlength="200" dir="auto" />
+                            <div class="fd-err" data-err="label"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="fdLabelEn">@T("اسم الحقل (إنجليزي)", "Name (English)")</label>
+                            <input id="fdLabelEn" name="labelEn" class="form-control form-control-solid" maxlength="200" dir="auto" />
+                            <div class="fd-err" data-err="labelEn"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label required" for="fdKind">@T("نوع الحقل", "Kind")</label>
+                            <select id="fdKind" name="fieldType" class="form-select form-select-solid">
+                                @foreach (var k in TaskFieldService.Types) { <option value="@k">@KindName(k)</option> }
+                            </select>
+                            <div class="fd-err" data-err="fieldType"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="fdScope">@T("يُطلب في مهام", "Asked for on")</label>
+                            <select id="fdScope" name="scope" class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#fdModal">
+                                <option value="">@T("كل المهام", "Every task")</option>
+                                @foreach (var g in typeOptions.GroupBy(o => T(o.ModuleAr, o.ModuleEn)))
+                                {
+                                    <optgroup label="@g.Key">
+                                        @foreach (var o in g) { <option value="@o.Code">@T(o.NameAr, o.NameEn)</option> }
+                                    </optgroup>
+                                }
+                            </select>
+                            <div class="fd-err" data-err="scope"></div>
+                        </div>
+                        <div class="col-md-6 fd-opt">
+                            <label class="form-label required" for="fdOptions">@T("الخيارات (عربي)", "Options (Arabic)")</label>
+                            <input id="fdOptions" name="options" class="form-control form-control-solid" dir="auto" placeholder="@T("مثال: عاجل، عادي، مؤجَّل", "e.g. urgent, normal, later")" />
+                            <div class="form-text">@T("افصل بين الخيارات بفاصلة.", "Separate the options with commas.")</div>
+                            <div class="fd-err" data-err="options"></div>
+                        </div>
+                        <div class="col-md-6 fd-opt">
+                            <label class="form-label" for="fdOptionsEn">@T("الخيارات (إنجليزي)", "Options (English)")</label>
+                            <input id="fdOptionsEn" name="optionsEn" class="form-control form-control-solid" dir="auto" />
+                            <div class="form-text">@T("بنفس العدد والترتيب.", "Same number and order.")</div>
+                            <div class="fd-err" data-err="optionsEn"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="fdOrder">@T("الترتيب", "Order")</label>
+                            <input id="fdOrder" name="sortOrder" type="number" min="0" max="999" class="form-control form-control-solid" value="0" />
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <label class="form-check form-switch form-check-custom form-check-solid mb-3">
+                                <input class="form-check-input" type="checkbox" id="fdRequired" />
+                                <span class="form-check-label fw-semibold text-gray-700">@T("مطلوب", "Required")</span>
+                            </label>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <label class="form-check form-switch form-check-custom form-check-solid mb-3">
+                                <input class="form-check-input" type="checkbox" id="fdActive" checked />
+                                <span class="form-check-label fw-semibold text-gray-700">@T("مفعّل", "Active")</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="fd-err mt-4" data-err="form"></div>
+                </div>
+                <div class="modal-footer flex-center">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">@T("إلغاء", "Cancel")</button>
+                    <button type="submit" class="btn btn-primary"><i class="ki-outline ki-check fs-4"></i>@T("حفظ", "Save")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@section Scripts {
+<script>
+    (function () {
+        var AR = @(isAr ? "true" : "false");
+        function L(a, e) { return AR ? a : e; }
+        var form = document.getElementById('fdForm'), modalEl = document.getElementById('fdModal');
+        function clearErrors() { form.querySelectorAll('[data-err]').forEach(function (d) { d.textContent = ''; }); form.querySelectorAll('.is-invalid').forEach(function (c) { c.classList.remove('is-invalid'); }); }
+        function showErrors(errors) {
+            Object.keys(errors || {}).forEach(function (k) {
+                var d = form.querySelector('[data-err="' + k + '"]') || form.querySelector('[data-err="form"]'); if (d) d.textContent = errors[k];
+                var c = form.querySelector('[name="' + k + '"]'); if (c && c.tagName !== 'SELECT') c.classList.add('is-invalid');
+            });
+        }
+        function kind() { form.querySelectorAll('.fd-opt').forEach(function (e) { e.classList.toggle('d-none', form.fieldType.value !== 'Select'); }); }
+        form.fieldType.addEventListener('change', kind);
+        window.fdOpen = function (id) {
+            clearErrors();
+            var b = id ? document.querySelector('[data-fd="' + id + '"]') : null;
+            form.elements['id'].value = id || 0;
+            document.getElementById('fdTitle').textContent = id ? L('تعديل الحقل', 'Edit the field') : L('حقل جديد', 'New field');
+            form.label.value = b ? b.getAttribute('data-label') : '';
+            form.labelEn.value = b ? b.getAttribute('data-label-en') : '';
+            form.fieldType.value = b ? b.getAttribute('data-kind') : 'Text';
+            form.options.value = b ? b.getAttribute('data-options') : '';
+            form.optionsEn.value = b ? b.getAttribute('data-options-en') : '';
+            form.sortOrder.value = b ? b.getAttribute('data-order') : '0';
+            document.getElementById('fdRequired').checked = b ? b.getAttribute('data-required') === '1' : false;
+            document.getElementById('fdActive').checked = b ? b.getAttribute('data-active') === '1' : true;
+            $('#fdScope').val(b ? b.getAttribute('data-scope') : @Html.Raw(System.Text.Json.JsonSerializer.Serialize(type == "*" ? "" : type))).trigger('change');
+            kind();
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        };
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault(); clearErrors();
+            var local = {};
+            if (!form.label.value.trim()) local.label = L('اكتب اسم الحقل.', 'Enter the field\'s name.');
+            if (form.fieldType.value === 'Select' && !form.options.value.trim()) local.options = L('اكتب الخيارات، مفصولة بفواصل.', 'Enter the options, separated by commas.');
+            if (Object.keys(local).length) { showErrors(local); return; }
+            var name = form.label.value.trim(), forWhat = $('#fdScope option:selected').text().trim();
+            CB.confirmSave({
+                title: L('حفظ الحقل؟', 'Save the field?'),
+                text: L('«' + name + '» يُطلب في: ' + forWhat + '.' + (document.getElementById('fdRequired').checked ? ' ولا تُحفظ بيانات المهمة الإضافية دونه.' : ''),
+                        '"' + name + '" is asked for on: ' + forWhat + '.' + (document.getElementById('fdRequired').checked ? ' A task\'s additional data cannot be saved without it.' : '')),
+                confirmText: L('حفظ', 'Save')
+            }).then(function (ok) {
+                if (!ok) return;
+                var fd = new FormData(form);
+                fd.set('required', document.getElementById('fdRequired').checked);
+                fd.set('isActive', document.getElementById('fdActive').checked);
+                fetch('@Url.Action("SaveTaskField", "Tasks")', { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (res) {
+                        if (!res.ok) { showErrors(res.errors); return; }
+                        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                        CB.toast.success(L('حُفظ الحقل.', 'The field was saved.'));
+                        setTimeout(function () { location.reload(); }, 600);
+                    })
+                    .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+            });
+        });
+        form.querySelectorAll('input').forEach(function (c) { c.addEventListener('input', function () { c.classList.remove('is-invalid'); var d = form.querySelector('[data-err="' + c.name + '"]'); if (d) d.textContent = ''; }); });
+    })();
+</script>
+}

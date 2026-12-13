@@ -49,17 +49,17 @@ namespace CrossBuy.BL.Platform.Ai
 		public override string Action => HospitalActions.Lab;
 
 		public override AskText Description => AskText.Of(
-			"طلبات المعمل: العدد وفين وصلت وزمن التنفيذ، والنتايج الحرجة واللي لسه محدش استلمها",
+			"طلبات المعمل: العدد وأين وصلت وزمن التنفيذ، والنتائج الحرجة وما لم يستلمه أحد بعد",
 			"Laboratory orders: how many, how far they have got, how long they take, and the critical results — including any nobody has acknowledged",
 			"Demandes du laboratoire : nombre, avancement, délai de traitement et résultats critiques, y compris ceux qui n'ont pas été consultés");
 
 		public override AskText Rules => AskText.Of(
-			"كل سطر هنا طلب تحليل واحد، مش نتيجة واحدة — الطلب الواحد فيه أكتر من تحليل، فالعدد ده "
-			+ "عدد الطلبات · علامات النتايج نفسها (مرتفع/منخفض لكل تحليل) مش محسوبة هنا، دي على "
-			+ "مستوى تاني · زمن التنفيذ = من الطلب للاعتماد بالدقايق، ومن واقع الأختام المسجَّلة؛ "
-			+ "الطلب اللي لسه ماتعتمدش مابيدخلش في المتوسط ويتعدّ لوحده · «حرجة» معناها إن المعمل "
-			+ "علّم النتيجة كحرجة، و«اتبلّغ» معناها إن فيه حد استلمها وسجّل ده · الطلبات الملغاة "
-			+ "مش موجودة، وكل الطلبات في كل الحالات داخلة في العد.",
+			"كل سطر هنا طلب تحليل واحد لا نتيجة واحدة — فالطلب الواحد فيه أكثر من تحليل، فهذا العدد "
+			+ "عدد الطلبات · وعلامات النتائج نفسها (مرتفع/منخفض لكل تحليل) غير محسوبة هنا، فهي على "
+			+ "مستوى آخر · وزمن التنفيذ = من الطلب إلى الاعتماد بالدقائق، ومن واقع الأختام المسجَّلة؛ "
+			+ "والطلب الذي لم يُعتمد بعد لا يدخل في المتوسط ويُعدّ وحده · و«حرجة» معناها أن المعمل "
+			+ "علّم النتيجة كحرجة، و«أُبلِغ» معناها أن أحدًا استلمها وسجّل ذلك · والطلبات الملغاة "
+			+ "غير موجودة، وكل الطلبات في كل الحالات داخلة في العدّ.",
 			"Each row here is ONE lab order, not one result — an order carries several analytes, so "
 			+ "this counts ORDERS · the per-analyte flags (high/low on each result) are not counted "
 			+ "here; they live at a different grain · turnaround is order to verification in minutes, "
@@ -148,7 +148,7 @@ namespace CrossBuy.BL.Platform.Ai
 					? (arabic ? "(لا ينطبق)" : "(not applicable)")
 					: o.CriticalAcknowledgedAt != null
 						? (arabic ? "اتبلّغ" : "Acknowledged")
-						: (arabic ? "لسه محدش استلمها" : "Not acknowledged");
+						: (arabic ? "لم يستلمها أحد بعد" : "Not acknowledged");
 				// THE TWO KEYS MUST SHARE NO WORD, OR THE FILTER PICKS THE OPPOSITE ANSWER.
 				// «استلمها» was in BOTH, so «في نتايج حرجة محدش استلمها» matched the ACKNOWLEDGED
 				// rows and reported "2 اتبلّغ" to a question asking which ones nobody had taken.

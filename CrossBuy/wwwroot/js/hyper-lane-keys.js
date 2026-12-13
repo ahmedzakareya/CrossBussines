@@ -120,9 +120,9 @@
 
 	function wireGate() {
 		var g = gate(); if (!g) return;
-		var b = payBtn(); if (b) b.disabled = true;
+		var b = payBtn(); if (b && !g.classList.contains('is-ok')) b.disabled = true;
 		var ok = g.querySelector('[data-age-ok]');
-		if (ok) ok.addEventListener('click', confirmAge);
+		if (ok && !ok.dataset.ageWired) { ok.dataset.ageWired = '1'; ok.addEventListener('click', confirmAge); }
 	}
 
 	var MAP = [
@@ -241,6 +241,7 @@
 	   is untouched and the two input methods cannot drift apart. ---- */
 	function wireSteppers() {
 		$$('[data-step]').forEach(function (b) {
+			if (b.dataset.stepWired) return; b.dataset.stepWired = '1';   // re-init safe: never double-bind after an async refresh
 			b.addEventListener('click', function () {
 				var f = b.closest('form');
 				var q = f && $('input[name="qty"]', f);
@@ -266,15 +267,23 @@
 		wireGate();
 		buildStrip();
 		focusScan();
-		document.addEventListener('keydown', onKey, true);
-		// focus comes home after any click too, so a touch user's next scan still lands
-		document.addEventListener('click', function (e) {
-			var t = e.target;
-			if (t.closest && (t.closest('input') || t.closest('select') || t.closest('.lane-help'))) return;
-			setTimeout(focusScan, 0);
-		});
+		// Document-level listeners bind ONCE for the life of the page. init() is re-run after an async
+		// cart refresh to re-wire the swapped-in element handlers, and re-adding these would make a single
+		// scan or key fire twice — on a till that double-submits money. The guard is the whole safety of it.
+		if (!window.__laneDocBound) {
+			window.__laneDocBound = true;
+			document.addEventListener('keydown', onKey, true);
+			// focus comes home after any click too, so a touch user's next scan still lands
+			document.addEventListener('click', function (e) {
+				var t = e.target;
+				if (t.closest && (t.closest('input') || t.closest('select') || t.closest('.lane-help'))) return;
+				setTimeout(focusScan, 0);
+			});
+		}
 	}
 
+	// Exposed so the async cart refresh (PosLane.cshtml) can re-wire the swapped-in region without a reload.
+	window.hyperLaneInit = init;
 	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
 	else init();
 })();

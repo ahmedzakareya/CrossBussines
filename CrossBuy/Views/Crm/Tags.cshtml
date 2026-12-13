@@ -54,7 +54,7 @@
                 <div class="card card-flush mb-5">
                     <div class="card-header"><div class="card-title"><h2>@Localizer["New tag"]</h2></div></div>
                     <div class="card-body pt-2">
-                        <form asp-action="CreateTag" method="post" class="row g-3 align-items-end">
+                        <form asp-action="CreateTag" method="post" class="row g-3 align-items-end" data-cb-confirm data-cb-action="save">
                             @Html.AntiForgeryToken()
                             <div class="col-md-5">
                                 <label class="required fw-semibold fs-7 mb-1">@SR["Name"]</label>
@@ -104,7 +104,7 @@
                                                modal for it would be ceremony - and the id travels on the
                                                wire, never the name, so a rename leaves every assignment
                                                pointing at the same tag. *@
-                                            <form asp-action="RenameTag" method="post" class="d-flex align-items-center gap-2">
+                                            <form asp-action="RenameTag" method="post" class="d-flex align-items-center gap-2" data-cb-confirm data-cb-action="save">
                                                 @Html.AntiForgeryToken()
                                                 <input type="hidden" name="id" value="@t.ID" />
                                                 <span class="badge fw-bold flex-shrink-0" style="background:#E7F0FF;color:#0E4A9E;">

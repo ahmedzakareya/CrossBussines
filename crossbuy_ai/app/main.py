@@ -6,7 +6,7 @@ open, and protected routes reject calls without the shared secret.
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import anomaly, assist, calls, compose, diag, forecast, inventory, reorder, speech, understand
+from app.routers import anomaly, assist, calls, compose, diag, forecast, inventory, reorder, speech, understand, vision
 from app.security import require_secret
 
 app = FastAPI(
@@ -82,6 +82,7 @@ app.include_router(understand.router)
 # question, and constrained by a grammar to the columns that surface just declared.
 app.include_router(compose.router)
 app.include_router(speech.router)   # speech to text: a voice message becomes words (Whisper, on this machine)
+app.include_router(vision.router)   # a photographed supplier invoice -> draft fields (Windows OCR + local model)
 app.include_router(calls.router)    # call summaries: a recorded call's words and summary, in the background
 app.include_router(assist.router)   # the assistant in a conversation (summary, questions) and message translation
 

@@ -1,0 +1,19 @@
+{"unit": "dental-p0b-kits", "strings": {
+ "This work's kit has already left the store": {"ar": "خرجت مستلزمات هذا العمل من المخزن من قبل", "en": "This work's kit has already left the store", "fr": "Le kit de ce soin est déjà sorti du magasin"},
+ "The kit is issued when the work is done": {"ar": "تُصرف المستلزمات عند إنجاز العمل", "en": "The kit is issued when the work is done", "fr": "Le kit est délivré une fois le soin réalisé"},
+ "This procedure has no kit set": {"ar": "لم تُحدد مستلزمات لهذا الإجراء", "en": "This procedure has no kit set", "fr": "Aucun kit n'est défini pour cet acte"},
+ "Choose the dental store first": {"ar": "اختر مخزن الأسنان أولًا", "en": "Choose the dental store first", "fr": "Choisissez d'abord le magasin dentaire"},
+ "The dental kit columns are not created yet (hospital_dental_p0b_kits.sql)": {"ar": "أعمدة مستلزمات الأسنان غير منشأة بعد (hospital_dental_p0b_kits.sql)", "en": "The dental kit columns are not created yet (hospital_dental_p0b_kits.sql)", "fr": "Les colonnes des kits dentaires ne sont pas encore créées (hospital_dental_p0b_kits.sql)"},
+ "Map the cost-of-goods account of this item's inventory category first": {"ar": "حدد حساب تكلفة البضاعة لفئة هذا الصنف في المخزون أولًا", "en": "Map the cost-of-goods account of this item's inventory category first", "fr": "Associez d'abord le compte de coût des marchandises de la catégorie de cet article"},
+ "The kit could not come back into the store: {0}": {"ar": "تعذر إرجاع المستلزمات إلى المخزن: {0}", "en": "The kit could not come back into the store: {0}", "fr": "Le kit n'a pas pu revenir au magasin : {0}"},
+ "Kit issued": {"ar": "صُرفت المستلزمات", "en": "Kit issued", "fr": "Kit délivré"},
+ "Kit not issued": {"ar": "لم تُصرف المستلزمات", "en": "Kit not issued", "fr": "Kit non délivré"},
+ "Issue the kit": {"ar": "اصرف المستلزمات", "en": "Issue the kit", "fr": "Délivrer le kit"},
+ "Issue the kit of \"{0}\" from the dental store?": {"ar": "هل تصرف مستلزمات «{0}» من مخزن الأسنان؟", "en": "Issue the kit of \"{0}\" from the dental store?", "fr": "Délivrer le kit de « {0} » depuis le magasin dentaire ?"},
+ "Consumables": {"ar": "المستلزمات", "en": "Consumables", "fr": "Consommables"},
+ "When a procedure is marked done, its kit leaves the dental store and its cost is booked": {"ar": "عند إنجاز الإجراء تخرج مستلزماته من مخزن الأسنان وتُقيد تكلفتها", "en": "When a procedure is marked done, its kit leaves the dental store and its cost is booked", "fr": "Quand un acte est réalisé, son kit sort du magasin dentaire et son coût est comptabilisé"},
+ "Dental store": {"ar": "مخزن الأسنان", "en": "Dental store", "fr": "Magasin dentaire"},
+ "A kit is an inventory item with a bill of materials listing the consumables: create it in Inventory first": {"ar": "المستلزمات صنف في المخزون له قائمة مكونات تحدد المواد المستهلكة: أنشئه في المخزون أولًا", "en": "A kit is an inventory item with a bill of materials listing the consumables: create it in Inventory first", "fr": "Un kit est un article de stock avec une nomenclature des consommables : créez-le d'abord dans l'inventaire"},
+ "Kit": {"ar": "المستلزمات", "en": "Kit", "fr": "Kit"},
+ "Save the dental store and the procedures' kits?": {"ar": "هل تحفظ مخزن الأسنان ومستلزمات الإجراءات؟", "en": "Save the dental store and the procedures' kits?", "fr": "Enregistrer le magasin dentaire et les kits des actes ?"}
+}}

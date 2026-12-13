@@ -745,6 +745,26 @@ namespace CrossBuy.BL
 			if (!ok) return (false, err, null);   // stock already out; JE failed → report (caller can void)
 			ret.JournalEntryId = entry!.ID;
 			await _context.SaveChangesAsync();
+			// Platform Kernel: this writer has no transaction of its own, so the fact gets one (or joins the caller's).
+			await using (var etx = await ScopedTx.BeginOrJoinAsync(_context))
+			{
+				await _events.RecordAsync(new CrossBuy.Models.Platform.BusinessEventRecord
+				{
+					EntityCode = CrossBuy.BL.Platform.EntityRegistry.PurchaseReturn,
+					EntityId = ret.ID,
+					EventType = CrossBuy.BL.Platform.PurchaseReturnEvents.Created,
+					PayloadVersion = CrossBuy.Models.Platform.ReturnDocEventPayload.Version,
+					Visibility = CrossBuy.Models.Platform.BusinessEventVisibility.Internal,
+					DedupKey = $"PurchaseReturn.Created:{ret.ID}:{entry.ID}",
+					Payload = new CrossBuy.Models.Platform.ReturnDocEventPayload
+					{
+						ReturnNo = ret.ReturnNo, Total = ret.GrandTotal, PartyName = ven.Name,
+						AgainstInvoiceNo = ret.OriginalInvoiceId == null ? null : await _context.PurchaseInvoices.AsNoTracking().Where(i => i.ID == ret.OriginalInvoiceId && i.CompanyID == companyId).Select(i => i.InvoiceNo).FirstOrDefaultAsync(),
+						JournalNumber = entry.EntryNo,
+					},
+				});
+				await etx.CommitAsync();
+			}
 			return (true, null, ret);
 		}
 
@@ -822,6 +842,25 @@ namespace CrossBuy.BL
 			if (!ok) return (false, err, null);
 			ret.JournalEntryId = entry!.ID;
 			await _context.SaveChangesAsync();
+			await using (var etx = await ScopedTx.BeginOrJoinAsync(_context))
+			{
+				await _events.RecordAsync(new CrossBuy.Models.Platform.BusinessEventRecord
+				{
+					EntityCode = CrossBuy.BL.Platform.EntityRegistry.PurchaseReturn,
+					EntityId = ret.ID,
+					EventType = CrossBuy.BL.Platform.PurchaseReturnEvents.Updated,
+					PayloadVersion = CrossBuy.Models.Platform.ReturnDocEventPayload.Version,
+					Visibility = CrossBuy.Models.Platform.BusinessEventVisibility.Internal,
+					DedupKey = $"PurchaseReturn.Updated:{ret.ID}:{entry.ID}",
+					Payload = new CrossBuy.Models.Platform.ReturnDocEventPayload
+					{
+						ReturnNo = ret.ReturnNo, Total = ret.GrandTotal, PartyName = ven.Name,
+						AgainstInvoiceNo = ret.OriginalInvoiceId == null ? null : await _context.PurchaseInvoices.AsNoTracking().Where(i => i.ID == ret.OriginalInvoiceId && i.CompanyID == companyId).Select(i => i.InvoiceNo).FirstOrDefaultAsync(),
+						JournalNumber = entry.EntryNo,
+					},
+				});
+				await etx.CommitAsync();
+			}
 			await tx.CommitAsync();
 			return (true, null, ret);
 		}
@@ -867,7 +906,7 @@ namespace CrossBuy.BL
 			var openInvoices = await (from i in _context.PurchaseInvoices.AsNoTracking()
 									  where i.CompanyID == companyId && i.VendorId == vendorId && i.Status == "Posted" && (i.CurrencyId ?? functional) == cur
 									  orderby i.InvoiceDate, i.ID
-									  select new { i.ID, i.GrandTotal, i.ExchangeRate }).ToListAsync();
+									  select new { i.ID, i.GrandTotal, i.ExchangeRate, i.InvoiceNo }).ToListAsync();
 			var settledByInv = (await _context.PaymentAllocations.AsNoTracking().Where(a => a.CompanyID == companyId)
 								.GroupBy(a => a.PurchaseInvoiceId).Select(g => new { Inv = g.Key, F = g.Sum(x => x.ForeignAmount) }).ToListAsync())
 								.ToDictionary(x => x.Inv, x => x.F);
@@ -915,6 +954,38 @@ namespace CrossBuy.BL
 			pay.JournalEntryId = entry!.ID;
 			if (allocs.Count > 0) _context.PaymentAllocations.AddRange(allocs);
 			await _context.SaveChangesAsync();
+			// Platform Kernel: the durable fact, inside this transaction and before the commit (no swallow).
+			await _events.RecordAsync(new CrossBuy.Models.Platform.BusinessEventRecord
+			{
+				EntityCode = CrossBuy.BL.Platform.EntityRegistry.Payment,
+				EntityId = pay.ID,
+				EventType = CrossBuy.BL.Platform.PaymentEvents.Created,
+				PayloadVersion = CrossBuy.Models.Platform.MoneyDocEventPayload.Version,
+				Visibility = CrossBuy.Models.Platform.BusinessEventVisibility.Internal,
+				DedupKey = $"Payment.Created:{pay.ID}",
+				Payload = new CrossBuy.Models.Platform.MoneyDocEventPayload
+				{
+					DocNo = pay.PaymentNo, Amount = pay.Amount, Method = method, PartyName = ven.Name,
+					JournalNumber = entry.EntryNo,
+				},
+			});
+			// What it settled: one fact per invoice, so the voucher's history names each one (same moment, same fate).
+			var invNo = openInvoices.ToDictionary(i => i.ID, i => i.InvoiceNo);
+			foreach (var a in allocs)
+				await _events.RecordAsync(new CrossBuy.Models.Platform.BusinessEventRecord
+				{
+					EntityCode = CrossBuy.BL.Platform.EntityRegistry.Payment,
+					EntityId = pay.ID,
+					EventType = CrossBuy.BL.Platform.PaymentEvents.Allocated,
+					PayloadVersion = CrossBuy.Models.Platform.MoneyDocEventPayload.Version,
+					Visibility = CrossBuy.Models.Platform.BusinessEventVisibility.Internal,
+					DedupKey = $"Payment.Allocated:{a.ID}",
+					Payload = new CrossBuy.Models.Platform.MoneyDocEventPayload
+					{
+						DocNo = pay.PaymentNo, Amount = a.ForeignAmount, Method = method,
+						AppliedToId = a.PurchaseInvoiceId, AppliedToNo = invNo.GetValueOrDefault(a.PurchaseInvoiceId) ?? ("#" + a.PurchaseInvoiceId),
+					},
+				});
 			await tx.CommitAsync();
 			return (true, null);
 		}

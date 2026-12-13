@@ -58,7 +58,9 @@ namespace CrossBuy.BL.Hospital
 		public const string NoTables = "The discharge summary is not installed yet (hospital_h55_discharge_summary.sql).";
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;
-		public HospitalDischargeService(CrossDbContext db, IHospitalAccessService access) { _db = db; _access = access; }
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Tasks hub §9.31 (optional)
+
+		public HospitalDischargeService(CrossDbContext db, IHospitalAccessService access, CrossBuy.BL.Platform.IBusinessEventService? events = null) { _db = db; _access = access; _events = events; }
 		private Task<bool> Can(BusinessContext ctx, string action, CancellationToken ct) => _access.CanAsync(ctx, action, null, ct);
 		private IQueryable<HospitalDischargeSummary> Summaries(BusinessContext ctx) => _db.Set<HospitalDischargeSummary>().Where(s => s.CompanyId == ctx.CompanyId);
 		private static string? Clip(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(max, s.Trim().Length)];
@@ -135,9 +137,15 @@ namespace CrossBuy.BL.Hospital
 			if (HospitalDischargeRules.SignRefusal(input, HospitalNursingService.UtcToWard(nowUtc)) is string why) return HospitalResult.Fail(why);
 			var saved = await SaveAsync(ctx, admissionId, input, employeeId, nowUtc, ct);
 			if (!saved.Ok) return saved;
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			int n = await Summaries(ctx).Where(s => s.ID == saved.Id && s.Status == HospitalDischargeSummaryStatus.Draft)
 				.ExecuteUpdateAsync(u => u.SetProperty(s => s.Status, HospitalDischargeSummaryStatus.Signed).SetProperty(s => s.SignedAt, nowUtc).SetProperty(s => s.SignedByEmployeeId, employeeId), ct);
-			return n == 1 ? HospitalResult.Success(saved.Id!.Value) : HospitalResult.Fail(HospitalNursingService.ConcurrentChange);
+			if (n != 1) return HospitalResult.Fail(HospitalNursingService.ConcurrentChange);
+			// Tasks hub §9.31: the signed summary is the doctor's work on this stay
+			await CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, CrossBuy.BL.Platform.EntityRegistry.HospitalAdmission, admissionId, CrossBuy.BL.Platform.Orchestration.HospitalStayWorkEvents.SummarySigned,
+				new CrossBuy.BL.Platform.Orchestration.HospitalStayWorkPayload(null, nowUtc), ctx.CompanyId, "once", nowUtc, ct);
+			await tx.CommitAsync();
+			return HospitalResult.Success(saved.Id!.Value);
 		}
 	}
 }

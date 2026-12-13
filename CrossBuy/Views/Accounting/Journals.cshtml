@@ -15,6 +15,11 @@
             </ul>
         </div>
         <div class="d-flex gap-2">
+@await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+    CrossBuy.BL.Platform.Ai.Pages.AccJournalsPage.PageKey,
+    isAr ? "قيود اليومية" : "Journal entries",
+    Url.Action("AiReport", "Accounting")!, Url.Action("AiActions", "Accounting")!, Url.Action("AiPlan", "Accounting")!,
+    Url.Action("AiRun", "Accounting")!, Url.Action("AiChat", "Accounting")!))
             <a href="@Url.Action("TrialBalance","Accounting")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-questionnaire-tablet fs-3"></i>@Localizer["Trial Balance"]</a>
             <a href="@Url.Action("CreateJournal","Accounting")" class="btn btn-sm btn-primary"><i class="ki-outline ki-plus fs-2"></i>@Localizer["New Entry"]</a>
         </div>

@@ -1,0 +1,275 @@
+@model List<CrossBuy.BL.TasksHub.TaskStageDef>
+@using CrossBuy.BL.TasksHub
+@using CrossBuy.Models.Context.Tasks
+@{
+    @* STAGES PER TASK TYPE (Tasks hub §10.12). A type's own stages, each meaning one of the three statuses, with the stages
+       a task may move to next. Same shell, list and modal as /Tasks/Fields: every save asks first (CB.confirmSave) and
+       every refusal lands in red under its own field. *@
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    var typeOptions = ViewBag.TypeOptions as IReadOnlyList<TaskTeamTypeOption> ?? Array.Empty<TaskTeamTypeOption>();
+    var counts = ViewBag.Counts as Dictionary<string, int> ?? new();
+    var allStages = ViewBag.AllStages as List<TaskStageDef> ?? new();
+    string type = ViewBag.Type as string ?? "";
+    string q = ViewBag.Q as string ?? "";
+    int page = (int)(ViewBag.Page ?? 1), pages = (int)(ViewBag.Pages ?? 1), total = (int)(ViewBag.Total ?? 0);
+    ViewData["Title"] = T("مراحل العمل", "Work stages");
+    var currentType = typeOptions.FirstOrDefault(o => o.Code == type);
+    string typeName = currentType == null ? type : T(currentType.NameAr, currentType.NameEn);
+    Func<string, string> CatName = c => c switch
+    {
+        TaskStatuses.New => T("جديدة", "New"),
+        TaskStatuses.Done => T("منجزة", "Done"),
+        _ => T("قيد التنفيذ", "In progress"),
+    };
+    Func<string, string> CatBadge = c => c switch { TaskStatuses.New => "badge-light-info", TaskStatuses.Done => "badge-primary", _ => "badge-light-primary" };
+    Func<string, string> StageName = code => { var s = allStages.FirstOrDefault(x => x.Code == code); return s == null ? code : T(s.NameAr, s.NameEn ?? s.NameAr); };
+}
+<style>
+    .st-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
+    .st-err:empty { display: none; }
+    .st-flow { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+    .st-flow .badge { font-size: .8rem; }
+</style>
+<div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2">
+    <div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T("مراحل العمل", "Work stages")</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="/Tasks/Index" class="text-muted text-hover-primary">@T("المهام", "Tasks")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@T("مراحل العمل", "Work stages")</li></ul>
+            <span class="text-muted fs-7">@T("لكل نوع من المهام مراحله الخاصة إن شئت، مثل «استلام» ثم «فحص» ثم «إصلاح» ثم «تسليم». كل مرحلة تعني إحدى الحالات الثلاث (جديدة، قيد التنفيذ، منجزة)، فتتغيّر حالة المهمة معها وتبقى التقارير والقواعد كما هي. والنوع الذي بلا مراحل يبقى على الحالات الثلاث.", "Each task type may have its own stages, such as \"Received\" then \"Inspect\" then \"Repair\" then \"Hand back\". Every stage means one of the three statuses (new, in progress, done), so the task's status moves with it and reports and rules stay as they are. A type with no stages keeps the three statuses.")</span>
+        </div>
+    </div>
+</div>
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-fluid">
+        <div class="card card-flush">
+            <div class="card-header align-items-center py-4 gap-2">
+                <form method="get" class="d-flex flex-wrap align-items-center gap-3" role="search">
+                    <select name="type" class="form-select form-select-solid form-select-sm w-275px" data-control="select2" onchange="this.form.submit()" aria-label="@T("نوع المهمة", "Task type")">
+                        @foreach (var g in typeOptions.GroupBy(o => T(o.ModuleAr, o.ModuleEn)))
+                        {
+                            <optgroup label="@g.Key">
+                                @foreach (var o in g) { <option value="@o.Code" selected="@(o.Code == type)">@T(o.NameAr, o.NameEn)@(counts.TryGetValue(o.Code, out var n) ? T($" · {n} مراحل", $" · {n} stages") : "")</option> }
+                            </optgroup>
+                        }
+                    </select>
+                    <div class="d-flex align-items-center position-relative">
+                        <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                        <input type="search" name="q" value="@q" class="form-control form-control-solid form-control-sm w-200px ps-12" placeholder="@T("ابحث باسم المرحلة", "Search by name")" aria-label="@T("ابحث باسم المرحلة", "Search by name")" />
+                    </div>
+                </form>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="text-muted fs-7">@T("العدد:", "Count:") @total</span>
+                    @if (type != "") { <button type="button" class="btn btn-sm btn-primary" onclick="stOpen(0)"><i class="ki-outline ki-plus-square fs-4"></i>@T("مرحلة جديدة", "New stage")</button> }
+                </div>
+            </div>
+            <div class="card-body pt-0">
+                @if (allStages.Any(s => s.IsActive))
+                {
+                    <div class="st-flow mb-5 p-4 rounded bg-light">
+                        <span class="text-muted fs-7 me-2">@T("المسار:", "Flow:")</span>
+                        @foreach (var (s, i) in allStages.Where(s => s.IsActive).Select((s, i) => (s, i)))
+                        {
+                            if (i > 0) { <i class="ki-outline @(isAr ? "ki-arrow-left" : "ki-arrow-right") text-gray-500"></i> }
+                            <span class="badge @CatBadge(s.Category)">@T(s.NameAr, s.NameEn ?? s.NameAr)</span>
+                        }
+                    </div>
+                }
+                @if (Model.Count == 0)
+                {
+                    <div class="text-center py-15">
+                        <i class="ki-outline ki-route fs-3x text-gray-400"></i>
+                        <div class="fs-5 fw-bold text-gray-700 mt-4">@(string.IsNullOrEmpty(q) ? T("لا مراحل لهذا النوع", "This type has no stages") : T("لا مرحلة بهذا الاسم", "No stage by that name"))</div>
+                        <div class="text-muted fs-7 mt-1">@T("مهام هذا النوع تمرّ بالحالات الثلاث فقط. أضف مرحلة لتعطيه مسار عمل خاصًا به.", "This type's tasks go through the three statuses only. Add a stage to give it its own flow.")</div>
+                    </div>
+                }
+                else
+                {
+                    <table class="table align-middle table-row-dashed fs-6 gy-4 mb-0">
+                        <thead>
+                            <tr class="text-start text-gray-500 fw-bold fs-7 text-uppercase gs-0 text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                                <th class="text-center">@T("الترتيب", "Order")</th><th>@T("المرحلة", "Stage")</th><th>@T("تعني", "Means")</th>
+                                <th>@T("تنتقل منها إلى", "Moves on to")</th><th class="text-center">@T("مهام مفتوحة فيها", "Open tasks in it")</th><th>@T("الحالة", "Status")</th><th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var s in Model)
+                            {
+                                <tr>
+                                    <td class="text-center">@s.SortOrder</td>
+                                    <td><span class="fw-bold text-gray-800" dir="auto">@T(s.NameAr, s.NameEn ?? s.NameAr)</span><div class="text-muted fs-8" dir="ltr">@s.Code</div></td>
+                                    <td><span class="badge @CatBadge(s.Category)">@CatName(s.Category)</span></td>
+                                    <td class="text-gray-700">@(s.NextCodes.Count == 0 ? T("أي مرحلة", "Any stage") : string.Join(T("، ", ", "), s.NextCodes.Select(StageName)))</td>
+                                    <td class="text-center fw-semibold">@s.OpenTasks</td>
+                                    <td><span class="badge @(s.IsActive ? "badge-light-primary" : "badge-light-secondary text-gray-700")">@(s.IsActive ? T("مفعّلة", "Active") : T("موقوفة", "Stopped"))</span></td>
+                                    <td class="text-end text-nowrap">
+                                        <button type="button" class="btn btn-sm btn-light-primary" onclick="stOpen(@s.Id)" data-st="@s.Id"
+                                            data-code="@s.Code" data-name-ar="@s.NameAr" data-name-en="@(s.NameEn ?? "")" data-cat="@s.Category" data-order="@s.SortOrder"
+                                            data-next="@string.Join(",", s.NextCodes)" data-active="@(s.IsActive ? "1" : "0")"><i class="ki-outline ki-pencil fs-6"></i>@T("تعديل", "Edit")</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                    @if (pages > 1)
+                    {
+                        <ul class="pagination justify-content-center mt-5">
+                            @for (int pg = 1; pg <= pages; pg++)
+                            {
+                                <li class="page-item @(pg == page ? "active" : "")"><a class="page-link" href="?type=@Uri.EscapeDataString(type)&q=@Uri.EscapeDataString(q)&page=@pg">@pg</a></li>
+                            }
+                        </ul>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (type != "")
+{
+<div class="modal fade" id="stModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered mw-650px">
+        <div class="modal-content">
+            <form id="stForm" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="0" />
+                <input type="hidden" name="TypeCode" value="@type" />
+                <div class="modal-header">
+                    <h2 class="fw-bold m-0" id="stTitle">@T("مرحلة جديدة", "New stage")</h2>
+                    <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")"><i class="ki-outline ki-cross fs-1"></i></button>
+                </div>
+                <div class="modal-body py-8 px-lg-10">
+                    <div class="text-muted fs-7 mb-5">@T("النوع:", "Type:") <span class="fw-bold text-gray-800">@typeName</span></div>
+                    <div class="row g-5">
+                        <div class="col-md-6">
+                            <label class="form-label required" for="stNameAr">@T("اسم المرحلة (عربي)", "Name (Arabic)")</label>
+                            <input id="stNameAr" name="NameAr" class="form-control form-control-solid" maxlength="100" dir="auto" />
+                            <div class="st-err" data-err="nameAr"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="stNameEn">@T("اسم المرحلة (إنجليزي)", "Name (English)")</label>
+                            <input id="stNameEn" name="NameEn" class="form-control form-control-solid" maxlength="100" dir="auto" />
+                            <div class="st-err" data-err="nameEn"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label required" for="stCode">@T("الرمز", "Code")</label>
+                            <input id="stCode" name="Code" class="form-control form-control-solid" maxlength="40" dir="ltr" placeholder="inspect" />
+                            <div class="form-text">@T("حروف إنجليزية وأرقام، ولا يتغيّر بعد الإنشاء.", "English letters and digits; fixed once created.")</div>
+                            <div class="st-err" data-err="code"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label required" for="stCat">@T("تعني الحالة", "Means the status")</label>
+                            <select id="stCat" name="Category" class="form-select form-select-solid">
+                                @foreach (var c in new[] { TaskStatuses.New, TaskStatuses.InProgress, TaskStatuses.Done }) { <option value="@c">@CatName(c)</option> }
+                            </select>
+                            <div class="st-err" data-err="category"></div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="stNext">@T("تنتقل منها إلى", "Moves on to")</label>
+                            <select id="stNext" name="NextCodes" multiple class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#stModal" data-close-on-select="false" data-placeholder="@T("أي مرحلة", "Any stage")">
+                                @foreach (var s in allStages) { <option value="@s.Code">@T(s.NameAr, s.NameEn ?? s.NameAr)</option> }
+                            </select>
+                            <div class="form-text">@T("اتركه فارغًا لتنتقل المهمة منها إلى أي مرحلة.", "Leave it empty to let a task move from it to any stage.")</div>
+                            <div class="st-err" data-err="nextCodes"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="stOrder">@T("الترتيب", "Order")</label>
+                            <input id="stOrder" name="SortOrder" type="number" min="0" max="999" class="form-control form-control-solid" value="0" />
+                        </div>
+                        <div class="col-md-6 d-flex align-items-end">
+                            <label class="form-check form-switch form-check-custom form-check-solid mb-3">
+                                <input class="form-check-input" type="checkbox" id="stActive" checked />
+                                <span class="form-check-label fw-semibold text-gray-700">@T("مفعّلة", "Active")</span>
+                            </label>
+                        </div>
+                        <div class="col-12"><div class="st-err" data-err="isActive"></div></div>
+                    </div>
+                    <div class="st-err mt-4" data-err="form"></div>
+                </div>
+                <div class="modal-footer flex-center">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">@T("إلغاء", "Cancel")</button>
+                    <button type="submit" class="btn btn-primary"><i class="ki-outline ki-check fs-4"></i>@T("حفظ", "Save")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+}
+@section Scripts {
+@if (type != "")
+{
+<script>
+    (function () {
+        var AR = @(isAr ? "true" : "false");
+        function L(a, e) { return AR ? a : e; }
+        var TYPE_NAME = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(typeName));
+        var form = document.getElementById('stForm'), modalEl = document.getElementById('stModal');
+        var FIELD = { nameAr: '#stNameAr', nameEn: '#stNameEn', code: '#stCode', category: '#stCat', isActive: '#stActive' };
+        function clearErrors() { form.querySelectorAll('[data-err]').forEach(function (d) { d.textContent = ''; }); form.querySelectorAll('.is-invalid').forEach(function (c) { c.classList.remove('is-invalid'); }); }
+        function showErrors(errors) {
+            Object.keys(errors || {}).forEach(function (k) {
+                var d = form.querySelector('[data-err="' + k + '"]') || form.querySelector('[data-err="form"]'); if (d) d.textContent = errors[k];
+                var c = FIELD[k] && form.querySelector(FIELD[k]); if (c) c.classList.add('is-invalid');
+            });
+        }
+        window.stOpen = function (id) {
+            clearErrors();
+            var b = id ? document.querySelector('[data-st="' + id + '"]') : null;
+            form.elements['Id'].value = id || 0;
+            document.getElementById('stTitle').textContent = id ? L('تعديل المرحلة', 'Edit the stage') : L('مرحلة جديدة', 'New stage');
+            form.NameAr.value = b ? b.getAttribute('data-name-ar') : '';
+            form.NameEn.value = b ? b.getAttribute('data-name-en') : '';
+            form.Code.value = b ? b.getAttribute('data-code') : '';
+            form.Code.readOnly = !!b;
+            form.Category.value = b ? b.getAttribute('data-cat') : 'InProgress';
+            form.SortOrder.value = b ? b.getAttribute('data-order') : String(@(allStages.Count == 0 ? 10 : allStages.Max(s => s.SortOrder) + 10));
+            document.getElementById('stActive').checked = b ? b.getAttribute('data-active') === '1' : true;
+            var own = b ? b.getAttribute('data-code') : null;
+            // A stage never moves to itself: hide it from its own list.
+            form.querySelectorAll('#stNext option').forEach(function (o) { o.disabled = o.value === own; });
+            $('#stNext').val(b && b.getAttribute('data-next') ? b.getAttribute('data-next').split(',') : []).trigger('change');
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        };
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault(); clearErrors();
+            var local = {};
+            if (!form.NameAr.value.trim()) local.nameAr = L('اسم المرحلة بالعربية مطلوب.', 'The Arabic stage name is required.');
+            var code = form.Code.value.trim();
+            if (!code) local.code = L('رمز المرحلة مطلوب.', 'The stage code is required.');
+            else if (!/^[A-Za-z0-9_-]{1,40}$/.test(code)) local.code = L('الرمز حروف إنجليزية وأرقام و _ أو - فقط.', 'The code is English letters, digits, _ or - only.');
+            if (Object.keys(local).length) { showErrors(local); return; }
+            var next = $('#stNext').val() || [];
+            var name = form.NameAr.value.trim(), cat = form.Category.options[form.Category.selectedIndex].text;
+            var nextTxt = next.length ? next.map(function (c) { return form.querySelector('#stNext option[value="' + c + '"]').textContent.trim(); }).join(L('، ', ', ')) : L('أي مرحلة', 'any stage');
+            CB.confirmSave({
+                title: form.elements['Id'].value !== '0' ? L('حفظ تعديلات المرحلة؟', 'Save the stage changes?') : L('إضافة المرحلة؟', 'Add the stage?'),
+                text: L('مرحلة «' + name + '» في مهام «' + TYPE_NAME + '» تعني «' + cat + '»، وتنتقل منها المهمة إلى: ' + nextTxt + '.',
+                        'Stage "' + name + '" of "' + TYPE_NAME + '" tasks means "' + cat + '"; a task moves on from it to: ' + nextTxt + '.'),
+                confirmText: L('حفظ', 'Save')
+            }).then(function (ok) {
+                if (!ok) return;
+                var fd = new FormData(form);
+                fd.delete('NextCodes'); next.forEach(function (c) { fd.append('NextCodes', c); });
+                fd.set('IsActive', document.getElementById('stActive').checked ? 'true' : 'false');
+                fetch('@Url.Action("SaveTaskStage", "Tasks")', { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (res) {
+                        if (!res.ok) { showErrors(res.errors); return; }
+                        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                        CB.toast.success(L('حُفظت المرحلة.', 'The stage was saved.'));
+                        setTimeout(function () { location.reload(); }, 600);
+                    })
+                    .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+            });
+        });
+        form.querySelectorAll('input,select').forEach(function (c) {
+            c.addEventListener('input', function () { c.classList.remove('is-invalid'); });
+            c.addEventListener('change', function () { c.classList.remove('is-invalid'); });
+        });
+        $('#stNext').on('change', function () { form.querySelector('[data-err="nextCodes"]').textContent = ''; });
+    })();
+</script>
+}
+}

@@ -25,7 +25,9 @@ namespace CrossBuy.Controllers
         }
 
         // Only low-priority/chatty categories may be muted — operational & approval alerts can never be hidden.
-        private static readonly string[] MutableCategories = { "Chat", "CRM" };
+        // "Assistant": the background agents only SUGGEST (each is a plan the person confirms), so turning them off
+        // hides no operational fact.
+        private static readonly string[] MutableCategories = { "Chat", "CRM", "Assistant" };
 
         [HttpGet]
         public async Task<IActionResult> Prefs()

@@ -25,7 +25,7 @@
     int boardCap = (int)(ViewBag.BoardCap ?? 500);
     ViewData["Title"] = T("لوحة المهام", "Task board");
 
-    Func<string, string> pc = p => p switch { "Low" => "secondary", "High" => "warning", "Urgent" => "danger", _ => "info" };
+    Func<string, string> pc = p => p switch { "Low" => "secondary", "High" => "primary", "Urgent" => "danger", _ => "info" };
     Func<string, string> pl = p => p switch { "Low" => T("منخفضة", "Low"), "High" => T("عالية", "High"), "Urgent" => T("عاجلة", "Urgent"), _ => T("متوسطة", "Medium") };
 
     // The three columns are the three statuses TaskService already accepts. The board does not invent
@@ -101,9 +101,9 @@
     @if (capped)
     {
         @* Say the cap out loud. A board that silently dropped cards would read as an empty column. *@
-        <div class="alert alert-warning d-flex align-items-center py-3 mb-5">
-            <i class="ki-outline ki-information-5 fs-2 text-warning me-3"></i>
-            <span>@T($"Only the first {boardCap} tasks are shown. Use the filters to narrow the results.", $"Only the first {boardCap} tasks are shown. Use the filters to narrow the board.")</span>
+        <div class="notice d-flex align-items-center bg-light-primary rounded border-primary border border-dashed p-4 mb-5">
+            <i class="ki-outline ki-information-5 fs-2 text-primary me-3"></i>
+            <span>@T($"تُعرض أول {boardCap} مهمة فقط. استخدم عوامل التصفية لتضييق اللوحة.", $"Only the first {boardCap} tasks are shown. Use the filters to narrow the board.")</span>
         </div>
     }
 
@@ -172,7 +172,7 @@
                                     {
                                         @* Honest about the state the sweep will act on next, rather than pretending
                                            it has already happened. *@
-                                        <div class="d-flex align-items-center text-warning fs-8 mb-2" data-cb-escalation-pending="1">
+                                        <div class="d-flex align-items-center text-primary fs-8 mb-2" data-cb-escalation-pending="1">
                                             <i class="ki-outline ki-time fs-7 me-1"></i>
                                             <span>@T("في انتظار التصعيد", "Escalation pending")</span>
                                         </div>

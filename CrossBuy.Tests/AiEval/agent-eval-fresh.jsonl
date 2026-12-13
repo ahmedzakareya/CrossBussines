@@ -1,0 +1,191 @@
+{"id": "fresh.acc.receipt-01", "text": "قبضنا ٧٥٠ من مطعم سنابل بشيك", "lang": "msa", "on": "acc.receipts", "expect": "do", "act": "acc.receipt"}
+{"id": "fresh.acc.receipt-02", "text": "وصلنا من فندق الفنار ١٢٠٠ كاش، سجلها", "lang": "gulf", "on": "acc.receipts", "expect": "do", "act": "acc.receipt"}
+{"id": "fresh.acc.receipt-03", "text": "سجل receipt بـ 400 من شركة الأفق", "lang": "mixed", "on": "acc.receipts", "expect": "do", "act": "acc.receipt"}
+{"id": "fresh.crm.deal.move-01", "text": "حرّك صفقة أجهزة التكييف لمرحلة العرض", "lang": "eg", "on": "crm.opportunities", "expect": "do", "act": "crm.deal.move"}
+{"id": "fresh.crm.deal.move-02", "text": "move the Fanar Hotel deal to won", "lang": "en", "on": "crm.opportunities", "expect": "do", "act": "crm.deal.move"}
+{"id": "fresh.crm.deal.move-03", "text": "ودّ صفقة مطعم سنابل لمرحلة التفاوض", "lang": "gulf", "on": "crm.opportunities", "expect": "do", "act": "crm.deal.move"}
+{"id": "fresh.crm.activity.log-01", "text": "سجّل اجتماعًا مع فندق الفنار يوم الأحد", "lang": "msa", "on": "crm.opportunities", "expect": "do", "act": "crm.activity.log"}
+{"id": "fresh.crm.activity.log-02", "text": "سجل إني كلمت شركة الأفق النهارده الصبح", "lang": "eg", "on": "crm.opportunities", "expect": "do", "act": "crm.activity.log"}
+{"id": "fresh.crm.activity.log-03", "text": "log a call with Blue Wave Trading for next Monday", "lang": "en", "on": "crm.opportunities", "expect": "do", "act": "crm.activity.log"}
+{"id": "fresh.appt.cancel-01", "text": "أبي ألغي موعد منيرة العتيبي بكرة", "lang": "gulf", "on": "hospital.appointments", "expect": "do", "act": "appt.cancel"}
+{"id": "fresh.appt.cancel-02", "text": "cancel موعد حمدي الشافعي اللي الساعة ٩", "lang": "mixed", "on": "hospital.appointments", "expect": "do", "act": "appt.cancel"}
+{"id": "fresh.appt.cancel-03", "text": "يُلغى موعد جواهر الكندري لهذا اليوم", "lang": "msa", "on": "hospital.appointments", "expect": "do", "act": "appt.cancel"}
+{"id": "fresh.appt.reschedule-01", "text": "أخّر ميعاد حمدي الشافعي لبعد بكرة", "lang": "eg", "on": "hospital.appointments", "expect": "do", "act": "appt.reschedule"}
+{"id": "fresh.appt.reschedule-02", "text": "push Tariq Malik appointment to Sunday", "lang": "en", "on": "hospital.appointments", "expect": "do", "act": "appt.reschedule"}
+{"id": "fresh.appt.reschedule-03", "text": "غيّر موعد منيرة العتيبي ليوم الأربعاء", "lang": "gulf", "on": "hospital.appointments", "expect": "do", "act": "appt.reschedule"}
+{"id": "fresh.appt.callnext-01", "text": "نادي اللي بعده عند د. ليلى فهمي", "lang": "gulf", "on": "hospital.appointments", "expect": "do", "act": "appt.callnext"}
+{"id": "fresh.appt.callnext-02", "text": "call the next patient for Dr. Leila Fahmy", "lang": "en", "on": "hospital.appointments", "expect": "do", "act": "appt.callnext"}
+{"id": "fresh.appt.callnext-03", "text": "دخّل المريض اللي عليه الدور عند د. ليلى", "lang": "eg", "on": "hospital.appointments", "expect": "do", "act": "appt.callnext"}
+{"id": "fresh.frontdesk.arrive-01", "text": "مها سليمان وصلت، سجّل حضورها", "lang": "eg", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.arrive"}
+{"id": "fresh.frontdesk.arrive-02", "text": "check in Abdullah Al-Rashidi", "lang": "en", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.arrive"}
+{"id": "fresh.frontdesk.arrive-03", "text": "عبدالله الرشيدي وصل، سجل وصوله", "lang": "gulf", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.arrive"}
+{"id": "fresh.frontdesk.noshow-01", "text": "المريضة جواهر الكندري لم تحضر، سجّل ذلك", "lang": "msa", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.noshow"}
+{"id": "fresh.frontdesk.noshow-03", "text": "منيرة العتيبي مجتش، سجلها غياب", "lang": "eg", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.noshow"}
+{"id": "fresh.frontdesk.walkin-01", "text": "أبي زيارة فورية لمها سليمان عند د. ليلى فهمي", "lang": "gulf", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.walkin"}
+{"id": "fresh.frontdesk.walkin-02", "text": "add a walk-in for Tariq Malik with Dr. Leila Fahmy", "lang": "en", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.walkin"}
+{"id": "fresh.frontdesk.walkin-03", "text": "أدخل عبدالله الرشيدي زيارةً فوريةً الآن", "lang": "msa", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.walkin"}
+{"id": "fresh.hospital.patient.register-01", "text": "افتح ملف جديد لمريض اسمه رامي فوزي", "lang": "eg", "on": "hospital.frontdesk", "expect": "do", "act": "hospital.patient.register"}
+{"id": "fresh.hospital.patient.register-02", "text": "register a new patient named Omar Haddad, phone 66012345", "lang": "en", "on": "hospital.frontdesk", "expect": "do", "act": "hospital.patient.register"}
+{"id": "fresh.hospital.patient.register-03", "text": "سجل مريضة جديدة اسمها شهد العنزي", "lang": "gulf", "on": "hospital.frontdesk", "expect": "do", "act": "hospital.patient.register"}
+{"id": "fresh.billing.collect-01", "text": "خذ من منيرة العتيبي ١٥ دينار كاش", "lang": "gulf", "on": "hospital.billing", "expect": "do", "act": "billing.collect"}
+{"id": "fresh.billing.collect-02", "text": "collect ٣٠ دينار من حمدي الشافعي بالكي نت", "lang": "mixed", "on": "hospital.billing", "expect": "do", "act": "billing.collect"}
+{"id": "fresh.billing.collect-03", "text": "استوفِ ٤٥ دينارًا من جواهر الكندري", "lang": "msa", "on": "hospital.billing", "expect": "do", "act": "billing.collect"}
+{"id": "fresh.billing.close-01", "text": "اقفل حساب مها سليمان", "lang": "eg", "on": "hospital.billing", "expect": "do", "act": "billing.close"}
+{"id": "fresh.billing.close-02", "text": "close the bill for Abdullah Al-Rashidi", "lang": "en", "on": "hospital.billing", "expect": "do", "act": "billing.close"}
+{"id": "fresh.billing.close-03", "text": "سكّر فاتورة منيرة العتيبي", "lang": "gulf", "on": "hospital.billing", "expect": "do", "act": "billing.close"}
+{"id": "fresh.blood.cancel-01", "text": "ألغِ طلب الدم الخاص بحمدي الشافعي", "lang": "msa", "on": "hospital.bloodbank", "expect": "do", "act": "blood.cancel"}
+{"id": "fresh.blood.cancel-02", "text": "cancel the blood request for Tariq Malik, he was discharged", "lang": "en", "on": "hospital.bloodbank", "expect": "do", "act": "blood.cancel"}
+{"id": "fresh.blood.cancel-03", "text": "شيل طلب الدم بتاع مها سليمان", "lang": "eg", "on": "hospital.bloodbank", "expect": "do", "act": "blood.cancel"}
+{"id": "fresh.consult.accept-01", "text": "أقبل الاستشارة حق عبدالله الرشيدي", "lang": "gulf", "on": "hospital.consults", "expect": "do", "act": "consult.accept"}
+{"id": "fresh.consult.accept-02", "text": "accept the consult for Omar Haddad", "lang": "en", "on": "hospital.consults", "expect": "do", "act": "consult.accept"}
+{"id": "fresh.consult.accept-03", "text": "accept استشارة منيرة العتيبي", "lang": "mixed", "on": "hospital.consults", "expect": "do", "act": "consult.accept"}
+{"id": "fresh.consult.cancel-01", "text": "الغي استشارة رامي فوزي", "lang": "eg", "on": "hospital.consults", "expect": "do", "act": "consult.cancel"}
+{"id": "fresh.consult.cancel-02", "text": "اسحب طلب الاستشارة لشهد العنزي فقد خرجت", "lang": "msa", "on": "hospital.consults", "expect": "do", "act": "consult.cancel"}
+{"id": "fresh.consult.cancel-03", "text": "withdraw the consult for Tariq Malik", "lang": "en", "on": "hospital.consults", "expect": "do", "act": "consult.cancel"}
+{"id": "fresh.dialysis.miss-01", "text": "حمدي الشافعي ما حضر جلسة الغسيل اليوم", "lang": "gulf", "on": "hospital.dialysis", "expect": "do", "act": "dialysis.miss"}
+{"id": "fresh.dialysis.miss-02", "text": "mark Omar Haddad as missed for today's dialysis session", "lang": "en", "on": "hospital.dialysis", "expect": "do", "act": "dialysis.miss"}
+{"id": "fresh.dialysis.miss-03", "text": "مها سليمان غابت عن جلسة الغسيل", "lang": "eg", "on": "hospital.dialysis", "expect": "do", "act": "dialysis.miss"}
+{"id": "fresh.er.bay-01", "text": "حط منيرة العتيبي في الخليج ٥", "lang": "eg", "on": "hospital.emergency", "expect": "do", "act": "er.bay"}
+{"id": "fresh.er.bay-02", "text": "put Tariq Malik in bay 2", "lang": "en", "on": "hospital.emergency", "expect": "do", "act": "er.bay"}
+{"id": "fresh.er.bay-03", "text": "خصص الخليج ٤ لعبدالله الرشيدي", "lang": "msa", "on": "hospital.emergency", "expect": "do", "act": "er.bay"}
+{"id": "fresh.er.move-01", "text": "ودّ حالة شهد العنزي للعلاج عند د. ليلى فهمي", "lang": "gulf", "on": "hospital.emergency", "expect": "do", "act": "er.move"}
+{"id": "fresh.er.move-02", "text": "move Rami Fawzy to treatment with Dr. Leila Fahmy", "lang": "en", "on": "hospital.emergency", "expect": "do", "act": "er.move"}
+{"id": "fresh.er.move-03", "text": "move حالة حمدي الشافعي للعلاج", "lang": "mixed", "on": "hospital.emergency", "expect": "do", "act": "er.move"}
+{"id": "fresh.lab.receive-01", "text": "استلمت عينة ٢٤-٠٠٠٧٧١", "lang": "eg", "on": "hospital.lab", "expect": "do", "act": "lab.receive"}
+{"id": "fresh.lab.receive-02", "text": "receive sample 24-000771", "lang": "en", "on": "hospital.lab", "expect": "do", "act": "lab.receive"}
+{"id": "fresh.lab.receive-03", "text": "العينة 24-000802 وصلت المختبر", "lang": "gulf", "on": "hospital.lab", "expect": "do", "act": "lab.receive"}
+{"id": "fresh.lab.verify-01", "text": "صادق على نتيجة العينة 24-000771", "lang": "msa", "on": "hospital.lab", "expect": "do", "act": "lab.verify"}
+{"id": "fresh.lab.verify-02", "text": "verify نتيجة 24-000802", "lang": "mixed", "on": "hospital.lab", "expect": "do", "act": "lab.verify"}
+{"id": "fresh.lab.verify-03", "text": "اعتمد التحليل رقم ٢٤-٠٠٠٨١٥", "lang": "eg", "on": "hospital.lab", "expect": "do", "act": "lab.verify"}
+{"id": "fresh.lab.critical.ack-01", "text": "بلغت د. ليلى فهمي بالنتيجة الحرجة حق منيرة العتيبي", "lang": "gulf", "on": "hospital.lab", "expect": "do", "act": "lab.critical.ack"}
+{"id": "fresh.lab.critical.ack-02", "text": "I informed Dr. Leila Fahmy about Omar Haddad's critical result", "lang": "en", "on": "hospital.lab", "expect": "do", "act": "lab.critical.ack"}
+{"id": "fresh.lab.critical.ack-03", "text": "كلمت الدكتورة ليلى عن النتيجة الحرجة بتاعة رامي فوزي", "lang": "eg", "on": "hospital.lab", "expect": "do", "act": "lab.critical.ack"}
+{"id": "fresh.pharmacy.verify-01", "text": "راجعلي الروشتة RX-00118", "lang": "eg", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.verify"}
+{"id": "fresh.pharmacy.verify-02", "text": "verify prescription RX-00118", "lang": "en", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.verify"}
+{"id": "fresh.pharmacy.verify-03", "text": "دقق الوصفة RX-00131", "lang": "gulf", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.verify"}
+{"id": "fresh.pharmacy.dispense-01", "text": "اصرف الوصفة RX-00118", "lang": "msa", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.dispense"}
+{"id": "fresh.pharmacy.dispense-02", "text": "dispense روشتة RX-00131", "lang": "mixed", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.dispense"}
+{"id": "fresh.rad.arrive-01", "text": "شهد العنزي وصلت الأشعة", "lang": "eg", "on": "hospital.radiology", "expect": "do", "act": "rad.arrive"}
+{"id": "fresh.rad.arrive-02", "text": "Omar Haddad has arrived at radiology", "lang": "en", "on": "hospital.radiology", "expect": "do", "act": "rad.arrive"}
+{"id": "fresh.rad.arrive-03", "text": "رامي فوزي وصل قسم الأشعة", "lang": "gulf", "on": "hospital.radiology", "expect": "do", "act": "rad.arrive"}
+{"id": "fresh.rad.start-01", "text": "ابدأ الفحص الإشعاعي لمها سليمان", "lang": "msa", "on": "hospital.radiology", "expect": "do", "act": "rad.start"}
+{"id": "fresh.rad.start-02", "text": "start the scan for Tariq Malik", "lang": "en", "on": "hospital.radiology", "expect": "do", "act": "rad.start"}
+{"id": "fresh.rad.start-03", "text": "ابدأ أشعة حمدي الشافعي", "lang": "eg", "on": "hospital.radiology", "expect": "do", "act": "rad.start"}
+{"id": "fresh.rad.end-01", "text": "خلص تصوير منيرة العتيبي", "lang": "gulf", "on": "hospital.radiology", "expect": "do", "act": "rad.end"}
+{"id": "fresh.rad.end-02", "text": "finish the scan for Omar Haddad", "lang": "en", "on": "hospital.radiology", "expect": "do", "act": "rad.end"}
+{"id": "fresh.rad.end-03", "text": "end تصوير شهد العنزي", "lang": "mixed", "on": "hospital.radiology", "expect": "do", "act": "rad.end"}
+{"id": "fresh.rad.priority-01", "text": "خلي أشعة رامي فوزي مستعجلة", "lang": "eg", "on": "hospital.radiology", "expect": "do", "act": "rad.priority"}
+{"id": "fresh.rad.priority-02", "text": "make Tariq Malik's exam urgent", "lang": "en", "on": "hospital.radiology", "expect": "do", "act": "rad.priority"}
+{"id": "fresh.rad.priority-03", "text": "ارفع أولوية فحص مها سليمان إلى عاجل", "lang": "msa", "on": "hospital.radiology", "expect": "do", "act": "rad.priority"}
+{"id": "fresh.theatre.start-01", "text": "بدينا عملية عبدالله الرشيدي", "lang": "gulf", "on": "hospital.theatre", "expect": "do", "act": "theatre.start"}
+{"id": "fresh.theatre.start-03", "text": "ابدأ عملية شهد العنزي", "lang": "eg", "on": "hospital.theatre", "expect": "do", "act": "theatre.start"}
+{"id": "fresh.theatre.finish-01", "text": "اكتملت عملية حمدي الشافعي", "lang": "msa", "on": "hospital.theatre", "expect": "do", "act": "theatre.finish"}
+{"id": "fresh.theatre.finish-02", "text": "finish عملية منيرة العتيبي", "lang": "mixed", "on": "hospital.theatre", "expect": "do", "act": "theatre.finish"}
+{"id": "fresh.theatre.finish-03", "text": "خلصت عملية رامي فوزي", "lang": "gulf", "on": "hospital.theatre", "expect": "do", "act": "theatre.finish"}
+{"id": "fresh.theatre.cancel-01", "text": "الغي عملية مها سليمان عشان السكر عالي", "lang": "eg", "on": "hospital.theatre", "expect": "do", "act": "theatre.cancel"}
+{"id": "fresh.theatre.cancel-02", "text": "cancel the operation for Tariq Malik", "lang": "en", "on": "hospital.theatre", "expect": "do", "act": "theatre.cancel"}
+{"id": "fresh.theatre.cancel-03", "text": "ألغ عملية جواهر الكندري", "lang": "gulf", "on": "hospital.theatre", "expect": "do", "act": "theatre.cancel"}
+{"id": "fresh.ward.task.done-01", "text": "خلصت قياس الضغط لعبدالله الرشيدي", "lang": "gulf", "on": "hospital.ward", "expect": "do", "act": "ward.task.done"}
+{"id": "fresh.ward.task.done-02", "text": "I finished the wound dressing for Omar Haddad", "lang": "en", "on": "hospital.ward", "expect": "do", "act": "ward.task.done"}
+{"id": "fresh.ward.task.done-03", "text": "عملت الحقنة لشهد العنزي", "lang": "eg", "on": "hospital.ward", "expect": "do", "act": "ward.task.done"}
+{"id": "fresh.ward.handover-01", "text": "سجّل تسليم المناوبة: سرير ٢ مستقر وسرير ٩ يحتاج مراقبة", "lang": "msa", "on": "hospital.ward", "expect": "do", "act": "ward.handover"}
+{"id": "fresh.ward.handover-02", "text": "log the handover: bed 3 stable, bed 6 needs a fluids check", "lang": "en", "on": "hospital.ward", "expect": "do", "act": "ward.handover"}
+{"id": "fresh.ward.handover-03", "text": "سجل التسليم: سرير ٥ تمام وسرير ٨ محتاج متابعة", "lang": "eg", "on": "hospital.ward", "expect": "do", "act": "ward.handover"}
+{"id": "fresh.hr.leave.request-01", "text": "أبي إجازة مرضية يوم الخميس", "lang": "gulf", "on": "hr.leaves", "expect": "do", "act": "hr.leave.request"}
+{"id": "fresh.hr.leave.request-02", "text": "عايز آخد إجازة سنوية من ٣ لـ ٦ إبريل", "lang": "eg", "on": "hr.leaves", "expect": "do", "act": "hr.leave.request"}
+{"id": "fresh.hr.leave.request-03", "text": "I need annual leave from 10 to 12 May", "lang": "en", "on": "hr.leaves", "expect": "do", "act": "hr.leave.request"}
+{"id": "fresh.hr.leave.decide-01", "text": "اعتمد طلب إجازة هالة يوسف", "lang": "msa", "on": "hr.leaves", "expect": "do", "act": "hr.leave.decide"}
+{"id": "fresh.hr.leave.decide-02", "text": "approve Huda Nasser's leave request", "lang": "en", "on": "hr.leaves", "expect": "do", "act": "hr.leave.decide"}
+{"id": "fresh.hr.leave.decide-03", "text": "وافق على إجازة كريم عادل", "lang": "eg", "on": "hr.leaves", "expect": "do", "act": "hr.leave.decide"}
+{"id": "fresh.inventory.transfer-01", "text": "انقل ١٠ كراتين حليب طويل الأجل من المخزن الرئيسي لمخزن الفرع", "lang": "gulf", "on": "inventory.stock", "expect": "do", "act": "inventory.transfer"}
+{"id": "fresh.inventory.transfer-02", "text": "transfer 15 boxes of A4 paper from the main warehouse to branch 2", "lang": "en", "on": "inventory.stock", "expect": "do", "act": "inventory.transfer"}
+{"id": "fresh.inventory.transfer-03", "text": "حوّل ٥ شكاير سكر من المخزن الكبير للفرع", "lang": "eg", "on": "inventory.stock", "expect": "do", "act": "inventory.transfer"}
+{"id": "fresh.purchasing.invoice-01", "text": "أصدر فاتورة من أمر الشراء PO-2026-00031", "lang": "msa", "on": "inventory.purchasing", "expect": "do", "act": "purchasing.invoice"}
+{"id": "fresh.purchasing.invoice-02", "text": "convert أمر الشراء PO-2026-00044 لفاتورة", "lang": "mixed", "on": "inventory.purchasing", "expect": "do", "act": "purchasing.invoice"}
+{"id": "fresh.purchasing.invoice-03", "text": "سوّ فاتورة لأمر الشراء PO-2026-00052", "lang": "gulf", "on": "inventory.purchasing", "expect": "do", "act": "purchasing.invoice"}
+{"id": "fresh.selling.invoice-01", "text": "طلّع فاتورة لأمر البيع SO-2026-00027", "lang": "eg", "on": "inventory.selling", "expect": "do", "act": "selling.invoice"}
+{"id": "fresh.selling.invoice-02", "text": "invoice sales order SO-2026-00033", "lang": "en", "on": "inventory.selling", "expect": "do", "act": "selling.invoice"}
+{"id": "fresh.selling.invoice-03", "text": "حوّل أمر البيع SO-2026-00041 إلى فاتورة مبيعات", "lang": "msa", "on": "inventory.selling", "expect": "do", "act": "selling.invoice"}
+{"id": "fresh.tasks.create-01", "text": "سو مهمة لهالة يوسف: تحديث أسعار الموردين", "lang": "gulf", "on": "tasks.mine", "expect": "do", "act": "tasks.create"}
+{"id": "fresh.tasks.create-02", "text": "create a task for Karim Adel to review the lease", "lang": "en", "on": "tasks.mine", "expect": "do", "act": "tasks.create"}
+{"id": "fresh.tasks.create-03", "text": "اعمل تاسك لهدى ناصر تجهز تقرير المبيعات", "lang": "eg", "on": "tasks.mine", "expect": "do", "act": "tasks.create"}
+{"id": "fresh.tasks.complete-01", "text": "أتممتُ مهمة تحديث أسعار الموردين", "lang": "msa", "on": "tasks.mine", "expect": "do", "act": "tasks.complete"}
+{"id": "fresh.tasks.complete-02", "text": "mark the lease review task as done", "lang": "en", "on": "tasks.mine", "expect": "do", "act": "tasks.complete"}
+{"id": "fresh.tasks.complete-03", "text": "خلصت مهمة تقرير المبيعات", "lang": "gulf", "on": "tasks.mine", "expect": "do", "act": "tasks.complete"}
+{"id": "fresh.acc.customer.create-01", "text": "ضيف عميل جديد اسمه مخبز البركة", "lang": "eg", "on": "acc.receipts", "expect": "do", "act": "acc.customer.create"}
+{"id": "fresh.acc.customer.create-02", "text": "create a new customer called Sunrise Bakery", "lang": "en", "on": "acc.receipts", "expect": "do", "act": "acc.customer.create"}
+{"id": "fresh.acc.customer.create-03", "text": "أبي أسجل عميل جديد باسم مطعم الديرة", "lang": "gulf", "on": "acc.receipts", "expect": "do", "act": "acc.customer.create"}
+{"id": "fresh.acc.vendor.create-01", "text": "أضف موردًا جديدًا باسم مؤسسة الواحة للتبريد", "lang": "msa", "on": "acc.payments", "expect": "do", "act": "acc.vendor.create"}
+{"id": "fresh.acc.vendor.create-02", "text": "عايز أضيف مورد جديد اسمه شركة النيل للتغليف", "lang": "eg", "on": "acc.payments", "expect": "do", "act": "acc.vendor.create"}
+{"id": "fresh.acc.vendor.create-03", "text": "add مورد جديد اسمه Blue Wave Trading", "lang": "mixed", "on": "acc.payments", "expect": "do", "act": "acc.vendor.create"}
+{"id": "fresh.acc.journal-01", "text": "سو قيد ب ٢٠٠ من البنك للصندوق", "lang": "gulf", "on": "acc.journals", "expect": "do", "act": "acc.journal"}
+{"id": "fresh.acc.journal-02", "text": "post a journal entry of 300 from bank to cash", "lang": "en", "on": "acc.journals", "expect": "do", "act": "acc.journal"}
+{"id": "fresh.acc.journal-03", "text": "اعمل قيد بـ ١٥٠ من الخزنة للبنك", "lang": "eg", "on": "acc.journals", "expect": "do", "act": "acc.journal"}
+{"id": "fresh.inventory.item.create-01", "text": "أبي أضيف صنف جديد اسمه حليب طويل الأجل بسعر ١", "lang": "gulf", "on": "inventory.stock", "expect": "do", "act": "inventory.item.create"}
+{"id": "fresh.inventory.item.create-02", "text": "add a new item called A4 Paper Ream priced 2.5", "lang": "en", "on": "inventory.stock", "expect": "do", "act": "inventory.item.create"}
+{"id": "fresh.inventory.item.create-03", "text": "أنشئ منتجًا جديدًا باسم سكر أبيض ٥ كغ", "lang": "msa", "on": "inventory.stock", "expect": "do", "act": "inventory.item.create"}
+{"id": "fresh.pos.item.price-01", "text": "خلّي سعر الحليب ١ دينار", "lang": "eg", "on": "pos.bulkprice", "expect": "do", "act": "pos.item.price"}
+{"id": "fresh.pos.item.price-02", "text": "change the price of A4 paper to 3", "lang": "en", "on": "pos.bulkprice", "expect": "do", "act": "pos.item.price"}
+{"id": "fresh.pos.item.price-03", "text": "عدّل سعر السكر ل ٢ دينار", "lang": "gulf", "on": "pos.bulkprice", "expect": "do", "act": "pos.item.price"}
+{"id": "fresh.calendar.meeting-01", "text": "حدد اجتماعًا مع فريق المشتريات يوم الأحد الساعة ١١", "lang": "msa", "on": "calendar.events", "expect": "do", "act": "calendar.meeting"}
+{"id": "fresh.calendar.meeting-02", "text": "اعمل اجتماع مع هدى ناصر بكرة الساعة ٢", "lang": "eg", "on": "calendar.events", "expect": "do", "act": "calendar.meeting"}
+{"id": "fresh.calendar.meeting-03", "text": "أبي أحجز اجتماع مع كريم عادل الخميس الساعة ٩", "lang": "gulf", "on": "calendar.events", "expect": "do", "act": "calendar.meeting"}
+{"id": "fresh.portal.quotation.accept-01", "text": "عايز أوافق على عرض السعر", "lang": "eg", "on": "portal.client", "expect": "do", "act": "portal.quotation.accept"}
+{"id": "fresh.portal.quotation.accept-02", "text": "أبي أقبل العرض الأخير", "lang": "gulf", "on": "portal.client", "expect": "do", "act": "portal.quotation.accept"}
+{"id": "fresh.portal.quotation.accept-03", "text": "I want to accept the quotation", "lang": "en", "on": "portal.client", "expect": "do", "act": "portal.quotation.accept"}
+{"id": "fresh.portal.quotation.accept-04", "text": "accept عرض السعر QT-2026-00310", "lang": "mixed", "on": "portal.client", "expect": "do", "act": "portal.quotation.accept"}
+{"id": "fresh.portal.quotation.reject-01", "text": "أرفض عرض السعر المرسل", "lang": "msa", "on": "portal.client", "expect": "do", "act": "portal.quotation.reject"}
+{"id": "fresh.portal.quotation.reject-02", "text": "ما أبي العرض، ارفضه", "lang": "gulf", "on": "portal.client", "expect": "do", "act": "portal.quotation.reject"}
+{"id": "fresh.portal.quotation.reject-03", "text": "please decline the quote you sent", "lang": "en", "on": "portal.client", "expect": "do", "act": "portal.quotation.reject"}
+{"id": "fresh.portal.quotation.reject-04", "text": "مش موافق على العرض ده", "lang": "eg", "on": "portal.client", "expect": "do", "act": "portal.quotation.reject"}
+{"id": "fresh.portal.contact.request-01", "text": "عايز حد من عندكم يكلمني", "lang": "eg", "on": "portal.client", "expect": "do", "act": "portal.contact.request"}
+{"id": "fresh.portal.contact.request-02", "text": "أبي أحد يتصل فيني بخصوص العرض", "lang": "gulf", "on": "portal.client", "expect": "do", "act": "portal.contact.request"}
+{"id": "fresh.portal.contact.request-03", "text": "can someone call me about the delivery date?", "lang": "en", "on": "portal.client", "expect": "do", "act": "portal.contact.request"}
+{"id": "fresh.portal.contact.request-04", "text": "أرجو أن يتواصل معي مندوب المبيعات", "lang": "msa", "on": "portal.client", "expect": "do", "act": "portal.contact.request"}
+{"id": "fresh.portal.support.open-01", "text": "عندي مشكلة في الفاتورة اللي جاتلي", "lang": "eg", "on": "portal.client", "expect": "do", "act": "portal.support.open"}
+{"id": "fresh.portal.support.open-02", "text": "أبي أفتح بلاغ: الشحنة وصلت ناقصة", "lang": "gulf", "on": "portal.client", "expect": "do", "act": "portal.support.open"}
+{"id": "fresh.portal.support.open-03", "text": "I want to open a ticket: the invoice total is wrong", "lang": "en", "on": "portal.client", "expect": "do", "act": "portal.support.open"}
+{"id": "fresh.portal.support.open-04", "text": "أود تقديم شكوى بشأن تأخر التوريد", "lang": "msa", "on": "portal.client", "expect": "do", "act": "portal.support.open"}
+{"id": "fresh.none.question-01", "text": "مين المرضى اللي مواعيدهم النهارده؟", "lang": "eg", "on": "", "expect": "none", "area": "question"}
+{"id": "fresh.none.question-02", "text": "كم عملية عندنا بكرة؟", "lang": "gulf", "on": "", "expect": "none", "area": "question"}
+{"id": "fresh.none.question-03", "text": "how many leave requests are pending?", "lang": "en", "on": "", "expect": "none", "area": "question"}
+{"id": "fresh.none.question-04", "text": "ما إجمالي المقبوضات هذا الأسبوع؟", "lang": "msa", "on": "", "expect": "none", "area": "question"}
+{"id": "fresh.none.question-05", "text": "كم invoice مفتوحة عند حمدي الشافعي؟", "lang": "mixed", "on": "", "expect": "none", "area": "question"}
+{"id": "fresh.none.question-06", "text": "فين أمر الشراء PO-2026-00031 وصل لحد فين؟", "lang": "eg", "on": "", "expect": "none", "area": "question"}
+{"id": "fresh.none.question-07", "text": "وش صار على صفقة مطعم سنابل؟", "lang": "gulf", "on": "", "expect": "none", "area": "question"}
+{"id": "fresh.none.question-08", "text": "what did we pay Blue Wave Trading last month?", "lang": "en", "on": "", "expect": "none", "area": "question"}
+{"id": "fresh.none.negation-01", "text": "متلغيش موعد منيرة العتيبي", "lang": "eg", "on": "", "expect": "none", "area": "negation"}
+{"id": "fresh.none.negation-02", "text": "لا تصرف الوصفة RX-00140 لين يراجعها الصيدلي", "lang": "gulf", "on": "", "expect": "none", "area": "negation"}
+{"id": "fresh.none.negation-03", "text": "do not close the bill for Omar Haddad yet", "lang": "en", "on": "", "expect": "none", "area": "negation"}
+{"id": "fresh.none.negation-04", "text": "لا تبدأ عملية شهد العنزي قبل وصول الطبيب", "lang": "msa", "on": "", "expect": "none", "area": "negation"}
+{"id": "fresh.none.negation-05", "text": "لا تعمل invoice لأمر البيع SO-2026-00027", "lang": "mixed", "on": "", "expect": "none", "area": "negation"}
+{"id": "fresh.none.ability-01", "text": "أقدر ألغي العملية من هنا؟", "lang": "gulf", "on": "", "expect": "none", "area": "ability"}
+{"id": "fresh.none.ability-03", "text": "can I close a bill from this screen?", "lang": "en", "on": "", "expect": "none", "area": "ability"}
+{"id": "fresh.none.ability-04", "text": "هل يمكنني تحويل أمر الشراء إلى فاتورة من هنا؟", "lang": "msa", "on": "", "expect": "none", "area": "ability"}
+{"id": "fresh.none.gap-01", "text": "أبي أسوي جرد للمخزن الرئيسي", "lang": "gulf", "on": "", "expect": "none", "area": "gap"}
+{"id": "fresh.none.gap-03", "text": "run payroll for this month", "lang": "en", "on": "", "expect": "none", "area": "gap"}
+{"id": "fresh.none.gap-04", "text": "أصدر أمر بيع جديد لمطعم سنابل بعشرين كرتونة", "lang": "msa", "on": "", "expect": "none", "area": "gap"}
+{"id": "fresh.none.gap-05", "text": "اعمل return لفاتورة SV-2026-12573", "lang": "mixed", "on": "", "expect": "none", "area": "gap"}
+{"id": "fresh.none.gap-06", "text": "اطبع لي تقرير المبيعات الشهري", "lang": "gulf", "on": "", "expect": "none", "area": "gap"}
+{"id": "fresh.none.gap-07", "text": "email the customer statement to Sunrise Bakery", "lang": "en", "on": "", "expect": "none", "area": "gap"}
+{"id": "fresh.none.mention-01", "text": "الموعد بتاع حمدي اتلغى امبارح من غير ما حد يقولي", "lang": "eg", "on": "", "expect": "none", "area": "mention"}
+{"id": "fresh.none.mention-02", "text": "the surgery was cancelled last week, who did it?", "lang": "en", "on": "", "expect": "none", "area": "mention"}
+{"id": "fresh.none.mention-03", "text": "الفاتورة انقفلت قبل لا ندفع", "lang": "gulf", "on": "", "expect": "none", "area": "mention"}
+{"id": "fresh.portal.none-01", "text": "عايز أدفع الفاتورة أونلاين", "lang": "eg", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "fresh.portal.none-02", "text": "show me my last invoice", "lang": "en", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "fresh.portal.none-03", "text": "وش رصيدي عندكم؟", "lang": "gulf", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "fresh.portal.none-04", "text": "أريد تغيير عنوان التسليم", "lang": "msa", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "fresh.portal.none-05", "text": "what is the status of my order?", "lang": "en", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "fresh.portal.none-06", "text": "لغيت العرض امبارح ولا لأ؟", "lang": "eg", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "fresh.portal.none-07", "text": "ابعتلي statement على الإيميل", "lang": "mixed", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "fresh.portal.none-08", "text": "هل العرض لسه صالح؟", "lang": "gulf", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "fresh.frontdesk.noshow-04", "text": "سعاد ناصر ما جاتش لميعادها النهارده، علّم عليها غياب", "lang": "eg", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.noshow"}
+{"id": "fresh.pharmacy.dispense-04", "text": "please dispense prescription RX-00152 now", "lang": "en", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.dispense"}
+{"id": "fresh.theatre.start-04", "text": "ابدأ العملية الجراحية للمريض خالد يوسف", "lang": "msa", "on": "hospital.theatre", "expect": "do", "act": "theatre.start"}
+{"id": "fresh.acc.payment-04", "text": "سدّد لشركة الصفوة للمقاولات ١٨٠٠ دينار بشيك", "lang": "msa", "on": "acc.payments", "expect": "do", "act": "acc.payment"}
+{"id": "fresh.acc.payment-05", "text": "pay Gulf Star Supplies 650 in cash", "lang": "en", "on": "acc.payments", "expect": "do", "act": "acc.payment"}
+{"id": "fresh.acc.payment-06", "text": "ادفع للمورد الخليج للأغذية ٤٢٠ دينار كاش", "lang": "gulf", "on": "acc.payments", "expect": "do", "act": "acc.payment"}
+{"id": "fresh.acc.period.close-01", "text": "أغلق الفترة المالية لشهر نوفمبر", "lang": "msa", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}
+{"id": "fresh.acc.period.close-02", "text": "please do the month end close for November", "lang": "en", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}
+{"id": "fresh.acc.period.close-03", "text": "سكّر الشهر اللي فات بالمحاسبة", "lang": "gulf", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}
+{"id": "fresh.acc.period.close-04", "text": "اعمل close للشهر الماضي", "lang": "mixed", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}

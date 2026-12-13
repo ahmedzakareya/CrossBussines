@@ -56,9 +56,16 @@
                     <li class="breadcrumb-item text-muted">@Localizer["Leaves"]</li>
                 </ul>
             </div>
+            <div class="d-flex align-items-center gap-2">
+@await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+    CrossBuy.BL.Platform.Ai.Pages.HrLeavesPage.PageKey,
+    System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إجازاتي" : "My leaves",
+    Url.Action("AiReport", "PeopleAi")!, Url.Action("AiActions", "PeopleAi")!, Url.Action("AiPlan", "PeopleAi")!,
+    Url.Action("AiRun", "PeopleAi")!, Url.Action("AiChat", "PeopleAi")!))
             <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#kt_modal_new_leave">
                 <i class="ki-outline ki-plus fs-2"></i>@Localizer["New Request"]
             </button>
+            </div>
         </div>
     </div>
 
@@ -106,7 +113,7 @@
                                                     <span class="badge badge-light-@statusBadge[r.Status]">@statusText[r.Status]</span>
                                                 </div>
                                                 <div class="d-flex flex-stack text-gray-600 fs-7 mb-2">
-                                                    <span><i class="ki-outline ki-calendar fs-6 me-1"></i>@r.StartDate.ToString("yyyy/MM/dd") → @r.EndDate.ToString("yyyy/MM/dd")</span>
+                                                    <span><i class="ki-outline ki-calendar fs-6 me-1"></i><bdi dir="ltr">@r.StartDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</bdi> @(isAr ? "←" : "→") <bdi dir="ltr">@r.EndDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</bdi></span>
                                                     <span class="fw-bold text-primary">@r.Days @Localizer["days"]</span>
                                                 </div>
                                                 @if (!string.IsNullOrWhiteSpace(r.Reason))
@@ -151,7 +158,7 @@
                                                     <span class="badge badge-light-@statusBadge[r.Status]">@statusText[r.Status]</span>
                                                 </div>
                                                 <div class="d-flex flex-stack text-gray-600 fs-7 mb-2">
-                                                    <span><i class="ki-outline ki-calendar fs-6 me-1"></i>@r.StartDate.ToString("yyyy/MM/dd") → @r.EndDate.ToString("yyyy/MM/dd")</span>
+                                                    <span><i class="ki-outline ki-calendar fs-6 me-1"></i><bdi dir="ltr">@r.StartDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</bdi> @(isAr ? "←" : "→") <bdi dir="ltr">@r.EndDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</bdi></span>
                                                     <span class="fw-bold text-primary">@r.Days @Localizer["days"]</span>
                                                 </div>
                                                 @if (!string.IsNullOrWhiteSpace(r.Reason))

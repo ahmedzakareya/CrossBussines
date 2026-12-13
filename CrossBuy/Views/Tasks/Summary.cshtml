@@ -24,7 +24,7 @@
     var pct = checklist.Count == 0 ? 0 : (int)Math.Round(doneCount * 100.0 / checklist.Count);
     var loggedTotal = lines.Sum(l => l.Hours);
 
-    Func<string, string> pc = p => p switch { "Low" => "secondary", "High" => "warning", "Urgent" => "danger", _ => "info" };
+    Func<string, string> pc = p => p switch { "Low" => "secondary", "High" => "primary", "Urgent" => "danger", _ => "info" };
     Func<string, string> pl = p => p switch { "Low" => T("منخفضة", "Low"), "High" => T("عالية", "High"), "Urgent" => T("عاجلة", "Urgent"), _ => T("متوسطة", "Medium") };
     Func<string, string> sc = s => s switch { "InProgress" => "info", "Done" => "success", _ => "primary" };
     Func<string, string> sl = s => s switch { "InProgress" => T("جارية", "In progress"), "Done" => T("مكتملة", "Done"), _ => T("جديدة", "New") };
@@ -71,8 +71,8 @@
 
     @if (t == null)
     {
-        <div class="notice d-flex bg-light-warning rounded border-warning border border-dashed p-6">
-            <span class="symbol symbol-45px me-5"><span class="symbol-label bg-warning">
+        <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-6">
+            <span class="symbol symbol-45px me-5"><span class="symbol-label bg-primary">
                 <i class="ki-outline ki-information-5 fs-2x text-white"></i></span></span>
             <div><h4 class="text-gray-900 fw-bold mb-1">@T("المهمة غير موجودة", "Task not found")</h4></div>
         </div>
@@ -294,7 +294,7 @@
                     @foreach (var l in lines)
                     {
                         <div class="cb-row d-flex align-items-center gap-3 px-2 py-3">
-                            <span class="badge badge-light-@(l.Running ? "warning" : "primary") fs-8 fw-bold d-inline-flex align-items-center">
+                            <span class="badge badge-light-@(l.Running ? "info" : "primary") fs-8 fw-bold d-inline-flex align-items-center">
                                 <span class="cb-glyph me-2"></span>@l.Source</span>
                             <span class="flex-grow-1 fs-7 text-gray-900 min-w-0 text-truncate">@l.EmployeeName</span>
                             @if (!string.IsNullOrWhiteSpace(l.Description))

@@ -29,7 +29,7 @@ namespace CrossBuy.BL.Platform.Ai
 			"Questions sur la facturation de l'hôpital : montants facturés et nombre de lignes, par catégorie, service ou mois");
 
 		public override AskText Example => AskText.Of(
-			"كام فوترت المستشفى الشهر ده؟", "How much did the hospital bill this month?", "Quel montant l'hôpital a-t-il facturé ce mois-ci ?");
+			"كم فوترت المستشفى هذا الشهر؟", "How much did the hospital bill this month?", "Quel montant l'hôpital a-t-il facturé ce mois-ci ?");
 
 		public override IReadOnlyCollection<string> Keywords { get; } = new[]
 		{
@@ -71,15 +71,15 @@ namespace CrossBuy.BL.Platform.Ai
 
 			if (Mentions(Insurer))
 				return AskText.Of(
-					"ده المبلغ اللي المستشفى فوترته، مش اللي التأمين وافق عليه — رقمين مختلفين على "
-					+ "صفوف مختلفة. قرارات التأمين في سؤال المطالبات:",
+					"هذا هو المبلغ الذي فوترته المستشفى، لا ما وافق عليه التأمين — رقمان مختلفان على "
+					+ "صفوف مختلفة. وقرارات التأمين في سؤال المطالبات:",
 					"This is what the hospital BILLED, not what an insurer accepted — two different "
 					+ "figures over different rows. Insurer decisions are a claims question:");
 
 			if (Mentions(Collected))
 				return AskText.Of(
-					"ده المبلغ المفوتر، مش المحصَّل — الفاتورة ممكن تكون مفتوحة ولسه ما اتدفعتش. "
-					+ "أنا أشوف الفوترة بس:",
+					"هذا هو المبلغ المفوتر لا المحصَّل — فقد تكون الفاتورة مفتوحة لم تُدفع بعد. "
+					+ "ولا أرى إلا جانب الفوترة:",
 					"This is the BILLED amount, not what was collected — a bill can be open and "
 					+ "unpaid. I can only see the billing side:");
 

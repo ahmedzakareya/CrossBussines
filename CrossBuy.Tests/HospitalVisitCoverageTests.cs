@@ -84,7 +84,16 @@ namespace CrossBuy.Tests
 			Assert.Equal("This policy does not cover the visit's day", (await w.Svc.VerifyAsync(Ctx(), w.Appt, new HospitalVisitCoverageInput { Decision = HospitalCoverageDecision.Insured, PolicyId = w.Expired, Source = HospitalCoverageSource.Card }, 7, Today, NowUtc)).Error);
 			var ok = await w.Svc.VerifyAsync(Ctx(), w.Appt, new HospitalVisitCoverageInput { Decision = HospitalCoverageDecision.Insured, PolicyId = w.Policy, Source = HospitalCoverageSource.Phone, Reference = "ELG-77" }, 7, Today, NowUtc);
 			Assert.True(ok.Ok, ok.Error);
-			var s = (await w.Svc.SheetAsync(Ctx(), w.Appt, Today, NowUtc))!;
+			// The service name follows the reader's language (DisplayName.Of), so the Arabic
+			// expectation pins an Arabic reader instead of inheriting the machine's culture.
+			var wasUi = System.Globalization.CultureInfo.CurrentUICulture;
+			HospitalVisitCoverageSheet s;
+			try
+			{
+				System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("ar");
+				s = (await w.Svc.SheetAsync(Ctx(), w.Appt, Today, NowUtc))!;
+			}
+			finally { System.Globalization.CultureInfo.CurrentUICulture = wasUi; }
 			Assert.Equal(("next:request", "رنين", "ELG-77"), (s.NextStep, s.NextService, s.Latest!.Reference));
 			Assert.Equal((500m, 100m), (s.Latest.EstimatedTotal, s.Latest.EstimatedShare));   // the estimate told is kept
 

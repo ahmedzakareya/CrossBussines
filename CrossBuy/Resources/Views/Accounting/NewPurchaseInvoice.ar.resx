@@ -146,4 +146,10 @@
   <data name="enter a quantity" xml:space="preserve">
     <value>أدخل الكمية</value>
   </data>
+  <data name="Read a photographed invoice" xml:space="preserve">
+    <value>قراءة فاتورة مصوّرة</value>
+  </data>
+  <data name="Supplier invoice no." xml:space="preserve">
+    <value>رقم فاتورة المورد</value>
+  </data>
 </root>

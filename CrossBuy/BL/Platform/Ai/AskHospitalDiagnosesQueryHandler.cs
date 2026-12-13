@@ -23,7 +23,7 @@ namespace CrossBuy.BL.Platform.Ai
 		public override string Intent => IntentId;
 
 		public override AskText Description => AskText.Of(
-			"أي سؤال عن التشخيصات المسجَّلة على الكشوف: أكتر الأمراض، وتوزيعها على الأقسام والأطباء والشهور",
+			"أي سؤال عن التشخيصات المسجَّلة على الكشوف: أكثر الأمراض، وتوزيعها على الأقسام والأطباء والشهور",
 			"Any question about the diagnoses recorded on consultations: the commonest conditions and how they fall across departments, practitioners and months",
 			"Questions sur les diagnostics consignés lors des consultations : les plus fréquents et leur répartition par service, praticien et mois");
 
@@ -74,15 +74,15 @@ namespace CrossBuy.BL.Platform.Ai
 
 			if (Mentions(Patients))
 				return AskText.Of(
-					"ده عدد التشخيصات مش عدد المرضى — المريض الواحد ممكن يتكشف أكتر من مرة وياخد "
-					+ "تشخيص في كل مرة:",
+					"هذا عدد التشخيصات لا عدد المرضى — فقد يُكشف على المريض الواحد أكثر من مرة ويأخذ "
+					+ "تشخيصًا في كل مرة:",
 					"This counts DIAGNOSES, not patients — one patient can be seen more than once "
 					+ "and take a diagnosis each time:");
 
 			if (Mentions(Visits))
 				return AskText.Of(
-					"ده عدد التشخيصات مش عدد الزيارات — الزيارة الواحدة ممكن تحمل أكتر من تشخيص. "
-					+ "لو عايز عدد الزيارات نفسها، اسأل عن المواعيد وحالتها:",
+					"هذا عدد التشخيصات لا عدد الزيارات — فقد تحمل الزيارة الواحدة أكثر من تشخيص. "
+					+ "وإن أردت عدد الزيارات نفسها فاسأل عن المواعيد وحالتها:",
 					"This counts DIAGNOSES, not visits — one visit can carry several. For the number "
 					+ "of visits themselves, ask about appointments and their status:");
 

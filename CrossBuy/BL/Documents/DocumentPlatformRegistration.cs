@@ -43,7 +43,8 @@ namespace CrossBuy.BL.Documents
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalConsentDocumentOwnerResolver>();   // H60: consent signatures
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalCallDocumentOwnerResolver>();   // H176: call recordings
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hr.JobApplicationDocumentOwnerResolver>();   // HR: applicant photo + documents (2026-11-08)
-            services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hr.LeaveRequestDocumentOwnerResolver>();    // HR3: medical certificates on leave requests (2026-11-08)
+            services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hr.LeaveRequestDocumentOwnerResolver>();
+            services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Platform.Ai.PurchaseInvoiceDocumentOwnerResolver>();   // AI: the photographed supplier invoice (2026-12-10)    // HR3: medical certificates on leave requests (2026-11-08)
             services.AddScoped<IClientDocumentPublicationService, ClientDocumentPublicationService>();
 
             // THE CLOCK, registered with TryAdd rather than Add.

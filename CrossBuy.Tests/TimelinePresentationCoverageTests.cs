@@ -275,6 +275,7 @@ namespace CrossBuy.Tests
         [InlineData(TaskEvents.HoldApproved)]
         [InlineData(TaskEvents.HoldRejected)]
         [InlineData(TaskEvents.HoldResumed)]
+        [InlineData(TaskEvents.StageChanged)]
         public void Added_presentations_are_bilingual_and_refuse_unknown_payload_versions(string type)
         {
             Assert.True(TimelineEventPresenter.TryPresent(type, 1, "{}", out var p, out var error), error);

@@ -42,8 +42,15 @@ namespace CrossBuy.BL.Hospital
 		private readonly IHospitalAccessService _access;
 		private readonly HospitalBillingService? _billing;
 
-		public HospitalAdmissionService(CrossDbContext db, IHospitalAccessService access, HospitalBillingService? billing = null)
-		{ _db = db; _access = access; _billing = billing; }
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Tasks hub §9.31 (optional)
+
+		public HospitalAdmissionService(CrossDbContext db, IHospitalAccessService access, HospitalBillingService? billing = null, CrossBuy.BL.Platform.IBusinessEventService? events = null)
+		{ _db = db; _access = access; _billing = billing; _events = events; }
+
+		// Tasks hub §9.31: admitting and discharging are each one person's work - one fact, in the step's own transaction.
+		private Task RecordStayAsync(int companyId, int admissionId, string eventType, DateTime at, CancellationToken ct) =>
+			CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, CrossBuy.BL.Platform.EntityRegistry.HospitalAdmission, admissionId, eventType,
+				new CrossBuy.BL.Platform.Orchestration.HospitalStayWorkPayload(null, at), companyId, "once", at, ct);
 
 		private Task<bool> CanAdmitAsync(BusinessContext ctx, CancellationToken ct)
 			=> _access.CanAsync(ctx, HospitalActions.Admit, null, ct);
@@ -169,6 +176,7 @@ namespace CrossBuy.BL.Hospital
 			_db.HospitalBedStays.Add(new HospitalBedStay { CompanyId = ctx.CompanyId, AdmissionId = admission.ID, PatientId = patient.ID, BedId = c.Bed.ID, RoomId = c.Room.ID, StartedAt = now, CreatedByEmployeeId = employeeId });
 			if (!await SetBedAsync(ctx, c.Bed.ID, HospitalBedStatus.Occupied, employeeId, ct) || !await TrySaveAsync(ct))
 				return HospitalResult.Fail("Bed {0} is not vacant", c.Bed.Code);   // lost the race for the bed: nothing commits
+			await RecordStayAsync(ctx.CompanyId, admission.ID, CrossBuy.BL.Platform.Orchestration.HospitalStayWorkEvents.Admitted, now, ct);
 			await tx.CommitAsync(ct);
 			// The stay's bill opens with it; accommodation is counted from the bed stays as the nights pass.
 			if (_billing != null) await _billing.EnsureAdmissionBillAsync(ctx, admission.ID, employeeId, now, ct);
@@ -218,6 +226,7 @@ namespace CrossBuy.BL.Hospital
 			foreach (var o in await _db.Set<HospitalMedOrder>().Where(o => o.CompanyId == ctx.CompanyId && o.AdmissionId == admission.ID && o.Status == HospitalMedOrderStatus.Active).ToListAsync(ct))
 			{ o.Status = HospitalMedOrderStatus.Stopped; o.StoppedAt = now; o.StoppedByEmployeeId = employeeId; }
 			await _db.SaveChangesAsync(ct);
+			await RecordStayAsync(ctx.CompanyId, admission.ID, CrossBuy.BL.Platform.Orchestration.HospitalStayWorkEvents.Discharged, now, ct);
 			await tx.CommitAsync(ct);
 			return HospitalResult.Success(admission.ID);
 		}

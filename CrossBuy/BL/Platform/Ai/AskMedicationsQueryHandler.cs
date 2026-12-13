@@ -62,8 +62,8 @@ namespace CrossBuy.BL.Platform.Ai
 			var q = AskSearch.Normalise(question);
 			return NotOurs.Any(w => q.Contains(AskSearch.Normalise(w), StringComparison.Ordinal))
 				? AskText.Of(
-					"ده عدد أوامر الوصف، مش الصرف من الصيدلية ولا تسجيل الإعطاء — تلات أرقام مختلفة، "
-					+ "وأنا أشوف الأوامر بس:",
+					"هذا عدد أوامر الوصف، لا الصرف من الصيدلية ولا تسجيل الإعطاء — ثلاثة أرقام مختلفة، "
+					+ "ولا أرى إلا الأوامر:",
 					"This counts prescribing ORDERS, not pharmacy dispensing and not administration "
 					+ "records — three different numbers, and I can only see the orders:")
 				: null;

@@ -35,11 +35,11 @@
         }
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
-        @if (TempData["PosMsg"] != null) { <div class="alert alert-success">@TempData["PosMsg"]</div> }
+        @if (TempData["PosMsg"] != null) { <div class="alert alert-primary">@TempData["PosMsg"]</div> }
         @if (TempData["PosErr"] != null) { <div class="alert alert-danger">@TempData["PosErr"]</div> }
         @if (fC != null && !branches.Any())
         {
-            <div class="alert alert-warning d-flex align-items-center"><i class="ki-outline ki-information-5 fs-2 me-3"></i>
+            <div class="alert alert-primary d-flex align-items-center"><i class="ki-outline ki-information-5 fs-2 me-3"></i>
                 <span>@Localizer["This company has no branches — add one first from the Branches screen."]
                     <a href="@Url.Action("BranchesList","Service")" class="fw-bold ms-1">@Localizer["Manage branches"]</a></span></div>
         }
@@ -97,14 +97,14 @@
                                the answer arrives in the shape the rest of the product uses. *@
                             @if (!hasCapConfig)
                             {
-                                <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
-                                    <span class="symbol symbol-45px me-5"><span class="symbol-label" style="background:#0E4A9E;"><i class="ki-outline ki-information-5 fs-2x text-white"></i></span></span>
+                                <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:var(--cb-brand-surface);border-color:var(--cb-brand-ink) !important;">
+                                    <span class="symbol symbol-45px me-5"><span class="symbol-label" style="background:var(--cb-brand-ink);"><i class="ki-outline ki-information-5 fs-2x text-white"></i></span></span>
                                     <div class="d-flex flex-stack flex-grow-1 flex-wrap flex-md-nowrap">
                                         <div class="mb-3 mb-md-0 fw-semibold pe-5">
                                             <h4 class="text-gray-900 fw-bold mb-1">@Localizer["No capabilities configured yet"]</h4>
                                             <div class="fs-6 text-gray-700">@Localizer["Nothing has been saved for this branch. Choose an activity type above to enable its defaults, or set the switches and save."]</div>
                                         </div>
-                                        <span class="badge fs-7 fw-bold px-4 py-2 flex-shrink-0" style="background:#0E4A9E;color:#fff;">@Localizer["Not set"]</span>
+                                        <span class="badge fs-7 fw-bold px-4 py-2 flex-shrink-0" style="background:var(--cb-brand-ink);color:#fff;">@Localizer["Not set"]</span>
                                     </div>
                                 </div>
                             }

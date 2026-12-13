@@ -66,7 +66,22 @@ namespace CrossBuy.BL.Hospital
 		public const string NoTables = "Consultation requests are not installed yet (hospital_h77_consult_requests.sql).";
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;
-		public HospitalConsultRequestService(CrossDbContext db, IHospitalAccessService access) { _db = db; _access = access; }
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Tasks Hub step 4: a request is queued work
+		public HospitalConsultRequestService(CrossDbContext db, IHospitalAccessService access, CrossBuy.BL.Platform.IBusinessEventService? events = null)
+		{ _db = db; _access = access; _events = events; }
+
+		/// Tasks Hub step 4. The save and its fact are one transaction; with no event service the
+		/// service saves exactly as it always did.
+		private async Task SaveWithEventAsync(HospitalConsultRequest r, string eventType, DateTime at, int? doctorEmployeeId, CancellationToken ct)
+		{
+			if (_events == null) { await _db.SaveChangesAsync(ct); return; }
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			await _db.SaveChangesAsync(ct);
+			await CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, CrossBuy.BL.Platform.EntityRegistry.HospitalConsultRequest, r.ID, eventType,
+				new CrossBuy.BL.Platform.Orchestration.HospitalConsultRequestPayload(r.RequestNo, doctorEmployeeId, at, r.DueAt, r.Urgency),
+				r.CompanyId, eventType, at, ct);
+			await tx.CommitAsync();
+		}
 		private static bool Missing(Microsoft.Data.SqlClient.SqlException ex) => ex.Number is 207 or 208;
 		private static string? Clip(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(max, s.Trim().Length)];
 		private IQueryable<HospitalConsultRequest> Requests(BusinessContext ctx) => _db.Set<HospitalConsultRequest>().Where(x => x.CompanyId == ctx.CompanyId);
@@ -123,7 +138,10 @@ namespace CrossBuy.BL.Hospital
 					Status = HospitalConsultRequestStatus.Requested, RequestedAt = nowUtc, RequestedByEmployeeId = employeeId, DueAt = nowUtc + HospitalConsultUrgency.Window(input.Urgency!),
 				};
 				_db.Add(row);
-				await _db.SaveChangesAsync(ct);
+				int? named = input.PractitionerId is int np
+					? await _db.HospitalPractitioners.AsNoTracking().Where(p => p.ID == np && p.CompanyId == ctx.CompanyId).Select(p => p.EmployeeId).FirstOrDefaultAsync(ct)
+					: null;
+				await SaveWithEventAsync(row, CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.ConsultRequested, nowUtc, named, ct);
 				return HospitalResult.Success(row.ID);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return HospitalResult.Fail(NoTables); }
@@ -147,7 +165,7 @@ namespace CrossBuy.BL.Hospital
 				if (r == null) return HospitalResult.Fail(why!);
 				if (r.Status != HospitalConsultRequestStatus.Requested) return HospitalResult.Fail("This consultation is already accepted or closed");
 				r.Status = HospitalConsultRequestStatus.Accepted; r.AcceptedAt = nowUtc; r.AcceptedByEmployeeId = employeeId;
-				await _db.SaveChangesAsync(ct);
+				await SaveWithEventAsync(r, CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.ConsultAccepted, nowUtc, null, ct);
 				return HospitalResult.Success(r.ID);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return HospitalResult.Fail(NoTables); }
@@ -164,7 +182,7 @@ namespace CrossBuy.BL.Hospital
 				if (r.AcceptedAt == null) { r.AcceptedAt = nowUtc; r.AcceptedByEmployeeId = employeeId; }
 				r.Status = HospitalConsultRequestStatus.Answered; r.AnsweredAt = nowUtc; r.AnsweredByEmployeeId = employeeId;
 				r.Findings = Clip(input.Findings, 2000); r.Recommendations = Clip(input.Recommendations, 2000); r.FollowUp = input.FollowUp;
-				await _db.SaveChangesAsync(ct);
+				await SaveWithEventAsync(r, CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.ConsultAnswered, nowUtc, null, ct);
 				return HospitalResult.Success(r.ID);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return HospitalResult.Fail(NoTables); }
@@ -183,7 +201,7 @@ namespace CrossBuy.BL.Hospital
 				if (!HospitalConsultRequestStatus.Open(r.Status)) return HospitalResult.Fail("This consultation is closed");
 				if (string.IsNullOrWhiteSpace(reason)) return HospitalResult.Fail("Write why it is cancelled");
 				r.Status = HospitalConsultRequestStatus.Cancelled; r.CancelledAt = nowUtc; r.CancelledByEmployeeId = employeeId; r.CancelReason = Clip(reason, 300);
-				await _db.SaveChangesAsync(ct);
+				await SaveWithEventAsync(r, CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.ConsultCancelled, nowUtc, null, ct);
 				return HospitalResult.Success(r.ID);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return HospitalResult.Fail(NoTables); }

@@ -136,6 +136,34 @@
                 <div class="d-flex flex-stack fs-4"><span class="fw-bold">@SR["GrandTotal"]</span><span class="fw-bold text-primary">@Model.GrandTotal.ToString(Fmt.N)</span></div>
             </div></div>
         </div></div>
+        @* THE ORIGINAL, AS PHOTOGRAPHED: the supplier's own invoice this purchase invoice was read from (the AI
+           invoice reader attaches it on Save). Listed through the document platform, which shows only what this
+           person may see; the card stays hidden when there is none. *@
+        <div class="card mb-6 d-none" id="piOriginal">
+            <div class="card-header align-items-center">
+                <h3 class="card-title align-items-start flex-column">
+                    <span class="card-label fw-bold text-gray-900">@Localizer["The supplier's original invoice"]</span>
+                    <span class="text-muted mt-1 fw-semibold fs-7">@Localizer["As photographed and read into this invoice"]</span>
+                </h3>
+            </div>
+            <div class="card-body d-flex flex-wrap gap-5" id="piOriginalBody"></div>
+        </div>
+        <script>
+        (function () {
+            var base = '@Url.Content("~/Documents/")';
+            fetch(base + 'for/@(CrossBuy.BL.Platform.EntityRegistry.PurchaseInvoice)/@Model.ID', { credentials: 'same-origin', headers: { 'X-No-Busy': '1' } })
+                .then(function (r) { return r.ok ? r.json() : []; })
+                .then(function (docs) {
+                    if (!docs || !docs.length) return;
+                    document.getElementById('piOriginalBody').innerHTML = docs.map(function (d) {
+                        var u = base + encodeURIComponent(d.id) + '/content';
+                        return '<a href="' + u + '" target="_blank" class="d-block border rounded p-2 bg-light"><img src="' + u
+                            + '" alt="" style="max-width:420px;max-height:320px" class="d-block rounded" /></a>';
+                    }).join('');
+                    document.getElementById('piOriginal').classList.remove('d-none');
+                }).catch(function () {});
+        })();
+        </script>
         @{
             // Platform Kernel slice 2 — the business-event timeline sits above the existing comments widget,
             // exactly as on the sales invoice. Both key off the same canonical IEntityRegistry code.

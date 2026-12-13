@@ -521,6 +521,10 @@ namespace CrossBuy.BL
 			string previousStatus = t.Status;
 			t.Status = status;
 			t.CompletedAt = status == "Done" ? DateTime.UtcNow : (DateTime?)null;
+			// Tasks Hub section 5: the FIRST move to InProgress stamps the start. It is never moved again
+			// (reopening keeps the original start), and a task completed straight from New keeps it null:
+			// duration statistics then measure from CreatedAt on both sides.
+			if (status == "InProgress" && t.StartedAt == null) t.StartedAt = DateTime.UtcNow;
 			if (status == "Done") t.ProgressPct = 100;
 
 			bool completed = status == "Done";

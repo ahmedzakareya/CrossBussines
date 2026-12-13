@@ -324,7 +324,7 @@ License: For each use you must have a valid license purchased only from above li
 																		<td><span class="text-gray-600 fw-semibold fs-6">@q.Date.ToString("dd/MM/yyyy")</span></td>
 																		<td class="text-end"><span class="text-gray-800 fw-bold fs-6">@q.Total.ToString("N2")</span></td>
 																		<td class="text-end pe-0">
-																			<span class="badge @(q.AwaitingResponse ? "badge-light-primary" : "badge-light") fw-bold">@(q.AwaitingResponse ? (isAr ? "بانتظار ردك" : "Awaiting you") : q.Status)</span>
+																			<span class="badge @(q.AwaitingResponse ? "badge-light-primary" : "badge-light") fw-bold">@CrossBuy.BL.Portal.PortalQuotationStatus.Label(q.Status, q.AwaitingResponse, isAr)</span>
 																		</td>
 																	</tr>
 																}

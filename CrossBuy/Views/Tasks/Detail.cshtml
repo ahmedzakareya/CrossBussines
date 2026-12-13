@@ -25,9 +25,9 @@
     ViewData["Title"] = t == null ? T("مهمة", "Task").ToString()
         : CrossBuy.BL.DisplayName.Of(t.Title, t.TitleEn);
 
-    Func<string, string> pc = p => p switch { "Low" => "secondary", "High" => "warning", "Urgent" => "danger", _ => "info" };
+    Func<string, string> pc = p => p switch { "Low" => "secondary", "High" => "primary", "Urgent" => "danger", _ => "info" };
     Func<string, string> pl = p => p switch { "Low" => T("منخفضة", "Low"), "High" => T("عالية", "High"), "Urgent" => T("عاجلة", "Urgent"), _ => T("متوسطة", "Medium") };
-    Func<string, string> sc = s => s switch { "InProgress" => "info", "Done" => "success", _ => "primary" };
+    Func<string, string> sc = s => s switch { "InProgress" => "info", "Done" => "dark", _ => "primary" };
     Func<string, string> sl = s => s switch { "InProgress" => T("جارية", "In progress"), "Done" => T("مكتملة", "Done"), _ => T("جديدة", "New") };
 
     int doneCount = checklist.Count(c => c.IsDone);
@@ -44,7 +44,7 @@
         <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0 d-flex align-items-center gap-2">
             <span class="symbol symbol-30px"><span class="symbol-label bg-light-primary">
                 <i class="ki-outline ki-check-square fs-4 text-primary"></i></span></span>
-            @(t == null ? "" : CrossBuy.BL.DisplayName.Of(t.Title, t.TitleEn))</h1>
+            <span dir="auto" style="unicode-bidi:plaintext">@(t == null ? "" : CrossBuy.BL.DisplayName.Of(t.Title, t.TitleEn))</span></h1>
         <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
             <li class="breadcrumb-item text-muted">@SR["Tasks"]</li>
             <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
@@ -127,10 +127,13 @@
            And the tone is warning-STRONG, not `warning`: Metronic's pale yellow (#FFC700 on
            #FFF8DD) does not hold 4.5:1 on white, which is why --cb-warning-strong exists. The
            meaning is unchanged - this IS a caution, one step below the danger of an actual
-           escalation - only the value it resolves to. *@
-        <div class="notice d-flex cb-notice-warn rounded border border-dashed p-6 mb-5" data-cb-escalation-pending="1">
+           escalation - only the value it resolves to.
+
+           2026-12-12: PRIMARY, not amber. The owner's standing rule puts a caution in primary and bans
+           amber/yellow from notices; red stays for the escalation that has happened. *@
+        <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-6 mb-5" data-cb-escalation-pending="1">
             <span class="symbol symbol-45px me-5 flex-shrink-0">
-                <span class="symbol-label cb-notice-warn-tile">
+                <span class="symbol-label bg-primary">
                     <i class="ki-outline ki-time fs-2x text-white"></i>
                 </span>
             </span>
@@ -294,6 +297,9 @@
         }
     }
 
+    @* Tasks Hub 4b: handover of a long-running task (its own partial). *@
+    @if (t != null) { @await Html.PartialAsync("_TaskHandover", t.ID) }
+
     <div class="row g-5">
         <div class="col-lg-4">
 
@@ -420,6 +426,9 @@
                         <span class="text-muted fs-7">@T("الأولوية", "Priority")</span>
                         <span class="badge badge-light-@pc(t?.Priority ?? "Normal") fs-8">@pl(t?.Priority ?? "Normal")</span>
                     </div>
+                    @* Tasks hub §10 #2: the task's tags (platform vocabulary shared with CRM). *@
+                    @if (t != null) { @await Html.PartialAsync("_TaskTags", t.ID) }
+                    @if (t != null) { @await Html.PartialAsync("_TaskFollowers", t.ID) }
                     <div class="d-flex flex-stack py-2 border-bottom border-gray-300">
                         <span class="text-muted fs-7">@T("تاريخ الاستحقاق", "Due date")</span>
                         <span class="fs-7 fw-semibold">@(t?.DueDate?.ToString("yyyy-MM-dd") ?? "—")</span>
@@ -433,7 +442,7 @@
                                state "warning", so a task shown red in the list went amber on its own
                                page. Overdue is now danger in both.
 
-                               EscalationPending stays amber ON PURPOSE: it warns about something that
+                               EscalationPending stays DISTINCT ON PURPOSE (primary since 2026-12-12; amber is banned): it warns about something that
                                has not happened yet. If it went red too, nothing would separate "about
                                to escalate" from "escalated".
 
@@ -444,7 +453,7 @@
                             {
                                 TaskEscalationState.Escalated => "danger",
                                 TaskEscalationState.Overdue => "danger",
-                                TaskEscalationState.EscalationPending => "warning",
+                                TaskEscalationState.EscalationPending => "primary",   // not amber: owner's palette rule
                                 _ => "secondary",
                             };
                             var escLabel = escState switch
@@ -492,6 +501,9 @@
         </div>
 
         <div class="col-lg-8">
+            @if (t != null) { @await Html.PartialAsync("_TaskSubTasks", t.ID) }
+            @if (t != null) { @await Html.PartialAsync("_TaskStage", t.ID) }
+            @if (t != null) { @await Html.PartialAsync("_TaskFields", t.ID) }
             <div class="card card-flush">
                 <div class="card-header py-4">
                     <ul class="nav nav-tabs nav-line-tabs fs-7 fw-semibold border-0" role="tablist">
@@ -690,7 +702,7 @@
             window.cbShowRefusal = function (boxId, res) {
                 var box = document.getElementById(boxId); if (!box) return;
                 var denied = res && res.code === "forbidden";
-                var tone = denied ? "danger" : "warning";
+                var tone = denied ? "danger" : "primary";
                 var icon = denied ? "ki-lock-2" : "ki-information-5";
                 var head = denied
                     ? "@T("ليست لديك صلاحية", "You do not have permission")"
@@ -1017,7 +1029,7 @@
                     // task exists BECAUSE of that message. The server has carried origin since the
                     // create-from-message path was closed and nothing drew it.
                     var origin = m.origin === 'CreatedFromMessage'
-                        ? '<span class="badge badge-light-success fs-9 fw-semibold">' +
+                        ? '<span class="badge badge-light-primary fs-9 fw-semibold">' +
                           esc(AR ? 'أُنشئت من هذه الرسالة' : 'Created from this message') + '</span>'
                         : '';
 

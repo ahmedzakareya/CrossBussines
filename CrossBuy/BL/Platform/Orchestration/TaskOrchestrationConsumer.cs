@@ -1,4 +1,5 @@
 using CrossBuy.Models.Platform;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace CrossBuy.BL.Platform.Orchestration
@@ -21,11 +22,13 @@ namespace CrossBuy.BL.Platform.Orchestration
     {
         private readonly ITaskOrchestrationService _orchestration;
         private readonly ILogger<TaskOrchestrationConsumer>? _log;
+        private readonly IServiceScopeFactory? _scopes;
 
         public TaskOrchestrationConsumer(
             ITaskOrchestrationService orchestration,
-            ILogger<TaskOrchestrationConsumer>? log = null)
-        { _orchestration = orchestration; _log = log; }
+            ILogger<TaskOrchestrationConsumer>? log = null,
+            IServiceScopeFactory? scopes = null)
+        { _orchestration = orchestration; _log = log; _scopes = scopes; }
 
         public string Consumer => BusinessEventConsumers.TaskOrchestration;
 
@@ -33,7 +36,32 @@ namespace CrossBuy.BL.Platform.Orchestration
         {
             ArgumentNullException.ThrowIfNull(envelope);
 
-            var result = await _orchestration.ProjectAsync(envelope, cancellationToken);
+            // ONE SCOPE PER EVENT, BOUND TO THE EVENT'S COMPANY (Tasks Hub step 4, found end to end).
+            //
+            // The dispatcher runs every consumer in ONE scope for a batch that spans companies, and it
+            // binds no BusinessContext to it. Creating a task never noticed: it is a plain insert. But
+            // any rule that MOVES a task (Complete, Start) goes through TaskService.ChangeStatusAsync,
+            // which records a Task.* business event, and recording asks the context accessor for the
+            // company. In that unbound scope the accessor throws "No company could be resolved", the
+            // dispatch row is marked Failed, and the projected task stays open forever. The unit tests
+            // never saw it because their fixtures hand the service a ready System context.
+            //
+            // WorkerScope.ForCompany is the product's own answer for exactly this (every per-company
+            // worker uses it): a fresh scope whose context is bound, as a Worker, to this one company,
+            // so filters, the write guard and the event recorder all see the right tenant. A consumer
+            // built without a scope factory (the unit tests) keeps using the service it was given.
+            int company = envelope.Context.CompanyId;
+            TaskProjectionResult result;
+            if (_scopes != null && company > 0)
+            {
+                using var scope = WorkerScope.ForCompany(_scopes, company);
+                result = await scope.ServiceProvider.GetRequiredService<ITaskOrchestrationService>()
+                    .ProjectAsync(envelope, cancellationToken);
+            }
+            else
+            {
+                result = await _orchestration.ProjectAsync(envelope, cancellationToken);
+            }
 
             // Ignore is the common answer and a successful one: most business events are not work.
             // It is logged at Debug rather than counted as anything, so the dispatch row is marked

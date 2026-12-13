@@ -2,6 +2,9 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @inject CrossBuy.BL.IInventoryAccessService ConstructionNavigationAccess
 @{
+    // The assistant on this screen is the BUYING one, not the store-wide one.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.PurchasingPage.PageKey;
+
     Layout = "~/Views/Shared/_LayoutInventory.cshtml";
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var constructionDestination = Context.Request.Query["construction"].ToString();

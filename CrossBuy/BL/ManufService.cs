@@ -141,6 +141,12 @@ namespace CrossBuy.BL
 				.Select(i => (i.ItemCode ?? "") + " — " + i.Name)
 				.FirstOrDefaultAsync(ct);
 
+		private async Task<string?> ItemLabelEnAsync(int companyId, int itemId, CancellationToken ct = default) =>
+			await _db.Items.AsNoTracking()
+				.Where(i => i.ID == itemId && i.CompanyID == companyId)
+				.Select(i => (i.ItemCode ?? "") + " — " + (i.NameEn != null && i.NameEn != "" ? i.NameEn : i.Name))
+				.FirstOrDefaultAsync(ct);
+
 		// Records a work-order lifecycle fact. dedupKey is set for transitions that can only happen once.
 		private async Task RecordWorkOrderEventAsync(
 			int companyId, ManufWorkOrder wo, string eventType, string? oldStatus,
@@ -159,6 +165,7 @@ namespace CrossBuy.BL
 					WorkOrderNumber = wo.WoNo,
 					ItemId = wo.ItemId,
 					ItemName = await ItemLabelAsync(companyId, wo.ItemId),
+					ItemNameEn = await ItemLabelEnAsync(companyId, wo.ItemId),
 					PlannedQuantity = wo.Qty,
 					CompletedQuantityBefore = producedBefore,
 					CompletedQuantityAfter = wo.ProducedQty,

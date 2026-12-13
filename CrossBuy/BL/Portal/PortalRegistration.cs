@@ -37,6 +37,14 @@ namespace CrossBuy.BL.Portal
             // caller's own contact row, and the staff method refuses without the CRM read right and
             // the caller's own company.
             services.AddScoped<IPortalPhotoService, PortalPhotoService>();
+
+            // THE PORTAL'S ASSISTANT (PortalAssistant.cs). Its acts write only through the services
+            // above and the support desk, each gated by the capability its screen's button needs.
+            services.AddScoped<IPortalAct, PortalQuotationAcceptAct>();
+            services.AddScoped<IPortalAct, PortalQuotationRejectAct>();
+            services.AddScoped<IPortalAct, PortalContactAct>();
+            services.AddScoped<IPortalAct, PortalSupportAct>();
+            services.AddScoped<IPortalAssistant, PortalAssistant>();
             return services;
         }
     }

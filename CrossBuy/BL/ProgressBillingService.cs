@@ -529,7 +529,7 @@ namespace CrossBuy.BL
 			{
 				if (acc1104 == null) return (false, "The retention account (1104) is not configured");
 				var receiptsBefore = _db.ChangeTracker.Entries<Receipt>().Select(e => e.Entity).ToHashSet(ReferenceEqualityComparer.Instance);
-				var (rok, rerr) = await _ar.CreateReceiptAsync(companyId, customerId, hdr.BillingDate, pv.RetentionAmount, "Retention", acc1104.Value, hdr.Note, actorEmployeeId, projectId: hdr.ProjectId);
+				var (rok, rerr) = await _ar.CreateReceiptAsync(companyId, customerId, hdr.BillingDate, pv.RetentionAmount, "Retention", acc1104.Value, hdr.Note, actorEmployeeId, projectId: hdr.ProjectId, channel: CrossBuy.Models.Platform.MoneyDocEventPayload.ChannelProjectBilling);
 				if (!rok) return (false, "Could not post the retention: " + rerr);
 				var createdReceipts = _db.ChangeTracker.Entries<Receipt>().Select(e => e.Entity)
 					.Where(r => !receiptsBefore.Contains(r) && r.CompanyID == companyId && r.CustomerId == customerId).ToList();
@@ -542,7 +542,7 @@ namespace CrossBuy.BL
 			{
 				if (acc2104 == null) return (false, "The advance account (2104) is not configured");
 				var receiptsBefore = _db.ChangeTracker.Entries<Receipt>().Select(e => e.Entity).ToHashSet(ReferenceEqualityComparer.Instance);
-				var (aok, aerr) = await _ar.CreateReceiptAsync(companyId, customerId, hdr.BillingDate, pv.AdvanceRecoveryAmount, "AdvanceRecovery", acc2104.Value, hdr.Note, actorEmployeeId, projectId: hdr.ProjectId);
+				var (aok, aerr) = await _ar.CreateReceiptAsync(companyId, customerId, hdr.BillingDate, pv.AdvanceRecoveryAmount, "AdvanceRecovery", acc2104.Value, hdr.Note, actorEmployeeId, projectId: hdr.ProjectId, channel: CrossBuy.Models.Platform.MoneyDocEventPayload.ChannelProjectBilling);
 				if (!aok) return (false, "Could not post the advance recovery: " + aerr);
 				var createdReceipts = _db.ChangeTracker.Entries<Receipt>().Select(e => e.Entity)
 					.Where(r => !receiptsBefore.Contains(r) && r.CompanyID == companyId && r.CustomerId == customerId).ToList();

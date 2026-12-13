@@ -11,6 +11,10 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Theatre schedule"].Value;
+    // The theatres' own assistant: it names the checklist items a case is missing, which is
+    // the difference between "complete the checklist" and an instruction somebody can act on.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.TheatrePage.PageKey;
+    ViewData["PageAiTitle"] = T["Theatre schedule"].Value;
     DateTime today = ViewBag.Today;
     var day = Model?.Day ?? today;
     bool ready = ViewBag.Ready == true, canBook = ViewBag.CanBook == true, canConsult = ViewBag.CanConsult == true;

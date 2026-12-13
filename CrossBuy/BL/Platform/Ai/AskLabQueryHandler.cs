@@ -22,7 +22,7 @@ namespace CrossBuy.BL.Platform.Ai
 		public override string Intent => IntentId;
 
 		public override AskText Description => AskText.Of(
-			"أي سؤال عن طلبات المعمل: العدد وفين وصلت وزمن التنفيذ، والنتايج الحرجة واللي لسه محدش استلمها",
+			"أي سؤال عن طلبات المعمل: العدد وأين وصلت وزمن التنفيذ، والنتائج الحرجة وما لم يستلمه أحد بعد",
 			"Any question about laboratory orders: the count, the stage, the turnaround, and the critical results including any not yet acknowledged",
 			"Questions sur les demandes du laboratoire : nombre, avancement, délai de traitement et résultats critiques non encore consultés");
 
@@ -73,9 +73,9 @@ namespace CrossBuy.BL.Platform.Ai
 			// wording that splits them, rather than let a figure stand for an answer it is not.
 			if (Mentions(Acknowledgement))
 				return AskText.Of(
-					"سؤالك بيجمع شرطين — حرجة، ومحدش استلمها — والعدّ هنا بيتصفّى على واحد بس. "
-					+ "علشان تشوف التقسيمة بجد اسأل «التحاليل الحرجة حسب الاستلام»، وهي هتفصل "
-					+ "اللي اتبلّغ عن اللي لسه معلّق:",
+					"يجمع سؤالك شرطين — حرجة، ولم يستلمها أحد — والعدّ هنا يُصفّى على واحد فقط. "
+					+ "ولترى التقسيمة حقًّا اسأل «التحاليل الحرجة حسب الاستلام»، فهي تفصل "
+					+ "ما أُبلِغ عمّا لا يزال معلّقًا:",
 					"Your question names two conditions — critical, and not acknowledged — and this "
 					+ "count filters on one of them. For the real split ask «critical lab orders by "
 					+ "acknowledgement», which separates the ones taken from the ones still "
@@ -83,8 +83,8 @@ namespace CrossBuy.BL.Platform.Ai
 
 			if (Mentions(Results))
 				return AskText.Of(
-					"ده عدد طلبات التحاليل مش عدد النتايج — الطلب الواحد فيه أكتر من تحليل، وعلامات "
-					+ "كل نتيجة على حدة (مرتفع/منخفض) مش محسوبة هنا:",
+					"هذا عدد طلبات التحاليل لا عدد النتائج — فالطلب الواحد فيه أكثر من تحليل، وعلامات "
+					+ "كل نتيجة على حدة (مرتفع/منخفض) غير محسوبة هنا:",
 					"This counts lab ORDERS, not results — one order carries several analytes, and "
 					+ "the per-result flags (high/low) are not counted on this surface:");
 
@@ -95,8 +95,8 @@ namespace CrossBuy.BL.Platform.Ai
 			// reader the figure is something it is not. This one is true of either aggregation.
 			if (Mentions(Timing))
 				return AskText.Of(
-					"الحساب ده من الطلبات اللي اتعتمدت فعلًا؛ اللي لسه في الطريق مش داخلة فيه "
-					+ "ومعدودة لوحدها، لأن طلب ماخلصش مش طلب زمنه صفر. لو عايز المتوسط اطلبه "
+					"هذا الحساب من الطلبات التي اعتُمدت فعلًا؛ وما لا يزال في الطريق غير داخل فيه "
+					+ "ويُعدّ وحده، لأن طلبًا لم ينتهِ ليس طلبًا زمنه صفر. وإن أردت المتوسط فاطلبه "
 					+ "بالاسم «متوسط زمن التحاليل»:",
 					"This is taken from the orders that were actually verified; those still in "
 					+ "flight are excluded and counted separately, because an unfinished order is "

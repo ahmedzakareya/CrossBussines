@@ -1,0 +1,139 @@
+@using CrossBuy.Controllers
+@using CrossBuy.Models.Context.Accounting
+@{
+    Layout = "~/Views/Shared/_LayoutBackend.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    var c = ViewBag.Customer as Customer;
+    int orders = ViewBag.Orders ?? 0;
+    decimal spend = ViewBag.Spend ?? 0m;
+    long points = ViewBag.Points ?? 0L;
+    DateTime? last = ViewBag.LastVisit; DateTime? first = ViewBag.FirstVisit;
+    var recent = ViewBag.Recent as List<PosController.GuestOrderRow> ?? new();
+    var favs = ViewBag.Favs as List<PosController.GuestFavRow> ?? new();
+    var history = ViewBag.History as List<PosController.GuestPointRow> ?? new();
+    string L(string ar, string en) => isAr ? ar : en;
+    string D(DateTime? d) => d == null ? "—" : d.Value.ToString("yyyy-MM-dd");
+    string Money(decimal v) => v.ToString("#,##0.##", System.Globalization.CultureInfo.InvariantCulture);
+    decimal avg = orders > 0 ? spend / orders : 0m;
+    string disp = c == null ? "" : (isAr ? c.Name : (string.IsNullOrWhiteSpace(c.NameEn) ? c.Name : c.NameEn));
+    string init(string? n){ n=(n??"").Trim(); if(n=="") return "?"; var p=n.Split(' ',StringSplitOptions.RemoveEmptyEntries); return p.Length>=2?(p[0].Substring(0,1)+p[1].Substring(0,1)):n.Substring(0,System.Math.Min(2,n.Length)); }
+    decimal maxFav = favs.Count > 0 ? favs.Max(f => f.Qty) : 1m; if (maxFav <= 0) maxFav = 1m;
+    DateTime? memberSince = first ?? c?.CreatedAt;
+    (string ar,string en,bool pos) pk(string kind) => kind switch {
+        "Earn" => ("اكتساب","Earned",true),
+        "Redeem" => ("استبدال","Redeemed",false),
+        "ReturnReversal" => ("عكس مرتجع","Return reversal",false),
+        "CancelReversal" => ("عكس إلغاء","Cancel reversal",false),
+        "RedeemReversal" => ("ردّ نقاط","Points returned",true),
+        _ => (kind,kind,true) };
+    ViewData["Title"] = disp;
+}
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+
+        <div class="mb-4"><a href="@Url.Action("Guests","Pos")" class="text-muted fs-7 text-hover-primary"><i class="ki-outline ki-arrow-@(isAr?"right":"left") fs-6 me-1"></i>@L("كل العملاء", "All guests")</a></div>
+
+        @if (c == null)
+        {
+            <div class="card"><div class="card-body text-center text-muted py-15">@L("العميل غير موجود.", "Guest not found.")</div></div>
+        }
+        else
+        {
+            <!-- header -->
+            <div class="card card-flush shadow-sm mb-5">
+                <div class="card-body d-flex flex-wrap align-items-center gap-4 py-6">
+                    <div class="symbol symbol-70px"><span class="symbol-label fs-2 fw-bold text-white" style="background:linear-gradient(135deg,#1F2D4D,#3A5795)">@init(disp)</span></div>
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center flex-wrap gap-2">
+                            <span class="fs-2 fw-bold text-gray-900">@disp</span>
+                            @if (!string.IsNullOrWhiteSpace(c.Segment)) { <span class="badge badge-light-primary">@c.Segment</span> }
+                        </div>
+                        @if (!isAr && !string.IsNullOrWhiteSpace(c.Name) && c.Name != disp) { <div class="text-muted fs-7" style="unicode-bidi:plaintext">@c.Name</div> }
+                        <div class="d-flex flex-wrap gap-4 mt-2 text-muted fs-7">
+                            @if (!string.IsNullOrWhiteSpace(c.Phone)) { <span style="unicode-bidi:plaintext"><i class="ki-outline ki-phone fs-6 me-1"></i>@c.Phone</span> }
+                            @if (!string.IsNullOrWhiteSpace(c.Email)) { <span style="unicode-bidi:plaintext"><i class="ki-outline ki-sms fs-6 me-1"></i>@c.Email</span> }
+                            <span><i class="ki-outline ki-calendar fs-6 me-1"></i>@L("عميل منذ", "Guest since") <span style="unicode-bidi:plaintext">@D(memberSince)</span></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KPIs -->
+            <div class="row g-4 mb-5">
+                <div class="col-6 col-lg-3"><div class="card card-flush h-100"><div class="card-body text-center py-5">
+                    <div class="fs-2 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums">@Money(spend)</div><div class="fs-8 text-muted">@L("إجمالي الإنفاق", "Lifetime spend")</div></div></div></div>
+                <div class="col-6 col-lg-3"><div class="card card-flush h-100"><div class="card-body text-center py-5">
+                    <div class="fs-2 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums">@orders</div><div class="fs-8 text-muted">@L("عدد الزيارات", "Visits")</div></div></div></div>
+                <div class="col-6 col-lg-3"><div class="card card-flush h-100"><div class="card-body text-center py-5">
+                    <div class="fs-2 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums">@Money(avg)</div><div class="fs-8 text-muted">@L("متوسط الفاتورة", "Avg check")</div></div></div></div>
+                <div class="col-6 col-lg-3"><div class="card card-flush h-100"><div class="card-body text-center py-5">
+                    <div class="fs-2 fw-bold text-primary" style="font-variant-numeric:tabular-nums">@points</div><div class="fs-8 text-muted">@L("رصيد النقاط", "Points balance")</div></div></div></div>
+            </div>
+
+            <div class="row g-5">
+                <!-- recent orders -->
+                <div class="col-lg-7">
+                    <div class="card card-flush shadow-sm h-100">
+                        <div class="card-header pt-6"><div class="card-title"><h3 class="fw-bold">@L("آخر الزيارات", "Recent visits")</h3></div></div>
+                        <div class="card-body pt-2">
+                            <div class="table-responsive">
+                                <table class="table table-row-dashed align-middle gs-0 gy-3">
+                                    <thead><tr class="fw-bold fs-8 text-uppercase text-muted cb-thead-rule">
+                                        <th class="ps-4">@L("التاريخ", "Date")</th><th>@L("الفرع", "Branch")</th>
+                                        <th class="text-end">@L("أصناف", "Items")</th><th class="text-end pe-4">@L("الإجمالي", "Total")</th>
+                                    </tr></thead>
+                                    <tbody>
+                                        @if (recent.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-8">@L("لا زيارات مدفوعة بعد.", "No paid visits yet.")</td></tr> }
+                                        @foreach (var o in recent)
+                                        {
+                                            <tr>
+                                                <td class="ps-4 text-gray-800 fs-7" style="unicode-bidi:plaintext">@o.OpenedAt.ToString("yyyy-MM-dd")</td>
+                                                <td class="text-muted fs-7">@o.Branch</td>
+                                                <td class="text-end" style="font-variant-numeric:tabular-nums">@o.Items</td>
+                                                <td class="text-end fw-semibold pe-4" style="font-variant-numeric:tabular-nums">@Money(o.GrandTotal)</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- favourites + points -->
+                <div class="col-lg-5">
+                    <div class="card card-flush shadow-sm mb-5">
+                        <div class="card-header pt-6"><div class="card-title"><h3 class="fw-bold">@L("أصنافه المفضّلة", "Favourite items")</h3></div></div>
+                        <div class="card-body pt-2">
+                            @if (favs.Count == 0) { <div class="text-muted text-center py-6">@L("لسه مفيش.", "Nothing yet.")</div> }
+                            @foreach (var f in favs)
+                            {
+                                var pct = (int)System.Math.Round((double)(f.Qty / maxFav) * 100); if (pct < 6) pct = 6;
+                                <div class="mb-4">
+                                    <div class="d-flex justify-content-between mb-1"><span class="fw-semibold text-gray-800 fs-7">@f.Name</span><span class="text-muted fs-8" style="font-variant-numeric:tabular-nums">@Money(f.Qty) × @(L("في","in")) @f.Times</span></div>
+                                    <div class="h-6px rounded bg-light-primary"><div class="h-6px rounded" style="width:@pct%;background:var(--cb-brand,#3A5795)"></div></div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="card card-flush shadow-sm">
+                        <div class="card-header pt-6"><div class="card-title"><h3 class="fw-bold">@L("حركة النقاط", "Points activity")</h3></div></div>
+                        <div class="card-body pt-2">
+                            @if (history.Count == 0) { <div class="text-muted text-center py-6">@L("لا حركة نقاط.", "No points activity.")</div> }
+                            @foreach (var h in history)
+                            {
+                                var m = pk(h.Kind);
+                                <div class="d-flex justify-content-between align-items-center py-2 border-bottom border-gray-200">
+                                    <div><span class="fw-semibold text-gray-800 fs-7">@(isAr ? m.ar : m.en)</span>
+                                        <span class="text-muted fs-8 ms-2" style="unicode-bidi:plaintext">@h.CreatedAt.ToString("yyyy-MM-dd")</span></div>
+                                    <span class="badge @(m.pos ? "badge-light-primary" : "badge-light-dark")" style="font-variant-numeric:tabular-nums">@(h.Points > 0 ? "+" : "")@h.Points</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

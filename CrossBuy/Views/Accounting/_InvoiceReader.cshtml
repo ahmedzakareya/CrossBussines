@@ -1,0 +1,800 @@
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@*
+    READ A PHOTOGRAPHED SUPPLIER INVOICE INTO THIS FORM.
+
+    THREE STEPS IN ONE DIALOG: choose the photo, wait while it is read, review what was read. The review is the
+    point — the reader shows the supplier and every line AS READ, and says plainly which vendor and which items it
+    matched in this company's records and which it could not. A doubtful match is left empty, never guessed.
+
+    NOTHING IS SAVED. "Fill the invoice" hands the lines to the page's own fillRow() — the function the edit screen
+    and the copy dialog already use — and sets the vendor, date, currency and a note. They become ordinary unsaved
+    fields, committed only by the invoice's own Save, with its own checks and confirmation.
+
+    NO EXTERNAL AI. The photo is read on this machine (Windows' own OCR and the local model). The browser shrinks it
+    first, so a phone's 4 MB photo travels as a few hundred kilobytes.
+*@
+<div class="modal fade" id="cbReadInvModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-1000px">
+        <div class="modal-content">
+            <div class="modal-header py-4">
+                <div>
+                    <h2 class="fw-bold fs-4 m-0">@Localizer["Read a supplier invoice from a photo"]</h2>
+                    <div class="text-muted fs-7 mt-1">@Localizer["Read with the local model, on this machine"]</div>
+                </div>
+                <div class="btn btn-icon btn-sm btn-active-light" data-bs-dismiss="modal" aria-label="@SR["Cancel"]"><i class="ki-outline ki-cross fs-2"></i></div>
+            </div>
+            <div class="modal-body">
+                @* ---- step 1: the photo ---- *@
+                <div id="cbriPick">
+                    <label for="cbriFile" class="d-block border border-dashed border-primary rounded p-10 text-center cursor-pointer bg-light-primary">
+                        <i class="ki-outline ki-picture fs-3x text-primary d-block mb-3"></i>
+                        <span class="fs-5 fw-bold text-gray-800 d-block">@Localizer["Choose the invoice photo, or take one with the camera"]</span>
+                        <span class="fs-7 text-muted d-block mt-2">@Localizer["PNG, JPEG or PDF. Nothing is saved until you review and record the invoice."]</span>
+                        <span class="fs-8 text-muted d-block mt-1">@Localizer["An Egyptian e-invoice file (JSON or XML) is read as written, with no picture"]</span>
+                    </label>
+                    <input type="file" id="cbriFile" class="d-none" accept="image/png,image/jpeg,application/pdf,application/json,text/xml,application/xml,.json,.xml" />
+                    @* the rule under its control, in red - never a toast *@
+                    <div id="cbriErr" class="text-danger fs-7 fw-semibold mt-2 d-none"></div>
+                </div>
+
+                @* ---- step 2: reading ---- *@
+                <div id="cbriWait" class="d-none text-center py-10">
+                    <span class="spinner-border text-primary mb-5" role="status"></span>
+                    <div class="fs-5 fw-bold text-gray-800">@Localizer["Reading the invoice… this can take half a minute"]</div>
+                </div>
+
+                @* ---- step 3: what was read ---- *@
+                <div id="cbriDone" class="d-none"><div class="row g-6">
+                    @* THE PICTURE BESIDE WHAT WAS READ FROM IT: the person checks each field against the original *@
+                    <div class="col-lg-5">
+                        <a id="cbriPicLink" href="#" target="_blank" class="d-block border rounded bg-light p-2 text-center">
+                            @* the frames sit over the picture itself: the wrapper is exactly the picture's size *@
+                            <span class="position-relative d-inline-block mw-100" id="cbriPicWrap">
+                                <img id="cbriPic" alt="" class="d-block mw-100 rounded" style="max-height:560px" />
+                                <span id="cbriBoxes"></span>
+                            </span>
+                        </a>
+                        <div id="cbriEinv" class="d-none border border-dashed border-primary rounded p-6 text-center">
+                            <i class="ki-outline ki-document fs-3x text-primary d-block mb-3"></i>
+                            <div class="fw-bold text-gray-900 fs-6">@Localizer["Egyptian e-invoice file"]</div>
+                            <div class="text-muted fs-7 mt-2">@Localizer["Every value was taken from the file as written: nothing was guessed"]</div>
+                        </div>
+                        <iframe id="cbriPdf" title="PDF" class="d-none w-100 border rounded" style="height:560px"></iframe>
+                        <div id="cbriPicNote" class="text-danger fs-8 fw-semibold mt-2 d-none"></div>
+                    </div>
+                    <div class="col-lg-7">
+                    <div id="cbriHand" class="d-none border border-dashed border-primary rounded p-3 mb-5 text-primary fs-7 fw-semibold">
+                        <i class="ki-outline ki-pencil fs-5 text-primary"></i> @Localizer["Read as handwriting with the handwriting model: check every field before saving"]
+                    </div>
+                    <div class="row g-5 mb-6">
+                        <div class="col-md-5">
+                            <div class="fs-8 fw-bold text-muted text-uppercase mb-1">@Localizer["Supplier as read"]</div>
+                            <div class="fs-6 fw-bold text-gray-900" id="cbriSupplier" data-for-box="supplier"></div>
+                            <div class="fs-7 mt-1" id="cbriVendor"></div>
+                            <div class="fs-8 fw-semibold mt-2" id="cbriTaxNo"></div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="fs-8 fw-bold text-muted text-uppercase mb-1">@Localizer["Invoice number"]</div>
+                            <div class="fs-6 fw-bold text-gray-900 text-nowrap" data-for-box="no"><bdi id="cbriNo" dir="ltr"></bdi></div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="fs-8 fw-bold text-muted text-uppercase mb-1">@SR["Date"]</div>
+                            <div class="fs-6 fw-bold text-gray-900" data-for-box="date"><bdi id="cbriDate"></bdi></div>
+                        </div>
+                        <div class="col-md-2">
+                            <div class="fs-8 fw-bold text-muted text-uppercase mb-1">@SR["Currency"]</div>
+                            <div class="fs-6 fw-bold text-gray-900" id="cbriCur"></div>
+                        </div>
+                        @* the duplicate across the whole width, so the sentence reads as one line, not a narrow column *@
+                        <div class="col-12 d-none" id="cbriDupRow">
+                            <div id="cbriDup" class="border border-dashed border-danger rounded px-4 py-3 text-danger fs-7 fw-semibold"></div>
+                        </div>
+                        @* the vendor's open purchase order holding these items: prices set against it, differences marked *@
+                        <div class="col-12 d-none" id="cbriPoRow">
+                            <div id="cbriPo" class="border border-dashed rounded px-4 py-3 fs-7 fw-semibold"></div>
+                        </div>
+                        @* the goods are already in: an open goods receipt of this vendor matches - matching it, not a new invoice *@
+                        <div class="col-12 d-none" id="cbriGrnRow">
+                            <div class="border border-dashed border-primary rounded px-4 py-3">
+                                <div class="text-primary fs-7 fw-semibold mb-2">@Localizer["This supplier has an open goods receipt that matches this invoice. Match the invoice to it instead of recording it again, so the stock is not counted twice"]</div>
+                                <div id="cbriGrnList" class="d-flex flex-wrap gap-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-row-dashed align-middle gs-0 gy-3 mb-0 cb-dt">
+                            <thead>
+                                <tr class="fw-bold fs-8 text-muted text-uppercase">
+                                    <th>@SR["Description"]</th>
+                                    <th class="text-end">@Localizer["Qty"]</th>
+                                    <th class="text-end">@SR["Price"]</th>
+                                    <th class="text-end">@SR["Total"]</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cbriLines"></tbody>
+                            <tfoot>
+                                <tr class="fw-semibold d-none" id="cbriDiscRow">
+                                    <td colspan="3" class="text-end">@Localizer["Discount on the invoice"]</td>
+                                    <td class="text-end" id="cbriDisc"></td>
+                                </tr>
+                                <tr class="fw-semibold d-none" id="cbriShipRow">
+                                    <td colspan="3" class="text-end">@Localizer["Shipping on the invoice"]</td>
+                                    <td class="text-end" id="cbriShip"></td>
+                                </tr>
+                                <tr class="fw-semibold d-none" id="cbriTaxRow">
+                                    <td colspan="3" class="text-end">@Localizer["Tax shown on the invoice"]</td>
+                                    <td class="text-end" id="cbriTax"></td>
+                                </tr>
+                                <tr class="fw-bold">
+                                    <td colspan="3" class="text-end">@Localizer["Total on the invoice"]</td>
+                                    <td class="text-end" id="cbriTotal" data-for-box="total"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    <div id="cbriDoubt" class="d-none border border-dashed border-danger rounded p-4 mt-5 text-danger fs-7 fw-semibold">
+                        @Localizer["Some figures on the photo do not agree with each other: check every line before saving"]
+                    </div>
+                    @* THE TAX QR CODE (ZATCA, Saudi e-invoicing): seller, VAT number, time, total and VAT, read from the code
+                       itself - exact, no OCR. Shown beside what was read, and a total that differs is said in red. *@
+                    <div id="cbriQr" class="d-none border border-dashed border-primary rounded p-4 mt-5">
+                        <div class="d-flex align-items-center gap-2 text-primary fs-7 fw-bold mb-3"><i class="ki-outline ki-scan-barcode fs-3 text-primary"></i>@Localizer["Tax QR code on the invoice"]</div>
+                        <div class="row g-3 fs-7" id="cbriQrBody"></div>
+                        <div id="cbriQrNote" class="fs-7 fw-semibold mt-3"></div>
+                    </div>
+                    @* rows inside the table that became no line: shown, never silently dropped *@
+                    <div id="cbriLoose" class="d-none border border-dashed border-danger rounded p-4 mt-5">
+                        <div class="text-danger fs-7 fw-semibold mb-2">@Localizer["Rows in the table that were not understood: add them by hand if they belong"]</div>
+                        <ul class="mb-0 fs-8 text-gray-800" id="cbriLooseList"></ul>
+                    </div>
+                    </div>
+                </div></div>
+            </div>
+            <div class="modal-footer py-3">
+                <button type="button" class="btn btn-light d-none" id="cbriAgain">@Localizer["Choose another photo"]</button>
+                <button type="button" class="btn btn-primary d-none" id="cbriFill"><i class="ki-outline ki-check fs-3"></i>@Localizer["Fill the invoice"]</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var URL_READ = '@Url.Content("~/Ai/ReadInvoice")';
+    var URL_ITEMS = '@Url.Action("ItemPickData", "Inventory")';
+    var URL_DUP = '@Url.Content("~/Ai/ReadInvoice/Duplicate")';
+    var URL_MATCH = '@Url.Action("MatchReceipts", "Accounting")';
+    var URL_INV = '@Url.Action("PurchaseInvoiceDetail", "Accounting")';
+    var URL_PO = '@Url.Action("PurchaseOrderDetails", "Inventory")';   // the same search the invoice's own item box uses
+    var T = {
+        notImage:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["This file is not a picture"].Value)),
+        tooLarge:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The picture is too large"].Value)),
+        down:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The reading service is not available now"].Value)),
+        unread:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Nothing readable was found on this picture. Try a clearer, straighter photo"].Value)),
+        forbidden: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["You do not have permission to record a purchase invoice"].Value)),
+        noVendor:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Not in your vendor list: choose or add it after filling"].Value)),
+        vendor:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Matched vendor"].Value)),
+        noItem:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["No item matched: choose an item or an expense account"].Value)),
+        note:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Supplier invoice {0}"].Value)),
+        didYou:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Did you mean:"].Value)),
+        search:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Search the items by name, code or barcode"].Value)),
+        searchV:   @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Search your vendors"].Value)),
+        none:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Nothing found"].Value)),
+        changeItem:   @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Change the item"].Value)),
+        changeVendor: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Change the vendor"].Value)),
+        dup:       @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["This supplier invoice is already recorded as {0} on {1}"].Value)),
+        learned:   @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Recognised from what you chose before for this supplier"].Value)),
+        check:     @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Check"].Value)),
+        tilted:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The photo is tilted: a straight photo reads better"].Value)),
+        blurry:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The photo looks blurred: a sharper photo reads better"].Value)),
+        twin:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Another item carries the same name: the one you buy most was chosen"].Value)),
+        qrSeller:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Seller"].Value)),
+        qrVat:     @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["VAT number"].Value)),
+        qrTime:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Time"].Value)),
+        qrTotal:   @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Total with VAT"].Value)),
+        qrTax:     @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["VAT"].Value)),
+        qrDiffers: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The total in the QR code ({0}) differs from the total read ({1}): check the invoice"].Value)),
+        qrAgrees:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The QR code agrees with the total read"].Value)),
+        grnLines:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["same items and quantities"].Value)),
+        grnValue:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["same value"].Value)),
+        grnMatch:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Match to this receipt"].Value)),
+        unitLooks: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["This line looks priced per {0} (1 {0} = {1} of the base unit). The invoice counts in the base unit"].Value)),
+        unitDo:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Convert to the base unit"].Value)),
+        unitDone:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Converted from {0} to the base unit"].Value)),
+        unitEach:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["{0} at {1} each"].Value)),
+        undo:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Undo"].Value)),
+        notEinv:   @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["This file is not an e-invoice that can be read"].Value)),
+        byTax:     @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Known by its tax number"].Value)),
+        byMail:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Known by the sender's mail address"].Value)),
+        taxMatch:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The tax number on the invoice ({0}) matches the vendor's card"].Value)),
+        taxDiff:   @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The tax number on the invoice ({0}) differs from the vendor's card ({1}): make sure this is the right vendor"].Value)),
+        taxNone:   @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The invoice shows tax number {0}; the vendor's card has none. You can add it to the card"].Value)),
+        qrVatDiff: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The VAT number in the QR code differs from the vendor's card"].Value)),
+        poHead:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Purchase order {0} of {1}"].Value)),
+        poAll:     @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["every line agrees with the order"].Value)),
+        poSome:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["{0} line(s) differ from the order: look at the lines below"].Value)),
+        poOpen:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Open the order"].Value)),
+        poPrice:   @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Order price {0}"].Value)),
+        poDiff:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["difference {0}% (allowed {1}%)"].Value)),
+        poQty:     @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["more than the ordered quantity ({0})"].Value)),
+        poMissing: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["This item is not on the purchase order"].Value)),
+        shipAcc:   @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Choose the account for the shipping line after filling"].Value)),
+        shipLine:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Shipping"].Value)),
+        straight:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The photo was tilted and was straightened before reading"].Value)),
+        pdfText:   @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The text written inside the PDF was read directly"].Value)),
+        bNo:       @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Number"].Value)),
+        bDate:     @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SR["Date"].Value)),
+        bSupplier: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Supplier"].Value)),
+        bTotal:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SR["Total"].Value))
+    };
+    var el = document.getElementById('cbReadInvModal'); if (!el) return;
+    var modal = null, read = null, picUrl = null, picIsPdf = false, picIsEinv = false, qr = null;
+
+    // ---- THE TAX QR CODE ------------------------------------------------------------------------------
+    // jsQR (Apache-2.0, vendored under plugins/custom/jsqr) is loaded only when a picture is read. The code holds
+    // base64 TLV: tag 1 seller, 2 VAT number, 3 time, 4 total with VAT, 5 VAT (ZATCA phase 1 fields).
+    var QR_JS = '@Url.Content("~/Backend-assets/plugins/custom/jsqr/jsQR.js")';
+    function withJsQr(go) {
+        if (window.jsQR) { go(); return; }
+        var sc = document.createElement('script'); sc.src = QR_JS; sc.onload = go; document.head.appendChild(sc);
+    }
+    function zatca(text) {
+        try {
+            var bin = atob((text || '').trim()), bytes = new Uint8Array(bin.length), out = {}, i = 0;
+            for (var k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+            while (i + 2 <= bytes.length) {
+                var tag = bytes[i], len = bytes[i + 1];
+                if (i + 2 + len > bytes.length) return null;
+                out[tag] = new TextDecoder('utf-8').decode(bytes.slice(i + 2, i + 2 + len)); i += 2 + len;
+            }
+            if (!out[1] || !out[2] || !out[4] || isNaN(+out[4])) return null;
+            return { seller: out[1], vat: out[2], time: out[3] || '', total: +out[4], tax: out[5] != null ? +out[5] : null };
+        } catch (e) { return null; }
+    }
+    function scanQr(img) {
+        withJsQr(function () {
+            if (!window.jsQR || !img.naturalWidth) return;
+            // the full picture first (a small code survives), then a smaller copy (a phone photo's large one)
+            var found = null;
+            [1, 0.5].some(function (k) {
+                var w = Math.round(img.naturalWidth * Math.min(k, 2600 / Math.max(img.naturalWidth, img.naturalHeight)));
+                var h = Math.round(img.naturalHeight * w / img.naturalWidth);
+                var c = document.createElement('canvas'); c.width = w; c.height = h;
+                var g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+                var r = jsQR(g.getImageData(0, 0, w, h).data, w, h);
+                found = r && zatca(r.data); return !!found;
+            });
+            if (!found) return;
+            qr = found; drawQr();
+        });
+    }
+    function drawQr() {
+        var box = document.getElementById('cbriQr'), x = qr;
+        function cell(label, value) {
+            return '<div class="col-sm-6"><div class="text-muted fs-8 fw-bold">' + esc(label) + '</div><div class="fw-bold text-gray-900" dir="auto">' + value + '</div></div>';
+        }
+        document.getElementById('cbriQrBody').innerHTML =
+            cell(T.qrSeller, esc(x.seller)) + cell(T.qrVat, '<bdi dir="ltr">' + esc(x.vat) + '</bdi>')
+            + cell(T.qrTime, '<bdi dir="ltr">' + esc(x.time.replace('T', ' ').replace('Z', '')) + '</bdi>')
+            + cell(T.qrTotal, fig(x.total)) + (x.tax != null ? cell(T.qrTax, fig(x.tax)) : '');
+        var note = document.getElementById('cbriQrNote'), readTotal = read && read.total;
+        if (readTotal != null && Math.abs(readTotal - x.total) > 0.005) {
+            note.className = 'fs-7 fw-semibold mt-3 text-danger';
+            note.innerHTML = esc(T.qrDiffers).replace('{0}', fig(x.total)).replace('{1}', fig(readTotal));
+        } else if (readTotal != null) {
+            note.className = 'fs-7 fw-semibold mt-3 text-primary'; note.textContent = T.qrAgrees;
+        } else note.textContent = '';
+        var card = read && read.taxCheck && read.vendor && read.taxCheck.vendorId === read.vendor.id ? read.taxCheck.card : null;
+        if (card && String(x.vat).replace(/\D/g, '') !== card)
+            note.innerHTML += '<div class="text-danger mt-1">' + esc(T.qrVatDiff) + '</div>';
+        // a date the reading missed is taken from the code
+        if (read && !read.date && /^\d{4}-\d{2}-\d{2}/.test(x.time)) {
+            read.date = x.time.slice(0, 10); document.getElementById('cbriDate').textContent = read.date;
+        }
+        box.classList.remove('d-none');
+    }
+    function M() { if (!modal) modal = new bootstrap.Modal(el); return modal; }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    // a figure as the page printed it: three decimals for the currencies that count fils (KWD, BHD, OMR, JOD)
+    function fig(v) { var n = parseFloat(v) || 0, f = /^(KWD|BHD|OMR|JOD)$/.test((read && read.currency) || '') ? 3 : 2;
+        return '<bdi>' + n.toFixed(f) + '</bdi>'; }
+    function step(n) {
+        document.getElementById('cbriPick').classList.toggle('d-none', n !== 1);
+        document.getElementById('cbriWait').classList.toggle('d-none', n !== 2);
+        document.getElementById('cbriDone').classList.toggle('d-none', n !== 3);
+        document.getElementById('cbriAgain').classList.toggle('d-none', n !== 3);
+        document.getElementById('cbriFill').classList.toggle('d-none', n !== 3);
+    }
+    function fail(text) {
+        var e = document.getElementById('cbriErr'); e.textContent = text; e.classList.remove('d-none'); step(1);
+    }
+
+    // THE PHOTO IS SHRUNK BEFORE IT TRAVELS: 2000 px on the long side is more than OCR needs, and the AI
+    // policy's 2 MB ceiling would refuse a phone's original.
+    function shrink(file, side, quality) {
+        return new Promise(function (ok, bad) {
+            var img = new Image(), src = URL.createObjectURL(file);
+            img.onload = function () {
+                var k = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+                var c = document.createElement('canvas');
+                c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+                var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+                g.drawImage(img, 0, 0, c.width, c.height);
+                URL.revokeObjectURL(src);
+                c.toBlob(function (b) { b ? ok(b) : bad(); }, 'image/jpeg', quality);
+            };
+            img.onerror = function () { URL.revokeObjectURL(src); bad(); };
+            img.src = src;
+        });
+    }
+
+    document.getElementById('cbriFile').addEventListener('change', function () {
+        var file = this.files && this.files[0]; this.value = '';
+        document.getElementById('cbriErr').classList.add('d-none');
+        if (!file) return;
+        var isPdf = file.type === 'application/pdf';
+        // AN E-INVOICE FILE (the Egyptian tax authority's JSON or XML) travels as it is and is read as written
+        var isEinv = /\.(json|xml)$/i.test(file.name || '') || /(json|xml)$/.test(file.type || '');
+        if (!/^image\//.test(file.type) && !isPdf && !isEinv) { fail(T.notImage); return; }
+        picIsPdf = isPdf; picIsEinv = isEinv;
+        if (isEinv) {
+            if (picUrl) URL.revokeObjectURL(picUrl);
+            picUrl = null; step(2);
+            if (file.size > 1400000) { fail(T.tooLarge); return; }
+            var fe = new FormData(); fe.append('image', file, /xml$/i.test(file.name || file.type) ? 'invoice.xml' : 'invoice.json');
+            post(URL_READ, fe);
+            return;
+        }
+        if (picUrl) URL.revokeObjectURL(picUrl);
+        picUrl = URL.createObjectURL(file);
+        step(2);
+        // A PICTURE SMALL ENOUGH TRAVELS AS IT IS: re-encoding a screenshot as JPEG blurs its thin text and changed
+        // what was read (a date's day). Only a large one - a phone photo - is shrunk.
+        // A PDF is sent as it is: a browser cannot shrink one, and the reader renders it itself.
+        (isPdf || (file.size <= 1400000 && /^image\/(png|jpeg)$/.test(file.type)) ? Promise.resolve(file) : shrink(file, 2000, 0.88))
+            .then(function (b) { return !isPdf && b.size > 1400000 ? shrink(file, 1600, 0.75) : b; })
+            .then(function (b) {
+                if (b.size > 1400000) { fail(T.tooLarge); return; }
+                var fd = new FormData(); fd.append('image', b, isPdf ? 'invoice.pdf' : b.type === 'image/png' ? 'invoice.png' : 'invoice.jpg');
+                return post(URL_READ, fd);
+            })
+            .catch(function () { fail(T.notImage); });
+    });
+    function post(url, fd) {
+        var tok = document.querySelector('#f input[name=__RequestVerificationToken]') || document.querySelector('input[name=__RequestVerificationToken]');
+        return fetch(url, { method: 'POST', body: fd, credentials: 'same-origin',
+                headers: { 'RequestVerificationToken': tok ? tok.value : '', 'X-No-Busy': '1' } })
+            .then(function (r) { return r.ok ? r.json() : { ok: false, code: 'not_available' }; })
+            .then(show)
+            .catch(function () { fail(T.down); });
+    }
+
+    // A FILE THAT CAME BY MAIL: the mail screen's «read as a purchase invoice» opens this page with the mail and the
+    // file; the reader starts at once, on the server's copy of the attachment - nothing is downloaded and re-uploaded.
+    (function () {
+        var q = new URLSearchParams(location.search), mailId = q.get('mailId'), file = q.get('mailFile');
+        if (!mailId || !file || !/^\/uploads\/comm\//.test(file)) return;
+        picIsPdf = /\.pdf$/i.test(file); picIsEinv = /\.(json|xml)$/i.test(file);
+        picUrl = picIsEinv ? null : file;
+        var go = function () {
+            M().show(); step(2);
+            var fd = new FormData(); fd.append('mailId', mailId); fd.append('file', file);
+            post(URL_READ + '/Mail', fd);
+        };
+        if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+    })();
+
+    function show(d) {
+        if (!d || !d.ok) {
+            var c = d && d.code;
+            fail(c === 'forbidden' ? T.forbidden : c === 'too_large' ? T.tooLarge : c === 'not_image' ? T.notImage
+               : c === 'not_einvoice' ? T.notEinv : c === 'unreadable' ? T.unread : T.down);
+            return;
+        }
+        read = d;
+        // a larger-unit suggestion belongs to the item it was made for: another item chosen later drops it
+        (read.lines || []).forEach(function (l) { if (l.unit && l.item) l.unit.item = l.item.id; if (l.po && l.item) l.po.item = l.item.id; });
+        if (read.taxCheck && read.vendor) read.taxCheck.vendorId = read.vendor.id;
+        // the picture, and what can be said about it: tilted (the OCR's own angle), blurred (measured here)
+        var pic = document.getElementById('cbriPic'), notes = [];
+        var frame = document.getElementById('cbriPdf'), link = document.getElementById('cbriPicLink');
+        // a PDF shows in the browser's own viewer beside the fields; a picture shows as itself
+        var einv = document.getElementById('cbriEinv');
+        // THE PICTURE THAT WAS READ, when it is not the file sent (a straightened photo, a PDF's page): it shows in
+        // place of the file so the frames sit on it; a click still opens the file as sent
+        var shown = d.picture ? 'data:image/png;base64,' + d.picture : null, asPdf = picIsPdf && !shown;
+        link.classList.toggle('d-none', asPdf || picIsEinv); frame.classList.toggle('d-none', !asPdf); einv.classList.toggle('d-none', !picIsEinv);
+        if (shown) { pic.src = shown; frame.src = 'about:blank'; }
+        else if (picIsPdf) { frame.src = picUrl ? picUrl + '#view=FitH' : 'about:blank'; pic.onload = null; pic.removeAttribute('src'); }
+        else if (picIsEinv) { frame.src = 'about:blank'; pic.onload = null; pic.removeAttribute('src'); }
+        else { pic.src = picUrl || ''; frame.src = 'about:blank'; }
+        link.href = picUrl || '#';
+        // a tilted photo is now straightened by the reader itself; the note says so instead of asking for another
+        if (d.straightened) notes.push(T.straight);
+        else if (Math.abs(d.angle || 0) > 3) notes.push(T.tilted);
+        if (d.pdfText) notes.push(T.pdfText);
+        document.getElementById('cbriQr').classList.add('d-none'); qr = null;
+        drawBoxes();
+        if (picIsPdf && shown) pic.onload = function () { scanQr(pic); };
+        else if (!picIsPdf && !picIsEinv) pic.onload = function () { if (blurred(pic)) { notes.push(T.blurry); showPicNotes(notes); } scanQr(pic); };
+        showPicNotes(notes);
+        document.getElementById('cbriHand').classList.toggle('d-none', !d.handwriting);
+        var lo = d.loose || [];
+        document.getElementById('cbriLoose').classList.toggle('d-none', !lo.length);
+        document.getElementById('cbriLooseList').innerHTML = lo.map(function (r) { return '<li dir="auto">' + esc(r) + '</li>'; }).join('');
+        document.getElementById('cbriSupplier').textContent = d.supplier || '—';
+        drawVendor();
+        drawTaxNo();
+        drawPo();
+        document.getElementById('cbriNo').textContent = d.invoiceNo || '—';
+        var de = document.getElementById('cbriDup');
+        document.getElementById('cbriDupRow').classList.toggle('d-none', !d.duplicate);
+        var gr = d.receipts || [];
+        document.getElementById('cbriGrnRow').classList.toggle('d-none', !gr.length);
+        document.getElementById('cbriGrnList').innerHTML = gr.map(function (g) {
+            // one row per receipt: what it is, then one short button to the matching screen
+            return '<div class="d-flex align-items-center justify-content-between gap-3 w-100 bg-light-primary rounded px-3 py-2 fs-7">'
+                + '<div><bdi dir="ltr" class="fw-bold text-gray-900">' + esc(g.no || ('#' + g.id)) + '</bdi>'
+                + '<span class="text-muted"> · <bdi dir="ltr">' + esc(g.date) + '</bdi> · ' + fig(g.total) + ' · ' + esc(g.sameLines ? T.grnLines : T.grnValue) + '</span></div>'
+                + '<a class="btn btn-sm btn-primary py-1 px-3 fs-8 text-nowrap" target="_blank" href="' + URL_MATCH + '?vendorId=' + encodeURIComponent(d.vendor ? d.vendor.id : '') + '">'
+                + '<i class="ki-outline ki-arrow-right-left fs-6"></i>' + esc(T.grnMatch) + '</a></div>';
+        }).join('');
+        de.innerHTML = d.duplicate ? dupHtml(d.duplicate) : '';
+        document.getElementById('cbriDate').textContent = d.date || '—';
+        var su = d.sure || {};
+        mark('cbriNo', d.invoiceNo && !su.invoiceNo);
+        mark('cbriDate', d.date && !su.date);
+        mark('cbriSupplier', d.supplier && !su.supplier);
+        document.getElementById('cbriCur').textContent = d.currency || '—';
+        drawLines();
+        // the reader's total is already the grand total, tax included (360 + 14% = 410.40), as printed on the invoice
+        var grand = d.total;
+        document.getElementById('cbriTotal').innerHTML = grand != null ? fig(grand) : '—';
+        document.getElementById('cbriDiscRow').classList.toggle('d-none', !(d.discount > 0));
+        document.getElementById('cbriDisc').innerHTML = d.discount > 0 ? '<span dir="ltr" class="d-inline-block">-' + fig(d.discount) + '</span>' : '';
+        document.getElementById('cbriShipRow').classList.toggle('d-none', !(d.shipping > 0));
+        document.getElementById('cbriShip').innerHTML = d.shipping > 0 ? fig(d.shipping)
+            + (d.shippingAccountId ? '' : '<div class="text-danger fs-8 fw-semibold">' + esc(T.shipAcc) + '</div>') : '';
+        document.getElementById('cbriTaxRow').classList.toggle('d-none', d.taxRate == null);
+        document.getElementById('cbriTax').innerHTML = d.taxRate != null ? '<bdi>' + (+d.taxRate) + '%</bdi>' : '';
+        document.getElementById('cbriDoubt').classList.toggle('d-none', !d.doubts);
+        document.getElementById('cbriFill').disabled = !(d.lines && d.lines.length);
+        step(3);
+    }
+
+    // ---- THE TAX NUMBER: how it bears on the vendor chosen ----------------------------------------------
+    function drawTaxNo() {
+        var d = read, e = document.getElementById('cbriTaxNo'), t = d.taxCheck, html = '';
+        if (d.vendor && !d.vendorOpen && d.vendorBy === 'tax') html += '<div class="text-primary"><i class="ki-outline ki-shield-tick fs-6 text-primary"></i> ' + esc(T.byTax) + '</div>';
+        else if (d.vendor && !d.vendorOpen && d.vendorBy === 'mail') html += '<div class="text-primary"><i class="ki-outline ki-sms fs-6 text-primary"></i> ' + esc(T.byMail) + '</div>';
+        // the check belongs to the vendor it was made for: another vendor chosen by hand drops it
+        if (t && d.vendor && t.vendorId === d.vendor.id) {
+            var no = '<bdi dir="ltr">' + esc(t.page) + '</bdi>';
+            html += t.state === 'match' ? '<div class="text-muted">' + esc(T.taxMatch).replace('{0}', no) + '</div>'
+                : t.state === 'differs' ? '<div class="text-danger">' + esc(T.taxDiff).replace('{0}', no).replace('{1}', '<bdi dir="ltr">' + esc(t.card) + '</bdi>') + '</div>'
+                : '<div class="text-muted">' + esc(T.taxNone).replace('{0}', no) + '</div>';
+        }
+        e.innerHTML = html;
+    }
+    // ---- THE PURCHASE ORDER --------------------------------------------------------------------------------
+    function drawPo() {
+        var o = read.order, row = document.getElementById('cbriPoRow'), e = document.getElementById('cbriPo');
+        row.classList.toggle('d-none', !o);
+        if (!o) return;
+        e.className = 'border border-dashed rounded px-4 py-3 fs-7 fw-semibold d-flex flex-wrap align-items-center justify-content-between gap-3 '
+            + (o.differences ? 'border-danger text-danger' : 'border-primary text-primary');
+        e.innerHTML = '<div>' + esc(T.poHead).replace('{0}', '<bdi dir="ltr">' + esc(o.no || ('#' + o.id)) + '</bdi>').replace('{1}', '<bdi dir="ltr">' + esc(o.date) + '</bdi>')
+            + ' · ' + esc(o.differences ? T.poSome.replace('{0}', o.differences) : T.poAll) + '</div>'
+            + '<a class="btn btn-sm btn-light-primary py-1 px-3 fs-8 text-nowrap" target="_blank" href="' + URL_PO + '/' + o.id + '">'
+            + '<i class="ki-outline ki-exit-right-corner fs-6"></i>' + esc(T.poOpen) + '</a>';
+    }
+    function poNote(l) {
+        var p = l.po; if (!p || !l.item || (p.item && p.item !== l.item.id)) return '';
+        if (p.missing) return '<div class="text-danger fs-8 fw-semibold mt-2">' + esc(T.poMissing) + '</div>';
+        var tol = read.order ? read.order.tolerance : 2;
+        var price = esc(T.poPrice).replace('{0}', fig(p.price));
+        // the sign and the % stay with the figure in either direction («+4.2%»)
+        var diff = p.diff != null && p.diff !== 0 ? ' · ' + esc(T.poDiff).replace(/\{0\}\s*%/, '<bdi dir="ltr">' + (p.diff > 0 ? '+' : '') + p.diff + '%</bdi>').replace('{1}', '<bdi>' + (+tol) + '</bdi>') : '';
+        return '<div class="fs-8 fw-semibold mt-2 ' + (p.priceOver ? 'text-danger' : 'text-muted') + '">' + price + diff + '</div>'
+            + (p.qtyOver ? '<div class="text-danger fs-8 fw-semibold">' + esc(T.poQty).replace('{0}', '<bdi>' + (+p.qty) + '</bdi>') + '</div>' : '');
+    }
+    // ---- WHERE EACH VALUE WAS READ: frames over the picture, a stronger one for the field under the pointer ----
+    function drawBoxes() {
+        var host = document.getElementById('cbriBoxes'), b = (read && read.boxes) || {}, out = [];
+        function frame(key, r, label) {
+            if (!r) return;
+            out.push('<span class="position-absolute border border-2 border-primary rounded cbri-box" data-box="' + key + '" style="left:' + (r[0] * 100) + '%;top:' + (r[1] * 100)
+                + '%;width:' + (r[2] * 100) + '%;height:' + (r[3] * 100) + '%;opacity:.45;pointer-events:none">'
+                + '<span class="position-absolute badge badge-primary fs-9 px-1 py-0 cbri-box-label d-none" style="top:-1.3em;inset-inline-start:0">' + esc(label) + '</span></span>');
+        }
+        // a PDF gets its frames on the page picture the reader sends back with them
+        if ((!picIsPdf || read.picture) && !picIsEinv) {
+            frame('supplier', b.supplier, T.bSupplier); frame('no', b.invoiceNo, T.bNo); frame('date', b.date, T.bDate); frame('total', b.total, T.bTotal);
+            (b.lines || []).forEach(function (r, i) { frame('line' + i, r, String(i + 1)); });
+        }
+        host.innerHTML = out.join('');
+    }
+    function lightBox(key, on) {
+        var f = document.querySelector('#cbriBoxes [data-box="' + key + '"]'); if (!f) return;
+        f.style.opacity = on ? '1' : '.45';
+        var lb = f.querySelector('.cbri-box-label'); if (lb) lb.classList.toggle('d-none', !on);
+    }
+    el.addEventListener('mouseover', function (e) {
+        var t = e.target.closest && e.target.closest('[data-for-box]'); if (t) lightBox(t.getAttribute('data-for-box'), true);
+    });
+    el.addEventListener('mouseout', function (e) {
+        var t = e.target.closest && e.target.closest('[data-for-box]'); if (t) lightBox(t.getAttribute('data-for-box'), false);
+    });
+
+    // ---- CHOOSING WHAT THE READER WOULD NOT CHOOSE ------------------------------------------------------
+    // A line with no certain item shows the closest items as choices («هل تقصد»), and a search box over the
+    // company's items - the same search the invoice's own item box uses. A chosen item can still be changed.
+    // The vendor gets the same: its closest names, and a search over the page's own vendor list.
+    function chip(i, kind, id, label) {
+        return '<button type="button" class="btn btn-sm btn-light-primary py-1 px-3 me-2 mb-2 fs-8" data-' + kind + '="' + i
+            + '" data-id="' + id + '">' + label + '</button>';
+    }
+    function itemLabel(o) { return '<bdi>' + esc(o.code) + '</bdi>&nbsp;' + esc(o.name); }
+    function drawLines() {
+        document.getElementById('cbriLines').innerHTML = (read.lines || []).map(function (l, i) {
+            var pick;
+            if (l.item && !l.open) {
+                pick = '<span class="badge badge-light-primary mt-1">' + itemLabel(l.item) + '</span>'
+                     + ' <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-8 ms-2" data-change="' + i + '">'
+                     + '<i class="ki-outline ki-arrows-loop fs-6"></i>' + esc(T.changeItem) + '</button>'
+                     + (l.twin ? '<div class="text-muted fs-8 mt-1">' + esc(T.twin) + '</div>' : '')
+                     + (l.learned ? '<div class="text-primary fs-8 mt-1"><i class="ki-outline ki-check-circle fs-7 text-primary"></i> ' + esc(T.learned) + '</div>' : '');
+            } else {
+                var opts = (l.options || []).filter(function (o) { return !l.item || o.id !== l.item.id; });
+                // the item chosen now stays first and solid: one press keeps it
+                var cur = l.item ? '<button type="button" class="btn btn-sm btn-primary py-1 px-3 me-2 mb-2 fs-8" data-opt="' + i
+                        + '" data-id="' + l.item.id + '" data-code="' + esc(l.item.code) + '" data-name="' + esc(l.item.name) + '">'
+                        + '<i class="ki-outline ki-check fs-6"></i>' + itemLabel(l.item) + '</button>' : '';
+                pick = (l.item ? '' : '<div class="text-danger fs-8 fw-semibold mt-1">' + esc(T.noItem) + '</div>')
+                     + (opts.length || cur ? '<div class="fs-8 text-muted fw-semibold mt-2 mb-1">' + esc(T.didYou) + '</div><div>' + cur
+                        + opts.map(function (o) { return chip(i, 'opt', o.id, itemLabel(o)); }).join('') + '</div>' : '')
+                     + '<div class="position-relative mt-1"><input type="text" class="form-control form-control-sm form-control-solid" data-find="' + i
+                     + '" placeholder="' + esc(T.search) + '" autocomplete="off" />'
+                     + '<div class="cbri-hits mt-1" data-hits="' + i + '"></div></div>';
+            }
+            var u = l.unit, unitHtml = '';
+            if (u && l.item && u.item === l.item.id) {
+                unitHtml = l.unitDone
+                    ? '<div class="text-primary fs-8 fw-semibold mt-2"><i class="ki-outline ki-check-circle fs-7 text-primary"></i> '
+                        + esc(T.unitDone.replace('{0}', u.name)) + ' <button type="button" class="btn btn-sm btn-light py-0 px-2 fs-8 ms-1" data-unit="' + i + '">' + esc(T.undo) + '</button></div>'
+                    : '<div class="border border-dashed border-primary rounded p-2 mt-2 fs-8"><div class="text-gray-800 fw-semibold mb-1">'
+                        + esc(T.unitLooks.replace(/\{0\}/g, u.name).replace('{1}', +u.factor)) + '</div>'
+                        + '<button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-8" data-unit="' + i + '"><i class="ki-outline ki-arrows-circle fs-6"></i>'
+                        + esc(T.unitDo) + ': ' + esc(T.unitEach).replace('{0}', '<bdi>' + (+u.qty) + '</bdi>').replace('{1}', '<bdi>' + (+u.price) + '</bdi>') + '</button></div>';
+            }
+            return '<tr data-for-box="line' + i + '"><td><div class="fw-bold text-gray-900" dir="auto">' + esc(l.description) + '</div>' + pick + unitHtml + poNote(l)
+                + '</td><td class="text-end"><bdi>' + (parseFloat(l.qty) || 0) + '</bdi></td><td class="text-end">' + fig(l.unitPrice)
+                + '</td><td class="text-end fw-bold">' + fig(l.total) + '</td></tr>';
+        }).join('');
+    }
+    function vendorList() {
+        var sel = document.querySelector('select[name=vendorId]');
+        return sel ? Array.prototype.filter.call(sel.options, function (o) { return o.value; })
+                       .map(function (o) { return { id: +o.value, name: o.text.trim() }; }) : [];
+    }
+    function drawVendor() {
+        var d = read, box = document.getElementById('cbriVendor');
+        if (d.vendor && !d.vendorOpen) {
+            box.innerHTML = '<div class="d-flex flex-wrap align-items-center gap-2 mt-1">'
+                + '<span class="badge badge-light-primary">' + esc(T.vendor) + ': ' + esc(d.vendor.name) + '</span>'
+                + '<button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-8" data-vchange="1">'
+                + '<i class="ki-outline ki-arrows-loop fs-6 me-1"></i>' + esc(T.changeVendor) + '</button></div>';
+            return;
+        }
+        var opts = (d.vendorOptions || []).filter(function (o) { return !d.vendor || o.id !== d.vendor.id; });
+        box.innerHTML = (d.vendor ? '' : '<span class="text-danger fw-semibold">' + esc(T.noVendor) + '</span>')
+            + (opts.length || d.vendor ? '<div class="fs-8 text-muted fw-semibold mt-2 mb-1">' + esc(T.didYou) + '</div><div>'
+               + (d.vendor ? '<button type="button" class="btn btn-sm btn-primary py-1 px-3 me-2 mb-2 fs-8" data-vopt="0" data-id="' + d.vendor.id
+                  + '"><i class="ki-outline ki-check fs-6"></i>' + esc(d.vendor.name) + '</button>' : '')
+               + opts.map(function (o) { return chip(0, 'vopt', o.id, esc(o.name)); }).join('') + '</div>' : '')
+            + '<input type="text" class="form-control form-control-sm form-control-solid mt-1" data-vfind="1" placeholder="'
+            + esc(T.searchV) + '" autocomplete="off" /><div class="mt-1" data-vhits="1"></div>';
+    }
+    var timer = null, asked = 0;
+    el.addEventListener('click', function (e) {
+        var t = e.target.closest('[data-opt],[data-hit],[data-change],[data-vopt],[data-vhit],[data-vchange],[data-unit]'); if (!t || !read) return;
+        e.preventDefault();
+        if (t.hasAttribute('data-unit')) {
+            // to the base unit and back: the line's value never changes, only how it is counted
+            var ln = read.lines[+t.getAttribute('data-unit')], un = ln.unit;
+            if (!ln.unitDone) { ln.was = { q: ln.qty, p: ln.unitPrice }; ln.qty = un.qty; ln.unitPrice = un.price; ln.unitDone = true; }
+            else { ln.qty = ln.was.q; ln.unitPrice = ln.was.p; ln.unitDone = false; }
+            drawLines(); return;
+        }
+        if (t.hasAttribute('data-change')) { read.lines[+t.getAttribute('data-change')].open = true; drawLines(); return; }
+        if (t.hasAttribute('data-vchange')) { read.vendorOpen = true; drawVendor(); drawTaxNo(); return; }
+        if (t.hasAttribute('data-vopt') || t.hasAttribute('data-vhit')) {
+            read.vendor = { id: +t.getAttribute('data-id'), name: t.textContent.trim() }; read.vendorOpen = false; read.vendorBy = 'hand'; drawVendor(); drawTaxNo(); return;
+        }
+        var i = +(t.getAttribute('data-opt') || t.getAttribute('data-hit')), l = read.lines[i];
+        l.item = { id: +t.getAttribute('data-id'), code: t.getAttribute('data-code') || '', name: t.getAttribute('data-name') || '' };
+        if (t.hasAttribute('data-opt')) { var o = (l.options || []).filter(function (x) { return x.id === l.item.id; })[0]; if (o) l.item = o; }
+        l.open = false; drawLines();
+    });
+    el.addEventListener('input', function (e) {
+        var t = e.target;
+        if (t.hasAttribute('data-vfind')) {
+            var q = t.value.trim().toLowerCase(), hits = q ? vendorList().filter(function (v) { return v.name.toLowerCase().indexOf(q) >= 0; }).slice(0, 8) : [];
+            el.querySelector('[data-vhits]').innerHTML = q ? (hits.length ? hits.map(function (v) { return chip(0, 'vhit', v.id, esc(v.name)); }).join('')
+                : '<div class="fs-8 text-muted">' + esc(T.none) + '</div>') : '';
+            return;
+        }
+        if (!t.hasAttribute('data-find')) return;
+        var i = t.getAttribute('data-find'), term = t.value.trim(), box = el.querySelector('[data-hits="' + i + '"]');
+        clearTimeout(timer);
+        if (term.length < 2) { box.innerHTML = ''; return; }
+        timer = setTimeout(function () {
+            var mine = ++asked;
+            fetch(URL_ITEMS + '?term=' + encodeURIComponent(term), { credentials: 'same-origin', headers: { 'X-No-Busy': '1' } })
+                .then(function (r) { return r.ok ? r.json() : { results: [] }; })
+                .then(function (j) {
+                    if (mine !== asked) return;   // a slower, older answer never overwrites a newer one
+                    var rs = (j.results || []).slice(0, 8);
+                    box.innerHTML = rs.length ? rs.map(function (o) {
+                        return '<button type="button" class="btn btn-sm btn-light-primary py-1 px-3 me-2 mb-2 fs-8" data-hit="' + i + '" data-id="' + o.id
+                            + '" data-code="' + esc(o.code) + '" data-name="' + esc(o.name) + '">' + itemLabel(o) + '</button>';
+                    }).join('') : '<div class="fs-8 text-muted">' + esc(T.none) + '</div>';
+                }).catch(function () { box.innerHTML = ''; });
+        }, 250);
+    });
+
+    // A FIELD THE READER COULD NOT PROVE (only the model's word, or handwriting) carries a «check» mark
+    function mark(id, unsure) {
+        var e = document.getElementById(id), box = e.closest('div'), old = box.querySelector('.cbri-check');
+        if (old) old.remove();
+        if (unsure) box.insertAdjacentHTML('beforeend', ' <span class="cbri-check badge badge-light-danger fs-9 ms-1">' + esc(T.check) + '</span>');
+    }
+    function showPicNotes(n) {
+        var e = document.getElementById('cbriPicNote');
+        e.innerHTML = n.map(esc).join('<br>'); e.classList.toggle('d-none', !n.length);
+    }
+    // SHARPNESS, measured on the picture itself: the variance of a Laplacian over a small grey copy. A sharp page
+    // of print scores in the hundreds; a shaken phone photo far lower. Only a note - the reading still ran.
+    function blurred(img) {
+        try {
+            var w = 400, h = Math.max(1, Math.round(img.naturalHeight * w / img.naturalWidth));
+            var c = document.createElement('canvas'); c.width = w; c.height = h;
+            var g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+            var px = g.getImageData(0, 0, w, h).data, gray = new Float32Array(w * h);
+            for (var i = 0; i < w * h; i++) gray[i] = 0.299 * px[i * 4] + 0.587 * px[i * 4 + 1] + 0.114 * px[i * 4 + 2];
+            var sum = 0, sq = 0, n = 0;
+            for (var y = 1; y < h - 1; y++) for (var x = 1; x < w - 1; x++) {
+                var k = y * w + x, l = 4 * gray[k] - gray[k - 1] - gray[k + 1] - gray[k - w] - gray[k + w];
+                sum += l; sq += l * l; n++;
+            }
+            var mean = sum / n;
+            return (sq / n - mean * mean) < 60;
+        } catch (e) { return false; }
+    }
+
+    function dupHtml(x) {
+        // the number is the link to the earlier invoice; number and date are isolated so Arabic text cannot
+        // reorder their digits («2026-11-24» once showed as «24 -2026-11»)
+        return esc(T.dup)
+            .replace('{0}', '<a class="fw-bold" target="_blank" href="' + URL_INV + '?id=' + encodeURIComponent(x.id) + '"><bdi dir="ltr">' + esc(x.invoiceNo || '') + '</bdi></a>')
+            .replace('{1}', '<bdi dir="ltr">' + esc(x.date || '') + '</bdi>');
+    }
+
+    // ---- THE FORM'S «supplier invoice number»: the duplicate check, in red under the field --------------
+    // Asked when the number or the vendor changes; while a duplicate stands, Save is stopped here (before the
+    // page's own handler) and the field says why. The server refuses it again on its own.
+    var vno = document.getElementById('vendorInvoiceNo'), vnoErr = document.getElementById('vendorInvoiceNoErr'), dupOpen = false, dupAsked = 0;
+    function checkDup() {
+        if (!vno) return;
+        var ven = document.querySelector('select[name=vendorId]'), no = vno.value.trim(), mine = ++dupAsked;
+        if (!ven || !ven.value || !no) { dupOpen = false; vnoErr.classList.add('d-none'); return; }
+        fetch(URL_DUP + '?vendorId=' + encodeURIComponent(ven.value) + '&no=' + encodeURIComponent(no), { credentials: 'same-origin', headers: { 'X-No-Busy': '1' } })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (j) {
+                if (mine !== dupAsked || !j) return;
+                dupOpen = !!j.duplicate;
+                vnoErr.innerHTML = dupOpen ? dupHtml(j.duplicate) : '';
+                vnoErr.classList.toggle('d-none', !dupOpen);
+                vno.classList.toggle('is-invalid', dupOpen);
+            }).catch(function () {});
+    }
+    if (vno) {
+        vno.addEventListener('change', checkDup);
+        vno.addEventListener('blur', checkDup);
+        var venSel = document.querySelector('select[name=vendorId]');
+        if (venSel) { venSel.addEventListener('change', checkDup); if (window.jQuery) window.jQuery(venSel).on('change', checkDup); }
+    }
+    // Before the page's own Save: stop on a standing duplicate; otherwise hand the server what the reader
+    // needs after the save - each read line's words and the item the person KEPT for it (that is what it learns).
+    document.addEventListener('click', function (e) {
+        var b = e.target.closest && e.target.closest('#save'); if (!b) return;
+        if (dupOpen) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            vnoErr.classList.remove('d-none'); vno.focus(); vno.scrollIntoView({ block: 'center' });
+            return;
+        }
+        var out = [];
+        document.querySelectorAll('#rows tr[data-ai-read]').forEach(function (tr) {
+            var it = tr.querySelector('.it'), id = it ? parseInt(it.value, 10) : 0;
+            if (id > 0) out.push({ read: tr.getAttribute('data-ai-read'), itemId: id });
+        });
+        var h = document.getElementById('aiLinesJson'); if (h) h.value = out.length ? JSON.stringify(out) : '';
+    }, true);
+
+    function setSelect(sel, v) {
+        if (!sel || v == null) return;
+        sel.value = String(v);
+        if (window.jQuery) window.jQuery(sel).trigger('change'); else sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    document.getElementById('cbriFill').addEventListener('click', function () {
+        var d = read; if (!d || typeof window.fillRow !== 'function') return;
+        if (d.vendor) setSelect(document.querySelector('select[name=vendorId]'), d.vendor.id);
+        if (d.date) { var dt = document.querySelector('input[name=invoiceDate]'); if (dt) dt.value = d.date; }
+        if (d.currencyId) { setSelect(document.getElementById('curSel'), d.currencyId); if (typeof window.toggleRate === 'function') window.toggleRate(); }
+        var notes = document.querySelector('input[name=notes]');
+        if (notes && !notes.value.trim() && d.invoiceNo) notes.value = T.note.replace('{0}', d.invoiceNo);
+        if (vno && d.invoiceNo) vno.value = d.invoiceNo;
+        var pt = document.getElementById('aiPictureToken'); if (pt) pt.value = d.pictureToken || '';
+
+        // THE EMPTY STARTER ROW GOES - the same rule as the copy dialog: only a row nobody touched.
+        var rows = document.querySelectorAll('#rows tr');
+        if (rows.length === 1) {
+            var f = rows[0], it = f.querySelector('.it'), ds = f.querySelector('.d'), q = f.querySelector('.q'), p = f.querySelector('.p');
+            if ((!it || !it.value) && (!ds || !ds.value.trim()) && ((parseFloat(q && q.value) || 0) * (parseFloat(p && p.value) || 0) === 0)) f.remove();
+        }
+        var wh = (window.WH && WH.length) ? WH[0].iD : null;
+        // THE INVOICE'S DISCOUNT is spread over its lines in proportion to their value (the form discounts per line),
+        // the last line taking what rounding leaves, so the lines' discounts add up to the invoice's exactly.
+        var lns = d.lines || [], sum = lns.reduce(function (a, l) { return a + (parseFloat(l.qty) || 0) * (parseFloat(l.unitPrice) || 0); }, 0);
+        var dp = /^(KWD|BHD|OMR|JOD)$/.test(d.currency || '') ? 1000 : 100, left = +d.discount || 0;
+        var discs = lns.map(function (l, i) {
+            if (!(d.discount > 0) || sum <= 0) return 0;
+            if (i === lns.length - 1) return Math.round(left * dp) / dp;
+            var x = Math.round(d.discount * ((parseFloat(l.qty) || 0) * (parseFloat(l.unitPrice) || 0)) / sum * dp) / dp; left -= x; return x;
+        });
+        // THE TAX OF THE SPLIT MUST BE THE INVOICE'S TAX. The form rounds each line's tax; a split can leave the rounded
+        // taxes a fils away from the invoice's own (108.001 against 108.000). A fils of discount is moved between lines
+        // until the rounded line taxes add up to the invoice's tax - the discount's own total never changes.
+        if (d.discount > 0 && d.taxRate != null && lns.length > 1) {
+            var r = +d.taxRate / 100, net = function (l, x) { return (parseFloat(l.qty) || 0) * (parseFloat(l.unitPrice) || 0) - x; };
+            // half a fils rounds up, as the server rounds (away from zero) - not down as binary 18.1035 would
+            var rnd = function (v) { return Math.round(v * dp + (v >= 0 ? 1e-6 : -1e-6)) / dp; };
+            var want = rnd(lns.reduce(function (a, l, i) { return a + net(l, discs[i]); }, 0) * r);
+            var got = function () { return rnd(lns.reduce(function (a, l, i) { return a + rnd(net(l, discs[i]) * r); }, 0)); };
+            for (var tries = 0; tries < 40 && Math.abs(got() - want) > 1e-9; tries++) {
+                var moved = false;
+                for (var a = 0; a < lns.length && !moved; a++) for (var b = 0; b < lns.length && !moved; b++) {
+                    if (a === b) continue;
+                    var before = Math.abs(got() - want);
+                    discs[a] = rnd(discs[a] + 1 / dp); discs[b] = rnd(discs[b] - 1 / dp);
+                    if (discs[b] >= 0 && Math.abs(got() - want) < before) moved = true;
+                    else { discs[a] = rnd(discs[a] - 1 / dp); discs[b] = rnd(discs[b] + 1 / dp); }
+                }
+                if (!moved) break;
+            }
+        }
+        lns.forEach(function (l, i) {
+            // The tax rate is the one the page PROVES (lines + tax = its total); a rate it does not prove is not
+            // invented - the line gets none and the person sets it.
+            window.fillRow({ itemId: l.item ? l.item.id : null, name: l.item ? l.item.name : '', wh: l.item ? wh : null,
+                             acc: !l.item && d.expenseAccountId ? d.expenseAccountId : undefined,
+                             d: l.description, q: l.qty, p: l.unitPrice, disc: discs[i], tax: d.taxRate != null ? +d.taxRate : 0 });
+            // the row remembers what was READ on it, so Save can teach the reader the item the person kept
+            var last = document.querySelector('#rows tr:last-child'); if (last && l.description) last.setAttribute('data-ai-read', l.description);
+        });
+        // THE SHIPPING CHARGE becomes its own line, on the account past shipping lines used (editable), taxed
+        // only when the page's total proves it was taxed
+        if (d.shipping > 0)
+            window.fillRow({ itemId: null, name: '', wh: null, acc: d.shippingAccountId || undefined, d: T.shipLine, q: 1, p: d.shipping, disc: 0,
+                             tax: d.taxRate != null && d.shippingTaxed ? +d.taxRate : 0 });
+        if (typeof window.calc === 'function') window.calc();
+        checkDup();
+        M().hide();
+    });
+    document.getElementById('cbriAgain').addEventListener('click', function () { step(1); });
+
+    window.cbReadInvoice = function () { read = null; document.getElementById('cbriErr').classList.add('d-none'); step(1); M().show(); };
+})();
+</script>

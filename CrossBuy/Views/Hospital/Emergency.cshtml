@@ -6,6 +6,10 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Emergency"].Value;
+    // The department's own assistant: the board with its severity levels and its clock, not
+    // the hospital-wide page, which would answer "who is waiting" with an appointment list.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.EmergencyPage.PageKey;
+    ViewData["PageAiTitle"] = T["Emergency"].Value;
     var stats = (HospitalErStats)ViewBag.Stats;
     var allBays = (ViewBag.Bays as IReadOnlyList<HospitalErBayRow>) ?? Array.Empty<HospitalErBayRow>();
     var bays = allBays.Where(b => b.Bay.IsActive).ToList();

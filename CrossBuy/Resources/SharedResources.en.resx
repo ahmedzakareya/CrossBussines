@@ -3026,6 +3026,9 @@
   <data name="Station not found" xml:space="preserve">
     <value>Station not found</value>
   </data>
+  <data name="This supplier invoice is already recorded as {0} on {1}" xml:space="preserve">
+    <value>This supplier invoice is already recorded as {0} on {1}</value>
+  </data>
   <data name="A reason for reopening is required" xml:space="preserve">
     <value>A reason for reopening is required</value>
   </data>

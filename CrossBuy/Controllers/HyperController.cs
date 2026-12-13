@@ -12,7 +12,7 @@ namespace CrossBuy.Controllers
 	// exactly the pattern the other systems use. The independent cashier LANE lives separately at /hyper/pos.
 	// HM-0 ships ONE screen: a read-only system diagnostic panel. No selling.
 	[Route("hyper")]
-	public class HyperController : Controller
+	public partial class HyperController : Controller
 	{
 		// THE COMPANY THIS TILL SELLS FOR, FROM CONFIGURATION. It was `const int PosCompanyId = 1;` - a
 		// deployment fact compiled into five separate files, where it could not be changed without a
@@ -23,8 +23,8 @@ namespace CrossBuy.Controllers
 		private readonly CrossDbContext _db;
 		private readonly ICurrencyService _currency;      // HM-10 slice B: today's rate for the INDICATIVE document-currency margin column
 		private readonly ICurrencyRounding _rounding;     // HM-10 slice B: document (KWD 3dp) vs functional (EGP 2dp) precision
-		public HyperController(IPosSetupService pos, CrossDbContext db, ICurrencyService currency, ICurrencyRounding rounding, Microsoft.Extensions.Options.IOptions<CrossBuy.Models.Platform.PosCompanyOptions> posCompany, CrossBuy.BL.IItemService items, CrossBuy.BL.Platform.IRequestCompanyResolver company)
-		{ _pos = pos; _db = db; _currency = currency; _rounding = rounding; PosCompanyId = posCompany.Value.CatalogCompanyId; _posCompany = posCompany.Value; _items = items; _company = company; }
+		public HyperController(IPosSetupService pos, CrossDbContext db, ICurrencyService currency, ICurrencyRounding rounding, Microsoft.Extensions.Options.IOptions<CrossBuy.Models.Platform.PosCompanyOptions> posCompany, CrossBuy.BL.IItemService items, CrossBuy.BL.Platform.IRequestCompanyResolver company, CrossBuy.BL.IPosSalesAnalytics analytics)
+		{ _pos = pos; _db = db; _currency = currency; _rounding = rounding; PosCompanyId = posCompany.Value.CatalogCompanyId; _posCompany = posCompany.Value; _items = items; _company = company; _analytics = analytics; }
 
 		// HM-20 — WHO DID IT. A cash movement without an author is the one field the question
 		// «who took money out of this drawer?» actually needs, and it was being written as null.
@@ -36,6 +36,7 @@ namespace CrossBuy.Controllers
 		private readonly CrossBuy.Models.Platform.PosCompanyOptions _posCompany;
 
 		private readonly CrossBuy.BL.IItemService _items;   // HM-17: the SHARED item search, same one the till's lookup uses
+		private readonly CrossBuy.BL.IPosSalesAnalytics _analytics;   // shared per-item sales/COGS — ONE copy, reused by the restaurant report
 
 		// HM-0: the hypermarket capability catalog — SEPARATE from the restaurant list (PosController.Capabilities),
 		// so the two systems never share a capability editor. KEYS ONLY — no business logic sits behind any of them
@@ -56,6 +57,11 @@ namespace CrossBuy.Controllers
 			("PriceCheck",    "استعلام السعر",     "Price check"),
 			("SuspendResume", "تعليق/استئناف",     "Suspend / resume"),
 			("CashDrawer",    "درج النقد",         "Cash drawer"),
+			// HM-8: the A4 OFFICIAL / tax invoice at the till — print + a one-time customer/tax-number stamp.
+			// It gates HyperPosController.PrintInvoice and StampInvoice. The feature shipped, but its capability
+			// had no editor toggle: ONLY the dev seed wrote it, so a real deployment could never turn it on
+			// without a DBA, which blocks B2B invoicing on a live branch. It ships OFF like every capability.
+			("OfficialInvoice", "فاتورة رسمية",    "Official invoice"),
 		};
 
 		// ============================================================================================
@@ -188,104 +194,40 @@ namespace CrossBuy.Controllers
 		// out-of-date item at the scan and prints the nearest usable date on the basket row.
 		public static readonly string[] NotBuilt = { "ShelfLabels", "CashDrawer" };
 
-		// ==================== HM-PROMO: the promotions screen ====================
+		// ==================== HM-PROMO: RETIRED — the live promotion system is /Inventory/Promotions ====================
 		//
-		// PosPromotionEngine has shipped for a long time and the Promotions capability gates it per branch.
-		// Until now there was no way to create a promotion at all - a branch could switch the capability on
-		// and nothing would ever happen, which is the same defect as a column no screen can set.
+		// THERE IS ONE PROMOTION SYSTEM AT THE TILL, AND IT IS NOT THIS ONE. Inventory promotions are layered into
+		// the unit price by IPricingService (HM-5), gated per branch by the «Promotions» capability, and reach the
+		// receipt, AR and COGS through pricing — that is the system the hyper sidebar points to (PlanSpec
+		// "promotions" → /Inventory/Promotions). The comment that used to sit here claimed PosPromotionEngine runs;
+		// it does NOT — it was deliberately WITHDRAWN at the till (see the long note in HyperPosController.Lane)
+		// because running it beside the pricing path double-discounted the same basket.
 		//
-		// WRITES CARRY THE MODULE AUTHORITY; THE SCREEN REFLECTS IT. The POST actions carry PosPerm("manage")
-		// and keep it. The GETs ask the same question and render read-only when the answer is no, because a
-		// Save button that always refuses is worse than no button.
+		// This editor wrote that withdrawn system's PosPromotion rows. It was absent from the sidebar yet reachable
+		// by URL, so it could still author campaigns nothing applies. The four actions now REDIRECT to the live
+		// Inventory screen; the PosPromotion* service/engine stays dormant and documented rather than torn out. Re-
+		// enabling the basket engine is a money-path decision the owner makes, not a silent default.
 		[HttpGet("setup/promotions")]
-		public async Task<IActionResult> Promotions(int? branchId = null)
-		{
-			var branches = await _db.Branches.AsNoTracking()
-				.Where(b => b.CompanyID == PosCompanyId && b.ActivityPresetCode == "Hyper")
-				.OrderBy(b => b.Name).ToListAsync();
-			ViewBag.Branches = branches;
-			int? bid = branchId ?? branches.FirstOrDefault()?.ID;
-			ViewBag.BranchId = bid;
-			ViewBag.Rows = await _pos.GetPosPromotionsAsync(PosCompanyId, bid);
-			ViewBag.CanManageCaps = await CanManagePosAsync(bid);
-			return View("~/Views/Hyper/Promotions.cshtml");
-		}
+		public IActionResult Promotions(int? branchId = null) => Redirect("/Inventory/Promotions");
 
 		[HttpGet("setup/promotion")]
-		public async Task<IActionResult> PromotionEditor(int? id, int? branchId = null)
-		{
-			var (promo, targets) = id is > 0
-				? await _pos.GetPosPromotionAsync(PosCompanyId, id.Value)
-				: (null, new List<CrossBuy.Models.Context.Pos.PosPromotionItem>());
-			if (id is > 0 && promo == null) { TempData["HyperErr"] = "promo-not-found"; return RedirectToAction(nameof(Promotions)); }
-
-			ViewBag.Promo = promo;
-			ViewBag.Targets = targets;
-			ViewBag.BranchId = promo?.BranchId ?? branchId;
-			ViewBag.Branches = await _db.Branches.AsNoTracking()
-				.Where(b => b.CompanyID == PosCompanyId && b.ActivityPresetCode == "Hyper")
-				.OrderBy(b => b.Name).ToListAsync();
-			ViewBag.Categories = await _db.ItemCategories.AsNoTracking()
-				.Where(c => c.CompanyID == PosCompanyId).OrderBy(c => c.Name).ToListAsync();
-			// The names behind the targets already saved, so the editor shows what the row MEANS rather than
-			// an id the person would have to look up somewhere else.
-			var itemIds = targets.Where(t => t.ItemId != null).Select(t => t.ItemId!.Value).ToList();
-			ViewBag.TargetItemNames = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.ID))
-				.ToDictionaryAsync(i => i.ID, i => i.ItemCode + " — " + i.Name);
-			ViewBag.CanManageCaps = await CanManagePosAsync(ViewBag.BranchId as int?);
-			return View("~/Views/Hyper/PromotionEditor.cshtml");
-		}
+		public IActionResult PromotionEditor(int? id, int? branchId = null) => Redirect("/Inventory/Promotions");
 
 		[HttpPost("setup/promotion")]
 		[ValidateAntiForgeryToken]
 		[CrossBuy.Models.PosPerm("manage")]
-		public async Task<IActionResult> SavePromotion(int branchId, int? id, string? code, string? nameAr, string? nameEn,
+		public IActionResult SavePromotion(int branchId, int? id, string? code, string? nameAr, string? nameEn,
 			string? promoType, decimal triggerQty, decimal rewardQty, decimal discountPct, decimal discountAmount,
 			decimal minBasket, int priority, bool isExclusive, decimal maxDiscountPct,
 			DateTime? startsAt, DateTime? endsAt, bool isActive,
 			int[]? tItem, int[]? tCategory, string[]? tRole, bool allBranches = false)
-		{
-			var dto = new CrossBuy.Models.Context.Pos.PosPromotion
-			{
-				ID = id ?? 0,
-				// "Every branch" is a deliberate choice on the form, not the absence of one: leaving the
-				// branch blank by accident would quietly publish a single shop's offer to the whole company.
-				BranchId = allBranches ? (int?)null : branchId,
-				Code = code ?? "", NameAr = nameAr ?? "", NameEn = nameEn ?? "",
-				PromoType = promoType ?? "PercentOff",
-				TriggerQty = triggerQty, RewardQty = rewardQty,
-				DiscountPct = discountPct, DiscountAmount = discountAmount, MinBasket = minBasket,
-				Priority = priority, IsExclusive = isExclusive, MaxDiscountPct = maxDiscountPct,
-				StartsAt = startsAt, EndsAt = endsAt, IsActive = isActive,
-			};
-
-			var targets = new List<CrossBuy.Models.Context.Pos.PosPromotionItem>();
-			int rows = Math.Max(tItem?.Length ?? 0, tCategory?.Length ?? 0);
-			for (int i = 0; i < rows; i++)
-			{
-				int item = (tItem != null && i < tItem.Length) ? tItem[i] : 0;
-				int cat = (tCategory != null && i < tCategory.Length) ? tCategory[i] : 0;
-				string role = (tRole != null && i < tRole.Length) ? tRole[i] : "Both";
-				if (item <= 0 && cat <= 0) continue;
-				targets.Add(new CrossBuy.Models.Context.Pos.PosPromotionItem
-				{ ItemId = item > 0 ? item : (int?)null, CategoryId = cat > 0 ? cat : (int?)null, Role = role });
-			}
-
-			var (ok, err, newId) = await _pos.SavePosPromotionAsync(PosCompanyId, dto, targets);
-			if (!ok) { TempData["HyperErr"] = err; return RedirectToAction(nameof(PromotionEditor), new { id = id, branchId }); }
-			TempData["HyperMsg"] = "promo-saved";
-			return RedirectToAction(nameof(Promotions), new { branchId });
-		}
+			=> Redirect("/Inventory/Promotions");   // RETIRED: never writes a dead PosPromotion row; see the header note.
 
 		[HttpPost("setup/promotion/active")]
 		[ValidateAntiForgeryToken]
 		[CrossBuy.Models.PosPerm("manage")]
-		public async Task<IActionResult> SetPromotionActive(int branchId, int id, bool active)
-		{
-			var (ok, err) = await _pos.SetPosPromotionActiveAsync(PosCompanyId, id, active);
-			if (!ok) TempData["HyperErr"] = err; else TempData["HyperMsg"] = "promo-saved";
-			return RedirectToAction(nameof(Promotions), new { branchId });
-		}
+		public IActionResult SetPromotionActive(int branchId, int id, bool active)
+			=> Redirect("/Inventory/Promotions");   // RETIRED: see the header note on the promotions block.
 
 		// The same pair PosPermAttribute consults, so a screen's answer and a POST's answer cannot drift.
 		private async Task<bool> CanManagePosAsync(int? branchId)
@@ -1040,9 +982,9 @@ namespace CrossBuy.Controllers
 
 			var terminals = await _pos.GetTerminalsAsync(bid);
 			ViewBag.Terminals = terminals;
-			var open = new Dictionary<int, PosShift?>();
-			foreach (var t in terminals) open[t.ID] = await _pos.GetOpenShiftAsync(t.ID);
-			ViewBag.OpenShifts = open;
+			var open = new Dictionary<int, PosShift?>();
+			foreach (var t in terminals) open[t.ID] = await _pos.GetOpenShiftAsync(t.ID);
+			ViewBag.OpenShifts = open;
 
 			// ===================== HM-23 — WHAT IS HAPPENING TODAY =====================
 			//
@@ -1150,53 +1092,25 @@ namespace CrossBuy.Controllers
 			return rate > 0m ? rate : (decimal?)null;
 		}
 
+		// Thin adapter over the SHARED analytics service (IPosSalesAnalytics) — the raw per-item sales + COGS
+		// aggregation now lives in one place, reused by the restaurant menu-engineering report. This method
+		// only applies the hyper presentation: KWD document rounding, EGP functional rounding, and the
+		// indicative document-currency margin column. Output is byte-identical to the former inline version.
 		private async Task<List<ItemMarginRow>> ComputeItemRowsAsync(List<int> branchIds, DateTime from, DateTime toExcl, decimal? egpPerKwd, int funcDp, int docDp)
 		{
-			var invIds = await _db.PosOrders.AsNoTracking()
-				.Where(o => o.CompanyId == PosCompanyId && branchIds.Contains(o.BranchId) && o.Status == "Paid" && o.InvoiceId != null && o.ClosedAt >= from && o.ClosedAt < toExcl)
-				.Select(o => o.InvoiceId!.Value).ToListAsync();
-			if (invIds.Count == 0) return new();
-			var invRate = await _db.SalesInvoices.AsNoTracking().Where(i => invIds.Contains(i.ID)).Select(i => new { i.ID, i.ExchangeRate }).ToDictionaryAsync(x => x.ID, x => x.ExchangeRate ?? 1m);
-			var lines = await _db.SalesInvoiceLines.AsNoTracking().Where(l => invIds.Contains(l.SalesInvoiceId) && l.ItemId != null)
-				.Select(l => new { l.ID, l.SalesInvoiceId, ItemId = l.ItemId!.Value, l.Qty, l.LineTotal }).ToListAsync();
-			var lineIds = lines.Select(l => l.ID).ToList();
-			// per-line COGS signal, reusing the cogs_impact shape: a movement keyed (SourceType=SalesInvoice, SourceLineId).
-			var moves = await _db.StockMovements.AsNoTracking()
-				.Where(m => m.SourceType == "SalesInvoice" && m.SourceLineId != null && lineIds.Contains(m.SourceLineId.Value))
-				.Select(m => new { LineId = m.SourceLineId!.Value, m.TotalCost }).ToListAsync();
-			var costByLine = moves.GroupBy(m => m.LineId).ToDictionary(g => g.Key, g => g.Sum(x => x.TotalCost));
-			var lineHasMove = new HashSet<int>(moves.Select(m => m.LineId));
-			var itemIds = lines.Select(l => l.ItemId).Distinct().ToList();
-			bool isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-			var items = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.ID)).Select(i => new { i.ID, i.Name, i.NameEn, i.ItemCategoryId }).ToListAsync();
-			var catIds = items.Select(i => i.ItemCategoryId).Distinct().ToList();
-			var cats = await _db.ItemCategories.AsNoTracking().Where(c => catIds.Contains(c.ID)).ToDictionaryAsync(c => c.ID, c => isAr ? c.Name : (c.NameEn ?? c.Name));
-			var info = items.ToDictionary(i => i.ID, i => (name: isAr ? i.Name : (i.NameEn ?? i.Name), catId: i.ItemCategoryId, catName: cats.TryGetValue(i.ItemCategoryId, out var cn) ? cn : ""));
-
-			var agg = new Dictionary<int, (decimal qty, decimal revDoc, decimal revFunc, decimal cogs, bool anyUnposted, bool anyCosted)>();
-			foreach (var l in lines)
-			{
-				var rate = invRate.TryGetValue(l.SalesInvoiceId, out var r) ? r : 1m;
-				agg.TryGetValue(l.ItemId, out var a);
-				a.qty += l.Qty; a.revDoc += l.LineTotal; a.revFunc += l.LineTotal * rate;
-				if (!lineHasMove.Contains(l.ID)) a.anyUnposted = true;                       // no COGS movement at all ⇒ un-posted cost
-				else { var tc = costByLine.TryGetValue(l.ID, out var c) ? c : 0m; a.cogs += tc; if (tc > 0m) a.anyCosted = true; }   // movement TotalCost=0 ⇒ zero-cost
-				agg[l.ItemId] = a;
-			}
+			var core = await _analytics.ItemSalesAsync(PosCompanyId, branchIds, from, toExcl);
 			decimal Rf(decimal v) => Math.Round(v, funcDp, MidpointRounding.AwayFromZero);
 			decimal Rd(decimal v) => Math.Round(v, docDp, MidpointRounding.AwayFromZero);
 			var rows = new List<ItemMarginRow>();
-			foreach (var kv in agg)
+			foreach (var a in core)
 			{
-				var a = kv.Value; var it = info.TryGetValue(kv.Key, out var ii) ? ii : (name: "#" + kv.Key, catId: 0, catName: "");
-				string status = a.anyUnposted ? "Unposted" : (a.anyCosted ? "Costed" : "ZeroCost");
-				var row = new ItemMarginRow { ItemId = kv.Key, ItemName = it.name, CategoryId = it.catId, CategoryName = it.catName, Qty = a.qty, RevenueDoc = Rd(a.revDoc), Cogs = Rf(a.cogs), Status = status };
-				if (status == "Unposted") { row.MarginFunc = 0m; row.MarginPct = null; row.MarginDocIndicative = null; }   // margin UNKNOWN — never 0 and never 100
+				var row = new ItemMarginRow { ItemId = a.ItemId, ItemName = a.ItemName, CategoryId = a.CategoryId, CategoryName = a.CategoryName, Qty = a.Qty, RevenueDoc = Rd(a.RevenueDoc), Cogs = Rf(a.Cogs), Status = a.Status };
+				if (a.Status == "Unposted") { row.MarginFunc = 0m; row.MarginPct = null; row.MarginDocIndicative = null; }   // margin UNKNOWN — never 0 and never 100
 				else
 				{
-					decimal marginFunc = a.revFunc - a.cogs;
+					decimal marginFunc = a.RevenueFunc - a.Cogs;
 					row.MarginFunc = Rf(marginFunc);
-					row.MarginPct = a.revFunc != 0m ? Math.Round(marginFunc / a.revFunc * 100m, 1) : (decimal?)null;
+					row.MarginPct = a.RevenueFunc != 0m ? Math.Round(marginFunc / a.RevenueFunc * 100m, 1) : (decimal?)null;
 					row.MarginDocIndicative = (egpPerKwd != null && egpPerKwd.Value > 0m) ? Rd(marginFunc / egpPerKwd.Value) : (decimal?)null;
 				}
 				rows.Add(row);
@@ -1241,6 +1155,129 @@ namespace CrossBuy.Controllers
 			ViewBag.Categories = rows.GroupBy(r => r.CategoryName).Select(g => new CategoryRow { CategoryName = g.Key, RevenueDoc = g.Sum(x => x.RevenueDoc), MarginFunc = g.Where(x => x.Status != "Unposted").Sum(x => x.MarginFunc), HasUnposted = g.Any(x => x.Status == "Unposted") }).OrderByDescending(c => c.RevenueDoc).ToList();
 			ViewBag.From = f; ViewBag.To = toDay; ViewBag.FuncDp = funcDp; ViewBag.DocDp = docDp; ViewBag.BranchId = branchId; ViewBag.HyperBranches = await HyperBranchListAsync();
 			return View("~/Views/Hyper/HyperSales.cshtml");
+		}
+
+		// GET /hyper/reports/shrinkage — unexplained inventory LOSS per item for hyper branches, free date range.
+		// ============================================================================================
+		// SHRINKAGE = the loss a physical count reveals that nothing explains. The book quantity already nets
+		// sales, receipts, write-offs and transfers, so a count's variance (counted − book) IS the realized
+		// unexplained loss — a negative variance is stock that walked. Waste / write-offs are the EXPLAINED
+		// loss and sit BESIDE shrinkage, never inside it: a write-off recorded as a count line (AdjustmentReason
+		// mode, Reason != null) is pulled OUT of shrinkage and INTO waste, so damage is never miscounted as theft,
+		// and a separate StockWriteOff document is counted once in the same waste column. Both modes are summed
+		// because only one is ever active on a deployment, so there is no double count.
+		//
+		// Values are at cost, in the branch FUNCTIONAL currency. Inventory is keyed by WAREHOUSE while sales are
+		// keyed by branch, so each branch is resolved to its POS default sales warehouse; a branch that also
+		// counts in a second warehouse is outside this view's scope, which the screen states rather than hides.
+		[HttpGet("reports/shrinkage")]
+		public async Task<IActionResult> Shrinkage(int? branchId = null, DateTime? from = null, DateTime? to = null)
+		{
+			ViewBag.SidebarMenu = MainMenu.Hyper();
+			var f = (from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date;
+			var toDay = (to ?? DateTime.Today).Date; var toExcl = toDay.AddDays(1);
+			var branchIds = await HyperBranchIdsAsync(branchId);
+			int funcDp = await _rounding.DecimalsAsync(PosCompanyId, null);
+			bool isAr0 = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+			decimal Rf(decimal v) => Math.Round(v, funcDp, MidpointRounding.AwayFromZero);
+
+			var rows = new List<ShrinkageRow>();
+			int countDocs = 0;
+			if (branchIds.Count > 0)
+			{
+				// Branch → its POS default sales warehouse (inventory documents are warehouse-keyed).
+				var whIds = await _db.BranchPosSettings.AsNoTracking()
+					.Where(s => branchIds.Contains(s.BranchId) && s.DefaultSalesWarehouseId != null)
+					.Select(s => s.DefaultSalesWarehouseId!.Value).Distinct().ToListAsync();
+				if (whIds.Count > 0)
+				{
+					var counts = _db.StockCounts.AsNoTracking()
+						.Where(sc => sc.CompanyID == PosCompanyId && whIds.Contains(sc.WarehouseId)
+							&& sc.Status == "Posted" && sc.CountDate >= f && sc.CountDate < toExcl);
+					countDocs = await counts.CountAsync();
+					var cLines = await (from l in _db.StockCountLines.AsNoTracking()
+										join sc in counts on l.StockCountId equals sc.ID
+										select new { l.ItemId, l.DiffQty, l.DiffValue, l.Reason }).ToListAsync();
+
+					var wos = _db.StockWriteOffs.AsNoTracking()
+						.Where(w => w.CompanyID == PosCompanyId && whIds.Contains(w.WarehouseId)
+							&& w.Status == "Posted" && w.WriteOffDate >= f && w.WriteOffDate < toExcl);
+					var wLines = await (from l in _db.StockWriteOffLines.AsNoTracking()
+										join w in wos on l.StockWriteOffId equals w.ID
+										select new { l.ItemId, l.Qty, l.LineValue }).ToListAsync();
+
+					// sold qty per item — the SAME branch+period+company scoping the sales report uses.
+					var invIds = await _db.PosOrders.AsNoTracking()
+						.Where(o => o.CompanyId == PosCompanyId && branchIds.Contains(o.BranchId)
+							&& o.Status == "Paid" && o.InvoiceId != null && o.ClosedAt >= f && o.ClosedAt < toExcl)
+						.Select(o => o.InvoiceId!.Value).Distinct().ToListAsync();
+					var soldByItem = invIds.Count == 0 ? new Dictionary<int, decimal>()
+						: await _db.SalesInvoiceLines.AsNoTracking()
+							.Where(l => invIds.Contains(l.SalesInvoiceId) && l.ItemId != null)
+							.GroupBy(l => l.ItemId!.Value)
+							.Select(g => new { ItemId = g.Key, Qty = g.Sum(x => x.Qty) })
+							.ToDictionaryAsync(x => x.ItemId, x => x.Qty);
+
+					var agg = new Dictionary<int, (decimal shrinkQty, decimal shrinkVal, decimal wasteQty, decimal wasteVal)>();
+					void Add(int id, decimal sq, decimal sv, decimal wq, decimal wv)
+					{
+						agg.TryGetValue(id, out var a);
+						agg[id] = (a.shrinkQty + sq, a.shrinkVal + sv, a.wasteQty + wq, a.wasteVal + wv);
+					}
+					foreach (var l in cLines)
+					{
+						if (l.Reason == null) Add(l.ItemId, l.DiffQty, l.DiffValue, 0m, 0m);                 // genuine unexplained variance
+						else Add(l.ItemId, 0m, 0m, Math.Abs(l.DiffQty), Math.Abs(l.DiffValue));              // a write-off booked as a count line
+					}
+					foreach (var l in wLines) Add(l.ItemId, 0m, 0m, l.Qty, l.LineValue);                    // a separate write-off document
+
+					var ids = agg.Keys.ToList();
+					var info = await _db.Items.AsNoTracking().Where(i => ids.Contains(i.ID))
+						.Select(i => new { i.ID, i.Name, i.NameEn, i.ItemCategoryId }).ToListAsync();
+					var catIds = info.Select(i => i.ItemCategoryId).Distinct().ToList();
+					var cats = await _db.ItemCategories.AsNoTracking().Where(c => catIds.Contains(c.ID))
+						.ToDictionaryAsync(c => c.ID, c => c.Name);
+					foreach (var kv in agg)
+					{
+						var a = kv.Value;
+						var it = info.FirstOrDefault(x => x.ID == kv.Key);
+						string nm = it == null ? "#" + kv.Key : (isAr0 ? it.Name : (string.IsNullOrWhiteSpace(it.NameEn) ? it.Name : it.NameEn));
+						string cat = it != null && cats.TryGetValue(it.ItemCategoryId, out var cn) ? cn : "";
+						soldByItem.TryGetValue(kv.Key, out var sold);
+						rows.Add(new ShrinkageRow
+						{
+							ItemId = kv.Key, ItemName = nm, CategoryName = cat,
+							SoldQty = sold, WasteQty = Rf(a.wasteQty), WasteValue = Rf(a.wasteVal),
+							ShrinkQty = a.shrinkQty, ShrinkValue = Rf(a.shrinkVal),
+							ShrinkRatePct = sold > 0m && a.shrinkQty != 0m ? Math.Round(Math.Abs(a.shrinkQty) / sold * 100m, 1) : (decimal?)null,
+						});
+					}
+					rows = rows.OrderBy(r => r.ShrinkValue).ThenByDescending(r => r.WasteValue).ToList();   // worst loss first
+				}
+			}
+
+			ViewBag.Rows = rows;
+			ViewBag.NetShrinkValue = rows.Sum(r => r.ShrinkValue);                             // functional; negative = net loss
+			ViewBag.LossValue = rows.Where(r => r.ShrinkValue < 0m).Sum(r => -r.ShrinkValue);  // gross loss magnitude
+			ViewBag.WasteValue = rows.Sum(r => r.WasteValue);
+			ViewBag.LossItems = rows.Count(r => r.ShrinkValue < 0m);
+			ViewBag.CountDocs = countDocs;
+			ViewBag.From = f; ViewBag.To = toDay; ViewBag.FuncDp = funcDp;
+			ViewBag.BranchId = branchId; ViewBag.HyperBranches = await HyperBranchListAsync();
+			return View("~/Views/Hyper/HyperShrinkage.cshtml");
+		}
+
+		public class ShrinkageRow
+		{
+			public int ItemId { get; set; }
+			public string ItemName { get; set; } = "";
+			public string CategoryName { get; set; } = "";
+			public decimal SoldQty { get; set; }
+			public decimal WasteQty { get; set; }
+			public decimal WasteValue { get; set; }
+			public decimal ShrinkQty { get; set; }     // signed; negative = loss
+			public decimal ShrinkValue { get; set; }   // signed, functional currency; negative = loss
+			public decimal? ShrinkRatePct { get; set; }
 		}
 
 		public class HyperBranchItem { public int Id { get; set; } public string? Name { get; set; } public string? NameAr { get; set; } }

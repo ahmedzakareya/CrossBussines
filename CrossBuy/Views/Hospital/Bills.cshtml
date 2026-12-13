@@ -9,6 +9,10 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Bills"].Value;
+    // The cashier's own assistant: the bills, what is owed and what can be closed - not the
+    // hospital-wide page, which answers a question about money with a count of appointments.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.BillingPage.PageKey;
+    ViewData["PageAiTitle"] = T["Bills"].Value;
     var currency = ViewBag.Currency as HospitalCurrency;
     string? status = ViewBag.Status as string;
     string M(decimal v) => currency == null ? v.ToString("N2") : currency.Format(v);

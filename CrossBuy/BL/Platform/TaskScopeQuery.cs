@@ -28,9 +28,19 @@ namespace CrossBuy.BL.Platform
         //
         // `callerEmployeeId` is the CALLER'S employee id from the resolved BusinessContext — never a value from
         // the request. It is only consulted for `Own`, where the scope itself carries no principal list.
+        //
+        // `callerTeamIds` (Tasks Hub): the task teams the caller belongs to, from TaskTeamMembership — the
+        // same rule TasksAccessService.CanAsync asks per row. For Own and Team it ADDS "assigned to one of
+        // my teams" to what the caller already sees; it never removes anything, and it changes nothing for
+        // Company (which already sees every task of the company) or for an empty scope.
         public static IQueryable<TaskItem> WithinScope(
-            this IQueryable<TaskItem> source, AccessScope scope, int? callerEmployeeId)
+            this IQueryable<TaskItem> source, AccessScope scope, int? callerEmployeeId,
+            IReadOnlyCollection<int>? callerTeamIds = null, IReadOnlyCollection<int>? callerHandoverTaskIds = null)
         {
+            var teams = callerTeamIds?.Where(id => id > 0).Distinct().ToList() ?? new List<int>();
+            // Tasks Hub 4b: tasks offered to the caller in a PENDING handover (TaskHandoverAccess), so the
+            // receiver can open the task and read the note before accepting. Same set CanAsync asks per row.
+            var offered = callerHandoverTaskIds?.Where(id => id > 0).Distinct().ToList() ?? new List<int>();
             ArgumentNullException.ThrowIfNull(source);
             ArgumentNullException.ThrowIfNull(scope);
 
@@ -62,7 +72,9 @@ namespace CrossBuy.BL.Platform
                     // the team set always contains the caller themself, `principals.Contains(CreatedBy)` covers
                     // "I created it" and "one of my reports created it" in one predicate.
                     return source.Where(t => t.CompanyId == companyId
-                        && (principals.Contains(t.AssigneeEmployeeId) || principals.Contains(t.CreatedByEmployeeId)));
+                        && (principals.Contains(t.AssigneeEmployeeId) || principals.Contains(t.CreatedByEmployeeId)
+                            || (t.AssigneeTeamId != null && teams.Contains(t.AssigneeTeamId.Value))
+                            || offered.Contains(t.ID)));
                 }
 
                 case AccessBreadth.Own:
@@ -71,7 +83,9 @@ namespace CrossBuy.BL.Platform
                     if (callerEmployeeId is not > 0) return source.Where(_ => false);
                     int me = callerEmployeeId.Value;
                     return source.Where(t => t.CompanyId == companyId
-                        && (t.AssigneeEmployeeId == me || t.CreatedByEmployeeId == me));
+                        && (t.AssigneeEmployeeId == me || t.CreatedByEmployeeId == me
+                            || (t.AssigneeTeamId != null && teams.Contains(t.AssigneeTeamId.Value))
+                            || offered.Contains(t.ID)));
                 }
 
                 // ---- the two breadths this entity CANNOT express ----

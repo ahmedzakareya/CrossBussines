@@ -46,7 +46,7 @@
     #rzSlots .rz-seat .rz-dot.bk{background:#e5484d}
     #rzSlots .rz-slot.free{border-color:#c3e6d4;color:#0891B2}
     #rzSlots .rz-slot.free:hover{background:#0891B2;color:#fff;border-color:#0891B2}
-    #rzSlots .rz-slot.free.active{background:#0E4A9E;color:#fff;border-color:#0E4A9E;box-shadow:0 0 0 3px rgba(14,74,158,.2)}
+    #rzSlots .rz-slot.free.active{background:var(--cb-brand-ink,#1F2D4D);color:#fff;border-color:var(--cb-brand-ink,#1F2D4D);box-shadow:0 0 0 3px rgba(31,45,77,.2)}
     #rzSlots .rz-slot.partial{border-color:#cbd5e1;color:#475569;background:#f1f5f9;cursor:not-allowed}
     #rzSlots .rz-slot.full{border-color:#e5484d;color:#e5484d;background:#fdecec;cursor:not-allowed}
     #rzSlots .rz-slot.past{opacity:.45;cursor:not-allowed}
@@ -58,9 +58,9 @@
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         @Html.AntiForgeryToken()
-        @if (TempData["PosMsg"] != null) { <div class="alert alert-success">@TempData["PosMsg"]</div> }
+        @if (TempData["PosMsg"] != null) { <div class="alert alert-primary">@TempData["PosMsg"]</div> }
         @if (TempData["PosErr"] != null) { <div class="alert alert-danger">@TempData["PosErr"]</div> }
-        @if (fC != null && !branches.Any()) { <div class="alert alert-warning"><i class="ki-outline ki-information-5 fs-3 me-2"></i>@Localizer["This company has no branches."]</div> }
+        @if (fC != null && !branches.Any()) { <div class="alert alert-primary"><i class="ki-outline ki-information-5 fs-3 me-2"></i>@Localizer["This company has no branches."]</div> }
 
         <div class="card card-flush mb-5"><div class="card-body py-5"><div class="row g-4 align-items-end">
             <div class="col-md-6"><label class="required fw-semibold fs-7 text-muted mb-1">@SR["Company"]</label>
@@ -93,7 +93,7 @@
                 <div class="card-header"><div class="card-title"><h3>@Localizer["Today & upcoming"]</h3></div></div>
                 <div class="card-body">
                     <table class="table table-row-dashed align-middle fs-7">
-                        <thead><tr class="text-gray-500 fw-bold text-uppercase fs-8" style="border-bottom:2px solid #0E4A9E;"><th>@SR["Time"]</th><th>@Localizer["Table"]</th><th>@Localizer["Guest"]</th><th>@SR["Phone"]</th><th class="text-center">@Localizer["Party"]</th><th class="text-center">@SR["Status"]</th><th></th></tr></thead>
+                        <thead><tr class="text-start text-muted fw-bold text-uppercase fs-8 gs-0 cb-thead-rule"><th>@SR["Time"]</th><th>@Localizer["Table"]</th><th>@Localizer["Guest"]</th><th>@SR["Phone"]</th><th class="text-center">@Localizer["Party"]</th><th class="text-center">@SR["Status"]</th><th></th></tr></thead>
                         <tbody>
                         @foreach (var r in reservations)
                         {

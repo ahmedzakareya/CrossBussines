@@ -53,10 +53,10 @@ namespace CrossBuy.BL.Platform.Ai
 			"Demandes de remboursement : montants réclamés et approuvés, et nombre de lignes par statut, payeur ou catégorie");
 
 		public override AskText Rules => AskText.Of(
-			"ده قرار التأمين، مش فوترة المستشفى — رقمين مختلفين على صفوف مختلفة · "
-			+ "«المطالَب به» على كل بند، و«المعتمد» على البنود اللي اتبتّ فيها بس: البند المعلَّق "
-			+ "مالوش مبلغ معتمد وده مش صفر، ده قرار لسه ما اتخدش، فبيتستثنى من المقياس ويتعدّ · "
-			+ "التاريخ وجهة الدفع بييجوا من دفعة المطالبات · لا شيء هنا يخص مريضًا بعينه.",
+			"هذا قرار التأمين لا فوترة المستشفى — رقمان مختلفان على صفوف مختلفة · "
+			+ "«المطالَب به» على كل بند، و«المعتمد» على البنود التي بُتَّ فيها فقط: فالبند المعلَّق "
+			+ "لا مبلغ معتمد له، وليس ذلك صفرًا، بل قرار لم يُتخذ بعد، فيُستثنى من المقياس ويُعدّ وحده · "
+			+ "والتاريخ وجهة الدفع يأتيان من دفعة المطالبات · لا شيء هنا يخص مريضًا بعينه.",
 			"This is the INSURER'S decision, not the hospital's billing — two different figures over "
 			+ "different rows · \"claimed\" exists on every line; \"accepted\" only on lines that were "
 			+ "decided: a pending line has no accepted amount and that is not zero, it is undecided, so "

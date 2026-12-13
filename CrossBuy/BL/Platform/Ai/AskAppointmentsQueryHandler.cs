@@ -81,14 +81,14 @@ namespace CrossBuy.BL.Platform.Ai
 
 			if (Mentions(Patients))
 				return AskText.Of(
-					"ده عدد المواعيد مش عدد المرضى — المريض الواحد ممكن يكون ليه أكتر من موعد:",
+					"هذا عدد المواعيد لا عدد المرضى — فقد يكون للمريض الواحد أكثر من موعد:",
 					"This counts APPOINTMENTS, not patients — one patient can hold several:");
 
 			if (Mentions(Visits))
 				return AskText.Of(
-					"ده عدد المواعيد كلها — والملغاة واللي محدش حضرها واللي لسه محجوزة لأيام جاية "
-					+ "داخلة فيه، ودي مش زيارات حصلت. اللي اتعمل فعلًا هو اللي حالته «تم»، فاسأل "
-					+ "عن المواعيد حسب الحالة علشان تشوف الفرق:",
+					"هذا عدد المواعيد كلها — فالملغاة والتي لم يحضرها أحد والتي ما زالت محجوزة لأيام قادمة "
+					+ "داخلة فيه، وليست أيٌّ منها زيارة وقعت. وما تمّ فعلًا هو ما حالته «تم»، فاسأل "
+					+ "عن المواعيد حسب الحالة لترى الفرق:",
 					"This is the count of ALL appointments — the cancelled, the no-shows and those "
 					+ "still booked for a future date are in it, and none of those is a visit anyone "
 					+ "made. The ones that happened are those marked Done; ask for appointments by "
@@ -96,8 +96,8 @@ namespace CrossBuy.BL.Platform.Ai
 
 			if (Mentions(Timing))
 				return AskText.Of(
-					"المتوسط محسوب من المواعيد اللي اتسجّل ليها وقت فعلي؛ اللي مالهاش ختم مش داخلة "
-					+ "في الحساب ومعدودة لوحدها:",
+					"المتوسط محسوب من المواعيد التي سُجِّل لها وقت فعلي؛ وما لا ختم له غير داخل "
+					+ "في الحساب ويُعدّ وحده:",
 					"The average is taken from the appointments that were actually stamped; those "
 					+ "without a time are excluded from it and counted separately:");
 

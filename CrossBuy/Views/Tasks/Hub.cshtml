@@ -1,0 +1,478 @@
+@model CrossBuy.BL.TasksHub.TaskHubScreenModel
+@using CrossBuy.BL.TasksHub
+@using CrossBuy.Models.Context.Tasks
+@using CrossBuy.Controllers
+@{
+    @* GLOBAL UI RULE: Inventory is the only visual authority. Inventory shell, Inventory cards. *@
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    ViewData["Title"] = T("مركز المهام", "Tasks hub");
+    var f = Model.Filters;
+    var faces = ViewBag.Faces as IReadOnlyDictionary<int, TasksController.TaskHubFace> ?? new Dictionary<int, TasksController.TaskHubFace>();
+    var myTeams = ViewBag.MyTeams as IReadOnlyList<int> ?? Array.Empty<int>();
+    int? meId = ViewBag.MeId as int?;
+
+    // The current filters as a query string, with some of them replaced. Changing any filter returns to page 1.
+    Func<IDictionary<string, object?>, string> Href = over =>
+    {
+        var d = new Dictionary<string, object?>
+        {
+            ["q"] = f.Q, ["module"] = f.Module, ["type"] = f.Type, ["team"] = f.Team, ["person"] = f.Person, ["branch"] = f.Branch, ["dept"] = f.Dept, ["tag"] = f.Tag,
+            ["status"] = f.Status == "open" ? null : f.Status, ["flag"] = f.Flag, ["origin"] = f.Origin,
+            ["days"] = f.Days == 30 ? null : f.Days, ["page"] = null,
+        };
+        foreach (var kv in over) d[kv.Key] = kv.Value;
+        var parts = d.Where(kv => kv.Value != null && kv.Value.ToString() != "").Select(kv => kv.Key + "=" + Uri.EscapeDataString(kv.Value!.ToString()!));
+        return "/Tasks/Hub" + (parts.Any() ? "?" + string.Join("&", parts) : "");
+    };
+    Func<string, object?, string> With = (k, v) => Href(new Dictionary<string, object?> { [k] = v });
+
+    // Minutes in words: under an hour in minutes, under two days in hours and minutes, beyond that in days.
+    Func<int?, string> Dur = m =>
+    {
+        if (m is not int n) return "—";
+        if (n < 60) return T($"{n} د", $"{n}m");
+        if (n < 2880) return n % 60 == 0 ? T($"{n / 60} س", $"{n / 60}h") : T($"{n / 60} س {n % 60} د", $"{n / 60}h {n % 60}m");
+        return T($"{n / 1440} ي", $"{n / 1440}d");
+    };
+    Func<string, string> StatusLabel = s => s switch
+    {
+        TaskStatuses.New => T("جديدة", "New"), TaskStatuses.InProgress => T("قيد التنفيذ", "In progress"), TaskStatuses.Done => T("منجزة", "Done"), _ => s,
+    };
+    Func<string, string> StatusBadge = s => s switch { TaskStatuses.Done => "badge-light-dark", TaskStatuses.InProgress => "badge-light-primary", _ => "badge-light-info" };
+    Func<string, string> OriginLabel = o => o switch
+    {
+        TaskOrigins.Manual => T("يدوية", "Manual"), TaskOrigins.Rule => T("بقاعدة", "By rule"),
+        TaskOrigins.Projection => T("من طلب", "From a request"), TaskOrigins.WorkDone => T("عمل منجز", "Work done"), _ => o,
+    };
+    Func<string?, string?, string?> Name = (ar, en) => isAr ? (ar ?? en) : (en ?? ar);
+    Func<int?, string?, Microsoft.AspNetCore.Html.IHtmlContent> Face = (id, name) =>
+    {
+        var face = id is int i && faces.TryGetValue(i, out var fc) ? fc : null;
+        var ini = face?.Initials ?? (string.IsNullOrWhiteSpace(name) ? "?" : name.Trim()[..1]);
+        var img = face?.Photo != null
+            ? $"<img class=\"th-av\" src=\"{System.Net.WebUtility.HtmlEncode(face.Photo)}\" alt=\"\" onerror=\"this.outerHTML='<span class=&quot;th-ini&quot;>{System.Net.WebUtility.HtmlEncode(ini)}</span>'\" />"
+            : $"<span class=\"th-ini\">{System.Net.WebUtility.HtmlEncode(ini)}</span>";
+        var dot = face?.Online == true ? $"<span class=\"th-dot\" title=\"{T("متصل الآن", "Online now")}\"></span>" : "";
+        return new Microsoft.AspNetCore.Html.HtmlString($"<span class=\"position-relative d-inline-flex\">{img}{dot}</span>");
+    };
+    bool anyFilter = f.Q != null || f.Module != null || f.Type != null || f.Team != null || f.Person != null || f.Branch != null || f.Dept != null || f.Tag != null || f.Flag != null || f.Origin != null;
+    string fmt(DateTime d) => d.ToLocalTime().ToString("yyyy/MM/dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+    string fmtDay(DateTime d) => d.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture);
+}
+<style>
+    .th-av { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .th-ini { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: .7rem; font-weight: 700; background: var(--cb-blue-50, #E7F0FF); color: var(--cb-brand, #3A5795); }
+    .th-dot { position: absolute; bottom: -1px; inset-inline-end: -1px; width: 9px; height: 9px; border-radius: 50%; background: #3A5795; border: 2px solid #fff; }
+    .th-kpi { display: block; border: 1px solid var(--bs-gray-200); border-radius: .75rem; padding: 1rem 1.25rem; background: #fff; height: 100%; transition: border-color .15s; }
+    .th-kpi:hover { border-color: #3A5795; }
+    .th-kpi.active { border-color: #3A5795; box-shadow: inset 0 -3px 0 #3A5795; }
+    .th-kpi .n { font-size: 1.75rem; font-weight: 700; color: #1F2D4D; line-height: 1.1; }
+    .th-kpi .l { font-size: .8rem; color: var(--bs-gray-600); margin-top: .25rem; }
+    .th-kpi.alert .n { color: var(--bs-danger); }
+    .th-head tr { border-bottom: 2px solid #0E4A9E !important; }
+    .th-bar { height: 6px; border-radius: 3px; background: var(--bs-gray-200); overflow: hidden; min-width: 60px; }
+    .th-bar > span { display: block; height: 100%; background: #3A5795; }
+    .th-bar.over > span { background: var(--bs-danger); }
+</style>
+<!--begin::Toolbar-->
+<div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2">
+    <div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T("مركز المهام", "Tasks hub")</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="/Tasks/Index" class="text-muted text-hover-primary">@T("المهام", "Tasks")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@T("مركز المهام", "Tasks hub")</li></ul>
+            <span class="text-muted fs-7">@T("كل عمل في النظام يظهر هنا مهمةً: ما هو مفتوح، وما أُنجز، ومن أنجزه، وكم استغرق مقارنةً بالمعتاد لمثله.", "Every piece of work in the system appears here as a task: what is open, what was done, who did it, and how long it took compared with the usual time for the same work.")</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            @* The page assistant's place (AI tab): its _PageAi partial goes in this div. *@
+            <div id="tasksHubAi" class="d-flex align-items-center gap-2">
+                @await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+                    CrossBuy.BL.Platform.Ai.Pages.TasksHubPage.PageKey,
+                    T("مركز المهام", "Tasks hub"),
+                    Url.Action("AiReport", "Tasks")!,
+                    Url.Action("AiActions", "Tasks")!,
+                    Url.Action("AiPlan", "Tasks")!,
+                    Url.Action("AiRun", "Tasks")!,
+                    Url.Action("AiChat", "Tasks")!))
+            </div>
+            @if (meId is int me)
+            {
+                <a class="btn btn-sm @(f.Person == me ? "btn-primary" : "btn-light-primary")" href="@With("person", f.Person == me ? null : me)"><i class="ki-outline ki-user fs-4"></i>@T("عملي فقط", "My work only")</a>
+            }
+        </div>
+    </div>
+</div>
+<!--end::Toolbar-->
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-fluid">
+
+        @if (Model.Truncated || Model.WindowClamped)
+        {
+            <div class="notice d-flex rounded border border-primary border-dashed p-4 mb-5" style="background:var(--cb-blue-50,#E7F0FF)">
+                <i class="ki-outline ki-information-5 fs-2tx text-primary me-4"></i>
+                <div class="fs-7 text-gray-700 align-self-center">@T("الفترة فيها مهام أكثر مما تعرضه الصفحة مرة واحدة، فعُرض أحدثها فقط. ضيّق الفترة أو أضف عامل تصفية لترى الباقي.", "This period has more tasks than the page shows at once, so only the most recent are shown. Narrow the period or add a filter to see the rest.")</div>
+            </div>
+        }
+
+        <!--begin::KPIs-->
+        <div class="row g-4 mb-6">
+            @{
+                var k = Model.Kpis;
+                var tiles = new[]
+                {
+                    (k.Open, T("مفتوحة", "Open"), With("status", null), f.Status == "open" && f.Flag == null, false),
+                    (k.Overdue, T("متأخرة عن موعدها", "Past due date"), Href(new Dictionary<string, object?> { ["status"] = null, ["flag"] = "overdue" }), f.Flag == "overdue", k.Overdue > 0),
+                    (k.Overrun, T("تجاوزت المدة المعتادة", "Over the usual time"), Href(new Dictionary<string, object?> { ["status"] = null, ["flag"] = "overrun" }), f.Flag == "overrun", k.Overrun > 0),
+                    (k.Queued, T("تنتظر في طوابير الفرق", "Waiting in team queues"), "#th-queue", false, false),
+                    (k.DoneInWindow, T("أُنجزت في الفترة", "Done in the period"), Href(new Dictionary<string, object?> { ["status"] = "done", ["flag"] = null }), f.Status == "done", false),
+                    (k.AutoDone, T("سُجّلت تلقائيًّا من العمل", "Recorded from the work itself"), Href(new Dictionary<string, object?> { ["status"] = "done", ["origin"] = TaskOrigins.WorkDone }), f.Origin == TaskOrigins.WorkDone, false),
+                };
+            }
+            @foreach (var t in tiles)
+            {
+                <div class="col-6 col-md-4 col-xl-2">
+                    <a class="th-kpi @(t.Item4 ? "active" : "") @(t.Item5 ? "alert" : "")" href="@t.Item3"><div class="n">@t.Item1</div><div class="l">@t.Item2</div></a>
+                </div>
+            }
+        </div>
+        <!--end::KPIs-->
+
+        <!--begin::Filters-->
+        <div class="card card-flush mb-6">
+            <div class="card-body py-5">
+                <form method="get" action="/Tasks/Hub" class="d-flex flex-wrap align-items-end gap-3" role="search">
+                    <div>
+                        <label class="form-label fs-8 text-gray-600 mb-1" for="thQ">@T("بحث", "Search")</label>
+                        <div class="position-relative">
+                            <i class="ki-outline ki-magnifier fs-3 position-absolute top-50 translate-middle-y ms-4"></i>
+                            <input id="thQ" type="search" name="q" value="@f.Q" class="form-control form-control-solid form-control-sm w-275px ps-12" placeholder="@T("عنوان، شخص، فريق، رقم المهمة", "Title, person, team, task number")" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label fs-8 text-gray-600 mb-1" for="thModule">@T("الوحدة", "Module")</label>
+                        <select id="thModule" name="module" class="form-select form-select-solid form-select-sm w-200px">
+                            <option value="">@T("كل الوحدات", "All modules")</option>
+                            @foreach (var o in Model.Modules) { <option value="@o.Value" selected="@(o.Value == f.Module)">@(isAr ? o.LabelAr : o.LabelEn) (@o.Count)</option> }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label fs-8 text-gray-600 mb-1" for="thType">@T("نوع العمل", "Kind of work")</label>
+                        <select id="thType" name="type" class="form-select form-select-solid form-select-sm w-200px">
+                            <option value="">@T("كل الأنواع", "All kinds")</option>
+                            @foreach (var o in Model.Types) { <option value="@o.Value" selected="@(o.Value == f.Type)">@(isAr ? o.LabelAr : o.LabelEn) (@o.Count)</option> }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label fs-8 text-gray-600 mb-1" for="thTeam">@T("الفريق", "Team")</label>
+                        <select id="thTeam" name="team" class="form-select form-select-solid form-select-sm w-175px">
+                            <option value="">@T("كل الفرق", "All teams")</option>
+                            @foreach (var o in Model.Teams) { <option value="@o.Value" selected="@(o.Value == f.Team?.ToString())">@(isAr ? o.LabelAr : o.LabelEn) (@o.Count)</option> }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label fs-8 text-gray-600 mb-1" for="thPerson">@T("المكلَّف", "Assignee")</label>
+                        <select id="thPerson" name="person" class="form-select form-select-solid form-select-sm w-200px">
+                            <option value="">@T("كل الأشخاص", "Everyone")</option>
+                            @foreach (var o in Model.Persons) { <option value="@o.Value" selected="@(o.Value == f.Person?.ToString())">@(isAr ? o.LabelAr : o.LabelEn) (@o.Count)</option> }
+                        </select>
+                    </div>
+                    @if (Model.Branches.Count > 0)
+                    {
+                    <div>
+                        <label class="form-label fs-8 text-gray-600 mb-1" for="thBranch">@T("الفرع", "Branch")</label>
+                        <select id="thBranch" name="branch" class="form-select form-select-solid form-select-sm w-175px">
+                            <option value="">@T("كل الفروع", "All branches")</option>
+                            @foreach (var o in Model.Branches) { <option value="@o.Value" selected="@(o.Value == f.Branch?.ToString())">@(isAr ? o.LabelAr : o.LabelEn) (@o.Count)</option> }
+                        </select>
+                    </div>
+                    }
+                    @if (Model.Departments.Count > 0)
+                    {
+                    <div>
+                        <label class="form-label fs-8 text-gray-600 mb-1" for="thDept">@T("الإدارة", "Department")</label>
+                        <select id="thDept" name="dept" class="form-select form-select-solid form-select-sm w-200px">
+                            <option value="">@T("كل الإدارات", "All departments")</option>
+                            @foreach (var o in Model.Departments) { <option value="@o.Value" selected="@(o.Value == f.Dept?.ToString())">@(isAr ? o.LabelAr : o.LabelEn) (@o.Count)</option> }
+                        </select>
+                    </div>
+                    }
+                    @if (Model.Tags.Count > 0)
+                    {
+                    <div>
+                        <label class="form-label fs-8 text-gray-600 mb-1" for="thTag">@T("الوسم", "Tag")</label>
+                        <select id="thTag" name="tag" class="form-select form-select-solid form-select-sm w-200px">
+                            <option value="">@T("كل الوسوم", "All tags")</option>
+                            @foreach (var o in Model.Tags) { <option value="@o.Value" selected="@(o.Value == f.Tag?.ToString())">@o.LabelAr (@o.Count)</option> }
+                        </select>
+                    </div>
+                    }
+                    <div>
+                        <label class="form-label fs-8 text-gray-600 mb-1" for="thOrigin">@T("المصدر", "Source")</label>
+                        <select id="thOrigin" name="origin" class="form-select form-select-solid form-select-sm w-150px">
+                            <option value="">@T("كل المصادر", "All sources")</option>
+                            @foreach (var o in TaskOrigins.All) { <option value="@o" selected="@(o == f.Origin)">@OriginLabel(o)</option> }
+                        </select>
+                    </div>
+                    <div>
+                        <label class="form-label fs-8 text-gray-600 mb-1" for="thDays">@T("الفترة", "Period")</label>
+                        <select id="thDays" name="days" class="form-select form-select-solid form-select-sm w-175px">
+                            @foreach (var d in TaskHubFilters.AllowedDays) { <option value="@d" selected="@(d == f.Days)">@T(d == 7 ? "آخر 7 أيام" : $"آخر {d} يومًا", $"Last {d} days")</option> }
+                        </select>
+                    </div>
+                    <input type="hidden" name="status" value="@f.Status" />
+                    @if (f.Flag != null) { <input type="hidden" name="flag" value="@f.Flag" /> }
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="ki-outline ki-filter fs-4"></i>@T("تطبيق", "Apply")</button>
+                    @if (anyFilter) { <a href="/Tasks/Hub" class="btn btn-sm btn-light">@T("مسح التصفية", "Clear filters")</a> }
+                </form>
+            </div>
+        </div>
+        <!--end::Filters-->
+
+        <!--begin::Work list-->
+        <div class="card card-flush mb-6">
+            <div class="card-header align-items-center py-4 gap-2">
+                <ul class="nav nav-pills nav-pills-custom gap-2">
+                    @foreach (var (val, lab) in new[] { ("open", T("المفتوحة", "Open")), ("done", T("المنجزة في الفترة", "Done in the period")), ("all", T("الكل", "All")) })
+                    {
+                        <li class="nav-item"><a class="btn btn-sm @(f.Status == val ? "btn-primary" : "btn-light")" href="@Href(new Dictionary<string, object?> { ["status"] = val == "open" ? null : val })">@lab</a></li>
+                    }
+                </ul>
+                <span class="text-muted fs-7">@T($"{Model.Total} مهمة · من {fmtDay(Model.ServedFrom)} إلى {fmtDay(Model.ServedTo)}", $"{Model.Total} task(s) · {fmtDay(Model.ServedFrom)} to {fmtDay(Model.ServedTo)}")
+                    @if (f.Flag == "overdue") { <span class="badge badge-light-danger ms-2">@T("المتأخرة فقط", "Past due only") <a href="@With("flag", null)" class="text-danger ms-1" aria-label="@T("إزالة", "Remove")">×</a></span> }
+                    @if (f.Flag == "overrun") { <span class="badge badge-light-info ms-2">@T("المتجاوزة للمعتاد فقط", "Over the usual time only") <a href="@With("flag", null)" class="ms-1" aria-label="@T("إزالة", "Remove")">×</a></span> }
+                </span>
+            </div>
+            <div class="card-body pt-0">
+                @if (Model.Rows.Count == 0)
+                {
+                    <div class="text-center py-15">
+                        <i class="ki-outline ki-check-squared fs-3x text-gray-400"></i>
+                        <div class="fs-5 fw-bold text-gray-700 mt-4">@(anyFilter ? T("لا توجد مهام تطابق التصفية", "No tasks match these filters") : T("لا توجد مهام في هذه الفترة", "No tasks in this period"))</div>
+                        <div class="text-muted fs-7 mt-1">@T("جرّب فترة أطول أو حالة أخرى.", "Try a longer period or another status.")</div>
+                    </div>
+                }
+                else
+                {
+                <div class="table-responsive">
+                <table class="table table-row-dashed align-middle fs-7 mb-0">
+                    <thead class="th-head"><tr class="text-gray-500 fw-bold fs-8 text-uppercase text-nowrap">
+                        <th>@T("المهمة", "Task")</th><th>@T("المكلَّف", "Assignee")</th><th>@T("الحالة", "Status")</th>
+                        <th>@T("المدة / المعتاد", "Time / usual")</th><th>@T("الموعد", "Due")</th><th>@T("أصل المهمة", "Comes from")</th>
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Rows)
+                        {
+                            var title = Name(r.TitleAr, r.TitleEn);
+                            var ratio = r.MedianMinutes is > 0 ? Math.Min(1m, (decimal)r.ElapsedMinutes / (r.P90Minutes is > 0 ? r.P90Minutes.Value : r.MedianMinutes.Value * 2)) : (decimal?)null;
+                            <tr>
+                                <td>
+                                    <a href="/Tasks/Detail/@r.TaskId" class="fw-bold text-gray-800 text-hover-primary"><span dir="auto" style="unicode-bidi:plaintext">@title</span></a>
+                                    @if (Model.TagsByTask.TryGetValue(r.TaskId, out var rowTags) && rowTags.Count > 0)
+                                    {
+                                        <div class="d-flex flex-wrap gap-1 my-1">@foreach (var tg in rowTags) {<a href="@Href(new Dictionary<string, object?> { ["tag"] = tg.Id })" class="badge badge-light-primary fs-9 fw-semibold" style="unicode-bidi:plaintext"><i class="ki-outline ki-price-tag fs-9 me-1"></i>@tg.Name</a>}</div>
+                                    }
+                                    <div class="text-muted fs-8">#@r.TaskId @if (r.TaskTypeCode != null) {<text> · @Name(r.TaskTypeNameAr, r.TaskTypeNameEn)</text>} · @OriginLabel(r.Origin)@if (!r.CountsForProductivity) {<text> · @T("لا تُحتسب في الإنتاجية", "not counted in productivity")</text>}</div>
+                                </td>
+                                <td>
+                                    @if (r.AssigneeEmployeeId != null)
+                                    {
+                                        <a class="d-flex align-items-center gap-2 text-gray-800 text-hover-primary" href="@With("person", r.AssigneeEmployeeId)">@Face(r.AssigneeEmployeeId, Name(r.AssigneeNameAr, r.AssigneeNameEn))<span dir="auto">@Name(r.AssigneeNameAr, r.AssigneeNameEn)</span></a>
+                                    }
+                                    else if (r.AssigneeTeamId != null)
+                                    {
+                                        <a class="d-flex align-items-center gap-2 text-gray-700 text-hover-primary" href="@With("team", r.AssigneeTeamId)"><span class="th-ini"><i class="ki-outline ki-people fs-5 text-primary"></i></span><span>@T("طابور", "Queue"): <span dir="auto">@Name(r.TeamNameAr, r.TeamNameEn)</span></span></a>
+                                    }
+                                    else { <span class="text-muted">—</span> }
+                                </td>
+                                <td class="text-nowrap">
+                                    <span class="badge @StatusBadge(r.Status)">@StatusLabel(r.Status)</span>
+                                    @if (r.IsOverdue) { <span class="badge badge-light-danger ms-1">@T("متأخرة", "Past due")</span> }
+                                    @if (r.IsOverrun) { <span class="badge badge-light-info ms-1">@T("تجاوزت المعتاد", "Over usual")</span> }
+                                </td>
+                                <td class="text-nowrap">
+                                    <div class="fw-semibold text-gray-800">@Dur(r.ElapsedMinutes) <span class="text-muted fw-normal">/ @Dur(r.MedianMinutes)</span></div>
+                                    @if (ratio is decimal rr)
+                                    {
+                                        <div class="th-bar mt-1 @(r.IsOverrun ? "over" : "")" title="@T($"المعتاد لمثلها {Dur(r.MedianMinutes)} من {r.SampleSize} مهمة سابقة", $"Usual for this work {Dur(r.MedianMinutes)} from {r.SampleSize} earlier task(s)")"><span style="width:@((int)(rr * 100))%"></span></div>
+                                    }
+                                    else { <div class="text-muted fs-8">@T("لا معتاد بعد", "No usual time yet")</div> }
+                                </td>
+                                <td class="text-nowrap">@(r.DueDate is DateTime dd ? fmtDay(dd) : "—")</td>
+                                <td>@if (r.SourceLabelAr != null || r.SourceLabelEn != null) {<span dir="auto" class="text-gray-700">@Name(r.SourceLabelAr, r.SourceLabelEn)</span>} else {<span class="text-muted">—</span>}</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                </div>
+                @if (Model.Pages > 1)
+                {
+                    <ul class="pagination justify-content-center mt-5">
+                        @for (int p = Math.Max(1, Model.Page - 4); p <= Math.Min(Model.Pages, Model.Page + 4); p++)
+                        {
+                            <li class="page-item @(p == Model.Page ? "active" : "")"><a class="page-link" href="@With("page", p)">@p</a></li>
+                        }
+                    </ul>
+                }
+                }
+            </div>
+        </div>
+        <!--end::Work list-->
+
+        <div class="row g-6">
+            <!--begin::Productivity-->
+            <div class="col-xl-7">
+                <div class="card card-flush h-100">
+                    <div class="card-header align-items-center py-4">
+                        <div class="card-title flex-column">
+                            <h3 class="fw-bold m-0">@T("إنتاجية الأشخاص", "People's productivity")</h3>
+                            <span class="text-muted fs-8 mt-1">@T("من العمل المنجز في الفترة. «الإيقاع» = وقت الشخص مقسومًا على المعتاد لنفس النوع؛ أقل من ١ يعني أسرع من المعتاد.", "From work done in the period. \"Pace\" = the person's time divided by the usual time for the same kind of work; below 1 means faster than usual.")</span>
+                        </div>
+                    </div>
+                    <div class="card-body pt-0">
+                        @if (Model.People.Count == 0)
+                        {
+                            <div class="text-center text-muted py-10">@T("لا يوجد عمل مسند إلى أشخاص في هذه الفترة.", "No work assigned to people in this period.")</div>
+                        }
+                        else
+                        {
+                        <div class="table-responsive">
+                        <table class="table table-row-dashed align-middle fs-7 mb-0">
+                            <thead class="th-head"><tr class="text-gray-500 fw-bold fs-8 text-uppercase text-nowrap">
+                                <th>@T("الشخص", "Person")</th><th class="text-center">@T("أنجز", "Done")</th><th class="text-center">@T("الوسيط", "Median")</th>
+                                <th class="text-center">@T("الإيقاع", "Pace")</th><th class="text-center">@T("بعد الموعد", "After due")</th><th class="text-center">@T("مفتوحة", "Open")</th>
+                            </tr></thead>
+                            <tbody>
+                                @foreach (var p in Model.People.OrderByDescending(p => faces.TryGetValue(p.EmployeeId, out var fc) && fc.Online).ThenByDescending(p => p.Done).ThenByDescending(p => p.Open).Take(15))
+                                {
+                                    <tr>
+                                        <td><a class="d-flex align-items-center gap-2 text-gray-800 text-hover-primary" href="@With("person", p.EmployeeId)">@Face(p.EmployeeId, Name(p.NameAr, p.NameEn))<span dir="auto">@Name(p.NameAr, p.NameEn)</span></a></td>
+                                        <td class="text-center fw-bold text-gray-800">@p.Done</td>
+                                        <td class="text-center">@Dur(p.MedianMinutes)</td>
+                                        <td class="text-center">@if (p.Pace is decimal pc) {<span class="badge @(pc > 1.5m ? "badge-light-danger" : pc <= 1m ? "badge-light-primary" : "badge-light-info")">@pc.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)</span>} else {<span class="text-muted">—</span>}</td>
+                                        <td class="text-center">@(p.LateRate is decimal lr ? ((int)Math.Round(lr * 100)).ToString() + "%" : "—")</td>
+                                        <td class="text-center">@p.Open@if (p.Overdue > 0) {<span class="badge badge-light-danger ms-1" title="@T("متأخرة", "Past due")">@p.Overdue</span>}</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        </div>
+                        @if (Model.People.Count > 15) { <div class="text-muted fs-8 mt-3">@T($"يظهر أول ١٥ من {Model.People.Count}؛ اختر شخصًا من التصفية لترى عمله.", $"Showing 15 of {Model.People.Count}; pick a person in the filters to see their work.")</div> }
+                        }
+                    </div>
+                </div>
+            </div>
+            <!--end::Productivity-->
+
+            <!--begin::Queues-->
+            <div class="col-xl-5">
+                <div class="card card-flush h-100" id="th-queue">
+                    <div class="card-header align-items-center py-4">
+                        <div class="card-title flex-column">
+                            <h3 class="fw-bold m-0">@T("طوابير الفرق", "Team queues")</h3>
+                            <span class="text-muted fs-8 mt-1">@T("مهام أُسندت إلى فريق ولم يستلمها أحد بعد. يستطيع عضو الفريق أن يستلمها من هنا.", "Tasks given to a team that nobody has taken yet. A team member can take one from here.")</span>
+                        </div>
+                    </div>
+                    <div class="card-body pt-0">
+                        @if (Model.Queue.Count == 0)
+                        {
+                            <div class="text-center text-muted py-10">@T("لا شيء ينتظر في الطوابير.", "Nothing is waiting in the queues.")</div>
+                        }
+                        else
+                        {
+                            @Html.AntiForgeryToken()
+                            @foreach (var r in Model.Queue.Take(12))
+                            {
+                                bool mine = r.AssigneeTeamId is int tid && myTeams.Contains(tid);
+                                <div class="d-flex align-items-center gap-3 py-3 border-bottom border-gray-200 border-bottom-dashed">
+                                    <span class="th-ini"><i class="ki-outline ki-people fs-5 text-primary"></i></span>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <a href="/Tasks/Detail/@r.TaskId" class="fw-bold text-gray-800 text-hover-primary d-block text-truncate"><span dir="auto" style="unicode-bidi:plaintext">@Name(r.TitleAr, r.TitleEn)</span></a>
+                                        <div class="text-muted fs-8"><span dir="auto">@Name(r.TeamNameAr, r.TeamNameEn)</span> · @T("ينتظر منذ", "waiting") @Dur(r.ElapsedMinutes)@if (r.DueDate is DateTime qd) {<text> · @T("الموعد", "due") @fmtDay(qd)</text>}@if (r.IsOverdue) {<span class="badge badge-light-danger ms-1">@T("متأخرة", "Past due")</span>}</div>
+                                    </div>
+                                    @if (mine)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-claim="@r.TaskId" data-title="@Name(r.TitleAr, r.TitleEn)"><i class="ki-outline ki-check fs-5"></i>@T("استلام", "Take it")</button>
+                                    }
+                                </div>
+                            }
+                            @if (Model.Queue.Count > 12) { <div class="text-muted fs-8 mt-3">@T($"وغيرها {Model.Queue.Count - 12} في الطوابير.", $"And {Model.Queue.Count - 12} more in the queues.")</div> }
+                        }
+                    </div>
+                </div>
+            </div>
+            <!--end::Queues-->
+        </div>
+
+        <!--begin::Who did what-->
+        <div class="card card-flush mt-6">
+            <div class="card-header align-items-center py-4">
+                <div class="card-title flex-column">
+                    <h3 class="fw-bold m-0">@T("من فعل ماذا", "Who did what")</h3>
+                    <span class="text-muted fs-8 mt-1">@T("ما سجّله النظام من أفعال على المهام وعلى السجلات المرتبطة بها في الفترة، مجمّعًا لكل شخص في كل يوم. يتبع تصفية الشخص والوحدة.", "What the system recorded on the tasks and on the records they point at in the period, grouped per person per day. Follows the person and module filters.")</span>
+                </div>
+            </div>
+            <div class="card-body pt-0">
+                @if (Model.Activity.Count == 0)
+                {
+                    <div class="text-center text-muted py-10">@T("لم يُسجَّل فعل في هذه الفترة.", "Nothing was recorded in this period.")</div>
+                }
+                else
+                {
+                <div class="table-responsive">
+                <table class="table table-row-dashed align-middle fs-7 mb-0">
+                    <thead class="th-head"><tr class="text-gray-500 fw-bold fs-8 text-uppercase text-nowrap">
+                        <th>@T("اليوم", "Day")</th><th>@T("الشخص", "Person")</th><th>@T("الفعل", "Action")</th><th>@T("على", "On")</th><th class="text-center">@T("المرات", "Times")</th>
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var a in Model.Activity)
+                        {
+                            <tr>
+                                <td class="text-nowrap text-gray-700">@fmtDay(a.Day)</td>
+                                <td><a class="d-flex align-items-center gap-2 text-gray-800 text-hover-primary" href="@With("person", a.ActorEmployeeId)">@Face(a.ActorEmployeeId, Name(a.ActorNameAr, a.ActorNameEn))<span dir="auto">@Name(a.ActorNameAr, a.ActorNameEn)</span></a></td>
+                                <td><span class="badge badge-light-primary fw-semibold">@(isAr ? a.EventLabelAr : a.EventLabelEn)</span></td>
+                                <td><span dir="auto" style="unicode-bidi:plaintext" class="text-gray-700">@(Name(a.SubjectLabelAr, a.SubjectLabelEn) ?? "—")</span></td>
+                                <td class="text-center fw-bold text-gray-800">@a.Count</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                </div>
+                @if (Model.ActivityTruncated) { <div class="text-muted fs-8 mt-3">@T("تظهر أحدث الأفعال فقط؛ اختر شخصًا أو وحدة لترى أكثر.", "Only the latest actions are shown; pick a person or a module to see more.")</div> }
+                }
+            </div>
+        </div>
+        <!--end::Who did what-->
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        var L = function (ar, en) { return @(isAr ? "ar" : "en"); };
+        // A filter change applies at once; the Apply button stays for the search box and for keyboards.
+        document.querySelectorAll('form[role=search] select').forEach(function (s) { s.addEventListener('change', function () { s.form.submit(); }); });
+        document.querySelectorAll('[data-claim]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var id = b.getAttribute('data-claim'), title = b.getAttribute('data-title') || ('#' + id);
+                CB.confirmSave({
+                    title: L('استلام المهمة؟', 'Take this task?'),
+                    text: L('ستصبح المهمة «' + title + '» مسندة إليك، وتخرج من طابور الفريق.', 'The task "' + title + '" will be assigned to you and leave the team queue.')
+                }).then(function (ok) {
+                    if (!ok) return;
+                    var fd = new FormData();
+                    fd.append('__RequestVerificationToken', document.querySelector('input[name=__RequestVerificationToken]').value);
+                    fetch('/Tasks/Claim/' + encodeURIComponent(id), { method: 'POST', body: fd, credentials: 'same-origin' })
+                        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                        .then(function (res) {
+                            if (!res.ok) { CB.toast.error(res.error || L('تعذّر الاستلام.', 'Could not take it.')); return; }
+                            CB.toast.success(L('أصبحت المهمة مسندة إليك.', 'The task is now yours.'));
+                            setTimeout(function () { location.reload(); }, 600);
+                        })
+                        .catch(function () { CB.toast.error(L('تعذّر الاستلام؛ أعد المحاولة.', 'Could not take it; try again.')); });
+                });
+            });
+        });
+    })();
+</script>
+}

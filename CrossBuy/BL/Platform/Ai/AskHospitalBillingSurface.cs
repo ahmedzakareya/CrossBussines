@@ -52,9 +52,9 @@ namespace CrossBuy.BL.Platform.Ai
 			"Factures de l'hôpital : montants facturés et nombre de lignes par catégorie, service, statut de facture ou mois");
 
 		public override AskText Rules => AskText.Of(
-			"المبلغ هو المفوتر (الكمية × سعر الوحدة) قبل الضريبة — مش المحصَّل ومش اللي التأمين وافق عليه · "
-			+ "قرارات التأمين في سطح المطالبات، وهي أرقام تانية على صفوف تانية · "
-			+ "الفواتير المفتوحة والمقفولة الاتنين محسوبين وظاهرين بحالتهم · "
+			"المبلغ هو المفوتر (الكمية × سعر الوحدة) قبل الضريبة — لا المحصَّل ولا ما وافق عليه التأمين · "
+			+ "وقرارات التأمين في سطح المطالبات، وهي أرقام أخرى على صفوف أخرى · "
+			+ "والفواتير المفتوحة والمقفولة كلتاهما محسوبة وظاهرة بحالتها · "
 			+ "التاريخ هو تاريخ فتح الفاتورة · لا شيء هنا يخص مريضًا بعينه.",
 			"The amount is what was BILLED (quantity x unit price) before tax — not what was collected "
 			+ "and not what an insurer accepted · insurer decisions live in the claims surface and are "

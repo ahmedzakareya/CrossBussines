@@ -6,8 +6,12 @@ namespace CrossBuy.Models.Context.Admin
 	{
 		public int ID { get; set; }
 
-		public string Name { get; set; }
-		public string NameAr { get; set; }
+		// ⚠️ NAMING IS INVERTED ON Branch vs the rest of the product: Name = ENGLISH, NameAr = ARABIC.
+		// Everywhere else it is Name (Arabic) + NameEn (English). There is NO NameEn on Branch — writing
+		// `b.NameEn` does NOT compile and stops the whole build. To read a branch's display name:
+		//   isAr ? (string.IsNullOrWhiteSpace(b.NameAr) ? b.Name : b.NameAr) : b.Name
+		public string Name { get; set; }     // ENGLISH (not Arabic, despite the bare "Name")
+		public string NameAr { get; set; }   // ARABIC
 
 		public string Location { get; set; }
 

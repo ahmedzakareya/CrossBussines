@@ -70,6 +70,8 @@ namespace CrossBuy.Tests
             services.AddHostedService<TaskGeneratorHostedService>();
             services.AddHostedService<TaskScheduleMatchHostedService>();
             services.AddHostedService<CrossBuy.BL.TasksCalendar.TaskEscalationHostedService>();
+            services.AddHostedService<CrossBuy.BL.AutoReplenishWorker>();   // scheduled suggested-purchasing drafting
+            services.AddHostedService<CrossBuy.BL.Platform.Ai.AssistantAgentsHostedService>();   // background agents: suggestions, never acts
             using var provider = services.BuildServiceProvider(new ServiceProviderOptions
             {
                 ValidateOnBuild = true,
@@ -77,7 +79,7 @@ namespace CrossBuy.Tests
             });
             var first = provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>().ToArray();
             var second = provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>().ToArray();
-            Assert.Equal(14, first.Length);   // H227: + HospitalMllpListenerService; H228: + HospitalDicomWorklistService; H257: + outbound sender, test receiver; email phase 2: + CommInboundHostedService
+            Assert.Equal(16, first.Length);   // H227: + HospitalMllpListenerService; H228: + HospitalDicomWorklistService; H257: + outbound sender, test receiver; email phase 2: + CommInboundHostedService; + AutoReplenishWorker; + AssistantAgentsHostedService
             for (var i = 0; i < first.Length; i++) Assert.Same(first[i], second[i]);
             // Constructing the production workers proves DI lifetime safety without
             // starting timers, sending messages or resolving a live database.
@@ -285,6 +287,18 @@ services.AddScoped<CrossBuy.BL.Construction.IConstructionRebasedWarehouseConsent
             // injecting that enumeration is proved in the real graph, not by hand-construction.
             services.AddScoped<ISystemVisibility, SystemVisibility>();
 
+            // The page assistant takes the same enumeration and is NOT a module access service either,
+            // so it cannot close the cycle. Registered here for the same project rule: anything
+            // injecting IEnumerable<IModuleAccessService> is proved in the REAL graph, because a cycle
+            // through that enumeration hangs rather than failing ValidateOnBuild.
+            services.AddMemoryCache();
+            // The assistant resolves the company through the SAME validated source the screens use,
+            // so the real graph needs it here. Leaving it out made ValidateOnBuild throw and took
+            // every test that builds this container down with it — which is the mechanism working.
+            services.AddScoped<IRequestCompanyResolver, RequestCompanyResolver>();
+            services.AddSingleton<CrossBuy.BL.Platform.Ai.IPagePlanStore, CrossBuy.BL.Platform.Ai.PagePlanStore>();
+            services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAssistant, CrossBuy.BL.Platform.Ai.PageAssistant>();
+
             // The singleton hosted service that broke the container. It must take IServiceScopeFactory.
             services.AddHostedService<PermissionScopeStartupValidator>();
 
@@ -415,6 +429,18 @@ services.AddScoped<CrossBuy.BL.Construction.IConstructionRebasedWarehouseConsent
             var open = await visibility.VisibleAsync(null, default);
             Assert.NotEmpty(open);
             Assert.All(open, s => Assert.Null(s.Scope));
+
+            // The page assistant takes that enumeration too — resolving it is what proves the graph,
+            // and asking it something proves the gate FAILS CLOSED. With no company and no context it
+            // must offer no act and plan nothing: an assistant that acts is the last place where
+            // "no check was possible, so allow" may be allowed to happen.
+            var pageAi = scope.ServiceProvider.GetRequiredService<CrossBuy.BL.Platform.Ai.IPageAssistant>();
+            Assert.NotNull(pageAi);
+            Assert.Empty(await pageAi.ActionsAsync("hospital.frontdesk", default));
+            var refused = await pageAi.PlanAsync("hospital.frontdesk", "سجّل وصول أحمد", default);
+            Assert.False(refused.Ready);
+            // And a plan id that was never issued runs nothing, whatever it claims to be.
+            Assert.False((await pageAi.RunAsync("deadbeef", default)).Ok);
 
             // The startup gate itself — exactly what the host awaits before Kestrel binds.
             var validator = provider.GetServices<Microsoft.Extensions.Hosting.IHostedService>()

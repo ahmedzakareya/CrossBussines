@@ -74,7 +74,8 @@ public interface IConstructionDailySiteReportService
 
 /// <summary>Project-scoped DSR workflow. It records site evidence and never posts inventory or GL entries.</summary>
 public sealed class ConstructionDailySiteReportService(CrossDbContext db, IBusinessContextAccessor contexts,
-    IProjectsAccessService access, IConstructionAuditService audit) : IConstructionDailySiteReportService
+    IProjectsAccessService access, IConstructionAuditService audit,
+    CrossBuy.BL.Platform.IBusinessEventService? events = null) : IConstructionDailySiteReportService
 {
     private const string Entity = "DailySiteReport";
 
@@ -808,6 +809,30 @@ public sealed class ConstructionDailySiteReportService(CrossDbContext db, IBusin
         try
         {
             await db.SaveChangesAsync(ct);
+            // Tasks hub: the step is a durable fact, inside this transaction and after the row-version
+            // check has passed (so a conflict never leaves a fact behind). Submitted / Reviewed / Approved.
+            if (events != null)
+            {
+                var names = await (from p in db.Projects.AsNoTracking()
+                                   where p.ID == projectId && p.CompanyID == actor.CompanyId
+                                   select new { p.Code, p.Name }).FirstOrDefaultAsync(ct);
+                var site = await db.Set<ConstructionSite>().AsNoTracking()
+                    .Where(s => s.ID == report.SiteId && s.CompanyID == actor.CompanyId).Select(s => s.Name).FirstOrDefaultAsync(ct);
+                await events.RecordAsync(new BusinessEventRecord
+                {
+                    EntityCode = CrossBuy.BL.Platform.EntityRegistry.DailySiteReport,
+                    EntityId = report.ID,
+                    EventType = "DailySiteReport." + report.Status,
+                    PayloadVersion = CrossBuy.BL.Platform.Orchestration.SiteReportEventPayload.Version,
+                    Visibility = BusinessEventVisibility.Internal,
+                    DedupKey = $"DailySiteReport.{report.Status}:{report.ID}",
+                    Payload = new CrossBuy.BL.Platform.Orchestration.SiteReportEventPayload
+                    {
+                        ProjectCode = names?.Code, ProjectName = names?.Name, SiteName = site,
+                        ReportDate = report.ReportDate, RevisionNo = report.RevisionNo, At = DateTime.UtcNow,
+                    },
+                }, ct);
+            }
             await tx.CommitAsync(ct);
             return new(true, "Saved", report.ID, report.RowVersion);
         }

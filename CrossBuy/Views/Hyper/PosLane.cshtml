@@ -40,6 +40,9 @@
 <div id="kt_app_content" class="app-content flex-column-fluid">
     <div class="app-container container-xxl">
 
+        @* #laneRoot is swapped in place by the async scan refresh (see @@section Scripts): it wraps the
+           messages and the whole sell card so a scan updates them without a full-page reload. *@
+        <div id="laneRoot">
         @if (TempData["PosMsg"] != null)
         {
             <div class="alert alert-primary d-flex align-items-center mb-6"><i class="ki-outline ki-check-circle fs-2 me-3"></i>@TempData["PosMsg"]</div>
@@ -320,7 +323,7 @@
                             </form>
                         }
 
-                        <form method="post" action="/hyper/pos/pay" class="cb-guard mt-4" id="cbPayForm" data-order="@ctx?.OrderId">
+                        <form method="post" action="/hyper/pos/pay" class="cb-guard mt-4" id="cbPayForm" data-order="@ctx?.OrderId" data-grand="@(order != null ? order.GrandTotal.ToString(System.Globalization.CultureInfo.InvariantCulture) : "0")">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="payToken" id="cbPayToken" />   @* HM-10 slice A: client idempotency token *@
                             @{ int? ageMin = ViewBag.AgeMin as int?; }
@@ -430,6 +433,7 @@
                 </div>
             </div>
         }
+        </div>@* /#laneRoot *@
 
         <div class="row g-6">
             <!--begin::Terminal + shift-->
@@ -541,65 +545,100 @@
     </div>
 </div>
 
-@* HM-10 slice A: (1) idempotency token — one per cart, stable across F5/reload; (2) connectivity detector (MESSAGE only —
-   the real protection is the server idempotency + receipt recovery, which work with no detector). *@
+@section Scripts {
 <script>
-    (function () {
+(function () {
+    'use strict';
+    var DP = @docDp;
+
+    // ===== RE-RUNNABLE LANE CHROME ====================================================================
+    // These run on load AND after every async scan refresh, because #laneRoot — the messages, the cart,
+    // the pay form and the offline banner — is swapped wholesale. Each piece re-reads its elements and
+    // guards its own binding, so a refresh never double-binds (a double-bound submit is a double charge).
+    function reinit() {
+        // (1) idempotency token — one per cart, stable across reloads AND refreshes (HM-10 slice A)
         var payForm = document.getElementById('cbPayForm');
         if (payForm) {
             var oid = payForm.getAttribute('data-order') || '0';
             var key = 'hyperPayToken:' + oid;
-            var tok = sessionStorage.getItem(key);
-            if (!tok) { tok = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(16).slice(2)); sessionStorage.setItem(key, tok); }
-            var f = document.getElementById('cbPayToken'); if (f) f.value = tok;
+            var tok = null;
+            try { tok = sessionStorage.getItem(key); } catch (e) {}
+            if (!tok) { tok = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : (Date.now() + '-' + Math.random().toString(16).slice(2)); try { sessionStorage.setItem(key, tok); } catch (e) {} }
+            var tf = document.getElementById('cbPayToken'); if (tf) tf.value = tok;
         }
+        // (2) offline banner state
         var banner = document.getElementById('cbOffline');
-        function refresh() { if (banner) banner.classList.toggle('d-none', navigator.onLine); }
-        window.addEventListener('online', refresh); window.addEventListener('offline', refresh); refresh();
-        // Pre-submit guard: block STARTING a scan/pay when clearly offline. It never cancels an in-flight server sale — the
-        // cart is a server-side Open order that survives a disconnect and resumes on reconnect.
-        document.querySelectorAll('form.cb-guard').forEach(function (frm) {
-            frm.addEventListener('submit', function (e) {
-                if (!navigator.onLine) { e.preventDefault(); if (banner) { banner.classList.remove('d-none'); banner.scrollIntoView({ block: 'nearest' }); } }
-            });
-        });
-    })();
-</script>
-
-@section Scripts {
-    <script>
-        // HM-11 — LIVE CHANGE AND METHOD SWITCHING.
-        // The arithmetic is repeated here ONLY to show the cashier a number while they type; the server
-        // recomputes it and is the authority. A till that shows a change figure the server never agreed to
-        // is worse than one that shows none.
-        (function () {
-            var grand = @(order != null ? order.GrandTotal.ToString(System.Globalization.CultureInfo.InvariantCulture) : "0");
-            var dp = @docDp;
-            var method = document.getElementById('cbPayMethod');
+        if (banner) banner.classList.toggle('d-none', navigator.onLine);
+        // (3) live change & method switching — grand is READ FROM THE FORM so a refreshed basket is current,
+        //     never a value captured once at first render. The server still recomputes and is the authority.
+        var method = document.getElementById('cbPayMethod');
+        if (method && payForm) {
+            var grand = parseFloat(payForm.getAttribute('data-grand')) || 0;
             var cashIn = document.getElementById('cbCashIn');
             var cardAmt = document.getElementById('cbCardAmt');
             var box = document.getElementById('cbChangeBox');
             var out = document.getElementById('cbChange');
-            if (!method || !box) { return; }
-
-            function show(sel, on) {
-                document.querySelectorAll('[data-cb-pay="' + sel + '"]').forEach(function (e) { e.hidden = !on; });
-            }
-            function recalc() {
+            var sh = function (s, on) { document.querySelectorAll('[data-cb-pay="' + s + '"]').forEach(function (e) { e.hidden = !on; }); };
+            var recalc = function () {
                 var m = method.value;
-                show('cash', m !== 'Card');
-                show('card', m === 'Split');
-                if (m === 'Card') { box.hidden = true; return; }
+                sh('cash', m !== 'Card'); sh('card', m === 'Split');
+                if (m === 'Card') { if (box) box.hidden = true; return; }
                 var due = m === 'Split' ? grand - (parseFloat(cardAmt && cardAmt.value) || 0) : grand;
                 var paid = parseFloat(cashIn && cashIn.value) || 0;
                 var change = paid - due;
-                box.hidden = !(paid > 0 && change >= 0);
-                if (!box.hidden) { out.textContent = change.toFixed(dp); }
+                if (box) { box.hidden = !(paid > 0 && change >= 0); if (!box.hidden && out) out.textContent = change.toFixed(DP); }
+            };
+            if (!method.dataset.calcWired) {
+                method.dataset.calcWired = '1';
+                method.addEventListener('change', recalc);
+                if (cashIn) cashIn.addEventListener('input', recalc);
+                if (cardAmt) cardAmt.addEventListener('input', recalc);
             }
-            method.addEventListener('change', recalc);
-            if (cashIn) { cashIn.addEventListener('input', recalc); }
-            if (cardAmt) { cardAmt.addEventListener('input', recalc); }
             recalc();
-        })();
-    </script>
+        }
+    }
+    window.hyperLaneReinit = reinit;
+
+    // ===== ASYNC SCAN ================================================================================
+    // The scan is the one action a lane repeats all day; a full-page reload per barcode is the lane's
+    // biggest friction. ONLY the scan is intercepted — pay, hold, void, resume and coupon stay native
+    // (a full reload is the safest behaviour for those). On ANY failure this falls straight back to a
+    // native submit, so a broken fetch can never freeze the till.
+    function swapFrom(html) {
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var fresh = doc.getElementById('laneRoot');
+        var cur = document.getElementById('laneRoot');
+        if (!fresh || !cur) return false;
+        cur.innerHTML = fresh.innerHTML;
+        if (window.hyperLaneInit) window.hyperLaneInit();   // re-wire the keyboard/touch layer (guarded, no double-bind)
+        reinit();                                            // re-wire pay token / offline / change calc
+        var s = document.querySelector('input[name="barcode"]');
+        if (s) { s.value = ''; s.focus(); }
+        return true;
+    }
+    // capture phase: the offline guard for EVERY cb-guard form, document-level so it survives a swap
+    document.addEventListener('submit', function (e) {
+        var f = e.target;
+        if (f && f.classList && f.classList.contains('cb-guard') && !navigator.onLine) {
+            e.preventDefault();
+            var b = document.getElementById('cbOffline'); if (b) { b.classList.remove('d-none'); b.scrollIntoView({ block: 'nearest' }); }
+        }
+    }, true);
+    // bubble phase: async interception for the SCAN form only
+    document.addEventListener('submit', function (e) {
+        var f = e.target;
+        if (!f || f.getAttribute('action') !== '/hyper/pos/scan') return;
+        if (!navigator.onLine) return;                       // the capture guard above already stopped it
+        e.preventDefault();
+        var fd = new FormData(f);
+        fetch('/hyper/pos/scan', { method: 'POST', body: fd, headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' })
+            .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.text(); })
+            .then(function (html) { if (!swapFrom(html)) throw new Error('no-root'); })
+            .catch(function () { try { f.submit(); } catch (e2) {} });   // fallback: native full-page submit
+    }, false);
+
+    window.addEventListener('online', reinit); window.addEventListener('offline', reinit);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', reinit); else reinit();
+})();
+</script>
 }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -109,7 +109,7 @@ namespace CrossBuy.BL.Platform.Ai
 
 			if (quiet.Count == 0 && neverMoved.Count == 0)
 				return AskAnswer.Refuse(AskRefusal.NoData, AskText.Of(
-					$"لا يوجد صنف برصيد توقّف عن الحركة أكثر من {QuietDays} يومًا ضمن صلاحيتك.",
+					$"لا يوجد صنف برصيد توقّف عن الحركة أكثر من {PageSay.Ar(QuietDays, PageSay.Days)} ضمن صلاحيتك.",
 					$"No item holding stock has been still for more than {QuietDays} days within your permission."));
 
 			var ids = quiet.Select(q => q.ItemId).Distinct().Take(MaxRows).ToList();
@@ -151,7 +151,7 @@ namespace CrossBuy.BL.Platform.Ai
 					["taskEntityId"] = it?.ID,
 					["taskFinding"] = it == null ? null : "slow",
 					["warehouse"] = isArabic
-						? $"ساكن {days} يومًا · الرصيد {decimal.Round(q.QtyOnHand, 2).ToString(inv)}"
+						? $"ساكن {PageSay.Ar(days, PageSay.Days)} · الرصيد {decimal.Round(q.QtyOnHand, 2).ToString(inv)}"
 						: $"still {days} days · qty {decimal.Round(q.QtyOnHand, 2).ToString(inv)}",
 					["onHand"] = decimal.Round(q.TotalValue, 2),
 					["onHandText"] = q.TotalValue.ToString("0.00", inv),
@@ -169,7 +169,7 @@ namespace CrossBuy.BL.Platform.Ai
 					"Every still balance is one that never had a movement at all — a data gap, not dormancy."),
 				Rows = rows,
 				Spoken = AskText.Of(
-					$"وجدت أرصدة لم تتحرك لأكثر من {QuietDays} يومًا. أعرض حتى {rows.Count} رصيدًا، وإجمالي قيمتها المحتجزة {decimal.Round(tiedUp, 2).ToString(inv)}.",
+					$"وجدت أرصدة لم تتحرك لأكثر من {PageSay.Ar(QuietDays, PageSay.Days)}. أعرض حتى {PageSay.Ar(rows.Count, PageSay.Balances)}، وإجمالي قيمتها المحتجزة {decimal.Round(tiedUp, 2).ToString(inv)}.",
 					$"I found balances with no movement for more than {QuietDays} days. Showing up to {rows.Count} balances; their total tied-up value is {decimal.Round(tiedUp, 2).ToString(inv)}.",
 					$"J'ai trouvé des soldes sans mouvement depuis plus de {QuietDays} jours. Jusqu'à {rows.Count} soldes sont affichés ; leur valeur totale immobilisée est de {decimal.Round(tiedUp, 2).ToString(inv)}."),
 				Suggestions = rows
@@ -179,14 +179,14 @@ namespace CrossBuy.BL.Platform.Ai
 					.Take(3)
 					.Select(name =>
 					{
-						var question = isArabic ? "كام رصيد " + name + "؟"
+						var question = isArabic ? "كم رصيد " + name + "؟"
 							: System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr"
 								? "stock de " + name : "stock of " + name;
 						return new AskSuggestion { Label = question, Question = question };
 					})
 					.ToList(),
 				Understood = AskText.Of(
-					$"ساكن أكثر من {QuietDays} يومًا، حتى {today:yyyy-MM-dd}. القيمة المحتجزة في هذه الأصناف:"
+					$"ساكن أكثر من {PageSay.Ar(QuietDays, PageSay.Days)}، حتى {today:yyyy-MM-dd}. القيمة المحتجزة في هذه الأصناف:"
 					+ $" {decimal.Round(tiedUp, 2).ToString(inv)}."
 					+ (neverMoved.Count == 0 ? "" :
 						$" ويوجد {neverMoved.Count} رصيد آخر لم تُسجَّل عليه أي حركة قط — فجوة بيانات، لا ركود،"
@@ -242,7 +242,7 @@ namespace CrossBuy.BL.Platform.Ai
 			"Average days from invoice to receipt, and how many invoices have not been collected at all",
 			"Délai moyen entre la facture et l'encaissement, ainsi que le nombre de factures encore impayées");
 
-		public AskText Example => AskText.Of("العملاء بياخدوا كام يوم عشان يدفعوا؟", "How long do customers take to pay?", "Combien de jours les clients mettent-ils à payer ?");
+		public AskText Example => AskText.Of("كم يومًا يستغرق العملاء حتى يدفعوا؟", "How long do customers take to pay?", "Combien de jours les clients mettent-ils à payer ?");
 
 		public IReadOnlyCollection<string> Keywords { get; } = new[]
 		{
@@ -272,7 +272,7 @@ namespace CrossBuy.BL.Platform.Ai
 			if (settled.Count == 0)
 				return AskAnswer.Refuse(AskRefusal.NoData, AskText.Of(
 					uncollected > 0
-						? $"لم يُحصَّل أي من الفواتير المرحَّلة ({uncollected} فاتورة)، فلا يمكن حساب مدة تحصيل."
+						? $"لم يُحصَّل أي من الفواتير المرحَّلة ({PageSay.Ar(uncollected, PageSay.Bills)})، فلا يمكن حساب مدة تحصيل."
 						: "لا توجد تحصيلات مخصَّصة على فواتير مرحَّلة.",
 					uncollected > 0
 						? $"None of the {uncollected} posted invoices has been collected, so no collection period can be computed."
@@ -336,7 +336,7 @@ namespace CrossBuy.BL.Platform.Ai
 				// is the speed of the people who paid, and reads as the speed of everybody.
 				Understood = AskText.Of(
 					(uncollected > 0
-						? $"محسوب على الفواتير التي حُصِّلت فقط. {uncollected} فاتورة مرحَّلة لم يُخصَّص لها أي تحصيل وهي خارج هذا المتوسط. "
+						? $"محسوب على الفواتير التي حُصِّلت فقط. {PageSay.Ar(uncollected, PageSay.Bills)} مرحَّلة لم يُخصَّص لها أي تحصيل وهي خارج هذا المتوسط. "
 						: "محسوب على كل الفواتير المرحَّلة؛ لا توجد فاتورة بلا تحصيل. ")
 					+ "ولا يوجد تاريخ استحقاق في المنظومة، فلا يمكن القول إن فاتورة «متأخرة» — المقاس هو أيام من الفاتورة إلى التحصيل.",
 					(uncollected > 0
@@ -350,7 +350,7 @@ namespace CrossBuy.BL.Platform.Ai
 					Authority = EntityRegistry.ScopeAccounting + ":read",
 					RowsWithheld = uncollected,
 					WithheldNote = uncollected == 0 ? null : AskText.Of(
-						$"{uncollected} فاتورة مرحَّلة بلا أي تحصيل، فهي ليست في المتوسط أعلاه.",
+						$"{PageSay.Ar(uncollected, PageSay.Bills)} مرحَّلة بلا أي تحصيل، فهي ليست في المتوسط أعلاه.",
 						$"{uncollected} posted invoice(s) have no receipt at all and are not in the average above."),
 				},
 			};

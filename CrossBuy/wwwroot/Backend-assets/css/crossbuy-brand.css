@@ -192,7 +192,8 @@
 }
 .app-sidebar .menu .menu-link.active .menu-title,
 .app-sidebar .menu .menu-link.active .menu-icon i{ color:#fff !important; }
-.app-sidebar .menu .menu-link.active .bullet{ background:#FBBF24 !important; box-shadow:0 0 0 3px rgba(251,191,36,.25); }
+/* 2026-12-12: the gold bullet was yellow (#FBBF24) - banned by the owner's palette rule; white reads on the navy pill. */
+.app-sidebar .menu .menu-link.active .bullet{ background:#FFFFFF !important; box-shadow:0 0 0 3px rgba(255,255,255,.25); }
 /* selected/hover must be the SAME height as a normal item — only color differs, never the box.
    force identical padding & line-height across normal, hover AND active so no state is taller. */
 .app-sidebar .menu .menu-link,

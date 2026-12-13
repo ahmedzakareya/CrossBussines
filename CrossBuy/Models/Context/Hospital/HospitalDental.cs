@@ -224,6 +224,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? SessionId { get; set; }
 		/// H53: the bill line the completed work was charged as (its accepted fee).
 		public int? BillLineId { get; set; }
+		/// Dental phase 0b: when the procedure's kit left the dental store (null: not issued, or given back by an undo).
+		public DateTime? KitIssuedAt { get; set; }
 	}
 
 	public class HospitalPerioExam

@@ -1,0 +1,136 @@
+@using CrossBuy.Controllers
+@{
+    Layout = "~/Views/Shared/_LayoutBackend.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    var rows = ViewBag.Rows as List<PosController.MenuEngRow> ?? new();
+    int dp = ViewBag.Dp ?? 2; string fmt = "0." + new string('0', dp);
+    var branches = (ViewBag.Branches as System.Collections.IEnumerable);
+    int? branchId = ViewBag.BranchId; var from = (DateTime)ViewBag.From; var to = (DateTime)ViewBag.To;
+    int star = ViewBag.Star ?? 0, plow = ViewBag.Plow ?? 0, puzzle = ViewBag.Puzzle ?? 0, dog = ViewBag.Dog ?? 0;
+    bool anyUnposted = ViewBag.AnyUnposted ?? false;
+    ViewData["Title"] = isAr ? "تحليل الأصناف (المطعم)" : "Menu engineering";
+    string L(string ar, string en) => isAr ? ar : en;
+    (string label, string cls) Q(string q) => q switch {
+        "Star" => (L("مطلوب ومربح", "Popular & profitable"), "q-star"),
+        "Puzzle" => (L("مربح — قليل الطلب", "Profitable — low demand"), "q-puz"),
+        "Plowhorse" => (L("مطلوب — هامش ضعيف", "Popular — thin margin"), "q-plow"),
+        "Dog" => (L("ضعيف — راجعه", "Weak — review"), "q-dog"),
+        _ => (L("غير محدّد", "—"), "q-unk")
+    };
+}
+<style>
+    .q-badge{display:inline-block;font-weight:800;font-size:.72rem;border-radius:999px;padding:.12rem .6rem;white-space:nowrap}
+    .q-star{color:#fff;background:var(--cb-brand-ink,#1F2D4D)}
+    .q-puz{color:#fff;background:var(--cb-brand-fill,#3A5795)}
+    .q-plow{color:var(--cb-brand-ink,#1F2D4D);background:var(--cb-brand-surface,#E7F0FF);border:1px solid var(--cb-brand-fill,#3A5795)}
+    .q-dog{color:#6b7280;background:transparent;border:1px solid #d1d5db}
+    .q-unk{color:#9aa0ab;background:transparent;border:1px dashed #d1d5db}
+    .q-card{border:1px solid var(--cb-line,#dce1ec);border-radius:14px;padding:.9rem 1rem;height:100%}
+    .q-card .n{font-size:1.8rem;font-weight:800;line-height:1}
+    .q-card .t{font-weight:800;margin-top:.2rem}
+    .q-card .d{color:#6b7280;font-size:.8rem;margin-top:.15rem}
+</style>
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+        <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
+            <div>
+                <h2 class="fs-2 fw-bold mb-1">@L("تحليل الأصناف", "Menu engineering")</h2>
+                <div class="fs-8 text-muted">@L("كل صنف اتصنّف حسب: مشهور قد إيه (الكمية) × مربح قد إيه (الهامش).", "Each item classified by how popular (quantity) × how profitable (margin) it is.")</div>
+                <div class="mt-2">
+                    @await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+                        CrossBuy.BL.Platform.Ai.Pages.MenuEngineeringPage.PageKey,
+                        L("تحليل الأصناف", "Menu engineering"),
+                        Url.Action("AiReport", "Pos")!, Url.Action("AiActions", "Pos")!,
+                        Url.Action("AiPlan", "Pos")!, Url.Action("AiRun", "Pos")!, Url.Action("AiChat", "Pos")!))
+                </div>
+            </div>
+            <form method="get" class="d-flex align-items-end gap-2 flex-wrap">
+                <select name="branchId" class="form-select form-select-sm w-170px">
+                    <option value="">@L("كل الفروع", "All branches")</option>
+                    @foreach (var b in branches)
+                    {
+                        var id = (int)b.GetType().GetProperty("ID").GetValue(b);
+                        var nm = (string)b.GetType().GetProperty("Name").GetValue(b);
+                        <option value="@id" selected="@(branchId == id)">@nm</option>
+                    }
+                </select>
+                <input type="date" name="from" value="@from.ToString("yyyy-MM-dd")" class="form-control form-control-sm w-140px" />
+                <input type="date" name="to" value="@to.ToString("yyyy-MM-dd")" class="form-control form-control-sm w-140px" />
+                <button type="submit" class="btn btn-sm btn-primary">@L("عرض", "Show")</button>
+            </form>
+        </div>
+
+        <div class="row g-3 mb-5">
+            <div class="col-6 col-lg-3"><div class="q-card"><div class="n text-gray-900">@star</div><div class="t"><span class="q-badge q-star">@L("مطلوب ومربح", "Popular & profitable")</span></div><div class="d">@L("مشهور ومربح — روّج له وحافظ عليه.", "Popular & profitable — promote and protect.")</div></div></div>
+            <div class="col-6 col-lg-3"><div class="q-card"><div class="n text-gray-900">@puzzle</div><div class="t"><span class="q-badge q-puz">@L("مربح — قليل الطلب", "Profitable — low demand")</span></div><div class="d">@L("مربح بس مش مشهور — اعرضه أكتر واقترحه.", "Profitable but not popular — feature & suggest it.")</div></div></div>
+            <div class="col-6 col-lg-3"><div class="q-card"><div class="n text-gray-900">@plow</div><div class="t"><span class="q-badge q-plow">@L("مطلوب — هامش ضعيف", "Popular — thin margin")</span></div><div class="d">@L("مشهور بس هامشه ضعيف — راجع السعر أو التكلفة.", "Popular but low margin — review price or cost.")</div></div></div>
+            <div class="col-6 col-lg-3"><div class="q-card"><div class="n text-gray-900">@dog</div><div class="t"><span class="q-badge q-dog">@L("ضعيف — راجعه", "Weak — review")</span></div><div class="d">@L("لا مشهور ولا مربح — فكّر تشيله من القائمة.", "Neither popular nor profitable — consider dropping.")</div></div></div>
+        </div>
+
+        <div class="card card-flush shadow-sm">
+            <div class="card-header pt-6">
+                <div class="card-title"><h3 class="fw-bold">@L("الأصناف", "Items")</h3></div>
+                <div class="card-toolbar">
+                    <div class="position-relative">
+                        <i class="ki-outline ki-magnifier fs-5 position-absolute top-50 translate-middle-y ms-3"></i>
+                        <input type="text" id="meSearch" class="form-control form-control-sm form-control-solid w-250px ps-10" placeholder="@L("ابحث عن صنف أو فئة", "Search item or category")" autocomplete="off" />
+                    </div>
+                </div>
+            </div>
+            <div class="card-body pt-2">
+                <div class="table-responsive">
+                    <table id="meTable" class="table table-row-dashed align-middle gs-0 gy-3">
+                        <thead>
+                            <tr class="fw-bold fs-8 text-uppercase text-muted cb-thead-rule">
+                                <th class="ps-4">@L("الصنف", "Item")</th>
+                                <th>@L("الفئة", "Category")</th>
+                                <th class="text-end">@L("الكمية", "Qty")</th>
+                                <th class="text-end">@L("الإيراد", "Revenue")</th>
+                                <th class="text-end">@L("الربح", "Margin")</th>
+                                <th class="text-end">@L("نسبة الربح", "Margin %")</th>
+                                <th class="text-end pe-4">@L("التصنيف", "Class")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (rows.Count == 0)
+                            {
+                                <tr data-empty="1"><td colspan="7" class="text-center text-muted py-8">@L("لا توجد مبيعات في هذه الفترة.", "No sales in this period.")</td></tr>
+                            }
+                            @foreach (var r in rows)
+                            {
+                                var q = Q(r.Quadrant);
+                                <tr>
+                                    <td class="ps-4 fw-semibold text-gray-900">@r.ItemName</td>
+                                    <td class="text-muted fs-7">@r.CategoryName</td>
+                                    <td class="text-end" style="font-variant-numeric:tabular-nums">@r.Qty.ToString("0.###")</td>
+                                    <td class="text-end" style="font-variant-numeric:tabular-nums">@r.Revenue.ToString(fmt)</td>
+                                    <td class="text-end fw-semibold @(r.Margin < 0 ? "text-danger" : "text-gray-900")" style="font-variant-numeric:tabular-nums">@(r.Margin != null ? r.Margin.Value.ToString(fmt) : "—")</td>
+                                    <td class="text-end @((r.MarginPct ?? 0) < 0 ? "text-danger" : "text-gray-700")">@(r.MarginPct != null ? r.MarginPct.Value.ToString("0.#") + "%" : "—")</td>
+                                    <td class="text-end pe-4"><span class="q-badge @q.cls">@q.label</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (anyUnposted)
+                {
+                    <div class="fs-8 text-muted mt-3">@L("ملاحظة: بعض الأصناف تكلفتها لسه غير مُرحَّلة، فربحها غير معروف ولم تُصنَّف.", "Note: some items have un-posted cost, so their margin is unknown and they were not classified.")</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var box = document.getElementById('meSearch'), tbl = document.getElementById('meTable');
+    if (!box || !tbl) return;
+    var rows = Array.prototype.slice.call(tbl.querySelectorAll('tbody tr'));
+    box.addEventListener('input', function () {
+        var qq = (box.value || '').trim().toLowerCase();
+        rows.forEach(function (tr) {
+            if (tr.getAttribute('data-empty')) return;
+            tr.style.display = (qq === '' || tr.textContent.toLowerCase().indexOf(qq) > -1) ? '' : 'none';
+        });
+    });
+})();
+</script>

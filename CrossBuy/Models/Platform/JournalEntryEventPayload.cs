@@ -34,4 +34,50 @@ namespace CrossBuy.Models.Platform
 
         public DateTime? ReversedAt { get; init; }
     }
+
+    // JournalEntry.Posted, recorded only for a MANUAL entry with no source document. Amount is the
+    // entry's total debit in the functional currency; the timeline shows it to readers of the entry.
+    public sealed class JournalEntryPostedPayload
+    {
+        public const int Version = 1;
+        public string? JournalNumber { get; init; }
+        public decimal Amount { get; init; }
+        public int? PreparedByEmployeeId { get; init; }
+        public int? PostedByEmployeeId { get; init; }
+        public DateTime? PostedAt { get; init; }
+    }
+
+    // JournalEntry.CashTransferred: money moved between two of the company's own cash/bank accounts.
+    // The two accounts are named (code + name) — they are the company's, not a person's.
+    public sealed class CashTransferPayload
+    {
+        public const int Version = 1;
+        public string? JournalNumber { get; init; }
+        public decimal Amount { get; init; }
+        public string? FromAccount { get; init; }
+        public string? ToAccount { get; init; }
+        public string? FromAccountEn { get; init; }
+        public string? ToAccountEn { get; init; }
+    }
+
+    // JournalEntry.DepreciationPosted: one month's depreciation run. Totals only.
+    public sealed class DepreciationRunPayload
+    {
+        public const int Version = 1;
+        public string? Period { get; init; }          // "2026-11"
+        public int Assets { get; init; }
+        public decimal Total { get; init; }
+        public string? JournalNumber { get; init; }
+    }
+
+    // JournalEntry.PayrollPosted: one monthly payroll run. Totals only, never a person's salary.
+    public sealed class PayrollRunPostedPayload
+    {
+        public const int Version = 1;
+        public string? Period { get; init; }          // "2026-11"
+        public int Employees { get; init; }
+        public decimal TotalGross { get; init; }
+        public string? JournalNumber { get; init; }
+        public int? ByEmployeeId { get; init; }
+    }
 }

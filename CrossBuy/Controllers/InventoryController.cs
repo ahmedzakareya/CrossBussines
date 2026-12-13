@@ -14,7 +14,7 @@ namespace CrossBuy.Controllers
 	/// نظام المخازن — Inventory / Warehouse. Same Metronic shell as the Admin/Accounting modules.
 	/// Phase I0: master data (items, categories, units, warehouses). Posting/stock engine comes in I1.
 	[SessionValidation]
-	public class InventoryController : Controller
+	public partial class InventoryController : Controller
 	{
 		// COMPANY RESOLUTION — replaces `private const int co = 1;`
 		//
@@ -344,6 +344,19 @@ namespace CrossBuy.Controllers
 				ViewBag.RoutingOps = await _manuf.GetRoutingAsync(co, id);
 			}
 			return View("ItemForm", item);
+		}
+
+		// The item form's «توليد» button. It used to make «200…» in the browser, which ItemService refuses on a
+		// company whose branch scale prefix is «2». The server picks one the writer accepts — the same helper the
+		// assistant's item act uses. Nothing is saved: the number only fills the box.
+		[HttpGet][InvPerm("manage")]
+		public async Task<IActionResult> NewBarcode(CancellationToken ct = default)
+		{
+			var code = await CrossBuy.BL.Platform.Ai.Pages.InventoryItemCreateAction.FreeBarcodeAsync(_context, co, ct);
+			return Json(new { ok = code != null, barcode = code,
+				message = code != null ? null : (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"
+					? "كل نطاقات الباركود الداخلية محجوزة لموازين الفروع؛ اكتب الباركود بنفسك."
+					: "Every in-store barcode range is reserved for the branches' scales; type the barcode yourself.") });
 		}
 
 		[HttpPost][ValidateAntiForgeryToken]
@@ -811,13 +824,36 @@ namespace CrossBuy.Controllers
 		/// `c` is the conversation id the chat box invents per tab. It selects a remembered SUBJECT
 		/// and nothing else, and the store is keyed by the signed-in user as well, so a guessed id
 		/// reaches nobody else's context.
-		public async Task<IActionResult> Ask(string question, string? c, [FromServices] CrossBuy.BL.Platform.Ai.IAskService ask)
+		public async Task<IActionResult> Ask(string question, string? c, [FromServices] CrossBuy.BL.Platform.Ai.IAskService ask,
+			[FromServices] CrossBuy.BL.Platform.Ai.IPageAssistant assistant)
 		{
 			var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
 			string Say(CrossBuy.BL.Platform.Ai.AskText? t) => t == null ? "" : (isAr ? t.Ar : t.En);
 
 			if (string.IsNullOrWhiteSpace(question) || question.Length > 400)
 				return Json(new { ok = false, code = "notUnderstood", message = L["Ask a shorter question"].Value });
+
+			// ONE ASSISTANT FROM ANY SCREEN. An ORDER typed into the general box — «انقل صفقة … إلى التفاوض»
+			// on a dashboard — names an act of some screen. Only acts and screens this person may use are
+			// asked (IPageAssistant.ActElsewhereAsync); nothing runs here. The person is sent to that screen
+			// with the sentence, and its own assistant plans it, shows it, and waits for confirmation.
+			var away = await assistant.ActElsewhereAsync(null, question, HttpContext.RequestAborted);
+			if (away != null)
+				return Json(new
+				{
+					ok = false,
+					code = "None",
+					spoken = isAr
+						? $"هذا يُنفَّذ في شاشة «{away.Title.Ar}». افتحها وسأجهّز لك الطلب هناك، ولن يُحفظ شيء قبل أن توافق."
+						: $"This is done on the “{away.Title.En}” screen. Open it and I will prepare it there; nothing is saved until you confirm.",
+					carry = new
+					{
+						url = away.Url + "#ai=" + Uri.EscapeDataString(question.Trim()),
+						label = isAr ? "افتح «" + away.Title.Ar + "»" : "Open “" + away.Title.En + "”",
+						page = away.Page,
+						act = away.Act,
+					},
+				});
 
 			var answer = await ask.AskTextAsync(question, c, HttpContext.RequestAborted);
 
@@ -3734,6 +3770,144 @@ namespace CrossBuy.Controllers
 			return RedirectToAction(nameof(PurchaseOrders));
 		}
 
+		// ============================================================================================
+		// SUGGESTED PURCHASING — the same below-reorder shortage list as Planning, but SPLIT BY SUPPLIER.
+		//
+		// Planning forces the buyer to pick ONE vendor for the whole basket, so a shortage list that spans
+		// several suppliers cannot become correct orders in one pass. This screen derives each item's supplier
+		// from PURCHASE HISTORY — the most recent purchase order that actually contained it — groups the
+		// shortage into one draft order per supplier, and lets the buyer raise them all in a single action.
+		//
+		// Nothing new is written to decide the supplier: the Item entity carries no preferred-vendor column,
+		// so the evidence used is the order history that already exists. An item never purchased before falls
+		// into an "unassigned" basket the buyer assigns a vendor to by hand — a suggestion, never a guess.
+		// The orders themselves are raised through the one procurement writer (CreatePurchaseOrderAsync), as
+		// ordinary Draft purchase orders that still go through the normal approval and receipt path.
+		// ============================================================================================
+		[HttpGet] public async Task<IActionResult> SuggestedPurchasing(int? warehouseId)
+		{
+			var items = (await _items.GetItemsAsync(co)).ToDictionary(i => i.ID, i => i);
+			var whs = (await _warehouses.GetWarehousesAsync(co)).ToDictionary(w => w.ID, w => w);
+			var balances = await _stock.GetBalancesAsync(co, warehouseId);
+			var settings = await _context.ItemWarehouseSettings.AsNoTracking().ToListAsync();
+
+			// Below reorder, with a positive top-up — the exact rule Planning uses, so the two screens agree.
+			var shortLines = new List<SuggestedPoLine>();
+			foreach (var b in balances)
+			{
+				var s = settings.FirstOrDefault(x => x.ItemId == b.ItemId && x.WarehouseId == b.WarehouseId);
+				var rp = s?.ReorderPoint ?? 0m; var mx = s?.MaxQty ?? 0m;
+				if (rp <= 0 || b.QtyOnHand > rp) continue;
+				var target = mx > rp ? mx : rp;
+				var suggested = Math.Max(0, target - b.QtyOnHand);
+				if (suggested <= 0) continue;
+				items.TryGetValue(b.ItemId, out var it);
+				shortLines.Add(new SuggestedPoLine
+				{
+					ItemId = b.ItemId, ItemCode = it?.ItemCode ?? ("#" + b.ItemId),
+					ItemName = it != null ? ItemDisplayName(it) : "",
+					OnHand = b.QtyOnHand, ReorderPoint = rp, Suggested = suggested,
+					UnitPrice = it?.OpeningCost ?? b.AvgCost
+				});
+			}
+
+			// LAST SUPPLIER PER ITEM — most recent PO that contained the item, within this company only.
+			var ids = shortLines.Select(l => l.ItemId).Distinct().ToList();
+			var history = ids.Count == 0
+				? new List<PoHistRow>()
+				: await (from l in _context.PurchaseOrderLines.AsNoTracking()
+						 join p in _context.PurchaseOrders.AsNoTracking() on l.PurchaseOrderId equals p.ID
+						 where p.CompanyID == co && p.VendorId > 0 && l.ItemId != null && ids.Contains(l.ItemId.Value)
+						 select new PoHistRow { ItemId = l.ItemId.Value, VendorId = p.VendorId, OrderDate = p.OrderDate, UnitPrice = l.UnitPrice })
+						.ToListAsync();
+			var lastByItem = history.GroupBy(h => h.ItemId)
+				.ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.OrderDate).First());
+
+			var vendors = await _context.Vendors.AsNoTracking()
+				.Where(v => v.CompanyID == co && v.IsActive).OrderBy(v => v.Name).ToListAsync();
+			var vById = vendors.ToDictionary(v => v.ID, v => v);
+
+			foreach (var l in shortLines)
+			{
+				if (lastByItem.TryGetValue(l.ItemId, out var h) && vById.ContainsKey(h.VendorId))
+				{
+					l.VendorId = h.VendorId;
+					l.LastOrderedFrom = h.OrderDate;
+					if (h.UnitPrice > 0) { l.UnitPrice = h.UnitPrice; l.PriceFromHistory = true; }
+				}
+			}
+
+			// One basket per supplier; identical items merged (the same item short in two warehouses is ONE
+			// order line for a total top-up, not two). Supplier baskets first by value, unassigned last.
+			var baskets = shortLines
+				.GroupBy(l => l.VendorId)
+				.Select(g => new SuggestedPoBasket
+				{
+					VendorId = g.Key,
+					VendorName = g.Key > 0 && vById.TryGetValue(g.Key, out var v) ? v.Name : "",
+					VendorNameEn = g.Key > 0 && vById.TryGetValue(g.Key, out var v2) ? v2.NameEn : null,
+					LastOrderedFrom = g.Max(x => x.LastOrderedFrom),
+					Lines = g.GroupBy(x => x.ItemId).Select(ig =>
+					{
+						var f = ig.First();
+						return new SuggestedPoLine
+						{
+							ItemId = f.ItemId, ItemCode = f.ItemCode, ItemName = f.ItemName,
+							OnHand = ig.Sum(x => x.OnHand), ReorderPoint = f.ReorderPoint,
+							Suggested = ig.Sum(x => x.Suggested), UnitPrice = f.UnitPrice,
+							PriceFromHistory = f.PriceFromHistory
+						};
+					}).OrderByDescending(x => x.LineValue).ToList()
+				})
+				.OrderBy(b => b.VendorId == 0 ? 1 : 0).ThenByDescending(b => b.Total)
+				.ToList();
+
+			ViewBag.Warehouses = whs.Values.ToList();
+			return View(new SuggestedPurchasingVm
+			{
+				WarehouseId = warehouseId,
+				Baskets = baskets,
+				Vendors = vendors.Select(v => new VendorOption { Id = v.ID, Name = v.Name, NameEn = v.NameEn }).ToList(),
+				IsAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"
+			});
+		}
+
+		[HttpPost][ValidateAntiForgeryToken]
+		[InvPerm("purchase")]
+		public async Task<IActionResult> GenerateSuggestedPos(string? basketsJson, int? warehouseId)
+		{
+			List<PostBasket> baskets;
+			try { baskets = System.Text.Json.JsonSerializer.Deserialize<List<PostBasket>>(basketsJson ?? "[]", new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); }
+			catch { baskets = new(); }
+
+			int created = 0, skippedNoVendor = 0;
+			var orderNos = new List<string>();
+			string? lastErr = null;
+			foreach (var bk in baskets)
+			{
+				var lines = (bk.Lines ?? new()).Where(r => r.ItemId > 0 && r.Qty > 0)
+					.Select(r => new PoLineInput { ItemId = r.ItemId, ItemDescription = r.ItemName, Qty = r.Qty, UnitPrice = r.Price, TaxRate = 0 })
+					.ToList();
+				if (lines.Count == 0) continue;
+				if (bk.VendorId <= 0) { skippedNoVendor++; continue; }
+				// The vendor must belong to THIS company — a vendor id is caller input and nothing else guards it.
+				bool ownsVendor = await _context.Vendors.AsNoTracking().AnyAsync(v => v.ID == bk.VendorId && v.CompanyID == co);
+				if (!ownsVendor) { skippedNoVendor++; continue; }
+				var (ok, err, po) = await _proc.CreatePurchaseOrderAsync(co, bk.VendorId, warehouseId, DateTime.Today, null,
+					"Generated from suggested purchasing (grouped by last supplier)", lines, null);
+				if (ok && po != null) { created++; if (!string.IsNullOrEmpty(po.OrderNo)) orderNos.Add(po.OrderNo!); }
+				else if (!ok) lastErr = err;
+			}
+
+			if (created > 0)
+				TempData["InvMsg"] = string.Format(L["{0} purchase order(s) created: {1}"].Value, created, string.Join("، ", orderNos));
+			else if (skippedNoVendor > 0)
+				TempData["InvErr"] = L["Choose a supplier for the unassigned items before generating"].Value;
+			else
+				TempData["InvErr"] = lastErr ?? L["Nothing below reorder to order"].Value;
+			return RedirectToAction(nameof(PurchaseOrders));
+		}
+
 		[HttpGet] public async Task<IActionResult> Serials(string? status)
 		{
 			var c = co;
@@ -3765,6 +3939,49 @@ namespace CrossBuy.Controllers
 		public DateTime? LastMovement;
 		public int Days;
 	}
+
+	// ---- Suggested purchasing (reorder → one draft PO per last-known supplier) -----------------------
+	public class SuggestedPoLine
+	{
+		public int ItemId { get; set; }
+		public string ItemCode { get; set; } = "";
+		public string ItemName { get; set; } = "";
+		public decimal OnHand { get; set; }
+		public decimal ReorderPoint { get; set; }
+		public decimal Suggested { get; set; }
+		public decimal UnitPrice { get; set; }
+		/// True when the price came from the last purchase, not an item default — shown so the buyer knows.
+		public bool PriceFromHistory { get; set; }
+		/// Carried only while grouping; not rendered per line.
+		public int VendorId { get; set; }
+		public DateTime? LastOrderedFrom { get; set; }
+		public decimal LineValue => Math.Round(Suggested * UnitPrice, 2, MidpointRounding.AwayFromZero);
+	}
+
+	public class SuggestedPoBasket
+	{
+		public int VendorId { get; set; }            // 0 = no purchase history yet → buyer assigns a supplier
+		public string VendorName { get; set; } = "";
+		public string? VendorNameEn { get; set; }
+		public DateTime? LastOrderedFrom { get; set; }
+		public List<SuggestedPoLine> Lines { get; set; } = new();
+		public decimal Total => Lines.Sum(l => l.LineValue);
+	}
+
+	public class VendorOption { public int Id { get; set; } public string Name { get; set; } = ""; public string? NameEn { get; set; } }
+
+	public class SuggestedPurchasingVm
+	{
+		public int? WarehouseId { get; set; }
+		public List<SuggestedPoBasket> Baskets { get; set; } = new();
+		public List<VendorOption> Vendors { get; set; } = new();
+		public bool IsAr { get; set; }
+	}
+
+	// Row shapes used only inside SuggestedPurchasing / GenerateSuggestedPos.
+	public class PoHistRow { public int ItemId { get; set; } public int VendorId { get; set; } public DateTime OrderDate { get; set; } public decimal UnitPrice { get; set; } }
+	public class PostBasket { public int VendorId { get; set; } public List<PostLine>? Lines { get; set; } }
+	public class PostLine { public int ItemId { get; set; } public string? ItemName { get; set; } public decimal Qty { get; set; } public decimal Price { get; set; } }
 
 	public class BatchRow
 	{

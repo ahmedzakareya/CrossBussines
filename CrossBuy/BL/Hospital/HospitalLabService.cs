@@ -84,7 +84,14 @@ namespace CrossBuy.BL.Hospital
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;
 
-		public HospitalLabService(CrossDbContext db, IHospitalAccessService access) { _db = db; _access = access; }
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Tasks hub §9.30 (optional)
+
+		public HospitalLabService(CrossDbContext db, IHospitalAccessService access, CrossBuy.BL.Platform.IBusinessEventService? events = null) { _db = db; _access = access; _events = events; }
+
+		// Tasks hub §9.30: one lab step done by one person is one fact. Inside the caller's transaction, before its commit.
+		private Task RecordStepAsync(HospitalLabOrder o, string eventType, DateTime? startedAt, DateTime at, CancellationToken ct) =>
+			CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, CrossBuy.BL.Platform.EntityRegistry.HospitalLabOrder, o.ID, eventType,
+				new CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkPayload(o.AccessionNo, o.Name, o.NameEn, startedAt, at), o.CompanyId, "once", at, ct);
 
 		private Task<bool> Can(BusinessContext ctx, string action, CancellationToken ct) => _access.CanAsync(ctx, action, null, ct);
 
@@ -289,6 +296,7 @@ namespace CrossBuy.BL.Hospital
 			if (values.Keys.Any(k => analytes.All(a => a.ID != k))) return HospitalResult.Fail("not_found");
 
 			var existing = await _db.HospitalLabResults.Where(r => r.CompanyId == ctx.CompanyId && r.LabOrderId == o.ID).ToListAsync(ct);
+			bool wasResulted = o.Status == HospitalLabStatus.Resulted;
 			bool critical = false; int filled = 0, order = 0;
 			// H233: the patient's own range (age and sex at collection), the previous verified value for the delta check
 			var aIds = analytes.Select(x => x.ID).ToList();
@@ -333,7 +341,14 @@ namespace CrossBuy.BL.Hospital
 			bool autoVerified = o.Status == HospitalLabStatus.Resulted && !o.IsCritical && auto.Count == analytes.Count && HospitalLabAutoRules.CanAutoVerify(auto);
 			o.AutoVerified = autoVerified;
 			if (autoVerified) { o.Status = HospitalLabStatus.Verified; o.VerifiedAt = nowUtc; o.VerifiedByEmployeeId = null; }
-			await _db.SaveChangesAsync(ct);
+			await using (var tx = await ScopedTx.BeginOrJoinAsync(_db))
+			{
+				await _db.SaveChangesAsync(ct);
+				// Every result is in for the first time: the person who entered them did the step (an autoverification is nobody's).
+				if (!wasResulted && o.ResultedAt == nowUtc)
+					await RecordStepAsync(o, CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkEvents.LabResulted, o.ReceivedAt, nowUtc, ct);
+				await tx.CommitAsync();
+			}
 			if (autoVerified) await HospitalSmsService.QueueLabReadyAsync(_db, ctx.CompanyId, o.ID, employeeId, nowUtc, ct);
 			return HospitalResult.Success(o.ID);
 		}
@@ -379,7 +394,12 @@ namespace CrossBuy.BL.Hospital
 			if (employeeId != null && o.ResultedByEmployeeId == employeeId && !await Can(ctx, HospitalActions.Manage, ct))
 				return HospitalResult.Fail("A different person verifies the results they did not enter");
 			o.Status = HospitalLabStatus.Verified; o.VerifiedAt = nowUtc; o.VerifiedByEmployeeId = employeeId;
-			await _db.SaveChangesAsync(ct);
+			await using (var tx = await ScopedTx.BeginOrJoinAsync(_db))
+			{
+				await _db.SaveChangesAsync(ct);
+				await RecordStepAsync(o, CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkEvents.LabVerified, o.ResultedAt, nowUtc, ct);
+				await tx.CommitAsync();
+			}
 			await HospitalMicroService.AfterVerifyAsync(_db, _access, ctx, o, employeeId, nowUtc, ct);   // H230: the culture is final; a resistant organism goes to infection control
 			await HospitalSmsService.QueueLabReadyAsync(_db, ctx.CompanyId, o.ID, employeeId, nowUtc, ct);   // H70: "your results are ready"
 			return HospitalResult.Success(o.ID);

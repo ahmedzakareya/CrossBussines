@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Read a supplier invoice from a photo" xml:space="preserve">
+    <value>Lire une facture fournisseur depuis une photo</value>
+  </data>
+  <data name="Read with the local model, on this machine" xml:space="preserve">
+    <value>Lue par le modèle local, sur cette machine</value>
+  </data>
+  <data name="Choose the invoice photo, or take one with the camera" xml:space="preserve">
+    <value>Choisissez la photo de la facture, ou prenez-la avec l'appareil photo</value>
+  </data>
+  <data name="PNG or JPEG. Nothing is saved until you review and record the invoice." xml:space="preserve">
+    <value>PNG ou JPEG. Rien n'est enregistré avant que vous ayez vérifié et enregistré la facture.</value>
+  </data>
+  <data name="Reading the invoice… this can take half a minute" xml:space="preserve">
+    <value>Lecture de la facture… cela peut prendre une demi-minute</value>
+  </data>
+  <data name="Supplier as read" xml:space="preserve">
+    <value>Fournisseur lu</value>
+  </data>
+  <data name="Matched vendor" xml:space="preserve">
+    <value>Fournisseur reconnu</value>
+  </data>
+  <data name="Not in your vendor list: choose or add it after filling" xml:space="preserve">
+    <value>Absent de votre liste de fournisseurs : choisissez-le ou ajoutez-le après le remplissage</value>
+  </data>
+  <data name="Invoice number" xml:space="preserve">
+    <value>N° de facture</value>
+  </data>
+  <data name="Qty" xml:space="preserve">
+    <value>Qté</value>
+  </data>
+  <data name="Total on the invoice" xml:space="preserve">
+    <value>Total de la facture</value>
+  </data>
+  <data name="No item matched: choose an item or an expense account" xml:space="preserve">
+    <value>Aucun article reconnu : choisissez un article ou un compte de charge</value>
+  </data>
+  <data name="Some figures on the photo do not agree with each other: check every line before saving" xml:space="preserve">
+    <value>Certains montants de la photo ne concordent pas : vérifiez chaque ligne avant d'enregistrer</value>
+  </data>
+  <data name="Choose another photo" xml:space="preserve">
+    <value>Choisir une autre photo</value>
+  </data>
+  <data name="Fill the invoice" xml:space="preserve">
+    <value>Remplir la facture</value>
+  </data>
+  <data name="This file is not a picture" xml:space="preserve">
+    <value>Ce fichier n'est pas une image</value>
+  </data>
+  <data name="The picture is too large" xml:space="preserve">
+    <value>L'image est trop grande</value>
+  </data>
+  <data name="The reading service is not available now" xml:space="preserve">
+    <value>Le service de lecture n'est pas disponible pour le moment</value>
+  </data>
+  <data name="Nothing readable was found on this picture. Try a clearer, straighter photo" xml:space="preserve">
+    <value>Rien de lisible sur cette image. Essayez une photo plus nette et plus droite</value>
+  </data>
+  <data name="You do not have permission to record a purchase invoice" xml:space="preserve">
+    <value>Vous n'avez pas l'autorisation d'enregistrer une facture d'achat</value>
+  </data>
+  <data name="Supplier invoice {0}" xml:space="preserve">
+    <value>Facture fournisseur {0}</value>
+  </data>
+  <data name="Did you mean:" xml:space="preserve">
+    <value>Vouliez-vous dire :</value>
+  </data>
+  <data name="Search the items by name, code or barcode" xml:space="preserve">
+    <value>Rechercher un article par nom, code ou code-barres</value>
+  </data>
+  <data name="Search your vendors" xml:space="preserve">
+    <value>Rechercher vos fournisseurs</value>
+  </data>
+  <data name="Nothing found" xml:space="preserve">
+    <value>Aucun résultat</value>
+  </data>
+  <data name="Change" xml:space="preserve">
+    <value>Modifier</value>
+  </data>
+  <data name="Tax shown on the invoice" xml:space="preserve">
+    <value>Taxe indiquée sur la facture</value>
+  </data>
+  <data name="Another item carries the same name: the one you buy most was chosen" xml:space="preserve">
+    <value>Un autre article porte le même nom : celui que vous achetez le plus a été choisi</value>
+  </data>
+  <data name="Change the item" xml:space="preserve">
+    <value>Changer l’article</value>
+  </data>
+  <data name="Change the vendor" xml:space="preserve">
+    <value>Changer le fournisseur</value>
+  </data>
+  <data name="This supplier invoice is already recorded as {0} on {1}" xml:space="preserve">
+    <value>Cette facture fournisseur est déjà enregistrée sous {0} le {1}</value>
+  </data>
+  <data name="Recognised from what you chose before for this supplier" xml:space="preserve">
+    <value>Reconnu d’après votre choix précédent pour ce fournisseur</value>
+  </data>
+  <data name="Read as handwriting with the handwriting model: check every field before saving" xml:space="preserve">
+    <value>Lue comme une écriture manuscrite : vérifiez chaque champ avant d’enregistrer</value>
+  </data>
+  <data name="Rows in the table that were not understood: add them by hand if they belong" xml:space="preserve">
+    <value>Lignes du tableau non comprises : ajoutez-les à la main si elles en font partie</value>
+  </data>
+  <data name="Check" xml:space="preserve">
+    <value>À vérifier</value>
+  </data>
+  <data name="The photo is tilted: a straight photo reads better" xml:space="preserve">
+    <value>La photo est inclinée : une photo droite se lit mieux</value>
+  </data>
+  <data name="The photo looks blurred: a sharper photo reads better" xml:space="preserve">
+    <value>La photo semble floue : une photo plus nette se lit mieux</value>
+  </data>
+  <data name="PNG, JPEG or PDF. Nothing is saved until you review and record the invoice." xml:space="preserve">
+    <value>PNG, JPEG ou PDF. Rien n'est enregistré avant que vous ne vérifiiez et enregistriez la facture.</value>
+  </data>
+  <data name="Tax QR code on the invoice" xml:space="preserve">
+    <value>Code QR fiscal de la facture</value>
+  </data>
+  <data name="Seller" xml:space="preserve">
+    <value>Vendeur</value>
+  </data>
+  <data name="VAT number" xml:space="preserve">
+    <value>Numéro de TVA</value>
+  </data>
+  <data name="Time" xml:space="preserve">
+    <value>Heure</value>
+  </data>
+  <data name="Total with VAT" xml:space="preserve">
+    <value>Total TTC</value>
+  </data>
+  <data name="VAT" xml:space="preserve">
+    <value>TVA</value>
+  </data>
+  <data name="The total in the QR code ({0}) differs from the total read ({1}): check the invoice" xml:space="preserve">
+    <value>Le total du code QR ({0}) diffère du total lu ({1}) : vérifiez la facture</value>
+  </data>
+  <data name="The QR code agrees with the total read" xml:space="preserve">
+    <value>Le code QR confirme le total lu</value>
+  </data>
+  <data name="This supplier has an open goods receipt that matches this invoice. Match the invoice to it instead of recording it again, so the stock is not counted twice" xml:space="preserve">
+    <value>Ce fournisseur a une réception de marchandises ouverte qui correspond à cette facture. Rapprochez la facture de cette réception au lieu de l'enregistrer à nouveau, pour que le stock ne soit pas compté deux fois</value>
+  </data>
+  <data name="same items and quantities" xml:space="preserve">
+    <value>mêmes articles et quantités</value>
+  </data>
+  <data name="same value" xml:space="preserve">
+    <value>même valeur</value>
+  </data>
+  <data name="Match to this receipt" xml:space="preserve">
+    <value>Rapprocher</value>
+  </data>
+  <data name="This line looks priced per {0} (1 {0} = {1} of the base unit). The invoice counts in the base unit" xml:space="preserve">
+    <value>Cette ligne semble chiffrée par {0} (1 {0} = {1} de l'unité de base). La facture compte en unité de base</value>
+  </data>
+  <data name="Convert to the base unit" xml:space="preserve">
+    <value>Convertir en unité de base</value>
+  </data>
+  <data name="Converted from {0} to the base unit" xml:space="preserve">
+    <value>Converti de {0} vers l'unité de base</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="{0} at {1} each" xml:space="preserve">
+    <value>{0} à {1} l'unité</value>
+  </data>
+  <data name="An Egyptian e-invoice file (JSON or XML) is read as written, with no picture" xml:space="preserve">
+    <value>Un fichier de facture électronique égyptienne (JSON ou XML) est lu tel quel, sans image</value>
+  </data>
+  <data name="Egyptian e-invoice file" xml:space="preserve">
+    <value>Fichier de facture électronique égyptienne</value>
+  </data>
+  <data name="Every value was taken from the file as written: nothing was guessed" xml:space="preserve">
+    <value>Chaque valeur a été prise du fichier telle quelle : rien n'a été deviné</value>
+  </data>
+  <data name="Discount on the invoice" xml:space="preserve">
+    <value>Remise sur la facture</value>
+  </data>
+  <data name="Shipping on the invoice" xml:space="preserve">
+    <value>Frais de port sur la facture</value>
+  </data>
+  <data name="This file is not an e-invoice that can be read" xml:space="preserve">
+    <value>Ce fichier n'est pas une facture électronique lisible</value>
+  </data>
+  <data name="Known by its tax number" xml:space="preserve">
+    <value>Reconnu par son numéro fiscal</value>
+  </data>
+  <data name="Known by the sender's mail address" xml:space="preserve">
+    <value>Reconnu par l'adresse e-mail de l'expéditeur</value>
+  </data>
+  <data name="The tax number on the invoice ({0}) matches the vendor's card" xml:space="preserve">
+    <value>Le numéro fiscal de la facture ({0}) correspond à la fiche du fournisseur</value>
+  </data>
+  <data name="The tax number on the invoice ({0}) differs from the vendor's card ({1}): make sure this is the right vendor" xml:space="preserve">
+    <value>Le numéro fiscal de la facture ({0}) diffère de la fiche du fournisseur ({1}) : vérifiez qu'il s'agit du bon fournisseur</value>
+  </data>
+  <data name="The invoice shows tax number {0}; the vendor's card has none. You can add it to the card" xml:space="preserve">
+    <value>La facture indique le numéro fiscal {0} ; la fiche du fournisseur n'en a pas. Vous pouvez l'y ajouter</value>
+  </data>
+  <data name="The VAT number in the QR code differs from the vendor's card" xml:space="preserve">
+    <value>Le numéro de TVA du code QR diffère de la fiche du fournisseur</value>
+  </data>
+  <data name="Purchase order {0} of {1}" xml:space="preserve">
+    <value>Bon de commande {0} du {1}</value>
+  </data>
+  <data name="every line agrees with the order" xml:space="preserve">
+    <value>toutes les lignes concordent avec la commande</value>
+  </data>
+  <data name="{0} line(s) differ from the order: look at the lines below" xml:space="preserve">
+    <value>{0} ligne(s) diffèrent de la commande : voir les lignes ci-dessous</value>
+  </data>
+  <data name="Open the order" xml:space="preserve">
+    <value>Ouvrir la commande</value>
+  </data>
+  <data name="Order price {0}" xml:space="preserve">
+    <value>Prix de la commande {0}</value>
+  </data>
+  <data name="difference {0}% (allowed {1}%)" xml:space="preserve">
+    <value>écart {0} % (autorisé {1} %)</value>
+  </data>
+  <data name="more than the ordered quantity ({0})" xml:space="preserve">
+    <value>plus que la quantité commandée ({0})</value>
+  </data>
+  <data name="This item is not on the purchase order" xml:space="preserve">
+    <value>Cet article n'est pas sur le bon de commande</value>
+  </data>
+  <data name="Shipping" xml:space="preserve">
+    <value>Frais de port</value>
+  </data>
+  <data name="The photo was tilted and was straightened before reading" xml:space="preserve">
+    <value>La photo était inclinée et a été redressée avant la lecture</value>
+  </data>
+  <data name="The text written inside the PDF was read directly" xml:space="preserve">
+    <value>Le texte contenu dans le PDF a été lu directement</value>
+  </data>
+  <data name="Number" xml:space="preserve">
+    <value>Numéro</value>
+  </data>
+  <data name="Supplier" xml:space="preserve">
+    <value>Fournisseur</value>
+  </data>
+  <data name="Choose the account for the shipping line after filling" xml:space="preserve">
+    <value>Choisissez le compte de la ligne de frais de port après le remplissage</value>
+  </data>
+</root>

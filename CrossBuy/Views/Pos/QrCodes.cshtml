@@ -1,0 +1,100 @@
+@using CrossBuy.Models.Context.Admin
+@using CrossBuy.BL
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@{
+    Layout = "~/Views/Shared/_LayoutBackend.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    var companies = ViewBag.Companies as List<Companies> ?? new();
+    int? fC = ViewBag.FilterCompanyId;
+    var branches = ViewBag.Branches as List<Branch> ?? new();
+    int? fB = ViewBag.FilterBranchId;
+    var tables = ViewBag.Tables as List<TableQrRow> ?? new();
+    bool qrEnabled = ViewBag.QrEnabled == true;
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading fw-bold fs-3 m-0">@Localizer["Table QR codes"]</h1>
+            <span class="text-muted fs-7">@Localizer["Each table's self-order link + its scannable code. The guest scans and orders from the phone."]</span>
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        <div class="card card-flush mb-5"><div class="card-body py-5"><div class="row g-4 align-items-end">
+            <div class="col-md-6"><label class="required fw-semibold fs-7 text-muted mb-1">@SR["Company"]</label>
+                <select id="coSel" class="form-select form-select-solid" data-control="select2"><option value="">@Localizer["Select company"]</option>@foreach (var c in companies) { <option value="@c.CompanyID" selected="@(fC==c.CompanyID)">@(isAr ? (c.ComoanyNameAr ?? c.CompanyName) : c.CompanyName)</option> }</select></div>
+            <div class="col-md-6"><label class="required fw-semibold fs-7 text-muted mb-1">@SR["Branch"]</label>
+                <select id="brSel" class="form-select form-select-solid" data-control="select2" @(fC == null ? "disabled" : "")><option value="">@Localizer["Select branch"]</option>@foreach (var b in branches) { <option value="@b.ID" selected="@(fB==b.ID)">@(isAr ? (b.NameAr ?? b.Name) : b.Name)</option> }</select></div>
+        </div></div></div>
+
+        @if (fB == null)
+        {
+            <div class="card"><div class="card-body text-center text-muted py-15"><i class="ki-outline ki-scan-barcode fs-3x mb-3 d-block"></i>@Localizer["Select a branch to view its table codes."]</div></div>
+        }
+        else
+        {
+            @if (!qrEnabled)
+            {
+                <div class="alert alert-light-primary d-flex align-items-center mb-5 border border-primary border-dashed">
+                    <i class="ki-outline ki-information-5 fs-2 me-3 text-primary"></i>
+                    <div>@Localizer["Self-ordering (QrOrder) is turned off for this branch. The codes below exist, but guests cannot order until you enable it in the branch capabilities."]</div>
+                </div>
+            }
+            @if (!tables.Any())
+            {
+                <div class="card"><div class="card-body text-center text-muted py-15"><i class="ki-outline ki-geolocation fs-3x mb-3 d-block"></i>@Localizer["This branch has no tables yet — add them on the floor plan first."]</div></div>
+            }
+            else
+            {
+                <div class="d-flex flex-stack mb-4">
+                    <span class="text-muted fs-7"><i class="ki-outline ki-check-circle fs-5 me-1 text-primary"></i>@tables.Count @Localizer["tables"]</span>
+                    <span class="badge badge-light-primary">@(qrEnabled ? Localizer["Self-ordering ON"] : Localizer["Self-ordering OFF"])</span>
+                </div>
+                <div class="row g-5">
+                    @foreach (var t in tables)
+                    {
+                        <div class="col-6 col-md-4 col-lg-3">
+                            <div class="card card-flush h-100 border border-gray-300">
+                                <div class="card-body text-center p-4">
+                                    <div class="fw-bold fs-4 text-gray-900 mb-1">@Localizer["Table"] <span dir="ltr">@t.TableCode</span></div>
+                                    @if (!string.IsNullOrWhiteSpace(t.AreaName)) { <div class="text-muted fs-8 mb-3">@t.AreaName</div> } else { <div class="mb-3"></div> }
+                                    @if (t.QrDataUri != null)
+                                    {
+                                        <img src="@t.QrDataUri" alt="QR @t.TableCode" style="width:100%;max-width:160px;border:1px solid #E2E8F3;border-radius:12px;padding:8px;background:#fff" />
+                                    }
+                                    <div class="mt-3">
+                                        <button class="btn btn-sm btn-light-primary w-100 copy-btn" data-url="@t.OrderUrl"><i class="ki-outline ki-copy fs-5"></i>@Localizer["Copy link"]</button>
+                                    </div>
+                                    <div class="text-muted fs-9 mt-2 text-truncate" dir="ltr" title="@t.OrderUrl">@t.OrderUrl</div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+                <div class="alert alert-light-primary mt-6 fs-8">
+                    <i class="ki-outline ki-information-5 fs-5 me-2"></i>@Localizer["A formatted, printable table-tent sheet is registered separately in Report Studio."]
+                </div>
+            }
+        }
+
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+var base='@Url.Action("QrCodes","Pos")';
+var coSel=document.getElementById('coSel');
+if(coSel){var goc=function(){var v=coSel.value||'';location.href=base+(v?('?companyId='+v):'');};if(window.jQuery){jQuery(coSel).on('change select2:select',goc);}else{coSel.addEventListener('change',goc);}}
+var brSel=document.getElementById('brSel');
+if(brSel){var go=function(){var v=brSel.value||'';if(v)location.href=base+'?companyId=@fC&branchId='+v;};if(window.jQuery){jQuery(brSel).on('change select2:select',go);}else{brSel.addEventListener('change',go);}}
+document.querySelectorAll('.copy-btn').forEach(function(b){
+    b.addEventListener('click',function(){
+        var u=b.getAttribute('data-url');
+        var done=function(){var o=b.innerHTML;b.innerHTML='@Localizer["Copied"]';setTimeout(function(){b.innerHTML=o;},1400);};
+        if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(u).then(done,function(){prompt('',u);});}
+        else{prompt('',u);}
+    });
+});
+</script>
+}

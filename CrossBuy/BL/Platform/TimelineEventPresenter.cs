@@ -87,23 +87,80 @@ namespace CrossBuy.BL.Platform
                         return false;
                     presentation = PresentJournalEntry(eventType, journal);
                     return true;
+                case JournalEntryEvents.PayrollPosted:
+                    if (!TryPayload<PayrollRunPostedPayload>(eventType, payloadVersion, PayrollRunPostedPayload.Version, payloadJson, out var run, out error))
+                        return false;
+                    presentation = new Presentation
+                    {
+                        TitleAr = "ترحيل مسير الرواتب", TitleEn = "Payroll run posted",
+                        DescriptionAr = $"مسير شهر {run?.Period} لعدد {run?.Employees} موظف" + Amount(" بإجمالي", run?.TotalGross),
+                        DescriptionEn = $"Payroll for {run?.Period}, {run?.Employees} employee(s)" + Amount(" totalling", run?.TotalGross),
+                        Icon = "ki-outline ki-bill", Color = "primary",
+                    };
+                    return true;
+                case JournalEntryEvents.DepreciationPosted:
+                    if (!TryPayload<DepreciationRunPayload>(eventType, payloadVersion, DepreciationRunPayload.Version, payloadJson, out var dep, out error))
+                        return false;
+                    presentation = new Presentation
+                    {
+                        TitleAr = "ترحيل الإهلاك الشهري", TitleEn = "Monthly depreciation posted",
+                        DescriptionAr = $"إهلاك شهر {dep?.Period} لعدد {dep?.Assets} أصل" + Amount(" بإجمالي", dep?.Total),
+                        DescriptionEn = $"Depreciation for {dep?.Period}, {dep?.Assets} asset(s)" + Amount(" totalling", dep?.Total),
+                        Icon = "ki-outline ki-chart-line-down", Color = "primary",
+                    };
+                    return true;
+                case JournalEntryEvents.CashTransferred:
+                    if (!TryPayload<CashTransferPayload>(eventType, payloadVersion, CashTransferPayload.Version, payloadJson, out var moved, out error))
+                        return false;
+                    presentation = new Presentation
+                    {
+                        TitleAr = "تحويل نقدي بين الحسابات", TitleEn = "Internal cash transfer",
+                        DescriptionAr = "حُوِّل" + Amount(" مبلغ", moved?.Amount) + " من " + (moved?.FromAccount ?? "—") + " إلى " + (moved?.ToAccount ?? "—") + (string.IsNullOrWhiteSpace(moved?.JournalNumber) ? "" : " بالقيد " + moved!.JournalNumber),
+                        DescriptionEn = "Moved" + Amount("", moved?.Amount) + " from " + (moved?.FromAccountEn ?? moved?.FromAccount ?? "—") + " to " + (moved?.ToAccountEn ?? moved?.ToAccount ?? "—") + (string.IsNullOrWhiteSpace(moved?.JournalNumber) ? "" : " (entry " + moved!.JournalNumber + ")"),
+                        Icon = "ki-outline ki-arrow-right-left", Color = "primary",
+                    };
+                    return true;
+                case JournalEntryEvents.Posted:
+                    if (!TryPayload<JournalEntryPostedPayload>(eventType, payloadVersion, JournalEntryPostedPayload.Version, payloadJson, out var posted, out error))
+                        return false;
+                    string no = string.IsNullOrWhiteSpace(posted?.JournalNumber) ? "" : posted!.JournalNumber!;
+                    presentation = new Presentation
+                    {
+                        TitleAr = "ترحيل قيد يومية يدوي", TitleEn = "Manual journal entry posted",
+                        DescriptionAr = $"رُحِّل القيد {no}" + Amount(" بإجمالي", posted?.Amount),
+                        DescriptionEn = $"Entry {no} was posted" + Amount(" totalling", posted?.Amount),
+                        Icon = "ki-outline ki-book-open", Color = "primary",
+                    };
+                    return true;
 
                 // These registered financial families have no versioned display-field
                 // contract yet. Show the declared event fact without exposing raw payloads.
+                // Receipt / payment vouchers: since the producers record them, the payload names the voucher.
+                // A payload without a number (older shape) falls through to the generic fact below.
+                case ReceiptEvents.Created:
+                case ReceiptEvents.Allocated:
+                case ReceiptEvents.Reversed:
+                case PaymentEvents.Created:
+                case PaymentEvents.Allocated:
+                case PaymentEvents.Reversed:
+                    if (!TryPayload<MoneyDocEventPayload>(eventType, payloadVersion, MoneyDocEventPayload.Version, payloadJson, out var money, out error))
+                        return false;
+                    presentation = string.IsNullOrWhiteSpace(money?.DocNo) ? PresentFinancialFact(eventType) : PresentMoneyDoc(eventType, money!);
+                    return true;
+
                 case SalesReturnEvents.Created:
                 case SalesReturnEvents.Updated:
                 case SalesReturnEvents.Reversed:
                 case PurchaseReturnEvents.Created:
                 case PurchaseReturnEvents.Updated:
                 case PurchaseReturnEvents.Reversed:
-                case ReceiptEvents.Created:
-                case ReceiptEvents.Allocated:
+                    if (!TryPayload<ReturnDocEventPayload>(eventType, payloadVersion, ReturnDocEventPayload.Version, payloadJson, out var ret, out error))
+                        return false;
+                    presentation = string.IsNullOrWhiteSpace(ret?.ReturnNo) ? PresentFinancialFact(eventType) : PresentReturnDoc(eventType, ret!);
+                    return true;
+
                 case ReceiptEvents.Updated:
-                case ReceiptEvents.Reversed:
-                case PaymentEvents.Created:
-                case PaymentEvents.Allocated:
                 case PaymentEvents.Updated:
-                case PaymentEvents.Reversed:
                     if (!TryPayload<System.Text.Json.Nodes.JsonObject>(eventType, payloadVersion, 1, payloadJson, out _, out error))
                         return false;
                     presentation = PresentFinancialFact(eventType);
@@ -135,9 +192,26 @@ namespace CrossBuy.BL.Platform
                 case TaskEvents.HoldApproved:
                 case TaskEvents.HoldRejected:
                 case TaskEvents.HoldResumed:
+                case TaskEvents.AssignedToTeam:
+                case TaskEvents.Claimed:
+                case TaskEvents.HandoverRequested:
+                case TaskEvents.HandoverAccepted:
+                case TaskEvents.HandoverDeclined:
+                case TaskEvents.HandoverWithdrawn:
+                case TaskEvents.StageChanged:
                     if (!TryPayload<TaskEventPayload>(eventType, payloadVersion, TaskEventPayload.Version, payloadJson, out var task, out error))
                         return false;
                     presentation = PresentTask(eventType, task);
+                    return true;
+
+                // ---- Tasks Hub step 4: a posted stock document (one arm, one payload) ----
+                case CrossBuy.BL.Platform.Orchestration.StockWorkEvents.TransferPosted:
+                case CrossBuy.BL.Platform.Orchestration.StockWorkEvents.CountPosted:
+                case CrossBuy.BL.Platform.Orchestration.StockWorkEvents.WriteOffPosted:
+                    if (!TryPayload<CrossBuy.BL.Platform.Orchestration.StockDocumentPostedPayload>(eventType, payloadVersion,
+                            CrossBuy.BL.Platform.Orchestration.StockDocumentPostedPayload.Version, payloadJson, out var stockDoc, out error))
+                        return false;
+                    presentation = PresentStockDocument(eventType, stockDoc);
                     return true;
 
                 case CalendarEventEvents.Created:
@@ -493,6 +567,125 @@ namespace CrossBuy.BL.Platform
             };
         }
 
+        // A reversal reason is written by the SERVICE that reversed (an edit, a bounced cheque, a cancelled
+        // order) and is stored in English. The Arabic line names the known ones in Arabic; anything else
+        // (a reason a person typed) is shown as written.
+        internal static string ReasonAr(string? reason)
+        {
+            if (string.IsNullOrWhiteSpace(reason)) return "";
+            string r = reason.Trim();
+            string? ar =
+                r.StartsWith("Edit of return", StringComparison.Ordinal) ? "بسبب تعديل المرتجع" :
+                r.StartsWith("Edit of invoice", StringComparison.Ordinal) ? "بسبب تعديل الفاتورة" :
+                r.StartsWith("Cheque", StringComparison.Ordinal) && r.Contains("bounced", StringComparison.Ordinal) ? "بسبب ارتداد الشيك" :
+                r.StartsWith("Cheque", StringComparison.Ordinal) && r.Contains("returned by the bank", StringComparison.Ordinal) ? "لأن البنك أعاد الشيك" :
+                r.StartsWith("Cancellation of receipt voucher", StringComparison.Ordinal) ? "بسبب إلغاء سند القبض" :
+                r.StartsWith("Cancellation of cashier invoice", StringComparison.Ordinal) ? "بسبب إلغاء فاتورة الكاشير" :
+                r.StartsWith("Cancellation of loyalty deferral", StringComparison.Ordinal) ? "بسبب إلغاء نقاط الولاء" :
+                r.StartsWith("Tip cancellation", StringComparison.Ordinal) ? "بسبب إلغاء البقشيش" : null;
+            return " — " + (ar ?? r);
+        }
+
+        private static Presentation PresentReturnDoc(string eventType, ReturnDocEventPayload p)
+        {
+            bool sales = eventType.StartsWith("SalesReturn.", StringComparison.Ordinal);
+            string kindAr = sales ? "مرتجع مبيعات" : "مرتجع مشتريات", kindEn = sales ? "Sales return" : "Purchase return";
+            string total = p.Total.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+            string partyAr = string.IsNullOrWhiteSpace(p.PartyName) ? "" : (sales ? " من العميل " : " إلى المورد ") + p.PartyName;
+            string partyEn = string.IsNullOrWhiteSpace(p.PartyName) ? "" : (sales ? " from " : " to ") + p.PartyName;
+            string againstAr = string.IsNullOrWhiteSpace(p.AgainstInvoiceNo) ? "" : " مقابل الفاتورة " + p.AgainstInvoiceNo;
+            string againstEn = string.IsNullOrWhiteSpace(p.AgainstInvoiceNo) ? "" : " against invoice " + p.AgainstInvoiceNo;
+            return BusinessEventTypes.ActionOf(eventType) switch
+            {
+                "Reversed" => new Presentation
+                {
+                    TitleAr = "عكس قيد " + kindAr + " " + p.ReturnNo, TitleEn = kindEn + " " + p.ReturnNo + " entry reversed",
+                    DescriptionAr = "عُكس القيد " + (p.ReversedJournalNumber ?? "") + " بالقيد " + (p.JournalNumber ?? "") + ReasonAr(p.Reason),
+                    DescriptionEn = "Entry " + (p.ReversedJournalNumber ?? "") + " was reversed by entry " + (p.JournalNumber ?? "") + (p.Reason == null ? "" : " — " + p.Reason),
+                    Icon = "ki-outline ki-arrows-circle", Color = "danger",
+                },
+                "Updated" => new Presentation
+                {
+                    TitleAr = "تعديل " + kindAr + " " + p.ReturnNo, TitleEn = kindEn + " " + p.ReturnNo + " edited",
+                    DescriptionAr = "أُعيد ترحيل المرتجع بإجمالي " + total + " بالقيد " + (p.JournalNumber ?? ""),
+                    DescriptionEn = "Re-posted totalling " + total + " under entry " + (p.JournalNumber ?? ""),
+                    Icon = "ki-outline ki-pencil", Color = "primary",
+                },
+                _ => new Presentation
+                {
+                    TitleAr = "تسجيل " + kindAr + " " + p.ReturnNo, TitleEn = kindEn + " " + p.ReturnNo + " recorded",
+                    DescriptionAr = "سُجّل المرتجع" + partyAr + againstAr + " بإجمالي " + total + (p.JournalNumber == null ? "" : "، وقيده " + p.JournalNumber),
+                    DescriptionEn = "Recorded" + partyEn + againstEn + " totalling " + total + (p.JournalNumber == null ? "" : "; entry " + p.JournalNumber),
+                    Icon = "ki-outline ki-arrow-circle-left", Color = "primary",
+                },
+            };
+        }
+
+        private static Presentation PresentMoneyDoc(string eventType, MoneyDocEventPayload p)
+        {
+            bool receipt = eventType == ReceiptEvents.Created || eventType == ReceiptEvents.Allocated || eventType == ReceiptEvents.Reversed;
+            bool reversed = BusinessEventTypes.ActionOf(eventType) == "Reversed";
+            string amount = p.Amount.ToString("N2", System.Globalization.CultureInfo.InvariantCulture);
+            string methodAr = string.IsNullOrWhiteSpace(p.Method) ? "" : " — " + MoneyMethodNames.Arabic(p.Method);
+            string methodEn = string.IsNullOrWhiteSpace(p.Method) ? "" : " — " + MoneyMethodNames.English(p.Method);
+            string partyAr = string.IsNullOrWhiteSpace(p.PartyName) ? "" : (receipt ? " من العميل " : " إلى المورد ") + p.PartyName;
+            string partyEn = string.IsNullOrWhiteSpace(p.PartyName) ? "" : (receipt ? " from " : " to ") + p.PartyName;
+            string je = string.IsNullOrWhiteSpace(p.JournalNumber) ? "" : p.JournalNumber;
+            if (eventType == ReceiptEvents.Allocated || eventType == PaymentEvents.Allocated)
+                return new Presentation
+                {
+                    TitleAr = "تخصيص على فاتورة " + (p.AppliedToNo ?? ""),
+                    TitleEn = "Allocated to invoice " + (p.AppliedToNo ?? ""),
+                    DescriptionAr = "خُصّص مبلغ " + amount + " من السند " + p.DocNo + " للفاتورة " + (p.AppliedToNo ?? ""),
+                    DescriptionEn = amount + " of voucher " + p.DocNo + " was allocated to invoice " + (p.AppliedToNo ?? ""),
+                    Icon = "ki-outline ki-check-circle", Color = "primary",
+                };
+            if (reversed)
+                return new Presentation
+                {
+                    TitleAr = (receipt ? "عكس سند القبض " : "عكس سند الدفع ") + p.DocNo,
+                    TitleEn = (receipt ? "Receipt " : "Payment ") + p.DocNo + " reversed",
+                    DescriptionAr = "أُلغي أثر السند بمبلغ " + amount + (je == "" ? "" : " بالقيد العكسي " + je) + ReasonAr(p.Reason),
+                    DescriptionEn = "The voucher of " + amount + " was cancelled" + (je == "" ? "" : " by reversing entry " + je) + (p.Reason == null ? "" : " — " + p.Reason),
+                    Icon = "ki-outline ki-arrow-circle-left", Color = "danger",
+                };
+            return new Presentation
+            {
+                TitleAr = (receipt ? "تسجيل سند قبض " : "تسجيل سند دفع ") + p.DocNo,
+                TitleEn = (receipt ? "Receipt " : "Payment ") + p.DocNo + " recorded",
+                DescriptionAr = "سُجّل السند" + partyAr + " بمبلغ " + amount + methodAr + (je == "" ? "" : "، وقيده " + je),
+                DescriptionEn = "Recorded" + partyEn + " for " + amount + methodEn + (je == "" ? "" : "; entry " + je),
+                Icon = "ki-outline ki-wallet", Color = "primary",
+            };
+        }
+
+        private static Presentation PresentStockDocument(string eventType, CrossBuy.BL.Platform.Orchestration.StockDocumentPostedPayload? p)
+        {
+            string no = string.IsNullOrWhiteSpace(p?.DocNo) ? "" : " " + p!.DocNo;
+            int lines = p?.Lines ?? 0;
+            return eventType switch
+            {
+                CrossBuy.BL.Platform.Orchestration.StockWorkEvents.TransferPosted => new Presentation
+                {
+                    TitleAr = "رُحِّل التحويل" + no, TitleEn = "Transfer posted" + no,
+                    DescriptionAr = "نُقلت الأصناف بين المخزنين، وعدد البنود " + lines, DescriptionEn = "Items moved between the warehouses; lines: " + lines,
+                    Icon = "ki-outline ki-arrow-right-left", Color = "primary",
+                },
+                CrossBuy.BL.Platform.Orchestration.StockWorkEvents.CountPosted => new Presentation
+                {
+                    TitleAr = "رُحِّل الجرد" + no, TitleEn = "Stock count posted" + no,
+                    DescriptionAr = "اعتُمدت الكميات المعدودة وسُوّيت الفروق، وعدد البنود " + lines, DescriptionEn = "Counted quantities were posted and differences adjusted; lines: " + lines,
+                    Icon = "ki-outline ki-clipboard", Color = "info",
+                },
+                _ => new Presentation
+                {
+                    TitleAr = "رُحِّل الإعدام" + no, TitleEn = "Write-off posted" + no,
+                    DescriptionAr = "خرجت الأصناف التالفة من المخزون، وعدد البنود " + lines, DescriptionEn = "Damaged items left the stock; lines: " + lines,
+                    Icon = "ki-outline ki-trash", Color = "danger",
+                },
+            };
+        }
+
         private static Presentation PresentTask(string eventType, TaskEventPayload? p)
         {
             string title = string.IsNullOrWhiteSpace(p?.Title) ? "" : p!.Title!;
@@ -533,6 +726,73 @@ namespace CrossBuy.BL.Platform
                         DescriptionAr = "أُسندت المهمة إلى موظف" + Due(" — تستحق", p?.NewDueAt, arabic: true),
                         DescriptionEn = "The task was assigned to an employee" + Due(" — due", p?.NewDueAt, arabic: false),
                         Icon = "ki-outline ki-user-tick", Color = "info",
+                    };
+
+                case TaskEvents.AssignedToTeam:
+                    return new Presentation
+                    {
+                        TitleAr = "أُسندت المهمة إلى فريق", TitleEn = "Task assigned to a team",
+                        DescriptionAr = p?.NewAssigneeId is > 0
+                            ? "أُسندت المهمة إلى فريق، واختير أحد أعضائه تلقائيًا"
+                            : "أُسندت المهمة إلى فريق، وهي في انتظار أن يستلمها أحد أعضائه",
+                        DescriptionEn = p?.NewAssigneeId is > 0
+                            ? "The task was assigned to a team and a member was picked automatically"
+                            : "The task was assigned to a team and is waiting for a member to take it",
+                        Icon = "ki-outline ki-people", Color = "info",
+                    };
+
+                case TaskEvents.Claimed:
+                    return new Presentation
+                    {
+                        TitleAr = "استُلمت المهمة من طابور الفريق", TitleEn = "Task taken from the team queue",
+                        DescriptionAr = "استلم أحد أعضاء الفريق المهمة",
+                        DescriptionEn = "A team member took the task",
+                        Icon = "ki-outline ki-user-tick", Color = "info",
+                    };
+
+                case TaskEvents.HandoverRequested:
+                    return new Presentation
+                    {
+                        TitleAr = "طُلب تسليم المهمة", TitleEn = "Handover requested",
+                        DescriptionAr = "طُلب تسليم المهمة إلى موظف آخر، وهي باقية مع حاملها حتى يقبلها",
+                        DescriptionEn = "A handover to another employee was requested; the task stays with its holder until they accept",
+                        Icon = "ki-outline ki-arrow-right-left", Color = "info",
+                    };
+
+                case TaskEvents.HandoverAccepted:
+                    return new Presentation
+                    {
+                        TitleAr = "قُبل تسليم المهمة", TitleEn = "Handover accepted",
+                        DescriptionAr = "قبل المستلم التسليم وأصبحت المهمة معه",
+                        DescriptionEn = "The receiver accepted the handover and now holds the task",
+                        Icon = "ki-outline ki-user-tick", Color = "primary",
+                    };
+
+                case TaskEvents.HandoverDeclined:
+                    return new Presentation
+                    {
+                        TitleAr = "رُفض تسليم المهمة", TitleEn = "Handover declined",
+                        DescriptionAr = "اعتذر المستلم عن التسليم، وبقيت المهمة مع حاملها",
+                        DescriptionEn = "The receiver declined the handover; the task stays with its holder",
+                        Icon = "ki-outline ki-cross-circle", Color = "danger",
+                    };
+
+                case TaskEvents.HandoverWithdrawn:
+                    return new Presentation
+                    {
+                        TitleAr = "سُحب طلب التسليم", TitleEn = "Handover withdrawn",
+                        DescriptionAr = "سُحب طلب تسليم المهمة قبل أن يُبتّ فيه",
+                        DescriptionEn = "The handover request was withdrawn before a decision",
+                        Icon = "ki-outline ki-arrow-circle-left", Color = "secondary",
+                    };
+
+                case TaskEvents.StageChanged:
+                    return new Presentation
+                    {
+                        TitleAr = "انتقلت المهمة إلى مرحلة أخرى", TitleEn = "Task moved to another stage",
+                        DescriptionAr = Transition("المرحلة", p?.PreviousStageName, p?.NewStageName),
+                        DescriptionEn = Transition("Stage", p?.PreviousStageName, p?.NewStageName),
+                        Icon = "ki-outline ki-route", Color = "primary",
                     };
 
                 case TaskEvents.Reassigned:

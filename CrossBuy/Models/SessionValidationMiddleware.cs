@@ -26,6 +26,13 @@
 			// (NOT the staff "Employee" gate). Covers the catalog (/Home/Store) + product/category pages (/Store/*).
 			bool isStorefront = path == "/home/store" || path.StartsWith("/store");
 
+			// QR SELF-ORDERING guest lane (/order/{token}) — a seated guest with no Employee row, exactly like the
+			// storefront and cashier lanes. THIS GRANTS NOTHING: the surface is refused by its OWN control, the opaque
+			// table token resolved in SelfOrderController/SelfOrderService (an invalid token answers a "closed" page),
+			// and its one mutating endpoint is [AnonymousByDesign]. Without this bypass every guest scan would redirect
+			// to the internal staff login.
+			bool isSelfOrder = path.StartsWith("/order/") || path == "/order" || path.StartsWith("/t/");
+
 			// HM-0: the INDEPENDENT hypermarket lane at /hyper/pos has its OWN gate (session "HyperCtx") inside
 			// HyperPosController — same pattern as the restaurant /pos cashier app. The bypass is granted ONLY to
 			// /hyper/pos (StartsWith), NOT to /hyper — the hyper BACK-OFFICE (/hyper) stays behind the Employee gate.
@@ -56,6 +63,7 @@
 				!isClientPortal &&
 				!isHyperLane &&
 				!isStorefront &&
+				!isSelfOrder &&
 				!path.StartsWith("/api") &&
 				!path.StartsWith("/swagger") &&
 				!path.StartsWith("/hubs") &&

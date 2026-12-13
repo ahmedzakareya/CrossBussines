@@ -56,6 +56,7 @@ namespace CrossBuy.Models.Platform
         public string? WorkOrderNumber { get; init; }
         public int? ItemId { get; init; }
         public string? ItemName { get; init; }
+        public string? ItemNameEn { get; init; }   // additive (Tasks hub): the English task title
 
         public decimal? PlannedQuantity { get; init; }
         public decimal? CompletedQuantityBefore { get; init; }

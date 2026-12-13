@@ -75,4 +75,10 @@
   <data name="Tax%" xml:space="preserve">
     <value>ضريبة%</value>
   </data>
+  <data name="The supplier's original invoice" xml:space="preserve">
+    <value>فاتورة المورد الأصلية</value>
+  </data>
+  <data name="As photographed and read into this invoice" xml:space="preserve">
+    <value>كما صُوّرت وقُرئت في هذه الفاتورة</value>
+  </data>
 </root>

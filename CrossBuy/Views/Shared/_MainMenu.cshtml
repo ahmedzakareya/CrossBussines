@@ -260,7 +260,9 @@
     var act = SysActive(s.url, s.key);
     <div class="menu-item px-3">
         <a class="menu-link cb-sys @act" href="@s.url">
-            <span class="menu-icon"><span class="cb-dot" style="background:@s.color"></span></span>
+            @* One brand colour for every system (owner 2026-12-12, and the standing rule: no per-item rainbow, no yellow).
+               Systems are told apart by name and order, never by colour - the opening screen already ignores Color. *@
+            <span class="menu-icon"><span class="cb-dot" style="background:#3A5795"></span></span>
             <span class="menu-title fw-semibold">@SR[s.en]</span>
         </a>
     </div>

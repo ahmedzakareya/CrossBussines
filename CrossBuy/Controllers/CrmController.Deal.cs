@@ -14,14 +14,8 @@ namespace CrossBuy.Controllers
 		private ICrmDealService? _dealSvc;
 
 		/// The requirement words, localized, for one deal — a custom field is named by its own label.
-		private async Task<List<string>> RequirementLabelsAsync(int cid, IEnumerable<CrmDealRules.Requirement> reqs)
-		{
-			var list = reqs.ToList();
-			var ids = list.Where(r => r.FieldId != null).Select(r => r.FieldId!.Value).ToList();
-			var labels = await _context.CrmCustomFields.AsNoTracking().Where(f => f.CompanyID == cid && ids.Contains(f.ID))
-				.ToDictionaryAsync(f => f.ID, f => !IsAr && !string.IsNullOrWhiteSpace(f.LabelEn) ? f.LabelEn! : f.Label);
-			return list.Select(r => r.Kind == "CustomField" && r.FieldId is int f && labels.TryGetValue(f, out var l) ? l : CL["req:" + r.Kind].Value).ToList();
-		}
+		private Task<List<string>> RequirementLabelsAsync(int cid, IEnumerable<CrmDealRules.Requirement> reqs)
+			=> CrmRequirementLabels.ForAsync(_context, CL, cid, reqs, IsAr);
 
 		/// What stops this move, as one sentence and its list, or null when the deal may go into that stage.
 		/// FAILS OPEN, on purpose and only here: a stage requirement is a data-completeness rule, so a fault in the CHECK

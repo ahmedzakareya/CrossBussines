@@ -37,6 +37,7 @@ namespace CrossBuy.BL.Platform.Orchestration
         private readonly ITaskWorkPolicyResolver _policies;
         private readonly TimeProvider _clock;
         private readonly ILogger<TaskOrchestrationService>? _log;
+        private readonly TasksCalendar.ITaskNotificationService? _notify;
 
         public TaskOrchestrationService(
             CrossDbContext db,
@@ -44,8 +45,9 @@ namespace CrossBuy.BL.Platform.Orchestration
             ITaskService tasks,
             ITaskWorkPolicyResolver policies,
             TimeProvider? clock = null,
-            ILogger<TaskOrchestrationService>? log = null)
-        { _db = db; _rules = rules; _tasks = tasks; _policies = policies; _clock = clock ?? TimeProvider.System; _log = log; }
+            ILogger<TaskOrchestrationService>? log = null,
+            TasksCalendar.ITaskNotificationService? notify = null)
+        { _db = db; _rules = rules; _tasks = tasks; _policies = policies; _clock = clock ?? TimeProvider.System; _log = log; _notify = notify; }
 
         public async Task<TaskProjectionResult> ProjectAsync(
             BusinessEventEnvelope envelope, CancellationToken ct = default)
@@ -91,9 +93,13 @@ namespace CrossBuy.BL.Platform.Orchestration
                     TaskProjectionAction.Create =>
                         await CreateAsync(companyId, decision.Intent!, resolution.Policy!, envelope, ct),
                     TaskProjectionAction.Complete =>
-                        await CompleteAsync(companyId, decision.CompleteRuleKeyPrefix!, ct),
+                        await CompleteAsync(companyId, decision, ct),
+                    TaskProjectionAction.Start =>
+                        await StartAsync(companyId, decision, ct),
                     TaskProjectionAction.SyncProgress =>
                         await SyncProgressAsync(companyId, decision.CompleteRuleKeyPrefix!, decision.ProgressPct!.Value, ct),
+                    TaskProjectionAction.Reschedule =>
+                        await RescheduleAsync(companyId, decision.CompleteRuleKeyPrefix!, decision.At!.Value, ct),
 _ => TaskProjectionResult.Ignored("no action"),
                 });
             }
@@ -167,6 +173,46 @@ _ => TaskProjectionResult.Ignored("no action"),
                 : intent.SourceDueDate ?? envelope.OccurredAt.Date.AddDays(policy.DueOffsetDays);
 
             var now = _clock.GetUtcNow().UtcDateTime;
+
+            // TASKS HUB STEP 4: the type, the team queue, and work that is already done.
+            //   * A typed intent makes sure the company's TaskTypes row exists (TaskTypeCatalogue) and
+            //     copies its productivity flag. An inactive type still types the task: switching a
+            //     type off stops nothing the business did, it only hides the type from pickers.
+            //   * Nobody named -> the intent's team, else the type's default team: a QUEUE, claimed
+            //     later by the Start action. A team from another company is dropped, not followed.
+            //   * WorkDone with a CompletedAt -> created Done, with the SOURCE's start and end times,
+            //     so durations are measured from the record, never from when the projection ran.
+            TaskType? type = null;
+            if (!string.IsNullOrWhiteSpace(intent.TaskTypeCode))
+            {
+                type = await TasksHub.TaskTypeCatalogue.EnsureAsync(_db, companyId, intent.TaskTypeCode!, now, ct);
+                if (type == null)
+                    _log?.LogWarning("Task orchestration: rule {Rule} named unknown task type {Type}; the task is created untyped.",
+                        intent.RuleType, intent.TaskTypeCode);
+            }
+            int? team = null;
+            if (assignee == 0 && (intent.AssigneeTeamId ?? type?.DefaultTeamId) is int teamId && teamId > 0
+                && await _db.TaskTeams.AsNoTracking().AnyAsync(t => t.ID == teamId && t.CompanyId == companyId && t.IsActive, ct))
+                team = teamId;
+            bool workDone = string.Equals(intent.Origin, TaskOrigins.WorkDone, StringComparison.Ordinal) && intent.CompletedAt != null;
+            // §10.10: a team in mode «حسب المهارة» does not leave the task waiting in its queue; it goes at once to the
+            // member who fits its type best (TaskSkillRouting, the same rule the queue sweep and a manual hand-to-team
+            // use). The team stays on the row. Nobody eligible -> it queues, exactly as before.
+            bool routedBySkill = false;
+            if (team is int skillTeam && !workDone)
+            {
+                var teamRow = await _db.TaskTeams.AsNoTracking().Where(t => t.ID == skillTeam && t.CompanyId == companyId)
+                    .Select(t => new { t.AutoAssignMode, t.MaxOpenPerMember }).FirstOrDefaultAsync(ct);
+                if (teamRow?.AutoAssignMode == TaskTeamAssignModes.Skill)
+                {
+                    var members = await TasksHub.TaskSkillRouting.MembersAsync(_db, companyId, skillTeam, ct);
+                    // §10.12: the team's cap on open work applies here too; everyone full = it queues.
+                    members = await TasksHub.TaskTeamCapacity.FreeMembersAsync(_db, companyId, teamRow.MaxOpenPerMember, members, ct);
+                    int? fit = await TasksHub.TaskSkillRouting.PickAsync(_db, companyId, type?.Code, members, CrossBuy.Hubs.ChatHub.IsOnline, ct);
+                    if (fit is > 0) { assignee = fit.Value; routedBySkill = true; }
+                }
+            }
+
             var task = new TaskItem
             {
                 CompanyId = companyId,
@@ -177,13 +223,20 @@ _ => TaskProjectionResult.Ignored("no action"),
                 // 0 = the system created this, the same convention the expiry projection uses. The
                 // actor is not impersonated as a person who did not press anything.
                 CreatedByEmployeeId = 0,
-                Priority = policy.Priority,
-                DueDate = due,
-                Status = TaskStatuses.New,
+                Priority = intent.Priority is { Length: > 0 } stated ? stated : policy.Priority,
+                DueDate = workDone ? null : due,
+                Status = workDone ? TaskStatuses.Done : TaskStatuses.New,
                 ActualHours = 0m,
                 EntityType = intent.EntityType,
                 EntityId = intent.EntityId,
                 CreatedAt = now,
+                TaskTypeCode = type?.Code,
+                AssigneeTeamId = team,
+                Origin = intent.Origin ?? TaskOrigins.Projection,
+                CountsForProductivity = type?.CountsForProductivity ?? true,
+                StartedAt = intent.StartedAt,
+                CompletedAt = workDone ? intent.CompletedAt : null,
+                ProgressPct = workDone ? 100 : 0,
             };
 
             // ONE TRANSACTION FOR THE TASK AND ITS LEDGER ROW. A task without its ledger row would be
@@ -205,13 +258,28 @@ _ => TaskProjectionResult.Ignored("no action"),
                 await tx.CommitAsync();
             }
 
+            // §9.29: a task created straight into a team queue tells the team, the same notice the queue sweep
+            // sends when it adopts one. Without it the work sat unseen until the sweep handed it out a day later.
+            // Best-effort and after the commit, like every task notification: a failed notice never undoes the task.
+            if (team != null && !workDone && !routedBySkill && _notify != null)
+            {
+                try { await _notify.TaskQueuedForTeamAsync(task.ID, null, Guid.NewGuid(), ct); }
+                catch (Exception ex) { _log?.LogWarning(ex, "Task {TaskId}: the team queue notice failed", task.ID); }
+            }
+            else if (assignee > 0 && !workDone && (intent.NotifyAssignee || routedBySkill) && _notify != null)
+            {
+                try { await _notify.TaskAssignedAsync(task.ID, null, Guid.NewGuid(), ct); }
+                catch (Exception ex) { _log?.LogWarning(ex, "Task {TaskId}: the assignee notice failed", task.ID); }
+            }
+
             return new TaskProjectionResult { Action = TaskProjectionAction.Create, TaskId = task.ID };
         }
 
         // -----------------------------------------------------------------------------------------
         private async Task<TaskProjectionResult> CompleteAsync(
-            int companyId, string ruleKeyPrefix, CancellationToken ct)
+            int companyId, TaskProjectionDecision decision, CancellationToken ct)
         {
+            string ruleKeyPrefix = decision.CompleteRuleKeyPrefix!;
             // The closing event is a different event from the opening one and cannot know its
             // identity, so the work is found by the prefix the rule owns — scoped to this company.
             var opened = await _db.TaskAutoLogs.AsNoTracking()
@@ -242,11 +310,87 @@ _ => TaskProjectionResult.Ignored("no action"),
                 };
             }
 
+            // TASKS HUB STEP 4: the SOURCE's facts, stamped after the canonical transition.
+            //   * completion time = when the source closed it, not when this consumer ran;
+            //   * the doer becomes the assignee only when nobody held the task (a queue task answered
+            //     without being accepted first); a person's routing is never overwritten;
+            //   * NotWork (cancelled) closes the task but takes it out of productivity.
+            if (decision.At != null || decision.ActorEmployeeId is > 0 || decision.NotWork)
+                await StampAsync(companyId, opened.TaskId, decision.ActorEmployeeId, decision.At, complete: true, decision.NotWork, ct);
+
             return new TaskProjectionResult
             {
                 Action = TaskProjectionAction.Complete,
                 TaskId = opened.TaskId,
             };
+        }
+
+        // -----------------------------------------------------------------------------------------
+        // TASKS HUB STEP 4 — somebody picked the work up (a consult request accepted).
+        //
+        // THROUGH THE LIFECYCLE for the status (New -> InProgress), then the source's facts: StartedAt
+        // = the acceptance time, and the accepter becomes the assignee when the task was a team queue
+        // (assignee 0). A task that is already Done or already InProgress keeps its status; a
+        // redelivered event therefore changes nothing.
+        private async Task<TaskProjectionResult> StartAsync(
+            int companyId, TaskProjectionDecision decision, CancellationToken ct)
+        {
+            var opened = await _db.TaskAutoLogs.AsNoTracking()
+                .Where(l => l.CompanyId == companyId && l.RuleKey.StartsWith(decision.CompleteRuleKeyPrefix!))
+                .OrderByDescending(l => l.ID)
+                .FirstOrDefaultAsync(ct);
+            if (opened == null)
+                return TaskProjectionResult.Ignored("nothing was projected for this source");
+
+            var status = await _db.TaskItems.AsNoTracking()
+                .Where(t => t.ID == opened.TaskId && t.CompanyId == companyId)
+                .Select(t => t.Status).FirstOrDefaultAsync(ct);
+            if (status == null)
+                return TaskProjectionResult.Ignored("the projected task no longer exists");
+
+            if (status == TaskStatuses.New)
+            {
+                var (ok, error) = await _tasks.ChangeStatusAsync(companyId, opened.TaskId, TaskStatuses.InProgress, currentEmployeeId: 0);
+                if (!ok)
+                    return new TaskProjectionResult { Action = TaskProjectionAction.Start, TaskId = opened.TaskId, Reason = error };
+                // The transition stamped StartedAt with the time THIS CONSUMER ran; the source knows
+                // when the person actually accepted. Only on this first transition is it replaced.
+                if (decision.At is DateTime acceptedAt)
+                    await _db.TaskItems.Where(t => t.ID == opened.TaskId && t.CompanyId == companyId)
+                        .ExecuteUpdateAsync(u => u.SetProperty(t => t.StartedAt, acceptedAt), ct);
+            }
+            if (status != TaskStatuses.Done)
+                await StampAsync(companyId, opened.TaskId, decision.ActorEmployeeId, decision.At, complete: false, notWork: false, ct);
+
+            return new TaskProjectionResult { Action = TaskProjectionAction.Start, TaskId = opened.TaskId };
+        }
+
+        /// Writes the source's who/when onto a projected task. Set-based, company-scoped, and each
+        /// column guarded so a later or repeated fact never overwrites an earlier one or a person's.
+        private async Task StampAsync(int companyId, int taskId, int? actor, DateTime? at, bool complete, bool notWork, CancellationToken ct)
+        {
+            int person = 0;
+            if (actor is int a && a > 0
+                && await _db.Employee.AsNoTracking().AnyAsync(e => e.ID == a && e.EmpCompanyID == companyId, ct))
+                person = a;
+
+            var rows = _db.TaskItems.Where(t => t.ID == taskId && t.CompanyId == companyId);
+            if (person > 0)
+                await rows.Where(t => t.AssigneeEmployeeId == 0)
+                    .ExecuteUpdateAsync(u => u.SetProperty(t => t.AssigneeEmployeeId, person), ct);
+            if (at is DateTime when)
+            {
+                // A start is stamped only by a START fact. Closing a task nobody started leaves
+                // StartedAt null, so its duration falls back to CreatedAt instead of reading zero.
+                if (!complete)
+                    await rows.Where(t => t.StartedAt == null)
+                        .ExecuteUpdateAsync(u => u.SetProperty(t => t.StartedAt, when), ct);
+                if (complete)
+                    await rows.Where(t => t.Status == TaskStatuses.Done)
+                        .ExecuteUpdateAsync(u => u.SetProperty(t => t.CompletedAt, when), ct);
+            }
+            if (notWork)
+                await rows.ExecuteUpdateAsync(u => u.SetProperty(t => t.CountsForProductivity, false), ct);
         }
 
         // -----------------------------------------------------------------------------------------
@@ -299,6 +443,34 @@ _ => TaskProjectionResult.Ignored("no action"),
             await _db.SaveChangesAsync(ct);
 
             return new TaskProjectionResult { Action = TaskProjectionAction.SyncProgress, TaskId = task.ID };
+        }
+
+        // -----------------------------------------------------------------------------------------
+        // TASKS HUB — the source's deadline moved. Same shape and the same narrowness as progress:
+        // the latest task under the prefix, company-scoped, not Done, and ONE column written.
+        private async Task<TaskProjectionResult> RescheduleAsync(
+            int companyId, string ruleKeyPrefix, DateTime dueDate, CancellationToken ct)
+        {
+            var opened = await _db.TaskAutoLogs.AsNoTracking()
+                .Where(l => l.CompanyId == companyId && l.RuleKey.StartsWith(ruleKeyPrefix))
+                .OrderByDescending(l => l.ID)
+                .FirstOrDefaultAsync(ct);
+            if (opened == null)
+                return TaskProjectionResult.Ignored("nothing was projected for this source");
+
+            var task = await _db.TaskItems
+                .FirstOrDefaultAsync(t => t.ID == opened.TaskId && t.CompanyId == companyId, ct);
+            if (task == null)
+                return TaskProjectionResult.Ignored("the projected task no longer exists");
+            if (string.Equals(task.Status, TaskStatuses.Done, StringComparison.Ordinal))
+                return TaskProjectionResult.Ignored("the task is already done");
+
+            if (task.DueDate != dueDate)
+            {
+                task.DueDate = dueDate;
+                await _db.SaveChangesAsync(ct);
+            }
+            return new TaskProjectionResult { Action = TaskProjectionAction.Reschedule, TaskId = task.ID };
         }
     }
 }

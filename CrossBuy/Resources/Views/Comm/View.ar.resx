@@ -210,4 +210,10 @@
   <data name="Unassigned" xml:space="preserve">
     <value>غير محدد</value>
   </data>
+  <data name="Recorded as purchase invoice" xml:space="preserve">
+    <value>سُجّلت كفاتورة شراء</value>
+  </data>
+  <data name="Read as a purchase invoice" xml:space="preserve">
+    <value>اقرأها كفاتورة شراء</value>
+  </data>
 </root>

@@ -51,6 +51,13 @@ namespace CrossBuy.Models.Platform
         // Internal — sent only for someone who may read that conversation. Its own purpose so it is auditable apart
         // from QuestionUnderstanding (the assistant's catalogue questions), which carries a person's question only.
         ChatAssistance,
+
+        // Reading a photographed SUPPLIER INVOICE (owner, 2026-12-10): the picture goes to the internal service, which
+        // reads it with Windows' own OCR and the local model, and returns draft fields for a person to review on the
+        // purchase-invoice form. What leaves is a business document's text - FreeTextBusinessContent, which the matrix
+        // keeps Internal. Its own purpose so reading documents is refusable and auditable apart from the chat assistant.
+        // Added last so no stored purpose name or number is reinterpreted.
+        DocumentReading,
     }
 
     // WHERE it is going. Ownership of the code is not the question — hosting and onward transmission are.

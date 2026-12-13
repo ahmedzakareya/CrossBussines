@@ -451,6 +451,30 @@ namespace CrossBuy.BL
 			entry.ModifiedBy = userId;
 			entry.ModifiedAt = DateTime.UtcNow;
 			await _context.SaveChangesAsync();
+
+			// Tasks hub: a MANUAL entry with no source document is an accountant's own unit of work. Every
+			// other type mirrors a document or a routine that is already credited where it happened, so it
+			// records nothing here. Inside the caller's transaction, like the reversal below.
+			if (string.Equals(entry.JournalType, "Manual", StringComparison.Ordinal)
+				&& string.IsNullOrWhiteSpace(entry.SourceType) && entry.SourceId == null)
+				await _events.RecordAsync(new CrossBuy.Models.Platform.BusinessEventRecord
+				{
+					EntityCode = CrossBuy.BL.Platform.EntityRegistry.JournalEntry,
+					EntityId = entry.ID,
+					EventType = CrossBuy.BL.Platform.JournalEntryEvents.Posted,
+					PayloadVersion = CrossBuy.Models.Platform.JournalEntryPostedPayload.Version,
+					Visibility = CrossBuy.Models.Platform.BusinessEventVisibility.Confidential,
+					DedupKey = $"JournalEntry.Posted:{entry.ID}",
+					CompanyIdOverride = entry.CompanyID,
+					Payload = new CrossBuy.Models.Platform.JournalEntryPostedPayload
+					{
+						JournalNumber = entry.EntryNo,
+						Amount = lines.Sum(l => l.Debit),
+						PreparedByEmployeeId = entry.CreatedBy,
+						PostedByEmployeeId = userId,
+						PostedAt = entry.PostedAt,
+					},
+				});
 			return (true, null);
 		}
 
@@ -583,6 +607,58 @@ UPDATE dbo.NumberSequences SET NextNumber = NextNumber + 1 OUTPUT deleted.NextNu
 					ReversedAt = entry.ModifiedAt,
 				},
 			});
+
+			// A receipt/payment voucher's own history: once it has real events, the timeline drops the read-time
+			// items stamped after the first one, so the reversal must be a real fact on the VOUCHER too.
+			if (entry.SourceId is int srcId && (entry.SourceType == "Receipt" || entry.SourceType == "Payment"))
+			{
+				var isReceipt = entry.SourceType == "Receipt";
+				var doc = isReceipt
+					? await _context.Receipts.AsNoTracking().Where(r => r.ID == srcId && r.CompanyID == entry.CompanyID)
+						.Select(r => new { No = r.ReceiptNo, r.Amount, r.Method }).FirstOrDefaultAsync()
+					: await _context.Payments.AsNoTracking().Where(p => p.ID == srcId && p.CompanyID == entry.CompanyID)
+						.Select(p => new { No = p.PaymentNo, p.Amount, p.Method }).FirstOrDefaultAsync();
+				if (doc != null)
+					await _events.RecordAsync(new CrossBuy.Models.Platform.BusinessEventRecord
+					{
+						EntityCode = isReceipt ? CrossBuy.BL.Platform.EntityRegistry.Receipt : CrossBuy.BL.Platform.EntityRegistry.Payment,
+						EntityId = srcId,
+						EventType = isReceipt ? CrossBuy.BL.Platform.ReceiptEvents.Reversed : CrossBuy.BL.Platform.PaymentEvents.Reversed,
+						PayloadVersion = CrossBuy.Models.Platform.MoneyDocEventPayload.Version,
+						Visibility = CrossBuy.Models.Platform.BusinessEventVisibility.Internal,
+						DedupKey = $"{entry.SourceType}.Reversed:{srcId}:{entry.ID}",
+						Payload = new CrossBuy.Models.Platform.MoneyDocEventPayload
+						{
+							DocNo = doc.No, Amount = doc.Amount, Method = doc.Method,
+							JournalNumber = reversal.EntryNo, Reason = string.IsNullOrWhiteSpace(reason) ? null : reason,
+						},
+					});
+			}
+			// Same for a sales / purchase return: its history shows each reversed entry (an edit reverses the old one).
+			else if (entry.SourceId is int retId && (entry.SourceType == "SalesReturn" || entry.SourceType == "PurchaseReturn"))
+			{
+				var isSales = entry.SourceType == "SalesReturn";
+				var doc = isSales
+					? await _context.SalesReturns.AsNoTracking().Where(r => r.ID == retId && r.CompanyID == entry.CompanyID)
+						.Select(r => new { No = r.ReturnNo, Total = r.GrandTotal }).FirstOrDefaultAsync()
+					: await _context.PurchaseReturns.AsNoTracking().Where(r => r.ID == retId && r.CompanyID == entry.CompanyID)
+						.Select(r => new { No = r.ReturnNo, Total = r.GrandTotal }).FirstOrDefaultAsync();
+				if (doc != null)
+					await _events.RecordAsync(new CrossBuy.Models.Platform.BusinessEventRecord
+					{
+						EntityCode = isSales ? CrossBuy.BL.Platform.EntityRegistry.SalesReturn : CrossBuy.BL.Platform.EntityRegistry.PurchaseReturn,
+						EntityId = retId,
+						EventType = isSales ? CrossBuy.BL.Platform.SalesReturnEvents.Reversed : CrossBuy.BL.Platform.PurchaseReturnEvents.Reversed,
+						PayloadVersion = CrossBuy.Models.Platform.ReturnDocEventPayload.Version,
+						Visibility = CrossBuy.Models.Platform.BusinessEventVisibility.Internal,
+						DedupKey = $"{entry.SourceType}.Reversed:{retId}:{entry.ID}",
+						Payload = new CrossBuy.Models.Platform.ReturnDocEventPayload
+						{
+							ReturnNo = doc.No, Total = doc.Total, JournalNumber = reversal.EntryNo, ReversedJournalNumber = entry.EntryNo,
+							Reason = string.IsNullOrWhiteSpace(reason) ? null : reason,
+						},
+					});
+			}
 
 			await tx.CommitAsync();
 			return (true, null, reversal.ID);

@@ -1,0 +1,1187 @@
+@model CrossBuy.Models.PageAiPanel
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer L
+@*
+    THE ASSISTANT ON THE PAGE.
+
+    Two things, because the person at this screen wants one of two things and never a third:
+      · READ IT TO ME  — the screen's own figures, with the ones that need a hand said as sentences;
+      · DO IT FOR ME   — the screen's own work, carried out in their place.
+
+    THE SECOND ONE NEVER WRITES ON ONE PRESS. The sentence is planned first and the plan is shown
+    field by field, with each problem UNDER the field it belongs to — never a banner, never a toast.
+    The confirm button appears only on a plan with no problems left, and it is a themed button on a
+    themed card, never the browser's confirm() dialog. That is the owner's standing rule for every
+    save in the product, and an assistant that acts is where the rule matters most.
+
+    Every colour here is a token on the platform primary. There is no "warning" hue: attention is
+    weight and a dashed rule, because the brand palette has no amber and no green.
+*@
+@{
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var pid = "pai_" + Model.Page.Replace('.', '_');
+
+    // THE PANEL'S OWN WORDS ARE PART OF THE REPLY, NOT PART OF THE SCREEN.
+    //
+    // "This cannot be saved", "that is something to do" — the browser writes these, and it wrote
+    // them in the SCREEN's language. So an Arabic sentence typed on an English desk came back with
+    // Arabic fields under an English heading: half a reply in each language. The server already
+    // decides this once (ReplyLanguage) and now says so in every reply's `lang`; the panel needs
+    // both halves on hand to follow it, so the table is rendered twice, once per language.
+    var pageLang = isAr ? "ar" : "en";
+    var otherLang = isAr ? "en" : "ar";
+    string[] panelKeys =
+    {
+        "Reading the screen…", "The screen could not be read just now.", "Save this", "Cancel",
+        "Saving…", "This is what will be saved", "This cannot be saved — see what is marked below",
+        "Nothing was saved.", "Working it out…", "Assistant",
+        "This one is done on its own screen: I can show you the way, not do it for you.",
+        "Open the screen", "That is something to do — here is what it would save.",
+        "From the record", "One choice is left before saving — pick it below",
+    };
+    var here = System.Globalization.CultureInfo.CurrentUICulture;
+    System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo(otherLang);
+    var otherWords = panelKeys.Select(k => L[k].Value).ToArray();
+    System.Globalization.CultureInfo.CurrentUICulture = here;
+}
+
+@* THE TRIGGER. It belongs with the screen's own buttons, which is why the partial renders the
+   button and the modal together and the caller drops it into the toolbar: a reception desk works
+   a queue, and a panel that pushes the board further down the page costs them a scroll on every
+   patient. The modal opens over the work and closes back onto it. *@
+<button type="button" class="btn btn-sm btn-primary" data-bs-toggle="offcanvas" data-bs-target="#@(pid)_modal">
+    @* THE ICON IS NOT ki-abstract-26, AND THAT IS NOT A STYLE CHOICE.
+       The hospital header hides three of its items below the large breakpoint, and the rule
+       that does it selects on the icon:
+           #kt_app_header_navbar > .app-navbar-item:has(> .btn > .ki-abstract-26) { display:none !important }
+       It was written for the quick-links grid. This button borrowed the same glyph and was
+       therefore swept up by it — present in the page and invisible on every tablet, which is
+       most of what a ward actually holds. Changing the rule would change their button too; the
+       collision is ours, so the icon is. A question-shaped one also says what this does, which
+       a generic grid never did.
+
+       The icon always; the word when there is room for it. A narrow header drops the LABEL and
+       keeps the button, rather than the other way round. *@
+    <partial name="_AiGlyph" model="@("fs-4")" /><span class="d-none d-md-inline ms-1">@L["The assistant"]</span>
+</button>
+
+@* A SIDE PANEL, NOT A POPUP. The owner's standing complaint about the assistant was that it
+   DISABLED the whole screen: a Bootstrap modal dims the page behind a backdrop and locks the
+   body, so a person mid-task could not read the board they were asking about. An offcanvas with
+   no backdrop and the body left scrollable opens BESIDE the work and leaves it fully usable —
+   you keep working and consult the assistant at the same time, which is the whole point of a
+   panel that sits on the screen it is about. *@
+<div class="offcanvas offcanvas-end cb-pai" id="@(pid)_modal" tabindex="-1" aria-hidden="true"
+     data-bs-backdrop="false" data-bs-scroll="true" style="width:min(560px,96vw)"
+     data-pai-report="@Model.ReportUrl" data-pai-actions="@Model.ActionsUrl"
+     data-pai-plan="@Model.PlanUrl" data-pai-run="@Model.RunUrl" data-pai-chat="@Model.ChatUrl">
+    @Html.AntiForgeryToken()
+
+    @* THREE FIXED PARTS (owner 2026-12-07: «خلّي الصندوق اللي بنكتب فيه ثابت تحت»): the head stays at
+       the top, the conversation is the ONLY thing that scrolls, and the box you write in is pinned to
+       the bottom of the panel - it never drifts up the page with a short thread or sinks under a long
+       one. *@
+    <div class="cb-pai-head">
+        <div class="d-flex align-items-center gap-3 min-w-0">
+            <span class="cb-pai-mark cb-pai-mark-lg" data-pai-glyph><partial name="_AiGlyph" model="@("fs-2")" /></span>
+            <div class="min-w-0">
+                <div class="fw-bold fs-5 text-gray-900 lh-sm">@L["The assistant on this screen"]</div>
+                <div class="cb-pai-sub text-truncate">@Model.Title</div>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-1 ms-auto">
+            @* NO TABS. THEY WERE THE DISTORTION.
+               Three tabs — talk, report, do — asked the person to CLASSIFY THEIR OWN SENTENCE
+               before writing it: is this a question, an instruction, or an enquiry about how? That
+               classification is the system's job. Asking the person for it was the system admitting
+               it could not do it, and it is exactly what the owner called «تشوُّه».
+               Now one column: the screen's state at the top (the map you land on), the conversation
+               below it, one box to write in. What you typed decides what happens, not which tab you
+               found first. *@
+            <button type="button" class="btn btn-sm btn-icon btn-active-light-primary" data-pai-refresh title="@L["Refresh"]" aria-label="@L["Refresh"]">
+                <i class="ki-outline ki-arrows-circle fs-3"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-icon btn-active-light-primary" data-pai-new title="@L["New conversation"]" aria-label="@L["New conversation"]">
+                <i class="ki-outline ki-eraser fs-3"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-icon btn-active-light-primary" data-bs-dismiss="offcanvas" aria-label="@L["Cancel"]">
+                <i class="ki-outline ki-cross fs-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="cb-pai-body">
+        <div class="cb-pai-chat" id="@(pid)_chat">
+                @* THE MAP, WHERE YOU LAND. The state of this screen used to live behind a tab, so
+                   the first thing a person saw on opening was an empty box asking them to think of
+                   a question. Published guidance on intent-first interfaces is blunt about this
+                   trade: removing the dashboard before the understanding layer is trustworthy
+                   leaves "a magic box and no map". Ours is measurably not trustworthy yet — it
+                   places about two sentences in three — so the map stays, and it stays in front.
+
+                   It is a SUMMARY, not the grid: the one line and the things wanting attention.
+                   The full figures are still a tab away for whoever wants them. *@
+                @* The thread is the one scrolling part, and the screen's summary is its first card, so
+                   it scrolls away with the conversation instead of eating a third of the panel. *@
+                <div class="cb-pai-thread" data-pai-thread>
+                    <div class="cb-pai-state d-none" data-pai-state>
+                        <div class="cb-pai-state-title"><i class="ki-outline ki-chart-simple fs-5"></i>@L["The screen now"]</div>
+                        <div class="cb-pai-state-line" data-pai-state-line></div>
+                        <ul class="cb-pai-state-list" data-pai-state-list></ul>
+                        @* THE FULL FIGURES, FOLDED AWAY - the same fetch as the summary, so the two can
+                           never disagree; one press away inside the summary card. *@
+                        <details class="cb-pai-all" data-pai-all>
+                            <summary>@L["All the figures"]</summary>
+                            <div class="pt-2">
+                                <p class="fs-7 text-gray-700 m-0 mb-3" data-pai-spoken>
+                                    <span class="text-muted fs-7">@L["Reading the screen…"]</span>
+                                </p>
+                                <div class="row g-2 mb-1" data-pai-figures></div>
+                                <div data-pai-findings></div>
+                            </div>
+                        </details>
+                    </div>
+                    <div class="cb-pai-hello">
+                        <div class="fw-semibold text-gray-900">@L["Ask me about this screen, or tell me what to do."]</div>
+                        <div class="cb-pai-sub mt-1" data-pai-engine></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    @* THE BOX YOU WRITE IN - pinned to the bottom of the panel. What this screen can be asked to DO
+       sits just above it, one row that scrolls sideways rather than a block that grows. *@
+    <div class="cb-pai-foot-bar">
+        <div class="cb-pai-chips" data-pai-chips></div>
+        <div class="cb-pai-compose">
+            <textarea class="form-control form-control-flush" data-pai-say rows="1" maxlength="400"
+                      placeholder="@L["Ask about this screen, or say what to do…"]"></textarea>
+            @* SPEAK INSTEAD OF TYPING. The recording goes to the local speech service only (Ai/Hear →
+               LocalSpeech), never the browser's own recogniser, which streams the voice to a vendor.
+               The words land in this box and go the normal way: a spoken act is still a plan to confirm. *@
+            @if (Model.Voice)
+            {
+            <button type="button" class="btn btn-light-primary btn-icon d-none" data-pai-mic
+                    data-pai-hear="@Url.Content("~/Ai/Hear")"
+                    title="@L["Speak instead of typing"]" aria-label="@L["Speak instead of typing"]">
+                <i class="bi bi-mic fs-3"></i>
+            </button>
+            }
+            <button type="button" class="btn btn-primary btn-icon" data-pai-send aria-label="@L["Send"]">
+                <i class="ki-outline ki-send fs-3 cb-pai-flip"></i>
+            </button>
+        </div>
+        <div class="cb-pai-voice-note d-none" data-pai-voice-note></div>
+    </div>
+</div>
+
+<style>
+    /* One token layer on the platform primary, so the panel belongs to the app and inherits no
+       colour from whatever the host theme happens to give an element that sets none. */
+    .cb-pai{--pai-brand:var(--bs-primary);--pai-soft:color-mix(in srgb,var(--bs-primary) 8%,var(--bs-body-bg));
+        --pai-line:var(--bs-gray-200);--pai-ink:var(--bs-gray-900);--pai-ink2:var(--bs-gray-600)}
+    .cb-pai-mark{width:34px;height:34px;border-radius:10px;background:var(--pai-soft);color:var(--pai-brand);
+        display:grid;place-items:center;flex:0 0 34px}
+    .cb-pai-mark-lg{width:42px;height:42px;flex-basis:42px;border-radius:12px}
+    .cb-pai-mark-sm{width:28px;height:28px;flex-basis:28px;border-radius:9px}
+
+    /* ---- the frame: head / the one scrolling thread / the pinned box ------------------------- */
+    .cb-pai.offcanvas{width:min(520px,96vw)!important;display:flex;flex-direction:column;background:var(--bs-body-bg);
+        border-inline-start:1px solid var(--pai-line);box-shadow:0 0 40px color-mix(in srgb,var(--bs-gray-900) 10%,transparent)}
+    .cb-pai-head{display:flex;align-items:center;gap:.75rem;padding:1.1rem 1.25rem;border-bottom:1px solid var(--pai-line);flex:0 0 auto}
+    .cb-pai-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+    .cb-pai-chat{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+    .cb-pai-foot-bar{flex:0 0 auto;border-top:1px solid var(--pai-line);padding:.75rem 1.25rem 1rem;background:var(--bs-body-bg)}
+    .cb-pai-chips{display:flex;gap:.4rem;overflow-x:auto;padding-bottom:.6rem;scrollbar-width:thin}
+    .cb-pai-chips:empty{display:none}
+    .cb-pai-chips .btn{white-space:nowrap;flex:0 0 auto;border-radius:999px}
+    [dir=rtl] .cb-pai-flip{transform:scaleX(-1)}
+    /* While it is open the people-chat button steps aside (it sat on Send), and a wide screen makes
+       room for the panel instead of hiding the board under it - the same rule as the Studio's assistant. */
+    body:has(.cb-pai.offcanvas.show) .cm-fab{margin-inline-end:min(520px,96vw);transition:margin .25s ease}
+    @@media (min-width:1400px){
+        body:has(.cb-pai.offcanvas.show) #kt_app_wrapper{margin-inline-end:min(520px,96vw)}
+        #kt_app_wrapper{transition:margin .25s ease}
+    }
+
+    /* A figure tile. Attention is WEIGHT AND A RULE, never a second hue — the palette has no amber. */
+    .cb-pai-fig{border:1px solid var(--pai-line);border-radius:12px;padding:.75rem .9rem;height:100%;background:#fff}
+    .cb-pai-fig.is-attn{border-color:var(--pai-brand);border-width:2px;background:var(--pai-soft)}
+    .cb-pai-fig .v{font-size:1.5rem;line-height:1.1;font-weight:700;color:var(--pai-ink)}
+    .cb-pai-fig.is-attn .v{color:var(--pai-brand)}
+    .cb-pai-fig .k{font-size:.8125rem;color:var(--pai-ink2);margin-top:.15rem}
+
+    .cb-pai-find{display:flex;gap:.6rem;align-items:flex-start;padding:.6rem .85rem;border-radius:10px;
+        border:1px dashed var(--pai-line);margin-top:.5rem;color:var(--pai-ink2);font-size:.875rem}
+    .cb-pai-find.is-attn{border-style:solid;border-color:var(--pai-brand);background:var(--pai-soft);color:var(--pai-ink)}
+
+    /* The plan: a form the assistant filled in, so it reads like one. */
+    .cb-pai-plan{border:2px solid var(--pai-brand);border-radius:14px;background:#fff;overflow:hidden}
+    .cb-pai-plan .hd{background:var(--pai-soft);padding:.85rem 1rem;font-weight:700;color:var(--pai-ink)}
+    .cb-pai-row{display:grid;grid-template-columns:minmax(120px,170px) 1fr;gap:.25rem 1rem;
+        padding:.7rem 1rem;border-top:1px solid var(--pai-line)}
+    .cb-pai-row .k{color:var(--pai-ink2);font-size:.8125rem}
+    .cb-pai-row .v{color:var(--pai-ink);font-weight:600;word-break:break-word}
+    /* THE PROBLEM SITS UNDER ITS OWN FIELD, in the field's own column. Not a banner at the top:
+       the person has to see WHICH value is wrong, not that something is. */
+    .cb-pai-row .p{grid-column:2;color:#B32D2E;font-size:.8125rem;font-weight:600;margin-top:.15rem}
+    .cb-pai-row.is-bad .v{color:#B32D2E}
+    @* A WARNING IS WEIGHT, NOT A HUE. The brand palette has no amber and no green, so the thing
+       that must be read is marked by a rule down its side and a heavier ink - never a colour the
+       product does not own. *@
+    /* THREE DOORS TO ONE ROOM, AND THE PERSON HAD TO GUESS WHICH.
+       A screen with this panel on it ALSO carried the general assistant's floating button, and
+       the header box sent questions to that one. Same question, three places to put it, no way
+       for anybody to know which was right — and the product could not explain it either, because
+       to the person asking they are the same thing.
+       The header box now opens THIS panel (see the window.cbAi override below), which knows the
+       screen you are standing on, so the general button is the duplicate and it goes. It is
+       hidden from HERE, inside the component that replaces it: this file only renders on screens
+       that HAVE a page assistant, so the general button survives untouched everywhere else.
+       THE COMMUNICATION BUTTON (.cm-fab) IS NOT TOUCHED. It is people talking to people, not an
+       assistant, and collapsing those two would be the same mistake in the other direction. */
+    .cb-pai-host .cb-ai-fab{ display:none !important; }
+
+    /* The plan sits in the conversation, so it reads as part of it rather than as a dialog
+       that arrived over it: full width, the brand rule down its leading edge. */
+    .cb-pai-plan{ margin:.6rem 0 .2rem; }
+    .cb-pai-way{ border:1px solid var(--pai-line); border-inline-start:3px solid var(--pai-brand);
+                 border-radius:.6rem; padding:.75rem .9rem; margin-bottom:.6rem; background:var(--bs-body-bg) }
+    .cb-pai-steps{ margin:.2rem 0 0; padding-inline-start:1.2rem; font-size:.9rem; color:var(--pai-ink2) }
+    .cb-pai-steps li{ margin-bottom:.35rem; line-height:1.7 }
+    .cb-pai-steps li::marker{ color:var(--pai-brand); font-weight:600 }
+    .cb-pai-plan:empty{ display:none; }
+
+    /* The screen's summary: a card at the top of the thread, folded figures inside it. */
+    .cb-pai-all{ margin:.6rem 0 0; border-top:1px dashed var(--pai-line) }
+    .cb-pai-all > summary{
+        cursor:pointer; padding:.55rem 0 0; font-size:.82rem; font-weight:600;
+        color:var(--pai-brand); list-style:none;
+    }
+    .cb-pai-all > summary::-webkit-details-marker{ display:none }
+    .cb-pai-all > summary::before{ content:"▸"; margin-inline-end:.45rem; display:inline-block; transition:transform .15s }
+    [dir=rtl] .cb-pai-all > summary::before{ transform:scaleX(-1) }
+    .cb-pai-all[open] > summary::before{ transform:rotate(90deg) }
+    /* the panel is narrow whatever the window is: two tiles a row, not the page's six */
+    .cb-pai [data-pai-figures] > div{ flex:0 0 50%; max-width:50% }
+    .cb-pai-fig .v{ font-size:1.2rem!important }
+
+    .cb-pai-state{
+        padding:.85rem 1rem; border-radius:14px; background:var(--bs-body-bg);
+        border:1px solid var(--pai-line);
+    }
+    .cb-pai-state-title{ display:flex; align-items:center; gap:.4rem; font-size:.75rem; font-weight:700; color:var(--pai-brand); margin-bottom:.35rem }
+    .cb-pai-state-line{ font-size:.9rem; line-height:1.6; font-weight:600; color:var(--pai-ink); unicode-bidi:plaintext }
+    .cb-pai-state-list{ margin:.35rem 0 0 0; padding-inline-start:1.1rem; }
+    .cb-pai-state-list li{ font-size:.82rem; line-height:1.65; color:var(--pai-ink2); unicode-bidi:plaintext }
+    .cb-pai-state-list li::marker{ color:var(--pai-brand) }
+    .cb-pai-row .w{grid-column:2;color:var(--pai-ink);font-size:.8125rem;font-weight:600;
+        margin-top:.25rem;padding-inline-start:.625rem;border-inline-start:3px solid var(--pai-brand)}
+    .cb-pai-row.is-warn .v{color:var(--pai-ink)}
+    .cb-pai-foot{padding:.85rem 1rem;border-top:1px solid var(--pai-line);display:flex;gap:.5rem;
+        align-items:center;flex-wrap:wrap}
+
+    /* ---- people ----
+       A face, their name, and the one line that tells two people of the same name apart. The
+       initials fall back to the brand's own soft tint: there is no second hue in the palette and a
+       silhouette icon would say less than two letters of their name. */
+    .cb-pai-initials{background:var(--pai-soft);color:var(--pai-brand)}
+    .cb-pai-sub{font-size:.75rem;color:var(--pai-ink2);font-weight:500;unicode-bidi:plaintext}
+    .cb-pai-people{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.5rem}
+    /* THE RECORD, UNDER THE SENTENCE. Divided from the prose by a rule rather than a box, because
+       it is not a second answer — it is what the answer was made out of, and it has to read as
+       evidence somebody can check rather than as another thing to believe. */
+    .cb-pai-evidence{margin-top:.75rem;padding-top:.6rem;border-top:1px solid var(--pai-line)}
+    .cb-pai-person{display:flex;align-items:center;gap:.65rem;width:100%;
+        padding:.5rem .75rem;border-radius:12px;border:1px solid var(--pai-line);
+        background:#fff;cursor:pointer;text-align:start;transition:border-color .12s ease,background .12s ease}
+    .cb-pai-person:hover{border-color:var(--pai-brand);background:var(--pai-soft)}
+    .cb-pai-person:focus-visible{outline:2px solid var(--pai-brand);outline-offset:2px}
+    .cb-pai-person .n{font-weight:600;color:var(--pai-ink);unicode-bidi:plaintext}
+
+    /* ---- the conversation ----
+       A thread that scrolls and a composer pinned under it, because the thing being read grows
+       while it is being written and the box you type in must not move while you watch. */
+    /* ============================================================================================
+       THE CONVERSATION.
+
+       WHAT WAS WRONG WITH IT. The owner called the chat design bad and he was right: a person's
+       sentence was a solid navy pill that read as a BUTTON somebody had pressed, the reply was a
+       grey blob with no author, nothing said who was speaking, and the structured replies — rows
+       of figures, steps, a plan — were poured into the same shapeless box as a one-line sentence.
+       It looked like a debug console, not a part of the product.
+
+       WHAT IT IS NOW, and the reasoning behind each choice:
+
+       · THE ASSISTANT DOES NOT SPEAK IN A BUBBLE. Bubbles are for people talking to people, and
+         this is a system reporting. Its turn is a plain block on the page with a marked leading
+         edge, which is also what lets a table, a list of steps or a plan card sit inside it
+         without fighting a rounded container.
+       · THE PERSON KEEPS THEIR BUBBLE, in the brand tint rather than solid navy, so it reads as
+         something said rather than something clicked.
+       · EVERY TURN IS NAMED. A small mark and a label, because a reply with no author is how a
+         figure gets believed without anybody asking where it came from.
+       · ONE RHYTHM. 1.75 line height, a 68-character measure, and the same 1rem gutter everywhere
+         — the cramped 0.9375/1.65 made Arabic in particular hard to read.
+       ============================================================================================ */
+    /* REDONE 2026-12-07 (owner: «على أسوأ ما يكون»). The thread is THE scrolling part and fills the
+       panel; the person's turn is a brand bubble on one side, the assistant's a white card beside its
+       mark on the other - the same shape as the Report Studio assistant, so all assistants read alike.
+       A card (not a bubble-tail chat blob) still lets a table, steps or a plan sit inside it. */
+    .cb-pai-thread{
+        flex:1 1 auto; min-height:0; overflow-y:auto;
+        padding:1.1rem 1.25rem; display:flex; flex-direction:column; gap:.9rem;
+        background:color-mix(in srgb,var(--bs-primary) 3%,var(--bs-body-bg));
+        scroll-behavior:smooth;
+    }
+    .cb-pai-hello{
+        padding:.85rem 1rem; border:1px dashed var(--bs-gray-300); border-radius:14px; background:var(--bs-body-bg);
+    }
+
+    /* ---- a turn ------------------------------------------------------------------------- */
+    .cb-pai-turn{ display:flex; gap:.55rem; align-items:flex-start }
+    .cb-pai-turn > .cb-pai-msg{ flex:1 1 auto; min-width:0 }
+    .cb-pai-msg{
+        font-size:.92rem; line-height:1.75; white-space:pre-wrap;
+        unicode-bidi:plaintext; word-break:break-word;
+    }
+
+    /* THE PERSON - their bubble, on the far side, in the brand colour. */
+    .cb-pai-msg.me{
+        align-self:flex-end; max-width:85%; background:var(--pai-brand); color:var(--bs-primary-inverse, #fff);
+        border-radius:16px; border-end-end-radius:5px; padding:.6rem .95rem; font-weight:500;
+    }
+
+    /* THE ASSISTANT - a white card beside its mark; structure (tables, steps, plans) lives inside. */
+    .cb-pai-msg.it{
+        background:var(--bs-body-bg); color:var(--pai-ink); border:1px solid var(--pai-line);
+        border-radius:16px; border-start-start-radius:5px; padding:.7rem .95rem;
+        box-shadow:0 1px 2px color-mix(in srgb,var(--bs-gray-900) 4%,transparent);
+    }
+    .cb-pai-msg.it:empty::before{ content:''; }
+    .cb-pai-msg.it .cb-pai-plan{ margin:0 }
+    /* a turn holding a plan card lets the card be the frame; a cancelled (emptied) turn disappears */
+    .cb-pai-msg.it:has(> .cb-pai-planhost > .cb-pai-plan){ padding:0; border:0; background:transparent; box-shadow:none }
+    .cb-pai-turn:has(.cb-pai-planhost:empty){ display:none }
+
+    /* The cursor that says the model is still writing. It is a block, not a spinner: a spinner
+       says "waiting", and this is not waiting — words are arriving. */
+    .cb-pai-msg.it.writing::after{content:'';display:inline-block;width:.5em;height:1em;
+        margin-inline-start:2px;background:var(--pai-brand);vertical-align:-2px;
+        animation:cb-pai-blink 1s steps(2,start) infinite}
+    @@keyframes cb-pai-blink{to{visibility:hidden}}
+
+    /* ---- the box you write in ------------------------------------------------------------ */
+    /* One bordered box holding the text and the send button, lit on focus. */
+    .cb-pai-compose{
+        display:flex; gap:.5rem; align-items:flex-end; padding:.35rem; padding-inline-start:.85rem;
+        border:1px solid var(--bs-gray-300); border-radius:14px; background:var(--bs-body-bg);
+        transition:border-color .15s, box-shadow .15s;
+    }
+    .cb-pai-compose:focus-within{ border-color:var(--pai-brand); box-shadow:0 0 0 3px color-mix(in srgb,var(--bs-primary) 12%,transparent) }
+    .cb-pai-compose textarea{
+        resize:none; max-height:140px; min-height:38px; unicode-bidi:plaintext;
+        font-size:.92rem; line-height:1.6; padding:.5rem 0; background:transparent;
+    }
+    /* ONE frame only: the outer box. The theme still draws a border on the textarea itself (owner
+       2026-12-07: «إطار رمادي في الداخل… مرفوض»), so it is removed in every state. */
+    .cb-pai-compose textarea, .cb-pai-compose textarea:focus, .cb-pai-compose textarea:hover{
+        border:0!important; box-shadow:none!important; outline:0!important; background:transparent!important;
+    }
+    .cb-pai-compose .btn{border-radius:11px; flex:0 0 auto}
+    /* LISTENING: the mic turns solid brand (white glyph, never dark-on-blue) with a soft pulse ring. */
+    .cb-pai-compose [data-pai-mic].on{ background:var(--pai-brand)!important; color:#fff!important;
+        animation:cb-pai-pulse 1.4s ease-out infinite }
+    .cb-pai-compose [data-pai-mic].on i{ color:#fff!important }
+    @@keyframes cb-pai-pulse{ 0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--bs-primary) 45%,transparent)}
+        100%{box-shadow:0 0 0 10px transparent} }
+    /* What the microphone is doing, or why it could not — UNDER the box, never a toast. */
+    .cb-pai-voice-note{ font-size:.8rem; color:var(--pai-ink2); padding:.35rem .25rem 0 }
+    .cb-pai-voice-note.bad{ color:var(--bs-danger) }
+
+    /* An ANSWER, not a plan: no border of the plan's weight, because nothing here is about to be
+       saved and a card that looks like a confirmation invites one. Inside an assistant turn it
+       needs no outline of its own — the turn already has its edge. */
+    .cb-pai-answer{border:0; border-radius:0; background:transparent; padding:0}
+    .cb-pai-answer p{unicode-bidi:plaintext; line-height:1.75}
+    .cb-pai-table th,.cb-pai-table td{padding:.4rem .6rem;unicode-bidi:plaintext}
+
+    /* Arabic free text on an English screen keeps its own direction (and the reverse). */
+    .cb-pai [data-pai-spoken],.cb-pai .cb-pai-row .v,.cb-pai .cb-pai-find,.cb-pai .cb-pai-plan .hd{unicode-bidi:plaintext}
+    @@media (max-width:575.98px){.cb-pai-row{grid-template-columns:1fr}.cb-pai-row .p,.cb-pai-row .w{grid-column:1}}
+</style>
+
+<script>
+(function () {
+    var root = document.getElementById('@(pid)_modal');
+    if (!root) return;
+
+    var urls = {
+        report: root.getAttribute('data-pai-report'),
+        actions: root.getAttribute('data-pai-actions'),
+        plan: root.getAttribute('data-pai-plan'),
+        run: root.getAttribute('data-pai-run'),
+        chat: root.getAttribute('data-pai-chat')
+    };
+    var T = {
+        reading: @Html.Raw(Json.Serialize(L["Reading the screen…"].Value)),
+        failed: @Html.Raw(Json.Serialize(L["The screen could not be read just now."].Value)),
+        confirm: @Html.Raw(Json.Serialize(L["Save this"].Value)),
+        cancel: @Html.Raw(Json.Serialize(L["Cancel"].Value)),
+        working: @Html.Raw(Json.Serialize(L["Saving…"].Value)),
+        willSave: @Html.Raw(Json.Serialize(L["This is what will be saved"].Value)),
+        blocked: @Html.Raw(Json.Serialize(L["This cannot be saved — see what is marked below"].Value)),
+        nothing: @Html.Raw(Json.Serialize(L["Nothing was saved."].Value)),
+        thinking: @Html.Raw(Json.Serialize(L["Working it out…"].Value)),
+        assistant: @Html.Raw(Json.Serialize(L["Assistant"].Value)),
+        notMine: @Html.Raw(Json.Serialize(L["This one is done on its own screen: I can show you the way, not do it for you."].Value)),
+        openScreen: @Html.Raw(Json.Serialize(L["Open the screen"].Value)),
+        thisIsAnAct: @Html.Raw(Json.Serialize(L["That is something to do — here is what it would save."].Value)),
+        fromTheRecord: @Html.Raw(Json.Serialize(L["From the record"].Value)),
+        pickOne: @Html.Raw(Json.Serialize(L["One choice is left before saving — pick it below"].Value)),
+        listening: @Html.Raw(Json.Serialize(L["Listening… press again to stop"].Value)),
+        hearing: @Html.Raw(Json.Serialize(L["Turning your voice into words…"].Value)),
+        voiceOff: @Html.Raw(Json.Serialize(L["The speech service is not available now"].Value)),
+        voiceLong: @Html.Raw(Json.Serialize(L["The recording is too long: say it in under a minute"].Value)),
+        voiceNone: @Html.Raw(Json.Serialize(L["I heard nothing clear. Try again closer to the microphone"].Value)),
+        micDenied: @Html.Raw(Json.Serialize(L["The microphone could not be opened"].Value)),
+        voiceBusy: @Html.Raw(Json.Serialize(L["The speech service is busy right now. Try again in a moment"].Value))
+    };
+
+    // The same table in the other language, and the one line that chooses between them. `replyLang`
+    // is whatever the last server reply said it was written in; until one arrives it is the screen's
+    // own language, so nothing changes for a person who types in the language they are looking at.
+    var TOther = {
+        reading: @Html.Raw(Json.Serialize(otherWords[0])),
+        failed: @Html.Raw(Json.Serialize(otherWords[1])),
+        confirm: @Html.Raw(Json.Serialize(otherWords[2])),
+        cancel: @Html.Raw(Json.Serialize(otherWords[3])),
+        working: @Html.Raw(Json.Serialize(otherWords[4])),
+        willSave: @Html.Raw(Json.Serialize(otherWords[5])),
+        blocked: @Html.Raw(Json.Serialize(otherWords[6])),
+        nothing: @Html.Raw(Json.Serialize(otherWords[7])),
+        thinking: @Html.Raw(Json.Serialize(otherWords[8])),
+        assistant: @Html.Raw(Json.Serialize(otherWords[9])),
+        notMine: @Html.Raw(Json.Serialize(otherWords[10])),
+        openScreen: @Html.Raw(Json.Serialize(otherWords[11])),
+        thisIsAnAct: @Html.Raw(Json.Serialize(otherWords[12])),
+        fromTheRecord: @Html.Raw(Json.Serialize(otherWords[13])),
+        pickOne: @Html.Raw(Json.Serialize(otherWords[14]))
+    };
+    var pageLang = @Html.Raw(Json.Serialize(pageLang));
+    // THE LANGUAGE TRAVELS WITH THE MESSAGE, never in a variable of the panel's own: two
+    // questions can be in flight at once, and a reply that arrives late must still be drawn
+    // in the language IT was written in, not the language of whatever was typed after it.
+    // Measured: an Arabic plan that came back slowly was drawn in English because an English
+    // sentence had been typed while it was still being worked out.
+    function S(k, lang) { return (lang || pageLang) === pageLang ? T[k] : TOther[k]; }
+
+    function el(tag, cls, text) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (text != null) n.textContent = text;
+        return n;
+    }
+
+    // A PERSON IS SHOWN, NEVER A GLYPH STANDING IN FOR ONE. The theme's own symbol, exactly as the
+    // desk's search box draws it: the photograph when there is one, their INITIALS when there is
+    // not. A generic silhouette tells the person at the counter nothing and makes every row look
+    // alike, which on a list of similar names is how the wrong patient gets picked.
+    // THE INITIALS COME FROM THE SERVER, computed by the same helper the desk's own rows use. The
+    // browser does not work them out: "the first letter of the first two words" written twice is
+    // two spellings of the same person, one in the search box and one on the confirmation.
+    function avatar(photo, name, initials, px) {
+        var size = px || 35;
+        var box = el('div', 'symbol symbol-' + size + 'px symbol-circle flex-shrink-0');
+        var letters = initials || '';
+        function fallback() {
+            box.innerHTML = '';
+            box.appendChild(el('span', 'symbol-label fw-bold fs-7 cb-pai-initials', letters));
+        }
+        if (photo) {
+            var img = document.createElement('img');
+            img.src = photo; img.alt = '';
+            img.style.objectFit = 'cover';
+            // A path that 404s must not leave a broken-image frame on a confirmation.
+            img.addEventListener('error', fallback);
+            box.appendChild(img);
+        } else fallback();
+        return box;
+    }
+    // THE ROWS AN ANSWER WAS MADE FROM — THE ONE PLACE THEY ARE DRAWN.
+    //
+    // Both doors show evidence now: the answer door, which has always sent its rows, and the chat
+    // door, which until today sent only the sentence a 4B model wrote ABOUT them. A second copy of
+    // this renderer in the chat branch would be the "no second copies" rule broken in the one place
+    // it matters most — the two doors would start disagreeing about what the record looks like.
+    //
+    // WHY THE CHAT DOOR NEEDED THEM AT ALL. Free text a patient or a supplier typed can instruct the
+    // phrasing model to drop a line or re-characterise it; nothing is written, no act runs, and no
+    // log anywhere records that it happened. The summary cannot be made trustworthy, so it is made
+    // non-authoritative instead: the sentence is the convenience, THESE ROWS ARE THE RECORD, and
+    // anybody who doubts a line can read the line.
+    function drawRows(into, rows) {
+        if (!rows || !rows.length) return;
+        // A ROW ABOUT A PERSON IS DRAWN AS A PERSON. The Ask layer already carries a photo on rows
+        // that have one — the answer to «قائمة الاطباء» arrives with thirteen faces in it — so a
+        // plain table here would throw away what was sent and hand back names that all look alike.
+        var people = rows.filter(function (r) { return r && r.name; }).length === rows.length;
+        if (people) {
+            var list = el('div', 'cb-pai-people mt-3');
+            rows.slice(0, 30).forEach(function (r) {
+                var card = el(r.href ? 'a' : 'div', 'cb-pai-person');
+                if (r.href) { card.href = r.href; card.target = '_top'; }
+                card.appendChild(avatar(r.photo, r.name, r.initials, 40));
+                var who = el('div', 'd-flex flex-column text-start');
+                who.appendChild(el('span', 'n', r.name));
+                // `code` is the surface's own one-line description of the row; when the row instead
+                // carries labelled fields, the first two of them say the most.
+                var sub = r.code || (r.fields || []).slice(0, 2)
+                    .map(function (f) { return f.value; }).filter(Boolean).join(' · ');
+                if (sub) who.appendChild(el('span', 'cb-pai-sub', sub));
+                card.appendChild(who);
+                list.appendChild(card);
+            });
+            into.appendChild(list);
+        } else {
+            var keys = Object.keys(rows[0]);
+            var wrap = el('div', 'table-responsive mt-3');
+            var tbl = el('table', 'table table-row-bordered align-middle gy-2 mb-0 cb-pai-table');
+            var thead = el('thead'), htr = el('tr');
+            keys.forEach(function (k) { htr.appendChild(el('th', 'fs-8 text-gray-600 fw-semibold', k)); });
+            thead.appendChild(htr); tbl.appendChild(thead);
+            var tb = el('tbody');
+            rows.slice(0, 25).forEach(function (r) {
+                var tr = el('tr');
+                keys.forEach(function (k) {
+                    var v = r[k];
+                    tr.appendChild(el('td', 'fs-7',
+                        v === null || v === undefined ? '—'
+                        : (typeof v === 'object' ? JSON.stringify(v) : String(v))));
+                });
+                tb.appendChild(tr);
+            });
+            tbl.appendChild(tb); wrap.appendChild(tbl); into.appendChild(wrap);
+        }
+        if (rows.length > 30) into.appendChild(el('div', 'cb-pai-sub mt-2', '… ' + rows.length));
+    }
+    function q(sel) { return root.querySelector(sel); }
+    // AN ASSISTANT TURN IS SIGNED BY ITS MARK, beside the card - the turn names its author without a
+    // label line over every reply.
+    function itTurn(msg) {
+        var row = el('div', 'cb-pai-turn');
+        msg.setAttribute('data-who', S('assistant'));   // kept: the turn names its speaker (mark + title + aria)
+        var mark = el('span', 'cb-pai-mark cb-pai-mark-sm');
+        mark.title = S('assistant');
+        var g = root.querySelector('[data-pai-glyph] svg');   // the one glyph (_AiGlyph), cloned - never spelled twice
+        if (g) { g = g.cloneNode(true); g.setAttribute('class', 'cb-ai-glyph fs-5'); mark.appendChild(g); }
+        row.appendChild(mark);
+        row.appendChild(msg);
+        return row;
+    }
+
+    // Every call carries the page key, so one set of endpoints serves every screen. The key is not
+    // a permission: the server looks it up in the registered catalogue and re-derives the authority
+    // from the page it finds, so an invented key reaches nothing.
+    var pageKey = @Html.Raw(Json.Serialize(Model.Page));
+    function withPage(url) {
+        return url + (url.indexOf('?') < 0 ? '?' : '&') + 'page=' + encodeURIComponent(pageKey);
+    }
+    function token() {
+        var i = root.querySelector('input[name="__RequestVerificationToken"]');
+        return i ? i.value : '';
+    }
+
+    // ---- the report ---------------------------------------------------------------------------
+    function paint(d) {
+        var spoken = q('[data-pai-spoken]');
+        spoken.textContent = d && d.ok ? (d.spoken || '') : (d && d.message ? d.message : S('failed', d && d.lang));
+
+        var figs = q('[data-pai-figures]');
+        figs.innerHTML = '';
+        ((d && d.figures) || []).forEach(function (f) {
+            var col = el('div', 'col-6 col-sm-4 col-lg-3 col-xl-2');
+            var box = el('div', 'cb-pai-fig' + (f.attention ? ' is-attn' : ''));
+            box.appendChild(el('div', 'v hp-num', f.value));
+            box.appendChild(el('div', 'k', f.label));
+            col.appendChild(box);
+            figs.appendChild(col);
+        });
+
+        var fin = q('[data-pai-findings]');
+        fin.innerHTML = '';
+        ((d && d.findings) || []).forEach(function (f) {
+            var row = el('div', 'cb-pai-find' + (f.attention ? ' is-attn' : ''));
+            var ic = el('i', 'ki-outline ' + (f.attention ? 'ki-information-2' : 'ki-check-circle') + ' fs-4');
+            row.appendChild(ic);
+            row.appendChild(el('span', '', f.text));
+            fin.appendChild(row);
+        });
+    }
+
+    // The same report that fills the Report tab also fills the strip at the top of the
+    // conversation — one fetch, one truth. If the two were fetched separately they could disagree,
+    // and a screen that says two different things about itself is worse than one that says nothing.
+    function paintState(d) {
+        var box = q('[data-pai-state]'), line = q('[data-pai-state-line]'), list = q('[data-pai-state-list]');
+        if (!box) return;
+        if (!d || !d.ok) { box.classList.add('d-none'); return; }
+        line.textContent = d.spoken || '';
+        list.innerHTML = '';
+        (d.findings || []).filter(function (f) { return f.attention; }).slice(0, 4).forEach(function (f) {
+            var li = document.createElement('li');
+            li.textContent = f.text;
+            list.appendChild(li);
+        });
+        box.classList.toggle('d-none', !line.textContent && !list.children.length);
+    }
+
+    function load() {
+        q('[data-pai-spoken]').textContent = S('reading');
+        fetch(withPage(urls.report), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.json(); })
+            .then(function (d) { paint(d); paintState(d); })
+            .catch(function () { paint(null); paintState(null); });
+    }
+
+    // ---- what it can be asked to do ------------------------------------------------------------
+    fetch(withPage(urls.actions), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+            // WHAT THIS SCREEN CAN BE ASKED TO DO, under the one box. Not a tab to discover:
+            // a person who has never used this needs to see that it does anything at all, and a
+            // chip that fills the box teaches the phrasing instead of describing it.
+            var box = q('[data-pai-chips]');
+            if (!box) return;
+            ((d && d.actions) || []).forEach(function (a) {
+                var b = el('button', 'btn btn-sm btn-light-primary py-1 px-4 fs-7', a.title);
+                b.type = 'button';
+                b.title = a.example;
+                b.addEventListener('click', function () {
+                    say.value = a.example;
+                    say.focus();
+                });
+                box.appendChild(b);
+            });
+        }).catch(function () { });
+
+    // ---- planning, then confirming -------------------------------------------------------------
+    //
+    // THE PLAN IS A MESSAGE IN THE CONVERSATION, NOT A SEPARATE PLACE.
+    //
+    // It used to live in its own tab, so saying «حوّل أمر الشراء إلى فاتورة» made the panel JUMP
+    // somewhere else, with the sentence that caused it left behind on a screen you were no longer
+    // looking at. One column, in order: what you said, then what will be saved, then the confirm
+    // button under it. The reading never moves.
+    var planHost = null;
+    function planCard() {
+        // One card per turn: a second plan in the same turn replaces the first rather than
+        // stacking two confirm buttons for the same sentence.
+        if (!planHost || !planHost.isConnected) {
+            // Wrapped in an assistant turn so the plan reads as the assistant speaking rather
+            // than as a dialog that arrived over the conversation.
+            var turn = el('div', 'cb-pai-msg it');
+            turn.setAttribute('aria-label', S('assistant'));
+            // the host is neutral: the plan CARD inside it carries the border, not both (a double frame)
+            planHost = el('div', 'cb-pai-planhost');
+            turn.appendChild(planHost);
+            thread.appendChild(itTurn(turn));
+        }
+        thread.scrollTop = thread.scrollHeight;
+        return planHost;
+    }
+
+    function renderPlan(d) {
+        var host = planCard();
+        host.innerHTML = '';
+        if (!d) { return; }
+
+        // IT WAS "HOW DO I DO THAT?" — the third kind of sentence.
+        //
+        // The server grew this reply and THIS PANEL WAS NEVER TAUGHT TO DRAW IT, so a how-question
+        // fell through to "nothing could be planned" and showed «تعذَّرت قراءة الشاشة». The
+        // understanding was right and the screen said it had failed — which is the same confident
+        // wrongness this whole layer keeps producing, this time in my own markup.
+        //
+        // Nothing here is written documentation: the screen, the permission and the steps are read
+        // back from what each action declares, so a screen that moves takes this answer with it.
+        if (d.kind === 'howto') {
+            var how = el('div', 'cb-pai-answer');
+            how.appendChild(el('p', 'fs-5 fw-semibold text-gray-900 m-0 mb-3', d.spoken || ''));
+            ((d.ways) || []).forEach(function (w) {
+                var way = el('div', 'cb-pai-way');
+                way.appendChild(el('div', 'fw-semibold text-gray-900 mb-1', w.title || ''));
+                if (w.where) {
+                    var wh = el('div', 'cb-pai-sub mb-1');
+                    wh.appendChild(el('i', 'ki-outline ki-geolocation fs-6 me-1'));
+                    wh.appendChild(el('span', '', w.where));
+                    way.appendChild(wh);
+                }
+                if (w.authority) way.appendChild(el('div', 'cb-pai-sub mb-2', w.authority));
+                if (w.steps && w.steps.length) {
+                    var ol = el('ol', 'cb-pai-steps');
+                    w.steps.forEach(function (st) { ol.appendChild(el('li', '', st)); });
+                    way.appendChild(ol);
+                }
+                // The same job said as ONE SENTENCE, which is the whole point of the assistant:
+                // pressing it puts the words in the box rather than walking the screens by hand.
+                if (w.example && w.performed !== false) {
+                    var go = el('button', 'btn btn-sm btn-light-primary mt-2', w.example);
+                    go.type = 'button';
+                    go.addEventListener('click', function () { say.value = w.example; say.focus(); });
+                    way.appendChild(go);
+                }
+                // A JOB THE ASSISTANT CANNOT DO (performed=false) is offered as a PLACE TO GO, never as
+                // a sentence to press: the note says so, and the button opens its screen.
+                // AN ORDER FOR ANOTHER SCREEN (carry): the sentence goes WITH the person, in the link, and
+                // that screen's panel plans it there. The reply's own sentence already says so.
+                if (w.carry && w.url) {
+                    var carry = el('a', 'btn btn-sm btn-primary mt-2', S('openScreen', d.lang));
+                    carry.href = w.url; carry.target = '_top';
+                    carry.insertBefore(el('i', 'ki-outline ki-exit-right-corner fs-5 me-1'), carry.firstChild);
+                    way.appendChild(carry);
+                } else if (w.performed === false) {
+                    way.appendChild(el('div', 'cb-pai-sub mt-2', S('notMine', d.lang)));
+                    if (w.url) {
+                        var open = el('a', 'btn btn-sm btn-light-primary mt-2', S('openScreen', d.lang));
+                        open.href = w.url; open.target = '_top';
+                        open.insertBefore(el('i', 'ki-outline ki-exit-right-corner fs-5 me-1'), open.firstChild);
+                        way.appendChild(open);
+                    }
+                }
+                how.appendChild(way);
+            });
+            if (d.notes) how.appendChild(el('div', 'cb-pai-sub mt-2', d.notes));
+            host.appendChild(how);
+            planHost = null;
+            return;
+        }
+
+        // SEVERAL JOBS IN ONE SENTENCE. One line saying so, then each job as its OWN plan card — its
+        // own fields, its own problems under them, its own confirm. Nothing is saved together: the
+        // owner's rule is that every save asks first and names what it saves.
+        if (d.kind === 'steps') {
+            var intro = el('div', 'cb-pai-answer');
+            intro.appendChild(el('p', 'fs-6 fw-semibold text-gray-900 m-0', d.spoken || ''));
+            host.appendChild(intro);
+            (d.steps || []).forEach(function (s) { planHost = null; renderPlan(s); });
+            planHost = null;
+            return;
+        }
+
+        // IT WAS A QUESTION, AND THE ASSISTANT ANSWERED IT. The person asked for something this
+        // screen cannot DO, and the half of the assistant that answers had the answer. One box,
+        // two halves: nothing is saved by an answer, so there is no plan and no confirm button.
+        if (d.kind === 'answer') {
+            var ans = el('div', 'cb-pai-answer');
+            if (d.understood) ans.appendChild(el('div', 'cb-pai-sub mb-2', d.understood));
+            ans.appendChild(el('p', 'fs-5 fw-semibold text-gray-900 m-0', d.spoken || ''));
+            // THE PAGE'S WORKED-OUT LINES. «أطول انتظار» and «التالي المنتظر» are computed exactly
+            // in C# because a small model gets them wrong; they were being computed and then
+            // dropped between the server and this panel, so the panel showed the list and withheld
+            // the one line somebody actually wanted. Above the rows, because they are the answer
+            // and the rows are the evidence.
+            if (d.facts && d.facts.length) {
+                var fx = el('ul', 'cb-pai-facts mt-2 mb-0 ps-3');
+                d.facts.forEach(function (f) { if (f) fx.appendChild(el('li', 'cb-pai-sub', f)); });
+                if (fx.childNodes.length) ans.appendChild(fx);
+            }
+            drawRows(ans, d.rows);
+            if (d.notes) ans.appendChild(el('div', 'cb-pai-sub mt-3', d.notes));
+            host.appendChild(ans);
+            return;
+        }
+
+        // Nothing could be planned: say so, and offer what this screen CAN be asked.
+        if (!d.ok && (!d.fields || !d.fields.length)) {
+            var note = el('div', 'cb-pai-find is-attn');
+            note.appendChild(el('i', 'ki-outline ki-information-2 fs-4'));
+            note.appendChild(el('span', '', d.message || S('failed', d.lang)));
+            host.appendChild(note);
+            return;
+        }
+
+        var card = el('div', 'cb-pai-plan');
+        // A BLOCKED PLAN DOES NOT SAY "this is what will be saved". Nothing will be. The header of a
+        // plan that cannot run has to say so, or the person reads the fields as a done deal and goes
+        // looking for the button.
+        // ...BUT A PLAN WAITING ON ONE PICK IS A QUESTION, NOT A FAILURE. "This cannot be saved" over
+        // a card whose only gap is "which account?" read as an error to a person who had said nothing
+        // wrong (measured on the receipts screen). When choices are offered and at most one field is
+        // marked, the heading asks for the pick; two marked fields still mean it cannot be saved.
+        var marked = (d.fields || []).filter(function (f) { return !!f.problem; }).length;
+        var asking = !d.ok && d.choices && d.choices.length && marked <= 1;
+        card.appendChild(el('div', 'hd', d.ok ? (d.summary || S('willSave', d.lang)) : S(asking ? 'pickOne' : 'blocked', d.lang)));
+        // ONE STEP OF SEVERAL: its number and the words it was planned from, so the person can see
+        // which part of their sentence this card is.
+        if (d.step) {
+            var which = el('div', 'cb-pai-sub mb-2');
+            which.appendChild(el('span', 'badge badge-light-primary me-2', String(d.step)));
+            which.appendChild(el('span', '', d.said || ''));
+            card.insertBefore(which, card.firstChild);
+        }
+
+        (d.fields || []).forEach(function (f) {
+            // is-bad stops the act; is-warn must be read and does not. Both sit UNDER the field
+            // they belong to, which is the owner's standing rule for every form in the product.
+            var row = el('div', 'cb-pai-row' + (f.problem ? ' is-bad' : (f.warning ? ' is-warn' : '')));
+            row.appendChild(el('div', 'k', f.label));
+
+            // photo === null means "not a person". An empty string means a person with no picture,
+            // which still gets a face-shaped place with their initials in it.
+            if (f.photo === null || f.photo === undefined) {
+                row.appendChild(el('div', 'v', f.value || '—'));
+            } else {
+                var who = el('div', 'v d-flex align-items-center gap-3');
+                who.appendChild(avatar(f.photo, f.value, f.initials, 35));
+                var names = el('div', 'd-flex flex-column');
+                names.appendChild(el('span', '', f.value || '—'));
+                if (f.detail) names.appendChild(el('span', 'cb-pai-sub', f.detail));
+                who.appendChild(names);
+                row.appendChild(who);
+            }
+            if (f.problem) row.appendChild(el('div', 'p', f.problem));
+            else if (f.warning) row.appendChild(el('div', 'w', f.warning));
+            card.appendChild(row);
+        });
+
+        var foot = el('div', 'cb-pai-foot');
+        if (d.ok && d.planId) {
+            // THE CONFIRMATION IS THIS CARD. The button names the act; it never says "OK".
+            var go = el('button', 'btn btn-primary', S('confirm', d.lang));
+            go.type = 'button';
+            var cancel = el('button', 'btn btn-light', S('cancel', d.lang));
+            cancel.type = 'button';
+            cancel.addEventListener('click', function () { host.innerHTML = ''; });
+            go.addEventListener('click', function () {
+                go.disabled = true; cancel.disabled = true; go.textContent = S('working', d.lang);
+                fetch(urls.run, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'RequestVerificationToken': token(),
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify({ planId: d.planId, page: pageKey })
+                }).then(function (r) { return r.json(); }).then(function (res) {
+                    host.innerHTML = '';
+                    var done = el('div', 'cb-pai-find' + (res && res.ok ? '' : ' is-attn'));
+                    done.appendChild(el('i', 'ki-outline ' + (res && res.ok ? 'ki-check-circle' : 'ki-information-2') + ' fs-4'));
+                    done.appendChild(el('span', '', (res && res.message) || S('nothing', res && res.lang)));
+                    host.appendChild(done);
+                    planHost = null;   // the turn is finished; the next one gets its own card
+                    if (res && res.ok) {
+                        load();
+                        if (window.cbDeskRefresh) window.cbDeskRefresh();
+                        // THE SCREEN BEHIND THE PANEL CHANGED TOO. A voucher posted from here was in
+                        // the assistant's report and missing from the list beside it until a manual
+                        // reload (measured on Payments). One event; every cbServerList list listens.
+                        document.dispatchEvent(new CustomEvent('cb:data-changed', { detail: { page: pageKey } }));
+                    }
+                }).catch(function () {
+                    go.disabled = false; cancel.disabled = false; go.textContent = S('confirm', d.lang);
+                });
+            });
+            foot.appendChild(go);
+            foot.appendChild(cancel);
+            card.appendChild(foot);
+        }
+        // A BLOCKED PLAN GETS NO FOOTER AT ALL. It had one saying "nothing was saved", which is a
+        // past tense about a thing nobody attempted — the header already says it cannot be saved and
+        // the field already says why. A third sentence only makes the card harder to read.
+        host.appendChild(card);
+
+        // THE WAY OUT OF A BLOCKED PLAN, AS THINGS TO PRESS.
+        //
+        // When a name is shared, the server sends back the people it could be. Printing them as
+        // prose and asking for a file number is what made the owner say the assistant had not
+        // understood him — he has the NAME, not the number. Each one is a button, and pressing it
+        // re-asks the same act with that patient's file number, which can only match one row.
+        if (!d.ok && d.choices && d.choices.length) {
+            var pick = el('div', 'cb-pai-people mt-3');
+            d.choices.forEach(function (c) {
+                var b = el('button', 'cb-pai-person');
+                b.type = 'button';
+                b.appendChild(avatar(c.photo, c.label, c.initials, 40));
+                var who = el('div', 'd-flex flex-column text-start');
+                who.appendChild(el('span', 'n', c.label));
+                if (c.detail) who.appendChild(el('span', 'cb-pai-sub', c.detail));
+                b.appendChild(who);
+                b.addEventListener('click', function () {
+                    // Pressing a choice says it in the person's own box, so the transcript shows
+                    // what was asked rather than a plan appearing from nowhere.
+                    planHost = null;
+                    bubble('me', c.label);
+                    plan(c.question);
+                });
+                pick.appendChild(b);
+            });
+            host.appendChild(pick);
+        }
+    }
+
+    function plan(words) {
+        var text = (words || '').trim();
+        if (text.length < 2) return;
+        var host = planCard();
+        host.innerHTML = '';
+        var busy = el('div', 'cb-pai-find');
+        busy.appendChild(el('i', 'ki-outline ki-loading fs-4'));
+        busy.appendChild(el('span', '', S('thinking')));
+        host.appendChild(busy);
+
+        fetch(withPage(urls.plan) + '&q=' + encodeURIComponent(text),
+              { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.json(); }).then(renderPlan)
+            .catch(function () { renderPlan(null); });
+    }
+
+    var refresh = q('[data-pai-refresh]');
+    if (refresh) refresh.addEventListener('click', load);
+
+    // ---- the conversation ---------------------------------------------------------------------
+    //
+    // ONE CONVERSATION PER TAB, remembered on the server under the signed-in identity. The id is
+    // invented here and is therefore worthless on its own: the store is keyed by the user too, so
+    // a guessed id reaches nobody else's words.
+    var convId = (function () {
+        var k = 'cb-pai-conv:@Model.Page';
+        try { var v = sessionStorage.getItem(k); if (v) return v; } catch (e) { }
+        var v2 = String(Date.now()) + Math.random().toString(36).slice(2, 8);
+        try { sessionStorage.setItem(k, v2); } catch (e) { }
+        return v2;
+    })();
+
+    var thread = q('[data-pai-thread]');
+    var say = q('[data-pai-say]');
+    var sendBtn = q('[data-pai-send]');
+    var streaming = null;   // the EventSource of the reply being written
+
+    // EVERY ASSISTANT TURN IS SIGNED. A reply with no author is how a figure gets believed
+    // without anyone asking where it came from — and on this screen the figures are real money.
+    function bubble(cls, text) {
+        var b = el('div', 'cb-pai-msg ' + cls, text || '');
+        if (cls.indexOf('it') === 0) { b.setAttribute('aria-label', S('assistant')); thread.appendChild(itTurn(b)); }
+        else thread.appendChild(b);
+        thread.scrollTop = thread.scrollHeight;
+        return b;
+    }
+
+    function stopStream() {
+        if (streaming) { try { streaming.close(); } catch (e) { } streaming = null; }
+        sendBtn.disabled = false;
+    }
+
+    function send() {
+        var text = (say.value || '').trim();
+        if (!text || streaming) return;
+        say.value = '';
+        say.style.height = 'auto';
+        bubble('me', text);
+
+        var out = bubble('it writing', '');
+        sendBtn.disabled = true;
+
+        var url = withPage(urls.chat) + '&q=' + encodeURIComponent(text)
+            + '&c=' + encodeURIComponent(convId);
+        var es = new EventSource(url);
+        streaming = es;
+        var got = '';
+
+        es.addEventListener('token', function (e) {
+            try { got += (JSON.parse(e.data).t || ''); } catch (err) { return; }
+            // the model writes markdown emphasis; the panel shows plain text, so the stars go
+            out.textContent = got.replace(/\*\*|__/g, '');
+            thread.scrollTop = thread.scrollHeight;
+        });
+
+        // IT WAS AN ACT, NOT A QUESTION. Nothing is saved by a sentence: the words go to the plan
+        // machinery and the person sees the same card, field by field, with the confirm button.
+        es.addEventListener('act', function (e) {
+            var ev = {};
+            try { ev = JSON.parse(e.data); } catch (err) { }
+            var asked = ev.question || '';
+            out.classList.remove('writing');
+            out.textContent = S('thisIsAnAct', ev.lang);
+            stopStream();
+            // Straight into the plan, in this same column, under the sentence that caused it.
+            plan(asked);
+        });
+
+        // IT WAS "HOW DO I…?" The server says so itself (event: howto) with the very payload the plan
+        // endpoint returns for kind:"howto", so the empty streaming turn goes and the ways are drawn
+        // by the same renderer - nothing is announced as an act, so nothing needs retracting.
+        es.addEventListener('howto', function (e) {
+            var d; try { d = JSON.parse(e.data); } catch (err) { return; }
+            d.kind = 'howto';
+            var row = out.closest ? out.closest('.cb-pai-turn') : null;
+            (row || out).remove();
+            planHost = null;
+            renderPlan(d);
+        });
+
+        // THE ROWS THE SENTENCE WAS MADE FROM, under the sentence.
+        //
+        // The model's prose is a convenience and these rows are the record, so they are drawn by
+        // the same function the answer door uses — one renderer, one idea of what a record looks
+        // like. Without them a summary that quietly dropped a line would be the only thing anybody
+        // ever saw: it writes nothing, runs no act and leaves no log, so there would be nothing
+        // else to check it against.
+        es.addEventListener('evidence', function (e) {
+            var d; try { d = JSON.parse(e.data); } catch (err) { return; }
+            if (!d.rows || !d.rows.length) return;
+            var box = el('div', 'cb-pai-evidence');
+            box.appendChild(el('div', 'cb-pai-sub', S('fromTheRecord', d.lang)));
+            drawRows(box, d.rows);
+            out.appendChild(box);
+            thread.scrollTop = thread.scrollHeight;
+        });
+
+        es.addEventListener('done', function () {
+            out.classList.remove('writing');
+            if (!got) out.textContent = S('failed');
+            stopStream();
+        });
+
+        es.onerror = function () {
+            out.classList.remove('writing');
+            if (!got) out.textContent = S('failed');
+            stopStream();
+        };
+    }
+
+    sendBtn.addEventListener('click', send);
+
+    // ---- SPEAK INSTEAD OF TYPING ----------------------------------------------------------------
+    // Press to record, press again to stop (or it stops itself at a minute, under the server's limit).
+    // The recording goes to Ai/Hear — the local speech service, under this screen's own read permission
+    // — and the words come back into the box and are SENT the normal way, so a spoken act is still a
+    // plan the person confirms. Problems are said under the box, never as a toast.
+    (function () {
+        var mic = q('[data-pai-mic]'), note = q('[data-pai-voice-note]');
+        if (!mic || !navigator.mediaDevices || !window.MediaRecorder) return;   // no recorder: no button
+        mic.classList.remove('d-none');
+        var rec = null, chunks = [], timer = null;
+        function tell(text, bad) {
+            if (!text) { note.classList.add('d-none'); note.textContent = ''; return; }
+            note.textContent = text; note.classList.toggle('bad', !!bad); note.classList.remove('d-none');
+        }
+        function idle() { mic.classList.remove('on'); mic.disabled = false; if (timer) { clearTimeout(timer); timer = null; } }
+        mic.addEventListener('click', function () {
+            if (rec && rec.state === 'recording') { rec.stop(); return; }
+            if (streaming) return;
+            tell('');
+            navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+                var mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4']
+                    .find(function (m) { return MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m); }) || '';
+                chunks = [];
+                rec = mime ? new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 32000 }) : new MediaRecorder(stream);
+                rec.ondataavailable = function (ev) { if (ev.data && ev.data.size) chunks.push(ev.data); };
+                rec.onstop = function () {
+                    stream.getTracks().forEach(function (t) { t.stop(); });
+                    mic.classList.remove('on'); mic.disabled = true;
+                    tell(S('hearing'));
+                    var fd = new FormData();
+                    fd.append('page', pageKey);
+                    fd.append('audio', new Blob(chunks, { type: rec.mimeType || 'audio/webm' }), 'voice.webm');
+                    fetch(mic.getAttribute('data-pai-hear'), {
+                        method: 'POST', credentials: 'same-origin', body: fd,
+                        headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-No-Busy': '1', 'RequestVerificationToken': token() }
+                    }).then(function (r) { return r.ok ? r.json() : { ok: false, code: r.status === 403 ? 'forbidden' : 'not_available' }; })
+                      .catch(function () { return { ok: false, code: 'not_available' }; })
+                      .then(function (res) {
+                          idle();
+                          if (res && res.ok && res.text) { tell(''); say.value = res.text; send(); return; }
+                          var c = res && res.code;
+                          tell(c === 'too_long' ? S('voiceLong') : c === 'busy' ? S('voiceBusy') : (c === 'nothing_heard' || c === 'empty') ? S('voiceNone') : S('voiceOff'), true);
+                      });
+                };
+                rec.start();
+                mic.classList.add('on');
+                tell(S('listening'));
+                timer = setTimeout(function () { if (rec && rec.state === 'recording') rec.stop(); }, 60000);
+            }).catch(function () { idle(); tell(S('micDenied'), true); });
+        });
+    })();
+    say.addEventListener('input', function () {
+        say.style.height = 'auto';
+        say.style.height = Math.min(say.scrollHeight, 140) + 'px';
+    });
+    // Enter sends; Shift+Enter is a new line — the shape every chat box has, so nobody has to learn it.
+    say.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+    });
+    q('[data-pai-new]').addEventListener('click', function () {
+        try { sessionStorage.removeItem('cb-pai-conv:@Model.Page'); } catch (e) { }
+        location.reload();
+    });
+
+    // READ THE SCREEN WHEN IT IS OPENED, NOT WHEN THE PAGE LOADS. A report fetched behind a closed
+    // modal is a request nobody asked for and a figure that is already stale by the time anyone
+    // looks at it. Opening it again re-reads, so what is shown is the board as it stands now.
+    root.addEventListener('show.bs.offcanvas', load);
+
+    // =============================================================================================
+    // ONE BOX, NOT THREE.
+    //
+    // A person on a stock screen had three places to ask the same question: the search box in the
+    // header, the general assistant button beside it, and this panel. Nobody can be expected to
+    // know which of three listeners is the right one to talk to, and the product cannot explain it
+    // either — they are the same question to the person asking.
+    //
+    // So the HEADER BOX becomes the one door, and on a screen that has its own assistant it opens
+    // THIS one: the panel that knows which screen you are standing on, which is strictly more than
+    // the general one knows. On a screen with no page assistant nothing changes and the general
+    // assistant answers exactly as before — this takes a surface away from nobody.
+    //
+    // Installed on 'load' rather than inline because the general assistant defines window.cbAi in
+    // its own script and the order of the two partials in a layout is not ours to depend on. The
+    // previous object is kept and delegated to, so anything else it offers still works.
+    // =============================================================================================
+    // Marks this document as one that HAS a page assistant, which is what the rule above keys on.
+    document.documentElement.classList.add('cb-pai-host');
+
+    window.addEventListener('load', function () {
+        var general = window.cbAi || {};
+        window.cbAi = Object.assign({}, general, {
+            ask: function (text) {
+                var t = (text || '').trim();
+                try {
+                    var oc = window.bootstrap && window.bootstrap.Offcanvas
+                        ? window.bootstrap.Offcanvas.getOrCreateInstance(root) : null;
+                    if (oc) oc.show();
+                } catch (e) {
+                    // The panel could not be opened — hand the question back to the general
+                    // assistant rather than swallowing it. A question that vanishes is worse than
+                    // one answered by the wrong surface.
+                    if (general.ask) return general.ask(text);
+                }
+                if (!t) return;
+                // After the panel is up, put the words in its own box and send them, so the
+                // question goes through the SAME path a typed one does — routing, gate and all.
+                setTimeout(function () {
+                    if (!say) { if (general.ask) general.ask(t); return; }
+                    say.value = t;
+                    send();
+                }, 180);
+            }
+        });
+
+        // ARRIVED WITH A SENTENCE. Another screen's assistant sent the person here because the order
+        // they gave is done on THIS screen (`#ai=…`, see PageAiEndpoints.Elsewhere). It is put in this
+        // panel's box and sent down the ordinary path — this screen's routing, its gate, its plan — and
+        // nothing is saved until the person presses Save. The fragment is cleared first so a reload
+        // or a back-navigation does not ask again. A link somebody crafted can do no more than fill
+        // the box: the plan is shown, and it is the person who confirms or not.
+        // A BACKGROUND AGENT'S LINK carries both languages (`#ai=<ar>&ai-en=<en>`): it was written before anybody
+        // knew which language the reader works in, so this screen takes the half that matches its own.
+        var carried = /^#ai=([^&]+)(?:&ai-en=(.+))?$/.exec(location.hash || '');
+        if (carried) {
+            var sentence = '';
+            var pick = (!@(isAr ? "true" : "false") && carried[2]) ? carried[2] : carried[1];
+            try { sentence = decodeURIComponent(pick).slice(0, 400); } catch (e) { sentence = ''; }
+            try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { }
+            if (sentence.trim()) window.cbAi.ask(sentence);
+        }
+    });
+})();
+</script>

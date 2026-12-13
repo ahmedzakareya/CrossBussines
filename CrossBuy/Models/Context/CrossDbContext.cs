@@ -932,6 +932,10 @@ namespace CrossBuy.Models.Context
         public DbSet<Accounting.AccountingPeriodAudit> AccountingPeriodAudits { get; set; }   // period close/reopen history
         public DbSet<Accounting.JournalEntry> JournalEntries { get; set; }
         public DbSet<Accounting.JournalEntryLine> JournalEntryLines { get; set; }
+        public DbSet<Accounting.RecurringJournal> RecurringJournals { get; set; }           // accounting_phase1_recurring_journals.sql
+        public DbSet<Accounting.RecurringJournalLine> RecurringJournalLines { get; set; }
+        public DbSet<Accounting.RecurringJournalRun> RecurringJournalRuns { get; set; }
+        public DbSet<Accounting.JournalAutoReversal> JournalAutoReversals { get; set; }
         public DbSet<Accounting.NumberSequence> NumberSequences { get; set; }
         public DbSet<Accounting.CostCenter> CostCenters { get; set; }
         public DbSet<Accounting.Project> Projects { get; set; }
@@ -969,6 +973,15 @@ namespace CrossBuy.Models.Context
         public DbSet<Tasks.TaskDependency> TaskDependencies { get; set; }
         public DbSet<Tasks.TaskTemplate> TaskTemplates { get; set; }
         public DbSet<Tasks.TaskTemplateItem> TaskTemplateItems { get; set; }             // C1 append-only field-level audit
+        public DbSet<Tasks.TaskType> TaskTypes { get; set; }                       // Tasks Hub: per-company task-type catalogue
+        public DbSet<Tasks.TaskTeam> TaskTeams { get; set; }                       // Tasks Hub: assign to a team
+        public DbSet<Tasks.TaskTeamMember> TaskTeamMembers { get; set; }
+        public DbSet<Tasks.TaskHandover> TaskHandovers { get; set; }
+        public DbSet<Tasks.TaskRecurrence> TaskRecurrences { get; set; }          // Tasks Hub §10 (slice 003): recurring-task definitions
+        public DbSet<Platform.EntityFollower> EntityFollowers { get; set; }       // Tasks Hub §10 (slice 003): platform followers of any record
+        public DbSet<Tasks.TaskSkill> TaskSkills { get; set; }                    // Tasks Hub §10.10 (slice 004): a manager's qualified/excluded word per person and type
+        public DbSet<Tasks.TaskTypeCourse> TaskTypeCourses { get; set; }          // Tasks Hub §10.10 (slice 004): a course that qualifies for a task type
+        public DbSet<Tasks.TaskTypeStage> TaskTypeStages { get; set; }            // Tasks Hub §10.12 (slice 006): a task type's own stages
         public DbSet<Accounting.PostingRule> PostingRules { get; set; }
         public DbSet<Accounting.AccountingUserRole> AccountingUserRoles { get; set; }
         public DbSet<Accounting.AccountingSettings> AccountingSettings { get; set; }
@@ -992,6 +1005,7 @@ namespace CrossBuy.Models.Context
         public DbSet<Accounting.SalesReturnLine> SalesReturnLines { get; set; }
         public DbSet<Accounting.PurchaseInvoice> PurchaseInvoices { get; set; }
         public DbSet<Accounting.PurchaseInvoiceLine> PurchaseInvoiceLines { get; set; }
+        public DbSet<Accounting.AiVendorItemAlias> AiVendorItemAliases { get; set; }   // what the invoice reader learned (ai_invoice_reading_001.sql)
         public DbSet<Accounting.PurchaseReturn> PurchaseReturns { get; set; }
         public DbSet<Accounting.PurchaseReturnLine> PurchaseReturnLines { get; set; }
         public DbSet<Accounting.Receipt> Receipts { get; set; }
@@ -1095,6 +1109,8 @@ namespace CrossBuy.Models.Context
         public DbSet<Inventory.StockCostLayer> StockCostLayers { get; set; }
         public DbSet<Inventory.InventoryReconcileLog> InventoryReconcileLogs { get; set; }
         public DbSet<Inventory.StockBatch> StockBatches { get; set; }
+        public DbSet<Pos.FoodSafetyLog> FoodSafetyLogs { get; set; }
+        public DbSet<Inventory.AutoReplenishConfig> AutoReplenishConfigs { get; set; }
         public DbSet<Inventory.StockSerial> StockSerials { get; set; }
         // ---- Inventory Phase I3: procurement ----
         public DbSet<Inventory.PurchaseOrder> PurchaseOrders { get; set; }

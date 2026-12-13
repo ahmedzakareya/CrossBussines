@@ -208,7 +208,7 @@
                                 <div class="row">
                                     <div class="col-md-4 mb-5"><label class="required fw-semibold fs-6 mb-2">@Localizer["Item code"]</label><input name="ItemCode" id="f_code" class="form-control form-control-solid" value="@Model.ItemCode" required /></div>
                                     <div class="col-md-4 mb-5"><label class="required fw-semibold fs-6 mb-2">@Localizer["Barcode"]</label>
-                                        <div class="input-group"><input name="Barcode" id="f_barcode" class="form-control form-control-solid" value="@Model.Barcode" required /><button type="button" class="btn btn-light-primary" id="genBarcode" title="@Localizer["Generate"]"><i class="ki-outline ki-barcode fs-4"></i></button></div></div>
+                                        <div class="input-group"><input name="Barcode" id="f_barcode" class="form-control form-control-solid" value="@Model.Barcode" required /><button type="button" class="btn btn-light-primary" id="genBarcode" title="@Localizer["Generate"]"><i class="ki-outline ki-barcode fs-4"></i></button></div><div class="text-danger fs-7 mt-1 d-none" id="genBarcodeErr"></div></div>
                                     <div class="col-md-4 mb-5"><label class="required fw-semibold fs-6 mb-2">@SR["Type"]</label><select name="ItemType" class="form-select form-select-solid" data-control="select2" data-hide-search="true">@foreach (var t in itemTypes) { <option value="@t.v" selected="@(typeOf()==t.v)">@(isAr ? t.ar : t.en)</option> }</select></div>
                                 </div>
                                 <div class="row">
@@ -450,9 +450,18 @@
   // ---- barcode generator ----
   var b = document.getElementById('genBarcode');
   if (b) b.addEventListener('click', function(){
-    var t = document.getElementById('f_barcode');
-    var n = '200'; for (var i=0;i<10;i++) n += Math.floor(Math.random()*10);
-    t.value = n;
+    // The server picks it: a number outside every branch scale range and on no other item, which is
+    // what the writer will accept. A random «200…» made here was refused wherever a scale used «2».
+    var t = document.getElementById('f_barcode'), err = document.getElementById('genBarcodeErr');
+    b.disabled = true;
+    fetch('@Url.Action("NewBarcode", "Inventory")', { headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-No-Busy': '1' } })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.ok) { t.value = d.barcode; err.classList.add('d-none'); err.textContent = ''; }
+        else { err.textContent = (d && d.message) || ''; err.classList.remove('d-none'); }
+      })
+      .catch(function () { err.textContent = '@(isAr ? "تعذّر توليد الباركود الآن؛ حاول مرة أخرى." : "The barcode could not be generated just now; try again.")'; err.classList.remove('d-none'); })
+      .then(function () { b.disabled = false; });
   });
 
   // ---- composite toggle ----

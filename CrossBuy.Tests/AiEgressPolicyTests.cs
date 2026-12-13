@@ -170,6 +170,7 @@ namespace CrossBuy.Tests
         [InlineData(AiEgressPurpose.CallSummary, AiEgressDestinationClass.ApprovedExternalProcessor, false)]
         [InlineData(AiEgressPurpose.ChatAssistance, AiEgressDestinationClass.Internal, false)]   // personal data: no; its free text is allowed by the matrix itself
         [InlineData(AiEgressPurpose.QuestionUnderstanding, AiEgressDestinationClass.Internal, false)]
+        [InlineData(AiEgressPurpose.DocumentReading, AiEgressDestinationClass.Internal, false)]   // an invoice photo is business text; a person's data is still refused
         [InlineData(AiEgressPurpose.CashflowForecast, AiEgressDestinationClass.Internal, false)]
         public async Task Personal_data_goes_only_inside_and_only_to_transcribe_speech(
             AiEgressPurpose purpose, AiEgressDestinationClass destination, bool expectAllowed)
@@ -180,6 +181,18 @@ namespace CrossBuy.Tests
             Assert.Equal(expectAllowed, d.Allowed);
             if (!expectAllowed)
                 Assert.Equal(AiEgressDenyReason.ClassificationNotPermittedAtDestination, d.Reason);
+        }
+
+        // Reading a photographed supplier invoice (owner, 2026-12-10): business text, inside only.
+        [Theory]
+        [InlineData(AiEgressDestinationClass.Internal, true)]
+        [InlineData(AiEgressDestinationClass.ApprovedExternalProcessor, false)]
+        public async Task A_supplier_invoice_is_read_inside_only(AiEgressDestinationClass destination, bool expectAllowed)
+        {
+            var d = await Policy(User(CompanyA)).EvaluateAsync(
+                Req(purpose: AiEgressPurpose.DocumentReading, classification: AiDataClassification.FreeTextBusinessContent, destination: destination));
+
+            Assert.Equal(expectAllowed, d.Allowed);
         }
 
         // An UNAPPROVED external destination takes nothing at all, whatever the classification.

@@ -49,7 +49,7 @@ namespace CrossBuy.Tests
 
             public async Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(
                 int companyId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes,
-                int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null)
+                int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null, string? channel = null)
             {
                 InvoiceCalls++;
                 var inv = new SalesInvoice
@@ -64,7 +64,7 @@ namespace CrossBuy.Tests
 
             public async Task<(bool ok, string? error)> CreateReceiptAsync(
                 int companyId, int customerId, DateTime date, decimal amount, string method, int cashAccountId,
-                string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null)
+                string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null, string? channel = null)
             {
                 ReceiptCalls++;
                 // Models the real failure this defect was found through: the settlement account is not
@@ -95,7 +95,7 @@ namespace CrossBuy.Tests
             public Task<CustomerAnalytics> GetCustomerAnalyticsAsync(int companyId) => throw No();
             public Task<List<SalesReturn>> GetSalesReturnsAsync(int companyId) => throw No();
             public Task<SalesReturn?> GetSalesReturnAsync(int companyId, int id) => throw No();
-            public Task<(bool ok, string? error, SalesReturn? ret)> CreateSalesReturnAsync(int companyId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate) => throw No();
+            public Task<(bool ok, string? error, SalesReturn? ret)> CreateSalesReturnAsync(int companyId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate, string? channel) => throw No();
             public Task<(bool ok, string? error, SalesReturn? ret)> EditSalesReturnAsync(int companyId, int returnId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate) => throw No();
         }
 

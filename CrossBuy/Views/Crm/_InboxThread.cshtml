@@ -21,7 +21,7 @@
                     <option value="">@T["No owner"]</option>
                     @foreach (var p in people) { <option value="@p.EmployeeId" selected="@(p.EmployeeId == c.OwnerEmployeeId)">@p.Name</option> }
                 </select>
-                @if (c.Status != "Closed") { <button type="button" class="btn btn-sm btn-light-success" data-status="Closed"><i class="ki-outline ki-check fs-5"></i>@T["Close"]</button> }
+                @if (c.Status != "Closed") { <button type="button" class="btn btn-sm btn-light-primary" data-status="Closed"><i class="ki-outline ki-check fs-5"></i>@T["Close"]</button> }
                 else { <button type="button" class="btn btn-sm btn-light-primary" data-status="Open">@T["Reopen"]</button> }
             </div>
         }

@@ -18,11 +18,10 @@ namespace CrossBuy.Controllers
     {
         private readonly ICalendarService _cal;
         private readonly IEmployeeService _employees;
-        private readonly ICommService _comm;
-        private readonly IWebHostEnvironment _env;
         private readonly IStringLocalizer<SharedResources> _sr;
-        private readonly INotificationService _notify;
-        private readonly IHubContext<NotificationsHub> _hub;
+        // After-save announcements (bell, e-mail invitation, refetch signal) — moved out of this controller
+        // so the assistant's meeting act uses the same code. See BL/CalendarInvitations.cs.
+        private readonly ICalendarInvitations _invitations;
         private readonly CrossDbContext _db;
         // Recurrence, time zone, resources, conflicts and availability. Read-only over CalendarEvents;
         // it writes only its own satellite tables, so the existing calendar path is untouched.
@@ -32,15 +31,14 @@ namespace CrossBuy.Controllers
         private readonly ICalendarAccessService _calendarAccess;
         private readonly CrossBuy.BL.Platform.IBusinessContextAccessor _businessContexts;
 
-        public CalendarController(ICalendarService cal, IEmployeeService employees, ICommService comm, IWebHostEnvironment env,
-            IStringLocalizer<SharedResources> sr, INotificationService notify, IHubContext<NotificationsHub> hub, CrossDbContext db,
+        public CalendarController(ICalendarService cal, IEmployeeService employees, ICalendarInvitations invitations,
+            IStringLocalizer<SharedResources> sr, CrossDbContext db,
             CrossBuy.BL.TasksCalendar.ICalendarSchedulingService scheduling,
             ICalendarAccessService calendarAccess, CrossBuy.BL.Platform.IBusinessContextAccessor businessContexts)
-        { _cal = cal; _employees = employees; _comm = comm; _env = env; _sr = sr; _notify = notify; _hub = hub; _db = db; _scheduling = scheduling; _calendarAccess = calendarAccess; _businessContexts = businessContexts; }
+        { _cal = cal; _employees = employees; _invitations = invitations; _sr = sr; _db = db; _scheduling = scheduling; _calendarAccess = calendarAccess; _businessContexts = businessContexts; }
 
         // Real-time signal: tell every open calendar in the company to refetch (visibility is enforced server-side).
-        private Task BroadcastCalendarChangedAsync(int companyId) =>
-            _hub.Clients.Group(NotificationsHub.CompanyGroupFor(companyId)).SendAsync("calendarChanged");
+        private Task BroadcastCalendarChangedAsync(int companyId) => _invitations.ChangedAsync(companyId);
 
         private async Task<(int empId, int companyId)?> MeAsync()
         {
@@ -125,25 +123,9 @@ namespace CrossBuy.Controllers
                     AllDay = allDay, StartAt = start, EndAt = end,
                     Scope = scope == "Company" ? "Company" : "Personal", Attendees = att
                 });
-                int invited = 0;
-                if (att.Count > 0)
-                {
-                    // in-app notification (bell + real-time) to each invited attendee, except the owner
-                    foreach (var aid in att.Where(a => a != me.Value.empId).Distinct())
-                    {
-                        try
-                        {
-                            await _notify.NotifyAsync(aid,
-                                title, title,
-                                _sr["You've been invited to this event"].Value, "You've been invited to this event",
-                                NotificationTypes.CalendarEvent, refId: newId,
-                                companyId: me.Value.companyId, actorEmployeeId: me.Value.empId);
-                        }
-                        catch { /* notification failure must not break the save */ }
-                    }
-                    try { invited = await SendInvitesAsync(me.Value.companyId, me.Value.empId, newId); }
-                    catch { invited = 0; }
-                }
+                // Bell + e-mail invitation per attendee: ICalendarInvitations, shared with the assistant's
+                // meeting act so an event saved by sentence reaches its attendees the same way.
+                int invited = await _invitations.AnnounceAsync(me.Value.companyId, me.Value.empId, newId, title, att);
                 // real-time: refetch on every open calendar in the company
                 try { await BroadcastCalendarChangedAsync(me.Value.companyId); } catch { }
                 return Json(new { ok = true, id = newId, invited });
@@ -186,86 +168,6 @@ namespace CrossBuy.Controllers
             return Json(rows.Select(e => new { id = e.ID, name = isAr ? e.FullName : (e.FullNameEn ?? e.FullName), email = e.Email, photo = e.ProfileImage }));
         }
 
-        // Email a calendar invite (+ .ics attachment) to each attendee that has an email. Returns count sent to.
-        private async Task<int> SendInvitesAsync(int companyId, int empId, int eventId)
-        {
-            var ev = await _db.CalendarEvents.AsNoTracking()
-                .FirstOrDefaultAsync(e => e.Id == eventId && e.CompanyID == companyId);
-            if (ev == null) return 0;
-            var attIds = await _db.CalendarEventAttendees.AsNoTracking()
-                .Where(a => a.EventId == eventId).Select(a => a.EmployeeId).ToListAsync();
-            if (attIds.Count == 0) return 0;
-            var emails = await _db.Employee.AsNoTracking()
-                .Where(e => attIds.Contains(e.ID) && e.Email != null && e.Email != "")
-                .Select(e => e.Email!).Distinct().ToListAsync();
-            if (emails.Count == 0) return 0;
-            var owner = await _db.Employee.AsNoTracking()
-                .Where(e => e.ID == ev.OwnerEmpId)
-                .Select(e => new { e.FullName, e.FullNameEn, e.Email }).FirstOrDefaultAsync();
-            // The organiser on the invitation, in the language of whoever is sending it.
-            var ownerName = owner is null ? "" : CrossBuy.BL.EmployeeNames.Of(owner.FullName, owner.FullNameEn);
-            var organizerEmail = string.IsNullOrWhiteSpace(owner?.Email) ? "noreply@crossbuy.local" : owner!.Email!.Trim();
-
-            var end = ev.EndAt ?? ev.StartAt.AddHours(1);
-
-            // .ics (VEVENT, METHOD:REQUEST) — floating local time; all-day uses VALUE=DATE (end exclusive).
-            string IcsEsc(string? s) => (s ?? "").Replace("\\", "\\\\").Replace(",", "\\,")
-                .Replace(";", "\\;").Replace("\r\n", "\\n").Replace("\n", "\\n");
-            var ics = new StringBuilder();
-            ics.Append("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//CrossBuy//Calendar//EN\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\n");
-            ics.Append("UID:").Append(Guid.NewGuid().ToString("N")).Append("@crossbuy\r\n");
-            ics.Append("DTSTAMP:").Append(ev.StartAt.ToUniversalTime().ToString("yyyyMMddTHHmmss")).Append("Z\r\n");
-            ics.Append("SEQUENCE:0\r\n");
-            if (ev.AllDay)
-            {
-                ics.Append("DTSTART;VALUE=DATE:").Append(ev.StartAt.ToString("yyyyMMdd")).Append("\r\n");
-                // all-day DTEND is exclusive → end date + 1 day (single-day event ends the next day)
-                ics.Append("DTEND;VALUE=DATE:").Append((ev.EndAt ?? ev.StartAt).AddDays(1).ToString("yyyyMMdd")).Append("\r\n");
-            }
-            else
-            {
-                // UTC (…Z) so Gmail/Outlook resolve the time unambiguously — floating time makes Gmail fail to load the event
-                ics.Append("DTSTART:").Append(ev.StartAt.ToUniversalTime().ToString("yyyyMMddTHHmmss")).Append("Z\r\n");
-                ics.Append("DTEND:").Append(end.ToUniversalTime().ToString("yyyyMMddTHHmmss")).Append("Z\r\n");
-            }
-            ics.Append("SUMMARY:").Append(IcsEsc(ev.Title)).Append("\r\n");
-            if (!string.IsNullOrWhiteSpace(ev.Description)) ics.Append("DESCRIPTION:").Append(IcsEsc(ev.Description)).Append("\r\n");
-            if (!string.IsNullOrWhiteSpace(ev.Location)) ics.Append("LOCATION:").Append(IcsEsc(ev.Location)).Append("\r\n");
-            ics.Append("ORGANIZER;CN=").Append(IcsEsc(ownerName)).Append(":mailto:").Append(organizerEmail).Append("\r\n");
-            // METHOD:REQUEST requires at least one ATTENDEE (RFC 5546) — without it Gmail shows "couldn't load the event"
-            foreach (var em in emails)
-                ics.Append("ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:").Append(em.Trim()).Append("\r\n");
-            ics.Append("STATUS:CONFIRMED\r\n");
-            ics.Append("END:VEVENT\r\nEND:VCALENDAR\r\n");
-
-            var dir = System.IO.Path.Combine(_env.WebRootPath, "uploads", "comm");
-            if (!System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir);
-            var stored = Guid.NewGuid().ToString("N") + ".ics";
-            var full = System.IO.Path.Combine(dir, stored);
-            // no-BOM UTF-8: a BOM before BEGIN:VCALENDAR breaks strict iCalendar parsers
-            await System.IO.File.WriteAllTextAsync(full, ics.ToString(), new UTF8Encoding(false));
-            var attach = new List<MailFile> { new MailFile("/uploads/comm/" + stored, "invite.ics", new System.IO.FileInfo(full).Length) };
-
-            // HTML invite body (labels from resources).
-            string Enc(string? s) => System.Net.WebUtility.HtmlEncode(s ?? "");
-            var when = ev.AllDay ? ev.StartAt.ToString("yyyy-MM-dd")
-                : ev.StartAt.ToString("yyyy-MM-dd HH:mm") + " — " + end.ToString("HH:mm");
-            var body = new StringBuilder();
-            body.Append("<div style=\"font-family:Inter,Arial,sans-serif;font-size:14px;color:#181c32\">");
-            body.Append("<h3 style=\"margin:0 0 10px\">").Append(Enc(ev.Title)).Append("</h3>");
-            body.Append("<p><strong>").Append(Enc(ownerName)).Append("</strong> ")
-                .Append(Enc(_sr["invited you to an event"])).Append("</p>");
-            body.Append("<p>🕒 <strong>").Append(Enc(_sr["When"])).Append(":</strong> ").Append(Enc(when)).Append("</p>");
-            if (!string.IsNullOrWhiteSpace(ev.Location))
-                body.Append("<p>📍 <strong>").Append(Enc(_sr["Where"])).Append(":</strong> ").Append(Enc(ev.Location)).Append("</p>");
-            if (!string.IsNullOrWhiteSpace(ev.Description))
-                body.Append("<p>").Append(Enc(ev.Description)).Append("</p>");
-            body.Append("<p style=\"color:#7e8299;font-size:12px;margin-top:16px\">CrossBuy Calendar</p></div>");
-
-            var subject = _sr["Invitation"].Value + ": " + ev.Title;
-            var res = await _comm.SendAsync(companyId, empId, string.Join(", ", emails), null, subject, body.ToString(), attach, null, "New");
-            return emails.Count;
-        }
 
         // ==========================================================================================
         // SCHEDULING — recurrence, time zone, resources, conflicts, availability.

@@ -1,0 +1,315 @@
+@using CrossBuy.Controllers
+@using CrossBuy.BL
+@model CrossBuy.Controllers.FoodSafetyPageVm
+@{
+    Layout = "~/Views/Shared/_LayoutBackend.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    ViewData["Title"] = isAr ? "سلامة الغذاء" : "Food safety";
+    var b = Model.Board;
+    string L(string ar, string en) => isAr ? ar : en;
+    Func<FoodCheckpoint, string> cname = c => isAr ? c.Ar : c.En;
+    Func<decimal, string> T = v => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    Func<FoodCheckpoint, string> band = c =>
+    {
+        if (c.Kind == FoodCheckKind.Task) return L("مهمة", "task");
+        if (c.Min != null && c.Max != null) return $"{T(c.Min.Value)} … {T(c.Max.Value)}{c.Unit}";
+        if (c.Min != null) return L($"{T(c.Min.Value)}{c.Unit} فأعلى", $"{T(c.Min.Value)}{c.Unit} or above");
+        if (c.Max != null) return L($"حتى {T(c.Max.Value)}{c.Unit}", $"up to {T(c.Max.Value)}{c.Unit}");
+        return "—";
+    };
+    Func<DateTime, string> hhmm = d => d.ToLocalTime().ToString("HH:mm");
+}
+
+<style>
+    .fs-rule > :last-child { border-bottom: 2px solid #1F2D4D; }
+    .fs-rule th { border-bottom: none !important; }
+    .fs-kpi { border: 1px solid #E2E8F3; border-radius: 14px; }
+    .fs-kpi .k { font-size: 1.9rem; font-weight: 800; line-height: 1.1; color: #1F2D4D; }
+    .fs-kpi .k.bad { color: #B42318; }
+    .fs-card { border: 1px solid #E2E8F3; border-radius: 14px; transition: box-shadow .15s; }
+    .fs-card:hover { box-shadow: 0 10px 26px -16px rgba(31,45,77,.35); }
+    .fs-card.due { border-inline-start: 4px solid #94A3C4; }
+    .fs-card.ok { border-inline-start: 4px solid #3A5795; }
+    .fs-card.fail { border-inline-start: 4px solid #B42318; }
+    .fs-ic { width:42px;height:42px;border-radius:11px;background:#F3F7FF;color:#3A5795;display:flex;align-items:center;justify-content:center; }
+    .fs-num { font-variant-numeric: tabular-nums; }
+    .fs-err { color:#B42318; font-size:.82rem; min-height:1.1em; display:block; margin-top:4px; }
+    .fs-note { border:1px dashed #B9C6E0; border-radius:12px; background:#F3F7FF; }
+</style>
+
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+
+        <!--begin::Header + assistant-->
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-5">
+            <div>
+                <h1 class="fs-2 fw-bold text-gray-900 mb-1">@L("سلامة الغذاء", "Food safety")</h1>
+                <div class="text-gray-600 fs-6">@L("فحوص المطبخ اليومية: الثلاجات، الحفظ الساخن، الاستلام، النظافة — مسجَّلة ومؤرَّخة.",
+                                                   "The kitchen's daily checks — fridges, hot-holding, deliveries, cleaning — logged and time-stamped.")</div>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                @await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+                    CrossBuy.BL.Platform.Ai.Pages.FoodSafetyPage.PageKey,
+                    L("سلامة الغذاء", "Food safety"),
+                    Url.Action("AiReport", "FoodSafety")!,
+                    Url.Action("AiActions", "FoodSafety")!,
+                    Url.Action("AiPlan", "FoodSafety")!,
+                    Url.Action("AiRun", "FoodSafety")!,
+                    Url.Action("AiChat", "FoodSafety")!))
+            </div>
+        </div>
+        <!--end::Header-->
+
+        @if (TempData["FsMsg"] != null)
+        {
+            <div class="fs-note p-3 mb-5 d-flex align-items-center"><i class="ki-outline ki-check-circle fs-3 text-primary me-3"></i><span class="fw-semibold text-gray-800">@L("تم تسجيل القراءة.", "The reading was logged.")</span></div>
+        }
+        @if (TempData["FsErr"] != null)
+        {
+            <div class="p-3 mb-5 d-flex align-items-center" style="border:1px dashed #E6C9C6;background:#FBF3F2;border-radius:12px;"><i class="ki-outline ki-information-5 fs-3 text-danger me-3"></i><span class="fw-semibold text-gray-800">@L("تعذّر التسجيل — راجع القيمة والمحاولة ثانية.", "Could not log — check the value and try again.")</span></div>
+        }
+
+        <!--begin::KPI row-->
+        <div class="row g-4 mb-5">
+            <div class="col-6 col-md-3">
+                <div class="fs-kpi bg-white p-4 h-100">
+                    <div class="text-gray-600 fw-semibold fs-7 mb-1">@L("لم تُسجَّل اليوم", "Not logged today")</div>
+                    <div class="k fs-num">@b.Due</div>
+                    <div class="text-gray-500 fs-8 mt-1">@L("من إجمالي", "of") <span class="fs-num">@b.Total</span></div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="fs-kpi bg-white p-4 h-100">
+                    <div class="text-gray-600 fw-semibold fs-7 mb-1">@L("خارج الحد الآمن", "Out of safe range")</div>
+                    <div class="k fs-num @(b.Failing > 0 ? "bad" : "")">@b.Failing</div>
+                    <div class="text-gray-500 fs-8 mt-1">@L("قراءة فاشلة اليوم", "failed readings today")</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="fs-kpi bg-white p-4 h-100">
+                    <div class="text-gray-600 fw-semibold fs-7 mb-1">@L("تمّت بسلامة", "Done & in range")</div>
+                    <div class="k fs-num" style="color:#3A5795">@b.Ok</div>
+                    <div class="text-gray-500 fs-8 mt-1">@L("فحص مكتمل", "checks complete")</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="fs-kpi bg-white p-4 h-100">
+                    <div class="text-gray-600 fw-semibold fs-7 mb-1">@L("إجمالي الفحوص", "Total checks")</div>
+                    <div class="k fs-num">@b.Total</div>
+                    <div class="text-gray-500 fs-8 mt-1">@L("في الكتالوج", "in the catalogue")</div>
+                </div>
+            </div>
+        </div>
+        <!--end::KPI row-->
+
+        <!--begin::Check cards-->
+        <div class="row g-4 mb-6">
+            @foreach (var s in b.Checks)
+            {
+                var c = s.Check;
+                var cls = s.State == "Fail" ? "fail" : (s.State == "Ok" ? "ok" : "due");
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="fs-card @cls bg-white p-4 h-100 d-flex flex-column">
+                        <div class="d-flex align-items-center mb-3">
+                            <div class="fs-ic me-3"><i class="ki-outline @c.Icon fs-3"></i></div>
+                            <div class="flex-grow-1">
+                                <div class="fw-bold text-gray-900 fs-5">@cname(c)</div>
+                                <div class="text-gray-500 fs-8">@(isAr ? c.En : c.Ar)</div>
+                            </div>
+                            @if (s.State == "Fail")
+                            {
+                                <span class="badge badge-light-danger fw-bold">@L("خارج الحد", "Out of range")</span>
+                            }
+                            else if (s.State == "Ok")
+                            {
+                                <span class="badge badge-light-primary fw-bold">@L("تمّ", "Done")</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-light fw-bold text-gray-700">@L("مطلوب", "Due")</span>
+                            }
+                        </div>
+                        <div class="d-flex justify-content-between text-gray-600 fs-7 mb-1">
+                            <span>@L("الحد الآمن", "Safe range")</span>
+                            <span class="fw-semibold text-gray-800 fs-num" style="direction:ltr;unicode-bidi:plaintext">@band(c)</span>
+                        </div>
+                        <div class="d-flex justify-content-between text-gray-600 fs-7 mb-3">
+                            <span>@L("آخر تسجيل اليوم", "Last logged today")</span>
+                            <span class="fw-semibold text-gray-800 fs-num" style="direction:ltr;unicode-bidi:plaintext">
+                                @if (s.LastAt != null)
+                                {
+                                    @(s.LastReading != null ? (T(s.LastReading.Value) + c.Unit + " · ") : "")@hhmm(s.LastAt.Value)
+                                }
+                                else { <span class="text-gray-400">@L("لا شيء", "none")</span> }
+                            </span>
+                        </div>
+                        <button type="button" class="btn btn-sm @(s.State == "Due" ? "btn-primary" : "btn-light-primary") mt-auto js-fs-log"
+                                data-key="@c.Key" data-name="@cname(c)" data-kind="@c.Kind" data-unit="@c.Unit" data-band="@band(c)">
+                            <i class="ki-outline ki-plus fs-5"></i>@L("تسجيل قراءة", "Record a reading")
+                        </button>
+                    </div>
+                </div>
+            }
+        </div>
+        <!--end::Check cards-->
+
+        <!--begin::Recent log-->
+        <div class="card">
+            <div class="card-header border-0 pt-6"><div class="card-title"><h3 class="fw-bold text-gray-900 fs-4">@L("آخر ما سُجِّل", "Recent log")</h3></div></div>
+            <div class="card-body pt-2">
+                @if (Model.Recent.Count == 0)
+                {
+                    <div class="text-center text-gray-500 py-8 fs-6">@L("لم يُسجَّل شيء بعد.", "Nothing logged yet.")</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle gy-3 mb-0">
+                            <thead class="fs-rule">
+                                <tr class="text-gray-500 fw-semibold fs-7 text-uppercase">
+                                    <th class="ps-2">@L("الوقت", "Time")</th>
+                                    <th>@L("الفحص", "Check")</th>
+                                    <th>@L("الموقع", "Area")</th>
+                                    <th class="text-center">@L("القراءة", "Reading")</th>
+                                    <th class="text-center">@L("النتيجة", "Result")</th>
+                                    <th>@L("بواسطة", "By")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var r in Model.Recent)
+                                {
+                                    var cp = _food(r.Checkpoint);
+                                    <tr>
+                                        <td class="ps-2 fs-num text-gray-700" style="direction:ltr;unicode-bidi:plaintext">@r.RecordedAt.ToLocalTime().ToString("MM-dd HH:mm")</td>
+                                        <td class="fw-semibold text-gray-900">@(cp != null ? (isAr ? cp.Ar : cp.En) : r.Checkpoint)</td>
+                                        <td class="text-gray-700">@(string.IsNullOrWhiteSpace(r.Area) ? "—" : r.Area)</td>
+                                        <td class="text-center fs-num" style="direction:ltr;unicode-bidi:plaintext">@(r.Reading != null ? (T(r.Reading.Value) + r.Unit) : "—")</td>
+                                        <td class="text-center">
+                                            @if (r.Pass)
+                                            {
+                                                <span class="badge badge-light-primary fw-bold">@L("سليم", "Pass")</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge badge-light-danger fw-bold">@L("خارج الحد", "Fail")</span>
+                                            }
+                                        </td>
+                                        <td class="text-gray-600 fs-7">@(string.IsNullOrWhiteSpace(r.RecordedBy) ? "—" : r.RecordedBy)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+        <!--end::Recent log-->
+    </div>
+</div>
+
+@functions {
+    // Resolve a checkpoint's labels for the recent-log table without a second catalogue.
+    IFoodSafetyService FoodSvc => (IFoodSafetyService)ViewContext.HttpContext.RequestServices.GetService(typeof(IFoodSafetyService))!;
+    FoodCheckpoint? _food(string key) => FoodSvc.Find(key);
+}
+
+<!--begin::Log modal-->
+<div class="modal fade" id="fsLogModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" action="@Url.Action("Log", "FoodSafety")" id="fsLogForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="checkpoint" id="fsKey" />
+                <div class="modal-header">
+                    <h3 class="modal-title fw-bold" id="fsTitle">@L("تسجيل قراءة", "Record a reading")</h3>
+                    <div class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-2"></i></div>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-4" id="fsReadingWrap">
+                        <label class="form-label fw-semibold required" id="fsReadingLabel">@L("القراءة (°C)", "Reading (°C)")</label>
+                        <input type="number" step="0.1" name="reading" id="fsReading" class="form-control form-control-solid" autocomplete="off" inputmode="decimal" />
+                        <span class="text-gray-500 fs-8" id="fsBandHint"></span>
+                        <span class="fs-err" id="fsReadingErr"></span>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">@L("الموقع / الوحدة", "Area / unit")</label>
+                        <input type="text" name="area" id="fsArea" class="form-control form-control-solid" maxlength="160" placeholder="@L("مثال: ثلاجة المطبخ 1", "e.g. Kitchen fridge 1")" autocomplete="off" />
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold">@L("ملاحظة", "Note")</label>
+                        <input type="text" name="notes" id="fsNotes" class="form-control form-control-solid" maxlength="400" autocomplete="off" />
+                    </div>
+                    <div class="fs-note p-3 mt-4 d-none" id="fsConfirm">
+                        <span class="fw-semibold text-gray-800" id="fsConfirmText"></span>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">@L("إلغاء", "Cancel")</button>
+                    <button type="submit" class="btn btn-primary" id="fsSubmit">@L("تسجيل", "Record")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!--end::Log modal-->
+
+@section Scripts {
+<script>
+(function () {
+    var isAr = @(isAr ? "true" : "false");
+    var modalEl = document.getElementById('fsLogModal');
+    var modal = modalEl ? new bootstrap.Modal(modalEl) : null;
+    var kind = 'Temperature';
+    var reading = document.getElementById('fsReading');
+    var readingWrap = document.getElementById('fsReadingWrap');
+    var err = document.getElementById('fsReadingErr');
+    var confirmBox = document.getElementById('fsConfirm');
+    var confirmText = document.getElementById('fsConfirmText');
+    var curName = '', curUnit = '', curBand = '';
+
+    document.querySelectorAll('.js-fs-log').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            curName = btn.getAttribute('data-name') || '';
+            kind = btn.getAttribute('data-kind') || 'Temperature';
+            curUnit = btn.getAttribute('data-unit') || '';
+            curBand = btn.getAttribute('data-band') || '';
+            document.getElementById('fsKey').value = btn.getAttribute('data-key');
+            document.getElementById('fsTitle').textContent = (isAr ? 'تسجيل: ' : 'Record: ') + curName;
+            document.getElementById('fsBandHint').textContent = (isAr ? 'الحد الآمن: ' : 'Safe range: ') + curBand;
+            document.getElementById('fsReadingLabel').textContent = isAr ? ('القراءة (' + curUnit + ')') : ('Reading (' + curUnit + ')');
+            reading.value = ''; document.getElementById('fsArea').value = ''; document.getElementById('fsNotes').value = '';
+            err.textContent = ''; confirmBox.classList.add('d-none');
+            readingWrap.style.display = (kind === 'Task') ? 'none' : '';
+            if (modal) modal.show();
+        });
+    });
+
+    if (reading) reading.addEventListener('input', function () { err.textContent = ''; confirmBox.classList.add('d-none'); });
+
+    var armed = false;
+    document.getElementById('fsLogForm').addEventListener('submit', function (e) {
+        // temperature checks need a number, shown under the field (never a toast)
+        if (kind !== 'Task') {
+            if (reading.value === '' || isNaN(parseFloat(reading.value))) {
+                e.preventDefault();
+                err.textContent = isAr ? 'أدخل قراءة الحرارة أولًا.' : 'Enter the temperature reading first.';
+                reading.focus();
+                return;
+            }
+        }
+        // confirm-before-save: first submit shows what will be saved and asks again
+        if (!armed) {
+            e.preventDefault();
+            var val = (kind !== 'Task' && reading.value !== '') ? (reading.value + curUnit) : '';
+            confirmText.textContent = isAr
+                ? ('سيُسجَّل: ' + curName + (val ? (' = ' + val) : '') + '. اضغط «تسجيل» للتأكيد.')
+                : ('About to log: ' + curName + (val ? (' = ' + val) : '') + '. Press Record again to confirm.');
+            confirmBox.classList.remove('d-none');
+            armed = true;
+            return;
+        }
+        // second submit: let it post (the global busy card shows automatically)
+    });
+})();
+</script>
+}

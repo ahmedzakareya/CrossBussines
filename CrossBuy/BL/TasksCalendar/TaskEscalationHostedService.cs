@@ -114,6 +114,36 @@ namespace CrossBuy.BL.TasksCalendar
 									"notified WITHOUT a Task.Escalated business event — no BusinessContext resolved in " +
 									"the worker scope.",
 									companyId, result.EventsSkippedNoContext, result.Examined);
+
+							// Tasks Hub §9.24: the same hourly tick hands out queue tasks nobody took in a day.
+							// Its own scope, so a fault in one sweep cannot poison the other's change tracker.
+							using var queueScope = WorkerScope.ForCompany(_scopes, companyId);
+							// §9.28: schedules whose "maintenance due" task was never made get it now.
+							int ensured = await queueScope.ServiceProvider.GetRequiredService<CrossBuy.BL.IMaintenanceService>().EnsureDueTasksAsync(companyId, stoppingToken);
+							if (ensured > 0)
+								_log.LogInformation("Maintenance due for company {CompanyId}: {Count} schedule(s) had no task; their fact was raised.", companyId, ensured);
+							// §9.29: open work orders released before the production rule existed get their task.
+							int woTasks = await CrossBuy.BL.Platform.Orchestration.WorkOrderProductionEnsure.EnsureAsync(
+								queueScope.ServiceProvider.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>(),
+								queueScope.ServiceProvider.GetRequiredService<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationService>(),
+								companyId, null, stoppingToken);
+							if (woTasks > 0)
+								_log.LogInformation("Work orders for company {CompanyId}: {Count} open order(s) had no production task; it was opened.", companyId, woTasks);
+							// §9.31: pre-authorizations waiting for the payer before the follow-up rule existed get their task.
+							int paTasks = await CrossBuy.BL.Platform.Orchestration.HospitalPreauthEnsure.EnsureAsync(
+								queueScope.ServiceProvider.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>(),
+								queueScope.ServiceProvider.GetRequiredService<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationService>(),
+								companyId, stoppingToken);
+							if (paTasks > 0)
+								_log.LogInformation("Pre-authorizations for company {CompanyId}: {Count} waiting request(s) had no follow-up task; it was opened.", companyId, paTasks);
+							var queue = queueScope.ServiceProvider.GetRequiredService<CrossBuy.BL.TasksHub.ITaskQueueSweepService>();
+							var q = await queue.SweepAsync(companyId, stoppingToken);
+							if (q.Adopted > 0 || q.Distributed > 0 || q.ToLead > 0 || q.NoTaker > 0)
+								_log.LogInformation(
+									"Task queue sweep for company {CompanyId}: {Adopted} joined their type's team, {Distributed} " +
+									"handed out by turns, {ToLead} given to the team lead, {NoTaker} left with nobody to take them " +
+									"({Skipped} without a business event).",
+									companyId, q.Adopted, q.Distributed, q.ToLead, q.NoTaker, q.EventsSkippedNoContext);
 						},
 						stoppingToken);
 				}

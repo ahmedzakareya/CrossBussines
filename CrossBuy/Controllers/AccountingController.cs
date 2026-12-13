@@ -19,7 +19,7 @@ namespace CrossBuy.Controllers
 	/// النظام المحاسبي — Accounting system.
 	/// Same Metronic shell/header as the Admin back-office (cloned layout _LayoutAccounting).
 	[SessionValidation]
-	public class AccountingController : Controller
+	public partial class AccountingController : Controller
 	{
 		private readonly IChartOfAccountsService _coa;
 		private readonly IJournalEntryService _journals;
@@ -2580,7 +2580,8 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("post")]
-		public async Task<IActionResult> CreatePurchaseInvoice(int vendorId, DateTime invoiceDate, string? notes, string? linesJson, int? currencyId, decimal? exchangeRate, int? projectId)
+		public async Task<IActionResult> CreatePurchaseInvoice(int vendorId, DateTime invoiceDate, string? notes, string? linesJson, int? currencyId, decimal? exchangeRate, int? projectId,
+			string? vendorInvoiceNo = null, string? aiPictureToken = null, string? aiLinesJson = null)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
@@ -2590,9 +2591,45 @@ namespace CrossBuy.Controllers
 			var functional = await FunctionalCurrencyIdAsync(co);
 			if (currencyId.HasValue && currencyId.Value != functional && !await _access.CanAsync("currency-override"))
 			{ TempData["AccErr"] = L["You do not have permission to issue a document in a currency other than the branch currency"].Value; return RedirectToAction(nameof(NewPurchaseInvoice)); }
-			var (ok, err, _) = await _ap.CreatePurchaseInvoiceAsync(co, vendorId, invoiceDate, lines, notes, null, currencyId, exchangeRate, projectId);
+			// THE SAME SUPPLIER INVOICE TWICE IS REFUSED (the form already says so under its field; this is the
+			// server's own check, for a form that skipped it).
+			var memory = HttpContext.RequestServices.GetService(typeof(CrossBuy.BL.Platform.Ai.InvoiceReadingMemory)) as CrossBuy.BL.Platform.Ai.InvoiceReadingMemory;
+			if (memory != null && await memory.FindDuplicateAsync(co, vendorId, vendorInvoiceNo) is { } dup)
+			{
+				TempData["AccErr"] = string.Format(L["This supplier invoice is already recorded as {0} on {1}"].Value, dup.InvoiceNo, dup.InvoiceDate.ToString("yyyy-MM-dd"));
+				return RedirectToAction(nameof(NewPurchaseInvoice));
+			}
+			var (ok, err, created) = await _ap.CreatePurchaseInvoiceAsync(co, vendorId, invoiceDate, lines, notes, null, currencyId, exchangeRate, projectId);
+			if (ok && created != null && memory != null)
+				await AfterReadInvoiceSavedAsync(memory, co, created, vendorId, vendorInvoiceNo, aiPictureToken, aiLinesJson);
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The purchase invoice was recorded and posted"].Value : err;
 			return ok ? RedirectToAction(nameof(PurchaseInvoices)) : RedirectToAction(nameof(NewPurchaseInvoice));
+		}
+
+		// AFTER A PURCHASE INVOICE IS RECORDED: the supplier's own number, the photographed original attached to
+		// it, and what the invoice reader learns from the items the person kept. The invoice is already posted
+		// and committed - none of these may undo it, so a failure here is logged and the invoice stands.
+		private async Task AfterReadInvoiceSavedAsync(CrossBuy.BL.Platform.Ai.InvoiceReadingMemory memory, int co,
+			CrossBuy.Models.Context.Accounting.PurchaseInvoice created, int vendorId, string? vendorInvoiceNo, string? aiPictureToken, string? aiLinesJson)
+		{
+			try
+			{
+				await memory.SetVendorInvoiceNoAsync(co, created.ID, vendorInvoiceNo);
+				var emp = _access.CurrentEmployeeId() ?? 0;
+				if (emp > 0 && !string.IsNullOrWhiteSpace(aiPictureToken))
+					await memory.AttachAsync(co, emp, aiPictureToken, created.ID, created.InvoiceNo);
+				if (!string.IsNullOrWhiteSpace(aiLinesJson))
+				{
+					var choices = JsonSerializer.Deserialize<List<CrossBuy.BL.Platform.Ai.ReadLineChoice>>(aiLinesJson,
+						new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+					await memory.RememberAsync(co, emp, vendorId, choices, DateTime.UtcNow);
+				}
+			}
+			catch (Exception e)
+			{
+				if (HttpContext.RequestServices.GetService(typeof(Microsoft.Extensions.Logging.ILogger<AccountingController>)) is Microsoft.Extensions.Logging.ILogger log)
+					Microsoft.Extensions.Logging.LoggerExtensions.LogWarning(log, e, "After-save steps of a read invoice failed for invoice {Id}", created.ID);
+			}
 		}
 
 		// ===== HM-16: vendor-invoice ↔ goods-receipt matching (1:1, minimal). Lists a vendor's OPEN goods receipts

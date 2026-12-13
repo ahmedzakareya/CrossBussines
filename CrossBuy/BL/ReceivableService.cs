@@ -73,10 +73,10 @@ namespace CrossBuy.BL
 		Task<List<(string value, string name)>> SuggestCustomersAsync(int companyId, string? term, int take = 10);
 		Task<Customer> CreateCustomerAsync(int companyId, string name, string? nameEn, string? taxNo, decimal? creditLimit);
 		Task<(bool ok, string? error)> SaveCustomerAsync(int companyId, Customer dto);
-		Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(int companyId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null);
+		Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(int companyId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null, string? channel = null);
 		// P3: edit a POSTED sales invoice = reverse the original GL + stock effects, then re-post the new values, keeping the same invoice number.
 		Task<(bool ok, string? error, SalesInvoice? inv)> EditSalesInvoiceAsync(int companyId, int invoiceId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null);
-		Task<(bool ok, string? error)> CreateReceiptAsync(int companyId, int customerId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null);
+		Task<(bool ok, string? error)> CreateReceiptAsync(int companyId, int customerId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null, string? channel = null);
 		Task<List<SalesInvoice>> GetInvoicesAsync(int companyId);
 		Task<decimal> CustomerOutstandingAsync(int companyId, int customerId);
 		Task<List<AgingRow>> AgingAsync(int companyId, DateTime asOf);
@@ -84,7 +84,7 @@ namespace CrossBuy.BL
 		// P3-3a: sales returns / credit notes
 		Task<List<SalesReturn>> GetSalesReturnsAsync(int companyId);
 		Task<SalesReturn?> GetSalesReturnAsync(int companyId, int id);
-		Task<(bool ok, string? error, SalesReturn? ret)> CreateSalesReturnAsync(int companyId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null);
+		Task<(bool ok, string? error, SalesReturn? ret)> CreateSalesReturnAsync(int companyId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, string? channel = null);
 		Task<(bool ok, string? error, SalesReturn? ret)> EditSalesReturnAsync(int companyId, int returnId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null);
 	}
 
@@ -300,7 +300,8 @@ namespace CrossBuy.BL
 		}
 
 		public async Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(
-			int companyId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null)
+			int companyId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null,
+			string? channel = null)
 		{
 			var cust = await _context.Customers.FirstOrDefaultAsync(c => c.ID == customerId && c.CompanyID == companyId);
 			if (cust == null) return (false, "Customer not found", null);
@@ -430,6 +431,7 @@ namespace CrossBuy.BL
 					ReferenceNumber = inv.InvoiceNo,
 					NewStatus = inv.Status,
 					TotalAfter = inv.GrandTotal,
+					Channel = channel,
 				},
 			});
 
@@ -606,7 +608,7 @@ namespace CrossBuy.BL
 			await _context.SalesReturns.AsNoTracking().Include(r => r.Lines).FirstOrDefaultAsync(r => r.ID == id && r.CompanyID == companyId);
 
 		public async Task<(bool ok, string? error, SalesReturn? ret)> CreateSalesReturnAsync(
-			int companyId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null)
+			int companyId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, string? channel = null)
 		{
 			var cust = await _context.Customers.FirstOrDefaultAsync(c => c.ID == customerId && c.CompanyID == companyId);
 			if (cust == null) return (false, "Customer not found", null);
@@ -683,6 +685,22 @@ namespace CrossBuy.BL
 				}, userId?.ToString());
 				if (!sok) return (false, serr ?? "Could not return the stock", null);
 			}
+			// Platform Kernel: the durable fact, inside this transaction and before the commit (no swallow).
+			await _events.RecordAsync(new BusinessEventRecord
+			{
+				EntityCode = CrossBuy.BL.Platform.EntityRegistry.SalesReturn,
+				EntityId = ret.ID,
+				EventType = CrossBuy.BL.Platform.SalesReturnEvents.Created,
+				PayloadVersion = ReturnDocEventPayload.Version,
+				Visibility = BusinessEventVisibility.Internal,
+				DedupKey = $"SalesReturn.Created:{ret.ID}:{entry.ID}",
+				Payload = new ReturnDocEventPayload
+				{
+					ReturnNo = ret.ReturnNo, Total = ret.GrandTotal, PartyName = cust.Name, Channel = channel,
+					AgainstInvoiceNo = ret.OriginalInvoiceId == null ? null : await _context.SalesInvoices.AsNoTracking().Where(i => i.ID == ret.OriginalInvoiceId && i.CompanyID == companyId).Select(i => i.InvoiceNo).FirstOrDefaultAsync(),
+					JournalNumber = entry.EntryNo,
+				},
+			});
 			await tx.CommitAsync();
 			return (true, null, ret);
 		}
@@ -782,13 +800,30 @@ namespace CrossBuy.BL
 				}, userId?.ToString());
 				if (!sok) return (false, serr ?? "Could not return the stock", null);
 			}
+			// The edit re-posted the return: a durable fact on its history (the reversal of the old entry is
+			// recorded by JournalEntryService.ReverseAsync).
+			await _events.RecordAsync(new BusinessEventRecord
+			{
+				EntityCode = CrossBuy.BL.Platform.EntityRegistry.SalesReturn,
+				EntityId = ret.ID,
+				EventType = CrossBuy.BL.Platform.SalesReturnEvents.Updated,
+				PayloadVersion = ReturnDocEventPayload.Version,
+				Visibility = BusinessEventVisibility.Internal,
+				DedupKey = $"SalesReturn.Updated:{ret.ID}:{entry.ID}",
+				Payload = new ReturnDocEventPayload
+				{
+					ReturnNo = ret.ReturnNo, Total = ret.GrandTotal, PartyName = cust.Name, Channel = null,
+					AgainstInvoiceNo = ret.OriginalInvoiceId == null ? null : await _context.SalesInvoices.AsNoTracking().Where(i => i.ID == ret.OriginalInvoiceId && i.CompanyID == companyId).Select(i => i.InvoiceNo).FirstOrDefaultAsync(),
+					JournalNumber = entry.EntryNo,
+				},
+			});
 			await tx.CommitAsync();
 			return (true, null, ret);
 		}
 
 		// projectId (optional, P4): tags the receipt's JE lines with the project dimension — used by progress billing to
 		// route retention (cashAccountId=1104) / advance recovery (cashAccountId=2104) as ProjectId-tagged settlements.
-		public async Task<(bool ok, string? error)> CreateReceiptAsync(int companyId, int customerId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null)
+		public async Task<(bool ok, string? error)> CreateReceiptAsync(int companyId, int customerId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null, string? channel = null)
 		{
 			var cust = await _context.Customers.FirstOrDefaultAsync(c => c.ID == customerId && c.CompanyID == companyId);
 			if (cust == null) return (false, "Customer not found");
@@ -823,7 +858,7 @@ namespace CrossBuy.BL
 			var openInvoices = await (from i in _context.SalesInvoices.AsNoTracking()
 									  where i.CompanyID == companyId && i.CustomerId == customerId && i.Status == "Posted" && (i.CurrencyId ?? functional) == cur
 									  orderby i.InvoiceDate, i.ID
-									  select new { i.ID, i.GrandTotal, i.ExchangeRate }).ToListAsync();
+									  select new { i.ID, i.GrandTotal, i.ExchangeRate, i.InvoiceNo }).ToListAsync();
 			var settledByInv = (await _context.ReceiptAllocations.AsNoTracking().Where(a => a.CompanyID == companyId)
 								.GroupBy(a => a.SalesInvoiceId).Select(g => new { Inv = g.Key, F = g.Sum(x => x.ForeignAmount) }).ToListAsync())
 								.ToDictionary(x => x.Inv, x => x.F);
@@ -873,6 +908,41 @@ namespace CrossBuy.BL
 			rc.JournalEntryId = entry!.ID;
 			if (allocs.Count > 0) _context.ReceiptAllocations.AddRange(allocs);
 			await _context.SaveChangesAsync();
+			// Platform Kernel: the durable fact, inside this transaction and before the commit (no swallow).
+			// It feeds the voucher's timeline and the Tasks hub; a till's own receipt carries channel "Pos".
+			await _events.RecordAsync(new BusinessEventRecord
+			{
+				EntityCode = CrossBuy.BL.Platform.EntityRegistry.Receipt,
+				EntityId = rc.ID,
+				EventType = CrossBuy.BL.Platform.ReceiptEvents.Created,
+				PayloadVersion = MoneyDocEventPayload.Version,
+				Visibility = BusinessEventVisibility.Internal,
+				DedupKey = $"Receipt.Created:{rc.ID}",
+				Payload = new MoneyDocEventPayload
+				{
+					DocNo = rc.ReceiptNo, Amount = rc.Amount, Method = method, PartyName = cust.Name,
+					Channel = channel, JournalNumber = entry.EntryNo,
+				},
+			});
+			// What it settled: one fact per invoice, so the voucher's history names each one (same moment, same fate).
+			// Not at the till: a cashier's receipt settles its own invoice by construction, and the checkout is the
+			// hot path — the read-time history still shows that allocation.
+			var invNo = openInvoices.ToDictionary(i => i.ID, i => i.InvoiceNo);
+			foreach (var a in channel == SalesInvoiceEventPayload.ChannelPos ? new List<ReceiptAllocation>() : allocs)
+				await _events.RecordAsync(new BusinessEventRecord
+				{
+					EntityCode = CrossBuy.BL.Platform.EntityRegistry.Receipt,
+					EntityId = rc.ID,
+					EventType = CrossBuy.BL.Platform.ReceiptEvents.Allocated,
+					PayloadVersion = MoneyDocEventPayload.Version,
+					Visibility = BusinessEventVisibility.Internal,
+					DedupKey = $"Receipt.Allocated:{a.ID}",
+					Payload = new MoneyDocEventPayload
+					{
+						DocNo = rc.ReceiptNo, Amount = a.ForeignAmount, Method = method, Channel = channel,
+						AppliedToId = a.SalesInvoiceId, AppliedToNo = invNo.GetValueOrDefault(a.SalesInvoiceId) ?? ("#" + a.SalesInvoiceId),
+					},
+				});
 			await tx.CommitAsync();
 			return (true, null);
 		}

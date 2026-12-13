@@ -73,4 +73,10 @@
   <data name="Tax%" xml:space="preserve">
     <value>Taxe%</value>
   </data>
+  <data name="The supplier's original invoice" xml:space="preserve">
+    <value>La facture originale du fournisseur</value>
+  </data>
+  <data name="As photographed and read into this invoice" xml:space="preserve">
+    <value>Telle que photographiée et lue dans cette facture</value>
+  </data>
 </root>

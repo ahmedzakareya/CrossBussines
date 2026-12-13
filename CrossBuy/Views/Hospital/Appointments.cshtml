@@ -6,6 +6,10 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Appointments"].Value;
+    // The book's own assistant: it reads the DAY out of the question, which the hospital-wide
+    // page cannot - and answering a question about Thursday with today's figures looks right.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.AppointmentsPage.PageKey;
+    ViewData["PageAiTitle"] = T["Appointments"].Value;
     DateTime day = ViewBag.Date, today = ViewBag.Today;
     int? department = ViewBag.Department as int?;
     bool canBook = ViewBag.CanBook == true;

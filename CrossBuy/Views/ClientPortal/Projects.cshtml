@@ -1,5 +1,6 @@
 @model IReadOnlyList<CrossBuy.BL.Portal.PortalProject>
 @using System.Globalization
+@inject CrossBuy.BL.Portal.IPortalDataService PortalData
 @*
     MY PROJECTS — Metronic demo30's project list (apps/projects/list.html), same cards, same grid.
 
@@ -14,7 +15,7 @@
 @{
     Layout = null;
     var isAr = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-    var customerName = User.Identity?.Name ?? string.Empty;
+    var customerName = (await PortalData.IdentityAsync())?.CustomerName ?? string.Empty;   // the customer, not the (empty) sign-in name
     var today = DateTime.Today;
     var active = Model.Count(x => (x.StartDate == null || x.StartDate <= today) && (x.EndDate == null || x.EndDate >= today));
     var completed = Model.Count(x => x.EndDate != null && x.EndDate < today);

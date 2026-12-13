@@ -1802,7 +1802,35 @@
         if (window.Swal) Swal.fire({ title: tr('إلغاء الفاتورة؟', 'Cancel invoice?'), icon: 'warning', showCancelButton: true, confirmButtonText: tr('نعم', 'Yes'), cancelButtonText: tr('رجوع', 'Back'), confirmButtonColor: '#e5484d', reverseButtons: true }).then(function (r) { if (r.isConfirmed) go(); });
         else if (confirm(tr('إلغاء الفاتورة؟', 'Cancel invoice?'))) go();
     });
-    ['footDrawer', 'railNote'].forEach(function (id) { var e = document.getElementById(id); if (e) e.addEventListener('click', function () { toast('info', L.soon || ''); }); });
+    // «ملاحظة» — add/edit a free-text note on the current bill (a kitchen/cashier instruction; operational, no GL)
+    var btnNote = document.getElementById('railNote');
+    function markNote() { if (btnNote) btnNote.classList.toggle('active', !!(order && order.notes)); }
+    if (btnNote) btnNote.addEventListener('click', function () {
+        if (!(order && order.id)) { toast('info', tr('افتح فاتورة الأول', 'Open an invoice first')); return; }
+        if (!window.Swal) return;
+        Swal.fire({
+            title: tr('ملاحظة الطلب', 'Order note'),
+            input: 'textarea',
+            inputValue: (order.notes || ''),
+            inputPlaceholder: tr('تعليمات للمطبخ أو الكاشير…', 'Instructions for the kitchen or cashier…'),
+            inputAttributes: { maxlength: '500', 'aria-label': tr('ملاحظة', 'Note') },
+            showCancelButton: true,
+            confirmButtonText: tr('حفظ', 'Save'),
+            cancelButtonText: tr('رجوع', 'Back'),
+            confirmButtonColor: '#3A5795',
+            cancelButtonColor: '#9aa4b2',
+            reverseButtons: true
+        }).then(function (r) {
+            if (!r.isConfirmed) return;
+            post(U.note, { orderId: order.id, note: (r.value || '') }).then(function (j) {
+                if (j.ok) { if (j.order) order = j.order; render(); markNote(); toast('info', tr('اتحفظت الملاحظة', 'Note saved')); }
+                else toast('error', j.error || '');
+            });
+        });
+    });
+    // «درج النقدية» — still a stub (opens with a connected cash drawer / printer)
+    var btnDrawer = document.getElementById('footDrawer');
+    if (btnDrawer) btnDrawer.addEventListener('click', function () { toast('info', L.soon || ''); });
 
     // mobile: bottom tab bar switches which column is visible (menu / order / invoices)
     document.querySelectorAll('#posxMtabs .mtab').forEach(function (t) {
@@ -1827,6 +1855,9 @@
     }
 
     render(); paintTable(); refreshHeldCount(); renderInvoices();
+    // safeguard: make sure the WHOLE menu is visible on first paint (no stray filter/tool hiding items)
+    if (typeof showAllItems === 'function') showAllItems();
+    if (typeof markNote === 'function') markNote();
     setInterval(renderInvoices, 8000);
 
     // POS-9b: offline restore — if the network is down and a local open order was persisted, load it into the UI

@@ -51,6 +51,11 @@ namespace CrossBuy.BL
         public required BusinessContext Context { get; init; }
         public required AccessScope Scope { get; init; }
         public int? CallerEmployeeId { get; init; }
+        // Tasks Hub: the caller's task teams (TaskTeamMembership), resolved ONCE per list so the predicate
+        // and the per-task check read the same set. Empty when the caller is in no team.
+        public IReadOnlyList<int> CallerTeamIds { get; init; } = Array.Empty<int>();
+        // Tasks Hub 4b: tasks offered to the caller in a pending handover (TaskHandoverAccess).
+        public IReadOnlyList<int> CallerHandoverTaskIds { get; init; } = Array.Empty<int>();
     }
 
     public interface ITaskReadAuthorizer
@@ -77,8 +82,10 @@ namespace CrossBuy.BL
         // not opted in cannot accidentally acquire widening semantics by being recompiled.
         public TaskReadAuthorizer(
             IBusinessContextAccessor contexts, ITasksAccessService access, ITaskSourceVisibility sources,
-            ITaskSourceReadEntrance? entrance = null)
-        { _contexts = contexts; _access = access; _sources = sources; _entrance = entrance; }
+            ITaskSourceReadEntrance? entrance = null,
+            CrossBuy.Models.Context.CrossDbContext? db = null)
+        { _contexts = contexts; _access = access; _sources = sources; _entrance = entrance; _db = db; }
+        private readonly CrossBuy.Models.Context.CrossDbContext? _db;
 
         public async Task<TaskReadAuthorization?> ForListAsync(CancellationToken cancellationToken = default)
         {
@@ -95,6 +102,14 @@ namespace CrossBuy.BL
             return new TaskReadAuthorization
             {
                 Context = context, Scope = scope, CallerEmployeeId = context.EmployeeId,
+                CallerTeamIds = _db != null && context.EmployeeId is > 0 && context.CompanyId > 0
+                    ? await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+                        CrossBuy.BL.TasksHub.TaskTeamMembership.TeamIdsOf(_db, context.CompanyId, context.EmployeeId.Value), cancellationToken)
+                    : Array.Empty<int>(),
+                CallerHandoverTaskIds = _db != null && context.EmployeeId is > 0 && context.CompanyId > 0
+                    ? await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+                        CrossBuy.BL.TasksHub.TaskHandoverAccess.PendingTaskIdsFor(_db, context.CompanyId, context.EmployeeId.Value), cancellationToken)
+                    : Array.Empty<int>(),
             };
         }
 
@@ -106,7 +121,7 @@ namespace CrossBuy.BL
             ArgumentNullException.ThrowIfNull(authorization);
 
             // Layers 1 and 2, unchanged: breadth, then source-record eligibility narrowing it.
-            var scoped = source.WithinScope(authorization.Scope, authorization.CallerEmployeeId);
+            var scoped = source.WithinScope(authorization.Scope, authorization.CallerEmployeeId, authorization.CallerTeamIds, authorization.CallerHandoverTaskIds);
             var narrowed = await _sources.RestrictAsync(scoped, authorization.Context, cancellationToken);
 
             if (_entrance == null) return narrowed;

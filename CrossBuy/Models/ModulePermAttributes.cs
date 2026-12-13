@@ -26,6 +26,26 @@ namespace CrossBuy.Models
         // The module scope this attribute guards — EntityRegistry.Scope*.
         protected abstract string Scope { get; }
 
+        /// <summary>What this attribute actually checks — readable, so it can be CHECKED AGAINST.</summary>
+        /// <remarks>
+        /// ADDITIVE AND BEHAVIOURLESS: two read-only properties over values this attribute already
+        /// holds. Nothing here changes what is guarded or when.
+        ///
+        /// WHY THEY EXIST. The AI layer declares, for each act, the screen it lives on and the
+        /// permission it needs — and those were typed by hand beside the screen rather than read
+        /// from it. A hand-copied permission is right on the day it is written and silently wrong
+        /// afterwards: the screen's guard can be tightened without the assistant noticing, and the
+        /// assistant would go on telling people they need the old one. Worse, it would go on
+        /// OFFERING the act to people the screen will refuse.
+        ///
+        /// Exposing the pair lets a test compare the assistant's claim against the guard the
+        /// request actually passes through, so the two cannot drift apart in silence.
+        /// </remarks>
+        public string PermissionAction => _action;
+
+        /// <inheritdoc cref="PermissionAction"/>
+        public string PermissionScope => Scope;
+
         // Where a browser is sent when refused. An API-shaped request never sees it.
         protected abstract (string action, string controller) DeniedRedirect { get; }
 

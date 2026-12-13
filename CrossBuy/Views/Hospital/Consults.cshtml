@@ -9,6 +9,10 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Consultations"].Value;
+    // The consultations' own assistant: it knows about the DEADLINE each urgency sets, which
+    // is what makes a row here late rather than merely slow.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.ConsultsPage.PageKey;
+    ViewData["PageAiTitle"] = T["Consultations"].Value;
     bool ready = ViewBag.Ready == true;
     string scope = ViewBag.Scope;
     bool isAr = System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ar");

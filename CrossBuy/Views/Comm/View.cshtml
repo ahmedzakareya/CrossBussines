@@ -2,6 +2,9 @@
 @model MailFull
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@inject CrossBuy.BL.IAccountingAccessService AccountingAccess
+@inject CrossBuy.BL.Platform.IBusinessContextAccessor BusinessAccess
+@inject CrossBuy.BL.Platform.Ai.InvoiceReadingMemory InvoiceMemory
 @{
     Layout = "~/Views/Shared/_LayoutBackend.cshtml";
     int cAll = ViewBag.CountAll ?? 0, cSent = ViewBag.CountSent ?? 0, cOut = ViewBag.CountOutbox ?? 0, cFail = ViewBag.CountFailed ?? 0;
@@ -54,6 +57,8 @@
                             <a href="@Url.Action("Compose","Comm", new { parentId = Model.Id, kind = "Reply" })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-arrow-left fs-5"></i>@Localizer["Reply"]</a>
                             <a href="@Url.Action("Compose","Comm", new { parentId = Model.Id, kind = "ReplyAll" })" class="btn btn-sm btn-light"><i class="ki-outline ki-arrow-mix fs-5"></i>@Localizer["Reply all"]</a>
                             <a href="@Url.Action("Compose","Comm", new { parentId = Model.Id, kind = "Forward" })" class="btn btn-sm btn-light"><i class="ki-outline ki-arrow-right fs-5"></i>@Localizer["Forward"]</a>
+                            @* Tasks hub §10.5: make this mail a task (a link back, never the mail itself). *@
+                            <button type="button" class="btn btn-sm btn-light-primary" data-quick-task data-title="@Model.Subject" data-source="/Comm/View/@Model.Id" data-source-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "رسالة بريد" : "Mail message"): @Model.Subject"><i class="ki-outline ki-check-square fs-5"></i>@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إنشاء مهمة" : "Create a task")</button>
                             @* RETRY IS THE SENDER'S (or the outbox manager's): a recipient has nothing to send again. *@
                             @if (Model.Status != "Sent" && (Model.Box == "Sent" || manager))
                             {
@@ -386,14 +391,40 @@
                         }
                         @if (Model.Attachments.Any())
                         {
+                            @* A SUPPLIER'S INVOICE BY MAIL. A picture, PDF or e-invoice file received in the Inbox can be read straight
+                               into a new purchase invoice - for whoever may record one. The reading opens the invoice form; nothing
+                               is saved until the person reviews it and presses Save. Once saved, the mail says which invoice it became. *@
+                            var biz = received ? await BusinessAccess.TryGetCurrentAsync() : null;
+                            bool canReadInv = biz is { CompanyId: > 0 } && await AccountingAccess.CanAsync("post");
+                            var becameInv = canReadInv ? await InvoiceMemory.InvoicesFromMailAsync(biz!.CompanyId, Model.Id) : new();
                             <div class="separator my-6"></div>
+                            @if (becameInv.Count > 0)
+                            {
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-4 fs-7 fw-semibold text-primary">
+                                    <i class="ki-outline ki-check-circle fs-4 text-primary"></i>@Localizer["Recorded as purchase invoice"]
+                                    @foreach (var pi in becameInv)
+                                    {
+                                        <a class="badge badge-light-primary fs-7" href="@Url.Action("PurchaseInvoiceDetail", "Accounting", new { id = pi.Id })"><bdi dir="ltr">@(pi.InvoiceNo ?? ("#" + pi.Id))</bdi></a>
+                                    }
+                                </div>
+                            }
                             <div class="d-flex flex-wrap gap-3">
                                 @foreach (var a in Model.Attachments)
                                 {
-                                    <a href="@a.FilePath" target="_blank" class="d-flex align-items-center border border-dashed rounded p-3 text-gray-800">
-                                        <i class="ki-outline ki-paper-clip fs-2 text-primary me-3"></i>
-                                        <div><div class="fw-semibold">@a.FileName</div><div class="fs-8 text-muted">@human(a.Size)</div></div>
-                                    </a>
+                                    var ext = System.IO.Path.GetExtension(a.FileName ?? "").ToLowerInvariant();
+                                    bool invoiceFile = canReadInv && ext is ".png" or ".jpg" or ".jpeg" or ".bmp" or ".pdf" or ".json" or ".xml";
+                                    <div class="d-flex flex-column border border-dashed rounded p-3">
+                                        <a href="@a.FilePath" target="_blank" class="d-flex align-items-center text-gray-800">
+                                            <i class="ki-outline ki-paper-clip fs-2 text-primary me-3"></i>
+                                            <div><div class="fw-semibold">@a.FileName</div><div class="fs-8 text-muted">@human(a.Size)</div></div>
+                                        </a>
+                                        @if (invoiceFile)
+                                        {
+                                            <a class="btn btn-sm btn-light-primary py-1 px-3 fs-8 mt-2" href="@Url.Action("NewPurchaseInvoice", "Accounting", new { mailId = Model.Id, mailFile = a.FilePath })">
+                                                <i class="ki-outline ki-scan-barcode fs-6"></i>@Localizer["Read as a purchase invoice"]
+                                            </a>
+                                        }
+                                    </div>
                                 }
                             </div>
                         }
@@ -405,6 +436,7 @@
     </div></div>
 </div>
 
+@await Html.PartialAsync("_QuickTask")
 @section Scripts {
 <script>
     // ---- ANSWERING THE INVITATION ------------------------------------------------------------

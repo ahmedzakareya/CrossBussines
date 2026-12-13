@@ -57,48 +57,33 @@ namespace CrossBuy.BL.Communication
 			var bytes = await File.ReadAllBytesAsync(full, ct);
 			if (bytes.Length > MaxAudioBytes) return From(await SaveAsync(new ChatTranscript { MessageId = messageId, CompanyId = companyId, Status = "too_long", RequestedByEmployeeId = meId }, ct));
 
-			var payload = new { audioBase64 = Convert.ToBase64String(bytes), language = (string?)null };
-			var scope = OpenAiOptions.FromConfiguration(_config).Scope;
-			var decision = await _egress.EvaluateAsync(new AiEgressRequest
+			// The egress approval and the call are LocalSpeech's, shared with the clinic scribe and the page assistant.
+			var heard = await LocalSpeech.TranscribeAsync(_ai, _egress, _providers, _config, companyId, bytes, null, ct);
+			if (heard.Status == 0)
 			{
-				Purpose = AiEgressPurpose.SpeechTranscription,
-				Destination = AiDestinationResolver.Resolve(_config, AiEgressPurpose.SpeechTranscription, _providers.Assess(DateTime.UtcNow, scope).State),
-				ProviderScope = scope,
-				// A recording of a person's voice: the policy keeps it inside the building, for this purpose only.
-				Classification = AiDataClassification.PersonalData,
-				DataCompanyId = companyId,
-				PayloadBytes = System.Text.Encoding.UTF8.GetByteCount(JsonSerializer.Serialize(payload)),
-			}, ct);
-			if (!decision.Allowed || decision.Approval == null)
-			{
-				_log.LogInformation("Voice message {Id} not transcribed: egress denied ({Reason}).", messageId, decision.Reason);
+				_log.LogInformation("Voice message {Id} not transcribed: egress denied ({Reason}).", messageId, heard.Refusal);
 				return new(false, "none", null, null, "not_available");
 			}
-
-			AiProxyResult r;
-			try { r = await _ai.PostAsync(decision.Approval, "/speech/transcribe", payload, ct); }
-			catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
+			if (heard.Status == -1)
 			{
 				// the service is down or took too long: nothing is stored, the next press tries again
-				_log.LogWarning("Voice message {Id}: the speech service did not answer ({Kind}).", messageId, e.GetType().Name);
+				_log.LogWarning("Voice message {Id}: the speech service did not answer ({Kind}).", messageId, heard.Refusal);
 				return new(false, "none", null, null, "not_available");
 			}
-			if (r.Status == 503 || r.Status == 401 || r.Status >= 500) return new(false, "none", null, null, "not_available");
+			if (heard.Unavailable) return new(false, "none", null, null, "not_available");
 			// longer than the service will take on (about a minute and a half: the reply must come inside our 120 s)
-			if (r.Status == 413) return From(await SaveAsync(new ChatTranscript { MessageId = messageId, CompanyId = companyId, Status = "too_long", RequestedByEmployeeId = meId }, ct));
-			if (r.Status != 200)
-				return From(await SaveAsync(new ChatTranscript { MessageId = messageId, CompanyId = companyId, Status = "failed", Error = ("http " + r.Status).Length > 200 ? null : "http " + r.Status, RequestedByEmployeeId = meId }, ct));
+			if (heard.TooLong) return From(await SaveAsync(new ChatTranscript { MessageId = messageId, CompanyId = companyId, Status = "too_long", RequestedByEmployeeId = meId }, ct));
+			if (!heard.Ok)
+				return From(await SaveAsync(new ChatTranscript { MessageId = messageId, CompanyId = companyId, Status = "failed", Error = "http " + heard.Status, RequestedByEmployeeId = meId }, ct));
 
-			using var doc = JsonDocument.Parse(r.Json);
-			var j = doc.RootElement;
 			var row = new ChatTranscript
 			{
 				MessageId = messageId, CompanyId = companyId, Status = "done", RequestedByEmployeeId = meId,
-				Text = j.TryGetProperty("text", out var t) ? t.GetString() : "",
-				Language = j.TryGetProperty("language", out var l) ? l.GetString() : null,
-				Model = j.TryGetProperty("model", out var md) ? md.GetString() : null,
-				AudioSeconds = j.TryGetProperty("duration", out var d) ? (decimal)d.GetDouble() : null,
-				WorkSeconds = j.TryGetProperty("seconds", out var s) ? (decimal)s.GetDouble() : null,
+				Text = heard.Text,
+				Language = heard.Language,
+				Model = heard.Model,
+				AudioSeconds = heard.AudioSeconds,
+				WorkSeconds = heard.WorkSeconds,
 			};
 			return From(await SaveAsync(row, ct));
 		}

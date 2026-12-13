@@ -221,7 +221,7 @@ namespace CrossBuy.Controllers.Api
 			};
 			var (ok, error, taskId) = await tasks.SaveAsync(me.CompanyId, input, emp);
 			if (ok && taskId > 0)
-				await Plus.PostAsync(me.CompanyId, c, emp, new ChatPlusService.PostInput { Body = "✅ " + input.Title + "\n" + Url.Content("~/Tasks/Details/" + taskId), ThreadRootId = msg.ThreadRootId });
+				await Plus.PostAsync(me.CompanyId, c, emp, new ChatPlusService.PostInput { Body = "✅ " + input.Title + "\n" + Url.Content("~/Tasks/Detail/" + taskId), ThreadRootId = msg.ThreadRootId });
 			return Ok(new { ok, error, id = taskId });
 		}
 

@@ -67,9 +67,11 @@ namespace CrossBuy.BL.Hospital
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;
 		private readonly HospitalBillingService? _billing;
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Tasks Hub step 4: a signed visit is work done
 
-		public HospitalConsultationService(CrossDbContext db, IHospitalAccessService access, HospitalBillingService? billing = null)
-		{ _db = db; _access = access; _billing = billing; }
+		public HospitalConsultationService(CrossDbContext db, IHospitalAccessService access, HospitalBillingService? billing = null,
+			CrossBuy.BL.Platform.IBusinessEventService? events = null)
+		{ _db = db; _access = access; _billing = billing; _events = events; }
 
 		private Task<bool> CanConsultAsync(BusinessContext ctx, CancellationToken ct) => _access.CanAsync(ctx, HospitalActions.Consult, null, ct);
 
@@ -412,6 +414,14 @@ namespace CrossBuy.BL.Hospital
 				if (_billing != null) await _billing.AddEncounterChargesAsync(ctx, e, orderRows, employeeId, now, ct);
 			}
 			await _db.SaveChangesAsync(ct);
+			if (sign && _events != null)
+			{
+				// Tasks Hub step 4: the visit is the doctor's work - the practitioner's employee, else the signer.
+				int doctor = await _db.HospitalPractitioners.AsNoTracking().Where(p => p.ID == e.PractitionerId && p.CompanyId == ctx.CompanyId)
+					.Select(p => p.EmployeeId).FirstOrDefaultAsync(ct) ?? employeeId ?? 0;
+				await CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, CrossBuy.BL.Platform.EntityRegistry.HospitalEncounter, e.ID, CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.EncounterSigned,
+					new CrossBuy.BL.Platform.Orchestration.HospitalEncounterSignedPayload(doctor, e.StartedAt, now), ctx.CompanyId, "signed", now, ct);
+			}
 			await tx.CommitAsync();
 			return HospitalResult.Success(e.ID);
 		}

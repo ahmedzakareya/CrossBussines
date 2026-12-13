@@ -1,0 +1,354 @@
+@using CrossBuy.BL.Platform.Ai
+@model CrossBuy.Controllers.AiLearningVm
+@{
+    Layout = "~/Views/Shared/_LayoutBackend.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    string L(string ar, string en) => isAr ? ar : en;
+    string S(AskText t) => t == null ? "" : (isAr ? t.Ar : t.En);
+    ViewData["Title"] = L("ما تعلّمه المساعد", "What the assistant learned");
+
+    Func<int, string> phrases = n => isAr ? PageSay.Ar(n, PageSay.Phrases) : PageSay.En(n, "phrase", "phrases");
+
+    Func<LessonState, string> stateLabel = st => st switch
+    {
+        LessonState.AwaitingReview => L("ينتظر اعتمادك", "Waiting for you"),
+        LessonState.InForce        => L("مُعتمَد تلقائيًا", "In force"),
+        LessonState.Approved       => L("مُعتمَد", "Approved"),
+        LessonState.Withdrawn      => L("مسحوب", "Withdrawn"),
+        _                          => L("قيد الجمع", "Gathering"),
+    };
+    Func<LessonState, string> stateClass = st => st switch
+    {
+        LessonState.AwaitingReview => "al-b wait",
+        LessonState.InForce        => "al-b live",
+        LessonState.Approved       => "al-b live",
+        LessonState.Withdrawn      => "al-b gone",
+        _                          => "al-b soft",
+    };
+}
+
+<style>
+    .al-rule > :last-child { border-bottom: 2px solid #1F2D4D; }
+    .al-rule th { border-bottom: none !important; }
+    .al-kpi { border: 1px solid #E2E8F3; border-radius: 14px; }
+    .al-kpi .k { font-size: 1.9rem; font-weight: 800; line-height: 1.1; color: #1F2D4D; font-variant-numeric: tabular-nums; }
+    .al-b { display:inline-block; padding:.28rem .62rem; border-radius:8px; font-size:.78rem; font-weight:600; white-space:nowrap; }
+    .al-b.wait { background:#1F2D4D; color:#FFFFFF; }
+    .al-b.live { background:#EAF0FB; color:#2A3F6B; }
+    .al-b.soft { background:#F1F3F8; color:#5B6784; }
+    .al-b.gone { background:#FBECEA; color:#B42318; }
+    .al-k { background:#F3F7FF; color:#3A5795; border-radius:8px; padding:.2rem .5rem; font-size:.75rem; font-weight:600; }
+    .al-say { unicode-bidi: plaintext; text-align: start; font-weight:600; color:#1F2D4D; }
+    .al-num { font-variant-numeric: tabular-nums; }
+    .al-note { border:1px dashed #B9C6E0; border-radius:12px; background:#F3F7FF; }
+    .al-tr:hover { background:#FAFBFE; }
+    .al-path { color:#5B6784; font-size:.82rem; }
+</style>
+
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-5">
+            <div>
+                <h1 class="fs-2 fw-bold text-gray-900 mb-1">@L("ما تعلّمه المساعد", "What the assistant learned")</h1>
+                <div class="text-gray-600 fs-6">
+                    @L("كل عبارة هنا لم يفهمها المساعد، ثم أُنجِز العمل نفسه بعدها بدقائق — فعرف أنها كانت تعني ذلك العمل.",
+                       "Each wording here was not understood, and minutes later that same job was done — so it now knows what the wording meant.")
+                </div>
+            </div>
+        </div>
+
+        <!--begin::the three figures-->
+        <div class="row g-4 mb-6">
+            <div class="col-md-4">
+                <div class="al-kpi bg-white p-5 h-100">
+                    <div class="k">@Model.Waiting</div>
+                    <div class="text-gray-700 fw-semibold mt-1">@L("ينتظر اعتمادك", "Waiting for your approval")</div>
+                    <div class="text-gray-600 fs-8 mt-2">@L("عبارات تخصّ إجراءً يكتب في قاعدة البيانات. لا تعمل حتى تعتمدها.",
+                                                            "Wordings for acts that write. None of them is in use until you approve it.")</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="al-kpi bg-white p-5 h-100">
+                    <div class="k">@Model.InForce</div>
+                    <div class="text-gray-700 fw-semibold mt-1">@L("يعمل بها الآن", "In use now")</div>
+                    <div class="text-gray-600 fs-8 mt-2">@L("عبارات سؤال تكرّرت من زيارات مختلفة، فاعتُمدت وحدها. اسحب أيّ واحدة ترى أنها خطأ.",
+                                                            "Question wordings that repeated across different visits, so they came into force on their own. Withdraw any that is wrong.")</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="al-kpi bg-white p-5 h-100">
+                    <div class="k">@Model.Total</div>
+                    <div class="text-gray-700 fw-semibold mt-1">@L("ما تعلّمه كلّه", "Everything learned")</div>
+                    <div class="text-gray-600 fs-8 mt-2">@L("لا يظهر هنا إلا ما تملك صلاحيته أنت.",
+                                                            "Only what you yourself hold the authority for is listed here.")</div>
+                </div>
+            </div>
+        </div>
+
+        <!--begin::the queue-->
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <h2 class="fw-bold text-gray-900 fs-4 mb-0">@L("العبارات", "The wordings")</h2>
+                </div>
+                <div class="card-toolbar">
+                    <form method="get" class="d-flex align-items-center gap-2">
+                        <input type="text" name="q" value="@Model.Query" class="form-control form-control-solid w-250px"
+                               placeholder="@L("ابحث في العبارات والشاشات", "Search wordings and screens")" />
+                        <button type="submit" class="btn btn-sm btn-primary">@L("بحث", "Search")</button>
+                        @if (Model.Query.Length > 0)
+                        {
+                            <a href="@Url.Action("Index")" class="btn btn-sm btn-light">@L("إلغاء", "Clear")</a>
+                        }
+                    </form>
+                </div>
+            </div>
+
+            <div class="card-body pt-0">
+                @if (Model.Rows.Count == 0)
+                {
+                    <div class="al-note p-5 text-center text-gray-700">
+                        @if (Model.Query.Length > 0)
+                        {
+                            @L("لا عبارة تطابق هذا البحث.", "No wording matches that search.")
+                        }
+                        else
+                        {
+                            @L("لم يتعلّم شيئًا بعد. يبدأ التعلّم عندما لا يفهم المساعد جملةً ثم يُنجَز العمل نفسه خلال دقائق.",
+                               "Nothing learned yet. Learning starts when a sentence is not understood and the same job is then done within minutes.")
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle table-row-dashed fs-6 gy-4 al-rule">
+                            <thead>
+                                <tr class="text-start text-gray-500 fw-bold fs-7 text-uppercase">
+                                    <th class="min-w-200px">@L("العبارة", "The wording")</th>
+                                    <th class="min-w-180px">@L("فُهِمت على أنها", "Understood to mean")</th>
+                                    <th class="min-w-100px">@L("النوع", "Kind")</th>
+                                    <th class="min-w-140px">@L("الدليل", "Evidence")</th>
+                                    <th class="min-w-120px">@L("الحالة", "State")</th>
+                                    <th class="min-w-140px text-end">@L("القرار", "Verdict")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var r in Model.Rows)
+                            {
+                                <tr class="al-tr">
+                                    <td>
+                                        <div class="al-say">@r.Lesson.Phrase</div>
+                                        <div class="al-path mt-1" dir="ltr" style="unicode-bidi: isolate; text-align: start;">@r.Lesson.LastSeen.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold text-gray-800">@S(r.Title)</div>
+                                        @if (!string.IsNullOrWhiteSpace(S(r.Where)))
+                                        {
+                                            <div class="al-path mt-1">
+                                                @if (!string.IsNullOrWhiteSpace(r.Url))
+                                                {
+                                                    <a href="@r.Url" class="text-gray-600">@S(r.Where)</a>
+                                                }
+                                                else
+                                                {
+                                                    @S(r.Where)
+                                                }
+                                            </div>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (r.Lesson.Kind == LessonKind.Act)
+                                        {
+                                            <span class="al-k">@L("إجراء يكتب", "an act that writes")</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="al-k">@L("سؤال يُجاب", "a question")</span>
+                                        }
+                                    </td>
+                                    @* COUNTED, NOT CONCATENATED. «من 3 زيارة» is what sticking a number
+                                       in front of a noun produces, and it is wrong in the one language
+                                       the owner reads the product in. PageSay holds the five forms. *@
+                                    @* TWO SHORT LINES, NOT ONE LONG ONE — a single sentence here forced
+                                       the table wider than its card and pushed the verdict column off
+                                       the screen, which is where the buttons are. *@
+                                    <td class="al-num text-gray-700">
+                                        <div>@L($"قيلت {PageSay.Ar(r.Lesson.Count, PageSay.Times)}",
+                                                $"said {PageSay.En(r.Lesson.Count, "time", "times")}")</div>
+                                        <div class="al-path">@L($"في {PageSay.Ar(r.Lesson.Trails, PageSay.Visits)}",
+                                                                $"across {PageSay.En(r.Lesson.Trails, "visit", "visits")}")</div>
+                                    </td>
+                                    <td>
+                                        <span class="@stateClass(r.Lesson.State)">@stateLabel(r.Lesson.State)</span>
+                                        @if (!string.IsNullOrWhiteSpace(r.Lesson.DecidedBy))
+                                        {
+                                            <div class="al-path mt-1" title="@r.Lesson.DecidedById">@r.Lesson.DecidedBy</div>
+                                        }
+                                    </td>
+                                    <td class="text-end">
+                                        @if (r.Lesson.State != LessonState.Approved && r.Lesson.State != LessonState.InForce)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-primary al-ask"
+                                                    data-n="@r.Lesson.Normalised" data-target="@r.Lesson.Target"
+                                                    data-kind="@r.Lesson.Kind" data-approve="true"
+                                                    data-phrase="@r.Lesson.Phrase" data-means="@S(r.Title)">
+                                                @L("اعتمدها", "Approve")
+                                            </button>
+                                        }
+                                        @if (r.Lesson.State != LessonState.Withdrawn)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-light al-ask"
+                                                    data-n="@r.Lesson.Normalised" data-target="@r.Lesson.Target"
+                                                    data-kind="@r.Lesson.Kind" data-approve="false"
+                                                    data-phrase="@r.Lesson.Phrase" data-means="@S(r.Title)">
+                                                @L("اسحبها", "Withdraw")
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (Model.Pages > 1)
+                    {
+                        <div class="d-flex flex-stack flex-wrap pt-4">
+                            <div class="text-gray-700">@phrases(Model.Total)</div>
+                            <ul class="pagination">
+                                @for (var i = 1; i <= Model.Pages; i++)
+                                {
+                                    <li class="page-item @(i == Model.Page ? "active" : "")">
+                                        <a class="page-link" href="@Url.Action("Index", new { q = Model.Query, p = i })">@i</a>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+
+        <!--begin::what it still cannot answer-->
+        <div class="card mt-6">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <h2 class="fw-bold text-gray-900 fs-4 mb-0">@L("ما زال لا يفهمه", "Still not understood")</h2>
+                </div>
+            </div>
+            <div class="card-body pt-0">
+                @if (!Model.MaySeeRefusals)
+                {
+                    <div class="al-note p-5 text-gray-700">
+                        @L("هذه اللوحة تعرض نصوص الأسئلة كما كُتِبت في المنتج كلّه، ولا تُفتَح إلا لمن يملك صلاحية أمن المنصّة. لم يُعرَض شيء.",
+                           "This panel shows the sentences as they were typed, across the whole product. It opens only for platform security. Nothing was shown.")
+                    </div>
+                }
+                else if (Model.Refused.Count == 0)
+                {
+                    <div class="al-note p-5 text-center text-gray-700">
+                        @L("لا سؤال مرفوضًا في آخر أربعة عشر يومًا.", "No question was refused in the last fourteen days.")
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle table-row-dashed fs-6 gy-4 al-rule">
+                            <thead>
+                                <tr class="text-start text-gray-500 fw-bold fs-7 text-uppercase">
+                                    <th class="min-w-300px">@L("السؤال", "The question")</th>
+                                    <th class="min-w-100px">@L("كم مرة", "How often")</th>
+                                    <th class="min-w-140px">@L("سبب الرفض", "Why refused")</th>
+                                    <th class="min-w-140px">@L("آخر مرة", "Last asked")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var g in Model.Refused)
+                            {
+                                <tr class="al-tr">
+                                    <td><div class="al-say">@g.Example</div></td>
+                                    <td class="al-num text-gray-700">@g.Count</td>
+                                    <td><span class="al-k">@g.Refusal</span></td>
+                                    <td class="al-path" dir="ltr" style="unicode-bidi: isolate; text-align: start;">@g.LastSeen.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!--begin::the confirmation — named, never a browser dialog-->
+<div class="modal fade" id="alConfirm" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title fs-5" id="alTitle"></h3>
+                <button type="button" class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" aria-label="close">
+                    <i class="ki-outline ki-cross fs-2"></i>
+                </button>
+            </div>
+            <form method="post" action="@Url.Action("Decide")">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="n" id="alN" />
+                <input type="hidden" name="target" id="alTarget" />
+                <input type="hidden" name="kind" id="alKind" />
+                <input type="hidden" name="approve" id="alApprove" />
+                <input type="hidden" name="q" value="@Model.Query" />
+                <input type="hidden" name="p" value="@Model.Page" />
+                <div class="modal-body">
+                    <div class="text-gray-700 mb-3" id="alBody"></div>
+                    <div class="al-note p-4">
+                        <div class="al-say" id="alPhrase"></div>
+                        <div class="al-path mt-2" id="alMeans"></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">@L("رجوع", "Back")</button>
+                    <button type="submit" class="btn btn-primary" id="alGo"></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    var el = document.getElementById('alConfirm');
+    if (!el) return;
+    var modal = new bootstrap.Modal(el);
+    var say = {
+        approveTitle: '@L("اعتماد عبارة", "Approve a wording")',
+        withdrawTitle: '@L("سحب عبارة", "Withdraw a wording")',
+        approveBody: '@L("سيعرف المساعد هذه العبارة من الآن ويختار بها هذا العمل. يظلّ كل إجراء يُعرَض عليك ويُؤكَّد قبل أن يُنفَّذ.", "From now on the assistant will recognise this wording and select this work by it. Every act is still shown and confirmed before it runs.")',
+        withdrawBody: '@L("لن يعمل المساعد بهذه العبارة بعد الآن، مهما تكرّرت.", "The assistant will not act on this wording again, however often it repeats.")',
+        approveGo: '@L("اعتمدها", "Approve")',
+        withdrawGo: '@L("اسحبها", "Withdraw")'
+    };
+    document.querySelectorAll('.al-ask').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var yes = b.getAttribute('data-approve') === 'true';
+            document.getElementById('alN').value = b.getAttribute('data-n') || '';
+            document.getElementById('alTarget').value = b.getAttribute('data-target') || '';
+            document.getElementById('alKind').value = b.getAttribute('data-kind') || '';
+            document.getElementById('alApprove').value = yes ? 'true' : 'false';
+            document.getElementById('alTitle').textContent = yes ? say.approveTitle : say.withdrawTitle;
+            document.getElementById('alBody').textContent = yes ? say.approveBody : say.withdrawBody;
+            document.getElementById('alPhrase').textContent = b.getAttribute('data-phrase') || '';
+            document.getElementById('alMeans').textContent = b.getAttribute('data-means') || '';
+            var go = document.getElementById('alGo');
+            go.textContent = yes ? say.approveGo : say.withdrawGo;
+            go.className = yes ? 'btn btn-primary' : 'btn btn-danger';
+            modal.show();
+        });
+    });
+})();
+</script>
+}

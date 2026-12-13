@@ -11,6 +11,11 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Dialysis unit"].Value;
+    // The unit's own assistant. Its patients are the same people every week, so the useful
+    // question is never "who is here" - it is who did NOT come, which this screen answers
+    // badly because an absent patient is a row that is simply not there.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.DialysisPage.PageKey;
+    ViewData["PageAiTitle"] = T["Dialysis unit"].Value;
     bool ready = ViewBag.Ready == true, canTreat = ViewBag.CanTreat == true;
     var today = (DateTime)ViewBag.Today;
     bool isAr = System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ar");

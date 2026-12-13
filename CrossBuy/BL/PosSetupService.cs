@@ -268,13 +268,14 @@ namespace CrossBuy.BL
 	public class PosSetupService : IPosSetupService
 	{
 		private readonly CrossDbContext _db;
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;
 		private readonly IJournalEntryService _journals;   // RC-6a: cash-drawer variance JE at shift close
 		private readonly ICurrencyService _currency;
 		private readonly ICurrencyRounding _rounding;
 		// HM-21: the gross-margin floor for a bulk price change. The till's own rule, not a second copy of it.
 		private readonly IPricingService _pricing;
 		private readonly Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.SharedResources> L;
-		public PosSetupService(CrossDbContext db, IJournalEntryService journals, ICurrencyService currency, ICurrencyRounding rounding, IPricingService pricing, Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.SharedResources> localizer, Microsoft.Extensions.Options.IOptions<CrossBuy.Models.Platform.PosCompanyOptions> posCompany) { _db = db; _journals = journals; _currency = currency; _rounding = rounding; _pricing = pricing; L = localizer; PosCompanyId = posCompany.Value.CatalogCompanyId; }
+		public PosSetupService(CrossDbContext db, IJournalEntryService journals, ICurrencyService currency, ICurrencyRounding rounding, IPricingService pricing, Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.SharedResources> localizer, Microsoft.Extensions.Options.IOptions<CrossBuy.Models.Platform.PosCompanyOptions> posCompany, CrossBuy.BL.Platform.IBusinessEventService? events = null) { _events = events; _db = db; _journals = journals; _currency = currency; _rounding = rounding; _pricing = pricing; L = localizer; PosCompanyId = posCompany.Value.CatalogCompanyId; }
 
 		// HM-2 (4-ب): the shift's DOCUMENT currency = the terminal's branch DefaultCurrencyId (KWD for a hyper), else the functional.
 		private async Task<(int cur, decimal rate, int ddp, int fdp)> ShiftCurrencyAsync(int companyId, int terminalId)
@@ -1817,6 +1818,18 @@ namespace CrossBuy.BL
 			s.ClosingFloat = closingFloat; s.ExpectedCash = expected; s.CashVariance = variance;
 			s.ClosedByEmployeeId = closedByEmployeeId; s.Status = "Closed"; s.ClosedAt = DateTime.UtcNow;
 			await _db.SaveChangesAsync();
+
+			// Tasks hub: the shift is the cashier's unit of work (one task per shift, not per sale). Written
+			// inside the close transaction so the fact and the close share one fate.
+			var paid = _db.PosOrders.AsNoTracking().Where(o => o.CompanyId == companyId && o.ShiftId == s.ID && o.Status == "Paid");
+			int salesCount = await paid.CountAsync();
+			decimal salesTotal = await paid.SumAsync(o => (decimal?)o.GrandTotal) ?? 0m;
+			var terminalName = await _db.PosTerminals.AsNoTracking().Where(t => t.ID == terminalId).Select(t => t.Name).FirstOrDefaultAsync();
+			await CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, CrossBuy.BL.Platform.EntityRegistry.PosShift, s.ID,
+				CrossBuy.BL.Platform.Orchestration.PosWorkEvents.ShiftClosed,
+				new CrossBuy.BL.Platform.Orchestration.PosShiftClosedPayload(terminalName, s.ShiftType, s.OpenedByEmployeeId, closedByEmployeeId,
+					s.OpenedAt, s.ClosedAt.Value, salesCount, salesTotal, variance),
+				companyId, "close", s.ClosedAt.Value, default);
 			await tx.CommitAsync();
 			return (true, null);
 		}

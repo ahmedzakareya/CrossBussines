@@ -1,5 +1,6 @@
 @model IReadOnlyList<CrossBuy.BL.Portal.PortalQuotation>
 @using System.Globalization
+@inject CrossBuy.BL.Portal.IPortalDataService PortalData
 @*
     QUOTATIONS — Metronic demo30's "Orders Listing" page (apps/ecommerce/sales/listing.html).
 
@@ -12,11 +13,15 @@
 @{
     Layout = null;
     var isAr = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-    var customerName = User.Identity?.Name ?? string.Empty;
-    var initial = string.IsNullOrWhiteSpace(customerName) ? "?" : customerName.Trim().Substring(0, 1).ToUpperInvariant();
+    // The CUSTOMER's name and initials, from the portal's own identity read — not the sign-in name, which
+    // for a portal login is empty and drew a «?» in every row.
+    var card = await PortalData.IdentityAsync();
+    var customerName = card?.CustomerName ?? string.Empty;
+    var initial = string.IsNullOrWhiteSpace(card?.Initials) ? "?" : card!.Initials;
     var awaiting = Model.Count(q => q.AwaitingResponse);
     var totalValue = Model.Sum(q => q.Total);
-    var statuses = Model.Select(q => q.Status).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x).ToList();
+    // The filter lists the SAME words the badges show, so choosing one matches the rows it names.
+    var statuses = Model.Select(q => CrossBuy.BL.Portal.PortalQuotationStatus.Label(q.Status, q.AwaitingResponse, isAr)).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().OrderBy(x => x).ToList();
 }
 <!DOCTYPE html>
 <!--
@@ -215,7 +220,7 @@ License: For each use you must have a valid license purchased only from above li
 											<div class="card-toolbar flex-row-fluid justify-content-end gap-5">
 												<!--begin::Flatpickr-->
 												<div class="input-group w-250px">
-													<input class="form-control form-control-solid rounded rounded-end-0" placeholder="Pick date range" id="kt_ecommerce_sales_flatpickr" />
+													<input class="form-control form-control-solid rounded rounded-end-0" placeholder="@(isAr ? "اختر فترة" : "Pick a date range")" id="kt_ecommerce_sales_flatpickr" />
 													<button class="btn btn-icon btn-light" id="kt_ecommerce_sales_flatpickr_clear">
 														<i class="ki-outline ki-cross fs-2"></i>
 													</button>
@@ -281,9 +286,9 @@ License: For each use you must have a valid license purchased only from above li
 																	</div>
 																</div>
 															</td>
-															<td class="text-end pe-0" data-order="@(q.AwaitingResponse ? (isAr ? "بانتظار ردك" : "Awaiting your response") : q.Status)">
+															<td class="text-end pe-0" data-order="@CrossBuy.BL.Portal.PortalQuotationStatus.Label(q.Status, q.AwaitingResponse, isAr)">
 																<!--begin::Badges-->
-																<div class="badge @(q.AwaitingResponse ? "badge-light-primary" : "badge-light")">@(q.AwaitingResponse ? (isAr ? "بانتظار ردك" : "Awaiting your response") : q.Status)</div>
+																<div class="badge @(q.AwaitingResponse ? "badge-light-primary" : "badge-light")">@CrossBuy.BL.Portal.PortalQuotationStatus.Label(q.Status, q.AwaitingResponse, isAr)</div>
 																<!--end::Badges-->
 															</td>
 															<td class="text-end pe-0">

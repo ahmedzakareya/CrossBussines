@@ -10856,11 +10856,9 @@
   <data name="Zoom" xml:space="preserve"><value>Zoom</value></data>
   <data name="Measure" xml:space="preserve"><value>Mesurer</value></data>
   <data name="Invert" xml:space="preserve"><value>Inverser</value></data>
-  <data name="Fit to screen" xml:space="preserve"><value>Ajuster à l'écran</value></data>
   <data name="Clear measurements" xml:space="preserve"><value>Effacer les mesures</value></data>
   <data name="Previous image" xml:space="preserve"><value>Image précédente</value></data>
   <data name="Next image" xml:space="preserve"><value>Image suivante</value></data>
-  <data name="images in the series" xml:space="preserve"><value>images</value></data>
   <data name="Image" xml:space="preserve"><value>Image</value></data>
   <data name="Pixel" xml:space="preserve"><value>Pixel</value></data>
   <data name="No pixel size: lengths in pixels" xml:space="preserve"><value>Pas de taille de pixel : longueurs en pixels</value></data>
@@ -10878,6 +10876,8 @@
   <data name="Only JPEG, PNG, WebP or DICOM images are attached" xml:space="preserve"><value>Seules les images JPEG, PNG, WebP ou DICOM sont jointes</value></data>
   <data name="A DICOM file is up to 60 MB" xml:space="preserve"><value>Un fichier DICOM fait au plus 60 Mo</value></data>
   <data name="DICOM study - view it at the hospital" xml:space="preserve"><value>Examen DICOM — à consulter à l'hôpital</value></data>
+  <data name="Fit to screen" xml:space="preserve"><value>Ajuster à l'écran</value></data>
+  <data name="images in the series" xml:space="preserve"><value>images</value></data>
   <data name="Remove the series" xml:space="preserve"><value>Retirer la série</value></data>
   <data name="Remove this series ({0} images) from the exam?" xml:space="preserve"><value>Retirer cette série ({0} images) de l'examen ?</value></data>
   <data name="Choose a supplier of this company" xml:space="preserve"><value>Choisissez un fournisseur de cette société</value></data>
@@ -10897,4 +10897,18 @@
   <data name="No supplier" xml:space="preserve"><value>Sans fournisseur</value></data>
   <data name="The lab's bill for each case it delivers goes to this supplier's account" xml:space="preserve"><value>La facture de chaque cas livré va au compte de ce fournisseur</value></data>
   <data name="Raise the lab's supplier bill for {0}?" xml:space="preserve"><value>Établir la facture fournisseur du laboratoire pour {0} ?</value></data>
+  <data name="This work's kit has already left the store" xml:space="preserve"><value>Le kit de ce soin est déjà sorti du magasin</value></data>
+  <data name="The kit is issued when the work is done" xml:space="preserve"><value>Le kit est délivré une fois le soin réalisé</value></data>
+  <data name="Choose the dental store first" xml:space="preserve"><value>Choisissez d'abord le magasin dentaire</value></data>
+  <data name="The dental kit columns are not created yet (hospital_dental_p0b_kits.sql)" xml:space="preserve"><value>Les colonnes des kits dentaires ne sont pas encore créées (hospital_dental_p0b_kits.sql)</value></data>
+  <data name="Map the cost-of-goods account of this item's inventory category first" xml:space="preserve"><value>Associez d'abord le compte de coût des marchandises de la catégorie de cet article</value></data>
+  <data name="The kit could not come back into the store: {0}" xml:space="preserve"><value>Le kit n'a pas pu revenir au magasin : {0}</value></data>
+  <data name="Kit not issued" xml:space="preserve"><value>Kit non délivré</value></data>
+  <data name="Issue the kit" xml:space="preserve"><value>Délivrer le kit</value></data>
+  <data name="Issue the kit of &quot;{0}&quot; from the dental store?" xml:space="preserve"><value>Délivrer le kit de « {0} » depuis le magasin dentaire ?</value></data>
+  <data name="When a procedure is marked done, its kit leaves the dental store and its cost is booked" xml:space="preserve"><value>Quand un acte est réalisé, son kit sort du magasin dentaire et son coût est comptabilisé</value></data>
+  <data name="Dental store" xml:space="preserve"><value>Magasin dentaire</value></data>
+  <data name="A kit is an inventory item with a bill of materials listing the consumables: create it in Inventory first" xml:space="preserve"><value>Un kit est un article de stock avec une nomenclature des consommables : créez-le d'abord dans l'inventaire</value></data>
+  <data name="Kit" xml:space="preserve"><value>Kit</value></data>
+  <data name="Save the dental store and the procedures' kits?" xml:space="preserve"><value>Enregistrer le magasin dentaire et les kits des actes ?</value></data>
 </root>

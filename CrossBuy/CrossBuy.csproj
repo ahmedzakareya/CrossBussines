@@ -140,4 +140,11 @@
     <EmbeddedResource Include="BL\Hospital\Growth\*.txt" />   <!-- H95: the WHO growth references (LMS) -->
   </ItemGroup>
 
+  <!-- THE ASSISTANT'S OWN SKILLS (Agent Skills format, SKILL.md per folder). Read from the content root
+       at run time, so they must travel with a publish. Customer-installed skills live in App_Data. -->
+  <ItemGroup>
+    <None Remove="AiSkills\**" />
+    <Content Include="AiSkills\**\*" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

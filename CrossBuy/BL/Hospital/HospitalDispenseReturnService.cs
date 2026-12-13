@@ -69,8 +69,10 @@ namespace CrossBuy.BL.Hospital
 		private readonly HospitalBillingService _billing;
 		private readonly IHospitalLedger _ledger;
 
-		public HospitalDispenseReturnService(CrossDbContext db, IHospitalAccessService access, IStockService stock, HospitalBillingService billing, IHospitalLedger ledger)
-		{ _db = db; _access = access; _stock = stock; _billing = billing; _ledger = ledger; }
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Tasks Hub step 4: a return is work done
+		public HospitalDispenseReturnService(CrossDbContext db, IHospitalAccessService access, IStockService stock, HospitalBillingService billing, IHospitalLedger ledger,
+			CrossBuy.BL.Platform.IBusinessEventService? events = null)
+		{ _db = db; _access = access; _stock = stock; _billing = billing; _ledger = ledger; _events = events; }
 
 		private IQueryable<HospitalDispenseReturn> Returns(BusinessContext ctx) => _db.Set<HospitalDispenseReturn>().Where(r => r.CompanyId == ctx.CompanyId);
 
@@ -174,6 +176,9 @@ namespace CrossBuy.BL.Hospital
 				var row = new HospitalDispenseReturn { CompanyId = ctx.CompanyId, DispenseId = d.ID, LineId = l.ID, Quantity = quantity, Reason = said, Credited = credited, At = nowUtc, ByEmployeeId = employeeId };
 				_db.Add(row);
 				await _db.SaveChangesAsync(ct);
+				// Tasks Hub step 4: the return is the receiver's work; it rolls back with the return if a later step refuses.
+				await CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, CrossBuy.BL.Platform.EntityRegistry.HospitalDispense, d.ID, CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.Returned,
+					new CrossBuy.BL.Platform.Orchestration.HospitalDispenseReturnedPayload(row.ID, d.RxNo, quantity, nowUtc), ctx.CompanyId, "return:" + row.ID, nowUtc, ct);
 
 				if (closed)
 				{

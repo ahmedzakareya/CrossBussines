@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -40,7 +40,7 @@ namespace CrossBuy.BL.Platform.Ai
 			"The cash and bank balance, from the ledger",
 			"Le solde de trésorerie et des banques, d'après le grand livre");
 
-		public AskText Example => AskText.Of("كام رصيد النقدية؟", "What is our cash balance?", "Quel est notre solde de trésorerie ?");
+		public AskText Example => AskText.Of("كم رصيد النقدية؟", "What is our cash balance?", "Quel est notre solde de trésorerie ?");
 
 		public IReadOnlyCollection<string> Keywords { get; } = new[]
 		{
@@ -124,7 +124,7 @@ namespace CrossBuy.BL.Platform.Ai
 			"Total owed by customers, from invoices and what was actually allocated against them",
 			"Total dû par les clients, d'après les factures et les règlements qui leur ont été effectivement affectés");
 
-		public AskText Example => AskText.Of("كام المستحق على العملاء؟", "How much do customers owe us?", "Combien les clients nous doivent-ils ?");
+		public AskText Example => AskText.Of("كم المستحق على العملاء؟", "How much do customers owe us?", "Combien les clients nous doivent-ils ?");
 
 		public IReadOnlyCollection<string> Keywords { get; } = new[]
 		{
@@ -178,7 +178,7 @@ namespace CrossBuy.BL.Platform.Ai
 					},
 					["code"] = language switch
 					{
-						"ar" => $"{invoicesOpen} فاتورة",
+						"ar" => PageSay.Ar(invoicesOpen, PageSay.Bills),
 						"fr" => $"{invoicesOpen} facture(s)",
 						_ => $"{invoicesOpen} invoice(s)",
 					},
@@ -200,7 +200,7 @@ namespace CrossBuy.BL.Platform.Ai
 					// quietly dropped, so the total is never read as covering everything.
 					RowsWithheld = skippedNoBase,
 					WithheldNote = skippedNoBase == 0 ? null : AskText.Of(
-						$"استُبعدت {skippedNoBase} فاتورة لعدم وجود مبلغ بالعملة الأساسية، فالإجمالي أعلاه جزئي.",
+						$"استُبعدت {PageSay.Ar(skippedNoBase, PageSay.Bills)} لعدم وجود مبلغ بالعملة الأساسية، فالإجمالي أعلاه جزئي.",
 						$"{skippedNoBase} invoice(s) were excluded for having no base-currency amount,"
 						+ " so the total above is partial.",
 						$"{skippedNoBase} facture(s) exclue(s) : le montant en devise de base est absent. Le total est partiel."),

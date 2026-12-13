@@ -140,6 +140,10 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> Start(int terminalId, string? shiftType, decimal openingFloat, int? resumeShiftId)
 		{
 			var c = Ctx(); if (c == null) return RedirectToAction(nameof(Login));
+			// CASH-CONTROL: opening a shift seeds the drawer's opening float and binds this till to a cashier —
+			// it is an operating action, so it meets the SAME CanSell gate the close already enforces (ShiftClose).
+			// Without it a view-only role could open — or resume — a shift and stamp an opening balance it may not post.
+			if (!_access.CanSell(c.Roles)) { TempData["PosErr"] = L["This role is not allowed to operate orders"].Value; return RedirectToAction(nameof(Start)); }
 			var term = await _db.PosTerminals.FirstOrDefaultAsync(t => t.ID == terminalId && t.BranchId == c.BranchId && t.IsActive);
 			if (term == null) { TempData["PosErr"] = L["Device not found"].Value; return RedirectToAction(nameof(Start)); }
 			var open = await _pos.GetOpenShiftAsync(terminalId);
@@ -812,7 +816,7 @@ namespace CrossBuy.Controllers
 			int? userId = c.EmployeeId > 0 ? c.EmployeeId : (int?)null;
 			var (rok, rerr, ret) = await _ar.CreateSalesReturnAsync(
 				PosCompanyId, ord!.CustomerId, ord.InvoiceId, DateTime.Today, picked,
-				"POS return against receipt " + (ord.ReceiptNo ?? ""), userId);
+				"POS return against receipt " + (ord.ReceiptNo ?? ""), userId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
 			if (!rok || ret == null) { TempData["PosErr"] = rerr; return RedirectToAction(nameof(PartialReturn), new { orderId }); }
 
 			// THE MONEY. The return credited the customer's control account; handing the cash back debits it

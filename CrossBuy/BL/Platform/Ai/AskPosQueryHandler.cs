@@ -30,7 +30,7 @@ namespace CrossBuy.BL.Platform.Ai
 			"Questions sur les ventes au point de vente : montant, quantité ou nombre de commandes, par article, succursale, heure ou type de commande");
 
 		public override AskText Example => AskText.Of(
-			"أي ساعة أكتر زحمة؟", "Which hour is busiest?", "Quelle heure est la plus fréquentée ?");
+			"أي ساعة أكثر ازدحامًا؟", "Which hour is busiest?", "Quelle heure est la plus fréquentée ?");
 
 		public override IReadOnlyCollection<string> Keywords { get; } = new[]
 		{

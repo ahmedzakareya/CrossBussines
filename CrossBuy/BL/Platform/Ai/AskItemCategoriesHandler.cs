@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -44,7 +44,7 @@ namespace CrossBuy.BL.Platform.Ai
 			"The registered item categories and how many items are in each",
 			"Les catégories d'articles enregistrées et le nombre d'articles dans chacune");
 
-		public AskText Example => AskText.Of("إيه فئات الأصناف اللي عندنا؟", "What item categories do we have?", "Quelles catégories d'articles avons-nous ?");
+		public AskText Example => AskText.Of("ما فئات الأصناف لدينا؟", "What item categories do we have?", "Quelles catégories d'articles avons-nous ?");
 
 		public IReadOnlyCollection<string> Keywords { get; } = new[]
 		{
@@ -104,12 +104,12 @@ namespace CrossBuy.BL.Platform.Ai
 			{
 				["name"] = c.Label,
 				["code"] = null,
-				["warehouse"] = arabic ? $"{c.Items} صنف" : $"{c.Items} item(s)",
+				["warehouse"] = arabic ? PageSay.Ar(c.Items, PageSay.Items) : $"{c.Items} item(s)",
 				["onHand"] = c.Items,
 				["onHandText"] = c.Items.ToString(CultureInfo.InvariantCulture),
 			}).ToList();
 
-			var spokenAr = $"عندك {ranked.Count} فئة. أكبرها {shown[0].Label} بـ{shown[0].Items} صنف."
+			var spokenAr = $"عندك {PageSay.Ar(ranked.Count, PageSay.Categories)}. أكبرها {shown[0].Label} بـ{PageSay.Ar(shown[0].Items, PageSay.Items)}."
 				+ (ranked.Count > shown.Count ? $" ومعروض {shown.Count} منها." : "");
 			var spokenEn = $"You have {ranked.Count} categories. The largest is {shown[0].Label} with {shown[0].Items} item(s)."
 				+ (ranked.Count > shown.Count ? $" Showing {shown.Count} of them." : "");
@@ -119,11 +119,11 @@ namespace CrossBuy.BL.Platform.Ai
 			// list, and both are the kind of thing somebody asking this question wants to know.
 			var notes = new List<(string Ar, string En)>();
 			if (empty > 0)
-				notes.Add(($"{empty} فئة بلا أصناف.", $"{empty} category(ies) hold no items."));
+				notes.Add(($"{PageSay.Ar(empty, PageSay.Categories)} بلا أصناف.", $"{empty} category(ies) hold no items."));
 			if (uncategorised > 0)
-				notes.Add(($"{uncategorised} صنف بلا فئة.", $"{uncategorised} item(s) have no category."));
+				notes.Add(($"{PageSay.Ar(uncategorised, PageSay.Items)} بلا فئة.", $"{uncategorised} item(s) have no category."));
 			if (dangling > 0)
-				notes.Add(($"{dangling} صنف مربوط بفئة غير موجودة.",
+				notes.Add(($"{PageSay.Ar(dangling, PageSay.Items)} مربوطة بفئة غير موجودة.",
 						   $"{dangling} item(s) reference a category that no longer exists."));
 
 			return new AskAnswer

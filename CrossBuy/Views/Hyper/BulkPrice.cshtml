@@ -50,6 +50,14 @@
 <div id="kt_app_content" class="app-content flex-column-fluid">
     <div class="app-container container-xxl">
 
+        <div class="d-flex justify-content-end mb-4">
+            @await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+                CrossBuy.BL.Platform.Ai.Pages.PosBulkPricePage.PageKey,
+                isAr ? "تغيير سعر جماعي" : "Bulk price change",
+                Url.Action("AiReport", "Pos")!, Url.Action("AiActions", "Pos")!,
+                Url.Action("AiPlan", "Pos")!, Url.Action("AiRun", "Pos")!, Url.Action("AiChat", "Pos")!))
+        </div>
+
         @if (TempData["HyperMsg"] != null)
         {
             <div class="alert alert-success d-flex align-items-start mb-6"><i class="ki-outline ki-check-circle fs-2 me-3 mt-1"></i><div>@say(TempData["HyperMsg"])</div></div>

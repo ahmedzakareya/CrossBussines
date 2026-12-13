@@ -1,0 +1,355 @@
+@model IReadOnlyList<CrossBuy.BL.TasksHub.TaskTeamRow>
+@using CrossBuy.BL.TasksHub
+@using CrossBuy.Models.Context.Tasks
+@{
+    @* GLOBAL UI RULE: Inventory is the only visual authority. Inventory shell, Inventory cards. *@
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    var people = ViewBag.People as IReadOnlyList<TaskTeamPerson> ?? Array.Empty<TaskTeamPerson>();
+    var typeOptions = ViewBag.TypeOptions as IReadOnlyList<TaskTeamTypeOption> ?? Array.Empty<TaskTeamTypeOption>();
+    var typeName = typeOptions.ToDictionary(o => o.Code, o => T(o.NameAr, o.NameEn));
+    string q = ViewBag.Q as string ?? "";
+    int page = (int)(ViewBag.Page ?? 1), pages = (int)(ViewBag.Pages ?? 1), total = (int)(ViewBag.Total ?? 0);
+    ViewData["Title"] = T("فرق العمل", "Teams");
+    Func<string, string> ModeLabel = m => m switch
+    {
+        TaskTeamAssignModes.RoundRobin => T("بالدور", "Round robin"),
+        TaskTeamAssignModes.LeastLoad => T("للأقل انشغالًا", "Least busy"),
+        TaskTeamAssignModes.Skill => T("حسب المهارة", "By skill"),
+        _ => T("طابور الفريق", "Team queue"),
+    };
+    // Arabic counted nouns: 1 → واحد، 2 → مثنى، 3–10 → جمع، 11+ → مفرد منصوب.
+    Func<int, string, string, string, string, string> ArCount = (n, one, two, few, many) =>
+        n == 1 ? one : n == 2 ? two : (n % 100 >= 3 && n % 100 <= 10) ? $"{n} {few}" : $"{n} {many}";
+    var json = System.Text.Json.JsonSerializer.Serialize(Model.Select(r => new
+    {
+        id = r.Id, nameAr = r.NameAr, nameEn = r.NameEn, leadId = r.Lead?.Id, mode = r.Mode, isActive = r.IsActive, maxOpen = r.MaxOpenPerMember,
+        memberIds = r.Members.Select(m => m.Id), typeCodes = r.TypeCodes
+    }));
+}
+<style>
+    .tt-av { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .tt-ini { width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: .7rem; font-weight: 700; background: var(--cb-blue-50, #E7F0FF); color: var(--cb-brand, #3A5795); }
+    .tt-stack { display: flex; align-items: center; }
+    .tt-stack .tt-face { position: relative; margin-inline-start: -8px; border: 2px solid #fff; border-radius: 50%; }
+    .tt-stack .tt-face:first-child { margin-inline-start: 0; }
+    .tt-dot { position: absolute; bottom: -1px; inset-inline-end: -1px; width: 9px; height: 9px; border-radius: 50%; background: #3A5795; border: 2px solid #fff; }
+    .tt-more { width: 30px; height: 30px; border-radius: 50%; margin-inline-start: -8px; border: 2px solid #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .7rem; font-weight: 700; background: #1F2D4D; color: #fff; }
+    .tt-mode { border: 1px solid var(--bs-gray-300); border-radius: .6rem; padding: .75rem 1rem; cursor: pointer; height: 100%; }
+    .tt-mode:has(input:checked) { border-color: #3A5795; background: var(--cb-blue-50, #E7F0FF); }
+    .tt-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; min-height: 0; }
+    .tt-err:empty { display: none; }
+</style>
+<!--begin::Toolbar-->
+<div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2">
+    <div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T("فرق العمل", "Teams")</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="/Tasks/Index" class="text-muted text-hover-primary">@T("المهام", "Tasks")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@T("فرق العمل", "Teams")</li></ul>
+            <span class="text-muted fs-7">@T("تُسنَد المهمة إلى فريق بدل شخص: إما أن تنتظر في طابور الفريق حتى يستلمها أحد أعضائه، وإما أن يختار النظام عضوًا تلقائيًّا، مع تقديم المتصلين الآن.", "A task can go to a team instead of a person: it either waits in the team queue until a member claims it, or the system picks a member automatically, preferring those online now.")</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            @await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+                CrossBuy.BL.Platform.Ai.Pages.TasksTeamsPage.PageKey,
+                T("فرق المهام", "Task teams"),
+                Url.Action("AiReport", "Tasks")!,
+                Url.Action("AiActions", "Tasks")!,
+                Url.Action("AiPlan", "Tasks")!,
+                Url.Action("AiRun", "Tasks")!,
+                Url.Action("AiChat", "Tasks")!))
+            <button type="button" class="btn btn-sm btn-primary" onclick="ttOpen(0)"><i class="ki-outline ki-plus-square fs-4"></i>@T("فريق جديد", "New team")</button>
+        </div>
+    </div>
+</div>
+<!--end::Toolbar-->
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-fluid">
+        <div class="card card-flush">
+            <div class="card-header align-items-center py-4 gap-2">
+                <form method="get" class="d-flex align-items-center position-relative" role="search">
+                    <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                    <input type="search" name="q" value="@q" class="form-control form-control-solid form-control-sm w-250px ps-12" placeholder="@T("ابحث باسم الفريق", "Search by team name")" aria-label="@T("ابحث باسم الفريق", "Search by team name")" />
+                </form>
+                <span class="text-muted fs-7">@T(ArCount(total, "فريق واحد", "فريقان", "فرق", "فريقًا"), $"{total} team(s)")</span>
+            </div>
+            <div class="card-body pt-0">
+                @if (Model.Count == 0)
+                {
+                    <div class="text-center py-15">
+                        <i class="ki-outline ki-people fs-3x text-gray-400"></i>
+                        <div class="fs-5 fw-bold text-gray-700 mt-4">@(string.IsNullOrEmpty(q) ? T("لا توجد فرق بعد", "No teams yet") : T("لا يوجد فريق بهذا الاسم", "No team matches this name"))</div>
+                        <div class="text-muted fs-7 mt-1">@T("أنشئ فريقًا، واختر رئيسه وأعضاءه وطريقة توزيع العمل عليهم.", "Create a team, then choose its lead, its members and how work is handed out.")</div>
+                    </div>
+                }
+                else
+                {
+                <table class="table table-row-dashed align-middle fs-7 mb-0">
+                    <thead><tr class="text-gray-500 fw-bold fs-8 text-uppercase text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                        <th>@T("الفريق", "Team")</th><th>@T("رئيس الفريق", "Lead")</th><th>@T("الأعضاء", "Members")</th><th>@T("التوزيع", "Hand-out")</th><th>@T("أنواع المهام", "Task types")</th>
+                        <th class="text-center">@T("في الطابور", "Waiting")</th><th class="text-center">@T("مفتوحة", "Open")</th><th class="text-center">@T("الحالة", "Status")</th><th></th>
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            <tr>
+                                <td><div class="fw-bold text-gray-800"><span dir="@(isAr ? "rtl" : (r.NameEn != null ? "ltr" : "rtl"))">@(isAr ? r.NameAr : (r.NameEn ?? r.NameAr))</span></div>@if (r.NameEn != null) {<div class="text-muted fs-8"><span dir="@(isAr ? "ltr" : "rtl")">@(isAr ? r.NameEn : r.NameAr)</span></div>}</td>
+                                <td>
+                                    @if (r.Lead is { } l)
+                                    {
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="position-relative">@if (l.Photo != null) {<img class="tt-av" src="@l.Photo" alt="" onerror="this.outerHTML='<span class=&quot;tt-ini&quot;>@l.Initials</span>'" />} else {<span class="tt-ini">@l.Initials</span>}@if (l.Online) {<span class="tt-dot" title="@T("متصل الآن", "Online now")"></span>}</span>
+                                            <span class="text-gray-800" dir="auto">@l.Name</span>
+                                        </div>
+                                    }
+                                    else { <span class="text-muted">—</span> }
+                                </td>
+                                <td>
+                                    <div class="tt-stack" title="@string.Join("، ", r.Members.Select(m => m.Name))">
+                                        @foreach (var m in r.Members.Take(5))
+                                        {
+                                            <span class="tt-face">@if (m.Photo != null) {<img class="tt-av" src="@m.Photo" alt="@m.Name" onerror="this.outerHTML='<span class=&quot;tt-ini&quot;>@m.Initials</span>'" />} else {<span class="tt-ini">@m.Initials</span>}@if (m.Online) {<span class="tt-dot"></span>}</span>
+                                        }
+                                        @if (r.Members.Count > 5) { <span class="tt-more">+@(r.Members.Count - 5)</span> }
+                                        <span class="text-muted fs-8 ms-3">@T(ArCount(r.Members.Count, "عضو واحد", "عضوان", "أعضاء", "عضوًا"), $"{r.Members.Count} member(s)")@{ var on = r.Members.Count(m => m.Online); }@if (on > 0) {<text> · @T($"{on} متصل", $"{on} online")</text>}</span>
+                                    </div>
+                                </td>
+                                <td><span class="badge badge-light-primary fw-semibold">@ModeLabel(r.Mode)</span>@if (r.MaxOpenPerMember is int cap) {<div class="text-muted fs-8 mt-1">@T($"حتى {cap} مهمة مفتوحة للعضو", $"Up to {cap} open per member")</div>}</td>
+                                <td>
+                                    @if (r.TypeCodes.Count == 0) { <span class="text-muted">—</span> }
+                                    else
+                                    {
+                                        <div class="d-flex flex-wrap gap-1" style="max-width:280px">
+                                            @foreach (var c in r.TypeCodes.Take(3)) { <span class="badge badge-light-info fw-semibold">@(typeName.TryGetValue(c, out var tn) ? tn : c)</span> }
+                                            @if (r.TypeCodes.Count > 3) { <span class="badge badge-light fw-semibold" title="@string.Join("، ", r.TypeCodes.Skip(3).Select(c => typeName.TryGetValue(c, out var n2) ? n2 : c))">+@(r.TypeCodes.Count - 3)</span> }
+                                        </div>
+                                    }
+                                </td>
+                                <td class="text-center">@if (r.Waiting > 0) {<span class="badge badge-light-danger fw-bold">@r.Waiting</span>} else {<span class="text-muted">0</span>}</td>
+                                <td class="text-center fw-semibold text-gray-700">@r.Open</td>
+                                <td class="text-center">@if (r.IsActive) {<span class="badge badge-light-info">@T("نشط", "Active")</span>} else {<span class="badge badge-light-secondary text-gray-600">@T("موقوف", "Inactive")</span>}</td>
+                                <td class="text-end text-nowrap">
+                                    @if (r.Waiting > 0 && r.IsActive)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-light-primary text-nowrap me-1" data-distribute="@r.Id" data-name="@(isAr ? r.NameAr : (r.NameEn ?? r.NameAr))" data-waiting="@r.Waiting"><i class="ki-outline ki-arrows-loop fs-6"></i>@T("وزّع الطابور الآن", "Hand out now")</button>
+                                    }
+                                    <button type="button" class="btn btn-sm btn-light-primary text-nowrap" onclick="ttOpen(@r.Id)"><i class="ki-outline ki-pencil fs-6"></i>@T("تعديل", "Edit")</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (pages > 1)
+                {
+                    <ul class="pagination justify-content-center mt-5">
+                        @for (int p = 1; p <= pages; p++)
+                        {
+                            <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="?q=@Uri.EscapeDataString(q)&page=@p">@p</a></li>
+                        }
+                    </ul>
+                }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!--begin::Team modal-->
+<div class="modal fade" id="ttModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered mw-750px">
+        <div class="modal-content">
+            <form id="ttForm" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="0" />
+                <div class="modal-header">
+                    <h2 class="fw-bold m-0" id="ttTitle">@T("فريق جديد", "New team")</h2>
+                    <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")"><i class="ki-outline ki-cross fs-1"></i></button>
+                </div>
+                <div class="modal-body py-8 px-lg-10">
+                    <div class="row g-5">
+                        <div class="col-md-6">
+                            <label class="form-label required" for="ttNameAr">@T("اسم الفريق بالعربية", "Team name (Arabic)")</label>
+                            <input id="ttNameAr" name="NameAr" class="form-control form-control-solid" dir="rtl" maxlength="200" />
+                            <div class="tt-err" data-err="nameAr"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="ttNameEn">@T("اسم الفريق بالإنجليزية", "Team name (English)")</label>
+                            <input id="ttNameEn" name="NameEn" class="form-control form-control-solid" dir="ltr" maxlength="200" />
+                            <div class="tt-err" data-err="nameEn"></div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="ttLead">@T("رئيس الفريق", "Team lead")</label>
+                            <select id="ttLead" name="LeadEmployeeId" class="form-select form-select-solid" data-person-select data-allow-clear data-placeholder="@T("بلا رئيس", "No lead")">
+                                <option value=""></option>
+                                @foreach (var p in people) { <option value="@p.Id" data-photo="@p.Photo" data-initials="@p.Initials">@p.Name@(p.Online ? T(" · متصل", " · online") : "")</option> }
+                            </select>
+                            <div class="form-text">@T("يرى رئيس الفريق مهامه كلها، ويعيد توزيعها، ولا تُسنَد إليه تلقائيًّا ما لم يكن عضوًا أيضًا.", "The lead sees all the team's tasks and can reassign them; work is not auto-assigned to the lead unless they are also a member.")</div>
+                            <div class="tt-err" data-err="leadEmployeeId"></div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label required" for="ttMembers">@T("الأعضاء", "Members")</label>
+                            <select id="ttMembers" name="MemberIds" multiple class="form-select form-select-solid" data-person-select data-placeholder="@T("اختر الأعضاء", "Choose the members")">
+                                @foreach (var p in people) { <option value="@p.Id" data-photo="@p.Photo" data-initials="@p.Initials">@p.Name@(p.Online ? T(" · متصل", " · online") : "")</option> }
+                            </select>
+                            <div class="tt-err" data-err="memberIds"></div>
+                        </div>
+                        <div class="col-12">
+                            <span class="form-label required d-block mb-2" id="ttModeLbl">@T("طريقة توزيع العمل", "How work is handed out")</span>
+                            <div class="row g-3" role="radiogroup" aria-labelledby="ttModeLbl">
+                                @foreach (var (m, ar, en, ic) in new[] {
+                                    (TaskTeamAssignModes.None, "الأعضاء يستلمون من طابور الفريق، ويُنبَّهون جميعًا عند وصول مهمة.", "Members claim from the team queue; all are alerted when a task arrives.", "ki-row-horizontal"),
+                                    (TaskTeamAssignModes.RoundRobin, "يُسنِد النظام المهام للأعضاء بالتناوب، مقدِّمًا المتصلين الآن.", "The system hands tasks to members in turn, online members first.", "ki-arrows-loop"),
+                                    (TaskTeamAssignModes.LeastLoad, "يُسنِد النظام المهمة للعضو الأقل مهامًّا مفتوحة، مقدِّمًا المتصلين الآن.", "The system gives the task to the member with the fewest open tasks, online first.", "ki-chart-simple-2"),
+                                    (TaskTeamAssignModes.Skill, "يُسنِد النظام كل مهمة فور وصولها لأنسب عضو لنوعها: من أنجز هذا النوع أو أتمّ دورته أو أهّله المدير، ثم الأقل انشغالًا.", "Each task goes at once to the member who fits its type best: who did it before, finished its course, or was marked qualified; then the least busy.", "ki-medal-star") })
+                                {
+                                    <div class="col-md-6 col-xl-3">
+                                        <label class="tt-mode d-block h-100">
+                                            <input type="radio" class="form-check-input me-2" name="Mode" value="@m" />
+                                            <span class="fw-bold text-gray-800"><i class="ki-outline @ic fs-5 me-1"></i>@ModeLabel(m)</span>
+                                            <span class="d-block text-muted fs-8 mt-2">@T(ar, en)</span>
+                                        </label>
+                                    </div>
+                                }
+                            </div>
+                            <div class="tt-err" data-err="mode"></div>
+                            <div class="form-text">@T("مهما كانت الطريقة: المهمة التي تبقى في الطابور يومًا كاملًا بلا مستلم يُسندها النظام لعضو بالدور، فإن لم يكن للفريق أعضاء ذهبت إلى رئيسه.", "Whatever the mode: a task left in the queue for a full day with nobody claiming it is handed to a member in turn, or to the lead when the team has no member.")</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="ttMaxOpen">@T("أقصى عدد من المهام المفتوحة للعضو الواحد", "Most open tasks per member")</label>
+                            <input id="ttMaxOpen" name="MaxOpenPerMember" type="number" min="1" max="500" step="1" inputmode="numeric" class="form-control form-control-solid" placeholder="@T("بلا حدّ", "No cap")" />
+                            <div class="tt-err" data-err="maxOpenPerMember"></div>
+                            <div class="form-text">@T("عند التوزيع التلقائي يُتخطّى العضو الذي بلغ هذا العدد، فإن امتلأ الجميع بقيت المهمة في طابور الفريق حتى يفرغ أحدهم. اتركه فارغًا ليبقى بلا حدّ.", "Automatic hand-out skips a member who has reached this many; when everyone is full the task stays in the team queue until someone frees up. Leave it empty for no cap.")</div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="ttTypes">@T("أنواع المهام التي يتولاها الفريق", "Task types this team handles")</label>
+                            <select id="ttTypes" name="TypeCodes" multiple class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#ttModal" data-close-on-select="false" data-placeholder="@T("اختر أنواع المهام", "Choose task types")">
+                                @foreach (var g in typeOptions.GroupBy(o => T(o.ModuleAr, o.ModuleEn)))
+                                {
+                                    <optgroup label="@g.Key">
+                                        @foreach (var o in g) { <option value="@o.Code" data-team="@o.TeamId">@T(o.NameAr, o.NameEn)</option> }
+                                    </optgroup>
+                                }
+                            </select>
+                            <div class="form-text">@T("كل مهمة جديدة من هذه الأنواع تدخل طابور هذا الفريق، وكذلك المهام القائمة منها التي لا فريق لها. النوع الذي يتولاه فريق آخر ينتقل إلى هذا الفريق.", "Every new task of these types enters this team's queue, as do existing ones that have no team. A type handled by another team moves to this one.")</div>
+                            <div class="tt-err" data-err="typeCodes"></div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="ttActive" checked />
+                                <label class="form-check-label" for="ttActive">@T("الفريق نشط", "The team is active")</label>
+                            </div>
+                            <div class="tt-err" data-err="isActive"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer flex-center">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">@T("إلغاء", "Cancel")</button>
+                    <button type="submit" class="btn btn-primary"><i class="ki-outline ki-check fs-4"></i>@T("حفظ الفريق", "Save team")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!--end::Team modal-->
+<script type="application/json" id="ttData">@Html.Raw(json)</script>
+@await Html.PartialAsync("_PersonSelect")
+@section Scripts {
+<script>
+    (function () {
+        var AR = @(isAr ? "true" : "false");
+        function L(a, e) { return AR ? a : e; }
+        // Arabic counted nouns, as the list's ArCount: 1, 2, 3–10 plural, 11+ singular accusative.
+        function arN(n, one, two, few, many) { var r = n % 100; return n === 1 ? one : n === 2 ? two : (r >= 3 && r <= 10) ? n + ' ' + few : n + ' ' + many; }
+        var teams = JSON.parse(document.getElementById('ttData').textContent || '[]');
+        var form = document.getElementById('ttForm'), modalEl = document.getElementById('ttModal');
+        function clearErrors() { form.querySelectorAll('[data-err]').forEach(function (d) { d.textContent = ''; }); form.querySelectorAll('.is-invalid').forEach(function (c) { c.classList.remove('is-invalid'); }); }
+        window.ttOpen = function (id) {
+            clearErrors();
+            var t = teams.filter(function (x) { return x.id === id; })[0] || { id: 0, nameAr: '', nameEn: '', leadId: null, mode: 'None', isActive: true, maxOpen: null, memberIds: [], typeCodes: [] };
+            form.Id.value = t.id;
+            form.NameAr.value = t.nameAr || '';
+            form.NameEn.value = t.nameEn || '';
+            $('#ttLead').val(t.leadId ? String(t.leadId) : '').trigger('change');
+            $('#ttMembers').val((t.memberIds || []).map(String)).trigger('change');
+            $('#ttTypes').val(t.typeCodes || []).trigger('change');
+            form.querySelectorAll('input[name="Mode"]').forEach(function (r) { r.checked = r.value === (t.mode || 'None'); });
+            document.getElementById('ttActive').checked = !!t.isActive;
+            form.MaxOpenPerMember.value = t.maxOpen ? String(t.maxOpen) : '';
+            document.getElementById('ttTitle').textContent = t.id ? L('تعديل الفريق', 'Edit team') : L('فريق جديد', 'New team');
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        };
+        var FIELD = { nameAr: '#ttNameAr', nameEn: '#ttNameEn', leadEmployeeId: '#ttLead', memberIds: '#ttMembers', typeCodes: '#ttTypes', isActive: '#ttActive', maxOpenPerMember: '#ttMaxOpen' };
+        function showErrors(errors) {
+            Object.keys(errors || {}).forEach(function (k) {
+                var d = form.querySelector('[data-err="' + k + '"]'); if (d) d.textContent = errors[k];
+                var c = FIELD[k] && form.querySelector(FIELD[k]); if (c) c.classList.add('is-invalid');
+            });
+        }
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault();
+            clearErrors();
+            // The checks the browser can make are made here, each under its own field, before asking.
+            var local = {};
+            if (!form.NameAr.value.trim()) local.nameAr = L('اسم الفريق بالعربية مطلوب.', 'The Arabic team name is required.');
+            var members = $('#ttMembers').val() || [];
+            if (members.length === 0) local.memberIds = L('أضف عضوًا واحدًا على الأقل.', 'Add at least one member.');
+            var capTxt = form.MaxOpenPerMember.value.trim();
+            if (capTxt && !(/^\d+$/.test(capTxt) && +capTxt >= 1 && +capTxt <= 500)) local.maxOpenPerMember = L('اكتب عددًا صحيحًا من 1 إلى 500، أو اتركه فارغًا بلا حدّ.', 'Enter a whole number from 1 to 500, or leave it empty for no cap.');
+            if (Object.keys(local).length) { showErrors(local); return; }
+
+            var types = $('#ttTypes').val() || [];
+            // A type another team handles today moves to this one: say so before asking to save.
+            var moving = types.filter(function (c) { var o = form.querySelector('#ttTypes option[value="' + c + '"]'); var tm = o && o.getAttribute('data-team'); return tm && tm !== String(form.Id.value); }).length;
+            var name = form.NameAr.value.trim(), modeEl = form.querySelector('input[name="Mode"]:checked');
+            var modeTxt = modeEl ? modeEl.closest('label').querySelector('.fw-bold').textContent.trim() : '';
+            CB.confirmSave({
+                title: form.Id.value !== '0' ? L('حفظ تعديلات الفريق؟', 'Save the team changes?') : L('إنشاء الفريق؟', 'Create the team?'),
+                text: L('الفريق «' + name + '» وأعضاؤه ' + arN(members.length, 'عضو واحد', 'عضوان', 'أعضاء', 'عضوًا') + '، والتوزيع: ' + modeTxt + '، ويتولى ' + (types.length ? arN(types.length, 'نوعًا واحدًا من المهام', 'نوعين من المهام', 'أنواع من المهام', 'نوعًا من المهام') : 'لا أنواع مهام') + (moving ? ' (ينتقل منها ' + moving + ' من فريق آخر)' : '') + (capTxt ? '، وأقصى ما يحمله العضو ' + capTxt + ' مهمة مفتوحة' : '') + '.',
+                       'Team "' + name + '" with ' + members.length + ' member(s); hand-out: ' + modeTxt + '; handles ' + types.length + ' task type(s)' + (moving ? ' (' + moving + ' moving from another team)' : '') + (capTxt ? '; at most ' + capTxt + ' open task(s) per member' : '') + '.')
+            }).then(function (ok) {
+                if (!ok) return;
+                var fd = new FormData(form);
+                fd.delete('MemberIds'); members.forEach(function (m) { fd.append('MemberIds', m); });
+                fd.delete('TypeCodes'); types.forEach(function (c) { fd.append('TypeCodes', c); });
+                fd.set('IsActive', document.getElementById('ttActive').checked ? 'true' : 'false');
+                fetch('@Url.Action("SaveTeam", "Tasks")', { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (res) {
+                        if (!res.ok) { showErrors(res.errors); return; }
+                        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                        CB.toast.success(L('تم حفظ الفريق.', 'The team was saved.'));
+                        setTimeout(function () { location.reload(); }, 600);
+                    })
+                    .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+            });
+        });
+        form.querySelectorAll('input,select').forEach(function (c) { c.addEventListener('change', function () { c.classList.remove('is-invalid'); }); });
+
+        // «وزّع الطابور الآن»: everything waiting in this team's queue goes to its members by turns at once
+        // (to the lead when the team has no member), without the usual day's wait.
+        document.querySelectorAll('[data-distribute]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var id = b.getAttribute('data-distribute'), name = b.getAttribute('data-name'), n = parseInt(b.getAttribute('data-waiting'), 10) || 0;
+                CB.confirmSave({
+                    title: L('توزيع طابور الفريق الآن؟', 'Hand out the team queue now?'),
+                    text: L('ستُسنَد المهام المنتظرة في طابور «' + name + '» (' + n + ') إلى الأعضاء بالدور، مع تقديم المتصلين الآن، ويُبلَّغ كلٌّ بما أُسند إليه.',
+                            'The ' + n + ' task(s) waiting in the "' + name + '" queue will be assigned to its members in turn, online members first, and each person is notified.')
+                }).then(function (ok) {
+                    if (!ok) return;
+                    var fd = new FormData();
+                    fd.append('__RequestVerificationToken', form.querySelector('input[name=__RequestVerificationToken]').value);
+                    fetch('@Url.Action("DistributeTeamNow", "Tasks")/' + encodeURIComponent(id), { method: 'POST', body: fd, credentials: 'same-origin' })
+                        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                        .then(function (res) {
+                            var handed = (res.distributed || 0) + (res.toLead || 0);
+                            if (handed === 0) { CB.toast.error(L('لم تُسنَد أي مهمة: لا أعضاء ولا رئيس لهذا الفريق.', 'Nothing was assigned: this team has no member and no lead.')); return; }
+                            CB.toast.success(L('تمّ الإسناد: ' + arN(handed, 'مهمة واحدة', 'مهمتان', 'مهام', 'مهمة') + '.', handed + ' task(s) assigned.'));
+                            setTimeout(function () { location.reload(); }, 700);
+                        })
+                        .catch(function () { CB.toast.error(L('تعذّر التوزيع؛ أعد المحاولة.', 'Could not hand out; try again.')); });
+                });
+            });
+        });
+    })();
+</script>
+}

@@ -22,6 +22,14 @@
                     <li class="breadcrumb-item text-muted">@Localizer["Fiscal Periods"]</li>
                 </ul>
             </div>
+            <div class="d-flex gap-2">
+@{ var paiAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"; }
+@await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+    CrossBuy.BL.Platform.Ai.Pages.AccPeriodsPage.PageKey,
+    paiAr ? "الفترات المالية" : "Fiscal periods",
+    Url.Action("AiReport", "Accounting")!, Url.Action("AiActions", "Accounting")!, Url.Action("AiPlan", "Accounting")!,
+    Url.Action("AiRun", "Accounting")!, Url.Action("AiChat", "Accounting")!))
+            </div>
         </div>
     </div>
 

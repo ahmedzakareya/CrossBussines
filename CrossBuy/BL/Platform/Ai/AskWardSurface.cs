@@ -45,17 +45,17 @@ namespace CrossBuy.BL.Platform.Ai
 		public override string Action => HospitalActions.Read;
 
 		public override AskText Description => AskText.Of(
-			"لوحة الأسرّة: كام سرير وفين، وإيه الفاضي والمشغول دلوقتي، حسب الجناح أو الغرفة",
+			"لوحة الأسرّة: كم سريرًا وأين، وما الشاغر والمشغول الآن، حسب الجناح أو الغرفة",
 			"The bed board: how many beds there are and where, and which are free or occupied right now, by ward or room",
 			"Tableau des lits : nombre, emplacement et disponibilité actuelle par unité, chambre ou type de chambre");
 
 		public override AskText Rules => AskText.Of(
-			"كل سطر هنا سرير واحد شغّال · الأرقام دي لحظية — حالة السرير دلوقتي، مش متوسط فترة · "
+			"كل سطر هنا سرير واحد عامل · وهذه الأرقام لحظية — حالة السرير الآن، لا متوسط فترة · "
 			+ "نسبة الإشغال كمؤشر شهري (أيام المرضى ÷ الأسرّة × الأيام) موجودة في شاشة الجودة، ورقمها "
-			+ "غير رقم اللوحة دي عن قصد · السرير المشغول مش هو المريض: السرير اللي فيه إقامة "
-			+ "مفتوحة بيتحسب مشغول، والمريض المنوّم من غير سرير دلوقتي مش بيبان هنا · الأسرّة "
-			+ "الموقوفة واللي تحت التنظيف محسوبة وظاهرة بحالتها، لأن سرير مش قابل للاستخدام "
-			+ "مش سرير فاضي · مفيش أسماء مرضى هنا.",
+			+ "غير رقم هذه اللوحة عن قصد · والسرير المشغول ليس هو المريض: فالسرير الذي فيه إقامة "
+			+ "مفتوحة يُحسب مشغولًا، والمريض المنوَّم من دون سرير الآن لا يظهر هنا · والأسرّة "
+			+ "الموقوفة والتي تحت التنظيف محسوبة وظاهرة بحالتها، لأن سريرًا غير قابل للاستخدام "
+			+ "ليس سريرًا شاغرًا · ولا أسماء مرضى هنا.",
 			"Each row here is ONE active bed · these figures are a SNAPSHOT — the bed's state right "
 			+ "now, not an average over a period · the monthly occupancy INDICATOR (patient-days ÷ "
 			+ "beds × days) lives on the Quality screen and is deliberately a different number from "
@@ -195,7 +195,7 @@ namespace CrossBuy.BL.Platform.Ai
 			if (!arabic) return v;
 			return v.ToLowerInvariant() switch
 			{
-				"vacant" => "فاضي",
+				"vacant" => "شاغر",
 				"occupied" => "مشغول",
 				"cleaning" => "تحت التنظيف",
 				"reserved" => "محجوز",

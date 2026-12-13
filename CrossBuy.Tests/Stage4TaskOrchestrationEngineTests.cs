@@ -435,9 +435,12 @@ namespace CrossBuy.Tests
             Assert.True(Enum.IsDefined(typeof(DueDatePolicy), DueDatePolicy.FromSource));
             Assert.NotNull(typeof(ITaskOrchestrationRule).GetMethod("Decide"));
 
-            // The engine's own contract is still exactly four actions - the rule added none.
+            // The engine's own contract: the milestone rule added no action. Tasks Hub step 4 added
+            // exactly one, Start (a queue task claimed by the person the source names). The support-ticket
+            // step added Reschedule (2026-12-10): the source's deadline moved, so the open task's DueDate -
+            // and only that column - follows it, the same narrowness as SyncProgress.
             Assert.Equal(
-                new[] { "Ignore", "Create", "Complete", "SyncProgress" }.OrderBy(x => x, StringComparer.Ordinal),
+                new[] { "Ignore", "Create", "Complete", "SyncProgress", "Start", "Reschedule" }.OrderBy(x => x, StringComparer.Ordinal),
                 Enum.GetNames(typeof(TaskProjectionAction)).OrderBy(x => x, StringComparer.Ordinal));
         }
 

@@ -142,6 +142,58 @@ License: For each use you must have a valid license purchased only from above li
 							<div class="app-navbar-item d-flex align-items-stretch flex-lg-grow-1">
 								@await Html.PartialAsync("_HeaderSearch")
 							</div>
+							@* THE ASSISTANT, beside the store's own header buttons.
+
+							   The panel is generic — it is the SAME partial the hospital mounts; only the
+							   five URLs differ, and they are the inventory controller's own so that the
+							   inventory permission sits at the door. A screen names which page it is with
+							   ViewData["PageAiKey"]; a screen that names none gets the store-wide one.
+
+							   d-flex rather than the plain navbar item: the shell hides some header items
+							   below the large breakpoint, and the assistant was invisible on every tablet
+							   in the hospital for exactly that reason. The LABEL gives way on a narrow
+							   screen, not the button. *@
+							@{
+								var invAiKey = ViewData["PageAiKey"] as string;
+								var invAiTitle = ViewData["PageAiTitle"] as string;
+								// A SCREEN THAT HAS NOT SAID WHAT IT IS DOES NOT GET AN ASSISTANT.
+								//
+								// This defaulted to the stock board, and the default was a lie on every
+								// screen in this shell that is not the stock board. Views/Reports/Studio
+								// renders through this layout: the owner opened the REPORT DESIGNER,
+								// asked whether it could help design a report, and was handed the
+								// warehouse inventory — expired cartons, items out of stock, the lot.
+								// The assistant was answering honestly about the screen it had been told
+								// it was on. It had been told wrong, by this line.
+								//
+								// Guessing which screen you are on is not a convenience worth having. A
+								// view that wants an assistant names one; a view that names none gets no
+								// panel, which is the truthful outcome and leaves the header box to the
+								// general assistant exactly as on any other shell.
+								var invAiPage = invAiKey;
+
+								// THE PLAN AND RUN DOORS DIFFER BY PERMISSION, SO THE PANEL MUST PICK.
+								// Moving stock is gated by "doc"; buying is gated by "purchase", and in
+								// this module they are separate grants. A buyer who holds "purchase" and
+								// not "doc" would be turned away at the stock door for an act that never
+								// needed it — so a purchasing screen points at the purchasing endpoints.
+								// Report, actions and chat are reads and share the one "read" door.
+								var invAiBuying = string.Equals(invAiPage,
+									CrossBuy.BL.Platform.Ai.Pages.PurchasingPage.PageKey, StringComparison.OrdinalIgnoreCase);
+							}
+							@if (!string.IsNullOrEmpty(invAiPage))
+							{
+							<div class="app-navbar-item d-flex align-items-center ms-2 ms-lg-6">
+								@await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+									invAiPage,
+									invAiTitle ?? "",
+									Url.Action("AiReport", "Inventory")!,
+									Url.Action("AiActions", "Inventory")!,
+									Url.Action(invAiBuying ? "AiPurchasingPlan" : "AiPlan", "Inventory")!,
+									Url.Action(invAiBuying ? "AiPurchasingRun" : "AiRun", "Inventory")!,
+									Url.Action("AiChat", "Inventory")!))
+							</div>
+							}
 							<!--begin::Notifications (Communication Hub)-->
 							@await Html.PartialAsync("_NotificationBell")
 							<!--end::Notifications-->

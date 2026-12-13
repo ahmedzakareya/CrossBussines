@@ -15,7 +15,6 @@
 }
 <div id="kt_app_content" class="app-content flex-column-fluid">
     <div class="app-container container-xxl">
-        <div class="alert alert-light-primary border border-primary border-dashed fs-8 mb-4">@SR["Functional placeholder layout — awaiting the final report design."]</div>
         <div class="card card-flush shadow-sm">
             <div class="card-header pt-6">
                 <div class="card-title"><h2 class="fs-2 fw-bold">@SR["Item margin (hyper)"]</h2></div>
@@ -33,10 +32,16 @@
             </div>
             <div class="card-body">
                 <div class="fs-8 text-muted mb-3">@SR["Revenue is document currency (KWD); COGS and margin are functional (EGP); the indicative column converts the margin at today's rate."]@(hasRate ? "" : " — " + @SR["today's rate is unavailable, the indicative column is blank."].Value)</div>
+                <div class="d-flex justify-content-end mb-3">
+                    <div class="position-relative">
+                        <i class="ki-outline ki-magnifier fs-5 position-absolute top-50 translate-middle-y ms-3"></i>
+                        <input type="text" id="imSearch" class="form-control form-control-sm form-control-solid w-250px ps-10" placeholder="@SR["Search item or category"]" autocomplete="off" />
+                    </div>
+                </div>
                 <div class="table-responsive">
-                    <table class="table table-row-dashed align-middle gs-0 gy-3">
+                    <table id="imTable" class="table table-row-dashed align-middle gs-0 gy-3">
                         <thead>
-                            <tr class="fw-bold fs-8 text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;">
+                            <tr class="fw-bold fs-8 text-uppercase text-muted cb-thead-rule">
                                 <th class="ps-4">@SR["Item"]</th><th>@SR["Category"]</th>
                                 <th class="text-end">@SR["Qty"]</th>
                                 <th class="text-end">@SR["Revenue"] (KWD)</th>
@@ -47,7 +52,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @if (rows.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-8">—</td></tr> }
+                            @if (rows.Count == 0) { <tr data-empty="1"><td colspan="8" class="text-center text-muted py-8">—</td></tr> }
                             @foreach (var r in rows)
                             {
                                 <tr>
@@ -58,15 +63,15 @@
                                     @if (r.Status == "Unposted")
                                     {
                                         <td class="text-end text-muted">—</td>
-                                        <td class="text-end"><span class="badge badge-light-warning fs-8">@StatusTag(r.Status)</span></td>
+                                        <td class="text-end"><span class="badge badge-light-primary fs-8">@StatusTag(r.Status)</span></td>
                                         <td class="text-end text-muted">—</td>
                                         <td class="text-end pe-4 text-muted">—</td>
                                     }
                                     else
                                     {
                                         <td class="text-end" style="font-variant-numeric:tabular-nums">@r.Cogs.ToString(funcFmt)</td>
-                                        <td class="text-end fw-semibold" style="font-variant-numeric:tabular-nums;color:@((r.MarginFunc>=0)?"#1f7d57":"#d92d20")">@r.MarginFunc.ToString(funcFmt)@if (r.Status == "ZeroCost") {<span class="badge badge-light-primary fs-8 ms-1">@StatusTag(r.Status)</span>}</td>
-                                        <td class="text-end" style="color:@((r.MarginPct??0)>=0?"#1f7d57":"#d92d20")">@(r.MarginPct != null ? r.MarginPct.Value.ToString("0.#") + "%" : "—")</td>
+                                        <td class="text-end fw-semibold @(r.MarginFunc<0?"text-danger":"text-gray-900")" style="font-variant-numeric:tabular-nums">@r.MarginFunc.ToString(funcFmt)@if (r.Status == "ZeroCost") {<span class="badge badge-light-primary fs-8 ms-1">@StatusTag(r.Status)</span>}</td>
+                                        <td class="text-end @((r.MarginPct??0)<0?"text-danger":"text-gray-700")">@(r.MarginPct != null ? r.MarginPct.Value.ToString("0.#") + "%" : "—")</td>
                                         <td class="text-end pe-4 text-muted" style="font-variant-numeric:tabular-nums">@(r.MarginDocIndicative != null ? r.MarginDocIndicative.Value.ToString(docFmt) : "—")</td>
                                     }
                                 </tr>
@@ -79,3 +84,18 @@
         </div>
     </div>
 </div>
+<script>
+(function () {
+    var box = document.getElementById('imSearch');
+    var tbl = document.getElementById('imTable');
+    if (!box || !tbl) return;
+    var rows = Array.prototype.slice.call(tbl.querySelectorAll('tbody tr'));
+    box.addEventListener('input', function () {
+        var q = (box.value || '').trim().toLowerCase();
+        rows.forEach(function (tr) {
+            if (tr.getAttribute('data-empty')) return;
+            tr.style.display = (q === '' || tr.textContent.toLowerCase().indexOf(q) > -1) ? '' : 'none';
+        });
+    });
+})();
+</script>

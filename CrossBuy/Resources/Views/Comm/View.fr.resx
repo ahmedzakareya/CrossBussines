@@ -163,4 +163,10 @@
   <data name="Unassigned" xml:space="preserve">
     <value>Non attribué</value>
   </data>
+  <data name="Recorded as purchase invoice" xml:space="preserve">
+    <value>Enregistré comme facture d'achat</value>
+  </data>
+  <data name="Read as a purchase invoice" xml:space="preserve">
+    <value>Lire comme facture d'achat</value>
+  </data>
 </root>

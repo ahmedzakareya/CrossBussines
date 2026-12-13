@@ -42,11 +42,22 @@ namespace CrossBuy.BL
 		private readonly INotificationService _notifications;
 		private readonly CrossBuy.BL.Documents.IPlatformDocumentService? _docs;
 		private readonly CrossBuy.BL.Platform.IDocumentStorage? _storage;
+		// Tasks hub: an expiry that moves (renewal) or an instrument deleted closes its «تجديد» task. Optional for the
+		// same reason as the two above; null records nothing.
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;
 		// The platform services are optional so the existing two-argument construction (tests) still compiles; the
 		// container always supplies them, and without them no file is stored at all (never a local fallback).
 		public HrDocumentService(CrossDbContext context, INotificationService notifications,
-			CrossBuy.BL.Documents.IPlatformDocumentService? docs = null, CrossBuy.BL.Platform.IDocumentStorage? storage = null)
-		{ _context = context; _notifications = notifications; _docs = docs; _storage = storage; }
+			CrossBuy.BL.Documents.IPlatformDocumentService? docs = null, CrossBuy.BL.Platform.IDocumentStorage? storage = null,
+			CrossBuy.BL.Platform.IBusinessEventService? events = null)
+		{ _context = context; _notifications = notifications; _docs = docs; _storage = storage; _events = events; }
+
+		private async Task ExpiryFactAsync(int employeeId, string kind, int refId, string? label, DateTime? before, DateTime? after, bool removed)
+		{
+			if (before == null || (!removed && after?.Date == before.Value.Date)) return;   // nothing a renewal task could hang on
+			await CrossBuy.BL.Platform.Orchestration.HrRenewalEvents.RecordAsync(_events, _context, employeeId, new CrossBuy.BL.Platform.Orchestration.HrExpiryChangedPayload
+				{ Kind = kind, RefId = refId, Label = label, PreviousExpiry = before.Value.Date, NewExpiry = after?.Date, Removed = removed });
+		}
 
 		// Persist every uploaded file as an attachment row linked to the given record.
 		private async Task AddAttachmentsAsync(int companyId, string ownerKind, int ownerId, IEnumerable<IFormFile>? files, string? webRootPath)
@@ -95,9 +106,15 @@ namespace CrossBuy.BL
 			}
 			else
 			{
+				var endBefore = existing.EndDate;
 				existing.ContractType = c.ContractType; existing.StartDate = c.StartDate; existing.EndDate = c.EndDate;
 				existing.Status = c.Status; existing.Notes = c.Notes;
-				await _context.SaveChangesAsync();
+				await using (var tx = await ScopedTx.BeginOrJoinAsync(_context))
+				{
+					await _context.SaveChangesAsync();
+					await ExpiryFactAsync(existing.EmployeeID, "Contract", existing.ID, existing.ContractType, endBefore, existing.EndDate, removed: false);
+					await tx.CommitAsync();
+				}
 				ownerId = existing.ID;
 			}
 			try { await AddAttachmentsAsync(c.CompanyID, "Contract", ownerId, files, webRootPath); }
@@ -113,7 +130,10 @@ namespace CrossBuy.BL
 				var atts = await _context.HrDocumentAttachments.Where(a => a.CompanyID == companyId && a.OwnerKind == "Contract" && a.OwnerID == id).ToListAsync();
 				_context.HrDocumentAttachments.RemoveRange(atts);
 				_context.EmploymentContracts.Remove(c);
+				await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
 				await _context.SaveChangesAsync();
+				await ExpiryFactAsync(c.EmployeeID, "Contract", c.ID, c.ContractType, c.EndDate, null, removed: true);
+				await tx.CommitAsync();
 			}
 		}
 
@@ -136,9 +156,15 @@ namespace CrossBuy.BL
 			}
 			else
 			{
+				var expiryBefore = existing.ExpiryDate;
 				existing.DocType = d.DocType; existing.DocNumber = d.DocNumber; existing.IssueDate = d.IssueDate;
 				existing.ExpiryDate = d.ExpiryDate; existing.Notes = d.Notes;
-				await _context.SaveChangesAsync();
+				await using (var tx = await ScopedTx.BeginOrJoinAsync(_context))
+				{
+					await _context.SaveChangesAsync();
+					await ExpiryFactAsync(existing.EmployeeID, "Document", existing.ID, existing.DocType, expiryBefore, existing.ExpiryDate, removed: false);
+					await tx.CommitAsync();
+				}
 				ownerId = existing.ID;
 			}
 			try { await AddAttachmentsAsync(d.CompanyID, "Document", ownerId, files, webRootPath); }
@@ -154,7 +180,10 @@ namespace CrossBuy.BL
 				var atts = await _context.HrDocumentAttachments.Where(a => a.CompanyID == companyId && a.OwnerKind == "Document" && a.OwnerID == id).ToListAsync();
 				_context.HrDocumentAttachments.RemoveRange(atts);
 				_context.EmployeeDocuments.Remove(d);
+				await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
 				await _context.SaveChangesAsync();
+				await ExpiryFactAsync(d.EmployeeID, "Document", d.ID, d.DocType, d.ExpiryDate, null, removed: true);
+				await tx.CommitAsync();
 			}
 		}
 

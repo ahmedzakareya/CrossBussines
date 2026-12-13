@@ -628,6 +628,14 @@ namespace CrossBuy.Controllers
 		}
 
 		// Set/clear the free-text note on the current bill (a kitchen/cashier instruction; operational, no GL).
+		[HttpPost("order/note")][ValidateAntiForgeryToken]
+		public async Task<IActionResult> SetOrderNote(int orderId, string? note)
+		{
+			var c = Ctx(); if (c == null) return Json(new { ok = false, error = L["Session expired"].Value }); if (!_access.CanOrder(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to operate orders"].Value });
+			var (ok, err) = await _orders.SetOrderNoteAsync(PosCompanyId, orderId, note);
+			return Json(new { ok, error = err, order = ok ? await _orders.GetOrderAsync(PosCompanyId, orderId) : null });
+		}
+
 		// POS-C1 Delivery — set/freeze delivery info on a Delivery order (operational, no GL; the fee enters the invoice at pay).
 		[HttpPost("order/delivery")][ValidateAntiForgeryToken]
 		public async Task<IActionResult> SetDelivery(int orderId, int? customerId, int? zoneId, string? address, string? area, string? phone)

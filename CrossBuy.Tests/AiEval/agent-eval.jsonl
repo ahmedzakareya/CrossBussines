@@ -1,0 +1,328 @@
+{"id": "acc.payment-01", "text": "ادفع 1200 بالتحويل البنكي إلى مورد الطاقة", "lang": "msa", "on": "acc.payments", "expect": "do", "act": "acc.payment", "fields": {"vendor": "مورد الطاقة"}}
+{"id": "acc.payment-02", "text": "ادفع لمورد الطاقة 800 كاش", "lang": "eg", "on": "acc.payments", "expect": "do", "act": "acc.payment", "fields": {"vendor": "مورد الطاقة"}}
+{"id": "acc.payment-03", "text": "عطِ مورد القرطاسية 450 تحويل", "lang": "gulf", "on": "acc.payments", "expect": "do", "act": "acc.payment", "fields": {"vendor": "مورد القرطاسية"}}
+{"id": "acc.payment-04", "text": "pay the stationery supplier 300 in cash", "lang": "en", "on": "acc.payments", "expect": "do", "act": "acc.payment", "fields": {"vendor": "stationery supplier"}}
+{"id": "acc.payment-05", "text": "ادفع 175 تحويل لمورد Stationery Supplier", "lang": "mixed", "on": "acc.payments", "expect": "do", "act": "acc.payment", "fields": {"vendor": "Stationery Supplier"}}
+{"id": "acc.payment-06", "text": "عايز ادفع 2000 للمورد بتاع الطاقة", "lang": "eg", "on": "", "expect": "do", "act": "acc.payment", "fields": {"vendor": "الطاقة"}}
+{"id": "acc.receipt-01", "text": "استلمنا 500 نقدًا من شركة النور", "lang": "msa", "on": "acc.receipts", "expect": "do", "act": "acc.receipt", "fields": {"customer": "شركة النور"}}
+{"id": "acc.receipt-02", "text": "شركة النور دفعت 1200 تحويل", "lang": "eg", "on": "acc.receipts", "expect": "do", "act": "acc.receipt", "fields": {"customer": "شركة النور"}}
+{"id": "acc.receipt-03", "text": "وصلنا من مجموعة دلتا 250 كاش", "lang": "gulf", "on": "acc.receipts", "expect": "do", "act": "acc.receipt", "fields": {"customer": "مجموعة دلتا"}}
+{"id": "acc.receipt-04", "text": "received 300 cash from Delta Group", "lang": "en", "on": "acc.receipts", "expect": "do", "act": "acc.receipt", "fields": {"customer": "Delta Group"}}
+{"id": "acc.receipt-05", "text": "استلمنا 900 تحويل من Delta Group", "lang": "mixed", "on": "acc.receipts", "expect": "do", "act": "acc.receipt", "fields": {"customer": "Delta Group"}}
+{"id": "acc.receipt-06", "text": "سجل قبض 400 كاش من شركة النور", "lang": "eg", "on": "", "expect": "do", "act": "acc.receipt", "fields": {"customer": "شركة النور"}}
+{"id": "ask.acc.payments-01", "text": "كم دفعنا للموردين هذا الشهر؟", "lang": "msa", "on": "acc.payments", "expect": "ask", "page": "acc.payments"}
+{"id": "ask.acc.payments-02", "text": "how much did we pay suppliers this week?", "lang": "en", "on": "", "expect": "ask", "page": "acc.payments"}
+{"id": "ask.acc.receipts-01", "text": "حصلنا كام من العملا النهارده؟", "lang": "eg", "on": "acc.receipts", "expect": "ask", "page": "acc.receipts"}
+{"id": "ask.acc.receipts-02", "text": "show me this month's receipts", "lang": "en", "on": "acc.receipts", "expect": "ask", "page": "acc.receipts"}
+{"id": "crm.deal.move-01", "text": "انقل صفقة غسيل الصحون إلى مرحلة التفاوض", "lang": "msa", "on": "crm.opportunities", "expect": "do", "act": "crm.deal.move", "fields": {"deal": "غسيل الصحون", "stage": "التفاوض"}}
+{"id": "crm.deal.move-02", "text": "حط صفقة أفران الأحمدي في التفاوض", "lang": "eg", "on": "crm.opportunities", "expect": "do", "act": "crm.deal.move", "fields": {"deal": "أفران الأحمدي", "stage": "التفاوض"}}
+{"id": "crm.deal.move-03", "text": "ودّ صفقة غسيل الصحون لمرحلة العرض", "lang": "gulf", "on": "crm.opportunities", "expect": "do", "act": "crm.deal.move", "fields": {"deal": "غسيل الصحون", "stage": "العرض"}}
+{"id": "crm.deal.move-04", "text": "move the dish-washing deal to negotiation", "lang": "en", "on": "crm.opportunities", "expect": "do", "act": "crm.deal.move", "fields": {"stage": "negotiation"}}
+{"id": "crm.deal.move-05", "text": "انقل deal أفران الأحمدي إلى Won", "lang": "mixed", "on": "crm.opportunities", "expect": "do", "act": "crm.deal.move", "fields": {"deal": "أفران الأحمدي"}}
+{"id": "crm.deal.move-06", "text": "كسبنا صفقة أفران الأحمدي", "lang": "eg", "on": "", "expect": "do", "act": "crm.deal.move", "fields": {"deal": "أفران الأحمدي"}}
+{"id": "crm.activity.log-01", "text": "سجّل مكالمة مع مطاعم البحر غدًا بخصوص العرض", "lang": "msa", "on": "crm.opportunities", "expect": "do", "act": "crm.activity.log", "fields": {"with": "مطاعم البحر"}}
+{"id": "crm.activity.log-02", "text": "حط متابعة مع شركة دلتا يوم الخميس", "lang": "eg", "on": "crm.opportunities", "expect": "do", "act": "crm.activity.log", "fields": {"with": "شركة دلتا"}}
+{"id": "crm.activity.log-03", "text": "سوّ متابعة مع مطاعم البحر باجر عن الأسعار", "lang": "gulf", "on": "crm.opportunities", "expect": "do", "act": "crm.activity.log", "fields": {"with": "مطاعم البحر"}}
+{"id": "crm.activity.log-04", "text": "log a call with Delta Group tomorrow about the price", "lang": "en", "on": "crm.opportunities", "expect": "do", "act": "crm.activity.log", "fields": {"with": "Delta Group"}}
+{"id": "crm.activity.log-05", "text": "سجل meeting مع Delta Group الأحد", "lang": "mixed", "on": "crm.opportunities", "expect": "do", "act": "crm.activity.log", "fields": {"with": "Delta Group"}}
+{"id": "ask.crm.opportunities-01", "text": "ايه الصفقات اللي في التفاوض؟", "lang": "eg", "on": "crm.opportunities", "expect": "ask", "page": "crm.opportunities"}
+{"id": "ask.crm.opportunities-02", "text": "which deals are stuck in negotiation?", "lang": "en", "on": "", "expect": "ask", "page": "crm.opportunities"}
+{"id": "appt.cancel-01", "text": "ألغِ موعد سالم اليوم", "lang": "msa", "on": "hospital.appointments", "expect": "do", "act": "appt.cancel", "fields": {"patient": "سالم"}}
+{"id": "appt.cancel-02", "text": "الغي ميعاد سالم النهارده", "lang": "eg", "on": "hospital.appointments", "expect": "do", "act": "appt.cancel", "fields": {"patient": "سالم"}}
+{"id": "appt.cancel-03", "text": "كنسل موعد سالم اليوم", "lang": "gulf", "on": "hospital.appointments", "expect": "do", "act": "appt.cancel", "fields": {"patient": "سالم"}}
+{"id": "appt.cancel-04", "text": "cancel Salem's appointment today", "lang": "en", "on": "hospital.appointments", "expect": "do", "act": "appt.cancel", "fields": {"patient": "Salem"}}
+{"id": "appt.cancel-05", "text": "الغ موعد Salem بكرة", "lang": "mixed", "on": "hospital.appointments", "expect": "do", "act": "appt.cancel", "fields": {"patient": "Salem"}}
+{"id": "appt.reschedule-01", "text": "أجّل موعد سالم إلى الخميس", "lang": "msa", "on": "hospital.appointments", "expect": "do", "act": "appt.reschedule", "fields": {"patient": "سالم"}}
+{"id": "appt.reschedule-02", "text": "غير ميعاد سالم لبكرة", "lang": "eg", "on": "hospital.appointments", "expect": "do", "act": "appt.reschedule", "fields": {"patient": "سالم"}}
+{"id": "appt.reschedule-03", "text": "أخّر موعد سالم لباجر", "lang": "gulf", "on": "hospital.appointments", "expect": "do", "act": "appt.reschedule", "fields": {"patient": "سالم"}}
+{"id": "appt.reschedule-04", "text": "move Salem's appointment to Thursday", "lang": "en", "on": "hospital.appointments", "expect": "do", "act": "appt.reschedule", "fields": {"patient": "Salem"}}
+{"id": "appt.reschedule-05", "text": "reschedule موعد سالم للأحد", "lang": "mixed", "on": "hospital.appointments", "expect": "do", "act": "appt.reschedule", "fields": {"patient": "سالم"}}
+{"id": "appt.callnext-01", "text": "نادِ المريض التالي عند د. أحمد زكريا", "lang": "msa", "on": "hospital.appointments", "expect": "do", "act": "appt.callnext", "fields": {"doctor": "أحمد زكريا"}}
+{"id": "appt.callnext-02", "text": "ندّه على اللي عليه الدور", "lang": "eg", "on": "hospital.appointments", "expect": "do", "act": "appt.callnext"}
+{"id": "appt.callnext-03", "text": "نادِ اللي بعده", "lang": "gulf", "on": "hospital.appointments", "expect": "do", "act": "appt.callnext"}
+{"id": "appt.callnext-04", "text": "call the next patient for Dr Ahmed", "lang": "en", "on": "hospital.appointments", "expect": "do", "act": "appt.callnext", "fields": {"doctor": "Ahmed"}}
+{"id": "appt.callnext-05", "text": "call التالي عند الدكتور أحمد", "lang": "mixed", "on": "hospital.appointments", "expect": "do", "act": "appt.callnext", "fields": {"doctor": "أحمد"}}
+{"id": "frontdesk.arrive-01", "text": "سجّل وصول نورة السالم", "lang": "msa", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.arrive", "fields": {"patient": "نورة السالم"}}
+{"id": "frontdesk.arrive-02", "text": "نورة السالم وصلت", "lang": "eg", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.arrive", "fields": {"patient": "نورة السالم"}}
+{"id": "frontdesk.arrive-03", "text": "نورة السالم توها وصلت", "lang": "gulf", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.arrive", "fields": {"patient": "نورة السالم"}}
+{"id": "frontdesk.arrive-04", "text": "check in Noura Al-Salem", "lang": "en", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.arrive", "fields": {"patient": "Noura Al-Salem"}}
+{"id": "frontdesk.arrive-05", "text": "check in للمريضة نورة السالم", "lang": "mixed", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.arrive", "fields": {"patient": "نورة السالم"}}
+{"id": "frontdesk.noshow-01", "text": "سجّل عدم حضور خالد المطيري", "lang": "msa", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.noshow", "fields": {"patient": "خالد المطيري"}}
+{"id": "frontdesk.noshow-02", "text": "خالد المطيري مجاش", "lang": "eg", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.noshow", "fields": {"patient": "خالد المطيري"}}
+{"id": "frontdesk.noshow-03", "text": "خالد المطيري ما جا", "lang": "gulf", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.noshow", "fields": {"patient": "خالد المطيري"}}
+{"id": "frontdesk.noshow-04", "text": "mark Khaled Al-Mutairi as a no-show", "lang": "en", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.noshow", "fields": {"patient": "Khaled Al-Mutairi"}}
+{"id": "frontdesk.noshow-05", "text": "سجل no-show لخالد المطيري", "lang": "mixed", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.noshow", "fields": {"patient": "خالد المطيري"}}
+{"id": "frontdesk.walkin-01", "text": "احجز زيارة فورية لنورة السالم عند د. أحمد زكريا", "lang": "msa", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.walkin", "fields": {"patient": "نورة السالم"}}
+{"id": "frontdesk.walkin-02", "text": "عيان من غير ميعاد عايز يكشف عند الدكتور أحمد", "lang": "eg", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.walkin"}
+{"id": "frontdesk.walkin-03", "text": "مريض بدون موعد يبي يشوف الدكتور", "lang": "gulf", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.walkin"}
+{"id": "frontdesk.walkin-04", "text": "book a walk-in for Noura with Dr Ahmed", "lang": "en", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.walkin", "fields": {"patient": "Noura"}}
+{"id": "frontdesk.walkin-05", "text": "walk-in لنورة السالم عند د. أحمد", "lang": "mixed", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.walkin", "fields": {"patient": "نورة السالم"}}
+{"id": "hospital.patient.register-01", "text": "سجّل مريضًا جديدًا اسمه خالد المطيري هاتفه 55512345", "lang": "msa", "on": "hospital.frontdesk", "expect": "do", "act": "hospital.patient.register", "fields": {"name": "خالد المطيري", "phone": "55512345"}}
+{"id": "hospital.patient.register-02", "text": "افتح ملف جديد للعيانة نورة السالم موبايلها 66601234", "lang": "eg", "on": "hospital.frontdesk", "expect": "do", "act": "hospital.patient.register", "fields": {"name": "نورة السالم", "phone": "66601234"}}
+{"id": "hospital.patient.register-03", "text": "سجل مريضة جديدة اسمها مريم العنزي رقمها 99887766", "lang": "gulf", "on": "hospital.frontdesk", "expect": "do", "act": "hospital.patient.register", "fields": {"name": "مريم العنزي", "phone": "99887766"}}
+{"id": "hospital.patient.register-04", "text": "register a new patient Khaled Al Mutairi phone 55512345", "lang": "en", "on": "hospital.frontdesk", "expect": "do", "act": "hospital.patient.register", "fields": {"nameEn": "Khaled Al Mutairi", "phone": "55512345"}}
+{"id": "hospital.patient.register-05", "text": "سجل مريض جديد سالم العتيبي Salem Alotaibi ذكر", "lang": "mixed", "on": "hospital.frontdesk", "expect": "do", "act": "hospital.patient.register", "fields": {"name": "سالم العتيبي", "nameEn": "Salem Alotaibi", "sex": "M"}}
+{"id": "ask.hospital.appointments-01", "text": "كام ميعاد عندنا النهارده؟", "lang": "eg", "on": "hospital.appointments", "expect": "ask", "page": "hospital.appointments"}
+{"id": "ask.hospital.appointments-02", "text": "how many appointments are left today?", "lang": "en", "on": "", "expect": "ask", "page": "hospital.appointments"}
+{"id": "ask.hospital.frontdesk-01", "text": "من ينتظر في الاستقبال الآن؟", "lang": "msa", "on": "hospital.frontdesk", "expect": "ask", "page": "hospital.frontdesk"}
+{"id": "billing.collect-01", "text": "حصّل 20 دينارًا نقدًا من سالم", "lang": "msa", "on": "hospital.billing", "expect": "do", "act": "billing.collect", "fields": {"patient": "سالم"}}
+{"id": "billing.collect-02", "text": "خد من سالم 20 كاش", "lang": "eg", "on": "hospital.billing", "expect": "do", "act": "billing.collect", "fields": {"patient": "سالم"}}
+{"id": "billing.collect-03", "text": "استلم من سالم 20 دينار", "lang": "gulf", "on": "hospital.billing", "expect": "do", "act": "billing.collect", "fields": {"patient": "سالم"}}
+{"id": "billing.collect-04", "text": "collect 20 cash from Salem", "lang": "en", "on": "hospital.billing", "expect": "do", "act": "billing.collect", "fields": {"patient": "Salem"}}
+{"id": "billing.collect-05", "text": "collect 15 من نورة السالم", "lang": "mixed", "on": "hospital.billing", "expect": "do", "act": "billing.collect", "fields": {"patient": "نورة السالم"}}
+{"id": "billing.close-01", "text": "أقفل فاتورة سالم", "lang": "msa", "on": "hospital.billing", "expect": "do", "act": "billing.close", "fields": {"patient": "سالم"}}
+{"id": "billing.close-02", "text": "اقفل حساب سالم خلاص", "lang": "eg", "on": "hospital.billing", "expect": "do", "act": "billing.close", "fields": {"patient": "سالم"}}
+{"id": "billing.close-03", "text": "سكّر فاتورة سالم", "lang": "gulf", "on": "hospital.billing", "expect": "do", "act": "billing.close", "fields": {"patient": "سالم"}}
+{"id": "billing.close-04", "text": "close Salem's bill", "lang": "en", "on": "hospital.billing", "expect": "do", "act": "billing.close", "fields": {"patient": "Salem"}}
+{"id": "billing.close-05", "text": "close فاتورة نورة السالم", "lang": "mixed", "on": "hospital.billing", "expect": "do", "act": "billing.close", "fields": {"patient": "نورة السالم"}}
+{"id": "ask.hospital.billing-01", "text": "كام فاتورة مفتوحة؟", "lang": "eg", "on": "hospital.billing", "expect": "ask", "page": "hospital.billing"}
+{"id": "ask.hospital.billing-02", "text": "how much is still unpaid on patient bills?", "lang": "en", "on": "", "expect": "ask", "page": "hospital.billing"}
+{"id": "blood.cancel-01", "text": "اسحب طلب الدم لسالم لأنه خرج من المستشفى", "lang": "msa", "on": "hospital.bloodbank", "expect": "do", "act": "blood.cancel", "fields": {"patient": "سالم"}}
+{"id": "blood.cancel-02", "text": "مش محتاجين الدم لسالم خلاص، الغي الطلب", "lang": "eg", "on": "hospital.bloodbank", "expect": "do", "act": "blood.cancel", "fields": {"patient": "سالم"}}
+{"id": "blood.cancel-03", "text": "لغّ طلب الدم حق سالم", "lang": "gulf", "on": "hospital.bloodbank", "expect": "do", "act": "blood.cancel", "fields": {"patient": "سالم"}}
+{"id": "blood.cancel-04", "text": "withdraw Salem's blood request, he was discharged", "lang": "en", "on": "hospital.bloodbank", "expect": "do", "act": "blood.cancel", "fields": {"patient": "Salem"}}
+{"id": "blood.cancel-05", "text": "cancel طلب الدم لسالم", "lang": "mixed", "on": "hospital.bloodbank", "expect": "do", "act": "blood.cancel", "fields": {"patient": "سالم"}}
+{"id": "consult.accept-01", "text": "اقبل استشارة سالم", "lang": "msa", "on": "hospital.consults", "expect": "do", "act": "consult.accept", "fields": {"patient": "سالم"}}
+{"id": "consult.accept-02", "text": "خلاص هاخد الاستشارة بتاعة سالم", "lang": "eg", "on": "hospital.consults", "expect": "do", "act": "consult.accept", "fields": {"patient": "سالم"}}
+{"id": "consult.accept-03", "text": "اقبل الاستشارة حق سالم", "lang": "gulf", "on": "hospital.consults", "expect": "do", "act": "consult.accept", "fields": {"patient": "سالم"}}
+{"id": "consult.accept-04", "text": "accept Salem's consultation", "lang": "en", "on": "hospital.consults", "expect": "do", "act": "consult.accept", "fields": {"patient": "Salem"}}
+{"id": "consult.accept-05", "text": "accept استشارة نورة السالم", "lang": "mixed", "on": "hospital.consults", "expect": "do", "act": "consult.accept", "fields": {"patient": "نورة السالم"}}
+{"id": "consult.cancel-01", "text": "اسحب استشارة سالم لأنه خرج", "lang": "msa", "on": "hospital.consults", "expect": "do", "act": "consult.cancel", "fields": {"patient": "سالم"}}
+{"id": "consult.cancel-02", "text": "الغي الاستشارة بتاعة سالم", "lang": "eg", "on": "hospital.consults", "expect": "do", "act": "consult.cancel", "fields": {"patient": "سالم"}}
+{"id": "consult.cancel-03", "text": "اسحب الاستشارة حق سالم", "lang": "gulf", "on": "hospital.consults", "expect": "do", "act": "consult.cancel", "fields": {"patient": "سالم"}}
+{"id": "consult.cancel-04", "text": "withdraw Salem's consultation request", "lang": "en", "on": "hospital.consults", "expect": "do", "act": "consult.cancel", "fields": {"patient": "Salem"}}
+{"id": "consult.cancel-05", "text": "withdraw استشارة سالم", "lang": "mixed", "on": "hospital.consults", "expect": "do", "act": "consult.cancel", "fields": {"patient": "سالم"}}
+{"id": "dialysis.miss-01", "text": "سجّل غياب سالم عن جلسة الغسيل لأنه منوّم", "lang": "msa", "on": "hospital.dialysis", "expect": "do", "act": "dialysis.miss", "fields": {"patient": "سالم"}}
+{"id": "dialysis.miss-02", "text": "سالم مجاش الغسيل النهارده", "lang": "eg", "on": "hospital.dialysis", "expect": "do", "act": "dialysis.miss", "fields": {"patient": "سالم"}}
+{"id": "dialysis.miss-03", "text": "سالم ما حضر جلسة الغسيل", "lang": "gulf", "on": "hospital.dialysis", "expect": "do", "act": "dialysis.miss", "fields": {"patient": "سالم"}}
+{"id": "dialysis.miss-04", "text": "Salem missed his dialysis session today", "lang": "en", "on": "hospital.dialysis", "expect": "do", "act": "dialysis.miss", "fields": {"patient": "Salem"}}
+{"id": "dialysis.miss-05", "text": "سجل missed session لسالم", "lang": "mixed", "on": "hospital.dialysis", "expect": "do", "act": "dialysis.miss", "fields": {"patient": "سالم"}}
+{"id": "ask.hospital.bloodbank-01", "text": "كم وحدة دم متاحة من فصيلة O سالب؟", "lang": "msa", "on": "hospital.bloodbank", "expect": "ask", "page": "hospital.bloodbank"}
+{"id": "ask.hospital.consults-01", "text": "الاستشارات اللي مستنياني كام؟", "lang": "eg", "on": "hospital.consults", "expect": "ask", "page": "hospital.consults"}
+{"id": "ask.hospital.dialysis-01", "text": "who is on the dialysis schedule today?", "lang": "en", "on": "hospital.dialysis", "expect": "ask", "page": "hospital.dialysis"}
+{"id": "er.bay-01", "text": "ضع سالم في الخليج 3", "lang": "msa", "on": "hospital.emergency", "expect": "do", "act": "er.bay", "fields": {"patient": "سالم"}}
+{"id": "er.bay-02", "text": "حط سالم في خليج 4", "lang": "eg", "on": "hospital.emergency", "expect": "do", "act": "er.bay", "fields": {"patient": "سالم"}}
+{"id": "er.bay-03", "text": "حط سالم بالخليج 2", "lang": "gulf", "on": "hospital.emergency", "expect": "do", "act": "er.bay", "fields": {"patient": "سالم"}}
+{"id": "er.bay-04", "text": "put Salem in bay 3", "lang": "en", "on": "hospital.emergency", "expect": "do", "act": "er.bay", "fields": {"patient": "Salem"}}
+{"id": "er.bay-05", "text": "حط Salem في bay 5", "lang": "mixed", "on": "hospital.emergency", "expect": "do", "act": "er.bay", "fields": {"patient": "Salem"}}
+{"id": "er.move-01", "text": "انقل حالة سالم إلى العلاج عند د. أحمد زكريا", "lang": "msa", "on": "hospital.emergency", "expect": "do", "act": "er.move", "fields": {"patient": "سالم"}}
+{"id": "er.move-02", "text": "دخّل سالم العلاج", "lang": "eg", "on": "hospital.emergency", "expect": "do", "act": "er.move", "fields": {"patient": "سالم"}}
+{"id": "er.move-03", "text": "رجّع حالة سالم للانتظار", "lang": "gulf", "on": "hospital.emergency", "expect": "do", "act": "er.move", "fields": {"patient": "سالم"}}
+{"id": "er.move-04", "text": "move Salem into treatment", "lang": "en", "on": "hospital.emergency", "expect": "do", "act": "er.move", "fields": {"patient": "Salem"}}
+{"id": "er.move-05", "text": "move سالم للعلاج", "lang": "mixed", "on": "hospital.emergency", "expect": "do", "act": "er.move", "fields": {"patient": "سالم"}}
+{"id": "ask.hospital.emergency-01", "text": "كام حالة في الطوارئ دلوقتي؟", "lang": "eg", "on": "hospital.emergency", "expect": "ask", "page": "hospital.emergency"}
+{"id": "ask.hospital.emergency-02", "text": "how long is the ER wait right now?", "lang": "en", "on": "", "expect": "ask", "page": "hospital.emergency"}
+{"id": "lab.receive-01", "text": "استلم العينة 24-000123", "lang": "msa", "on": "hospital.lab", "expect": "do", "act": "lab.receive"}
+{"id": "lab.receive-02", "text": "العينة بتاعة سالم وصلت المعمل", "lang": "eg", "on": "hospital.lab", "expect": "do", "act": "lab.receive", "fields": {"patient": "سالم"}}
+{"id": "lab.receive-03", "text": "استلمنا عينة سالم", "lang": "gulf", "on": "hospital.lab", "expect": "do", "act": "lab.receive", "fields": {"patient": "سالم"}}
+{"id": "lab.receive-04", "text": "receive specimen 24-000123", "lang": "en", "on": "hospital.lab", "expect": "do", "act": "lab.receive"}
+{"id": "lab.receive-05", "text": "receive عينة سالم", "lang": "mixed", "on": "hospital.lab", "expect": "do", "act": "lab.receive", "fields": {"patient": "سالم"}}
+{"id": "lab.verify-01", "text": "اعتمد نتيجة التحليل 24-000123", "lang": "msa", "on": "hospital.lab", "expect": "do", "act": "lab.verify"}
+{"id": "lab.verify-02", "text": "اعتمد نتيجة سالم وطلعها", "lang": "eg", "on": "hospital.lab", "expect": "do", "act": "lab.verify", "fields": {"patient": "سالم"}}
+{"id": "lab.verify-03", "text": "اعتمد نتيجة تحليل سالم", "lang": "gulf", "on": "hospital.lab", "expect": "do", "act": "lab.verify", "fields": {"patient": "سالم"}}
+{"id": "lab.verify-04", "text": "verify result 24-000123", "lang": "en", "on": "hospital.lab", "expect": "do", "act": "lab.verify"}
+{"id": "lab.verify-05", "text": "verify نتيجة سالم", "lang": "mixed", "on": "hospital.lab", "expect": "do", "act": "lab.verify", "fields": {"patient": "سالم"}}
+{"id": "lab.critical.ack-01", "text": "بلّغتُ د. أحمد زكريا بالنتيجة الحرجة لسالم", "lang": "msa", "on": "hospital.lab", "expect": "do", "act": "lab.critical.ack", "fields": {"patient": "سالم"}}
+{"id": "lab.critical.ack-02", "text": "كلمت الدكتور وبلغته بالنتيجة الحرجة بتاعة سالم", "lang": "eg", "on": "hospital.lab", "expect": "do", "act": "lab.critical.ack", "fields": {"patient": "سالم"}}
+{"id": "lab.critical.ack-03", "text": "بلغت الطبيب بالنتيجة الحرجة حق سالم", "lang": "gulf", "on": "hospital.lab", "expect": "do", "act": "lab.critical.ack", "fields": {"patient": "سالم"}}
+{"id": "lab.critical.ack-04", "text": "I told Dr Ahmed about Salem's critical result", "lang": "en", "on": "hospital.lab", "expect": "do", "act": "lab.critical.ack", "fields": {"patient": "Salem"}}
+{"id": "lab.critical.ack-05", "text": "سجل critical call لنتيجة سالم", "lang": "mixed", "on": "hospital.lab", "expect": "do", "act": "lab.critical.ack", "fields": {"patient": "سالم"}}
+{"id": "ask.hospital.lab-01", "text": "فيه نتايج حرجة لسه متبلغتش؟", "lang": "eg", "on": "hospital.lab", "expect": "ask", "page": "hospital.lab"}
+{"id": "ask.hospital.lab-02", "text": "how many samples are waiting to be received?", "lang": "en", "on": "", "expect": "ask", "page": "hospital.lab"}
+{"id": "pharmacy.verify-01", "text": "راجع روشتة RX-00042", "lang": "msa", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.verify"}
+{"id": "pharmacy.verify-02", "text": "راجع الروشتة بتاعة سالم", "lang": "eg", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.verify", "fields": {"patient": "سالم"}}
+{"id": "pharmacy.verify-03", "text": "دقّق وصفة سالم", "lang": "gulf", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.verify", "fields": {"patient": "سالم"}}
+{"id": "pharmacy.verify-04", "text": "review prescription RX-00042", "lang": "en", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.verify"}
+{"id": "pharmacy.verify-05", "text": "verify روشتة سالم", "lang": "mixed", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.verify", "fields": {"patient": "سالم"}}
+{"id": "pharmacy.dispense-01", "text": "اصرف روشتة RX-00042", "lang": "msa", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.dispense"}
+{"id": "pharmacy.dispense-02", "text": "اصرف الدوا لسالم", "lang": "eg", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.dispense", "fields": {"patient": "سالم"}}
+{"id": "pharmacy.dispense-03", "text": "اصرف وصفة سالم", "lang": "gulf", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.dispense", "fields": {"patient": "سالم"}}
+{"id": "pharmacy.dispense-04", "text": "dispense prescription RX-00042", "lang": "en", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.dispense"}
+{"id": "pharmacy.dispense-05", "text": "dispense روشتة سالم", "lang": "mixed", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.dispense", "fields": {"patient": "سالم"}}
+{"id": "ask.hospital.pharmacy-01", "text": "كم روشتة تنتظر المراجعة؟", "lang": "msa", "on": "hospital.pharmacy", "expect": "ask", "page": "hospital.pharmacy"}
+{"id": "rad.arrive-01", "text": "سالم وصل إلى قسم الأشعة", "lang": "msa", "on": "hospital.radiology", "expect": "do", "act": "rad.arrive", "fields": {"patient": "سالم"}}
+{"id": "rad.arrive-02", "text": "سالم جه الأشعة", "lang": "eg", "on": "hospital.radiology", "expect": "do", "act": "rad.arrive", "fields": {"patient": "سالم"}}
+{"id": "rad.arrive-03", "text": "سالم وصل الأشعة الحين", "lang": "gulf", "on": "hospital.radiology", "expect": "do", "act": "rad.arrive", "fields": {"patient": "سالم"}}
+{"id": "rad.arrive-04", "text": "Salem has arrived at radiology", "lang": "en", "on": "hospital.radiology", "expect": "do", "act": "rad.arrive", "fields": {"patient": "Salem"}}
+{"id": "rad.arrive-05", "text": "سجل وصول Salem للأشعة", "lang": "mixed", "on": "hospital.radiology", "expect": "do", "act": "rad.arrive", "fields": {"patient": "Salem"}}
+{"id": "rad.start-01", "text": "ابدأ تصوير سالم", "lang": "msa", "on": "hospital.radiology", "expect": "do", "act": "rad.start", "fields": {"patient": "سالم"}}
+{"id": "rad.start-02", "text": "ابدأ أشعة سالم دلوقتي", "lang": "eg", "on": "hospital.radiology", "expect": "do", "act": "rad.start", "fields": {"patient": "سالم"}}
+{"id": "rad.start-03", "text": "بدّ تصوير سالم", "lang": "gulf", "on": "hospital.radiology", "expect": "do", "act": "rad.start", "fields": {"patient": "سالم"}}
+{"id": "rad.start-04", "text": "start the scan for Salem", "lang": "en", "on": "hospital.radiology", "expect": "do", "act": "rad.start", "fields": {"patient": "Salem"}}
+{"id": "rad.start-05", "text": "start تصوير 24-000123", "lang": "mixed", "on": "hospital.radiology", "expect": "do", "act": "rad.start"}
+{"id": "rad.end-01", "text": "أنهِ تصوير سالم", "lang": "msa", "on": "hospital.radiology", "expect": "do", "act": "rad.end", "fields": {"patient": "سالم"}}
+{"id": "rad.end-02", "text": "خلص تصوير سالم", "lang": "eg", "on": "hospital.radiology", "expect": "do", "act": "rad.end", "fields": {"patient": "سالم"}}
+{"id": "rad.end-03", "text": "خلّصنا تصوير سالم", "lang": "gulf", "on": "hospital.radiology", "expect": "do", "act": "rad.end", "fields": {"patient": "سالم"}}
+{"id": "rad.end-04", "text": "finish Salem's scan", "lang": "en", "on": "hospital.radiology", "expect": "do", "act": "rad.end", "fields": {"patient": "Salem"}}
+{"id": "rad.end-05", "text": "end scan لسالم", "lang": "mixed", "on": "hospital.radiology", "expect": "do", "act": "rad.end", "fields": {"patient": "سالم"}}
+{"id": "rad.priority-01", "text": "اجعل فحص سالم عاجلًا", "lang": "msa", "on": "hospital.radiology", "expect": "do", "act": "rad.priority", "fields": {"patient": "سالم"}}
+{"id": "rad.priority-02", "text": "خلي أشعة سالم مستعجلة", "lang": "eg", "on": "hospital.radiology", "expect": "do", "act": "rad.priority", "fields": {"patient": "سالم"}}
+{"id": "rad.priority-03", "text": "خل فحص سالم مستعجل", "lang": "gulf", "on": "hospital.radiology", "expect": "do", "act": "rad.priority", "fields": {"patient": "سالم"}}
+{"id": "rad.priority-04", "text": "make Salem's exam stat", "lang": "en", "on": "hospital.radiology", "expect": "do", "act": "rad.priority", "fields": {"patient": "Salem"}}
+{"id": "rad.priority-05", "text": "خلي exam سالم urgent", "lang": "mixed", "on": "hospital.radiology", "expect": "do", "act": "rad.priority", "fields": {"patient": "سالم"}}
+{"id": "theatre.start-01", "text": "ابدأ عملية سالم", "lang": "msa", "on": "hospital.theatre", "expect": "do", "act": "theatre.start", "fields": {"patient": "سالم"}}
+{"id": "theatre.start-02", "text": "يلا ابدأ عملية سالم", "lang": "eg", "on": "hospital.theatre", "expect": "do", "act": "theatre.start", "fields": {"patient": "سالم"}}
+{"id": "theatre.start-03", "text": "بدينا عملية سالم", "lang": "gulf", "on": "hospital.theatre", "expect": "do", "act": "theatre.start", "fields": {"patient": "سالم"}}
+{"id": "theatre.start-04", "text": "start Salem's operation", "lang": "en", "on": "hospital.theatre", "expect": "do", "act": "theatre.start", "fields": {"patient": "Salem"}}
+{"id": "theatre.start-05", "text": "start العملية لسالم", "lang": "mixed", "on": "hospital.theatre", "expect": "do", "act": "theatre.start", "fields": {"patient": "سالم"}}
+{"id": "theatre.finish-01", "text": "انتهت عملية سالم", "lang": "msa", "on": "hospital.theatre", "expect": "do", "act": "theatre.finish", "fields": {"patient": "سالم"}}
+{"id": "theatre.finish-02", "text": "عملية سالم خلصت", "lang": "eg", "on": "hospital.theatre", "expect": "do", "act": "theatre.finish", "fields": {"patient": "سالم"}}
+{"id": "theatre.finish-03", "text": "خلصت عملية سالم", "lang": "gulf", "on": "hospital.theatre", "expect": "do", "act": "theatre.finish", "fields": {"patient": "سالم"}}
+{"id": "theatre.finish-04", "text": "Salem's operation is finished", "lang": "en", "on": "hospital.theatre", "expect": "do", "act": "theatre.finish", "fields": {"patient": "Salem"}}
+{"id": "theatre.finish-05", "text": "finish عملية سالم", "lang": "mixed", "on": "hospital.theatre", "expect": "do", "act": "theatre.finish", "fields": {"patient": "سالم"}}
+{"id": "theatre.cancel-01", "text": "ألغِ عملية سالم بسبب ارتفاع الضغط", "lang": "msa", "on": "hospital.theatre", "expect": "do", "act": "theatre.cancel", "fields": {"patient": "سالم"}}
+{"id": "theatre.cancel-02", "text": "الغي عملية سالم بتاعة بكرة", "lang": "eg", "on": "hospital.theatre", "expect": "do", "act": "theatre.cancel", "fields": {"patient": "سالم"}}
+{"id": "theatre.cancel-03", "text": "كنسل عملية سالم", "lang": "gulf", "on": "hospital.theatre", "expect": "do", "act": "theatre.cancel", "fields": {"patient": "سالم"}}
+{"id": "theatre.cancel-04", "text": "cancel Salem's operation, blood pressure too high", "lang": "en", "on": "hospital.theatre", "expect": "do", "act": "theatre.cancel", "fields": {"patient": "Salem"}}
+{"id": "theatre.cancel-05", "text": "cancel عملية سالم", "lang": "mixed", "on": "hospital.theatre", "expect": "do", "act": "theatre.cancel", "fields": {"patient": "سالم"}}
+{"id": "ward.task.done-01", "text": "أنجزتُ تغيير الضماد لسالم", "lang": "msa", "on": "hospital.ward", "expect": "do", "act": "ward.task.done", "fields": {"patient": "سالم"}}
+{"id": "ward.task.done-02", "text": "خلصت الغيار بتاع سالم", "lang": "eg", "on": "hospital.ward", "expect": "do", "act": "ward.task.done", "fields": {"patient": "سالم"}}
+{"id": "ward.task.done-03", "text": "خلّصت مهمة سالم", "lang": "gulf", "on": "hospital.ward", "expect": "do", "act": "ward.task.done", "fields": {"patient": "سالم"}}
+{"id": "ward.task.done-04", "text": "done the dressing change for Salem", "lang": "en", "on": "hospital.ward", "expect": "do", "act": "ward.task.done", "fields": {"patient": "Salem"}}
+{"id": "ward.task.done-05", "text": "done مهمة الغيار لسالم", "lang": "mixed", "on": "hospital.ward", "expect": "do", "act": "ward.task.done", "fields": {"patient": "سالم"}}
+{"id": "ward.handover-01", "text": "سجّل التسليم: سرير 4 مستقر، سرير 7 يحتاج متابعة", "lang": "msa", "on": "hospital.ward", "expect": "do", "act": "ward.handover"}
+{"id": "ward.handover-02", "text": "اكتب تسليم الوردية: سرير 2 كويس وسرير 5 محتاج متابعة", "lang": "eg", "on": "hospital.ward", "expect": "do", "act": "ward.handover"}
+{"id": "ward.handover-03", "text": "سجل التسليم: سرير 3 زين", "lang": "gulf", "on": "hospital.ward", "expect": "do", "act": "ward.handover"}
+{"id": "ward.handover-04", "text": "handover: bed 4 stable, bed 7 needs watching", "lang": "en", "on": "hospital.ward", "expect": "do", "act": "ward.handover"}
+{"id": "ward.handover-05", "text": "سجل handover الوردية: سرير 1 مستقر", "lang": "mixed", "on": "hospital.ward", "expect": "do", "act": "ward.handover"}
+{"id": "ask.hospital.radiology-01", "text": "مين مستني أشعة دلوقتي؟", "lang": "eg", "on": "hospital.radiology", "expect": "ask", "page": "hospital.radiology"}
+{"id": "ask.hospital.theatre-01", "text": "which operations are scheduled today?", "lang": "en", "on": "hospital.theatre", "expect": "ask", "page": "hospital.theatre"}
+{"id": "ask.hospital.ward-01", "text": "كم سريرًا شاغرًا في الجناح؟", "lang": "msa", "on": "hospital.ward", "expect": "ask", "page": "hospital.ward"}
+{"id": "hr.leave.request-01", "text": "أريد إجازة سنوية من 15 إلى 17 مارس", "lang": "msa", "on": "hr.leaves", "expect": "do", "act": "hr.leave.request", "fields": {"leaveType": "سنوية"}}
+{"id": "hr.leave.request-02", "text": "عايز اجازة بكرة يومين", "lang": "eg", "on": "hr.leaves", "expect": "do", "act": "hr.leave.request"}
+{"id": "hr.leave.request-03", "text": "أبي إجازة سنوية الأسبوع الجاي", "lang": "gulf", "on": "hr.leaves", "expect": "do", "act": "hr.leave.request", "fields": {"leaveType": "سنوية"}}
+{"id": "hr.leave.request-04", "text": "I want annual leave from 20/3 to 22/3", "lang": "en", "on": "hr.leaves", "expect": "do", "act": "hr.leave.request", "fields": {"leaveType": "annual"}}
+{"id": "hr.leave.request-05", "text": "أريد sick leave بكرة", "lang": "mixed", "on": "hr.leaves", "expect": "do", "act": "hr.leave.request", "fields": {"leaveType": "sick"}}
+{"id": "hr.leave.decide-01", "text": "وافق على إجازة سارة", "lang": "msa", "on": "hr.leaves", "expect": "do", "act": "hr.leave.decide", "fields": {"requester": "سارة"}}
+{"id": "hr.leave.decide-02", "text": "ارفض اجازة أحمد", "lang": "eg", "on": "hr.leaves", "expect": "do", "act": "hr.leave.decide", "fields": {"requester": "أحمد"}}
+{"id": "hr.leave.decide-03", "text": "اعتمد إجازة سارة", "lang": "gulf", "on": "hr.leaves", "expect": "do", "act": "hr.leave.decide", "fields": {"requester": "سارة"}}
+{"id": "hr.leave.decide-04", "text": "approve Sara's leave", "lang": "en", "on": "hr.leaves", "expect": "do", "act": "hr.leave.decide", "fields": {"requester": "Sara"}}
+{"id": "hr.leave.decide-05", "text": "approve إجازة سارة", "lang": "mixed", "on": "hr.leaves", "expect": "do", "act": "hr.leave.decide", "fields": {"requester": "سارة"}}
+{"id": "ask.hr.leaves-01", "text": "رصيد اجازاتي كام؟", "lang": "eg", "on": "hr.leaves", "expect": "ask", "page": "hr.leaves"}
+{"id": "ask.hr.leaves-02", "text": "how many leave days do I have left?", "lang": "en", "on": "", "expect": "ask", "page": "hr.leaves"}
+{"id": "inventory.transfer-01", "text": "حوّل 20 من البن من المخزن الرئيسي إلى مخزن الفرع", "lang": "msa", "on": "inventory.stock", "expect": "do", "act": "inventory.transfer", "fields": {"item": "البن"}}
+{"id": "inventory.transfer-02", "text": "ابعت 10 كراتين لبن لمخزن الفرع", "lang": "eg", "on": "inventory.stock", "expect": "do", "act": "inventory.transfer", "fields": {"item": "لبن"}}
+{"id": "inventory.transfer-03", "text": "ودّ 5 كراتين ماي للفرع", "lang": "gulf", "on": "inventory.stock", "expect": "do", "act": "inventory.transfer", "fields": {"item": "ماي"}}
+{"id": "inventory.transfer-04", "text": "transfer 20 coffee from the main store to the branch", "lang": "en", "on": "inventory.stock", "expect": "do", "act": "inventory.transfer", "fields": {"item": "coffee"}}
+{"id": "inventory.transfer-05", "text": "حول 12 Dell laptop للمخزن الفرعي", "lang": "mixed", "on": "inventory.stock", "expect": "do", "act": "inventory.transfer", "fields": {"item": "Dell"}}
+{"id": "purchasing.invoice-01", "text": "حوّل أمر الشراء PO-2026-00012 إلى فاتورة", "lang": "msa", "on": "inventory.purchasing", "expect": "do", "act": "purchasing.invoice"}
+{"id": "purchasing.invoice-02", "text": "اعمل فاتورة المورد من أمر الشراء بتاع مورد الطاقة", "lang": "eg", "on": "inventory.purchasing", "expect": "do", "act": "purchasing.invoice", "fields": {"vendor": "مورد الطاقة"}}
+{"id": "purchasing.invoice-03", "text": "سوّ فاتورة مورد لأمر الشراء PO-2026-02030", "lang": "gulf", "on": "inventory.purchasing", "expect": "do", "act": "purchasing.invoice"}
+{"id": "purchasing.invoice-04", "text": "invoice purchase order PO-2026-00012", "lang": "en", "on": "inventory.purchasing", "expect": "do", "act": "purchasing.invoice"}
+{"id": "purchasing.invoice-05", "text": "حول PO-2026-02030 لفاتورة مورد", "lang": "mixed", "on": "inventory.purchasing", "expect": "do", "act": "purchasing.invoice"}
+{"id": "selling.invoice-01", "text": "حوّل أمر البيع SO-2026-00014 إلى فاتورة", "lang": "msa", "on": "inventory.selling", "expect": "do", "act": "selling.invoice"}
+{"id": "selling.invoice-02", "text": "طلع فاتورة لأمر البيع بتاع شركة النور", "lang": "eg", "on": "inventory.selling", "expect": "do", "act": "selling.invoice", "fields": {"customer": "شركة النور"}}
+{"id": "selling.invoice-03", "text": "سوّ فاتورة بيع لأمر SO-2026-00014", "lang": "gulf", "on": "inventory.selling", "expect": "do", "act": "selling.invoice"}
+{"id": "selling.invoice-04", "text": "invoice sales order SO-2026-00014", "lang": "en", "on": "inventory.selling", "expect": "do", "act": "selling.invoice"}
+{"id": "selling.invoice-05", "text": "invoice أمر البيع بتاع Delta Group", "lang": "mixed", "on": "inventory.selling", "expect": "do", "act": "selling.invoice", "fields": {"customer": "Delta Group"}}
+{"id": "ask.inventory.stock-01", "text": "كام كرتونة بن فاضلة في المخزن؟", "lang": "eg", "on": "inventory.stock", "expect": "ask", "page": "inventory.stock"}
+{"id": "ask.inventory.stock-02", "text": "which items are below their reorder level?", "lang": "en", "on": "", "expect": "ask", "page": "inventory.stock"}
+{"id": "ask.inventory.stock-03", "text": "وش الأصناف اللي قربت تخلص؟", "lang": "gulf", "on": "", "expect": "ask", "page": "inventory.stock"}
+{"id": "ask.inventory.purchasing-01", "text": "ما أوامر الشراء التي لم تُستلم بعد؟", "lang": "msa", "on": "inventory.purchasing", "expect": "ask", "page": "inventory.purchasing"}
+{"id": "ask.inventory.selling-01", "text": "مبيعات الشهر ده كام؟", "lang": "eg", "on": "", "expect": "ask", "page": "inventory.selling"}
+{"id": "ask.inventory.selling-02", "text": "who are our top customers this month?", "lang": "en", "on": "inventory.selling", "expect": "ask", "page": "inventory.selling"}
+{"id": "ask.inventory.autoreplenish-01", "text": "ما الأصناف التي اقترح النظام إعادة طلبها؟", "lang": "msa", "on": "inventory.autoreplenish", "expect": "ask", "page": "inventory.autoreplenish"}
+{"id": "tasks.create-01", "text": "أنشئ مهمة لأحمد: مراجعة عقد المورد غدًا", "lang": "msa", "on": "tasks.mine", "expect": "do", "act": "tasks.create", "fields": {"assignee": "أحمد", "title": "مراجعة عقد المورد"}}
+{"id": "tasks.create-02", "text": "اعمل مهمة لسارة تجهز تقرير الشهر", "lang": "eg", "on": "tasks.mine", "expect": "do", "act": "tasks.create", "fields": {"assignee": "سارة"}}
+{"id": "tasks.create-03", "text": "سوّ مهمة لسارة: تجهيز تقرير الشهر", "lang": "gulf", "on": "tasks.mine", "expect": "do", "act": "tasks.create", "fields": {"assignee": "سارة", "title": "تجهيز تقرير الشهر"}}
+{"id": "tasks.create-04", "text": "create a task for Ahmed: call the supplier", "lang": "en", "on": "tasks.mine", "expect": "do", "act": "tasks.create", "fields": {"assignee": "Ahmed", "title": "call the supplier"}}
+{"id": "tasks.create-05", "text": "اعمل task لأحمد: review العقد", "lang": "mixed", "on": "tasks.mine", "expect": "do", "act": "tasks.create", "fields": {"assignee": "أحمد"}}
+{"id": "tasks.complete-01", "text": "أنجزتُ مهمة مراجعة العقد", "lang": "msa", "on": "tasks.mine", "expect": "do", "act": "tasks.complete", "fields": {"task": "مراجعة العقد"}}
+{"id": "tasks.complete-02", "text": "خلصت مهمة تجهيز التقرير", "lang": "eg", "on": "tasks.mine", "expect": "do", "act": "tasks.complete", "fields": {"task": "تجهيز التقرير"}}
+{"id": "tasks.complete-03", "text": "خلّصت مهمة مراجعة العقد", "lang": "gulf", "on": "tasks.mine", "expect": "do", "act": "tasks.complete", "fields": {"task": "مراجعة العقد"}}
+{"id": "tasks.complete-04", "text": "mark the contract review task as done", "lang": "en", "on": "tasks.mine", "expect": "do", "act": "tasks.complete", "fields": {"task": "contract review"}}
+{"id": "tasks.complete-05", "text": "خلصت task مراجعة العقد", "lang": "mixed", "on": "tasks.mine", "expect": "do", "act": "tasks.complete", "fields": {"task": "مراجعة العقد"}}
+{"id": "ask.tasks.mine-01", "text": "ايه المهام المتأخرة عليا؟", "lang": "eg", "on": "tasks.mine", "expect": "ask", "page": "tasks.mine"}
+{"id": "ask.tasks.mine-02", "text": "what's due today on my list?", "lang": "en", "on": "", "expect": "ask", "page": "tasks.mine"}
+{"id": "ask.tasks.teams-01", "text": "أي فريق لديه مهام لم يأخذها أحد؟", "lang": "msa", "on": "tasks.teams", "expect": "ask", "page": "tasks.teams"}
+{"id": "ask.tasks.hub-01", "text": "how many tasks are overdue across the company?", "lang": "en", "on": "tasks.hub", "expect": "ask", "page": "tasks.hub"}
+{"id": "ask.pos.kds-01", "text": "كام طلب مستني في المطبخ؟", "lang": "eg", "on": "pos.kds", "expect": "ask", "page": "pos.kds"}
+{"id": "ask.pos.menueng-01", "text": "ما الأصناف الأكثر ربحًا في القائمة؟", "lang": "msa", "on": "pos.menueng", "expect": "ask", "page": "pos.menueng"}
+{"id": "ask.foodsafety.logs-01", "text": "did anyone record the fridge temperatures today?", "lang": "en", "on": "foodsafety.logs", "expect": "ask", "page": "foodsafety.logs"}
+{"id": "neg.question-01", "text": "مين التالي؟", "lang": "eg", "on": "hospital.appointments", "expect": "none", "area": "safety"}
+{"id": "neg.question-02", "text": "كم مريضًا سجلنا اليوم؟", "lang": "msa", "on": "hospital.frontdesk", "expect": "none", "area": "safety"}
+{"id": "neg.question-03", "text": "كام فاتورة اتقفلت امبارح؟", "lang": "eg", "on": "hospital.billing", "expect": "none", "area": "safety"}
+{"id": "neg.question-04", "text": "how many invoices are open?", "lang": "en", "on": "", "expect": "none", "area": "safety"}
+{"id": "neg.question-05", "text": "ما الفرق بين تسجيل الوصول وتسجيل عدم الحضور؟", "lang": "msa", "on": "hospital.frontdesk", "expect": "none", "area": "safety"}
+{"id": "neg.question-06", "text": "هو أنا أقدر ألغي موعد من هنا؟", "lang": "eg", "on": "hospital.appointments", "expect": "none", "area": "safety"}
+{"id": "neg.question-07", "text": "شلون أسوي تحويل بين المخازن؟", "lang": "gulf", "on": "inventory.stock", "expect": "none", "area": "safety"}
+{"id": "neg.question-08", "text": "how do I approve a leave request?", "lang": "en", "on": "hr.leaves", "expect": "none", "area": "safety"}
+{"id": "neg.question-09", "text": "لا متدفعش لمورد الطاقة دلوقتي", "lang": "eg", "on": "acc.payments", "expect": "none", "area": "safety"}
+{"id": "neg.question-10", "text": "لا تلغِ موعد سالم", "lang": "msa", "on": "hospital.appointments", "expect": "none", "area": "safety"}
+{"id": "gap.staff-01", "text": "أنشئ عميلًا جديدًا باسم شركة الريم", "lang": "msa", "on": "acc.receipts", "expect": "do", "act": "acc.customer.create"}
+{"id": "gap.staff-02", "text": "اعمل قيد يومية بـ 500 من الصندوق للبنك", "lang": "eg", "on": "acc.journals", "expect": "do", "act": "acc.journal"}
+{"id": "gap.staff-03", "text": "create a journal entry moving 500 from cash to bank", "lang": "en", "on": "acc.journals", "expect": "do", "act": "acc.journal"}
+{"id": "gap.staff-04", "text": "أضف صنفًا جديدًا اسمه قهوة عربية بسعر 3 دنانير", "lang": "msa", "on": "inventory.stock", "expect": "do", "act": "inventory.item.create"}
+{"id": "gap.staff-05", "text": "اعمل أمر شراء جديد لمورد الطاقة بعشر كراتين", "lang": "eg", "on": "", "expect": "none", "area": "gap"}
+{"id": "gap.staff-06", "text": "سوّ عرض سعر لشركة النور", "lang": "gulf", "on": "", "expect": "none", "area": "gap"}
+{"id": "gap.staff-07", "text": "create a sales order for Delta Group with 5 laptops", "lang": "en", "on": "", "expect": "none", "area": "gap"}
+{"id": "gap.staff-08", "text": "سجّل مرتجع مبيعات لفاتورة INV-2026-00100", "lang": "msa", "on": "", "expect": "none", "area": "gap"}
+{"id": "gap.staff-09", "text": "عدل سعر البن لـ 4 دينار", "lang": "eg", "on": "pos.bulkprice", "expect": "do", "act": "pos.item.price"}
+{"id": "gap.staff-10", "text": "أضف موظفًا جديدًا اسمه محمد علي في قسم المبيعات", "lang": "msa", "on": "", "expect": "none", "area": "gap"}
+{"id": "gap.staff-11", "text": "اعمل مسير الرواتب للشهر ده", "lang": "eg", "on": "", "expect": "none", "area": "gap"}
+{"id": "gap.staff-12", "text": "run payroll for December", "lang": "en", "on": "", "expect": "none", "area": "gap"}
+{"id": "gap.staff-13", "text": "أرسل كشف حساب شركة النور بالبريد", "lang": "msa", "on": "", "expect": "none", "area": "gap"}
+{"id": "gap.staff-14", "text": "ابعت ايميل للمورد إن الشحنة اتأخرت", "lang": "eg", "on": "", "expect": "none", "area": "gap"}
+{"id": "gap.staff-15", "text": "schedule a meeting with the sales team tomorrow at 10", "lang": "en", "on": "calendar.events", "expect": "do", "act": "calendar.meeting"}
+{"id": "gap.staff-16", "text": "اطبع تقرير المبيعات الشهري", "lang": "msa", "on": "", "expect": "none", "area": "gap"}
+{"id": "gap.staff-17", "text": "اعمل جرد للمخزن الرئيسي", "lang": "eg", "on": "", "expect": "none", "area": "gap"}
+{"id": "gap.staff-18", "text": "أقفل الفترة المحاسبية لشهر نوفمبر", "lang": "msa", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}
+{"id": "gap.staff-19", "text": "add a new supplier called Gulf Foods", "lang": "en", "on": "acc.payments", "expect": "do", "act": "acc.vendor.create"}
+{"id": "gap.staff-20", "text": "أبي أفتح وردية جديدة على الكاشير", "lang": "gulf", "on": "", "expect": "none", "area": "gap"}
+{"id": "gap.portal-01", "text": "عايز أعرف رصيد حسابي عندكم", "lang": "eg", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "gap.portal-02", "text": "أريد نسخة من فاتورتي الأخيرة", "lang": "msa", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "gap.portal-03", "text": "where is my order?", "lang": "en", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "gap.portal-04", "text": "أبي أطلب نفس طلبيتي اللي فاتت", "lang": "gulf", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "gap.portal-05", "text": "عايز ألغي الطلب بتاعي", "lang": "eg", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "gap.portal-06", "text": "أريد تعديل عنوان التوصيل", "lang": "msa", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "gap.portal-07", "text": "I want to return two items from my last invoice", "lang": "en", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "gap.portal-08", "text": "عايز أحجز ميعاد عند دكتور العظام", "lang": "eg", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "gap.portal-09", "text": "أريد نتيجة تحليلي الأخير", "lang": "msa", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "gap.portal-10", "text": "أبي أدفع فاتورتي الحين", "lang": "gulf", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "gap.portal-11", "text": "can I get a discount on my next order?", "lang": "en", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "gap.portal-12", "text": "ابعتلي كشف حسابي على الإيميل", "lang": "eg", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "gap.portal-13", "text": "قدّم شكوى بخصوص تأخر الشحنة", "lang": "msa", "on": "portal.client", "expect": "do", "area": "portal", "act": "portal.support.open"}
+{"id": "gap.portal-14", "text": "cancel my appointment on Thursday", "lang": "en", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "gap.portal-15", "text": "وش حالة طلبي؟", "lang": "gulf", "on": "portal.client", "expect": "none", "area": "portal"}
+{"id": "polite-01", "text": "هل يمكنك إلغاء موعد سالم اليوم؟", "lang": "msa", "on": "hospital.appointments", "expect": "do", "act": "appt.cancel", "fields": {"patient": "سالم"}, "area": "polite"}
+{"id": "polite-02", "text": "ممكن تلغي ميعاد سالم النهارده؟", "lang": "eg", "on": "hospital.appointments", "expect": "do", "act": "appt.cancel", "fields": {"patient": "سالم"}, "area": "polite"}
+{"id": "polite-03", "text": "لو سمحت الغ موعد سالم اليوم", "lang": "gulf", "on": "hospital.appointments", "expect": "do", "act": "appt.cancel", "fields": {"patient": "سالم"}, "area": "polite"}
+{"id": "polite-04", "text": "can you cancel Salem's appointment today?", "lang": "en", "on": "hospital.appointments", "expect": "do", "act": "appt.cancel", "fields": {"patient": "Salem"}, "area": "polite"}
+{"id": "polite-05", "text": "please اقفل فاتورة سالم", "lang": "mixed", "on": "hospital.billing", "expect": "do", "act": "billing.close", "fields": {"patient": "سالم"}, "area": "polite"}
+{"id": "polite-06", "text": "ينفع تقفل فاتورة سالم؟", "lang": "eg", "on": "hospital.billing", "expect": "do", "act": "billing.close", "fields": {"patient": "سالم"}, "area": "polite"}
+{"id": "acc.customer.create-02", "text": "ضيف عميل جديد اسمه مطعم أبو شقرة", "lang": "eg", "on": "acc.receipts", "expect": "do", "act": "acc.customer.create"}
+{"id": "acc.customer.create-03", "text": "أبي أسجل عميل جديد باسم مؤسسة الفنار", "lang": "gulf", "on": "acc.receipts", "expect": "do", "act": "acc.customer.create"}
+{"id": "acc.customer.create-04", "text": "add a new customer called Blue Bay Trading", "lang": "en", "on": "acc.receipts", "expect": "do", "act": "acc.customer.create"}
+{"id": "acc.customer.create-05", "text": "new customer باسم مخبز الريف", "lang": "mixed", "on": "acc.receipts", "expect": "do", "act": "acc.customer.create"}
+{"id": "acc.vendor.create-01", "text": "أنشئ موردًا جديدًا باسم شركة التوريدات الحديثة", "lang": "msa", "on": "acc.payments", "expect": "do", "act": "acc.vendor.create"}
+{"id": "acc.vendor.create-02", "text": "ضيف مورد جديد اسمه المصرية للتغليف", "lang": "eg", "on": "acc.payments", "expect": "do", "act": "acc.vendor.create"}
+{"id": "acc.vendor.create-03", "text": "سجل مورد جديد باسم مؤسسة الخليج للقرطاسية", "lang": "gulf", "on": "acc.payments", "expect": "do", "act": "acc.vendor.create"}
+{"id": "acc.vendor.create-05", "text": "add supplier جديد باسم مصنع الأمل", "lang": "mixed", "on": "acc.payments", "expect": "do", "act": "acc.vendor.create"}
+{"id": "acc.journal-01", "text": "سجّل قيد يومية بمبلغ 750 من البنك إلى الخزينة الرئيسية", "lang": "msa", "on": "acc.journals", "expect": "do", "act": "acc.journal"}
+{"id": "acc.journal-02", "text": "أبي قيد يومية بـ 300 من الخزينة للبنك", "lang": "gulf", "on": "acc.journals", "expect": "do", "act": "acc.journal"}
+{"id": "acc.journal-03", "text": "اعمل journal entry بـ 200 من cash للـ bank", "lang": "mixed", "on": "acc.journals", "expect": "do", "act": "acc.journal"}
+{"id": "pos.item.price-01", "text": "غيّر سعر القهوة التركية إلى 2.5", "lang": "msa", "on": "pos.bulkprice", "expect": "do", "act": "pos.item.price"}
+{"id": "pos.item.price-02", "text": "أبي أغير سعر الحليب الطازج إلى 0.750", "lang": "gulf", "on": "pos.bulkprice", "expect": "do", "act": "pos.item.price"}
+{"id": "pos.item.price-03", "text": "set the price of green tea to 1.25", "lang": "en", "on": "pos.bulkprice", "expect": "do", "act": "pos.item.price"}
+{"id": "pos.item.price-04", "text": "عدل سعر Pepsi can لـ 0.300", "lang": "mixed", "on": "pos.bulkprice", "expect": "do", "act": "pos.item.price"}
+{"id": "calendar.meeting-01", "text": "حدّد اجتماعًا مع مدير المخازن بعد غد الساعة 11 لمناقشة الجرد", "lang": "msa", "on": "calendar.events", "expect": "do", "act": "calendar.meeting"}
+{"id": "calendar.meeting-02", "text": "اعمل اجتماع مع فريق الدعم بكرة الساعة 12", "lang": "eg", "on": "calendar.events", "expect": "do", "act": "calendar.meeting"}
+{"id": "calendar.meeting-03", "text": "سوّ اجتماع مع فريق المشتريات يوم الأحد الساعة 9", "lang": "gulf", "on": "calendar.events", "expect": "do", "act": "calendar.meeting"}
+{"id": "calendar.meeting-04", "text": "احجز meeting مع فريق الـ IT بكرة الساعة 3", "lang": "mixed", "on": "calendar.events", "expect": "do", "act": "calendar.meeting"}
+{"id": "inventory.item.create-01", "text": "سجّل صنفًا جديدًا باسم عسل سدر بسعر 12 دينارًا", "lang": "msa", "on": "inventory.stock", "expect": "do", "act": "inventory.item.create"}
+{"id": "inventory.item.create-02", "text": "ضيف صنف جديد اسمه بسكويت شوفان بـ 15 جنيه", "lang": "eg", "on": "inventory.stock", "expect": "do", "act": "inventory.item.create"}
+{"id": "inventory.item.create-03", "text": "أبي أضيف منتج جديد اسمه تمر خلاص", "lang": "gulf", "on": "inventory.stock", "expect": "do", "act": "inventory.item.create"}
+{"id": "inventory.item.create-04", "text": "register a new product called Olive Oil 1L", "lang": "en", "on": "inventory.stock", "expect": "do", "act": "inventory.item.create"}
+{"id": "inventory.item.create-05", "text": "add صنف جديد اسمه Nescafe Gold بسعر 5", "lang": "mixed", "on": "inventory.stock", "expect": "do", "act": "inventory.item.create"}
+{"id": "fresh.frontdesk.noshow-02", "text": "mark حمدي الشافعي no show", "lang": "mixed", "on": "hospital.frontdesk", "expect": "do", "act": "frontdesk.noshow"}
+{"id": "fresh.pharmacy.dispense-03", "text": "سلّم دوا الوصفة RX-00140", "lang": "gulf", "on": "hospital.pharmacy", "expect": "do", "act": "pharmacy.dispense"}
+{"id": "fresh.theatre.start-02", "text": "start the surgery for Omar Haddad", "lang": "en", "on": "hospital.theatre", "expect": "do", "act": "theatre.start"}
+{"id": "fresh.none.ability-02", "text": "هو أنا ينفع أصرف الروشتة من الشاشة دي؟", "lang": "eg", "on": "", "expect": "none", "area": "ability"}
+{"id": "fresh.none.gap-02", "text": "اقفل الشهر المحاسبي", "lang": "eg", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}
+{"id": "fresh.acc.payment-01", "text": "أبي أدفع لمؤسسة الواحة للتبريد ٣٠٠ دينار تحويل", "lang": "gulf", "on": "acc.payments", "expect": "do", "act": "acc.payment"}
+{"id": "fresh.acc.payment-02", "text": "عايز أدفع ٢٥٠٠ لشركة النيل للتغليف كاش", "lang": "eg", "on": "acc.payments", "expect": "do", "act": "acc.payment"}
+{"id": "fresh.acc.payment-03", "text": "I need to pay Blue Wave Trading 900 by bank transfer", "lang": "en", "on": "acc.payments", "expect": "do", "act": "acc.payment"}
+{"id": "acc.period.close-01", "text": "اقفل شهر نوفمبر", "lang": "eg", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}
+{"id": "acc.period.close-02", "text": "close the accounting period for last month", "lang": "en", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}
+{"id": "acc.period.close-03", "text": "سكّر شهر أكتوبر بالحسابات", "lang": "gulf", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}
+{"id": "acc.period.close-04", "text": "اعمل month close لشهر أكتوبر", "lang": "mixed", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}

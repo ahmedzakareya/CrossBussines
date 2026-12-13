@@ -10,6 +10,11 @@
     var procs = (ViewBag.Procedures as IReadOnlyList<HospitalDentalProcedureRow>) ?? Array.Empty<HospitalDentalProcedureRow>();
     var dentists = (ViewBag.Dentists as IReadOnlyList<HospitalDentist>) ?? Array.Empty<HospitalDentist>();
     var allChairs = (ViewBag.AllChairs as IReadOnlyList<HospitalDentalChair>) ?? Array.Empty<HospitalDentalChair>();
+    // dental phase 0b: the consumables card — the dental store and each procedure's kit
+    int? dentalStore = ViewBag.DentalStore as int?;
+    var procKits = (ViewBag.ProcedureKits as IReadOnlyList<(int ServiceId, string Code, string Name, string NameEn, int? KitItemId)>) ?? Array.Empty<(int ServiceId, string Code, string Name, string NameEn, int? KitItemId)>();
+    var kitItems = (ViewBag.KitItems as IReadOnlyList<(int Id, string Code, string Name, string NameEn)>) ?? Array.Empty<(int Id, string Code, string Name, string NameEn)>();
+    var stores = (ViewBag.Stores as List<CrossBuy.Controllers.HospitalController.HospitalChoice>) ?? new();
     var acc = ((decimal Accepted, decimal Presented, string? Currency, int Decimals))ViewBag.AcceptedThisMonth;
     string N(decimal v, int d) => v.ToString("N" + d, System.Globalization.CultureInfo.InvariantCulture);
     bool today = Model.Day == DateTime.Now.Date;
@@ -57,6 +62,7 @@
         <div class="d-flex flex-wrap gap-2 align-items-center">
             <form method="get" class="d-print-none w-150px"><input type="date" name="day" class="form-control form-control-sm form-control-solid hp-num" value="@Model.Day.ToString("yyyy-MM-dd")" onchange="this.form.submit()" /></form>
             <a href="@Url.Action("DentalChart")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-emoji-happy fs-4"></i>@T["Patient chart"]</a>
+            @if (canManage) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-kits-open><i class="ki-outline ki-package fs-4"></i>@T["Consumables"]</button> }
             @if (canManage) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-chairs-open><i class="ki-outline ki-setting-2 fs-4"></i>@T["Chairs"]</button> }
             @if (canBook && allChairs.Any(c => c.IsActive)) { <button type="button" class="btn btn-sm btn-primary" data-book-open><i class="ki-outline ki-plus fs-4"></i>@T["Chair booking"]</button> }
         </div>
@@ -204,13 +210,43 @@
     </div></div></div>
 }
 
+@if (canManage)
+{
+    @* dental phase 0b: what each procedure uses, and the store it leaves from *@
+    <div class="modal fade" id="kitsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-750px"><div class="modal-content rounded">
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
+            <div class="mb-8 text-center"><h1 class="mb-3">@T["Consumables"]</h1><div class="text-muted fw-semibold fs-5">@T["When a procedure is marked done, its kit leaves the dental store and its cost is booked"]</div></div>
+            <div class="mb-8"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Dental store"]</label>
+                <select class="form-select form-select-solid" data-kit-store><option value="">—</option>@foreach (var w in stores) {<option value="@w.Id" selected="@(w.Id == dentalStore)">@w.Label · @DisplayName.Of(w.Name, w.NameEn ?? w.Name)</option>}</select>
+                <div class="text-danger fs-7 mt-1 d-none" data-kit-store-err>@T["Choose the dental store first"]</div></div>
+            @if (kitItems.Count == 0)
+            {
+                <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-4 mb-6 fs-7 text-gray-700">@T["A kit is an inventory item with a bill of materials listing the consumables: create it in Inventory first"]</div>
+            }
+            <div class="table-responsive"><table class="table align-middle gs-0 gy-3 mb-0">
+                <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Procedure"]</th><th class="pe-4 rounded-end">@T["Kit"]</th></tr></thead>
+                <tbody>
+                    @foreach (var p in procKits)
+                    {
+                        <tr><td class="ps-4"><span class="text-gray-900 fw-bold fs-7 d-block">@DisplayName.Of(p.Name, p.NameEn)</span><bdi class="text-muted fs-8 hp-num">@p.Code</bdi></td>
+                            <td class="pe-4"><select class="form-select form-select-sm form-select-solid" data-kit-for="@p.ServiceId" data-was="@(p.KitItemId?.ToString() ?? "")"><option value="">—</option>@foreach (var k in kitItems) {<option value="@k.Id" selected="@(k.Id == p.KitItemId)">@k.Code · @DisplayName.Of(k.Name, k.NameEn)</option>}</select></td></tr>
+                    }
+                </tbody>
+            </table></div>
+            <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-kits-save>@T["Save"]</button></div>
+        </div>
+    </div></div></div>
+}
+
 @section Scripts {
     <partial name="_PersonSelect" />
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Dental"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
-                move: @Json.Serialize(T["{1}: {0}?"].Value), book: @Json.Serialize(T["Book this chair appointment?"].Value), chair: @Json.Serialize(T["Save this chair?"].Value) };
+                move: @Json.Serialize(T["{1}: {0}?"].Value), book: @Json.Serialize(T["Book this chair appointment?"].Value), chair: @Json.Serialize(T["Save this chair?"].Value),
+                kits: @Json.Serialize(T["Save the dental store and the procedures' kits?"].Value) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) {
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
@@ -235,7 +271,22 @@
             // the chair's usual dentist is proposed when the chair is chosen
             if (bk) bk.querySelector('[data-bk=chair]').addEventListener('change', function (e) { var p = e.target.selectedOptions[0].getAttribute('data-person'); if (p) $(bk.querySelector('[data-bk=dentist]')).val(p).trigger('change'); });
             document.addEventListener('click', function (e) {
-                var t = e.target.closest('[data-move],[data-book-open],[data-bk-save],[data-chairs-open],[data-chair-edit],[data-ch-save]'); if (!t) return;
+                var t = e.target.closest('[data-move],[data-book-open],[data-bk-save],[data-chairs-open],[data-chair-edit],[data-ch-save],[data-kits-open],[data-kits-save]'); if (!t) return;
+                // dental phase 0b: the consumables card
+                var km = document.getElementById('kitsModal');
+                if (t.hasAttribute('data-kits-open')) { bootstrap.Modal.getOrCreateInstance(km).show(); return; }
+                if (t.hasAttribute('data-kits-save')) {
+                    var st = km.querySelector('[data-kit-store]'), err = km.querySelector('[data-kit-store-err]');
+                    err.classList.toggle('d-none', !!st.value); if (!st.value) return;   // the rule under its field
+                    var changed = Array.prototype.filter.call(km.querySelectorAll('[data-kit-for]'), function (s) { return s.value !== s.getAttribute('data-was'); });
+                    cbConfirm(W.kits).then(function (ok) {
+                        if (!ok) return; t.disabled = true;
+                        var chain = post(root + '/Store', { warehouseId: +st.value });
+                        changed.forEach(function (s) { chain = chain.then(function (r) { return r.ok ? post(root + '/Kit', { serviceId: +s.getAttribute('data-kit-for'), kitItemId: s.value ? +s.value : null }) : r; }); });
+                        chain.then(function (r) { if (r.ok) changed.forEach(function (s) { s.setAttribute('data-was', s.value); }); return r; }).then(done(t, km));
+                    });
+                    return;
+                }
                 if (t.hasAttribute('data-move')) {
                     cbConfirm(W.move.replace('{0}', t.getAttribute('data-what')).replace('{1}', t.getAttribute('data-label')), { kind: t.getAttribute('data-to') === 'NoShow' ? 'danger' : 'primary' }).then(function (ok) {
                         if (!ok) return; t.disabled = true; post(root + '/Visit/' + t.getAttribute('data-move') + '/Move', { to: t.getAttribute('data-to') }).then(done(t));

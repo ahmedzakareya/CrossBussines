@@ -155,6 +155,7 @@ namespace CrossBuy.BL
 		Task<(bool ok, string? error)> VoidOrderAsync(int companyId, int orderId);
 		Task<(bool ok, string? error)> SetOrderCustomerAsync(int companyId, int orderId, int customerId);
 		Task<(bool ok, string? error)> SetGuestsAsync(int companyId, int orderId, int guests);
+		Task<(bool ok, string? error)> SetOrderNoteAsync(int companyId, int orderId, string? note);
 		Task<(bool ok, string? error)> HoldOrderAsync(int companyId, int orderId);
 		Task<List<HeldOrderDto>> GetHeldOrdersAsync(int companyId, int branchId);
 		Task<List<HeldOrderDto>> GetOpenInvoicesAsync(int companyId, int branchId);
@@ -904,6 +905,19 @@ namespace CrossBuy.BL
 			return (true, null);
 		}
 
+		// Set/clear the free-text note on an open bill (a kitchen/cashier instruction). Operational only — no GL,
+		// no status change. Trimmed and capped at 500 chars; an empty note clears it.
+		public async Task<(bool ok, string? error)> SetOrderNoteAsync(int companyId, int orderId, string? note)
+		{
+			var o = await _db.PosOrders.FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == companyId);
+			if (o == null) return (false, "Order not found");
+			if (o.Status != "Open") return (false, "The order is not open");
+			note = note?.Trim();
+			o.Notes = string.IsNullOrEmpty(note) ? null : (note!.Length > 500 ? note.Substring(0, 500) : note);
+			await _db.SaveChangesAsync();
+			return (true, null);
+		}
+
 		// Discard an open (unpaid) order — e.g. «New» on a walk-in the cashier abandons. Void, NO GL.
 		public async Task<(bool ok, string? error)> VoidOrderAsync(int companyId, int orderId)
 		{
@@ -1399,7 +1413,7 @@ namespace CrossBuy.BL
 			// so a cashier sale is all-or-nothing. own-or-join: the inner services (CreateSalesInvoiceAsync / CreateReceiptAsync
 			// / PostTip → CreateAndPost/PostMovement) JOIN this transaction instead of opening their own.
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
-			var (iok, ierr, inv) = await _receivables.CreateSalesInvoiceAsync(companyId, cust.ID, DateTime.Today, invLines, $"Cashier order #{o.ID}", userId, currencyId);
+			var (iok, ierr, inv) = await _receivables.CreateSalesInvoiceAsync(companyId, cust.ID, DateTime.Today, invLines, $"Cashier order #{o.ID}", userId, currencyId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
 			if (!iok || inv == null) return (false, ierr ?? "Failed to create the invoice", null);
 
 			// settle the full invoice to cash (document currency, so AR nets to zero).
@@ -1416,7 +1430,7 @@ namespace CrossBuy.BL
 			var note = parts > 1 ? $"Cash collection (split {parts}) — cashier order #{o.ID}" : $"Cash collection — cashier order #{o.ID}";
 			foreach (var p in portions)
 			{
-				var (rok, rerr) = await _receivables.CreateReceiptAsync(companyId, cust.ID, DateTime.Today, p, "Cash", cash, note, userId, inv.CurrencyId);
+				var (rok, rerr) = await _receivables.CreateReceiptAsync(companyId, cust.ID, DateTime.Today, p, "Cash", cash, note, userId, inv.CurrencyId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
 				if (!rok) return (false, rerr ?? "Cash collection failed", null);
 				var rid = await _db.Receipts.Where(r => r.CompanyID == companyId && r.CustomerId == cust.ID).OrderByDescending(r => r.ID).Select(r => (int?)r.ID).FirstOrDefaultAsync();
 				_db.PosPayments.Add(new PosPayment { OrderId = o.ID, PaymentMethod = "Cash", Amount = p, TargetAccountId = cash, ReceiptId = rid, CreatedAt = DateTime.UtcNow });   // RC-6c link
@@ -1534,7 +1548,7 @@ namespace CrossBuy.BL
 
 			// HM-1-أ ب-3: ONE ambient transaction wraps the whole multi-tender settlement (invoice + COGS + receipts + tip).
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
-			var (iok, ierr, inv) = await _receivables.CreateSalesInvoiceAsync(companyId, cust.ID, DateTime.Today, invLines, $"Cashier order #{o.ID}", userId, currencyId);
+			var (iok, ierr, inv) = await _receivables.CreateSalesInvoiceAsync(companyId, cust.ID, DateTime.Today, invLines, $"Cashier order #{o.ID}", userId, currencyId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
 			if (!iok || inv == null) return (false, ierr ?? "Failed to create the invoice", null);
 
 			// tenders must cover the grand total; the LARGEST tender absorbs the rounding/change so Σ receipts == grand EXACTLY.
@@ -1555,7 +1569,7 @@ namespace CrossBuy.BL
 			}
 			foreach (var (method, amt) in recv)
 			{
-				var (rok, rerr) = await _receivables.CreateReceiptAsync(companyId, cust.ID, DateTime.Today, amt, method, acctFor[method], $"{method} collection — cashier order #{o.ID}", userId, inv.CurrencyId);
+				var (rok, rerr) = await _receivables.CreateReceiptAsync(companyId, cust.ID, DateTime.Today, amt, method, acctFor[method], $"{method} collection — cashier order #{o.ID}", userId, inv.CurrencyId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
 				if (!rok) return (false, rerr ?? "Collection failed", null);
 				var rid = await _db.Receipts.Where(r => r.CompanyID == companyId && r.CustomerId == cust.ID).OrderByDescending(r => r.ID).Select(r => (int?)r.ID).FirstOrDefaultAsync();
 				_db.PosPayments.Add(new PosPayment { OrderId = o.ID, PaymentMethod = method, Amount = amt, TargetAccountId = acctFor[method], ReceiptId = rid, CreatedAt = DateTime.UtcNow });   // RC-6c link
@@ -1695,9 +1709,9 @@ namespace CrossBuy.BL
 				if (bi == 0 && o.DeliveryFee > 0) invLines.Add(new SalesLineInput { ItemDescription = "Delivery fee", Qty = 1, UnitPrice = o.DeliveryFee, DiscountAmount = 0, TaxRate = delTax, RevenueAccountId = delAcct, ItemId = null, WarehouseId = null });
 					if (bi == bigBill && residual != 0m) invLines.Add(new SalesLineInput { ItemDescription = "Rounding adjustment", Qty = 1, UnitPrice = residual, DiscountAmount = 0, TaxRate = 0, RevenueAccountId = revenue, ItemId = null, WarehouseId = null });
 
-				var (iok, ierr, inv) = await _receivables.CreateSalesInvoiceAsync(companyId, cust.ID, DateTime.Today, invLines, $"Cashier order #{o.ID} — split {bi + 1}/{bills.Count}", userId, currencyId);
+				var (iok, ierr, inv) = await _receivables.CreateSalesInvoiceAsync(companyId, cust.ID, DateTime.Today, invLines, $"Cashier order #{o.ID} — split {bi + 1}/{bills.Count}", userId, currencyId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
 				if (!iok || inv == null) return (false, ierr ?? "Failed to create the split invoice", new());
-				var (rok, rerr) = await _receivables.CreateReceiptAsync(companyId, cust.ID, DateTime.Today, inv.GrandTotal, "Cash", cash, $"Split collection {bi + 1}/{bills.Count} — order #{o.ID}", userId, inv.CurrencyId);
+				var (rok, rerr) = await _receivables.CreateReceiptAsync(companyId, cust.ID, DateTime.Today, inv.GrandTotal, "Cash", cash, $"Split collection {bi + 1}/{bills.Count} — order #{o.ID}", userId, inv.CurrencyId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
 				if (!rok) return (false, rerr ?? "Split collection failed", new());
 				var rid = await _db.Receipts.Where(r => r.CompanyID == companyId && r.CustomerId == cust.ID).OrderByDescending(r => r.ID).Select(r => (int?)r.ID).FirstOrDefaultAsync();
 				_db.PosPayments.Add(new PosPayment { OrderId = o.ID, PaymentMethod = "Cash", Amount = inv.GrandTotal, TargetAccountId = cash, ReceiptId = rid, CreatedAt = DateTime.UtcNow });   // RC-6c link
@@ -1895,7 +1909,7 @@ namespace CrossBuy.BL
 				if (bomErr != null) return (false, bomErr, null);
 			}
 
-			var (rok, rerr, ret) = await _receivables.CreateSalesReturnAsync(companyId, cust.ID, o.InvoiceId, DateTime.Today, retLines, $"Partial return — cashier order #{o.ID}", userId, o.CurrencyId);
+			var (rok, rerr, ret) = await _receivables.CreateSalesReturnAsync(companyId, cust.ID, o.InvoiceId, DateTime.Today, retLines, $"Partial return — cashier order #{o.ID}", userId, o.CurrencyId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
 			if (!rok || ret == null) return (false, rerr ?? "Failed to create the return", null);
 
 			// cash refund: close the AR credit the return opened + take the cash out of the drawer.

@@ -56,16 +56,16 @@ namespace CrossBuy.BL.Platform.Ai
 		public override string Action => HospitalActions.Consult;
 
 		public override AskText Description => AskText.Of(
-			"التشخيصات المسجَّلة على الكشوف: إيه أكتر الأمراض، وتوزيعها على الأقسام والأطباء والشهور",
+			"التشخيصات المسجَّلة على الكشوف: ما أكثر الأمراض، وتوزيعها على الأقسام والأطباء والشهور",
 			"The diagnoses recorded on consultations: the commonest conditions and how they fall across departments, practitioners and months",
 			"Diagnostics enregistrés lors des consultations : les plus fréquents et leur répartition par service, praticien et mois");
 
 		public override AskText Rules => AskText.Of(
-			"كل سطر هنا تشخيص واحد اتكتب على كشف · الزيارة الواحدة ممكن تحمل أكتر من تشخيص، "
-			+ "فالعدد ده عدد التشخيصات مش عدد الزيارات ولا عدد المرضى · الزيارة اللي الطبيب "
-			+ "ماكتبش فيها تشخيص مش موجودة هنا أصلاً · التشخيص متسجَّل بنصّه وقت الكشف، وتغيير "
-			+ "كتالوج الأكواد بعد كده مابيعدّلش اللي الطبيب كتبه · الكشوف اللي لسه مسوّدة داخلة "
-			+ "في العد ومتميّزة بالتوقيع · التاريخ هو تاريخ بداية الكشف.",
+			"كل سطر هنا تشخيص واحد كُتب على كشف · وقد تحمل الزيارة الواحدة أكثر من تشخيص، "
+			+ "فهذا العدد عدد التشخيصات لا عدد الزيارات ولا عدد المرضى · والزيارة التي لم يكتب "
+			+ "فيها الطبيب تشخيصًا غير موجودة هنا أصلًا · والتشخيص مسجَّل بنصّه وقت الكشف، وتغيير "
+			+ "كتالوج الأكواد بعد ذلك لا يعدّل ما كتبه الطبيب · والكشوف التي ما زالت مسوّدة داخلة "
+			+ "في العدّ ومتميّزة بالتوقيع · والتاريخ هو تاريخ بداية الكشف.",
 			"Each row here is ONE diagnosis written on a consultation · one visit can carry several, "
 			+ "so this counts DIAGNOSES, not visits and not patients · a visit the doctor recorded no "
 			+ "diagnosis on is not here at all · the diagnosis is stored with the wording it had when "

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -120,7 +120,7 @@ namespace CrossBuy.BL.Platform.Ai
 				["onHandText"] = b.N.ToString(CultureInfo.InvariantCulture),
 			}).ToList();
 
-			var spokenAr = $"عندك {all.Count} صنف مسجَّل في هذه الشركة."
+			var spokenAr = $"عندك {PageSay.Ar(all.Count, PageSay.Items)} في هذه الشركة."
 				+ (inactive > 0 ? $" منها {active} نشط و{inactive} غير نشط." : " وكلها نشطة.");
 			var spokenEn = $"You have {all.Count} item(s) registered in this company."
 				+ (inactive > 0 ? $" {active} are active and {inactive} are not." : " All of them are active.");
@@ -136,8 +136,8 @@ namespace CrossBuy.BL.Platform.Ai
 				Rows = rows,
 				Spoken = AskText.Of(spokenAr, spokenEn),
 				Notes = AskText.Of(
-					$"هذه الأصناف موزَّعة على {categories} فئة."
-						+ (uncategorised > 0 ? $" و{uncategorised} صنف بلا فئة." : ""),
+					$"هذه الأصناف موزَّعة على {PageSay.Ar(categories, PageSay.Categories)}."
+						+ (uncategorised > 0 ? $" و{PageSay.Ar(uncategorised, PageSay.Items)} بلا فئة." : ""),
 					$"These items are spread across {categories} category(ies)."
 						+ (uncategorised > 0 ? $" {uncategorised} have no category." : "")),
 				Suggestions = new[]
@@ -145,7 +145,7 @@ namespace CrossBuy.BL.Platform.Ai
 					new AskSuggestion
 					{
 						Label = arabic ? "فئات الأصناف" : "Item categories",
-						Question = arabic ? "إيه فئات الأصناف اللي عندنا؟" : "What item categories do we have?",
+						Question = arabic ? "ما فئات الأصناف لدينا؟" : "What item categories do we have?",
 					},
 				},
 				Provenance = new AskProvenance

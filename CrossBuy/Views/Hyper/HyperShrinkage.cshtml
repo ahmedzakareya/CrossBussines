@@ -1,0 +1,137 @@
+@using CrossBuy.Controllers
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@{
+    Layout = "~/Views/Shared/_LayoutBackend.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    var rows = ViewBag.Rows as List<HyperController.ShrinkageRow> ?? new();
+    int funcDp = ViewBag.FuncDp ?? 2;
+    string funcFmt = "0." + new string('0', funcDp);
+    var branches = ViewBag.HyperBranches as List<HyperController.HyperBranchItem> ?? new();
+    int? branchId = ViewBag.BranchId;
+    var from = (DateTime)ViewBag.From; var to = (DateTime)ViewBag.To;
+    decimal netShrink = ViewBag.NetShrinkValue ?? 0m;
+    decimal wasteValue = ViewBag.WasteValue ?? 0m;
+    int lossItems = ViewBag.LossItems ?? 0;
+    int countDocs = ViewBag.CountDocs ?? 0;
+    ViewData["Title"] = isAr ? "الفاقد والانكماش (هايبر)" : "Shrinkage (hyper)";
+    string L(string ar, string en) => isAr ? ar : en;
+}
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+        <div class="d-flex justify-content-between align-items-center flex-wrap mb-5">
+            <div>
+                <h2 class="fs-2 fw-bold mb-1">@L("الفاقد والانكماش", "Shrinkage")</h2>
+                <div class="fs-8 text-muted">@L("الخسارة غير المفسَّرة التي يكشفها الجرد — بعد خصم المبيعات والاستلام والهالك والتحويل.", "The unexplained loss a physical count reveals — after sales, receipts, waste and transfers are already netted.")</div>
+            </div>
+            <form method="get" class="d-flex align-items-end gap-2 flex-wrap">
+                <select name="branchId" class="form-select form-select-sm w-150px">
+                    <option value="">@L("كل فروع الهايبر", "All hyper branches")</option>
+                    @foreach (var b in branches) { <option value="@b.Id" selected="@(branchId == b.Id)">@(isAr ? b.NameAr : b.Name)</option> }
+                </select>
+                <input type="date" name="from" value="@from.ToString("yyyy-MM-dd")" class="form-control form-control-sm w-140px" />
+                <input type="date" name="to" value="@to.ToString("yyyy-MM-dd")" class="form-control form-control-sm w-140px" />
+                <button type="submit" class="btn btn-sm btn-primary">@L("عرض", "Show")</button>
+                <a href="/hyper/reports/sales?branchId=@branchId&from=@from.ToString("yyyy-MM-dd")&to=@to.ToString("yyyy-MM-dd")" class="btn btn-sm btn-light-primary">@L("المبيعات", "Sales")</a>
+            </form>
+        </div>
+
+        <div class="row g-4 mb-6">
+            <div class="col-6 col-lg-3">
+                <div class="card card-flush h-100"><div class="card-body py-5 text-center">
+                    <div class="fs-2 fw-bold @(netShrink < 0m ? "text-danger" : "text-gray-900")" style="font-variant-numeric:tabular-nums">@netShrink.ToString(funcFmt)</div>
+                    <div class="fs-8 text-muted">@L("صافي الفاقد", "Net shrinkage") (EGP)</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card card-flush h-100"><div class="card-body py-5 text-center">
+                    <div class="fs-2 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums">@wasteValue.ToString(funcFmt)</div>
+                    <div class="fs-8 text-muted">@L("الهالك المفسَّر", "Explained waste") (EGP)</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card card-flush h-100"><div class="card-body py-5 text-center">
+                    <div class="fs-2 fw-bold text-gray-900">@lossItems</div>
+                    <div class="fs-8 text-muted">@L("أصناف بها خسارة", "Items with a loss")</div>
+                </div></div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="card card-flush h-100"><div class="card-body py-5 text-center">
+                    <div class="fs-2 fw-bold text-gray-900">@countDocs</div>
+                    <div class="fs-8 text-muted">@L("مستندات جرد في الفترة", "Count documents in range")</div>
+                </div></div>
+            </div>
+        </div>
+
+        <div class="card card-flush shadow-sm">
+            <div class="card-header pt-6">
+                <div class="card-title"><h3 class="fw-bold">@L("الفاقد حسب الصنف", "Shrinkage by item")</h3></div>
+                <div class="card-toolbar">
+                    <div class="position-relative">
+                        <i class="ki-outline ki-magnifier fs-5 position-absolute top-50 translate-middle-y ms-3"></i>
+                        <input type="text" id="shSearch" class="form-control form-control-sm form-control-solid w-250px ps-10" placeholder="@L("ابحث عن صنف أو فئة", "Search item or category")" autocomplete="off" />
+                    </div>
+                </div>
+            </div>
+            <div class="card-body pt-2">
+                <div class="fs-8 text-muted mb-3">
+                    @L("القيم بالتكلفة بالعملة الوظيفية (EGP). الفاقد = فرق الجرد (معدود − دفتري) للأسطر بلا سبب؛ الأسطر المعلَّمة كهالك تُنقل إلى عمود الهالك ولا تُحسب فاقداً.",
+                       "Values are at cost in the functional currency (EGP). Shrinkage = count variance (counted − book) for lines with no reason; lines flagged as a write-off move to the waste column and are never counted as shrinkage.")
+                </div>
+                <div class="table-responsive">
+                    <table id="shTable" class="table table-row-dashed align-middle gs-0 gy-3">
+                        <thead>
+                            <tr class="fw-bold fs-8 text-uppercase text-muted cb-thead-rule">
+                                <th class="ps-4">@L("الصنف", "Item")</th>
+                                <th>@L("الفئة", "Category")</th>
+                                <th class="text-end">@L("المباع", "Sold")</th>
+                                <th class="text-end">@L("الهالك (كمية)", "Waste qty")</th>
+                                <th class="text-end">@L("قيمة الهالك", "Waste value")</th>
+                                <th class="text-end">@L("الفاقد (كمية)", "Shrink qty")</th>
+                                <th class="text-end">@L("قيمة الفاقد", "Shrink value")</th>
+                                <th class="text-end pe-4">@L("نسبة الفاقد", "Shrink rate")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (rows.Count == 0)
+                            {
+                                <tr data-empty="1"><td colspan="8" class="text-center text-muted py-8">@L("لا يوجد فاقد أو هالك مسجَّل في هذه الفترة — تحتاج جرداً مُرحَّلاً.", "No shrinkage or waste recorded in this period — a posted count is needed.")</td></tr>
+                            }
+                            @foreach (var r in rows)
+                            {
+                                <tr>
+                                    <td class="ps-4 fw-semibold text-gray-900">@r.ItemName</td>
+                                    <td class="text-muted fs-7">@r.CategoryName</td>
+                                    <td class="text-end" style="font-variant-numeric:tabular-nums">@r.SoldQty.ToString("0.###")</td>
+                                    <td class="text-end @(r.WasteQty > 0m ? "" : "text-muted")" style="font-variant-numeric:tabular-nums">@(r.WasteQty > 0m ? r.WasteQty.ToString("0.###") : "—")</td>
+                                    <td class="text-end @(r.WasteValue > 0m ? "" : "text-muted")" style="font-variant-numeric:tabular-nums">@(r.WasteValue > 0m ? r.WasteValue.ToString(funcFmt) : "—")</td>
+                                    <td class="text-end fw-semibold @(r.ShrinkQty < 0m ? "text-danger" : "text-gray-900")" style="font-variant-numeric:tabular-nums">@r.ShrinkQty.ToString("0.###")</td>
+                                    <td class="text-end fw-semibold @(r.ShrinkValue < 0m ? "text-danger" : "text-gray-900")" style="font-variant-numeric:tabular-nums">@r.ShrinkValue.ToString(funcFmt)</td>
+                                    <td class="text-end pe-4 @(r.ShrinkRatePct == null ? "text-muted" : (r.ShrinkQty < 0m ? "text-danger" : "text-gray-700"))">@(r.ShrinkRatePct != null ? r.ShrinkRatePct.Value.ToString("0.#") + "%" : "—")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="fs-8 text-muted mt-3">
+                    @L("ملاحظة: الجرد والهالك مرتبطان بالمستودع، فيُحلّ كل فرع إلى مستودع المبيعات الافتراضي له؛ أي جرد في مستودع آخر للفرع خارج نطاق هذه الشاشة.",
+                       "Note: counts and write-offs are warehouse-keyed, so each branch is resolved to its default sales warehouse; a count in any other warehouse of the branch is outside this screen's scope.")
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var box = document.getElementById('shSearch');
+    var tbl = document.getElementById('shTable');
+    if (!box || !tbl) return;
+    var rows = Array.prototype.slice.call(tbl.querySelectorAll('tbody tr'));
+    box.addEventListener('input', function () {
+        var q = (box.value || '').trim().toLowerCase();
+        rows.forEach(function (tr) {
+            if (tr.getAttribute('data-empty')) return;
+            tr.style.display = (q === '' || tr.textContent.toLowerCase().indexOf(q) > -1) ? '' : 'none';
+        });
+    });
+})();
+</script>

@@ -30,7 +30,7 @@ namespace CrossBuy.BL.Platform.Ai
 			"Effectifs et répartition par intitulé de poste, succursale, statut ou année d'embauche — aucune donnée de rémunération");
 
 		public override AskText Example => AskText.Of(
-			"كام موظف عندنا في كل وظيفة؟", "How many employees in each job title?", "Combien d'employés avons-nous par intitulé de poste ?");
+			"كم موظفًا لدينا في كل وظيفة؟", "How many employees in each job title?", "Combien d'employés avons-nous par intitulé de poste ?");
 
 		public override IReadOnlyCollection<string> Keywords { get; } = new[]
 		{

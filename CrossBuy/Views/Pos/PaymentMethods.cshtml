@@ -23,9 +23,9 @@
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         @Html.AntiForgeryToken()
-        @if (TempData["PosMsg"] != null) { <div class="alert alert-success">@TempData["PosMsg"]</div> }
+        @if (TempData["PosMsg"] != null) { <div class="alert alert-primary">@TempData["PosMsg"]</div> }
         @if (TempData["PosErr"] != null) { <div class="alert alert-danger">@TempData["PosErr"]</div> }
-        @if (fC != null && !branches.Any()) { <div class="alert alert-warning"><i class="ki-outline ki-information-5 fs-3 me-2"></i>@Localizer["This company has no branches."]</div> }
+        @if (fC != null && !branches.Any()) { <div class="alert alert-primary"><i class="ki-outline ki-information-5 fs-3 me-2"></i>@Localizer["This company has no branches."]</div> }
 
         <div class="card card-flush mb-5"><div class="card-body py-5"><div class="row g-4 align-items-end">
             <div class="col-md-6"><label class="required fw-semibold fs-7 text-muted mb-1">@SR["Company"]</label>
@@ -65,7 +65,7 @@
                     <div class="card"><div class="card-header"><div class="card-title"><h3>@Localizer["Branch payment methods"]</h3></div><div class="card-toolbar"><span class="badge badge-light-primary">@methods.Count</span></div></div>
                         <div class="card-body">
                             <div class="table-responsive"><table class="table table-row-dashed align-middle fs-7">
-                                <thead><tr class="text-gray-500 fw-bold text-uppercase fs-8" style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["Method"]</th><th>@Localizer["Target account"]</th><th class="text-center">@SR["Status"]</th><th></th></tr></thead>
+                                <thead><tr class="text-start text-muted fw-bold text-uppercase fs-8 gs-0 cb-thead-rule"><th>@Localizer["Method"]</th><th>@Localizer["Target account"]</th><th class="text-center">@SR["Status"]</th><th></th></tr></thead>
                                 <tbody>
                                     @if (!methods.Any()) { <tr><td colspan="4" class="text-muted text-center py-5">@Localizer["No payment methods yet."]</td></tr> }
                                     @foreach (var m in methods)
@@ -73,7 +73,7 @@
                                         <tr>
                                             <td class="fw-bold text-gray-800">@(string.IsNullOrEmpty(m.DisplayName) && string.IsNullOrEmpty(m.DisplayNameEn) ? m.PaymentMethod : DisplayName.Of(m.DisplayName, m.DisplayNameEn)) <span class="text-muted fs-8">(@m.PaymentMethod)</span></td>
                                             <td class="text-muted">@AccLabel(m.TargetAccountId)</td>
-                                            <td class="text-center"><span class="badge badge-light-@(m.IsActive ? "success" : "secondary")">@(m.IsActive ? SR["Active"].Value : Localizer["Off"].Value)</span></td>
+                                            <td class="text-center"><span class="badge badge-light-@(m.IsActive ? "primary" : "secondary")">@(m.IsActive ? SR["Active"].Value : Localizer["Off"].Value)</span></td>
                                             <td class="text-end">
                                                 <button type="button" class="btn btn-icon btn-sm btn-light-primary pm-edit"
                                                     data-id="@m.ID" data-type="@m.PaymentMethod" data-name="@m.DisplayName" data-nameen="@m.DisplayNameEn" data-acc="@m.TargetAccountId" data-sort="@m.Sort" data-active="@m.IsActive.ToString().ToLower()"><i class="ki-outline ki-pencil fs-5"></i></button>

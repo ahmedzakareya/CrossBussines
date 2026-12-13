@@ -22,12 +22,19 @@
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
         <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@Localizer["Opportunities"]</h1>
         <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Crm")" class="text-muted">@SR["CRM"]</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@Localizer["Opportunities"]</li></ul></div>
+        <div class="d-flex align-items-center gap-2">
+@await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+    CrossBuy.BL.Platform.Ai.Pages.CrmDealsPage.PageKey,
+    System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "الفرص البيعية" : "Opportunities",
+    Url.Action("AiReport", "Crm")!, Url.Action("AiActions", "Crm")!, Url.Action("AiPlan", "Crm")!,
+    Url.Action("AiRun", "Crm")!, Url.Action("AiChat", "Crm")!))
         <button class="btn btn-sm btn-primary" onclick="oppNew()"><i class="ki-outline ki-plus fs-2"></i>@Localizer["New opportunity"]</button>
+        </div>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
 
         <!--begin::Pipeline summary (Statistics Widget 3 style)-->
-        <div class="row g-3 g-xl-5 mb-5">
+        <div class="row g-3 g-xl-5 mb-5" id="oppSummary">
             @for (var i = 0; i < sumStages.Count; i++)
             {
                 var s = sumStages[i];
@@ -122,6 +129,15 @@
 <script>
 cbServerList({ url:'@Url.Action("OpportunitiesData","Crm")', exportUrl:'@Url.Action("OpportunitiesExport","Crm")', isAr:@(isAr ? "true" : "false"),
   addParams:function(p){ var s=document.getElementById('f_stage'); if(s&&s.value)p.set('stage',s.value); cbTagFilterParams(p); } });
+// The stage cards are drawn by the server. When the on-screen assistant moves a deal the list reloads itself
+// (cb:data-changed); the cards are re-read from this same page so their counts move with it.
+document.addEventListener('cb:data-changed', function () {
+  fetch(location.href, { headers: { 'X-No-Busy': '1' } }).then(function (r) { return r.text(); }).then(function (html) {
+    var fresh = new DOMParser().parseFromString(html, 'text/html').getElementById('oppSummary');
+    var here = document.getElementById('oppSummary');
+    if (fresh && here) here.innerHTML = fresh.innerHTML;
+  }).catch(function () { });
+});
 // The tag ids go on the wire as ids, never as names: a name is editable and not unique.
 function cbTagFilterParams(p){
   var t=document.getElementById('f_tags'); if(t){ Array.prototype.forEach.call(t.selectedOptions,function(o){ p.append('tagIds',o.value); }); }

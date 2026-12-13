@@ -17,6 +17,7 @@
     var unrecorded = (ViewBag.Unrecorded as IReadOnlyList<HospitalSessionLine>) ?? Array.Empty<HospitalSessionLine>();
     var sessionAddenda = (ViewBag.SessionAddenda as Dictionary<int, HospitalAddendaBlock>) ?? new Dictionary<int, HospitalAddendaBlock>();
     var corrections = (ViewBag.Corrections as IReadOnlyList<HospitalDentalCorrectionRow>) ?? Array.Empty<HospitalDentalCorrectionRow>();   // H184
+    var kitCells = (ViewBag.KitCells as IReadOnlyDictionary<int, HospitalDentalKitCell>) ?? new Dictionary<int, HospitalDentalKitCell>();   // dental phase 0b
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()
@@ -160,7 +161,10 @@
                                                 <td class="text-end"><span class="text-gray-900 fw-bold fs-6 hp-num">@(q == null ? "—" : N(q.Fee - q.PayerShare))</span></td>
                                                 <td class="text-end pe-4 text-nowrap">
                                                     @if (l.Line.Status == HospitalDentalLineStatus.Completed) { <span class="badge badge-light-primary fs-7 fw-bold">@T["Done"]</span>
-                                                        if (canConsult) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-1" title="@T["Not done: take it back"]" data-bs-toggle="tooltip" data-line-undo="@l.Line.ID" data-what="@DisplayName.Of(l.Procedure.Name, l.Procedure.NameEn)"><i class="ki-outline ki-arrow-circle-left fs-3"></i></button>} }
+                                                        if (canConsult) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-1" title="@T["Not done: take it back"]" data-bs-toggle="tooltip" data-line-undo="@l.Line.ID" data-what="@DisplayName.Of(l.Procedure.Name, l.Procedure.NameEn)"><i class="ki-outline ki-arrow-circle-left fs-3"></i></button>}
+                                                        @* dental phase 0b: the work's kit, out of the dental store *@
+                                                        if (kitCells.TryGetValue(l.Line.ID, out var kc) && kc.IssuedAt != null) {<div class="mt-1"><span class="badge badge-light-primary fs-8 fw-bold" title="@kc.IssuedAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")" data-bs-toggle="tooltip"><i class="ki-outline ki-package fs-7 text-primary me-1"></i>@T["Kit issued"]</span></div>}
+                                                        else if (kc != null && kc.HasKit) {<div class="mt-1"><span class="badge badge-light-danger fs-8 fw-bold">@T["Kit not issued"]</span>@if (canConsult) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-3 ms-1 fs-8" data-line-kit="@l.Line.ID" data-what="@DisplayName.Of(l.Procedure.Name, l.Procedure.NameEn)">@T["Issue the kit"]</button>}</div>} }
                                                     else if (canConsult && dec == HospitalDentalDecision.Accepted) { <button type="button" class="btn btn-sm btn-light-primary" data-line-done="@l.Line.ID" data-what="@DisplayName.Of(l.Procedure.Name, l.Procedure.NameEn)"><i class="ki-outline ki-check fs-4"></i>@T["Mark done"]</button> }
                                                     else if (canConsult && dec == HospitalDentalDecision.Pending) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["Take out of the plan"]" data-bs-toggle="tooltip" data-line-cancel="@l.Line.ID" data-what="@DisplayName.Of(l.Procedure.Name, l.Procedure.NameEn)"><i class="ki-outline ki-cross fs-3"></i></button> }
                                                 </td>
@@ -333,6 +337,7 @@
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 accept: @Json.Serialize(T["Who signs for the patient to accept \"{0}\"?"].Value), decline: @Json.Serialize(T["Who signs for the patient to decline \"{0}\"?"].Value),
                 undo: @Json.Serialize(T["\"{0}\" was not done? It returns to the plan and its charge is reversed. Why?"].Value),
+                kit: @Json.Serialize(T["Issue the kit of \"{0}\" from the dental store?"].Value),
                 done: @Json.Serialize(T["Mark \"{0}\" done?"].Value), cancel: @Json.Serialize(T["Take \"{0}\" out of the plan?"].Value),
                 phase: @Json.Serialize(T["The new phase's name in Arabic"].Value), phaseEn: @Json.Serialize(T["The new phase's name in English"].Value),
                 name: @Json.Serialize(DisplayName.Of(r.PatientName, r.PatientNameEn)) };
@@ -350,7 +355,11 @@
             }
             function done(btn) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); }; }
             document.addEventListener('click', function (e) {
-                var t = e.target.closest('[data-decide],[data-line-done],[data-line-cancel],[data-line-undo],[data-add-phase]'); if (!t) return;
+                var t = e.target.closest('[data-decide],[data-line-done],[data-line-cancel],[data-line-undo],[data-add-phase],[data-line-kit]'); if (!t) return;
+                if (t.hasAttribute('data-line-kit')) {   // dental phase 0b: the kit that could not leave when the work was marked done
+                    cbConfirm(W.kit.replace('{0}', t.getAttribute('data-what'))).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/Line/' + t.getAttribute('data-line-kit') + '/Kit').then(done(t)); });
+                    return;
+                }
                 if (t.hasAttribute('data-line-undo')) {   // H184
                     cbPrompt(W.undo.replace('{0}', t.getAttribute('data-what')), { kind: 'danger', textarea: true }).then(function (why) {
                         if (!why) return; t.disabled = true; post(root + '/Line/' + t.getAttribute('data-line-undo') + '/Undo', { reason: why }).then(done(t)); });

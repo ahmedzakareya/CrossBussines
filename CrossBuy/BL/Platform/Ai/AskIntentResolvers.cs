@@ -36,14 +36,30 @@ namespace CrossBuy.BL.Platform.Ai
 	/// `Ran` distinguishes "I looked and found nothing" from "I could not look" — a service that is
 	/// down, denied by governance, or not configured. The difference matters: the first is an answer
 	/// and the second must fall through to something that can answer.
+	/// <param name="Literal">
+	/// THE SCORES THAT CAME FROM THE PERSON'S OWN WORDS, kept apart from Ranked.
+	///
+	/// Ranked holds whatever the FIRST resolver to produce a list produced — in practice the loose
+	/// nearest-neighbour matcher, whose scores are a distance in a space, not evidence about this
+	/// sentence. Two arbitrary intents are always near each other in a space where nothing is near,
+	/// so "they are close" is what that matcher's SILENCE looks like, not what agreement looks like.
+	///
+	/// Anything that wants to claim the question had two READINGS has to point at two things the
+	/// person actually typed. Only a literal matcher can supply that, so only it fills this list.
+	/// Ranked keeps its honest use — offering the nearest questions as SUGGESTIONS beneath a
+	/// refusal, which says "try this" and never "you meant this".
+	/// </param>
 	public sealed record AskIntentChoice(
 		string? Intent,
 		double Confidence,
 		IReadOnlyList<AskIntentScore> Ranked,
 		string Engine,
 		bool Ran,
-		bool Final = false)
+		bool Final = false,
+		IReadOnlyList<AskIntentScore>? Literal = null)
 	{
+		public IReadOnlyList<AskIntentScore> LiteralScores => Literal ?? Array.Empty<AskIntentScore>();
+
 		public static AskIntentChoice NotRun(string engine) =>
 			new(null, 0, Array.Empty<AskIntentScore>(), engine, false);
 
@@ -113,7 +129,10 @@ namespace CrossBuy.BL.Platform.Ai
 			if (scored.Count == 0) return Task.FromResult(AskIntentChoice.Nothing(Engine));
 
 			var ranked = scored.OrderByDescending(x => x.Score).ThenBy(x => x.Intent, StringComparer.Ordinal).ToList();
-			return Task.FromResult(new AskIntentChoice(ranked[0].Intent, ranked[0].Score, ranked, Engine, true));
+			// LITERAL, because every one of these scores is a phrase from this catalogue found
+			// verbatim inside what the person typed. See AskIntentChoice.Literal.
+			return Task.FromResult(new AskIntentChoice(ranked[0].Intent, ranked[0].Score, ranked, Engine, true,
+				Literal: ranked));
 		}
 	}
 
@@ -327,6 +346,10 @@ namespace CrossBuy.BL.Platform.Ai
 			string question, IReadOnlyList<IAskHandler> candidates, CancellationToken ct = default)
 		{
 			IReadOnlyList<AskIntentScore> bestRanked = Array.Empty<AskIntentScore>();
+			// THE LITERAL LIST IS COLLECTED SEPARATELY AND SURVIVES A DECLINE. A link that matched
+			// the person's words and still would not choose has told us something a later link's
+			// silence cannot: which of those words belong to which intent.
+			IReadOnlyList<AskIntentScore> literal = Array.Empty<AskIntentScore>();
 			var lastEngine = Engine;
 
 			foreach (var link in _links)
@@ -336,16 +359,23 @@ namespace CrossBuy.BL.Platform.Ai
 
 				lastEngine = choice.Engine;
 				if (bestRanked.Count == 0 && choice.Ranked.Count > 0) bestRanked = choice.Ranked;
-				if (choice.Intent != null) return choice with { Ranked = choice.Ranked.Count > 0 ? choice.Ranked : bestRanked };
+				if (literal.Count == 0 && choice.LiteralScores.Count > 0) literal = choice.LiteralScores;
+				if (choice.Intent != null)
+					return choice with
+					{
+						Ranked = choice.Ranked.Count > 0 ? choice.Ranked : bestRanked,
+						Literal = choice.LiteralScores.Count > 0 ? choice.LiteralScores : literal,
+					};
 
 				// A LINK THAT DECIDED "NO" ENDS THE CHAIN. Only a link that KNOWS this catalogue may
 				// say this — see AskIntentChoice.No. Everything below it exists to cover questions
 				// the link could not judge, not to overturn the ones it could.
 				if (choice.Final)
-					return AskIntentChoice.Nothing(choice.Engine, choice.Ranked.Count > 0 ? choice.Ranked : bestRanked);
+					return AskIntentChoice.Nothing(choice.Engine, choice.Ranked.Count > 0 ? choice.Ranked : bestRanked)
+						with { Literal = literal };
 			}
 
-			return AskIntentChoice.Nothing(lastEngine, bestRanked);
+			return AskIntentChoice.Nothing(lastEngine, bestRanked) with { Literal = literal };
 		}
 	}
 }

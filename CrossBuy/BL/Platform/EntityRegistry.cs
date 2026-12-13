@@ -68,6 +68,24 @@ namespace CrossBuy.BL.Platform
         public const string HospitalPregnancy = "HospitalPregnancy";
         public const string HospitalRehabEpisode = "HospitalRehabEpisode";
         public const string HospitalMorgueCase = "HospitalMorgueCase";
+        // Tasks Hub step 4: work the hospital does becomes tasks; a task points back at these records.
+        public const string HospitalConsultRequest = "HospitalConsultRequest";
+        public const string HospitalDispense = "HospitalDispense";
+        public const string PosShift = "PosShift";
+        public const string DailySiteReport = "DailySiteReport";
+        public const string BankReconciliation = "BankReconciliation";   // a bank statement reconciliation (Accounting)
+        public const string FixedAsset = "FixedAsset";               // a fixed asset (Accounting)   // construction: the site engineer's daily report
+        public const string HospitalReferral = "HospitalReferral";
+        public const string HospitalAdmission = "HospitalAdmission";   // Tasks hub §9.31: an inpatient stay, event source and task link only
+        public const string HospitalPreauth = "HospitalPreauth";       // Tasks hub §9.31: an insurance pre-authorization request
+        public const string HospitalClaimBatch = "HospitalClaimBatch"; // Tasks hub §9.34: a payer's monthly claim batch
+        public const string VatReturn = "VatReturn";   // Tasks hub §9.37: a filed VAT return awaiting settlement
+        public const string VatPeriod = "VatPeriod";   // Tasks hub §9.37: a tax period with no return yet; id = its first day as yyyyMMdd
+        public const string PosSyncConflict = "PosSyncConflict";   // Tasks hub §9.38: an offline order that replayed with a conflict
+        public const string FiscalPeriod = "FiscalPeriod";         // Tasks hub §9.39: an accounting period to close
+        public const string CrmConversation = "CrmConversation";   // Tasks hub §9.41: an inbox conversation awaiting our reply
+        public const string TaskRecurrence = "TaskRecurrence";     // Tasks hub §10.2: a recurring-task definition (its occurrences link to it)
+        public const string StockBatch = "StockBatch";             // Tasks hub §9.44: a dated batch with stock left, close to its expiry
         public const string JobApplication = "JobApplication";   // HR recruitment: an applicant, files only (2026-11-08)
 
         // Stage 2A Batch A. The grant store becomes an event PRODUCER: IPlatformGrantWriter records
@@ -791,6 +809,217 @@ namespace CrossBuy.BL.Platform
             },
             new EntityDefinition
             {
+                // Tasks Hub step 4. An EVENT SOURCE and a task link, nothing more: no search or picker (the
+                // record names a patient), no timeline (TimelineProjection is not fanned out), no comments.
+                Code = HospitalConsultRequest,
+                DisplayNameAr = "طلب استشارة", DisplayNameEn = "Consult request",
+                Module = "Hospital", Icon = "ki-outline ki-questionnaire-tablet", Color = "primary",
+                RouteTemplate = "/Hospital/Consults?id={id}",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeHospital,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub: a fixed asset. Event source and task link only (acquired, disposed, maintained,
+                // maintenance due); its own screen is the asset card.
+                Code = FixedAsset,
+                DisplayNameAr = "أصل ثابت", DisplayNameEn = "Fixed asset",
+                Module = "Accounting", Icon = "ki-outline ki-wrench", Color = "primary",
+                RouteTemplate = "/Accounting/FixedAssetDetail/{id}",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeAccounting,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub: a bank statement reconciliation. Event source and task link only; it opens the
+                // reconciliations list, which is where a saved reconciliation is read.
+                Code = BankReconciliation,
+                DisplayNameAr = "مطابقة بنكية", DisplayNameEn = "Bank reconciliation",
+                Module = "Accounting", Icon = "ki-outline ki-bank", Color = "primary",
+                RouteTemplate = "/Accounting/Reconciliations?id={id}",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeAccounting,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub §9.37. A filed VAT return: task link only (its settlement).
+                Code = VatReturn,
+                DisplayNameAr = "إقرار ضريبة القيمة المضافة", DisplayNameEn = "VAT return",
+                Module = "Accounting", Icon = "ki-outline ki-percentage", Color = "primary",
+                RouteTemplate = "/Accounting/VatReturnDetail/{id}",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeAccounting,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub §9.37. A tax period that ended with no return. It has no row until it is filed, so the
+                // link opens the returns list, where the return is filed.
+                Code = VatPeriod,
+                DisplayNameAr = "فترة ضريبية", DisplayNameEn = "Tax period",
+                Module = "Accounting", Icon = "ki-outline ki-calendar", Color = "primary",
+                RouteTemplate = "/Accounting/VatReturns",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeAccounting,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub §10.2. A recurring-task definition: task link only. It opens the recurring-tasks screen on itself.
+                Code = TaskRecurrence,
+                DisplayNameAr = "مهمة متكررة", DisplayNameEn = "Recurring task",
+                Module = "Tasks", Icon = "ki-outline ki-arrows-loop", Color = "primary",
+                RouteTemplate = "/Tasks/Recurring?id={id}",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeTasks,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub §9.44. A dated stock batch: task link only. A batch has no screen of its own, so the link
+                // opens the expiry alerts list, where its quantity per warehouse is shown.
+                Code = StockBatch,
+                DisplayNameAr = "دفعة مخزون", DisplayNameEn = "Stock batch",
+                Module = "Inventory", Icon = "ki-outline ki-time", Color = "primary",
+                RouteTemplate = "/Inventory/ExpiryAlerts?days=60",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeInventory,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub §9.38. A POS sync conflict: task link only; it opens the review list, where it is acknowledged.
+                Code = PosSyncConflict,
+                DisplayNameAr = "تعارض مزامنة نقطة البيع", DisplayNameEn = "POS sync conflict",
+                Module = "Pos", Icon = "ki-outline ki-arrows-circle", Color = "primary",
+                RouteTemplate = "/Pos/SyncConflicts",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopePos,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub §9.39. An accounting period: task link only; it opens the periods list, where it is closed.
+                Code = FiscalPeriod,
+                DisplayNameAr = "فترة محاسبية", DisplayNameEn = "Accounting period",
+                Module = "Accounting", Icon = "ki-outline ki-lock-2", Color = "primary",
+                RouteTemplate = "/Accounting/Periods",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeAccounting,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub §9.41. A unified-inbox conversation: task link only; it opens the thread in the inbox.
+                Code = CrmConversation,
+                DisplayNameAr = "محادثة عميل", DisplayNameEn = "Customer conversation",
+                Module = "Crm", Icon = "ki-outline ki-messages", Color = "primary",
+                RouteTemplate = "/Crm/Inbox?id={id}",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeCrm,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub: a construction daily site report. Event source and task link only; the route
+                // goes through /Tasks/SiteReport, which finds the report's project and opens its page.
+                Code = DailySiteReport,
+                DisplayNameAr = "تقرير موقع يومي", DisplayNameEn = "Daily site report",
+                Module = "Projects", Icon = "ki-outline ki-notepad", Color = "primary",
+                RouteTemplate = "/Tasks/SiteReport/{id}",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeProjects,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub: a cashier shift. Event source (PosShift.Closed) and task link only; the shift's
+                // own screen is the Z report.
+                Code = PosShift,
+                DisplayNameAr = "وردية كاشير", DisplayNameEn = "Cashier shift",
+                Module = "Pos", Icon = "ki-outline ki-time", Color = "primary",
+                RouteTemplate = "/PosApp/ShiftZ?shiftId={id}",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopePos,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks Hub step 4. Same shape as the consult request: event source and task link only.
+                Code = HospitalDispense,
+                DisplayNameAr = "وصفة صيدلية", DisplayNameEn = "Pharmacy prescription",
+                Module = "Hospital", Icon = "ki-outline ki-capsule", Color = "primary",
+                RouteTemplate = "/Hospital/Pharmacy?rx={id}",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeHospital,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks Hub step 4. A referral between doctors: event source and task link only.
+                Code = HospitalReferral,
+                DisplayNameAr = "إحالة", DisplayNameEn = "Referral",
+                Module = "Hospital", Icon = "ki-outline ki-arrow-right-left", Color = "primary",
+                RouteTemplate = "/Hospital/Referrals?id={id}",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeHospital,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub §9.31. An inpatient stay: event source and task link only (the record names a patient).
+                Code = HospitalAdmission,
+                DisplayNameAr = "تنويم", DisplayNameEn = "Admission",
+                Module = "Hospital", Icon = "ki-outline ki-home-2", Color = "primary",
+                RouteTemplate = "/Hospital/Admissions/{id}/Summary",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeHospital,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub §9.34. A payer's claim batch: task link only (submission and the payer's answer).
+                Code = HospitalClaimBatch,
+                DisplayNameAr = "دفعة مطالبات تأمين", DisplayNameEn = "Insurance claim batch",
+                Module = "Hospital", Icon = "ki-outline ki-files", Color = "primary",
+                RouteTemplate = "/Hospital/Insurance/Batch/{id}",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeHospital,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub §9.31. An insurance pre-authorization request: event source and task link only.
+                Code = HospitalPreauth,
+                DisplayNameAr = "موافقة تأمين مسبقة", DisplayNameEn = "Insurance pre-authorization",
+                Module = "Hospital", Icon = "ki-outline ki-shield-tick", Color = "primary",
+                RouteTemplate = "/Hospital/Insurance",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeHospital,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
                 // Hospital H60. A signed consent, FILES ONLY: its signature picture lives on the document platform, owned
                 // through HospitalConsentDocumentOwnerResolver (read to view, consult to sign; never replaced or deleted).
                 // No search, comments or picker: a consent is reached from the patient's file.
@@ -1485,6 +1714,96 @@ namespace CrossBuy.BL.Platform
                     label = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalMorgueCase>().AsNoTracking()
                         .Where(x => x.ID == entityId && x.CompanyId == companyId)
                         .Select(x => x.CaseNo).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case HospitalConsultRequest:
+                    label = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalConsultRequest>().AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyId == companyId)
+                        .Select(x => x.RequestNo).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case FixedAsset:
+                    label = await _db.FixedAssets.AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyID == companyId)
+                        .Select(x => x.AssetNo ?? x.Name).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case BankReconciliation:
+                    label = await (from r in _db.BankReconciliations.AsNoTracking()
+                                   join b in _db.BankAccounts.AsNoTracking() on r.BankAccountId equals b.ID
+                                   where r.ID == entityId && r.CompanyID == companyId
+                                   select b.BankName + " " + r.StatementDate.Year + "-" + r.StatementDate.Month + "-" + r.StatementDate.Day).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case VatReturn:
+                    label = (await _db.VatReturns.AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyID == companyId)
+                        .Select(x => new { x.PeriodStart, x.PeriodEnd }).FirstOrDefaultAsync(cancellationToken)) is { } vr
+                        ? vr.PeriodStart.ToString("yyyy-MM-dd") + " – " + vr.PeriodEnd.ToString("yyyy-MM-dd") : null;
+                    break;
+                case VatPeriod:
+                    label = CrossBuy.BL.Platform.Orchestration.VatReturnKeys.PeriodStartOf(entityId)?.ToString("yyyy-MM-dd");
+                    break;
+                case PosSyncConflict:
+                    label = await _db.PosSyncConflicts.AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyId == companyId)
+                        .Select(x => x.ConflictType + " #" + x.ID).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case TaskRecurrence:
+                    label = await _db.TaskRecurrences.AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyId == companyId)
+                        .Select(x => x.Title).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case StockBatch:
+                    label = await _db.StockBatches.AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyID == companyId)
+                        .Select(x => x.BatchNo).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case CrmConversation:
+                    label = await _db.Set<CrossBuy.Models.Context.Crm.CrmConversation>().AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyId == companyId)
+                        .Select(x => x.DisplayName ?? x.Phone ?? x.Email).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case FiscalPeriod:
+                    label = (await (from p in _db.FiscalPeriods.AsNoTracking()
+                                    join y in _db.FiscalYears.AsNoTracking() on p.FiscalYearId equals y.ID
+                                    where p.ID == entityId && y.CompanyID == companyId
+                                    select new { p.StartDate, p.EndDate }).FirstOrDefaultAsync(cancellationToken)) is { } fp
+                        ? fp.StartDate.ToString("yyyy-MM-dd") + " – " + fp.EndDate.ToString("yyyy-MM-dd") : null;
+                    break;
+                case DailySiteReport:
+                    label = await _db.Set<CrossBuy.Models.Context.Construction.ConstructionDailySiteReport>().AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyID == companyId)
+                        .Select(x => x.ReportDate.ToString("yyyy-MM-dd")).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case PosShift:
+                    // A shift carries no company of its own: it belongs to its terminal's branch.
+                    label = await (from s in _db.PosShifts.AsNoTracking()
+                                   join t in _db.PosTerminals.AsNoTracking() on s.TerminalId equals t.ID
+                                   join b in _db.Branches.AsNoTracking() on t.BranchId equals b.ID
+                                   where s.ID == entityId && b.CompanyID == companyId
+                                   select t.Name + " · " + s.ShiftType).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case HospitalDispense:
+                    label = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalDispense>().AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyId == companyId)
+                        .Select(x => x.RxNo).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case HospitalReferral:
+                    label = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalReferral>().AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyId == companyId)
+                        .Select(x => x.ReferralNo).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case HospitalAdmission:
+                    label = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalAdmission>().AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyId == companyId)
+                        .Select(x => "#" + x.ID).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case HospitalClaimBatch:
+                    label = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalClaimBatch>().AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyId == companyId)
+                        .Select(x => x.BatchNo).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case HospitalPreauth:
+                    label = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalPreauth>().AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyId == companyId)
+                        .Select(x => x.RequestNo).FirstOrDefaultAsync(cancellationToken);
                     break;
                 case HospitalConsent:
                     label = await _db.Set<CrossBuy.Models.Context.Hospital.HospitalConsent>().AsNoTracking()

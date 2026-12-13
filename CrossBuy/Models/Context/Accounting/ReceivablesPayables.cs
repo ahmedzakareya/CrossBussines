@@ -152,6 +152,10 @@ namespace CrossBuy.Models.Context.Accounting
 		public string? InvoiceNo { get; set; }
 		public DateTime InvoiceDate { get; set; }
 		public int VendorId { get; set; }
+		// THE SUPPLIER'S OWN NUMBER, as printed on its invoice, and the same number normalised for the duplicate
+		// check (deploy/sql/ai_invoice_reading_001.sql). Not our InvoiceNo.
+		public string? VendorInvoiceNo { get; set; }
+		public string? VendorInvoiceKey { get; set; }
 		public int? CurrencyId { get; set; }
 		public decimal SubTotal { get; set; }
 		public decimal TaxTotal { get; set; }

@@ -60,7 +60,8 @@ namespace CrossBuy.BL.CrmIdentity
 		private readonly ICrmService _crm;
 		private readonly ICommService _mail;
 		private readonly INotificationService _notify;
-		public CrmServiceDeskService(CrossDbContext db, ICrmService crm, ICommService mail, INotificationService notify) { _db = db; _crm = crm; _mail = mail; _notify = notify; }
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Tasks hub: the first reply closes the first-reply task
+		public CrmServiceDeskService(CrossDbContext db, ICrmService crm, ICommService mail, INotificationService notify, CrossBuy.BL.Platform.IBusinessEventService? events = null) { _db = db; _crm = crm; _mail = mail; _notify = notify; _events = events; }
 
 		static bool IsAr => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
 		static string Hash(string token) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(token))).ToLowerInvariant();
@@ -144,9 +145,15 @@ namespace CrossBuy.BL.CrmIdentity
 			}
 			if (body.Length > 4000) return (false, "The message is too long");
 			_db.Set<CrmTicketMessage>().Add(new CrmTicketMessage { CompanyId = cid, TicketId = ticketId, Direction = "Out", Body = body, ByEmployeeId = by, ArticleId = article?.ID, At = DateTime.UtcNow });
+			bool firstReply = t.FirstRespondedAt == null;
 			t.FirstRespondedAt ??= DateTime.UtcNow;
 			if (t.Status == "New") t.Status = "Open";
-			await _db.SaveChangesAsync();
+			await using (var tx = await CrossBuy.BL.ScopedTx.BeginOrJoinAsync(_db))
+			{
+				await _db.SaveChangesAsync();
+				if (firstReply) await CrossBuy.BL.Platform.Orchestration.CrmTicketEvents.RecordAsync(_events, _db, t, CrossBuy.BL.Platform.Orchestration.CrmTicketEvents.Responded, $"CrmTicket.Responded:{t.ID}");
+				await tx.CommitAsync();
+			}
 			if (t.Channel == "Portal" && t.SourceType == "PortalUser" && t.SourceId is int puid)
 			{
 				var pu = await _db.Set<CrossBuy.Models.Context.Portal.PortalUser>().AsNoTracking().FirstOrDefaultAsync(p => p.CompanyID == cid && p.Id == puid && p.IsActive);
@@ -328,8 +335,10 @@ namespace CrossBuy.BL.CrmIdentity
 			if (t == null) return (false, "not_found");
 			_db.Set<CrmTicketMessage>().Add(new CrmTicketMessage { CompanyId = ctx.CompanyId, TicketId = id, Direction = "In", Body = body, ByPortalUserId = ctx.PortalUserId, At = DateTime.UtcNow });
 			// the customer answering a resolved request reopens it; waiting on them ends when they answer
-			if (t.Status is "Resolved" or "Pending") { t.Status = "Open"; t.ResolvedAt = null; }
 			await _db.SaveChangesAsync();
+			// Through the one status writer, so a reopen restarts the SLA clock and records CrmTicket.Reopened
+			// (Tasks hub: the ticket's work opens again) instead of a second copy of the transition here.
+			if (t.Status is "Resolved" or "Pending") await _crm.UpdateTicketStatusAsync(ctx.CompanyId, id, "Open");
 			if (t.OwnerEmployeeId is int o)
 				await _notify.NotifyAsync(o, "رد العميل على الطلب #" + t.ID, "The customer replied on request #" + t.ID, body, body, NotificationTypes.CrmTicket, t.ID,
 					url: "/Crm/TicketEditor?id=" + t.ID, companyId: ctx.CompanyId, dedupKey: "crm-portal-reply:" + t.ID + ":" + DateTime.UtcNow.Ticks);

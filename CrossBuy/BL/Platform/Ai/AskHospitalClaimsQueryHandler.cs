@@ -69,16 +69,16 @@ namespace CrossBuy.BL.Platform.Ai
 
 			if (Mentions(Billing))
 				return AskText.Of(
-					"ده المبلغ المطالَب به من التأمين، مش اللي المستشفى فوترته — البنود غير المؤمَّنة "
-					+ "مش داخلة هنا أصلًا، فالرقم ده أصغر بطبيعته. الفوترة سؤال تاني:",
+					"هذا هو المبلغ المطالَب به من التأمين، لا ما فوترته المستشفى — فالبنود غير المؤمَّنة "
+					+ "لا تدخل هنا أصلًا، فهذا الرقم أصغر بطبيعته. والفوترة سؤال آخر:",
 					"This is what was CLAIMED from the insurer, not what the hospital billed — "
 					+ "uninsured lines never enter here, so this figure is structurally smaller. "
 					+ "Billing is a separate question:");
 
 			if (Mentions(Collected))
 				return AskText.Of(
-					"ده قرار التأمين على الورق، مش فلوس اتحصّلت فعلًا — المعتمد ممكن يكون لسه "
-					+ "ما اتدفعش. أنا أشوف المطالبات بس:",
+					"هذا قرار التأمين على الورق، لا مالًا حُصِّل فعلًا — فالمعتمد قد يكون "
+					+ "لم يُدفع بعد. ولا أرى إلا جانب المطالبات:",
 					"This is the insurer's decision on paper, not money actually received — an "
 					+ "accepted line can still be unpaid. I can only see the claims side:");
 

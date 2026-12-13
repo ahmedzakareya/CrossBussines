@@ -1,0 +1,248 @@
+@model int
+@{
+    @* HANDOVER OF A LONG-RUNNING TASK (docs/CrossBuy_Tasks_Hub_Design.md 4b, owner 2026-12-09).
+       A separate partial so Detail.cshtml gains one line. Everything it shows comes from
+       /Tasks/HandoverState (Read on the task); every action posts to an endpoint that re-checks on the row.
+       Numbers are shown as label + value, never as Arabic counted nouns built here. *@
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    int taskId = Model;
+}
+<style>
+    .ho-av { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+    .ho-ini { width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 700; background: var(--cb-blue-50, #E7F0FF); color: var(--cb-brand, #3A5795); }
+    .ho-face { position: relative; display: inline-flex; }
+    .ho-dot { position: absolute; bottom: 0; inset-inline-end: 0; width: 10px; height: 10px; border-radius: 50%; background: #3A5795; border: 2px solid #fff; }
+    .ho-cand { border: 1px solid var(--bs-gray-300); border-radius: .65rem; padding: .7rem .9rem; cursor: pointer; display: flex; gap: .75rem; align-items: center; }
+    .ho-cand:has(input:checked) { border-color: #3A5795; background: var(--cb-blue-50, #E7F0FF); }
+    .ho-bar { height: 6px; border-radius: 3px; background: var(--bs-gray-200); overflow: hidden; }
+    .ho-bar > span { display: block; height: 100%; border-radius: 3px; }
+    .ho-kv { font-size: .78rem; color: var(--bs-gray-600); }
+    .ho-kv b { color: var(--bs-gray-800); font-weight: 600; }
+    .ho-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
+    .ho-err:empty { display: none; }
+    #hoList { max-height: 340px; overflow-y: auto; }
+</style>
+
+<div id="hoPanel" class="mb-5 d-none" data-task="@taskId">
+    <div id="hoPending"></div>
+    <div class="d-flex flex-wrap gap-2" id="hoActions"></div>
+    <div id="hoHistory" class="mt-3"></div>
+</div>
+
+<!--begin::Handover modal-->
+<div class="modal fade" id="hoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered mw-700px">
+        <div class="modal-content">
+            <form id="hoForm" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="TaskId" value="@taskId" />
+                <div class="modal-header">
+                    <h2 class="fw-bold m-0">@T("تسليم المهمة لزميل", "Hand the task over")</h2>
+                    <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")"><i class="ki-outline ki-cross fs-1"></i></button>
+                </div>
+                <div class="modal-body py-6 px-lg-10">
+                    <div class="text-muted fs-7 mb-4">@T("تبقى المهمة معك حتى يقبلها المستلم. اختر من سيستلم بعد أن ترى حمل عمله الحالي.", "The task stays with you until the receiver accepts. Choose the receiver after seeing their current load.")</div>
+                    <div class="d-flex align-items-center position-relative mb-3">
+                        <i class="ki-outline ki-magnifier fs-4 position-absolute ms-3"></i>
+                        <input type="search" id="hoSearch" class="form-control form-control-sm form-control-solid ps-10" placeholder="@T("ابحث بالاسم", "Search by name")" aria-label="@T("ابحث بالاسم", "Search by name")" />
+                    </div>
+                    <span class="form-label required d-block" id="hoToLbl">@T("المستلم", "Receiver")</span>
+                    <div id="hoList" class="d-flex flex-column gap-2" role="radiogroup" aria-labelledby="hoToLbl"><div class="text-muted fs-7 py-4 text-center">@T("جارٍ التحميل…", "Loading…")</div></div>
+                    <div class="ho-err" data-err="toEmployeeId"></div>
+                    <div class="ho-kv mt-2"><i class="ki-outline ki-information-5 fs-7 me-1"></i>@T("الحمل المقدَّر = ما بقي من المهام المفتوحة بحسب مدتها المعتادة، بأيام عمل، ويوم العمل هو ساعات الموظف في جدول المناوبات المنشور، أو ثماني ساعات إن لم يكن له جدول. المهام التي لا مدة معتادة لها تُعدّ ولا تُقدَّر، فيكون الرقم حدًّا أدنى.", "Estimated load = what remains of the open tasks by their usual duration, in working days, where a day is the person's hours on the published roster, or 8 hours when they have none. Tasks with no usual duration are counted, not estimated, so the figure is a minimum.")</div>
+
+                    <label class="form-label required mt-5" for="hoNote">@T("ملاحظة التسليم", "Handover note")</label>
+                    <textarea id="hoNote" name="Note" rows="4" maxlength="2000" class="form-control form-control-solid" placeholder="@T("ما الذي أُنجز؟ ما الذي بقي؟ أين يجد المستلم ما يحتاجه؟", "What is done? What remains? Where will the receiver find what they need?")"></textarea>
+                    <div class="ho-err" data-err="note"></div>
+
+                    <label class="form-label mt-5" for="hoHours">@T("الوقت المتبقي المقدَّر بالساعات (اختياري)", "Estimated remaining time in hours (optional)")</label>
+                    <input id="hoHours" type="number" min="0" step="0.5" class="form-control form-control-solid w-200px" dir="ltr" />
+                    <div class="ho-err" data-err="remainingMinutes"></div>
+                    <div class="ho-err" data-err="form"></div>
+                </div>
+                <div class="modal-footer flex-center">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">@T("إلغاء", "Cancel")</button>
+                    <button type="submit" class="btn btn-primary"><i class="ki-outline ki-arrow-right-left fs-4"></i>@T("إرسال طلب التسليم", "Send the handover request")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<!--end::Handover modal-->
+
+<!--begin::Decline modal-->
+<div class="modal fade" id="hoDeclineModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered mw-500px">
+        <div class="modal-content">
+            <div class="modal-header"><h2 class="fw-bold m-0">@T("الاعتذار عن الاستلام", "Decline the handover")</h2>
+                <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")"><i class="ki-outline ki-cross fs-1"></i></button></div>
+            <div class="modal-body">
+                <label class="form-label required" for="hoReason">@T("السبب (يراه المرسل)", "Reason (the sender will see it)")</label>
+                <textarea id="hoReason" rows="3" maxlength="500" class="form-control form-control-solid"></textarea>
+                <div class="ho-err" data-err-decline="reason"></div>
+                <div class="ho-err" data-err-decline="form"></div>
+            </div>
+            <div class="modal-footer flex-center">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">@T("إلغاء", "Cancel")</button>
+                <button type="button" class="btn btn-danger" id="hoDeclineGo">@T("اعتذار", "Decline")</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!--end::Decline modal-->
+
+<script>
+(function () {
+    var AR = @(isAr ? "true" : "false");
+    function L(a, e) { return AR ? a : e; }
+    var panel = document.getElementById('hoPanel'), taskId = panel.getAttribute('data-task');
+    var token = document.querySelector('#hoForm input[name="__RequestVerificationToken"]').value;
+    var state = null, candidates = null;
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function face(p) {
+        if (!p) return '<span class="ho-ini">?</span>';
+        var img = p.photo ? '<img class="ho-av" src="' + esc(p.photo) + '" alt="" onerror="this.outerHTML=\'<span class=&quot;ho-ini&quot;>' + esc(p.initials) + '</span>\'" />' : '<span class="ho-ini">' + esc(p.initials) + '</span>';
+        return '<span class="ho-face">' + img + (p.online ? '<span class="ho-dot" title="' + L('متصل الآن', 'Online now') + '"></span>' : '') + '</span>';
+    }
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    // Built by hand (house rule): a locale formatter mixes digit systems and bidi marks into the line.
+    function when(iso) { if (!iso) return ''; var d = new Date(iso.endsWith('Z') ? iso : iso + 'Z'); return '<span dir="ltr">' + d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '</span>'; }
+    function hours(m) { return m == null ? null : (Math.round(m / 6) / 10).toString(); }
+    var STATUS = { Pending: ['badge-light-primary', L('بانتظار القبول', 'Awaiting acceptance')], Accepted: ['badge-light-info', L('قُبل', 'Accepted')],
+                   Declined: ['badge-light-danger', L('اعتُذر عنه', 'Declined')], Withdrawn: ['badge-light-secondary text-gray-600', L('سُحب', 'Withdrawn')] };
+
+    function post(url, data) {
+        var fd = new FormData(); fd.append('__RequestVerificationToken', token);
+        Object.keys(data).forEach(function (k) { if (data[k] != null) fd.append(k, data[k]); });
+        return fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+    }
+
+    function render() {
+        var s = state; if (!s) return;
+        var pending = s.items.filter(function (i) { return i.status === 'Pending'; })[0];
+        var history = s.items.filter(function (i) { return i.status !== 'Pending'; });
+        panel.classList.toggle('d-none', !pending && !history.length && !s.canRequest);
+        var p = '';
+        if (pending) {
+            p += '<div class="card card-flush border border-primary border-dashed mb-3"><div class="card-body py-4">' +
+                 '<div class="d-flex align-items-center gap-3 flex-wrap mb-3">' + face(pending.from) + '<i class="ki-outline ki-arrow-right-left fs-3 text-primary"></i>' + face(pending.to) +
+                 '<div class="fw-bold text-gray-800">' + L('طلب تسليم من ', 'Handover from ') + esc(pending.from && pending.from.name) + L(' إلى ', ' to ') + esc(pending.to && pending.to.name) + '</div>' +
+                 '<span class="badge ' + STATUS.Pending[0] + '">' + STATUS.Pending[1] + '</span></div>' +
+                 '<div class="text-gray-700 fs-7 mb-2" style="white-space:pre-wrap;unicode-bidi:plaintext">' + esc(pending.note) + '</div>' +
+                 '<div class="ho-kv">' + L('أُرسل في: ', 'Sent: ') + when(pending.requestedAt) +
+                 (pending.remainingMinutes != null ? ' · ' + L('المتبقي المقدَّر بالساعات: ', 'Estimated remaining hours: ') + '<b dir="ltr">' + hours(pending.remainingMinutes) + '</b>' : '') + '</div>';
+            if (s.canDecide || s.canWithdraw) {
+                p += '<div class="d-flex gap-2 mt-4">';
+                if (s.canDecide) p += '<button type="button" class="btn btn-sm btn-primary" data-ho="accept" data-id="' + pending.id + '"><i class="ki-outline ki-check fs-4"></i>' + L('قبول الاستلام', 'Accept') + '</button>' +
+                                     '<button type="button" class="btn btn-sm btn-light-danger" data-ho="decline" data-id="' + pending.id + '">' + L('اعتذار', 'Decline') + '</button>';
+                if (s.canWithdraw) p += '<button type="button" class="btn btn-sm btn-light" data-ho="withdraw" data-id="' + pending.id + '">' + L('سحب الطلب', 'Withdraw') + '</button>';
+                p += '</div>';
+            }
+            p += '</div></div>';
+        }
+        document.getElementById('hoPending').innerHTML = p;
+        document.getElementById('hoActions').innerHTML = s.canRequest
+            ? '<button type="button" class="btn btn-sm btn-light-primary" data-ho="open"><i class="ki-outline ki-arrow-right-left fs-2"></i>' + L('تسليم المهمة لزميل', 'Hand the task over') + '</button>' : '';
+        var h = '';
+        if (history.length) {
+            h = '<div class="text-gray-600 fw-semibold fs-7 mb-2">' + L('سجل التسليم', 'Handover history') + '</div>';
+            history.forEach(function (i) {
+                h += '<div class="d-flex align-items-center gap-2 py-2 border-bottom border-gray-200 fs-7 flex-wrap">' + face(i.from) + '<i class="ki-outline ki-arrow-right-left text-gray-500"></i>' + face(i.to) +
+                     '<span class="text-gray-800">' + esc(i.from && i.from.name) + (AR ? ' ← ' : ' → ') + esc(i.to && i.to.name) + '</span>' +
+                     '<span class="badge ' + STATUS[i.status][0] + '">' + STATUS[i.status][1] + '</span><span class="ho-kv">' + when(i.decidedAt || i.requestedAt) + '</span>' +
+                     (i.reason ? '<span class="ho-kv w-100" style="unicode-bidi:plaintext">' + L('السبب: ', 'Reason: ') + esc(i.reason) + '</span>' : '') + '</div>';
+            });
+        }
+        document.getElementById('hoHistory').innerHTML = h;
+    }
+
+    function load() {
+        fetch('/Tasks/HandoverState/' + taskId, { credentials: 'same-origin', headers: { 'X-No-Busy': '1' } })
+            .then(function (r) { return r.ok ? r.json() : null; }).then(function (s) { state = s; render(); });
+    }
+
+    function loadBand(days) { return days < 2 ? ['#3A5795', L('خفيف', 'Light')] : days < 5 ? ['#1F2D4D', L('متوسط', 'Moderate')] : ['var(--bs-danger)', L('مرتفع', 'Heavy')]; }
+    function renderCandidates() {
+        var q = (document.getElementById('hoSearch').value || '').trim().toLowerCase();
+        var list = (candidates || []).filter(function (c) { return !q || c.name.toLowerCase().indexOf(q) >= 0; });
+        var picked = (document.querySelector('#hoList input:checked') || {}).value;
+        document.getElementById('hoList').innerHTML = list.length ? list.map(function (c) {
+            var band = loadBand(c.loadDays), w = Math.min(100, Math.round(c.loadDays / 10 * 100));
+            return '<label class="ho-cand"><input type="radio" class="form-check-input" name="ToEmployeeId" value="' + c.id + '"' + (String(c.id) === picked ? ' checked' : '') + ' />' + face(c) +
+                '<div class="flex-grow-1"><div class="d-flex justify-content-between flex-wrap gap-2"><span class="fw-bold text-gray-800">' + esc(c.name) + '</span>' +
+                '<span class="ho-kv">' + L('الحمل المقدَّر بأيام العمل: ', 'Estimated load, working days: ') + '<b dir="ltr">' + c.loadDays + '</b> · ' + band[1] + '</span></div>' +
+                '<div class="ho-bar my-2"><span style="width:' + w + '%;background:' + band[0] + '"></span></div>' +
+                '<div class="ho-kv">' + L('مفتوحة: ', 'Open: ') + '<b>' + c.openTasks + '</b>' +
+                (c.overdueTasks ? ' · ' + L('فات موعدها: ', 'Past due: ') + '<b class="text-danger">' + c.overdueTasks + '</b>' : '') +
+                (c.overrunTasks ? ' · ' + L('أبطأ من المعتاد: ', 'Slower than usual: ') + '<b class="text-danger">' + c.overrunTasks + '</b>' : '') +
+                (c.unestimatedTasks ? ' · ' + L('بلا مدة معتادة: ', 'No usual duration: ') + '<b>' + c.unestimatedTasks + '</b>' : '') +
+                ' · ' + L('ساعات يوم العمل: ', 'Workday hours: ') + '<b dir="ltr">' + hours(c.dailyCapacityMinutes) + '</b> ' + (c.capacitySource === 'Roster' ? L('(من جدول المناوبات)', '(from the roster)') : L('(افتراضي)', '(default)')) +
+                (c.online ? ' · <span class="text-primary">' + L('متصل الآن', 'Online now') + '</span>' : '') + '</div></div></label>';
+        }).join('') : '<div class="text-muted fs-7 py-4 text-center">' + L('لا أحد بهذا الاسم', 'Nobody by that name') + '</div>';
+    }
+
+    function clearErr(root) { (root || document).querySelectorAll('[data-err],[data-err-decline]').forEach(function (d) { d.textContent = ''; }); }
+    function showErr(errors, attr) { Object.keys(errors || {}).forEach(function (k) { var d = document.querySelector('[' + attr + '="' + k + '"]'); if (d) d.textContent = errors[k]; }); }
+
+    panel.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-ho]'); if (!b) return;
+        var act = b.getAttribute('data-ho'), id = b.getAttribute('data-id');
+        if (act === 'open') {
+            clearErr(); document.getElementById('hoForm').reset();
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('hoModal')).show();
+            fetch('/Tasks/HandoverCandidates/' + taskId, { credentials: 'same-origin', headers: { 'X-No-Busy': '1' } })
+                .then(function (r) { return r.ok ? r.json() : []; }).then(function (c) { candidates = c; renderCandidates(); });
+        } else if (act === 'accept') {
+            CB.confirmSave({ title: L('قبول استلام المهمة؟', 'Accept the task?'), text: L('ستنتقل المهمة إليك وتصبح مسؤولًا عنها.', 'The task will move to you and become your responsibility.') })
+                .then(function (ok) { if (!ok) return; post('/Tasks/AcceptHandover', { handoverId: id }).then(function (r) {
+                    if (r.ok) { CB.toast.success(L('أصبحت المهمة معك.', 'The task is now yours.')); setTimeout(function () { location.reload(); }, 600); }
+                    else CB.toast.error(Object.values(r.errors)[0]); }); });
+        } else if (act === 'decline') {
+            clearErr(); document.getElementById('hoReason').value = ''; document.getElementById('hoDeclineGo').setAttribute('data-id', id);
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('hoDeclineModal')).show();
+        } else if (act === 'withdraw') {
+            CB.confirmDelete({ title: L('سحب طلب التسليم؟', 'Withdraw the handover request?'), text: L('تبقى المهمة مع حاملها، ويُبلَّغ المستلم بالسحب.', 'The task stays with its holder; the receiver is told it was withdrawn.'), confirmText: L('سحب', 'Withdraw') })
+                .then(function (ok) { if (!ok) return; post('/Tasks/WithdrawHandover', { handoverId: id }).then(function (r) {
+                    if (r.ok) { CB.toast.success(L('سُحب الطلب.', 'Withdrawn.')); load(); } else CB.toast.error(Object.values(r.errors)[0]); }); });
+        }
+    });
+
+    document.getElementById('hoSearch').addEventListener('input', renderCandidates);
+
+    document.getElementById('hoDeclineGo').addEventListener('click', function () {
+        clearErr();
+        var reason = document.getElementById('hoReason').value.trim();
+        if (!reason) { showErr({ reason: L('اكتب سبب الاعتذار؛ يراه المرسل.', 'Write the reason; the sender will see it.') }, 'data-err-decline'); return; }
+        var id = this.getAttribute('data-id');
+        CB.confirm({ type: 'reject', title: L('الاعتذار عن الاستلام؟', 'Decline the handover?'), text: L('تبقى المهمة مع حاملها، ويصله سببك.', 'The task stays with its holder, who will see your reason.') })
+            .then(function (ok) { if (!ok) return; post('/Tasks/DeclineHandover', { handoverId: id, reason: reason }).then(function (r) {
+                if (!r.ok) { showErr(r.errors, 'data-err-decline'); return; }
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('hoDeclineModal')).hide();
+                CB.toast.success(L('أُبلغ المرسل باعتذارك.', 'The sender was told.')); load(); }); });
+    });
+
+    document.getElementById('hoForm').addEventListener('submit', function (ev) {
+        ev.preventDefault(); clearErr();
+        var to = document.querySelector('#hoList input:checked'), note = document.getElementById('hoNote').value.trim(), hrs = document.getElementById('hoHours').value;
+        var local = {};
+        if (!to) local.toEmployeeId = L('اختر من سيستلم المهمة.', 'Choose who will receive the task.');
+        if (note.length < 10) local.note = L('اكتب ملاحظة التسليم (10 أحرف على الأقل): ما أُنجز، وما بقي، وأين تجد ما تحتاج.', 'Write the handover note (at least 10 characters).');
+        if (hrs !== '' && (isNaN(+hrs) || +hrs < 0)) local.remainingMinutes = L('الوقت المتبقي غير صالح.', 'The remaining time is not valid.');
+        if (Object.keys(local).length) { showErr(local, 'data-err'); return; }
+        var c = candidates.filter(function (x) { return String(x.id) === to.value; })[0];
+        CB.confirmSave({ title: L('إرسال طلب التسليم؟', 'Send the handover request?'),
+                         text: L('ستُعرض المهمة على ' + c.name + ' ليقبلها، وتبقى معك حتى يقبل.', 'The task will be offered to ' + c.name + '; it stays with you until they accept.'), confirmText: L('إرسال', 'Send') })
+            .then(function (ok) { if (!ok) return;
+                post('/Tasks/RequestHandover', { TaskId: taskId, ToEmployeeId: to.value, Note: note, RemainingMinutes: hrs === '' ? null : Math.round(+hrs * 60) })
+                    .then(function (r) {
+                        if (!r.ok) { showErr(r.errors, 'data-err'); return; }
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById('hoModal')).hide();
+                        CB.toast.success(L('أُرسل طلب التسليم.', 'The handover request was sent.')); load();
+                    }).catch(function () { CB.toast.error(L('تعذّر الإرسال؛ أعد المحاولة.', 'Could not send; try again.')); });
+            });
+    });
+
+    load();
+})();
+</script>

@@ -382,6 +382,78 @@
       "appliedStatus": "APPLIED to CrossBuyDB2 2026-11-03 (objects verified by catalogue; not in PlatformSchemaHistory)",
       "gatesCorePath": "No",
       "note": "Hospital H14: medication orders and nursing — four new tables with their CHECK constraints and foreign keys, and two unique guards of which one is filtered. HospitalMedOrders holds the doctor's medication orders for an admitted patient (drug, optional inventory item, dose, route, the ward-clock hours or \"as needed\", controlled or not, active or stopped); HospitalMarEntries is the medication administration record, one answer per scheduled dose (given, held or missed, with the reason when not given and, for a controlled drug, a witness who is not the recording nurse; a filtered unique index lets only one answer land); HospitalNursingTasks is the ward's per-patient to-do list with due and done times; and HospitalShiftHandovers keeps one handover note per ward, day and shift. It alters, drops and writes nothing existing, and refuses to start unless the H1/H2/H3 tables exist — four creation guards plus a prerequisite check (THROW 51990) naming hospital_h1_facility.sql, hospital_h2_patients.sql and hospital_h3_admissions.sql; it does NOT depend on H11-H13. Applied to CrossBuyDB2 on 2026-11-03 and re-run with no change, the object snapshots before and after compared by SHA-256; the file that ran is sha256 365d66149a6a9ca66b8a688563e3ecd7114ea37f9bff59fee0f6e3ceeb99367a, 6760 bytes."
+    },
+    {
+      "sliceId": "SQL-43",
+      "slice": "food_safety_slice_001.sql",
+      "tree": "CANONICAL",
+      "owner": "Restaurant (industry pack)",
+      "appliedStatus": "APPLIED to CrossBuyDB2 2026-12-06",
+      "gatesCorePath": "No",
+      "note": "Food safety (HACCP): ONE new table, FoodSafetyLogs — the kitchen's daily checks (fridge/freezer/hot-hold/goods-in temperatures and cleaning/handwash tasks), one row per recorded reading. [Checkpoint] is bracketed because CHECKPOINT is a T-SQL keyword. No value, no GL, no stock. Idempotent (IF NOT EXISTS), alters/drops nothing. Read/written only by FoodSafetyService at /foodsafety."
+    },
+    {
+      "sliceId": "SQL-44",
+      "slice": "auto_replenish_config.sql",
+      "tree": "CANONICAL",
+      "owner": "Restaurant (industry pack)",
+      "appliedStatus": "APPLIED to CrossBuyDB2 2026-12-06",
+      "gatesCorePath": "No",
+      "note": "Auto-replenishment: ONE new table, AutoReplenishConfigs — one row per company holding the on/off switch, cadence (IntervalHours) and last-run stamp for the scheduled suggested-purchasing worker. Persisted, not a runtime flag. No value, no GL. Idempotent, alters/drops nothing. Read/written only by AutoReplenishService at /Inventory/AutoReplenish and the AutoReplenishWorker."
+    },
+    {
+      "sliceId": "SQL-45",
+      "slice": "tasks_hub_slice_001.sql",
+      "tree": "CANONICAL",
+      "owner": "Tasks",
+      "appliedStatus": "APPLIED to CrossBuyDB2, CrossBuyDev and CrossBuyCert 2026-12-09 (run twice each: idempotent); recorded in PlatformSchemaHistory",
+      "gatesCorePath": "No",
+      "note": "Tasks Hub foundation (docs/CrossBuy_Tasks_Hub_Design.md). TaskItems gains five nullable, default-free columns (TaskTypeCode, AssigneeTeamId, StartedAt, Origin, CountsForProductivity) with CK_TaskItems_Origin and two filtered indexes. New tables TaskTypes (per-company catalogue), TaskTeams and TaskTeamMembers. No assignment-history table: history is BusinessEvents. Alters no existing column, drops nothing, writes no data."
+    },
+    {
+      "sliceId": "SQL-46",
+      "slice": "tasks_hub_slice_002.sql",
+      "tree": "CANONICAL",
+      "owner": "Tasks",
+      "appliedStatus": "APPLIED to CrossBuyDB2, CrossBuyDev and CrossBuyCert 2026-12-09 (run twice each: idempotent); recorded in PlatformSchemaHistory. LIVE (178.18.250.154) APPLIED 2026-12-12 by the TARGET tab on the owner's direct word (run twice: exit 0, nothing duplicated; 9 objects verified from sys catalogs, UX_TaskHandovers_OnePending built WITH its filter); history row 2026-12-12 15:10:51 inserted by hand",
+      "gatesCorePath": "No",
+      "note": "Tasks Hub handover of long-running tasks (docs/CrossBuy_Tasks_Hub_Design.md section 4b, owner request 2026-12-09). New table TaskHandovers holding the OPEN state of a handover and its note; one Pending per task enforced by the filtered unique index UX_TaskHandovers_OnePending. History stays in BusinessEvents. Alters no existing table, drops nothing, writes no data."
+    },
+    {
+      "sliceId": "SQL-47",
+      "slice": "tasks_hub_slice_003.sql",
+      "tree": "CANONICAL",
+      "owner": "Tasks",
+      "appliedStatus": "APPLIED to CrossBuyDB2, CrossBuyDev and CrossBuyCert 2026-12-12 (run twice each: idempotent); the PlatformSchemaHistory row was inserted BY HAND (the script does not record itself). LIVE (178.18.250.154) APPLIED 2026-12-12 by the TARGET tab on the owner's direct word (run twice: exit 0, nothing duplicated; 9 objects verified, IX_TaskItems_Parent built WITH its filter; TaskItems 725 rows untouched); history row 2026-12-12 15:10:51 inserted by hand",
+      "gatesCorePath": "No",
+      "note": "Tasks Hub section 10 (owner 2026-12-12). New table TaskRecurrences (recurring-task definitions; occurrences are ordinary TaskItems deduped by the orchestration ledger), new NULLable column TaskItems.ParentTaskId with FK, not-self check and filtered index (sub-tasks), and new platform table EntityFollowers (polymorphic followers, unique per company/entity/employee). Drops nothing, writes no data."
+    },
+    {
+      "sliceId": "SQL-48",
+      "slice": "tasks_hub_slice_004.sql",
+      "tree": "CANONICAL",
+      "owner": "Tasks",
+      "appliedStatus": "APPLIED to CrossBuyDB2, CrossBuyDev and CrossBuyCert 2026-12-12 (run twice each: idempotent); the PlatformSchemaHistory row was inserted BY HAND (the script does not record itself). LIVE APPLIED 2026-12-13 04:34 by TARGET on the owner's direct word (178.18.250.154, hash c9dfcc82..., exit 0, re-run idempotent; CK_TaskTeams_Mode back enabled and trusted; history row by hand)",
+      "gatesCorePath": "No",
+      "note": "Tasks Hub section 10.10 (owner 2026-12-12 «تمام ابدا»): skill-based routing. New tables TaskSkills (a manager's Qualified/Excluded word per person and task type, unique per company+type+person) and TaskTypeCourses (a training course that qualifies for a type; HR's TrainingCourses untouched). CK_TaskTeams_Mode dropped and re-created to allow 'Skill' (only while it does not already allow it). Additive; no data written; no company default."
+    },
+    {
+      "sliceId": "SQL-49",
+      "slice": "tasks_hub_slice_005.sql",
+      "tree": "CANONICAL",
+      "owner": "Tasks",
+      "appliedStatus": "APPLIED to CrossBuyDB2, CrossBuyDev and CrossBuyCert 2026-12-13 (run twice each: idempotent; hash a69f0b4c...); the PlatformSchemaHistory row was inserted BY HAND (DB2 ID 2022). LIVE APPLIED 2026-12-13 07:40 by TARGET on the owner's direct word (178.18.250.154; run twice, exit 0; history row 07:40:06). NOTE: live CrmCustomFields.EntityType is nvarchar(20), not 40 as the script header says ('Task' fits); the applied script is left unedited so its recorded hash stays true",
+      "gatesCorePath": "No",
+      "note": "Tasks Hub section 10.11: custom fields per task type, reusing CRM's user-defined fields (no second copy). ONE new nullable column CrmCustomFields.Scope NVARCHAR(80) (the task type of a field with EntityType 'Task'; null = every task). Purely additive: nothing dropped or re-created, no data written, no company default. The code that reads Scope needs this column FIRST (SQL before code)."
+    },
+    {
+      "sliceId": "SQL-50",
+      "slice": "tasks_hub_slice_006.sql",
+      "tree": "CANONICAL",
+      "owner": "Tasks",
+      "appliedStatus": "APPLIED to CrossBuyDB2, CrossBuyDev and CrossBuyCert 2026-12-13 (run twice each: idempotent; hash 16fc8ac3...); the PlatformSchemaHistory row was inserted BY HAND (DB2 ID 2023). LIVE APPLIED 2026-12-13 07:40 by TARGET on the owner's direct word (178.18.250.154; run twice, exit 0; 9 objects + 5 trusted CHECKs verified; 725 TaskItems untouched). NOTE: its CHECK guards test the name without pinning parent_object_id; safe here (names verified unused), future slices pin the parent",
+      "gatesCorePath": "No",
+      "note": "Tasks Hub section 10.12 (the weaknesses of the evaluation): nullable TaskTeams.MaxOpenPerMember (1..500), TaskSkills.Level (1..3) + ValidUntil DATE, TaskTypes.MinSkillLevel (1..3), TaskTypeCourses.ValidMonths (1..120), TaskItems.StageCode NVARCHAR(40), and the new table TaskTypeStages (unique CompanyId+TaskTypeCode+Code; Category CHECK New|InProgress|Done). Five CHECK constraints, all trusted. Purely additive: nothing dropped, no data written. The code maps every one of these columns, so this slice must reach a database BEFORE the code (SQL before code)."
     }
   ]
 }

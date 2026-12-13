@@ -29,7 +29,7 @@ namespace CrossBuy.BL.Platform.Ai
 			"Questions sur les praticiens : nombre par service, type de contrat ou titre, ou recherche d'un médecin par son nom");
 
 		public override AskText Example => AskText.Of(
-			"كام طبيب في كل قسم؟", "How many practitioners in each department?", "Combien de praticiens y a-t-il dans chaque service ?");
+			"كم طبيبًا في كل قسم؟", "How many practitioners in each department?", "Combien de praticiens y a-t-il dans chaque service ?");
 
 		public override IReadOnlyCollection<string> Keywords { get; } = new[]
 		{

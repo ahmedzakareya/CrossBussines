@@ -423,6 +423,18 @@
         function addAnswer(d) {
             var card = el('div', 'cb-ai-a');
 
+            // AN ORDER, NOT A QUESTION, and it is done on another screen. The sentence travels in the link
+            // (`#ai=`); that screen's own assistant plans it there, and nothing is saved until the person
+            // confirms. Nothing here runs anything.
+            if (d && d.carry && d.carry.url) {
+                card.appendChild(el('div', 'cb-ai-k', d.spoken || ''));
+                var go = el('a', 'btn btn-sm btn-primary mt-2', d.carry.label || '');
+                go.href = d.carry.url;
+                card.appendChild(go);
+                body.appendChild(card); body.scrollTop = body.scrollHeight;
+                return;
+            }
+
             if (!d || d.ok !== true) {
                 addSpoken(card, d, false);
                 addAssumptions(card, d);

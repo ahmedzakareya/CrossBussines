@@ -137,6 +137,39 @@ License: For each use you must have a valid license purchased only from above li
 							<!--begin::Notifications (Communication Hub)-->
 							@await Html.PartialAsync("_NotificationBell")
 							<!--end::Notifications-->
+							@* THE ASSISTANT, ON EVERY HOSPITAL SCREEN.
+							   In the header rather than in the page, because it belongs to the
+							   person and not to the screen: the questions a nurse asks at 2pm —
+							   «مين مستني؟», «في حاجة محتاجة مني؟», «سجل وصول فلان» — are the same
+							   wherever they are standing, and until now the answer was "walk to the
+							   front desk". A screen that knows better claims the panel itself by
+							   setting ViewData["PageAiKey"] (the front desk does); everything else
+							   gets the hospital-wide one. *@
+							@{
+								var pageAiKey = ViewData["PageAiKey"] as string;
+								var pageAiTitle = ViewData["PageAiTitle"] as string;
+							}
+							@* A screen that renders the panel ITSELF — the front desk puts it in its own
+							   toolbar — sets PageAiKey to "self" so the header does not show a second
+							   one. Any other key means "this screen's own page, in the header". *@
+							@if (!string.Equals(pageAiKey, "self", StringComparison.OrdinalIgnoreCase))
+							{
+								@* d-flex, NOT the bare navbar item. The theme hides .app-navbar-item below
+								   the large breakpoint, so the assistant was in the page and invisible
+								   on every tablet — which is most of the screens a ward actually uses.
+								   The utility carries !important and wins; the label beside the icon
+								   is what gives way on a narrow screen, not the button. *@
+								<div class="app-navbar-item d-flex align-items-center ms-2 ms-lg-6">
+									@await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+										string.IsNullOrEmpty(pageAiKey) ? CrossBuy.BL.Platform.Ai.Pages.HospitalPage.PageKey : pageAiKey,
+										pageAiTitle ?? "",
+										Url.Action("FrontDeskAiReport", "Hospital")!,
+										Url.Action("FrontDeskAiActions", "Hospital")!,
+										Url.Action("FrontDeskAiPlan", "Hospital")!,
+										Url.Action("FrontDeskAiRun", "Hospital")!,
+										Url.Action("FrontDeskAiChat", "Hospital")!))
+								</div>
+							}
 							<!--begin::Quick links-->
 							<div class="app-navbar-item ms-2 ms-lg-6">
 								<!--begin::Menu- wrapper-->

@@ -9,6 +9,23 @@
     var ccs = ViewBag.CostCenters as Dictionary<int, string> ?? new();
     string AccName(int id) => accs.TryGetValue(id, out var a) ? a[0] + " — " + (isAr ? a[1] : a[2]) : id.ToString();
     var totD = Model.Lines.Sum(l => l.Debit); var totC = Model.Lines.Sum(l => l.Credit);
+    // SourceType is a stored CODE ("SalesInvoice", "Receipt"…); the badge reads it in the screen's language.
+    string SourceName(string s) => !isAr ? System.Text.RegularExpressions.Regex.Replace(s, "(?<=[a-z])(?=[A-Z])", " ") : s switch
+    {
+        "Inventory" => "حركة مخزون", "SalesInvoice" => "فاتورة بيع", "Receipt" => "سند قبض", "Payment" => "سند دفع",
+        "Reversal" => "عكس قيد", "OpeningStock" => "رصيد افتتاحي للمخزون", "PurchaseInvoice" => "فاتورة شراء",
+        "WorkOrder" => "أمر تشغيل", "SalesReturn" => "مرتجع مبيعات", "PurchaseReturn" => "مرتجع مشتريات",
+        "PosRefund" => "استرداد كاشير", "PosTip" => "بقشيش كاشير", "PosShiftClose" => "إغلاق وردية", "PosShiftCashMovement" => "حركة نقدية في وردية",
+        "PosLoyaltyDeferral" => "تأجيل نقاط الولاء", "HospitalBill" => "فاتورة مستشفى", "HospitalPayment" => "دفعة مستشفى",
+        "HospitalClaimPosting" => "ترحيل مطالبة تأمين", "StockWriteOff" => "إعدام مخزون", "StockTransfer" => "تحويل مخزني",
+        "StockReconcile" => "تسوية مخزون", "Assembly" => "تجميع", "Transfer" => "تحويل نقدي", "Manual" => "قيد يدوي",
+        "Payroll" => "مسير الرواتب", "FxRevaluation" => "إعادة تقييم العملات", "FxRevaluationReversal" => "عكس إعادة تقييم العملات",
+        "FixedAsset" => "أصل ثابت", "AssetMaintenance" => "صيانة أصل", "AssetCapitalization" => "رسملة أصل",
+        "EmployeeLoan" => "سلفة موظف", "FinalSettlement" => "تسوية نهاية خدمة", "GratuityProvision" => "مخصص مكافأة نهاية الخدمة",
+        "ChequeClearing" => "تحصيل شيك", "GiftCardIssue" => "إصدار بطاقة هدية", "LandedCost" => "تكاليف الاستيراد",
+        "ProjectAdvance" => "دفعة مقدمة لمشروع", "ProjectLabor" => "عمالة مشروع",
+        _ => s,
+    };
     string StatusBadge(string s) => s switch { "Posted" => "success", "Reversed" => "dark", "Draft" => "secondary", _ => "warning" };
 }
 <div class="d-flex flex-column flex-column-fluid">
@@ -80,7 +97,7 @@
                         </div>
                         @if (!string.IsNullOrEmpty(Model.SourceType))
                         {
-                            <span class="badge badge-primary fs-7 fw-bold px-4 py-2 flex-shrink-0"><i class="ki-outline ki-abstract-26 fs-6 text-white me-1"></i>@Localizer["Source"]: @Model.SourceType #@Model.SourceId</span>
+                            <span class="badge badge-primary fs-7 fw-bold px-4 py-2 flex-shrink-0"><i class="ki-outline ki-abstract-26 fs-6 text-white me-1"></i>@Localizer["Source"]: @SourceName(Model.SourceType!)@(Model.SourceId.HasValue ? " #" + Model.SourceId : "")</span>
                         }
                     </div>
                 </div>

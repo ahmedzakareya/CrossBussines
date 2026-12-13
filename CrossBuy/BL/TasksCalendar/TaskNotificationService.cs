@@ -35,7 +35,8 @@ namespace CrossBuy.BL.TasksCalendar
 	//   * A recipient must be an ACTIVE employee of the SAME company as the task. Company is read from
 	//     the TASK ROW, never from a caller-supplied value.
 	//   * A recipient must stand in a real relationship to the task: assignee, previous assignee, or
-	//     creator. Those are the people the task itself authorizes; nobody else is notified by this
+	//     creator — and, for outcome events, a recorded FOLLOWER (§10.3; following needed Read on the task).
+	//     Those are the people the task itself authorizes; nobody else is notified by this
 	//     service, so it cannot become a way to push a task's title to an arbitrary employee.
 	//   * The ACTOR is never notified of their own action.
 	//
@@ -56,9 +57,15 @@ namespace CrossBuy.BL.TasksCalendar
 		public const string Reopened = "task_reopened";
 		public const string Cancelled = "task_cancelled";
 		public const string Escalated = "task_escalated";
+		public const string QueuedForTeam = "task_queued_for_team";
+		public const string HandoverRequested = "task_handover_requested";
+		public const string HandoverAccepted = "task_handover_accepted";
+		public const string HandoverDeclined = "task_handover_declined";
+		public const string HandoverWithdrawn = "task_handover_withdrawn";
 
 		public static readonly IReadOnlyList<string> All =
-			new[] { Assigned, Reassigned, DueDateChanged, BecameOverdue, Completed, Reopened, Cancelled, Escalated };
+			new[] { Assigned, Reassigned, DueDateChanged, BecameOverdue, Completed, Reopened, Cancelled, Escalated, QueuedForTeam,
+				HandoverRequested, HandoverAccepted, HandoverDeclined, HandoverWithdrawn };
 	}
 
 	/// The outcome of one notification attempt — auditable, and honest about what actually happened.
@@ -101,11 +108,27 @@ namespace CrossBuy.BL.TasksCalendar
 		// resolves the manager (company-checked) and passes it in; this method does not guess one.
 		Task<IReadOnlyList<TaskNotificationOutcome>> TaskEscalatedAsync(
 			int taskId, DateTime dueUtc, int managerEmployeeId, CancellationToken ct = default);
+
+		// A task entered a team's queue with nobody picked. EVERY member of that team (and its lead) is told,
+		// so one of them claims it. The team must be the task's own team (task.AssigneeTeamId) and of the
+		// task's company; members are read here from the team, never passed in by the caller.
+		Task<IReadOnlyList<TaskNotificationOutcome>> TaskQueuedForTeamAsync(
+			int taskId, int? actorEmployeeId, Guid correlationId, CancellationToken ct = default);
+
+		// A handover step (design 4b). Recipients are read from the TaskHandovers ROW, never passed in:
+		//   requested → the receiver; accepted/declined → the holder and the requester; withdrawn → the receiver.
+		Task<IReadOnlyList<TaskNotificationOutcome>> TaskHandoverAsync(
+			int handoverId, string kind, int? actorEmployeeId, Guid correlationId, CancellationToken ct = default);
 	}
 
 	public sealed class TaskNotificationService : ITaskNotificationService
 	{
 		private const string Category = "Tasks";
+		internal static readonly HashSet<string> FollowerKinds = new(StringComparer.Ordinal)
+		{
+			TaskNotificationKinds.Completed, TaskNotificationKinds.Reopened, TaskNotificationKinds.Cancelled,
+			TaskNotificationKinds.Reassigned, TaskNotificationKinds.DueDateChanged,
+		};
 		private const string SourceModule = "Tasks";
 
 		private readonly CrossDbContext _db;
@@ -197,6 +220,62 @@ namespace CrossBuy.BL.TasksCalendar
 				titleAr: "تصعيد مهمة متأخرة", titleEn: "An overdue task was escalated to you",
 				body: t => (Ar: t.Title, En: t.TitleEn ?? t.Title), ct: ct);
 
+		public async Task<IReadOnlyList<TaskNotificationOutcome>> TaskQueuedForTeamAsync(
+			int taskId, int? actorEmployeeId, Guid correlationId, CancellationToken ct = default)
+		{
+			// The team is read from the TASK ROW and must belong to the task's company. Members come from the
+			// team rows of that same company: a member row pointing at another company's team is ignored.
+			var head = await _db.TaskItems.AsNoTracking()
+				.Where(t => t.ID == taskId)
+				.Select(t => new { t.CompanyId, t.AssigneeTeamId, t.AssigneeEmployeeId })
+				.FirstOrDefaultAsync(ct);
+			if (head == null || head.AssigneeTeamId is not int teamId || head.AssigneeEmployeeId > 0)
+				return Array.Empty<TaskNotificationOutcome>();
+			var team = await _db.TaskTeams.AsNoTracking()
+				.Where(t => t.ID == teamId && t.CompanyId == head.CompanyId && t.IsActive)
+				.Select(t => new { t.LeadEmployeeId, t.NameAr, t.NameEn })
+				.FirstOrDefaultAsync(ct);
+			if (team == null) return Array.Empty<TaskNotificationOutcome>();
+			var members = await _db.TaskTeamMembers.AsNoTracking()
+				.Where(m => m.TeamId == teamId && m.CompanyId == head.CompanyId)
+				.Select(m => m.EmployeeId).ToListAsync(ct);
+			if (team.LeadEmployeeId is int lead && lead > 0) members.Add(lead);
+
+			return await SendAsync(taskId, TaskNotificationKinds.QueuedForTeam, actorEmployeeId, correlationId,
+				recipients: _ => members,
+				// Per queue entry: a task sent back to the same queue later is a new fact and notifies again;
+				// a retry of the same entry (same correlation) does not.
+				occurrence: _ => $"queued:{teamId}:{correlationId:N}",
+				titleAr: "مهمة جديدة في طابور فريقك", titleEn: "A new task is waiting in your team queue",
+				body: t => (Ar: $"{team.NameAr}: {t.Title}", En: $"{team.NameEn ?? team.NameAr}: {t.TitleEn ?? t.Title}"), ct: ct);
+		}
+
+		public async Task<IReadOnlyList<TaskNotificationOutcome>> TaskHandoverAsync(
+			int handoverId, string kind, int? actorEmployeeId, Guid correlationId, CancellationToken ct = default)
+		{
+			var h = await _db.TaskHandovers.AsNoTracking().FirstOrDefaultAsync(x => x.ID == handoverId, ct);
+			if (h == null) return Array.Empty<TaskNotificationOutcome>();
+			// The handover's company must be the task's: SendAsync reads the company from the task row.
+			if (!await _db.TaskItems.AsNoTracking().AnyAsync(t => t.ID == h.TaskId && t.CompanyId == h.CompanyId, ct))
+				return Array.Empty<TaskNotificationOutcome>();
+			var (who, ar, en) = kind switch
+			{
+				TaskNotificationKinds.HandoverRequested => (new[] { h.ToEmployeeId }, "طُلب منك استلام مهمة", "You are asked to take over a task"),
+				TaskNotificationKinds.HandoverAccepted => (new[] { h.FromEmployeeId, h.RequestedByEmployeeId }, "قُبل تسليم المهمة", "The handover was accepted"),
+				TaskNotificationKinds.HandoverDeclined => (new[] { h.FromEmployeeId, h.RequestedByEmployeeId }, "اعتُذر عن استلام المهمة", "The handover was declined"),
+				TaskNotificationKinds.HandoverWithdrawn => (new[] { h.ToEmployeeId }, "سُحب طلب تسليم مهمة", "A handover request was withdrawn"),
+				_ => (Array.Empty<int>(), "", ""),
+			};
+			if (who.Length == 0) return Array.Empty<TaskNotificationOutcome>();
+			return await SendAsync(h.TaskId, kind, actorEmployeeId, correlationId,
+				recipients: _ => who,
+				occurrence: _ => $"handover:{h.ID}",
+				titleAr: ar, titleEn: en,
+				body: t => kind == TaskNotificationKinds.HandoverDeclined && !string.IsNullOrEmpty(h.DecisionReason)
+					? (Ar: $"{t.Title} — {h.DecisionReason}", En: $"{t.TitleEn ?? t.Title} — {h.DecisionReason}")
+					: (Ar: t.Title, En: t.TitleEn ?? t.Title), ct: ct);
+		}
+
 		// -------------------------------------------------------------------------------------
 		// the one path every notification goes through
 		// -------------------------------------------------------------------------------------
@@ -224,8 +303,17 @@ namespace CrossBuy.BL.TasksCalendar
 			var now = TaskCalendarTime.UtcNow();
 			var (bodyAr, bodyEn) = body(task);
 
+			// FOLLOWERS (Tasks hub §10.3) hear about the outcome-changing events only, never the assignee's own
+			// working notices (assigned, overdue, queued, handover). A follower is a relationship the task records
+			// (EntityFollowers, company of the TASK ROW) and still passes the active-employee check below.
+			var all = recipients(task).ToList();
+			if (FollowerKinds.Contains(kind))
+				all.AddRange(await _db.EntityFollowers.AsNoTracking()
+					.Where(f => f.CompanyId == companyId && f.EntityType == TaskCalendarEntityCodes.Task && f.EntityId == taskId)
+					.OrderBy(f => f.ID).Select(f => f.EmployeeId).Take(30).ToListAsync(ct));
+
 			// Distinct: a task whose assignee IS its creator must not be told twice by one event.
-			foreach (var recipientId in recipients(task).Where(r => r > 0).Distinct())
+			foreach (var recipientId in all.Where(r => r > 0).Distinct())
 			{
 				var dedupKey = DedupKey(companyId, taskId, kind, recipientId, occurrenceKey);
 
@@ -256,9 +344,8 @@ namespace CrossBuy.BL.TasksCalendar
 					bodyAr: bodyAr, bodyEn: bodyEn,
 					type: kind,
 					refId: taskId,
-					// A stable relative path, NOT a final UI route: Tasks has no per-task screen today, so
-					// inventing /Tasks/Details/{id} would ship a dead link. The list + query is honest and
-					// survives whatever detail route is added later.
+					// A stable relative path: TasksController.Index turns ?taskId=N into a redirect to
+					// /Tasks/Detail/N, which runs its own per-row gate.
 					url: DeepLink(taskId),
 					companyId: companyId,
 					actorEmployeeId: actorEmployeeId,

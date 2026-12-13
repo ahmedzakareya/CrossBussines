@@ -154,7 +154,7 @@ namespace CrossBuy.BL
             // ---- the task itself. Company comes from the ROW (TaskItem.CompanyId), never the request. ----
             var task = await _db.TaskItems.AsNoTracking()
                 .Where(t => t.ID == taskId)
-                .Select(t => new { t.CompanyId, t.AssigneeEmployeeId, t.CreatedByEmployeeId, t.EntityType, t.EntityId })
+                .Select(t => new { t.CompanyId, t.AssigneeEmployeeId, t.CreatedByEmployeeId, t.EntityType, t.EntityId, t.AssigneeTeamId })
                 .FirstOrDefaultAsync(cancellationToken);
 
             // Absent and other-company answer identically — ids cannot be probed.
@@ -165,7 +165,11 @@ namespace CrossBuy.BL
             // A task about a SalesInvoice must not become a way to read that invoice's existence to someone
             // who may not see it. Asked through IPlatformPermissionProvider so the answer comes from the
             // owning module rather than being re-derived here.
-            if (task.EntityType != null && task.EntityId is > 0)
+            // A recurring-task definition (TaskRecurrence) is the exception: it is the Tasks module's own setting,
+            // its occurrences ARE the work, and it hides nothing the occurrence does not already show — so the
+            // occurrence is governed by its own row rule alone (Tasks hub §10.11 fix, 2026-12-13).
+            if (task.EntityType != null && task.EntityId is > 0
+                && !string.Equals(task.EntityType, CrossBuy.BL.Platform.EntityRegistry.TaskRecurrence, StringComparison.Ordinal))
             {
                 var decision = await _permissions().CanAsync(
                     context, task.EntityType, task.EntityId.Value, PlatformActions.View, cancellationToken);
@@ -220,7 +224,27 @@ namespace CrossBuy.BL
                 managesAssignee = team.Contains(task.AssigneeEmployeeId);
             }
 
-            bool related = isAssignee || isCreator || managesAssignee;
+            // ---- Tasks Hub: the task's TEAM ----
+            // A member of the team a task is assigned to may READ it (that is how a queue is seen) and is
+            // where a Claim starts; the claim itself is checked again on the row by TaskAssignmentService.
+            // The team's LEAD may also reassign and assign within it. Membership comes from
+            // TaskTeamMembership, the same rule the list predicate reads, so the two cannot disagree.
+            bool isTeamMember = false, leadsTeam = false;
+            if (task.AssigneeTeamId is int taskTeamId && taskTeamId > 0)
+            {
+                isTeamMember = await CrossBuy.BL.TasksHub.TaskTeamMembership
+                    .TeamIdsOf(_db, context.CompanyId, me).AnyAsync(id => id == taskTeamId, cancellationToken);
+                if (isTeamMember)
+                    leadsTeam = await CrossBuy.BL.TasksHub.TaskTeamMembership
+                        .LeadsAsync(_db, context.CompanyId, taskTeamId, me, cancellationToken);
+            }
+
+            // ---- Tasks Hub 4b: the receiver of a PENDING handover may READ the task to decide. Nothing else:
+            // until they accept, the task is not theirs. Same set the list predicate reads (TaskHandoverAccess).
+            bool isOfferedHandover = !isAssignee && await CrossBuy.BL.TasksHub.TaskHandoverAccess
+                .PendingTaskIdsFor(_db, context.CompanyId, me).AnyAsync(id => id == taskId, cancellationToken);
+
+            bool related = isAssignee || isCreator || managesAssignee || isTeamMember || isOfferedHandover;
 
             // ---- SHF-85: source-explicit entrance, READ only ----
             //
@@ -248,17 +272,21 @@ namespace CrossBuy.BL
             // employee could read every task, and preserving that for a named task would mean the module's
             // first record-level rule did nothing. Module-level questions stay open (above); a specific
             // task requires being related to it.
-            if (bootstrapOpen) return related;
+            // Team membership opens READ only; every write still needs a personal relationship (or the lead).
+            bool readOnlyRelation = isTeamMember || isOfferedHandover;
+            if (bootstrapOpen) return action == TasksActions.Read ? related : (related && (!readOnlyRelation || isAssignee || isCreator || managesAssignee || leadsTeam));
 
             return action switch
             {
                 TasksActions.Read => related,
-                TasksActions.Edit => isAssignee || isCreator || managesAssignee,
+                TasksActions.Edit => isAssignee || isCreator || managesAssignee || leadsTeam,
                 // Completing/reopening requires access to THAT task — the assignee, its creator, or a manager.
-                TasksActions.Complete or TasksActions.Reopen => related,
+                // A plain team member must CLAIM a queued task before completing it, so team membership
+                // alone does not complete; the assignee, creator, manager or team lead can.
+                TasksActions.Complete or TasksActions.Reopen => isAssignee || isCreator || managesAssignee || leadsTeam,
                 // Reassign is supervisory: creator or manager, never the assignee handing their work on.
-                TasksActions.Reassign => isCreator || managesAssignee,
-                TasksActions.Assign => isCreator || managesAssignee,
+                TasksActions.Reassign => isCreator || managesAssignee || leadsTeam,
+                TasksActions.Assign => isCreator || managesAssignee || leadsTeam,
                 TasksActions.Manage => false,
                 _ => false,
             };

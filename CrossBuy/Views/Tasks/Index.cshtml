@@ -47,7 +47,7 @@
        DEFAULT priority and Low is below it: neither is something to flag, and colouring them
        spent the palette on the two values that mean "nothing special". Medium was info, which
        also collided with the In-progress status one column over. *@
-    Func<string, string> pc = p => p switch { "Urgent" => "danger", "High" => "warning", _ => "secondary" };
+    Func<string, string> pc = p => p switch { "Urgent" => "danger", "High" => "primary", _ => "secondary" };
     // The marker rides a solid dot of its family so the mark itself can be white - see the
     // .cb-glyph block in crossbuy-brand.css for the measurements. Urgent keeps its filled
     // triangle; it is a text glyph, and the dot carries it exactly as it carries an icon.
@@ -64,7 +64,7 @@
        is the definition of normal, and it was wearing the BRAND colour, which is identity and
        not a state. Overdue overrides all of this with danger, further down. *@
     Func<string, string> sc = s => s switch { "InProgress" => "info", "Done" => "success", _ => "secondary" };
-    Func<int, string> progColor = pct => pct >= 100 ? "success" : pct >= 60 ? "primary" : pct >= 30 ? "info" : pct > 0 ? "warning" : "secondary";
+    Func<int, string> progColor = pct => pct >= 100 ? "success" : pct >= 60 ? "primary" : pct > 0 ? "info" : "secondary";
     // Metronic design tokens, not invented hex: the ring inherits whatever the brand stylesheet
     // defines for these semantic roles, so it can never drift from the Inventory palette.
     Func<DateTime, string> tfmt = d => isAr ? d.ToString("hh:mm tt", System.Globalization.CultureInfo.GetCultureInfo("ar")) : d.ToString("hh:mm tt");
@@ -94,9 +94,9 @@
             int d = (int)Math.Ceiling(late.TotalDays); return (T($"{DayTxt(d)} late", $"-{d}d late"), "danger");
         }
         var hrs = (due - now2).TotalHours;
-        if (hrs < 24) { int h = (int)Math.Ceiling(hrs); return (T(HourTxt(h), $"{h}h"), "warning"); }
+        if (hrs < 24) { int h = (int)Math.Ceiling(hrs); return (T(HourTxt(h), $"{h}h"), "primary"); }
         int days = (int)Math.Ceiling(hrs / 24);
-        return (T(DayTxt(days), $"{days}d"), days <= 3 ? "warning" : "success");
+        return (T(DayTxt(days), $"{days}d"), days <= 3 ? "primary" : "success");
     }
     Func<string, string> initials = n => { n = (n ?? "").Trim(); if (n.Length == 0) return "—"; var parts = n.Split(' ', StringSplitOptions.RemoveEmptyEntries); return parts.Length >= 2 ? $"{parts[0][0]}{parts[1][0]}" : n.Substring(0, Math.Min(2, n.Length)); };
     Func<string, string> photoSrc = p => string.IsNullOrWhiteSpace(p) ? Url.Content("~/Backend-assets/media/svg/avatars/blank.svg") : Url.Content("~" + p.Replace("\\", "/"));
@@ -130,9 +130,19 @@
             <li class="breadcrumb-item text-muted">@(scope == "all" ? T("كل المهام", "All tasks") : T("مهامي", "My tasks"))</li>
         </ul>
     </div>
-    <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#taskModal" onclick="cbTaskNew()">
-        <i class="ki-outline ki-plus fs-2"></i>@T("مهمة جديدة", "New task")
-    </button>
+    <div class="d-flex align-items-center gap-2">
+        @await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+            CrossBuy.BL.Platform.Ai.Pages.TasksPage.PageKey,
+            T("مهامي", "My tasks"),
+            Url.Action("AiReport", "Tasks")!,
+            Url.Action("AiActions", "Tasks")!,
+            Url.Action("AiPlan", "Tasks")!,
+            Url.Action("AiRun", "Tasks")!,
+            Url.Action("AiChat", "Tasks")!))
+        <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#taskModal" onclick="cbTaskNew()">
+            <i class="ki-outline ki-plus fs-2"></i>@T("مهمة جديدة", "New task")
+        </button>
+    </div>
 </div></div>
 <!--end::Toolbar-->
 

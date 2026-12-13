@@ -16,7 +16,7 @@
        look and behave exactly as before. *@
     Func<string,string,string,string> pill = (key,ar,en) => $"<li class=\"nav-item\"><a href=\"{Url.Action("Reports","Tasks",new{r=key})}\" class=\"nav-link {(r==key?"active":"")}\">{(isAr?ar:en)}</a></li>";
     Func<string, string> pl = p => p switch { "Low" => T("منخفضة","Low"), "High" => T("عالية","High"), "Urgent" => T("عاجلة","Urgent"), _ => T("عادية","Normal") };
-    Func<string, string> pc = p => p switch { "Low" => "secondary", "High" => "warning", "Urgent" => "danger", _ => "primary" };
+    Func<string, string> pc = p => p switch { "Low" => "secondary", "High" => "info", "Urgent" => "danger", _ => "primary" };
 }
 
 <!--begin::Toolbar-->
@@ -39,6 +39,7 @@
             @Html.Raw(pill("summary","ملخّص المهام","Summary"))
             @Html.Raw(pill("overdue","المتأخرة","Overdue"))
             @Html.Raw(pill("productivity","إنتاجية الموظفين","Productivity"))
+            @Html.Raw(pill("teams","إنتاجية الفرق","Team productivity"))
             @Html.Raw(pill("cost-project","تكلفة المشاريع","Project cost"))
             @Html.Raw(pill("cost-wo","تكلفة أوامر التشغيل","WO cost"))
             @Html.Raw(pill("billable","الساعات القابلة للفوترة","Billable per customer"))
@@ -115,6 +116,77 @@
                     @foreach (var x in rows) { <tr><td class="fw-bold text-gray-800">@x.Employee</td><td class="text-end fw-bold">@x.Hours.ToString("0.##")</td><td class="text-end">@x.Completed</td><td class="text-end text-muted">@x.Open</td></tr> }
                 </tbody>
             </table>
+        }
+        else if (r == "teams")
+        {
+            var areas = ViewBag.Areas as List<CrossBuy.BL.TasksHub.TeamProductivityRow> ?? new();
+            var teams = ViewBag.Teams as List<CrossBuy.BL.TasksHub.TeamProductivityRow> ?? new();
+            var prev = ((DateTime From, DateTime To))ViewBag.Prev;
+            @* The delta reads against the previous period of the same length: up is the brand primary, down is danger. *@
+            Func<CrossBuy.BL.TasksHub.TeamProductivityRow, Microsoft.AspNetCore.Html.IHtmlContent> delta = x =>
+                new Microsoft.AspNetCore.Html.HtmlString(x.DeltaDone == 0
+                    ? "<span class=\"badge badge-light fs-8\">0</span>"
+                    : $"<span class=\"badge {(x.DeltaDone > 0 ? "badge-light-primary" : "badge-light-danger")} fs-8\" dir=\"ltr\">{(x.DeltaDone > 0 ? "+" : "−")}{Math.Abs(x.DeltaDone)}</span>");
+            <form method="get" asp-action="Reports" class="d-flex align-items-end flex-wrap gap-3 mb-2"><input type="hidden" name="r" value="teams" />
+                <div><label class="form-label fs-8 text-muted mb-1">@T("من","From")</label>
+                    <div class="position-relative">
+                        <i class="ki-outline ki-calendar-8 fs-3 position-absolute top-50 translate-middle-y ms-3 text-primary"></i>
+                        <input type="text" name="from" id="rep_from" value="@from" class="form-control form-control-solid ps-10 w-160px" autocomplete="off" />
+                    </div>
+                </div>
+                <div><label class="form-label fs-8 text-muted mb-1">@T("إلى","To")</label>
+                    <div class="position-relative">
+                        <i class="ki-outline ki-calendar-8 fs-3 position-absolute top-50 translate-middle-y ms-3 text-primary"></i>
+                        <input type="text" name="to" id="rep_to" value="@to" class="form-control form-control-solid ps-10 w-160px" autocomplete="off" />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary"><i class="ki-outline ki-magnifier fs-5"></i>@T("عرض","Show")</button>
+            </form>
+            <div class="text-muted fs-8 mb-6">
+                @T("المنجَز يُعدّ في الفترة المختارة ويُقارَن بالفترة السابقة لها بنفس الطول","Done is counted in the chosen period and compared with the period of the same length before it")
+                (<span dir="ltr">@prev.From.ToString("yyyy-MM-dd") → @prev.To.ToString("yyyy-MM-dd")</span>).
+                @T("المفتوح والمتأخر وغير المستلَم صورة للوضع الآن.","Open, overdue and unclaimed are a snapshot of now.")
+            </div>
+
+            foreach (var (title, rows, isTeam) in new[] { (T("حسب مجال العمل","By work area"), areas, false), (T("حسب الفريق","By team"), teams, true) })
+            {
+                <h3 class="fs-5 fw-bold text-gray-900 mb-3 @(isTeam ? "mt-10" : "")">@title</h3>
+                <table class="table table-row-bordered align-middle gy-3 fs-7" data-cb-pager="25">
+                    <thead><tr class="text-gray-500 fw-bold fs-8 text-uppercase cb-thead-rule">
+                        <th>@(isTeam ? T("الفريق","Team") : T("المجال","Area"))</th>
+                        @if (isTeam) { <th class="w-100px text-end">@T("الأعضاء","Members")</th> }
+                        <th class="w-150px text-end">@T("المنجَز","Done")</th>
+                        <th class="w-125px text-end">@T("في الميعاد","On time")</th>
+                        <th class="w-125px text-end">@T("متوسط الساعات","Avg hours")</th>
+                        <th class="w-100px text-end">@T("مفتوحة","Open")</th>
+                        <th class="w-100px text-end">@T("متأخرة","Overdue")</th>
+                        <th class="w-125px text-end">@T("غير مستلَمة","Unclaimed")</th>
+                        @if (isTeam) { <th class="w-125px text-end">@T("استلمها الأعضاء","Claimed")</th><th class="w-125px text-end">@T("وزّعها النظام","Auto-handed")</th> }
+                    </tr></thead>
+                    <tbody>
+                        @if (!rows.Any()) { <tr><td colspan="@(isTeam ? 10 : 7)" class="text-center text-muted py-10">@(isTeam ? T("لا فرق معرّفة","No teams defined") : T("لا بيانات في الفترة","No data in this period"))</td></tr> }
+                        @foreach (var x in rows)
+                        {
+                            <tr>
+                                <td class="fw-bold text-gray-800 text-nowrap">@(isAr ? x.NameAr : x.NameEn)</td>
+                                @if (isTeam) { <td class="text-end text-muted">@x.Members</td> }
+                                <td class="text-end"><span class="fw-bold text-gray-900 me-2">@x.Done</span>@delta(x)</td>
+                                <td class="text-end">@(x.OnTimePct is int p ? p + "%" : "—")</td>
+                                <td class="text-end text-muted" dir="ltr">@(x.AvgHours is null ? "—" : x.AvgHours < 0.1m ? "< 0.1" : x.AvgHours.Value.ToString("0.#"))</td>
+                                <td class="text-end">@x.Open</td>
+                                <td class="text-end">@if (x.Overdue > 0) { <span class="badge badge-light-danger">@x.Overdue</span> } else { <span class="text-muted">0</span> }</td>
+                                <td class="text-end">@if (x.Unclaimed > 0) { <span class="badge badge-light-info">@x.Unclaimed</span> } else { <span class="text-muted">0</span> }</td>
+                                @if (isTeam)
+                                {
+                                    <td class="text-end">@if (x.Claimed > 0) { <span class="badge badge-light-primary">@x.Claimed</span> } else { <span class="text-muted">0</span> }</td>
+                                    <td class="text-end">@if (x.AutoHanded > 0) { <span class="badge badge-light-dark">@x.AutoHanded</span> } else { <span class="text-muted">0</span> }</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            }
+            <div class="text-muted fs-8 mt-2">@T("المنجَز لا يشمل المهام التي أُغلقت بلا عمل (إلغاء، تحويل لموظف آخر). غير المستلَمة: في طابور الفريق ولم يأخذها أحد بعد. استلمها الأعضاء: أخذها عضو من الطابور بنفسه في الفترة. وزّعها النظام: أسندها النظام بالدور، بعد يوم كامل بلا مستلم أو بزر «وزّع الطابور الآن».","Done excludes tasks closed without work (cancelled, handed to someone else). Unclaimed: in the team queue, not yet taken by anyone. Claimed: a member took it from the queue in the period. Auto-handed: the system assigned it in turn, after a full day with no taker or from the 'Hand out now' button.")</div>
         }
         else if (r == "cost-project" || r == "cost-wo")
         {

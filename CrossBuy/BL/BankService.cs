@@ -36,7 +36,8 @@ namespace CrossBuy.BL
 	{
 		private readonly CrossDbContext _context;
 		private readonly IJournalEntryService _journals;
-		public BankService(CrossDbContext context, IJournalEntryService journals, ICurrencyRounding? rounding = null) { _context = context; _journals = journals; _rounding = rounding; }
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Platform Kernel (optional: hand-built test instances pass none)
+		public BankService(CrossDbContext context, IJournalEntryService journals, CrossBuy.BL.Platform.IBusinessEventService? events = null, ICurrencyRounding? rounding = null) { _context = context; _journals = journals; _events = events; _rounding = rounding; }
 
 		// The company's FUNCTIONAL currency decimals (KWD 3), set by UseCompanyAsync at the top of every public
 		// method below. It was a fixed 2, which cut the fils off every amount this service posts or reports.
@@ -74,18 +75,44 @@ namespace CrossBuy.BL
 			await UseCompanyAsync(companyId);
 			if (fromGlAccountId == toGlAccountId) return (false, "You cannot transfer to the same account");
 			if (amount <= 0) return (false, "The amount must be greater than zero");
-			var (ok, err, _) = await _journals.CreateAndPostAsync(new JournalEntryInput
+			// The entry and its durable fact share one fate (own transaction, or the caller's).
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
+			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
 				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "Transfer",
 				Description = "تحويل نقدي بين الحسابات" + (string.IsNullOrWhiteSpace(notes) ? "" : $" — {notes}"),
 				DescriptionEn = "Internal cash transfer",
 				Lines = new List<JournalLineInput>
 				{
-					new() { AccountId = toGlAccountId, Debit = R(amount), Credit = 0, Description = "تحويل وارد" },
-					new() { AccountId = fromGlAccountId, Debit = 0, Credit = R(amount), Description = "Outgoing transfer" },
+					new() { AccountId = toGlAccountId, Debit = R(amount), Credit = 0, Description = "تحويل وارد", DescriptionEn = "Incoming transfer" },
+					new() { AccountId = fromGlAccountId, Debit = 0, Credit = R(amount), Description = "تحويل صادر", DescriptionEn = "Outgoing transfer" },
 				},
 			}, userId);
-			return (ok, err);
+			if (!ok || entry == null) return (ok, err);
+			if (_events != null)
+			{
+				var accts = await _context.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && (a.ID == fromGlAccountId || a.ID == toGlAccountId))
+					.Select(a => new { a.ID, a.Code, a.Name, a.NameEn }).ToListAsync();
+				string? Ar(int id) { var a = accts.FirstOrDefault(x => x.ID == id); return a == null ? null : a.Code + " " + a.Name; }
+				string? En(int id) { var a = accts.FirstOrDefault(x => x.ID == id); return a == null ? null : a.Code + " " + (string.IsNullOrWhiteSpace(a.NameEn) ? a.Name : a.NameEn); }
+				await _events.RecordAsync(new CrossBuy.Models.Platform.BusinessEventRecord
+				{
+					EntityCode = CrossBuy.BL.Platform.EntityRegistry.JournalEntry,
+					EntityId = entry.ID,
+					EventType = CrossBuy.BL.Platform.JournalEntryEvents.CashTransferred,
+					PayloadVersion = CrossBuy.Models.Platform.CashTransferPayload.Version,
+					Visibility = CrossBuy.Models.Platform.BusinessEventVisibility.Confidential,   // a money figure, like the other entry events
+					DedupKey = $"JournalEntry.CashTransferred:{entry.ID}",
+					Payload = new CrossBuy.Models.Platform.CashTransferPayload
+					{
+						JournalNumber = entry.EntryNo, Amount = R(amount),
+						FromAccount = Ar(fromGlAccountId), ToAccount = Ar(toGlAccountId),
+						FromAccountEn = En(fromGlAccountId), ToAccountEn = En(toGlAccountId),
+					},
+				});
+			}
+			await tx.CommitAsync();
+			return (true, null);
 		}
 
 		public async Task<(BankAccount? bank, decimal bookBalance, List<ReconLine> lines)> GetReconciliationViewAsync(int companyId, int bankAccountId, DateTime asOf)
@@ -133,12 +160,30 @@ namespace CrossBuy.BL
 				StatementBalance = R(statementBalance), BookBalance = bookBalance, ClearedBalance = clearedBalance,
 				Difference = diff, Status = diff == 0 ? "Reconciled" : "Pending", CreatedAt = DateTime.UtcNow,
 			};
+			// One transaction for the reconciliation, its lines and its fact (Tasks hub: the reconciliation is
+			// work done, and a difference opens a follow-up for the bank account).
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
 			_context.BankReconciliations.Add(recon);
 			await _context.SaveChangesAsync();
 
 			foreach (var id in cleared)
 				_context.BankReconciliationLines.Add(new BankReconciliationLine { BankReconciliationId = recon.ID, JournalEntryLineId = id, Cleared = true });
 			await _context.SaveChangesAsync();
+			if (_events != null)
+				await _events.RecordAsync(new CrossBuy.Models.Platform.BusinessEventRecord
+				{
+					EntityCode = CrossBuy.BL.Platform.EntityRegistry.BankReconciliation, EntityId = recon.ID,
+					EventType = CrossBuy.BL.Platform.Orchestration.BankReconciliationEvents.Completed,
+					PayloadVersion = CrossBuy.BL.Platform.Orchestration.BankReconciliationPayload.Version,
+					Visibility = CrossBuy.Models.Platform.BusinessEventVisibility.Confidential,
+					DedupKey = $"BankReconciliation.Completed:{recon.ID}",
+					Payload = new CrossBuy.BL.Platform.Orchestration.BankReconciliationPayload
+					{
+						BankAccountId = bankAccountId, BankName = bank.BankName, BankNameEn = bank.BankNameEn, StatementDate = recon.StatementDate,
+						StatementBalance = recon.StatementBalance, Difference = recon.Difference, Status = recon.Status,
+					},
+				});
+			await tx.CommitAsync();
 			return (true, null, recon.ID);
 		}
 

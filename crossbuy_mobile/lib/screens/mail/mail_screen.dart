@@ -12,6 +12,7 @@ import '../../theme/brand.dart';
 import '../../widgets/ui.dart';
 import '../calls/calls_screen.dart';
 import '../chat/chats_screen.dart';
+import '../tasks/tasks_screen.dart';
 
 // =====================================================================================================================
 // البريد — exactly the approved prototype (owner 2026-11-24 «تمام موافق»; design-output/executive-prototype,
@@ -412,6 +413,11 @@ class _MailReadScreenState extends State<MailReadScreen> {
             const SizedBox(width: 6),
             Expanded(child: _Btn(Lu.forward, L(context, 'تحويل', 'Forward'), onTap: () => _reply('Forward'))),
           ]),
+          const SizedBox(height: 6),
+          // «إنشاء مهمة» (Tasks hub §10.5, the prototype's task-new «من رسالة بريد»): the task keeps this message's
+          // link, never its content; the server accepts only a same-site path.
+          _Btn(Lu.listChecks, L(context, 'إنشاء مهمة', 'Create a task'), onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => TaskNewScreen(
+              title: m['subject'] as String?, sourceUrl: '/Comm/View/${widget.id}', sourceLabel: m['subject'] as String?)))),
         ],
       ]),
     );

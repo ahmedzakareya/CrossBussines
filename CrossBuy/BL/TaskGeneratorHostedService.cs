@@ -68,6 +68,61 @@ namespace CrossBuy.BL
 								using var scope = WorkerScope.ForCompany(_scopes, companyId);
 							var gen = scope.ServiceProvider.GetRequiredService<ITaskGeneratorService>();
 							var summary = await gen.RunAsync(companyId);
+
+							// Tasks hub state reconciles: work that is a STATE, not an event - an open order (§9.32), a discount
+							// waiting for a decision (§9.33), a claim batch to send or chase (§9.34), a delivery not yet billed
+							// (§9.35), a deal past its close date (§9.36). Each runs in its own try/catch: one failing must never stop the others, rule generation
+							// or the overdue sweep. A result equal to its empty value means nothing changed.
+							{
+								var db = scope.ServiceProvider.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>();
+								var orch = scope.ServiceProvider.GetRequiredService<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationService>();
+								var reconciles = new (string Name, Func<Task<object>> Run, object Empty)[]
+								{
+									("Order follow-ups", async () => await CrossBuy.BL.Platform.Orchestration.OrderFollowUpReconcile.RunAsync(db, orch, companyId, null, stoppingToken),
+										new CrossBuy.BL.Platform.Orchestration.OrderFollowUpResult(0, 0, 0)),
+									("Discount approvals", async () => await CrossBuy.BL.Platform.Orchestration.CrmDiscountApprovalReconcile.RunAsync(db, orch, companyId, null, stoppingToken),
+										new CrossBuy.BL.Platform.Orchestration.CrmDiscountApprovalResult(0, 0)),
+									("Claim batches", async () => await CrossBuy.BL.Platform.Orchestration.HospitalClaimBatchReconcile.RunAsync(db, orch, companyId, null, stoppingToken),
+										new CrossBuy.BL.Platform.Orchestration.HospitalClaimBatchResult(0, 0)),
+									("Delivery invoicing", async () => await CrossBuy.BL.Platform.Orchestration.DeliveryInvoicingReconcile.RunAsync(db, orch, companyId, null, stoppingToken),
+										new CrossBuy.BL.Platform.Orchestration.DeliveryInvoicingResult(0, 0)),
+									("Deals past close", async () => await CrossBuy.BL.Platform.Orchestration.CrmDealPastCloseReconcile.RunAsync(db, orch, companyId, null, stoppingToken),
+										new CrossBuy.BL.Platform.Orchestration.CrmDealPastCloseResult(0, 0)),
+									("VAT returns", async () => await CrossBuy.BL.Platform.Orchestration.VatReturnReconcile.RunAsync(db, orch, companyId, null, stoppingToken),
+										new CrossBuy.BL.Platform.Orchestration.VatReturnResult(0, 0)),
+									("POS sync conflicts", async () => await CrossBuy.BL.Platform.Orchestration.PosSyncConflictReconcile.RunAsync(db, orch, companyId, null, stoppingToken),
+										new CrossBuy.BL.Platform.Orchestration.PosSyncConflictResult(0, 0)),
+									("Period close", async () => await CrossBuy.BL.Platform.Orchestration.PeriodCloseReconcile.RunAsync(db, orch, companyId, null, stoppingToken),
+										new CrossBuy.BL.Platform.Orchestration.PeriodCloseResult(0, 0)),
+									("Lead first contact", async () => await CrossBuy.BL.Platform.Orchestration.CrmLeadFirstContactReconcile.RunAsync(db, orch, companyId, null, stoppingToken),
+										new CrossBuy.BL.Platform.Orchestration.CrmLeadFirstContactResult(0, 0)),
+									("Inbox replies", async () => await CrossBuy.BL.Platform.Orchestration.CrmConversationReplyReconcile.RunAsync(db, orch, companyId, null, stoppingToken),
+										new CrossBuy.BL.Platform.Orchestration.CrmConversationReplyResult(0, 0)),
+									("Ticket backfill", async () => await CrossBuy.BL.Platform.Orchestration.CrmTicketBackfill.RunAsync(db, orch, companyId, null, stoppingToken), 0),
+									("Shifts left open", async () => await CrossBuy.BL.Platform.Orchestration.PosShiftLeftOpenReconcile.RunAsync(db, orch, companyId, null, stoppingToken),
+										new CrossBuy.BL.Platform.Orchestration.PosShiftLeftOpenResult(0, 0)),
+									("Expiring stock", async () => await CrossBuy.BL.Platform.Orchestration.StockBatchExpiryReconcile.RunAsync(db, orch, companyId, null, stoppingToken),
+										new CrossBuy.BL.Platform.Orchestration.StockBatchExpiryResult(0, 0)),
+									("Kitchen restocks", async () => await CrossBuy.BL.Platform.Orchestration.KitchenRestockReconcile.RunAsync(db, orch, companyId, null, stoppingToken),
+										new CrossBuy.BL.Platform.Orchestration.KitchenRestockResult(0)),
+									("Recurring tasks", async () => await CrossBuy.BL.Platform.Orchestration.TaskRecurrenceReconcile.RunAsync(db, orch, companyId, null, stoppingToken),
+										new CrossBuy.BL.Platform.Orchestration.TaskRecurrenceResult(0)),
+								};
+								foreach (var (name, run, empty) in reconciles)
+								{
+									try
+									{
+										var result = await run();
+										if (!result.Equals(empty))
+											_log.LogInformation("{Reconcile} for company {CompanyId}: {Result}", name, companyId, result);
+									}
+									catch (Exception ex) when (ex is not OperationCanceledException)
+									{
+										_log.LogWarning(ex, "{Reconcile} reconcile failed for company {CompanyId}", name, companyId);
+										db.ChangeTracker.Clear();   // a failed save must not leak into the next reconcile
+									}
+								}
+							}
 							int total = summary.Values.Sum();
 							if (total > 0)
 								_log.LogInformation("Auto-tasks generated for company {CompanyId}: {Total} ({Detail})", companyId, total,

@@ -1,0 +1,127 @@
+@model int
+@{
+    @* FOLLOWERS (Tasks hub §10.3). One row in the Details card: the followers' photos, «تابِع / إلغاء المتابعة» for me
+       (Read on the task), and «إضافة متابع» for someone else (Edit on the task). A follower is told when the task is
+       completed, reopened, cancelled, reassigned or its due date moves. Data: window.cbTaskRel (see _TaskSubTasks). *@
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    int taskId = Model;
+}
+<style>
+    .fl-stack { display: inline-flex; align-items: center; }
+    .fl-stack > * { margin-inline-start: -6px; border: 2px solid #fff; }
+    .fl-stack > *:first-child { margin-inline-start: 0; }
+    .fl-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
+    .fl-err:empty { display: none; }
+</style>
+<div class="d-flex flex-stack py-2 border-bottom border-gray-300" id="flRow" data-task="@taskId">
+    <span class="text-muted fs-7 text-nowrap me-3">@T("المتابعون", "Followers")</span>
+    <div class="d-flex flex-wrap justify-content-end align-items-center gap-2">
+        <span id="flPeople" class="fl-stack"><span class="text-muted fs-8">…</span></span>
+        <button type="button" id="flMe" class="btn btn-sm btn-light-primary py-1 px-3 fs-8 d-none"></button>
+        <button type="button" id="flAdd" class="btn btn-icon btn-sm btn-light-primary w-25px h-25px d-none" title="@T("إضافة متابع", "Add a follower")"><i class="ki-outline ki-user-tick fs-7"></i></button>
+    </div>
+</div>
+
+<div class="modal fade" id="flModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered mw-500px">
+        <div class="modal-content">
+            <form id="flForm" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="modal-header py-4">
+                    <h3 class="modal-title fs-5">@T("متابعو المهمة", "Task followers")</h3>
+                    <div class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div>
+                </div>
+                <div class="modal-body">
+                    <div id="flList" class="mb-5"></div>
+                    <label class="form-label" for="flPick">@T("إضافة متابع", "Add a follower")</label>
+                    <select id="flPick" class="form-select form-select-solid" data-person-select
+                            data-person-ajax="/Tasks/SearchTaskPeople" data-searching="@T("جارٍ البحث…", "Searching…")" data-no-results="@T("لا أحد بهذا الاسم", "Nobody by that name")"
+                            data-placeholder="@T("ابحث بالاسم", "Search by name")"><option value=""></option></select>
+                    <div class="fl-err" data-fl-err="employeeId"></div>
+                    <div class="form-text mt-3">@T("يُبلَّغ المتابع عند اكتمال المهمة أو إعادة فتحها أو إلغائها أو تغيير مكلَّفها أو موعدها.", "A follower is told when the task is completed, reopened, cancelled, reassigned or its due date moves.")</div>
+                </div>
+                <div class="modal-footer py-4">
+                    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">@T("إغلاق", "Close")</button>
+                    <button type="submit" class="btn btn-sm btn-primary">@T("إضافة", "Add")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script>
+window.addEventListener('load', function () {
+    var AR = @(isAr ? "true" : "false");
+    function L(a, e) { return AR ? a : e; }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    var row = document.getElementById('flRow'), taskId = row.getAttribute('data-task');
+    var form = document.getElementById('flForm'), token = form.querySelector('input[name="__RequestVerificationToken"]').value;
+    var errBox = form.querySelector('[data-fl-err]'), meBtn = document.getElementById('flMe'), addBtn = document.getElementById('flAdd');
+    var state = null;
+    function av(p) { return window.cbTaskAv ? window.cbTaskAv(p) : '<span class="st-ini">' + esc(p.initials) + '</span>'; }
+
+    function paint(s) {
+        state = s;
+        document.getElementById('flPeople').innerHTML = s.followers.length
+            ? s.followers.slice(0, 6).map(av).join('') + (s.followers.length > 6 ? '<span class="st-ini">+' + (s.followers.length - 6) + '</span>' : '')
+            : '<span class="text-muted fs-8">' + L('لا متابعين', 'No followers') + '</span>';
+        meBtn.classList.remove('d-none');
+        meBtn.innerHTML = s.following ? '<i class="ki-outline ki-notification-bing fs-7"></i>' + L('إلغاء المتابعة', 'Unfollow') : '<i class="ki-outline ki-notification-on fs-7"></i>' + L('تابِع', 'Follow');
+        addBtn.classList.toggle('d-none', !s.canEdit);
+        document.getElementById('flList').innerHTML = s.followers.map(function (p) {
+            return '<div class="d-flex align-items-center gap-2 py-2 border-bottom border-gray-200">' + av(p) + '<span class="flex-grow-1" dir="auto">' + esc(p.name) + '</span>'
+                + ((s.canEdit || p.id === s.me) ? '<button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-8" data-unfollow="' + p.id + '" data-name="' + esc(p.name) + '">' + L('إزالة', 'Remove') + '</button>' : '') + '</div>';
+        }).join('');
+    }
+    function load(force) { window.cbTaskRel(force).then(paint).catch(function () { row.classList.add('d-none'); }); }
+    function post(employeeId, follow) {
+        var fd = new FormData(); fd.append('__RequestVerificationToken', token); fd.append('id', taskId); fd.append('follow', follow ? 'true' : 'false');
+        if (employeeId) fd.append('employeeId', employeeId);
+        return fetch('/Tasks/SetTaskFollower', { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+    }
+
+    meBtn.addEventListener('click', function () {
+        var follow = !state.following;
+        CB.confirmSave({ title: follow ? L('متابعة هذه المهمة؟', 'Follow this task?') : L('إلغاء متابعة هذه المهمة؟', 'Stop following this task?'),
+                         text: follow ? L('ستصلك إشعارات عند اكتمالها أو إعادة فتحها أو إلغائها أو تغيير مكلَّفها أو موعدها.', 'You will be told when it is completed, reopened, cancelled, reassigned or its due date moves.')
+                                      : L('لن تصلك إشعارات هذه المهمة بعد الآن.', 'You will no longer be told about this task.'),
+                         confirmText: L('حفظ', 'Save') })
+            .then(function (ok) { if (!ok) return;
+                post(null, follow).then(function (r) {
+                    if (!r.ok) { CB.toast.error(r.error || L('تعذّر الحفظ.', 'Could not save.')); return; }
+                    CB.toast.success(follow ? L('أصبحت متابعًا.', 'You are following.') : L('أُلغيت المتابعة.', 'You stopped following.'));
+                    load(true);
+                }).catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+            });
+    });
+    addBtn.addEventListener('click', function () {
+        errBox.textContent = ''; if (window.$) $('#flPick').val(null).trigger('change');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('flModal')).show();
+    });
+    document.getElementById('flList').addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-unfollow]'); if (!b) return;
+        var name = b.getAttribute('data-name');
+        CB.confirmSave({ title: L('إزالة المتابع؟', 'Remove the follower?'), text: L('لن تصل «' + name + '» إشعارات هذه المهمة بعد الآن.', '"' + name + '" will no longer be told about this task.'), confirmText: L('إزالة', 'Remove') })
+            .then(function (ok) { if (!ok) return;
+                post(b.getAttribute('data-unfollow'), false).then(function (r) { if (!r.ok) { errBox.textContent = r.error || ''; return; } load(true); })
+                    .catch(function () { errBox.textContent = L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.'); });
+            });
+    });
+    form.addEventListener('submit', function (ev) {
+        ev.preventDefault(); errBox.textContent = '';
+        var id = document.getElementById('flPick').value;
+        if (!id) { errBox.textContent = L('اختر الموظف أولًا.', 'Choose the employee first.'); return; }
+        var name = (window.$ && $('#flPick').select2('data')[0] || {}).text || '';
+        CB.confirmSave({ title: L('إضافة متابع؟', 'Add a follower?'), text: L('ستصل «' + name + '» إشعارات هذه المهمة.', '"' + name + '" will be told about this task.'), confirmText: L('حفظ', 'Save') })
+            .then(function (ok) { if (!ok) return;
+                post(id, true).then(function (r) {
+                    if (!r.ok) { errBox.textContent = r.error || L('تعذّر الحفظ.', 'Could not save.'); return; }
+                    CB.toast.success(L('أُضيف المتابع.', 'The follower was added.'));
+                    if (window.$) $('#flPick').val(null).trigger('change');
+                    load(true);
+                }).catch(function () { errBox.textContent = L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.'); });
+            });
+    });
+    load(false);
+});
+</script>

@@ -43,9 +43,10 @@ namespace CrossBuy.BL.Hospital
 		private readonly IHospitalAccessService _access;
 		private readonly HospitalBillingService _billing;
 		private readonly IHospitalLedger _ledger;
+		private readonly HospitalDentalKitService? _kits;   // dental phase 0b: an undone line gives its kit back
 
-		public HospitalDentalCorrectionService(CrossDbContext db, IHospitalAccessService access, HospitalBillingService billing, IHospitalLedger ledger)
-		{ _db = db; _access = access; _billing = billing; _ledger = ledger; }
+		public HospitalDentalCorrectionService(CrossDbContext db, IHospitalAccessService access, HospitalBillingService billing, IHospitalLedger ledger, HospitalDentalKitService? kits = null)
+		{ _db = db; _access = access; _billing = billing; _ledger = ledger; _kits = kits; }
 
 		public async Task<IReadOnlyList<HospitalDentalCorrectionRow>> ListAsync(BusinessContext ctx, int planId, CancellationToken ct = default)
 		{
@@ -100,8 +101,14 @@ namespace CrossBuy.BL.Hospital
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			int n = await _db.Set<HospitalDentalPlanLine>().Where(l => l.ID == lineId && l.CompanyId == ctx.CompanyId && l.Status == HospitalDentalLineStatus.Completed).ExecuteUpdateAsync(u => u
 				.SetProperty(l => l.Status, HospitalDentalLineStatus.Planned).SetProperty(l => l.CompletedAt, (DateTime?)null).SetProperty(l => l.CompletedByEmployeeId, (int?)null)
-				.SetProperty(l => l.SessionId, (int?)null).SetProperty(l => l.BillLineId, (int?)null), ct);
+				.SetProperty(l => l.SessionId, (int?)null).SetProperty(l => l.BillLineId, (int?)null).SetProperty(l => l.KitIssuedAt, (DateTime?)null), ct);
 			if (n != 1) { await tx.RollbackAsync(); return HospitalResult.Fail(HospitalDentalService.ConcurrentChange); }
+			// dental phase 0b: the kit that left for this work comes back into the store, at the cost it left at
+			if (line.KitIssuedAt != null)
+			{
+				if (_kits == null) { await tx.RollbackAsync(); return HospitalResult.Fail("not_found"); }
+				if (await _kits.ReturnInTxAsync(ctx, lineId, ctx.UserId, nowUtc, ct) is { } kitBack) { await tx.RollbackAsync(); _db.ChangeTracker.Clear(); return kitBack; }
+			}
 			await _db.Set<HospitalDentalFinding>().Where(f => f.CompanyId == ctx.CompanyId && f.PlanLineId == lineId && f.VoidedAt == null)
 				.ExecuteUpdateAsync(u => u.SetProperty(f => f.Status, HospitalDentalMark.Planned).SetProperty(f => f.CompletedAt, (DateTime?)null), ct);
 			var row = new HospitalDentalCorrection

@@ -56,7 +56,7 @@
                     <div class="w-200px">
                         <select name="category" class="form-select form-select-solid" data-control="select2" data-placeholder="@Localizer["All categories"]" onchange="this.form.submit()">
                             <option value="">@Localizer["All categories"]</option>
-                            @foreach (var c in categories) { <option value="@c" selected="@(category == c)">@c</option> }
+                            @foreach (var c in categories) { <option value="@c" selected="@(category == c)">@CrossBuy.BL.NotificationTypes.CategoryLabel(c)</option> }
                         </select>
                     </div>
                     <label class="form-check form-switch form-check-custom form-check-solid">
@@ -92,7 +92,7 @@
                                 <div class="d-flex flex-stack">
                                     <span class="fw-bold text-gray-900">@title</span>
                                     <span class="d-flex align-items-center gap-2">
-                                        @if (n.Category != null) { <span class="badge badge-light-@color fs-8">@n.Category</span> }
+                                        @if (n.Category != null) { <span class="badge badge-light-@color fs-8">@CrossBuy.BL.NotificationTypes.CategoryLabel(n.Category)</span> }
                                         @if (n.Priority == "Critical") { <span class="badge badge-light-danger fs-8">@Localizer["Critical"]</span> } else if (n.Priority == "High") { <span class="badge badge-light-warning fs-8">@Localizer["High"]</span> }
                                         @if (!n.IsRead) { <span class="bullet bullet-dot bg-danger h-8px w-8px"></span> }
                                     </span>
@@ -136,7 +136,8 @@
 <script>
 (function () {
     // ---- preferences (mute) ----
-    var catLabels = { 'Chat': '@Localizer["Chat"]', 'CRM': '@Localizer["CRM"]' };
+    // the ONE category label map (NotificationTypes.CategoryLabel), so a mutable category added there is named here
+    var catLabels = { 'Chat': '@Localizer["Chat"]', 'CRM': '@Localizer["CRM"]', 'Assistant': @Html.Raw(System.Text.Json.JsonSerializer.Serialize(CrossBuy.BL.NotificationTypes.CategoryLabel("Assistant"))) };
     var prefsModal = document.getElementById('notifPrefsModal');
     if (prefsModal) prefsModal.addEventListener('show.bs.modal', function () {
         fetch('/Notifications/Prefs', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (res) {

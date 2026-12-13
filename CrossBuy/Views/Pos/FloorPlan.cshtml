@@ -71,11 +71,11 @@
         @if (area != null) { <button type="button" id="saveLayout" class="btn btn-primary"><i class="ki-outline ki-check fs-2"></i>@Localizer["Save layout"]</button> }
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
-        @if (TempData["PosMsg"] != null) { <div class="alert alert-success">@TempData["PosMsg"]</div> }
+        @if (TempData["PosMsg"] != null) { <div class="alert alert-primary">@TempData["PosMsg"]</div> }
         @if (TempData["PosErr"] != null) { <div class="alert alert-danger">@TempData["PosErr"]</div> }
         @if (fC != null && !branches.Any())
         {
-            <div class="alert alert-warning d-flex align-items-center"><i class="ki-outline ki-information-5 fs-2 me-3"></i>
+            <div class="alert alert-primary d-flex align-items-center"><i class="ki-outline ki-information-5 fs-2 me-3"></i>
                 <span>@Localizer["This company has no branches — add one first from the Branches screen."]
                     <a href="@Url.Action("BranchesList","Service")" class="fw-bold ms-1">@Localizer["Manage branches"]</a></span></div>
         }

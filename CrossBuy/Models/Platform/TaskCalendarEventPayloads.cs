@@ -39,6 +39,15 @@ namespace CrossBuy.Models.Platform
         // an identifier to a row without adding meaning.
         public int? PreviousAssigneeId { get; init; }
         public int? NewAssigneeId { get; init; }
+        // Tasks Hub: the team a task was handed to, and how a person was chosen (None, RoundRobin,
+        // LeastLoad, Claim). Additive: older payloads simply leave them null.
+        public int? NewTeamId { get; init; }
+        public string? AssignMode { get; init; }
+        // Handover (section 4b): the TaskHandovers row this event is about. Additive, null on older payloads.
+        public int? HandoverId { get; init; }
+        // §10.12 stages: the stage names (Arabic, as defined) a Task.StageChanged moved between. Additive.
+        public string? PreviousStageName { get; init; }
+        public string? NewStageName { get; init; }
 
         // What the task hangs off, when it was created from another record.
         public string? LinkedEntityCode { get; init; }

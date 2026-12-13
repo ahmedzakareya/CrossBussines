@@ -43,6 +43,23 @@ namespace CrossBuy.BL.Portal
         decimal Total, string Status, bool AwaitingResponse,
         bool CanRespond = false, bool CanRequestContact = false);
 
+    /// A quotation's state in the customer's words. The stored status is a CODE (Sent, Accepted…); a
+    /// customer reading an Arabic portal must not be shown it raw. One table, used by every portal page.
+    public static class PortalQuotationStatus
+    {
+        public static string Label(string? status, bool awaiting, bool ar) => awaiting
+            ? (ar ? "بانتظار ردك" : "Awaiting your response")
+            : status switch
+            {
+                "Sent" => ar ? "انتهت مهلة الرد" : "Response period over",   // sent but no longer awaiting = past ValidUntil
+                "Accepted" => ar ? "مقبول" : "Accepted",
+                "Rejected" => ar ? "مرفوض" : "Rejected",
+                "Converted" => ar ? "تحوّل إلى أمر بيع" : "Converted to an order",
+                "Expired" => ar ? "منتهي الصلاحية" : "Expired",
+                _ => status ?? "",
+            };
+    }
+
     /// A project as the customer sees it. NO Budget, NO ContractValue, NO AdvancePercent, NO
     /// RetentionPercent, NO CostCenterId — those are internal commercial terms and costing, and §7
     /// forbids them. Name, dates, location and status are what a client legitimately follows.

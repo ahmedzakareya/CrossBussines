@@ -75,4 +75,10 @@
   <data name="Tax%" xml:space="preserve">
     <value>Tax%</value>
   </data>
+  <data name="The supplier's original invoice" xml:space="preserve">
+    <value>The supplier's original invoice</value>
+  </data>
+  <data name="As photographed and read into this invoice" xml:space="preserve">
+    <value>As photographed and read into this invoice</value>
+  </data>
 </root>

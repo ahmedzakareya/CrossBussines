@@ -1,0 +1,362 @@
+@model IReadOnlyList<CrossBuy.BL.TasksHub.TaskRecurrenceRow>
+@using CrossBuy.BL.TasksHub
+@using CrossBuy.Models.Context.Tasks
+@using CrossBuy.BL.Platform.Orchestration
+@{
+    @* RECURRING TASKS (Tasks hub §10.2). Same shell, list and modal as /Tasks/Teams. Every save asks first
+       (CB.confirmSave) and every refusal lands in red under its own field. *@
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    var people = ViewBag.People as IReadOnlyList<TaskTeamPerson> ?? Array.Empty<TaskTeamPerson>();
+    var peopleById = people.ToDictionary(p => p.Id);
+    var typeOptions = ViewBag.TypeOptions as IReadOnlyList<TaskTeamTypeOption> ?? Array.Empty<TaskTeamTypeOption>();
+    var typeName = typeOptions.ToDictionary(o => o.Code, o => T(o.NameAr, o.NameEn));
+    string q = ViewBag.Q as string ?? "";
+    int page = (int)(ViewBag.Page ?? 1), pages = (int)(ViewBag.Pages ?? 1), total = (int)(ViewBag.Total ?? 0);
+    int? openId = ViewBag.OpenId as int?;
+    ViewData["Title"] = T("المهام المتكررة", "Recurring tasks");
+    string[] dayAr = { "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت" };
+    string[] dayEn = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+    Func<string, string> PriLabel = p => p switch { "Low" => T("منخفضة", "Low"), "High" => T("عالية", "High"), "Urgent" => T("عاجلة", "Urgent"), _ => T("متوسطة", "Normal") };
+    Func<string, string> PriBadge = p => p switch { "Urgent" => "danger", "High" => "primary", "Low" => "secondary", _ => "info" };
+    // How it repeats, in words. Numbers stay label + value; no counted noun is built for N > 2.
+    Func<TaskRecurrence, string> Rule = r =>
+    {
+        int n = Math.Max(1, r.IntervalCount);
+        switch (r.Frequency)
+        {
+            case TaskRecurrenceFrequencies.Daily:
+                return n == 1 ? T("كل يوم", "Every day") : n == 2 ? T("كل يومين", "Every 2 days") : T($"كل {n} أيام", $"Every {n} days");
+            case TaskRecurrenceFrequencies.Weekly:
+                var d = TaskRecurrenceSchedule.WeekDaysOf(r);
+                var names = string.Join(isAr ? "، " : ", ", d.Select(x => isAr ? dayAr[x] : dayEn[x]));
+                return (n == 1 ? T("كل أسبوع", "Every week") : n == 2 ? T("كل أسبوعين", "Every 2 weeks") : T($"كل {n} أسابيع", $"Every {n} weeks")) + T(": ", ": ") + names;
+            default:
+                int md = r.MonthDay ?? r.StartDate.Day;
+                return (n == 1 ? T("كل شهر", "Every month") : n == 2 ? T("كل شهرين", "Every 2 months") : T($"كل {n} أشهر", $"Every {n} months")) + T($"، يوم {md}", $", day {md}");
+        }
+    };
+    var json = System.Text.Json.JsonSerializer.Serialize(Model.Select(x => new
+    {
+        id = x.Def.ID, title = x.Def.Title, titleEn = x.Def.TitleEn, description = x.Def.Description, priority = x.Def.Priority,
+        assignee = x.Def.AssigneeEmployeeId, type = x.Def.TaskTypeCode, frequency = x.Def.Frequency, interval = x.Def.IntervalCount,
+        weekDays = TaskRecurrenceSchedule.WeekDaysOf(x.Def), monthDay = x.Def.MonthDay, dueAfter = x.Def.DueAfterDays,
+        start = x.Def.StartDate.ToString("yyyy-MM-dd"), end = x.Def.EndDate?.ToString("yyyy-MM-dd"), active = x.Def.IsActive
+    }));
+}
+<style>
+    .rc-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
+    .rc-err:empty { display: none; }
+    .rc-freq { border: 1px solid var(--bs-gray-300); border-radius: .6rem; padding: .7rem 1rem; cursor: pointer; height: 100%; }
+    .rc-freq:has(input:checked) { border-color: #3A5795; background: var(--cb-blue-50, #E7F0FF); }
+    .rc-day { border: 1px solid var(--bs-gray-300); border-radius: .5rem; padding: .35rem .7rem; cursor: pointer; font-size: .8rem; font-weight: 600; }
+    .rc-day:has(input:checked) { border-color: #3A5795; background: #3A5795; color: #fff; }
+    .rc-day input { display: none; }
+    .rc-av { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+    .rc-ini { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .68rem; font-weight: 700; background: var(--cb-blue-50, #E7F0FF); color: var(--cb-brand, #3A5795); }
+</style>
+<div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2">
+    <div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T("المهام المتكررة", "Recurring tasks")</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="/Tasks/Index" class="text-muted text-hover-primary">@T("المهام", "Tasks")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@T("المهام المتكررة", "Recurring tasks")</li></ul>
+            <span class="text-muted fs-7">@T("مهمة تتكرر على التقويم، مثل «جرد الثلاجة كل أحد». في كل يوم موعدٍ يُنشئ النظام مهمة عادية للمكلَّف أو لطابور فريق نوعها، ولا يُنشئ مهامَّ لأيام مضت.", "A task that repeats on the calendar, such as \"count the fridge every Sunday\". On each due day the system raises an ordinary task for the assignee or for its type's team queue; it never raises tasks for days already past.")</span>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-primary" onclick="rcOpen(0)"><i class="ki-outline ki-plus-square fs-4"></i>@T("مهمة متكررة جديدة", "New recurring task")</button>
+        </div>
+    </div>
+</div>
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-fluid">
+        <div class="card card-flush">
+            <div class="card-header align-items-center py-4 gap-2">
+                <form method="get" class="d-flex align-items-center position-relative" role="search">
+                    <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                    <input type="search" name="q" value="@q" class="form-control form-control-solid form-control-sm w-250px ps-12" placeholder="@T("ابحث بعنوان المهمة", "Search by task title")" aria-label="@T("ابحث بعنوان المهمة", "Search by task title")" />
+                </form>
+                <span class="text-muted fs-7">@T("العدد:", "Count:") @total</span>
+            </div>
+            <div class="card-body pt-0">
+                @if (Model.Count == 0)
+                {
+                    <div class="text-center py-15">
+                        <i class="ki-outline ki-arrows-loop fs-3x text-gray-400"></i>
+                        <div class="fs-5 fw-bold text-gray-700 mt-4">@(string.IsNullOrEmpty(q) ? T("لا توجد مهام متكررة بعد", "No recurring tasks yet") : T("لا توجد مهمة متكررة بهذا العنوان", "No recurring task matches this title"))</div>
+                        <div class="text-muted fs-7 mt-1">@T("أنشئ مهمة متكررة، واختر مكلَّفها وموعد تكرارها.", "Create a recurring task, then choose who does it and when it repeats.")</div>
+                    </div>
+                }
+                else
+                {
+                <table class="table table-row-dashed align-middle fs-7 mb-0">
+                    <thead><tr class="text-gray-500 fw-bold fs-8 text-uppercase text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                        <th>@T("المهمة", "Task")</th><th>@T("التكرار", "Repeats")</th><th>@T("المكلَّف", "Assignee")</th><th>@T("الموعد القادم", "Next")</th>
+                        <th class="text-center">@T("أُنشئت", "Raised")</th><th class="text-center">@T("مفتوحة", "Open")</th><th class="text-center">@T("الحالة", "Status")</th><th></th>
+                    </tr></thead>
+                    <tbody>
+                        @foreach (var x in Model)
+                        {
+                            var r = x.Def;
+                            <tr id="rc-@r.ID" class="@(openId == r.ID ? "bg-light-primary" : "")">
+                                <td>
+                                    <div class="fw-bold text-gray-800"><span style="unicode-bidi:plaintext">@(isAr ? r.Title : (r.TitleEn ?? r.Title))</span></div>
+                                    <div class="d-flex flex-wrap gap-1 mt-1">
+                                        <span class="badge badge-light-@PriBadge(r.Priority) fs-9">@PriLabel(r.Priority)</span>
+                                        @if (r.TaskTypeCode != null) { <span class="badge badge-light-info fs-9">@(typeName.TryGetValue(r.TaskTypeCode, out var tn) ? tn : r.TaskTypeCode)</span> }
+                                    </div>
+                                </td>
+                                <td class="text-gray-700">@Rule(r)<div class="text-muted fs-8">@T("مهلة الإنجاز:", "Time allowed:") <span dir="ltr">@r.DueAfterDays</span> @T("يوم", "day(s)")</div></td>
+                                <td>
+                                    @if (r.AssigneeEmployeeId is int aid && peopleById.TryGetValue(aid, out var p))
+                                    {
+                                        <div class="d-flex align-items-center gap-2">@if (p.Photo != null) {<img class="rc-av" src="@p.Photo" alt="" />} else {<span class="rc-ini">@p.Initials</span>}<span dir="auto">@p.Name</span></div>
+                                    }
+                                    else { <span class="text-muted">@T("طابور فريق النوع", "Type's team queue")</span> }
+                                </td>
+                                <td><span dir="ltr">@(x.Next?.ToString("yyyy-MM-dd") ?? "—")</span></td>
+                                <td class="text-center fw-semibold">@x.Raised</td>
+                                <td class="text-center">@if (x.Open > 0) {<a href="/Tasks/Hub?q=@Uri.EscapeDataString(r.Title)" class="badge badge-light-primary fw-bold">@x.Open</a>} else {<span class="text-muted">0</span>}</td>
+                                <td class="text-center">@if (r.IsActive) {<span class="badge badge-light-info">@T("نشطة", "Active")</span>} else {<span class="badge badge-light-secondary text-gray-600">@T("موقوفة", "Paused")</span>}</td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-light-primary me-1" data-toggle-active="@r.ID" data-active="@(r.IsActive ? "1" : "0")" data-title="@(isAr ? r.Title : (r.TitleEn ?? r.Title))">
+                                        <i class="ki-outline @(r.IsActive ? "ki-to-left" : "ki-arrows-loop") fs-6"></i>@(r.IsActive ? T("إيقاف", "Pause") : T("تشغيل", "Resume"))</button>
+                                    <button type="button" class="btn btn-sm btn-light-primary" onclick="rcOpen(@r.ID)"><i class="ki-outline ki-pencil fs-6"></i>@T("تعديل", "Edit")</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                @if (pages > 1)
+                {
+                    <ul class="pagination justify-content-center mt-5">
+                        @for (int pg = 1; pg <= pages; pg++)
+                        {
+                            <li class="page-item @(pg == page ? "active" : "")"><a class="page-link" href="?q=@Uri.EscapeDataString(q)&page=@pg">@pg</a></li>
+                        }
+                    </ul>
+                }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="rcModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered mw-750px">
+        <div class="modal-content">
+            <form id="rcForm" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" value="0" />
+                <div class="modal-header">
+                    <h2 class="fw-bold m-0" id="rcTitle">@T("مهمة متكررة جديدة", "New recurring task")</h2>
+                    <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")"><i class="ki-outline ki-cross fs-1"></i></button>
+                </div>
+                <div class="modal-body py-8 px-lg-10">
+                    <div class="row g-5">
+                        <div class="col-md-6">
+                            <label class="form-label required" for="rcTitleAr">@T("عنوان المهمة بالعربية", "Task title (Arabic)")</label>
+                            <input id="rcTitleAr" name="Title" class="form-control form-control-solid" dir="rtl" maxlength="250" />
+                            <div class="rc-err" data-err="title"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="rcTitleEn">@T("عنوان المهمة بالإنجليزية", "Task title (English)")</label>
+                            <input id="rcTitleEn" name="TitleEn" class="form-control form-control-solid" dir="ltr" maxlength="250" />
+                            <div class="rc-err" data-err="titleEn"></div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="rcDesc">@T("الوصف", "Description")</label>
+                            <textarea id="rcDesc" name="Description" class="form-control form-control-solid" rows="2" maxlength="2000"></textarea>
+                            <div class="rc-err" data-err="description"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="rcAssignee">@T("المكلَّف", "Assignee")</label>
+                            <select id="rcAssignee" name="AssigneeEmployeeId" class="form-select form-select-solid" data-person-select data-allow-clear data-placeholder="@T("بلا مكلَّف: طابور فريق النوع", "Nobody: the type's team queue")">
+                                <option value=""></option>
+                                @foreach (var p in people) { <option value="@p.Id" data-photo="@p.Photo" data-initials="@p.Initials">@p.Name@(p.Online ? T(" · متصل", " · online") : "")</option> }
+                            </select>
+                            <div class="rc-err" data-err="assigneeEmployeeId"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="rcType">@T("نوع المهمة", "Task type")</label>
+                            <select id="rcType" name="TaskTypeCode" class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#rcModal" data-allow-clear="true" data-placeholder="@T("بلا نوع", "No type")">
+                                <option value=""></option>
+                                @foreach (var g in typeOptions.GroupBy(o => T(o.ModuleAr, o.ModuleEn)))
+                                {
+                                    <optgroup label="@g.Key">@foreach (var o in g) { <option value="@o.Code">@T(o.NameAr, o.NameEn)</option> }</optgroup>
+                                }
+                            </select>
+                            <div class="form-text">@T("بلا مكلَّف، تذهب المهمة إلى الفريق الذي يتولى هذا النوع.", "With nobody assigned, the task goes to the team that handles this type.")</div>
+                            <div class="rc-err" data-err="taskTypeCode"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="rcPriority">@T("الأولوية", "Priority")</label>
+                            <select id="rcPriority" name="Priority" class="form-select form-select-solid" data-control="select2" data-hide-search="true" data-dropdown-parent="#rcModal">
+                                @foreach (var pr in TaskRecurrenceService.Priorities) { <option value="@pr" selected="@(pr == "Normal")">@PriLabel(pr)</option> }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="rcDue">@T("مهلة الإنجاز (بالأيام)", "Time allowed (days)")</label>
+                            <input id="rcDue" name="DueAfterDays" type="number" min="0" max="60" value="0" class="form-control form-control-solid" dir="ltr" />
+                            <div class="form-text">@T("0 = تُنجز في يومها نفسه.", "0 = done on the same day.")</div>
+                            <div class="rc-err" data-err="dueAfterDays"></div>
+                        </div>
+                        <div class="col-12">
+                            <span class="form-label required d-block mb-2" id="rcFreqLbl">@T("التكرار", "Repeats")</span>
+                            <div class="row g-3" role="radiogroup" aria-labelledby="rcFreqLbl">
+                                @foreach (var (f, ar, en, ic) in new[] { (TaskRecurrenceFrequencies.Daily, "يومي", "Daily", "ki-calendar"), (TaskRecurrenceFrequencies.Weekly, "أسبوعي", "Weekly", "ki-calendar-8"), (TaskRecurrenceFrequencies.Monthly, "شهري", "Monthly", "ki-calendar-tick") })
+                                {
+                                    <div class="col-4"><label class="rc-freq d-block"><input type="radio" class="form-check-input me-2" name="Frequency" value="@f" /><span class="fw-bold text-gray-800"><i class="ki-outline @ic fs-5 me-1"></i>@T(ar, en)</span></label></div>
+                                }
+                            </div>
+                            <div class="rc-err" data-err="frequency"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="rcEvery">@T("كل (عدد)", "Every (number)")</label>
+                            <input id="rcEvery" name="IntervalCount" type="number" min="1" max="12" value="1" class="form-control form-control-solid" dir="ltr" />
+                            <div class="form-text" id="rcEveryUnit"></div>
+                            <div class="rc-err" data-err="intervalCount"></div>
+                        </div>
+                        <div class="col-md-8" id="rcWeekBox">
+                            <span class="form-label d-block mb-2">@T("أيام الأسبوع", "Weekdays")</span>
+                            <div class="d-flex flex-wrap gap-2">
+                                @for (int d = 0; d < 7; d++) { <label class="rc-day"><input type="checkbox" name="WeekDays" value="@d" />@(isAr ? dayAr[d] : dayEn[d])</label> }
+                            </div>
+                            <div class="rc-err" data-err="weekDays"></div>
+                        </div>
+                        <div class="col-md-8" id="rcMonthBox">
+                            <label class="form-label" for="rcMonthDay">@T("يوم الشهر", "Day of the month")</label>
+                            <input id="rcMonthDay" name="MonthDay" type="number" min="1" max="31" class="form-control form-control-solid w-150px" dir="ltr" />
+                            <div class="form-text">@T("إذا كان الشهر أقصر، تُنشأ في آخر أيامه.", "When the month is shorter, it is raised on its last day.")</div>
+                            <div class="rc-err" data-err="monthDay"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label required" for="rcStart">@T("تاريخ البدء", "Start date")</label>
+                            <input id="rcStart" name="StartDate" type="date" class="form-control form-control-solid" />
+                            <div class="rc-err" data-err="startDate"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="rcEnd">@T("تاريخ الانتهاء", "End date")</label>
+                            <input id="rcEnd" name="EndDate" type="date" class="form-control form-control-solid" />
+                            <div class="form-text">@T("اتركه فارغًا لتستمر بلا نهاية.", "Leave it empty to repeat with no end.")</div>
+                            <div class="rc-err" data-err="endDate"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer flex-center">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">@T("إلغاء", "Cancel")</button>
+                    <button type="submit" class="btn btn-primary"><i class="ki-outline ki-check fs-4"></i>@T("حفظ", "Save")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script type="application/json" id="rcData">@Html.Raw(json)</script>
+@await Html.PartialAsync("_PersonSelect")
+@section Scripts {
+<script>
+    (function () {
+        var AR = @(isAr ? "true" : "false");
+        function L(a, e) { return AR ? a : e; }
+        var defs = JSON.parse(document.getElementById('rcData').textContent || '[]');
+        var form = document.getElementById('rcForm'), modalEl = document.getElementById('rcModal');
+        var token = form.querySelector('input[name=__RequestVerificationToken]').value;
+        function pad(n) { return (n < 10 ? '0' : '') + n; }
+        function todayIso() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+        function freq() { var r = form.querySelector('input[name="Frequency"]:checked'); return r ? r.value : ''; }
+        function syncFreq() {
+            var f = freq();
+            document.getElementById('rcWeekBox').classList.toggle('d-none', f !== 'Weekly');
+            document.getElementById('rcMonthBox').classList.toggle('d-none', f !== 'Monthly');
+            document.getElementById('rcEveryUnit').textContent = f === 'Daily' ? L('بالأيام', 'in days') : f === 'Weekly' ? L('بالأسابيع', 'in weeks') : f === 'Monthly' ? L('بالأشهر', 'in months') : '';
+        }
+        form.querySelectorAll('input[name="Frequency"]').forEach(function (r) { r.addEventListener('change', syncFreq); });
+        function clearErrors() { form.querySelectorAll('[data-err]').forEach(function (d) { d.textContent = ''; }); form.querySelectorAll('.is-invalid').forEach(function (c) { c.classList.remove('is-invalid'); }); }
+        var FIELD = { title: '#rcTitleAr', titleEn: '#rcTitleEn', description: '#rcDesc', assigneeEmployeeId: '#rcAssignee', taskTypeCode: '#rcType', intervalCount: '#rcEvery', monthDay: '#rcMonthDay', dueAfterDays: '#rcDue', startDate: '#rcStart', endDate: '#rcEnd' };
+        function showErrors(errors) {
+            Object.keys(errors || {}).forEach(function (k) {
+                var d = form.querySelector('[data-err="' + k + '"]'); if (d) d.textContent = errors[k];
+                var c = FIELD[k] && form.querySelector(FIELD[k]); if (c) c.classList.add('is-invalid');
+            });
+        }
+        window.rcOpen = function (id) {
+            clearErrors();
+            var t = defs.filter(function (x) { return x.id === id; })[0]
+                || { id: 0, title: '', titleEn: '', description: '', priority: 'Normal', assignee: null, type: null, frequency: 'Weekly', interval: 1, weekDays: [new Date().getDay()], monthDay: new Date().getDate(), dueAfter: 0, start: todayIso(), end: null };
+            form.Id.value = t.id; form.Title.value = t.title || ''; form.TitleEn.value = t.titleEn || ''; form.Description.value = t.description || '';
+            $('#rcAssignee').val(t.assignee ? String(t.assignee) : '').trigger('change');
+            $('#rcType').val(t.type || '').trigger('change');
+            $('#rcPriority').val(t.priority || 'Normal').trigger('change');
+            form.querySelectorAll('input[name="Frequency"]').forEach(function (r) { r.checked = r.value === t.frequency; });
+            form.IntervalCount.value = t.interval || 1; form.DueAfterDays.value = t.dueAfter || 0;
+            form.querySelectorAll('input[name="WeekDays"]').forEach(function (c) { c.checked = (t.weekDays || []).indexOf(+c.value) >= 0; });
+            form.MonthDay.value = t.monthDay || ''; form.StartDate.value = t.start || ''; form.EndDate.value = t.end || '';
+            document.getElementById('rcTitle').textContent = t.id ? L('تعديل المهمة المتكررة', 'Edit recurring task') : L('مهمة متكررة جديدة', 'New recurring task');
+            syncFreq();
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        };
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault(); clearErrors();
+            var local = {}, f = freq();
+            if (!form.Title.value.trim()) local.title = L('اكتب عنوان المهمة.', 'Write the task title.');
+            if (!f) local.frequency = L('اختر التكرار.', 'Choose how often it repeats.');
+            var every = +form.IntervalCount.value; if (!(every >= 1 && every <= 12)) local.intervalCount = L('الفاصل بين 1 و12.', 'The interval is between 1 and 12.');
+            var days = Array.prototype.filter.call(form.querySelectorAll('input[name="WeekDays"]'), function (c) { return c.checked; }).map(function (c) { return c.value; });
+            if (f === 'Weekly' && !days.length) local.weekDays = L('اختر يومًا واحدًا على الأقل من الأسبوع.', 'Choose at least one weekday.');
+            if (f === 'Monthly' && !(+form.MonthDay.value >= 1 && +form.MonthDay.value <= 31)) local.monthDay = L('اختر يوم الشهر (من 1 إلى 31).', 'Choose the day of the month (1 to 31).');
+            var due = +form.DueAfterDays.value; if (!(due >= 0 && due <= 60)) local.dueAfterDays = L('مهلة الإنجاز بين 0 و60 يومًا.', 'The time allowed is between 0 and 60 days.');
+            if (!form.StartDate.value) local.startDate = L('اختر تاريخ البدء.', 'Choose the start date.');
+            if (form.EndDate.value && form.StartDate.value && form.EndDate.value < form.StartDate.value) local.endDate = L('تاريخ الانتهاء قبل تاريخ البدء.', 'The end date is before the start date.');
+            if (Object.keys(local).length) { showErrors(local); return; }
+            var title = form.Title.value.trim();
+            CB.confirmSave({
+                title: form.Id.value !== '0' ? L('حفظ تعديلات المهمة المتكررة؟', 'Save the recurring task?') : L('إنشاء المهمة المتكررة؟', 'Create the recurring task?'),
+                text: L('«' + title + '» ستُنشأ تلقائيًّا في كل موعد من تاريخ البدء، ولا تُنشأ لأيام مضت.', '"' + title + '" will be raised automatically on each due day from the start date, never for past days.'),
+                confirmText: L('حفظ', 'Save')
+            }).then(function (ok) {
+                if (!ok) return;
+                var fd = new FormData(form);
+                fd.delete('WeekDays'); if (f === 'Weekly') days.forEach(function (d) { fd.append('WeekDays', d); });
+                if (f !== 'Monthly') fd.delete('MonthDay');
+                fetch('@Url.Action("SaveRecurring", "Tasks")', { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (res) {
+                        if (!res.ok) { showErrors(res.errors); return; }
+                        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                        CB.toast.success(res.raised ? L('حُفظت المهمة المتكررة، وأُنشئت مهمة اليوم.', 'The recurring task was saved, and today\'s task was created.') : L('حُفظت المهمة المتكررة.', 'The recurring task was saved.'));
+                        setTimeout(function () { location.reload(); }, 600);
+                    })
+                    .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+            });
+        });
+        // A corrected field drops its own red line at once, not at the next save.
+        var KEY = { Title: 'title', TitleEn: 'titleEn', Description: 'description', AssigneeEmployeeId: 'assigneeEmployeeId', TaskTypeCode: 'taskTypeCode', Frequency: 'frequency', IntervalCount: 'intervalCount', WeekDays: 'weekDays', MonthDay: 'monthDay', DueAfterDays: 'dueAfterDays', StartDate: 'startDate', EndDate: 'endDate' };
+        form.querySelectorAll('input,select,textarea').forEach(function (c) {
+            ['change', 'input'].forEach(function (ev) { c.addEventListener(ev, function () {
+                c.classList.remove('is-invalid');
+                var d = form.querySelector('[data-err="' + (KEY[c.name] || '') + '"]'); if (d) d.textContent = '';
+            }); });
+        });
+        $('#rcAssignee, #rcType').on('change', function () { var d = form.querySelector('[data-err="' + KEY[this.name] + '"]'); if (d) d.textContent = ''; });
+
+        document.querySelectorAll('[data-toggle-active]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var id = b.getAttribute('data-toggle-active'), on = b.getAttribute('data-active') === '1', title = b.getAttribute('data-title');
+                CB.confirmSave({
+                    title: on ? L('إيقاف المهمة المتكررة؟', 'Pause the recurring task?') : L('تشغيل المهمة المتكررة؟', 'Resume the recurring task?'),
+                    text: on ? L('لن تُنشأ «' + title + '» بعد الآن حتى تُشغَّل من جديد. المهام التي أُنشئت تبقى كما هي.', '"' + title + '" will not be raised again until resumed. Tasks already raised stay as they are.')
+                             : L('ستُنشأ «' + title + '» من موعدها القادم.', '"' + title + '" will be raised from its next due day.')
+                }).then(function (ok) {
+                    if (!ok) return;
+                    var fd = new FormData(); fd.append('__RequestVerificationToken', token); fd.append('id', id); fd.append('active', on ? 'false' : 'true');
+                    fetch('@Url.Action("SetRecurringActive", "Tasks")', { method: 'POST', body: fd, credentials: 'same-origin' })
+                        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                        .then(function (res) { if (!res.ok) throw new Error(); CB.toast.success(on ? L('أُوقفت.', 'Paused.') : L('شُغِّلت.', 'Resumed.')); setTimeout(function () { location.reload(); }, 600); })
+                        .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+                });
+            });
+        });
+        @if (openId is int oid) { <text>var row = document.getElementById('rc-@oid'); if (row) row.scrollIntoView({ block: 'center' });</text> }
+    })();
+</script>
+}

@@ -81,7 +81,9 @@ namespace CrossBuy.BL.Hospital
 		private readonly IHospitalLedger? _ledger;
 
 		/// `ledger`: the payer's answers post through it (H20); without one, an answer that must post is refused.
-		public HospitalInsuranceService(CrossDbContext db, IHospitalAccessService access, HospitalPricingService? pricing = null, IHospitalLedger? ledger = null) { _db = db; _access = access; _pricing = pricing; _ledger = ledger; }
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Tasks hub §9.31 (optional)
+
+		public HospitalInsuranceService(CrossDbContext db, IHospitalAccessService access, HospitalPricingService? pricing = null, IHospitalLedger? ledger = null, CrossBuy.BL.Platform.IBusinessEventService? events = null) { _db = db; _access = access; _pricing = pricing; _ledger = ledger; _events = events; }
 
 		private Task<bool> Can(BusinessContext ctx, string action, CancellationToken ct) => _access.CanAsync(ctx, action, null, ct);
 		private IQueryable<HospitalPayer> Payers(BusinessContext ctx) => _db.Set<HospitalPayer>().Where(p => p.CompanyId == ctx.CompanyId);
@@ -235,8 +237,13 @@ namespace CrossBuy.BL.Hospital
 				ServiceId = serviceId, Amount = amount ?? s.Price, RequestedAt = nowUtc, RequestedByEmployeeId = employeeId,
 			};
 			_db.Set<HospitalPreauth>().Add(a);
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			try { await _db.SaveChangesAsync(ct); }
 			catch (DbUpdateException) { _db.Entry(a).State = EntityState.Detached; return HospitalResult.Fail(ConcurrentChange); }   // a twin request, or the same number
+			// Tasks hub §9.31: a request waiting for the payer is work for the insurance desk until it answers
+			await CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, CrossBuy.BL.Platform.EntityRegistry.HospitalPreauth, a.ID, CrossBuy.BL.Platform.Orchestration.HospitalStayWorkEvents.PreauthRequested,
+				new CrossBuy.BL.Platform.Orchestration.HospitalPreauthPayload(a.RequestNo, nowUtc), ctx.CompanyId, "once", nowUtc, ct);
+			await tx.CommitAsync();
 			return HospitalResult.Success(a.ID);
 		}
 
@@ -251,10 +258,15 @@ namespace CrossBuy.BL.Hospital
 			string status = approve ? HospitalPreauthStatus.Approved : HospitalPreauthStatus.Rejected;
 			string? reference = approve ? Clip(approvalRef, 60) : null, why = approve ? null : Clip(reason, 300);
 			// only the first answer lands: the update is conditional on the request still waiting
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			int n = await Preauths(ctx).Where(x => x.ID == id && x.Status == HospitalPreauthStatus.Pending).ExecuteUpdateAsync(u => u
 				.SetProperty(x => x.Status, status).SetProperty(x => x.ApprovalRef, reference).SetProperty(x => x.Reason, why)
 				.SetProperty(x => x.DecidedAt, nowUtc).SetProperty(x => x.DecidedByEmployeeId, employeeId), ct);
-			return n == 1 ? HospitalResult.Success(a.ID) : HospitalResult.Fail("The payer already answered this request");
+			if (n != 1) return HospitalResult.Fail("The payer already answered this request");
+			await CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, CrossBuy.BL.Platform.EntityRegistry.HospitalPreauth, a.ID, CrossBuy.BL.Platform.Orchestration.HospitalStayWorkEvents.PreauthDecided,
+				new CrossBuy.BL.Platform.Orchestration.HospitalPreauthPayload(a.RequestNo, nowUtc, approve), ctx.CompanyId, "once", nowUtc, ct);
+			await tx.CommitAsync();
+			return HospitalResult.Success(a.ID);
 		}
 
 		// ====================================================================================

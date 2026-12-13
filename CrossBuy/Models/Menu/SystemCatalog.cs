@@ -6,7 +6,8 @@ namespace CrossBuy.Models.Menu
 	///
 	/// Key: the stable id (the sidebar's active-path rules and the opening screen's pins use it).
 	/// Scope: the IModuleAccessService scope whose "read" decides whether the user sees it (null = everyone signed in).
-	/// Color: the calm, flat colour of its icon on the opening screen; Dot: its sidebar dot.
+	/// Color / Dot: historic per-system colours. NEITHER is rendered any more - the opening screen and the sidebar both draw
+	/// every system in the brand primary (owner's rule: no per-item rainbow, no yellow; 2026-12-12 for the sidebar).
 	/// Menu: the MainMenu method whose screens the opening screen's search lists (null = none published).
 	/// </summary>
 	public sealed record SystemEntry(

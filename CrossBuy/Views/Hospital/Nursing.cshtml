@@ -6,6 +6,10 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Nursing station"].Value;
+    // The ward's own assistant: what is late on the drug round and on the task list, with the
+    // bed beside each name - not the hospital-wide page, which knows nothing about this floor.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.WardPage.PageKey;
+    ViewData["PageAiTitle"] = T["Nursing station"].Value;
     var wards = (ViewBag.Wards as IReadOnlyList<HospitalWardOption>) ?? Array.Empty<HospitalWardOption>();
     var staff = (ViewBag.Staff as IReadOnlyList<(int Id, string Name, string? Photo, string? NameEn)>) ?? Array.Empty<(int, string, string?, string?)>();
     bool canAdmit = ViewBag.CanAdmit == true, canConsult = ViewBag.CanConsult == true;

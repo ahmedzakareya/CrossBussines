@@ -149,6 +149,14 @@ namespace CrossBuy.BL.Platform
     public static class JournalEntryEvents
     {
         public const string Reversed = "JournalEntry.Reversed";
+        // A MANUAL entry (no source document) posted: the accountant's own work (Tasks hub).
+        public const string Posted = "JournalEntry.Posted";
+        // A monthly payroll run posted (its journal entry is the record): the payroll officer's work.
+        public const string PayrollPosted = "JournalEntry.PayrollPosted";
+        // An internal transfer between two cash/bank accounts (BankService.TransferAsync): its entry is the record.
+        public const string CashTransferred = "JournalEntry.CashTransferred";
+        // The monthly fixed-asset depreciation run (FixedAssetService.RunDepreciationAsync): its entry is the record.
+        public const string DepreciationPosted = "JournalEntry.DepreciationPosted";
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -246,6 +254,21 @@ namespace CrossBuy.BL.Platform
         public const string HoldApproved = "Task.HoldApproved";
         public const string HoldRejected = "Task.HoldRejected";
         public const string HoldResumed = "Task.HoldResumed";
+
+        // TASKS HUB (docs/CrossBuy_Tasks_Hub_Design.md section 4). A task handed to a TEAM, and a member
+        // taking it from the team queue. Presented in TimelineEventPresenter in the same change, because a
+        // type with no timeline arm stalls dispatch.
+        public const string AssignedToTeam = "Task.AssignedToTeam";
+        public const string Claimed = "Task.Claimed";
+        // Handover of a long-running task (design section 4b): requested by the holder, the team lead or the
+        // holder's manager; accepted or declined by the receiver; or withdrawn by the requester.
+        public const string HandoverRequested = "Task.HandoverRequested";
+        public const string HandoverAccepted = "Task.HandoverAccepted";
+        public const string HandoverDeclined = "Task.HandoverDeclined";
+        public const string HandoverWithdrawn = "Task.HandoverWithdrawn";
+        // §10.12 (slice 006): a task moved to another of its type's own stages (TaskTypeStages). Presented in
+        // TimelineEventPresenter in the same change.
+        public const string StageChanged = "Task.StageChanged";
     }
 
     // Named CalendarEventEvents because the ENTITY is "CalendarEvent": the doubled word is the entity plus the

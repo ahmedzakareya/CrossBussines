@@ -6,6 +6,10 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Radiology"].Value;
+    // The department's own assistant: the worklist, the machines and the critical findings -
+    // not the hospital-wide page, which knows nothing about a room being out of service.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.RadiologyPage.PageKey;
+    ViewData["PageAiTitle"] = T["Radiology"].Value;
     var stats = (HospitalRadStats)ViewBag.Stats;
     var rooms = (ViewBag.Rooms as IReadOnlyList<HospitalRadRoomCard>) ?? Array.Empty<HospitalRadRoomCard>();
     var critical = (ViewBag.Critical as List<HospitalRadRow>) ?? new();

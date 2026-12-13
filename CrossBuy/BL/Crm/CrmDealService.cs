@@ -37,6 +37,19 @@ namespace CrossBuy.BL.CrmIdentity
 		Task<(bool ok, string? error)> SaveLimitsAsync(int cid, IReadOnlyDictionary<string, decimal?> limits);
 	}
 
+	/// Who may decide a discount request: anyone whose own CRM limit covers the percent, and the sales managers,
+	/// never the requester. One home, read by the request's notice and by the task that follows the request.
+	public static class CrmDiscountApprovers
+	{
+		public static async Task<List<int>> ForAsync(CrossDbContext db, int cid, int requesterId, decimal percent, CancellationToken ct = default)
+		{
+			var covering = await db.Set<CrmDiscountLimit>().AsNoTracking().Where(l => l.CompanyId == cid && l.MaxPercent >= percent).Select(l => l.Role).ToListAsync(ct);
+			return await db.CrmUserRoles.AsNoTracking()
+				.Where(r => r.CompanyID == cid && (covering.Contains(r.Role) || r.Role == "SalesManager") && r.EmployeeId != requesterId)
+				.Select(r => r.EmployeeId).Distinct().OrderBy(e => e).ToListAsync(ct);
+		}
+	}
+
 	/// <summary>CRM C3 — the deal workspace: stage requirements, the buying committee, discount approval.</summary>
 	/// <remarks>
 	/// THE GATE IS ON EVERY DOOR. A deal reaches a stage two ways — dragged on the board (MoveOpportunity) or saved from
@@ -244,11 +257,7 @@ namespace CrossBuy.BL.CrmIdentity
 			};
 			_db.Set<CrmDiscountApproval>().Add(a);
 			await _db.SaveChangesAsync();
-			// who can decide: anyone whose own limit covers it, and the sales managers
-			var limits = await LimitsAsync(cid);
-			var covering = limits.Where(l => l.Value >= max).Select(l => l.Key).ToList();
-			var approvers = await _db.CrmUserRoles.AsNoTracking().Where(r => r.CompanyID == cid && (covering.Contains(r.Role) || r.Role == "SalesManager") && r.EmployeeId != requester)
-				.Select(r => r.EmployeeId).Distinct().ToListAsync();
+			var approvers = await CrmDiscountApprovers.ForAsync(_db, cid, requester, max);
 			foreach (var e in approvers)
 				await _notify.NotifyAsync(e, "طلب موافقة على خصم " + max.ToString("0.##") + "%: " + o.Title, "Discount approval requested (" + max.ToString("0.##") + "%): " + o.Title,
 					reason, reason, NotificationTypes.CrmAssigned, oppId, url: "/Crm/Deal/" + oppId, companyId: cid, actorEmployeeId: requester, dedupKey: "crm-discount:" + a.ID + ":" + e);

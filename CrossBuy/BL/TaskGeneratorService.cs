@@ -23,15 +23,20 @@ namespace CrossBuy.BL
 		public TaskGeneratorService(CrossDbContext db) { _db = db; }
 		private const int CapPerRule = 200;
 
-		// the rule catalogue (type → key prefix, labels, task priority, linked entity type)
-		private static readonly (string type, string prefix, string ar, string en, string priority, string entity)[] Rules =
+		// the rule catalogue (type → key prefix, labels, task priority, linked entity type, Tasks Hub type)
+		// The task type (§9.25) is what lets a team take a rule's tasks over on /Tasks/Teams; without it
+		// they had no person, no type and no team, so nobody's queue ever showed them.
+		private static readonly (string type, string prefix, string ar, string en, string priority, string entity, string taskType)[] Rules =
 		{
-			("LowStock",           "LowStock",     "نقص مخزون → اطلب بضاعة",       "Low stock → order",          "High",   "Item"),
-			("OverdueInvoice",     "OverdueInv",   "فاتورة متأخرة → حصّل",          "Overdue invoice → collect",  "High",   "SalesInvoice"),
-			("WorkOrderQc",        "WoQc",         "أمر تشغيل اكتمل → راجع الجودة", "WO completed → QC",          "Normal", "ManufWorkOrder"),
-			("DeliveryReady",      "Deliver",      "طلب توصيل جاهز → وصّل",         "Delivery ready → deliver",   "Urgent", "PosOrder"),
-			("NewEmployeeOnboard", "Onboard",      "موظف جديد → جهّز الأوراق",      "New employee → onboard",     "Normal", "Employee"),
+			("LowStock",           "LowStock",     "نقص مخزون → اطلب بضاعة",       "Low stock → order",          "High",   "Item",           TasksHub.TaskTypeCatalogue.LowStockReorder),
+			("OverdueInvoice",     "OverdueInv",   "فاتورة متأخرة → حصّل",          "Overdue invoice → collect",  "High",   "SalesInvoice",   TasksHub.TaskTypeCatalogue.OverdueCollection),
+			("WorkOrderQc",        "WoQc",         "أمر تشغيل اكتمل → راجع الجودة", "WO completed → QC",          "Normal", "ManufWorkOrder", TasksHub.TaskTypeCatalogue.WorkOrderQc),
+			("DeliveryReady",      "Deliver",      "طلب توصيل جاهز → وصّل",         "Delivery ready → deliver",   "Urgent", "PosOrder",       TasksHub.TaskTypeCatalogue.DeliveryReady),
+			("NewEmployeeOnboard", "Onboard",      "موظف جديد → جهّز الأوراق",      "New employee → onboard",     "Normal", "Employee",       TasksHub.TaskTypeCatalogue.NewEmployeeOnboard),
 		};
+
+		// An invoice is settled when its receipt allocations cover its total (in the invoice's own currency).
+		private const decimal SettledTolerance = 0.005m;
 
 		public async Task EnsureRulesAsync(int companyId)
 		{
@@ -95,24 +100,26 @@ namespace CrossBuy.BL
 						if (q < s.Rop) low.Add(s.ItemId);
 					}
 					return low.Take(CapPerRule).Select(id => (id,
-						$"Order goods: {names[id]}",
+						$"إعادة طلب صنف: {names[id]}",
 						$"Reorder stock: {(namesEn.TryGetValue(id, out var ne) && !string.IsNullOrWhiteSpace(ne) ? ne : names[id])}")).ToList();
 				}
 				case "OverdueInvoice":
-					return (await _db.SalesInvoices.AsNoTracking().Where(v => v.CompanyID == companyId && v.Status == "Posted" && v.InvoiceDate < today.AddDays(-30)).OrderBy(v => v.ID).Take(CapPerRule).Select(v => new { v.ID, v.InvoiceNo }).ToListAsync()).Select(v => (v.ID,
-						$"Collect an overdue invoice: {v.InvoiceNo ?? ("#" + v.ID)}",
+					// Only what is still owed: an invoice its receipts already cover is not "to collect".
+					return (await _db.SalesInvoices.AsNoTracking().Where(v => v.CompanyID == companyId && v.Status == "Posted" && v.InvoiceDate < today.AddDays(-30)
+						&& (_db.ReceiptAllocations.Where(a => a.CompanyID == companyId && a.SalesInvoiceId == v.ID).Sum(a => (decimal?)a.ForeignAmount) ?? 0m) < v.GrandTotal - SettledTolerance).OrderBy(v => v.ID).Take(CapPerRule).Select(v => new { v.ID, v.InvoiceNo }).ToListAsync()).Select(v => (v.ID,
+						$"تحصيل فاتورة متأخرة: {v.InvoiceNo ?? ("#" + v.ID)}",
 						$"Collect an overdue invoice: {v.InvoiceNo ?? ("#" + v.ID)}")).ToList();
 				case "WorkOrderQc":
 					return (await _db.ManufWorkOrders.AsNoTracking().Where(w => w.CompanyID == companyId && w.Status == "Completed").OrderBy(w => w.ID).Take(CapPerRule).Select(w => new { w.ID, w.WoNo }).ToListAsync()).Select(w => (w.ID,
-						$"Check the quality of work order: {w.WoNo ?? ("#" + w.ID)}",
+						$"مراجعة جودة أمر التشغيل: {w.WoNo ?? ("#" + w.ID)}",
 						$"Review work-order quality: {w.WoNo ?? ("#" + w.ID)}")).ToList();
 				case "DeliveryReady":
 					return (await _db.PosOrders.AsNoTracking().Where(o => o.CompanyId == companyId && o.OrderType == "Delivery" && o.DeliveryStatus == null && o.Status != "Voided").OrderBy(o => o.ID).Take(CapPerRule).Select(o => new { o.ID, o.ReceiptNo }).ToListAsync()).Select(o => (o.ID,
-						$"Deliver the order: {o.ReceiptNo ?? ("#" + o.ID)}",
+						$"توصيل الطلب: {o.ReceiptNo ?? ("#" + o.ID)}",
 						$"Deliver the order: {o.ReceiptNo ?? ("#" + o.ID)}")).ToList();
 				case "NewEmployeeOnboard":
-					return (await _db.Employee.AsNoTracking().Where(e => e.DateOfJoining >= today.AddDays(-14)).OrderBy(e => e.ID).Take(CapPerRule).Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToListAsync()).Select(e => (e.ID,
-						$"Prepare the paperwork for a new employee: {e.FullName}",
+					return (await _db.Employee.AsNoTracking().Where(e => e.EmpCompanyID == companyId && e.DateOfJoining >= today.AddDays(-14)).OrderBy(e => e.ID).Take(CapPerRule).Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToListAsync()).Select(e => (e.ID,
+						$"تجهيز أوراق موظف جديد: {e.FullName}",
 						$"New employee paperwork: {(string.IsNullOrWhiteSpace(e.FullNameEn) ? e.FullName : e.FullNameEn)}")).ToList();
 				default: return new();
 			}
@@ -121,6 +128,8 @@ namespace CrossBuy.BL
 		public async Task<Dictionary<string, int>> RunAsync(int companyId)
 		{
 			await EnsureRulesAsync(companyId);
+			await StampLegacyAsync(companyId);
+			await CloseSettledCollectionsAsync(companyId);
 			var summary = new Dictionary<string, int>();
 			var activeRules = await _db.TaskAutoRules.AsNoTracking().Where(r => r.CompanyId == companyId && r.IsActive).ToListAsync();
 
@@ -145,7 +154,9 @@ namespace CrossBuy.BL
 						AssigneeEmployeeId = rule.DefaultAssigneeEmployeeId ?? 0,   // 0 = unassigned (manager routes it)
 						CreatedByEmployeeId = 0,                                    // 0 = system/auto
 						Priority = def.priority, Status = "New", ActualHours = 0m,
-						EntityType = def.entity, EntityId = c.id, CreatedAt = DateTime.UtcNow
+						EntityType = def.entity, EntityId = c.id, CreatedAt = DateTime.UtcNow,
+						// Typed, so the hourly queue sweep moves it to the team that handles the type (§9.24).
+						TaskTypeCode = def.taskType, Origin = TaskOrigins.Rule
 					};
 					_db.TaskItems.Add(task);
 					await _db.SaveChangesAsync();   // get task.ID
@@ -156,6 +167,43 @@ namespace CrossBuy.BL
 				summary[def.type] = created;
 			}
 			return summary;
+		}
+
+		/// Tasks this generator made before it typed them: stamped from their own TaskAutoLogs key, so a
+		/// team can take them over too. Idempotent (only rows still untyped) and set-based.
+		public async Task<int> StampLegacyAsync(int companyId)
+		{
+			if (companyId <= 0) return 0;
+			int stamped = 0;
+			foreach (var def in Rules)
+			{
+				string like = def.prefix + ":";
+				var ids = _db.TaskAutoLogs.Where(l => l.CompanyId == companyId && l.RuleKey.StartsWith(like)).Select(l => l.TaskId);
+				stamped += await _db.TaskItems
+					.Where(t => t.CompanyId == companyId && t.TaskTypeCode == null && t.EntityType == def.entity && ids.Contains(t.ID))
+					.ExecuteUpdateAsync(u => u.SetProperty(t => t.TaskTypeCode, def.taskType).SetProperty(t => t.Origin, t => t.Origin ?? TaskOrigins.Rule));
+			}
+			return stamped;
+		}
+
+		/// A collection task whose invoice was reversed, or is now fully covered by receipts, has nothing
+		/// left to do. It is closed as NOT work: the receipt itself is already credited to whoever recorded
+		/// it, and a task nobody touched must not count as somebody's productivity.
+		public async Task<int> CloseSettledCollectionsAsync(int companyId)
+		{
+			if (companyId <= 0) return 0;
+			var now = DateTime.UtcNow;
+			string code = TasksHub.TaskTypeCatalogue.OverdueCollection;
+			return await _db.TaskItems
+				.Where(t => t.CompanyId == companyId && t.TaskTypeCode == code && t.Status != TaskStatuses.Done && t.EntityType == "SalesInvoice")
+				.Where(t => _db.SalesInvoices.Any(v => v.ID == t.EntityId && v.CompanyID == companyId
+					&& (v.Status != "Posted"
+						|| (_db.ReceiptAllocations.Where(a => a.CompanyID == companyId && a.SalesInvoiceId == v.ID).Sum(a => (decimal?)a.ForeignAmount) ?? 0m) >= v.GrandTotal - SettledTolerance)))
+				.ExecuteUpdateAsync(u => u
+					.SetProperty(t => t.Status, TaskStatuses.Done)
+					.SetProperty(t => t.CompletedAt, now)
+					.SetProperty(t => t.ProgressPct, 100)
+					.SetProperty(t => t.CountsForProductivity, false));
 		}
 	}
 }

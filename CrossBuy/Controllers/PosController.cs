@@ -1,4 +1,4 @@
-using CrossBuy.BL;
+﻿using CrossBuy.BL;
 using CrossBuy.Models;
 using CrossBuy.Models.Context;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +11,7 @@ namespace CrossBuy.Controllers
 	// Operations platform (POS) — SETUP only (activity type + capabilities, sales warehouse, dining areas,
 	// kitchen stations, table floor plan + QR). No cashier here — that's a later phase. Configuration only: no GL/stock.
 	[SessionValidation]
-	public class PosController : Controller
+	public partial class PosController : Controller
 	{
 		// COMPANY RESOLUTION — replaces `private const int co = 1;`
 		//
@@ -71,13 +71,15 @@ namespace CrossBuy.Controllers
 		private readonly CrossBuy.BL.Platform.IBusinessContextAccessor _businessContexts;
 		private readonly AccountingAccessService _accounting;
 		private readonly ICurrencyRounding _rounding;              // report currency precision
+		private readonly IPosSalesAnalytics _analytics;           // shared per-item sales/COGS — same source the hyper reports read
+		private readonly SelfOrderService _selfOrder;             // QR self-ordering — table QR setup page
 		private readonly IGiftCardService _giftCards;             // gift cards / stored value
 		private readonly IStringLocalizer<CrossBuy.SharedResources> L;
 		public PosController(IPosSetupService pos, IWarehouseService warehouses, CrossDbContext context, IPosOrderService orders, IReceivableService receivables,
 			PosAccessService posAccess, CrossBuy.BL.Platform.IRequestCompanyResolver company,
 			CrossBuy.BL.Platform.IBusinessContextAccessor businessContexts, AccountingAccessService accounting,
-			IStringLocalizer<CrossBuy.SharedResources> localizer, ICurrencyRounding rounding, IGiftCardService giftCards)
-		{ _pos = pos; _warehouses = warehouses; _context = context; _orders = orders; _receivables = receivables; L = localizer; _posAccess = posAccess; _company = company; _businessContexts = businessContexts; _accounting = accounting; _rounding = rounding; _giftCards = giftCards; }
+			IStringLocalizer<CrossBuy.SharedResources> localizer, ICurrencyRounding rounding, IPosSalesAnalytics analytics, SelfOrderService selfOrder, IGiftCardService giftCards)
+		{ _pos = pos; _warehouses = warehouses; _context = context; _orders = orders; _receivables = receivables; L = localizer; _posAccess = posAccess; _company = company; _businessContexts = businessContexts; _accounting = accounting; _rounding = rounding; _analytics = analytics; _selfOrder = selfOrder; _giftCards = giftCards; }
 		// =====================================================================================
 		// STAGE 1 BATCH D1 WAVE 1 — THE POS ADMIN GATE
 		//
@@ -118,6 +120,220 @@ namespace CrossBuy.Controllers
 			return RedirectToAction(redirectAction, routeValues);
 		}
 
+
+		// ==================== MENU ENGINEERING (restaurant report) ====================
+		// Classifies every item SOLD in the period by POPULARITY (quantity) × PROFITABILITY (margin %) into the
+		// four classic quadrants — Star / Plowhorse / Puzzle / Dog — so the owner sees which dishes to promote,
+		// reprice, reposition or drop. It reads the SAME settled-sales + COGS source the hyper item-margin
+		// report uses (IPosSalesAnalytics), so a dish's numbers never disagree between two screens. Read-only.
+		public class MenuEngRow
+		{
+			public int ItemId { get; set; }
+			public string ItemName { get; set; } = "";
+			public string CategoryName { get; set; } = "";
+			public decimal Qty { get; set; }
+			public decimal Revenue { get; set; }
+			public decimal Cogs { get; set; }
+			public decimal? Margin { get; set; }       // null when cost is un-posted (unknown, never 0)
+			public decimal? MarginPct { get; set; }
+			public string Status { get; set; } = "";   // Unposted | Costed | ZeroCost
+			public string Quadrant { get; set; } = "";  // Star | Plowhorse | Puzzle | Dog | Unknown
+		}
+
+		public async Task<IActionResult> MenuEngineering(int? branchId = null, DateTime? from = null, DateTime? to = null)
+		{
+			if (co == 0) return CompanyRefusedView();
+			var f = (from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date;
+			var toDay = (to ?? DateTime.Today).Date; var toExcl = toDay.AddDays(1);
+			bool isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+
+			// the restaurant/cafe branches of this company (the lanes the restaurant POS serves; no-activity included)
+			var branches = await _context.Branches.AsNoTracking()
+				.Where(b => b.CompanyID == co && (b.ActivityPresetCode == "Restaurant" || b.ActivityPresetCode == "Cafe" || b.ActivityPresetCode == null))
+				.OrderBy(b => b.Name).Select(b => new { b.ID, b.Name, b.NameAr }).ToListAsync();
+			var branchIds = branchId != null ? new List<int> { branchId.Value } : branches.Select(b => b.ID).ToList();
+
+			int dp = await _rounding.DecimalsAsync(co, null);
+			decimal R(decimal v) => Math.Round(v, dp, MidpointRounding.AwayFromZero);
+			var core = branchIds.Count == 0 ? new List<ItemSalesRow>() : await _analytics.ItemSalesAsync(co, branchIds, f, toExcl);
+
+			var rows = core.Select(a =>
+			{
+				decimal margin = a.RevenueFunc - a.Cogs;
+				bool known = a.Status != "Unposted";
+				return new MenuEngRow
+				{
+					ItemId = a.ItemId, ItemName = a.ItemName, CategoryName = a.CategoryName,
+					Qty = a.Qty, Revenue = R(a.RevenueFunc), Cogs = R(a.Cogs),
+					Margin = known ? R(margin) : (decimal?)null,
+					MarginPct = (known && a.RevenueFunc != 0m) ? Math.Round(margin / a.RevenueFunc * 100m, 1) : (decimal?)null,
+					Status = a.Status,
+				};
+			}).ToList();
+
+			// Thresholds: an item is POPULAR if its qty ≥ the average, PROFITABLE if its margin% ≥ the average.
+			// Profitability averages over costed items only, because an un-posted item's margin is unknown.
+			var costed = rows.Where(r => r.MarginPct != null).ToList();
+			decimal avgQty = rows.Count > 0 ? rows.Average(r => r.Qty) : 0m;
+			decimal avgPct = costed.Count > 0 ? costed.Average(r => r.MarginPct!.Value) : 0m;
+			foreach (var r in rows)
+			{
+				if (r.MarginPct == null) { r.Quadrant = "Unknown"; continue; }
+				bool pop = r.Qty >= avgQty, prof = r.MarginPct.Value >= avgPct;
+				r.Quadrant = pop ? (prof ? "Star" : "Plowhorse") : (prof ? "Puzzle" : "Dog");
+			}
+
+			ViewBag.Rows = rows.OrderByDescending(r => r.Revenue).ToList();
+			ViewBag.Branches = branches.Select(b => new { b.ID, Name = isAr ? (string.IsNullOrWhiteSpace(b.NameAr) ? b.Name : b.NameAr) : b.Name }).ToList();
+			ViewBag.BranchId = branchId; ViewBag.From = f; ViewBag.To = toDay; ViewBag.Dp = dp;
+			ViewBag.Star = rows.Count(r => r.Quadrant == "Star"); ViewBag.Plow = rows.Count(r => r.Quadrant == "Plowhorse");
+			ViewBag.Puzzle = rows.Count(r => r.Quadrant == "Puzzle"); ViewBag.Dog = rows.Count(r => r.Quadrant == "Dog");
+			ViewBag.AnyUnposted = rows.Any(r => r.Status == "Unposted");
+			return View("~/Views/Pos/MenuEngineering.cshtml");
+		}
+
+		// ==================== FLOOR SERVICE REPORT (restaurant) ====================
+		// Who served, how much they sold, and how fast tables turn — from data the order already carries:
+		// CashierUserId (the employee who opened/ran the bill = the server) and OpenedAt→ClosedAt (the table's
+		// turn time for dine-in). No schema, no change to the cashier flow — a pure read of settled orders.
+		public class ServerRow
+		{
+			public int EmployeeId { get; set; }
+			public string Name { get; set; } = "";
+			public int Orders { get; set; }
+			public decimal Revenue { get; set; }
+			public decimal AvgCheck { get; set; }
+			public int Guests { get; set; }
+		}
+
+		public async Task<IActionResult> ServiceReport(int? branchId = null, DateTime? from = null, DateTime? to = null)
+		{
+			if (co == 0) return CompanyRefusedView();
+			var f = (from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date;
+			var toDay = (to ?? DateTime.Today).Date; var toExcl = toDay.AddDays(1);
+			bool isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+
+			var branches = await _context.Branches.AsNoTracking()
+				.Where(b => b.CompanyID == co && (b.ActivityPresetCode == "Restaurant" || b.ActivityPresetCode == "Cafe" || b.ActivityPresetCode == null))
+				.OrderBy(b => b.Name).Select(b => new { b.ID, b.Name, b.NameAr }).ToListAsync();
+			var branchIds = branchId != null ? new List<int> { branchId.Value } : branches.Select(b => b.ID).ToList();
+
+			int dp = await _rounding.DecimalsAsync(co, null);
+			decimal R(decimal v) => Math.Round(v, dp, MidpointRounding.AwayFromZero);
+
+			var ords = branchIds.Count == 0 ? new List<PosOrderLite>() : await _context.PosOrders.AsNoTracking()
+				.Where(o => o.CompanyId == co && branchIds.Contains(o.BranchId) && o.Status == "Paid" && o.ClosedAt >= f && o.ClosedAt < toExcl)
+				.Select(o => new PosOrderLite { CashierUserId = o.CashierUserId, GrandTotal = o.GrandTotal, GuestCount = o.GuestCount, TableId = o.TableId, OpenedAt = o.OpenedAt, ClosedAt = o.ClosedAt })
+				.ToListAsync();
+
+			var byServer = ords.Where(o => o.CashierUserId != null)
+				.GroupBy(o => o.CashierUserId!.Value)
+				.Select(g => new { EmpId = g.Key, Orders = g.Count(), Revenue = g.Sum(x => x.GrandTotal), Guests = g.Sum(x => x.GuestCount ?? 0) })
+				.ToList();
+			var empIds = byServer.Select(s => s.EmpId).ToList();
+			var empNames = await _context.Employee.AsNoTracking().Where(e => empIds.Contains(e.ID))
+				.ToDictionaryAsync(e => e.ID, e => isAr ? (e.FullName ?? ("#" + e.ID)) : (e.FullNameEn ?? e.FullName ?? ("#" + e.ID)));
+			var servers = byServer.Select(s => new ServerRow
+			{
+				EmployeeId = s.EmpId,
+				Name = empNames.TryGetValue(s.EmpId, out var n) ? n : (isAr ? "غير معرّف" : "Unassigned"),
+				Orders = s.Orders, Revenue = R(s.Revenue), Guests = s.Guests,
+				AvgCheck = s.Orders > 0 ? R(s.Revenue / s.Orders) : 0m,
+			}).OrderByDescending(s => s.Revenue).ToList();
+
+			// TABLE TURN TIME — dine-in bills only (a table), and only where the close is genuinely after the open.
+			var dine = ords.Where(o => o.TableId != null && o.ClosedAt != null && o.ClosedAt > o.OpenedAt).ToList();
+			double? avgTurnMin = dine.Count > 0 ? Math.Round(dine.Average(o => (o.ClosedAt!.Value - o.OpenedAt).TotalMinutes), 1) : (double?)null;
+
+			ViewBag.Servers = servers; ViewBag.AvgTurnMin = avgTurnMin; ViewBag.DineCount = dine.Count;
+			ViewBag.TotalOrders = ords.Count; ViewBag.TotalRevenue = R(ords.Sum(o => o.GrandTotal));
+			ViewBag.Branches = branches.Select(b => new { b.ID, Name = isAr ? (string.IsNullOrWhiteSpace(b.NameAr) ? b.Name : b.NameAr) : b.Name }).ToList();
+			ViewBag.BranchId = branchId; ViewBag.From = f; ViewBag.To = toDay; ViewBag.Dp = dp;
+			return View("~/Views/Pos/ServiceReport.cshtml");
+		}
+		private sealed class PosOrderLite
+		{
+			public int? CashierUserId { get; set; }
+			public decimal GrandTotal { get; set; }
+			public int? GuestCount { get; set; }
+			public int? TableId { get; set; }
+			public DateTime OpenedAt { get; set; }
+			public DateTime? ClosedAt { get; set; }
+		}
+
+		// ==================== TOP CUSTOMERS (restaurant guest report) ====================
+		// Who the real (non-walk-in) customers are, what they spend, when they last came, and their loyalty
+		// balance — the first slice of guest-360 from data the system already has. Read-only. Walk-in sales are
+		// excluded the same way the loyalty engine excludes them (Customer.NameEn == "POS Walk-in").
+		public class CustomerRow
+		{
+			public int CustomerId { get; set; }
+			public string Name { get; set; } = "";
+			public string Phone { get; set; } = "";
+			public int Orders { get; set; }
+			public decimal Spend { get; set; }
+			public decimal AvgCheck { get; set; }
+			public DateTime? LastVisit { get; set; }
+			public long Points { get; set; }
+		}
+
+		public async Task<IActionResult> CustomerReport(int? branchId = null, DateTime? from = null, DateTime? to = null)
+		{
+			if (co == 0) return CompanyRefusedView();
+			var f = (from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1)).Date;
+			var toDay = (to ?? DateTime.Today).Date; var toExcl = toDay.AddDays(1);
+			bool isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+
+			var branches = await _context.Branches.AsNoTracking()
+				.Where(b => b.CompanyID == co && (b.ActivityPresetCode == "Restaurant" || b.ActivityPresetCode == "Cafe" || b.ActivityPresetCode == null))
+				.OrderBy(b => b.Name).Select(b => new { b.ID, b.Name, b.NameAr }).ToListAsync();
+			var branchIds = branchId != null ? new List<int> { branchId.Value } : branches.Select(b => b.ID).ToList();
+
+			int dp = await _rounding.DecimalsAsync(co, null);
+			decimal R(decimal v) => Math.Round(v, dp, MidpointRounding.AwayFromZero);
+
+			// settled orders of REAL (non-walk-in) customers, flat; grouped in memory (EF-safe).
+			var ords = branchIds.Count == 0 ? new List<CustOrderLite>() : await (
+				from o in _context.PosOrders.AsNoTracking()
+				join c in _context.Customers.AsNoTracking() on o.CustomerId equals c.ID
+				where o.CompanyId == co && branchIds.Contains(o.BranchId) && o.Status == "Paid"
+					&& o.ClosedAt >= f && o.ClosedAt < toExcl && c.NameEn != "POS Walk-in"
+				select new CustOrderLite { CustomerId = o.CustomerId!.Value, Name = c.Name, Phone = c.Phone, GrandTotal = o.GrandTotal, ClosedAt = o.ClosedAt }
+			).ToListAsync();
+
+			var grouped = ords.GroupBy(x => new { x.CustomerId, x.Name, x.Phone })
+				.Select(g => new { g.Key.CustomerId, g.Key.Name, g.Key.Phone, Orders = g.Count(), Spend = g.Sum(x => x.GrandTotal), LastVisit = g.Max(x => x.ClosedAt) })
+				.ToList();
+
+			var custIds = grouped.Select(g => g.CustomerId).ToList();
+			var pts = custIds.Count == 0 ? new Dictionary<int, long>() : await _context.PointsMovements.AsNoTracking()
+				.Where(m => m.CompanyID == co && custIds.Contains(m.CustomerId))
+				.GroupBy(m => m.CustomerId).Select(g => new { Cid = g.Key, Bal = g.Sum(x => (long?)x.Points) ?? 0L })
+				.ToDictionaryAsync(x => x.Cid, x => x.Bal);
+
+			var rows = grouped.Select(g => new CustomerRow
+			{
+				CustomerId = g.CustomerId,
+				Name = string.IsNullOrWhiteSpace(g.Name) ? ("#" + g.CustomerId) : g.Name,
+				Phone = g.Phone ?? "",
+				Orders = g.Orders, Spend = R(g.Spend), AvgCheck = g.Orders > 0 ? R(g.Spend / g.Orders) : 0m,
+				LastVisit = g.LastVisit, Points = pts.TryGetValue(g.CustomerId, out var b) ? b : 0L,
+			}).OrderByDescending(r => r.Spend).ToList();
+
+			ViewBag.Rows = rows;
+			ViewBag.Branches = branches.Select(b => new { b.ID, Name = isAr ? (string.IsNullOrWhiteSpace(b.NameAr) ? b.Name : b.NameAr) : b.Name }).ToList();
+			ViewBag.BranchId = branchId; ViewBag.From = f; ViewBag.To = toDay; ViewBag.Dp = dp;
+			ViewBag.TotalCustomers = rows.Count; ViewBag.TotalSpend = R(rows.Sum(r => r.Spend));
+			return View("~/Views/Pos/CustomerReport.cshtml");
+		}
+		private sealed class CustOrderLite
+		{
+			public int CustomerId { get; set; }
+			public string? Name { get; set; }
+			public string? Phone { get; set; }
+			public decimal GrandTotal { get; set; }
+			public DateTime? ClosedAt { get; set; }
+		}
 
 		// POS-A2: every restaurant-setup screen shows the unified "Restaurant" sidebar (not the generic Admin menu).
 		public override void OnActionExecuting(Microsoft.AspNetCore.Mvc.Filters.ActionExecutingContext context)
@@ -653,6 +869,100 @@ namespace CrossBuy.Controllers
 				ViewBag.ItemsById = await _context.Items.AsNoTracking().Where(i => usedIds.Contains(i.ID)).ToDictionaryAsync(i => i.ID, i => i);
 				ViewBag.Categories = await _context.ItemCategories.AsNoTracking().Where(c => c.CompanyID == co && c.IsActive).OrderBy(c => c.Kind).ThenBy(c => c.Code).ToListAsync();
 			}
+			return View();
+		}
+
+		// ---------------- QR self-ordering: the printable table codes ----------------
+		// Each active table carries an opaque QR token; this page shows the guest order link + its QR per table, and
+		// fills in a token for any older table that lacked one. The guest lane itself is SelfOrderController (anonymous).
+		// NB: named QrCodes (NOT TableQr) because TableQr(int id) above already serves a single table's QR image.
+		[HttpGet]
+		public async Task<IActionResult> QrCodes(int? companyId, int? branchId)
+		{
+			if (companyId == null && branchId != null) companyId = await _context.Branches.Where(b => b.ID == branchId).Select(b => (int?)b.CompanyID).FirstOrDefaultAsync();
+			await PopulateBranchesAsync(companyId, branchId);
+			if (branchId != null)
+			{
+				var enabled = await _pos.IsCapabilityEnabledAsync(branchId.Value, "QrOrder");
+				ViewBag.QrEnabled = enabled;
+				var baseUrl = $"{Request.Scheme}://{Request.Host}";
+				ViewBag.BaseUrl = baseUrl;
+				ViewBag.Tables = await _selfOrder.GetTableQrsAsync(branchId.Value, baseUrl);
+			}
+			return View();
+		}
+
+		// ---------------- Guest 360 — the customer profile over POS history ----------------
+		// READ-ONLY over existing data (PosOrders + PosOrderLines + Customers + PointsMovements). No schema, no GL, no writes.
+		// The lifetime figures come from PAID orders only; the loyalty balance reuses LoyaltyPointsHelper (the one derivation).
+		public class GuestRow { public int CustomerId { get; set; } public string Name { get; set; } = ""; public string? NameEn { get; set; } public string? Phone { get; set; } public string? Segment { get; set; } public int Orders { get; set; } public decimal Spend { get; set; } public DateTime? LastVisit { get; set; } public long Points { get; set; } }
+
+		[HttpGet]
+		public async Task<IActionResult> Guests(string? term, string? segment, int page = 1, int pageSize = 12)
+		{
+			if (co == 0) return CompanyRefusedView();
+			// paid POS orders per identified (non walk-in) customer
+			var paid = _context.PosOrders.AsNoTracking().Where(o => o.CompanyId == co && o.Status == "Paid" && o.CustomerId != null);
+			var agg = paid.GroupBy(o => o.CustomerId!.Value)
+				.Select(g => new { CustomerId = g.Key, Orders = g.Count(), Spend = g.Sum(x => x.GrandTotal), LastVisit = (DateTime?)g.Max(x => x.OpenedAt) });
+			var q = from a in agg
+					join c in _context.Customers.AsNoTracking() on a.CustomerId equals c.ID
+					where c.CompanyID == co && c.NameEn != "POS Walk-in"
+					select new { c.ID, c.Name, c.NameEn, c.Phone, c.Segment, a.Orders, a.Spend, a.LastVisit };
+			var t = (term ?? "").Trim();
+			if (t.Length > 0) q = q.Where(x => x.Name.Contains(t) || (x.NameEn != null && x.NameEn.Contains(t)) || (x.Phone != null && x.Phone.Contains(t)));
+			var seg = (segment ?? "").Trim();
+			if (seg.Length > 0) q = q.Where(x => x.Segment == seg);
+			int total = await q.CountAsync();
+			if (page < 1) page = 1; if (pageSize < 1 || pageSize > 60) pageSize = 12;
+			var rows = await q.OrderByDescending(x => x.Spend).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
+			var ids = rows.Select(r => r.ID).ToList();
+			var pts = await _context.PointsMovements.AsNoTracking().Where(m => m.CompanyID == co && ids.Contains(m.CustomerId))
+				.GroupBy(m => m.CustomerId).Select(g => new { CustomerId = g.Key, P = g.Sum(x => (long?)x.Points) ?? 0L }).ToDictionaryAsync(x => x.CustomerId, x => x.P);
+			ViewBag.Rows = rows.Select(r => new GuestRow { CustomerId = r.ID, Name = r.Name, NameEn = r.NameEn, Phone = r.Phone, Segment = r.Segment, Orders = r.Orders, Spend = r.Spend, LastVisit = r.LastVisit, Points = pts.TryGetValue(r.ID, out var p) ? p : 0L }).ToList();
+			ViewBag.Total = total; ViewBag.Page = page; ViewBag.PageSize = pageSize; ViewBag.Term = term; ViewBag.SegmentSel = segment;
+			ViewBag.Segments = await _context.Customers.AsNoTracking().Where(c => c.CompanyID == co && c.Segment != null && c.Segment != "").Select(c => c.Segment!).Distinct().OrderBy(s => s).ToListAsync();
+			return View();
+		}
+
+		public class GuestOrderRow { public int Id { get; set; } public DateTime OpenedAt { get; set; } public decimal GrandTotal { get; set; } public string Branch { get; set; } = ""; public int Items { get; set; } }
+		public class GuestFavRow { public string Name { get; set; } = ""; public decimal Qty { get; set; } public int Times { get; set; } }
+		public class GuestPointRow { public string Kind { get; set; } = ""; public long Points { get; set; } public DateTime CreatedAt { get; set; } }
+
+		[HttpGet]
+		public async Task<IActionResult> GuestProfile(int customerId)
+		{
+			if (co == 0) return CompanyRefusedView();
+			var c = await _context.Customers.AsNoTracking().FirstOrDefaultAsync(x => x.ID == customerId && x.CompanyID == co);
+			if (c == null) { TempData["PosErr"] = L["Customer not found."]; return RedirectToAction("Guests"); }
+			ViewBag.Customer = c;
+			var isAr = Request.HttpContext.Items["Culture"]?.ToString() == "ar";
+			var paid = _context.PosOrders.AsNoTracking().Where(o => o.CompanyId == co && o.CustomerId == customerId && o.Status == "Paid");
+			ViewBag.Orders = await paid.CountAsync();
+			ViewBag.Spend = await paid.SumAsync(o => (decimal?)o.GrandTotal) ?? 0m;
+			ViewBag.LastVisit = await paid.MaxAsync(o => (DateTime?)o.OpenedAt);
+			ViewBag.FirstVisit = await paid.MinAsync(o => (DateTime?)o.OpenedAt);
+			ViewBag.Points = await CrossBuy.BL.LoyaltyPointsHelper.GetBalanceAsync(_context, co, customerId);
+			// recent 10 orders + branch name (Branch naming is INVERTED: Name=English, NameAr=Arabic)
+			var recent = await (from o in paid
+								join b in _context.Branches.AsNoTracking() on o.BranchId equals b.ID into gb
+								from b in gb.DefaultIfEmpty()
+								orderby o.OpenedAt descending
+								select new { o.ID, o.OpenedAt, o.GrandTotal, BName = b.Name, BNameAr = b.NameAr })
+							   .Take(10).ToListAsync();
+			var recentIds = recent.Select(r => r.ID).ToList();
+			var itemCounts = await _context.PosOrderLines.AsNoTracking().Where(l => recentIds.Contains(l.OrderId))
+				.GroupBy(l => l.OrderId).Select(g => new { OrderId = g.Key, N = g.Count() }).ToDictionaryAsync(x => x.OrderId, x => x.N);
+			ViewBag.Recent = recent.Select(r => new GuestOrderRow { Id = r.ID, OpenedAt = r.OpenedAt, GrandTotal = r.GrandTotal, Branch = isAr ? (string.IsNullOrWhiteSpace(r.BNameAr) ? (r.BName ?? "") : r.BNameAr) : (r.BName ?? ""), Items = itemCounts.TryGetValue(r.ID, out var n) ? n : 0 }).ToList();
+			// favourite items (top 6 by qty across paid orders)
+			ViewBag.Favs = await (from l in _context.PosOrderLines.AsNoTracking()
+								  join o in paid on l.OrderId equals o.ID
+								  group l by l.ItemName into g
+								  orderby g.Sum(x => x.Qty) descending
+								  select new GuestFavRow { Name = g.Key, Qty = g.Sum(x => x.Qty), Times = g.Count() }).Take(6).ToListAsync();
+			// points history (last 15 movements)
+			ViewBag.History = await _context.PointsMovements.AsNoTracking().Where(m => m.CompanyID == co && m.CustomerId == customerId)
+				.OrderByDescending(m => m.CreatedAt).Take(15).Select(m => new GuestPointRow { Kind = m.Kind, Points = m.Points, CreatedAt = m.CreatedAt }).ToListAsync();
 			return View();
 		}
 

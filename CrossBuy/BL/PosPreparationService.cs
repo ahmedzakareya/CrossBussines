@@ -258,14 +258,27 @@ namespace CrossBuy.BL
 						Payload = new { orderId, lineId = id, warehouseId = whId.Value },
 					}, ct);
 
+				// Names ride on the payload so the kitchen-shortage task (Tasks hub) reads as a sentence
+				// without the orchestration rule touching the database. Additive: existing readers ignore them.
+				var shortIds = shortages.Select(x => x.ItemId).Distinct().ToList();
+				var shortNames = shortIds.Count == 0 ? new Dictionary<int, (string Name, string? NameEn, string Code)>()
+					: (await _db.Items.AsNoTracking().Where(i => shortIds.Contains(i.ID))
+						.Select(i => new { i.ID, i.Name, i.NameEn, i.ItemCode }).ToListAsync(ct))
+						.ToDictionary(i => i.ID, i => (Name: i.Name, NameEn: i.NameEn, Code: i.ItemCode));
+				var wh = shortages.Count == 0 ? null : await _db.Warehouses.AsNoTracking()
+					.Where(w => w.ID == whId.Value).Select(w => new { w.Name, w.NameEn }).FirstOrDefaultAsync(ct);
 				foreach (var s in shortages)
+				{
+					shortNames.TryGetValue(s.ItemId, out var nm);
 					await _events.RecordAsync(new BusinessEventRecord
 					{
 						EntityCode = EntityRegistry.PosOrder, EntityId = orderId,
 						EventType = PosPrepEvents.ShortageRecorded,
 						DedupKey = $"{PosPrepEvents.ShortageRecorded}:{orderId}:{s.LineId}:{s.ItemId}",
-						Payload = new { orderId, lineId = s.LineId, itemId = s.ItemId, required = s.Required, consumed = s.Consumed, shortfall = s.Shortfall, warehouseId = whId.Value },
+						Payload = new { orderId, lineId = s.LineId, itemId = s.ItemId, required = s.Required, consumed = s.Consumed, shortfall = s.Shortfall, warehouseId = whId.Value,
+							itemName = nm.Name, itemNameEn = nm.NameEn, itemCode = nm.Code, warehouseName = wh?.Name, warehouseNameEn = wh?.NameEn, receiptNo = order.ReceiptNo, branchId = order.BranchId },
 					}, ct);
+				}
 
 				await tx.CommitAsync();
 				return new PosPrepResult { ConsumedLineIds = consumed, AlreadyConsumedLineIds = skipped, Shortages = shortages };
@@ -330,7 +343,7 @@ namespace CrossBuy.BL
 					EntityCode = EntityRegistry.PosOrder, EntityId = orderId,
 					EventType = PosPrepEvents.WasteRecorded,
 					DedupKey = $"{PosPrepEvents.WasteRecorded}:{orderId}",
-					Payload = new { orderId, value, reason },
+					Payload = new { orderId, value, reason, receiptNo = order.ReceiptNo, orderType = order.OrderType, branchId = order.BranchId },
 				}, ct);
 
 				await tx.CommitAsync();

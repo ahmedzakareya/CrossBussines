@@ -202,6 +202,50 @@ namespace CrossBuy.Tests
 			Assert.True((await w.Lab.VerifyAsync(Ctx(1), cbc.ID, 1, Now)).Ok);
 		}
 
+		// Tasks hub §9.30: the person who entered every result and the person who verified each record one fact on the
+		// order, with the step's own times. A partial entry records nothing; a re-entry after a correction is the same fact.
+		private sealed class RecordingEvents : IBusinessEventService
+		{
+			public readonly List<BusinessEventRecord> Recorded = new();
+			public Task<long> RecordAsync(BusinessEventRecord record, CancellationToken cancellationToken = default)
+			{ Recorded.Add(record); return Task.FromResult((long)Recorded.Count); }
+			public BusinessEventEnvelope BuildEnvelope(BusinessEvent stored) => throw new InvalidOperationException("not used");
+		}
+
+		[Fact]
+		public async Task Entering_every_result_and_verifying_each_record_one_work_fact()
+		{
+			using var host = new PlatformTestHost(); var w = Make(host);
+			var (_, _, crp) = await BenchAsync(w);
+			foreach (var (emp, role) in new[] { (21, HospitalRoles.HospitalLabSpecialist), (22, HospitalRoles.HospitalLabSpecialist) })
+				host.Seed.PlatformRoleAssignments.Add(new PlatformRoleAssignment { CompanyID = CompanyOne, Scope = EntityRegistry.ScopeHospital, PrincipalType = PlatformPrincipalTypes.Employee, PrincipalId = emp, Role = role, IsActive = true, CreatedAt = DateTime.UtcNow });
+			await host.Seed.SaveChangesAsync();
+			var ev = new RecordingEvents();
+			var access = new HospitalAccessService(new PlatformRoleDirectory(host.Db, NullLogger<PlatformRoleDirectory>.Instance), NullLogger<HospitalAccessService>.Instance);
+			var lab = new HospitalLabService(host.Db, access, ev);
+			await ReceiveAsync(w, crp.ID, 21);
+			var received = (await host.Db.HospitalLabOrders.AsNoTracking().SingleAsync(o => o.ID == crp.ID)).ReceivedAt;
+
+			Assert.True((await lab.SaveResultsAsync(Ctx(21), crp.ID, await ValuesAsync(w, crp.ServiceId, (string?)null), null, 21, Now)).Ok);
+			Assert.Empty(ev.Recorded);                                                       // nothing entered yet
+			var at = Now.AddMinutes(20);
+			Assert.True((await lab.SaveResultsAsync(Ctx(21), crp.ID, await ValuesAsync(w, crp.ServiceId, "3.2"), null, 21, at)).Ok);
+			var r = Assert.Single(ev.Recorded);
+			Assert.Equal((CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkEvents.LabResulted, EntityRegistry.HospitalLabOrder, crp.ID), (r.EventType, r.EntityCode, r.EntityId));
+			var p = Assert.IsType<CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkPayload>(r.Payload);
+			Assert.Equal((crp.AccessionNo, received, at), (p.AccessionNo, p.StartedAt, p.At));
+			Assert.True((await lab.SaveResultsAsync(Ctx(21), crp.ID, await ValuesAsync(w, crp.ServiceId, "3.3"), null, 21, at)).Ok);
+			Assert.Single(ev.Recorded);                                                      // a correction while resulted is not a new step
+
+			var verifiedAt = at.AddMinutes(5);
+			Assert.True((await lab.VerifyAsync(Ctx(22), crp.ID, 22, verifiedAt)).Ok);
+			var v = ev.Recorded[1];
+			Assert.Equal(CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkEvents.LabVerified, v.EventType);
+			var vp = Assert.IsType<CrossBuy.BL.Platform.Orchestration.HospitalOrderWorkPayload>(v.Payload);
+			Assert.Equal(((DateTime?)at, verifiedAt), (vp.StartedAt, vp.At));
+			Assert.EndsWith(":once", v.DedupKey);
+		}
+
 		[Fact]
 		public async Task A_critical_value_raises_the_flag_until_someone_records_who_was_told()
 		{

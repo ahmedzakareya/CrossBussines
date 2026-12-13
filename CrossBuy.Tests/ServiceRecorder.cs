@@ -95,14 +95,14 @@ namespace CrossBuy.Tests
         public Task<Customer> CreateCustomerAsync(int companyId, string name, string? nameEn, string? taxNo, decimal? creditLimit)
         { Record("CreateCustomer", companyId); return Task.FromResult(new Customer { ID = 5, CompanyID = companyId, Name = name }); }
 
-        public Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(int companyId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null)
+        public Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(int companyId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null, string? channel = null)
         {
             Record("CreateSalesInvoice", companyId, userId);
             return Task.FromResult((true, (string?)null, (SalesInvoice?)new SalesInvoice
             { ID = 3, CompanyID = companyId, InvoiceNo = "SI-1", InvoiceDate = date, CustomerId = customerId, Status = "Posted" }));
         }
 
-        public Task<(bool ok, string? error)> CreateReceiptAsync(int companyId, int customerId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null)
+        public Task<(bool ok, string? error)> CreateReceiptAsync(int companyId, int customerId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null, string? channel = null)
         { Record("CreateReceipt", companyId, userId); return Task.FromResult((true, (string?)null)); }
 
         public Task<List<Customer>> GetCustomersAsync(int companyId)
@@ -129,7 +129,7 @@ namespace CrossBuy.Tests
             => throw Unexpected(nameof(GetSalesReturnsAsync));
         public Task<SalesReturn?> GetSalesReturnAsync(int companyId, int id)
             => throw Unexpected(nameof(GetSalesReturnAsync));
-        public Task<(bool ok, string? error, SalesReturn? ret)> CreateSalesReturnAsync(int companyId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null)
+        public Task<(bool ok, string? error, SalesReturn? ret)> CreateSalesReturnAsync(int companyId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, string? channel = null)
             => throw Unexpected(nameof(CreateSalesReturnAsync));
         public Task<(bool ok, string? error, SalesReturn? ret)> EditSalesReturnAsync(int companyId, int returnId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null)
             => throw Unexpected(nameof(EditSalesReturnAsync));

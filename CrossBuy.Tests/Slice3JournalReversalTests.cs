@@ -47,10 +47,11 @@ namespace CrossBuy.Tests
             // Recorded against the wrong entity is still rejected.
             Assert.False(BusinessEventTypes.TryValidate(JournalEntryEvents.Reversed, EntityRegistry.SalesInvoice, out _));
 
-            // Transitions the domain does NOT have must not be declared. JournalEntryService writes entries
-            // already posted, so there is no separate Created/Posted transition to name.
-            var declared = typeof(JournalEntryEvents).GetFields().Select(f => (string)f.GetRawConstantValue()!).ToArray();
-            Assert.Equal(new[] { "JournalEntry.Reversed" }, declared);
+            // Transitions the domain does NOT have must not be declared. There is no Created: an entry is only a
+            // fact once posted. Posted is the real transition of a MANUAL entry (prepared, then approved and
+            // posted — JournalEntryService.PostInternalAsync); PayrollPosted is the monthly payroll run's entry.
+            var declared = typeof(JournalEntryEvents).GetFields().Select(f => (string)f.GetRawConstantValue()!).OrderBy(x => x).ToArray();
+            Assert.Equal(new[] { "JournalEntry.CashTransferred", "JournalEntry.DepreciationPosted", "JournalEntry.PayrollPosted", "JournalEntry.Posted", "JournalEntry.Reversed" }, declared);
         }
 
         [Fact]

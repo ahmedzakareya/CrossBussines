@@ -1,0 +1,118 @@
+@model int
+@{
+    @* TAGS ON A TASK (Tasks hub §10 #2). One row in the Details card and one modal. The vocabulary is the
+       platform's shared tag list (the same one CRM uses), curated on /Crm/Tags; this partial only reads a
+       task's tags (/Tasks/TaskTags, Read on the task) and replaces them (/Tasks/SetTaskTags, Edit on the task).
+       A tag is a value the company chose, so its name is shown as typed and never translated. *@
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    int taskId = Model;
+}
+<style>
+    .tg-chip { display: inline-flex; align-items: center; gap: .3rem; padding: .2rem .6rem; border-radius: 1rem; font-size: .75rem; font-weight: 600;
+               background: var(--cb-blue-50, #E7F0FF); color: var(--cb-brand, #3A5795); unicode-bidi: plaintext; }
+    .tg-chip.tg-old { background: var(--bs-gray-100); color: var(--bs-gray-600); }
+    .tg-err { color: var(--bs-danger); font-size: .8rem; margin-top: .35rem; }
+    .tg-err:empty { display: none; }
+</style>
+
+<div class="d-flex flex-stack py-2 border-bottom border-gray-300" id="tgRow" data-task="@taskId">
+    <span class="text-muted fs-7 text-nowrap me-3">@T("الوسوم", "Tags")</span>
+    <div class="d-flex flex-wrap justify-content-end align-items-center gap-1">
+        <span id="tgChips" class="d-flex flex-wrap justify-content-end gap-1"><span class="text-muted fs-8">…</span></span>
+        <button type="button" id="tgEdit" class="btn btn-icon btn-sm btn-light-primary w-25px h-25px d-none" title="@T("تعديل الوسوم", "Edit tags")">
+            <i class="ki-outline ki-pencil fs-7"></i></button>
+    </div>
+</div>
+
+<div class="modal fade" id="tgModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered mw-500px">
+        <div class="modal-content">
+            <form id="tgForm" novalidate>
+                @Html.AntiForgeryToken()
+                <div class="modal-header py-4">
+                    <h3 class="modal-title fs-5">@T("وسوم المهمة", "Task tags")</h3>
+                    <div class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label fw-semibold fs-6" for="tgSelect">@T("اختر الوسوم", "Choose tags")</label>
+                    <select id="tgSelect" class="form-select form-select-solid" multiple data-placeholder="@T("ابحث عن وسم…", "Search for a tag…")"></select>
+                    <div class="tg-err" data-tg-err="tagIds"></div>
+                    <div class="form-text mt-3">
+                        @T("قائمة الوسوم مشتركة بين المهام وإدارة علاقات العملاء. لإضافة وسم جديد أو إعادة تسميته:", "The tag list is shared by tasks and CRM. To add or rename a tag:")
+                        <a href="/Crm/Tags" target="_blank" rel="noopener">@T("إدارة الوسوم", "Manage tags")</a>
+                    </div>
+                </div>
+                <div class="modal-footer py-4">
+                    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">@T("إلغاء", "Cancel")</button>
+                    <button type="submit" class="btn btn-sm btn-primary">@T("حفظ", "Save")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Deferred to window load: jQuery, select2 and bootstrap arrive at the end of the layout, after this partial.
+window.addEventListener('load', function () {
+    var AR = @(isAr ? "true" : "false");
+    function L(a, e) { return AR ? a : e; }
+    var row = document.getElementById('tgRow'), taskId = row.getAttribute('data-task');
+    var token = document.querySelector('#tgForm input[name="__RequestVerificationToken"]').value;
+    var chips = document.getElementById('tgChips'), editBtn = document.getElementById('tgEdit');
+    var sel = document.getElementById('tgSelect'), errBox = document.querySelector('[data-tg-err="tagIds"]');
+    var state = { tags: [], all: [], canEdit: false };
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+    function paint() {
+        chips.innerHTML = state.tags.length
+            ? state.tags.map(function (t) { return '<span class="tg-chip' + (t.active ? '' : ' tg-old') + '" title="' + (t.active ? '' : L('وسم مؤرشف', 'Archived tag')) + '"><i class="ki-outline ki-price-tag fs-8"></i>' + esc(t.name) + '</span>'; }).join('')
+            : '<span class="text-muted fs-8">' + L('لا وسوم', 'No tags') + '</span>';
+        editBtn.classList.toggle('d-none', !state.canEdit);
+    }
+    function load() {
+        fetch('/Tasks/TaskTags/' + taskId, { credentials: 'same-origin' })
+            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(function (s) { state = s; paint(); })
+            .catch(function () { chips.innerHTML = '<span class="text-muted fs-8">—</span>'; });
+    }
+
+    var $sel = window.jQuery ? jQuery(sel) : null;
+    if ($sel && $sel.select2) $sel.select2({ dropdownParent: jQuery('#tgModal'), width: '100%', language: { noResults: function () { return L('لا نتائج', 'No results'); } } });
+
+    editBtn.addEventListener('click', function () {
+        errBox.textContent = '';
+        var picked = state.tags.map(function (t) { return String(t.id); });
+        // Archived tags already on the task stay selectable so an edit does not silently strip them.
+        var opts = state.all.slice();
+        state.tags.forEach(function (t) { if (!opts.some(function (o) { return o.id === t.id; })) opts.push({ id: t.id, name: t.name }); });
+        sel.innerHTML = opts.map(function (o) { return '<option value="' + o.id + '"' + (picked.indexOf(String(o.id)) >= 0 ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('');
+        if ($sel) $sel.trigger('change');
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('tgModal')).show();
+    });
+
+    document.getElementById('tgForm').addEventListener('submit', function (ev) {
+        ev.preventDefault(); errBox.textContent = '';
+        var ids = Array.prototype.map.call(sel.selectedOptions, function (o) { return o.value; });
+        if (ids.length > 10) { errBox.textContent = L('الحد الأقصى عشرة وسوم للمهمة.', 'A task can carry at most ten tags.'); return; }
+        CB.confirmSave({ title: L('حفظ وسوم المهمة؟', 'Save the task tags?'),
+                         text: ids.length ? L('عدد الوسوم التي ستُحفظ على هذه المهمة: ' + ids.length, 'Tags to be saved on this task: ' + ids.length) : L('ستُزال كل الوسوم من هذه المهمة.', 'All tags will be removed from this task.'),
+                         confirmText: L('حفظ', 'Save') })
+            .then(function (ok) { if (!ok) return;
+                var fd = new FormData(); fd.append('__RequestVerificationToken', token); fd.append('id', taskId);
+                ids.forEach(function (v) { fd.append('tagIds', v); });
+                fetch('/Tasks/SetTaskTags', { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (r) {
+                        if (!r.ok) { errBox.textContent = (r.errors && r.errors.tagIds) || L('تعذّر الحفظ.', 'Could not save.'); return; }
+                        state.tags = r.tags; paint();
+                        bootstrap.Modal.getOrCreateInstance(document.getElementById('tgModal')).hide();
+                        CB.toast.success(L('حُفظت الوسوم.', 'Tags saved.'));
+                    })
+                    .catch(function () { errBox.textContent = L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.'); });
+            });
+    });
+
+    load();
+});
+</script>

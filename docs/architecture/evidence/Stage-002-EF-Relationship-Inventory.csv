@@ -100,6 +100,7 @@ Currency,ConstructionPurchaseDraft,CurrencyId,required,Restrict,accepted,FK enfo
 Currency,JournalEntry,FunctionalCurrencyId,optional,Restrict,accepted,FK enforced by hand-written SQL where present,matches intent,none
 DeliveryNote,DeliveryNoteLine,DeliveryNoteId,required,Cascade,accepted,FK enforced by hand-written SQL where present,EF default cascade - model authority only,none
 DepreciationRun,DepreciationLine,DepreciationRunId,required,Cascade,accepted,FK enforced by hand-written SQL where present,EF default cascade - model authority only,none
+Employee,EmployeeHistory,EmployeeID,required,Cascade,accepted,FK enforced by hand-written SQL where present,EF default cascade - model authority only,none
 Employee,EmployeeOnboarding,EmployeeID,required,Cascade,accepted,FK enforced by hand-written SQL where present,EF default cascade - model authority only,none
 Employee,LeaveApprovalStep,ApproverEmployeeID,required,Cascade,accepted,FK enforced by hand-written SQL where present,EF default cascade - model authority only,none
 Employee,LeaveRequest,EmployeeID,required,Restrict,accepted,FK enforced by hand-written SQL where present,matches intent,none
@@ -121,12 +122,20 @@ HospitalAdmission,HospitalBedStay,AdmissionId,required,NoAction,accepted,FK enfo
 HospitalBill,HospitalBillLine,BillId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
 HospitalBill,HospitalPayment,BillId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
 HospitalCashierShift,HospitalPayment,ShiftId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
+HospitalClaim,HospitalClaimLine,ClaimId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
+HospitalClaimBatch,HospitalClaim,BatchId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
 HospitalDispense,HospitalDispenseLine,DispenseId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
 HospitalEncounter,HospitalEncounterDiagnosis,EncounterId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
 HospitalEncounter,HospitalEncounterOrder,EncounterId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
 HospitalEncounter,HospitalPrescriptionLine,EncounterId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
+HospitalErBay,HospitalErVisit,BayId,optional,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
+HospitalEstimate,HospitalEstimateLine,EstimateId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
 HospitalLabOrder,HospitalLabCriticalAlert,LabOrderId,optional,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
 HospitalLabOrder,HospitalLabResult,LabOrderId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
+HospitalMedOrder,HospitalMarEntry,OrderId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
+HospitalPackage,HospitalEstimate,PackageId,optional,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
+HospitalPayer,HospitalClaimBatch,PayerId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
+HospitalPayer,HospitalPatientPolicy,PayerId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
 HospitalPriceList,HospitalPriceListLine,PriceListId,required,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
 HospitalRadOrder,HospitalLabCriticalAlert,RadOrderId,optional,NoAction,accepted,FK enforced by hand-written SQL where present,matches intent,none
 IdentityRole,IdentityRoleClaim`1,RoleId,required,Cascade,accepted,FK enforced by hand-written SQL where present,EF default cascade - model authority only,none
@@ -193,6 +202,7 @@ RosterPeriod,RosterAssignment,PeriodID,required,Cascade,accepted,FK enforced by 
 SalaryPolicies,Employee,SalaryPoliciesID,optional,ClientSetNull,accepted,FK enforced by hand-written SQL where present,matches intent,none
 SalesInvoice,SalesInvoiceLine,SalesInvoiceId,required,Cascade,accepted,FK enforced by hand-written SQL where present,EF default cascade - model authority only,none
 SalesOrder,SalesOrderLine,SalesOrderId,required,Cascade,accepted,FK enforced by hand-written SQL where present,EF default cascade - model authority only,none
+SalesRepRoute,SalesRepRouteStop,RouteID,required,Cascade,accepted,FK enforced by hand-written SQL where present,EF default cascade - model authority only,none
 SalesReturn,SalesReturnLine,SalesReturnId,required,Cascade,accepted,FK enforced by hand-written SQL where present,EF default cascade - model authority only,none
 StockCount,StockCountLine,StockCountId,required,Cascade,accepted,FK enforced by hand-written SQL where present,EF default cascade - model authority only,none
 StockMovement,ConstructionMaterialConsumption,IssueMovementId,required,Restrict,accepted,FK enforced by hand-written SQL where present,matches intent,none

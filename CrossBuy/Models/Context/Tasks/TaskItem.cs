@@ -73,5 +73,22 @@ namespace CrossBuy.Models.Context.Tasks
 		public DateTime? HoldApprovedAtUtc { get; set; }
 
 		public int? HoldApprovedByEmployeeId { get; set; }
+
+		// TASKS HUB (deploy/sql/tasks_hub_slice_001.sql). All five nullable and default-free: null means a
+		// legacy row, and the code reads it that way rather than a default inventing a history.
+		//   TaskTypeCode          catalogue key (TaskType.Code); the unit duration statistics group by.
+		//   AssigneeTeamId        assigned to a TEAM. With AssigneeEmployeeId = 0 it waits in that team's queue.
+		//   StartedAt             when the work actually started. Wall-clock basis for durations, both sides.
+		//   Origin                TaskOrigins value. Null = legacy, read as Manual.
+		//   CountsForProductivity copied from the type at creation. Null = legacy, counted when Done.
+		public string? TaskTypeCode { get; set; }
+		public int? AssigneeTeamId { get; set; }
+		/// Tasks hub §10 (slice 003): a sub-task points at its parent in the same company. NULL = a top-level task.
+		public int? ParentTaskId { get; set; }
+		public DateTime? StartedAt { get; set; }
+		// Slice 006: the task's stage within its type's own stages (TaskTypeStage.Code); null = the type has none.
+		public string? StageCode { get; set; }
+		public string? Origin { get; set; }
+		public bool? CountsForProductivity { get; set; }
 	}
 }

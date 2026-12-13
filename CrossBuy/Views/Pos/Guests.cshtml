@@ -1,0 +1,105 @@
+@using CrossBuy.Controllers
+@{
+    Layout = "~/Views/Shared/_LayoutBackend.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    var rows = ViewBag.Rows as List<PosController.GuestRow> ?? new();
+    int total = ViewBag.Total ?? 0; int page = ViewBag.Page ?? 1; int pageSize = ViewBag.PageSize ?? 12;
+    int pages = (int)System.Math.Ceiling(total / (double)(pageSize <= 0 ? 12 : pageSize));
+    string term = ViewBag.Term as string ?? ""; string segSel = ViewBag.SegmentSel as string ?? "";
+    var segments = ViewBag.Segments as List<string> ?? new();
+    ViewData["Title"] = isAr ? "ملفات العملاء" : "Guest profiles";
+    string L(string ar, string en) => isAr ? ar : en;
+    string D(DateTime? d) => d == null ? "—" : d.Value.ToString("yyyy-MM-dd");
+    string Money(decimal v) => v.ToString("#,##0.##", System.Globalization.CultureInfo.InvariantCulture);
+    string Initials(string? n){ n=(n??"").Trim(); if(n=="") return "?"; var p=n.Split(' ',StringSplitOptions.RemoveEmptyEntries); return p.Length>=2? (p[0].Substring(0,1)+p[1].Substring(0,1)) : n.Substring(0,System.Math.Min(2,n.Length)); }
+}
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+        <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
+            <div>
+                <h2 class="fs-2 fw-bold mb-1">@L("ملفات العملاء", "Guest profiles")</h2>
+                <div class="fs-8 text-muted">@L("عملاؤك الحقيقيون: كل واحد وملفّه الكامل — إنفاقه، زياراته، أصنافه المفضّلة، ونقاطه.", "Your real guests: each with a full profile — spend, visits, favourite items, and points.")</div>
+            </div>
+        </div>
+
+        <div class="card card-flush shadow-sm">
+            <div class="card-header pt-6">
+                <div class="card-title"><h3 class="fw-bold">@L("العملاء", "Guests") <span class="text-muted fs-6 fw-normal">(@total)</span></h3></div>
+                <div class="card-toolbar">
+                    <form method="get" class="d-flex align-items-center gap-2 flex-wrap">
+                        <select name="segment" class="form-select form-select-sm form-select-solid w-150px">
+                            <option value="">@L("كل الفئات", "All segments")</option>
+                            @foreach (var s in segments) { <option value="@s" selected="@(segSel == s)">@s</option> }
+                        </select>
+                        <div class="position-relative">
+                            <i class="ki-outline ki-magnifier fs-5 position-absolute top-50 translate-middle-y ms-3"></i>
+                            <input type="text" name="term" value="@term" class="form-control form-control-sm form-control-solid w-250px ps-10" placeholder="@L("ابحث باسم أو تليفون", "Search name or phone")" autocomplete="off" />
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary">@L("بحث", "Search")</button>
+                    </form>
+                </div>
+            </div>
+            <div class="card-body pt-2">
+                <div class="table-responsive">
+                    <table class="table table-row-dashed align-middle gs-0 gy-3">
+                        <thead>
+                            <tr class="fw-bold fs-8 text-uppercase text-muted cb-thead-rule">
+                                <th class="ps-4">@L("العميل", "Guest")</th>
+                                <th>@L("التليفون", "Phone")</th>
+                                <th>@L("الفئة", "Segment")</th>
+                                <th class="text-end">@L("الزيارات", "Visits")</th>
+                                <th class="text-end">@L("الإنفاق", "Spend")</th>
+                                <th class="text-end">@L("متوسط الفاتورة", "Avg check")</th>
+                                <th class="text-end">@L("النقاط", "Points")</th>
+                                <th class="text-end">@L("آخر زيارة", "Last visit")</th>
+                                <th class="text-end pe-4"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (rows.Count == 0)
+                            {
+                                <tr><td colspan="9" class="text-center text-muted py-10"><i class="ki-outline ki-profile-user fs-3x mb-3 d-block text-gray-400"></i>@L("لا عملاء مطابقين.", "No matching guests.")</td></tr>
+                            }
+                            @foreach (var r in rows)
+                            {
+                                var disp = isAr ? r.Name : (string.IsNullOrWhiteSpace(r.NameEn) ? r.Name : r.NameEn);
+                                var avg = r.Orders > 0 ? r.Spend / r.Orders : 0m;
+                                <tr>
+                                    <td class="ps-4">
+                                        <div class="d-flex align-items-center">
+                                            <div class="symbol symbol-40px me-3"><span class="symbol-label bg-light-primary text-primary fw-bold">@Initials(disp)</span></div>
+                                            <div>
+                                                <a href="@Url.Action("GuestProfile","Pos", new{customerId=r.CustomerId})" class="fw-semibold text-gray-900 text-hover-primary">@disp</a>
+                                                @if (!isAr && !string.IsNullOrWhiteSpace(r.Name) && r.Name != disp) { <div class="fs-8 text-muted" style="unicode-bidi:plaintext">@r.Name</div> }
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-muted fs-7" style="unicode-bidi:plaintext">@(string.IsNullOrWhiteSpace(r.Phone) ? "—" : r.Phone)</td>
+                                    <td>@if (!string.IsNullOrWhiteSpace(r.Segment)) { <span class="badge badge-light-primary">@r.Segment</span> } else { <span class="text-muted">—</span> }</td>
+                                    <td class="text-end" style="font-variant-numeric:tabular-nums">@r.Orders</td>
+                                    <td class="text-end fw-semibold" style="font-variant-numeric:tabular-nums">@Money(r.Spend)</td>
+                                    <td class="text-end text-muted" style="font-variant-numeric:tabular-nums">@Money(avg)</td>
+                                    <td class="text-end"><span class="badge badge-light-primary" style="font-variant-numeric:tabular-nums">@r.Points</span></td>
+                                    <td class="text-end text-muted fs-7" style="unicode-bidi:plaintext">@D(r.LastVisit)</td>
+                                    <td class="text-end pe-4"><a href="@Url.Action("GuestProfile","Pos", new{customerId=r.CustomerId})" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-eye fs-5"></i>@L("الملف", "Profile")</a></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                @if (pages > 1)
+                {
+                    <div class="d-flex justify-content-between align-items-center flex-wrap pt-4">
+                        <div class="text-muted fs-8">@L("صفحة", "Page") <span dir="ltr">@(page) / @pages</span></div>
+                        <div class="d-flex gap-2">
+                            @{ var pv = page > 1 ? page - 1 : 1; var nx = page < pages ? page + 1 : pages; }
+                            <a class="btn btn-sm btn-light @(page<=1?"disabled":"")" href="@Url.Action("Guests","Pos", new{term, segment=segSel, page=pv})">@L("السابق", "Prev")</a>
+                            <a class="btn btn-sm btn-light @(page>=pages?"disabled":"")" href="@Url.Action("Guests","Pos", new{term, segment=segSel, page=nx})">@L("التالي", "Next")</a>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

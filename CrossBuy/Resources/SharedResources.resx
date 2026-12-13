@@ -2481,4 +2481,7 @@
   <data name="LoginGreetEvening" xml:space="preserve">
     <value>Good evening</value>
   </data>
+  <data name="This supplier invoice is already recorded as {0} on {1}" xml:space="preserve">
+    <value>This supplier invoice is already recorded as {0} on {1}</value>
+  </data>
 </root>

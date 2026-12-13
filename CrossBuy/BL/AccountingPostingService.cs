@@ -82,9 +82,10 @@ namespace CrossBuy.BL
 		private readonly CrossDbContext _context;
 		private readonly IJournalEntryService _journals;
 		private readonly IAttendanceService _attendance;
-		public AccountingPostingService(CrossDbContext context, IJournalEntryService journals, IAttendanceService attendance)
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;
+		public AccountingPostingService(CrossDbContext context, IJournalEntryService journals, IAttendanceService attendance, CrossBuy.BL.Platform.IBusinessEventService? events = null)
 		{
-			_context = context; _journals = journals; _attendance = attendance;
+			_context = context; _journals = journals; _attendance = attendance; _events = events;
 		}
 
 		private static int SourceIdFor(int year, int month) => year * 100 + month;
@@ -380,6 +381,28 @@ namespace CrossBuy.BL
 			await _context.SaveChangesAsync();
 			// HR4: the deductions this posted payroll took, one row per loan; a loan they finish becomes Settled
 			await new CrossBuy.BL.Hr.HrLoanService(_context).RecordAsync(companyId, year, month, pre.Employees.SelectMany(x => x.LoanParts), entry!.ID);
+
+			// Tasks hub: the payroll run is the payroll officer's unit of work. Totals only in the payload.
+			if (_events != null)
+			{
+				await using var etx = await ScopedTx.BeginOrJoinAsync(_context);
+				await _events.RecordAsync(new CrossBuy.Models.Platform.BusinessEventRecord
+				{
+					EntityCode = CrossBuy.BL.Platform.EntityRegistry.JournalEntry,
+					EntityId = entry!.ID,
+					EventType = CrossBuy.BL.Platform.JournalEntryEvents.PayrollPosted,
+					PayloadVersion = CrossBuy.Models.Platform.PayrollRunPostedPayload.Version,
+					Visibility = CrossBuy.Models.Platform.BusinessEventVisibility.Confidential,
+					DedupKey = $"JournalEntry.PayrollPosted:{entry!.ID}",
+					CompanyIdOverride = companyId,
+					Payload = new CrossBuy.Models.Platform.PayrollRunPostedPayload
+					{
+						Period = $"{year:D4}-{month:D2}", Employees = pre.Employees.Count, TotalGross = pre.TotalGross,
+						JournalNumber = entry!.EntryNo, ByEmployeeId = userId,
+					},
+				});
+				await etx.CommitAsync();
+			}
 			return (true, null, entry!.ID);
 		}
 

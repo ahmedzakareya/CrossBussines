@@ -1,0 +1,105 @@
+@using CrossBuy.Controllers
+@{
+    Layout = "~/Views/Shared/_LayoutBackend.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    var rows = ViewBag.Rows as List<PosController.CustomerRow> ?? new();
+    int dp = ViewBag.Dp ?? 2; string fmt = "0." + new string('0', dp);
+    var branches = (ViewBag.Branches as System.Collections.IEnumerable);
+    int? branchId = ViewBag.BranchId; var from = (DateTime)ViewBag.From; var to = (DateTime)ViewBag.To;
+    int totalCustomers = ViewBag.TotalCustomers ?? 0; decimal totalSpend = ViewBag.TotalSpend ?? 0m;
+    ViewData["Title"] = isAr ? "أفضل العملاء" : "Top customers";
+    string L(string ar, string en) => isAr ? ar : en;
+    string D(DateTime? d) => d == null ? "—" : d.Value.ToString("yyyy-MM-dd");
+}
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+        <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
+            <div>
+                <h2 class="fs-2 fw-bold mb-1">@L("أفضل العملاء", "Top customers")</h2>
+                <div class="fs-8 text-muted">@L("العملاء الحقيقيون (غير النقدي): مين بيصرف أكتر، آخر زيارة، ونقاطه.", "Your real (non-walk-in) customers: who spends most, last visit, and their points.")</div>
+            </div>
+            <form method="get" class="d-flex align-items-end gap-2 flex-wrap">
+                <select name="branchId" class="form-select form-select-sm w-170px">
+                    <option value="">@L("كل الفروع", "All branches")</option>
+                    @foreach (var b in branches)
+                    {
+                        var id = (int)b.GetType().GetProperty("ID").GetValue(b);
+                        var nm = (string)b.GetType().GetProperty("Name").GetValue(b);
+                        <option value="@id" selected="@(branchId == id)">@nm</option>
+                    }
+                </select>
+                <input type="date" name="from" value="@from.ToString("yyyy-MM-dd")" class="form-control form-control-sm w-140px" />
+                <input type="date" name="to" value="@to.ToString("yyyy-MM-dd")" class="form-control form-control-sm w-140px" />
+                <button type="submit" class="btn btn-sm btn-primary">@L("عرض", "Show")</button>
+            </form>
+        </div>
+
+        <div class="row g-4 mb-6">
+            <div class="col-6 col-lg-3"><div class="card card-flush h-100"><div class="card-body py-5 text-center">
+                <div class="fs-2 fw-bold text-gray-900">@totalCustomers</div><div class="fs-8 text-muted">@L("عدد العملاء", "Customers")</div></div></div></div>
+            <div class="col-6 col-lg-3"><div class="card card-flush h-100"><div class="card-body py-5 text-center">
+                <div class="fs-2 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums">@totalSpend.ToString(fmt)</div><div class="fs-8 text-muted">@L("إجمالي إنفاقهم", "Their total spend")</div></div></div></div>
+        </div>
+
+        <div class="card card-flush shadow-sm">
+            <div class="card-header pt-6">
+                <div class="card-title"><h3 class="fw-bold">@L("العملاء", "Customers")</h3></div>
+                <div class="card-toolbar">
+                    <div class="position-relative">
+                        <i class="ki-outline ki-magnifier fs-5 position-absolute top-50 translate-middle-y ms-3"></i>
+                        <input type="text" id="cuSearch" class="form-control form-control-sm form-control-solid w-250px ps-10" placeholder="@L("ابحث باسم أو تليفون", "Search name or phone")" autocomplete="off" />
+                    </div>
+                </div>
+            </div>
+            <div class="card-body pt-2">
+                <div class="table-responsive">
+                    <table id="cuTable" class="table table-row-dashed align-middle gs-0 gy-3">
+                        <thead>
+                            <tr class="fw-bold fs-8 text-uppercase text-muted cb-thead-rule">
+                                <th class="ps-4">@L("العميل", "Customer")</th>
+                                <th>@L("التليفون", "Phone")</th>
+                                <th class="text-end">@L("الطلبات", "Orders")</th>
+                                <th class="text-end">@L("الإنفاق", "Spend")</th>
+                                <th class="text-end">@L("متوسط الفاتورة", "Avg check")</th>
+                                <th class="text-end">@L("آخر زيارة", "Last visit")</th>
+                                <th class="text-end pe-4">@L("النقاط", "Points")</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (rows.Count == 0)
+                            {
+                                <tr data-empty="1"><td colspan="7" class="text-center text-muted py-8">@L("لا عملاء مسجّلين لهم مبيعات في هذه الفترة.", "No identified customers with sales in this period.")</td></tr>
+                            }
+                            @foreach (var r in rows)
+                            {
+                                <tr>
+                                    <td class="ps-4 fw-semibold text-gray-900">@r.Name</td>
+                                    <td class="text-muted fs-7" style="unicode-bidi:plaintext">@r.Phone</td>
+                                    <td class="text-end" style="font-variant-numeric:tabular-nums">@r.Orders</td>
+                                    <td class="text-end fw-semibold" style="font-variant-numeric:tabular-nums">@r.Spend.ToString(fmt)</td>
+                                    <td class="text-end" style="font-variant-numeric:tabular-nums">@r.AvgCheck.ToString(fmt)</td>
+                                    <td class="text-end text-muted fs-7" style="unicode-bidi:plaintext">@D(r.LastVisit)</td>
+                                    <td class="text-end pe-4"><span class="badge badge-light-primary fs-7" style="font-variant-numeric:tabular-nums">@r.Points</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    var box = document.getElementById('cuSearch'), tbl = document.getElementById('cuTable');
+    if (!box || !tbl) return;
+    var rows = Array.prototype.slice.call(tbl.querySelectorAll('tbody tr'));
+    box.addEventListener('input', function () {
+        var qq = (box.value || '').trim().toLowerCase();
+        rows.forEach(function (tr) {
+            if (tr.getAttribute('data-empty')) return;
+            tr.style.display = (qq === '' || tr.textContent.toLowerCase().indexOf(qq) > -1) ? '' : 'none';
+        });
+    });
+})();
+</script>

@@ -1,0 +1,207 @@
+@using CrossBuy.Controllers
+@using CrossBuy.BL
+@model CrossBuy.Controllers.AutoReplenishVm
+@{
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    ViewData["Title"] = isAr ? "التعبئة التلقائية" : "Auto-replenishment";
+    string L(string ar, string en) => isAr ? ar : en;
+    Func<decimal, string> money = v => v.ToString("#,##0.##", System.Globalization.CultureInfo.InvariantCulture);
+    Func<decimal, string> qty = v => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+    var cfg = Model.Config;
+    var cadences = new (int h, string ar, string en)[] { (6,"كل 6 ساعات","Every 6 hours"), (12,"كل 12 ساعة","Every 12 hours"), (24,"يوميًا","Daily"), (48,"كل يومين","Every 2 days"), (72,"كل 3 أيام","Every 3 days") };
+}
+
+<style>
+    .ar-rule > :last-child { border-bottom: 2px solid #1F2D4D; }
+    .ar-rule th { border-bottom: none !important; }
+    .ar-kpi { border: 1px solid #E2E8F3; border-radius: 14px; }
+    .ar-kpi .k { font-size: 1.7rem; font-weight: 800; line-height: 1.1; color: #1F2D4D; }
+    .ar-kpi .k.bad { color: #B42318; }
+    .ar-num { font-variant-numeric: tabular-nums; }
+    .ar-money { direction: ltr; unicode-bidi: plaintext; font-variant-numeric: tabular-nums; }
+    .ar-basket { border: 1px solid #E2E8F3; border-radius: 14px; }
+    .ar-note { border: 1px dashed #B9C6E0; border-radius: 12px; background: #F3F7FF; }
+    .form-switch .form-check-input:checked { background-color: #3A5795; border-color: #3A5795; }
+    .ar-on { background:#EAF0FF; color:#1F2D4D; } .ar-off { background:#EEF1F6; color:#5A6579; }
+</style>
+
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-5">
+            <div>
+                <h1 class="fs-2 fw-bold text-gray-900 mb-1">@L("التعبئة التلقائية", "Auto-replenishment")</h1>
+                <div class="text-gray-600 fs-6">@L("النظام يعمل أوامر الشراء المقترحة تلقائيًا على جدول — ويتخطّى أي صنف عليه أمر شراء مفتوح، فلا يكرّر الطلب.",
+                                                   "The system drafts the suggested purchase orders on a schedule — and skips anything already on an open order, so it never double-orders.")</div>
+            </div>
+            <span class="badge badge-lg fw-bold @(cfg.Enabled ? "ar-on" : "ar-off")">@(cfg.Enabled ? L("مُفعَّلة", "On") : L("متوقفة", "Off"))</span>
+        </div>
+
+        @if (TempData["InvMsg"] != null)
+        {
+            <div class="ar-note p-3 mb-5 d-flex align-items-center"><i class="ki-outline ki-check-circle fs-3 text-primary me-3"></i><span class="fw-semibold text-gray-800">@TempData["InvMsg"]</span></div>
+        }
+        @if (TempData["InvErr"] != null)
+        {
+            <div class="p-3 mb-5 d-flex align-items-center" style="border:1px dashed #E6C9C6;background:#FBF3F2;border-radius:12px;"><i class="ki-outline ki-information-5 fs-3 text-danger me-3"></i><span class="fw-semibold text-gray-800">@TempData["InvErr"]</span></div>
+        }
+
+        <div class="row g-5">
+            <!--begin::Settings-->
+            <div class="col-12 col-lg-5">
+                <div class="card h-100">
+                    <div class="card-header border-0 pt-6"><div class="card-title"><h3 class="fw-bold text-gray-900 fs-4">@L("الإعداد", "Settings")</h3></div></div>
+                    <div class="card-body pt-2">
+                        <form method="post" action="@Url.Action("SaveAutoReplenish", "Inventory")">
+                            @Html.AntiForgeryToken()
+                            <div class="d-flex align-items-center justify-content-between p-3 mb-4" style="border:1px solid #E2E8F3;border-radius:12px;">
+                                <div>
+                                    <div class="fw-bold text-gray-900">@L("تشغيل التعبئة التلقائية", "Enable auto-replenishment")</div>
+                                    <div class="text-gray-500 fs-7">@L("عند الإيقاف لا يُنشأ أي أمر إلا بضغطة.", "When off, nothing is drafted unless you click.")</div>
+                                </div>
+                                <div class="form-check form-switch form-check-custom form-check-solid">
+                                    <input class="form-check-input" type="checkbox" name="enabled" value="true" id="arEnabled" @(cfg.Enabled ? "checked" : "") />
+                                    <input type="hidden" name="enabled" value="false" />
+                                </div>
+                            </div>
+                            <div class="mb-4">
+                                <label class="form-label fw-semibold">@L("التكرار", "Cadence")</label>
+                                <select name="intervalHours" class="form-select form-select-solid">
+                                    @foreach (var c in cadences)
+                                    {
+                                        <option value="@c.h" selected="@(cfg.IntervalHours == c.h)">@(isAr ? c.ar : c.en)</option>
+                                    }
+                                </select>
+                                <div class="text-gray-500 fs-8 mt-1">@L("كل فترة، يفحص النظام النواقص ويصيغ الأوامر الجاهزة.", "Each interval, the system checks shortages and drafts the ready orders.")</div>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">@L("حفظ الإعداد", "Save settings")</button>
+                        </form>
+
+                        @if (cfg.LastRunAt != null)
+                        {
+                            <div class="ar-note p-3 mt-4">
+                                <div class="text-gray-600 fs-7">@L("آخر تشغيل", "Last run")</div>
+                                <div class="fw-semibold text-gray-900 ar-num">@cfg.LastRunAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</div>
+                                <div class="text-gray-600 fs-8">@L("أُنشئ", "Drafted") <span class="ar-num">@cfg.LastCreated</span> @L("أمر شراء", "order(s)")</div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+            <!--end::Settings-->
+
+            <!--begin::Now-preview-->
+            <div class="col-12 col-lg-7">
+                <div class="row g-4 mb-4">
+                    <div class="col-6 col-md-3">
+                        <div class="ar-kpi bg-white p-3 h-100"><div class="text-gray-600 fw-semibold fs-8 mb-1">@L("موردون جاهزون", "Suppliers ready")</div><div class="k ar-num">@Model.ReadyBaskets</div></div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="ar-kpi bg-white p-3 h-100"><div class="text-gray-600 fw-semibold fs-8 mb-1">@L("أصناف ستُطلب", "Items to order")</div><div class="k ar-num">@Model.ReadyLines</div></div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="ar-kpi bg-white p-3 h-100"><div class="text-gray-600 fw-semibold fs-8 mb-1">@L("قيمة تقديرية", "Est. value")</div><div class="k ar-money" style="font-size:1.25rem">@money(Model.ReadyValue)</div></div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="ar-kpi bg-white p-3 h-100"><div class="text-gray-600 fw-semibold fs-8 mb-1">@L("بلا مورد", "No supplier")</div><div class="k ar-num @(Model.NoVendorLines > 0 ? "bad" : "")">@Model.NoVendorLines</div></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header border-0 pt-6">
+                        <div class="card-title"><h3 class="fw-bold text-gray-900 fs-4">@L("ما سيُطلب الآن", "What would be ordered now")</h3></div>
+                        <div class="card-toolbar">
+                            @if (Model.ReadyBaskets > 0)
+                            {
+                                <button type="button" class="btn btn-sm btn-primary" id="arRunBtn" data-bs-toggle="modal" data-bs-target="#arRunModal"><i class="ki-outline ki-rocket fs-5"></i>@L("تشغيل الآن", "Run now")</button>
+                            }
+                        </div>
+                    </div>
+                    <div class="card-body pt-2">
+                        @if (Model.Baskets.Count == 0)
+                        {
+                            <div class="text-center text-gray-500 py-8 fs-6">@L("لا يوجد صنف تحت الحد بعد خصم الأوامر المفتوحة.", "Nothing is below its level once open orders are netted off.")</div>
+                        }
+                        else
+                        {
+                            foreach (var b in Model.Baskets)
+                            {
+                                <div class="ar-basket p-3 mb-3">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <div class="fw-bold text-gray-900">
+                                            @if (b.Assigned)
+                                            {
+                                                <i class="ki-outline ki-truck fs-4 text-primary me-2"></i>@(isAr ? b.VendorName : (b.VendorNameEn ?? b.VendorName))
+                                            }
+                                            else
+                                            {
+                                                <i class="ki-outline ki-information-5 fs-4 text-danger me-2"></i>@L("بحاجة إلى مورد — لن يُطلب تلقائيًا", "Needs a supplier — won't be auto-ordered")
+                                            }
+                                        </div>
+                                        @if (b.Assigned)
+                                        {
+                                            <span class="fw-bold text-gray-900 ar-money">@money(b.Total)</span>
+                                        }
+                                        else
+                                        {
+                                            <a href="@Url.Action("SuggestedPurchasing","Inventory")" class="btn btn-sm btn-light-primary">@L("اختر موردًا", "Pick a supplier")</a>
+                                        }
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table class="table table-row-dashed align-middle gy-2 mb-0">
+                                            <thead class="ar-rule"><tr class="text-gray-500 fw-semibold fs-8 text-uppercase">
+                                                <th class="ps-2">@L("الصنف", "Item")</th>
+                                                <th class="text-center">@L("المتاح", "On hand")</th>
+                                                <th class="text-center">@L("على أمر", "On order")</th>
+                                                <th class="text-center">@L("سيُطلب", "Order")</th>
+                                                <th class="text-center">@L("السعر", "Price")</th>
+                                            </tr></thead>
+                                            <tbody>
+                                                @foreach (var l in b.Lines)
+                                                {
+                                                    <tr>
+                                                        <td class="ps-2"><span class="fw-semibold text-gray-900 d-block">@(isAr ? l.Name : (l.NameEn ?? l.Name))</span><span class="text-gray-500 fs-8">@l.ItemCode</span></td>
+                                                        <td class="text-center ar-num text-gray-700">@qty(l.OnHand)</td>
+                                                        <td class="text-center ar-num @(l.OnOrder > 0 ? "text-primary fw-semibold" : "text-gray-400")">@(l.OnOrder > 0 ? qty(l.OnOrder) : "—")</td>
+                                                        <td class="text-center ar-num fw-bold text-gray-900">@qty(l.Suggested)</td>
+                                                        <td class="text-center ar-money text-gray-700">@money(l.UnitPrice)@(l.PriceFromHistory ? "" : "")</td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            }
+                        }
+                    </div>
+                </div>
+            </div>
+            <!--end::Now-preview-->
+        </div>
+    </div>
+</div>
+
+<!--begin::Run-now confirm (themed, never confirm())-->
+<div class="modal fade" id="arRunModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" action="@Url.Action("RunAutoReplenishNow", "Inventory")">
+                @Html.AntiForgeryToken()
+                <div class="modal-header"><h3 class="modal-title fw-bold">@L("تأكيد التشغيل", "Confirm run")</h3>
+                    <div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-2"></i></div></div>
+                <div class="modal-body">
+                    <div class="fs-6 text-gray-800">
+                        @L("سيُنشأ الآن", "This will draft now") <span class="fw-bold">@Model.ReadyBaskets</span> @L("أمر شراء مبدئي لـ", "draft purchase order(s) for") <span class="fw-bold">@Model.ReadyLines</span> @L("صنف، بقيمة", "item(s), about") <span class="fw-bold ar-money">@money(Model.ReadyValue)</span>.
+                    </div>
+                    <div class="text-gray-500 fs-7 mt-2">@L("أوامر مبدئية فقط — لا تُرحَّل محاسبيًا وتبقى في انتظار اعتمادك.", "Drafts only — nothing is posted; they wait for your approval.")</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">@L("إلغاء", "Cancel")</button>
+                    <button type="submit" class="btn btn-primary">@L("نعم، أنشئ الأوامر", "Yes, draft them")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+

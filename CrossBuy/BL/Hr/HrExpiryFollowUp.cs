@@ -41,11 +41,34 @@ namespace CrossBuy.BL.Hr
 
 		public static string Key(string kind, int refId, DateTime expiry) => $"HrDocExpiry:{kind}:{refId}:{expiry:yyyy-MM-dd}";
 
+		public static string TypeFor(string? kind) => kind == "Contract"
+			? CrossBuy.BL.TasksHub.TaskTypeCatalogue.ContractRenewal : CrossBuy.BL.TasksHub.TaskTypeCatalogue.DocumentRenewal;
+
+		/// Tasks hub: rows this scan created before it stamped a task type carry none, so the hub's type and module
+		/// filters could not find them. Stamped once from their own ledger key; a typed row is never touched.
+		private async Task StampLegacyTypesAsync(int companyId, CancellationToken ct)
+		{
+			foreach (var (prefix, type) in new[] {
+				("HrDocExpiry:Contract:", CrossBuy.BL.TasksHub.TaskTypeCatalogue.ContractRenewal),
+				("HrDocExpiry:Document:", CrossBuy.BL.TasksHub.TaskTypeCatalogue.DocumentRenewal),
+				("HrProbation:", CrossBuy.BL.TasksHub.TaskTypeCatalogue.ProbationReview) })
+			{
+				var ids = _db.TaskAutoLogs.Where(l => l.CompanyId == companyId && l.RuleKey.StartsWith(prefix)).Select(l => l.TaskId);
+				await _db.TaskItems.Where(t => t.CompanyId == companyId && t.TaskTypeCode == null && ids.Contains(t.ID))
+					.ExecuteUpdateAsync(u => u.SetProperty(t => t.TaskTypeCode, type).SetProperty(t => t.Origin, TaskOrigins.Rule), ct);
+			}
+		}
+
 		public async Task<HrExpiryFollowUpSummary> RunAsync(int companyId, CancellationToken ct = default)
 		{
 			if (companyId <= 0) return new(0, 0, 0);
 			var rule = await _db.TaskAutoRules.AsNoTracking().FirstOrDefaultAsync(r => r.CompanyId == companyId && r.RuleType == RuleType, ct);
 			if (rule is { IsActive: false }) return new(0, 0, 0);
+			// The types are seeded on first use (TaskTypeCatalogue); this scan writes TaskItems itself, not through
+			// orchestration, so it seeds them here - without the row the hub shows no type name.
+			foreach (var code in new[] { CrossBuy.BL.TasksHub.TaskTypeCatalogue.DocumentRenewal, CrossBuy.BL.TasksHub.TaskTypeCatalogue.ContractRenewal, CrossBuy.BL.TasksHub.TaskTypeCatalogue.ProbationReview })
+				await CrossBuy.BL.TasksHub.TaskTypeCatalogue.EnsureAsync(_db, companyId, code, DateTime.UtcNow, ct);
+			await StampLegacyTypesAsync(companyId, ct);
 
 			var today = DateTime.Today;
 			var items = (await _docs.ExpiringAsync(companyId, LeadDays))
@@ -55,18 +78,25 @@ namespace CrossBuy.BL.Hr
 			var already = (await _db.TaskAutoLogs.AsNoTracking().Where(l => l.CompanyId == companyId && keys.Contains(l.RuleKey))
 				.Select(l => l.RuleKey).ToListAsync(ct)).ToHashSet();
 
+			// Both names, so the Arabic title never carries the English name (ExpiringAsync returns one display name).
+			var empIds = items.Select(i => i.EmployeeId).Distinct().ToList();
+			var empNames = (await _db.Employee.AsNoTracking().Where(e => empIds.Contains(e.ID))
+				.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToListAsync(ct)).ToDictionary(e => e.ID);
+
 			int created = 0;
 			foreach (var i in items)
 			{
 				var key = Key(i.Kind, i.RefId, i.Date.Date);
 				if (already.Contains(key)) continue;
 				var n = Names.TryGetValue(i.Label ?? "", out var nm) ? nm : (Ar: i.Label ?? "وثيقة", En: i.Label ?? "Document");
-				var who = i.EmployeeName ?? ("#" + i.EmployeeId);
+				empNames.TryGetValue(i.EmployeeId, out var en);
+				var who = DisplayName.Or(en?.FullName, en?.FullNameEn) is { Length: > 0 } wa ? wa : i.EmployeeName ?? ("#" + i.EmployeeId);
+				var whoEn = DisplayName.Or(en?.FullNameEn, en?.FullName) is { Length: > 0 } we ? we : i.EmployeeName ?? ("#" + i.EmployeeId);
 				var task = new TaskItem
 				{
 					CompanyId = companyId,
 					Title = $"تجديد {n.Ar} — {who}",
-					TitleEn = $"Renew {n.En} — {who}",
+					TitleEn = $"Renew {n.En} — {whoEn}",
 					Description = null,
 					AssigneeEmployeeId = rule?.DefaultAssigneeEmployeeId ?? 0,   // 0 = unassigned, for a manager to route
 					CreatedByEmployeeId = 0,
@@ -77,6 +107,8 @@ namespace CrossBuy.BL.Hr
 					EntityType = EntityRegistry.Employee,
 					EntityId = i.EmployeeId,
 					CreatedAt = DateTime.UtcNow,
+					TaskTypeCode = TypeFor(i.Kind),                               // Tasks hub: type + module filters, statistics
+					Origin = TaskOrigins.Rule,
 				};
 				await using var tx = await _db.Database.BeginTransactionAsync(ct);
 				_db.TaskItems.Add(task);
@@ -117,6 +149,7 @@ namespace CrossBuy.BL.Hr
 					CompanyId = companyId, Title = $"تقييم فترة التجربة — {who}", TitleEn = $"Probation review — {whoEn}",
 					Description = null, AssigneeEmployeeId = assignee, CreatedByEmployeeId = 0, Priority = end < today ? "High" : "Normal",
 					DueDate = end, Status = "New", ActualHours = 0m, EntityType = EntityRegistry.Employee, EntityId = e.ID, CreatedAt = DateTime.UtcNow,
+					TaskTypeCode = CrossBuy.BL.TasksHub.TaskTypeCatalogue.ProbationReview, Origin = TaskOrigins.Rule,
 				};
 				await using var tx = await _db.Database.BeginTransactionAsync(ct);
 				_db.TaskItems.Add(task);

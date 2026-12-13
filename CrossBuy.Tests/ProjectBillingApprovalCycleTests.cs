@@ -274,16 +274,16 @@ namespace CrossBuy.Tests
             public Task<List<(string value, string name)>> SuggestCustomersAsync(int a, string? b, int c) => throw No();
             public Task<Customer> CreateCustomerAsync(int a, string b, string? c, string? d, decimal? e) => throw No();
             public Task<(bool ok, string? error)> SaveCustomerAsync(int a, Customer b) => throw No();
-            public Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(int a, int b, DateTime c, List<SalesLineInput> d, string? e, int? f, int? g, decimal? h, int? i) => throw No();
+            public Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(int a, int b, DateTime c, List<SalesLineInput> d, string? e, int? f, int? g, decimal? h, int? i, string? channel) => throw No();
             public Task<(bool ok, string? error, SalesInvoice? inv)> EditSalesInvoiceAsync(int a, int b, int c, DateTime d, List<SalesLineInput> e, string? f, int? g, int? h, decimal? i, int? j) => throw No();
-            public Task<(bool ok, string? error)> CreateReceiptAsync(int a, int b, DateTime c, decimal d, string e, int f, string? g, int? h, int? i, decimal? j, int? k) => throw No();
+            public Task<(bool ok, string? error)> CreateReceiptAsync(int a, int b, DateTime c, decimal d, string e, int f, string? g, int? h, int? i, decimal? j, int? k, string? l) => throw No();
             public Task<List<SalesInvoice>> GetInvoicesAsync(int a) => throw No();
             public Task<decimal> CustomerOutstandingAsync(int a, int b) => throw No();
             public Task<List<AgingRow>> AgingAsync(int a, DateTime b) => throw No();
             public Task<CustomerAnalytics> GetCustomerAnalyticsAsync(int a) => throw No();
             public Task<List<SalesReturn>> GetSalesReturnsAsync(int a) => throw No();
             public Task<SalesReturn?> GetSalesReturnAsync(int a, int b) => throw No();
-            public Task<(bool ok, string? error, SalesReturn? ret)> CreateSalesReturnAsync(int a, int b, int? c, DateTime d, List<SalesLineInput> e, string? f, int? g, int? h, decimal? i) => throw No();
+            public Task<(bool ok, string? error, SalesReturn? ret)> CreateSalesReturnAsync(int a, int b, int? c, DateTime d, List<SalesLineInput> e, string? f, int? g, int? h, decimal? i, string? j) => throw No();
             public Task<(bool ok, string? error, SalesReturn? ret)> EditSalesReturnAsync(int a, int b, int c, int? d, DateTime e, List<SalesLineInput> f, string? g, int? h, int? i, decimal? j) => throw No();
         }
 

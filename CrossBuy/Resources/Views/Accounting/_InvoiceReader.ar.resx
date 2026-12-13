@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
+  <data name="Read a supplier invoice from a photo" xml:space="preserve">
+    <value>قراءة فاتورة مورد من صورة</value>
+  </data>
+  <data name="Read with the local model, on this machine" xml:space="preserve">
+    <value>تُقرأ بالنموذج المحلي على هذا الجهاز، ولا تخرج منه</value>
+  </data>
+  <data name="Choose the invoice photo, or take one with the camera" xml:space="preserve">
+    <value>اختر صورة الفاتورة، أو التقطها بالكاميرا</value>
+  </data>
+  <data name="PNG or JPEG. Nothing is saved until you review and record the invoice." xml:space="preserve">
+    <value>صورة PNG أو JPEG. لا يُحفظ شيء حتى تراجع البيانات وتسجّل الفاتورة بنفسك.</value>
+  </data>
+  <data name="Reading the invoice… this can take half a minute" xml:space="preserve">
+    <value>جارٍ قراءة الفاتورة… قد يستغرق ذلك نصف دقيقة</value>
+  </data>
+  <data name="Supplier as read" xml:space="preserve">
+    <value>المورد كما قُرئ</value>
+  </data>
+  <data name="Matched vendor" xml:space="preserve">
+    <value>المورد في سجلاتك</value>
+  </data>
+  <data name="Not in your vendor list: choose or add it after filling" xml:space="preserve">
+    <value>ليس في قائمة الموردين لديك: اختره أو أضفه بعد الملء</value>
+  </data>
+  <data name="Invoice number" xml:space="preserve">
+    <value>رقم الفاتورة</value>
+  </data>
+  <data name="Qty" xml:space="preserve">
+    <value>الكمية</value>
+  </data>
+  <data name="Total on the invoice" xml:space="preserve">
+    <value>الإجمالي في الفاتورة</value>
+  </data>
+  <data name="No item matched: choose an item or an expense account" xml:space="preserve">
+    <value>لم يُعرف صنف مطابق: اختر صنفاً أو حساب مصروف</value>
+  </data>
+  <data name="Some figures on the photo do not agree with each other: check every line before saving" xml:space="preserve">
+    <value>بعض الأرقام في الصورة لا يتفق بعضها مع بعض: راجع كل سطر قبل الحفظ</value>
+  </data>
+  <data name="Choose another photo" xml:space="preserve">
+    <value>اختيار صورة أخرى</value>
+  </data>
+  <data name="Fill the invoice" xml:space="preserve">
+    <value>املأ الفاتورة بهذه البيانات</value>
+  </data>
+  <data name="This file is not a picture" xml:space="preserve">
+    <value>هذا الملف ليس صورة</value>
+  </data>
+  <data name="The picture is too large" xml:space="preserve">
+    <value>الصورة كبيرة جداً</value>
+  </data>
+  <data name="The reading service is not available now" xml:space="preserve">
+    <value>خدمة القراءة غير متاحة الآن</value>
+  </data>
+  <data name="Nothing readable was found on this picture. Try a clearer, straighter photo" xml:space="preserve">
+    <value>لم يُعثر في الصورة على شيء مقروء. جرّب صورة أوضح ومستقيمة</value>
+  </data>
+  <data name="You do not have permission to record a purchase invoice" xml:space="preserve">
+    <value>ليست لديك صلاحية تسجيل فاتورة مشتريات</value>
+  </data>
+  <data name="Supplier invoice {0}" xml:space="preserve">
+    <value>فاتورة المورد رقم {0}</value>
+  </data>
+  <data name="Did you mean:" xml:space="preserve">
+    <value>هل تقصد:</value>
+  </data>
+  <data name="Search the items by name, code or barcode" xml:space="preserve">
+    <value>ابحث في الأصناف بالاسم أو الرمز أو الباركود</value>
+  </data>
+  <data name="Search your vendors" xml:space="preserve">
+    <value>ابحث في قائمة الموردين</value>
+  </data>
+  <data name="Nothing found" xml:space="preserve">
+    <value>لا توجد نتائج</value>
+  </data>
+  <data name="Change" xml:space="preserve">
+    <value>تغيير</value>
+  </data>
+  <data name="Tax shown on the invoice" xml:space="preserve">
+    <value>الضريبة الظاهرة في الفاتورة</value>
+  </data>
+  <data name="Another item carries the same name: the one you buy most was chosen" xml:space="preserve">
+    <value>يوجد صنف آخر بالاسم نفسه: اختير الصنف الأكثر شراءً لديك</value>
+  </data>
+  <data name="Change the item" xml:space="preserve">
+    <value>تغيير الصنف</value>
+  </data>
+  <data name="Change the vendor" xml:space="preserve">
+    <value>تغيير المورد</value>
+  </data>
+  <data name="This supplier invoice is already recorded as {0} on {1}" xml:space="preserve">
+    <value>فاتورة المورد هذه مسجّلة من قبل برقم {0} بتاريخ {1}</value>
+  </data>
+  <data name="Recognised from what you chose before for this supplier" xml:space="preserve">
+    <value>عُرف مما اخترتَه سابقاً لهذا المورد</value>
+  </data>
+  <data name="Read as handwriting with the handwriting model: check every field before saving" xml:space="preserve">
+    <value>قُرئت كخطّ يد بنموذج خطّ اليد: راجع كل خانة قبل الحفظ</value>
+  </data>
+  <data name="Rows in the table that were not understood: add them by hand if they belong" xml:space="preserve">
+    <value>سطور في الجدول لم تُفهم: أضفها يدوياً إن كانت من الفاتورة</value>
+  </data>
+  <data name="Check" xml:space="preserve">
+    <value>راجِعها</value>
+  </data>
+  <data name="The photo is tilted: a straight photo reads better" xml:space="preserve">
+    <value>الصورة مائلة: الصورة المستقيمة تُقرأ أدق</value>
+  </data>
+  <data name="The photo looks blurred: a sharper photo reads better" xml:space="preserve">
+    <value>الصورة تبدو غير واضحة: الصورة الأوضح تُقرأ أدق</value>
+  </data>
+  <data name="PNG, JPEG or PDF. Nothing is saved until you review and record the invoice." xml:space="preserve">
+    <value>صورة PNG أو JPEG، أو ملف PDF. لا يُحفظ شيء حتى تراجع الفاتورة وتسجّلها.</value>
+  </data>
+  <data name="Tax QR code on the invoice" xml:space="preserve">
+    <value>رمز QR الضريبي في الفاتورة</value>
+  </data>
+  <data name="Seller" xml:space="preserve">
+    <value>البائع</value>
+  </data>
+  <data name="VAT number" xml:space="preserve">
+    <value>الرقم الضريبي</value>
+  </data>
+  <data name="Time" xml:space="preserve">
+    <value>الوقت</value>
+  </data>
+  <data name="Total with VAT" xml:space="preserve">
+    <value>الإجمالي مع الضريبة</value>
+  </data>
+  <data name="VAT" xml:space="preserve">
+    <value>ضريبة القيمة المضافة</value>
+  </data>
+  <data name="The total in the QR code ({0}) differs from the total read ({1}): check the invoice" xml:space="preserve">
+    <value>الإجمالي في رمز QR ‏({0}) يختلف عن الإجمالي المقروء ({1}): راجع الفاتورة</value>
+  </data>
+  <data name="The QR code agrees with the total read" xml:space="preserve">
+    <value>رمز QR يطابق الإجمالي المقروء</value>
+  </data>
+  <data name="This supplier has an open goods receipt that matches this invoice. Match the invoice to it instead of recording it again, so the stock is not counted twice" xml:space="preserve">
+    <value>لدى هذا المورد استلام بضاعة مفتوح يطابق هذه الفاتورة. طابِق الفاتورة به بدلاً من تسجيلها من جديد، حتى لا يُحسب المخزون مرتين</value>
+  </data>
+  <data name="same items and quantities" xml:space="preserve">
+    <value>الأصناف والكميات نفسها</value>
+  </data>
+  <data name="same value" xml:space="preserve">
+    <value>القيمة نفسها</value>
+  </data>
+  <data name="Match to this receipt" xml:space="preserve">
+    <value>مطابقة</value>
+  </data>
+  <data name="This line looks priced per {0} (1 {0} = {1} of the base unit). The invoice counts in the base unit" xml:space="preserve">
+    <value>يبدو أن سعر هذا السطر لكل {0} (1 {0} = {1} من الوحدة الأساسية). الفاتورة تُحسب بالوحدة الأساسية</value>
+  </data>
+  <data name="Convert to the base unit" xml:space="preserve">
+    <value>تحويل إلى الوحدة الأساسية</value>
+  </data>
+  <data name="Converted from {0} to the base unit" xml:space="preserve">
+    <value>حُوِّل من {0} إلى الوحدة الأساسية</value>
+  </data>
+  <data name="Undo" xml:space="preserve">
+    <value>تراجع</value>
+  </data>
+  <data name="{0} at {1} each" xml:space="preserve">
+    <value>{0} بسعر {1} للوحدة</value>
+  </data>
+  <data name="An Egyptian e-invoice file (JSON or XML) is read as written, with no picture" xml:space="preserve">
+    <value>ملف الفاتورة الإلكترونية المصرية (JSON أو XML) يُقرأ كما هو مكتوب، دون صورة</value>
+  </data>
+  <data name="Egyptian e-invoice file" xml:space="preserve">
+    <value>ملف فاتورة إلكترونية مصرية</value>
+  </data>
+  <data name="Every value was taken from the file as written: nothing was guessed" xml:space="preserve">
+    <value>أُخذت كل قيمة من الملف كما هي مكتوبة، ولم يُخمَّن شيء</value>
+  </data>
+  <data name="Discount on the invoice" xml:space="preserve">
+    <value>الخصم في الفاتورة</value>
+  </data>
+  <data name="Shipping on the invoice" xml:space="preserve">
+    <value>الشحن في الفاتورة</value>
+  </data>
+  <data name="This file is not an e-invoice that can be read" xml:space="preserve">
+    <value>هذا الملف ليس فاتورة إلكترونية يمكن قراءتها</value>
+  </data>
+  <data name="Known by its tax number" xml:space="preserve">
+    <value>عُرف المورّد من رقمه الضريبي</value>
+  </data>
+  <data name="Known by the sender's mail address" xml:space="preserve">
+    <value>عُرف المورّد من عنوان بريد المرسِل</value>
+  </data>
+  <data name="The tax number on the invoice ({0}) matches the vendor's card" xml:space="preserve">
+    <value>الرقم الضريبي في الفاتورة ({0}) يطابق بطاقة المورّد</value>
+  </data>
+  <data name="The tax number on the invoice ({0}) differs from the vendor's card ({1}): make sure this is the right vendor" xml:space="preserve">
+    <value>الرقم الضريبي في الفاتورة ({0}) يختلف عن الرقم في بطاقة المورّد ({1}): تأكّد أن هذا هو المورّد الصحيح</value>
+  </data>
+  <data name="The invoice shows tax number {0}; the vendor's card has none. You can add it to the card" xml:space="preserve">
+    <value>في الفاتورة الرقم الضريبي {0}، وبطاقة المورّد بلا رقم ضريبي. يمكنك إضافته إلى البطاقة</value>
+  </data>
+  <data name="The VAT number in the QR code differs from the vendor's card" xml:space="preserve">
+    <value>الرقم الضريبي في رمز QR يختلف عن الرقم في بطاقة المورّد</value>
+  </data>
+  <data name="Purchase order {0} of {1}" xml:space="preserve">
+    <value>أمر الشراء {0} بتاريخ {1}</value>
+  </data>
+  <data name="every line agrees with the order" xml:space="preserve">
+    <value>كل السطور توافق أمر الشراء</value>
+  </data>
+  <data name="{0} line(s) differ from the order: look at the lines below" xml:space="preserve">
+    <value>عدد السطور المختلفة عن أمر الشراء: {0}، راجعها في الجدول أدناه</value>
+  </data>
+  <data name="Open the order" xml:space="preserve">
+    <value>افتح أمر الشراء</value>
+  </data>
+  <data name="Order price {0}" xml:space="preserve">
+    <value>سعر أمر الشراء {0}</value>
+  </data>
+  <data name="difference {0}% (allowed {1}%)" xml:space="preserve">
+    <value>الفرق {0}% (المسموح {1}%)</value>
+  </data>
+  <data name="more than the ordered quantity ({0})" xml:space="preserve">
+    <value>أكثر من الكمية المطلوبة في الأمر ({0})</value>
+  </data>
+  <data name="This item is not on the purchase order" xml:space="preserve">
+    <value>هذا الصنف ليس في أمر الشراء</value>
+  </data>
+  <data name="Shipping" xml:space="preserve">
+    <value>شحن</value>
+  </data>
+  <data name="The photo was tilted and was straightened before reading" xml:space="preserve">
+    <value>كانت الصورة مائلة، فعُدّلت قبل القراءة</value>
+  </data>
+  <data name="The text written inside the PDF was read directly" xml:space="preserve">
+    <value>قُرئ النص المكتوب داخل ملف PDF مباشرة</value>
+  </data>
+  <data name="Number" xml:space="preserve">
+    <value>الرقم</value>
+  </data>
+  <data name="Supplier" xml:space="preserve">
+    <value>المورّد</value>
+  </data>
+  <data name="Choose the account for the shipping line after filling" xml:space="preserve">
+    <value>اختر حساب سطر الشحن بعد ملء الفاتورة</value>
+  </data>
+</root>

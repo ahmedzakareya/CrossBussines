@@ -1,0 +1,452 @@
+@model IReadOnlyList<CrossBuy.BL.TasksHub.SkillPersonRow>
+@using CrossBuy.BL.TasksHub
+@using CrossBuy.Models.Context.Tasks
+@{
+    @* SKILLS (Tasks hub §10.10). Who can do each task type: their finished work of the type, a completed course linked to it,
+       and the manager's word, which overrides both. Same shell, list and modal as /Tasks/Recurring; every save asks first
+       (CB.confirmSave) and every refusal lands in red under its own field. *@
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    var types = ViewBag.Types as List<SkillTypeRow> ?? new();
+    var current = ViewBag.Current as SkillTypeRow;
+    var courses = ViewBag.Courses as List<SkillCourseRow> ?? new();
+    var people = ViewBag.People as IReadOnlyList<TaskTeamPerson> ?? Array.Empty<TaskTeamPerson>();
+    var typeOptions = ViewBag.TypeOptions as IReadOnlyList<TaskTeamTypeOption> ?? Array.Empty<TaskTeamTypeOption>();
+    string q = ViewBag.Q as string ?? "";
+    int page = (int)(ViewBag.Page ?? 1), pages = (int)(ViewBag.Pages ?? 1), total = (int)(ViewBag.Total ?? 0);
+    ViewData["Title"] = T("المهارات", "Skills");
+    Func<string, string> ModeLabel = m => m switch
+    {
+        TaskTeamAssignModes.RoundRobin => T("بالدور", "Round robin"),
+        TaskTeamAssignModes.LeastLoad => T("للأقل انشغالًا", "Least busy"),
+        TaskTeamAssignModes.Skill => T("حسب المهارة", "By skill"),
+        _ => T("طابور الفريق", "Team queue"),
+    };
+    string typeCode = current?.Code ?? "";
+    string typeName = current == null ? "" : T(current.NameAr, current.NameEn);
+    // §10.12 levels: 1 مبتدئ / 2 متمكّن / 3 خبير.
+    Func<int, string> LevelLabel = l => T(TaskSkillLevels.Ar(l), TaskSkillLevels.En(l));
+    Func<int, string> LevelBadge = l => l switch { 3 => "badge-primary", 2 => "badge-light-primary", _ => "badge-light-info" };
+}
+<style>
+    .sk-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
+    .sk-err:empty { display: none; }
+    .sk-av { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+    .sk-ini { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .72rem; font-weight: 700; background: var(--cb-blue-50, #E7F0FF); color: var(--cb-brand, #3A5795); }
+    .sk-stance { border: 1px solid var(--bs-gray-300); border-radius: .6rem; padding: .7rem 1rem; cursor: pointer; height: 100%; }
+    .sk-stance:has(input:checked) { border-color: #3A5795; background: var(--cb-blue-50, #E7F0FF); }
+    .sk-course { border: 1px solid var(--bs-gray-200); border-radius: .6rem; padding: .6rem .8rem; }
+    .sk-months { width: 90px; }
+</style>
+<div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2">
+    <div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T("المهارات", "Skills")</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="/Tasks/Index" class="text-muted text-hover-primary">@T("المهام", "Tasks")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@T("المهارات", "Skills")</li></ul>
+            <span class="text-muted fs-7">@T("من يصلح لكل نوع من المهام: يعرفه النظام من عمل الموظف الفعلي في السنة الأخيرة، ومن الدورات التي أتمّها، ويبقى قرار المدير فوقهما. الفريق الذي طريقة توزيعه «حسب المهارة» يُسنِد كل مهمة فور وصولها لأنسب عضو.", "Who fits each task type: the system reads it from each person's actual work over the last year and the courses they completed, and the manager's word stands above both. A team whose mode is \"By skill\" hands each task, as it arrives, to the member who fits best.")</span>
+        </div>
+    </div>
+</div>
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-fluid">
+        @if (current == null)
+        {
+            <div class="card card-flush"><div class="card-body text-center py-15">
+                <i class="ki-outline ki-medal-star fs-3x text-gray-400"></i>
+                <div class="fs-5 fw-bold text-gray-700 mt-4">@T("لا توجد أنواع مهام بعد", "No task types yet")</div>
+                <div class="text-muted fs-7 mt-1">@T("تظهر الأنواع هنا حين ينشئ النظام أول مهمة من كل نوع.", "Types appear here when the system raises the first task of each type.")</div>
+            </div></div>
+        }
+        else
+        {
+        <div class="row g-5">
+            <div class="col-xl-4">
+                <div class="card card-flush mb-5">
+                    <div class="card-header pt-5"><h3 class="card-title fw-bold text-gray-800">@T("نوع المهمة", "Task type")</h3></div>
+                    <div class="card-body pt-2">
+                        <form method="get">
+                            <label class="form-label" for="skType">@T("اختر النوع", "Choose the type")</label>
+                            <select id="skType" name="type" class="form-select form-select-solid" data-control="select2" onchange="this.form.submit()">
+                                @foreach (var g in types.GroupBy(t => t.Module))
+                                {
+                                    var mod = typeOptions.FirstOrDefault(o => o.Code == g.First().Code);
+                                    <optgroup label="@(mod == null ? g.Key : T(mod.ModuleAr, mod.ModuleEn))">
+                                        @foreach (var t in g) { <option value="@t.Code" selected="@(t.Code == typeCode)">@T(t.NameAr, t.NameEn)@(t.Qualified > 0 ? T($" · مؤهَّلون بقرار: {t.Qualified}", $" · marked qualified: {t.Qualified}") : "")</option> }
+                                    </optgroup>
+                                }
+                            </select>
+                        </form>
+                        <div class="separator separator-dashed my-5"></div>
+                        <div class="d-flex flex-column gap-3 fs-7">
+                            <div class="d-flex justify-content-between"><span class="text-muted">@T("الفريق الذي يتولاه", "Team that handles it")</span>
+                                <span class="fw-bold text-gray-800">@(current.TeamId == null ? T("لا فريق", "No team") : T(current.TeamNameAr ?? "", current.TeamNameEn ?? ""))</span></div>
+                            <div class="d-flex justify-content-between"><span class="text-muted">@T("طريقة توزيع الفريق", "The team's mode")</span>
+                                <span class="badge @(current.TeamMode == TaskTeamAssignModes.Skill ? "badge-light-primary" : "badge-light-secondary text-gray-700")">@ModeLabel(current.TeamMode)</span></div>
+                        </div>
+                        <div class="separator separator-dashed my-5"></div>
+                        <label class="form-label" for="skMinLevel">@T("أقل مستوى يحتاجه هذا النوع", "Least level this type needs")</label>
+                        <div class="d-flex gap-2">
+                            <select id="skMinLevel" class="form-select form-select-solid form-select-sm" data-current="@(current.MinSkillLevel?.ToString() ?? "")">
+                                <option value="" selected="@(current.MinSkillLevel == null)">@T("أي مستوى", "Any level")</option>
+                                @for (int l = 1; l <= 3; l++) { <option value="@l" selected="@(current.MinSkillLevel == l)">@LevelLabel(l)</option> }
+                            </select>
+                            <button type="button" id="skMinSave" class="btn btn-sm btn-light-primary text-nowrap"><i class="ki-outline ki-check fs-6"></i>@T("حفظ", "Save")</button>
+                        </div>
+                        <div class="sk-err" id="skMinErr"></div>
+                        <div class="form-text">@T("لا تُسنَد مهمة من هذا النوع لمن دون هذا المستوى. إن لم يبلغه أحد في الفريق بقيت المهمة في طابوره حتى يتصرف المدير.", "A task of this type never goes to someone below this level. If nobody in the team reaches it, the task waits in the team queue for the manager.")</div>
+                        @if (current.TeamId == null || current.TeamMode != TaskTeamAssignModes.Skill)
+                        {
+                            <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-4 mt-5">
+                                <i class="ki-outline ki-information-5 fs-2tx text-primary me-3"></i>
+                                <div class="fs-7 text-gray-700">@(current.TeamId == null
+                                    ? T("هذا النوع بلا فريق. اربطه بفريق في «فرق العمل» واجعل طريقة توزيعه «حسب المهارة» ليُسنَد بهذه القائمة.", "This type has no team. Link it to a team on Teams and set the team's mode to \"By skill\" to route by this list.")
+                                    : T("ما زال فريقه يوزّع بطريقة أخرى. اجعلها «حسب المهارة» في «فرق العمل» ليُسنَد بهذه القائمة.", "Its team still hands out another way. Set it to \"By skill\" on Teams to route by this list."))
+                                    <a href="/Tasks/Teams" class="fw-bold ms-1">@T("فرق العمل", "Teams")</a></div>
+                            </div>
+                        }
+                    </div>
+                </div>
+                <div class="card card-flush">
+                    <div class="card-header pt-5"><h3 class="card-title fw-bold text-gray-800">@T("الدورات المؤهِّلة", "Qualifying courses")</h3></div>
+                    <div class="card-body pt-2">
+                        <div class="text-muted fs-7 mb-4">@T("من أتمّ دورة مربوطة بهذا النوع يُعدّ مؤهلًا له، حتى قبل أن يعمل عليه. وإن حُدّدت للدورة مدة صلاحية سقط التأهيل بعد مرورها من تاريخ إتمامها.", "Whoever completed a course linked to this type counts as qualified for it, even before working on it. When the course has a validity, the qualification lapses that long after its completion.")</div>
+                        @if (courses.Count == 0)
+                        {
+                            <div class="text-muted fs-7">@T("لا توجد دورات تدريبية مسجّلة بعد في الموارد البشرية.", "No training courses are recorded in HR yet.")</div>
+                        }
+                        <div class="d-flex flex-column gap-2">
+                            @foreach (var c in courses)
+                            {
+                                <label class="sk-course d-flex align-items-center gap-3">
+                                    <span class="form-check form-switch form-check-custom form-check-solid">
+                                        <input class="form-check-input h-20px w-30px" type="checkbox" data-course="@c.CourseId" data-title="@T(c.Title, c.TitleEn ?? c.Title)" @(c.Linked ? "checked" : "") />
+                                    </span>
+                                    <span class="flex-grow-1"><span class="fw-semibold text-gray-800 d-block" dir="auto">@T(c.Title, c.TitleEn ?? c.Title)</span>
+                                        <span class="text-muted fs-8">@T("أتمّها:", "Completed by:") @c.Completed</span></span>
+                                </label>
+                                @if (c.Linked)
+                                {
+                                    <div class="d-flex align-items-center gap-2 ps-12 fs-8 text-muted">
+                                        <label for="skMonths@(c.CourseId)">@T("تبقى صالحة", "Stays valid for")</label>
+                                        <input id="skMonths@(c.CourseId)" type="number" min="1" max="120" step="1" inputmode="numeric" class="form-control form-control-solid form-control-sm sk-months" data-months="@c.CourseId" value="@c.ValidMonths" placeholder="@T("دائمًا", "for good")" />
+                                        <span>@T("شهرًا", "months")</span>
+                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-3" data-months-save="@c.CourseId" data-title="@T(c.Title, c.TitleEn ?? c.Title)">@T("حفظ", "Save")</button>
+                                    </div>
+                                }
+                                <div class="sk-err" data-course-err="@c.CourseId"></div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-8">
+                <div class="card card-flush">
+                    <div class="card-header align-items-center py-4 gap-2">
+                        <form method="get" class="d-flex align-items-center position-relative" role="search">
+                            <input type="hidden" name="type" value="@typeCode" />
+                            <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                            <input type="search" name="q" value="@q" class="form-control form-control-solid form-control-sm w-250px ps-12" placeholder="@T("ابحث باسم الموظف", "Search by name")" aria-label="@T("ابحث باسم الموظف", "Search by name")" />
+                        </form>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="text-muted fs-7">@T("العدد:", "Count:") @total</span>
+                            <button type="button" class="btn btn-sm btn-primary" onclick="skOpen(0)"><i class="ki-outline ki-user-tick fs-4"></i>@T("قرار لموظف", "Decide for a person")</button>
+                        </div>
+                    </div>
+                    <div class="card-body pt-0">
+                        @if (Model.Count == 0)
+                        {
+                            <div class="text-center py-15">
+                                <i class="ki-outline ki-people fs-3x text-gray-400"></i>
+                                <div class="fs-5 fw-bold text-gray-700 mt-4">@(string.IsNullOrEmpty(q) ? T("لا أحد مرتبط بهذا النوع بعد", "Nobody is linked to this type yet") : T("لا أحد بهذا الاسم", "Nobody by that name"))</div>
+                                <div class="text-muted fs-7 mt-1">@T("يظهر هنا أعضاء فريق النوع، ومن أنجزه، ومن أتمّ دورته، ومن أهّله المدير.", "Here appear the type's team members, whoever did it, whoever finished its course, and whoever the manager marked.")</div>
+                            </div>
+                        }
+                        else
+                        {
+                        <table class="table table-row-dashed align-middle fs-7 mb-0">
+                            <thead><tr class="text-gray-500 fw-bold fs-8 text-uppercase text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                                <th>@T("الموظف", "Person")</th><th class="text-center">@T("أنجز من النوع", "Done of this type")</th><th class="text-center">@T("في موعدها", "On time")</th>
+                                <th>@T("الدورة", "Course")</th><th class="text-center">@T("التقييم", "Appraisal")</th><th class="text-center">@T("المستوى", "Level")</th><th>@T("الحالة", "Status")</th><th></th>
+                            </tr></thead>
+                            <tbody>
+                                @foreach (var r in Model)
+                                {
+                                    var f = r.Fit;
+                                    string? liveStance = f.StanceExpired ? null : f.Stance;
+                                    string why = liveStance == TaskSkillStances.Excluded ? T("مستبعد بقرار المدير", "Excluded by the manager")
+                                        : liveStance == TaskSkillStances.Qualified ? T("مؤهل بقرار المدير", "Qualified by the manager")
+                                        : f.Done > 0 ? T("مؤهل بخبرته", "Qualified by experience")
+                                        : f.CourseTitle != null ? T("مؤهل بدورته", "Qualified by a course")
+                                        : T("لم يُنجز هذا النوع بعد", "Has not done this type yet");
+                                    string badge = liveStance == TaskSkillStances.Excluded ? "badge-light-danger" : f.Qualified ? "badge-light-primary" : "badge-light-secondary text-gray-700";
+                                    <tr>
+                                        <td>
+                                            <div class="d-flex align-items-center gap-3">
+                                                @if (r.Photo != null) {<img class="sk-av" src="@r.Photo" alt="" />} else {<span class="sk-ini">@r.Initials</span>}
+                                                <div><span class="fw-bold text-gray-800 d-block" dir="auto">@r.Name</span>
+                                                    @if (r.TeamMember) { <span class="badge badge-light-info fs-9">@T("عضو في الفريق", "Team member")</span> }
+                                                    @if (!r.Active) { <span class="badge badge-light-secondary text-gray-600 fs-9">@T("غير نشط", "Inactive")</span> }
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-center fw-bold">@f.Done</td>
+                                        <td class="text-center">@(f.OnTimePct is int pct ? pct + "%" : "—")</td>
+                                        <td class="text-gray-700"><span dir="auto">@(f.CourseTitle ?? "—")</span>
+                                            @if (f.LapsedCourseTitle != null) { <div class="text-danger fs-8 mt-1"><span dir="auto">@f.LapsedCourseTitle</span>: @T("انتهت صلاحيتها", "lapsed")</div> }</td>
+                                        <td class="text-center">@(f.Appraisal is decimal ap ? ap.ToString("0.#") : "—")</td>
+                                        <td class="text-center">@if (f.Level > 0) {<span class="badge @LevelBadge(f.Level)">@LevelLabel(f.Level)</span>@if (f.LevelByManager) {<div class="text-muted fs-9 mt-1">@T("بقرار المدير", "manager's word")</div>}} else {<span class="text-muted">—</span>}</td>
+                                        <td><span class="badge @badge">@why</span>@if (!string.IsNullOrEmpty(f.StanceNote)) { <div class="text-muted fs-8 mt-1" dir="auto">@f.StanceNote</div> }
+                                            @if (f.StanceExpired) { <div class="text-danger fs-8 mt-1">@T($"انتهت صلاحية قرار المدير في {f.StanceValidUntil:yyyy-MM-dd}", $"The manager's word lapsed on {f.StanceValidUntil:yyyy-MM-dd}")</div> }
+                                            else if (f.StanceValidUntil is DateTime vu) { <div class="text-muted fs-8 mt-1">@T($"ساري حتى {vu:yyyy-MM-dd}", $"Valid until {vu:yyyy-MM-dd}")</div> }</td>
+                                        <td class="text-end text-nowrap">
+                                            <button type="button" class="btn btn-sm btn-light-primary" onclick="skOpen(@r.EmployeeId)" data-sk-name="@r.EmployeeId" data-name="@r.Name" data-stance="@(liveStance ?? "")" data-note="@(f.StanceNote ?? "")" data-level="@(f.LevelByManager ? f.Level.ToString() : "")" data-until="@(f.StanceExpired ? "" : f.StanceValidUntil?.ToString("yyyy-MM-dd") ?? "")"><i class="ki-outline ki-pencil fs-6"></i>@T("القرار", "Decide")</button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        @if (pages > 1)
+                        {
+                            <ul class="pagination justify-content-center mt-5">
+                                @for (int pg = 1; pg <= pages; pg++)
+                                {
+                                    <li class="page-item @(pg == page ? "active" : "")"><a class="page-link" href="?type=@Uri.EscapeDataString(typeCode)&q=@Uri.EscapeDataString(q)&page=@pg">@pg</a></li>
+                                }
+                            </ul>
+                        }
+                        }
+                        <div class="text-muted fs-8 mt-4">@T("الخبرة تُحسب من مهام هذا النوع المكتملة في آخر 365 يومًا. التقييم آخر تقييم مُرسَل من 100، ولا يؤهّل وحده؛ يرجّح فقط بين المتساوين.", "Experience counts this type's finished tasks over the last 365 days. The appraisal is the latest submitted score out of 100; it never qualifies anyone by itself and only breaks a tie.")</div>
+                        <div class="text-muted fs-8 mt-1">@T($"المستوى: خبير لمن أنجز {TaskSkillRouting.ExpertDone} مهمة فأكثر، {TaskSkillRouting.ExpertOnTimePct}% منها على الأقل في موعدها؛ متمكّن لمن أنجز {TaskSkillRouting.ProficientDone} فأكثر؛ مبتدئ لغيرهما من المؤهَّلين. ومستوى يحدده المدير يُقدَّم على ذلك.", $"Level: expert at {TaskSkillRouting.ExpertDone}+ finished with at least {TaskSkillRouting.ExpertOnTimePct}% on time; proficient at {TaskSkillRouting.ProficientDone}+; beginner for any other qualified person. A level the manager sets comes first.")</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        }
+    </div>
+</div>
+
+@if (current != null)
+{
+<div class="modal fade" id="skModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered mw-600px">
+        <div class="modal-content">
+            <form id="skForm" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="type" value="@typeCode" />
+                <div class="modal-header">
+                    <h2 class="fw-bold m-0">@T("قرار المدير", "The manager's word")</h2>
+                    <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")"><i class="ki-outline ki-cross fs-1"></i></button>
+                </div>
+                <div class="modal-body py-8 px-lg-10">
+                    <div class="text-muted fs-7 mb-5">@T("النوع:", "Type:") <span class="fw-bold text-gray-800">@typeName</span></div>
+                    <div class="mb-5">
+                        <label class="form-label required" for="skPerson">@T("الموظف", "Person")</label>
+                        <select id="skPerson" name="employeeId" class="form-select form-select-solid" data-person-select data-placeholder="@T("اختر الموظف", "Choose the person")">
+                            <option value=""></option>
+                            @foreach (var p in people) { <option value="@p.Id" data-photo="@p.Photo" data-initials="@p.Initials">@p.Name@(p.Online ? T(" · متصل", " · online") : "")</option> }
+                        </select>
+                        <div class="sk-err" data-err="employeeId"></div>
+                    </div>
+                    <span class="form-label required d-block mb-2" id="skStanceLbl">@T("القرار", "Decision")</span>
+                    <div class="row g-3 mb-2" role="radiogroup" aria-labelledby="skStanceLbl">
+                        @foreach (var (v, ar, en, hintAr, hintEn) in new[] {
+                            (TaskSkillStances.Qualified, "مؤهل", "Qualified", "يُعطى مهام هذا النوع ولو لم يعمل عليه من قبل.", "Gets this type even with no record of it."),
+                            (TaskSkillStances.Excluded, "مستبعد", "Excluded", "لا يُعطى هذا النوع مهما كانت خبرته.", "Never gets this type, whatever the record."),
+                            ("", "بلا قرار", "No decision", "تحكم خبرته ودوراته وحدها.", "The record alone decides.") })
+                        {
+                            <div class="col-md-4"><label class="sk-stance d-block"><input type="radio" class="form-check-input me-2" name="stance" value="@v" /><span class="fw-bold text-gray-800">@T(ar, en)</span><span class="d-block text-muted fs-8 mt-2">@T(hintAr, hintEn)</span></label></div>
+                        }
+                    </div>
+                    <div class="sk-err" data-err="stance"></div>
+                    <div class="row g-4 mt-1">
+                        <div class="col-md-6" id="skLevelBox">
+                            <label class="form-label" for="skLevel">@T("المستوى", "Level")</label>
+                            <select id="skLevel" name="level" class="form-select form-select-solid">
+                                <option value="">@T("من عمله (تلقائي)", "From the record (automatic)")</option>
+                                @for (int l = 1; l <= 3; l++) { <option value="@l">@LevelLabel(l)</option> }
+                            </select>
+                            <div class="sk-err" data-err="level"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="skUntil">@T("ساري حتى (اختياري)", "Valid until (optional)")</label>
+                            <input id="skUntil" name="validUntil" class="form-control form-control-solid" placeholder="@T("بلا انتهاء", "No expiry")" autocomplete="off" />
+                            <div class="sk-err" data-err="validUntil"></div>
+                        </div>
+                    </div>
+                    <div class="mt-5">
+                        <label class="form-label" for="skNote">@T("السبب (اختياري)", "Why (optional)")</label>
+                        <textarea id="skNote" name="note" class="form-control form-control-solid" rows="2" maxlength="300"></textarea>
+                        <div class="sk-err" data-err="note"></div>
+                    </div>
+                </div>
+                <div class="modal-footer flex-center">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">@T("إلغاء", "Cancel")</button>
+                    <button type="submit" class="btn btn-primary"><i class="ki-outline ki-check fs-4"></i>@T("حفظ", "Save")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@await Html.PartialAsync("_PersonSelect")
+}
+@section Scripts {
+@if (current != null)
+{
+<script>
+    (function () {
+        var AR = @(isAr ? "true" : "false");
+        function L(a, e) { return AR ? a : e; }
+        var TYPE = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(typeCode)), TYPE_NAME = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(typeName));
+        var form = document.getElementById('skForm'), modalEl = document.getElementById('skModal');
+        var token = form.querySelector('input[name=__RequestVerificationToken]').value;
+        function clearErrors() { form.querySelectorAll('[data-err]').forEach(function (d) { d.textContent = ''; }); form.querySelectorAll('.is-invalid').forEach(function (c) { c.classList.remove('is-invalid'); }); }
+        function showErrors(errors) {
+            Object.keys(errors || {}).forEach(function (k) {
+                var d = form.querySelector('[data-err="' + k + '"]') || form.querySelector('[data-err="stance"]'); if (d) d.textContent = errors[k];
+                if (k === 'note') form.querySelector('#skNote').classList.add('is-invalid');
+                if (k === 'validUntil') form.validUntil.classList.add('is-invalid');
+                if (k === 'level') form.level.classList.add('is-invalid');
+            });
+        }
+        // The level belongs to a «qualified» word only.
+        function syncLevel() {
+            var st = form.querySelector('input[name="stance"]:checked');
+            var on = !!st && st.value === 'Qualified';
+            form.level.disabled = !on; if (!on) form.level.value = '';
+        }
+        var untilPicker = window.flatpickr ? flatpickr(form.validUntil, { dateFormat: 'Y-m-d', minDate: 'today', allowInput: true, locale: AR && flatpickr.l10ns && flatpickr.l10ns.ar ? 'ar' : 'default' }) : null;
+        function setUntil(v) { if (untilPicker) untilPicker.setDate(v || null, false); else form.validUntil.value = v || ''; }
+        window.skOpen = function (id) {
+            clearErrors();
+            var b = id ? document.querySelector('[data-sk-name="' + id + '"]') : null;
+            $('#skPerson').val(id ? String(id) : '').trigger('change');
+            var st = b ? b.getAttribute('data-stance') : 'Qualified';
+            form.querySelectorAll('input[name="stance"]').forEach(function (r) { r.checked = r.value === st; });
+            form.note.value = b ? (b.getAttribute('data-note') || '') : '';
+            form.level.value = b ? (b.getAttribute('data-level') || '') : '';
+            setUntil(b ? (b.getAttribute('data-until') || '') : '');
+            syncLevel();
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        };
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault(); clearErrors();
+            var local = {}, person = $('#skPerson').val(), st = form.querySelector('input[name="stance"]:checked');
+            if (!person) local.employeeId = L('اختر الموظف.', 'Choose the person.');
+            if (!st) local.stance = L('اختر القرار.', 'Choose the decision.');
+            var until = form.validUntil.value.trim();
+            if (until && !/^\d{4}-\d{2}-\d{2}$/.test(until)) local.validUntil = L('اكتب التاريخ بالصيغة سنة-شهر-يوم.', 'Enter the date as year-month-day.');
+            if (form.note.value.length > 300) local.note = L('السبب أطول من 300 حرف.', 'The reason is longer than 300 characters.');
+            if (Object.keys(local).length) { showErrors(local); return; }
+            var name = $('#skPerson option:selected').text().split(' · ')[0];
+            var what = st.value === 'Qualified' ? L('مؤهلًا', 'qualified') : st.value === 'Excluded' ? L('مستبعدًا', 'excluded') : '';
+            var lvlTxt = form.level.value ? form.level.options[form.level.selectedIndex].text : '';
+            if (lvlTxt) what += L(' بمستوى ' + lvlTxt, ' at level ' + lvlTxt);
+            var untilAr = st.value && until ? '، حتى ' + until : '', untilEn = st.value && until ? ', until ' + until : '';
+            CB.confirmSave({
+                title: L('حفظ قرار المهارة؟', 'Save the skill decision?'),
+                text: st.value ? L('يُعدّ ' + name + ' ' + what + ' لمهام «' + TYPE_NAME + '»' + untilAr + '، ويُطبَّق على كل مهمة توزَّع بعد الآن.', name + ' counts as ' + what + ' for "' + TYPE_NAME + '" tasks' + untilEn + ', from the next task handed out.')
+                               : L('يُلغى قرارك في ' + name + '، وتحكم خبرته ودوراته وحدها في «' + TYPE_NAME + '».', 'Your decision on ' + name + ' is cleared; their record alone decides for "' + TYPE_NAME + '".'),
+                confirmText: L('حفظ', 'Save')
+            }).then(function (ok) {
+                if (!ok) return;
+                var fd = new FormData(form);
+                if (!st.value) { fd.set('level', ''); fd.set('validUntil', ''); }
+                fetch('@Url.Action("SetTaskSkill", "Tasks")', { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (res) {
+                        if (!res.ok) { showErrors(res.errors); return; }
+                        bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+                        CB.toast.success(L('حُفظ القرار.', 'The decision was saved.'));
+                        setTimeout(function () { location.reload(); }, 600);
+                    })
+                    .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+            });
+        });
+        // A corrected field drops its own red line at once.
+        $('#skPerson').on('change', function () { form.querySelector('[data-err="employeeId"]').textContent = ''; });
+        form.querySelectorAll('input[name="stance"]').forEach(function (r) { r.addEventListener('change', function () { form.querySelector('[data-err="stance"]').textContent = ''; syncLevel(); }); });
+        form.level.addEventListener('change', function () { form.querySelector('[data-err="level"]').textContent = ''; });
+        form.validUntil.addEventListener('change', function () { form.validUntil.classList.remove('is-invalid'); form.querySelector('[data-err="validUntil"]').textContent = ''; });
+        form.note.addEventListener('input', function () { form.note.classList.remove('is-invalid'); form.querySelector('[data-err="note"]').textContent = ''; });
+
+        function post(url, fields) {
+            var fd = new FormData(); fd.append('__RequestVerificationToken', token); fd.append('type', TYPE);
+            Object.keys(fields).forEach(function (k) { fd.append(k, fields[k]); });
+            return fetch(url, { method: 'POST', body: fd, credentials: 'same-origin' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+        }
+        // §10.12: how long a completed course keeps qualifying.
+        document.querySelectorAll('[data-months-save]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var id = b.getAttribute('data-months-save'), title = b.getAttribute('data-title');
+                var input = document.querySelector('[data-months="' + id + '"]'), err = document.querySelector('[data-course-err="' + id + '"]');
+                var v = input.value.trim(); err.textContent = ''; input.classList.remove('is-invalid');
+                if (v && !(/^\d+$/.test(v) && +v >= 1 && +v <= 120)) { err.textContent = L('مدة الصلاحية من 1 إلى 120 شهرًا، أو فارغة لتبقى دائمًا.', 'Validity is 1 to 120 months, or empty for good.'); input.classList.add('is-invalid'); return; }
+                CB.confirmSave({
+                    title: L('حفظ مدة صلاحية الدورة؟', 'Save the course validity?'),
+                    text: v ? L('إتمام «' + title + '» يؤهّل لمهام «' + TYPE_NAME + '» مدة ' + v + ' شهرًا من تاريخ الإتمام، ثم يسقط.', 'Completing "' + title + '" qualifies for "' + TYPE_NAME + '" for ' + v + ' month(s) from completion, then lapses.')
+                            : L('إتمام «' + title + '» يؤهّل لمهام «' + TYPE_NAME + '» دائمًا.', 'Completing "' + title + '" qualifies for "' + TYPE_NAME + '" for good.'),
+                    confirmText: L('حفظ', 'Save')
+                }).then(function (ok) {
+                    if (!ok) return;
+                    post('@Url.Action("SetTaskTypeCourse", "Tasks")', { courseId: id, linked: true, validMonths: v })
+                        .then(function (res) {
+                            if (!res.ok) { err.textContent = Object.values(res.errors || {})[0] || L('تعذّر الحفظ.', 'Could not save.'); input.classList.add('is-invalid'); return; }
+                            CB.toast.success(L('حُفظت مدة الصلاحية.', 'The validity was saved.'));
+                            setTimeout(function () { location.reload(); }, 600);
+                        })
+                        .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+                });
+            });
+        });
+        // §10.12: the least level the type needs.
+        var minSel = document.getElementById('skMinLevel'), minErr = document.getElementById('skMinErr');
+        document.getElementById('skMinSave').addEventListener('click', function () {
+            minErr.textContent = '';
+            if (minSel.value === (minSel.getAttribute('data-current') || '')) { minErr.textContent = L('لم يتغيّر المستوى.', 'The level has not changed.'); return; }
+            var lbl = minSel.options[minSel.selectedIndex].text;
+            CB.confirmSave({
+                title: L('حفظ أقل مستوى للنوع؟', 'Save the least level for the type?'),
+                text: minSel.value ? L('لن تُسنَد مهام «' + TYPE_NAME + '» إلا لمن بلغ مستوى «' + lbl + '» فما فوقه؛ وإن لم يبلغه أحد بقيت في طابور الفريق.', '"' + TYPE_NAME + '" tasks go only to people at "' + lbl + '" or above; if nobody is, they wait in the team queue.')
+                                   : L('تُسنَد مهام «' + TYPE_NAME + '» لأي مؤهَّل أيًّا كان مستواه.', '"' + TYPE_NAME + '" tasks go to any qualified person, whatever the level.'),
+                confirmText: L('حفظ', 'Save')
+            }).then(function (ok) {
+                if (!ok) return;
+                post('@Url.Action("SetTaskTypeMinLevel", "Tasks")', { minLevel: minSel.value })
+                    .then(function (res) {
+                        if (!res.ok) { minErr.textContent = Object.values(res.errors || {})[0] || L('تعذّر الحفظ.', 'Could not save.'); return; }
+                        CB.toast.success(L('حُفظ المستوى.', 'The level was saved.'));
+                        setTimeout(function () { location.reload(); }, 600);
+                    })
+                    .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+            });
+        });
+        minSel.addEventListener('change', function () { minErr.textContent = ''; });
+
+        document.querySelectorAll('[data-course]').forEach(function (c) {
+            c.addEventListener('change', function () {
+                var on = c.checked, title = c.getAttribute('data-title');
+                c.checked = !on;   // the switch moves only after the save succeeds
+                CB.confirmSave({
+                    title: on ? L('ربط الدورة بهذا النوع؟', 'Link the course to this type?') : L('فك ربط الدورة؟', 'Unlink the course?'),
+                    text: on ? L('من أتمّ «' + title + '» يُعدّ مؤهلًا لمهام «' + TYPE_NAME + '».', 'Whoever completed "' + title + '" counts as qualified for "' + TYPE_NAME + '".')
+                             : L('لن تؤهّل «' + title + '» لمهام «' + TYPE_NAME + '» بعد الآن.', '"' + title + '" will no longer qualify for "' + TYPE_NAME + '".'),
+                    confirmText: L('حفظ', 'Save')
+                }).then(function (ok) {
+                    if (!ok) return;
+                    var fd = new FormData(); fd.append('__RequestVerificationToken', token); fd.append('type', TYPE); fd.append('courseId', c.getAttribute('data-course')); fd.append('linked', on);
+                    fetch('@Url.Action("SetTaskTypeCourse", "Tasks")', { method: 'POST', body: fd, credentials: 'same-origin' })
+                        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                        .then(function (res) {
+                            if (!res.ok) { var e = document.querySelector('[data-course-err="' + c.getAttribute('data-course') + '"]'); if (e) e.textContent = Object.values(res.errors || {})[0] || L('تعذّر الحفظ.', 'Could not save.'); return; }
+                            CB.toast.success(on ? L('رُبطت الدورة.', 'The course is linked.') : L('فُكّ ربط الدورة.', 'The course is unlinked.'));
+                            setTimeout(function () { location.reload(); }, 600);
+                        })
+                        .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+                });
+            });
+        });
+    })();
+</script>
+}
+}

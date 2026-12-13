@@ -23,6 +23,9 @@ namespace CrossBuy.Controllers
 
 		private HospitalDentalService? _dentalSvc;
 		private HospitalDentalService DentalSvc => _dentalSvc ??= ActivatorUtilities.CreateInstance<HospitalDentalService>(HttpContext.RequestServices, InsuranceSvc);
+		private HospitalDentalKitService? _dentalKitSvc;   // dental phase 0b
+		private HospitalDentalKitService DentalKitSvc => _dentalKitSvc ??= ActivatorUtilities.CreateInstance<HospitalDentalKitService>(HttpContext.RequestServices);
+		private HospitalDentalCorrectionService DentalCorrectionSvc() => ActivatorUtilities.CreateInstance<HospitalDentalCorrectionService>(HttpContext.RequestServices, DentalKitSvc);
 
 		/// The practitioner the signed-in employee is, if any: who a chart mark is recorded by.
 		private async Task<int?> MyPractitionerAsync(BusinessContext ctx, CancellationToken ct) => ctx.EmployeeId is int e
@@ -132,7 +135,8 @@ namespace CrossBuy.Controllers
 			var sessions = ActivatorUtilities.CreateInstance<HospitalDentalSessionService>(HttpContext.RequestServices);
 			ViewBag.PhaseConsents = await sessions.PhaseConsentsAsync(ctx, view.Phases.Select(p => p.Phase.ID).ToList(), ct);
 			ViewBag.Sessions = await sessions.SessionsAsync(ctx, view.Row.Plan.PatientId, ct);
-			ViewBag.Corrections = await ActivatorUtilities.CreateInstance<HospitalDentalCorrectionService>(HttpContext.RequestServices).ListAsync(ctx, id, ct);   // H184
+			ViewBag.Corrections = await DentalCorrectionSvc().ListAsync(ctx, id, ct);   // H184
+			ViewBag.KitCells = await DentalKitSvc.CellsAsync(ctx, view.Phases.SelectMany(p => p.Lines).Select(l => l.Line.ID).ToList(), ct);   // dental phase 0b
 			ViewBag.Unrecorded = await sessions.UnrecordedAsync(ctx, view.Row.Plan.PatientId, ct);
 			ViewBag.SessionAddenda = new Dictionary<int, HospitalAddendaBlock>();
 			foreach (var srow in (IReadOnlyList<HospitalDentalSessionRow>)ViewBag.Sessions)
@@ -198,7 +202,38 @@ namespace CrossBuy.Controllers
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await DentalSvc.CompleteLineAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, ct));
+			var done = await DentalSvc.CompleteLineAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, ct);
+			// dental phase 0b: the work's kit leaves the dental store with it. A refusal (no kit set, a short store) never
+			// undoes the work: the line shows "kit not issued" and is issued from the plan once the reason is fixed.
+			if (done.Ok) await DentalKitSvc.IssueAsync(ctx, id, ctx.UserId, DateTime.UtcNow, ct);
+			return Result(done);
+		}
+
+		/// Dental phase 0b: issue a done line's kit that could not leave when the work was marked done.
+		[HttpPost("Dental/Line/{id:int}/Kit"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		public async Task<IActionResult> DentalLineKit(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await DentalKitSvc.IssueAsync(ctx, id, ctx.UserId, DateTime.UtcNow, ct));
+		}
+
+		/// Dental phase 0b: a dental procedure's kit (the same table the theatre's procedures use).
+		[HttpPost("Dental/Kit"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		public async Task<IActionResult> DentalKitSet([FromBody] HospitalKitSetInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await KitSvc.SetKitAsync(ctx, input.ServiceId, input.KitItemId, DateTime.UtcNow, ct));
+		}
+
+		/// Dental phase 0b: the dental store.
+		[HttpPost("Dental/Store"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		public async Task<IActionResult> DentalStoreSet([FromBody] HospitalTheatreStoreInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await DentalKitSvc.SetStoreAsync(ctx, input.WarehouseId, DateTime.UtcNow, ct));
 		}
 
 		public sealed class DentalUndoInput { public string? Reason { get; set; } }
@@ -208,7 +243,7 @@ namespace CrossBuy.Controllers
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await ActivatorUtilities.CreateInstance<HospitalDentalCorrectionService>(HttpContext.RequestServices).UndoAsync(ctx, id, input?.Reason, ctx.EmployeeId, DateTime.UtcNow, ct));
+			return Result(await DentalCorrectionSvc().UndoAsync(ctx, id, input?.Reason, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
 		[HttpPost("Dental/Line/{id:int}/Cancel"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]

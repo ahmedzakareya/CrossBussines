@@ -87,8 +87,8 @@ namespace CrossBuy.BL.Platform.Ai
 					// cannot be dropped into the middle of another sentence. The COUNT carries the
 					// same reassurance better anyway: it says the search really happened.
 					Spoken = AskText.Of(
-						"مفيش حد بالاسم ده — دوَّرت في "
-						+ rows.Count.ToString(CultureInfo.InvariantCulture) + " سجل ومحصلش تطابق على «" + named + "».",
+						"لا أحد بهذا الاسم — بحثت في "
+						+ rows.Count.ToString(CultureInfo.InvariantCulture) + " سجلًا فلم أجد تطابقًا على «" + named + "».",
 						"Nobody by that name — I searched "
 						+ rows.Count.ToString(CultureInfo.InvariantCulture) + " records and none matches \"" + named + "\".",
 						"Aucun résultat pour ce nom : j'ai recherché parmi "
@@ -149,7 +149,7 @@ namespace CrossBuy.BL.Platform.Ai
 			// what makes a surname work, and it is also how "احمد زكريا" could return a different
 			// Ahmed. Unsaid, that reads as a confident identification.
 			var loose = !partial ? ""
-				: (arabic ? " ده تطابق على جزء من الاسم، مش على الاسم كامل."
+				: (arabic ? " هذا تطابق على جزء من الاسم لا على الاسم كاملًا."
 						  : " This matches part of the name, not all of it.");
 
 			return new AskAnswer
@@ -170,14 +170,14 @@ namespace CrossBuy.BL.Platform.Ai
 				// unheard. What the asker needs to know is that this IS everything held here.
 				Spoken = repeating
 					? AskText.Of(
-						"ده كل اللي مسجَّل عنه هنا: " + string.Join("، ", shaped.Take(3).Select(x => Convert.ToString(x["name"])))
+						"هذا كل ما هو مسجَّل عنه هنا: " + string.Join("، ", shaped.Take(3).Select(x => Convert.ToString(x["name"])))
 							+ ". افتح ملفه من الاسم للتفاصيل الكاملة.",
 						"This is everything recorded here: " + string.Join(", ", shaped.Take(3).Select(x => Convert.ToString(x["name"])))
 							+ ". Open the file from the name for the rest.",
 						"Voici tout ce qui est enregistré ici : " + string.Join(", ", shaped.Take(3).Select(x => Convert.ToString(x["name"])))
 							+ ". Ouvrez la fiche en cliquant sur son nom pour plus de détails.")
 					: AskText.Of(
-					(hits.Count == 1 ? "آه، فيه واحد بالاسم ده: " : "لقيت " + hits.Count.ToString(CultureInfo.InvariantCulture) + " بالاسم ده: ")
+					(hits.Count == 1 ? "نعم، يوجد واحد بهذا الاسم: " : "وجدت " + hits.Count.ToString(CultureInfo.InvariantCulture) + " بهذا الاسم: ")
 						+ string.Join("، ", shaped.Take(3).Select(x => Convert.ToString(x["name"]))) + "." + more + loose,
 						(hits.Count == 1 ? "Yes, one match: " : "Found " + hits.Count.ToString(CultureInfo.InvariantCulture) + ": ")
 							+ string.Join(", ", shaped.Take(3).Select(x => Convert.ToString(x["name"]))) + "." + more + loose,
@@ -264,11 +264,11 @@ namespace CrossBuy.BL.Platform.Ai
 
 				if (q.Contains("امبارح", StringComparison.Ordinal) || q.Contains("البارح", StringComparison.Ordinal)
 					|| q.Contains("مبارح", StringComparison.Ordinal) || q.Contains("yesterday", StringComparison.Ordinal))
-					return Day(today.AddDays(-1), "امبارح", "yesterday", "امبارح", "البارح", "مبارح", "yesterday");
+					return Day(today.AddDays(-1), "أمس", "yesterday", "امبارح", "البارح", "مبارح", "yesterday");
 
 				if (q.Contains("النهارده", StringComparison.Ordinal) || q.Contains("اليوم", StringComparison.Ordinal)
 					|| q.Contains("today", StringComparison.Ordinal))
-					return Day(today, "النهاردة", "today", "النهارده", "اليوم", "today");
+					return Day(today, "اليوم", "today", "النهارده", "اليوم", "today");
 
 				if (q.Contains("الاسبوع ده", StringComparison.Ordinal) || q.Contains("هذا الاسبوع", StringComparison.Ordinal)
 					|| q.Contains("this week", StringComparison.Ordinal) || q.Contains("اخر اسبوع", StringComparison.Ordinal))
@@ -302,7 +302,7 @@ namespace CrossBuy.BL.Platform.Ai
 						Column = "month", Op = AskOp.Equals, Value = today.ToString("yyyy-MM", inv),
 					},
 					Words = new[] { "الشهر", "شهر", "month" },
-					Label = AskText.Of("الشهر ده (" + today.ToString("yyyy-MM", inv) + ")",
+					Label = AskText.Of("هذا الشهر (" + today.ToString("yyyy-MM", inv) + ")",
 									   "this month (" + today.ToString("yyyy-MM", inv) + ")"),
 				};
 
@@ -739,7 +739,7 @@ namespace CrossBuy.BL.Platform.Ai
 						// below is about something broader than the question, and saying so is the
 						// difference between an assumption and a mistake.
 						namedUnmatched = AskText.Of(
-							"مالقيتش «" + string.Join("، ", unknown) + "» في البيانات دي، فالرد ده عن الكل:",
+							"لم أجد «" + string.Join("، ", unknown) + "» في هذه البيانات، فهذا الرد عن الكل:",
 							"I could not find \"" + string.Join(", ", unknown) + "\" in this data, so this answer covers everything:");
 						namedNote = namedUnmatched;
 					}
@@ -750,8 +750,8 @@ namespace CrossBuy.BL.Platform.Ai
 						.Where(c => c.Kind == AskColumnKind.Dimension)
 					.Select(c => c.Label.ForCulture(CultureInfo.CurrentUICulture)));
 					return AskAnswer.Refuse(AskRefusal.NotUnderstood, AskText.Of(
-						"سؤالك فيه «" + string.Join("، ", unknown) + "» وده مش حاجة أقدر أبحث بيها هنا. "
-						+ "أنا بتعامل مع " + _surface.Description.Ar + "، وبقدر أجمّع حسب: " + dims + ".",
+						"يذكر سؤالك «" + string.Join("، ", unknown) + "» وليس هذا مما أستطيع البحث به هنا. "
+						+ "أنا أتعامل مع " + _surface.Description.Ar + "، وأستطيع التجميع حسب: " + dims + ".",
 						"Your question mentions \"" + string.Join(", ", unknown) + "\", which is not "
 						+ "something I can look up here. I work with " + _surface.Description.En
 						+ ", and I can group by: " + dims + ".",
@@ -784,7 +784,7 @@ namespace CrossBuy.BL.Platform.Ai
 			// repeating the row looks like the question was ignored.
 			if (request.RepeatsLastRecord)
 				namedNote = AskText.Of(
-					"ده كل اللي مسجَّل عنه هنا. افتح ملفه من الاسم للتفاصيل الكاملة:",
+					"هذا كل ما هو مسجَّل عنه هنا. افتح ملفه من الاسم للتفاصيل الكاملة:",
 					"This is everything recorded here. Open the file from the name for the rest:");
 
 			// A FOLLOW-UP KEEPS THE SHAPE OF WHAT IT NARROWS.
@@ -843,8 +843,8 @@ namespace CrossBuy.BL.Platform.Ai
 
 			if (barred.Count > 0)
 				return AskAnswer.Refuse(AskRefusal.NotPermitted, AskText.Of(
-					"مش من صلاحيتك تشوف " + string.Join("، ", barred) + " هنا. "
-					+ "تقدر تسأل عن باقي أعمدة هذا السطح عادي.",
+					"ليس من صلاحيتك الاطلاع على " + string.Join("، ", barred) + " هنا. "
+					+ "ويمكنك السؤال عن باقي أعمدة هذا السطح.",
 					"You are not permitted to see " + string.Join(", ", barred) + " here. "
 					+ "The rest of this surface's columns are open to you.",
 					"Vous n'êtes pas autorisé à consulter " + string.Join(", ", barred) + " ici. "
@@ -893,7 +893,7 @@ namespace CrossBuy.BL.Platform.Ai
 						rows.Count == 0
 							? "لا توجد بيانات في هذه الشركة على هذا السطح."
 							: namedFilter != null
-								? "مفيش حاجة مسجَّلة لـ«" + namedFilter.Value + "» هنا."
+								? "لا شيء مسجَّل لـ«" + namedFilter.Value + "» هنا."
 								: "لا يوجد سطر يطابق هذه الشروط. السطور موجودة، لكن التصفية لم تُبقِ شيئًا.",
 						rows.Count == 0
 							? "There is no data on this surface in this company."

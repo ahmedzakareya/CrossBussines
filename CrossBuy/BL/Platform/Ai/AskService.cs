@@ -632,14 +632,50 @@ namespace CrossBuy.BL.Platform.Ai
 			return false;
 		}
 
-		// An ambiguous question is a conversational turn, not a failed answer. The candidates are already
-		// filtered by AvailableAsync, and the selected intent is checked again by AskAsync before data is read.
+		// =============================================================================================
+		// ASKING BACK IS A CLAIM THAT THE QUESTION HAD TWO READINGS. IT HAD BETTER BE TRUE.
+		//
+		// WHAT THIS GOT WRONG, AND WHY IT LOOKED LIKE NONSENSE. This runs on exactly one path: after
+		// EVERY resolver has declined. So its whole population is questions nothing understood — and
+		// it was reading `choice.Ranked`, which in practice is the loose nearest-neighbour matcher's
+		// list, produced ALONGSIDE that matcher's own refusal to choose. In a space where nothing is
+		// near the question, the two nearest things are near EACH OTHER, so the old "within 0.12 of
+		// one another" test passed by construction and a 0.20 floor sat below where that matcher's
+		// own silence begins. The result was a confident-sounding "do you mean A or B?" built from
+		// two unrelated guesses — the owner was offered «نتائج تحاليل حرجة» and «المهام المتأخرة» in
+		// answer to a question about neither. A refusal would have been more useful and more honest:
+		// it at least tells the truth about what happened.
+		//
+		// SO THE EVIDENCE NOW HAS TO BE THE PERSON'S OWN WORDS. Only LiteralScores count — intents
+		// whose declared phrases appear VERBATIM in what was typed. Two of those really is a sentence
+		// that says two things, and it is the only case where asking back is a question rather than a
+		// guess dressed as one.
+		//
+		// AND BOTH HAVE TO BE STRONG, judged RELATIVELY. An absolute gap is meaningless on a ratio:
+		// 0.21 against 0.22 is noise tied to noise, while 0.90 against 0.85 is a real contest. The
+		// runner-up must hold most of the leader's score, and the leader must have matched a real
+		// share of the sentence rather than one incidental particle.
+		//
+		// NOTHING LITERAL? THEN THERE IS NO AMBIGUITY — there is non-comprehension, and the caller's
+		// ordinary refusal says so, with the nearest questions offered as SUGGESTIONS. A suggestion
+		// says "try this". A clarification says "you meant this". Only one of them may guess.
+		// =============================================================================================
+
+		/// Each candidate must have matched this share of the question's characters. Below it, a
+		/// "match" is a particle that happened to appear, not a phrase somebody chose.
+		private const double ClarifyFloor = 0.34;
+
+		/// How much of the leader's score the runner-up must hold to count as genuinely tied.
+		/// Relative, because the scores are ratios and an absolute gap means different things at
+		/// different magnitudes.
+		private const double ClarifyTie = 0.75;
+
 		private bool TryCreateClarification(string question, AskIntentChoice choice,
 			IReadOnlyList<IAskHandler> available, string? conversationId, out AskAnswer answer)
 		{
 			answer = new AskAnswer();
-			var options = choice.Ranked
-				.Where(r => r.Score >= 0.20 && double.IsFinite(r.Score))
+			var options = choice.LiteralScores
+				.Where(r => r.Score >= ClarifyFloor && double.IsFinite(r.Score))
 				.Select(r => new { Score = r.Score, Handler = available.FirstOrDefault(h =>
 					string.Equals(h.Intent, r.Intent, StringComparison.OrdinalIgnoreCase)) })
 				.Where(x => x.Handler != null)
@@ -649,9 +685,11 @@ namespace CrossBuy.BL.Platform.Ai
 				.Take(2)
 				.ToList();
 
-			// Only ask back when the resolver found two plausible, nearly tied meanings. A weak or
-			// out-of-scope question keeps the ordinary refusal and is never dressed up as ambiguity.
-			if (options.Count != 2 || options[0].Score - options[1].Score > 0.12) return false;
+			// Only ask back when the person's own words genuinely named two things, and named both
+			// of them about as strongly. Anything weaker keeps the ordinary refusal and is never
+			// dressed up as ambiguity.
+			if (options.Count != 2) return false;
+			if (options[1].Score < options[0].Score * ClarifyTie) return false;
 
 			var first = options[0].Handler!;
 			var second = options[1].Handler!;
@@ -681,6 +719,14 @@ namespace CrossBuy.BL.Platform.Ai
 				OriginalQuestion = question,
 				Choices = choices,
 			});
+			// RECORDED, because it is a question that went unanswered. `Leaving` logs only a real
+			// Refusal, so this path — the one that annoys people most — was the single non-answer
+			// the gap screen could not see, in the log whose whole purpose is that nothing escapes.
+			// The two intents offered are written down as what was tried, so a bad pairing is
+			// readable afterwards instead of being reported by somebody looking at the screen.
+			_refusals.Record(question, AskRefusal.NotUnderstood,
+				"clarify:" + first.Intent + "|" + second.Intent, 0, choice.Engine, conversationId);
+
 			answer = new AskAnswer
 			{
 				Answered = false,

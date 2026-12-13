@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Suggested purchasing" xml:space="preserve">
+    <value>الشراء المقترح</value>
+  </data>
+  <data name="Single-supplier planning" xml:space="preserve">
+    <value>تخطيط بمورد واحد</value>
+  </data>
+  <data name="Reorder settings" xml:space="preserve">
+    <value>حدود إعادة الطلب</value>
+  </data>
+  <data name="Generate all orders" xml:space="preserve">
+    <value>إنشاء كل الأوامر</value>
+  </data>
+  <data name="Every item that fell to or below its reorder point is topped back up to its maximum, then grouped under the supplier you last bought it from. Each group becomes one draft purchase order you can review before it is approved. Items never purchased before wait under «Needs a supplier» until you choose one." xml:space="preserve">
+    <value>كل صنف نزل إلى حد إعادة الطلب أو تحته تُعاد تعبئته حتى حده الأقصى، ثم يُجمَّع تحت المورد الذي اشتريت منه آخر مرة. ويصير كل تجميع أمر شراء مبدئيًا تراجعه قبل اعتماده. أمّا الأصناف التي لم تُشترَ من قبل فتنتظر تحت «بحاجة إلى مورد» حتى تختار لها موردًا.</value>
+  </data>
+  <data name="Nothing is below its reorder point" xml:space="preserve">
+    <value>لا يوجد صنف تحت حد إعادة الطلب</value>
+  </data>
+  <data name="Set thresholds from Reorder settings to have items appear here when they run low." xml:space="preserve">
+    <value>اضبط الحدود من «حدود إعادة الطلب» لتظهر الأصناف هنا عند انخفاضها.</value>
+  </data>
+  <data name="Draft orders ready" xml:space="preserve">
+    <value>أوامر مبدئية جاهزة</value>
+  </data>
+  <data name="Items to replenish" xml:space="preserve">
+    <value>أصناف تحتاج تعبئة</value>
+  </data>
+  <data name="Needs a supplier" xml:space="preserve">
+    <value>بحاجة إلى مورد</value>
+  </data>
+  <data name="No purchase history for these items — pick a supplier to raise their order." xml:space="preserve">
+    <value>لا يوجد سجل شراء لهذه الأصناف — اختر موردًا لإنشاء أمرها.</value>
+  </data>
+  <data name="Last ordered" xml:space="preserve">
+    <value>آخر طلب</value>
+  </data>
+  <data name="Choose supplier…" xml:space="preserve">
+    <value>اختر موردًا…</value>
+  </data>
+  <data name="Estimated" xml:space="preserve">
+    <value>تقديريًا</value>
+  </data>
+  <data name="Create order" xml:space="preserve">
+    <value>إنشاء الأمر</value>
+  </data>
+  <data name="On hand" xml:space="preserve">
+    <value>المتاح</value>
+  </data>
+  <data name="Reorder" xml:space="preserve">
+    <value>حد الطلب</value>
+  </data>
+  <data name="Order qty" xml:space="preserve">
+    <value>كمية الطلب</value>
+  </data>
+  <data name="Unit price" xml:space="preserve">
+    <value>سعر الوحدة</value>
+  </data>
+  <data name="Line total" xml:space="preserve">
+    <value>إجمالي السطر</value>
+  </data>
+  <data name="From the last purchase" xml:space="preserve">
+    <value>من آخر عملية شراء</value>
+  </data>
+  <data name="All WH" xml:space="preserve">
+    <value>كل المخازن</value>
+  </data>
+  <data name="Tick at least one item with a quantity" xml:space="preserve">
+    <value>حدِّد صنفًا واحدًا على الأقل بكمية.</value>
+  </data>
+  <data name="Choose a supplier for this order first" xml:space="preserve">
+    <value>اختر موردًا لهذا الأمر أولًا.</value>
+  </data>
+  <data name="Nothing ready — assign a supplier to the waiting items, or tick some lines" xml:space="preserve">
+    <value>لا شيء جاهز — عيِّن موردًا للأصناف المنتظرة، أو حدِّد بعض السطور.</value>
+  </data>
+</root>

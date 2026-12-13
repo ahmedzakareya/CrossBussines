@@ -50,10 +50,10 @@ namespace CrossBuy.BL.Platform.Ai
 			"Rendez-vous des cliniques : nombre, attente moyenne et durée des consultations par statut, praticien, service ou jour");
 
 		public override AskText Rules => AskText.Of(
-			"العدد هو عدد المواعيد، مش عدد المرضى — المريض الواحد ممكن يكون ليه أكتر من موعد · "
-			+ "الانتظار = من الوصول لبداية الكشف، والكشف = من البداية للنهاية، بالدقايق ومن واقع "
-			+ "الأختام المسجَّلة · الموعد اللي مالوش ختم مابيدخلش في المتوسط ويتعدّ، لأن انتظار غير "
-			+ "مسجَّل مش انتظار صفر · المواعيد الملغاة واللي محدش حضرها محسوبة في العدد وظاهرة بحالتها · "
+			"العدد هو عدد المواعيد لا عدد المرضى — فقد يكون للمريض الواحد أكثر من موعد · "
+			+ "الانتظار = من الوصول إلى بداية الكشف، والكشف = من البداية إلى النهاية، بالدقائق ومن واقع "
+			+ "الأختام المسجَّلة · والموعد الذي لا ختم له لا يدخل في المتوسط ويُعدّ وحده، لأن انتظارًا غير "
+			+ "مسجَّل ليس انتظارًا صفرًا · والمواعيد الملغاة والتي لم يحضرها أحد محسوبة في العدد وظاهرة بحالتها · "
 			+ "التاريخ هو تاريخ الموعد نفسه، والمستقبل مشمول.",
 			"The count is of APPOINTMENTS, not patients — one patient can hold several · the wait is "
 			+ "arrival to consultation start and the consultation is start to finish, in minutes, from "

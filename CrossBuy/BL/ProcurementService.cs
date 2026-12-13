@@ -218,7 +218,7 @@ namespace CrossBuy.BL
 					var aUnit = BaseUnit(l.UnitCost);
 					decimal aCost = Rf(l.Qty * aUnit);
 					var (aok, aerr, asset) = await _fixedAssets.CreateAssetAsync(companyId, new FixedAssetInput
-					{ Name = hdr.Name, NameEn = hdr.NameEn, Cost = aCost, SalvageValue = 0, UsefulLifeMonths = 60, AcquisitionDate = date, FundingAccountId = grni.Value, CostCenterId = cc }, null);
+					{ Name = hdr.Name, NameEn = hdr.NameEn, Cost = aCost, SalvageValue = 0, UsefulLifeMonths = 60, AcquisitionDate = date, FundingAccountId = grni.Value, CostCenterId = cc, Source = CrossBuy.BL.Platform.Orchestration.FixedAssetEvents.SourceGoodsReceipt }, null);
 					if (!aok) return (false, $"Could not capitalize the asset: {aerr}", null);
 					gr.Lines.Add(new GoodsReceiptLine { GoodsReceiptId = gr.ID, LineNo = ln++, ItemId = l.ItemId, Qty = l.Qty, UoMId = l.UoMId, UnitCost = aUnit, LineTotal = aCost, BatchNo = l.BatchNo, ExpiryDate = l.Expiry, SerialNo = l.SerialNo, PurchaseOrderLineId = l.PurchaseOrderLineId, StockMovementId = null });
 					total += aCost;

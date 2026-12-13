@@ -88,7 +88,15 @@ namespace CrossBuy.BL.Hospital
 	{
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;
-		public HospitalReferralService(CrossDbContext db, IHospitalAccessService access) { _db = db; _access = access; }
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Tasks Hub step 4: an internal referral is queued work
+		public HospitalReferralService(CrossDbContext db, IHospitalAccessService access, CrossBuy.BL.Platform.IBusinessEventService? events = null)
+		{ _db = db; _access = access; _events = events; }
+
+		/// Tasks Hub step 4: the referral's fact, inside the transaction the caller opened.
+		private Task RecordAsync(HospitalReferral r, string eventType, DateTime at, int? doctorEmployeeId, CancellationToken ct) =>
+			CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, CrossBuy.BL.Platform.EntityRegistry.HospitalReferral, r.ID, eventType,
+				new CrossBuy.BL.Platform.Orchestration.HospitalReferralPayload(r.ReferralNo, r.Kind, doctorEmployeeId, at, r.DueAt, r.Urgency),
+				r.CompanyId, eventType, at, ct);
 
 		private IQueryable<HospitalReferral> Referrals(BusinessContext ctx) => _db.Set<HospitalReferral>().Where(x => x.CompanyId == ctx.CompanyId);
 		private static string? Clip(string? s, int n) => string.IsNullOrWhiteSpace(s) ? null : s.Trim().Length <= n ? s.Trim() : s.Trim()[..n];
@@ -124,7 +132,16 @@ namespace CrossBuy.BL.Hospital
 				Status = HospitalReferralStatus.Sent, DueAt = HospitalReferralRules.DueAt(input.Urgency!, nowUtc), CreatedAt = nowUtc, CreatedByEmployeeId = employeeId,
 			};
 			_db.Add(r);
-			await _db.SaveChangesAsync(ct);
+			if (_events == null) { await _db.SaveChangesAsync(ct); return HospitalResult.Success(r.ID); }
+			int? toDoctor = r.ToPractitionerId is int tp2
+				? await _db.HospitalPractitioners.AsNoTracking().Where(p => p.ID == tp2 && p.CompanyId == ctx.CompanyId).Select(p => p.EmployeeId).FirstOrDefaultAsync(ct)
+				: null;
+			await using (var tx = await ScopedTx.BeginOrJoinAsync(_db))
+			{
+				await _db.SaveChangesAsync(ct);
+				await RecordAsync(r, CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.ReferralSent, nowUtc, toDoctor, ct);
+				await tx.CommitAsync();
+			}
 			return HospitalResult.Success(r.ID);
 		}
 
@@ -137,13 +154,25 @@ namespace CrossBuy.BL.Hospital
 			if (HospitalReferralRules.MoveRefusal(r, to, text) is string why) return HospitalResult.Fail(why);
 			var q = Referrals(ctx).Where(x => x.ID == id && x.Status == r.Status);
 			string? t = Clip(text, to == HospitalReferralStatus.Completed ? 2000 : 500);
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);   // Tasks Hub step 4: the move and its fact land together
 			int n = to switch
 			{
 				HospitalReferralStatus.Accepted => await q.ExecuteUpdateAsync(u => u.SetProperty(x => x.Status, to).SetProperty(x => x.AcceptedAt, nowUtc).SetProperty(x => x.AcceptedByEmployeeId, employeeId), ct),
 				HospitalReferralStatus.Completed => await q.ExecuteUpdateAsync(u => u.SetProperty(x => x.Status, to).SetProperty(x => x.Reply, t).SetProperty(x => x.ClosedAt, nowUtc).SetProperty(x => x.ClosedByEmployeeId, employeeId), ct),
 				_ => await q.ExecuteUpdateAsync(u => u.SetProperty(x => x.Status, to).SetProperty(x => x.CloseReason, t).SetProperty(x => x.ClosedAt, nowUtc).SetProperty(x => x.ClosedByEmployeeId, employeeId), ct),
 			};
-			return n == 1 ? HospitalResult.Success(id) : HospitalResult.Fail("Someone else changed this referral: open it again");
+			if (n != 1) return HospitalResult.Fail("Someone else changed this referral: open it again");
+			string? moved = to switch
+			{
+				HospitalReferralStatus.Accepted => CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.ReferralAccepted,
+				HospitalReferralStatus.Completed => CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.ReferralCompleted,
+				HospitalReferralStatus.Declined => CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.ReferralDeclined,
+				HospitalReferralStatus.Cancelled => CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.ReferralCancelled,
+				_ => null,
+			};
+			if (moved != null) await RecordAsync(r, moved, nowUtc, null, ct);
+			await tx.CommitAsync();
+			return HospitalResult.Success(id);
 		}
 
 		public async Task<(IReadOnlyList<HospitalReferralRow> Rows, int Total, int Open, int Overdue, bool Ready)> ListAsync(BusinessContext ctx, string? q, string? status, string? kind, int? toDepartment,

@@ -1,0 +1,124 @@
+@model int
+@{
+    @* ADDITIONAL DATA ON A TASK (Tasks hub §10.11). The custom fields that apply to this task — its type's and the general
+       ones, defined on /Tasks/Fields — with their values. Read with READ on the task (/Tasks/TaskFields), saved with EDIT
+       on it (/Tasks/SetTaskFields); the card stays hidden when no field applies. Every save asks first, and each refusal
+       lands in red under its own control. Dates use the theme's flatpickr. *@
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    int taskId = Model;
+}
+<style>
+    .tf-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
+    .tf-err:empty { display: none; }
+    .tf-val { unicode-bidi: plaintext; }
+</style>
+
+<div class="card card-flush mb-5 d-none" id="tfCard" data-task="@taskId">
+    <div class="card-header py-4 align-items-center">
+        <h3 class="card-title fw-bold text-gray-900 m-0">@T("بيانات إضافية", "Additional data")</h3>
+        <div class="card-toolbar"><span class="text-muted fs-7" id="tfCount"></span></div>
+    </div>
+    <div class="card-body pt-0">
+        <form id="tfForm" novalidate>
+            @Html.AntiForgeryToken()
+            <div class="row g-5" id="tfBody"></div>
+            <div class="tf-err mt-3" data-tf-err="form"></div>
+            <div class="d-flex justify-content-end mt-5 d-none" id="tfActions">
+                <button type="submit" class="btn btn-sm btn-primary"><i class="ki-outline ki-check fs-5"></i>@T("حفظ البيانات", "Save the data")</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+window.addEventListener('load', function () {
+    var AR = @(isAr ? "true" : "false");
+    function L(a, e) { return AR ? a : e; }
+    var card = document.getElementById('tfCard'), taskId = card.getAttribute('data-task');
+    var form = document.getElementById('tfForm'), body = document.getElementById('tfBody');
+    var state = { canEdit: false, fields: [] };
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function optLabel(f, v) { var i = f.options.indexOf(v); return (!AR && i >= 0 && f.optionsEn.length === f.options.length) ? f.optionsEn[i] : v; }
+
+    function shown(f) {
+        if (f.value == null || f.value === '') return '<span class="text-muted">—</span>';
+        if (f.type === 'Checkbox') return f.value === 'true' ? L('نعم', 'Yes') : L('لا', 'No');
+        if (f.type === 'Select') return esc(optLabel(f, f.value));
+        return esc(f.value);
+    }
+    function control(f) {
+        var n = 'f' + f.id, v = f.value == null ? '' : f.value;
+        if (f.type === 'Checkbox')
+            return '<label class="form-check form-switch form-check-custom form-check-solid mt-2"><input class="form-check-input" type="checkbox" name="' + n + '" value="true"' + (v === 'true' ? ' checked' : '') + ' /><span class="form-check-label text-gray-700">' + L('نعم', 'Yes') + '</span></label>';
+        if (f.type === 'Select')
+            return '<select class="form-select form-select-solid" name="' + n + '" id="tf' + f.id + '"><option value="">' + L('— اختر —', '— choose —') + '</option>' +
+                f.options.map(function (o) { return '<option value="' + esc(o) + '"' + (o === v ? ' selected' : '') + '>' + esc(optLabel(f, o)) + '</option>'; }).join('') + '</select>';
+        if (f.type === 'Date')
+            return '<input class="form-control form-control-solid tf-date" name="' + n + '" id="tf' + f.id + '" value="' + esc(v) + '" placeholder="' + L('اختر التاريخ', 'Pick a date') + '" autocomplete="off" />';
+        if (f.type === 'Number')
+            return '<input class="form-control form-control-solid" type="text" inputmode="decimal" dir="ltr" name="' + n + '" id="tf' + f.id + '" value="' + esc(v) + '" />';
+        return '<input class="form-control form-control-solid" type="text" maxlength="1000" dir="auto" name="' + n + '" id="tf' + f.id + '" value="' + esc(v) + '" />';
+    }
+    function paint() {
+        card.classList.toggle('d-none', state.fields.length === 0);
+        document.getElementById('tfCount').textContent = L('العدد: ', 'Count: ') + state.fields.length;
+        body.innerHTML = state.fields.map(function (f) {
+            var lbl = '<label class="form-label fw-semibold fs-7' + (state.canEdit && f.required ? ' required' : '') + '" for="tf' + f.id + '">' + esc(f.label) + '</label>';
+            return '<div class="col-md-6">' + lbl + (state.canEdit ? control(f) : '<div class="fw-bold text-gray-800 tf-val">' + shown(f) + '</div>') +
+                '<div class="tf-err" data-tf-err="f' + f.id + '"></div></div>';
+        }).join('');
+        document.getElementById('tfActions').classList.toggle('d-none', !state.canEdit);
+        if (state.canEdit && window.flatpickr)
+            body.querySelectorAll('.tf-date').forEach(function (i) { flatpickr(i, { dateFormat: 'Y-m-d', locale: AR && flatpickr.l10ns && flatpickr.l10ns.ar ? 'ar' : 'default' }); });
+        body.querySelectorAll('input,select').forEach(function (c) {
+            c.addEventListener(c.tagName === 'SELECT' || c.type === 'checkbox' ? 'change' : 'input', function () {
+                c.classList.remove('is-invalid'); var d = form.querySelector('[data-tf-err="' + c.name + '"]'); if (d) d.textContent = '';
+            });
+        });
+    }
+    function clearErrors() { form.querySelectorAll('[data-tf-err]').forEach(function (d) { d.textContent = ''; }); form.querySelectorAll('.is-invalid').forEach(function (c) { c.classList.remove('is-invalid'); }); }
+    function showErrors(errors) {
+        Object.keys(errors || {}).forEach(function (k) {
+            var d = form.querySelector('[data-tf-err="' + k + '"]') || form.querySelector('[data-tf-err="form"]'); if (d) d.textContent = errors[k];
+            var c = form.querySelector('[name="' + k + '"]'); if (c && c.type !== 'checkbox') c.classList.add('is-invalid');
+        });
+    }
+    function load() {
+        fetch('/Tasks/TaskFields/' + taskId, { credentials: 'same-origin' })
+            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(function (s) { state = s; paint(); })
+            .catch(function () { card.classList.add('d-none'); });
+    }
+    form.addEventListener('submit', function (ev) {
+        ev.preventDefault(); clearErrors();
+        var local = {}, fd = new FormData();
+        fd.append('__RequestVerificationToken', form.querySelector('input[name="__RequestVerificationToken"]').value);
+        state.fields.forEach(function (f) {
+            var c = form.querySelector('[name="f' + f.id + '"]'); if (!c) return;
+            var v = c.type === 'checkbox' ? (c.checked ? 'true' : 'false') : c.value.trim();
+            if (f.required && (v === '' || (f.type === 'Checkbox' && v !== 'true')))
+                local['f' + f.id] = f.type === 'Checkbox' ? L('يجب تأكيد هذا الحقل.', 'This must be ticked.') : L('هذا الحقل مطلوب.', 'This field is required.');
+            else if (f.type === 'Number' && v !== '' && !/^-?\d+(\.\d+)?$/.test(v)) local['f' + f.id] = L('اكتب رقمًا.', 'Enter a number.');
+            fd.append('f' + f.id, v);
+        });
+        if (Object.keys(local).length) { showErrors(local); return; }
+        CB.confirmSave({
+            title: L('حفظ البيانات الإضافية؟', 'Save the additional data?'),
+            text: L('تُحفظ قيم الحقول الإضافية لهذه المهمة كما هي في البطاقة.', 'The additional fields of this task are saved as they stand in the card.'),
+            confirmText: L('حفظ', 'Save')
+        }).then(function (ok) {
+            if (!ok) return;
+            fetch('/Tasks/SetTaskFields/' + taskId, { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                .then(function (res) {
+                    if (!res.ok) { showErrors(res.errors); return; }
+                    CB.toast.success(L('حُفظت البيانات.', 'The data was saved.'));
+                    load();
+                })
+                .catch(function () { CB.toast.error(L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.')); });
+        });
+    });
+    load();
+});
+</script>

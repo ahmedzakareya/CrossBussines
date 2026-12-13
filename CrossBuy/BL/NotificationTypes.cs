@@ -43,6 +43,9 @@ namespace CrossBuy.BL
         public const string WorkOrderReleased = "work_order_released";
         public const string WorkOrderCompleted = "work_order_completed";
 
+        // A BACKGROUND AGENT'S SUGGESTION: work the assistant prepared (a plan to confirm), never work it did.
+        public const string AiSuggestion = "ai_suggestion";
+
         public enum Prio { Normal, High, Critical }
 
         // Default presentation per type (recognizes the real producer strings too). Unknown → General.
@@ -71,6 +74,7 @@ namespace CrossBuy.BL
             "mail_received" => ("Mail", "ki-sms", nameof(Prio.Normal)),
             "work_order_released" => ("Manufacturing", "ki-rocket", nameof(Prio.Normal)),
             "work_order_completed" => ("Manufacturing", "ki-check-circle", nameof(Prio.Normal)),
+            "ai_suggestion" => ("Assistant", "ki-abstract-26", nameof(Prio.Normal)),
             _ => ("General", "ki-notification-status", nameof(Prio.Normal)),
         };
 
@@ -97,8 +101,37 @@ namespace CrossBuy.BL
             ["Comments"] = ("التعليقات", "Comments", "Commentaires"),
             ["Manufacturing"] = ("التصنيع", "Manufacturing", "Fabrication"),
             ["Hospital"] = ("المستشفى", "Hospital", "Hôpital"),
+            // FIVE MODULES THE PRODUCT HAS AND THIS MAP DID NOT. Every other MainMenu module was
+            // named here; these were simply never added, so an Arabic screen asking this map for
+            // them got the English key back by the fallback below — the rule the fallback exists
+            // for is "a category nobody has named yet must look wrong", and these have names.
+            ["Platform"] = ("المنصّة", "Platform", "Plateforme"),
+            ["Restaurant"] = ("المطعم", "Restaurant", "Restaurant"),
+            ["Hyper"] = ("الهايبر", "Hypermarket", "Hypermarché"),
+            ["Projects"] = ("المشاريع", "Projects", "Projets"),
+            ["Admin"] = ("الإدارة", "Administration", "Administration"),
             ["General"] = ("عام", "General", "Général"),
+            // the background agents (BL/Platform/Ai/AssistantAgents.cs): suggestions, mutable like Chat and CRM
+            ["Assistant"] = ("المساعد", "Assistant", "Assistant"),
         };
+
+        /// <summary>The module's name in BOTH languages at once, for a bilingual pair.</summary>
+        /// <remarks>
+        /// ADDITIVE. `CategoryLabel` answers in the CURRENT culture, which is right for a bell that
+        /// renders once in one language and wrong for anything that must carry both halves — the
+        /// project never collapses a bilingual pair, and an `AskText` holds ar and en together so a
+        /// panel opened in Arabic and a report printed in English read from the same value.
+        ///
+        /// Same fallback as `CategoryLabel`, for the same reason: an unnamed module returns its own
+        /// key on both sides so it looks wrong on the screen rather than vanishing from it.
+        /// </remarks>
+        public static (string Ar, string En) CategoryNamePair(string? category)
+        {
+            var key = (category ?? "").Trim();
+            if (key.Length == 0) { return ("", ""); }
+            if (!CategoryNames.TryGetValue(key, out var n)) { return (key, key); }
+            return (n.Ar, n.En);
+        }
 
         // An unrecognised key returns ITSELF rather than "" - a category nobody has named yet must
         // look wrong on the screen, not vanish from it.

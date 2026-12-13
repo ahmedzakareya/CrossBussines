@@ -106,7 +106,7 @@
                         <span class="card-label fw-bold text-gray-800"><span class="badge badge-circle badge-primary fs-7 me-2">1</span>@T["Clinical note"]</span><span class="text-gray-500 mt-1 fw-semibold fs-7" dir="ltr">SOAP</span>
                     </h3>
                     @* H254: ambient documentation — record the visit, the hospital's own speech service drafts the note *@
-                    @if (canEdit) {<div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-scribe data-rec="@T["Record the visit"]" data-stop="@T["Stop and draft"]"><i class="ki-outline ki-microphone-2 fs-4"></i><span>@T["Record the visit"]</span></button></div>}
+                    @if (canEdit) {<div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-scribe data-rec="@T["Record the visit"]" data-stop="@T["Stop and draft"]"><i class="bi bi-mic fs-4"></i><span>@T["Record the visit"]</span></button></div>}
                     </div>
                     <div class="px-9 d-none" data-scribe-out><div class="notice d-flex rounded border border-dashed p-4 hp-notice"><div class="fs-7 text-gray-700"><div class="fw-bold mb-1">@T["Heard"]</div><div dir="auto" data-scribe-text></div><div class="text-muted fs-8 mt-2">@T["The draft filled the empty fields and was added to the others: read and correct before saving."]</div></div></div></div>
                     <div class="card-body pt-4">

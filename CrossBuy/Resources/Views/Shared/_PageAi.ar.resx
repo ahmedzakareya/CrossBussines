@@ -1,0 +1,161 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="1" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="The assistant on this screen" xml:space="preserve">
+    <value>المساعد على هذه الشاشة</value>
+  </data>
+  <data name="Report" xml:space="preserve">
+    <value>تقرير</value>
+  </data>
+  <data name="Do it for me" xml:space="preserve">
+    <value>نفِّذ عنّي</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>تحديث</value>
+  </data>
+  <data name="Reading the screen…" xml:space="preserve">
+    <value>أقرأ الشاشة…</value>
+  </data>
+  <data name="The screen could not be read just now." xml:space="preserve">
+    <value>تعذَّرت قراءة الشاشة الآن.</value>
+  </data>
+  <data name="Say what you want done on this screen. Nothing is saved until you read what it will save and confirm it." xml:space="preserve">
+    <value>اكتب ما تريد تنفيذه على هذه الشاشة. لا يُحفظ شيء قبل أن تقرأ ما سيُحفظ وتؤكّده.</value>
+  </data>
+  <data name="e.g. check in Noura Al-Salem" xml:space="preserve">
+    <value>مثال: سجّل وصول نورة السالم</value>
+  </data>
+  <data name="Work it out" xml:space="preserve">
+    <value>جهِّز الخطة</value>
+  </data>
+  <data name="Save this" xml:space="preserve">
+    <value>احفظ هذا</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>إلغاء</value>
+  </data>
+  <data name="Saving…" xml:space="preserve">
+    <value>يُحفظ…</value>
+  </data>
+  <data name="This is what will be saved" xml:space="preserve">
+    <value>هذا ما سيُحفظ</value>
+  </data>
+  <data name="Nothing was saved." xml:space="preserve">
+    <value>لم يُحفظ شيء.</value>
+  </data>
+  <data name="Working it out…" xml:space="preserve">
+    <value>أجهِّز الخطة…</value>
+  </data>
+  <data name="This cannot be saved — see what is marked below" xml:space="preserve">
+    <value>لا يمكن حفظ هذا — راجع ما هو مُعلَّم أدناه</value>
+  </data>
+  <data name="One choice is left before saving — pick it below" xml:space="preserve">
+    <value>بقي اختيار واحد قبل الحفظ — اختره من الأسفل</value>
+  </data>
+  <data name="The assistant" xml:space="preserve">
+    <value>المساعد</value>
+  </data>
+  <data name="Talk" xml:space="preserve">
+    <value>حوار</value>
+  </data>
+  <data name="Ask me about this screen, or tell me what to do." xml:space="preserve">
+    <value>اسألني عن هذه الشاشة، أو قل لي ما تريد تنفيذه.</value>
+  </data>
+  <data name="Write here…" xml:space="preserve">
+    <value>اكتب هنا…</value>
+  </data>
+  <data name="Send" xml:space="preserve">
+    <value>إرسال</value>
+  </data>
+  <data name="New conversation" xml:space="preserve">
+    <value>محادثة جديدة</value>
+  </data>
+  <data name="That is something to do — here is what it would save." xml:space="preserve">
+    <value>هذا إجراء يُنفَّذ — وهذا ما سيُحفظ.</value>
+  </data>
+  <data name="Assistant" xml:space="preserve">
+    <value>المساعد</value>
+  </data>
+  <data name="All the figures" xml:space="preserve">
+    <value>كل الأرقام</value>
+  </data>
+  <data name="Ask about this screen, or say what to do…" xml:space="preserve">
+    <value>اسأل عن هذه الشاشة، أو قل ما تريد تنفيذه…</value>
+  </data>
+  <data name="The screen now" xml:space="preserve">
+    <value>الشاشة الآن</value>
+  </data>
+  <data name="This one is done on its own screen: I can show you the way, not do it for you." xml:space="preserve">
+    <value>هذا العمل يُنجَز من شاشته: أستطيع أن أدلّك على الطريق، لا أن أنفّذه عنك.</value>
+  </data>
+  <data name="From the record" xml:space="preserve">
+    <value>من السجل</value>
+  </data>
+  <data name="Open the screen" xml:space="preserve">
+    <value>افتح الشاشة</value>
+  </data>
+  <data name="Speak instead of typing" xml:space="preserve">
+    <value>تحدّث بدل الكتابة</value>
+  </data>
+  <data name="Listening… press again to stop" xml:space="preserve">
+    <value>أستمع إليك… اضغط مرة أخرى للإيقاف</value>
+  </data>
+  <data name="Turning your voice into words…" xml:space="preserve">
+    <value>أحوّل صوتك إلى كلمات…</value>
+  </data>
+  <data name="The speech service is not available now" xml:space="preserve">
+    <value>خدمة تحويل الكلام إلى نص غير متاحة الآن</value>
+  </data>
+  <data name="The recording is too long: say it in under a minute" xml:space="preserve">
+    <value>التسجيل طويل: قل طلبك في أقل من دقيقة</value>
+  </data>
+  <data name="I heard nothing clear. Try again closer to the microphone" xml:space="preserve">
+    <value>لم أسمع كلامًا واضحًا. حاول مرة أخرى وأنت أقرب إلى الميكروفون</value>
+  </data>
+  <data name="The microphone could not be opened" xml:space="preserve">
+    <value>تعذّر فتح الميكروفون. اسمح للمتصفح باستخدامه ثم حاول مرة أخرى</value>
+  </data>
+  <data name="The speech service is busy right now. Try again in a moment" xml:space="preserve">
+    <value>خدمة تحويل الكلام مشغولة الآن. حاول مرة أخرى بعد قليل</value>
+  </data>
+</root>

@@ -15,7 +15,7 @@ namespace CrossBuy.Controllers
 {
 	// TM-1: Task management (operational only — NO GL/stock). Admin-app module, uses the shared backend shell + its own
 	// sidebar menu (MainMenu.Tasks()). Linking to records (TM-2), timesheet (TM-3) and money (TM-4+) come later.
-	public class TasksController : Controller
+	public partial class TasksController : Controller
 	{
 		// ==========================================================================================
 		// THE COMPANY FOR THIS REQUEST  (UAT DEFECT 1 — cross-company read/write leak)
@@ -236,7 +236,12 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpGet]
-		public Task<IActionResult> Index(string? status, string? priority, string? q, int page = 1, int pageSize = 25, string? view = null, int? assignee = null, string? sort = null) => RenderList("mine", status, priority, q, page, pageSize, view, assignee, sort);
+		public Task<IActionResult> Index(string? status, string? priority, string? q, int page = 1, int pageSize = 25, string? view = null, int? assignee = null, string? sort = null, int? taskId = null)
+			// Notifications and the workspace link to /Tasks/Index?taskId=N (TaskNotificationService.DeepLink).
+			// Open THAT task rather than the whole list; Detail runs its own per-row gate.
+			=> taskId is > 0
+				? Task.FromResult<IActionResult>(RedirectToAction(nameof(Detail), new { id = taskId.Value }))
+				: RenderList("mine", status, priority, q, page, pageSize, view, assignee, sort);
 
 		[HttpGet]
 		public Task<IActionResult> All(string? status, string? priority, string? q, int page = 1, int pageSize = 25, string? view = null, int? assignee = null, string? sort = null) => RenderList("all", status, priority, q, page, pageSize, view, assignee, sort);
@@ -287,13 +292,20 @@ namespace CrossBuy.Controllers
 
 			ViewBag.SidebarMenu = MainMenu.Tasks();
 			ViewBag.R = r;
-			var f = from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+			// The team report is weekly by default: the last seven days, read against the seven before.
+			var f = from ?? (r == "teams" ? DateTime.Today.AddDays(-6) : new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1));
 			var t = to ?? DateTime.Today;
 			ViewBag.From = f; ViewBag.To = t;
 			switch (r)
 			{
 				case "overdue": ViewBag.Data = await _reports.OverdueAsync(co); break;
 				case "productivity": ViewBag.Data = await _reports.ProductivityAsync(co, f, t); break;
+				case "teams":
+					if (t < f) t = f;
+					ViewBag.To = t;
+					var (areas, teams) = await _reports.TeamProductivityAsync(co, f, t);
+					ViewBag.Areas = areas; ViewBag.Teams = teams;
+					ViewBag.Prev = CrossBuy.BL.TasksHub.TeamProductivity.PreviousPeriod(f, t); break;
 				case "cost-project": ViewBag.Data = await _reports.CostByAsync(co, "Project"); break;
 				case "cost-wo": ViewBag.Data = await _reports.CostByAsync(co, "ManufWorkOrder"); break;
 				case "billable": ViewBag.Data = await _reports.BillableByCustomerAsync(co); break;
@@ -312,12 +324,22 @@ namespace CrossBuy.Controllers
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
+			// Hours are personal data: a task administrator sees everyone; anyone else sees only their own
+			// hours, whatever employeeId the query string names.
+			bool seesAll = (await TaskManageGateAsync()).Ok;
+			if (!seesAll)
+			{
+				var me = await _company.ResolveAsync();
+				if (!me.Ok || me.EmployeeId is not > 0) return PermissionRefusedView();
+				employeeId = me.EmployeeId;
+			}
 
 			ViewBag.SidebarMenu = MainMenu.Tasks();
 			var f = from ?? new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
 			var t = to ?? DateTime.Today;
 			ViewBag.From = f; ViewBag.To = t; ViewBag.EmployeeId = employeeId;
-			ViewBag.Employees = await _tasks.ActiveEmployeesAsync(co);
+			var emps = await _tasks.ActiveEmployeesAsync(co);
+			ViewBag.Employees = seesAll ? emps : emps.Where(e => e.Id == employeeId).ToList();
 			var report = await _ts.GetHoursReportAsync(co, f, t, employeeId);
 			ViewBag.Report = report;
 			// employee profile photos + culture-aware display names for the report cards

@@ -1,0 +1,99 @@
+@{
+    @* A TASK FROM ANYWHERE (Tasks hub §10.5). Include once on a page; any element with data-quick-task opens it,
+       prefilled from data-title / data-source (a same-site path) / data-source-label. Posts to /Tasks/QuickCreate.
+       The source is carried as a link, never its content. *@
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+}
+<style>
+    .qt-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
+    .qt-err:empty { display: none; }
+</style>
+<div class="modal fade" id="qtModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered mw-550px">
+        <div class="modal-content">
+            <form id="qtForm" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="sourceUrl" />
+                <input type="hidden" name="sourceLabel" />
+                <div class="modal-header py-4">
+                    <h3 class="modal-title fs-5"><i class="ki-outline ki-check-square fs-3 text-primary me-2"></i>@T("إنشاء مهمة", "Create a task")</h3>
+                    <div class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-5">
+                        <label class="form-label required" for="qtTitle">@T("عنوان المهمة", "Task title")</label>
+                        <input id="qtTitle" name="Title" class="form-control form-control-solid" dir="auto" maxlength="250" />
+                        <div class="qt-err" data-qt-err="title"></div>
+                    </div>
+                    <div class="mb-5">
+                        <label class="form-label" for="qtAssignee">@T("المكلَّف", "Assignee")</label>
+                        <select id="qtAssignee" name="assigneeEmployeeId" class="form-select form-select-solid" data-person-select data-allow-clear
+                                data-person-ajax="/Tasks/SearchTaskPeople" data-searching="@T("جارٍ البحث…", "Searching…")" data-no-results="@T("لا أحد بهذا الاسم", "Nobody by that name")"
+                                data-placeholder="@T("أنا", "Me")"><option value=""></option></select>
+                        <div class="qt-err" data-qt-err="assigneeEmployeeId"></div>
+                    </div>
+                    <div class="row g-5 mb-5">
+                        <div class="col-6">
+                            <label class="form-label" for="qtDue">@T("تاريخ الاستحقاق", "Due date")</label>
+                            <input id="qtDue" name="dueDate" type="date" class="form-control form-control-solid" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="qtPriority">@T("الأولوية", "Priority")</label>
+                            <select id="qtPriority" name="priority" class="form-select form-select-solid">
+                                <option value="Low">@T("منخفضة", "Low")</option><option value="Normal" selected>@T("متوسطة", "Normal")</option>
+                                <option value="High">@T("عالية", "High")</option><option value="Urgent">@T("عاجلة", "Urgent")</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="qtNote">@T("ملاحظة", "Note")</label>
+                        <textarea id="qtNote" name="note" class="form-control form-control-solid" rows="2" maxlength="2000"></textarea>
+                        <div class="qt-err" data-qt-err="note"></div>
+                    </div>
+                    <div class="text-muted fs-8" id="qtSource"></div>
+                </div>
+                <div class="modal-footer py-4">
+                    <button type="button" class="btn btn-sm btn-light" data-bs-dismiss="modal">@T("إلغاء", "Cancel")</button>
+                    <button type="submit" class="btn btn-sm btn-primary">@T("إنشاء", "Create")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@await Html.PartialAsync("_PersonSelect")
+<script>
+window.addEventListener('load', function () {
+    var AR = @(isAr ? "true" : "false");
+    function L(a, e) { return AR ? a : e; }
+    var form = document.getElementById('qtForm'), modal = document.getElementById('qtModal');
+    function clearErr() { form.querySelectorAll('[data-qt-err]').forEach(function (d) { d.textContent = ''; }); }
+    function showErr(e) { Object.keys(e || {}).forEach(function (k) { var d = form.querySelector('[data-qt-err="' + k + '"]') || form.querySelector('[data-qt-err="title"]'); d.textContent = e[k]; }); }
+    document.addEventListener('click', function (ev) {
+        var b = ev.target.closest('[data-quick-task]'); if (!b) return;
+        ev.preventDefault(); clearErr(); form.reset();
+        if (window.$) $('#qtAssignee').val(null).trigger('change');
+        form.Title.value = b.getAttribute('data-title') || '';
+        form.sourceUrl.value = b.getAttribute('data-source') || '';
+        form.sourceLabel.value = b.getAttribute('data-source-label') || '';
+        document.getElementById('qtSource').textContent = form.sourceUrl.value ? L('تُرفق بالمهمة إشارة إلى: ', 'The task will link back to: ') + (form.sourceLabel.value || form.sourceUrl.value) : '';
+        bootstrap.Modal.getOrCreateInstance(modal).show();
+    });
+    form.addEventListener('submit', function (ev) {
+        ev.preventDefault(); clearErr();
+        var title = form.Title.value.trim();
+        if (!title) { showErr({ title: L('اكتب عنوان المهمة.', 'Write the task title.') }); return; }
+        CB.confirmSave({ title: L('إنشاء المهمة؟', 'Create the task?'), text: '«' + title + '»', confirmText: L('إنشاء', 'Create') })
+            .then(function (ok) { if (!ok) return;
+                fetch('/Tasks/QuickCreate', { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (r) {
+                        if (!r.ok) { showErr(r.errors); return; }
+                        bootstrap.Modal.getOrCreateInstance(modal).hide();
+                        CB.toast.success(L('أُنشئت المهمة.', 'The task was created.'));
+                    })
+                    .catch(function () { showErr({ title: L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.') }); });
+            });
+    });
+});
+</script>

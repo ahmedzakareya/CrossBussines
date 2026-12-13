@@ -261,12 +261,23 @@ namespace CrossBuy.BL.ModulePermissions
         // run. EntityRegistry has no TaskItem code yet, so this keys on the id being present with the Tasks
         // scope rather than on a registry constant that does not exist — stated because it is the one place a
         // canonical code would have been preferable.
+        //
+        // ONLY A TASK'S OWN ID IS A TASK ID (Tasks hub §10.11 fix, 2026-12-13). A recurring-task definition
+        // (EntityRegistry.TaskRecurrence) is also in the Tasks scope; its id used to be read as a TaskId too, so
+        // "may I view recurrence #2" asked "may I read task #2" — an unrelated task — and every occurrence of a
+        // recurring task was refused to its own assignee. A recurrence is answered at module level (no TaskId);
+        // every other Tasks-scope check still forwards its id as the task id, exactly as before.
         protected override PermissionTarget? BuildTarget(PermissionCheckRequest request)
-            => new PermissionTarget
-            {
-                EntityType = request.EntityType, EntityId = request.EntityId,
-                TaskId = request.EntityId, CompanyId = request.Context.CompanyId,
-            };
+            => !string.Equals(request.EntityType, EntityRegistry.TaskRecurrence, StringComparison.Ordinal)
+                ? new PermissionTarget
+                {
+                    EntityType = request.EntityType, EntityId = request.EntityId,
+                    TaskId = request.EntityId, CompanyId = request.Context.CompanyId,
+                }
+                : new PermissionTarget
+                {
+                    EntityType = request.EntityType, EntityId = request.EntityId, CompanyId = request.Context.CompanyId,
+                };
     }
 
     // CommunicationAccessService: read | send | create-group | manage-group | announcement-send | outbox-manage

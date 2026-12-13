@@ -4180,6 +4180,9 @@
   <data name="Station not found" xml:space="preserve">
     <value>Poste introuvable</value>
   </data>
+  <data name="This supplier invoice is already recorded as {0} on {1}" xml:space="preserve">
+    <value>Cette facture fournisseur est déjà enregistrée sous {0} le {1}</value>
+  </data>
   <data name="A reason for reopening is required" xml:space="preserve">
     <value>Un motif de réouverture est obligatoire</value>
   </data>

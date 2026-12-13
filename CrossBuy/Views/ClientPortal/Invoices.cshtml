@@ -1,5 +1,6 @@
 @model IReadOnlyList<CrossBuy.BL.Portal.PortalInvoice>
 @using System.Globalization
+@inject CrossBuy.BL.Portal.IPortalDataService PortalData
 @*
     INVOICES & PAYMENTS — Metronic demo30's invoice document (apps/invoices/view/invoice-1.html).
 
@@ -17,7 +18,7 @@
 @{
     Layout = null;
     var isAr = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-    var customerName = User.Identity?.Name ?? string.Empty;
+    var customerName = (await PortalData.IdentityAsync())?.CustomerName ?? string.Empty;   // the customer, not the (empty) sign-in name
     var totalAll = Model.Sum(i => i.Total);
     var paidAll = Model.Sum(i => i.Paid);
     var outstandingAll = Model.Sum(i => i.Outstanding);

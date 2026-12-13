@@ -146,4 +146,10 @@
   <data name="enter a quantity" xml:space="preserve">
     <value>enter a quantity</value>
   </data>
+  <data name="Read a photographed invoice" xml:space="preserve">
+    <value>Read a photographed invoice</value>
+  </data>
+  <data name="Supplier invoice no." xml:space="preserve">
+    <value>Supplier invoice no.</value>
+  </data>
 </root>

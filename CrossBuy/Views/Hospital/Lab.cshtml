@@ -6,6 +6,10 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Laboratory (module)"].Value;
+    // This screen has its own assistant — the bench's pipeline and its criticals, not the
+    // patient board — so the layout serves it that page instead of the hospital-wide one.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.LabPage.PageKey;
+    ViewData["PageAiTitle"] = T["Laboratory (module)"].Value;
     var stats = (HospitalLabStats)ViewBag.Stats;
     var critical = (ViewBag.Critical as List<HospitalLabRow>) ?? new();
     string? status = ViewBag.Status as string;

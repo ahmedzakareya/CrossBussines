@@ -141,6 +141,19 @@ namespace CrossBuy.BL
 		private readonly ICurrencyService _currency;
 		private readonly Microsoft.Extensions.Logging.ILogger<StockService> _logger;
 		private readonly ICurrencyRounding _rounding;
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Tasks Hub step 4: posted documents are work done
+
+		/// Tasks Hub step 4. Inside the document's transaction, before its commit. The service knows
+		/// the posting USER; the task needs the EMPLOYEE, resolved here in this company.
+		private async Task RecordStockDocAsync(int companyId, string entityCode, int id, string eventType, string? docNo, int lines, decimal? value, string? userId)
+		{
+			if (_events == null || id <= 0) return;
+			int? by = string.IsNullOrEmpty(userId) ? null : await _context.Employee.AsNoTracking()
+				.Where(e => e.UserId == userId && e.EmpCompanyID == companyId).Select(e => (int?)e.ID).FirstOrDefaultAsync();
+			var now = DateTime.UtcNow;
+			await CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, entityCode, id, eventType,
+				new CrossBuy.BL.Platform.Orchestration.StockDocumentPostedPayload(docNo, lines, value, by, now), companyId, "posted", now, default);
+		}
 
 		// THE CANONICAL BOM EXPLOSION, COMPOSED RATHER THAN INJECTED — and the distinction is deliberate.
 		//
@@ -155,9 +168,10 @@ namespace CrossBuy.BL
 		// never writes — so it holds no state that a per-request instance would get wrong.
 		private readonly IBomExplosionService _bom;
 
-		public StockService(CrossDbContext context, IJournalEntryService journals, IFiscalPeriodService periods, ICurrencyService currency, Microsoft.Extensions.Logging.ILogger<StockService> logger, ICurrencyRounding rounding)
+		public StockService(CrossDbContext context, IJournalEntryService journals, IFiscalPeriodService periods, ICurrencyService currency, Microsoft.Extensions.Logging.ILogger<StockService> logger, ICurrencyRounding rounding,
+			CrossBuy.BL.Platform.IBusinessEventService? events = null)
 		{
-			_context = context; _journals = journals; _periods = periods; _currency = currency; _logger = logger; _rounding = rounding;
+			_context = context; _journals = journals; _periods = periods; _currency = currency; _logger = logger; _rounding = rounding; _events = events;
 			_bom = new BomExplosionService(context);
 		}
 		// HM-2: inventory is valued in the company FUNCTIONAL currency, so cost-path money values (TotalValue/TotalCost/COGS/landed/
@@ -849,6 +863,8 @@ namespace CrossBuy.BL
 					await _context.SaveChangesAsync();
 				}
 
+				// Tasks Hub step 4: the posted document is the poster's work done (one task per document).
+				await RecordStockDocAsync(companyId, CrossBuy.BL.Platform.EntityRegistry.StockTransfer, tr.ID, CrossBuy.BL.Platform.Orchestration.StockWorkEvents.TransferPosted, tr.TransferNo, lines.Count, null, userId);
 				await tx.CommitAsync();
 				return (true, null, tr);
 			}
@@ -1046,6 +1062,8 @@ namespace CrossBuy.BL
 				}
 				cnt.TotalAdjValue = R2(totalAdj);
 				await _context.SaveChangesAsync();
+				// Tasks Hub step 4: the posted document is the poster's work done (one task per document).
+				await RecordStockDocAsync(companyId, CrossBuy.BL.Platform.EntityRegistry.StockCount, cnt.ID, CrossBuy.BL.Platform.Orchestration.StockWorkEvents.CountPosted, cnt.CountNo, cnt.Lines.Count, cnt.TotalAdjValue, userId);
 				await tx.CommitAsync();
 				return (true, null, cnt);
 			}
@@ -1144,6 +1162,10 @@ namespace CrossBuy.BL
 
 				if (wof != null) wof.TotalValue = total; else adj!.TotalAdjValue = R2(-total);
 				await _context.SaveChangesAsync();
+				// Tasks Hub step 4: the posted document is the poster's work done (one task per document).
+				// Only a real write-off document; the adjustment mode has no StockWriteOff row to point at.
+				if (wof != null)
+					await RecordStockDocAsync(companyId, CrossBuy.BL.Platform.EntityRegistry.StockWriteOff, wof.ID, CrossBuy.BL.Platform.Orchestration.StockWorkEvents.WriteOffPosted, wof.WriteOffNo, lines.Count, total, userId);
 				await tx.CommitAsync();
 				return (true, null, docNo, docId, mode);
 			}

@@ -1740,10 +1740,13 @@ namespace CrossBuy.BL
 				return (false, "Department not found", 0);
 			var priority = string.IsNullOrWhiteSpace(dto.Priority) ? "Normal" : dto.Priority;
 			CrmTicket e;
+			int? prevOwner = null;
+			bool slaMoved = false;
 			if (dto.ID > 0)
 			{
 				e = await _context.CrmTickets.FirstOrDefaultAsync(t => t.CompanyID == companyId && t.ID == dto.ID) ?? throw new InvalidOperationException("غير موجودة");
 				var priorityChanged = e.Priority != priority;
+				prevOwner = e.OwnerEmployeeId;
 				e.Subject = dto.Subject.Trim(); e.SubjectEn = string.IsNullOrWhiteSpace(dto.SubjectEn) ? null : dto.SubjectEn.Trim(); e.Description = dto.Description; e.DescriptionEn = string.IsNullOrWhiteSpace(dto.DescriptionEn) ? null : dto.DescriptionEn.Trim(); e.AccountId = dto.AccountId; e.ContactId = dto.ContactId;
 				e.CustomerId = dto.CustomerId; e.Category = dto.Category; e.CategoryEn = string.IsNullOrWhiteSpace(dto.CategoryEn) ? null : dto.CategoryEn.Trim(); e.Priority = priority;
 				e.Channel = string.IsNullOrWhiteSpace(dto.Channel) ? null : dto.Channel.Trim();
@@ -1755,7 +1758,7 @@ namespace CrossBuy.BL
 				// "not routed" is a real edit, and a null that cannot be saved is a field that only
 				// ever fills up.
 				e.DepartmentId = dto.DepartmentId;
-				if (priorityChanged) await StampSlaAsync(companyId, e);
+				if (priorityChanged) { await StampSlaAsync(companyId, e); slaMoved = true; }
 			}
 			else
 			{
@@ -1779,9 +1782,21 @@ namespace CrossBuy.BL
 				_context.CrmTickets.Add(e);
 				await StampSlaAsync(companyId, e);
 			}
-			await _context.SaveChangesAsync();
+			bool isNew = e.ID == 0;
+			// Tasks hub: a ticket is work. Created and a change of owner are facts; a plain edit is not.
+			await using (var tx = await ScopedTx.BeginOrJoinAsync(_context))
+			{
+				await _context.SaveChangesAsync();
+				if (isNew) await TicketFactAsync(e, Platform.Orchestration.CrmTicketEvents.Created, $"CrmTicket.Created:{e.ID}", null);
+				else if (prevOwner != e.OwnerEmployeeId) await TicketFactAsync(e, Platform.Orchestration.CrmTicketEvents.Assigned, null, prevOwner);
+				if (!isNew && slaMoved) await TicketFactAsync(e, Platform.Orchestration.CrmTicketEvents.Rescheduled, null, null);
+				await tx.CommitAsync();
+			}
 			return (true, null, e.ID);
 		}
+
+		private Task TicketFactAsync(CrmTicket t, string type, string? dedup, int? previousOwner) =>
+			Platform.Orchestration.CrmTicketEvents.RecordAsync(_events, _context, t, type, dedup, previousOwner);
 
 		// ============================================================================================
 		// CALL CENTRE
@@ -2182,7 +2197,12 @@ namespace CrossBuy.BL
 			var t = await _context.CrmTickets.FirstOrDefaultAsync(x => x.ID == ticketId && x.CompanyID == companyId);
 			if (t == null || t.FirstRespondedAt != null) return null;
 			t.FirstRespondedAt = DateTime.UtcNow;
-			await _context.SaveChangesAsync();
+			await using (var tx = await ScopedTx.BeginOrJoinAsync(_context))
+			{
+				await _context.SaveChangesAsync();
+				await TicketFactAsync(t, Platform.Orchestration.CrmTicketEvents.Responded, $"CrmTicket.Responded:{t.ID}", null);   // Tasks hub: closes the first-reply task
+				await tx.CommitAsync();
+			}
 			await LogSystemActivityAsync(companyId, "Ticket", t.ID, userId,
 				"أول رد على العميل", "First response sent");
 			// RETURNED so the screen can repaint the SLA card it just changed. Stamping a value the
@@ -2264,6 +2284,8 @@ namespace CrossBuy.BL
 		{
 			var t = await _context.CrmTickets.FirstOrDefaultAsync(x => x.CompanyID == companyId && x.ID == id);
 			if (t == null) return false;
+			bool wasResolved = t.Status is "Resolved" or "Closed";
+			bool wasAnswered = t.FirstRespondedAt != null;
 			t.Status = string.IsNullOrWhiteSpace(status) ? t.Status : status;
 			var now = DateTime.UtcNow;
 			if (t.Status != "New" && t.FirstRespondedAt == null) t.FirstRespondedAt = now;
@@ -2284,7 +2306,17 @@ namespace CrossBuy.BL
 					.FirstOrDefaultAsync(p => p.CompanyID == companyId && p.IsActive && p.Priority == t.Priority);
 				if (pol != null) t.ResolutionDueAt = now.AddMinutes(pol.ResolutionMins);
 			}
-			await _context.SaveChangesAsync();
+			bool isResolved = t.Status is "Resolved" or "Closed";
+			await using (var tx = await ScopedTx.BeginOrJoinAsync(_context))
+			{
+				await _context.SaveChangesAsync();
+				// Tasks hub: the first status change answers the customer; resolving closes the ticket's task
+				// (credited to the resolver); reopening opens a new one.
+				if (!wasAnswered && t.FirstRespondedAt != null) await TicketFactAsync(t, Platform.Orchestration.CrmTicketEvents.Responded, $"CrmTicket.Responded:{t.ID}", null);
+				if (isResolved && !wasResolved) await TicketFactAsync(t, Platform.Orchestration.CrmTicketEvents.Resolved, null, null);
+				else if (wasResolved && !isResolved) await TicketFactAsync(t, Platform.Orchestration.CrmTicketEvents.Reopened, null, null);
+				await tx.CommitAsync();
+			}
 			return true;
 		}
 

@@ -22,5 +22,12 @@ namespace CrossBuy.Models.Platform
         // Document-currency grand totals. null on create for "before".
         public decimal? TotalBefore { get; init; }
         public decimal? TotalAfter { get; init; }
+
+        // Where the sale was made. "Pos" for a cashier sale; null for a back-office invoice. Added
+        // 2026-12-10 for the Tasks hub: a back-office invoice is a unit of someone's work, a cashier
+        // sale is one of hundreds in a shift and is not turned into a task. Optional, so older
+        // payloads (no field) read as back-office, which they were not always; they are never replayed.
+        public string? Channel { get; init; }
+        public const string ChannelPos = "Pos";
     }
 }

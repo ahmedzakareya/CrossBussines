@@ -1,0 +1,356 @@
+@using CrossBuy.BL
+@{
+    Layout = null;
+    var ctx = (SelfOrderContext)ViewBag.Ctx;
+    var token = (string)ViewBag.Token;
+    var menu = (List<PosQuickMenuGroupDto>)ViewBag.Menu ?? new();
+    var isAr = Context.Items["Culture"]?.ToString() != "en";   // guest page defaults to Arabic
+    string branch = isAr ? (string.IsNullOrWhiteSpace(ctx.BranchNameAr) ? ctx.BranchName : ctx.BranchNameAr) : ctx.BranchName;
+    string area = isAr ? ctx.AreaName : (string.IsNullOrWhiteSpace(ctx.AreaNameEn) ? ctx.AreaName : ctx.AreaNameEn);
+    Func<PosQuickMenuItemDto, string> itemName = it => isAr ? it.Name : (string.IsNullOrWhiteSpace(it.NameEn) ? it.Name : it.NameEn!);
+    Func<PosQuickMenuGroupDto, string> groupName = g => isAr ? g.GroupName : (string.IsNullOrWhiteSpace(g.GroupNameEn) ? g.GroupName : g.GroupNameEn!);
+}
+<!doctype html>
+<html lang="@(isAr ? "ar" : "en")" dir="@(isAr ? "rtl" : "ltr")">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>@(isAr ? "اطلب من طاولتك" : "Order from your table") — @branch</title>
+<style>
+    :root{
+        --navy:#1F2D4D; --blue:#3A5795; --blue-2:#637BAD; --gold:#D4AF37;
+        --surface:#FFFFFF; --bg:#F5F7FB; --soft:#E7F0FF; --soft-2:#F3F7FF;
+        --ink:#1F2D4D; --muted:#6B7793; --line:#E2E8F3; --danger:#C0392B;
+        --ok:#2F6D80; /* teal-ish confirmation, never green */
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;padding:0}
+    body{background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+         line-height:1.6;padding-bottom:96px;font-variant-numeric:tabular-nums}
+    .num,.en{direction:ltr;unicode-bidi:plaintext;font-variant-numeric:tabular-nums}
+    /* header */
+    .hero{background:linear-gradient(135deg,var(--navy),var(--blue));color:#fff;
+          padding:calc(env(safe-area-inset-top,0px) + 22px) 18px 18px}
+    .hero .brand{display:flex;align-items:center;gap:10px}
+    .hero .logo{width:36px;height:36px;border-radius:9px;background:rgba(255,255,255,.14);
+                display:flex;align-items:center;justify-content:center;flex:none}
+    .hero h1{font-size:1.18rem;margin:0;font-weight:700}
+    .hero .meta{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}
+    .tag{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.22);border-radius:999px;
+         padding:5px 12px;font-size:.84rem;font-weight:600}
+    .tag b{color:var(--gold)}
+    /* group tabs */
+    .tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);
+          display:flex;gap:8px;overflow-x:auto;padding:10px 14px;scrollbar-width:none}
+    .tabs::-webkit-scrollbar{display:none}
+    .tab{white-space:nowrap;border:1px solid var(--line);background:var(--surface);color:var(--muted);
+         border-radius:999px;padding:7px 15px;font-size:.88rem;font-weight:600;cursor:pointer}
+    .tab.on{background:var(--blue);border-color:var(--blue);color:#fff}
+    /* menu */
+    .wrap{padding:14px}
+    .grp{margin-bottom:22px}
+    .grp h2{font-size:1.02rem;margin:0 0 10px;padding-inline-start:10px;border-inline-start:3px solid var(--blue);color:var(--navy)}
+    .item{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:13px 14px;
+          display:flex;align-items:center;gap:12px;margin-bottom:10px;box-shadow:0 1px 2px rgba(31,45,77,.04)}
+    .item .info{flex:1;min-width:0}
+    .item .nm{font-weight:600;font-size:.98rem}
+    .item .pr{color:var(--blue-2);font-size:.86rem;margin-top:2px}
+    .add{flex:none;width:40px;height:40px;border-radius:11px;border:none;background:var(--blue);color:#fff;
+         font-size:1.4rem;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+    .add:active{background:var(--navy)}
+    .empty{color:var(--muted);text-align:center;padding:40px 12px}
+    /* cart bar */
+    .cartbar{position:fixed;inset-inline:0;bottom:0;background:var(--navy);color:#fff;
+             padding:14px 16px calc(env(safe-area-inset-bottom,0px) + 14px);
+             display:flex;align-items:center;gap:12px;box-shadow:0 -4px 20px rgba(31,45,77,.25);
+             transform:translateY(120%);transition:transform .25s ease}
+    .cartbar.show{transform:translateY(0)}
+    .cartbar .c-count{background:var(--gold);color:var(--navy);border-radius:999px;min-width:26px;height:26px;
+                      padding:0 8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem}
+    .cartbar .c-txt{flex:1;font-weight:600}
+    .cartbar .c-txt small{display:block;color:rgba(255,255,255,.7);font-weight:400;font-size:.76rem}
+    .cartbar button.go{background:var(--gold);color:var(--navy);border:none;border-radius:11px;
+                       padding:11px 18px;font-weight:700;font-size:.95rem;cursor:pointer}
+    /* sheet */
+    .scrim{position:fixed;inset:0;background:rgba(31,45,77,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+    .scrim.show{opacity:1;pointer-events:auto}
+    .sheet{position:fixed;inset-inline:0;bottom:0;background:var(--surface);z-index:21;
+           border-radius:20px 20px 0 0;max-height:86vh;display:flex;flex-direction:column;
+           transform:translateY(100%);transition:transform .26s ease;padding-bottom:env(safe-area-inset-bottom,0px)}
+    .sheet.show{transform:translateY(0)}
+    .sheet .sh{padding:16px 18px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+    .sheet .sh h3{margin:0;font-size:1.08rem;color:var(--navy)}
+    .sheet .sh .x{border:none;background:var(--soft);color:var(--navy);width:34px;height:34px;border-radius:9px;font-size:1.1rem;cursor:pointer}
+    .sheet .body{overflow:auto;padding:14px 18px}
+    .sheet .foot{padding:14px 18px;border-top:1px solid var(--line)}
+    .btn-primary{width:100%;background:var(--blue);color:#fff;border:none;border-radius:12px;padding:14px;font-weight:700;font-size:1rem;cursor:pointer}
+    .btn-primary:active{background:var(--navy)}
+    .btn-primary:disabled{opacity:.5}
+    /* modifier options */
+    .mg{margin-bottom:16px}
+    .mg h4{margin:0 0 8px;font-size:.95rem;color:var(--navy)}
+    .mg .hint{color:var(--muted);font-weight:400;font-size:.8rem}
+    .opt{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;margin-bottom:7px;cursor:pointer}
+    .opt.sel{border-color:var(--blue);background:var(--soft-2)}
+    .opt .nm{flex:1}
+    .opt .xp{color:var(--blue-2);font-size:.85rem}
+    .opt .mk{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none}
+    .opt.sel .mk{border-color:var(--blue);background:var(--blue);box-shadow:inset 0 0 0 3px #fff}
+    /* cart lines */
+    .cl{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+    .cl .nm{flex:1}
+    .cl .nm small{display:block;color:var(--muted);font-size:.78rem}
+    .stepper{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+    .stepper button{width:34px;height:34px;border:none;background:var(--soft);color:var(--navy);font-size:1.1rem;cursor:pointer}
+    .stepper span{min-width:30px;text-align:center;font-weight:700}
+    .tot{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0;font-size:1.05rem}
+    .tot b{color:var(--navy);font-size:1.3rem}
+    .note{color:var(--muted);font-size:.8rem;text-align:center;margin-top:8px}
+    /* confirmation */
+    .done{text-align:center;padding:30px 18px}
+    .done .ic{width:72px;height:72px;border-radius:50%;background:var(--soft);color:var(--ok);
+              display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:2rem}
+    .done h3{color:var(--navy);margin:0 0 6px}
+    .done p{color:var(--muted);margin:0}
+    .statuslist{margin-top:18px;text-align:start}
+    .sl{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line)}
+    .sl .k{color:var(--navy);font-weight:600}
+    .pill{font-size:.74rem;font-weight:700;border-radius:999px;padding:3px 10px}
+    .pill.New{background:var(--soft-2);color:var(--blue-2)}
+    .pill.Preparing{background:var(--soft);color:var(--blue)}
+    .pill.Ready{background:#E2F0F3;color:var(--ok)}
+</style>
+</head>
+<body>
+    <div class="hero">
+        <div class="brand">
+            <div class="logo">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2-5 3 10 2.5-7 1.5 4h4"/></svg>
+            </div>
+            <div>
+                <h1>@branch</h1>
+                <div style="font-size:.8rem;opacity:.8">@(isAr ? "اطلب من طاولتك مباشرة" : "Order from your table")</div>
+            </div>
+        </div>
+        <div class="meta">
+            <span class="tag">@(isAr ? "طاولة" : "Table") <b class="en">@ctx.TableCode</b></span>
+            @if(!string.IsNullOrWhiteSpace(area)){<span class="tag">@area</span>}
+        </div>
+    </div>
+
+    @if(menu.Any(g => g.Items.Any())){
+        <div class="tabs" id="tabs"></div>
+        <div class="wrap" id="menu">
+            @foreach(var g in menu.Where(x => x.Items.Any())){
+                var gid = "g" + (g.GroupId?.ToString() ?? "x");
+                <div class="grp" id="@gid" data-grp="@groupName(g)">
+                    <h2>@groupName(g)</h2>
+                    @foreach(var it in g.Items){
+                        <div class="item">
+                            <div class="info">
+                                <div class="nm">@itemName(it)</div>
+                                <div class="pr num">@(it.Price?.ToString("0.##") ?? "")</div>
+                            </div>
+                            <button class="add" data-id="@it.ItemId" data-name="@itemName(it)" data-price="@((it.Price ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))" aria-label="@(isAr ? "أضف" : "Add")">+</button>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    } else {
+        <div class="empty">@(isAr ? "لا توجد أصناف متاحة على هذه القائمة بعد." : "No items on the menu yet.")</div>
+    }
+
+    <!-- cart bar -->
+    <div class="cartbar" id="cartbar">
+        <span class="c-count" id="cCount">0</span>
+        <div class="c-txt">@(isAr ? "سلّتك" : "Your order")<small id="cSub">@(isAr ? "تقديري" : "estimated") <span class="num" id="cTotal">0</span></small></div>
+        <button class="go" onclick="openCart()">@(isAr ? "مراجعة وإرسال" : "Review & send")</button>
+    </div>
+
+    <div class="scrim" id="scrim" onclick="closeSheet()"></div>
+
+    <!-- modifier sheet -->
+    <div class="sheet" id="modSheet">
+        <div class="sh"><h3 id="modTitle"></h3><button class="x" onclick="closeSheet()">✕</button></div>
+        <div class="body" id="modBody"></div>
+        <div class="foot"><button class="btn-primary" id="modAdd" onclick="confirmMods()">@(isAr ? "أضف إلى السلة" : "Add to order")</button></div>
+    </div>
+
+    <!-- cart sheet -->
+    <div class="sheet" id="cartSheet">
+        <div class="sh"><h3>@(isAr ? "سلّتك" : "Your order")</h3><button class="x" onclick="closeSheet()">✕</button></div>
+        <div class="body" id="cartBody"></div>
+        <div class="foot">
+            <div class="tot"><span>@(isAr ? "الإجمالي التقديري" : "Estimated total")</span><b class="num" id="cartTotal">0</b></div>
+            <button class="btn-primary" id="sendBtn" onclick="send()">@(isAr ? "أرسل الطلب للمطبخ" : "Send to kitchen")</button>
+            <div class="note">@(isAr ? "الحساب النهائي يظهر على فاتورتك عند الدفع." : "The final total appears on your bill at payment.")</div>
+        </div>
+    </div>
+
+    <!-- done sheet -->
+    <div class="sheet" id="doneSheet">
+        <div class="sh"><h3>@(isAr ? "تم الإرسال" : "Sent")</h3><button class="x" onclick="location.reload()">✕</button></div>
+        <div class="body">
+            <div class="done">
+                <div class="ic">✓</div>
+                <h3>@(isAr ? "وصل طلبك للمطبخ" : "Your order reached the kitchen")</h3>
+                <p>@(isAr ? "يمكنك متابعة التحضير هنا، أو إضافة أصناف أخرى." : "Track preparation here, or add more items.")</p>
+                <div class="statuslist" id="statusList"></div>
+            </div>
+        </div>
+        <div class="foot"><button class="btn-primary" onclick="location.reload()">@(isAr ? "أضف أصنافًا أخرى" : "Order more")</button></div>
+    </div>
+
+<script>
+    const TOKEN = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(token));
+    const AR = @(isAr ? "true" : "false");
+    const T = AR
+        ? {add:"أضف إلى السلة", required:"اختيار مطلوب", sending:"جاري الإرسال…", err:"تعذّر إرسال الطلب، حاول مرة أخرى", pick:"اختر"}
+        : {add:"Add to order", required:"selection required", sending:"Sending…", err:"Could not send your order, try again", pick:"choose"};
+
+    let cart = [];            // {key,itemId,name,qty,unit,optionIds,optLabel}
+    let orderId = null;
+    let pending = null;       // item being configured with modifiers
+
+    function money(n){ return (Math.round(n*100)/100).toLocaleString('en-US'); }
+
+    // ---- tabs ----
+    const grps = [...document.querySelectorAll('.grp')];
+    const tabs = document.getElementById('tabs');
+    if(tabs){
+        grps.forEach((g,i)=>{
+            const b=document.createElement('div'); b.className='tab'+(i===0?' on':''); b.textContent=g.dataset.grp;
+            b.onclick=()=>{ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on')); b.classList.add('on');
+                            g.scrollIntoView({behavior:'smooth',block:'start'}); };
+            tabs.appendChild(b);
+        });
+    }
+
+    // ---- add buttons (delegated; names come from data-attributes, never inline) ----
+    document.querySelectorAll('.add').forEach(b=>{
+        b.addEventListener('click',()=>tap(+b.dataset.id, b.dataset.name, +b.dataset.price));
+    });
+
+    // ---- tapping an item ----
+    async function tap(itemId,name,unit){
+        try{
+            const r = await fetch(`/order/${TOKEN}/modifiers/${itemId}`);
+            const d = await r.json();
+            if(d.ok && d.groups && d.groups.length){ openMods(itemId,name,unit,d.groups); return; }
+        }catch(e){}
+        addToCart(itemId,name,unit,[],"");   // no modifiers → straight in
+    }
+
+    // ---- modifier sheet ----
+    function openMods(itemId,name,unit,groups){
+        pending = {itemId,name,unit,groups,chosen:{}};
+        document.getElementById('modTitle').textContent = name;
+        const body = document.getElementById('modBody'); body.innerHTML='';
+        groups.forEach(g=>{
+            const wrap=document.createElement('div'); wrap.className='mg';
+            const single = (g.maxSelect===1);
+            const req = g.minSelect>0;
+            wrap.innerHTML = `<h4>${g.name} <span class="hint">${req? ('('+T.required+')') : (single? ('('+T.pick+')') : '')}</span></h4>`;
+            g.options.forEach(o=>{
+                const row=document.createElement('div'); row.className='opt'; row.dataset.g=g.groupId; row.dataset.o=o.optionId;
+                row.innerHTML = `<span class="mk"></span><span class="nm">${o.name}</span>`+
+                                (o.extraPrice>0? `<span class="xp num">+${money(o.extraPrice)}</span>`:'');
+                row.onclick=()=>toggleOpt(g,o,row,single);
+                wrap.appendChild(row);
+            });
+            body.appendChild(wrap);
+        });
+        show('modSheet');
+    }
+    function toggleOpt(g,o,row,single){
+        const key=g.groupId;
+        if(!pending.chosen[key]) pending.chosen[key]=[];
+        let arr=pending.chosen[key];
+        if(single){
+            row.parentElement.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+            row.classList.add('sel'); pending.chosen[key]=[{id:o.optionId,name:o.name,xp:o.extraPrice}];
+        }else{
+            const i=arr.findIndex(x=>x.id===o.optionId);
+            if(i>=0){ arr.splice(i,1); row.classList.remove('sel'); }
+            else{
+                if(g.maxSelect>0 && arr.length>=g.maxSelect) return;
+                arr.push({id:o.optionId,name:o.name,xp:o.extraPrice}); row.classList.add('sel');
+            }
+        }
+    }
+    function confirmMods(){
+        const p=pending;
+        // enforce required groups
+        for(const g of p.groups){ if(g.minSelect>0 && (!p.chosen[g.groupId]||p.chosen[g.groupId].length<g.minSelect)){ return; } }
+        let ids=[], labels=[], extra=0;
+        for(const k in p.chosen){ p.chosen[k].forEach(c=>{ ids.push(c.id); labels.push(c.name); extra+=(c.xp||0); }); }
+        addToCart(p.itemId,p.name,p.unit+extra,ids,labels.join('، '));
+        closeSheet();
+    }
+
+    // ---- cart ----
+    function addToCart(itemId,name,unit,optionIds,optLabel){
+        const key=itemId+'|'+optionIds.slice().sort().join(',');
+        const ex=cart.find(c=>c.key===key);
+        if(ex){ ex.qty++; } else { cart.push({key,itemId,name,qty:1,unit:+unit,optionIds,optLabel}); }
+        renderCart();
+    }
+    function renderCart(){
+        const n=cart.reduce((s,c)=>s+c.qty,0);
+        const tot=cart.reduce((s,c)=>s+c.qty*c.unit,0);
+        document.getElementById('cCount').textContent=n;
+        document.getElementById('cTotal').textContent=money(tot);
+        document.getElementById('cartTotal').textContent=money(tot);
+        document.getElementById('cartbar').classList.toggle('show',n>0);
+        const body=document.getElementById('cartBody'); body.innerHTML='';
+        cart.forEach((c,idx)=>{
+            const row=document.createElement('div'); row.className='cl';
+            row.innerHTML=`<div class="nm">${c.name}${c.optLabel? '<small>'+c.optLabel+'</small>':''}</div>`+
+                `<div class="stepper"><button>−</button><span>${c.qty}</span><button>+</button></div>`;
+            const [minus,,plus]=row.querySelectorAll('button, span');
+            const btns=row.querySelectorAll('button');
+            btns[0].onclick=()=>{ c.qty--; if(c.qty<=0) cart.splice(idx,1); renderCart(); if(!cart.length) closeSheet(); };
+            btns[1].onclick=()=>{ c.qty++; renderCart(); };
+            body.appendChild(row);
+        });
+    }
+    function openCart(){ if(cart.length) show('cartSheet'); }
+
+    // ---- send ----
+    async function send(){
+        const btn=document.getElementById('sendBtn'); btn.disabled=true; btn.textContent=T.sending;
+        try{
+            const r=await fetch(`/order/${TOKEN}/place`,{method:'POST',headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({lines:cart.map(c=>({itemId:c.itemId,qty:c.qty,optionIds:c.optionIds}))})});
+            const d=await r.json();
+            if(!d.ok){ alert(d.error||T.err); btn.disabled=false; btn.textContent=AR?"أرسل الطلب للمطبخ":"Send to kitchen"; return; }
+            orderId=d.orderId; cart=[]; renderCart(); show('doneSheet'); pollStatus();
+        }catch(e){ alert(T.err); btn.disabled=false; btn.textContent=AR?"أرسل الطلب للمطبخ":"Send to kitchen"; }
+    }
+    async function pollStatus(){
+        if(!orderId) return;
+        try{
+            const r=await fetch(`/order/${TOKEN}/status/${orderId}`); const d=await r.json();
+            if(d.ok){
+                const L=document.getElementById('statusList'); L.innerHTML='';
+                const lbl={New:AR?'بالمطبخ':'In kitchen',Preparing:AR?'قيد التحضير':'Preparing',Ready:AR?'جاهز':'Ready'};
+                d.lines.forEach(l=>{
+                    const st=l.kdsStatus||'New';
+                    const row=document.createElement('div'); row.className='sl';
+                    row.innerHTML=`<span class="k">${l.name} <span class="num">×${l.qty}</span></span>`+
+                        `<span class="pill ${st}">${lbl[st]||st}</span>`;
+                    L.appendChild(row);
+                });
+            }
+        }catch(e){}
+        setTimeout(pollStatus,8000);
+    }
+
+    // ---- sheet plumbing ----
+    function show(id){ document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('show'));
+                       document.getElementById(id).classList.add('show'); document.getElementById('scrim').classList.add('show'); }
+    function closeSheet(){ document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('show')); document.getElementById('scrim').classList.remove('show'); }
+</script>
+</body>
+</html>

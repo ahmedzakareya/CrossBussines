@@ -10854,11 +10854,9 @@
   <data name="Zoom" xml:space="preserve"><value>Zoom</value></data>
   <data name="Measure" xml:space="preserve"><value>Measure</value></data>
   <data name="Invert" xml:space="preserve"><value>Invert</value></data>
-  <data name="Fit to screen" xml:space="preserve"><value>Fit to screen</value></data>
   <data name="Clear measurements" xml:space="preserve"><value>Clear measurements</value></data>
   <data name="Previous image" xml:space="preserve"><value>Previous image</value></data>
   <data name="Next image" xml:space="preserve"><value>Next image</value></data>
-  <data name="images in the series" xml:space="preserve"><value>images</value></data>
   <data name="Image" xml:space="preserve"><value>Image</value></data>
   <data name="Pixel" xml:space="preserve"><value>Pixel</value></data>
   <data name="No pixel size: lengths in pixels" xml:space="preserve"><value>No pixel size: lengths in pixels</value></data>
@@ -10876,6 +10874,8 @@
   <data name="Only JPEG, PNG, WebP or DICOM images are attached" xml:space="preserve"><value>Only JPEG, PNG, WebP or DICOM images are attached</value></data>
   <data name="A DICOM file is up to 60 MB" xml:space="preserve"><value>A DICOM file is up to 60 MB</value></data>
   <data name="DICOM study - view it at the hospital" xml:space="preserve"><value>DICOM study — view it at the hospital</value></data>
+  <data name="Fit to screen" xml:space="preserve"><value>Fit to screen</value></data>
+  <data name="images in the series" xml:space="preserve"><value>images</value></data>
   <data name="Remove the series" xml:space="preserve"><value>Remove the series</value></data>
   <data name="Remove this series ({0} images) from the exam?" xml:space="preserve"><value>Remove this series ({0} images) from the exam?</value></data>
   <data name="Choose a supplier of this company" xml:space="preserve"><value>Choose a supplier of this company</value></data>
@@ -10895,4 +10895,18 @@
   <data name="No supplier" xml:space="preserve"><value>No supplier</value></data>
   <data name="The lab's bill for each case it delivers goes to this supplier's account" xml:space="preserve"><value>The lab's bill for each case it delivers goes to this supplier's account</value></data>
   <data name="Raise the lab's supplier bill for {0}?" xml:space="preserve"><value>Raise the lab's supplier bill for {0}?</value></data>
+  <data name="This work's kit has already left the store" xml:space="preserve"><value>This work's kit has already left the store</value></data>
+  <data name="The kit is issued when the work is done" xml:space="preserve"><value>The kit is issued when the work is done</value></data>
+  <data name="Choose the dental store first" xml:space="preserve"><value>Choose the dental store first</value></data>
+  <data name="The dental kit columns are not created yet (hospital_dental_p0b_kits.sql)" xml:space="preserve"><value>The dental kit columns are not created yet (hospital_dental_p0b_kits.sql)</value></data>
+  <data name="Map the cost-of-goods account of this item's inventory category first" xml:space="preserve"><value>Map the cost-of-goods account of this item's inventory category first</value></data>
+  <data name="The kit could not come back into the store: {0}" xml:space="preserve"><value>The kit could not come back into the store: {0}</value></data>
+  <data name="Kit not issued" xml:space="preserve"><value>Kit not issued</value></data>
+  <data name="Issue the kit" xml:space="preserve"><value>Issue the kit</value></data>
+  <data name="Issue the kit of &quot;{0}&quot; from the dental store?" xml:space="preserve"><value>Issue the kit of "{0}" from the dental store?</value></data>
+  <data name="When a procedure is marked done, its kit leaves the dental store and its cost is booked" xml:space="preserve"><value>When a procedure is marked done, its kit leaves the dental store and its cost is booked</value></data>
+  <data name="Dental store" xml:space="preserve"><value>Dental store</value></data>
+  <data name="A kit is an inventory item with a bill of materials listing the consumables: create it in Inventory first" xml:space="preserve"><value>A kit is an inventory item with a bill of materials listing the consumables: create it in Inventory first</value></data>
+  <data name="Kit" xml:space="preserve"><value>Kit</value></data>
+  <data name="Save the dental store and the procedures' kits?" xml:space="preserve"><value>Save the dental store and the procedures' kits?</value></data>
 </root>

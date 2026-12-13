@@ -210,7 +210,7 @@ namespace CrossBuy.BL.Platform.Ai
 			"The warehouses you are allowed to see",
 			"Les entrepôts auxquels vous êtes autorisé à accéder");
 
-		public AskText Example => AskText.Of("إيه المخازن اللي أقدر أشوفها؟", "Which warehouses can I see?", "À quels entrepôts puis-je accéder ?");
+		public AskText Example => AskText.Of("ما المخازن التي أستطيع الاطلاع عليها؟", "Which warehouses can I see?", "À quels entrepôts puis-je accéder ?");
 
 		public IReadOnlyCollection<string> Keywords { get; } = new[]
 		{

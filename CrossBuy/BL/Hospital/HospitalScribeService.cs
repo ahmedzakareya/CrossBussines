@@ -37,29 +37,12 @@ namespace CrossBuy.BL.Hospital
 			if (audio.Length == 0) return new(false, "empty", null, null, null);
 			if (audio.Length > MaxAudioBytes) return new(false, "too_long", null, null, null);
 
-			var payload = new { audioBase64 = Convert.ToBase64String(audio), language = (string?)null };
-			var scope = OpenAiOptions.FromConfiguration(_config).Scope;
-			var decision = await _egress.EvaluateAsync(new AiEgressRequest
-			{
-				Purpose = AiEgressPurpose.SpeechTranscription,
-				Destination = AiDestinationResolver.Resolve(_config, AiEgressPurpose.SpeechTranscription, _providers.Assess(DateTime.UtcNow, scope).State),
-				ProviderScope = scope,
-				Classification = AiDataClassification.PersonalData,
-				DataCompanyId = ctx.CompanyId,
-				PayloadBytes = System.Text.Encoding.UTF8.GetByteCount(JsonSerializer.Serialize(payload)),
-			}, ct);
-			if (!decision.Allowed || decision.Approval == null) return new(false, "not_available", null, null, null);
-
-			AiProxyResult r;
-			try { r = await _ai.PostAsync(decision.Approval, "/speech/transcribe", payload, ct); }
-			catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { return new(false, "not_available", null, null, null); }
-			if (r.Status == 413) return new(false, "too_long", null, null, null);
-			if (r.Status != 200) return new(false, "not_available", null, null, null);
-
-			using var doc = JsonDocument.Parse(r.Json);
-			var j = doc.RootElement;
-			string text = j.TryGetProperty("text", out var t) ? t.GetString() ?? "" : "";
-			string? lang = j.TryGetProperty("language", out var l) ? l.GetString() : null;
+			// The egress approval and the call are LocalSpeech's, shared with voice messages and the page assistant.
+			var heard = await LocalSpeech.TranscribeAsync(_ai, _egress, _providers, _config, ctx.CompanyId, audio, null, ct);
+			if (heard.TooLong) return new(false, "too_long", null, null, null);
+			if (!heard.Ok) return new(false, "not_available", null, null, null);
+			string text = heard.Text;
+			string? lang = heard.Language;
 			var draft = HospitalScribeRules.Draft(text);
 			try
 			{

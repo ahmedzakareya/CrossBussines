@@ -131,7 +131,7 @@ _CAPTION_NOISE = {
 }
 
 
-def transcribe(audio: bytes, size: str, language: str | None = None) -> Transcript:
+def transcribe(audio: bytes, size: str, language: str | None = None, quick: bool = False) -> Transcript:
     """The words in one recording. language=None lets Whisper detect it (Arabic and English both occur)."""
     from faster_whisper.audio import decode_audio
 
@@ -141,12 +141,13 @@ def transcribe(audio: bytes, size: str, language: str | None = None) -> Transcri
         raise TooLong(seconds)
     with _lock:
         started = time.perf_counter()
-        chosen = _pick(size, seconds)
+        # quick: a spoken command — small weights, greedy decoding (medium took 48 s for 2 s on a busy machine)
+        chosen = ("small" if available("small") else _pick(size, seconds)) if quick else _pick(size, seconds)
         model = _load(chosen)
         segments, info = model.transcribe(
             samples,
             language=language or None,
-            beam_size=5,
+            beam_size=1 if quick else 5,
             vad_filter=True,                       # silence is skipped, not hallucinated into words
             condition_on_previous_text=False,      # a stuck phrase cannot repeat itself to the end
         )

@@ -16,7 +16,7 @@
     "No blanket suppression. No project-wide disable switch.",
     "The 'gaps' figure and the entries list are the ENFORCED invariant and may only shrink. The mutating, attributeProtected and inBodyProtected figures are descriptive totals of the tree and legitimately grow when protected endpoints are added; frozenBaselineHistory records every such change with its reason."
   ],
-  "count": 38,
+  "count": 37,
   "entries": [
     {
       "id": "AccountController.ChangePassword",
@@ -358,20 +358,6 @@
       "id": "HyperPosController.PriceCheck",
       "controller": "HyperPosController",
       "action": "PriceCheck",
-      "httpMethod": "POST",
-      "module": "Other",
-      "isApi": false,
-      "file": "CrossBuy/Controllers/HyperPosController.cs",
-      "inheritedGuard": "CrossBuy.Models.PosLaneActivityGuard(\"HyperCtx\", \"hyper\", \"/hyper/pos/login\")",
-      "classification": "AuthorizationGap",
-      "targetWave": "Wave 3-6",
-      "addedBy": "Stage-002A-Batch-00",
-      "reason": "Pre-existing Stage 1 debt, frozen baseline of 143"
-    },
-    {
-      "id": "HyperPosController.Start",
-      "controller": "HyperPosController",
-      "action": "Start",
       "httpMethod": "POST",
       "module": "Other",
       "isApi": false,

@@ -1,0 +1,42 @@
+@using CrossBuy.BL
+@{
+    Layout = null;
+    var isAr = Context.Items["Culture"]?.ToString() != "en";
+    var reason = ViewBag.Reason as string ?? "invalid";
+    var ctx = ViewBag.Ctx as SelfOrderContext;
+    string title = reason == "disabled"
+        ? (isAr ? "الطلب الذاتي غير مُفعّل" : "Self-ordering is off")
+        : (isAr ? "الرمز غير صالح" : "Invalid code");
+    string msg = reason == "disabled"
+        ? (isAr ? "من فضلك اطلب من الكاشير أو النادل." : "Please order from the cashier or a waiter.")
+        : (isAr ? "تأكد من مسح رمز الطاولة الصحيح، أو اطلب المساعدة." : "Check you scanned the right table code, or ask for help.");
+}
+<!doctype html>
+<html lang="@(isAr ? "ar" : "en")" dir="@(isAr ? "rtl" : "ltr")">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>@title</title>
+<style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;
+         background:linear-gradient(135deg,#1F2D4D,#3A5795);color:#fff;
+         font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;padding:24px}
+    .card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:18px;
+          padding:34px 26px;max-width:360px;text-align:center}
+    .ic{width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,.12);
+        display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+    h1{font-size:1.25rem;margin:0 0 8px}
+    p{color:rgba(255,255,255,.82);margin:0;line-height:1.7}
+</style>
+</head>
+<body>
+    <div class="card">
+        <div class="ic">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+        </div>
+        <h1>@title</h1>
+        <p>@msg</p>
+    </div>
+</body>
+</html>

@@ -19,6 +19,8 @@ namespace CrossBuy.BL
 		public int? AccumDepAccountId { get; set; }
 		public int? DepExpenseAccountId { get; set; }
 		public string? Notes { get; set; }
+		// Tasks hub: who raised it. "GoodsReceipt" = a receipt capitalised it by itself (not a task of its own).
+		public string? Source { get; set; }
 	}
 
 	public interface IFixedAssetService
@@ -41,7 +43,8 @@ namespace CrossBuy.BL
 	{
 		private readonly CrossDbContext _context;
 		private readonly IJournalEntryService _journals;
-		public FixedAssetService(CrossDbContext context, IJournalEntryService journals, ICurrencyRounding? rounding = null) { _context = context; _journals = journals; _rounding = rounding; }
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Tasks hub (optional: hand-built instances pass none)
+		public FixedAssetService(CrossDbContext context, IJournalEntryService journals, CrossBuy.BL.Platform.IBusinessEventService? events = null, ICurrencyRounding? rounding = null) { _context = context; _journals = journals; _events = events; _rounding = rounding; }
 		private readonly ICurrencyRounding? _rounding;
 
 		// The company's FUNCTIONAL currency decimals (KWD 3), set by UseCompanyAsync at the top of every
@@ -189,6 +192,9 @@ namespace CrossBuy.BL
 			}
 			asset.AcquisitionJournalEntryId = entry!.ID;
 			await _context.SaveChangesAsync();
+			await CrossBuy.BL.Platform.Orchestration.FixedAssetEvents.RecordAsync(_events, _context, asset.ID, CrossBuy.BL.Platform.Orchestration.FixedAssetEvents.Acquired,
+				new CrossBuy.BL.Platform.Orchestration.FixedAssetEventPayload { AssetNo = asset.AssetNo, AssetName = asset.Name, AssetNameEn = asset.NameEn, Amount = asset.Cost, Source = input.Source },
+				$"FixedAsset.Acquired:{asset.ID}");
 			return (true, null, asset);
 		}
 
@@ -337,6 +343,19 @@ namespace CrossBuy.BL
 			}
 			run.JournalEntryId = entry!.ID;
 			await _context.SaveChangesAsync();
+			if (_events != null)
+			{
+				// Inside the same transaction, immediately before the commit (ADR-001).
+				await _events.RecordAsync(new CrossBuy.Models.Platform.BusinessEventRecord
+				{
+					EntityCode = CrossBuy.BL.Platform.EntityRegistry.JournalEntry, EntityId = entry.ID,
+					EventType = CrossBuy.BL.Platform.JournalEntryEvents.DepreciationPosted,
+					PayloadVersion = CrossBuy.Models.Platform.DepreciationRunPayload.Version,
+					Visibility = CrossBuy.Models.Platform.BusinessEventVisibility.Confidential,
+					DedupKey = $"JournalEntry.DepreciationPosted:{entry.ID}",
+					Payload = new CrossBuy.Models.Platform.DepreciationRunPayload { Period = period.ToString("yyyy-MM"), Assets = count, Total = run.TotalAmount, JournalNumber = entry.EntryNo },
+				});
+			}
 			await tx.CommitAsync();
 			return (true, null, run);
 		}
@@ -392,6 +411,19 @@ namespace CrossBuy.BL
 
 			a.Status = "Disposed"; a.DisposalDate = date.Date; a.DisposalProceeds = R(proceeds); a.DisposalJournalEntryId = entry!.ID;
 			await _context.SaveChangesAsync();
+			await CrossBuy.BL.Platform.Orchestration.FixedAssetEvents.RecordAsync(_events, _context, a.ID, CrossBuy.BL.Platform.Orchestration.FixedAssetEvents.Disposed,
+				new CrossBuy.BL.Platform.Orchestration.FixedAssetEventPayload { AssetNo = a.AssetNo, AssetName = a.Name, AssetNameEn = a.NameEn, Amount = R(proceeds) },
+				$"FixedAsset.Disposed:{a.ID}");
+			// its maintenance schedules end with it: their due tasks close as not-work
+			var live = await _context.MaintenanceSchedules.Where(s => s.CompanyID == companyId && s.AssetId == a.ID && s.IsActive).ToListAsync();
+			foreach (var s in live)
+			{
+				s.IsActive = false;
+				await _context.SaveChangesAsync();
+				await CrossBuy.BL.Platform.Orchestration.FixedAssetEvents.RecordAsync(_events, _context, a.ID, CrossBuy.BL.Platform.Orchestration.FixedAssetEvents.MaintenanceScheduled,
+					new CrossBuy.BL.Platform.Orchestration.FixedAssetEventPayload { AssetNo = a.AssetNo, AssetName = a.Name, AssetNameEn = a.NameEn, ScheduleId = s.ID, ScheduleTitle = s.Title, PreviousDue = s.NextDueDate, NextDue = s.NextDueDate, ScheduleActive = false },
+					$"FixedAsset.MaintenanceScheduled:{s.ID}:stop:{a.ID}");
+			}
 			return (true, null);
 		}
 	}

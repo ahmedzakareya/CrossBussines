@@ -87,9 +87,11 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 		private readonly IHospitalAccessService _access;
 		private readonly IStockService _stock;
 		private readonly HospitalBillingService _billing;
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;   // Tasks Hub step 4: a dispense is work done
 
-		public HospitalPharmacyService(CrossDbContext db, IHospitalAccessService access, IStockService stock, HospitalBillingService billing)
-		{ _db = db; _access = access; _stock = stock; _billing = billing; }
+		public HospitalPharmacyService(CrossDbContext db, IHospitalAccessService access, IStockService stock, HospitalBillingService billing,
+			CrossBuy.BL.Platform.IBusinessEventService? events = null)
+		{ _db = db; _access = access; _stock = stock; _billing = billing; _events = events; }
 
 		private Task<bool> Can(BusinessContext ctx, string action, CancellationToken ct) => _access.CanAsync(ctx, action, null, ct);
 
@@ -447,6 +449,10 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 				d.Status = HospitalPartialDispenseRules.StatusAfter(stocked); d.DispensedAt = nowUtc; d.DispensedByEmployeeId = employeeId; d.WarehouseId = wh; d.BillId ??= bill?.ID;
 				await _db.SaveChangesAsync(ct);
 				if (taken.Count > 0) { foreach (var (scan, fill) in taken) scan.FillId = fill.ID; await _db.SaveChangesAsync(ct); }   // H150: the packs this fill gave
+				// Tasks Hub step 4: each fill is a fact (who-did-what); the first one becomes the work-done task.
+				await CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.RecordAsync(_events, CrossBuy.BL.Platform.EntityRegistry.HospitalDispense, d.ID, CrossBuy.BL.Platform.Orchestration.HospitalWorkEvents.Dispensed,
+					new CrossBuy.BL.Platform.Orchestration.HospitalDispensedPayload(d.RxNo, d.VerifiedAt ?? d.PrescribedAt, nowUtc),
+					ctx.CompanyId, "fill:" + nowUtc.Ticks, nowUtc, ct);
 				await tx.CommitAsync();
 				return HospitalResult.Success(d.ID);
 			}

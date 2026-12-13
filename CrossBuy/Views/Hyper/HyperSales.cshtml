@@ -15,7 +15,6 @@
 }
 <div id="kt_app_content" class="app-content flex-column-fluid">
     <div class="app-container container-xxl">
-        <div class="alert alert-light-primary border border-primary border-dashed fs-8 mb-4">@SR["Functional placeholder layout — awaiting the final report design."]</div>
         <div class="d-flex justify-content-between align-items-center flex-wrap mb-5">
             <h2 class="fs-2 fw-bold">@SR["Hyper sales"]</h2>
             <form method="get" class="d-flex align-items-end gap-2 flex-wrap">
@@ -31,7 +30,7 @@
         </div>
         <div class="row g-4 mb-6">
             <div class="col-md-4"><div class="card card-flush h-100"><div class="card-body py-6 text-center"><div class="fs-2 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums">@totalRevenue.ToString(docFmt)</div><div class="fs-7 text-muted">@SR["Revenue"] (KWD)</div></div></div></div>
-            <div class="col-md-4"><div class="card card-flush h-100"><div class="card-body py-6 text-center"><div class="fs-2 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums">@totalMargin.ToString(funcFmt)</div><div class="fs-7 text-muted">@SR["Gross margin"] (EGP)@if (anyUnposted) {<span class="badge badge-light-warning fs-8 ms-1">@SR["some items have no posted cost"]</span>}</div></div></div></div>
+            <div class="col-md-4"><div class="card card-flush h-100"><div class="card-body py-6 text-center"><div class="fs-2 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums">@totalMargin.ToString(funcFmt)</div><div class="fs-7 text-muted">@SR["Gross margin"] (EGP)@if (anyUnposted) {<span class="badge badge-light-primary fs-8 ms-1">@SR["some items have no posted cost"]</span>}</div></div></div></div>
             <div class="col-md-4"><div class="card card-flush h-100"><div class="card-body py-6 text-center"><div class="fs-2 fw-bold text-gray-900">@orderCount</div><div class="fs-7 text-muted">@SR["Orders"]</div></div></div></div>
         </div>
         <div class="row g-6">
@@ -40,7 +39,7 @@
                     <div class="card-header pt-6"><h3 class="card-title fw-bold">@SR["Sales by category"]</h3></div>
                     <div class="card-body pt-2">
                         <table class="table table-row-dashed align-middle gs-0 gy-2">
-                            <thead><tr class="fw-bold fs-8 text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;"><th class="ps-2">@SR["Category"]</th><th class="text-end">@SR["Revenue"] (KWD)</th><th class="text-end pe-2">@SR["Margin"] (EGP)</th></tr></thead>
+                            <thead><tr class="fw-bold fs-8 text-uppercase text-muted cb-thead-rule"><th class="ps-2">@SR["Category"]</th><th class="text-end">@SR["Revenue"] (KWD)</th><th class="text-end pe-2">@SR["Margin"] (EGP)</th></tr></thead>
                             <tbody>
                                 @if (cats.Count == 0) { <tr><td colspan="3" class="text-center text-muted py-6">—</td></tr> }
                                 @foreach (var c in cats)
@@ -48,7 +47,7 @@
                                     <tr>
                                         <td class="ps-2 fw-semibold text-gray-900">@c.CategoryName</td>
                                         <td class="text-end" style="font-variant-numeric:tabular-nums">@c.RevenueDoc.ToString(docFmt)</td>
-                                        <td class="text-end pe-2" style="font-variant-numeric:tabular-nums">@c.MarginFunc.ToString(funcFmt)@if (c.HasUnposted) {<span class="badge badge-light-warning fs-8 ms-1">*</span>}</td>
+                                        <td class="text-end pe-2" style="font-variant-numeric:tabular-nums">@c.MarginFunc.ToString(funcFmt)@if (c.HasUnposted) {<span class="badge badge-light-primary fs-8 ms-1">*</span>}</td>
                                     </tr>
                                 }
                             </tbody>
@@ -62,7 +61,7 @@
                     <div class="card-header pt-6"><h3 class="card-title fw-bold">@SR["Top items by revenue"]</h3></div>
                     <div class="card-body pt-2">
                         <table class="table table-row-dashed align-middle gs-0 gy-2">
-                            <thead><tr class="fw-bold fs-8 text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;"><th class="ps-2">@SR["Item"]</th><th class="text-end">@SR["Qty"]</th><th class="text-end pe-2">@SR["Revenue"] (KWD)</th></tr></thead>
+                            <thead><tr class="fw-bold fs-8 text-uppercase text-muted cb-thead-rule"><th class="ps-2">@SR["Item"]</th><th class="text-end">@SR["Qty"]</th><th class="text-end pe-2">@SR["Revenue"] (KWD)</th></tr></thead>
                             <tbody>
                                 @if (top.Count == 0) { <tr><td colspan="3" class="text-center text-muted py-6">—</td></tr> }
                                 @foreach (var r in top)
