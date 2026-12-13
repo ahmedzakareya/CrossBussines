@@ -13,7 +13,7 @@
     var pct = depreciable > 0 ? (int)Math.Min(100, Math.Round(Model.AccumulatedDepreciation / depreciable * 100)) : 0;
     string StatusStyle(string s) => s switch { "Active" => "background:#E7F0FF;color:#0E4A9E;", "FullyDepreciated" => "background:#eef1f5;color:#5e6278;", "Disposed" => "background:#f1f3f7;color:#7e8299;", _ => "background:#f1f3f7;color:#7e8299;" };
     string StatusName(string s) => s switch { "Active" => SR["Active"].Value, "FullyDepreciated" => Localizer["Fully dep."].Value, "Disposed" => Localizer["Disposed"].Value, _ => s };
-    string Raw(decimal v) => v.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);   // invariant countUp value
+    string Raw(decimal v) => v.ToString(Fmt.F, System.Globalization.CultureInfo.InvariantCulture);   // invariant countUp value
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack">
@@ -28,10 +28,10 @@
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
 
         <div class="row g-5 mb-5">
-            <div class="col-md-3"><div class="card h-100"><div class="card-body text-center py-6"><div class="fs-7 text-muted">@Localizer["Cost"]</div><div class="fw-bold fs-2 text-gray-900" data-kt-countup="true" data-kt-countup-value="@Raw(Model.Cost)">@Model.Cost.ToString("N2")</div></div></div></div>
-            <div class="col-md-3"><div class="card h-100"><div class="card-body text-center py-6"><div class="fs-7 text-muted">@Localizer["Accum. depreciation"]</div><div class="fw-bold fs-2" style="color:#145DBF;" data-kt-countup="true" data-kt-countup-value="@Raw(Model.AccumulatedDepreciation)">@Model.AccumulatedDepreciation.ToString("N2")</div></div></div></div>
-            <div class="col-md-3"><div class="card h-100"><div class="card-body text-center py-6"><div class="fs-7 text-muted">@Localizer["Net book value"]</div><div class="fw-bold fs-2" style="color:#0E4A9E;" data-kt-countup="true" data-kt-countup-value="@Raw(Model.NetBookValue)">@Model.NetBookValue.ToString("N2")</div></div></div></div>
-            <div class="col-md-3"><div class="card h-100"><div class="card-body text-center py-6"><div class="fs-7 text-muted">@Localizer["Monthly depreciation"]</div><div class="fw-bold fs-2 text-gray-900" data-kt-countup="true" data-kt-countup-value="@Raw(monthly)">@monthly.ToString("N2")</div></div></div></div>
+            <div class="col-md-3"><div class="card h-100"><div class="card-body text-center py-6"><div class="fs-7 text-muted">@Localizer["Cost"]</div><div class="fw-bold fs-2 text-gray-900" data-kt-countup="true" data-kt-countup-value="@Raw(Model.Cost)">@Model.Cost.ToString(Fmt.N)</div></div></div></div>
+            <div class="col-md-3"><div class="card h-100"><div class="card-body text-center py-6"><div class="fs-7 text-muted">@Localizer["Accum. depreciation"]</div><div class="fw-bold fs-2" style="color:#145DBF;" data-kt-countup="true" data-kt-countup-value="@Raw(Model.AccumulatedDepreciation)">@Model.AccumulatedDepreciation.ToString(Fmt.N)</div></div></div></div>
+            <div class="col-md-3"><div class="card h-100"><div class="card-body text-center py-6"><div class="fs-7 text-muted">@Localizer["Net book value"]</div><div class="fw-bold fs-2" style="color:#0E4A9E;" data-kt-countup="true" data-kt-countup-value="@Raw(Model.NetBookValue)">@Model.NetBookValue.ToString(Fmt.N)</div></div></div></div>
+            <div class="col-md-3"><div class="card h-100"><div class="card-body text-center py-6"><div class="fs-7 text-muted">@Localizer["Monthly depreciation"]</div><div class="fw-bold fs-2 text-gray-900" data-kt-countup="true" data-kt-countup-value="@Raw(monthly)">@monthly.ToString(Fmt.N)</div></div></div></div>
         </div>
 
         <div class="card mb-5"><div class="card-body py-5">
@@ -42,10 +42,10 @@
                 <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Acquired"]</div><div class="fw-bold">@Model.AcquisitionDate.ToString("yyyy/MM/dd")</div></div>
                 <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Useful life"]</div><div class="fw-bold">@Model.UsefulLifeMonths @Localizer["mo"]</div></div>
                 <div class="col-md-3"><div class="fs-7 text-muted">@SR["Status"]</div><div><span class="badge fw-bold" style="@StatusStyle(Model.Status)">@StatusName(Model.Status)</span></div></div>
-                <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Salvage value"]</div><div class="fw-bold">@Model.SalvageValue.ToString("N2")</div></div>
+                <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Salvage value"]</div><div class="fw-bold">@Model.SalvageValue.ToString(Fmt.N)</div></div>
                 @if (Model.Status == "Disposed") {
                     <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Disposed on"]</div><div class="fw-bold">@(Model.DisposalDate?.ToString("yyyy/MM/dd"))</div></div>
-                    <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Proceeds"]</div><div class="fw-bold">@(Model.DisposalProceeds?.ToString("N2"))</div></div>
+                    <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Proceeds"]</div><div class="fw-bold">@(Model.DisposalProceeds?.ToString(Fmt.N))</div></div>
                     @if (Model.DisposalJournalEntryId.HasValue) { <div class="col-md-3 d-flex align-items-end"><a href="@Url.Action("JournalEntry","Accounting", new { id = Model.DisposalJournalEntryId })" class="btn btn-sm" style="background:#E7F0FF;color:#0E4A9E;">@Localizer["Disposal JV"]</a></div> }
                 }
             </div>
@@ -56,7 +56,7 @@
             <thead class="fs-8 fw-bold text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;"><tr style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["Period"]</th><th class="text-end">@SR["Amount"]</th><th class="text-end">@Localizer["Accumulated"]</th><th class="text-end">@Localizer["Net book value"]</th></tr></thead>
             <tbody>
             @foreach (var h in history) {
-                <tr><td><span class="badge fw-bold" style="background:#E7F0FF;color:#145DBF;">@(history.IndexOf(h)+1)</span></td><td class="text-end fw-bold text-gray-900">@h.Amount.ToString("N2")</td><td class="text-end text-muted">@h.AccumulatedAfter.ToString("N2")</td><td class="text-end fw-bold">@h.NetBookValueAfter.ToString("N2")</td></tr>
+                <tr><td><span class="badge fw-bold" style="background:#E7F0FF;color:#145DBF;">@(history.IndexOf(h)+1)</span></td><td class="text-end fw-bold text-gray-900">@h.Amount.ToString(Fmt.N)</td><td class="text-end text-muted">@h.AccumulatedAfter.ToString(Fmt.N)</td><td class="text-end fw-bold">@h.NetBookValueAfter.ToString(Fmt.N)</td></tr>
             }
             @if (history.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-10">@Localizer["No depreciation yet"]</td></tr> }
             </tbody>
@@ -71,7 +71,7 @@
                     <div class="col-md-2"><label class="fw-semibold fs-8 mb-1">@SR["Type"]</label><select name="type" class="form-select form-select-solid form-select-sm">@foreach (var t in mTypes) { <option value="@t">@t</option> }</select></div>
                     <div class="col-md-2"><label class="fw-semibold fs-8 mb-1">@Localizer["Every (months)"]</label><input name="intervalMonths" type="number" min="1" value="3" class="form-control form-control-solid form-control-sm" /></div>
                     <div class="col-md-2"><label class="fw-semibold fs-8 mb-1">@Localizer["Next due"]</label><input name="nextDueDate" type="date" class="form-control form-control-solid form-control-sm" required /></div>
-                    <div class="col-md-2"><label class="fw-semibold fs-8 mb-1">@Localizer["Est. cost"]</label><input name="estimatedCost" type="number" step="0.01" class="form-control form-control-solid form-control-sm" /></div>
+                    <div class="col-md-2"><label class="fw-semibold fs-8 mb-1">@Localizer["Est. cost"]</label><input name="estimatedCost" type="number" step="@Fmt.Step" class="form-control form-control-solid form-control-sm" /></div>
                     <div class="col-md-1"><button class="btn btn-sm text-white w-100" style="background:#0E4A9E;"><i class="ki-outline ki-plus fs-4" style="color:#fff;"></i></button></div>
                 </form>
                 <div class="table-responsive mb-5"><table class="table table-row-dashed align-middle gy-3 mb-0" style="font-variant-numeric:tabular-nums;">
@@ -96,7 +96,7 @@
                     <div class="col-md-2"><label class="fw-semibold fs-8 mb-1">@Localizer["Schedule"]</label><select name="scheduleId" class="form-select form-select-solid form-select-sm"><option value="">@Localizer["No schedule"]</option>@foreach (var s in mSch) { <option value="@s.ID">@DisplayName.Of(s.Title, s.TitleEn)</option> }</select></div>
                     <div class="col-md-2"><label class="fw-semibold fs-8 mb-1">@SR["Date"]</label><input name="date" type="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-solid form-control-sm" required /></div>
                     <div class="col-md-2"><label class="fw-semibold fs-8 mb-1">@SR["Description"]</label><input name="description" class="form-control form-control-solid form-control-sm" /></div>
-                    <div class="col-md-1"><label class="fw-semibold fs-8 mb-1">@Localizer["Cost"]</label><input name="cost" type="number" step="0.01" value="0" class="form-control form-control-solid form-control-sm" /></div>
+                    <div class="col-md-1"><label class="fw-semibold fs-8 mb-1">@Localizer["Cost"]</label><input name="cost" type="number" step="@Fmt.Step" value="0" class="form-control form-control-solid form-control-sm" /></div>
                     <div class="col-md-2"><label class="fw-semibold fs-8 mb-1">@Localizer["Pay from (opt.)"]</label><select name="payFromGlAccountId" class="form-select form-select-solid form-select-sm"><option value="">@Localizer["Record only"]</option>@foreach (var a in cash) { <option value="@a.Id">@a.Code — @(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</option> }</select></div>
                     <div class="col-md-2"><label class="fw-semibold fs-8 mb-1">@Localizer["Project"]</label><select name="projectId" class="form-select form-select-solid form-select-sm"><option value="">—</option>@foreach (var p in mProjects) { <option value="@p.id">@p.text</option> }</select></div>
                     <div class="col-md-1"><button class="btn btn-sm text-white w-100" style="background:#0E4A9E;"><i class="ki-outline ki-check fs-4" style="color:#fff;"></i></button></div>
@@ -107,7 +107,7 @@
                     @if (!mRec.Any()) { <tr><td colspan="5" class="text-center text-muted py-5">@Localizer["No maintenance records"]</td></tr> }
                     @foreach (var r in mRec)
                     {
-                        <tr><td class="text-gray-800">@r.Date.ToString("yyyy-MM-dd")</td><td class="text-gray-800">@r.Description</td><td class="text-muted fs-8">@r.Vendor</td><td class="text-end fw-bold text-gray-900">@r.Cost.ToString("N2")</td><td class="text-center">@if (r.JournalEntryId != null) { <i class="ki-outline ki-check-circle fs-4" style="color:#0E4A9E;"></i> } else { <span class="text-gray-300">—</span> }</td></tr>
+                        <tr><td class="text-gray-800">@r.Date.ToString("yyyy-MM-dd")</td><td class="text-gray-800">@r.Description</td><td class="text-muted fs-8">@r.Vendor</td><td class="text-end fw-bold text-gray-900">@r.Cost.ToString(Fmt.N)</td><td class="text-center">@if (r.JournalEntryId != null) { <i class="ki-outline ki-check-circle fs-4" style="color:#0E4A9E;"></i> } else { <span class="text-gray-300">—</span> }</td></tr>
                     }
                     </tbody>
                 </table></div>
@@ -121,9 +121,9 @@
     <form asp-action="DisposeAsset" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
         <div class="modal-header"><h2 class="fw-bold">@Localizer["Dispose asset"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
-            <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@Localizer["Current net book value"]: <b>@Model.NetBookValue.ToString("N2")</b></div>
+            <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@Localizer["Current net book value"]: <b>@Model.NetBookValue.ToString(Fmt.N)</b></div>
             <div class="row"><div class="col-6 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Disposal date"]</label><input name="disposalDate" type="date" class="form-control form-control-solid" value="2026-06-01" required /></div>
-            <div class="col-6 mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Proceeds"]</label><input name="proceeds" type="number" step="0.01" value="0" class="form-control form-control-solid" /></div></div>
+            <div class="col-6 mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Proceeds"]</label><input name="proceeds" type="number" step="@Fmt.Step" value="0" class="form-control form-control-solid" /></div></div>
             <div class="mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Received into"]</label><select name="cashAccountId" class="form-select form-select-solid" required>@foreach (var a in cash) { <option value="@a.Id">@a.Code — @(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</option> }</select></div>
         </div>
         <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button class="btn btn-danger">@Localizer["Dispose & post"]</button></div>

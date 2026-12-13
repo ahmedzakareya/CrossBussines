@@ -36,15 +36,21 @@ namespace CrossBuy.BL
 	{
 		private readonly CrossDbContext _context;
 		private readonly IJournalEntryService _journals;
-		public BankService(CrossDbContext context, IJournalEntryService journals) { _context = context; _journals = journals; }
+		public BankService(CrossDbContext context, IJournalEntryService journals, ICurrencyRounding? rounding = null) { _context = context; _journals = journals; _rounding = rounding; }
 
-		private static decimal R(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+		// The company's FUNCTIONAL currency decimals (KWD 3), set by UseCompanyAsync at the top of every public
+		// method below. It was a fixed 2, which cut the fils off every amount this service posts or reports.
+		private readonly ICurrencyRounding? _rounding;
+		private int _dp = 2;
+		private async Task UseCompanyAsync(int companyId) { if (_rounding != null) _dp = await _rounding.DecimalsAsync(companyId, null); }
+		private decimal R(decimal v) => Math.Round(v, _dp, MidpointRounding.AwayFromZero);
 
 		public async Task<List<BankAccount>> GetBankAccountsAsync(int companyId) =>
 			await _context.BankAccounts.AsNoTracking().Where(b => b.CompanyID == companyId).OrderBy(b => b.BankName).ToListAsync();
 
 		public async Task<BankAccount> CreateBankAccountAsync(int companyId, string bankName, string? bankNameEn, string? accountNumber, string? iban, int glAccountId, decimal openingBalance, int? currencyId = null, decimal? foreignBalance = null)
 		{
+			await UseCompanyAsync(companyId);
 			var b = new BankAccount { CompanyID = companyId, BankName = bankName, BankNameEn = bankNameEn, AccountNumber = accountNumber, IBAN = iban, GlAccountId = glAccountId, OpeningBalance = openingBalance, CurrencyId = currencyId, ForeignBalance = foreignBalance, IsActive = true, CreatedAt = DateTime.UtcNow };
 			_context.BankAccounts.Add(b);
 			await _context.SaveChangesAsync();
@@ -56,6 +62,7 @@ namespace CrossBuy.BL
 
 		public async Task<CashBox> CreateCashBoxAsync(int companyId, string name, string? nameEn, int glAccountId, int? custodianEmployeeId)
 		{
+			await UseCompanyAsync(companyId);
 			var c = new CashBox { CompanyID = companyId, Name = name, NameEn = nameEn, GlAccountId = glAccountId, CustodianEmployeeId = custodianEmployeeId, IsActive = true, CreatedAt = DateTime.UtcNow };
 			_context.CashBoxes.Add(c);
 			await _context.SaveChangesAsync();
@@ -64,6 +71,7 @@ namespace CrossBuy.BL
 
 		public async Task<(bool ok, string? error)> TransferAsync(int companyId, int fromGlAccountId, int toGlAccountId, decimal amount, DateTime date, string? notes, int? userId)
 		{
+			await UseCompanyAsync(companyId);
 			if (fromGlAccountId == toGlAccountId) return (false, "You cannot transfer to the same account");
 			if (amount <= 0) return (false, "The amount must be greater than zero");
 			var (ok, err, _) = await _journals.CreateAndPostAsync(new JournalEntryInput
@@ -82,6 +90,7 @@ namespace CrossBuy.BL
 
 		public async Task<(BankAccount? bank, decimal bookBalance, List<ReconLine> lines)> GetReconciliationViewAsync(int companyId, int bankAccountId, DateTime asOf)
 		{
+			await UseCompanyAsync(companyId);
 			var bank = await _context.BankAccounts.AsNoTracking().FirstOrDefaultAsync(b => b.ID == bankAccountId && b.CompanyID == companyId);
 			if (bank == null) return (null, 0, new());
 
@@ -110,6 +119,7 @@ namespace CrossBuy.BL
 
 		public async Task<(bool ok, string? error, int? reconId)> ReconcileAsync(int companyId, int bankAccountId, DateTime statementDate, decimal statementBalance, List<int> clearedLineIds)
 		{
+			await UseCompanyAsync(companyId);
 			var (bank, bookBalance, lines) = await GetReconciliationViewAsync(companyId, bankAccountId, statementDate);
 			if (bank == null) return (false, "Bank account not found", null);
 

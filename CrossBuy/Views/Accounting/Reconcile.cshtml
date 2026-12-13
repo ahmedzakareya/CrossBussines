@@ -49,16 +49,16 @@
                     <div class="card-header pt-6 pb-4 d-flex justify-content-between align-items-end flex-wrap gap-4 min-h-auto">
                         <div class="d-flex flex-column justify-content-center">
                             <h3 class="card-title fw-bold m-0">@(isAr ? bank.BankName : (bank.BankNameEn ?? bank.BankName))</h3>
-                            <span class="text-muted fs-7">@Localizer["Book balance"]: <b id="bookBal" data-book="@book">@book.ToString("N2")</b></span>
+                            <span class="text-muted fs-7">@Localizer["Book balance"]: <b id="bookBal" data-book="@book">@book.ToString(Fmt.N)</b></span>
                         </div>
                         <div class="d-flex align-items-end gap-3">
-                            <div><label class="fw-semibold fs-7 text-muted mb-1 d-block">@Localizer["Statement balance"]</label><input name="statementBalance" id="stBal" type="number" step="0.01" class="form-control form-control-sm form-control-solid w-160px" value="0" /></div>
+                            <div><label class="fw-semibold fs-7 text-muted mb-1 d-block">@Localizer["Statement balance"]</label><input name="statementBalance" id="stBal" type="number" step="@Fmt.Step" class="form-control form-control-sm form-control-solid w-160px" value="0" /></div>
                             <button class="btn btn-sm btn-primary"><i class="ki-outline ki-check fs-5"></i>@Localizer["Save reconciliation"]</button>
                         </div>
                     </div>
                     <div class="card-body">
                         <div class="d-flex flex-wrap gap-6 mb-5">
-                            <div class="border border-gray-300 border-dashed rounded py-3 px-5"><div class="fs-7 text-muted">@Localizer["Cleared balance"]</div><div class="fs-3 fw-bold" id="clearedBal" style="color:#0E4A9E;">@bank.OpeningBalance.ToString("N2")</div></div>
+                            <div class="border border-gray-300 border-dashed rounded py-3 px-5"><div class="fs-7 text-muted">@Localizer["Cleared balance"]</div><div class="fs-3 fw-bold" id="clearedBal" style="color:#0E4A9E;">@bank.OpeningBalance.ToString(Fmt.N)</div></div>
                             <div class="border border-gray-300 border-dashed rounded py-3 px-5"><div class="fs-7 text-muted">@Localizer["Difference"]</div><div class="fs-3 fw-bold" id="diff">0.00</div></div>
                         </div>
                         <div class="table-responsive"><table class="table table-row-dashed align-middle gy-3 mb-0" id="reconTable" style="font-variant-numeric:tabular-nums;">
@@ -72,8 +72,8 @@
                                     <td><span class="badge fs-8 fw-bold" style="background:#E7F0FF;color:#0E4A9E;">@l.EntryNo</span></td>
                                     <td class="text-muted">@l.Date.ToString("yyyy/MM/dd")</td>
                                     <td class="text-gray-700">@l.Description</td>
-                                    <td class="text-end @(l.Debit>0?"fw-bold":"text-muted")">@l.Debit.ToString("N2")</td>
-                                    <td class="text-end @(l.Credit>0?"fw-bold":"text-muted")">@l.Credit.ToString("N2")</td>
+                                    <td class="text-end @(l.Debit>0?"fw-bold":"text-muted")">@l.Debit.ToString(Fmt.N)</td>
+                                    <td class="text-end @(l.Credit>0?"fw-bold":"text-muted")">@l.Credit.ToString(Fmt.N)</td>
                                 </tr>
                             }
                             </tbody>
@@ -89,9 +89,9 @@
                         var cleared = opening;
                         document.querySelectorAll('.clr:checked').forEach(function(c){ cleared += parseFloat(c.getAttribute('data-amt'))||0; });
                         var st = parseFloat(document.getElementById('stBal').value)||0;
-                        document.getElementById('clearedBal').textContent = cleared.toFixed(2);
+                        document.getElementById('clearedBal').textContent = cleared.toFixed(@Fmt.Decimals);
                         var diff = st - cleared;
-                        var d = document.getElementById('diff'); d.textContent = diff.toFixed(2);
+                        var d = document.getElementById('diff'); d.textContent = diff.toFixed(@Fmt.Decimals);
                         d.className = 'fs-3 fw-bold ' + (Math.abs(diff)<0.005 ? 'text-primary' : 'text-danger');
                     }
                     function mark(c){ var tr = c.closest('tr'); if (tr) tr.classList.toggle('recon-selected', c.checked); }

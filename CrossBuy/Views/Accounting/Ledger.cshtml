@@ -46,7 +46,7 @@
                             <tbody>
                                 <tr class="bg-light">
                                     <td colspan="5" class="fw-semibold text-muted">@Localizer["Opening balance"]</td>
-                                    <td class="text-end fw-bold">@Model.Opening.ToString("N2")</td>
+                                    <td class="text-end fw-bold">@Model.Opening.ToString(Fmt.N)</td>
                                 </tr>
                                 @foreach (var l in Model.Lines)
                                 {
@@ -54,16 +54,16 @@
                                         <td class="text-muted">@l.Date.ToString("yyyy/MM/dd")</td>
                                         <td class="fw-bold text-gray-800">@l.EntryNo</td>
                                         <td class="text-gray-700">@l.Description</td>
-                                        <td class="text-end @(l.Debit > 0 ? "fw-bold" : "text-muted")">@l.Debit.ToString("N2")</td>
-                                        <td class="text-end @(l.Credit > 0 ? "fw-bold" : "text-muted")">@l.Credit.ToString("N2")</td>
-                                        <td class="text-end fw-bold">@l.Running.ToString("N2")</td>
+                                        <td class="text-end @(l.Debit > 0 ? "fw-bold" : "text-muted")">@l.Debit.ToString(Fmt.N)</td>
+                                        <td class="text-end @(l.Credit > 0 ? "fw-bold" : "text-muted")">@l.Credit.ToString(Fmt.N)</td>
+                                        <td class="text-end fw-bold">@l.Running.ToString(Fmt.N)</td>
                                     </tr>
                                 }
                             </tbody>
                             <tfoot>
                                 <tr class="fw-bold fs-5 border-top border-2">
                                     <td colspan="5" class="text-end">@Localizer["Closing balance"]</td>
-                                    <td class="text-end">@Model.Closing.ToString("N2")</td>
+                                    <td class="text-end">@Model.Closing.ToString(Fmt.N)</td>
                                 </tr>
                             </tfoot>
                         </table>

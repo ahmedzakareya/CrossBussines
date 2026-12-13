@@ -91,4 +91,22 @@
   <data name="Cash movements are classified by the cash-flow category of the contra accounts." xml:space="preserve">
     <value>Cash movements are classified by the cash-flow category of the contra accounts.</value>
   </data>
+  <data name="Net profit for the period" xml:space="preserve">
+    <value>Net profit for the period</value>
+  </data>
+  <data name="Cash movement not explained by the statement (check for unbalanced entries)" xml:space="preserve">
+    <value>Cash movement not explained by the statement (check for unbalanced entries)</value>
+  </data>
+  <data name="Indirect method: the net profit, adjusted for the change in every non-cash balance-sheet account, grouped by its cash-flow category." xml:space="preserve">
+    <value>Indirect method: the net profit, adjusted for the change in every non-cash balance-sheet account, grouped by its cash-flow category.</value>
+  </data>
+  <data name="No account is marked as cash" xml:space="preserve">
+    <value>No account is marked as cash</value>
+  </data>
+  <data name="In the chart of accounts, set the cash-flow category of each cash and bank account to «Cash and cash equivalents»." xml:space="preserve">
+    <value>In the chart of accounts, set the cash-flow category of each cash and bank account to «Cash and cash equivalents».</value>
+  </data>
+  <data name="Chart of accounts" xml:space="preserve">
+    <value>Chart of accounts</value>
+  </data>
 </root>

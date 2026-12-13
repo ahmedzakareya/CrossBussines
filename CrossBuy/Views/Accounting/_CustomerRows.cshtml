@@ -16,7 +16,7 @@
         <td>@if (string.IsNullOrEmpty(c.Segment)) { <span class="text-muted">—</span> } else { <span class="badge badge-light-primary">@c.Segment</span> }</td>
         <td class="text-muted">@(c.Phone ?? "—")</td>
         <td class="text-muted">@(c.ContactPerson ?? "—")</td>
-        <td class="text-end">@(c.CreditLimit?.ToString("N2") ?? "—")</td>
+        <td class="text-end">@(c.CreditLimit?.ToString(Fmt.N) ?? "—")</td>
         <td>
             @{ var used = outstanding.TryGetValue(c.ID, out var u) ? u : 0m; var lim = c.CreditLimit ?? 0m; var over = lim > 0 && used > lim; var pct = lim > 0 ? (int)Math.Min(100, Math.Max(0, used / lim * 100)) : 0; }
             @if (lim <= 0) { <span class="text-muted fs-8">@Localizer["No limit"]</span> }

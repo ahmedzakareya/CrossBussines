@@ -6073,4 +6073,7 @@
   <data name="The reversal date cannot be earlier than the date of the entry it reverses" xml:space="preserve">
     <value>لا يجوز أن يسبق تاريخ القيد العكسي تاريخ القيد الذي يعكسه</value>
   </data>
+  <data name="The first month of the fiscal year must be between 1 and 12." xml:space="preserve">
+    <value>يجب أن يكون الشهر الأول للسنة المالية بين 1 و12.</value>
+  </data>
 </root>

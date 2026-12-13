@@ -27,13 +27,19 @@ namespace CrossBuy.BL
 		private readonly IJournalEntryService _journals;
 		private readonly IStockService _stock;
 		private readonly IFixedAssetService _assets;
-		public OpeningBalanceService(CrossDbContext db, IJournalEntryService journals, IStockService stock, IFixedAssetService assets)
-		{ _db = db; _journals = journals; _stock = stock; _assets = assets; }
+		public OpeningBalanceService(CrossDbContext db, IJournalEntryService journals, IStockService stock, IFixedAssetService assets, ICurrencyRounding? rounding = null)
+		{ _db = db; _journals = journals; _stock = stock; _assets = assets; _rounding = rounding; }
 
-		private static decimal R(decimal d) => Math.Round(d, 2);
+		// The company's FUNCTIONAL currency decimals (KWD 3), set by UseCompanyAsync at the top of every public
+		// method below. It was a fixed 2, which cut the fils off every amount this service posts or reports.
+		private readonly ICurrencyRounding? _rounding;
+		private int _dp = 2;
+		private async Task UseCompanyAsync(int companyId) { if (_rounding != null) _dp = await _rounding.DecimalsAsync(companyId, null); }
+		private decimal R(decimal v) => Math.Round(v, _dp, MidpointRounding.AwayFromZero);
 
 		public async Task<OpeningBalanceControl> GetControlAsync(int companyId)
 		{
+			await UseCompanyAsync(companyId);
 			var c = await _db.OpeningBalanceControls.FirstOrDefaultAsync(x => x.CompanyID == companyId);
 			if (c == null) { c = new OpeningBalanceControl { CompanyID = companyId, Finalized = false }; _db.OpeningBalanceControls.Add(c); await _db.SaveChangesAsync(); }
 			return c;
@@ -71,6 +77,7 @@ namespace CrossBuy.BL
 
 		public async Task<(bool ok, string? error, decimal total)> PostStockAsync(int companyId, DateTime cutoff, List<OpeningStockLineInput> lines, string? userId)
 		{
+			await UseCompanyAsync(companyId);
 			var g = await GuardAsync(companyId); if (g != null) return (false, g, 0);
 			// duplicate guard per (item, warehouse)
 			foreach (var l in (lines ?? new()))
@@ -84,6 +91,7 @@ namespace CrossBuy.BL
 
 		public async Task<(bool ok, string? error)> PostArAsync(int companyId, DateTime cutoff, int customerId, decimal amount, string? userId)
 		{
+			await UseCompanyAsync(companyId);
 			var g = await GuardAsync(companyId); if (g != null) return (false, g);
 			if (amount <= 0) return (false, "The amount must be greater than zero");
 			if (await ExistsAsync(companyId, "AR", $"cust:{customerId}")) return (false, "This customer already has an opening balance entered");
@@ -112,6 +120,7 @@ namespace CrossBuy.BL
 
 		public async Task<(bool ok, string? error)> PostApAsync(int companyId, DateTime cutoff, int vendorId, decimal amount, string? userId)
 		{
+			await UseCompanyAsync(companyId);
 			var g = await GuardAsync(companyId); if (g != null) return (false, g);
 			if (amount <= 0) return (false, "The amount must be greater than zero");
 			if (await ExistsAsync(companyId, "AP", $"vend:{vendorId}")) return (false, "This supplier already has an opening balance entered");
@@ -140,6 +149,7 @@ namespace CrossBuy.BL
 
 		public async Task<(bool ok, string? error)> PostAssetAsync(int companyId, DateTime cutoff, FixedAssetInput input, decimal openingAccumDep, string? userId)
 		{
+			await UseCompanyAsync(companyId);
 			var g = await GuardAsync(companyId); if (g != null) return (false, g);
 			var (ok, err, asset) = await _assets.CreateOpeningAssetAsync(companyId, input, openingAccumDep, cutoff, null);
 			if (!ok) return (false, err);
@@ -149,6 +159,7 @@ namespace CrossBuy.BL
 
 		public async Task<(bool ok, string? error)> PostGlAsync(int companyId, DateTime cutoff, List<OpeningGlLineInput> lines, string? userId)
 		{
+			await UseCompanyAsync(companyId);
 			var g = await GuardAsync(companyId); if (g != null) return (false, g);
 			lines = (lines ?? new()).Where(l => l.AccountId > 0 && (l.Debit > 0 || l.Credit > 0)).ToList();
 			if (lines.Count == 0) return (false, "Add at least one line");
@@ -180,6 +191,7 @@ namespace CrossBuy.BL
 
 		public async Task<(bool ok, string? error)> FinalizeAsync(int companyId, string? userId)
 		{
+			await UseCompanyAsync(companyId);
 			var c = await GetControlAsync(companyId);
 			if (c.Finalized) return (false, "The opening balances have already been locked");
 			var checks = await VerifyAsync(companyId);
@@ -202,6 +214,7 @@ namespace CrossBuy.BL
 
 		public async Task<List<OpeningCheck>> VerifyAsync(int companyId)
 		{
+			await UseCompanyAsync(companyId);
 			var res = new List<OpeningCheck>();
 
 			// 1) stock valuation == inventory GL (1103)

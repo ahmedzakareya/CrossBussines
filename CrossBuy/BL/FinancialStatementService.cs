@@ -44,16 +44,34 @@ namespace CrossBuy.BL
 		public int Decimals { get; set; } = 2;   // the functional currency's decimals
 	}
 
+	/// One adjustment on the indirect cash-flow statement: the change in a non-cash balance-sheet account,
+	/// signed as its effect on cash (an increase in receivables is negative).
+	public class CashFlowLine
+	{
+		public string Section { get; set; } = "Operating";   // Operating / Investing / Financing
+		public string Code { get; set; } = "";
+		public string NameAr { get; set; } = "";
+		public string NameEn { get; set; } = "";
+		public decimal Amount { get; set; }
+	}
+
 	public class CashFlowStatement
 	{
 		public DateTime From { get; set; }
 		public DateTime To { get; set; }
-		public decimal Operating { get; set; }
+		public decimal NetIncome { get; set; }                 // the indirect method starts here
+		public List<CashFlowLine> Lines { get; set; } = new();
+		public decimal Operating { get; set; }                 // NetIncome + the Operating lines
 		public decimal Investing { get; set; }
 		public decimal Financing { get; set; }
 		public decimal BeginningCash { get; set; }
 		public decimal NetChange => Operating + Investing + Financing;
 		public decimal EndingCash => BeginningCash + NetChange;
+		/// The cash accounts' own movement minus NetChange. Zero whenever every entry balances; anything else
+		/// is shown, never absorbed.
+		public decimal Unexplained { get; set; }
+		/// No account is marked as cash (Chart of accounts: cash-flow category "Cash and cash equivalents").
+		public bool NoCashAccounts { get; set; }
 		public int Decimals { get; set; } = 2;   // the functional currency's decimals
 	}
 
@@ -141,52 +159,68 @@ namespace CrossBuy.BL
 			return bs;
 		}
 
+		// =====================================================================================
+		// CASH FLOW, INDIRECT METHOD.
+		//
+		// "Cash" is every account whose cash-flow category is "Cash" (Chart of accounts), not every code
+		// starting with 1101: a bank account coded 1103 was invisible and a 1101 sub-account that was not
+		// cash was counted. There is no fallback: with no account marked, the statement says so.
+		//
+		// Start from the net profit of the period, then add the change in every NON-CASH balance-sheet
+		// account, signed as its effect on cash, grouped by that account's category (an asset or liability
+		// with none is Operating; equity with none is Financing). Because every entry balances, the three
+		// sections add up EXACTLY to the cash accounts' own movement; any difference is shown as unexplained.
+		// Year-end closing entries move the result from the P&L into retained earnings and touch no cash,
+		// so they are left out of both sides.
+		// =====================================================================================
 		public async Task<CashFlowStatement> CashFlowAsync(int companyId, DateTime fromDate, DateTime toDate)
 		{
 			await UseCompanyAsync(companyId);
 			var start = fromDate.Date; var end = toDate.Date;
 			var cf = new CashFlowStatement { From = start, To = end, Decimals = _dp };
-			var cashIds = await _context.Accounts.AsNoTracking()
-				.Where(a => a.CompanyID == companyId && a.Code.StartsWith("1101"))
-				.Select(a => a.ID).ToListAsync();
-			if (cashIds.Count == 0) return cf;
 
-			// beginning cash = net movement of cash accounts before the period start
-			var before = await (from l in _context.JournalEntryLines.AsNoTracking()
-								join e in _context.JournalEntries.AsNoTracking() on l.JournalEntryId equals e.ID
-								where e.CompanyID == companyId && (e.Status == "Posted" || e.Status == "Reversed")
-									  && e.EntryDate < start && cashIds.Contains(l.AccountId)
-								select l.Debit - l.Credit).ToListAsync();
-			cf.BeginningCash = R(before.Sum());
+			var accounts = await (from a in _context.Accounts.AsNoTracking()
+								  join t in _context.AccountTypes.AsNoTracking() on a.AccountTypeId equals t.ID
+								  where a.CompanyID == companyId
+								  select new { a.ID, a.Code, a.Name, a.NameEn, a.CashFlowCategory, Type = t.Code, t.StatementType }).ToListAsync();
+			var cashSet = accounts.Where(a => a.CashFlowCategory == CashCategory).Select(a => a.ID).ToHashSet();
+			if (cashSet.Count == 0) { cf.NoCashAccounts = true; return cf; }
+			var cashIds = cashSet.ToList();
 
-			// for every entry in the period that moves cash, classify the cash effect by the
-			// CashFlowCategory of the contra (non-cash) accounts in the same entry.
-			var entryIds = await (from l in _context.JournalEntryLines.AsNoTracking()
+			cf.BeginningCash = R(await (from l in _context.JournalEntryLines.AsNoTracking()
+										join e in _context.JournalEntries.AsNoTracking() on l.JournalEntryId equals e.ID
+										where e.CompanyID == companyId && (e.Status == "Posted" || e.Status == "Reversed")
+											  && e.EntryDate < start && cashIds.Contains(l.AccountId)
+										select (decimal?)(l.Debit - l.Credit)).SumAsync() ?? 0m);
+
+			var movement = await (from l in _context.JournalEntryLines.AsNoTracking()
 								  join e in _context.JournalEntries.AsNoTracking() on l.JournalEntryId equals e.ID
 								  where e.CompanyID == companyId && (e.Status == "Posted" || e.Status == "Reversed")
-										&& e.EntryDate >= start && e.EntryDate <= end && cashIds.Contains(l.AccountId)
-								  select l.JournalEntryId).Distinct().ToListAsync();
-			if (entryIds.Count == 0) return cf;
+										&& e.EntryDate >= start && e.EntryDate <= end && e.SourceType != "YearClose"
+								  group l by l.AccountId into g
+								  select new { AccountId = g.Key, Net = g.Sum(x => x.Debit - x.Credit) }).ToListAsync();
 
-			var lines = await _context.JournalEntryLines.AsNoTracking().Where(l => entryIds.Contains(l.JournalEntryId)).ToListAsync();
-			var cashSet = cashIds.ToHashSet();
-			var cats = await _context.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId)
-				.ToDictionaryAsync(a => a.ID, a => a.CashFlowCategory);
-
-			foreach (var l in lines)
+			var byId = accounts.ToDictionary(a => a.ID);
+			decimal netIncome = 0, cashMove = 0;
+			foreach (var m in movement)
 			{
-				if (cashSet.Contains(l.AccountId)) continue;   // skip the cash legs themselves
-				var effect = l.Credit - l.Debit;               // cash effect attributable to this contra account
-				var cat = (cats.TryGetValue(l.AccountId, out var c) ? c : null) ?? "Operating";
-				switch (cat)
-				{
-					case "Investing": cf.Investing += effect; break;
-					case "Financing": cf.Financing += effect; break;
-					default: cf.Operating += effect; break;
-				}
+				if (!byId.TryGetValue(m.AccountId, out var a) || m.Net == 0) continue;
+				if (cashSet.Contains(a.ID)) { cashMove += m.Net; continue; }
+				if (a.Type == "REV" || a.Type == "EXP") { netIncome -= m.Net; continue; }
+				var section = a.CashFlowCategory is "Investing" or "Financing" or "Operating" ? a.CashFlowCategory
+					: a.Type == "EQUITY" ? "Financing" : "Operating";
+				cf.Lines.Add(new CashFlowLine { Section = section, Code = a.Code, NameAr = a.Name, NameEn = a.NameEn, Amount = R(-m.Net) });
 			}
-			cf.Operating = R(cf.Operating); cf.Investing = R(cf.Investing); cf.Financing = R(cf.Financing);
+			cf.Lines = cf.Lines.Where(l => l.Amount != 0).OrderBy(l => l.Section == "Operating" ? 0 : l.Section == "Investing" ? 1 : 2).ThenBy(l => l.Code).ToList();
+			cf.NetIncome = R(netIncome);
+			cf.Operating = cf.NetIncome + cf.Lines.Where(l => l.Section == "Operating").Sum(l => l.Amount);
+			cf.Investing = cf.Lines.Where(l => l.Section == "Investing").Sum(l => l.Amount);
+			cf.Financing = cf.Lines.Where(l => l.Section == "Financing").Sum(l => l.Amount);
+			cf.Unexplained = R(cashMove) - cf.NetChange;
 			return cf;
 		}
+
+		/// The cash-flow category that marks an account as cash or a cash equivalent.
+		public const string CashCategory = "Cash";
 	}
 }

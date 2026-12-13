@@ -13,6 +13,14 @@
     // A refused reopen comes back with its message for ONE form: shown under that form's reason box.
     var reopenErrId = TempData["ReopenClosingId"] as int?;
     var reopenErr = TempData["ReopenReasonErr"] as string;
+    var openYearErr = TempData["OpenYearErr"] as string;
+    int nextYear = ViewBag.NextYear as int? ?? DateTime.Today.Year;
+    int nextMonth = ViewBag.NextStartMonth as int? ?? 1;
+    // Gregorian month names written out: an Arabic culture can hand back Hijri names, and a fiscal year is Gregorian.
+    var uiLang = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;
+    var monthNames = uiLang == "ar"
+        ? new[] { "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" }
+        : System.Globalization.CultureInfo.GetCultureInfo(uiLang == "fr" ? "fr-FR" : "en-US").DateTimeFormat.MonthNames;
 }
 <div class="d-flex flex-column flex-column-fluid">
     <!--begin::Toolbar-->
@@ -50,6 +58,25 @@
         <div class="card mb-5">
             <div class="card-header card-header-stretch">
                 <div class="card-title"><h3>@Localizer["Fiscal Years"]</h3></div>
+                <div class="card-toolbar">
+                    <form asp-action="OpenYear" method="post" class="d-flex align-items-start gap-2 flex-wrap" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Open this fiscal year with its 12 months and the adjustment period?"]">@Html.AntiForgeryToken()
+                        <div>
+                            <label class="form-label fs-8 text-muted mb-1">@Localizer["Starts in year"]</label>
+                            <input type="number" name="year" min="2000" max="2100" value="@nextYear" class="form-control form-control-sm form-control-solid @(openYearErr != null ? "is-invalid" : "")" style="width:110px" />
+                            @if (openYearErr != null) { <div class="invalid-feedback d-block">@openYearErr</div> }
+                        </div>
+                        <div>
+                            <label class="form-label fs-8 text-muted mb-1">@Localizer["First month"]</label>
+                            <select name="startMonth" class="form-select form-select-sm form-select-solid" style="width:150px">
+                                @for (var m = 1; m <= 12; m++)
+                                {
+                                    <option value="@m" selected="@(m == nextMonth)">@monthNames[m - 1]</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="pt-6"><button class="btn btn-sm btn-primary"><i class="ki-outline ki-calendar-add fs-5"></i>@Localizer["Open fiscal year"]</button></div>
+                    </form>
+                </div>
             </div>
             <div class="card-body px-0 pt-0 pb-4">
                 <div class="table-responsive">
@@ -74,9 +101,9 @@
                             <tr>
                                 <td class="ps-9"><span class="symbol symbol-35px me-3"><span class="symbol-label" style="background:#E7F0FF;"><i class="ki-outline ki-calendar fs-5" style="color:#0E4A9E;"></i></span></span><span class="fw-bold text-gray-900">@y.Name</span></td>
                                 <td class="text-muted">@y.StartDate.ToString("yyyy/MM/dd") &mdash; @y.EndDate.ToString("yyyy/MM/dd")</td>
-                                <td class="text-end text-gray-800">@(p?.TotalRevenue.ToString("N2") ?? "—")</td>
-                                <td class="text-end fw-bold text-danger">@(p?.TotalExpense.ToString("N2") ?? "—")</td>
-                                <td class="text-end fw-bold @(net >= 0 ? "" : "text-danger")" style="@(net >= 0 ? "color:#0E4A9E" : "")">@(p?.NetResult.ToString("N2") ?? "—")</td>
+                                <td class="text-end text-gray-800">@(p?.TotalRevenue.ToString(Fmt.N) ?? "—")</td>
+                                <td class="text-end fw-bold text-danger">@(p?.TotalExpense.ToString(Fmt.N) ?? "—")</td>
+                                <td class="text-end fw-bold @(net >= 0 ? "" : "text-danger")" style="@(net >= 0 ? "color:#0E4A9E" : "")">@(p?.NetResult.ToString(Fmt.N) ?? "—")</td>
                                 <td class="text-center">
                                     @if (y.Status == "Closed")
                                     {
@@ -136,9 +163,9 @@
                         {
                             <tr>
                                 <td class="ps-9 fw-bold text-gray-900">@c.CloseDate.ToString("yyyy/MM/dd")</td>
-                                <td class="text-end text-gray-800">@c.TotalRevenue.ToString("N2")</td>
-                                <td class="text-end fw-bold text-danger">@c.TotalExpense.ToString("N2")</td>
-                                <td class="text-end fw-bold @(c.NetResult >= 0 ? "" : "text-danger")" style="@(c.NetResult >= 0 ? "color:#0E4A9E" : "")">@c.NetResult.ToString("N2")</td>
+                                <td class="text-end text-gray-800">@c.TotalRevenue.ToString(Fmt.N)</td>
+                                <td class="text-end fw-bold text-danger">@c.TotalExpense.ToString(Fmt.N)</td>
+                                <td class="text-end fw-bold @(c.NetResult >= 0 ? "" : "text-danger")" style="@(c.NetResult >= 0 ? "color:#0E4A9E" : "")">@c.NetResult.ToString(Fmt.N)</td>
                                 <td class="text-center"><span class="badge fw-bold" style="@(c.Status=="Closed"?"background:#f1f3f7;color:#7e8299;":"background:#E7F0FF;color:#0E4A9E;")">@(c.Status=="Closed"?Localizer["Closed"]:Localizer["Reopened"])</span></td>
                                 <td class="text-center pe-9">@if (c.JournalEntryId.HasValue) { <a href="@Url.Action("JournalEntry","Accounting", new { id = c.JournalEntryId })" class="btn btn-sm btn-icon" style="background:#E7F0FF;" title="@Localizer["Entry"]"><i class="ki-outline ki-eye fs-6" style="color:#0E4A9E;"></i></a> }</td>
                             </tr>

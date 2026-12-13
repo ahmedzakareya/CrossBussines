@@ -130,4 +130,16 @@
   <data name="Reason for reopening (required)" xml:space="preserve">
     <value>Reason for reopening (required)</value>
   </data>
+  <data name="Open this fiscal year with its 12 months and the adjustment period?" xml:space="preserve">
+    <value>Open this fiscal year with its 12 months and the adjustment period?</value>
+  </data>
+  <data name="Starts in year" xml:space="preserve">
+    <value>Starts in year</value>
+  </data>
+  <data name="First month" xml:space="preserve">
+    <value>First month</value>
+  </data>
+  <data name="Open fiscal year" xml:space="preserve">
+    <value>Open fiscal year</value>
+  </data>
 </root>

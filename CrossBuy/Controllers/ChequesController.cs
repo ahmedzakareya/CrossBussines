@@ -50,7 +50,7 @@ namespace CrossBuy.Controllers
 		{
 			ViewBag.Customers = (await _db.Customers.AsNoTracking().Where(c => c.CompanyID == co && c.IsActive).OrderBy(c => c.Name)
 				.Select(c => new { c.ID, c.Name, c.NameEn }).ToListAsync()).Select(c => (c.ID, IsAr || string.IsNullOrWhiteSpace(c.NameEn) ? c.Name : c.NameEn!)).ToList();
-			ViewBag.Banks = (await _db.Accounts.AsNoTracking().Where(a => a.CompanyID == co && a.IsPostable && a.IsActive && a.Code.StartsWith("1101")).OrderBy(a => a.Code)
+			ViewBag.Banks = (await _db.Accounts.AsNoTracking().Where(a => a.CompanyID == co && a.IsPostable && a.IsActive && a.CashFlowCategory == CrossBuy.BL.FinancialStatementService.CashCategory).OrderBy(a => a.Code)
 				.Select(a => new { a.ID, a.Code, a.Name, a.NameEn }).ToListAsync()).Select(a => (a.ID, a.Code + " · " + (IsAr || string.IsNullOrWhiteSpace(a.NameEn) ? a.Name : a.NameEn))).ToList();
 			ViewBag.HasHolding = await Svc.HoldingAccountIdAsync(co) != null;
 			ViewBag.Currency = await _db.Currencies.AsNoTracking().Where(c => c.ID == _db.Companies.Where(x => x.CompanyID == co).Select(x => x.DefaultCurrencyId).FirstOrDefault())

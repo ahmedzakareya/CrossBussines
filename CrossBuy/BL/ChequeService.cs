@@ -74,7 +74,7 @@ namespace CrossBuy.BL
 			if (c.Status != ReceiptCheque.InHand) return (false, "Only a cheque in hand can be cleared");
 			var rc = await _db.Receipts.FirstOrDefaultAsync(r => r.ID == c.ReceiptID && r.CompanyID == companyId, ct);
 			if (rc == null || rc.Status != "Posted") return (false, "The cheque's receipt voucher is not posted");
-			var bank = await _db.Accounts.AsNoTracking().FirstOrDefaultAsync(a => a.ID == bankAccountId && a.CompanyID == companyId && a.IsPostable && a.IsActive && a.Code.StartsWith("1101"), ct);
+			var bank = await _db.Accounts.AsNoTracking().FirstOrDefaultAsync(a => a.ID == bankAccountId && a.CompanyID == companyId && a.IsPostable && a.IsActive && a.CashFlowCategory == FinancialStatementService.CashCategory, ct);   // an account marked as cash or bank
 			if (bank == null) return (false, "Choose a cash or bank account");
 			var holding = await HoldingAccountIdAsync(companyId, ct);
 			if (holding == null) return (false, "The cheques-under-collection account (1106) is missing from the chart of accounts");

@@ -190,7 +190,7 @@ namespace CrossBuy.BL
 			// screen showed an opening balance of 1,874,703.09 where the posted ledger says
 			// 1,859,200.35 — overstated by 15,502.74 on this installation alone.
 			var cashIds = await _context.Accounts.AsNoTracking()
-				.Where(a => a.CompanyID == companyId && a.Code.StartsWith("1101")).Select(a => a.ID).ToListAsync(ct);
+				.Where(a => a.CompanyID == companyId && a.CashFlowCategory == FinancialStatementService.CashCategory).Select(a => a.ID).ToListAsync(ct);   // marked as cash, not a 1101 prefix
 			var openingCash = await (from l in _context.JournalEntryLines.AsNoTracking()
 									 join e in _context.JournalEntries.AsNoTracking() on l.JournalEntryId equals e.ID
 									 where e.CompanyID == companyId && e.Status == "Posted" && cashIds.Contains(l.AccountId)

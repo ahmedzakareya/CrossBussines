@@ -136,4 +136,7 @@
   <data name="Children" xml:space="preserve">
     <value>Children</value>
   </data>
+  <data name="Cash and cash equivalents" xml:space="preserve">
+    <value>Cash and cash equivalents</value>
+  </data>
 </root>

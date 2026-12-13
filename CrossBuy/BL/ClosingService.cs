@@ -34,7 +34,7 @@ namespace CrossBuy.BL
 		/// nothing else in the product ever wrote a FiscalYear -- so without this a company could post
 		/// only until its first year ran out.
 		/// </summary>
-		Task<(bool ok, string? error)> OpenYearAsync(int companyId, int year);
+		Task<(bool ok, string? error)> OpenYearAsync(int companyId, int year, int startMonth = 1);
 	}
 
 	public class ClosingService : IClosingService
@@ -64,38 +64,28 @@ namespace CrossBuy.BL
 		// a year that already exists for that company is refused rather than duplicated, so a double
 		// click cannot produce two overlapping calendars.
 		// =====================================================================================
-		public async Task<(bool ok, string? error)> OpenYearAsync(int companyId, int year)
+		public async Task<(bool ok, string? error)> OpenYearAsync(int companyId, int year, int startMonth = 1)
 		{
 			if (companyId <= 0) return (false, "No company resolved.");
 			if (year < 2000 || year > 2100) return (false, "That is not a sensible fiscal year.");
+			if (startMonth < 1 || startMonth > 12) return (false, "The first month of the fiscal year must be between 1 and 12.");
 
-			if (await _context.FiscalYears.AnyAsync(y => y.CompanyID == companyId && y.StartDate.Year == year))
-				return (false, $"The fiscal year {year} is already open for this company.");
+			// Any month may start the year (FiscalCalendar). The refusal is now an OVERLAP test, not "same
+			// calendar year": an April-March year and a January-December year can never coexist over the same days.
+			var start = FiscalCalendar.Start(year, startMonth);
+			var end = FiscalCalendar.End(year, startMonth);
+			var clash = await _context.FiscalYears.AsNoTracking()
+				.Where(y => y.CompanyID == companyId && y.StartDate <= end && y.EndDate >= start)
+				.Select(y => y.Name).FirstOrDefaultAsync();
+			if (clash != null) return (false, $"The fiscal year {clash} already covers part of {start:yyyy-MM-dd} – {end:yyyy-MM-dd}.");
 
-			var fy = new FiscalYear
-			{
-				CompanyID = companyId,
-				Name = year.ToString(),
-				StartDate = new DateTime(year, 1, 1),
-				EndDate = new DateTime(year, 12, 31),
-				Status = "Open",
-			};
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
+			var fy = FiscalCalendar.NewYear(companyId, year, startMonth);
 			_context.FiscalYears.Add(fy);
 			await _context.SaveChangesAsync();
-
-			for (byte m = 1; m <= 12; m++)
-			{
-				_context.FiscalPeriods.Add(new FiscalPeriod
-				{
-					FiscalYearId = fy.ID,
-					PeriodNo = m,
-					StartDate = new DateTime(year, m, 1),
-					EndDate = new DateTime(year, m, DateTime.DaysInMonth(year, m)),
-					Status = AccountingPeriodStatuses.Open,
-				});
-			}
+			_context.FiscalPeriods.AddRange(FiscalCalendar.Periods(fy));   // 12 months + the adjustment period 13
 			await _context.SaveChangesAsync();
-
+			await tx.CommitAsync();
 			return (true, null);
 		}
 

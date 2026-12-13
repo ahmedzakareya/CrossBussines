@@ -108,22 +108,22 @@
                                         <tr class="pr-row" data-search="@e.Name @e.NameEn @e.CostCenterName">
                                             <td class="fw-bold text-gray-900">@(isAr ? e.Name : DisplayName.Or(e.NameEn, e.Name))</td>
                                             <td class="text-muted">@(e.CostCenterName ?? "—")</td>
-                                            <td class="text-end text-gray-800">@e.Gross.ToString("N2")</td>
-                                            <td class="text-end text-muted">@e.SiEmployee.ToString("N2")</td>
-                                            <td class="text-end text-muted">@e.Tax.ToString("N2")</td>
-                                            <td class="text-end text-muted">@(e.LoanDeduction > 0 ? e.LoanDeduction.ToString("N2") : "—")</td>
-                                            <td class="text-end fw-bold text-gray-900">@e.Net.ToString("N2")</td>
+                                            <td class="text-end text-gray-800">@e.Gross.ToString(Fmt.N)</td>
+                                            <td class="text-end text-muted">@e.SiEmployee.ToString(Fmt.N)</td>
+                                            <td class="text-end text-muted">@e.Tax.ToString(Fmt.N)</td>
+                                            <td class="text-end text-muted">@(e.LoanDeduction > 0 ? e.LoanDeduction.ToString(Fmt.N) : "—")</td>
+                                            <td class="text-end fw-bold text-gray-900">@e.Net.ToString(Fmt.N)</td>
                                         </tr>
                                     }
                                 </tbody>
                                 <tfoot>
                                     <tr class="fw-bolder fs-6" style="background:#E7F0FF;border-top:2px solid #0E4A9E;">
                                         <td colspan="2" class="text-end text-primary">@Localizer["Totals"]</td>
-                                        <td class="text-end text-primary">@Model.TotalGross.ToString("N2")</td>
-                                        <td class="text-end text-primary">@Model.TotalSiEmployee.ToString("N2")</td>
-                                        <td class="text-end text-primary">@Model.TotalTax.ToString("N2")</td>
-                                        <td class="text-end text-primary">@Model.TotalLoanDeduction.ToString("N2")</td>
-                                        <td class="text-end text-primary">@Model.TotalNet.ToString("N2")</td>
+                                        <td class="text-end text-primary">@Model.TotalGross.ToString(Fmt.N)</td>
+                                        <td class="text-end text-primary">@Model.TotalSiEmployee.ToString(Fmt.N)</td>
+                                        <td class="text-end text-primary">@Model.TotalTax.ToString(Fmt.N)</td>
+                                        <td class="text-end text-primary">@Model.TotalLoanDeduction.ToString(Fmt.N)</td>
+                                        <td class="text-end text-primary">@Model.TotalNet.ToString(Fmt.N)</td>
                                     </tr>
                                 </tfoot>
                             </table>

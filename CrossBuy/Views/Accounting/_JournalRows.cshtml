@@ -23,7 +23,7 @@
         <td class="text-muted">@e.EntryDate.ToString("yyyy/MM/dd")</td>
         <td><span class="badge fw-bold" style="background:#f2f4f7;color:#475467;">@TypeText(e.JournalType)</span></td>
         <td class="text-gray-700">@desc(e)</td>
-        <td class="text-end fw-bold">@e.Total.ToString("N2")</td>
+        <td class="text-end fw-bold">@e.Total.ToString(Fmt.N)</td>
         <td class="text-center"><span class="badge fw-bold" style="@StatusStyle(e.Status)">@StatusText(e.Status)</span></td>
         <td class="text-center pe-4">
             <a href="@Url.Action("JournalEntry","Accounting", new { id = e.Id })" class="btn btn-sm btn-icon btn-light-primary me-1" title="@Localizer["Open"]"><i class="ki-outline ki-eye fs-6"></i></a>

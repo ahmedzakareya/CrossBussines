@@ -98,23 +98,23 @@
                 </p>
 
                 <div class="row mt-6">
-                    @{ string Raw(decimal v) => v.ToString("F2", System.Globalization.CultureInfo.InvariantCulture); }
+                    @{ string Raw(decimal v) => v.ToString(Fmt.F, System.Globalization.CultureInfo.InvariantCulture); }
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold text-gray-600 pb-1 px-2">@SR["Subtotal"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.SubTotal)" data-kt-countup-decimal-places="2">@Model.SubTotal.ToString("N2")</span>
+                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.SubTotal)" data-kt-countup-decimal-places="2">@Model.SubTotal.ToString(Fmt.N)</span>
                         </div>
                     </div>
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold text-info pb-1 px-2">@SR["Tax"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.TaxTotal)" data-kt-countup-decimal-places="2">@Model.TaxTotal.ToString("N2")</span>
+                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.TaxTotal)" data-kt-countup-decimal-places="2">@Model.TaxTotal.ToString(Fmt.N)</span>
                         </div>
                     </div>
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold text-primary pb-1 px-2">@SR["Total"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.GrandTotal)" data-kt-countup-decimal-places="2">@Model.GrandTotal.ToString("N2")</span>
+                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.GrandTotal)" data-kt-countup-decimal-places="2">@Model.GrandTotal.ToString(Fmt.N)</span>
                         </div>
                     </div>
                     @if (Model.DiscountTotal > 0)
@@ -122,7 +122,7 @@
                         <div class="col">
                             <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                                 <span class="fs-4 fw-semibold text-gray-600 pb-1 px-2">@Localizer["Total discount"]</span>
-                                <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.DiscountTotal)" data-kt-countup-decimal-places="2">@Model.DiscountTotal.ToString("N2")</span>
+                                <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.DiscountTotal)" data-kt-countup-decimal-places="2">@Model.DiscountTotal.ToString(Fmt.N)</span>
                             </div>
                         </div>
                     }
@@ -131,7 +131,7 @@
                         <div class="col">
                             <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                                 <span class="fs-4 fw-semibold @(fullySettled ? "text-success" : "text-danger") pb-1 px-2">@Localizer["Outstanding"]</span>
-                                <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(outstanding)" data-kt-countup-decimal-places="2">@outstanding.ToString("N2")</span>
+                                <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(outstanding)" data-kt-countup-decimal-places="2">@outstanding.ToString(Fmt.N)</span>
                             </div>
                         </div>
                     }
@@ -247,10 +247,10 @@
                                         @if (hasWh) { <td class="text-gray-700 fs-7">@(string.IsNullOrWhiteSpace(l.Warehouse) ? "—" : l.Warehouse)</td> }
                                         @if (hasCc) { <td class="text-gray-700 fs-7">@(string.IsNullOrWhiteSpace(l.CostCenter) ? "—" : l.CostCenter)</td> }
                                         <td class="text-end" style="border-inline-start:1px solid #eff2f5;">@l.Qty.ToString("0.##")</td>
-                                        <td class="text-end">@l.UnitPrice.ToString("N2")</td>
-                                        <td class="text-end @(l.Discount > 0 ? "text-gray-900" : "text-gray-300")">@(l.Discount > 0 ? l.Discount.ToString("N2") : "—")</td>
+                                        <td class="text-end">@l.UnitPrice.ToString(Fmt.N)</td>
+                                        <td class="text-end @(l.Discount > 0 ? "text-gray-900" : "text-gray-300")">@(l.Discount > 0 ? l.Discount.ToString(Fmt.N) : "—")</td>
                                         <td class="text-end text-muted">@l.TaxRate.ToString("0.##")</td>
-                                        <td class="text-end pe-4 fw-bold">@l.Total.ToString("N2")</td>
+                                        <td class="text-end pe-4 fw-bold">@l.Total.ToString(Fmt.N)</td>
                                     </tr>
                                 }
                             </tbody>
@@ -259,20 +259,20 @@
                                 {
                                     <tr class="fs-6 fw-semibold text-gray-700">
                                         <td colspan="@span" class="ps-4 text-end">@SR["Subtotal"]</td>
-                                        <td class="text-end pe-4">@Model.SubTotal.ToString("N2")</td>
+                                        <td class="text-end pe-4">@Model.SubTotal.ToString(Fmt.N)</td>
                                     </tr>
                                     @if (Model.DiscountTotal > 0)
                                     {
                                         <tr class="fs-6 fw-semibold text-gray-700">
                                             <td colspan="@span" class="ps-4 text-end">@SR["Discount"]</td>
-                                            <td class="text-end pe-4">@Model.DiscountTotal.ToString("N2")</td>
+                                            <td class="text-end pe-4">@Model.DiscountTotal.ToString(Fmt.N)</td>
                                         </tr>
                                     }
                                     @if (Model.TaxTotal > 0)
                                     {
                                         <tr class="fs-6 fw-semibold text-gray-700">
                                             <td colspan="@span" class="ps-4 text-end">@SR["Tax"]</td>
-                                            <td class="text-end pe-4">@Model.TaxTotal.ToString("N2")</td>
+                                            <td class="text-end pe-4">@Model.TaxTotal.ToString(Fmt.N)</td>
                                         </tr>
                                     }
                                 }
@@ -280,7 +280,7 @@
                                     <td colspan="@span" class="ps-4 text-end" style="color:#145DBF;">
                                         @SR["Total"]@if (!string.IsNullOrEmpty(Model.CurrencyCode)) { <span class="fs-7 ms-2">(@Model.CurrencyCode)</span> }
                                     </td>
-                                    <td class="text-end pe-4" style="color:#0E4A9E;">@Model.GrandTotal.ToString("N2")</td>
+                                    <td class="text-end pe-4" style="color:#0E4A9E;">@Model.GrandTotal.ToString(Fmt.N)</td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -316,7 +316,7 @@
                                         <td class="ps-4 text-muted">@r.Date.ToString("yyyy/MM/dd")</td>
                                         <td><a href="@r.Url" class="badge fw-bold fs-8" style="background:#E7F0FF;color:#145DBF;">@r.DocNo</a></td>
                                         <td class="text-gray-700">@r.Label</td>
-                                        <td class="text-end pe-4 fw-bold" style="border-inline-start:1px solid #eff2f5;">@r.Amount.ToString("N2")</td>
+                                        <td class="text-end pe-4 fw-bold" style="border-inline-start:1px solid #eff2f5;">@r.Amount.ToString(Fmt.N)</td>
                                     </tr>
                                 }
                             </tbody>
@@ -352,14 +352,14 @@
                                         <td class="ps-4 text-muted">@s.Date.ToString("yyyy/MM/dd")</td>
                                         <td><a href="@s.Url" class="badge fw-bold fs-8" style="background:#E7F0FF;color:#145DBF;">@s.DocNo</a></td>
                                         <td class="text-gray-700">@s.Kind</td>
-                                        <td class="text-end pe-4 fw-bold" style="border-inline-start:1px solid #eff2f5;">@s.Amount.ToString("N2")</td>
+                                        <td class="text-end pe-4 fw-bold" style="border-inline-start:1px solid #eff2f5;">@s.Amount.ToString(Fmt.N)</td>
                                     </tr>
                                 }
                             </tbody>
                             <tfoot>
                                 <tr class="fw-bolder fs-5" style="background:#E7F0FF;border-top:2px solid #0E4A9E;">
                                     <td colspan="3" class="ps-4 text-end" style="color:#145DBF;">@Localizer["Settled"]</td>
-                                    <td class="text-end pe-4" style="color:#0E4A9E;border-inline-start:1px solid #cfe7db;">@settled.ToString("N2")</td>
+                                    <td class="text-end pe-4" style="color:#0E4A9E;border-inline-start:1px solid #cfe7db;">@settled.ToString(Fmt.N)</td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -462,16 +462,16 @@
                                         @if (jHasCc) { <td class="text-gray-700 fs-7">@(string.IsNullOrWhiteSpace(l.CostCenter) ? "—" : l.CostCenter)</td> }
                                         @if (jHasPrj) { <td class="text-gray-700 fs-7">@(string.IsNullOrWhiteSpace(l.Project) ? "—" : l.Project)</td> }
                                         <td class="text-muted fs-7">@l.Note</td>
-                                        <td class="text-end fw-bold @(l.Debit > 0 ? "text-gray-900" : "text-gray-300")" style="border-inline-start:1px solid #eff2f5;">@(l.Debit > 0 ? l.Debit.ToString("N2") : "—")</td>
-                                        <td class="text-end pe-4 fw-bold @(l.Credit > 0 ? "text-gray-900" : "text-gray-300")">@(l.Credit > 0 ? l.Credit.ToString("N2") : "—")</td>
+                                        <td class="text-end fw-bold @(l.Debit > 0 ? "text-gray-900" : "text-gray-300")" style="border-inline-start:1px solid #eff2f5;">@(l.Debit > 0 ? l.Debit.ToString(Fmt.N) : "—")</td>
+                                        <td class="text-end pe-4 fw-bold @(l.Credit > 0 ? "text-gray-900" : "text-gray-300")">@(l.Credit > 0 ? l.Credit.ToString(Fmt.N) : "—")</td>
                                     </tr>
                                 }
                             </tbody>
                             <tfoot>
                                 <tr class="fw-bolder fs-5" style="background:#E7F0FF;border-top:2px solid #0E4A9E;">
                                     <td colspan="@jSpan" class="ps-4 text-end" style="color:#145DBF;">@SR["Total"]</td>
-                                    <td class="text-end" style="color:#0E4A9E;border-inline-start:1px solid #cfe7db;">@j.Total.ToString("N2")</td>
-                                    <td class="text-end pe-4" style="color:#0E4A9E;">@j.TotalCredit.ToString("N2")</td>
+                                    <td class="text-end" style="color:#0E4A9E;border-inline-start:1px solid #cfe7db;">@j.Total.ToString(Fmt.N)</td>
+                                    <td class="text-end pe-4" style="color:#0E4A9E;">@j.TotalCredit.ToString(Fmt.N)</td>
                                 </tr>
                             </tfoot>
                         </table>

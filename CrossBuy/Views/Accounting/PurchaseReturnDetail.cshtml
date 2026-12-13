@@ -6,7 +6,7 @@
     Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
     var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     var itemNames = ViewBag.ItemNames as Dictionary<int, string> ?? new();
-    string M(decimal v) => v.ToString("N2");
+    string M(decimal v) => v.ToString(Fmt.N);
     var ven = ViewBag.Vendor as Vendor;
 }
 <div class="d-flex flex-column flex-column-fluid">

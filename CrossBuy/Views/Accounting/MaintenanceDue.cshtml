@@ -25,7 +25,7 @@
                     <td class="text-muted fs-7">@r.Type</td>
                     <td>@if (overdue) { <span class="badge badge-light-danger fw-bold">@r.NextDueDate.ToString("yyyy-MM-dd")</span> } else { <span class="badge fw-bold" style="background:#E7F0FF;color:#145DBF;">@r.NextDueDate.ToString("yyyy-MM-dd")</span> }</td>
                     <td class="text-center @(overdue ? "text-danger fw-bold" : "text-muted")">@(overdue ? Localizer["overdue "].Value + (-r.DaysLeft) : r.DaysLeft.ToString())</td>
-                    <td class="text-end @(r.EstimatedCost.HasValue ? "fw-bold text-gray-900" : "text-gray-300")">@(r.EstimatedCost.HasValue ? r.EstimatedCost.Value.ToString("N2") : "—")</td>
+                    <td class="text-end @(r.EstimatedCost.HasValue ? "fw-bold text-gray-900" : "text-gray-300")">@(r.EstimatedCost.HasValue ? r.EstimatedCost.Value.ToString(Fmt.N) : "—")</td>
                     <td class="text-end"><a href="@Url.Action("FixedAssetDetail","Accounting", new { id = r.AssetId })" class="btn btn-sm" style="background:#E7F0FF;color:#0E4A9E;">@Localizer["Open asset"]</a></td>
                 </tr>
             }

@@ -283,8 +283,8 @@
             var tr = document.createElement('tr');
             tr.innerHTML =
                 '<td><select class="form-select form-select-solid acc">' + accountOptions() + '</select></td>' +
-                '<td><input type="number" step="0.01" min="0" class="form-control form-control-solid text-end dr" value="0"></td>' +
-                '<td><input type="number" step="0.01" min="0" class="form-control form-control-solid text-end cr" value="0"></td>' +
+                '<td><input type="number" step="@Fmt.Step" min="0" class="form-control form-control-solid text-end dr" value="0"></td>' +
+                '<td><input type="number" step="@Fmt.Step" min="0" class="form-control form-control-solid text-end cr" value="0"></td>' +
                 '<td><select class="form-select form-select-solid cc">' + ccOptions() + '</select></td>' +
                 '<td><select class="form-select form-select-solid prj">' + prjOptions() + '</select></td>' +
                 '<td><input type="text" class="form-control form-control-solid desc"></td>' +
@@ -299,12 +299,12 @@
                 var cr = parseFloat(tr.querySelector('.cr').value) || 0;
                 d += dr; c += cr;
             });
-            document.getElementById('totD').textContent = d.toFixed(2);
-            document.getElementById('totC').textContent = c.toFixed(2);
+            document.getElementById('totD').textContent = d.toFixed(@Fmt.Decimals);
+            document.getElementById('totC').textContent = c.toFixed(@Fmt.Decimals);
             var pill = document.getElementById('balPill');
             var balanced = Math.abs(d - c) < 0.005 && d > 0;
             pill.className = 'badge fs-7 badge-light-' + (balanced ? 'success' : 'danger');
-            pill.textContent = balanced ? '@Localizer["Balanced ✓"]' : ('@Localizer["Diff:"] ' + (d - c).toFixed(2));
+            pill.textContent = balanced ? '@Localizer["Balanced ✓"]' : ('@Localizer["Diff:"] ' + (d - c).toFixed(@Fmt.Decimals));
             /* The button is NOT disabled. While a cell is mid-edit the totals are stale, and a disabled
                button takes no mousedown — so it never commits the cell and never submits, and the press
                does nothing at all with nothing said. submitJe refuses instead, and says why. */
@@ -359,7 +359,7 @@
                very thing that balances the entry. */
             if (typeof XL !== 'undefined' && XL.on) xlStatus(); else recalc();
             if (!JE_BALANCED) {
-                var why = '@Localizer["The entry is not balanced"]' + ' — ' + '@Localizer["Diff:"] ' + JE_DIFF.toFixed(2);
+                var why = '@Localizer["The entry is not balanced"]' + ' — ' + '@Localizer["Diff:"] ' + JE_DIFF.toFixed(@Fmt.Decimals);
                 if (window.CB && CB.toast) CB.toast.error(why); else alert(why);
                 return;
             }
@@ -423,7 +423,7 @@
         }
         function xlFmt(n) {
             var x = parseFloat(n); if (isNaN(x)) return String(n);
-            return x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return x.toLocaleString('en-US', { minimumFractionDigits: @Fmt.Decimals, maximumFractionDigits: @Fmt.Decimals });
         }
 
         /* Arabic-Indic digits, thousands separators and a stray currency sign all arrive by paste
@@ -483,10 +483,10 @@
             var t = String(text == null ? '' : text).trim();
             if (t === '') return '';
             if (t.charAt(0) === '=' || t.charAt(0) === '+') {
-                try { var v = xlEval(xlExpand(xlClean(t.substring(1)))); return isFinite(v) ? String(Math.round(v * 100) / 100) : ''; }
+                try { var v = xlEval(xlExpand(xlClean(t.substring(1)))); return isFinite(v) ? String(Math.round(v * Math.pow(10, @Fmt.Decimals)) / Math.pow(10, @Fmt.Decimals)) : ''; }
                 catch (e) { return ''; }
             }
-            var n = parseFloat(xlClean(t)); return isNaN(n) ? '' : String(Math.round(n * 100) / 100);
+            var n = parseFloat(xlClean(t)); return isNaN(n) ? '' : String(Math.round(n * Math.pow(10, @Fmt.Decimals)) / Math.pow(10, @Fmt.Decimals));
         }
 
         /* --- lookups: exact code, then the whole label, then a code prefix, then a name contains -- */
@@ -606,11 +606,11 @@
                 '<span class="' + (balanced ? 'xl-ok' : 'xl-bad') + '">' + xlEsc(balanced ? BALTXT : DIFFTXT + ' ' + xlFmt(d - cr)) + '</span>';
             /* One source for the balance: the footer and the Post button read the same numbers
                whichever mode drew them. */
-            document.getElementById('totD').textContent = d.toFixed(2);
-            document.getElementById('totC').textContent = cr.toFixed(2);
+            document.getElementById('totD').textContent = d.toFixed(@Fmt.Decimals);
+            document.getElementById('totC').textContent = cr.toFixed(@Fmt.Decimals);
             var pill = document.getElementById('balPill');
             pill.className = 'badge fs-7 badge-light-' + (balanced ? 'success' : 'danger');
-            pill.textContent = balanced ? BALTXT : (DIFFTXT + ' ' + (d - cr).toFixed(2));
+            pill.textContent = balanced ? BALTXT : (DIFFTXT + ' ' + (d - cr).toFixed(@Fmt.Decimals));
             JE_BALANCED = balanced; JE_DIFF = d - cr;
         }
 

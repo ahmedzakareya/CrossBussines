@@ -23,9 +23,9 @@
                 @foreach (var r in Model) {
                     <tr class="r" data-s="@r.PeriodStart.ToString("yyyy/MM/dd") @r.PeriodEnd.ToString("yyyy/MM/dd")">
                         <td class="fw-bold text-gray-900">@r.PeriodStart.ToString("yyyy/MM/dd") — @r.PeriodEnd.ToString("yyyy/MM/dd")</td>
-                        <td class="text-end fw-bold text-gray-900">@r.OutputVat.ToString("N2")</td>
-                        <td class="text-end text-muted">@r.InputVat.ToString("N2")</td>
-                        <td class="text-end fw-bold @(r.NetDue>=0?"text-danger":"text-primary")">@r.NetDue.ToString("N2")</td>
+                        <td class="text-end fw-bold text-gray-900">@r.OutputVat.ToString(Fmt.N)</td>
+                        <td class="text-end text-muted">@r.InputVat.ToString(Fmt.N)</td>
+                        <td class="text-end fw-bold @(r.NetDue>=0?"text-danger":"text-primary")">@r.NetDue.ToString(Fmt.N)</td>
                         <td class="text-center">@if (r.Status=="Settled") { <span class="badge badge-light-primary fw-bold">@Localizer["Settled"]</span> } else { <span class="badge fw-bold" style="background:#f1f3f7;color:#7e8299;">@Localizer["Filed"]</span> }</td>
                         <td class="text-center"><a href="@Url.Action("VatReturnDetail","Accounting", new { id = r.ID })" class="btn btn-sm btn-icon btn-light-primary" title="@Localizer["Open"]"><i class="ki-outline ki-eye fs-6"></i></a></td>
                     </tr>

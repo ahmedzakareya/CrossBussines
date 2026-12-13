@@ -135,7 +135,7 @@
     function M() { if (!modal) modal = new bootstrap.Modal(el); return modal; }
     function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
         return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-    function num(v) { return (parseFloat(v) || 0).toFixed(2); }
+    function num(v) { return (parseFloat(v) || 0).toFixed(@Fmt.Decimals); }
 
     // A Latin invoice number or a figure inside an Arabic sentence reverses without isolation.
     function bidi(s) { return '<bdi>' + esc(s) + '</bdi>'; }

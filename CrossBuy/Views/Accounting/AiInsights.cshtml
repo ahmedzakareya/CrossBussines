@@ -5,7 +5,7 @@
 @{
     Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
-    string Money(decimal v) => v.ToString("N2");
+    string Money(decimal v) => v.ToString(Fmt.N);
     string R(CrossBuy.ViewModel.Ai.AiReason r) => isAr ? r.Ar : r.En;
     string ClassBadge(string? c) => c switch { "stockout" => "danger", "reorder" => "warning", "slow" => "secondary", _ => "light" };
     string SevBadge(string? s) => s switch { "high" => "danger", "medium" => "warning", "low" => "secondary", _ => "light" };

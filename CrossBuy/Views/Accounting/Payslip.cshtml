@@ -4,7 +4,7 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @{
     Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
-    string M(decimal v) => v.ToString("N2");
+    string M(decimal v) => v.ToString(Fmt.N);
     ViewData["Title"] = Localizer["Payslip"].Value;
     var earnings = Model.BaseSalary + Model.Allowances + Model.OvertimePay;
     var deductions = Model.SiEmployee + Model.Tax + Model.LatePenalty + Model.AbsencePenalty;

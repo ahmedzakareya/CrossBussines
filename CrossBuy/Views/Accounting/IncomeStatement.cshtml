@@ -38,24 +38,24 @@
                 <h2 class="mb-2">@Localizer["Income Statement"]</h2>
                 <p class="fs-6 fw-semibold text-gray-600 py-1 m-0">@Localizer["For the period"] @from.ToString("yyyy/MM/dd") &mdash; @Localizer["to"] @to.ToString("yyyy/MM/dd")</p>
 
-                @{ string Raw(decimal v) => v.ToString("F2", System.Globalization.CultureInfo.InvariantCulture); }
+                @{ string Raw(decimal v) => v.ToString(Fmt.F, System.Globalization.CultureInfo.InvariantCulture); }
                 <div class="row mt-6">
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold text-info pb-1 px-2">@Localizer["Total Revenue"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.Revenue.Total)" data-kt-countup-decimal-places="2">@Model.Revenue.Total.ToString("N2")</span>
+                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.Revenue.Total)" data-kt-countup-decimal-places="2">@Model.Revenue.Total.ToString(Fmt.N)</span>
                         </div>
                     </div>
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold text-danger pb-1 px-2">@Localizer["Total Expenses"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.Expenses.Total)" data-kt-countup-decimal-places="2">@Model.Expenses.Total.ToString("N2")</span>
+                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.Expenses.Total)" data-kt-countup-decimal-places="2">@Model.Expenses.Total.ToString(Fmt.N)</span>
                         </div>
                     </div>
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold pb-1 px-2 @(profit?"":"text-danger")" style="@(profit?"color:#0E4A9E":"")">@(profit ? Localizer["Net Profit"] : Localizer["Net Loss"])</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.NetProfit)" data-kt-countup-decimal-places="2">@Model.NetProfit.ToString("N2")</span>
+                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.NetProfit)" data-kt-countup-decimal-places="2">@Model.NetProfit.ToString(Fmt.N)</span>
                         </div>
                     </div>
                 </div>
@@ -69,7 +69,7 @@
                                 <h4 class="text-gray-900 fw-bold mb-1">@SR["The period achieved a net profit"]</h4>
                                 <div class="fs-6 text-gray-700">@SR["Net profit detail"]</div>
                             </div>
-                            <span class="badge fs-7 fw-bold px-4 py-2 flex-shrink-0" style="background:#0E4A9E;color:#fff;"><i class="ki-outline ki-arrow-up fs-6 text-white me-1"></i>@SR["Profit"]: @Model.NetProfit.ToString("N2")</span>
+                            <span class="badge fs-7 fw-bold px-4 py-2 flex-shrink-0" style="background:#0E4A9E;color:#fff;"><i class="ki-outline ki-arrow-up fs-6 text-white me-1"></i>@SR["Profit"]: @Model.NetProfit.ToString(Fmt.N)</span>
                         </div>
                     </div>
                 }
@@ -82,7 +82,7 @@
                                 <h4 class="text-gray-900 fw-bold mb-1">@SR["The period incurred a net loss"]</h4>
                                 <div class="fs-6 text-gray-700">@SR["Net loss detail"]</div>
                             </div>
-                            <span class="badge badge-danger fs-7 fw-bold px-4 py-2 flex-shrink-0"><i class="ki-outline ki-arrow-down fs-6 text-white me-1"></i>@SR["Loss"]: @Math.Abs(Model.NetProfit).ToString("N2")</span>
+                            <span class="badge badge-danger fs-7 fw-bold px-4 py-2 flex-shrink-0"><i class="ki-outline ki-arrow-down fs-6 text-white me-1"></i>@SR["Loss"]: @Math.Abs(Model.NetProfit).ToString(Fmt.N)</span>
                         </div>
                     </div>
                 }
@@ -105,26 +105,26 @@
                             {
                                 <tr>
                                     <td class="ps-9"><span class="badge fs-8 fw-bold me-2" style="background:#E7F0FF;color:#145DBF;">@l.Code</span>@(isAr ? l.NameAr : DisplayName.Or(l.NameEn, l.NameAr))</td>
-                                    <td class="text-end pe-9 text-gray-900 fw-bold">@l.Amount.ToString("N2")</td>
+                                    <td class="text-end pe-9 text-gray-900 fw-bold">@l.Amount.ToString(Fmt.N)</td>
                                 </tr>
                             }
                             @if (Model.Revenue.Lines.Count == 0) { <tr><td class="ps-9 text-muted">@Localizer["No revenue"]</td><td class="text-end pe-9 text-muted">0.00</td></tr> }
-                            <tr style="border-top:1px solid #e9edf2;"><td class="ps-9 fw-bold text-gray-600">@Localizer["Total Revenue"]</td><td class="text-end pe-9 fw-bold text-gray-800">@Model.Revenue.Total.ToString("N2")</td></tr>
+                            <tr style="border-top:1px solid #e9edf2;"><td class="ps-9 fw-bold text-gray-600">@Localizer["Total Revenue"]</td><td class="text-end pe-9 fw-bold text-gray-800">@Model.Revenue.Total.ToString(Fmt.N)</td></tr>
 
                             <tr><td colspan="2" class="ps-9 py-3 fw-bold text-gray-800 fs-6" style="background:#f4f6f8;">@Localizer["Expenses"]</td></tr>
                             @foreach (var l in Model.Expenses.Lines)
                             {
                                 <tr>
                                     <td class="ps-9"><span class="badge fs-8 fw-bold me-2" style="background:#E7F0FF;color:#145DBF;">@l.Code</span>@(isAr ? l.NameAr : DisplayName.Or(l.NameEn, l.NameAr))</td>
-                                    <td class="text-end pe-9 text-gray-900 fw-bold">(@l.Amount.ToString("N2"))</td>
+                                    <td class="text-end pe-9 text-gray-900 fw-bold">(@l.Amount.ToString(Fmt.N))</td>
                                 </tr>
                             }
                             @if (Model.Expenses.Lines.Count == 0) { <tr><td class="ps-9 text-muted">@Localizer["No expenses"]</td><td class="text-end pe-9 text-muted">0.00</td></tr> }
-                            <tr style="border-top:1px solid #e9edf2;"><td class="ps-9 fw-bold text-gray-600">@Localizer["Total Expenses"]</td><td class="text-end pe-9 fw-bold text-gray-800">(@Model.Expenses.Total.ToString("N2"))</td></tr>
+                            <tr style="border-top:1px solid #e9edf2;"><td class="ps-9 fw-bold text-gray-600">@Localizer["Total Expenses"]</td><td class="text-end pe-9 fw-bold text-gray-800">(@Model.Expenses.Total.ToString(Fmt.N))</td></tr>
 
                             <tr style="@(profit?"background:#E7F0FF":"")" class="@(profit?"":"bg-light-danger")">
                                 <td class="ps-9 fw-bold fs-5 text-gray-900">@(profit ? Localizer["Net Profit"] : Localizer["Net Loss"])</td>
-                                <td class="text-end pe-9 fw-bolder fs-4" style="@(profit?"color:#0E4A9E":"")"><span class="@(profit?"":"text-danger")">@Model.NetProfit.ToString("N2")</span></td>
+                                <td class="text-end pe-9 fw-bolder fs-4" style="@(profit?"color:#0E4A9E":"")"><span class="@(profit?"":"text-danger")">@Model.NetProfit.ToString(Fmt.N)</span></td>
                             </tr>
                         </tbody>
                     </table>

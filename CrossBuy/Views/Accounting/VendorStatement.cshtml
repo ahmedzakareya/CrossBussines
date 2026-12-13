@@ -52,30 +52,30 @@
                         <span>@Localizer["Whole history"]</span>
                     }
                 </p>
-                @{ string Raw(decimal v) => v.ToString("F2", System.Globalization.CultureInfo.InvariantCulture); }
+                @{ string Raw(decimal v) => v.ToString(Fmt.F, System.Globalization.CultureInfo.InvariantCulture); }
                 <div class="row mt-6">
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold text-gray-600 pb-1 px-2">@SR["Opening balance"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(-Model.Opening)" data-kt-countup-decimal-places="2">@((-Model.Opening).ToString("N2"))</span>
+                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(-Model.Opening)" data-kt-countup-decimal-places="2">@((-Model.Opening).ToString(Fmt.N))</span>
                         </div>
                     </div>
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold text-info pb-1 px-2">@SR["Debit"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.TotalDebit)" data-kt-countup-decimal-places="2">@Model.TotalDebit.ToString("N2")</span>
+                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.TotalDebit)" data-kt-countup-decimal-places="2">@Model.TotalDebit.ToString(Fmt.N)</span>
                         </div>
                     </div>
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold text-primary pb-1 px-2">@SR["Credit"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.TotalCredit)" data-kt-countup-decimal-places="2">@Model.TotalCredit.ToString("N2")</span>
+                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.TotalCredit)" data-kt-countup-decimal-places="2">@Model.TotalCredit.ToString(Fmt.N)</span>
                         </div>
                     </div>
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold @(settled ? "text-success" : "text-danger") pb-1 px-2">@SR["Closing balance"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(-Model.Closing)" data-kt-countup-decimal-places="2">@((-Model.Closing).ToString("N2"))</span>
+                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(-Model.Closing)" data-kt-countup-decimal-places="2">@((-Model.Closing).ToString(Fmt.N))</span>
                         </div>
                     </div>
                 </div>
@@ -104,7 +104,7 @@
                                 <h4 class="text-gray-900 fw-bold mb-1">@owedLabel</h4>
                                 <div class="fs-6 text-gray-700">@Localizer["This is the balance after every posted document in the period. Open the documents below to see what makes it up."]</div>
                             </div>
-                            <span class="badge fs-7 fw-bold px-4 py-2 flex-shrink-0" style="background:#0E4A9E;color:#fff;">@((-Model.Closing).ToString("N2"))</span>
+                            <span class="badge fs-7 fw-bold px-4 py-2 flex-shrink-0" style="background:#0E4A9E;color:#fff;">@((-Model.Closing).ToString(Fmt.N))</span>
                         </div>
                     </div>
                 }
@@ -164,7 +164,7 @@
                                 <td colspan="3" class="fw-bold text-gray-700">@(Model.Page > 1 ? Localizer["Carried forward"].Value : SR["Opening balance"].Value)</td>
                                 <td class="text-end text-gray-300" style="border-inline-start:1px solid #eff2f5;">—</td>
                                 <td class="text-end text-gray-300">—</td>
-                                <td class="text-end pe-4 fw-bold text-gray-900">@((-Model.CarriedForward).ToString("N2"))</td>
+                                <td class="text-end pe-4 fw-bold text-gray-900">@((-Model.CarriedForward).ToString(Fmt.N))</td>
                             </tr>
                             @foreach (var r in Model.Rows)
                             {
@@ -182,9 +182,9 @@
                                         }
                                     </td>
                                     <td class="text-gray-700 fs-7">@r.Note</td>
-                                    <td class="text-end fw-bold @(r.Debit > 0 ? "text-gray-900" : "text-gray-300")" style="border-inline-start:1px solid #eff2f5;">@(r.Debit > 0 ? r.Debit.ToString("N2") : "—")</td>
-                                    <td class="text-end fw-bold @(r.Credit > 0 ? "text-gray-900" : "text-gray-300")">@(r.Credit > 0 ? r.Credit.ToString("N2") : "—")</td>
-                                    <td class="text-end pe-4 fw-bold text-gray-900">@((-r.Balance).ToString("N2"))</td>
+                                    <td class="text-end fw-bold @(r.Debit > 0 ? "text-gray-900" : "text-gray-300")" style="border-inline-start:1px solid #eff2f5;">@(r.Debit > 0 ? r.Debit.ToString(Fmt.N) : "—")</td>
+                                    <td class="text-end fw-bold @(r.Credit > 0 ? "text-gray-900" : "text-gray-300")">@(r.Credit > 0 ? r.Credit.ToString(Fmt.N) : "—")</td>
+                                    <td class="text-end pe-4 fw-bold text-gray-900">@((-r.Balance).ToString(Fmt.N))</td>
                                 </tr>
                             }
                         </tbody>
@@ -193,9 +193,9 @@
                                changed with the page number would stop the statement being reconcilable. *@
                             <tr class="fw-bolder fs-5" style="background:#E7F0FF;border-top:2px solid #0E4A9E;">
                                 <td colspan="4" class="ps-4 text-end" style="color:#145DBF;">@SR["Total"] <span class="fw-normal fs-8">(@Localizer["whole period"])</span></td>
-                                <td class="text-end" style="color:#0E4A9E;border-inline-start:1px solid #cfe7db;">@Model.TotalDebit.ToString("N2")</td>
-                                <td class="text-end" style="color:#0E4A9E;">@Model.TotalCredit.ToString("N2")</td>
-                                <td class="text-end pe-4" style="color:#0E4A9E;">@((-Model.Closing).ToString("N2"))</td>
+                                <td class="text-end" style="color:#0E4A9E;border-inline-start:1px solid #cfe7db;">@Model.TotalDebit.ToString(Fmt.N)</td>
+                                <td class="text-end" style="color:#0E4A9E;">@Model.TotalCredit.ToString(Fmt.N)</td>
+                                <td class="text-end pe-4" style="color:#0E4A9E;">@((-Model.Closing).ToString(Fmt.N))</td>
                             </tr>
                         </tfoot>
                     </table>

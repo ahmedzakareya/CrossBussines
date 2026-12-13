@@ -25,7 +25,7 @@
                         <td class="fw-bold text-gray-800">@r.PeriodDate.ToString("yyyy/MM")</td>
                         <td class="text-muted">@r.RunDate.ToString("yyyy/MM/dd")</td>
                         <td class="text-center">@r.AssetCount</td>
-                        <td class="text-end fw-bold">@r.TotalAmount.ToString("N2")</td>
+                        <td class="text-end fw-bold">@r.TotalAmount.ToString(Fmt.N)</td>
                         <td class="text-center"><span class="badge fw-bold" style="background:#E7F0FF;color:#0E4A9E;">@r.Status</span></td>
                         <td class="text-center"><a href="@Url.Action("DepreciationRunDetail","Accounting", new { id = r.ID })" class="btn btn-sm btn-icon" style="background:#E7F0FF;" title="@Localizer["Open"]"><i class="ki-outline ki-eye fs-6" style="color:#0E4A9E;"></i></a></td>
                     </tr>

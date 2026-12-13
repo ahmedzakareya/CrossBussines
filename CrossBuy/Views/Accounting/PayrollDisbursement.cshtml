@@ -6,7 +6,7 @@
     int y = ViewBag.Year, m = ViewBag.Month;
     var sources = ViewBag.PaySources as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
     var ci = System.Globalization.CultureInfo.InvariantCulture;
-    string Money(decimal v) => v.ToString("#,##0.00", ci);
+    string Money(decimal v) => v.ToString(Fmt.Pattern, ci);
     var months = new[] { "", Localizer["Jan"].Value, Localizer["Feb"].Value, Localizer["Mar"].Value, Localizer["Apr"].Value, Localizer["May"].Value, Localizer["Jun"].Value, Localizer["Jul"].Value, Localizer["Aug"].Value, Localizer["Sep"].Value, Localizer["Oct"].Value, Localizer["Nov"].Value, Localizer["Dec"].Value };
 }
 <div class="d-flex flex-column flex-column-fluid">

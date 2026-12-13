@@ -3198,7 +3198,7 @@ namespace CrossBuy.Controllers
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
-			var f = from ?? new DateTime(DateTime.Today.Year, 1, 1);
+			var f = from ?? await FiscalCalendar.YearStartAsync(_context, co, DateTime.Today);   // the fiscal year to date, not 1 January
 			var t = to ?? DateTime.Today;
 			ViewBag.From = f; ViewBag.To = t;
 			return View(await _statements.IncomeStatementAsync(co, f, t));
@@ -3219,7 +3219,7 @@ namespace CrossBuy.Controllers
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
-			var f = from ?? new DateTime(DateTime.Today.Year, 1, 1);
+			var f = from ?? await FiscalCalendar.YearStartAsync(_context, co, DateTime.Today);   // the fiscal year to date, not 1 January
 			var t = to ?? DateTime.Today;
 			ViewBag.From = f; ViewBag.To = t;
 			return View(await _statements.CashFlowAsync(co, f, t));
@@ -3237,6 +3237,12 @@ namespace CrossBuy.Controllers
 			var previews = new Dictionary<int, YearClosePreview>();
 			foreach (var y in years) previews[y.ID] = await _closing.PreviewAsync(co, y.ID);
 			ViewBag.Previews = previews;
+			// The "open the next year" form starts where the calendar left off: the month after the latest
+			// year ends (April for an April-March company) and the year that month falls in.
+			var nextMonth = await FiscalCalendar.NextStartMonthAsync(_context, co);
+			var lastEnd = years.Count == 0 ? (DateTime?)null : years.Max(y => y.EndDate);
+			ViewBag.NextStartMonth = nextMonth;
+			ViewBag.NextYear = lastEnd.HasValue ? lastEnd.Value.AddDays(1).Year : DateTime.Today.Year;
 			return View(years);
 		}
 
@@ -3268,12 +3274,14 @@ namespace CrossBuy.Controllers
 		// from the server rather than the form.
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("manage")]
-		public async Task<IActionResult> OpenYear(int year)
+		public async Task<IActionResult> OpenYear(int year, int startMonth = 1)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
-			var (ok, err) = await _closing.OpenYearAsync(co, year);
-			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The fiscal year was opened"].Value : err;
+			var (ok, err) = await _closing.OpenYearAsync(co, year, startMonth);
+			// A refusal (overlap, bad month) belongs to the form: it is shown under the year field.
+			if (ok) TempData["AccMsg"] = L["The fiscal year was opened"].Value;
+			else TempData["OpenYearErr"] = L[err ?? ""].Value;
 			return RedirectToAction(nameof(YearEndClose));
 		}
 

@@ -55,9 +55,20 @@ namespace CrossBuy.BL
 				.Where(p => yearIds.Contains(p.FiscalYearId) && p.StartDate <= d && p.EndDate >= d)
 				.ToListAsync();
 
-			// prefer the monthly period (1..12) over the adjustment period (13)
-			return matches.OrderBy(p => p.PeriodNo).FirstOrDefault(p => p.PeriodNo <= 12)
-				?? matches.FirstOrDefault();
+			// The monthly period (1..12) takes the entry while it is open. Once the last month is closed, an
+			// entry dated on the year's last day goes to the ADJUSTMENT period (13) if that one is still open -
+			// the auditor's year-end entries. Otherwise the monthly period is returned, so the caller refuses
+			// with "the period is closed" rather than "no period".
+			return Choose(matches);
+		}
+
+		/// Which of the periods covering one date takes an entry (see ResolveAsync). Pure, so it is tested alone.
+		public static FiscalPeriod? Choose(IReadOnlyList<FiscalPeriod> matches)
+		{
+			var monthly = matches.OrderBy(p => p.PeriodNo).FirstOrDefault(p => p.PeriodNo <= 12);
+			if (monthly != null && !AccountingPeriodStatuses.BlocksPosting(monthly.Status)) return monthly;
+			var adjustment = matches.FirstOrDefault(p => p.PeriodNo == FiscalCalendar.AdjustmentPeriodNo && !AccountingPeriodStatuses.BlocksPosting(p.Status));
+			return adjustment ?? monthly ?? matches.FirstOrDefault();
 		}
 
 		public async Task<List<FiscalPeriodRow>> ListAsync(int companyId)

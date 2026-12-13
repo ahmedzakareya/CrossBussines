@@ -7,6 +7,10 @@
     var from = (DateTime)ViewBag.From; var to = (DateTime)ViewBag.To;
     var up = Model.NetChange >= 0;
     var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string Raw(decimal v) => v.ToString("F" + Model.Decimals, System.Globalization.CultureInfo.InvariantCulture);
+    var nf = "N" + Model.Decimals;   // the functional currency's decimals (KWD 3), never a fixed 2
+    string Nm(CashFlowLine l) => isAr ? l.NameAr : (string.IsNullOrWhiteSpace(l.NameEn) ? l.NameAr : l.NameEn);
+    string Cls(decimal v) => v >= 0 ? "" : "text-danger";
 }
 <div class="d-flex flex-column flex-column-fluid">
     <!--begin::Toolbar-->
@@ -32,30 +36,42 @@
 
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
 
+        @if (Model.NoCashAccounts)
+        {
+            @* No cash account: say so and show nothing, rather than a statement of zeros. *@
+            <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+                <i class="ki-outline ki-information-5 fs-2tx me-4" style="color:#0E4A9E;"></i>
+                <div class="fw-semibold">
+                    <div class="fs-6 fw-bold text-gray-900">@Localizer["No account is marked as cash"]</div>
+                    <div class="fs-7 text-gray-700">@Localizer["In the chart of accounts, set the cash-flow category of each cash and bank account to «Cash and cash equivalents»."] <a href="@Url.Action("ChartOfAccounts","Accounting")">@Localizer["Chart of accounts"]</a></div>
+                </div>
+            </div>
+        }
+        else
+        {
         <!--begin::Summary card-->
         <div class="card mb-5 mb-xl-10">
             <div class="card-body py-10">
                 <h2 class="mb-2">@Localizer["Cash Flow Statement"]</h2>
                 <p class="fs-6 fw-semibold text-gray-600 py-1 m-0">@Localizer["For the period"] @from.ToString("yyyy/MM/dd") &mdash; @Localizer["to"] @to.ToString("yyyy/MM/dd")</p>
 
-                @{ string Raw(decimal v) => v.ToString("F2", System.Globalization.CultureInfo.InvariantCulture); }
                 <div class="row mt-6">
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold text-info pb-1 px-2">@Localizer["Cash at beginning"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.BeginningCash)" data-kt-countup-decimal-places="2">@Model.BeginningCash.ToString("N2")</span>
+                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.BeginningCash)" data-kt-countup-decimal-places="@Model.Decimals">@Model.BeginningCash.ToString(nf)</span>
                         </div>
                     </div>
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold pb-1 px-2 @(up?"":"text-danger")" style="@(up?"color:#0E4A9E":"")">@Localizer["Net change in cash"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.NetChange)" data-kt-countup-decimal-places="2">@Model.NetChange.ToString("N2")</span>
+                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.NetChange)" data-kt-countup-decimal-places="@Model.Decimals">@Model.NetChange.ToString(nf)</span>
                         </div>
                     </div>
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold text-primary pb-1 px-2">@Localizer["Cash at end of period"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.EndingCash)" data-kt-countup-decimal-places="2">@Model.EndingCash.ToString("N2")</span>
+                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.EndingCash)" data-kt-countup-decimal-places="@Model.Decimals">@Model.EndingCash.ToString(nf)</span>
                         </div>
                     </div>
                 </div>
@@ -69,7 +85,7 @@
                                 <h4 class="text-gray-900 fw-bold mb-1">@SR["Net cash increased"]</h4>
                                 <div class="fs-6 text-gray-700">@SR["Cash increase detail"]</div>
                             </div>
-                            <span class="badge fs-7 fw-bold px-4 py-2 flex-shrink-0" style="background:#0E4A9E;color:#fff;"><i class="ki-outline ki-arrow-up fs-6 text-white me-1"></i>@SR["Net change"]: @Model.NetChange.ToString("N2")</span>
+                            <span class="badge fs-7 fw-bold px-4 py-2 flex-shrink-0" style="background:#0E4A9E;color:#fff;"><i class="ki-outline ki-arrow-up fs-6 text-white me-1"></i>@SR["Net change"]: @Model.NetChange.ToString(nf)</span>
                         </div>
                     </div>
                 }
@@ -82,7 +98,7 @@
                                 <h4 class="text-gray-900 fw-bold mb-1">@SR["Net cash decreased"]</h4>
                                 <div class="fs-6 text-gray-700">@SR["Cash decrease detail"]</div>
                             </div>
-                            <span class="badge badge-danger fs-7 fw-bold px-4 py-2 flex-shrink-0"><i class="ki-outline ki-arrow-down fs-6 text-white me-1"></i>@SR["Net change"]: @Model.NetChange.ToString("N2")</span>
+                            <span class="badge badge-danger fs-7 fw-bold px-4 py-2 flex-shrink-0"><i class="ki-outline ki-arrow-down fs-6 text-white me-1"></i>@SR["Net change"]: @Model.NetChange.ToString(nf)</span>
                         </div>
                     </div>
                 }
@@ -102,34 +118,45 @@
                         <tbody class="fs-6 fw-semibold text-gray-700">
                             <tr>
                                 <td class="ps-9"><i class="ki-outline ki-wallet fs-6 me-2 text-gray-500"></i>@Localizer["Cash at beginning"]</td>
-                                <td class="text-end pe-9 text-gray-900 fw-bold">@Model.BeginningCash.ToString("N2")</td>
+                                <td class="text-end pe-9 text-gray-900 fw-bold">@Model.BeginningCash.ToString(nf)</td>
                             </tr>
-                            <tr>
-                                <td class="ps-9"><span class="badge fs-8 fw-bold me-2" style="background:#E7F0FF;color:#145DBF;">@(isAr ? "تشغيلي" : "Operating")</span>@Localizer["Cash from operating activities"]</td>
-                                <td class="text-end pe-9 fw-bold @(Model.Operating>=0?"":"text-danger")" style="@(Model.Operating>=0?"color:#0E4A9E":"")">@Model.Operating.ToString("N2")</td>
-                            </tr>
-                            <tr>
-                                <td class="ps-9"><span class="badge fs-8 fw-bold me-2" style="background:#E7F0FF;color:#145DBF;">@(isAr ? "استثماري" : "Investing")</span>@Localizer["Cash from investing activities"]</td>
-                                <td class="text-end pe-9 fw-bold @(Model.Investing>=0?"":"text-danger")" style="@(Model.Investing>=0?"color:#0E4A9E":"")">@Model.Investing.ToString("N2")</td>
-                            </tr>
-                            <tr>
-                                <td class="ps-9"><span class="badge fs-8 fw-bold me-2" style="background:#E7F0FF;color:#145DBF;">@(isAr ? "تمويلي" : "Financing")</span>@Localizer["Cash from financing activities"]</td>
-                                <td class="text-end pe-9 fw-bold @(Model.Financing>=0?"":"text-danger")" style="@(Model.Financing>=0?"color:#0E4A9E":"")">@Model.Financing.ToString("N2")</td>
-                            </tr>
+                            @foreach (var sec in new[] { "Operating", "Investing", "Financing" })
+                            {
+                                var total = sec == "Operating" ? Model.Operating : sec == "Investing" ? Model.Investing : Model.Financing;
+                                var title = sec == "Operating" ? Localizer["Cash from operating activities"] : sec == "Investing" ? Localizer["Cash from investing activities"] : Localizer["Cash from financing activities"];
+                                <tr style="background:#f8f9fb;"><td class="ps-9 fw-bold text-gray-900" colspan="2">@title</td></tr>
+                                @if (sec == "Operating")
+                                {
+                                    <tr><td class="ps-12">@Localizer["Net profit for the period"]</td><td class="text-end pe-9 @Cls(Model.NetIncome)">@Model.NetIncome.ToString(nf)</td></tr>
+                                }
+                                @foreach (var l in Model.Lines.Where(x => x.Section == sec))
+                                {
+                                    <tr><td class="ps-12"><span class="badge badge-light fs-8 fw-bold me-2">@l.Code</span><span style="unicode-bidi:plaintext">@Nm(l)</span></td><td class="text-end pe-9 @Cls(l.Amount)">@l.Amount.ToString(nf)</td></tr>
+                                }
+                                <tr style="border-top:1px solid #e9edf2;">
+                                    <td class="ps-9 fw-bold text-gray-600">@title — @SR["Total"]</td>
+                                    <td class="text-end pe-9 fw-bolder @Cls(total)" style="@(total >= 0 ? "color:#0E4A9E" : "")">@total.ToString(nf)</td>
+                                </tr>
+                            }
                             <tr style="border-top:1px solid #e9edf2;">
                                 <td class="ps-9 fw-bold text-gray-600">@Localizer["Net change in cash"]</td>
-                                <td class="text-end pe-9 fw-bolder @(up?"":"text-danger")" style="@(up?"color:#0E4A9E":"")">@Model.NetChange.ToString("N2")</td>
+                                <td class="text-end pe-9 fw-bolder @(up?"":"text-danger")" style="@(up?"color:#0E4A9E":"")">@Model.NetChange.ToString(nf)</td>
                             </tr>
+                            @if (Model.Unexplained != 0)
+                            {
+                                <tr style="background:#fdecec;"><td class="ps-9 text-danger">@Localizer["Cash movement not explained by the statement (check for unbalanced entries)"]</td><td class="text-end pe-9 text-danger fw-bold">@Model.Unexplained.ToString(nf)</td></tr>
+                            }
                             <tr style="background:#E7F0FF;">
                                 <td class="ps-9 fw-bold fs-5" style="color:#145DBF;">@Localizer["Cash at end of period"]</td>
-                                <td class="text-end pe-9 fw-bolder fs-4" style="color:#0E4A9E;">@Model.EndingCash.ToString("N2")</td>
+                                <td class="text-end pe-9 fw-bolder fs-4" style="color:#0E4A9E;">@Model.EndingCash.ToString(nf)</td>
                             </tr>
                         </tbody>
                     </table>
                 </div>
-                <div class="text-muted fs-8 px-9 py-4 d-print-none">@Localizer["Cash movements are classified by the cash-flow category of the contra accounts."]</div>
+                <div class="text-muted fs-8 px-9 py-4 d-print-none">@Localizer["Indirect method: the net profit, adjusted for the change in every non-cash balance-sheet account, grouped by its cash-flow category."]</div>
             </div>
         </div>
         <!--end::Details card-->
+        }
     </div></div>
 </div>

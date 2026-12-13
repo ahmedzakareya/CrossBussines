@@ -41,9 +41,14 @@ namespace CrossBuy.BL
 	{
 		private readonly CrossDbContext _context;
 		private readonly IJournalEntryService _journals;
-		public FixedAssetService(CrossDbContext context, IJournalEntryService journals) { _context = context; _journals = journals; }
+		public FixedAssetService(CrossDbContext context, IJournalEntryService journals, ICurrencyRounding? rounding = null) { _context = context; _journals = journals; _rounding = rounding; }
+		private readonly ICurrencyRounding? _rounding;
 
-		private static decimal R(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+		// The company's FUNCTIONAL currency decimals (KWD 3), set by UseCompanyAsync at the top of every
+		// public method that rounds. It was a fixed 2, which cut the fils off cost, depreciation and proceeds.
+		private int _dp = 2;
+		private async Task UseCompanyAsync(int companyId) { if (_rounding != null) _dp = await _rounding.DecimalsAsync(companyId, null); }
+		private decimal R(decimal v) => Math.Round(v, _dp, MidpointRounding.AwayFromZero);
 		private static DateTime MonthEnd(DateTime d) => new DateTime(d.Year, d.Month, DateTime.DaysInMonth(d.Year, d.Month));
 
 		// GRNI and the inventory account are CLEARING accounts: the purchase cycle and the stock writer
@@ -116,8 +121,11 @@ namespace CrossBuy.BL
 		public async Task<List<FixedAsset>> GetAssetsAsync(int companyId) =>
 			await _context.FixedAssets.AsNoTracking().Where(a => a.CompanyID == companyId).OrderByDescending(a => a.ID).ToListAsync();
 
-		public async Task<FixedAsset?> GetAssetAsync(int companyId, int id) =>
-			await _context.FixedAssets.AsNoTracking().FirstOrDefaultAsync(a => a.ID == id && a.CompanyID == companyId);
+		public async Task<FixedAsset?> GetAssetAsync(int companyId, int id)
+		{
+			await UseCompanyAsync(companyId);   // MonthlyDepreciation(asset) is read right after, at these decimals
+			return await _context.FixedAssets.AsNoTracking().FirstOrDefaultAsync(a => a.ID == id && a.CompanyID == companyId);
+		}
 
 		public async Task<List<DepreciationLine>> GetAssetHistoryAsync(int assetId) =>
 			await _context.DepreciationLines.AsNoTracking()
@@ -129,6 +137,7 @@ namespace CrossBuy.BL
 
 		public async Task<(bool ok, string? error, FixedAsset? asset)> CreateAssetAsync(int companyId, FixedAssetInput input, int? userId)
 		{
+			await UseCompanyAsync(companyId);
 			if (string.IsNullOrWhiteSpace(input.Name)) return (false, "Asset name is required", null);
 			if (input.Cost <= 0) return (false, "The cost must be greater than zero", null);
 			if (input.SalvageValue < 0 || input.SalvageValue >= input.Cost) return (false, "The salvage value must be between zero and less than the cost", null);
@@ -188,6 +197,7 @@ namespace CrossBuy.BL
 		// Entry: Dr Asset Cost (1201) / Cr Accumulated Depreciation (1202) [= accum] / Cr Opening Balance Equity (3301) [= NBV].
 		public async Task<(bool ok, string? error, FixedAsset? asset)> CreateOpeningAssetAsync(int companyId, FixedAssetInput input, decimal openingAccumDep, DateTime cutoff, int? userId)
 		{
+			await UseCompanyAsync(companyId);
 			if (string.IsNullOrWhiteSpace(input.Name)) return (false, "Asset name is required", null);
 			if (input.Cost <= 0) return (false, "The cost must be greater than zero", null);
 			if (input.SalvageValue < 0 || input.SalvageValue >= input.Cost) return (false, "The salvage value must be between zero and less than the cost", null);
@@ -255,6 +265,7 @@ namespace CrossBuy.BL
 		// =====================================================================================
 		public async Task<(bool ok, string? error, DepreciationRun? run)> RunDepreciationAsync(int companyId, DateTime periodDate, int? userId)
 		{
+			await UseCompanyAsync(companyId);
 			var period = MonthEnd(periodDate);
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
 
@@ -343,6 +354,7 @@ namespace CrossBuy.BL
 
 		public async Task<(bool ok, string? error)> DisposeAssetAsync(int companyId, int assetId, DateTime date, decimal proceeds, int cashAccountId, int? userId)
 		{
+			await UseCompanyAsync(companyId);
 			var a = await _context.FixedAssets.FirstOrDefaultAsync(x => x.ID == assetId && x.CompanyID == companyId);
 			if (a == null) return (false, "Asset not found");
 			if (a.Status == "Disposed") return (false, "The asset has already been disposed of");

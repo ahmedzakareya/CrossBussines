@@ -44,15 +44,21 @@ namespace CrossBuy.BL
 		private readonly CrossDbContext _db;
 		private readonly ICurrencyService _currency;
 		private readonly IJournalEntryService _journals;
-		public FxRevaluationService(CrossDbContext db, ICurrencyService currency, IJournalEntryService journals)
-		{ _db = db; _currency = currency; _journals = journals; }
+		public FxRevaluationService(CrossDbContext db, ICurrencyService currency, IJournalEntryService journals, ICurrencyRounding? rounding = null)
+		{ _db = db; _currency = currency; _journals = journals; _rounding = rounding; }
 
-		private static decimal R(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+		// The company's FUNCTIONAL currency decimals (KWD 3), set by UseCompanyAsync at the top of every public
+		// method below. It was a fixed 2, which cut the fils off every amount this service posts or reports.
+		private readonly ICurrencyRounding? _rounding;
+		private int _dp = 2;
+		private async Task UseCompanyAsync(int companyId) { if (_rounding != null) _dp = await _rounding.DecimalsAsync(companyId, null); }
+		private decimal R(decimal v) => Math.Round(v, _dp, MidpointRounding.AwayFromZero);
 		private async Task<int?> AccIdAsync(int companyId, string code) =>
 			await _db.Accounts.Where(a => a.CompanyID == companyId && a.Code == code).Select(a => (int?)a.ID).FirstOrDefaultAsync();
 
 		public async Task<FxRevalPreview> PreviewAsync(int companyId, DateTime asOf, string rateType)
 		{
+			await UseCompanyAsync(companyId);
 			var p = new FxRevalPreview { AsOfDate = asOf.Date, RateType = rateType };
 			// culture-aware party name: show English (NameEn) when UI is not Arabic, fall back to Arabic
 			var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "ar";
@@ -132,6 +138,7 @@ namespace CrossBuy.BL
 
 		public async Task<(bool ok, string? error, int? runId)> PostAsync(int companyId, DateTime asOf, string rateType, string? userId)
 		{
+			await UseCompanyAsync(companyId);
 			var prev = await PreviewAsync(companyId, asOf, rateType);
 			if (!prev.HasAny) return (false, "There are no open foreign-currency balances to revalue", null);
 

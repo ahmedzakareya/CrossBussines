@@ -136,4 +136,7 @@
   <data name="Children" xml:space="preserve">
     <value>Sous-comptes</value>
   </data>
+  <data name="Cash and cash equivalents" xml:space="preserve">
+    <value>Trésorerie et équivalents</value>
+  </data>
 </root>

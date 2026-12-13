@@ -91,15 +91,15 @@
 
                             <div class="d-flex flex-wrap">
                                 <div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3">
-                                    <div class="fs-4 fw-bold" dir="ltr">@Model.GrandTotal.ToString("N2")</div>
+                                    <div class="fs-4 fw-bold" dir="ltr">@Model.GrandTotal.ToString(Fmt.N)</div>
                                     <div class="fw-semibold fs-6 text-gray-500">@SR["GrandTotal"]</div>
                                 </div>
                                 <div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3">
-                                    <div class="fs-4 fw-bold" dir="ltr">@Model.SubTotal.ToString("N2")</div>
+                                    <div class="fs-4 fw-bold" dir="ltr">@Model.SubTotal.ToString(Fmt.N)</div>
                                     <div class="fw-semibold fs-6 text-gray-500">@SR["Subtotal"]</div>
                                 </div>
                                 <div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3">
-                                    <div class="fs-4 fw-bold" dir="ltr">@Model.TaxTotal.ToString("N2")</div>
+                                    <div class="fs-4 fw-bold" dir="ltr">@Model.TaxTotal.ToString(Fmt.N)</div>
                                     <div class="fw-semibold fs-6 text-gray-500">@SR["Tax"]</div>
                                 </div>
                                 <div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 mb-3">
@@ -125,15 +125,15 @@
                 <tbody>
                 @foreach (var l in Model.Lines.OrderBy(x => x.LineNo))
                 {
-                    <tr class="cb-row"><td class="ps-4 text-muted">@l.LineNo</td><td class="fw-semibold text-gray-800">@{ var __n = itemName(l.ItemId); var __d = lineDesc(l); }@(string.IsNullOrWhiteSpace(__n) ? "—" : __n)</td><td class="text-gray-700">@(string.IsNullOrWhiteSpace(__d) ? "—" : __d)</td><td class="text-end">@l.Qty.ToString("N2")</td><td class="text-end">@l.UnitPrice.ToString("N2")</td><td class="text-end text-muted">@l.TaxRate.ToString("N0")%</td><td class="text-end fw-bold pe-4">@l.LineTotal.ToString("N2")</td></tr>
+                    <tr class="cb-row"><td class="ps-4 text-muted">@l.LineNo</td><td class="fw-semibold text-gray-800">@{ var __n = itemName(l.ItemId); var __d = lineDesc(l); }@(string.IsNullOrWhiteSpace(__n) ? "—" : __n)</td><td class="text-gray-700">@(string.IsNullOrWhiteSpace(__d) ? "—" : __d)</td><td class="text-end">@l.Qty.ToString("N2")</td><td class="text-end">@l.UnitPrice.ToString(Fmt.N)</td><td class="text-end text-muted">@l.TaxRate.ToString("N0")%</td><td class="text-end fw-bold pe-4">@l.LineTotal.ToString(Fmt.N)</td></tr>
                 }
                 </tbody>
             </table></div>
             <div class="d-flex justify-content-end mt-5"><div class="w-300px">
-                <div class="d-flex flex-stack mb-2"><span class="text-muted">@SR["Subtotal"]</span><span class="fw-bold">@Model.SubTotal.ToString("N2")</span></div>
-                <div class="d-flex flex-stack mb-2"><span class="text-muted">@SR["Tax"]</span><span class="fw-bold">@Model.TaxTotal.ToString("N2")</span></div>
+                <div class="d-flex flex-stack mb-2"><span class="text-muted">@SR["Subtotal"]</span><span class="fw-bold">@Model.SubTotal.ToString(Fmt.N)</span></div>
+                <div class="d-flex flex-stack mb-2"><span class="text-muted">@SR["Tax"]</span><span class="fw-bold">@Model.TaxTotal.ToString(Fmt.N)</span></div>
                 <div class="separator my-2"></div>
-                <div class="d-flex flex-stack fs-4"><span class="fw-bold">@SR["GrandTotal"]</span><span class="fw-bold text-primary">@Model.GrandTotal.ToString("N2")</span></div>
+                <div class="d-flex flex-stack fs-4"><span class="fw-bold">@SR["GrandTotal"]</span><span class="fw-bold text-primary">@Model.GrandTotal.ToString(Fmt.N)</span></div>
             </div></div>
         </div></div>
         @{

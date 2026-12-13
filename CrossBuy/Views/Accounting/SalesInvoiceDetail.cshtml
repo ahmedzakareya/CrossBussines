@@ -77,15 +77,15 @@
 
                         <div class="d-flex flex-wrap">
                             <div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3">
-                                <div class="d-flex align-items-center"><div class="fs-4 fw-bold" dir="ltr">@Model.GrandTotal.ToString("N2")</div></div>
+                                <div class="d-flex align-items-center"><div class="fs-4 fw-bold" dir="ltr">@Model.GrandTotal.ToString(Fmt.N)</div></div>
                                 <div class="fw-semibold fs-6 text-gray-500">@SR["GrandTotal"]</div>
                             </div>
                             <div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3">
-                                <div class="d-flex align-items-center"><div class="fs-4 fw-bold" dir="ltr">@Model.SubTotal.ToString("N2")</div></div>
+                                <div class="d-flex align-items-center"><div class="fs-4 fw-bold" dir="ltr">@Model.SubTotal.ToString(Fmt.N)</div></div>
                                 <div class="fw-semibold fs-6 text-gray-500">@SR["Subtotal"]</div>
                             </div>
                             <div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3">
-                                <div class="d-flex align-items-center"><div class="fs-4 fw-bold" dir="ltr">@Model.TaxTotal.ToString("N2")</div></div>
+                                <div class="d-flex align-items-center"><div class="fs-4 fw-bold" dir="ltr">@Model.TaxTotal.ToString(Fmt.N)</div></div>
                                 <div class="fw-semibold fs-6 text-gray-500">@SR["Tax"]</div>
                             </div>
                             <div class="border border-gray-300 border-dashed rounded min-w-125px py-3 px-4 me-6 mb-3">
@@ -129,20 +129,20 @@
                                         <td class="ps-4 text-muted">@l.LineNo</td>
                                         <td class="fw-semibold text-gray-800">@(!isAr && !string.IsNullOrWhiteSpace(l.ItemDescriptionEn) ? l.ItemDescriptionEn : l.ItemDescription)</td>
                                         <td class="text-end" dir="ltr">@l.Qty.ToString("N2")</td>
-                                        <td class="text-end" dir="ltr">@l.UnitPrice.ToString("N2")</td>
-                                        <td class="text-end text-muted" dir="ltr">@l.DiscountAmount.ToString("N2")</td>
+                                        <td class="text-end" dir="ltr">@l.UnitPrice.ToString(Fmt.N)</td>
+                                        <td class="text-end text-muted" dir="ltr">@l.DiscountAmount.ToString(Fmt.N)</td>
                                         <td class="text-end text-muted" dir="ltr">@l.TaxRate.ToString("N0")%</td>
-                                        <td class="text-end fw-bold pe-4" dir="ltr">@l.LineTotal.ToString("N2")</td>
+                                        <td class="text-end fw-bold pe-4" dir="ltr">@l.LineTotal.ToString(Fmt.N)</td>
                                     </tr>
                                 }
                                 </tbody>
                             </table>
                         </div>
                         <div class="d-flex justify-content-end mt-5"><div class="w-300px">
-                            <div class="d-flex flex-stack mb-2"><span class="text-muted">@SR["Subtotal"]</span><span class="fw-bold" dir="ltr">@Model.SubTotal.ToString("N2")</span></div>
-                            <div class="d-flex flex-stack mb-2"><span class="text-muted">@SR["Tax"]</span><span class="fw-bold" dir="ltr">@Model.TaxTotal.ToString("N2")</span></div>
+                            <div class="d-flex flex-stack mb-2"><span class="text-muted">@SR["Subtotal"]</span><span class="fw-bold" dir="ltr">@Model.SubTotal.ToString(Fmt.N)</span></div>
+                            <div class="d-flex flex-stack mb-2"><span class="text-muted">@SR["Tax"]</span><span class="fw-bold" dir="ltr">@Model.TaxTotal.ToString(Fmt.N)</span></div>
                             <div class="separator separator-dashed my-3"></div>
-                            <div class="d-flex flex-stack fs-4"><span class="fw-bold">@SR["GrandTotal"]</span><span class="fw-bold text-primary" dir="ltr">@Model.GrandTotal.ToString("N2")</span></div>
+                            <div class="d-flex flex-stack fs-4"><span class="fw-bold">@SR["GrandTotal"]</span><span class="fw-bold text-primary" dir="ltr">@Model.GrandTotal.ToString(Fmt.N)</span></div>
                         </div></div>
                     </div>
                 </div>

@@ -132,16 +132,16 @@
                                     </div>
                                 </td>
                                 <td class="text-muted fs-7">@(string.IsNullOrEmpty(meta) ? "—" : meta)</td>
-                                <td class="text-end fw-bold @(l.Debit>0?"text-gray-900":"text-gray-300")" style="border-inline-start:1px solid #eff2f5;">@(l.Debit>0 ? l.Debit.ToString("N2") : "—")</td>
-                                <td class="text-end pe-4 fw-bold @(l.Credit>0?"text-gray-900":"text-gray-300")">@(l.Credit>0 ? l.Credit.ToString("N2") : "—")</td>
+                                <td class="text-end fw-bold @(l.Debit>0?"text-gray-900":"text-gray-300")" style="border-inline-start:1px solid #eff2f5;">@(l.Debit>0 ? l.Debit.ToString(Fmt.N) : "—")</td>
+                                <td class="text-end pe-4 fw-bold @(l.Credit>0?"text-gray-900":"text-gray-300")">@(l.Credit>0 ? l.Credit.ToString(Fmt.N) : "—")</td>
                             </tr>
                         }
                         </tbody>
                         <tfoot>
                             <tr class="fw-bolder fs-5" style="background:#E7F0FF;border-top:2px solid #0E4A9E;">
                                 <td colspan="3" class="ps-4 text-end" style="color:#145DBF;">@SR["Total"]</td>
-                                <td class="text-end" style="color:#0E4A9E;border-inline-start:1px solid #cfe7db;">@totD.ToString("N2")</td>
-                                <td class="text-end pe-4" style="color:#0E4A9E;">@totC.ToString("N2")</td>
+                                <td class="text-end" style="color:#0E4A9E;border-inline-start:1px solid #cfe7db;">@totD.ToString(Fmt.N)</td>
+                                <td class="text-end pe-4" style="color:#0E4A9E;">@totC.ToString(Fmt.N)</td>
                             </tr>
                         </tfoot>
                     </table>

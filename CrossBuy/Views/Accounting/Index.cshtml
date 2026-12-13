@@ -7,7 +7,7 @@
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var monthsAr = new[] { "", "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" };
     var monthsEn = new[] { "", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
-    string Money(decimal v) => v.ToString("N2");
+    string Money(decimal v) => v.ToString(Fmt.N);
     string StatusBadge(string s) => s switch { "Posted" => "success", "Reversed" => "dark", _ => "secondary" };
     var vatPayable = Model.VatNetDue >= 0;
     var depPct = Model.AssetCost > 0 ? (int)Math.Min(100, Math.Round(Model.AssetAccumDep / Model.AssetCost * 100)) : 0;

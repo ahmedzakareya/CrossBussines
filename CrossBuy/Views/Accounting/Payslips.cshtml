@@ -41,12 +41,12 @@
                 {
                     <tr class="r" data-s="@s.EmployeeName">
                         <td class="fw-bold text-gray-900">@s.EmployeeName</td>
-                        <td class="text-end fw-semibold text-gray-800">@s.GrossEarnings.ToString("N2")</td>
-                        <td class="text-end @(s.OvertimePay>0?"fw-bold text-primary":"text-gray-300")">@(s.OvertimePay>0 ? s.OvertimePay.ToString("N2") : "—")</td>
-                        <td class="text-end @(s.LatePenalty>0?"fw-bold text-warning":"text-gray-300")">@(s.LatePenalty>0 ? s.LatePenalty.ToString("N2") : "—")</td>
-                        <td class="text-end @(s.AbsencePenalty>0?"fw-bold text-danger":"text-gray-300")">@(s.AbsencePenalty>0 ? s.AbsencePenalty.ToString("N2") : "—")</td>
-                        <td class="text-end text-muted">@((s.SiEmployee+s.Tax).ToString("N2"))</td>
-                        <td class="text-end fw-bold text-primary">@s.Net.ToString("N2")</td>
+                        <td class="text-end fw-semibold text-gray-800">@s.GrossEarnings.ToString(Fmt.N)</td>
+                        <td class="text-end @(s.OvertimePay>0?"fw-bold text-primary":"text-gray-300")">@(s.OvertimePay>0 ? s.OvertimePay.ToString(Fmt.N) : "—")</td>
+                        <td class="text-end @(s.LatePenalty>0?"fw-bold text-warning":"text-gray-300")">@(s.LatePenalty>0 ? s.LatePenalty.ToString(Fmt.N) : "—")</td>
+                        <td class="text-end @(s.AbsencePenalty>0?"fw-bold text-danger":"text-gray-300")">@(s.AbsencePenalty>0 ? s.AbsencePenalty.ToString(Fmt.N) : "—")</td>
+                        <td class="text-end text-muted">@((s.SiEmployee+s.Tax).ToString(Fmt.N))</td>
+                        <td class="text-end fw-bold text-primary">@s.Net.ToString(Fmt.N)</td>
                         <td class="text-center"><a href="@Url.Action("Payslip","Accounting", new { id = s.ID })" class="btn btn-icon btn-sm bg-light-primary" title="@SR["View"]"><i class="ki-outline ki-eye fs-6 text-primary"></i></a></td>
                     </tr>
                 }

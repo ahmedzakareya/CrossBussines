@@ -91,4 +91,22 @@
   <data name="Cash movements are classified by the cash-flow category of the contra accounts." xml:space="preserve">
     <value>Les mouvements de trésorerie sont classés selon la catégorie de flux de trésorerie des comptes de contrepartie.</value>
   </data>
+  <data name="Net profit for the period" xml:space="preserve">
+    <value>Résultat net de la période</value>
+  </data>
+  <data name="Cash movement not explained by the statement (check for unbalanced entries)" xml:space="preserve">
+    <value>Mouvement de trésorerie non expliqué par l'état (vérifiez les écritures non équilibrées)</value>
+  </data>
+  <data name="Indirect method: the net profit, adjusted for the change in every non-cash balance-sheet account, grouped by its cash-flow category." xml:space="preserve">
+    <value>Méthode indirecte : le résultat net, ajusté de la variation de chaque compte de bilan non monétaire, regroupée par sa catégorie de flux de trésorerie.</value>
+  </data>
+  <data name="No account is marked as cash" xml:space="preserve">
+    <value>Aucun compte n'est marqué comme trésorerie</value>
+  </data>
+  <data name="In the chart of accounts, set the cash-flow category of each cash and bank account to «Cash and cash equivalents»." xml:space="preserve">
+    <value>Dans le plan comptable, réglez la catégorie de flux de trésorerie de chaque compte de caisse et de banque sur « Trésorerie et équivalents ».</value>
+  </data>
+  <data name="Chart of accounts" xml:space="preserve">
+    <value>Plan comptable</value>
+  </data>
 </root>

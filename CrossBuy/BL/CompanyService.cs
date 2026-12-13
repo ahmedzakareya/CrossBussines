@@ -80,31 +80,15 @@ namespace CrossBuy.BL
 
 			var year = today.Year;
 
-			var fiscalYear = new Models.Context.Accounting.FiscalYear
-			{
-				CompanyID = companyId,
-				Name = year.ToString(),
-				StartDate = new DateTime(year, 1, 1),
-				EndDate = new DateTime(year, 12, 31),
-				Status = "Open",
-			};
-
+			// One calendar rule for the product (FiscalCalendar): a new company starts on a January year with
+			// its 12 months and the adjustment period 13; a different first month is chosen when the next year opens.
+			var fiscalYear = FiscalCalendar.NewYear(companyId, year, 1);
 			context.FiscalYears.Add(fiscalYear);
 
 			// The periods carry the year's id, so it has to exist before they are written.
 			await context.SaveChangesAsync();
 
-			for (byte month = 1; month <= 12; month++)
-			{
-				context.FiscalPeriods.Add(new Models.Context.Accounting.FiscalPeriod
-				{
-					FiscalYearId = fiscalYear.ID,
-					PeriodNo = month,
-					StartDate = new DateTime(year, month, 1),
-					EndDate = new DateTime(year, month, DateTime.DaysInMonth(year, month)),
-					Status = Models.Context.Accounting.AccountingPeriodStatuses.Open,
-				});
-			}
+			context.FiscalPeriods.AddRange(FiscalCalendar.Periods(fiscalYear));
 
 			await context.SaveChangesAsync();
 		}

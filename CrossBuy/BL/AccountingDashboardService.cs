@@ -32,6 +32,8 @@ namespace CrossBuy.BL
 
 	public class AccountingDashboardDto
 	{
+		/// The functional currency's decimals (KWD 3); every figure below is rounded to it.
+		public int Decimals { get; set; } = 2;
 		public decimal Cash { get; set; }
 		public decimal Receivables { get; set; }
 		public decimal Payables { get; set; }
@@ -49,18 +51,18 @@ namespace CrossBuy.BL
 		public decimal TotalAssets { get; set; }
 		public decimal TotalLiabilities { get; set; }
 		public decimal TotalEquity { get; set; }   // equity accounts + retained result
-		public bool IsBalanced => Math.Round(TotalAssets - (TotalLiabilities + TotalEquity), 2) == 0;
+		public bool IsBalanced => Math.Round(TotalAssets - (TotalLiabilities + TotalEquity), Decimals, MidpointRounding.AwayFromZero) == 0;
 
 		// Phase 6 — fixed assets
 		public int AssetCount { get; set; }
 		public decimal AssetCost { get; set; }
 		public decimal AssetAccumDep { get; set; }
-		public decimal AssetNbv => Math.Round(AssetCost - AssetAccumDep, 2);
+		public decimal AssetNbv => Math.Round(AssetCost - AssetAccumDep, Decimals, MidpointRounding.AwayFromZero);
 
 		// Phase 7 — VAT (current year movement)
 		public decimal VatOutput { get; set; }
 		public decimal VatInput { get; set; }
-		public decimal VatNetDue => Math.Round(VatOutput - VatInput, 2);
+		public decimal VatNetDue => Math.Round(VatOutput - VatInput, Decimals, MidpointRounding.AwayFromZero);
 
 		// Phase 9 — fiscal year
 		public string FiscalYearName { get; set; } = "";
@@ -75,12 +77,15 @@ namespace CrossBuy.BL
 	public class AccountingDashboardService : IAccountingDashboardService
 	{
 		private readonly CrossDbContext _context;
-		public AccountingDashboardService(CrossDbContext context) { _context = context; }
+		public AccountingDashboardService(CrossDbContext context, ICurrencyRounding? rounding = null) { _context = context; _rounding = rounding; }
+		private readonly ICurrencyRounding? _rounding;
+		private int _dp = 2;   // the functional currency's decimals, set at the top of BuildAsync (it was a fixed 2)
 
 		public async Task<AccountingDashboardDto> BuildAsync(int companyId)
 		{
+			if (_rounding != null) _dp = await _rounding.DecimalsAsync(companyId, null);
 			var year = DateTime.UtcNow.Year;
-			var dto = new AccountingDashboardDto { Year = year };
+			var dto = new AccountingDashboardDto { Year = year, Decimals = _dp };
 
 			var accounts = await _context.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId).ToListAsync();
 			var types = await _context.AccountTypes.AsNoTracking().ToDictionaryAsync(t => t.ID);
@@ -94,6 +99,7 @@ namespace CrossBuy.BL
 
 			string? TypeCode(int accId) => accById.TryGetValue(accId, out var a) && types.TryGetValue(a.AccountTypeId, out var t) ? t.Code : null;
 			string? Code(int accId) => accById.TryGetValue(accId, out var a) ? a.Code : null;
+			bool IsCash(int accId) => accById.TryGetValue(accId, out var a) && a.CashFlowCategory == FinancialStatementService.CashCategory;
 
 			// balances
 			decimal assetT = 0, liabT = 0, eqT = 0, revAll = 0, expAll = 0;
@@ -101,7 +107,7 @@ namespace CrossBuy.BL
 			{
 				var code = Code(l.AccountId) ?? "";
 				var tc = TypeCode(l.AccountId);
-				if (code.StartsWith("1101")) dto.Cash += l.Debit - l.Credit;          // cash & banks
+				if (IsCash(l.AccountId)) dto.Cash += l.Debit - l.Credit;              // cash & banks: the accounts marked as cash, not a code prefix
 				if (code == "1102") dto.Receivables += l.Debit - l.Credit;            // AR control
 				if (code == "2101") dto.Payables += l.Credit - l.Debit;               // AP control
 
@@ -123,16 +129,16 @@ namespace CrossBuy.BL
 					if (code == "110401") dto.VatInput += l.Debit - l.Credit;         // VAT input
 				}
 			}
-			dto.Cash = Math.Round(dto.Cash, 2);
-			dto.Receivables = Math.Round(dto.Receivables, 2);
-			dto.Payables = Math.Round(dto.Payables, 2);
-			dto.Revenue = Math.Round(dto.Revenue, 2);
-			dto.Expense = Math.Round(dto.Expense, 2);
-			dto.VatOutput = Math.Round(dto.VatOutput, 2);
-			dto.VatInput = Math.Round(dto.VatInput, 2);
-			dto.TotalAssets = Math.Round(assetT, 2);
-			dto.TotalLiabilities = Math.Round(liabT, 2);
-			dto.TotalEquity = Math.Round(eqT + (revAll - expAll), 2);   // fold retained result into equity
+			dto.Cash = Math.Round(dto.Cash, _dp, MidpointRounding.AwayFromZero);
+			dto.Receivables = Math.Round(dto.Receivables, _dp, MidpointRounding.AwayFromZero);
+			dto.Payables = Math.Round(dto.Payables, _dp, MidpointRounding.AwayFromZero);
+			dto.Revenue = Math.Round(dto.Revenue, _dp, MidpointRounding.AwayFromZero);
+			dto.Expense = Math.Round(dto.Expense, _dp, MidpointRounding.AwayFromZero);
+			dto.VatOutput = Math.Round(dto.VatOutput, _dp, MidpointRounding.AwayFromZero);
+			dto.VatInput = Math.Round(dto.VatInput, _dp, MidpointRounding.AwayFromZero);
+			dto.TotalAssets = Math.Round(assetT, _dp, MidpointRounding.AwayFromZero);
+			dto.TotalLiabilities = Math.Round(liabT, _dp, MidpointRounding.AwayFromZero);
+			dto.TotalEquity = Math.Round(eqT + (revAll - expAll), _dp, MidpointRounding.AwayFromZero);   // fold retained result into equity
 
 			// last 6 months revenue/expense trend
 			var now = DateTime.UtcNow;
@@ -141,7 +147,7 @@ namespace CrossBuy.BL
 				var m = new DateTime(now.Year, now.Month, 1).AddMonths(-i);
 				var rev = lines.Where(l => TypeCode(l.AccountId) == "REV" && l.EntryDate.Year == m.Year && l.EntryDate.Month == m.Month).Sum(l => l.Credit - l.Debit);
 				var exp = lines.Where(l => TypeCode(l.AccountId) == "EXP" && l.EntryDate.Year == m.Year && l.EntryDate.Month == m.Month).Sum(l => l.Debit - l.Credit);
-				dto.Months.Add(new AccMonthPoint { Year = m.Year, Month = m.Month, Revenue = Math.Round(rev, 2), Expense = Math.Round(exp, 2) });
+				dto.Months.Add(new AccMonthPoint { Year = m.Year, Month = m.Month, Revenue = Math.Round(rev, _dp, MidpointRounding.AwayFromZero), Expense = Math.Round(exp, _dp, MidpointRounding.AwayFromZero) });
 			}
 
 			// top expense accounts (distribution)
@@ -157,7 +163,7 @@ namespace CrossBuy.BL
 				dto.TopExpenses.Add(new AccTopAccount
 				{
 					Code = a?.Code ?? "", NameAr = a?.Name ?? "", NameEn = a?.NameEn ?? "",
-					Amount = Math.Round(x.Amount, 2), Pct = expTotal > 0 ? (int)Math.Round(100m * x.Amount / expTotal) : 0,
+					Amount = Math.Round(x.Amount, _dp, MidpointRounding.AwayFromZero), Pct = expTotal > 0 ? (int)Math.Round(100m * x.Amount / expTotal) : 0,
 				});
 			}
 
@@ -184,7 +190,7 @@ namespace CrossBuy.BL
 					Description = isAr || string.IsNullOrWhiteSpace(e.DescriptionEn) ? e.Description : e.DescriptionEn,
 					JournalType = e.JournalType,
 					Status = e.Status,
-					Amount = Math.Round(amt, 2),
+					Amount = Math.Round(amt, _dp, MidpointRounding.AwayFromZero),
 				});
 			}
 
@@ -192,8 +198,8 @@ namespace CrossBuy.BL
 			var assets = await _context.FixedAssets.AsNoTracking()
 				.Where(a => a.CompanyID == companyId && a.Status != "Disposed").ToListAsync();
 			dto.AssetCount = assets.Count;
-			dto.AssetCost = Math.Round(assets.Sum(a => a.Cost), 2);
-			dto.AssetAccumDep = Math.Round(assets.Sum(a => a.AccumulatedDepreciation), 2);
+			dto.AssetCost = Math.Round(assets.Sum(a => a.Cost), _dp, MidpointRounding.AwayFromZero);
+			dto.AssetAccumDep = Math.Round(assets.Sum(a => a.AccumulatedDepreciation), _dp, MidpointRounding.AwayFromZero);
 
 			// Phase 9 — current fiscal year status
 			var fy = await _context.FiscalYears.AsNoTracking()

@@ -7,7 +7,7 @@
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var monthsAr = new[] { "", "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" };
     var monthsEn = new[] { "", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
-    string Money(decimal v) => v.ToString("N2");
+    string Money(decimal v) => v.ToString(Fmt.N);
     string Ratio(decimal v) => v.ToString("0.00");
     string Pct(decimal v) => v.ToString("0.0") + "%";
     var stageMap = new Dictionary<string, string> {

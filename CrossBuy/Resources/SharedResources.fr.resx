@@ -4198,4 +4198,7 @@
   <data name="The reversal date cannot be earlier than the date of the entry it reverses" xml:space="preserve">
     <value>La date d'extourne ne peut pas précéder la date de l'écriture extournée</value>
   </data>
+  <data name="The first month of the fiscal year must be between 1 and 12." xml:space="preserve">
+    <value>Le premier mois de l'exercice doit être compris entre 1 et 12.</value>
+  </data>
 </root>
