@@ -496,9 +496,18 @@
       "slice": "accounting_phase1_gl_budgets.sql",
       "tree": "CANONICAL",
       "owner": "Accounting",
-      "appliedStatus": "APPLIED to CrossBuyDB2 2026-12-13 (run twice: idempotent; PARSEONLY clean; dry run on CrossBuyDev under a rolled-back transaction, body twice). NOT APPLIED on live: goes to TARGET on the owner's word. sha256 1c85fc3a...",
+      "appliedStatus": "LIVE APPLIED 2026-12-13 by TARGET on the owner's word (PlatformSchemaHistory 2037, ApplicationVersion c951a09e; second run created nothing; 3 trusted FKs, 3 trusted CHECKs, filtered indexes intact, 0 triggers). APPLIED to local CrossBuyDB2 2026-12-13 (run twice, behind the production guard). sha256 1c85fc3ad14847d5a2e2e43bce601127d9f71513636e8c321dc38f8128ce761f.",
       "gatesCorePath": "No",
       "note": "Phase 1 item 7: GlBudgets (versions per fiscal year; Draft/Approved; filtered unique UX_GlBudgets_Active = at most one active per year; CK active implies approved) and GlBudgetLines (account x optional cost centre x M01..M12, unique per budget). Two new tables, no trigger, nothing existing altered, no data written. SQL before code; apply with sqlcmd -I (filtered indexes)."
+    },
+    {
+      "sliceId": "SQL-59",
+      "slice": "accounting_phase1_gl_budgets_slice_002.sql",
+      "tree": "CANONICAL",
+      "owner": "Accounting",
+      "appliedStatus": "LIVE APPLIED 2026-12-13 by TARGET on the owner's word (PlatformSchemaHistory 2039; key trusted and enabled, NO_ACTION; second run kept the same object_id). APPLIED to local CrossBuyDB2 2026-12-13 (run twice behind the production guard; PARSEONLY clean; dry run on CrossBuyDev with slice 001 + this slice twice inside a rolled-back transaction). sha256 c0a862030429094fc0b6486a042e9e14fa48b1bf9fcea42338b6d5900896c40d.",
+      "gatesCorePath": "No",
+      "note": "Raised by TARGET when applying SQL-57: FK_GlBudgetLines_CostCenter (WITH CHECK) so the database, not only GlBudgetService, refuses a budget line pointing at a cost centre that does not exist. Refuses (THROW 51731) rather than create an untrusted key if an orphan line exists. Apply after SQL-57."
     }
   ]
 }
