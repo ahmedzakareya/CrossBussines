@@ -342,10 +342,13 @@ namespace CrossBuy.BL
 
 		public async Task<(bool ok, string? error, JournalEntry? entry)> CreateAndPostAsync(JournalEntryInput input, int? userId)
 		{
-			var (cok, cerr, entry) = await CreateDraftAsync(input, userId);
-			if (!cok) return (false, cerr, null);
-
+			// The transaction opens BEFORE the draft is saved. It used to open after: CreateDraftAsync's SaveChanges then
+			// committed on its own, and a refused post (for example "Account ... requires a cost centre") rolled back only
+			// the posting step, leaving a stray Draft behind on every refusal (SYSTEM-GAPS accounting Phase 0, item 11).
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
+			var (cok, cerr, entry) = await CreateDraftAsync(input, userId);
+			if (!cok) { await tx.RollbackAsync(); return (false, cerr, null); }
+
 			var (ok, err) = await PostInternalAsync(entry!, userId);
 			if (!ok)
 			{

@@ -147,6 +147,22 @@ namespace CrossBuy.Tests
 			Assert.DoesNotContain("CostCenters.Where(c => c.CompanyID == companyId).OrderBy", src);
 		}
 
+		// Item 11 (found in the Phase 1 E2E): CreateAndPost saved its draft before opening the transaction, so a
+		// refused post left a stray Draft. The transaction must open before CreateDraftAsync is called.
+		// The ledger proof is AccountingPhase1RecurringSqlTests.A_refused_post_leaves_no_draft_behind.
+		[Fact]
+		public void Create_and_post_opens_its_transaction_before_saving_the_draft()
+		{
+			var src = Src("BL", "JournalEntryService.cs");
+			var start = src.IndexOf("public async Task<(bool ok, string? error, JournalEntry? entry)> CreateAndPostAsync(", StringComparison.Ordinal);
+			Assert.True(start >= 0);
+			var body = src.Substring(start, src.IndexOf("CreateAndPostNoTxAsync", start, StringComparison.Ordinal) - start);
+			int tx = body.IndexOf("ScopedTx.BeginOrJoinAsync", StringComparison.Ordinal);
+			int draft = body.IndexOf("await CreateDraftAsync(", StringComparison.Ordinal);
+			Assert.True(tx >= 0 && draft >= 0, "both calls must be in CreateAndPostAsync");
+			Assert.True(tx < draft, "the draft is saved outside the transaction, so a refused post leaves it behind");
+		}
+
 		private static string Src(params string[] parts)
 		{
 			var dir = new DirectoryInfo(AppContext.BaseDirectory);

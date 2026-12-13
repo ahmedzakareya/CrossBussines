@@ -155,4 +155,33 @@ public sealed class AccountingPhase1RecurringSqlTests(UatSqlProbeFixture sql) : 
         Assert.NotNull(refusal);
         Assert.Null(id);
     }
+
+    // SYSTEM-GAPS accounting Phase 0 item 11: CreateAndPost saved the draft BEFORE opening its transaction, so a
+    // refused post left a stray Draft. On the old code this finds one row; on the fix, none.
+    [SkippableFact]
+    public async Task A_refused_post_leaves_no_draft_behind()
+    {
+        Skip.If(!sql.Available, sql.SkipReason);
+        int needsCc;
+        using (var db = sql.ContextFor(probe!, 1))
+        {
+            var t = await db.AccountTypes.FirstAsync(x => x.Code == "EXP");
+            var a = new Account { CompanyID = 1, Code = "520199", Name = "cc", NameEn = "cc", AccountTypeId = t.ID, IsActive = true, IsPostable = true, RequireCostCenter = true };
+            db.Accounts.Add(a); await db.SaveChangesAsync(); needsCc = a.ID;
+        }
+        using var g = Graph();
+        using (var s = g.CreateScope())
+        {
+            var (ok, err, e) = await s.ServiceProvider.GetRequiredService<IJournalEntryService>().CreateAndPostAsync(new JournalEntryInput
+            {
+                CompanyID = 1, EntryDate = new DateTime(Y, 1, 12), Description = "refused for a cost centre",
+                Lines = { new() { AccountId = needsCc, Debit = 5m }, new() { AccountId = accrued, Credit = 5m } },
+            }, 7);
+            Assert.False(ok);
+            Assert.Contains("requires a cost centre", err);
+            Assert.Null(e);
+        }
+        using var v = sql.ContextFor(probe!, 1);
+        Assert.Equal(0, await v.JournalEntries.CountAsync(x => x.Description == "refused for a cost centre"));
+    }
 }
