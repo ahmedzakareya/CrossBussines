@@ -555,6 +555,11 @@ namespace CrossBuy.Models.Context
             CrossBuy.Models.Context.Construction.ConstructionPurchaseDraftModel.Configure(builder, this, Database.IsSqlServer());
             CrossBuy.Models.Context.Construction.ConstructionPurchaseApprovalModel.Configure(builder, this, Database.IsSqlServer());
 			CrossBuy.Models.Context.Construction.ConstructionActualCostAllocationModel.Configure(builder, this, Database.IsSqlServer());
+			// The ledger's database triggers (deploy/sql/accounting_phase0_controls.sql and the functional-evidence
+			// guard). EF must know them: a table with a trigger refuses INSERT/UPDATE/DELETE ... OUTPUT, so without
+			// these every journal line insert fails ("target table has database triggers").
+			builder.Entity<CrossBuy.Models.Context.Accounting.JournalEntry>().ToTable("JournalEntries", t => { t.HasTrigger("TR_JournalEntries_FunctionalEvidenceImmutable"); t.HasTrigger("TR_JournalEntries_PostedNoDelete"); });
+			builder.Entity<CrossBuy.Models.Context.Accounting.JournalEntryLine>().ToTable("JournalEntryLines", t => t.HasTrigger("TR_JournalEntryLines_PostedImmutable"));
             CrossBuy.Models.Context.Construction.ConstructionPartialInvoiceModel.Configure(builder, this, Database.IsSqlServer());
             CrossBuy.Models.Context.Construction.ConstructionReservationRebaseRequestModel.Configure(builder, this, Database.IsSqlServer());
             CrossBuy.Models.Context.Construction.ConstructionReservationExposureRebaseModel.Configure(builder, this, Database.IsSqlServer());
