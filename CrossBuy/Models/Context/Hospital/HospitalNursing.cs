@@ -57,6 +57,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? ItemId { get; set; }
 		/// "1 g", "500 mg", "10 units" — as the doctor writes it.
 		public string Dose { get; set; } = "";
+		/// GAP-2: the dose as numbers, read from the text ("٥٠٠ مجم" → 500 mg); null when it could not be read.
+		public decimal? DoseAmount { get; set; }
+		public string? DoseUnit { get; set; }
 		public string Route { get; set; } = HospitalMedRoute.Oral;
 		/// The ward-clock hours of the doses, "06,14,22"; empty for an as-needed order.
 		public string? Hours { get; set; }
@@ -124,6 +127,8 @@ namespace CrossBuy.Models.Context.Hospital
 			{
 				e.ToTable("HospitalMedOrders");   // no DbSet: without this EF would look for dbo.HospitalMedOrder
 				e.HasIndex(x => new { x.CompanyId, x.AdmissionId, x.Status });
+				e.Property(x => x.DoseAmount).HasPrecision(12, 3);   // GAP-2
+				e.Property(x => x.DoseUnit).HasMaxLength(10);
 			});
 			b.Entity<HospitalMarEntry>(e =>
 			{

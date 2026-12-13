@@ -65,7 +65,7 @@
                     genericName = d?.GenericName, genericNameEn = d?.GenericNameEn,tallMan = d?.TallMan, strength = d?.Strength, strengthUnit = d?.StrengthUnit, form = d?.Form,
                     routes = d?.Routes?.Split(',') ?? Array.Empty<string>(), atc = d?.Atc, therapeuticClass = d?.TherapeuticClass,
                     formularyStatus = d?.FormularyStatus ?? HospitalFormularyStatus.Formulary, restrictionNote = d?.RestrictionNote, highAlert = d?.HighAlert ?? false,
-                    lasaWith = d?.LasaWith, controlledSchedule = d?.ControlledSchedule ?? (r.Controlled ? HospitalControlledSchedule.Narcotic : null),
+                    lasaWith = d?.LasaWith, brandNames = d?.BrandNames, controlledSchedule = d?.ControlledSchedule ?? (r.Controlled ? HospitalControlledSchedule.Narcotic : null),
                     hazardous = d?.Hazardous ?? false, coldChain = d?.ColdChain ?? false, ven = d?.Ven,
                     pregnancyRisk = d?.PregnancyRisk, lactationRisk = d?.LactationRisk, isAntimicrobial = d?.IsAntimicrobial ?? false };   // H234/H235
                 <button type="button" class="btn btn-sm text-nowrap btn-@(d == null ? "primary" : "light btn-active-light-primary")" data-drug-edit data-row="@System.Text.Json.JsonSerializer.Serialize(row)">

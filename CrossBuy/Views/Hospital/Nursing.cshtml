@@ -714,11 +714,17 @@
                 var btn = e.currentTarget, body = { admissionId: orderFor.admissionId };
                 oEl.querySelectorAll('[data-k]').forEach(function (i) { body[i.getAttribute('data-k')] = i.type === 'checkbox' ? i.checked : (i.value.trim() || null); });
                 body.itemId = body.itemId ? Number(body.itemId) : null;
+                // the reason in red under the field it is about (the owner's rule), never a toast
+                oEl.querySelectorAll('[data-o-err]').forEach(function (x) { x.remove(); });
+                function under(sel, msg) { var at = oEl.querySelector(sel), host = at.closest('[class*="col-"]') || at.parentNode, d = document.createElement('div');
+                    d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-o-err', ''); d.textContent = msg; host.appendChild(d); }
                 if (oEl.querySelector('[data-o-outside]').checked) {
                     var nm = oEl.querySelector('[data-o-outside-name]').value.trim(), why = oEl.querySelector('[data-o-outside-reason]').value.trim();
-                    if (!nm || !why) { toast('error', W.outsideNeeds); return; }
+                    if (!nm) under('[data-o-outside-name]', W.outsideNeeds);
+                    if (!why) under('[data-o-outside-reason]', W.outsideNeeds);
+                    if (!nm || !why) return;
                     body.drug = nm; body.itemId = null; body.note = why + (body.note ? ' · ' + body.note : '');
-                } else if (!body.itemId) { toast('error', W.pickMed); return; }
+                } else if (!body.itemId) { under('[data-o-drug]', W.pickMed); return; }
                 cbConfirm(W.order.replace('{0}', (body.drug || '') + ' ' + (body.dose || '')).replace('{1}', orderFor.who)).then(function (ok) { if (!ok) return; btn.disabled = true; placeOrder(body, btn); });
             });
         })();

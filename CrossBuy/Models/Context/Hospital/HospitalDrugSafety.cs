@@ -87,6 +87,11 @@ namespace CrossBuy.Models.Context.Hospital
 		/// H104: the kidney — review the dose below this eGFR, stop the medicine below that one (mL/min/1.73 m²).
 		public decimal? RenalReviewBelow { get; set; }
 		public decimal? RenalStopBelow { get; set; }
+		/// GAP-2: the smallest usual single dose, in Unit — below it the order is warned, never stopped.
+		public decimal? MinSingle { get; set; }
+		/// GAP-2: the age band the limit applies to, in years (from &lt;= age &lt; to); null on both = any age.
+		public decimal? MinAgeYears { get; set; }
+		public decimal? MaxAgeYears { get; set; }
 	}
 
 	/// A doctor went ahead past a stopping alert, and why.
@@ -135,6 +140,9 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.StrengthMgPerMl).HasPrecision(12, 3);
 				e.Property(x => x.RenalReviewBelow).HasPrecision(5, 1);
 				e.Property(x => x.RenalStopBelow).HasPrecision(5, 1);
+				e.Property(x => x.MinSingle).HasPrecision(12, 3);   // GAP-2
+				e.Property(x => x.MinAgeYears).HasPrecision(5, 2);
+				e.Property(x => x.MaxAgeYears).HasPrecision(5, 2);
 				e.HasIndex(x => new { x.CompanyId, x.Drug });
 			});
 			b.Entity<HospitalAlertOverride>(e =>

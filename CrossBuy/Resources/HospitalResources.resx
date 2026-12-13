@@ -4452,7 +4452,7 @@
   <data name="Not in the interaction table, so these were not checked against {0}: {1}" xml:space="preserve"><value>Not in the interaction table, so these were not checked against {0}: {1}</value></data>
   <data name="The dose {0} could not be read as an amount, so no dose limit was checked" xml:space="preserve"><value>The dose {0} could not be read as an amount, so no dose limit was checked</value></data>
   <data name="No dose limit is recorded for {0} by {1}, so the dose was not checked" xml:space="preserve"><value>No dose limit is recorded for {0} by {1}, so the dose was not checked</value></data>
-  <data name="sev:Unknown" xml:space="preserve"><value>sev:Unknown</value></data>
+  <data name="sev:Unknown" xml:space="preserve"><value>Not checked</value></data>
   <data name="Medication reconciliation is not installed" xml:space="preserve"><value>Medication reconciliation is not installed</value></data>
   <data name="{0}: {1} {2} is above the single-dose limit of {3} {2}" xml:space="preserve"><value>{0}: {1} {2} is above the single-dose limit of {3} {2}</value></data>
   <data name="A task cannot contain the | sign" xml:space="preserve"><value>A task cannot contain the | sign</value></data>
@@ -10909,4 +10909,19 @@
   <data name="A kit is an inventory item with a bill of materials listing the consumables: create it in Inventory first" xml:space="preserve"><value>A kit is an inventory item with a bill of materials listing the consumables: create it in Inventory first</value></data>
   <data name="Kit" xml:space="preserve"><value>Kit</value></data>
   <data name="Save the dental store and the procedures' kits?" xml:space="preserve"><value>Save the dental store and the procedures' kits?</value></data>
+  <data name="Brand names" xml:space="preserve"><value>Brand names</value></data>
+  <data name="Separated by commas. An order written by one of these names is checked as this active ingredient." xml:space="preserve"><value>Separated by commas. An order written by one of these names is checked as this active ingredient.</value></data>
+  <data name="The range and the ages (optional)" xml:space="preserve"><value>The range and the ages (optional)</value></data>
+  <data name="Below the smallest dose the order is warned, never stopped. With an age band, the limit applies only to patients of those ages." xml:space="preserve"><value>Below the smallest dose the order is warned, never stopped. With an age band, the limit applies only to patients of those ages.</value></data>
+  <data name="Smallest usual single dose" xml:space="preserve"><value>Smallest usual single dose</value></data>
+  <data name="From age (years)" xml:space="preserve"><value>From age (years)</value></data>
+  <data name="Up to age (years, not included)" xml:space="preserve"><value>Up to age (years, not included)</value></data>
+  <data name="Ages" xml:space="preserve"><value>Ages</value></data>
+  <data name="{0}: {1} {2} is below the usual smallest dose of {3} {2}" xml:space="preserve"><value>{0}: {1} {2} is below the usual smallest dose of {3} {2}</value></data>
+  <data name="{0} has dose limits by age and the patient's birth date is not recorded, so those limits were not checked" xml:space="preserve"><value>{0} has dose limits by age and the patient's birth date is not recorded, so those limits were not checked</value></data>
+  <data name="{0} has the same active ingredient as {1}, which is still running" xml:space="preserve"><value>{0} has the same active ingredient as {1}, which is still running</value></data>
+  <data name="The smallest dose is above zero" xml:space="preserve"><value>The smallest dose is above zero</value></data>
+  <data name="The smallest dose cannot be above the single limit" xml:space="preserve"><value>The smallest dose cannot be above the single limit</value></data>
+  <data name="An age is between 0 and 130 years" xml:space="preserve"><value>An age is between 0 and 130 years</value></data>
+  <data name="The age band ends after it starts" xml:space="preserve"><value>The age band ends after it starts</value></data>
 </root>

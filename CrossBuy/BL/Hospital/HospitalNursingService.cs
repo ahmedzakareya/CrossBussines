@@ -165,6 +165,8 @@ namespace CrossBuy.BL.Hospital
 				Route = input.Route, Hours = input.AsNeeded ? null : HospitalNursingRules.FormatHours(HospitalNursingRules.ParseHours(input.Hours)!), AsNeeded = input.AsNeeded,
 				Controlled = input.Controlled, Note = Clip(input.Note, 300), StartAt = nowUtc, OrderedByEmployeeId = employeeId, CreatedAt = nowUtc,
 			};
+			// GAP-2: the dose kept as numbers too ("٥٠٠ مجم" → 500 mg); the text stays as the doctor wrote it
+			if (HospitalDrugSafetyRules.ParseDose(input.Dose) is var (amount, unit)) { o.DoseAmount = amount; o.DoseUnit = unit; }
 			_db.Set<HospitalMedOrder>().Add(o);
 			await _db.SaveChangesAsync(ct); return HospitalResult.Success(o.ID);
 		}

@@ -41,6 +41,8 @@ namespace CrossBuy.BL.Hospital
 		public string? RestrictionNote { get; set; }
 		public bool HighAlert { get; set; }
 		public string? LasaWith { get; set; }
+		/// GAP-2: trade names, comma-separated.
+		public string? BrandNames { get; set; }
 		public string? ControlledSchedule { get; set; }
 		public bool Hazardous { get; set; }
 		public bool ColdChain { get; set; }
@@ -101,12 +103,23 @@ namespace CrossBuy.BL.Hospital
 		public static string MatchText(string drug, HospitalDrug? d) => d == null ? drug
 			: string.Join(" ", new[] { drug, d.GenericName, d.GenericNameEn }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
+		/// The form field a refusal belongs under (shown in red under its own control, never as a toast).
+		public static readonly IReadOnlyDictionary<string, string> RefusalField = new Dictionary<string, string>
+		{
+			["Enter the generic name"] = "genericName", ["The Tall Man name must spell the generic name — only the letter case changes"] = "tallMan",
+			["The strength must be above zero"] = "strength", ["Choose the strength's unit"] = "strengthUnit", ["Choose the dosage form from the list"] = "form",
+			["Choose the routes from the list"] = "routes", ["The ATC code is a letter, then two digits, then letters and digits — like A02BC01"] = "atc",
+			["Choose the formulary status"] = "formularyStatus", ["Write who may prescribe it, or why it is off the list"] = "restrictionNote",
+			["Choose the controlled schedule"] = "controlledSchedule", ["Choose V, E or N"] = "ven",
+		};
+
 		/// Cleans the input in place; a refusal, or null when it is sound.
 		public static HospitalResult? Validate(HospitalDrugInput i)
 		{
 			i.GenericName = Clean(i.GenericName, 150); i.GenericNameEn = Clean(i.GenericNameEn, 150); i.TallMan = Clean(i.TallMan, 150);
 			i.StrengthUnit = Clean(i.StrengthUnit, 10); i.Form = Clean(i.Form, 20); i.Atc = Clean(i.Atc, 10)?.ToUpperInvariant();
 			i.TherapeuticClass = Clean(i.TherapeuticClass, 120); i.RestrictionNote = Clean(i.RestrictionNote, 300); i.LasaWith = Clean(i.LasaWith, 200);
+			i.BrandNames = Clean(i.BrandNames, 300);   // GAP-2
 			i.ControlledSchedule = Clean(i.ControlledSchedule, 20); i.Ven = Clean(i.Ven, 1); i.FormularyStatus = Clean(i.FormularyStatus, 20) ?? HospitalFormularyStatus.Formulary;
 			i.Routes = (i.Routes ?? new()).Select(r => r?.Trim()).Where(r => !string.IsNullOrEmpty(r)).Select(r => r!).Distinct().ToList();
 
@@ -126,6 +139,7 @@ namespace CrossBuy.BL.Hospital
 				return HospitalResult.Fail("Write who may prescribe it, or why it is off the list");
 			if (i.ControlledSchedule != null && !HospitalControlledSchedule.All.Contains(i.ControlledSchedule)) return HospitalResult.Fail("Choose the controlled schedule");
 			if (i.Ven != null && !HospitalVen.All.Contains(i.Ven)) return HospitalResult.Fail("Choose V, E or N");
+			if (i.BrandNames != null) i.BrandNames = string.Join(", ", HospitalDrugIdentity.Brands(i.BrandNames));   // GAP-2: one spelling per name
 			return null;
 		}
 
@@ -215,7 +229,7 @@ namespace CrossBuy.BL.Hospital
 			d.Routes = input.Routes!.Count == 0 ? null : string.Join(",", HospitalDrugRoute.All.Where(input.Routes.Contains));
 			d.Atc = input.Atc; d.TherapeuticClass = input.TherapeuticClass; d.FormularyStatus = input.FormularyStatus!;
 			d.RestrictionNote = input.FormularyStatus == HospitalFormularyStatus.Formulary ? null : input.RestrictionNote;
-			d.HighAlert = input.HighAlert; d.LasaWith = input.LasaWith; d.ControlledSchedule = input.ControlledSchedule;
+			d.HighAlert = input.HighAlert; d.LasaWith = input.LasaWith; d.BrandNames = string.IsNullOrEmpty(input.BrandNames) ? null : input.BrandNames; d.ControlledSchedule = input.ControlledSchedule;
 			d.Hazardous = input.Hazardous; d.ColdChain = input.ColdChain; d.Ven = input.Ven;
 			d.PregnancyRisk = HospitalDrugRisk.All.Contains(input.PregnancyRisk ?? "") ? input.PregnancyRisk : null;   // H234
 			d.LactationRisk = HospitalDrugRisk.All.Contains(input.LactationRisk ?? "") ? input.LactationRisk : null;

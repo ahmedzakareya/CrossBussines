@@ -9,7 +9,7 @@ namespace CrossBuy.BL.Hospital
 {
 	// ==========================================================================================
 	// HOSPITAL H73 — drug interactions and dose limits. The pure rules match a medicine's name against the knowledge
-	// base's words, read a written dose ("1 g", "500mg", "٥٠٠ مجم" is not read — the order screen writes Latin units),
+	// base's words, read a written dose ("1 g", "500mg", and since GAP-2 "٥٠٠ مجم" — Arabic digits and Arabic units),
 	// and compare it to the limit in the limit's own unit. The service checks an order against the patient's medicines
 	// still running, records the alerts a doctor went past, and lets the pharmacy keep the knowledge base.
 	// ==========================================================================================
@@ -44,6 +44,10 @@ namespace CrossBuy.BL.Hospital
 		public decimal? StrengthMgPerMl { get; set; }
 		public decimal? RenalReviewBelow { get; set; }
 		public decimal? RenalStopBelow { get; set; }
+		/// GAP-2: the smallest usual single dose, and the age band (years) the limit applies to.
+		public decimal? MinSingle { get; set; }
+		public decimal? MinAgeYears { get; set; }
+		public decimal? MaxAgeYears { get; set; }
 	}
 
 	public sealed record HospitalOverrideRow(HospitalAlertOverride Row, string Patient, string PatientEn, string Mrn, string? By);
@@ -119,23 +123,77 @@ namespace CrossBuy.BL.Hospital
 			return list.OrderBy(x => Array.IndexOf(HospitalInteractionSeverity.All.ToArray(), x.Item2.Severity)).ToList();
 		}
 
-		private static readonly Regex DoseText = new(@"^\s*(\d+(?:[.,]\d+)?)\s*(mg|mcg|µg|ug|g|gm|gram|grams|units?|iu|ml)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+		// GAP-2: the units as a doctor writes them, in both scripts; the longest spelling first, so "ملجم" is not read as "مل".
+		private static readonly (string Unit, string[] Words)[] UnitWords =
+		{
+			(HospitalDoseUnit.Mcg, new[] { "micrograms", "microgram", "mcg", "µg", "ug", "ميكروجرامات", "ميكروغرامات", "ميكروجرام", "ميكروغرام", "مكجم", "مكغ" }),
+			(HospitalDoseUnit.Mg, new[] { "milligrams", "milligram", "mg", "ملليجرامات", "ملليجرام", "ملليغرام", "مليجرام", "مليغرام", "ملغم", "ملجم", "مجم", "ملغ", "مغ" }),
+			(HospitalDoseUnit.G, new[] { "grams", "gram", "gm", "g", "جرامات", "غرامات", "جرام", "غرام", "جم", "غ" }),
+			(HospitalDoseUnit.Units, new[] { "units", "unit", "iu", "وحدات دولية", "وحدة دولية", "وحده دوليه", "وحدات", "وحدة", "وحده" }),
+			(HospitalDoseUnit.Ml, new[] { "millilitres", "milliliters", "ml", "ملليلتر", "مليلتر", "ملل", "مل", "سم3", "سي سي", "cc" }),
+		};
 
-		/// A written dose as an amount and a unit ("1 g" → 1 g; "500mg" → 500 mg; "10 units"); null when it cannot be read.
+		private static readonly Regex DoseText = new(
+			@"^\s*(\d+(?:[.,]\d+)?)\s*(" + string.Join("|", UnitWords.SelectMany(u => u.Words).Distinct().OrderByDescending(w => w.Length).Select(Regex.Escape)) + @")(?![\p{L}\p{N}])",
+			RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
+		/// GAP-2: Arabic-Indic and Persian digits become ASCII, the Arabic decimal mark a point, the Arabic thousands mark
+		/// and the tatweel go; everything else is kept.
+		public static string NormalizeDigits(string? text)
+		{
+			var sb = new System.Text.StringBuilder((text ?? "").Length);
+			foreach (var c in text ?? "")
+			{
+				if (c >= '\u0660' && c <= '\u0669') sb.Append((char)('0' + (c - '\u0660')));
+				else if (c >= '\u06F0' && c <= '\u06F9') sb.Append((char)('0' + (c - '\u06F0')));
+				else if (c == '\u066B') sb.Append('.');
+				else if (c is '\u066C' or '\u0640') { }
+				else sb.Append(c);
+			}
+			return sb.ToString();
+		}
+
+		/// A written dose as an amount and a unit ("1 g" → 1 g; "500mg" → 500 mg; "٥٠٠ مجم" → 500 mg; "١٠ وحدات" → 10 units);
+		/// null when it cannot be read.
 		public static (decimal Amount, string Unit)? ParseDose(string? dose)
 		{
-			var m = DoseText.Match(dose ?? "");
+			var m = DoseText.Match(NormalizeDigits(dose));
 			if (!m.Success) return null;
 			var amount = decimal.Parse(m.Groups[1].Value.Replace(',', '.'), CultureInfo.InvariantCulture);
-			var u = m.Groups[2].Value.ToLowerInvariant() switch
-			{
-				"mcg" or "µg" or "ug" => HospitalDoseUnit.Mcg,
-				"g" or "gm" or "gram" or "grams" => HospitalDoseUnit.G,
-				"unit" or "units" or "iu" => HospitalDoseUnit.Units,
-				"ml" => HospitalDoseUnit.Ml,
-				_ => HospitalDoseUnit.Mg,
-			};
+			var word = m.Groups[2].Value;
+			var u = UnitWords.First(x => x.Words.Any(w => string.Equals(w, word, StringComparison.OrdinalIgnoreCase))).Unit;
 			return (amount, u);
+		}
+
+		// ---- GAP-2: the patient's age decides which limits apply ----
+
+		/// The age in years (two decimals) at `nowUtc`; null without a birth date or with one in the future.
+		public static decimal? AgeYears(DateTime? birth, DateTime nowUtc)
+		{
+			if (birth is not DateTime b || b.Date > nowUtc.Date) return null;
+			return Math.Round((decimal)(nowUtc.Date - b.Date).TotalDays / 365.25m, 2);
+		}
+
+		public static bool HasAgeBand(HospitalDoseLimit l) => l.MinAgeYears != null || l.MaxAgeYears != null;
+
+		/// A limit applies at this age: one without a band always; one with a band only to an age inside it (from ≤ age &lt; to).
+		public static bool AppliesAt(HospitalDoseLimit l, decimal? ageYears) =>
+			!HasAgeBand(l) || (ageYears is decimal a && (l.MinAgeYears is not decimal lo || a >= lo) && (l.MaxAgeYears is not decimal hi || a < hi));
+
+		public static IReadOnlyList<HospitalDoseLimit> ForAge(IEnumerable<HospitalDoseLimit> limits, decimal? ageYears) => limits.Where(l => AppliesAt(l, ageYears)).ToList();
+
+		/// The medicine has a limit kept by age, and the age is not known: those limits cannot be checked.
+		public static bool AgeNeeded(string drug, string route, IEnumerable<HospitalDoseLimit> limits, decimal? ageYears) =>
+			ageYears == null && limits.Any(l => l.IsActive && HasAgeBand(l) && Mentions(drug, l.Drug) && (l.Route == null || l.Route == route));
+
+		/// The limits whose usual smallest single dose this dose is under (a warning: a low dose can be deliberate).
+		public static IReadOnlyList<(HospitalDoseLimit Limit, decimal Value)> UnderDoses(string drug, string? dose, string route, IEnumerable<HospitalDoseLimit> limits)
+		{
+			var hits = new List<(HospitalDoseLimit, decimal)>();
+			if (ParseDose(dose) is not var (amount, unit)) return hits;
+			foreach (var l in limits.Where(l => l.IsActive && l.MinSingle != null && Mentions(drug, l.Drug) && (l.Route == null || l.Route == route)))
+				if (Convert(amount, unit, l.Unit) is decimal single && single < l.MinSingle!.Value) hits.Add((l, single));
+			return hits;
 		}
 
 		/// An amount in another unit: grams, milligrams and micrograms convert among themselves; units and ml only to themselves.
@@ -185,7 +243,7 @@ namespace CrossBuy.BL.Hospital
 				if (i.RenalReviewBelow is decimal rv && i.RenalStopBelow is decimal st && st >= rv) return "Stopping comes below the review threshold";
 			}
 			else
-			if (i.MaxSingle is null && i.MaxDaily is null) return "Write a single or a daily limit";
+			if (i.MaxSingle is null && i.MaxDaily is null && i.MinSingle is null) return "Write a single or a daily limit";
 			if (i.MaxSingle is <= 0 || i.MaxDaily is <= 0) return "A limit is above zero";
 			if (i.MaxSingle is decimal s && i.MaxDaily is decimal d && d < s) return "The daily limit cannot be below the single one";
 			// H95: a child's dose is per kg and every so many hours, in mg, and never above the adult single limit
@@ -196,8 +254,33 @@ namespace CrossBuy.BL.Hospital
 				if (i.MaxSingle is null) return "A dose per kg needs the adult single limit as its cap";
 			}
 			if (i.StrengthMgPerMl is <= 0) return "The strength is above zero";
+			// GAP-2: the usual smallest dose and the age band
+			if (i.MinSingle is <= 0) return "The smallest dose is above zero";
+			if (i.MinSingle is decimal lo && i.MaxSingle is decimal hi && lo > hi) return "The smallest dose cannot be above the single limit";
+			if (i.MinAgeYears is < 0 or > 130 || i.MaxAgeYears is <= 0 or > 130) return "An age is between 0 and 130 years";
+			if (i.MinAgeYears is decimal a && i.MaxAgeYears is decimal b && b <= a) return "The age band ends after it starts";
 			return null;
 		}
+
+		/// The form field a refusal belongs under (the reason is shown in red under its own control, never as a toast).
+		public static readonly IReadOnlyDictionary<string, string> RefusalField = new Dictionary<string, string>
+		{
+			["Write both medicines (three letters at least)"] = "drugA", ["Write two different medicines"] = "drugB", ["The medicine's name is too long"] = "drugA",
+			["Choose the severity"] = "severity", ["Write the effect in Arabic and in English"] = "effectAr", ["This pair is already in the list"] = "drugB",
+			["Write the medicine (three letters at least)"] = "drug", ["Choose the unit"] = "unit", ["Choose the route"] = "route",
+			["An eGFR threshold is between 5 and 120"] = "renalReviewBelow", ["Stopping comes below the review threshold"] = "renalStopBelow",
+			["Write a single or a daily limit"] = "maxSingle", ["A limit is above zero"] = "maxSingle", ["The daily limit cannot be below the single one"] = "maxDaily",
+			["A dose per kg is written in mg"] = "perKgMg", ["Write the mg per kg and every how many hours"] = "perKgMg", ["A dose per kg needs the adult single limit as its cap"] = "maxSingle",
+			["The strength is above zero"] = "strengthMgPerMl", ["The smallest dose is above zero"] = "minSingle", ["The smallest dose cannot be above the single limit"] = "minSingle",
+			["An age is between 0 and 130 years"] = "minAgeYears", ["The age band ends after it starts"] = "maxAgeYears",
+		};
+
+		/// GAP-2: what the prescriber reads first — the alerts that stop the order, then by severity, the notices of what
+		/// could not be checked last (they are not findings). Stable within a rank: the order they were found in.
+		public static IReadOnlyList<HospitalDrugAlert> Ordered(IEnumerable<HospitalDrugAlert> alerts) =>
+			alerts.Select((a, i) => (a, i)).OrderBy(x => x.a.Blocks ? 0 : 1)
+				.ThenBy(x => x.a.Kind == HospitalAlertKind.NotChecked ? 9 : x.a.Kind == HospitalAlertKind.Allergy ? -1 : Math.Max(0, Array.IndexOf(HospitalInteractionSeverity.All.ToArray(), x.a.Severity)))
+				.ThenBy(x => x.i).Select(x => x.a).ToList();
 
 		public static string Num(decimal d) => d.ToString("0.###", CultureInfo.InvariantCulture);
 	}
@@ -207,7 +290,11 @@ namespace CrossBuy.BL.Hospital
 		public const string NoTables = "Drug safety is not installed yet (hospital_h73_drug_safety.sql).";
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;
-		public HospitalDrugSafetyService(CrossDbContext db, IHospitalAccessService access) { _db = db; _access = access; }
+		private readonly IHospitalDrugKnowledgeSource _source;
+		/// GAP-2: the knowledge comes from a source. A licensed one is registered in DI; without one, the hospital's own tables.
+		public HospitalDrugSafetyService(CrossDbContext db, IHospitalAccessService access, IHospitalDrugKnowledgeSource? source = null)
+		{ _db = db; _access = access; _source = source ?? new HospitalLocalDrugKnowledge(db); }
+		public string SourceName => _source.Name;
 		private static bool Missing(Microsoft.Data.SqlClient.SqlException ex) => ex.Number is 207 or 208;
 
 		/// The active knowledge base — empty when not installed.
@@ -223,42 +310,59 @@ namespace CrossBuy.BL.Hospital
 
 		/// What a new hospital order meets: interactions with the admission's medicines still running, and its dose limits.
 		/// `alsoRunning`: medicines about to start with this one (the earlier lines of an order set, H74).
-		public async Task<IReadOnlyList<HospitalDrugAlert>> CheckOrderAsync(BusinessContext ctx, int admissionId, string drug, string? dose, string route, string? hours, bool asNeeded, CancellationToken ct = default, IEnumerable<string>? alsoRunning = null)
+		/// `itemId`: the pharmacy item the order was picked from. GAP-2: it names the active ingredient, so a brand or an
+		/// Arabic item name is checked as its ingredient.
+		public async Task<IReadOnlyList<HospitalDrugAlert>> CheckOrderAsync(BusinessContext ctx, int admissionId, string drug, string? dose, string route, string? hours, bool asNeeded, CancellationToken ct = default, IEnumerable<string>? alsoRunning = null, int? itemId = null)
 		{
-			var (pairs, limits) = await KbAsync(_db, ctx.CompanyId, ct);
-			var running = await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.AdmissionId == admissionId && o.Status == HospitalMedOrderStatus.Active)
-				.Select(o => o.Drug).ToListAsync(ct);
-			if (alsoRunning != null) running.AddRange(alsoRunning);
+			var kb = await _source.LoadAsync(ctx.CompanyId, ct);
+			var pairs = kb.Pairs; var allLimits = kb.Limits;
+			var me = HospitalDrugIdentity.Of(drug, itemId, kb.Drugs);
+			var runningRows = await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && o.AdmissionId == admissionId && o.Status == HospitalMedOrderStatus.Active)
+				.Select(o => new { o.Drug, o.ItemId }).ToListAsync(ct);
+			var running = runningRows.Where(r => !string.IsNullOrWhiteSpace(r.Drug)).Select(r => HospitalDrugIdentity.Of(r.Drug, r.ItemId, kb.Drugs)).ToList();
+			if (alsoRunning != null) running.AddRange(alsoRunning.Where(a => !string.IsNullOrWhiteSpace(a)).Select(a => HospitalDrugIdentity.Of(a, null, kb.Drugs)));
+			running = running.GroupBy(r => r.Display, StringComparer.OrdinalIgnoreCase).Select(g => g.First()).ToList();
+
+			var patient = await (from a in _db.Set<HospitalAdmission>().AsNoTracking()
+								 join p in _db.HospitalPatients.AsNoTracking() on a.PatientId equals p.ID
+								 where a.ID == admissionId && a.CompanyId == ctx.CompanyId && p.CompanyId == ctx.CompanyId
+								 select new { p.ID, p.Allergies, p.BirthDate }).FirstOrDefaultAsync(ct);
+			// GAP-2: the limits for this patient's age (a limit with an age band applies inside it only)
+			var age = HospitalDrugSafetyRules.AgeYears(patient?.BirthDate, DateTime.UtcNow);
+			var limits = HospitalDrugSafetyRules.ForAge(allLimits, age);
 			var alerts = new List<HospitalDrugAlert>();
 			// H270: the patient's recorded allergies, by drug family (penicillin meets amoxicillin). The kind existed and
 			// nothing raised it: an inpatient order for a drug the patient is allergic to went through without a word.
 			// It stops the order until the doctor gives a reason, like any other major alert.
-			var allergies = await (from a in _db.Set<HospitalAdmission>().AsNoTracking()
-								   join p in _db.HospitalPatients.AsNoTracking() on a.PatientId equals p.ID
-								   where a.ID == admissionId && a.CompanyId == ctx.CompanyId && p.CompanyId == ctx.CompanyId
-								   select p.Allergies).FirstOrDefaultAsync(ct);
-			foreach (var allergy in HospitalAllergyMatch.Hits(drug, allergies))
+			foreach (var allergy in HospitalAllergyMatch.Hits(me.Text, patient?.Allergies))
 				alerts.Add(new(HospitalAlertKind.Allergy, HospitalInteractionSeverity.Major, true, "{0}: the patient is recorded as allergic to {1}", new[] { drug, allergy }, null, null, "allergy " + allergy));
-			foreach (var (other, hit) in HospitalDrugSafetyRules.Interactions(drug, running, pairs))
-				alerts.Add(new(HospitalAlertKind.Interaction, hit.Severity, HospitalInteractionSeverity.Blocks(hit.Severity), "{0} with {1}", new[] { drug, other }, hit.EffectAr, hit.EffectEn,
-					$"{hit.DrugA} + {hit.DrugB} — {hit.Severity}"));
+			foreach (var other in running)
+				foreach (var (_, hit) in HospitalDrugSafetyRules.Interactions(me.Text, new[] { other.Text }, pairs))
+					alerts.Add(new(HospitalAlertKind.Interaction, hit.Severity, HospitalInteractionSeverity.Blocks(hit.Severity), "{0} with {1}", new[] { drug, other.Display }, hit.EffectAr, hit.EffectEn,
+						$"{hit.DrugA} + {hit.DrugB} — {hit.Severity}"));
 			int? perDay = asNeeded ? null : HospitalNursingRules.ParseHours(hours)?.Count;
-			foreach (var (limit, daily, value) in HospitalDrugSafetyRules.DoseHits(drug, dose, route, perDay, limits))
+			foreach (var (limit, daily, value) in HospitalDrugSafetyRules.DoseHits(me.Text, dose, route, perDay, limits))
 			{
 				var max = daily ? limit.MaxDaily!.Value : limit.MaxSingle!.Value;
 				alerts.Add(new(HospitalAlertKind.Dose, HospitalInteractionSeverity.Major, true, daily ? "{0}: {1} {2} a day is above the daily limit of {3} {2}" : "{0}: {1} {2} is above the single-dose limit of {3} {2}",
 					new[] { drug, HospitalDrugSafetyRules.Num(value), limit.Unit, HospitalDrugSafetyRules.Num(max) }, null, null,
 					$"{limit.Drug} {(daily ? "daily" : "single")} {HospitalDrugSafetyRules.Num(value)} > {HospitalDrugSafetyRules.Num(max)} {limit.Unit}"));
 			}
+			// GAP-2: below the usual smallest dose — a warning, a low dose can be deliberate
+			foreach (var (limit, value) in HospitalDrugSafetyRules.UnderDoses(me.Text, dose, route, limits))
+				alerts.Add(new(HospitalAlertKind.Dose, HospitalInteractionSeverity.Moderate, false, "{0}: {1} {2} is below the usual smallest dose of {3} {2}",
+					new[] { drug, HospitalDrugSafetyRules.Num(value), limit.Unit, HospitalDrugSafetyRules.Num(limit.MinSingle!.Value) }, null, null, $"{limit.Drug} under {HospitalDrugSafetyRules.Num(value)} < {HospitalDrugSafetyRules.Num(limit.MinSingle!.Value)} {limit.Unit}"));
+			if (HospitalDrugSafetyRules.AgeNeeded(me.Text, route, allLimits, age))
+				alerts.Add(new(HospitalAlertKind.NotChecked, HospitalInteractionSeverity.Unknown, false,
+					"{0} has dose limits by age and the patient's birth date is not recorded, so those limits were not checked", new[] { drug }, null, null, "age-unknown"));
 			// H104: the kidney — the admission's patient's last stored eGFR against the medicine's thresholds
-			if (HospitalRenalRules.Rules(drug, route, limits).Any())
+			if (HospitalRenalRules.Rules(me.Text, route, limits).Any())
 			{
-				var patientId = await _db.Set<HospitalAdmission>().AsNoTracking().Where(a => a.ID == admissionId && a.CompanyId == ctx.CompanyId).Select(a => a.PatientId).FirstOrDefaultAsync(ct);
-				var egfr = await HospitalRenalRules.EgfrAsync(_db, ctx.CompanyId, patientId, DateTime.UtcNow, ct);
+				var egfr = await HospitalRenalRules.EgfrAsync(_db, ctx.CompanyId, patient?.ID ?? 0, DateTime.UtcNow, ct);
 				if (egfr == null)
 					alerts.Add(new(HospitalAlertKind.NotChecked, HospitalInteractionSeverity.Unknown, false,
 						"No eGFR in the last year, so the kidney dose of {0} was not checked", new[] { drug }, null, null, "renal-no-egfr"));
-				else foreach (var (limit, stop, approaching) in HospitalRenalRules.Hits(drug, route, egfr, limits))
+				else foreach (var (limit, stop, approaching) in HospitalRenalRules.Hits(me.Text, route, egfr, limits))
 					if (stop)
 						alerts.Add(new(HospitalAlertKind.Dose, HospitalInteractionSeverity.Major, true, "{0} with eGFR {1}: stop it below {2}",
 							new[] { drug, HospitalDrugSafetyRules.Num(egfr.Value), HospitalDrugSafetyRules.Num(limit.RenalStopBelow!.Value) }, null, null, $"{limit.Drug} renal stop {egfr.Value} < {limit.RenalStopBelow}"));
@@ -267,7 +371,7 @@ namespace CrossBuy.BL.Hospital
 							new[] { drug, HospitalDrugSafetyRules.Num(egfr.Value), HospitalDrugSafetyRules.Num(limit.RenalReviewBelow!.Value) }, null, null, $"{limit.Drug} renal review {egfr.Value} < {limit.RenalReviewBelow}"));
 			}
 			// ---- H234: duplicate therapy, pregnancy / breastfeeding, the dose for the patient's weight ----
-			await MoreChecksAsync(ctx, admissionId, drug, dose, route, running, alerts, ct);
+			await MoreChecksAsync(ctx, patient?.ID ?? 0, drug, me, dose, route, running, kb.Drugs, limits, alerts, ct);
 
 			// ---- WHAT THIS CHECK COULD NOT CHECK --------------------------------------------------
 			//
@@ -285,25 +389,26 @@ namespace CrossBuy.BL.Hospital
 			// The programme chose an internal table on purpose, because a licensed knowledge base
 			// counts as an integration and those are deferred. That decision is sound; presenting
 			// its coverage as completeness is not. So the gap is now stated rather than closed.
+			// (GAP-2: the source is now an interface — IHospitalDrugKnowledgeSource — so the licensed
+			// base plugs in without touching this method.)
 			//
 			// NEVER BLOCKING, AND ONE LINE. A notice on every order that stopped the order, or that
 			// listed all 64 unknown pairs, would be read once and ignored afterwards — and alert
 			// fatigue would cost more than the silence it replaced.
-			if (pairs.Count == 0 && limits.Count == 0)
+			if (pairs.Count == 0 && allLimits.Count == 0)
 			{
 				alerts.Add(new(HospitalAlertKind.NotChecked, HospitalInteractionSeverity.Unknown, false,
 					"No drug safety table is installed, so nothing about {0} was checked",
 					new[] { drug }, null, null, "kb-empty"));
-				return alerts;
+				return HospitalDrugSafetyRules.Ordered(alerts);
 			}
 
 			var unknownWith = running
-				.Where(o => !string.IsNullOrWhiteSpace(o))
-				.Distinct(StringComparer.OrdinalIgnoreCase)
-				.Where(o => !HospitalDrugSafetyRules.KnownToPairs(o, pairs))
+				.Where(o => !HospitalDrugSafetyRules.KnownToPairs(o.Text, pairs))
+				.Select(o => o.Display)
 				.ToList();
 
-			if (!HospitalDrugSafetyRules.KnownToPairs(drug, pairs))
+			if (!HospitalDrugSafetyRules.KnownToPairs(me.Text, pairs))
 				alerts.Add(new(HospitalAlertKind.NotChecked, HospitalInteractionSeverity.Unknown, false,
 					"{0} is not in the interaction table, so no interaction was checked for it",
 					new[] { drug }, null, null, "pairs-unknown-drug"));
@@ -318,49 +423,53 @@ namespace CrossBuy.BL.Hospital
 				alerts.Add(new(HospitalAlertKind.NotChecked, HospitalInteractionSeverity.Unknown, false,
 					"The dose {0} could not be read as an amount, so no dose limit was checked",
 					new[] { dose! }, null, null, "dose-unreadable"));
-			else if (!HospitalDrugSafetyRules.KnownToLimits(drug, route, limits))
+			else if (!HospitalDrugSafetyRules.KnownToLimits(me.Text, route, allLimits))
 				alerts.Add(new(HospitalAlertKind.NotChecked, HospitalInteractionSeverity.Unknown, false,
 					"No dose limit is recorded for {0} by {1}, so the dose was not checked",
 					new[] { drug, route }, null, null, "limits-unknown-drug"));
 
-			return alerts;
+			return HospitalDrugSafetyRules.Ordered(alerts);
 		}
 
 		/// H234: the checks the drug master and the patient's record make possible. A drug master that is not installed
 		/// yet simply adds nothing here (the unchecked notices below still speak).
-		private async Task MoreChecksAsync(BusinessContext ctx, int admissionId, string drug, string? dose, string route, IReadOnlyList<string> running, List<HospitalDrugAlert> alerts, CancellationToken ct)
+		private async Task MoreChecksAsync(BusinessContext ctx, int patientId, string drug, HospitalNamedDrug me, string? dose, string route, IReadOnlyList<HospitalNamedDrug> running,
+			IReadOnlyList<HospitalDrug> drugs, IReadOnlyList<HospitalDoseLimit> ageLimits, List<HospitalDrugAlert> alerts, CancellationToken ct)
 		{
-			List<HospitalDrugFacts> facts;
-			try
+			// GAP-2: the same ACTIVE INGREDIENT already running under another name (Panadol running, Adol ordered) — the
+			// classic double dose. The subgroup check below leaves the same ingredient out on purpose; this one is for it.
+			foreach (var other in running.Where(r => HospitalDrugIdentity.SameIngredient(me.Master, r.Master)))
+				alerts.Add(new(HospitalAlertKind.Duplicate, HospitalInteractionSeverity.Major, true, "{0} has the same active ingredient as {1}, which is still running",
+					new[] { drug, other.Display }, null, null, $"same ingredient {me.Master!.GenericNameEn ?? me.Master.GenericName}"));
+			if (drugs.Count > 0)
 			{
-				facts = (await _db.Set<HospitalDrug>().AsNoTracking().Where(d => d.CompanyId == ctx.CompanyId)
-					.Select(d => new { d.GenericName, d.GenericNameEn, d.Atc, d.PregnancyRisk, d.LactationRisk, d.IsAntimicrobial, d.FormularyStatus }).ToListAsync(ct))
-					.Select(d => new HospitalDrugFacts(d.GenericName, d.GenericNameEn, d.Atc, d.PregnancyRisk, d.LactationRisk, d.IsAntimicrobial, d.FormularyStatus)).ToList();
+				var facts = drugs.Select(d => new HospitalDrugFacts(d.GenericName, d.GenericNameEn, d.Atc, d.PregnancyRisk, d.LactationRisk, d.IsAntimicrobial, d.FormularyStatus)).ToList();
+				var byText = running.GroupBy(r => r.Text).ToDictionary(g => g.Key, g => g.First().Display);
+				foreach (var otherText in HospitalMedSafetyRules.Duplicates(me.Text, running.Select(r => r.Text), facts))
+				{
+					var other = byText.GetValueOrDefault(otherText, otherText);
+					alerts.Add(new(HospitalAlertKind.Duplicate, HospitalInteractionSeverity.Major, true, "{0} duplicates {1}: the same therapeutic group", new[] { drug, other }, null, null, $"duplicate {drug} / {other}"));
+				}
+
+				var mine = HospitalMedSafetyRules.Find(me.Text, facts);
+				if (mine != null && (mine.PregnancyRisk != null || mine.LactationRisk != null) && patientId > 0)
+				{
+					bool pregnant = false; DateTime? lastBirth = null;
+					try { pregnant = await _db.Set<HospitalPregnancy>().AsNoTracking().AnyAsync(p => p.CompanyId == ctx.CompanyId && p.PatientId == patientId && p.Status == HospitalPregnancyStatus.Active, ct); }
+					catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { }
+					try { lastBirth = await _db.Set<HospitalBirth>().AsNoTracking().Where(b => b.CompanyId == ctx.CompanyId && b.MotherPatientId == patientId).MaxAsync(b => (DateTime?)b.BornAt, ct); }
+					catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { }
+					if (pregnant && mine.PregnancyRisk != null)
+						alerts.Add(new(HospitalAlertKind.Pregnancy, mine.PregnancyRisk == HospitalDrugRisk.Avoid ? HospitalInteractionSeverity.Major : HospitalInteractionSeverity.Moderate, mine.PregnancyRisk == HospitalDrugRisk.Avoid,
+							mine.PregnancyRisk == HospitalDrugRisk.Avoid ? "{0} is to be avoided in pregnancy, and the patient is pregnant" : "{0} needs caution in pregnancy, and the patient is pregnant", new[] { drug }, null, null, $"pregnancy {mine.PregnancyRisk} {drug}"));
+					else if (HospitalMedSafetyRules.Lactating(lastBirth, DateTime.UtcNow) && mine.LactationRisk != null)
+						alerts.Add(new(HospitalAlertKind.Pregnancy, mine.LactationRisk == HospitalDrugRisk.Avoid ? HospitalInteractionSeverity.Major : HospitalInteractionSeverity.Moderate, mine.LactationRisk == HospitalDrugRisk.Avoid,
+							mine.LactationRisk == HospitalDrugRisk.Avoid ? "{0} is to be avoided in breastfeeding, and the patient gave birth in the last six months" : "{0} needs caution in breastfeeding, and the patient gave birth in the last six months", new[] { drug }, null, null, $"lactation {mine.LactationRisk} {drug}"));
+				}
 			}
-			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return; }
 
-			foreach (var other in HospitalMedSafetyRules.Duplicates(drug, running, facts))
-				alerts.Add(new(HospitalAlertKind.Duplicate, HospitalInteractionSeverity.Major, true, "{0} duplicates {1}: the same therapeutic group", new[] { drug, other }, null, null, $"duplicate {drug} / {other}"));
-
-			var me = HospitalMedSafetyRules.Find(drug, facts);
-			var patientId = await _db.Set<HospitalAdmission>().AsNoTracking().Where(a => a.ID == admissionId && a.CompanyId == ctx.CompanyId).Select(a => a.PatientId).FirstOrDefaultAsync(ct);
-			if (me != null && (me.PregnancyRisk != null || me.LactationRisk != null) && patientId > 0)
-			{
-				bool pregnant = false; DateTime? lastBirth = null;
-				try { pregnant = await _db.Set<HospitalPregnancy>().AsNoTracking().AnyAsync(p => p.CompanyId == ctx.CompanyId && p.PatientId == patientId && p.Status == HospitalPregnancyStatus.Active, ct); }
-				catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { }
-				try { lastBirth = await _db.Set<HospitalBirth>().AsNoTracking().Where(b => b.CompanyId == ctx.CompanyId && b.MotherPatientId == patientId).MaxAsync(b => (DateTime?)b.BornAt, ct); }
-				catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { }
-				if (pregnant && me.PregnancyRisk != null)
-					alerts.Add(new(HospitalAlertKind.Pregnancy, me.PregnancyRisk == HospitalDrugRisk.Avoid ? HospitalInteractionSeverity.Major : HospitalInteractionSeverity.Moderate, me.PregnancyRisk == HospitalDrugRisk.Avoid,
-						me.PregnancyRisk == HospitalDrugRisk.Avoid ? "{0} is to be avoided in pregnancy, and the patient is pregnant" : "{0} needs caution in pregnancy, and the patient is pregnant", new[] { drug }, null, null, $"pregnancy {me.PregnancyRisk} {drug}"));
-				else if (HospitalMedSafetyRules.Lactating(lastBirth, DateTime.UtcNow) && me.LactationRisk != null)
-					alerts.Add(new(HospitalAlertKind.Pregnancy, me.LactationRisk == HospitalDrugRisk.Avoid ? HospitalInteractionSeverity.Major : HospitalInteractionSeverity.Moderate, me.LactationRisk == HospitalDrugRisk.Avoid,
-						me.LactationRisk == HospitalDrugRisk.Avoid ? "{0} is to be avoided in breastfeeding, and the patient gave birth in the last six months" : "{0} needs caution in breastfeeding, and the patient gave birth in the last six months", new[] { drug }, null, null, $"lactation {me.LactationRisk} {drug}"));
-			}
-
-			// the dose for the weight, every age: a per-kg limit for this medicine and route
-			var limits = (await KbAsync(_db, ctx.CompanyId, ct)).Limits.Where(l => l.PerKgMg != null && HospitalDrugSafetyRules.Mentions(drug, l.Drug) && (l.Route == null || string.Equals(l.Route, route, StringComparison.OrdinalIgnoreCase))).ToList();
+			// the dose for the weight, every age: a per-kg limit for this medicine and route (among the limits for this age)
+			var limits = ageLimits.Where(l => l.PerKgMg != null && HospitalDrugSafetyRules.Mentions(me.Text, l.Drug) && (l.Route == null || string.Equals(l.Route, route, StringComparison.OrdinalIgnoreCase))).ToList();
 			if (limits.Count == 0 || patientId <= 0) return;
 			var parsed = HospitalDrugSafetyRules.ParseDose(dose);
 			decimal? mg = parsed is { } p0 ? HospitalDrugSafetyRules.Convert(p0.Amount, p0.Unit, HospitalDoseUnit.Mg) : null;
@@ -438,6 +547,7 @@ namespace CrossBuy.BL.Hospital
 				row.MaxSingle = input.MaxSingle; row.MaxDaily = input.MaxDaily; row.Note = Clip(input.Note, 300); row.IsActive = input.IsActive; row.UpdatedAt = nowUtc; row.UpdatedByEmployeeId = employeeId;
 				row.PerKgMg = input.PerKgMg; row.EveryHours = input.PerKgMg == null ? null : input.EveryHours; row.StrengthMgPerMl = input.StrengthMgPerMl;
 				row.RenalReviewBelow = input.RenalReviewBelow; row.RenalStopBelow = input.RenalStopBelow;
+				row.MinSingle = input.MinSingle; row.MinAgeYears = input.MinAgeYears; row.MaxAgeYears = input.MaxAgeYears;   // GAP-2
 				await _db.SaveChangesAsync(ct);
 				return HospitalResult.Success(row.ID);
 			}

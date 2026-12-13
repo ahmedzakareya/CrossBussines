@@ -91,6 +91,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public bool HighAlert { get; set; }
 		/// The names it is confused with (look-alike / sound-alike), as the pharmacist writes them.
 		public string? LasaWith { get; set; }
+		/// GAP-2: the trade names it is also written as, comma-separated ("Panadol, Adol, بنادول"): a brand in an order's
+		/// text resolves to this active ingredient, so the safety checks read the ingredient and not the brand.
+		public string? BrandNames { get; set; }
 		public string? ControlledSchedule { get; set; }
 		public bool Hazardous { get; set; }
 		public bool ColdChain { get; set; }
@@ -131,6 +134,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.FormularyStatus).HasMaxLength(20);
 				e.Property(x => x.RestrictionNote).HasMaxLength(300);
 				e.Property(x => x.LasaWith).HasMaxLength(200);
+				e.Property(x => x.BrandNames).HasMaxLength(300);   // GAP-2
 				e.Property(x => x.ControlledSchedule).HasMaxLength(20);
 				e.Property(x => x.Ven).HasMaxLength(1);
 				e.HasIndex(x => new { x.CompanyId, x.ItemId }).IsUnique();

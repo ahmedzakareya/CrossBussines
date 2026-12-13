@@ -113,6 +113,9 @@
                 <div class="col-md-4"><label class="fs-6 fw-semibold mb-2 required">@T["Generic name (Arabic)"]</label><input class="form-control form-control-solid" dir="auto" maxlength="150" data-m="genericName" /></div>
                 <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Generic name (English)"]</label><input class="form-control form-control-solid" dir="ltr" maxlength="150" data-m="genericNameEn" placeholder="amoxicillin" /></div>
                 <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Tall Man spelling"]</label><input class="form-control form-control-solid" dir="ltr" maxlength="150" data-m="tallMan" placeholder="hydrALAZINE" /></div>
+                @* GAP-2: the trade names it is also written as — an order written by a brand is checked as this ingredient *@
+                <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Brand names"]</label><input class="form-control form-control-solid" dir="auto" maxlength="300" data-m="brandNames" placeholder="Panadol, Adol, بنادول" />
+                    <div class="text-muted fs-7 mt-1">@T["Separated by commas. An order written by one of these names is checked as this active ingredient."]</div></div>
                 <div class="col-6 col-md-2"><label class="fs-6 fw-semibold mb-2">@T["Strength"]</label><input type="number" step="0.0001" min="0" class="form-control form-control-solid hp-num" data-m="strength" /></div>
                 <div class="col-6 col-md-2"><label class="fs-6 fw-semibold mb-2">@T["Unit"]</label><select class="form-select form-select-solid" data-m="strengthUnit" data-hide-search="true"><option value="">—</option>@foreach (var u in HospitalStrengthUnit.All) { <option value="@u">@u</option> }</select></div>
                 <div class="col-md-4"><label class="fs-6 fw-semibold mb-2">@T["Dosage form"]</label><select class="form-select form-select-solid" data-m="form"><option value="">—</option>@foreach (var f in HospitalDrugForm.All) { <option value="@f">@T["form:" + f]</option> }</select></div>
@@ -162,7 +165,16 @@
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, editing = null;
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Save this medicine's record?"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
+            // the reason under the control it concerns (the owner's rule), never a toast; a reason of no field goes under Save
+            var FIELD = @Json.Serialize(HospitalDrugRules.RefusalField);
+            function clearErr() { mEl.querySelectorAll('[data-err]').forEach(function (x) { x.remove(); }); }
+            function showErr(msg, key) { clearErr(); var k = FIELD[key], at = k ? mEl.querySelector('[data-m="' + k + '"]') : null;
+                var div = document.createElement('div'); div.className = 'text-danger fs-7 fw-semibold mt-2'; div.setAttribute('data-err', ''); div.textContent = msg;
+                if (at) { var host = at.closest('[class*="col-"]') || at.parentNode; host.appendChild(div); at.focus(); }
+                else mEl.querySelector('[data-drug-save]').parentNode.insertAdjacentElement('beforebegin', div); }
+            mEl.addEventListener('input', clearErr); mEl.addEventListener('change', clearErr);
             function fill(d) {
+                clearErr();
                 mEl.querySelectorAll('[data-m]').forEach(function (i) {
                     var v = d[i.getAttribute('data-m')];
                     if (i.type === 'checkbox') i.checked = !!v;
@@ -180,7 +192,7 @@
                             : i.type === 'number' ? (i.value === '' ? null : Number(i.value)) : (i.value.trim() || null); });
                     cbConfirm(W.ask).then(function (ok) { if (!ok) return; t.disabled = true;
                         post(@Json.Serialize(Url.Action("FormularySave")), body).then(function (res) { t.disabled = false;
-                            if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                            if (!res.ok) { showErr(res.error || W.failed, res.key); return; }
                             toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(mEl).hide(); list.reload(); }); });
                     return;
                 }

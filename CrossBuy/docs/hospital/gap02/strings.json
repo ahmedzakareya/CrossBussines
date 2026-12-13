@@ -1,0 +1,17 @@
+{"unit": "hospital-gap02-drug-safety", "strings": {
+ "Brand names": {"ar": "الأسماء التجارية", "en": "Brand names", "fr": "Noms commerciaux"},
+ "Separated by commas. An order written by one of these names is checked as this active ingredient.": {"ar": "افصل بينها بفواصل. الأمر المكتوب بأحد هذه الأسماء يُفحص على أنه هذه المادة الفعالة.", "en": "Separated by commas. An order written by one of these names is checked as this active ingredient.", "fr": "Séparés par des virgules. Une prescription écrite sous l'un de ces noms est contrôlée comme ce principe actif."},
+ "The range and the ages (optional)": {"ar": "المدى والأعمار (اختياري)", "en": "The range and the ages (optional)", "fr": "La plage et les âges (facultatif)"},
+ "Below the smallest dose the order is warned, never stopped. With an age band, the limit applies only to patients of those ages.": {"ar": "تحت أصغر جرعة يُنبَّه الطبيب ولا يُوقف الأمر. ومع تحديد الأعمار لا يُطبَّق الحد إلا على المرضى في تلك الأعمار.", "en": "Below the smallest dose the order is warned, never stopped. With an age band, the limit applies only to patients of those ages.", "fr": "Sous la plus petite dose, la prescription est signalée, jamais bloquée. Avec une tranche d'âge, la limite ne s'applique qu'aux patients de ces âges."},
+ "Smallest usual single dose": {"ar": "أصغر جرعة مفردة معتادة", "en": "Smallest usual single dose", "fr": "Plus petite dose unitaire habituelle"},
+ "From age (years)": {"ar": "من عمر (سنوات)", "en": "From age (years)", "fr": "À partir de l'âge (ans)"},
+ "Up to age (years, not included)": {"ar": "حتى عمر (سنوات، غير شامل)", "en": "Up to age (years, not included)", "fr": "Jusqu'à l'âge (ans, exclu)"},
+ "Ages": {"ar": "الأعمار", "en": "Ages", "fr": "Âges"},
+ "{0}: {1} {2} is below the usual smallest dose of {3} {2}": {"ar": "{0}: الجرعة {1} {2} أقل من أصغر جرعة معتادة وهي {3} {2}", "en": "{0}: {1} {2} is below the usual smallest dose of {3} {2}", "fr": "{0} : {1} {2} est sous la plus petite dose habituelle de {3} {2}"},
+ "{0} has dose limits by age and the patient's birth date is not recorded, so those limits were not checked": {"ar": "لـ{0} حدود جرعة بحسب العمر، وتاريخ ميلاد المريض غير مسجل، فلم تُفحص تلك الحدود", "en": "{0} has dose limits by age and the patient's birth date is not recorded, so those limits were not checked", "fr": "{0} a des limites de dose par âge et la date de naissance du patient n'est pas enregistrée : ces limites n'ont pas été vérifiées"},
+ "{0} has the same active ingredient as {1}, which is still running": {"ar": "{0} له المادة الفعالة نفسها التي في {1}، وهذا الدواء ما زال مستمرًا", "en": "{0} has the same active ingredient as {1}, which is still running", "fr": "{0} a le même principe actif que {1}, toujours en cours"},
+ "The smallest dose is above zero": {"ar": "أصغر جرعة يجب أن تكون أكبر من صفر", "en": "The smallest dose is above zero", "fr": "La plus petite dose est supérieure à zéro"},
+ "The smallest dose cannot be above the single limit": {"ar": "لا يمكن أن تكون أصغر جرعة أكبر من حد الجرعة المفردة", "en": "The smallest dose cannot be above the single limit", "fr": "La plus petite dose ne peut pas dépasser la limite unitaire"},
+ "An age is between 0 and 130 years": {"ar": "العمر بين ٠ و١٣٠ سنة", "en": "An age is between 0 and 130 years", "fr": "Un âge est compris entre 0 et 130 ans"},
+ "The age band ends after it starts": {"ar": "يجب أن تنتهي فئة العمر بعد بدايتها", "en": "The age band ends after it starts", "fr": "La tranche d'âge se termine après son début"}
+}}

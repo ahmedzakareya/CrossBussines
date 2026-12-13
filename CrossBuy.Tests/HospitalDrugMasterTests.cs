@@ -97,7 +97,8 @@ namespace CrossBuy.Tests
 		}
 
 		private static Microsoft.EntityFrameworkCore.Metadata.IModel Model() => HospitalSliceParity.Model(HospitalDrugModel.Configure);
-		private static string Slice() => HospitalSliceParity.Slice("hospital_h133_drug_master.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h234_med_safety.sql");   // H234 pregnancy, lactation, antimicrobial
+		private static string Slice() => HospitalSliceParity.Slice("hospital_h133_drug_master.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h234_med_safety.sql")   // H234 pregnancy, lactation, antimicrobial
+			+ Environment.NewLine + HospitalSliceParity.Slice("hospital_gap02_drug_safety.sql");   // GAP-2 brand names
 
 		[Fact]
 		public void The_model_names_the_table_its_slice_creates() => HospitalSliceParity.NamesItsTable(Model(), Slice(), typeof(HospitalDrug), "HospitalDrugs");

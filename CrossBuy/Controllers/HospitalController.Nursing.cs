@@ -86,7 +86,7 @@ namespace CrossBuy.Controllers
 			// choice with its reason, never typed words the search did not find
 			if (input.ItemId is int pick && !(await _pharmacy.MedicineItemIdsAsync(ctx, ct)).Contains(pick)) return Result(HospitalResult.Fail("Choose a medicine of the pharmacy's list"));
 			if (input.ItemId == null && string.IsNullOrWhiteSpace(input.Note)) return Result(HospitalResult.Fail("A drug outside the pharmacy's list needs its reason"));
-			var alerts = await DrugSafetySvc.CheckOrderAsync(ctx, input.AdmissionId, input.Drug ?? "", input.Dose, input.Route, input.Hours, input.AsNeeded, ct);
+			var alerts = await DrugSafetySvc.CheckOrderAsync(ctx, input.AdmissionId, input.Drug ?? "", input.Dose, input.Route, input.Hours, input.AsNeeded, ct, itemId: input.ItemId);
 			bool stops = alerts.Any(a => a.Blocks);
 			if (stops && string.IsNullOrWhiteSpace(input.OverrideReason))
 				return Json(new { ok = false, code = "clinical_alert", error = _t["This order meets a safety alert"].Value, alerts = alerts.Select(AlertJson) });
