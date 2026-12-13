@@ -1,0 +1,215 @@
+@using CrossBuy.BL
+@using CrossBuy.Models.Context.Accounting
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model GlBudgetDetail
+@* One budget version (Phase 1 item 7): its lines, the line dialog, approval and versions. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var b = Model.Budget;
+    var draft = b.Status == GlBudgetStatuses.Draft;
+    var accounts = (List<AccountNode>)ViewBag.Accounts;
+    var costCenters = (List<CostCenter>)ViewBag.CostCenters;
+    var culture = System.Globalization.CultureInfo.CurrentUICulture;
+    string MonthLabel(DateTime d) => d.ToString("MMM yy", culture);
+    var err = (TempData["BudErr"] as string)?.Split('|', 3);
+    var lineForm = err != null && err.Length == 3 && err[0].StartsWith("line") ? err[0] : null;
+    string? ErrFor(string field) => lineForm != null && err![1] == field ? err[2] : null;
+    var pageErr = err != null && err.Length == 3 && (err[0] == "page" || (lineForm != null && err[1] == "")) ? err[2] : null;
+    var typed = TempData["BudForm"] as string;
+    GlBudgetLineForm? tf = typed == null ? null : System.Text.Json.JsonSerializer.Deserialize<GlBudgetLineForm>(typed);
+    var eAcc = ErrFor("accountId"); var eCc = ErrFor("costCenterId"); var eMonths = ErrFor("months");
+    string Nm() => isAr || string.IsNullOrWhiteSpace(b.NameEn) ? b.Name : b.NameEn!;
+    string Raw(decimal v) => v.ToString(Fmt.F, System.Globalization.CultureInfo.InvariantCulture);
+    var monthTotals = Enumerable.Range(0, 12).Select(i => Model.Lines.Sum(l => l.Months[i])).ToArray();
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0" style="unicode-bidi:plaintext;">@Nm()</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Budgets","Accounting")" class="text-muted">@SR["Budgets"]</a></li>
+            </ul>
+        </div>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+            @if (b.IsActive) { <a href="@Url.Action("BudgetVsActual", new { id = b.Id })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-chart-simple fs-3"></i>@SR["Budget vs actual"]</a> }
+            <form asp-action="NewBudgetVersion" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Make a new draft version copied from this budget?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@b.Id" />
+                <button type="submit" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-copy fs-3"></i>@SR["New version"]</button></form>
+            @if (draft)
+            {
+                <form asp-action="DeleteBudget" method="post" class="d-inline" data-cb-confirm data-cb-action="delete" data-cb-text="@SR["Delete this draft budget?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@b.Id" />
+                    <button type="submit" class="btn btn-sm btn-light-danger"><i class="ki-outline ki-trash fs-3"></i>@SR["Delete draft"]</button></form>
+                <button type="button" class="btn btn-sm btn-light-primary" id="btnAddLine" data-bs-toggle="modal" data-bs-target="#mLine"><i class="ki-outline ki-plus fs-3"></i>@SR["Add line"]</button>
+                <form asp-action="ApproveBudget" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Approve this budget? It becomes the active budget of its year and can no longer be edited."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@b.Id" />
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="ki-outline ki-check-circle fs-3"></i>@SR["Approve"]</button></form>
+            }
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        @if (pageErr != null)
+        {
+            <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-5 mb-5">
+                <i class="ki-outline ki-information-5 fs-2tx text-danger me-4"></i>
+                <div class="fw-semibold text-danger fs-6 align-self-center">@pageErr</div>
+            </div>
+        }
+
+        <div class="card mb-5"><div class="card-body py-6">
+            <div class="d-flex flex-wrap gap-10 align-items-center">
+                <div><div class="text-muted fs-7">@SR["Fiscal year"]</div><div class="fw-bold fs-5" dir="ltr" style="text-align:start;">@b.FiscalYearName</div></div>
+                <div><div class="text-muted fs-7">@SR["Version"]</div><div class="fw-bold fs-5">@b.Version</div></div>
+                <div><div class="text-muted fs-7">@SR["Status"]</div><div>
+                    @if (b.IsActive) { <span class="badge badge-primary">@SR["Active"]</span> }
+                    else if (!draft) { <span class="badge badge-light">@SR["Approved — superseded"]</span> }
+                    else { <span class="badge badge-light-info">@SR["Draft"]</span> }</div></div>
+                <div><div class="text-muted fs-7">@SR["Number of lines"]</div><div class="fw-bold fs-5">@Model.Lines.Count</div></div>
+                <div><div class="text-muted fs-7">@SR["Annual total"]</div><div class="fw-bold fs-5">@Model.Lines.Sum(l => l.Total).ToString(Fmt.N)</div></div>
+                <div><div class="text-muted fs-7">@SR["Over-budget notice"]</div><div class="fw-semibold">@(b.WarnOnPosting ? SR["On"] : SR["Off"])</div></div>
+            </div>
+            @if (!draft) { <div class="text-muted fs-7 mt-4">@SR["An approved version is read-only. Press «New version» to change it; this version stays on record."]</div> }
+        </div></div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <div class="d-flex align-items-center position-relative">
+                        <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                        <input type="text" id="lineSearch" class="form-control form-control-solid w-300px ps-12" placeholder="@SR["Search by code or account..."]" autocomplete="off" />
+                    </div>
+                </div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@SR["Amounts are the expected movement on each account's own side: expenses as debits, revenue as credits."]</span></div>
+            </div>
+            <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gy-3 fs-7" style="font-variant-numeric:tabular-nums;" id="lineTable">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4" style="min-width:220px;">@SR["Account"]</th><th>@SR["Cost center"]</th>
+                    @foreach (var m in Model.MonthPeriods) { <th class="text-end">@MonthLabel(m.Start)</th> }
+                    <th class="text-end">@SR["Total"]</th><th class="text-end pe-4"></th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Lines.Count == 0)
+                {
+                    <tr><td colspan="16" class="text-center text-muted py-15"><i class="ki-outline ki-chart-pie-simple fs-3x text-muted mb-4 d-block"></i>@SR["No lines yet. Press «Add line» to plan an account."]</td></tr>
+                }
+                @foreach (var l in Model.Lines)
+                {
+                    <tr class="line-row" data-search="@l.Code @l.NameAr @l.NameEn @l.CostCenterCode @l.CostCenterName" style="border-bottom:1px dashed #eef1f6;">
+                        <td class="ps-4"><span class="badge fw-bold fs-8 me-2" style="background:#E7F0FF;color:#145DBF;">@l.Code</span><span class="fw-semibold text-gray-900">@(isAr ? l.NameAr : DisplayName.Or(l.NameEn, l.NameAr))</span></td>
+                        <td class="text-gray-700 text-nowrap">@if (l.CostCenterId == null) { <span class="text-muted">@SR["Whole account"]</span> } else { <span>@l.CostCenterCode — @(isAr ? l.CostCenterName : DisplayName.Or(l.CostCenterNameEn, l.CostCenterName ?? ""))</span> }</td>
+                        @foreach (var v in l.Months) { <td class="text-end @(v == 0 ? "text-gray-400" : "text-gray-800")">@v.ToString(Fmt.N)</td> }
+                        <td class="text-end fw-bold">@l.Total.ToString(Fmt.N)</td>
+                        <td class="text-end pe-4 text-nowrap">
+                            @if (draft)
+                            {
+                                <button type="button" class="btn btn-sm btn-icon btn-light-primary btn-edit-line" title="@SR["Edit"]"
+                                        data-line="@l.Id" data-account="@l.AccountId" data-cc="@l.CostCenterId" data-months="@string.Join(",", l.Months.Select(Raw))"><i class="ki-outline ki-pencil fs-5"></i></button>
+                                <form asp-action="DeleteBudgetLine" method="post" class="d-inline" data-cb-confirm data-cb-action="delete" data-cb-text="@SR["Delete this budget line?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@b.Id" /><input type="hidden" name="lineId" value="@l.Id" />
+                                    <button type="submit" class="btn btn-sm btn-icon btn-light-danger" title="@SR["Delete"]"><i class="ki-outline ki-trash fs-5"></i></button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+                @if (Model.Lines.Count > 0)
+                {
+                    <tfoot><tr class="fw-bolder" style="background:#E7F0FF;border-top:2px solid #0E4A9E;">
+                        <td class="ps-4" colspan="2" style="color:#145DBF;">@SR["Total"]</td>
+                        @foreach (var t in monthTotals) { <td class="text-end" style="color:#0E4A9E;">@t.ToString(Fmt.N)</td> }
+                        <td class="text-end" style="color:#0E4A9E;">@monthTotals.Sum().ToString(Fmt.N)</td><td></td>
+                    </tr></tfoot>
+                }
+            </table></div></div>
+        </div>
+    </div></div>
+</div>
+
+@if (draft)
+{
+    <div class="modal fade" id="mLine" tabindex="-1" data-reopen="@(lineForm != null ? "1" : "0")"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+        <form asp-action="SaveBudgetLine" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save this budget line?"]">@Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@b.Id" />
+            <input type="hidden" name="LineId" id="lnId" value="@tf?.LineId" />
+            <div class="modal-header"><h3 class="modal-title">@SR["Budget line"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+            <div class="modal-body">
+                <div class="row g-4 mb-4">
+                    <div class="col-md-7"><label class="required fw-semibold fs-6 mb-2">@SR["Account"]</label>
+                        <select name="AccountId" id="lnAcc" class="form-select form-select-solid @(eAcc != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mLine" data-placeholder="@SR["Pick an account"]">
+                            <option value=""></option>
+                            @foreach (var a in accounts) { <option value="@a.Id" selected="@(tf?.AccountId == a.Id)">@a.Code — @(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</option> }
+                        </select>
+                        @if (eAcc != null) { <div class="invalid-feedback d-block">@eAcc</div> }</div>
+                    <div class="col-md-5"><label class="fw-semibold fs-6 mb-2">@SR["Cost center"]</label>
+                        <select name="CostCenterId" id="lnCc" class="form-select form-select-solid @(eCc != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mLine">
+                            <option value="">@SR["Whole account"]</option>
+                            @foreach (var c in costCenters) { <option value="@c.ID" selected="@(tf?.CostCenterId == c.ID)">@c.Code — @(isAr ? c.Name : DisplayName.Or(c.NameEn, c.Name))</option> }
+                        </select>
+                        @if (eCc != null) { <div class="invalid-feedback d-block">@eCc</div> }</div>
+                </div>
+                <div class="d-flex align-items-end gap-3 mb-5 p-4 rounded" style="background:#f4f6f8;">
+                    <div class="flex-grow-1"><label class="fw-semibold fs-7 mb-1">@SR["Annual amount (optional)"]</label>
+                        <input type="number" name="Annual" id="lnAnnual" min="0" step="@Fmt.Step" value="@(tf?.Annual is decimal an ? Raw(an) : "")" class="form-control form-control-solid" dir="ltr" /></div>
+                    <button type="button" class="btn btn-light-primary" id="btnSpread"><i class="ki-outline ki-arrow-mix fs-4"></i>@SR["Spread evenly over the twelve months"]</button>
+                </div>
+                <div class="row g-3">
+                    @for (int i = 0; i < 12; i++)
+                    {
+                        var label = i < Model.MonthPeriods.Count ? MonthLabel(Model.MonthPeriods[i].Start) : (i + 1).ToString();
+                        var val = tf != null && tf.Months.Length == 12 ? Raw(tf.Months[i]) : "";
+                        <div class="col-6 col-md-3"><label class="fw-semibold fs-8 text-muted mb-1">@label</label>
+                            <input type="number" name="Months[@i]" min="0" step="@Fmt.Step" value="@val" class="form-control form-control-sm form-control-solid ln-month @(eMonths != null ? "is-invalid" : "")" dir="ltr" /></div>
+                    }
+                </div>
+                @if (eMonths != null) { <div class="text-danger fs-7 mt-2">@eMonths</div> }
+                <div class="text-muted fs-7 mt-3">@SR["Total"]: <span class="fw-bold text-gray-900" id="lnTotal" dir="ltr">0</span></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Save"]</button></div>
+        </form>
+    </div></div></div>
+}
+@section Scripts {
+<script>
+(function () {
+    var dp = @Fmt.Decimals;
+    var months = Array.prototype.slice.call(document.querySelectorAll('.ln-month'));
+    function total() {
+        var t = months.reduce(function (s, i) { return s + (parseFloat(i.value) || 0); }, 0);
+        var el = document.getElementById('lnTotal'); if (el) el.textContent = t.toFixed(dp);
+    }
+    months.forEach(function (i) { i.addEventListener('input', total); });
+    // the same rule as the server: the rounded twelfth each month, the remainder in the last month
+    var spread = document.getElementById('btnSpread');
+    if (spread) spread.addEventListener('click', function () {
+        var a = parseFloat(document.getElementById('lnAnnual').value) || 0, f = Math.pow(10, dp);
+        var each = Math.round(a / 12 * f) / f;
+        months.forEach(function (i, k) { i.value = (k < 11 ? each : Math.round((a - each * 11) * f) / f).toFixed(dp); });
+        total();
+    });
+    function setSelect(id, v) { var s = document.getElementById(id); if (!s) return; s.value = v || ''; if (window.jQuery) jQuery(s).trigger('change'); }
+    document.querySelectorAll('.btn-edit-line').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            document.getElementById('lnId').value = btn.dataset.line;
+            setSelect('lnAcc', btn.dataset.account); setSelect('lnCc', btn.dataset.cc);
+            var vals = (btn.dataset.months || '').split(',');
+            months.forEach(function (i, k) { i.value = vals[k] || ''; });
+            document.getElementById('lnAnnual').value = '';
+            total();
+            new bootstrap.Modal(document.getElementById('mLine')).show();
+        });
+    });
+    var add = document.getElementById('btnAddLine');
+    if (add) add.addEventListener('click', function () {
+        document.getElementById('lnId').value = ''; setSelect('lnAcc', ''); setSelect('lnCc', '');
+        months.forEach(function (i) { i.value = ''; }); document.getElementById('lnAnnual').value = ''; total();
+    });
+    var search = document.getElementById('lineSearch');
+    if (search) search.addEventListener('input', function () {
+        var q = search.value.trim().toLowerCase();
+        document.querySelectorAll('.line-row').forEach(function (r) { r.style.display = !q || (r.dataset.search || '').toLowerCase().indexOf(q) >= 0 ? '' : 'none'; });
+    });
+    total();
+    document.querySelectorAll('.modal[data-reopen="1"]').forEach(function (m) { new bootstrap.Modal(m).show(); });
+})();
+</script>
+}

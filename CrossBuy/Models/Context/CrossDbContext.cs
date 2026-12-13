@@ -936,6 +936,8 @@ namespace CrossBuy.Models.Context
         public DbSet<Accounting.RecurringJournalLine> RecurringJournalLines { get; set; }
         public DbSet<Accounting.RecurringJournalRun> RecurringJournalRuns { get; set; }
         public DbSet<Accounting.JournalAutoReversal> JournalAutoReversals { get; set; }
+        public DbSet<Accounting.GlBudget> GlBudgets { get; set; }                         // accounting_phase1_gl_budgets.sql
+        public DbSet<Accounting.GlBudgetLine> GlBudgetLines { get; set; }
         public DbSet<Accounting.NumberSequence> NumberSequences { get; set; }
         public DbSet<Accounting.CostCenter> CostCenters { get; set; }
         public DbSet<Accounting.Project> Projects { get; set; }

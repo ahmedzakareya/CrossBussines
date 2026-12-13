@@ -42,6 +42,8 @@ namespace CrossBuy.Tests
         {
             ("BL/AccountingPeriodControlService.cs", 1,
                 "Locked FiscalPeriods read has an explicit EXISTS on FiscalYears.CompanyID inside the raw query; caller authority is checked before locking."),
+            ("BL/ClosingService.cs", 1,
+                "Year-close lock (LockYearAsync) reads FiscalYears WITH (UPDLOCK, HOLDLOCK) predicating both ID and CompanyID as FromSqlInterpolated parameters; a year of another company locks nothing and the close is refused."),
             ("BL/ProgressBillingService.cs", 1,
                 "Locked ProgressBillings read predicates both ID and CompanyID using FromSqlInterpolated parameters inside the transaction."),
             ("BL/IntegrityCheckService.cs", 3,

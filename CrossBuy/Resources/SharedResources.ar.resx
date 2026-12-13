@@ -6178,4 +6178,241 @@
   <data name="Change %" xml:space="preserve">
     <value>نسبة التغير</value>
   </data>
+  <data name="Budgets" xml:space="preserve">
+    <value>الموازنات التقديرية</value>
+  </data>
+  <data name="Budget vs actual" xml:space="preserve">
+    <value>الموازنة مقابل الفعلي</value>
+  </data>
+  <data name="New budget" xml:space="preserve">
+    <value>موازنة جديدة</value>
+  </data>
+  <data name="How budgets work" xml:space="preserve">
+    <value>كيف تعمل الموازنات</value>
+  </data>
+  <data name="A budget plans each account (or each cost centre of it) month by month for one fiscal year. Approve a version to make it the active budget of its year; to change an approved budget, make a new version from it. The budget vs actual report and the over-budget notice on a posted entry use the active version." xml:space="preserve">
+    <value>تخطط الموازنة لكل حساب (أو لكل مركز تكلفة منه) شهرًا بشهر لسنة مالية واحدة. اعتمد إصدارًا ليصبح الموازنة السارية لسنته؛ ولتغيير موازنة معتمدة أنشئ منها إصدارًا جديدًا. يعتمد تقرير الموازنة مقابل الفعلي وتنبيه تجاوز الموازنة في القيد المرحَّل على الإصدار الساري.</value>
+  </data>
+  <data name="Search by name or year" xml:space="preserve">
+    <value>ابحث بالاسم أو السنة</value>
+  </data>
+  <data name="{0} budgets" xml:space="preserve">
+    <value>{0} موازنة</value>
+  </data>
+  <data name="Fiscal year" xml:space="preserve">
+    <value>السنة المالية</value>
+  </data>
+  <data name="Version" xml:space="preserve">
+    <value>الإصدار</value>
+  </data>
+  <data name="Annual total" xml:space="preserve">
+    <value>إجمالي السنة</value>
+  </data>
+  <data name="No budget yet" xml:space="preserve">
+    <value>لا توجد موازنة بعد</value>
+  </data>
+  <data name="Approved — superseded" xml:space="preserve">
+    <value>معتمدة — حلّ محلها إصدار أحدث</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>فتح</value>
+  </data>
+  <data name="Page {0} of {1}" xml:space="preserve">
+    <value>صفحة {0} من {1}</value>
+  </data>
+  <data name="Create this budget as a draft?" xml:space="preserve">
+    <value>إنشاء هذه الموازنة كمسودة؟</value>
+  </data>
+  <data name="Open a fiscal year first (Closing › Year-end close)" xml:space="preserve">
+    <value>افتح سنة مالية أولًا (الإقفال › إقفال السنة)</value>
+  </data>
+  <data name="Name (Arabic)" xml:space="preserve">
+    <value>الاسم (عربي)</value>
+  </data>
+  <data name="Name (English)" xml:space="preserve">
+    <value>الاسم (إنجليزي)</value>
+  </data>
+  <data name="Show a notice on a posted entry that takes an expense over its budget" xml:space="preserve">
+    <value>أظهر تنبيهًا في القيد المرحَّل الذي يتجاوز به مصروف موازنته</value>
+  </data>
+  <data name="Make a new draft version copied from this budget?" xml:space="preserve">
+    <value>إنشاء إصدار جديد كمسودة منسوخ من هذه الموازنة؟</value>
+  </data>
+  <data name="New version" xml:space="preserve">
+    <value>إصدار جديد</value>
+  </data>
+  <data name="Delete this draft budget?" xml:space="preserve">
+    <value>حذف مسودة الموازنة هذه؟</value>
+  </data>
+  <data name="Delete draft" xml:space="preserve">
+    <value>حذف المسودة</value>
+  </data>
+  <data name="Approve this budget? It becomes the active budget of its year and can no longer be edited." xml:space="preserve">
+    <value>اعتماد هذه الموازنة؟ ستصبح الموازنة السارية لسنتها ولن يمكن تعديلها بعد ذلك.</value>
+  </data>
+  <data name="Over-budget notice" xml:space="preserve">
+    <value>تنبيه تجاوز الموازنة</value>
+  </data>
+  <data name="On" xml:space="preserve">
+    <value>مفعّل</value>
+  </data>
+  <data name="Off" xml:space="preserve">
+    <value>غير مفعّل</value>
+  </data>
+  <data name="An approved version is read-only. Press «New version» to change it; this version stays on record." xml:space="preserve">
+    <value>الإصدار المعتمد للقراءة فقط. اضغط «إصدار جديد» لتعديله، ويبقى هذا الإصدار محفوظًا في السجل.</value>
+  </data>
+  <data name="Search by code or account..." xml:space="preserve">
+    <value>ابحث بالرمز أو اسم الحساب...</value>
+  </data>
+  <data name="Amounts are the expected movement on each account's own side: expenses as debits, revenue as credits." xml:space="preserve">
+    <value>المبالغ هي الحركة المتوقعة على طبيعة كل حساب: المصروفات مدينة والإيرادات دائنة.</value>
+  </data>
+  <data name="No lines yet. Press «Add line» to plan an account." xml:space="preserve">
+    <value>لا توجد بنود بعد. اضغط «إضافة بند» لتخطيط حساب.</value>
+  </data>
+  <data name="Whole account" xml:space="preserve">
+    <value>الحساب كاملًا</value>
+  </data>
+  <data name="Delete this budget line?" xml:space="preserve">
+    <value>حذف بند الموازنة هذا؟</value>
+  </data>
+  <data name="Save this budget line?" xml:space="preserve">
+    <value>حفظ بند الموازنة هذا؟</value>
+  </data>
+  <data name="Budget line" xml:space="preserve">
+    <value>بند الموازنة</value>
+  </data>
+  <data name="Annual amount (optional)" xml:space="preserve">
+    <value>المبلغ السنوي (اختياري)</value>
+  </data>
+  <data name="Spread evenly over the twelve months" xml:space="preserve">
+    <value>وزّعه بالتساوي على الأشهر الاثني عشر</value>
+  </data>
+  <data name="Expenses" xml:space="preserve">
+    <value>المصروفات</value>
+  </data>
+  <data name="Other accounts" xml:space="preserve">
+    <value>حسابات أخرى</value>
+  </data>
+  <data name="Make a budget for the fiscal year and approve it; this report then compares it with the ledger." xml:space="preserve">
+    <value>أنشئ موازنة للسنة المالية واعتمدها، وعندها يقارنها هذا التقرير بالدفتر.</value>
+  </data>
+  <data name="Budget" xml:space="preserve">
+    <value>الموازنة</value>
+  </data>
+  <data name="Through the end of" xml:space="preserve">
+    <value>حتى نهاية</value>
+  </data>
+  <data name="Not the active version" xml:space="preserve">
+    <value>ليس الإصدار الساري</value>
+  </data>
+  <data name="Budget to date" xml:space="preserve">
+    <value>الموازنة حتى تاريخه</value>
+  </data>
+  <data name="Actual to date" xml:space="preserve">
+    <value>الفعلي حتى تاريخه</value>
+  </data>
+  <data name="Variance" xml:space="preserve">
+    <value>الانحراف</value>
+  </data>
+  <data name="Red marks a cost over its budget, or revenue under it." xml:space="preserve">
+    <value>اللون الأحمر يعني مصروفًا تجاوز موازنته أو إيرادًا أقل من موازنته.</value>
+  </data>
+  <data name="Annual budget" xml:space="preserve">
+    <value>موازنة السنة</value>
+  </data>
+  <data name="Variance %" xml:space="preserve">
+    <value>نسبة الانحراف</value>
+  </data>
+  <data name="Remaining for the year" xml:space="preserve">
+    <value>المتبقي للسنة</value>
+  </data>
+  <data name="Nothing to compare yet: the budget has no lines and nothing was posted." xml:space="preserve">
+    <value>لا شيء للمقارنة بعد: الموازنة بلا بنود ولم يُرحَّل شيء.</value>
+  </data>
+  <data name="Not budgeted" xml:space="preserve">
+    <value>غير مدرج في الموازنة</value>
+  </data>
+  <data name="Over budget after this entry" xml:space="preserve">
+    <value>تجاوز الموازنة بعد هذا القيد</value>
+  </data>
+  <data name="Over by" xml:space="preserve">
+    <value>التجاوز</value>
+  </data>
+  <data name="The budget was created" xml:space="preserve">
+    <value>أُنشئت الموازنة</value>
+  </data>
+  <data name="Budget not found" xml:space="preserve">
+    <value>الموازنة غير موجودة</value>
+  </data>
+  <data name="The budget line was saved" xml:space="preserve">
+    <value>حُفظ بند الموازنة</value>
+  </data>
+  <data name="The budget line was deleted" xml:space="preserve">
+    <value>حُذف بند الموازنة</value>
+  </data>
+  <data name="The budget was approved and is now the active budget of its year" xml:space="preserve">
+    <value>اعتُمدت الموازنة وأصبحت الموازنة السارية لسنتها</value>
+  </data>
+  <data name="A new draft version was made from this budget" xml:space="preserve">
+    <value>أُنشئ إصدار جديد كمسودة من هذه الموازنة</value>
+  </data>
+  <data name="The draft budget was deleted" xml:space="preserve">
+    <value>حُذفت مسودة الموازنة</value>
+  </data>
+  <data name="Enter the budget's name" xml:space="preserve">
+    <value>اكتب اسم الموازنة</value>
+  </data>
+  <data name="The name is too long (200 characters at most)" xml:space="preserve">
+    <value>الاسم طويل جدًا (200 حرف على الأكثر)</value>
+  </data>
+  <data name="Choose a fiscal year of this company" xml:space="preserve">
+    <value>اختر سنة مالية لهذه الشركة</value>
+  </data>
+  <data name="This fiscal year does not have its twelve monthly periods" xml:space="preserve">
+    <value>هذه السنة المالية لا تضم فتراتها الشهرية الاثنتي عشرة</value>
+  </data>
+  <data name="This version is already approved; make a new version to change it" xml:space="preserve">
+    <value>هذا الإصدار معتمد بالفعل؛ أنشئ إصدارًا جديدًا لتعديله</value>
+  </data>
+  <data name="Add at least one line before approving the budget" xml:space="preserve">
+    <value>أضف بندًا واحدًا على الأقل قبل اعتماد الموازنة</value>
+  </data>
+  <data name="An approved budget is kept on record and cannot be deleted" xml:space="preserve">
+    <value>الموازنة المعتمدة تبقى في السجل ولا يمكن حذفها</value>
+  </data>
+  <data name="Choose a posting (leaf) account, not a group account" xml:space="preserve">
+    <value>اختر حسابًا فرعيًا يقبل الترحيل، لا حسابًا تجميعيًا</value>
+  </data>
+  <data name="Choose a cost centre of this company" xml:space="preserve">
+    <value>اختر مركز تكلفة لهذه الشركة</value>
+  </data>
+  <data name="A budget amount cannot be negative" xml:space="preserve">
+    <value>لا يمكن أن يكون مبلغ الموازنة سالبًا</value>
+  </data>
+  <data name="An amount has more decimals than the currency allows" xml:space="preserve">
+    <value>أحد المبالغ فيه منازل عشرية أكثر مما تسمح به العملة</value>
+  </data>
+  <data name="Enter the monthly amounts, or an annual amount to spread over the year" xml:space="preserve">
+    <value>أدخل المبالغ الشهرية، أو مبلغًا سنويًا يوزَّع على السنة</value>
+  </data>
+  <data name="This account is budgeted by cost centre; choose a cost centre" xml:space="preserve">
+    <value>هذا الحساب مُوزَّن حسب مراكز التكلفة؛ اختر مركز تكلفة</value>
+  </data>
+  <data name="This account is budgeted as a whole; remove that line first or edit it" xml:space="preserve">
+    <value>هذا الحساب مُوزَّن كاملًا؛ احذف ذلك البند أولًا أو عدّله</value>
+  </data>
+  <data name="This account (and cost centre) already has a line in this budget; edit that line" xml:space="preserve">
+    <value>لهذا الحساب (ومركز التكلفة) بند في هذه الموازنة بالفعل؛ عدّل ذلك البند</value>
+  </data>
+  <data name="Budget line not found" xml:space="preserve">
+    <value>بند الموازنة غير موجود</value>
+  </data>
+  <data name="Number of lines" xml:space="preserve">
+    <value>عدد البنود</value>
+  </data>
+  <data name="Pick an account" xml:space="preserve">
+    <value>اختر الحساب</value>
+  </data>
 </root>

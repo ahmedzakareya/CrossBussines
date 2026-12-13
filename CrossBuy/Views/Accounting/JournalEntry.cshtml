@@ -3,6 +3,7 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @model JournalEntry
 @inject CrossBuy.BL.IRecurringJournalService Rec
+@inject CrossBuy.BL.IGlBudgetService Bud
 @{
     Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
     var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
@@ -15,6 +16,8 @@
     var canRecur = Model.Status == "Posted" && Model.JournalType == "Manual" && string.IsNullOrWhiteSpace(Model.SourceType);
     var canAutoRev = Model.Status == "Posted" && Model.ReversedByEntryId == null;
     var autoRev = await Rec.ReversalForEntryAsync(Model.CompanyID, Model.ID, DateTime.Today);
+    // Over-budget notice (accounting Phase 1 item 7): expense accounts this posted entry leaves over their budget to date.
+    var overBudget = Model.Status == "Posted" ? await Bud.OverBudgetForEntryAsync(Model.CompanyID, Model.ID) : new List<CrossBuy.BL.OverBudgetRow>();
     var recErr = (TempData["RecErr"] as string)?.Split('|', 3);
     string? RecErrFor(string form, string field) => recErr != null && recErr.Length == 3 && recErr[0] == form && recErr[1] == field ? recErr[2] : null;
     var nextMonth1 = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1);
@@ -108,6 +111,22 @@
             </div>
         }
 
+        @if (overBudget.Count > 0)
+        {
+            <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-5 mb-5">
+                <i class="ki-outline ki-chart-line-down fs-2tx text-danger me-4"></i>
+                <div class="flex-grow-1 fw-semibold">
+                    <div class="fs-6 fw-bold text-gray-900">@SR["Over budget after this entry"]</div>
+                    @foreach (var o in overBudget)
+                    {
+                        <div class="fs-7 text-gray-700 mt-1"><span class="fw-bold">@o.Code — @(isAr ? o.NameAr : CrossBuy.BL.DisplayName.Or(o.NameEn, o.NameAr))</span>@if (o.CostCenterName != null) { <span> · @o.CostCenterName</span> }
+                            · @SR["Budget to date"] <span dir="ltr">@o.BudgetToDate.ToString(Fmt.N)</span> · @SR["Actual to date"] <span dir="ltr">@o.ActualToDate.ToString(Fmt.N)</span> · <span class="text-danger fw-bold">@SR["Over by"] <span dir="ltr">@o.Over.ToString(Fmt.N)</span></span></div>
+                    }
+                </div>
+                <a href="@Url.Action("BudgetVsActual")" class="btn btn-sm btn-light-danger align-self-center">@SR["Budget vs actual"]</a>
+            </div>
+        }
+
         <!--begin::Summary card-->
         <div class="card mb-5 mb-xl-10">
             <div class="card-body py-10">
@@ -118,7 +137,7 @@
                         <span class="badge badge-light-@StatusBadge(Model.Status) fs-7 fw-bold px-3 py-2">@Localizer[Model.Status]</span>
                     </div>
                 </div>
-                <p class="fs-6 fw-semibold text-gray-600 py-1 m-0"><i class="ki-outline ki-calendar-8 fs-6 me-1"></i>@Model.EntryDate.ToString("yyyy/MM/dd")</p>
+                <p class="fs-6 fw-semibold text-gray-600 py-1 m-0"><i class="ki-outline ki-calendar-8 fs-6 me-1"></i><bdi dir="ltr">@Model.EntryDate.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</bdi></p>
 
                 <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-6 mt-6">
                     <span class="symbol symbol-45px me-5"><span class="symbol-label bg-primary"><i class="ki-outline ki-notepad fs-2x text-white"></i></span></span>

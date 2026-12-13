@@ -273,6 +273,7 @@
 				new() { LabelAr = "شجرة الحسابات", LabelEn = "Chart of accounts", Action = "ChartOfAccounts", Controller = "Accounting" },
 				new() { LabelAr = "القيود اليومية", LabelEn = "Journals", Action = "Journals", Controller = "Accounting" },
 				new() { LabelAr = "القيود المتكررة", LabelEn = "Recurring entries", Action = "RecurringJournals", Controller = "Accounting" },
+				new() { LabelAr = "الموازنات التقديرية", LabelEn = "Budgets", Action = "Budgets", Controller = "Accounting" },
 				new() { LabelAr = "مراكز التكلفة", LabelEn = "Cost centers", Action = "CostCenters", Controller = "Accounting" },
 				new() { LabelAr = "الفترات المالية", LabelEn = "Fiscal periods", Action = "Periods", Controller = "Accounting" },
 				new() { LabelAr = "رؤى ذكية (AI)", LabelEn = "AI insights", Action = "AiInsights", Controller = "Accounting" },
@@ -399,6 +400,7 @@
 				new() { LabelAr = "الميزانية العمومية", LabelEn = "Balance sheet", Action = "BalanceSheet", Controller = "Accounting" },
 				new() { LabelAr = "قائمة الدخل", LabelEn = "Income statement", Action = "IncomeStatement", Controller = "Accounting" },
 				new() { LabelAr = "التدفقات النقدية", LabelEn = "Cash flow", Action = "CashFlow", Controller = "Accounting" },
+				new() { LabelAr = "الموازنة مقابل الفعلي", LabelEn = "Budget vs actual", Action = "BudgetVsActual", Controller = "Accounting" },
 			}},
 			new() { LabelAr = "الإقفال", LabelEn = "Closing", Icon = "ki-outline ki-lock-2", Items = new()
 			{

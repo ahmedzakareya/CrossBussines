@@ -1,0 +1,128 @@
+@using CrossBuy.BL
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model List<GlBudgetRow>
+@* GL budgets (Phase 1 item 7). Strings from SharedResources (the three budget screens share them). *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    int total = ViewBag.Total, page = ViewBag.Page, size = ViewBag.PageSize;
+    var q = ViewBag.Q as string;
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+    var years = (List<(int ID, string Name)>)ViewBag.Years;
+    var err = (TempData["BudErr"] as string)?.Split('|', 3);
+    string? ErrFor(string field) => err != null && err.Length == 3 && err[0] == "create" && err[1] == field ? err[2] : null;
+    string? FormErr() => err != null && err.Length == 3 && err[0] == "create" && err[1] == "" ? err[2] : null;
+    var typed = TempData["BudForm"] as string;
+    System.Text.Json.JsonElement? f = typed == null ? null : System.Text.Json.JsonDocument.Parse(typed).RootElement;
+    string? Typed(string k) => f != null && f.Value.TryGetProperty(k, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
+    int typedYear = f != null && f.Value.TryGetProperty("fiscalYearId", out var fy) && fy.ValueKind == System.Text.Json.JsonValueKind.Number ? fy.GetInt32() : (years.Count > 0 ? years[0].ID : 0);
+    var eName = ErrFor("name"); var eYear = ErrFor("fiscalYearId"); var eForm = FormErr();
+    string Nm(GlBudgetRow r) => isAr || string.IsNullOrWhiteSpace(r.NameEn) ? r.Name : r.NameEn!;
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Budgets"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["Budgets"]</li>
+            </ul>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <a href="@Url.Action("BudgetVsActual","Accounting")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-chart-simple fs-3"></i>@SR["Budget vs actual"]</a>
+            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#mNewBudget"><i class="ki-outline ki-plus fs-3"></i>@SR["New budget"]</button>
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+            <i class="ki-outline ki-information-5 fs-2tx me-4" style="color:#0E4A9E;"></i>
+            <div class="fw-semibold">
+                <div class="fs-6 fw-bold text-gray-900">@SR["How budgets work"]</div>
+                <div class="fs-7 text-gray-700">@SR["A budget plans each account (or each cost centre of it) month by month for one fiscal year. Approve a version to make it the active budget of its year; to change an approved budget, make a new version from it. The budget vs actual report and the over-budget notice on a posted entry use the active version."]</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <form method="get" class="d-flex align-items-center position-relative">
+                        <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                        <input type="text" name="q" value="@q" class="form-control form-control-solid w-300px ps-12" placeholder="@SR["Search by name or year"]" autocomplete="off" />
+                    </form>
+                </div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@SR["{0} budgets", total]</span></div>
+            </div>
+            <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gy-3" style="font-variant-numeric:tabular-nums;">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4">@SR["Fiscal year"]</th><th>@SR["Name"]</th><th class="text-center">@SR["Version"]</th><th class="text-center">@SR["Status"]</th><th class="text-center">@SR["Number of lines"]</th><th class="text-end">@SR["Annual total"]</th><th class="text-end pe-4"></th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-15"><i class="ki-outline ki-chart-pie-simple fs-3x text-muted mb-4 d-block"></i>@SR["No budget yet"]</td></tr>
+                }
+                @foreach (var r in Model)
+                {
+                    <tr style="border-bottom:1px dashed #eef1f6;">
+                        <td class="ps-4 fw-semibold text-gray-800" dir="ltr" style="text-align:start;">@r.FiscalYearName</td>
+                        <td><a href="@Url.Action("Budget", new { id = r.Id })" class="fw-bold text-gray-900 text-hover-primary" style="unicode-bidi:plaintext;">@Nm(r)</a></td>
+                        <td class="text-center">@r.Version</td>
+                        <td class="text-center">
+                            @if (r.IsActive) { <span class="badge badge-primary">@SR["Active"]</span> }
+                            else if (r.Status == CrossBuy.Models.Context.Accounting.GlBudgetStatuses.Approved) { <span class="badge badge-light">@SR["Approved — superseded"]</span> }
+                            else { <span class="badge badge-light-info">@SR["Draft"]</span> }
+                        </td>
+                        <td class="text-center">@r.Lines</td>
+                        <td class="text-end fw-bold">@r.Total.ToString(Fmt.N)</td>
+                        <td class="text-end pe-4 text-nowrap">
+                            <a href="@Url.Action("Budget", new { id = r.Id })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-eye fs-5"></i>@SR["Open"]</a>
+                            @if (r.IsActive) { <a href="@Url.Action("BudgetVsActual", new { id = r.Id })" class="btn btn-sm btn-light"><i class="ki-outline ki-chart-simple fs-5"></i>@SR["Budget vs actual"]</a> }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+            @if (pages > 1)
+            {
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@SR["Page {0} of {1}", page, pages]</div>
+                    <ul class="pagination">
+                        @for (var p = 1; p <= pages; p++)
+                        {
+                            <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="@Url.Action("Budgets", new { q, page = p })">@p</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+            </div>
+        </div>
+    </div></div>
+</div>
+
+<div class="modal fade" id="mNewBudget" tabindex="-1" data-reopen="@(err != null && err[0] == "create" ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form asp-action="CreateBudget" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Create this budget as a draft?"]">@Html.AntiForgeryToken()
+        <div class="modal-header"><h3 class="modal-title">@SR["New budget"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            @if (eForm != null) { <div class="text-danger fs-7 mb-4">@eForm</div> }
+            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Fiscal year"]</label>
+                <select name="fiscalYearId" class="form-select form-select-solid @(eYear != null ? "is-invalid" : "")" data-control="select2" data-hide-search="true" data-dropdown-parent="#mNewBudget">
+                    @foreach (var y in years) { <option value="@y.ID" selected="@(y.ID == typedYear)">@y.Name</option> }
+                </select>
+                @if (eYear != null) { <div class="invalid-feedback d-block">@eYear</div> }
+                @if (years.Count == 0) { <div class="text-danger fs-7 mt-1">@SR["Open a fiscal year first (Closing › Year-end close)"]</div> }
+            </div>
+            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Name (Arabic)"]</label><input name="name" maxlength="200" value="@Typed("name")" class="form-control form-control-solid @(eName != null ? "is-invalid" : "")" />
+                @if (eName != null) { <div class="invalid-feedback d-block">@eName</div> }</div>
+            <div class="mb-4"><label class="fw-semibold fs-6 mb-2">@SR["Name (English)"]</label><input name="nameEn" maxlength="200" value="@Typed("nameEn")" class="form-control form-control-solid" dir="ltr" /></div>
+            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" name="warnOnPosting" value="true" checked /><input type="hidden" name="warnOnPosting" value="false" /><span class="form-check-label">@SR["Show a notice on a posted entry that takes an expense over its budget"]</span></label>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Save"]</button></div>
+    </form>
+</div></div></div>
+@section Scripts {
+<script>
+document.querySelectorAll('.modal[data-reopen="1"]').forEach(function (m) { new bootstrap.Modal(m).show(); });
+</script>
+}
