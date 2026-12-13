@@ -4732,4 +4732,322 @@
   <data name="A month whose entry was reversed by hand no longer counts as released." xml:space="preserve">
     <value>Un mois dont l'écriture a été contrepassée à la main n'est plus compté comme constaté.</value>
   </data>
+  <data name="Petty cash and custody" xml:space="preserve">
+    <value>Petite caisse et avances de fonds</value>
+  </data>
+  <data name="Employee advances" xml:space="preserve">
+    <value>Avances au personnel</value>
+  </data>
+  <data name="New fund" xml:space="preserve">
+    <value>Nouveau fonds</value>
+  </data>
+  <data name="How a custody fund works" xml:space="preserve">
+    <value>Fonctionnement d'un fonds de caisse</value>
+  </data>
+  <data name="A fund is cash an employee holds for the company, on an asset account of its own. Top it up from a bank account or a cash box, up to its float limit. The employee hands in receipts as an expense claim; when you approve it, the expenses are posted and the fund goes down. Cash handed back is a return. The balance is always the ledger balance of the fund's account." xml:space="preserve">
+    <value>Un fonds est l'argent qu'un employé détient pour l'entreprise, sur un compte d'actif dédié. Alimentez-le depuis un compte bancaire ou une caisse, jusqu'à son plafond. L'employé remet ses justificatifs dans une note de frais ; une fois approuvée, les charges sont comptabilisées et le fonds diminue. L'argent rendu est un retour. Le solde est toujours celui du compte du fonds au grand livre.</value>
+  </data>
+  <data name="Search by fund, custodian or account code" xml:space="preserve">
+    <value>Rechercher par fonds, détenteur ou code de compte</value>
+  </data>
+  <data name="{0} claims waiting for review" xml:space="preserve">
+    <value>{0} notes en attente de revue</value>
+  </data>
+  <data name="{0} funds" xml:space="preserve">
+    <value>{0} fonds</value>
+  </data>
+  <data name="Fund" xml:space="preserve">
+    <value>Fonds</value>
+  </data>
+  <data name="Custodian" xml:space="preserve">
+    <value>Détenteur</value>
+  </data>
+  <data name="Float limit" xml:space="preserve">
+    <value>Plafond du fonds</value>
+  </data>
+  <data name="Available" xml:space="preserve">
+    <value>Disponible</value>
+  </data>
+  <data name="Waiting claims" xml:space="preserve">
+    <value>Notes en attente</value>
+  </data>
+  <data name="No fund yet" xml:space="preserve">
+    <value>Aucun fonds pour l'instant</value>
+  </data>
+  <data name="Closed" xml:space="preserve">
+    <value>Clôturé</value>
+  </data>
+  <data name="Create this custody fund? It starts empty; the first top-up puts the cash in." xml:space="preserve">
+    <value>Créer ce fonds ? Il démarre vide ; la première alimentation y verse l'argent.</value>
+  </data>
+  <data name="Pick an employee" xml:space="preserve">
+    <value>Choisissez un employé</value>
+  </data>
+  <data name="The most the custodian may hold at any time." xml:space="preserve">
+    <value>Le maximum que le détenteur peut détenir à tout moment.</value>
+  </data>
+  <data name="Custody account (asset)" xml:space="preserve">
+    <value>Compte du fonds (actif)</value>
+  </data>
+  <data name="An empty account of its own — not a bank's, a cash box's or another fund's." xml:space="preserve">
+    <value>Un compte vide qui lui est propre — ni celui d'une banque, ni d'une caisse, ni d'un autre fonds.</value>
+  </data>
+  <data name="Close this fund? It can be closed only when it holds nothing and no claim or entry is waiting." xml:space="preserve">
+    <value>Clôturer ce fonds ? Seulement s'il est vide et qu'aucune note ni écriture n'est en attente.</value>
+  </data>
+  <data name="Close fund" xml:space="preserve">
+    <value>Clôturer le fonds</value>
+  </data>
+  <data name="Return cash" xml:space="preserve">
+    <value>Restituer des espèces</value>
+  </data>
+  <data name="Top up" xml:space="preserve">
+    <value>Alimenter</value>
+  </data>
+  <data name="New expense claim" xml:space="preserve">
+    <value>Nouvelle note de frais</value>
+  </data>
+  <data name="not spoken for by a waiting claim" xml:space="preserve">
+    <value>non réservé par une note en attente</value>
+  </data>
+  <data name="Can be topped up by" xml:space="preserve">
+    <value>Peut être alimenté de</value>
+  </data>
+  <data name="Movements" xml:space="preserve">
+    <value>Mouvements</value>
+  </data>
+  <data name="{0} movements" xml:space="preserve">
+    <value>{0} mouvements</value>
+  </data>
+  <data name="Entry" xml:space="preserve">
+    <value>Écriture</value>
+  </data>
+  <data name="Nothing yet — start with a top-up" xml:space="preserve">
+    <value>Rien pour l'instant — commencez par une alimentation</value>
+  </data>
+  <data name="Top-up" xml:space="preserve">
+    <value>Alimentation</value>
+  </data>
+  <data name="Expense claim" xml:space="preserve">
+    <value>Note de frais</value>
+  </data>
+  <data name="Cash returned" xml:space="preserve">
+    <value>Espèces restituées</value>
+  </data>
+  <data name="from account" xml:space="preserve">
+    <value>depuis</value>
+  </data>
+  <data name="to account" xml:space="preserve">
+    <value>vers</value>
+  </data>
+  <data name="Rejected" xml:space="preserve">
+    <value>Rejetée</value>
+  </data>
+  <data name="Draft awaiting approval" xml:space="preserve">
+    <value>Brouillon en attente d'approbation</value>
+  </data>
+  <data name="Waiting for review" xml:space="preserve">
+    <value>En attente de revue</value>
+  </data>
+  <data name="Approve this claim of {0}? Its expenses are posted and the fund goes down by the same amount." xml:space="preserve">
+    <value>Approuver cette note de {0} ? Ses charges sont comptabilisées et le fonds diminue d'autant.</value>
+  </data>
+  <data name="Record this top-up? Cash moves from the bank account or cash box to the custodian, and the entry is posted." xml:space="preserve">
+    <value>Enregistrer cette alimentation ? L'argent passe de la banque ou de la caisse au détenteur, et l'écriture est comptabilisée.</value>
+  </data>
+  <data name="At most {0} can be added before the float limit." xml:space="preserve">
+    <value>Au plus {0} peut être ajouté avant le plafond.</value>
+  </data>
+  <data name="Paid from" xml:space="preserve">
+    <value>Payé depuis</value>
+  </data>
+  <data name="Pick a bank account or a cash box" xml:space="preserve">
+    <value>Choisissez un compte bancaire ou une caisse</value>
+  </data>
+  <data name="Record this returned cash? It moves from the custodian back to the bank account or cash box, and the entry is posted." xml:space="preserve">
+    <value>Enregistrer ces espèces restituées ? Elles reviennent du détenteur à la banque ou à la caisse, et l'écriture est comptabilisée.</value>
+  </data>
+  <data name="Returned to" xml:space="preserve">
+    <value>Restitué à</value>
+  </data>
+  <data name="Save this expense claim for review? Nothing is posted until it is approved." xml:space="preserve">
+    <value>Enregistrer cette note de frais pour revue ? Rien n'est comptabilisé avant son approbation.</value>
+  </data>
+  <data name="Receipt no." xml:space="preserve">
+    <value>N° de justificatif</value>
+  </data>
+  <data name="Add receipt" xml:space="preserve">
+    <value>Ajouter un justificatif</value>
+  </data>
+  <data name="available {0}" xml:space="preserve">
+    <value>disponible {0}</value>
+  </data>
+  <data name="Save for review" xml:space="preserve">
+    <value>Enregistrer pour revue</value>
+  </data>
+  <data name="Reject this claim? Nothing is posted and the reason is kept on the claim." xml:space="preserve">
+    <value>Rejeter cette note ? Rien n'est comptabilisé et le motif est conservé.</value>
+  </data>
+  <data name="Reject the claim" xml:space="preserve">
+    <value>Rejeter la note</value>
+  </data>
+  <data name="Grant or follow up in HR" xml:space="preserve">
+    <value>Accorder ou suivre dans les RH</value>
+  </data>
+  <data name="Reconciliation with the ledger" xml:space="preserve">
+    <value>Rapprochement avec le grand livre</value>
+  </data>
+  <data name="The posting rule Payroll / EmployeeLoans is not defined for this company, so there is no ledger account to compare with." xml:space="preserve">
+    <value>La règle de comptabilisation Paie / Prêts au personnel n'est pas définie pour cette société : aucun compte à comparer.</value>
+  </data>
+  <data name="Outstanding in HR" xml:space="preserve">
+    <value>Restant dû selon les RH</value>
+  </data>
+  <data name="Ledger balance of account {0}" xml:space="preserve">
+    <value>Solde du compte {0} au grand livre</value>
+  </data>
+  <data name="The ledger and HR disagree: an entry was posted to this account by hand, or a loan's payment or a payroll deduction was reversed. Open the account statement to find it." xml:space="preserve">
+    <value>Le grand livre et les RH divergent : une écriture manuelle a touché ce compte, ou un versement de prêt ou une retenue de paie a été extourné. Ouvrez le relevé du compte pour le trouver.</value>
+  </data>
+  <data name="Search by employee" xml:space="preserve">
+    <value>Rechercher par employé</value>
+  </data>
+  <data name="Show only outstanding" xml:space="preserve">
+    <value>Afficher seulement le restant dû</value>
+  </data>
+  <data name="Show settled too" xml:space="preserve">
+    <value>Afficher aussi les soldés</value>
+  </data>
+  <data name="{0} loans and advances" xml:space="preserve">
+    <value>{0} prêts et avances</value>
+  </data>
+  <data name="Paid out on" xml:space="preserve">
+    <value>Versé le</value>
+  </data>
+  <data name="Repaid" xml:space="preserve">
+    <value>Remboursé</value>
+  </data>
+  <data name="Monthly instalment" xml:space="preserve">
+    <value>Mensualité</value>
+  </data>
+  <data name="Cash in custody" xml:space="preserve">
+    <value>Espèces détenues</value>
+  </data>
+  <data name="No outstanding advance" xml:space="preserve">
+    <value>Aucune avance en cours</value>
+  </data>
+  <data name="Salary advance" xml:space="preserve">
+    <value>Avance sur salaire</value>
+  </data>
+  <data name="Loan" xml:space="preserve">
+    <value>Prêt</value>
+  </data>
+  <data name="Settled" xml:space="preserve">
+    <value>Soldé</value>
+  </data>
+  <data name="The fund was created" xml:space="preserve">
+    <value>Le fonds a été créé</value>
+  </data>
+  <data name="The top-up was recorded" xml:space="preserve">
+    <value>L'alimentation a été enregistrée</value>
+  </data>
+  <data name="The returned cash was recorded" xml:space="preserve">
+    <value>Les espèces restituées ont été enregistrées</value>
+  </data>
+  <data name="The claim was saved for review" xml:space="preserve">
+    <value>La note a été enregistrée pour revue</value>
+  </data>
+  <data name="The claim was approved and posted" xml:space="preserve">
+    <value>La note a été approuvée et comptabilisée</value>
+  </data>
+  <data name="The claim was rejected" xml:space="preserve">
+    <value>La note a été rejetée</value>
+  </data>
+  <data name="The fund was closed" xml:space="preserve">
+    <value>Le fonds a été clôturé</value>
+  </data>
+  <data name="Pick an active employee of this company" xml:space="preserve">
+    <value>Choisissez un employé actif de cette société</value>
+  </data>
+  <data name="Custody cash sits on an asset account" xml:space="preserve">
+    <value>L'argent d'un fonds se tient sur un compte d'actif</value>
+  </data>
+  <data name="This account requires a cost centre or a project, which a custody line does not carry — choose another account" xml:space="preserve">
+    <value>Ce compte exige un centre de coût ou un projet, qu'une ligne de fonds ne porte pas — choisissez un autre compte</value>
+  </data>
+  <data name="This account belongs to a bank account or a cash box — a fund needs an account of its own" xml:space="preserve">
+    <value>Ce compte appartient à une banque ou une caisse — un fonds a besoin de son propre compte</value>
+  </data>
+  <data name="Another open fund already uses this account" xml:space="preserve">
+    <value>Un autre fonds ouvert utilise déjà ce compte</value>
+  </data>
+  <data name="This is the employee loans and advances account — a fund needs an account of its own" xml:space="preserve">
+    <value>C'est le compte des prêts et avances au personnel — un fonds a besoin de son propre compte</value>
+  </data>
+  <data name="This account already has a balance of {0} — pick an empty account (the first top-up puts the cash in)" xml:space="preserve">
+    <value>Ce compte a déjà un solde de {0} — choisissez un compte vide (la première alimentation y verse l'argent)</value>
+  </data>
+  <data name="The date is required" xml:space="preserve">
+    <value>La date est obligatoire</value>
+  </data>
+  <data name="The fund was not found or is closed" xml:space="preserve">
+    <value>Le fonds est introuvable ou clôturé</value>
+  </data>
+  <data name="This top-up would pass the float limit: at most {0} can be added" xml:space="preserve">
+    <value>Cette alimentation dépasserait le plafond : au plus {0} peut être ajouté</value>
+  </data>
+  <data name="The custodian holds only {0} that no waiting claim needs" xml:space="preserve">
+    <value>Le détenteur ne détient que {0} non réservés par une note en attente</value>
+  </data>
+  <data name="Add at least one receipt" xml:space="preserve">
+    <value>Ajoutez au moins un justificatif</value>
+  </data>
+  <data name="A claim holds at most 50 receipts" xml:space="preserve">
+    <value>Une note contient au plus 50 justificatifs</value>
+  </data>
+  <data name="Receipt {0}: pick an expense account" xml:space="preserve">
+    <value>Justificatif {0} : choisissez un compte de charge</value>
+  </data>
+  <data name="Receipt {0}: a petty-cash receipt is charged to an expense account" xml:space="preserve">
+    <value>Justificatif {0} : une dépense de caisse s'impute sur un compte de charge</value>
+  </data>
+  <data name="Receipt {0}: enter an amount greater than zero" xml:space="preserve">
+    <value>Justificatif {0} : saisissez un montant supérieur à zéro</value>
+  </data>
+  <data name="Receipt {0}: the amount has more decimals than the currency allows" xml:space="preserve">
+    <value>Justificatif {0} : le montant a plus de décimales que la devise n'en permet</value>
+  </data>
+  <data name="Receipt {0}: pick a cost centre of this company" xml:space="preserve">
+    <value>Justificatif {0} : choisissez un centre de coût de cette société</value>
+  </data>
+  <data name="Receipt {0}: this account requires a cost centre" xml:space="preserve">
+    <value>Justificatif {0} : ce compte exige un centre de coût</value>
+  </data>
+  <data name="Receipt {0}: this account requires a project, which a claim does not carry — choose another account" xml:space="preserve">
+    <value>Justificatif {0} : ce compte exige un projet, qu'une note ne porte pas — choisissez un autre compte</value>
+  </data>
+  <data name="The receipts total {0}, but the custodian holds only {1} that no waiting claim needs — top the fund up first" xml:space="preserve">
+    <value>Les justificatifs totalisent {0}, mais le détenteur ne dispose que de {1} — alimentez d'abord le fonds</value>
+  </data>
+  <data name="The claim was not found" xml:space="preserve">
+    <value>La note est introuvable</value>
+  </data>
+  <data name="This claim was already decided" xml:space="preserve">
+    <value>Cette note a déjà été traitée</value>
+  </data>
+  <data name="The claim is {0} but the fund holds only {1} for it — top it up before approving" xml:space="preserve">
+    <value>La note est de {0} mais le fonds ne dispose que de {1} — alimentez-le avant d'approuver</value>
+  </data>
+  <data name="Write why the claim is rejected" xml:space="preserve">
+    <value>Indiquez pourquoi la note est rejetée</value>
+  </data>
+  <data name="Decide the waiting claims and entries first" xml:space="preserve">
+    <value>Traitez d'abord les notes et écritures en attente</value>
+  </data>
+  <data name="The custodian still holds {0} — return it to a bank account or a cash box first" xml:space="preserve">
+    <value>Le détenteur détient encore {0} — restituez-le d'abord à une banque ou une caisse</value>
+  </data>
+  <data name="Fund is open" xml:space="preserve">
+    <value>Ouvert</value>
+  </data>
 </root>

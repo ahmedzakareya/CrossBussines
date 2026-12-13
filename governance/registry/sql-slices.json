@@ -517,6 +517,15 @@
       "appliedStatus": "APPLIED to local CrossBuyDB2 2026-12-14 (run twice behind the production guard: idempotent; PARSEONLY clean; dry run on CrossBuyDev with the body twice inside a rolled-back transaction: 2 unique indexes, 5 FKs, nothing left). NOT APPLIED on live (sent to TARGET). sha256 90649964096cd78cb7dc9b6d8d3fba303f4a370e4f147073473d42d6dfb92749.",
       "gatesCorePath": "No",
       "note": "Phase 1 item 18 (prepaid expenses and deferred revenue): AmortizationSchedules (Kind Prepaid|Deferred, total > 0, 1-120 months, balance-sheet and P&L accounts, optional cost centre) and AmortizationLines (one per month, UNIQUE (ScheduleId, No); filtered UNIQUE JournalEntryId so an entry belongs to one month; CHECK a Posted/Draft month has its entry). No trigger; no existing table touched. Apply BEFORE the code (c-next): the screens read these tables."
+    },
+    {
+      "sliceId": "SQL-61",
+      "slice": "accounting_phase1_petty_cash.sql",
+      "tree": "CANONICAL",
+      "owner": "Accounting",
+      "appliedStatus": "APPLIED to local CrossBuyDB2 2026-12-14 (run twice behind the production guard: idempotent; PARSEONLY clean; dry run on CrossBuyDev with the body twice inside a rolled-back transaction: 2 unique indexes, 8 FKs, 9 CHECKs, nothing left; behaviour proved under rollback: second open fund on one account 2601, claim with a cash side 547, posted without entry 547, rejected without reason 547, a closed fund's account reusable). NOT APPLIED on live (sent to TARGET). sha256 02c96a307839babfd8853cb3c4e16fdbcf098bc236b61335df8d0981ed312214.",
+      "gatesCorePath": "No",
+      "note": "Phase 1 item 11 (petty cash and custody): PettyCashFunds (custodian -> dbo.Employee, own asset account, float > 0, Open|Closed; filtered UNIQUE one OPEN fund per account), PettyCashMovements (TopUp|Claim|Return, amount > 0, cash side only for top-up/return, filtered UNIQUE JournalEntryId, CHECK a Posted/Draft movement has its entry, CHECK a rejection has its reason) and PettyCashClaimLines (receipts: expense account, amount > 0, optional cost centre). No trigger; no existing table touched; the balance is never stored (ledger). Apply BEFORE the code: the screens read these tables."
     }
   ]
 }

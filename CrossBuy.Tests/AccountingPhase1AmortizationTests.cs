@@ -6,7 +6,6 @@ using CrossBuy.BL;
 using CrossBuy.Controllers;
 using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Accounting;
-using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
@@ -154,6 +153,9 @@ namespace CrossBuy.Tests
 		[InlineData("accounting_phase1_amortization.sql", "AmortizationLines")]
 		[InlineData("accounting_phase1_gl_budgets.sql", "GlBudgets")]
 		[InlineData("accounting_phase1_gl_budgets.sql", "GlBudgetLines")]
+		[InlineData("accounting_phase1_petty_cash.sql", "PettyCashFunds")]
+		[InlineData("accounting_phase1_petty_cash.sql", "PettyCashMovements")]
+		[InlineData("accounting_phase1_petty_cash.sql", "PettyCashClaimLines")]
 		public void The_model_maps_exactly_the_columns_the_slice_creates(string slice, string table)
 		{
 			var sql = Src("deploy", "sql", slice);
@@ -163,8 +165,9 @@ namespace CrossBuy.Tests
 			var sliceCols = Regex.Matches(body, @"^\s+\[(\w+)\]", RegexOptions.Multiline).Select(m => m.Groups[1].Value)
 				.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-			using var conn = new SqliteConnection("DataSource=:memory:");
-			using var db = new CrossDbContext(new DbContextOptionsBuilder<CrossDbContext>().UseSqlite(conn).Options);
+			// The SQL Server model (the real provider), built from the model alone: no connection is opened and no
+			// database of any kind is created (owner policy).
+			using var db = new CrossDbContext(new DbContextOptionsBuilder<CrossDbContext>().UseSqlServer("Server=none.invalid;Database=none;Integrated Security=true").Options);
 			var entity = db.Model.GetEntityTypes().Single(e => e.GetTableName() == table);
 			var store = Microsoft.EntityFrameworkCore.Metadata.StoreObjectIdentifier.Table(table, entity.GetSchema());
 			var modelCols = entity.GetProperties().Select(p => p.GetColumnName(store)!).ToHashSet(StringComparer.OrdinalIgnoreCase);

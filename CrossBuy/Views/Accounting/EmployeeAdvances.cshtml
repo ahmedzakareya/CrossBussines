@@ -1,0 +1,109 @@
+@using CrossBuy.BL
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model EmployeeAdvancesView
+@* Employee advances and loans as accounting sees them (Phase 1 item 11). They are HR's records, read here and
+   reconciled with the ledger; they are granted and repaid in HR, never copied. Strings from SharedResources. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    int page = ViewBag.Page, size = ViewBag.PageSize; bool all = ViewBag.All;
+    var q = ViewBag.Q as string;
+    var pages = Math.Max(1, (int)Math.Ceiling(Model.Total / (double)size));
+    var matched = Model.Difference == 0m;
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Employee advances"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("PettyCash","Accounting")" class="text-muted">@SR["Petty cash and custody"]</a></li>
+            </ul>
+        </div>
+        <a href="@Url.Action("Loans","Admin")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-exit-right-corner fs-3"></i>@SR["Grant or follow up in HR"]</a>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        <div class="card mb-5"><div class="card-body py-6">
+            <div class="fw-bold fs-6 text-gray-900 mb-4">@SR["Reconciliation with the ledger"]</div>
+            @if (Model.LoanAccountId == null)
+            {
+                <div class="text-danger fs-7">@SR["The posting rule Payroll / EmployeeLoans is not defined for this company, so there is no ledger account to compare with."]</div>
+            }
+            else
+            {
+                <div class="d-flex flex-wrap gap-10 align-items-center">
+                    <div><div class="text-muted fs-7 mb-1">@SR["Outstanding in HR"]</div><div class="fw-bold fs-4">@Model.OutstandingTotal.ToString(Fmt.N)</div></div>
+                    <div><div class="text-muted fs-7 mb-1">@SR["Ledger balance of account {0}", Model.LoanAccountCode ?? ""]</div><div class="fw-bold fs-4">@Model.LedgerBalance.ToString(Fmt.N)</div></div>
+                    <div><div class="text-muted fs-7 mb-1">@SR["Difference"]</div>
+                        @if (matched) { <div class="fw-bold fs-4" style="color:#0E4A9E;"><i class="ki-outline ki-check-circle fs-3 me-1" style="color:#0E4A9E;"></i>@SR["Matched"]</div> }
+                        else { <div class="fw-bold fs-4 text-danger" dir="ltr">@Model.Difference.ToString(Fmt.N)</div> }</div>
+                </div>
+                @if (!matched)
+                {
+                    <div class="text-danger fs-7 mt-3">@SR["The ledger and HR disagree: an entry was posted to this account by hand, or a loan's payment or a payroll deduction was reversed. Open the account statement to find it."]</div>
+                }
+            }
+        </div></div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <form method="get" class="d-flex align-items-center position-relative gap-3">
+                        <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                        <input type="text" name="q" value="@q" class="form-control form-control-solid w-300px ps-12" placeholder="@SR["Search by employee"]" autocomplete="off" />
+                        @if (all) { <input type="hidden" name="all" value="true" /> }
+                    </form>
+                </div>
+                <div class="card-toolbar gap-3">
+                    <a href="@Url.Action("EmployeeAdvances", new { q, all = !all })" class="btn btn-sm btn-light">@(all ? SR["Show only outstanding"] : SR["Show settled too"])</a>
+                    <span class="text-muted fs-7">@SR["{0} loans and advances", Model.Total]</span>
+                </div>
+            </div>
+            <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gy-3" style="font-variant-numeric:tabular-nums;">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4">@SR["Employee"]</th><th>@SR["Type"]</th><th class="text-center">@SR["Paid out on"]</th><th class="text-end">@SR["Amount"]</th><th class="text-end">@SR["Repaid"]</th><th class="text-end">@SR["Outstanding"]</th><th class="text-end">@SR["Monthly instalment"]</th><th class="text-end">@SR["Cash in custody"]</th><th class="text-center">@SR["Status"]</th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-15"><i class="ki-outline ki-people fs-3x text-muted mb-4 d-block"></i>@SR["No outstanding advance"]</td></tr>
+                }
+                @foreach (var r in Model.Rows)
+                {
+                    var who = EmployeeNames.Of(r.EmployeeName, r.EmployeeNameEn, r.EmployeeId);
+                    <tr style="border-bottom:1px dashed #eef1f6;">
+                        <td class="ps-4"><div class="d-flex align-items-center gap-2">
+                            <div class="symbol symbol-30px symbol-circle"><span class="symbol-label fw-bold fs-8" style="background:#E7F0FF;color:#0E4A9E;">@(who.Length > 0 ? who.Substring(0, 1) : "?")</span></div>
+                            <span class="fw-semibold text-gray-800" style="unicode-bidi:plaintext;">@who</span></div></td>
+                        <td>@if (r.Kind == "Advance") { <span class="badge badge-light-primary">@SR["Salary advance"]</span> } else { <span class="badge badge-light-info">@SR["Loan"]</span> }</td>
+                        <td class="text-center text-nowrap">
+                            @if (r.DisbursementEntryId is int je) { <a href="@Url.Action("JournalEntry", new { id = je })" class="text-hover-primary"><bdi dir="ltr">@r.DisbursedOn.ToString("yyyy/MM/dd", inv)</bdi></a> }
+                            else { <bdi dir="ltr">@r.DisbursedOn.ToString("yyyy/MM/dd", inv)</bdi> }</td>
+                        <td class="text-end">@r.Principal.ToString(Fmt.N)</td>
+                        <td class="text-end">@r.Repaid.ToString(Fmt.N)</td>
+                        <td class="text-end fw-bold">@r.Outstanding.ToString(Fmt.N)</td>
+                        <td class="text-end">@r.Installment.ToString(Fmt.N)</td>
+                        <td class="text-end">@if (r.CustodyHeld != 0m) { <span class="fw-semibold" style="color:#0E4A9E;">@r.CustodyHeld.ToString(Fmt.N)</span> } else { <span class="text-muted">—</span> }</td>
+                        <td class="text-center">@if (r.Status == "Settled") { <span class="badge badge-light">@SR["Settled"]</span> } else { <span class="badge badge-primary">@SR["Active"]</span> }</td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+            @if (pages > 1)
+            {
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@SR["Page {0} of {1}", page, pages]</div>
+                    <ul class="pagination">
+                        @for (var p = 1; p <= pages; p++)
+                        {
+                            <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="@Url.Action("EmployeeAdvances", new { q, all, page = p })">@p</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+            </div>
+        </div>
+    </div></div>
+</div>

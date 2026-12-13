@@ -940,6 +940,9 @@ namespace CrossBuy.Models.Context
         public DbSet<Accounting.GlBudgetLine> GlBudgetLines { get; set; }
         public DbSet<Accounting.AmortizationSchedule> AmortizationSchedules { get; set; }   // accounting_phase1_amortization.sql
         public DbSet<Accounting.AmortizationLine> AmortizationLines { get; set; }
+        public DbSet<Accounting.PettyCashFund> PettyCashFunds { get; set; }               // accounting_phase1_petty_cash.sql
+        public DbSet<Accounting.PettyCashMovement> PettyCashMovements { get; set; }
+        public DbSet<Accounting.PettyCashClaimLine> PettyCashClaimLines { get; set; }
         public DbSet<Accounting.NumberSequence> NumberSequences { get; set; }
         public DbSet<Accounting.CostCenter> CostCenters { get; set; }
         public DbSet<Accounting.Project> Projects { get; set; }
