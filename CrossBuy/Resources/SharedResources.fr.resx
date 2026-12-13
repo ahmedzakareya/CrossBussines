@@ -4258,4 +4258,31 @@
   <data name="There is no pending automatic reversal to cancel" xml:space="preserve">
     <value>Aucune extourne automatique en attente à annuler</value>
   </data>
+  <data name="Compare with" xml:space="preserve">
+    <value>Comparer avec</value>
+  </data>
+  <data name="No comparison" xml:space="preserve">
+    <value>Sans comparaison</value>
+  </data>
+  <data name="Previous period" xml:space="preserve">
+    <value>Période précédente</value>
+  </data>
+  <data name="Same period last year" xml:space="preserve">
+    <value>Même période l'an dernier</value>
+  </data>
+  <data name="Choose an end date to compare with a prior period" xml:space="preserve">
+    <value>Choisissez une date de fin pour comparer avec une période antérieure</value>
+  </data>
+  <data name="Comparison period" xml:space="preserve">
+    <value>Période de comparaison</value>
+  </data>
+  <data name="Current period" xml:space="preserve">
+    <value>Période actuelle</value>
+  </data>
+  <data name="Change" xml:space="preserve">
+    <value>Variation</value>
+  </data>
+  <data name="Change %" xml:space="preserve">
+    <value>Variation %</value>
+  </data>
 </root>

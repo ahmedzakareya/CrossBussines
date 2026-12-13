@@ -1,0 +1,17 @@
+@using CrossBuy.BL
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@* The "compare with" picker of the comparative statements (Phase 1 item 8). Sits inside the statement's own GET form.
+   Strings come from SharedResources: a partial has no view resx of its own. *@
+@{
+    var cmp = ViewBag.Compare as string;
+    var err = ViewBag.CompareError as string;
+}
+<div>
+    <label class="fw-semibold fs-8 text-muted mb-1 d-block">@SR["Compare with"]</label>
+    <select name="compare" class="form-select form-select-sm form-select-solid w-200px @(err != null ? "is-invalid" : "")" data-control="select2" data-hide-search="true">
+        <option value="">@SR["No comparison"]</option>
+        <option value="@ComparisonModes.PreviousPeriod" selected="@(cmp == ComparisonModes.PreviousPeriod)">@SR["Previous period"]</option>
+        <option value="@ComparisonModes.PriorYear" selected="@(cmp == ComparisonModes.PriorYear)">@SR["Same period last year"]</option>
+    </select>
+    @if (err != null) { <div class="text-danger fs-8 mt-1">@err</div> }
+</div>

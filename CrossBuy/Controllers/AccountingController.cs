@@ -1408,12 +1408,26 @@ namespace CrossBuy.Controllers
 		// ميزان المراجعة — Trial Balance (optional cost-center slice)
 		[SessionValidation]
 		[HttpGet]
-		public async Task<IActionResult> TrialBalance(DateTime? from, DateTime? to, int? costCenterId)
+		public async Task<IActionResult> TrialBalance(DateTime? from, DateTime? to, int? costCenterId, string? compare)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 			var tb = await _gl.TrialBalanceAsync(co, from, to, costCenterId);
 			ViewBag.From = from; ViewBag.To = to;
+			// Comparative column (Phase 1 item 8). A comparison needs an end date to shift; "all time" has no prior.
+			if (ComparisonModes.IsValid(compare))
+			{
+				ViewBag.Compare = compare;
+				if (to == null) ViewBag.CompareError = L["Choose an end date to compare with a prior period"].Value;
+				else
+				{
+					DateTime? pf = null; DateTime pt;
+					if (from != null) (pf, pt) = ComparativePeriod.PriorRange(from.Value, to.Value, compare!);
+					else pt = ComparativePeriod.PriorAsOf(to.Value, compare!);
+					ViewBag.PriorFrom = pf; ViewBag.PriorTo = pt;
+					ViewBag.Prior = await _gl.TrialBalanceAsync(co, pf, pt, costCenterId);
+				}
+			}
 			ViewBag.CostCenterId = costCenterId;
 			ViewBag.CostCenters = await _costCenters.GetFlatAsync(co);
 			return View(tb);
@@ -3231,23 +3245,35 @@ namespace CrossBuy.Controllers
 		// ===== Phase 8: Financial Statements =====
 
 		[SessionValidation][HttpGet]
-		public async Task<IActionResult> IncomeStatement(DateTime? from, DateTime? to)
+		public async Task<IActionResult> IncomeStatement(DateTime? from, DateTime? to, string? compare)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 			var f = from ?? await FiscalCalendar.YearStartAsync(_context, co, DateTime.Today);   // the fiscal year to date, not 1 January
 			var t = to ?? DateTime.Today;
 			ViewBag.From = f; ViewBag.To = t;
+			if (ComparisonModes.IsValid(compare))
+			{
+				var (pf, pt) = ComparativePeriod.PriorRange(f, t, compare!);
+				ViewBag.Compare = compare; ViewBag.PriorFrom = pf; ViewBag.PriorTo = pt;
+				ViewBag.Prior = await _statements.IncomeStatementAsync(co, pf, pt);
+			}
 			return View(await _statements.IncomeStatementAsync(co, f, t));
 		}
 
 		[SessionValidation][HttpGet]
-		public async Task<IActionResult> BalanceSheet(DateTime? asOf)
+		public async Task<IActionResult> BalanceSheet(DateTime? asOf, string? compare)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 			var d = asOf ?? DateTime.Today;
 			ViewBag.AsOf = d;
+			if (ComparisonModes.IsValid(compare))
+			{
+				var pd = ComparativePeriod.PriorAsOf(d, compare!);
+				ViewBag.Compare = compare; ViewBag.PriorAsOf = pd;
+				ViewBag.Prior = await _statements.BalanceSheetAsync(co, pd);
+			}
 			return View(await _statements.BalanceSheetAsync(co, d));
 		}
 

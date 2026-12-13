@@ -6151,4 +6151,31 @@
   <data name="There is no pending automatic reversal to cancel" xml:space="preserve">
     <value>لا يوجد عكس تلقائي معلَّق لإلغائه</value>
   </data>
+  <data name="Compare with" xml:space="preserve">
+    <value>المقارنة مع</value>
+  </data>
+  <data name="No comparison" xml:space="preserve">
+    <value>بدون مقارنة</value>
+  </data>
+  <data name="Previous period" xml:space="preserve">
+    <value>الفترة السابقة</value>
+  </data>
+  <data name="Same period last year" xml:space="preserve">
+    <value>الفترة نفسها من العام الماضي</value>
+  </data>
+  <data name="Choose an end date to compare with a prior period" xml:space="preserve">
+    <value>اختر تاريخ النهاية أولاً لتتم المقارنة بفترة سابقة</value>
+  </data>
+  <data name="Comparison period" xml:space="preserve">
+    <value>فترة المقارنة</value>
+  </data>
+  <data name="Current period" xml:space="preserve">
+    <value>الفترة الحالية</value>
+  </data>
+  <data name="Change" xml:space="preserve">
+    <value>التغير</value>
+  </data>
+  <data name="Change %" xml:space="preserve">
+    <value>نسبة التغير</value>
+  </data>
 </root>

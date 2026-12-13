@@ -3104,5 +3104,32 @@
   <data name="There is no pending automatic reversal to cancel" xml:space="preserve">
     <value>There is no pending automatic reversal to cancel</value>
   </data>
+  <data name="Compare with" xml:space="preserve">
+    <value>Compare with</value>
+  </data>
+  <data name="No comparison" xml:space="preserve">
+    <value>No comparison</value>
+  </data>
+  <data name="Previous period" xml:space="preserve">
+    <value>Previous period</value>
+  </data>
+  <data name="Same period last year" xml:space="preserve">
+    <value>Same period last year</value>
+  </data>
+  <data name="Choose an end date to compare with a prior period" xml:space="preserve">
+    <value>Choose an end date to compare with a prior period</value>
+  </data>
+  <data name="Comparison period" xml:space="preserve">
+    <value>Comparison period</value>
+  </data>
+  <data name="Current period" xml:space="preserve">
+    <value>Current period</value>
+  </data>
+  <data name="Change" xml:space="preserve">
+    <value>Change</value>
+  </data>
+  <data name="Change %" xml:space="preserve">
+    <value>Change %</value>
+  </data>
 </root>
 

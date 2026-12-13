@@ -8,6 +8,22 @@
     var asOf = (DateTime)ViewBag.AsOf;
     var totalEquity = Model.Equity.Total + Model.NetProfit;
     var bsDiff = Model.TotalAssets - Model.TotalLiabAndEquity;
+    // Comparative column (Phase 1 item 8)
+    var prior = ViewBag.Prior as BalanceSheet;
+    var cmp = prior != null;
+    var cols = cmp ? 5 : 2;
+    var astLines = Comparison.Merge(Model.Assets.Lines, prior?.Assets.Lines);
+    var liaLines = Comparison.Merge(Model.Liabilities.Lines, prior?.Liabilities.Lines);
+    var eqLines = Comparison.Merge(Model.Equity.Lines, prior?.Equity.Lines);
+    ComparativeLine Tot(decimal cur, decimal? pri) => new() { Current = cur, Prior = pri ?? 0m };
+}
+@functions {
+    void Cells(ComparativeLine c)
+    {
+        <td class="text-end text-gray-600">@c.Prior.ToString(Fmt.N)</td>
+        <td class="text-end @(c.Change < 0 ? "text-danger" : "text-gray-800")">@c.Change.ToString(Fmt.N)</td>
+        <td class="text-end pe-9">@if (c.ChangePercent is decimal p) { <span class="badge fs-8 fw-bold" style="background:#E7F0FF;color:#145DBF;">@p.ToString("0.0")%</span> } else { <span class="text-gray-400">&mdash;</span> }</td>
+    }
 }
 <div class="d-flex flex-column flex-column-fluid">
     <!--begin::Toolbar-->
@@ -21,11 +37,12 @@
             </ul>
         </div>
         <div class="d-flex align-items-center gap-2 gap-lg-3 d-print-none">
-            <form method="get" class="d-flex align-items-center gap-2">
+            <form method="get" class="d-flex flex-wrap align-items-end gap-2">
                 <div class="position-relative d-flex align-items-center">
                     <i class="ki-outline ki-calendar-8 fs-3 position-absolute ms-4"></i>
                     <input type="date" name="asOf" value="@asOf.ToString("yyyy-MM-dd")" class="form-control form-control-solid form-control-sm w-175px ps-11" />
                 </div>
+                <partial name="_CompareSelect" />
                 <button class="btn btn-sm btn-primary">@SR["Show"]</button>
             </form>
             <button onclick="window.print()" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-printer fs-4"></i>@SR["Print"]</button>
@@ -39,6 +56,10 @@
             <div class="card-body py-10">
                 <h2 class="mb-2">@Localizer["Balance Sheet"]</h2>
                 <p class="fs-6 fw-semibold text-gray-600 py-1 m-0">@Localizer["As of"] @asOf.ToString("yyyy/MM/dd")</p>
+                @if (cmp)
+                {
+                    <p class="fs-7 fw-semibold text-gray-500 m-0">@SR["Comparison period"]: @Localizer["As of"] @(((DateTime)ViewBag.PriorAsOf).ToString("yyyy/MM/dd"))</p>
+                }
 
                 @{ string Raw(decimal v) => v.ToString(Fmt.F, System.Globalization.CultureInfo.InvariantCulture); }
                 <!--begin::Stats (card-dashed + countup)-->
@@ -46,25 +67,25 @@
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold text-info pb-1 px-2">@Localizer["Total Assets"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.TotalAssets)" data-kt-countup-decimal-places="2">@Model.TotalAssets.ToString(Fmt.N)</span>
+                            <span class="fs-2x fw-bold d-flex justify-content-center text-nowrap" data-kt-countup="true" data-kt-countup-value="@Raw(Model.TotalAssets)" data-kt-countup-decimal-places="@Fmt.Decimals">@Model.TotalAssets.ToString(Fmt.N)</span>
                         </div>
                     </div>
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold text-danger pb-1 px-2">@Localizer["Total Liabilities"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.Liabilities.Total)" data-kt-countup-decimal-places="2">@Model.Liabilities.Total.ToString(Fmt.N)</span>
+                            <span class="fs-2x fw-bold d-flex justify-content-center text-nowrap" data-kt-countup="true" data-kt-countup-value="@Raw(Model.Liabilities.Total)" data-kt-countup-decimal-places="@Fmt.Decimals">@Model.Liabilities.Total.ToString(Fmt.N)</span>
                         </div>
                     </div>
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
-                            <span class="fs-4 fw-semibold text-success pb-1 px-2">@Localizer["Total Equity"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(totalEquity)" data-kt-countup-decimal-places="2">@totalEquity.ToString(Fmt.N)</span>
+                            <span class="fs-4 fw-semibold pb-1 px-2" style="color:#0E4A9E">@Localizer["Total Equity"]</span>
+                            <span class="fs-2x fw-bold d-flex justify-content-center text-nowrap" data-kt-countup="true" data-kt-countup-value="@Raw(totalEquity)" data-kt-countup-decimal-places="@Fmt.Decimals">@totalEquity.ToString(Fmt.N)</span>
                         </div>
                     </div>
                     <div class="col">
                         <div class="card card-dashed flex-center min-w-175px my-3 p-6">
                             <span class="fs-4 fw-semibold @(Model.NetProfit>=0?"text-primary":"text-danger") pb-1 px-2">@Localizer["Period result"]</span>
-                            <span class="fs-lg-2tx fw-bold d-flex justify-content-center" data-kt-countup="true" data-kt-countup-value="@Raw(Model.NetProfit)" data-kt-countup-decimal-places="2">@Model.NetProfit.ToString(Fmt.N)</span>
+                            <span class="fs-2x fw-bold d-flex justify-content-center text-nowrap" data-kt-countup="true" data-kt-countup-value="@Raw(Model.NetProfit)" data-kt-countup-decimal-places="@Fmt.Decimals">@Model.NetProfit.ToString(Fmt.N)</span>
                         </div>
                     </div>
                 </div>
@@ -104,7 +125,7 @@
 
         <div class="row g-5 g-xl-10">
             <!--begin::Assets-->
-            <div class="col-lg-6">
+            <div class="@(cmp ? "col-12" : "col-lg-6")">
                 <div class="card h-100">
                     <div class="card-header card-header-stretch">
                         <div class="card-title"><h3>@Localizer["Assets"]</h3></div>
@@ -112,17 +133,18 @@
                     <div class="card-body px-0 pt-0 pb-4">
                         <div class="table-responsive">
                             <table class="table table-row-dashed align-middle gy-4 mb-0" style="font-variant-numeric:tabular-nums;">
-                                <thead class="fs-8 fw-bold text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;"><tr style="border-bottom:2px solid #0E4A9E;"><th class="ps-9">@SR["Account"]</th><th class="text-end pe-9">@SR["Amount"]</th></tr></thead>
+                                <thead class="fs-8 fw-bold text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;"><tr style="border-bottom:2px solid #0E4A9E;"><th class="ps-9">@SR["Account"]</th>@if (cmp) { <th class="text-end">@SR["Current period"]</th><th class="text-end">@SR["Comparison period"]</th><th class="text-end">@SR["Change"]</th><th class="text-end pe-9">@SR["Change %"]</th> } else { <th class="text-end pe-9">@SR["Amount"]</th> }</tr></thead>
                                 <tbody class="fs-6 fw-semibold text-gray-700">
-                                    @foreach (var l in Model.Assets.Lines)
+                                    @foreach (var l in astLines)
                                     {
                                         <tr>
                                             <td class="ps-9"><span class="badge fs-8 fw-bold me-2" style="background:#E7F0FF;color:#145DBF;">@l.Code</span>@(isAr ? l.NameAr : DisplayName.Or(l.NameEn, l.NameAr))</td>
-                                            <td class="text-end pe-9 text-gray-900 fw-bold">@l.Amount.ToString(Fmt.N)</td>
+                                            <td class="text-end @(cmp ? "" : "pe-9") text-gray-900 fw-bold">@l.Current.ToString(Fmt.N)</td>
+                                            @if (cmp) { Cells(l); }
                                         </tr>
                                     }
-                                    @if (Model.Assets.Lines.Count == 0) { <tr><td class="ps-9 text-muted">&mdash;</td><td class="text-end pe-9 text-muted">0.00</td></tr> }
-                                    <tr style="background:#E7F0FF;"><td class="ps-9 fw-bold fs-5" style="color:#145DBF;">@Localizer["Total Assets"]</td><td class="text-end pe-9 fw-bolder fs-4" style="color:#0E4A9E;">@Model.TotalAssets.ToString(Fmt.N)</td></tr>
+                                    @if (astLines.Count == 0) { <tr><td class="ps-9 text-muted">&mdash;</td><td colspan="@(cols - 1)" class="text-end pe-9 text-muted">@(0m.ToString(Fmt.N))</td></tr> }
+                                    <tr style="background:#E7F0FF;"><td class="ps-9 fw-bold fs-5" style="color:#145DBF;">@Localizer["Total Assets"]</td><td class="text-end @(cmp ? "" : "pe-9") fw-bolder fs-4" style="color:#0E4A9E;">@Model.TotalAssets.ToString(Fmt.N)</td>@if (cmp) { Cells(Tot(Model.TotalAssets, prior!.TotalAssets)); }</tr>
                                 </tbody>
                             </table>
                         </div>
@@ -131,7 +153,7 @@
             </div>
             <!--end::Assets-->
             <!--begin::Liabilities & Equity-->
-            <div class="col-lg-6">
+            <div class="@(cmp ? "col-12" : "col-lg-6")">
                 <div class="card h-100">
                     <div class="card-header card-header-stretch">
                         <div class="card-title"><h3>@Localizer["Liabilities"] &amp; @Localizer["Equity"]</h3></div>
@@ -139,30 +161,32 @@
                     <div class="card-body px-0 pt-0 pb-4">
                         <div class="table-responsive">
                             <table class="table table-row-dashed align-middle gy-4 mb-0" style="font-variant-numeric:tabular-nums;">
-                                <thead class="fs-8 fw-bold text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;"><tr style="border-bottom:2px solid #0E4A9E;"><th class="ps-9">@SR["Account"]</th><th class="text-end pe-9">@SR["Amount"]</th></tr></thead>
+                                <thead class="fs-8 fw-bold text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;"><tr style="border-bottom:2px solid #0E4A9E;"><th class="ps-9">@SR["Account"]</th>@if (cmp) { <th class="text-end">@SR["Current period"]</th><th class="text-end">@SR["Comparison period"]</th><th class="text-end">@SR["Change"]</th><th class="text-end pe-9">@SR["Change %"]</th> } else { <th class="text-end pe-9">@SR["Amount"]</th> }</tr></thead>
                                 <tbody class="fs-6 fw-semibold text-gray-700">
-                                    <tr><td colspan="2" class="ps-9 py-3 fw-bold text-gray-800 fs-6" style="background:#f4f6f8;">@Localizer["Liabilities"]</td></tr>
-                                    @foreach (var l in Model.Liabilities.Lines)
+                                    <tr><td colspan="@cols" class="ps-9 py-3 fw-bold text-gray-800 fs-6" style="background:#f4f6f8;">@Localizer["Liabilities"]</td></tr>
+                                    @foreach (var l in liaLines)
                                     {
                                         <tr>
                                             <td class="ps-9"><span class="badge fs-8 fw-bold me-2" style="background:#E7F0FF;color:#145DBF;">@l.Code</span>@(isAr ? l.NameAr : DisplayName.Or(l.NameEn, l.NameAr))</td>
-                                            <td class="text-end pe-9 text-gray-900 fw-bold">@l.Amount.ToString(Fmt.N)</td>
+                                            <td class="text-end @(cmp ? "" : "pe-9") text-gray-900 fw-bold">@l.Current.ToString(Fmt.N)</td>
+                                            @if (cmp) { Cells(l); }
                                         </tr>
                                     }
-                                    <tr style="border-top:1px solid #e9edf2;"><td class="ps-9 fw-bold text-gray-600">@Localizer["Total Liabilities"]</td><td class="text-end pe-9 fw-bold text-gray-800">@Model.Liabilities.Total.ToString(Fmt.N)</td></tr>
+                                    <tr style="border-top:1px solid #e9edf2;"><td class="ps-9 fw-bold text-gray-600">@Localizer["Total Liabilities"]</td><td class="text-end @(cmp ? "" : "pe-9") fw-bold text-gray-800">@Model.Liabilities.Total.ToString(Fmt.N)</td>@if (cmp) { Cells(Tot(Model.Liabilities.Total, prior!.Liabilities.Total)); }</tr>
 
-                                    <tr><td colspan="2" class="ps-9 py-3 fw-bold text-gray-800 fs-6" style="background:#f4f6f8;">@Localizer["Equity"]</td></tr>
-                                    @foreach (var l in Model.Equity.Lines)
+                                    <tr><td colspan="@cols" class="ps-9 py-3 fw-bold text-gray-800 fs-6" style="background:#f4f6f8;">@Localizer["Equity"]</td></tr>
+                                    @foreach (var l in eqLines)
                                     {
                                         <tr>
                                             <td class="ps-9"><span class="badge fs-8 fw-bold me-2" style="background:#E7F0FF;color:#145DBF;">@l.Code</span>@(isAr ? l.NameAr : DisplayName.Or(l.NameEn, l.NameAr))</td>
-                                            <td class="text-end pe-9 text-gray-900 fw-bold">@l.Amount.ToString(Fmt.N)</td>
+                                            <td class="text-end @(cmp ? "" : "pe-9") text-gray-900 fw-bold">@l.Current.ToString(Fmt.N)</td>
+                                            @if (cmp) { Cells(l); }
                                         </tr>
                                     }
-                                    <tr><td class="ps-9">@Localizer["Period result"]</td><td class="text-end pe-9 fw-bold @(Model.NetProfit>=0?"text-success":"text-danger")">@Model.NetProfit.ToString(Fmt.N)</td></tr>
-                                    <tr style="border-top:1px solid #e9edf2;"><td class="ps-9 fw-bold text-gray-600">@Localizer["Total Equity"]</td><td class="text-end pe-9 fw-bold text-gray-800">@totalEquity.ToString(Fmt.N)</td></tr>
+                                    <tr><td class="ps-9">@Localizer["Period result"]</td><td class="text-end @(cmp ? "" : "pe-9") fw-bold @(Model.NetProfit>=0?"text-gray-900":"text-danger")">@Model.NetProfit.ToString(Fmt.N)</td>@if (cmp) { Cells(Tot(Model.NetProfit, prior!.NetProfit)); }</tr>
+                                    <tr style="border-top:1px solid #e9edf2;"><td class="ps-9 fw-bold text-gray-600">@Localizer["Total Equity"]</td><td class="text-end @(cmp ? "" : "pe-9") fw-bold text-gray-800">@totalEquity.ToString(Fmt.N)</td>@if (cmp) { Cells(Tot(totalEquity, prior!.Equity.Total + prior.NetProfit)); }</tr>
 
-                                    <tr style="background:#E7F0FF;"><td class="ps-9 fw-bold fs-5" style="color:#145DBF;">@Localizer["Total Liab. & Equity"]</td><td class="text-end pe-9 fw-bolder fs-4" style="color:#0E4A9E;">@Model.TotalLiabAndEquity.ToString(Fmt.N)</td></tr>
+                                    <tr style="background:#E7F0FF;"><td class="ps-9 fw-bold fs-5" style="color:#145DBF;">@Localizer["Total Liab. & Equity"]</td><td class="text-end @(cmp ? "" : "pe-9") fw-bolder fs-4" style="color:#0E4A9E;">@Model.TotalLiabAndEquity.ToString(Fmt.N)</td>@if (cmp) { Cells(Tot(Model.TotalLiabAndEquity, prior!.TotalLiabAndEquity)); }</tr>
                                 </tbody>
                             </table>
                         </div>
