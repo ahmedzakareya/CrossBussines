@@ -37,9 +37,10 @@
         "EmployeeLoan" => "سلفة موظف", "FinalSettlement" => "تسوية نهاية خدمة", "GratuityProvision" => "مخصص مكافأة نهاية الخدمة",
         "ChequeClearing" => "تحصيل شيك", "GiftCardIssue" => "إصدار بطاقة هدية", "LandedCost" => "تكاليف الاستيراد",
         "ProjectAdvance" => "دفعة مقدمة لمشروع", "ProjectLabor" => "عمالة مشروع",
+        "RecurringJournal" => "قيد متكرر", "AmortizationSchedule" => "جدول إطفاء",
         _ => s,
     };
-    string StatusBadge(string s) => s switch { "Posted" => "success", "Reversed" => "dark", "Draft" => "secondary", _ => "warning" };
+    string StatusBadge(string s) => s switch { "Posted" => "primary", "Reversed" => "dark", "Draft" => "secondary", _ => "info"   /* brand palette: no green, no amber */ };
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
@@ -148,7 +149,14 @@
                         </div>
                         @if (!string.IsNullOrEmpty(Model.SourceType))
                         {
-                            <span class="badge badge-primary fs-7 fw-bold px-4 py-2 flex-shrink-0"><i class="ki-outline ki-abstract-26 fs-6 text-white me-1"></i>@Localizer["Source"]: @SourceName(Model.SourceType!)@(Model.SourceId.HasValue ? " #" + Model.SourceId : "")</span>
+                            if (Model.SourceType == CrossBuy.BL.AmortizationService.SourceType && Model.SourceId.HasValue)
+                            {
+                                <a href="@Url.Action("Amortization", new { id = Model.SourceId })" class="badge badge-primary fs-7 fw-bold px-4 py-2 flex-shrink-0"><i class="ki-outline ki-abstract-26 fs-6 text-white me-1"></i>@Localizer["Source"]: @SourceName(Model.SourceType!) #@Model.SourceId</a>
+                            }
+                            else
+                            {
+                                <span class="badge badge-primary fs-7 fw-bold px-4 py-2 flex-shrink-0"><i class="ki-outline ki-abstract-26 fs-6 text-white me-1"></i>@Localizer["Source"]: @SourceName(Model.SourceType!)@(Model.SourceId.HasValue ? " #" + Model.SourceId : "")</span>
+                            }
                         }
                     </div>
                 </div>

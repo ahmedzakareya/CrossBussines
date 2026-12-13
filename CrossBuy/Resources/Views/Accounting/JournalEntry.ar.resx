@@ -133,6 +133,9 @@
   <data name="Recurring" xml:space="preserve">
     <value>دوري</value>
   </data>
+  <data name="Amortization" xml:space="preserve">
+    <value>إطفاء</value>
+  </data>
   <data name="Reversing" xml:space="preserve">
     <value>عكسي</value>
   </data>

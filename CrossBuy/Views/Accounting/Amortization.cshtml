@@ -1,0 +1,118 @@
+@using CrossBuy.BL
+@using CrossBuy.Models.Context.Accounting
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model AmortizationDetail
+@* One prepaid-expense / deferred-revenue schedule (Phase 1 item 18): its months and their entries. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var s = Model.Schedule;
+    var prepaid = s.Kind == AmortizationKinds.Prepaid;
+    var active = s.Status == AmortizationStatuses.Active;
+    var due = Model.Lines.Count(l => l.IsDue);
+    string Nm() => isAr || string.IsNullOrWhiteSpace(s.NameEn) ? s.Name : s.NameEn!;
+    string Acc(string code, string ar, string? en) => code + " — " + (isAr ? ar : DisplayName.Or(en, ar));
+    var run = TempData["AmzRun"] as string;
+    System.Text.Json.JsonElement? runRes = run == null ? null : System.Text.Json.JsonDocument.Parse(run).RootElement;
+    var drafted = Model.Lines.Where(l => l.Status == AmortizationLineStatuses.Draft).Sum(l => l.Amount);
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0" style="unicode-bidi:plaintext;">@Nm()</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Amortizations","Accounting")" class="text-muted">@SR["Prepaid and deferred"]</a></li>
+            </ul>
+        </div>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+            @if (active)
+            {
+                <form asp-action="CancelAmortization" method="post" class="d-inline" data-cb-confirm data-cb-action="delete" data-cb-text="@SR["Stop this schedule? The months already posted stay; the months not yet released are not posted, and their amount stays on the balance-sheet account."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@s.Id" />
+                    <button type="submit" class="btn btn-sm btn-light-danger"><i class="ki-outline ki-cross-circle fs-3"></i>@SR["Stop schedule"]</button></form>
+                <form asp-action="RunAmortizationDue" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Post this schedule's instalments that are due, as of today?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@s.Id" />
+                    <button type="submit" class="btn btn-sm btn-primary" disabled="@(due == 0)"><i class="ki-outline ki-arrows-loop fs-3"></i>@SR["Post due months"]
+                        @if (due > 0) { <span class="badge badge-circle badge-white ms-2" style="color:#0E4A9E;">@due</span> }
+                    </button></form>
+            }
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        @if (runRes != null)
+        {
+            var r = runRes.Value; var fails = r.GetProperty("Failures");
+            <div class="card mb-5" style="border:1px solid #cfdcf3;"><div class="card-body py-5">
+                <div class="d-flex flex-wrap gap-8 align-items-center">
+                    <div class="fw-bold fs-5 text-gray-900"><i class="ki-outline ki-check-circle fs-2 me-2" style="color:#0E4A9E;"></i>@SR["The run finished"]</div>
+                    <div><span class="text-muted fs-7">@SR["Entries posted"]</span> <span class="fw-bold fs-4 ms-1">@r.GetProperty("Posted").GetInt32()</span></div>
+                    <div><span class="text-muted fs-7">@SR["Saved as drafts for approval"]</span> <span class="fw-bold fs-4 ms-1">@r.GetProperty("Drafts").GetInt32()</span></div>
+                </div>
+                @foreach (var x in fails.EnumerateArray())
+                {
+                    <div class="text-danger fs-7 mt-2"><bdi dir="ltr">@x.GetProperty("Date").GetString()</bdi> — @x.GetProperty("Error").GetString()</div>
+                }
+            </div></div>
+        }
+
+        <div class="card mb-5"><div class="card-body py-6">
+            <div class="d-flex flex-wrap gap-10">
+                <div><div class="text-muted fs-7 mb-1">@SR["Type"]</div>@if (prepaid) { <span class="badge badge-light-primary fs-7">@SR["Prepaid expense"]</span> } else { <span class="badge badge-light-info fs-7">@SR["Deferred revenue"]</span> }</div>
+                <div><div class="text-muted fs-7 mb-1">@SR["Total amount"]</div><div class="fw-bold fs-4">@s.TotalAmount.ToString(Fmt.N)</div></div>
+                <div><div class="text-muted fs-7 mb-1">@SR["Released"]</div><div class="fw-bold fs-4" style="color:#0E4A9E;">@s.Released.ToString(Fmt.N)</div></div>
+                <div><div class="text-muted fs-7 mb-1">@SR["Remaining"]</div><div class="fw-bold fs-4">@s.Remaining.ToString(Fmt.N)</div></div>
+                <div><div class="text-muted fs-7 mb-1">@SR["Months released"]</div><div class="fw-bold fs-4"><bdi dir="ltr">@s.PostedCount / @s.Months</bdi></div></div>
+                <div><div class="text-muted fs-7 mb-1">@SR["Status"]</div>
+                    @if (active) { <span class="badge badge-primary">@SR["Active"]</span> }
+                    else if (s.Status == AmortizationStatuses.Completed) { <span class="badge badge-light">@SR["Completed"]</span> }
+                    else { <span class="badge badge-light-danger">@SR["Stopped"]</span> }</div>
+            </div>
+            <div class="separator separator-dashed my-5"></div>
+            <div class="d-flex flex-wrap gap-10 fs-7">
+                <div><span class="text-muted">@(prepaid ? SR["Prepaid account (asset)"] : SR["Deferred revenue account (liability)"]):</span> <span class="fw-semibold text-gray-800 ms-1">@Acc(s.BalanceCode, Model.BalanceName, Model.BalanceNameEn)</span></div>
+                <div><span class="text-muted">@(prepaid ? SR["Expense account"] : SR["Revenue account"]):</span> <span class="fw-semibold text-gray-800 ms-1">@Acc(s.PlCode, Model.PlName, Model.PlNameEn)</span></div>
+                @if (Model.CostCenterCode != null) { <div><span class="text-muted">@SR["Cost center"]:</span> <span class="fw-semibold text-gray-800 ms-1">@Model.CostCenterCode — @(isAr ? Model.CostCenterName : DisplayName.Or(Model.CostCenterNameEn, Model.CostCenterName ?? ""))</span></div> }
+            </div>
+            <div class="text-gray-600 fs-7 mt-4">@(prepaid ? SR["Each month: debit the expense, credit the prepaid asset."] : SR["Each month: debit the deferred revenue, credit the revenue."])
+                @if (drafted > 0) { <span class="text-danger ms-2">@SR["{0} is waiting in draft entries for the chief accountant's approval.", drafted.ToString(Fmt.N)]</span> }
+                @if (Model.Lines.Any(l => l.EntryReversed)) { <span class="text-danger ms-2">@SR["A month whose entry was reversed by hand no longer counts as released."]</span> }
+                @if (s.Status == AmortizationStatuses.Cancelled && s.Remaining > 0) { <span class="text-danger ms-2">@SR["Stopped: {0} was not released and stays on the balance-sheet account.", s.Remaining.ToString(Fmt.N)]</span> }
+            </div>
+        </div></div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6"><div class="card-title fs-4 fw-bold">@SR["Monthly instalments"]</div></div>
+            <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gy-3" style="font-variant-numeric:tabular-nums;">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4">#</th><th>@SR["Date"]</th><th class="text-end">@SR["Amount"]</th><th class="text-center">@SR["Status"]</th><th>@SR["Journal entry"]</th>
+                </tr></thead>
+                <tbody>
+                @foreach (var l in Model.Lines)
+                {
+                    <tr style="border-bottom:1px dashed #eef1f6;">
+                        <td class="ps-4 text-gray-600">@l.No</td>
+                        <td><bdi dir="ltr">@l.PostingDate.ToString("yyyy/MM/dd", inv)</bdi></td>
+                        <td class="text-end fw-semibold">@l.Amount.ToString(Fmt.N)</td>
+                        <td class="text-center">
+                            @if (l.EntryReversed) { <span class="badge badge-light-dark">@SR["Reversed"]</span> }
+                            else if (l.Status == AmortizationLineStatuses.Posted) { <span class="badge badge-light-primary">@SR["Posted"]</span> }
+                            else if (l.Status == AmortizationLineStatuses.Draft) { <span class="badge badge-light-info">@SR["Draft for approval"]</span> }
+                            else if (l.Status == AmortizationLineStatuses.Cancelled) { <span class="badge badge-light">@SR["Not released"]</span> }
+                            else if (l.Status == AmortizationLineStatuses.Failed) { <span class="badge badge-light-danger">@SR["Failed"]</span> }
+                            else if (l.IsDue) { <span class="badge badge-light-danger">@SR["Due"]</span> }
+                            else { <span class="badge badge-light">@SR["Scheduled"]</span> }
+                        </td>
+                        <td>
+                            @if (l.JournalEntryId != null) { <a href="@Url.Action("JournalEntry", new { id = l.JournalEntryId })" class="fw-semibold" dir="ltr">@l.EntryNo</a> }
+                            @if (l.Error != null) { <div class="text-danger fs-8">@SR[l.Error]</div> }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+                <tfoot><tr class="fw-bold" style="background:#E7F0FF;"><td class="ps-4" colspan="2">@SR["Total"]</td><td class="text-end">@Model.Lines.Sum(l => l.Amount).ToString(Fmt.N)</td><td colspan="2"></td></tr></tfoot>
+            </table></div></div>
+        </div>
+    </div></div>
+</div>

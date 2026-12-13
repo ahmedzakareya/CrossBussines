@@ -3368,5 +3368,215 @@
   <data name="Pick an account" xml:space="preserve">
     <value>Pick an account</value>
   </data>
+  <data name="Another run is posting this month — run again in a moment" xml:space="preserve">
+    <value>Another run is posting this month — run again in a moment</value>
+  </data>
+  <data name="Any day of the month: each instalment is dated the month&#x27;s last day." xml:space="preserve">
+    <value>Any day of the month: each instalment is dated the month's last day.</value>
+  </data>
+  <data name="Choose prepaid expense or deferred revenue" xml:space="preserve">
+    <value>Choose prepaid expense or deferred revenue</value>
+  </data>
+  <data name="Completed" xml:space="preserve">
+    <value>Completed</value>
+  </data>
+  <data name="Create this schedule? Its monthly instalments are posted by «Run due now»." xml:space="preserve">
+    <value>Create this schedule? Its monthly instalments are posted by «Run due now».</value>
+  </data>
+  <data name="Deferred revenue" xml:space="preserve">
+    <value>Deferred revenue</value>
+  </data>
+  <data name="Deferred revenue account (liability)" xml:space="preserve">
+    <value>Deferred revenue account (liability)</value>
+  </data>
+  <data name="Draft for approval" xml:space="preserve">
+    <value>Draft for approval</value>
+  </data>
+  <data name="Due" xml:space="preserve">
+    <value>Due</value>
+  </data>
+  <data name="Each month" xml:space="preserve">
+    <value>Each month</value>
+  </data>
+  <data name="Each month: debit the deferred revenue, credit the revenue." xml:space="preserve">
+    <value>Each month: debit the deferred revenue, credit the revenue.</value>
+  </data>
+  <data name="Each month: debit the expense, credit the prepaid asset." xml:space="preserve">
+    <value>Each month: debit the expense, credit the prepaid asset.</value>
+  </data>
+  <data name="Enter an amount greater than zero" xml:space="preserve">
+    <value>Enter an amount greater than zero</value>
+  </data>
+  <data name="Entries posted" xml:space="preserve">
+    <value>Entries posted</value>
+  </data>
+  <data name="Expense account" xml:space="preserve">
+    <value>Expense account</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="First month" xml:space="preserve">
+    <value>First month</value>
+  </data>
+  <data name="How a schedule works" xml:space="preserve">
+    <value>How a schedule works</value>
+  </data>
+  <data name="Monthly instalments" xml:space="preserve">
+    <value>Monthly instalments</value>
+  </data>
+  <data name="Months released" xml:space="preserve">
+    <value>Months released</value>
+  </data>
+  <data name="New schedule" xml:space="preserve">
+    <value>New schedule</value>
+  </data>
+  <data name="Next instalment" xml:space="preserve">
+    <value>Next instalment</value>
+  </data>
+  <data name="No schedule yet" xml:space="preserve">
+    <value>No schedule yet</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>None</value>
+  </data>
+  <data name="Not done — they stay due and the next run tries again:" xml:space="preserve">
+    <value>Not done — they stay due and the next run tries again:</value>
+  </data>
+  <data name="Not released" xml:space="preserve">
+    <value>Not released</value>
+  </data>
+  <data name="Number of months" xml:space="preserve">
+    <value>Number of months</value>
+  </data>
+  <data name="Only an active schedule can be stopped" xml:space="preserve">
+    <value>Only an active schedule can be stopped</value>
+  </data>
+  <data name="Pick a cost centre of this company" xml:space="preserve">
+    <value>Pick a cost centre of this company</value>
+  </data>
+  <data name="Pick a postable account" xml:space="preserve">
+    <value>Pick a postable account</value>
+  </data>
+  <data name="Post due months" xml:space="preserve">
+    <value>Post due months</value>
+  </data>
+  <data name="Post every monthly instalment that is due, as of today?" xml:space="preserve">
+    <value>Post every monthly instalment that is due, as of today?</value>
+  </data>
+  <data name="Post this schedule&#x27;s instalments that are due, as of today?" xml:space="preserve">
+    <value>Post this schedule's instalments that are due, as of today?</value>
+  </data>
+  <data name="Posted" xml:space="preserve">
+    <value>Posted</value>
+  </data>
+  <data name="Prepaid account (asset)" xml:space="preserve">
+    <value>Prepaid account (asset)</value>
+  </data>
+  <data name="Prepaid and deferred" xml:space="preserve">
+    <value>Prepaid and deferred</value>
+  </data>
+  <data name="Prepaid expense" xml:space="preserve">
+    <value>Prepaid expense</value>
+  </data>
+  <data name="Record the payment (or the collection) as usual on a prepaid-expense asset account (or a deferred-revenue liability account). Then make a schedule: it releases the amount to the expense (or the revenue) in equal monthly instalments, each dated the last day of its month. «Run due now» posts every instalment that is due." xml:space="preserve">
+    <value>Record the payment (or the collection) as usual on a prepaid-expense asset account (or a deferred-revenue liability account). Then make a schedule: it releases the amount to the expense (or the revenue) in equal monthly instalments, each dated the last day of its month. «Run due now» posts every instalment that is due.</value>
+  </data>
+  <data name="Released" xml:space="preserve">
+    <value>Released</value>
+  </data>
+  <data name="Remaining" xml:space="preserve">
+    <value>Remaining</value>
+  </data>
+  <data name="Revenue account" xml:space="preserve">
+    <value>Revenue account</value>
+  </data>
+  <data name="Run due now" xml:space="preserve">
+    <value>Run due now</value>
+  </data>
+  <data name="Saved as drafts for approval" xml:space="preserve">
+    <value>Saved as drafts for approval</value>
+  </data>
+  <data name="Scheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="Search by name or account code" xml:space="preserve">
+    <value>Search by name or account code</value>
+  </data>
+  <data name="Stop schedule" xml:space="preserve">
+    <value>Stop schedule</value>
+  </data>
+  <data name="Stop this schedule? The months already posted stay; the months not yet released are not posted, and their amount stays on the balance-sheet account." xml:space="preserve">
+    <value>Stop this schedule? The months already posted stay; the months not yet released are not posted, and their amount stays on the balance-sheet account.</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>Stopped</value>
+  </data>
+  <data name="Stopped: {0} was not released and stays on the balance-sheet account." xml:space="preserve">
+    <value>Stopped: {0} was not released and stays on the balance-sheet account.</value>
+  </data>
+  <data name="The amount has more decimals than the currency allows" xml:space="preserve">
+    <value>The amount has more decimals than the currency allows</value>
+  </data>
+  <data name="The amount is too small to spread over this many months" xml:space="preserve">
+    <value>The amount is too small to spread over this many months</value>
+  </data>
+  <data name="The first month is required" xml:space="preserve">
+    <value>The first month is required</value>
+  </data>
+  <data name="The number of months must be between 1 and 120" xml:space="preserve">
+    <value>The number of months must be between 1 and 120</value>
+  </data>
+  <data name="The run finished" xml:space="preserve">
+    <value>The run finished</value>
+  </data>
+  <data name="The schedule was created" xml:space="preserve">
+    <value>The schedule was created</value>
+  </data>
+  <data name="The schedule was not found" xml:space="preserve">
+    <value>The schedule was not found</value>
+  </data>
+  <data name="The schedule was stopped" xml:space="preserve">
+    <value>The schedule was stopped</value>
+  </data>
+  <data name="The two accounts must be different" xml:space="preserve">
+    <value>The two accounts must be different</value>
+  </data>
+  <data name="This account requires a cost centre" xml:space="preserve">
+    <value>This account requires a cost centre</value>
+  </data>
+  <data name="Total amount" xml:space="preserve">
+    <value>Total amount</value>
+  </data>
+  <data name="last month {0}" xml:space="preserve">
+    <value>last month {0}</value>
+  </data>
+  <data name="{0} is waiting in draft entries for the chief accountant&#x27;s approval." xml:space="preserve">
+    <value>{0} is waiting in draft entries for the chief accountant's approval.</value>
+  </data>
+  <data name="{0} schedules" xml:space="preserve">
+    <value>{0} schedules</value>
+  </data>
+  <data name="A prepaid expense sits on an asset account" xml:space="preserve">
+    <value>A prepaid expense sits on an asset account</value>
+  </data>
+  <data name="Deferred revenue sits on a liability account" xml:space="preserve">
+    <value>Deferred revenue sits on a liability account</value>
+  </data>
+  <data name="A prepaid expense is released to an expense account" xml:space="preserve">
+    <value>A prepaid expense is released to an expense account</value>
+  </data>
+  <data name="Deferred revenue is released to a revenue account" xml:space="preserve">
+    <value>Deferred revenue is released to a revenue account</value>
+  </data>
+  <data name="This account requires a project, which a schedule does not carry — choose another account" xml:space="preserve">
+    <value>This account requires a project, which a schedule does not carry — choose another account</value>
+  </data>
+  <data name="Reversed" xml:space="preserve">
+    <value>Reversed</value>
+  </data>
+  <data name="A month whose entry was reversed by hand no longer counts as released." xml:space="preserve">
+    <value>A month whose entry was reversed by hand no longer counts as released.</value>
+  </data>
 </root>
 

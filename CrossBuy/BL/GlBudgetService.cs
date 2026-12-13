@@ -18,7 +18,9 @@ namespace CrossBuy.BL
 		public static decimal[] Spread(decimal annual, int decimals)
 		{
 			var m = new decimal[12];
-			var each = Math.Round(annual / 12m, decimals, MidpointRounding.AwayFromZero);
+			// Cut toward zero, not rounded up: rounding up can leave month 12 NEGATIVE (10 over 12 in a whole-unit
+			// currency gave 1 x 11 and -1), which the line's own rule then refuses.
+			var each = Math.Round(annual / 12m, decimals, MidpointRounding.ToZero);
 			for (int i = 0; i < 11; i++) m[i] = each;
 			m[11] = annual - each * 11;
 			return m;

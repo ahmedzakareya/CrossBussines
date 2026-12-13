@@ -1,0 +1,228 @@
+@using CrossBuy.BL
+@using CrossBuy.Models.Context.Accounting
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model List<AmortizationRow>
+@* Prepaid expenses and deferred revenue (Phase 1 item 18). Strings from SharedResources. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    int total = ViewBag.Total, page = ViewBag.Page, size = ViewBag.PageSize, due = ViewBag.Due;
+    var q = ViewBag.Q as string;
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+    var accounts = (List<AccountNode>)ViewBag.Accounts;
+    var costCenters = (List<CostCenter>)ViewBag.CostCenters;
+    var err = (TempData["AmzErr"] as string)?.Split('|', 3);
+    string? ErrFor(string field) => err != null && err.Length == 3 && err[0] == "create" && string.Equals(err[1], field, StringComparison.OrdinalIgnoreCase) ? err[2] : null;
+    string? FormErr() => err != null && err.Length == 3 && err[0] == "create" && err[1] == "" ? err[2] : null;
+    var typed = TempData["AmzForm"] as string;
+    System.Text.Json.JsonElement? f = typed == null ? null : System.Text.Json.JsonDocument.Parse(typed).RootElement;
+    System.Text.Json.JsonElement? T(string k) => f != null && f.Value.TryGetProperty(k, out var v) && v.ValueKind != System.Text.Json.JsonValueKind.Null ? v : null;
+    string? TStr(string k) => T(k) is { ValueKind: System.Text.Json.JsonValueKind.String } v ? v.GetString() : null;
+    int? TInt(string k) => T(k) is { ValueKind: System.Text.Json.JsonValueKind.Number } v ? v.GetInt32() : null;
+    string? TDec(string k) => T(k) is { ValueKind: System.Text.Json.JsonValueKind.Number } v ? v.GetDecimal().ToString(inv) : null;
+    var tKind = TStr("Kind") ?? AmortizationKinds.Prepaid;
+    var tStart = T("StartDate") is { ValueKind: System.Text.Json.JsonValueKind.String } sd && DateTime.TryParse(sd.GetString(), inv, System.Globalization.DateTimeStyles.None, out var sdv) ? sdv.ToString("yyyy-MM-dd", inv) : new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).ToString("yyyy-MM-dd", inv);
+    var eKind = ErrFor("kind"); var eName = ErrFor("name"); var eTotal = ErrFor("totalAmount"); var eMonths = ErrFor("months");
+    var eStart = ErrFor("startDate"); var eBal = ErrFor("balanceAccountId"); var ePl = ErrFor("plAccountId"); var eCc = ErrFor("costCenterId"); var eForm = FormErr();
+    var run = TempData["AmzRun"] as string;
+    System.Text.Json.JsonElement? runRes = run == null ? null : System.Text.Json.JsonDocument.Parse(run).RootElement;
+    string Nm(AmortizationRow r) => isAr || string.IsNullOrWhiteSpace(r.NameEn) ? r.Name : r.NameEn!;
+    string AccName(AccountNode a) => a.Code + " — " + (isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name));
+    var accJson = System.Text.Json.JsonSerializer.Serialize(accounts.Where(a => a.TypeCode is "ASSET" or "LIAB" or "REV" or "EXP")
+        .Select(a => new { id = a.Id, t = a.TypeCode, n = AccName(a) }));
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Prepaid and deferred"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["Prepaid and deferred"]</li>
+            </ul>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <form asp-action="RunAmortizationDue" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Post every monthly instalment that is due, as of today?"]">@Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-arrows-loop fs-3"></i>@SR["Run due now"]
+                    @if (due > 0) { <span class="badge badge-circle badge-primary ms-2">@due</span> }
+                </button>
+            </form>
+            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#mNewAmz"><i class="ki-outline ki-plus fs-3"></i>@SR["New schedule"]</button>
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        @if (runRes != null)
+        {
+            var r = runRes.Value; var fails = r.GetProperty("Failures");
+            <div class="card mb-5" style="border:1px solid #cfdcf3;"><div class="card-body py-5">
+                <div class="d-flex flex-wrap gap-8 align-items-center">
+                    <div class="fw-bold fs-5 text-gray-900"><i class="ki-outline ki-check-circle fs-2 me-2" style="color:#0E4A9E;"></i>@SR["The run finished"]</div>
+                    <div><span class="text-muted fs-7">@SR["Entries posted"]</span> <span class="fw-bold fs-4 ms-1">@r.GetProperty("Posted").GetInt32()</span></div>
+                    <div><span class="text-muted fs-7">@SR["Saved as drafts for approval"]</span> <span class="fw-bold fs-4 ms-1">@r.GetProperty("Drafts").GetInt32()</span></div>
+                </div>
+                @if (fails.GetArrayLength() > 0)
+                {
+                    <div class="mt-4">
+                        <div class="fw-bold text-danger mb-2">@SR["Not done — they stay due and the next run tries again:"]</div>
+                        @foreach (var x in fails.EnumerateArray())
+                        {
+                            <div class="text-danger fs-7"><span class="fw-semibold" style="unicode-bidi:plaintext;">@x.GetProperty("What").GetString()</span> · <bdi dir="ltr">@x.GetProperty("Date").GetString()</bdi> — @x.GetProperty("Error").GetString()</div>
+                        }
+                    </div>
+                }
+            </div></div>
+        }
+
+        <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+            <i class="ki-outline ki-information-5 fs-2tx me-4" style="color:#0E4A9E;"></i>
+            <div class="fw-semibold">
+                <div class="fs-6 fw-bold text-gray-900">@SR["How a schedule works"]</div>
+                <div class="fs-7 text-gray-700">@SR["Record the payment (or the collection) as usual on a prepaid-expense asset account (or a deferred-revenue liability account). Then make a schedule: it releases the amount to the expense (or the revenue) in equal monthly instalments, each dated the last day of its month. «Run due now» posts every instalment that is due."]</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <form method="get" class="d-flex align-items-center position-relative">
+                        <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                        <input type="text" name="q" value="@q" class="form-control form-control-solid w-300px ps-12" placeholder="@SR["Search by name or account code"]" autocomplete="off" />
+                    </form>
+                </div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@SR["{0} schedules", total]</span></div>
+            </div>
+            <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gy-3" style="font-variant-numeric:tabular-nums;">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4">@SR["Name"]</th><th>@SR["Type"]</th><th>@SR["Accounts"]</th><th class="text-end">@SR["Amount"]</th><th class="text-center">@SR["Months released"]</th><th class="text-end">@SR["Remaining"]</th><th class="text-center">@SR["Next instalment"]</th><th class="text-center">@SR["Status"]</th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-15"><i class="ki-outline ki-calendar-tick fs-3x text-muted mb-4 d-block"></i>@SR["No schedule yet"]</td></tr>
+                }
+                @foreach (var r in Model)
+                {
+                    <tr style="border-bottom:1px dashed #eef1f6;">
+                        <td class="ps-4"><a href="@Url.Action("Amortization", new { id = r.Id })" class="fw-bold text-gray-900 text-hover-primary" style="unicode-bidi:plaintext;">@Nm(r)</a></td>
+                        <td>@if (r.Kind == AmortizationKinds.Prepaid) { <span class="badge badge-light-primary">@SR["Prepaid expense"]</span> } else { <span class="badge badge-light-info">@SR["Deferred revenue"]</span> }</td>
+                        <td class="text-gray-700 fs-7 text-nowrap"><bdi dir="ltr">@r.BalanceCode → @r.PlCode</bdi></td>
+                        <td class="text-end fw-bold">@r.TotalAmount.ToString(Fmt.N)</td>
+                        <td class="text-center"><bdi dir="ltr">@r.PostedCount / @r.Months</bdi></td>
+                        <td class="text-end">@r.Remaining.ToString(Fmt.N)</td>
+                        <td class="text-center text-nowrap">@if (r.NextDate is DateTime nd) { <bdi dir="ltr">@nd.ToString("yyyy/MM/dd", inv)</bdi> @if (r.IsDue) { <span class="badge badge-light-danger ms-1">@SR["Due"]</span> } } else { <span class="text-muted">—</span> }</td>
+                        <td class="text-center">
+                            @if (r.Status == AmortizationStatuses.Active) { <span class="badge badge-primary">@SR["Active"]</span> }
+                            else if (r.Status == AmortizationStatuses.Completed) { <span class="badge badge-light">@SR["Completed"]</span> }
+                            else { <span class="badge badge-light-danger">@SR["Stopped"]</span> }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+            @if (pages > 1)
+            {
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@SR["Page {0} of {1}", page, pages]</div>
+                    <ul class="pagination">
+                        @for (var p = 1; p <= pages; p++)
+                        {
+                            <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="@Url.Action("Amortizations", new { q, page = p })">@p</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+            </div>
+        </div>
+    </div></div>
+</div>
+
+<div class="modal fade" id="mNewAmz" tabindex="-1" data-reopen="@(err != null && err[0] == "create" ? "1" : "0")"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+    <form asp-action="CreateAmortization" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Create this schedule? Its monthly instalments are posted by «Run due now»."]">@Html.AntiForgeryToken()
+        <div class="modal-header"><h3 class="modal-title">@SR["New schedule"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            @if (eForm != null) { <div class="text-danger fs-7 mb-4">@eForm</div> }
+            <div class="row g-4 mb-4">
+                <div class="col-md-5"><label class="required fw-semibold fs-6 mb-2">@SR["Type"]</label>
+                    <select name="Kind" id="amzKind" class="form-select form-select-solid @(eKind != null ? "is-invalid" : "")" data-control="select2" data-hide-search="true" data-dropdown-parent="#mNewAmz">
+                        <option value="@AmortizationKinds.Prepaid" selected="@(tKind == AmortizationKinds.Prepaid)">@SR["Prepaid expense"]</option>
+                        <option value="@AmortizationKinds.Deferred" selected="@(tKind == AmortizationKinds.Deferred)">@SR["Deferred revenue"]</option>
+                    </select>
+                    @if (eKind != null) { <div class="invalid-feedback d-block">@eKind</div> }</div>
+                <div class="col-md-7"><label class="required fw-semibold fs-6 mb-2">@SR["Name (Arabic)"]</label><input name="Name" maxlength="200" value="@TStr("Name")" class="form-control form-control-solid @(eName != null ? "is-invalid" : "")" />
+                    @if (eName != null) { <div class="invalid-feedback d-block">@eName</div> }</div>
+            </div>
+            <div class="mb-4"><label class="fw-semibold fs-6 mb-2">@SR["Name (English)"]</label><input name="NameEn" maxlength="200" value="@TStr("NameEn")" class="form-control form-control-solid" dir="ltr" /></div>
+            <div class="row g-4 mb-4">
+                <div class="col-md-4"><label class="required fw-semibold fs-6 mb-2">@SR["Total amount"]</label>
+                    <input name="TotalAmount" id="amzTotal" type="number" min="0" step="@Fmt.Step" value="@TDec("TotalAmount")" class="form-control form-control-solid @(eTotal != null ? "is-invalid" : "")" dir="ltr" />
+                    @if (eTotal != null) { <div class="invalid-feedback d-block">@eTotal</div> }</div>
+                <div class="col-md-3"><label class="required fw-semibold fs-6 mb-2">@SR["Number of months"]</label>
+                    <input name="Months" id="amzMonths" type="number" min="1" max="120" step="1" value="@(TInt("Months")?.ToString() ?? "12")" class="form-control form-control-solid @(eMonths != null ? "is-invalid" : "")" dir="ltr" />
+                    @if (eMonths != null) { <div class="invalid-feedback d-block">@eMonths</div> }</div>
+                <div class="col-md-5"><label class="required fw-semibold fs-6 mb-2">@SR["First month"]</label>
+                    <input name="StartDate" type="date" value="@tStart" class="form-control form-control-solid @(eStart != null ? "is-invalid" : "")" />
+                    <div class="text-muted fs-8 mt-1">@SR["Any day of the month: each instalment is dated the month's last day."]</div>
+                    @if (eStart != null) { <div class="invalid-feedback d-block">@eStart</div> }</div>
+            </div>
+            <div class="rounded p-4 mb-4" style="background:#F3F6FB;"><span class="text-gray-700 fs-7">@SR["Each month"]:</span> <span id="amzEach" class="fw-bold fs-5 ms-1" dir="ltr">—</span> <span id="amzLast" class="text-muted fs-8 ms-2"></span></div>
+            <div class="row g-4 mb-4">
+                <div class="col-md-6"><label class="required fw-semibold fs-6 mb-2" id="amzBalLbl">@SR["Prepaid account (asset)"]</label>
+                    <select name="BalanceAccountId" id="amzBal" class="form-select form-select-solid @(eBal != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mNewAmz" data-placeholder="@SR["Pick an account"]" data-typed="@TInt("BalanceAccountId")"></select>
+                    @if (eBal != null) { <div class="invalid-feedback d-block">@eBal</div> }</div>
+                <div class="col-md-6"><label class="required fw-semibold fs-6 mb-2" id="amzPlLbl">@SR["Expense account"]</label>
+                    <select name="PlAccountId" id="amzPl" class="form-select form-select-solid @(ePl != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mNewAmz" data-placeholder="@SR["Pick an account"]" data-typed="@TInt("PlAccountId")"></select>
+                    @if (ePl != null) { <div class="invalid-feedback d-block">@ePl</div> }</div>
+            </div>
+            <div class="mb-2"><label class="fw-semibold fs-6 mb-2">@SR["Cost center"]</label>
+                <select name="CostCenterId" class="form-select form-select-solid @(eCc != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mNewAmz">
+                    <option value="">@SR["None"]</option>
+                    @foreach (var c in costCenters) { <option value="@c.ID" selected="@(TInt("CostCenterId") == c.ID)">@c.Code — @(isAr ? c.Name : DisplayName.Or(c.NameEn, c.Name))</option> }
+                </select>
+                @if (eCc != null) { <div class="invalid-feedback d-block">@eCc</div> }</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Save"]</button></div>
+    </form>
+</div></div></div>
+@section Scripts {
+<script>
+(function () {
+    var ACC = @Html.Raw(accJson);
+    var L = {
+        balP: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SR["Prepaid account (asset)"].Value)),
+        balD: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SR["Deferred revenue account (liability)"].Value)),
+        plP: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SR["Expense account"].Value)),
+        plD: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SR["Revenue account"].Value)),
+        last: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SR["last month {0}"].Value))
+    };
+    var dp = @Fmt.Decimals, f = Math.pow(10, dp);
+    var kind = document.getElementById('amzKind'), bal = document.getElementById('amzBal'), pl = document.getElementById('amzPl');
+    function fill(sel, type) {
+        var keep = sel.value || sel.dataset.typed || '';
+        sel.innerHTML = '<option value=""></option>' + ACC.filter(function (a) { return a.t === type; })
+            .map(function (a) { return '<option value="' + a.id + '"' + (String(a.id) === String(keep) ? ' selected' : '') + '>' + a.n.replace(/</g, '&lt;') + '</option>'; }).join('');
+        sel.dataset.typed = '';
+        if (window.jQuery) jQuery(sel).trigger('change');
+    }
+    function byKind() {
+        var p = kind.value !== 'Deferred';
+        fill(bal, p ? 'ASSET' : 'LIAB'); fill(pl, p ? 'EXP' : 'REV');
+        document.getElementById('amzBalLbl').textContent = p ? L.balP : L.balD;
+        document.getElementById('amzPlLbl').textContent = p ? L.plP : L.plD;
+    }
+    function each() {
+        var t = parseFloat(document.getElementById('amzTotal').value), m = parseInt(document.getElementById('amzMonths').value, 10);
+        var e = document.getElementById('amzEach'), l = document.getElementById('amzLast');
+        if (!(t > 0) || !(m >= 1)) { e.textContent = '—'; l.textContent = ''; return; }
+        var x = Math.trunc(t / m * f) / f, last = Math.round((t - x * (m - 1)) * f) / f;   // the server's rule: cut, remainder last
+        e.textContent = x.toFixed(dp);
+        l.textContent = last !== x ? L.last.replace('{0}', last.toFixed(dp)) : '';
+    }
+    if (window.jQuery) jQuery(kind).on('change', byKind); else kind.addEventListener('change', byKind);
+    ['amzTotal', 'amzMonths'].forEach(function (id) { document.getElementById(id).addEventListener('input', each); });
+    byKind(); each();
+    document.querySelectorAll('.modal[data-reopen="1"]').forEach(function (m) { new bootstrap.Modal(m).show(); });
+})();
+</script>
+}

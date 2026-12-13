@@ -133,6 +133,9 @@
   <data name="Recurring" xml:space="preserve">
     <value>Récurrent</value>
   </data>
+  <data name="Amortization" xml:space="preserve">
+    <value>Amortissement</value>
+  </data>
   <data name="Reversing" xml:space="preserve">
     <value>Contrepassation</value>
   </data>

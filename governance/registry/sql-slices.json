@@ -508,6 +508,15 @@
       "appliedStatus": "LIVE APPLIED 2026-12-13 by TARGET on the owner's word (PlatformSchemaHistory 2039; key trusted and enabled, NO_ACTION; second run kept the same object_id). APPLIED to local CrossBuyDB2 2026-12-13 (run twice behind the production guard; PARSEONLY clean; dry run on CrossBuyDev with slice 001 + this slice twice inside a rolled-back transaction). sha256 c0a862030429094fc0b6486a042e9e14fa48b1bf9fcea42338b6d5900896c40d.",
       "gatesCorePath": "No",
       "note": "Raised by TARGET when applying SQL-57: FK_GlBudgetLines_CostCenter (WITH CHECK) so the database, not only GlBudgetService, refuses a budget line pointing at a cost centre that does not exist. Refuses (THROW 51731) rather than create an untrusted key if an orphan line exists. Apply after SQL-57."
+    },
+    {
+      "sliceId": "SQL-60",
+      "slice": "accounting_phase1_amortization.sql",
+      "tree": "CANONICAL",
+      "owner": "Accounting",
+      "appliedStatus": "APPLIED to local CrossBuyDB2 2026-12-14 (run twice behind the production guard: idempotent; PARSEONLY clean; dry run on CrossBuyDev with the body twice inside a rolled-back transaction: 2 unique indexes, 5 FKs, nothing left). NOT APPLIED on live (sent to TARGET). sha256 90649964096cd78cb7dc9b6d8d3fba303f4a370e4f147073473d42d6dfb92749.",
+      "gatesCorePath": "No",
+      "note": "Phase 1 item 18 (prepaid expenses and deferred revenue): AmortizationSchedules (Kind Prepaid|Deferred, total > 0, 1-120 months, balance-sheet and P&L accounts, optional cost centre) and AmortizationLines (one per month, UNIQUE (ScheduleId, No); filtered UNIQUE JournalEntryId so an entry belongs to one month; CHECK a Posted/Draft month has its entry). No trigger; no existing table touched. Apply BEFORE the code (c-next): the screens read these tables."
     }
   ]
 }

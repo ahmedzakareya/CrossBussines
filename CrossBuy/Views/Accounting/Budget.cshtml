@@ -182,7 +182,7 @@
     var spread = document.getElementById('btnSpread');
     if (spread) spread.addEventListener('click', function () {
         var a = parseFloat(document.getElementById('lnAnnual').value) || 0, f = Math.pow(10, dp);
-        var each = Math.round(a / 12 * f) / f;
+        var each = Math.trunc(a / 12 * f) / f;   // cut, as the server does: month 12 never goes negative
         months.forEach(function (i, k) { i.value = (k < 11 ? each : Math.round((a - each * 11) * f) / f).toFixed(dp); });
         total();
     });

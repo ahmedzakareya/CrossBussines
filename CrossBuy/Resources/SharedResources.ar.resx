@@ -6415,4 +6415,214 @@
   <data name="Pick an account" xml:space="preserve">
     <value>اختر الحساب</value>
   </data>
+  <data name="Another run is posting this month — run again in a moment" xml:space="preserve">
+    <value>عملية أخرى تُرحّل هذا الشهر الآن — أعد التشغيل بعد لحظات</value>
+  </data>
+  <data name="Any day of the month: each instalment is dated the month&#x27;s last day." xml:space="preserve">
+    <value>أي يوم من الشهر: كل قسط يُؤرَّخ بآخر يوم في شهره.</value>
+  </data>
+  <data name="Choose prepaid expense or deferred revenue" xml:space="preserve">
+    <value>اختر مصروفًا مقدمًا أو إيرادًا مؤجلًا</value>
+  </data>
+  <data name="Completed" xml:space="preserve">
+    <value>مكتمل</value>
+  </data>
+  <data name="Create this schedule? Its monthly instalments are posted by «Run due now»." xml:space="preserve">
+    <value>إنشاء هذا الجدول؟ تُرحَّل أقساطه الشهرية بزر «تشغيل المستحق الآن».</value>
+  </data>
+  <data name="Deferred revenue" xml:space="preserve">
+    <value>إيراد مؤجل</value>
+  </data>
+  <data name="Deferred revenue account (liability)" xml:space="preserve">
+    <value>حساب الإيراد المؤجل (التزام)</value>
+  </data>
+  <data name="Draft for approval" xml:space="preserve">
+    <value>مسودة بانتظار الاعتماد</value>
+  </data>
+  <data name="Due" xml:space="preserve">
+    <value>مستحق</value>
+  </data>
+  <data name="Each month" xml:space="preserve">
+    <value>كل شهر</value>
+  </data>
+  <data name="Each month: debit the deferred revenue, credit the revenue." xml:space="preserve">
+    <value>كل شهر: مدين الإيراد المؤجل، دائن الإيراد.</value>
+  </data>
+  <data name="Each month: debit the expense, credit the prepaid asset." xml:space="preserve">
+    <value>كل شهر: مدين المصروف، دائن المصروف المقدم.</value>
+  </data>
+  <data name="Enter an amount greater than zero" xml:space="preserve">
+    <value>أدخل مبلغًا أكبر من صفر</value>
+  </data>
+  <data name="Entries posted" xml:space="preserve">
+    <value>قيود مُرحّلة</value>
+  </data>
+  <data name="Expense account" xml:space="preserve">
+    <value>حساب المصروف</value>
+  </data>
+  <data name="Failed" xml:space="preserve">
+    <value>تعذّر</value>
+  </data>
+  <data name="First month" xml:space="preserve">
+    <value>الشهر الأول</value>
+  </data>
+  <data name="How a schedule works" xml:space="preserve">
+    <value>كيف يعمل جدول الإطفاء</value>
+  </data>
+  <data name="Monthly instalments" xml:space="preserve">
+    <value>الأقساط الشهرية</value>
+  </data>
+  <data name="Months released" xml:space="preserve">
+    <value>الأشهر المُحمّلة</value>
+  </data>
+  <data name="New schedule" xml:space="preserve">
+    <value>جدول جديد</value>
+  </data>
+  <data name="Next instalment" xml:space="preserve">
+    <value>القسط التالي</value>
+  </data>
+  <data name="No schedule yet" xml:space="preserve">
+    <value>لا يوجد جدول بعد</value>
+  </data>
+  <data name="None" xml:space="preserve">
+    <value>بدون</value>
+  </data>
+  <data name="Not done — they stay due and the next run tries again:" xml:space="preserve">
+    <value>لم تُنفَّذ — تبقى مستحقة وتحاول العملية التالية مرة أخرى:</value>
+  </data>
+  <data name="Not released" xml:space="preserve">
+    <value>لم يُحمَّل</value>
+  </data>
+  <data name="Number of months" xml:space="preserve">
+    <value>عدد الأشهر</value>
+  </data>
+  <data name="Only an active schedule can be stopped" xml:space="preserve">
+    <value>لا يمكن إيقاف إلا جدول نشط</value>
+  </data>
+  <data name="Pick a cost centre of this company" xml:space="preserve">
+    <value>اختر مركز تكلفة من هذه الشركة</value>
+  </data>
+  <data name="Pick a postable account" xml:space="preserve">
+    <value>اختر حسابًا يقبل القيود</value>
+  </data>
+  <data name="Post due months" xml:space="preserve">
+    <value>ترحيل الأشهر المستحقة</value>
+  </data>
+  <data name="Post every monthly instalment that is due, as of today?" xml:space="preserve">
+    <value>ترحيل كل قسط شهري مستحق حتى اليوم؟</value>
+  </data>
+  <data name="Post this schedule&#x27;s instalments that are due, as of today?" xml:space="preserve">
+    <value>ترحيل أقساط هذا الجدول المستحقة حتى اليوم؟</value>
+  </data>
+  <data name="Posted" xml:space="preserve">
+    <value>مُرحّل</value>
+  </data>
+  <data name="Prepaid account (asset)" xml:space="preserve">
+    <value>حساب المصروف المقدم (أصل)</value>
+  </data>
+  <data name="Prepaid and deferred" xml:space="preserve">
+    <value>المصروفات المقدمة والإيرادات المؤجلة</value>
+  </data>
+  <data name="Prepaid expense" xml:space="preserve">
+    <value>مصروف مقدم</value>
+  </data>
+  <data name="Record the payment (or the collection) as usual on a prepaid-expense asset account (or a deferred-revenue liability account). Then make a schedule: it releases the amount to the expense (or the revenue) in equal monthly instalments, each dated the last day of its month. «Run due now» posts every instalment that is due." xml:space="preserve">
+    <value>سجّل الدفعة (أو التحصيل) كالمعتاد على حساب أصل للمصروف المقدم (أو حساب التزام للإيراد المؤجل). ثم أنشئ جدولًا: يُحمّل المبلغ على المصروف (أو الإيراد) بأقساط شهرية متساوية، كل قسط مؤرخ بآخر يوم في شهره. زر «تشغيل المستحق الآن» يُرحّل كل قسط حلّ موعده.</value>
+  </data>
+  <data name="Released" xml:space="preserve">
+    <value>المُحمّل</value>
+  </data>
+  <data name="Remaining" xml:space="preserve">
+    <value>المتبقي</value>
+  </data>
+  <data name="Revenue account" xml:space="preserve">
+    <value>حساب الإيراد</value>
+  </data>
+  <data name="Run due now" xml:space="preserve">
+    <value>تشغيل المستحق الآن</value>
+  </data>
+  <data name="Saved as drafts for approval" xml:space="preserve">
+    <value>حُفظت مسودات بانتظار الاعتماد</value>
+  </data>
+  <data name="Scheduled" xml:space="preserve">
+    <value>مجدول</value>
+  </data>
+  <data name="Search by name or account code" xml:space="preserve">
+    <value>ابحث بالاسم أو رمز الحساب</value>
+  </data>
+  <data name="Stop schedule" xml:space="preserve">
+    <value>إيقاف الجدول</value>
+  </data>
+  <data name="Stop this schedule? The months already posted stay; the months not yet released are not posted, and their amount stays on the balance-sheet account." xml:space="preserve">
+    <value>إيقاف هذا الجدول؟ تبقى الأشهر المُرحّلة كما هي، ولا تُرحَّل الأشهر الباقية، ويبقى مبلغها في حساب الميزانية.</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>موقوف</value>
+  </data>
+  <data name="Stopped: {0} was not released and stays on the balance-sheet account." xml:space="preserve">
+    <value>موقوف: لم يُحمَّل {0} ويبقى في حساب الميزانية.</value>
+  </data>
+  <data name="The amount has more decimals than the currency allows" xml:space="preserve">
+    <value>المبلغ فيه خانات عشرية أكثر مما تسمح به العملة</value>
+  </data>
+  <data name="The amount is too small to spread over this many months" xml:space="preserve">
+    <value>المبلغ أصغر من أن يُوزَّع على هذا العدد من الأشهر</value>
+  </data>
+  <data name="The first month is required" xml:space="preserve">
+    <value>الشهر الأول مطلوب</value>
+  </data>
+  <data name="The number of months must be between 1 and 120" xml:space="preserve">
+    <value>عدد الأشهر يجب أن يكون بين 1 و120</value>
+  </data>
+  <data name="The run finished" xml:space="preserve">
+    <value>انتهى التشغيل</value>
+  </data>
+  <data name="The schedule was created" xml:space="preserve">
+    <value>أُنشئ الجدول</value>
+  </data>
+  <data name="The schedule was not found" xml:space="preserve">
+    <value>الجدول غير موجود</value>
+  </data>
+  <data name="The schedule was stopped" xml:space="preserve">
+    <value>أُوقف الجدول</value>
+  </data>
+  <data name="The two accounts must be different" xml:space="preserve">
+    <value>يجب أن يكون الحسابان مختلفين</value>
+  </data>
+  <data name="This account requires a cost centre" xml:space="preserve">
+    <value>هذا الحساب يتطلب مركز تكلفة</value>
+  </data>
+  <data name="Total amount" xml:space="preserve">
+    <value>المبلغ الإجمالي</value>
+  </data>
+  <data name="last month {0}" xml:space="preserve">
+    <value>الشهر الأخير {0}</value>
+  </data>
+  <data name="{0} is waiting in draft entries for the chief accountant&#x27;s approval." xml:space="preserve">
+    <value>{0} في قيود مسودة بانتظار اعتماد رئيس الحسابات.</value>
+  </data>
+  <data name="{0} schedules" xml:space="preserve">
+    <value>{0} جدول</value>
+  </data>
+  <data name="A prepaid expense sits on an asset account" xml:space="preserve">
+    <value>المصروف المقدم يُسجَّل في حساب أصل</value>
+  </data>
+  <data name="Deferred revenue sits on a liability account" xml:space="preserve">
+    <value>الإيراد المؤجل يُسجَّل في حساب التزام</value>
+  </data>
+  <data name="A prepaid expense is released to an expense account" xml:space="preserve">
+    <value>المصروف المقدم يُحمَّل على حساب مصروف</value>
+  </data>
+  <data name="Deferred revenue is released to a revenue account" xml:space="preserve">
+    <value>الإيراد المؤجل يُحمَّل على حساب إيراد</value>
+  </data>
+  <data name="This account requires a project, which a schedule does not carry — choose another account" xml:space="preserve">
+    <value>هذا الحساب يتطلب مشروعًا، والجدول لا يحمل مشروعًا — اختر حسابًا آخر</value>
+  </data>
+  <data name="Reversed" xml:space="preserve">
+    <value>معكوس</value>
+  </data>
+  <data name="A month whose entry was reversed by hand no longer counts as released." xml:space="preserve">
+    <value>الشهر الذي عُكس قيده يدويًا لا يُحتسب ضمن المُحمّل.</value>
+  </data>
 </root>

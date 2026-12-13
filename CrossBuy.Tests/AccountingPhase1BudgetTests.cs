@@ -23,13 +23,18 @@ namespace CrossBuy.Tests
 		[InlineData(100, 0)]
 		[InlineData(0.012, 3)]     // smaller than twelve fils: eleven zeros and the whole amount last
 		[InlineData(12345.678, 3)]
+		[InlineData(10, 0)]        // a whole-unit currency: rounding up gave 1 x 11 and month 12 = -1
+		[InlineData(0.010, 3)]     // ten fils: rounding up gave 0.001 x 11 and month 12 = -0.001
+		[InlineData(200, 2)]       // 16.666..: cut to 16.66, not rounded up to 16.67
 		public void A_spread_adds_up_to_the_annual_amount_exactly(double annualD, int dp)
 		{
 			var annual = (decimal)annualD;
 			var m = BudgetMath.Spread(annual, dp);
 			Assert.Equal(12, m.Length);
 			Assert.Equal(annual, m.Sum());
-			Assert.All(m.Take(11), v => Assert.Equal(Math.Round(annual / 12m, dp, MidpointRounding.AwayFromZero), v));
+			Assert.All(m.Take(11), v => Assert.Equal(Math.Round(annual / 12m, dp, MidpointRounding.ToZero), v));
+			Assert.All(m, v => Assert.True(v >= 0, "no month may be negative"));
+			Assert.True(m[11] >= m[0], "the remainder only ever adds to the last month");
 			Assert.All(m, v => Assert.Equal(Math.Round(v, dp), v));   // nothing beyond the currency's decimals
 		}
 

@@ -274,6 +274,7 @@
 				new() { LabelAr = "القيود اليومية", LabelEn = "Journals", Action = "Journals", Controller = "Accounting" },
 				new() { LabelAr = "القيود المتكررة", LabelEn = "Recurring entries", Action = "RecurringJournals", Controller = "Accounting" },
 				new() { LabelAr = "الموازنات التقديرية", LabelEn = "Budgets", Action = "Budgets", Controller = "Accounting" },
+				new() { LabelAr = "المصروفات المقدمة والإيرادات المؤجلة", LabelEn = "Prepaid and deferred", Action = "Amortizations", Controller = "Accounting" },
 				new() { LabelAr = "مراكز التكلفة", LabelEn = "Cost centers", Action = "CostCenters", Controller = "Accounting" },
 				new() { LabelAr = "الفترات المالية", LabelEn = "Fiscal periods", Action = "Periods", Controller = "Accounting" },
 				new() { LabelAr = "رؤى ذكية (AI)", LabelEn = "AI insights", Action = "AiInsights", Controller = "Accounting" },
