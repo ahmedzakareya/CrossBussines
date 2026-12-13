@@ -10961,4 +10961,33 @@
   <data name="Choose when the first instalment falls due" xml:space="preserve"><value>Choisissez la date de la première échéance</value></data>
   <data name="Nothing is left to split after the deposit" xml:space="preserve"><value>Il ne reste rien à échelonner après l'acompte</value></data>
   <data name="Take the plan's deposit before the work starts ({0} of {1} paid)" xml:space="preserve"><value>Encaissez l'acompte du plan avant les soins ({0} payé sur {1})</value></data>
+  <data name="Dental discounts" xml:space="preserve"><value>Remises dentaires</value></data>
+  <data name="Discount the desk gives without approval" xml:space="preserve"><value>Remise accordée sans approbation</value></data>
+  <data name="Up to this percent a plan discount applies at once; above it a manager other than the one who asked approves it. Empty: every discount needs approval." xml:space="preserve"><value>Jusqu'à ce pourcentage, une remise s'applique aussitôt ; au-delà, un responsable autre que le demandeur l'approuve. Vide : toute remise est soumise à approbation.</value></data>
+  <data name="Discount in force" xml:space="preserve"><value>Remise en vigueur</value></data>
+  <data name="Take it off" xml:space="preserve"><value>La retirer</value></data>
+  <data name="The patient saves" xml:space="preserve"><value>Le patient économise</value></data>
+  <data name="work already billed keeps its price" xml:space="preserve"><value>les soins déjà facturés gardent leur prix</value></data>
+  <data name="waiting for approval" xml:space="preserve"><value>en attente d'approbation</value></data>
+  <data name="A manager other than the one who asked approves it." xml:space="preserve"><value>Un responsable autre que le demandeur l'approuve.</value></data>
+  <data name="Give a discount" xml:space="preserve"><value>Accorder une remise</value></data>
+  <data name="refused by" xml:space="preserve"><value>refusée par</value></data>
+  <data name="Up to {0}% applies at once; more waits for a manager's approval." xml:space="preserve"><value>Jusqu'à {0} % s'applique aussitôt ; au-delà, l'approbation d'un responsable est requise.</value></data>
+  <data name="Every discount waits for a manager's approval." xml:space="preserve"><value>Toute remise attend l'approbation d'un responsable.</value></data>
+  <data name="On the work not yet billed; billed work keeps its price." xml:space="preserve"><value>Sur les soins non encore facturés ; les soins facturés gardent leur prix.</value></data>
+  <data name="Give a {0}% discount on this plan?" xml:space="preserve"><value>Accorder une remise de {0} % sur ce plan ?</value></data>
+  <data name="Approve this discount? The plan's work not yet billed is repriced." xml:space="preserve"><value>Approuver cette remise ? Les soins non facturés du plan sont recalculés.</value></data>
+  <data name="Why is the discount refused?" xml:space="preserve"><value>Pourquoi la remise est-elle refusée ?</value></data>
+  <data name="Take the discount off? The work not yet billed goes back to its price." xml:space="preserve"><value>Retirer la remise ? Les soins non facturés reprennent leur prix.</value></data>
+  <data name="A discount is above 0 and at most 100%" xml:space="preserve"><value>Une remise est supérieure à 0 et au plus 100 %</value></data>
+  <data name="Give the reason for the discount" xml:space="preserve"><value>Indiquez le motif de la remise</value></data>
+  <data name="A discount is already waiting for approval on this plan" xml:space="preserve"><value>Une remise attend déjà l'approbation sur ce plan</value></data>
+  <data name="This discount is already decided" xml:space="preserve"><value>Cette remise est déjà décidée</value></data>
+  <data name="Say why the discount is refused" xml:space="preserve"><value>Indiquez pourquoi la remise est refusée</value></data>
+  <data name="This plan has no discount" xml:space="preserve"><value>Ce plan n'a pas de remise</value></data>
+  <data name="The discount is approved by someone other than who asked for it" xml:space="preserve"><value>La remise est approuvée par une autre personne que le demandeur</value></data>
+  <data name="The limit is 0 to 100%" xml:space="preserve"><value>La limite va de 0 à 100 %</value></data>
+  <data name="Take my request back" xml:space="preserve"><value>Retirer ma demande</value></data>
+  <data name="Take this discount request back?" xml:space="preserve"><value>Retirer cette demande de remise ?</value></data>
+  <data name="Only the one who asked takes the request back" xml:space="preserve"><value>Seul le demandeur peut retirer la demande</value></data>
 </root>

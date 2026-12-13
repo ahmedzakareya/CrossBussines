@@ -79,6 +79,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? PatientDepositAccountId { get; set; }
 		/// Dental phase 0a: the expense account a dental lab's bill is charged to.
 		public int? DentalLabExpenseAccountId { get; set; }
+		/// Dental phase 3c: a plan discount up to this percent applies at once; above it (or none set) it waits for approval.
+		public decimal? DentalDiscountLimitPct { get; set; }
 		public DateTime? UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}
@@ -198,7 +200,7 @@ namespace CrossBuy.Models.Context.Hospital
 	{
 		public static void Configure(ModelBuilder b)
 		{
-			b.Entity<HospitalBillingSettings>(e => { e.Property(x => x.VatRatePercent).HasPrecision(5, 2); e.HasIndex(x => x.CompanyId).IsUnique(); });
+			b.Entity<HospitalBillingSettings>(e => { e.Property(x => x.VatRatePercent).HasPrecision(5, 2); e.Property(x => x.DentalDiscountLimitPct).HasPrecision(5, 2); e.HasIndex(x => x.CompanyId).IsUnique(); });
 			b.Entity<HospitalService>(e => { e.Property(x => x.Price).HasPrecision(18, 4); e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique(); });
 			b.Entity<HospitalEncounterOrder>(e =>
 			{

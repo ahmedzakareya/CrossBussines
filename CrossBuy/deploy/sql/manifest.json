@@ -13187,6 +13187,234 @@
                         "excludedReason":  null
                     },
                     {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p0a_lab_billing.sql",
+                        "name":  "hospital_dental_p0a_lab_billing.sql",
+                        "bytes":  2026,
+                        "rawBytes":  2026,
+                        "encoding":  "utf-8",
+                        "sha256":  "9f0317a3022808e8755e0ff421e6ceacb2af6678963223ac95a7623abae91518",
+                        "rawSha256":  "9f0317a3022808e8755e0ff421e6ceacb2af6678963223ac95a7623abae91518",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "col-length"
+                                   ],
+                        "mutations":  [
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p0a_lab_billing.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p0b_kits.sql",
+                        "name":  "hospital_dental_p0b_kits.sql",
+                        "bytes":  1894,
+                        "rawBytes":  1894,
+                        "encoding":  "utf-8",
+                        "sha256":  "fe7af4d69be2a2e86e28c0440dc625fea3bdd1aa3d96b9ae10368a6d7f4496fa",
+                        "rawSha256":  "fe7af4d69be2a2e86e28c0440dc625fea3bdd1aa3d96b9ae10368a6d7f4496fa",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "alter-drop"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p0b_kits.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3a_doctor_share.sql",
+                        "name":  "hospital_dental_p3a_doctor_share.sql",
+                        "bytes":  1601,
+                        "rawBytes":  1601,
+                        "encoding":  "utf-8",
+                        "sha256":  "6ac17b874546a99469170a792ba2efb42da0bcf226e4b7ecdcd99594fc979abc",
+                        "rawSha256":  "6ac17b874546a99469170a792ba2efb42da0bcf226e4b7ecdcd99594fc979abc",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "col-length"
+                                   ],
+                        "mutations":  [
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3a_doctor_share.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3b_plan_terms.sql",
+                        "name":  "hospital_dental_p3b_plan_terms.sql",
+                        "bytes":  2567,
+                        "rawBytes":  2567,
+                        "encoding":  "utf-8",
+                        "sha256":  "05677e1b1f629b5b65ef6725254ce7cb4d0ccb9a5a09b876de372561827b3447",
+                        "rawSha256":  "05677e1b1f629b5b65ef6725254ce7cb4d0ccb9a5a09b876de372561827b3447",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "where-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3b_plan_terms.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3c_discounts.sql",
+                        "name":  "hospital_dental_p3c_discounts.sql",
+                        "bytes":  4478,
+                        "rawBytes":  4478,
+                        "encoding":  "utf-8",
+                        "sha256":  "39f870d91f653fd094a6ea5f67f54992bd2211642c39c5dcde54ae6e28f9f524",
+                        "rawSha256":  "39f870d91f653fd094a6ea5f67f54992bd2211642c39c5dcde54ae6e28f9f524",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "where-not-exists",
+                                       "col-length"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "alter-add",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3c_discounts.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_gap01_rad_images_dicom.sql",
+                        "name":  "hospital_gap01_rad_images_dicom.sql",
+                        "bytes":  1445,
+                        "rawBytes":  1445,
+                        "encoding":  "utf-8",
+                        "sha256":  "0bde80b94322f1ed8bdb1eac96c5375900a3c07831a1b7756773ee058248a3be",
+                        "rawSha256":  "0bde80b94322f1ed8bdb1eac96c5375900a3c07831a1b7756773ee058248a3be",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "alter-drop"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_gap01_rad_images_dicom.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_gap01b_rad_images_series.sql",
+                        "name":  "hospital_gap01b_rad_images_series.sql",
+                        "bytes":  1664,
+                        "rawBytes":  1664,
+                        "encoding":  "utf-8",
+                        "sha256":  "8015d11fdf92fb5345000f3e602b2195ca1e1521101c5b59f593078468401535",
+                        "rawSha256":  "8015d11fdf92fb5345000f3e602b2195ca1e1521101c5b59f593078468401535",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "col-length"
+                                   ],
+                        "mutations":  [
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_gap01b_rad_images_series.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_gap02_drug_safety.sql",
+                        "name":  "hospital_gap02_drug_safety.sql",
+                        "bytes":  2388,
+                        "rawBytes":  2388,
+                        "encoding":  "utf-8",
+                        "sha256":  "1c7b37089b942a0bbe73b134e64051e14968dc63cac1e174accb2b4602592b0e",
+                        "rawSha256":  "1c7b37089b942a0bbe73b134e64051e14968dc63cac1e174accb2b4602592b0e",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "col-length"
+                                   ],
+                        "mutations":  [
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_gap02_drug_safety.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
                         "path":  "CrossBuy/deploy/sql/i18n_english_name_columns.sql",
                         "name":  "i18n_english_name_columns.sql",
                         "bytes":  5009,

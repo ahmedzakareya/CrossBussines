@@ -191,6 +191,33 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? Instalments { get; set; }
 		/// Dental phase 3b: when the first instalment falls due.
 		public DateTime? FirstDueOn { get; set; }
+		/// Dental phase 3c: the discount in force on the plan, in percent (null = none).
+		public decimal? DiscountPct { get; set; }
+	}
+
+	/// Dental phase 3c: a discount asked on a treatment plan. Up to the billing settings' limit it applies at once
+	/// (Applied); above it it waits (Pending) for a manager other than the one who asked. Withdrawn = taken off later.
+	public static class HospitalDentalDiscountStatus
+	{
+		public const string Pending = "Pending";
+		public const string Applied = "Applied";
+		public const string Rejected = "Rejected";
+		public const string Withdrawn = "Withdrawn";
+	}
+
+	public class HospitalDentalDiscount
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int PlanId { get; set; }
+		public decimal Pct { get; set; }
+		public string Reason { get; set; } = "";
+		public string Status { get; set; } = HospitalDentalDiscountStatus.Pending;
+		public int RequestedByEmployeeId { get; set; }
+		public DateTime RequestedAt { get; set; }
+		public int? DecidedByEmployeeId { get; set; }
+		public DateTime? DecidedAt { get; set; }
+		public string? DecisionNote { get; set; }
 	}
 
 	public class HospitalDentalPlanPhase
@@ -221,6 +248,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? ProviderId { get; set; }
 		/// The fee quoted when the line was added, in the plan's currency.
 		public decimal Fee { get; set; }
+		/// Dental phase 3c: the fee before the plan's discount (null = not discounted); Fee is what is billed.
+		public decimal? ListFee { get; set; }
 		public string Status { get; set; } = HospitalDentalLineStatus.Planned;
 		public int? PreauthId { get; set; }
 		public DateTime CreatedAt { get; set; }
@@ -307,6 +336,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.ToTable("HospitalDentalPlans");
 				e.Property(x => x.DepositRequired).HasPrecision(18, 3);   // dental phase 3b
 				e.Property(x => x.FirstDueOn).HasColumnType("date");
+				e.Property(x => x.DiscountPct).HasPrecision(5, 2);   // dental phase 3c
 				e.HasIndex(x => new { x.CompanyId, x.PlanNo }).IsUnique();
 				e.HasIndex(x => new { x.CompanyId, x.PatientId });
 			});
@@ -316,11 +346,23 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Seq).HasColumnType("tinyint").HasConversion<byte>();
 				e.HasIndex(x => new { x.PlanId, x.Seq }).IsUnique();
 			});
+			b.Entity<HospitalDentalDiscount>(e =>   // dental phase 3c
+			{
+				e.ToTable("HospitalDentalDiscounts");
+				e.Property(x => x.Pct).HasPrecision(5, 2);
+				e.Property(x => x.Reason).HasMaxLength(300);
+				e.Property(x => x.Status).HasMaxLength(20);
+				e.Property(x => x.DecisionNote).HasMaxLength(300);
+				e.HasOne<HospitalDentalPlan>().WithMany().HasForeignKey(x => x.PlanId).OnDelete(DeleteBehavior.NoAction);
+				e.HasIndex(x => new { x.CompanyId, x.PlanId }).HasDatabaseName("IX_HospitalDentalDiscounts_Plan");
+				e.HasIndex(x => new { x.CompanyId, x.Status }).HasDatabaseName("IX_HospitalDentalDiscounts_Status");
+			});
 			b.Entity<HospitalDentalPlanLine>(e =>
 			{
 				e.ToTable("HospitalDentalPlanLines");
 				e.Property(x => x.Tooth).HasColumnType("tinyint").HasConversion<byte?>();
 				e.Property(x => x.Fee).HasPrecision(18, 3);
+				e.Property(x => x.ListFee).HasPrecision(18, 3);   // dental phase 3c
 				e.HasIndex(x => new { x.CompanyId, x.PlanId });
 			});
 			b.Entity<HospitalPerioExam>(e =>

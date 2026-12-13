@@ -10959,4 +10959,33 @@
   <data name="Choose when the first instalment falls due" xml:space="preserve"><value>Choose when the first instalment falls due</value></data>
   <data name="Nothing is left to split after the deposit" xml:space="preserve"><value>Nothing is left to split after the deposit</value></data>
   <data name="Take the plan's deposit before the work starts ({0} of {1} paid)" xml:space="preserve"><value>Take the plan's deposit before the work starts ({0} of {1} paid)</value></data>
+  <data name="Dental discounts" xml:space="preserve"><value>Dental discounts</value></data>
+  <data name="Discount the desk gives without approval" xml:space="preserve"><value>Discount the desk gives without approval</value></data>
+  <data name="Up to this percent a plan discount applies at once; above it a manager other than the one who asked approves it. Empty: every discount needs approval." xml:space="preserve"><value>Up to this percent a plan discount applies at once; above it a manager other than the one who asked approves it. Empty: every discount needs approval.</value></data>
+  <data name="Discount in force" xml:space="preserve"><value>Discount in force</value></data>
+  <data name="Take it off" xml:space="preserve"><value>Take it off</value></data>
+  <data name="The patient saves" xml:space="preserve"><value>The patient saves</value></data>
+  <data name="work already billed keeps its price" xml:space="preserve"><value>work already billed keeps its price</value></data>
+  <data name="waiting for approval" xml:space="preserve"><value>waiting for approval</value></data>
+  <data name="A manager other than the one who asked approves it." xml:space="preserve"><value>A manager other than the one who asked approves it.</value></data>
+  <data name="Give a discount" xml:space="preserve"><value>Give a discount</value></data>
+  <data name="refused by" xml:space="preserve"><value>refused by</value></data>
+  <data name="Up to {0}% applies at once; more waits for a manager's approval." xml:space="preserve"><value>Up to {0}% applies at once; more waits for a manager's approval.</value></data>
+  <data name="Every discount waits for a manager's approval." xml:space="preserve"><value>Every discount waits for a manager's approval.</value></data>
+  <data name="On the work not yet billed; billed work keeps its price." xml:space="preserve"><value>On the work not yet billed; billed work keeps its price.</value></data>
+  <data name="Give a {0}% discount on this plan?" xml:space="preserve"><value>Give a {0}% discount on this plan?</value></data>
+  <data name="Approve this discount? The plan's work not yet billed is repriced." xml:space="preserve"><value>Approve this discount? The plan's work not yet billed is repriced.</value></data>
+  <data name="Why is the discount refused?" xml:space="preserve"><value>Why is the discount refused?</value></data>
+  <data name="Take the discount off? The work not yet billed goes back to its price." xml:space="preserve"><value>Take the discount off? The work not yet billed goes back to its price.</value></data>
+  <data name="A discount is above 0 and at most 100%" xml:space="preserve"><value>A discount is above 0 and at most 100%</value></data>
+  <data name="Give the reason for the discount" xml:space="preserve"><value>Give the reason for the discount</value></data>
+  <data name="A discount is already waiting for approval on this plan" xml:space="preserve"><value>A discount is already waiting for approval on this plan</value></data>
+  <data name="This discount is already decided" xml:space="preserve"><value>This discount is already decided</value></data>
+  <data name="Say why the discount is refused" xml:space="preserve"><value>Say why the discount is refused</value></data>
+  <data name="This plan has no discount" xml:space="preserve"><value>This plan has no discount</value></data>
+  <data name="The discount is approved by someone other than who asked for it" xml:space="preserve"><value>The discount is approved by someone other than who asked for it</value></data>
+  <data name="The limit is 0 to 100%" xml:space="preserve"><value>The limit is 0 to 100%</value></data>
+  <data name="Take my request back" xml:space="preserve"><value>Take my request back</value></data>
+  <data name="Take this discount request back?" xml:space="preserve"><value>Take this discount request back?</value></data>
+  <data name="Only the one who asked takes the request back" xml:space="preserve"><value>Only the one who asked takes the request back</value></data>
 </root>

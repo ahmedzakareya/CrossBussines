@@ -20,6 +20,9 @@
     var kitCells = (ViewBag.KitCells as IReadOnlyDictionary<int, HospitalDentalKitCell>) ?? new Dictionary<int, HospitalDentalKitCell>();   // dental phase 0b
     var terms = ViewBag.Terms as HospitalDentalPlanTermsView;   // dental phase 3b
     bool canBill = ViewBag.CanBill == true;
+    var disc = ViewBag.Discount as HospitalDentalDiscountView;   // dental phase 3c
+    bool canManage = ViewBag.CanManage == true; int? me = ViewBag.Me as int?;
+    var pendingDisc = disc?.Rows.FirstOrDefault(x => x.Discount.Status == HospitalDentalDiscountStatus.Pending);
     string Tone(string st) => st switch { "Paid" => "primary", "Overdue" => "danger", "DueToday" => "info", "Partly" => "info", _ => "secondary" };
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
@@ -262,6 +265,47 @@
                         }
                         else if (Model.Payer == null) { <div class="text-gray-600 fw-semibold fs-7">@T["Self-pay: the patient pays the whole plan."]</div> }
                         else { <div class="text-gray-600 fw-semibold fs-7">@T["This payer has no dental benefit set: the cover is shown as none."]</div> }
+                        @* dental phase 3c: the plan's discount — at once within the limit, else a manager approves *@
+                        @if (disc != null)
+                        {
+                            <div class="separator separator-dashed my-4"></div>
+                            @if (disc.InForce is decimal off)
+                            {
+                                <div class="d-flex flex-stack mb-2">
+                                    <span class="fs-7 fw-semibold text-gray-800">@T["Discount in force"] <span class="badge badge-light-primary fw-bold fs-8 hp-num">@off.ToString("0.##")%</span></span>
+                                    @if (canBill) { <button type="button" class="btn btn-sm btn-light btn-active-light-danger py-1 px-3 fs-8" data-disc-remove><i class="ki-outline ki-arrow-circle-left fs-6"></i>@T["Take it off"]</button> }
+                                </div>
+                                @if (disc.Saved > 0) { <div class="text-muted fs-8 mb-2">@T["The patient saves"] <span class="hp-num fw-bold">@N(disc.Saved)</span> @r.Currency · @T["work already billed keeps its price"]</div> }
+                            }
+                            @if (pendingDisc != null)
+                            {
+                                var pd = pendingDisc.Discount;
+                                <div class="rounded border border-dashed border-info bg-light-info p-3 mb-3">
+                                    <div class="fs-7 fw-bold text-gray-800"><span class="hp-num">@pd.Pct.ToString("0.##")%</span> · @T["waiting for approval"]</div>
+                                    <div class="fs-8 text-gray-700 mt-1">@T["Asked by"] @DisplayName.Of(pendingDisc.RequestedBy, pendingDisc.RequestedByEn): <span dir="auto">@pd.Reason</span></div>
+                                    @if (canManage && me != pd.RequestedByEmployeeId)
+                                    {
+                                        <div class="d-flex gap-2 mt-3">
+                                            <button type="button" class="btn btn-sm btn-primary py-1 px-3 fs-8" data-disc-decide="@pd.ID" data-approve="1"><i class="ki-outline ki-check fs-6"></i>@T["Approve"]</button>
+                                            <button type="button" class="btn btn-sm btn-light btn-active-light-danger py-1 px-3 fs-8" data-disc-decide="@pd.ID" data-approve="0"><i class="ki-outline ki-cross fs-6"></i>@T["Refuse"]</button>
+                                        </div>
+                                    }
+                                    else { <div class="fs-8 text-muted mt-2">@T["A manager other than the one who asked approves it."]</div> }
+                                    @if (canBill && me == pd.RequestedByEmployeeId)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-light btn-active-light-danger py-1 px-3 fs-8 mt-3" data-disc-withdraw="@pd.ID"><i class="ki-outline ki-arrow-circle-left fs-6"></i>@T["Take my request back"]</button>
+                                    }
+                                </div>
+                            }
+                            else if (canBill)
+                            {
+                                <button type="button" class="btn btn-sm btn-light-primary w-100" data-disc-open><i class="ki-outline ki-discount fs-4"></i>@T["Give a discount"]</button>
+                            }
+                            @foreach (var hx in disc.Rows.Where(x => x.Discount.Status == HospitalDentalDiscountStatus.Rejected).Take(2))
+                            {
+                                <div class="fs-8 text-muted mt-2"><span class="hp-num">@hx.Discount.Pct.ToString("0.##")%</span> @T["refused by"] @DisplayName.Of(hx.DecidedBy ?? "", hx.DecidedByEn ?? hx.DecidedBy ?? ""): <span dir="auto">@hx.Discount.DecisionNote</span></div>
+                            }
+                        }
                         @if (canDecide && firstPending != null)
                         {
                             <div class="d-grid mt-6">
@@ -347,6 +391,25 @@
 </div>
 
 @await Html.PartialAsync("_ReportPreviewModal", (object)(T["Treatment plan"].Value + " " + r.Plan.PlanNo))
+
+@if (disc != null && canBill)
+{
+    @* dental phase 3c *@
+    <div class="modal fade" id="discModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-450px"><div class="modal-content rounded">
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-15">
+            <div class="mb-8 text-center"><h1 class="mb-3">@T["Give a discount"]</h1>
+                <div class="text-muted fw-semibold fs-7">@if (disc.Limit is decimal dlim) {@string.Format(T["Up to {0}% applies at once; more waits for a manager's approval."].Value, dlim.ToString("0.##"))} else {@T["Every discount waits for a manager's approval."]}</div></div>
+            <div class="row g-6 mb-8">
+                <div class="col-12 fv-row"><label class="required fs-6 fw-semibold mb-2">@T["Discount"]</label>
+                    <div class="input-group input-group-solid"><input type="number" min="0" max="100" step="0.01" class="form-control form-control-solid hp-num" dir="ltr" data-dc="pct" /><span class="input-group-text">%</span></div>
+                    <div class="text-muted fs-8 mt-1">@T["On the work not yet billed; billed work keeps its price."]</div></div>
+                <div class="col-12 fv-row"><label class="required fs-6 fw-semibold mb-2">@T["Reason"]</label><textarea class="form-control form-control-solid" rows="2" maxlength="300" dir="auto" data-dc="reason"></textarea></div>
+            </div>
+            <div class="text-center pt-3"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-disc-save>@T["Save"]</button></div>
+        </div>
+    </div></div></div>
+}
 
 @if (terms != null && canBill)
 {
@@ -517,6 +580,55 @@
                 var amount = +pm.querySelector('[data-pp=amount]').value || 0, method = pm.querySelector('[data-pp=method]').value;
                 if (amount <= 0) { err(pm, 'data-pp', 'Enter an amount above zero', @Json.Serialize(T["Enter an amount above zero"].Value)); return; }
                 cbConfirm(W.pay.replace('{0}', amount)).then(function (ok) { if (!ok) return; t.disabled = true; post('/Pay', { amount: amount, method: method }).then(finish(t, pm, 'data-pp')); });
+            });
+        })();
+    </script>
+    }
+    @if (disc != null && (canBill || canManage))
+    {
+    <script>
+        // dental phase 3c: ask, approve or refuse, and take off a plan's discount; a refusal shows under its field
+        (function () {
+            var token = document.querySelector('input[name="__RequestVerificationToken"]').value, base = @Json.Serialize(Url.Content("~/Hospital/Dental"));
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
+                ask: @Json.Serialize(T["Give a {0}% discount on this plan?"].Value), approve: @Json.Serialize(T["Approve this discount? The plan's work not yet billed is repriced."].Value),
+                refuse: @Json.Serialize(T["Why is the discount refused?"].Value), remove: @Json.Serialize(T["Take the discount off? The work not yet billed goes back to its price."].Value), withdraw: @Json.Serialize(T["Take this discount request back?"].Value) };
+            var at = { 'A discount is above 0 and at most 100%': 'pct', 'Give the reason for the discount': 'reason', 'A text is too long': 'reason' };
+            function post(url, body) {
+                return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
+                    .then(function (x) { return x.json().catch(function () { return { ok: false }; }); });
+            }
+            function inline(host, msg) { var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-dc-err', ''); d.textContent = msg; host.appendChild(d); }
+            function clear() { document.querySelectorAll('[data-dc-err]').forEach(function (x) { x.remove(); }); }
+            document.addEventListener('click', function (e) {
+                var t = e.target.closest('[data-disc-open],[data-disc-save],[data-disc-decide],[data-disc-remove],[data-disc-withdraw]'); if (!t) return;
+                var m = document.getElementById('discModal');
+                clear();
+                if (t.hasAttribute('data-disc-open')) { m.querySelector('[data-dc=pct]').value = ''; m.querySelector('[data-dc=reason]').value = ''; bootstrap.Modal.getOrCreateInstance(m).show(); return; }
+                if (t.hasAttribute('data-disc-save')) {
+                    var pct = +m.querySelector('[data-dc=pct]').value || 0, reason = m.querySelector('[data-dc=reason]').value;
+                    cbConfirm(W.ask.replace('{0}', pct)).then(function (ok) { if (!ok) return; t.disabled = true;
+                        post(base + '/Plan/@r.Plan.ID/Discount', { pct: pct, reason: reason }).then(function (res) { t.disabled = false;
+                            if (!res.ok) { var f = at[res.key] ? m.querySelector('[data-dc=' + at[res.key] + ']') : null; inline((f && f.closest('.fv-row')) || m.querySelector('.text-center.pt-3'), res.error || W.failed); return; }
+                            bootstrap.Modal.getOrCreateInstance(m).hide(); location.reload(); }); });
+                    return;
+                }
+                var host = t.closest('.rounded, .d-flex') || t.parentElement;
+                if (t.hasAttribute('data-disc-remove')) {
+                    cbConfirm(W.remove, { kind: 'danger' }).then(function (ok) { if (!ok) return; t.disabled = true;
+                        post(base + '/Plan/@r.Plan.ID/Discount/Remove').then(function (res) { t.disabled = false; if (!res.ok) { inline(host.parentElement, res.error || W.failed); return; } location.reload(); }); });
+                    return;
+                }
+                if (t.hasAttribute('data-disc-withdraw')) {
+                    cbConfirm(W.withdraw, { kind: 'danger' }).then(function (ok) { if (!ok) return; t.disabled = true;
+                        post(base + '/Discount/' + t.getAttribute('data-disc-withdraw') + '/Withdraw').then(function (res) { t.disabled = false; if (!res.ok) { inline(t.closest('.rounded'), res.error || W.failed); return; } location.reload(); }); });
+                    return;
+                }
+                var approve = t.getAttribute('data-approve') === '1', id = t.getAttribute('data-disc-decide');
+                var go = function (note) { t.disabled = true;
+                    post(base + '/Discount/' + id + '/Decide', { approve: approve, note: note || null }).then(function (res) { t.disabled = false; if (!res.ok) { inline(t.closest('.rounded'), res.error || W.failed); return; } location.reload(); }); };
+                if (approve) cbConfirm(W.approve).then(function (ok) { if (ok) go(null); });
+                else cbPrompt(W.refuse, { kind: 'danger', textarea: true }).then(function (why) { if (why) go(why); });
             });
         })();
     </script>

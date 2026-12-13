@@ -11112,4 +11112,33 @@
   <data name="Choose when the first instalment falls due" xml:space="preserve"><value>اختر تاريخ استحقاق القسط الأول</value></data>
   <data name="Nothing is left to split after the deposit" xml:space="preserve"><value>لا يتبقى بعد العربون شيء يُقسَّط</value></data>
   <data name="Take the plan's deposit before the work starts ({0} of {1} paid)" xml:space="preserve"><value>استلم عربون الخطة قبل بدء العمل (دُفع {0} من {1})</value></data>
+  <data name="Dental discounts" xml:space="preserve"><value>خصومات الأسنان</value></data>
+  <data name="Discount the desk gives without approval" xml:space="preserve"><value>الخصم الذي يمنحه الاستقبال دون موافقة</value></data>
+  <data name="Up to this percent a plan discount applies at once; above it a manager other than the one who asked approves it. Empty: every discount needs approval." xml:space="preserve"><value>حتى هذه النسبة يُطبَّق خصم الخطة فورًا؛ وما زاد عليها يعتمده مدير غير من طلبه. اتركه فارغًا ليحتاج كل خصم إلى موافقة.</value></data>
+  <data name="Discount in force" xml:space="preserve"><value>الخصم المطبَّق</value></data>
+  <data name="Take it off" xml:space="preserve"><value>إلغاء الخصم</value></data>
+  <data name="The patient saves" xml:space="preserve"><value>يوفّر المريض</value></data>
+  <data name="work already billed keeps its price" xml:space="preserve"><value>العمل المفوتر يبقى بسعره</value></data>
+  <data name="waiting for approval" xml:space="preserve"><value>بانتظار الموافقة</value></data>
+  <data name="A manager other than the one who asked approves it." xml:space="preserve"><value>يعتمده مدير غير من طلبه.</value></data>
+  <data name="Give a discount" xml:space="preserve"><value>امنح خصمًا</value></data>
+  <data name="refused by" xml:space="preserve"><value>رفضه</value></data>
+  <data name="Up to {0}% applies at once; more waits for a manager's approval." xml:space="preserve"><value>حتى {0}% يُطبَّق فورًا؛ وما زاد ينتظر موافقة مدير.</value></data>
+  <data name="Every discount waits for a manager's approval." xml:space="preserve"><value>كل خصم ينتظر موافقة مدير.</value></data>
+  <data name="On the work not yet billed; billed work keeps its price." xml:space="preserve"><value>على العمل غير المفوتر بعد؛ العمل المفوتر يبقى بسعره.</value></data>
+  <data name="Give a {0}% discount on this plan?" xml:space="preserve"><value>هل تريد منح خصم {0}% على هذه الخطة؟</value></data>
+  <data name="Approve this discount? The plan's work not yet billed is repriced." xml:space="preserve"><value>هل تعتمد هذا الخصم؟ يُعاد تسعير عمل الخطة غير المفوتر.</value></data>
+  <data name="Why is the discount refused?" xml:space="preserve"><value>لماذا رُفض الخصم؟</value></data>
+  <data name="Take the discount off? The work not yet billed goes back to its price." xml:space="preserve"><value>هل تلغي الخصم؟ يعود العمل غير المفوتر إلى سعره.</value></data>
+  <data name="A discount is above 0 and at most 100%" xml:space="preserve"><value>الخصم أكبر من صفر وحتى 100%</value></data>
+  <data name="Give the reason for the discount" xml:space="preserve"><value>اذكر سبب الخصم</value></data>
+  <data name="A discount is already waiting for approval on this plan" xml:space="preserve"><value>يوجد خصم بانتظار الموافقة على هذه الخطة</value></data>
+  <data name="This discount is already decided" xml:space="preserve"><value>هذا الخصم تقرَّر من قبل</value></data>
+  <data name="Say why the discount is refused" xml:space="preserve"><value>اذكر سبب رفض الخصم</value></data>
+  <data name="This plan has no discount" xml:space="preserve"><value>لا خصم على هذه الخطة</value></data>
+  <data name="The discount is approved by someone other than who asked for it" xml:space="preserve"><value>يعتمد الخصمَ شخصٌ غير من طلبه</value></data>
+  <data name="The limit is 0 to 100%" xml:space="preserve"><value>الحد من 0 إلى 100%</value></data>
+  <data name="Take my request back" xml:space="preserve"><value>استرداد طلبي</value></data>
+  <data name="Take this discount request back?" xml:space="preserve"><value>هل تسترد طلب الخصم هذا؟</value></data>
+  <data name="Only the one who asked takes the request back" xml:space="preserve"><value>لا يسترد الطلب إلا من قدّمه</value></data>
 </root>

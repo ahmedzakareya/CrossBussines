@@ -473,6 +473,12 @@ namespace CrossBuy.BL.Hospital
 				CompanyId = ctx.CompanyId, PlanId = plan.ID, PhaseId = phase.ID, Tooth = tooth, Surfaces = surfaces, ServiceId = service.ID,
 				ProviderId = input.ProviderId, Fee = fee, CreatedAt = nowUtc,
 			};
+			// dental phase 3c: work added to a discounted plan is discounted too, its fee before the discount kept
+			if (plan.DiscountPct is decimal off && off > 0)
+			{
+				line.ListFee = fee;
+				line.Fee = HospitalDentalDiscountRules.Discounted(fee, off, (await _pricing.CurrencyOfAsync(ctx, plan.CurrencyId, ct)).Decimals);
+			}
 			_db.Add(line);
 			await using var tx = _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync(ct) : null;
 			var r = await SaveAsync(ct);

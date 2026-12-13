@@ -62,6 +62,18 @@
                         <div class="text-gray-500 fw-semibold fs-7 mt-3">@T["Applies only to services marked taxable. Medical services are usually exempt; Kuwait has no VAT."]</div>
                     </div>
                 </div>
+                @* dental phase 3c: the discount the desk gives at once; above it a manager approves *@
+                <div class="card card-flush mb-5">
+                    <div class="card-header pt-5">
+                        <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Dental discounts"]</span></h3>
+                        <div class="card-toolbar"><div class="symbol symbol-45px"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-discount fs-2 text-primary"></i></span></div></div>
+                    </div>
+                    <div class="card-body pt-2 fv-row">
+                        <label class="fs-6 fw-semibold mb-2">@T["Discount the desk gives without approval"]</label>
+                        <div class="input-group input-group-solid"><input name="dentalDiscountLimitPct" type="number" min="0" max="100" step="0.01" value="@(Model.DentalDiscountLimitPct?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" class="form-control form-control-solid hp-num" dir="ltr" /><span class="input-group-text">%</span></div>
+                        <div class="text-gray-500 fw-semibold fs-7 mt-3">@T["Up to this percent a plan discount applies at once; above it a manager other than the one who asked approves it. Empty: every discount needs approval."]</div>
+                    </div>
+                </div>
                 <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5">
                     <i class="ki-outline ki-information fs-2tx text-primary me-4"></i>
                     <div class="fw-semibold">
@@ -173,12 +185,19 @@
             function n(k) { var v = form.elements[k].value; return v === '' ? null : +v; }
             document.querySelector('[data-save]').addEventListener('click', function () {
                 var b = this;
+                form.querySelectorAll('[data-bs-err]').forEach(function (x) { x.remove(); });
                 cbConfirm(@Json.Serialize(T["Save the billing settings?"].Value)).then(function (ok) { if (!ok) return; b.disabled = true;
                 var body = { vatRatePercent: +(form.elements.vatRatePercent.value || 0), cashAccountId: n('cashAccountId'), bankAccountId: n('bankAccountId'), receivableAccountId: n('receivableAccountId'),
-                    revenueAccountId: n('revenueAccountId'), vatAccountId: n('vatAccountId'), cashOverShortAccountId: n('cashOverShortAccountId'), fxDifferenceAccountId: n('fxDifferenceAccountId'), patientDepositAccountId: n('patientDepositAccountId'), dentalLabExpenseAccountId: n('dentalLabExpenseAccountId') };
+                    revenueAccountId: n('revenueAccountId'), vatAccountId: n('vatAccountId'), cashOverShortAccountId: n('cashOverShortAccountId'), fxDifferenceAccountId: n('fxDifferenceAccountId'), patientDepositAccountId: n('patientDepositAccountId'), dentalLabExpenseAccountId: n('dentalLabExpenseAccountId'), dentalDiscountLimitPct: n('dentalDiscountLimitPct') };
                 fetch(@Json.Serialize(Url.Action("SaveBillingSettings")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                    .then(function (res) { b.disabled = false; if (window.toastr) { if (res.ok) toastr.success(@Json.Serialize(T["Saved"].Value)); else toastr.error(res.error || @Json.Serialize(T["The change could not be saved"].Value)); } });
+                    .then(function (res) { b.disabled = false;
+                        if (res.ok) { if (window.toastr) toastr.success(@Json.Serialize(T["Saved"].Value)); return; }
+                        // a refusal in red under the field it is about (never a toast); one about the accounts goes under the accounts
+                        var at = { 'The tax rate is 0 to 100%': 'vatRatePercent', 'The limit is 0 to 100%': 'dentalDiscountLimitPct' }[res.key];
+                        var f = at ? form.elements[at] : form.querySelector('select'), host = (f && (f.closest('.fv-row') || f.closest('.card-body'))) || form;
+                        var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-bs-err', ''); d.textContent = res.error || @Json.Serialize(T["The change could not be saved"].Value);
+                        host.appendChild(d); d.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
                 });
             });
             function post(url, body) {

@@ -141,6 +141,9 @@ namespace CrossBuy.Controllers
 			// dental phase 3b: the plan's payment terms, what was paid toward it, and the instalments
 			ViewBag.Terms = await PlanTermsSvc.TermsAsync(ctx, id, DateTime.UtcNow, DateTime.Now, ct);
 			ViewBag.CanBill = await _access.CanAsync(ctx, HospitalActions.Bill, null, ct);
+			ViewBag.Discount = await DiscountSvc.ViewAsync(ctx, id, ct);   // dental phase 3c
+			ViewBag.CanManage = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
+			ViewBag.Me = ctx.EmployeeId;
 			ViewBag.SessionAddenda = new Dictionary<int, HospitalAddendaBlock>();
 			foreach (var srow in (IReadOnlyList<HospitalDentalSessionRow>)ViewBag.Sessions)
 				((Dictionary<int, HospitalAddendaBlock>)ViewBag.SessionAddenda)[srow.Session.ID] = await AddendaSvc.BlockAsync(ctx, CrossBuy.Models.Context.Hospital.HospitalAddendumSubject.DentalSession, srow.Session.ID, ct);
@@ -166,6 +169,43 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx?.EmployeeId is not int me || input == null) return NotFound(new { ok = false, code = "not_found" });
 			return Result(await PlanTermsSvc.PayAsync(ctx, id, input, me, DateTime.UtcNow, ct));
+		}
+
+		// ---------------- dental phase 3c: discounts with an approval limit ----------------
+
+		private HospitalDentalDiscountService? _discounts;
+		private HospitalDentalDiscountService DiscountSvc => _discounts ??= ActivatorUtilities.CreateInstance<HospitalDentalDiscountService>(HttpContext.RequestServices, _billing, _pricing);
+
+		[HttpPost("Dental/Plan/{id:int}/Discount"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		public async Task<IActionResult> DentalPlanDiscount(int id, [FromBody] HospitalDentalDiscountInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx?.EmployeeId is not int me || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await DiscountSvc.RequestAsync(ctx, id, input, me, DateTime.UtcNow, ct));
+		}
+
+		[HttpPost("Dental/Discount/{id:int}/Decide"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		public async Task<IActionResult> DentalDiscountDecide(int id, [FromBody] HospitalDentalDiscountDecideInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx?.EmployeeId is not int me || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await DiscountSvc.DecideAsync(ctx, id, input, me, DateTime.UtcNow, ct));
+		}
+
+		[HttpPost("Dental/Discount/{id:int}/Withdraw"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		public async Task<IActionResult> DentalDiscountWithdraw(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx?.EmployeeId is not int me) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await DiscountSvc.WithdrawAsync(ctx, id, me, DateTime.UtcNow, ct));
+		}
+
+		[HttpPost("Dental/Plan/{id:int}/Discount/Remove"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		public async Task<IActionResult> DentalPlanDiscountRemove(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx?.EmployeeId is not int me) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await DiscountSvc.RemoveAsync(ctx, id, me, DateTime.UtcNow, ct));
 		}
 
 		// H180: the teeth an image shows
