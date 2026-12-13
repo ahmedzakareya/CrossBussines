@@ -53,6 +53,8 @@ namespace CrossBuy.BL.Hospital
 		public string NameEn { get; set; } = "";
 		public string? Phone { get; set; }
 		public bool IsActive { get; set; } = true;
+		/// Dental phase 0a: the supplier the lab bills as.
+		public int? VendorId { get; set; }
 	}
 
 	public sealed class HospitalLabCaseInput
@@ -99,9 +101,9 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed record HospitalChairDay(DateTime Day, IReadOnlyList<HospitalChairColumn> Chairs, int Appointments, int? Occupancy, IReadOnlyList<HospitalLabCaseRow> LabAtRisk);
 
-	public sealed record HospitalLabCaseRow(HospitalDentalLabCase Case, string PatientName, string PatientNameEn, string Mrn, string? PatientPhoto, string Lab, string LabEn, DateTime? FitAt, bool AtRisk);
+	public sealed record HospitalLabCaseRow(HospitalDentalLabCase Case, string PatientName, string PatientNameEn, string Mrn, string? PatientPhoto, string Lab, string LabEn, DateTime? FitAt, bool AtRisk, string? BillNo = null);
 
-	public sealed record HospitalDentalLabStats(int Open, decimal? OnTimeRate, decimal? RemakeRate, decimal? RemakeLabShare, decimal CostThisMonth);
+	public sealed record HospitalDentalLabStats(int Open, decimal? OnTimeRate, decimal? RemakeRate, decimal? RemakeLabShare, decimal CostThisMonth, decimal Unbilled = 0, int UnbilledCases = 0);
 
 	public sealed record HospitalRecallRow(HospitalDentalRecall Recall, string PatientName, string PatientNameEn, string Mrn, string? Phone, string? Photo, DateTime? NextVisit, string State);
 
@@ -115,9 +117,10 @@ namespace CrossBuy.BL.Hospital
 		private readonly IHospitalAccessService _access;
 		private readonly HospitalOutpatientService _outpatient;
 		private readonly HospitalDentalService _dental;
+		private readonly IPayableService? _payables;
 
-		public HospitalDentalPracticeService(CrossDbContext db, IHospitalAccessService access, HospitalOutpatientService outpatient, HospitalDentalService dental)
-		{ _db = db; _access = access; _outpatient = outpatient; _dental = dental; }
+		public HospitalDentalPracticeService(CrossDbContext db, IHospitalAccessService access, HospitalOutpatientService outpatient, HospitalDentalService dental, IPayableService? payables = null)
+		{ _db = db; _access = access; _outpatient = outpatient; _dental = dental; _payables = payables; }
 
 		public const string ConcurrentChange = HospitalInsuranceService.ConcurrentChange;
 		private Task<bool> Can(BusinessContext ctx, string action, CancellationToken ct) => _access.CanAsync(ctx, action, null, ct);
@@ -256,6 +259,11 @@ namespace CrossBuy.BL.Hospital
 		public async Task<IReadOnlyList<HospitalDentalLab>> LabsAsync(BusinessContext ctx, CancellationToken ct = default) =>
 			await _db.Set<HospitalDentalLab>().AsNoTracking().Where(l => l.CompanyId == ctx.CompanyId).OrderBy(l => l.Name).ToListAsync(ct);
 
+		/// Dental phase 0a: the suppliers a lab can be linked to (active ones of this company).
+		public async Task<IReadOnlyList<(int Id, string Name, string? NameEn)>> LabVendorsAsync(BusinessContext ctx, CancellationToken ct = default) =>
+			(await _db.Vendors.AsNoTracking().Where(v => v.CompanyID == ctx.CompanyId && v.IsActive).OrderBy(v => v.Name).Select(v => new { v.ID, v.Name, v.NameEn }).Take(500).ToListAsync(ct))
+				.Select(v => (v.ID, v.Name, v.NameEn)).ToList();
+
 		public async Task<HospitalResult> SaveLabAsync(BusinessContext ctx, HospitalDentalLabInput input, CancellationToken ct = default)
 		{
 			if (!await Can(ctx, HospitalActions.Manage, ct)) return HospitalResult.Fail("forbidden");
@@ -263,7 +271,9 @@ namespace CrossBuy.BL.Hospital
 			HospitalDentalLab? l;
 			if (input.Id is int id) { l = await _db.Set<HospitalDentalLab>().FirstOrDefaultAsync(x => x.ID == id && x.CompanyId == ctx.CompanyId, ct); if (l == null) return HospitalResult.Fail("not_found"); }
 			else { l = new HospitalDentalLab { CompanyId = ctx.CompanyId }; _db.Add(l); }
-			l.Name = input.Name.Trim(); l.NameEn = input.NameEn.Trim(); l.Phone = Clip(input.Phone, 30); l.IsActive = input.IsActive;
+			// dental phase 0a: the supplier the lab bills as, of this company
+			if (input.VendorId is int vid && !await _db.Vendors.AnyAsync(v => v.ID == vid && v.CompanyID == ctx.CompanyId, ct)) return HospitalResult.Fail("Choose a supplier of this company");
+			l.Name = input.Name.Trim(); l.NameEn = input.NameEn.Trim(); l.Phone = Clip(input.Phone, 30); l.IsActive = input.IsActive; l.VendorId = input.VendorId;
 			{ var saved = await SaveAsync(ct); return saved.Ok ? HospitalResult.Success(l.ID) : saved; }   // the id exists only after the save
 		}
 
@@ -274,25 +284,28 @@ namespace CrossBuy.BL.Hospital
 					join l in _db.Set<HospitalDentalLab>().AsNoTracking() on c.LabId equals l.ID
 					join a0 in Appts(ctx).AsNoTracking() on c.FitAppointmentId equals a0.ID into aa
 					from a in aa.DefaultIfEmpty()
-					select new { c, p.Name, p.NameEn, p.Mrn, p.PhotoPath, Lab = l.Name, LabEn = l.NameEn, FitDay = a == null ? (DateTime?)null : a.AppointmentDate, FitMin = a == null ? 0 : a.StartMinute };
+					join b0 in _db.PurchaseInvoices.AsNoTracking() on c.PurchaseInvoiceId equals (int?)b0.ID into bb
+					from b in bb.DefaultIfEmpty()
+					select new { c, p.Name, p.NameEn, p.Mrn, p.PhotoPath, Lab = l.Name, LabEn = l.NameEn, FitDay = a == null ? (DateTime?)null : a.AppointmentDate, FitMin = a == null ? 0 : a.StartMinute, BillNo = b == null ? null : b.InvoiceNo };
 			var rows = await q.OrderByDescending(x => x.c.CreatedAt).Take(300).ToListAsync(ct);
 			return rows.Select(x =>
 			{
 				DateTime? fit = x.FitDay?.AddMinutes(x.FitMin);
-				return new HospitalLabCaseRow(x.c, x.Name, x.NameEn, x.Mrn, x.PhotoPath, x.Lab, x.LabEn, fit, HospitalDentalPracticeRules.AtRisk(x.c.Stage, fit, nowLocal));
+				return new HospitalLabCaseRow(x.c, x.Name, x.NameEn, x.Mrn, x.PhotoPath, x.Lab, x.LabEn, fit, HospitalDentalPracticeRules.AtRisk(x.c.Stage, fit, nowLocal), x.BillNo);
 			}).ToList();
 		}
 
 		public async Task<HospitalDentalLabStats> LabStatsAsync(BusinessContext ctx, DateTime today, CancellationToken ct = default)
 		{
-			var all = await Cases(ctx).AsNoTracking().Select(c => new { c.Stage, c.DueDate, c.ReceivedAt, c.Remakes, c.RemakeFault, c.Cost, c.CreatedAt }).ToListAsync(ct);
+			var all = await Cases(ctx).AsNoTracking().Select(c => new { c.Stage, c.DueDate, c.ReceivedAt, c.Remakes, c.RemakeFault, c.Cost, c.CreatedAt, c.PurchaseInvoiceId }).ToListAsync(ct);
+			var unbilled = all.Where(c => HospitalDentalLabBillingRules.Unbilled(c.ReceivedAt, c.Cost, c.PurchaseInvoiceId)).ToList();
 			var month = new DateTime(today.Year, today.Month, 1);
 			int remakes = all.Sum(c => (int)c.Remakes), labFault = all.Count(c => c.RemakeFault == "Lab");
 			return new HospitalDentalLabStats(all.Count(c => c.Stage != HospitalLabCaseStage.Fitted),
 				HospitalDentalPracticeRules.OnTimeRate(all.Select(c => (c.DueDate, c.ReceivedAt)), today),
 				HospitalDentalPracticeRules.RemakeRate(all.Count, remakes),
 				remakes == 0 ? null : Math.Round(labFault * 100m / all.Count(c => c.RemakeFault != null), 0),
-				all.Where(c => c.CreatedAt >= month).Sum(c => c.Cost));
+				all.Where(c => c.CreatedAt >= month).Sum(c => c.Cost), unbilled.Sum(c => c.Cost), unbilled.Count);
 		}
 
 		/// A prescription never leaves incomplete: the lab, the type, the material, the date it is due.
@@ -344,6 +357,11 @@ namespace CrossBuy.BL.Hospital
 			if (to == HospitalLabCaseStage.Sent && HospitalDentalLabQcRules.SendRefusal(c.ImpressionKind, disinfect) is string sw) return HospitalResult.Fail(sw);
 			if (HospitalDentalLabQcRules.QcRefusal(to, c.QcAt, qcPassed) is string qw) return HospitalResult.Fail(qw);
 			bool checkedNow = (to == HospitalLabCaseStage.Received || (to == HospitalLabCaseStage.Fitted && c.QcAt == null)) && HospitalDentalLabQcRules.QcPassed(qcPassed);
+			// dental phase 0a: the lab's work received is the lab's bill — raised in the same transaction when the lab is
+			// linked to a supplier and the expense account is mapped; otherwise the case waits as "received, not billed"
+			var billing = to == HospitalLabCaseStage.Received && c.ReceivedAt == null ? await BillingSetupAsync(ctx, c, ct) : null;
+			bool bill = billing != null && HospitalDentalLabBillingRules.BillRefusal(nowUtc, c.Cost, c.PurchaseInvoiceId, billing.Value.VendorId, billing.Value.AccountId) == null;
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			int n = await Cases(ctx).Where(x => x.ID == id && x.Stage == c.Stage).ExecuteUpdateAsync(u => u
 				.SetProperty(x => x.Stage, to)
 				.SetProperty(x => x.SentAt, x => to == HospitalLabCaseStage.Sent ? nowUtc : x.SentAt)
@@ -356,7 +374,53 @@ namespace CrossBuy.BL.Hospital
 				.SetProperty(x => x.DisinfectedAt, x => to == HospitalLabCaseStage.Sent ? (disinfect == null ? null : nowUtc) : x.DisinfectedAt)
 				.SetProperty(x => x.QcAt, x => to == HospitalLabCaseStage.Remake ? null : checkedNow ? nowUtc : x.QcAt)
 				.SetProperty(x => x.QcByEmployeeId, x => to == HospitalLabCaseStage.Remake ? null : checkedNow ? employeeId : x.QcByEmployeeId), ct);
-			return n == 1 ? HospitalResult.Success(id) : HospitalResult.Fail(ConcurrentChange);
+			if (n != 1) { await tx.RollbackAsync(); return HospitalResult.Fail(ConcurrentChange); }
+			if (bill)
+			{
+				var billed = await BillInTxAsync(ctx, c, billing!.Value.VendorId!.Value, billing.Value.AccountId!.Value, employeeId, nowUtc, ct);
+				if (!billed.Ok) { await tx.RollbackAsync(); _db.ChangeTracker.Clear(); return billed; }
+			}
+			await tx.CommitAsync();
+			return HospitalResult.Success(id);
+		}
+
+		/// The lab's supplier and the expense account its work is charged to (either may be missing).
+		private async Task<(int? VendorId, int? AccountId)?> BillingSetupAsync(BusinessContext ctx, HospitalDentalLabCase c, CancellationToken ct)
+		{
+			if (_payables == null) return null;
+			var vendor = await _db.Set<HospitalDentalLab>().AsNoTracking().Where(l => l.ID == c.LabId && l.CompanyId == ctx.CompanyId).Select(l => l.VendorId).FirstOrDefaultAsync(ct);
+			var account = await _db.HospitalBillingSettings.AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId).Select(s => s.DentalLabExpenseAccountId).FirstOrDefaultAsync(ct);
+			return (vendor, account);
+		}
+
+		/// Dental phase 0a: bill a case received before its lab was linked or the account mapped. Billing staff or a manager.
+		public async Task<HospitalResult> BillCaseAsync(BusinessContext ctx, int id, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await Can(ctx, HospitalActions.Bill, ct) && !await Can(ctx, HospitalActions.Manage, ct)) return HospitalResult.Fail("forbidden");
+			if (_payables == null) return HospitalResult.Fail("not_found");
+			var c = await Cases(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == id, ct);
+			if (c == null) return HospitalResult.Fail("not_found");
+			var setup = (await BillingSetupAsync(ctx, c, ct))!.Value;
+			if (HospitalDentalLabBillingRules.BillRefusal(c.ReceivedAt, c.Cost, c.PurchaseInvoiceId, setup.VendorId, setup.AccountId) is string why) return HospitalResult.Fail(why);
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			var r = await BillInTxAsync(ctx, c, setup.VendorId!.Value, setup.AccountId!.Value, employeeId, nowUtc, ct);
+			if (!r.Ok) { await tx.RollbackAsync(); _db.ChangeTracker.Clear(); return r; }
+			await tx.CommitAsync();
+			return HospitalResult.Success(id);
+		}
+
+		/// The supplier bill through PayableService (Dr the lab expense account, Cr the supplier; the ledger is written by
+		/// JournalEntryService inside it), then the case is stamped with it — set once, so a second bill cannot slip in.
+		private async Task<HospitalResult> BillInTxAsync(BusinessContext ctx, HospitalDentalLabCase c, int vendorId, int accountId, int? employeeId, DateTime nowUtc, CancellationToken ct)
+		{
+			if (!await _db.Accounts.AsNoTracking().AnyAsync(a => a.ID == accountId && a.CompanyID == ctx.CompanyId && a.IsActive && a.IsPostable, ct))
+				return HospitalResult.Fail(HospitalDentalLabBillingRules.NoAccount);
+			var (ok, error, inv) = await _payables!.CreatePurchaseInvoiceAsync(ctx.CompanyId, vendorId, nowUtc,
+				new List<PurchaseLineInput> { new() { ItemDescription = HospitalDentalLabBillingRules.LineText(c), Qty = 1, UnitPrice = c.Cost, TaxRate = 0, ExpenseAccountId = accountId } },
+				"Dental lab case " + c.CaseNo, employeeId);
+			if (!ok || inv == null) return HospitalResult.Fail("The lab's bill was refused: {0}", error ?? "");
+			int n = await Cases(ctx).Where(x => x.ID == c.ID && x.PurchaseInvoiceId == null).ExecuteUpdateAsync(u => u.SetProperty(x => x.PurchaseInvoiceId, inv.ID), ct);
+			return n == 1 ? HospitalResult.Success(c.ID) : HospitalResult.Fail(ConcurrentChange);
 		}
 
 		// ====================================================================================

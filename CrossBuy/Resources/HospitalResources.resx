@@ -10878,4 +10878,21 @@
   <data name="DICOM study - view it at the hospital" xml:space="preserve"><value>DICOM study — view it at the hospital</value></data>
   <data name="Remove the series" xml:space="preserve"><value>Remove the series</value></data>
   <data name="Remove this series ({0} images) from the exam?" xml:space="preserve"><value>Remove this series ({0} images) from the exam?</value></data>
+  <data name="Choose a supplier of this company" xml:space="preserve"><value>Choose a supplier of this company</value></data>
+  <data name="This lab case is already billed" xml:space="preserve"><value>This lab case is already billed</value></data>
+  <data name="A lab case is billed once the lab's work is received" xml:space="preserve"><value>A lab case is billed once the lab's work is received</value></data>
+  <data name="This lab case has no cost to bill" xml:space="preserve"><value>This lab case has no cost to bill</value></data>
+  <data name="Link the lab to a supplier first" xml:space="preserve"><value>Link the lab to a supplier first</value></data>
+  <data name="Map the dental lab expense account in billing settings" xml:space="preserve"><value>Map the dental lab expense account in billing settings</value></data>
+  <data name="The lab's bill was refused: {0}" xml:space="preserve"><value>The lab's bill was refused: {0}</value></data>
+  <data name="Dental lab work" xml:space="preserve"><value>Dental lab work</value></data>
+  <data name="What dental labs charge for the work they deliver; each received case becomes the lab's supplier bill" xml:space="preserve"><value>What dental labs charge for the work they deliver; each received case becomes the lab's supplier bill</value></data>
+  <data name="Save the billing settings?" xml:space="preserve"><value>Save the billing settings?</value></data>
+  <data name="Received, not billed" xml:space="preserve"><value>Received, not billed</value></data>
+  <data name="Work the labs delivered that is not yet in payables or the ledger. Link each lab to its supplier and map the dental lab account in billing settings, then bill each case." xml:space="preserve"><value>Work the labs delivered that is not yet in payables or the ledger. Link each lab to its supplier and map the dental lab account in billing settings, then bill each case.</value></data>
+  <data name="The lab's supplier bill" xml:space="preserve"><value>The lab's supplier bill</value></data>
+  <data name="Bill the lab" xml:space="preserve"><value>Bill the lab</value></data>
+  <data name="No supplier" xml:space="preserve"><value>No supplier</value></data>
+  <data name="The lab's bill for each case it delivers goes to this supplier's account" xml:space="preserve"><value>The lab's bill for each case it delivers goes to this supplier's account</value></data>
+  <data name="Raise the lab's supplier bill for {0}?" xml:space="preserve"><value>Raise the lab's supplier bill for {0}?</value></data>
 </root>

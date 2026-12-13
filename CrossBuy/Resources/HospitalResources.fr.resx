@@ -10880,4 +10880,21 @@
   <data name="DICOM study - view it at the hospital" xml:space="preserve"><value>Examen DICOM — à consulter à l'hôpital</value></data>
   <data name="Remove the series" xml:space="preserve"><value>Retirer la série</value></data>
   <data name="Remove this series ({0} images) from the exam?" xml:space="preserve"><value>Retirer cette série ({0} images) de l'examen ?</value></data>
+  <data name="Choose a supplier of this company" xml:space="preserve"><value>Choisissez un fournisseur de cette société</value></data>
+  <data name="This lab case is already billed" xml:space="preserve"><value>Ce cas de laboratoire est déjà facturé</value></data>
+  <data name="A lab case is billed once the lab's work is received" xml:space="preserve"><value>Un cas de laboratoire est facturé une fois le travail reçu</value></data>
+  <data name="This lab case has no cost to bill" xml:space="preserve"><value>Ce cas n'a aucun coût à facturer</value></data>
+  <data name="Link the lab to a supplier first" xml:space="preserve"><value>Liez d'abord le laboratoire à un fournisseur</value></data>
+  <data name="Map the dental lab expense account in billing settings" xml:space="preserve"><value>Associez le compte de charges des laboratoires dentaires dans les paramètres de facturation</value></data>
+  <data name="The lab's bill was refused: {0}" xml:space="preserve"><value>La facture du laboratoire a été refusée : {0}</value></data>
+  <data name="Dental lab work" xml:space="preserve"><value>Travaux de laboratoire dentaire</value></data>
+  <data name="What dental labs charge for the work they deliver; each received case becomes the lab's supplier bill" xml:space="preserve"><value>Ce que facturent les laboratoires dentaires pour le travail livré ; chaque cas reçu devient une facture fournisseur</value></data>
+  <data name="Save the billing settings?" xml:space="preserve"><value>Enregistrer les paramètres de facturation ?</value></data>
+  <data name="Received, not billed" xml:space="preserve"><value>Reçus, non facturés</value></data>
+  <data name="Work the labs delivered that is not yet in payables or the ledger. Link each lab to its supplier and map the dental lab account in billing settings, then bill each case." xml:space="preserve"><value>Travaux livrés par les laboratoires qui ne figurent pas encore dans les fournisseurs ni au grand livre. Liez chaque laboratoire à son fournisseur, associez le compte dans les paramètres de facturation, puis facturez chaque cas.</value></data>
+  <data name="The lab's supplier bill" xml:space="preserve"><value>La facture fournisseur du laboratoire</value></data>
+  <data name="Bill the lab" xml:space="preserve"><value>Facturer le laboratoire</value></data>
+  <data name="No supplier" xml:space="preserve"><value>Sans fournisseur</value></data>
+  <data name="The lab's bill for each case it delivers goes to this supplier's account" xml:space="preserve"><value>La facture de chaque cas livré va au compte de ce fournisseur</value></data>
+  <data name="Raise the lab's supplier bill for {0}?" xml:space="preserve"><value>Établir la facture fournisseur du laboratoire pour {0} ?</value></data>
 </root>

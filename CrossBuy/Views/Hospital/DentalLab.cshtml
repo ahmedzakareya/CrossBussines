@@ -9,7 +9,10 @@
     var s = (HospitalDentalLabStats)ViewBag.Stats;
     var labs = (ViewBag.Labs as IReadOnlyList<HospitalDentalLab>) ?? Array.Empty<HospitalDentalLab>();
     var fac = (HospitalPriceCurrency)ViewBag.Facility;
-    bool canConsult = ViewBag.CanConsult == true, canMove = ViewBag.CanMove == true, canManage = ViewBag.CanManage == true;
+    bool canConsult = ViewBag.CanConsult == true, canMove = ViewBag.CanMove == true, canManage = ViewBag.CanManage == true, canBill = ViewBag.CanBill == true;
+    // dental phase 0a: the suppliers a lab bills as
+    var vendors = (ViewBag.Vendors as IReadOnlyList<(int Id, string Name, string? NameEn)>) ?? Array.Empty<(int Id, string Name, string? NameEn)>();
+    string? VendorName(int? id) { foreach (var v in vendors) if (v.Id == id) return DisplayName.Of(v.Name, v.NameEn ?? v.Name); return null; }
     var perf = (ViewBag.Performance as IReadOnlyList<HospitalLabPerformance>) ?? Array.Empty<HospitalLabPerformance>();   // H187
     string Pct(decimal? v) => v == null ? "—" : v.Value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + "%";
     // H127: a stat tile of the theme (demo39 dashboards/logistics) — the figure over its label, an icon, a line under it
@@ -58,6 +61,16 @@
                 Stat(T["Lab cost this month"].Value, fac.Format(s.CostThisMonth), fac.Code, T["what the labs charge for this month's cases"], "bill", "info");
             }
         </div>
+        @* dental phase 0a: received work the ledger does not show yet *@
+        @if (s.UnbilledCases > 0)
+        {
+            <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-5 mb-5 align-items-center gap-4">
+                <i class="ki-outline ki-information-5 fs-2tx text-danger flex-shrink-0"></i>
+                <div class="flex-grow-1"><div class="fs-6 fw-bold text-gray-900">@T["Received, not billed"]: <bdi class="hp-num">@s.UnbilledCases</bdi> · <bdi class="hp-num">@fac.Format(s.Unbilled) @fac.Code</bdi></div>
+                    <div class="fs-7 text-gray-700">@T["Work the labs delivered that is not yet in payables or the ledger. Link each lab to its supplier and map the dental lab account in billing settings, then bill each case."]</div></div>
+                @if (canManage) { <a href="@Url.Action("BillingSettings")" class="btn btn-sm btn-light-danger flex-shrink-0">@T["Billing settings"]</a> }
+            </div>
+        }
 
         @* H127: the pipeline — the dashed figure boxes of demo39 account/overview *@
         <div class="card card-flush mb-5">
@@ -117,7 +130,9 @@
                                     <td>@if (c.Stage == HospitalLabCaseStage.Remake) {<span class="badge badge-light-danger fs-7 fw-bold">@T["dlab:Remake"]</span>} else if (c.Stage == HospitalLabCaseStage.Fitted) {<span class="badge badge-light-primary fs-7 fw-bold">@T["dlab:Fitted"]</span>} else {<span class="badge badge-light-primary fs-7 fw-bold">@T["dlab:" + c.Stage]</span>}
                                         @if (c.RemakeReason != null) { <div class="text-danger fw-semibold fs-8 mt-1">@c.RemakeReason — @(c.RemakeFault == "Lab" ? T["lab's fault"] : T["clinic's fault"])</div> }
                                         @if (c.QcAt != null) { <div class="fs-8 text-gray-700 mt-1"><i class="ki-outline ki-check-square fs-7 text-primary me-1"></i>@T["Checked on receipt"]</div> }</td>
-                                    <td class="text-end"><span class="text-gray-900 fw-bold hp-num">@fac.Format(c.Cost)</span></td>
+                                    <td class="text-end"><span class="text-gray-900 fw-bold hp-num">@fac.Format(c.Cost)</span>
+                                        @if (r.BillNo != null) { <div class="mt-1"><span class="badge badge-light-primary fs-8 fw-bold" title="@T["The lab's supplier bill"]" data-bs-toggle="tooltip"><i class="ki-outline ki-bill fs-7 text-primary me-1"></i><bdi class="hp-num">@r.BillNo</bdi></span></div> }
+                                        else if (HospitalDentalLabBillingRules.Unbilled(c.ReceivedAt, c.Cost, c.PurchaseInvoiceId)) { <div class="mt-1"><span class="badge badge-light-danger fs-8 fw-bold">@T["Not billed"]</span>@if (canBill) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-3 ms-1 fs-8" data-case-bill="@c.ID" data-what="@c.CaseNo">@T["Bill the lab"]</button>}</div> }</td>
                                     <td class="text-end pe-4 text-nowrap">
                                         @if (canMove && next != null) { <button type="button" class="btn btn-sm btn-light-primary" data-case-move="@c.ID" data-to="@next" data-what="@c.CaseNo" data-label="@T["dlab:" + next]" data-imp="@c.ImpressionKind" data-qc="@((next == HospitalLabCaseStage.Received || (next == HospitalLabCaseStage.Fitted && c.QcAt == null)) ? "1" : "")"><i class="ki-outline ki-arrow-left fs-4"></i>@T["dlab:" + next]</button> }
                                         @if (canMove && HospitalDentalPracticeRules.CanMove(c.Stage, HospitalLabCaseStage.Remake)) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-1" title="@T["dlab:Remake"]" data-bs-toggle="tooltip" data-case-remake="@c.ID" data-what="@c.CaseNo"><i class="ki-outline ki-arrows-circle fs-3"></i></button> }
@@ -188,8 +203,9 @@
                 @foreach (var l in labs)
                 {
                     <tr><td class="ps-0"><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-abstract-26 fs-3 text-primary"></i></span></div><span class="text-gray-900 fw-bold fs-6">@DisplayName.Of(l.Name, l.NameEn)</span></div></td>
-                        <td><bdi class="text-gray-600 fw-semibold hp-num">@(l.Phone ?? "—")</bdi></td><td>@if (!l.IsActive) {<span class="badge badge-light-secondary fs-8 fw-bold">@T["Inactive"]</span>}</td>
-                        <td class="text-end pe-0"><button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["Edit"]" data-lab-edit="@System.Text.Json.JsonSerializer.Serialize(new { id = l.ID, name = l.Name, nameEn = l.NameEn, phone = l.Phone, isActive = l.IsActive })"><i class="ki-outline ki-pencil fs-3"></i></button></td></tr>
+                        <td><bdi class="text-gray-600 fw-semibold hp-num">@(l.Phone ?? "—")</bdi></td>
+                        <td>@if (VendorName(l.VendorId) is string vn) {<span class="text-gray-800 fw-semibold fs-7"><i class="ki-outline ki-bill fs-7 text-primary me-1"></i>@vn</span>} else {<span class="badge badge-light-danger fs-8 fw-bold">@T["No supplier"]</span>}</td><td>@if (!l.IsActive) {<span class="badge badge-light-secondary fs-8 fw-bold">@T["Inactive"]</span>}</td>
+                        <td class="text-end pe-0"><button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["Edit"]" data-lab-edit="@System.Text.Json.JsonSerializer.Serialize(new { id = l.ID, name = l.Name, nameEn = l.NameEn, phone = l.Phone, isActive = l.IsActive, vendorId = l.VendorId })"><i class="ki-outline ki-pencil fs-3"></i></button></td></tr>
                 }
             </tbody></table></div>
             <div class="separator separator-dashed mb-8"></div>
@@ -197,6 +213,8 @@
                 <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Name (Arabic)"]</label><input class="form-control form-control-solid" dir="rtl" maxlength="150" data-lb="name" /></div>
                 <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Name (English)"]</label><input class="form-control form-control-solid" dir="ltr" maxlength="150" data-lb="nameEn" /></div>
                 <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2">@T["Phone"]</label><input class="form-control form-control-solid hp-num" dir="ltr" maxlength="30" data-lb="phone" /></div>
+                <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2">@T["Supplier"]</label><select class="form-select form-select-solid" data-lb="vendorId" data-num="1"><option value="">—</option>@foreach (var v in vendors) {<option value="@v.Id">@DisplayName.Of(v.Name, v.NameEn ?? v.Name)</option>}</select>
+                    <div class="fs-8 text-muted mt-1">@T["The lab's bill for each case it delivers goes to this supplier's account"]</div></div>
                 <div class="col-md-6 d-flex align-items-end"><label class="form-check form-switch form-check-custom form-check-solid mb-3"><input class="form-check-input" type="checkbox" data-lb="isActive" checked /><span class="form-check-label fw-semibold text-gray-700">@T["Active"]</span></label></div>
             </div>
             <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-lb-save>@T["Save"]</button></div>
@@ -229,7 +247,7 @@
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 move: @Json.Serialize(T["{1}: {0}?"].Value), why: @Json.Serialize(T["Why is {0} remade?"].Value), whose: @Json.Serialize(T["Whose fault is the remake?"].Value), lab_: @Json.Serialize(T["The lab's"].Value), clinic: @Json.Serialize(T["The clinic's"].Value), cancel: @Json.Serialize(T["Cancel"].Value),
                 send: @Json.Serialize(T["Send this prescription to the lab?"].Value),
-                disinfect: @Json.Serialize(T["Which disinfectant was the impression of {0} treated with?"].Value), disinfectant: @Json.Serialize(T["e.g. sodium hypochlorite 1%, 10 minutes"].Value), qcFail: @Json.Serialize(T["The work passes every check to be received: send what fails back as a remake"].Value), lab: @Json.Serialize(T["Save this lab?"].Value) };
+                disinfect: @Json.Serialize(T["Which disinfectant was the impression of {0} treated with?"].Value), disinfectant: @Json.Serialize(T["e.g. sodium hypochlorite 1%, 10 minutes"].Value), qcFail: @Json.Serialize(T["The work passes every check to be received: send what fails back as a remake"].Value), lab: @Json.Serialize(T["Save this lab?"].Value), bill: @Json.Serialize(T["Raise the lab's supplier bill for {0}?"].Value) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             // a code inside an Arabic sentence keeps its own direction (first-strong isolate … pop)
             function iso(x) { return '⁨' + x + '⁩'; }
@@ -256,7 +274,11 @@
                 });
             });
             document.addEventListener('click', function (e) {
-                var t = e.target.closest('[data-case-move],[data-case-remake],[data-case-open],[data-lc-save],[data-labs-open],[data-lab-edit],[data-lb-save],[data-qc-save]'); if (!t) return;
+                var t = e.target.closest('[data-case-bill],[data-case-move],[data-case-remake],[data-case-open],[data-lc-save],[data-labs-open],[data-lab-edit],[data-lb-save],[data-qc-save]'); if (!t) return;
+                if (t.hasAttribute('data-case-bill')) {   // dental phase 0a: the lab's supplier bill for a case received before the link
+                    cbConfirm(W.bill.replace('{0}', iso(t.getAttribute('data-what')))).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/LabCase/' + t.getAttribute('data-case-bill') + '/Bill').then(done(t)); });
+                    return;
+                }
                 if (t.hasAttribute('data-case-move') && t.getAttribute('data-qc') === '1') {   // H187: the check of the work before it is received (or fitted)
                     moving = t; qm.querySelector('[data-qc-what]').textContent = t.getAttribute('data-what');
                     qm.querySelectorAll('[data-qc-item]').forEach(function (i) { i.checked = false; }); bootstrap.Modal.getOrCreateInstance(qm).show(); return;
@@ -299,12 +321,12 @@
                     return;
                 }
                 if (t.hasAttribute('data-labs-open') || t.hasAttribute('data-lab-edit')) {
-                    var d = t.hasAttribute('data-lab-edit') ? JSON.parse(t.getAttribute('data-lab-edit')) : { name: '', nameEn: '', phone: '', isActive: true };
+                    var d = t.hasAttribute('data-lab-edit') ? JSON.parse(t.getAttribute('data-lab-edit')) : { name: '', nameEn: '', phone: '', isActive: true, vendorId: null };
                     labEditing = d.id || null;
                     lm.querySelectorAll('[data-lb]').forEach(function (i) { var k = i.getAttribute('data-lb'); if (i.type === 'checkbox') i.checked = d[k] !== false; else i.value = d[k] == null ? '' : d[k]; });
                     bootstrap.Modal.getOrCreateInstance(lm).show(); return;
                 }
-                var b = { id: labEditing }; lm.querySelectorAll('[data-lb]').forEach(function (i) { var k = i.getAttribute('data-lb'); b[k] = i.type === 'checkbox' ? i.checked : (i.value.trim() || null); });
+                var b = { id: labEditing }; lm.querySelectorAll('[data-lb]').forEach(function (i) { var k = i.getAttribute('data-lb'); b[k] = i.type === 'checkbox' ? i.checked : i.hasAttribute('data-num') ? (i.value ? +i.value : null) : (i.value.trim() || null); });
                 cbConfirm(W.lab).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/Labs', b).then(done(t, lm)); });
             });
             document.addEventListener('input', function (e) {

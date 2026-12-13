@@ -11031,4 +11031,21 @@
   <data name="DICOM study - view it at the hospital" xml:space="preserve"><value>صور أشعة طبية (DICOM) — تُعرض في المستشفى</value></data>
   <data name="Remove the series" xml:space="preserve"><value>حذف السلسلة</value></data>
   <data name="Remove this series ({0} images) from the exam?" xml:space="preserve"><value>حذف هذه السلسلة ({0} صورة) من الفحص؟</value></data>
+  <data name="Choose a supplier of this company" xml:space="preserve"><value>اختر موردًا من موردي هذه الشركة</value></data>
+  <data name="This lab case is already billed" xml:space="preserve"><value>صدرت فاتورة المعمل لهذه الحالة من قبل</value></data>
+  <data name="A lab case is billed once the lab's work is received" xml:space="preserve"><value>تصدر فاتورة المعمل بعد استلام العمل منه</value></data>
+  <data name="This lab case has no cost to bill" xml:space="preserve"><value>لا تكلفة مسجلة لهذه الحالة حتى تصدر فاتورتها</value></data>
+  <data name="Link the lab to a supplier first" xml:space="preserve"><value>اربط المعمل بمورد أولًا</value></data>
+  <data name="Map the dental lab expense account in billing settings" xml:space="preserve"><value>حدد حساب مصروف معامل الأسنان في إعدادات الفوترة</value></data>
+  <data name="The lab's bill was refused: {0}" xml:space="preserve"><value>رُفضت فاتورة المعمل: {0}</value></data>
+  <data name="Dental lab work" xml:space="preserve"><value>أعمال معامل الأسنان</value></data>
+  <data name="What dental labs charge for the work they deliver; each received case becomes the lab's supplier bill" xml:space="preserve"><value>ما تتقاضاه معامل الأسنان عن الأعمال التي تسلمها؛ كل حالة مستلمة تصبح فاتورة مورد على المعمل</value></data>
+  <data name="Save the billing settings?" xml:space="preserve"><value>هل تحفظ إعدادات الفوترة؟</value></data>
+  <data name="Received, not billed" xml:space="preserve"><value>مستلمة ولم تصدر فاتورتها</value></data>
+  <data name="Work the labs delivered that is not yet in payables or the ledger. Link each lab to its supplier and map the dental lab account in billing settings, then bill each case." xml:space="preserve"><value>أعمال سلمتها المعامل ولم تدخل بعد في حسابات الموردين ولا في دفتر الأستاذ. اربط كل معمل بمورده، وحدد حساب معامل الأسنان في إعدادات الفوترة، ثم أصدر فاتورة كل حالة.</value></data>
+  <data name="The lab's supplier bill" xml:space="preserve"><value>فاتورة المورد الخاصة بالمعمل</value></data>
+  <data name="Bill the lab" xml:space="preserve"><value>أصدر فاتورة المعمل</value></data>
+  <data name="No supplier" xml:space="preserve"><value>بلا مورد</value></data>
+  <data name="The lab's bill for each case it delivers goes to this supplier's account" xml:space="preserve"><value>تُسجل فاتورة كل حالة يسلمها المعمل في حساب هذا المورد</value></data>
+  <data name="Raise the lab's supplier bill for {0}?" xml:space="preserve"><value>هل تصدر فاتورة المورد الخاصة بالمعمل عن {0}؟</value></data>
 </root>

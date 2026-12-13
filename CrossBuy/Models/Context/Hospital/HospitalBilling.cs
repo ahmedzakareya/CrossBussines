@@ -77,6 +77,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? FxDifferenceAccountId { get; set; }
 		/// H143: the hospital's debt to patients for deposits taken and not yet used or refunded (a liability).
 		public int? PatientDepositAccountId { get; set; }
+		/// Dental phase 0a: the expense account a dental lab's bill is charged to.
+		public int? DentalLabExpenseAccountId { get; set; }
 		public DateTime? UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}

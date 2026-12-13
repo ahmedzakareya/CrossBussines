@@ -1,0 +1,21 @@
+{"unit": "dental-p0a-lab-billing", "strings": {
+ "Choose a supplier of this company": {"ar": "اختر موردًا من موردي هذه الشركة", "en": "Choose a supplier of this company", "fr": "Choisissez un fournisseur de cette société"},
+ "This lab case is already billed": {"ar": "صدرت فاتورة المعمل لهذه الحالة من قبل", "en": "This lab case is already billed", "fr": "Ce cas de laboratoire est déjà facturé"},
+ "A lab case is billed once the lab's work is received": {"ar": "تصدر فاتورة المعمل بعد استلام العمل منه", "en": "A lab case is billed once the lab's work is received", "fr": "Un cas de laboratoire est facturé une fois le travail reçu"},
+ "This lab case has no cost to bill": {"ar": "لا تكلفة مسجلة لهذه الحالة حتى تصدر فاتورتها", "en": "This lab case has no cost to bill", "fr": "Ce cas n'a aucun coût à facturer"},
+ "Link the lab to a supplier first": {"ar": "اربط المعمل بمورد أولًا", "en": "Link the lab to a supplier first", "fr": "Liez d'abord le laboratoire à un fournisseur"},
+ "Map the dental lab expense account in billing settings": {"ar": "حدد حساب مصروف معامل الأسنان في إعدادات الفوترة", "en": "Map the dental lab expense account in billing settings", "fr": "Associez le compte de charges des laboratoires dentaires dans les paramètres de facturation"},
+ "The lab's bill was refused: {0}": {"ar": "رُفضت فاتورة المعمل: {0}", "en": "The lab's bill was refused: {0}", "fr": "La facture du laboratoire a été refusée : {0}"},
+ "Dental lab work": {"ar": "أعمال معامل الأسنان", "en": "Dental lab work", "fr": "Travaux de laboratoire dentaire"},
+ "What dental labs charge for the work they deliver; each received case becomes the lab's supplier bill": {"ar": "ما تتقاضاه معامل الأسنان عن الأعمال التي تسلمها؛ كل حالة مستلمة تصبح فاتورة مورد على المعمل", "en": "What dental labs charge for the work they deliver; each received case becomes the lab's supplier bill", "fr": "Ce que facturent les laboratoires dentaires pour le travail livré ; chaque cas reçu devient une facture fournisseur"},
+ "Save the billing settings?": {"ar": "هل تحفظ إعدادات الفوترة؟", "en": "Save the billing settings?", "fr": "Enregistrer les paramètres de facturation ?"},
+ "Received, not billed": {"ar": "مستلمة ولم تصدر فاتورتها", "en": "Received, not billed", "fr": "Reçus, non facturés"},
+ "Work the labs delivered that is not yet in payables or the ledger. Link each lab to its supplier and map the dental lab account in billing settings, then bill each case.": {"ar": "أعمال سلمتها المعامل ولم تدخل بعد في حسابات الموردين ولا في دفتر الأستاذ. اربط كل معمل بمورده، وحدد حساب معامل الأسنان في إعدادات الفوترة، ثم أصدر فاتورة كل حالة.", "en": "Work the labs delivered that is not yet in payables or the ledger. Link each lab to its supplier and map the dental lab account in billing settings, then bill each case.", "fr": "Travaux livrés par les laboratoires qui ne figurent pas encore dans les fournisseurs ni au grand livre. Liez chaque laboratoire à son fournisseur, associez le compte dans les paramètres de facturation, puis facturez chaque cas."},
+ "The lab's supplier bill": {"ar": "فاتورة المورد الخاصة بالمعمل", "en": "The lab's supplier bill", "fr": "La facture fournisseur du laboratoire"},
+ "Not billed": {"ar": "لم تصدر فاتورته", "en": "Not billed", "fr": "Non facturé"},
+ "Bill the lab": {"ar": "أصدر فاتورة المعمل", "en": "Bill the lab", "fr": "Facturer le laboratoire"},
+ "No supplier": {"ar": "بلا مورد", "en": "No supplier", "fr": "Sans fournisseur"},
+ "Supplier": {"ar": "المورد", "en": "Supplier", "fr": "Fournisseur"},
+ "The lab's bill for each case it delivers goes to this supplier's account": {"ar": "تُسجل فاتورة كل حالة يسلمها المعمل في حساب هذا المورد", "en": "The lab's bill for each case it delivers goes to this supplier's account", "fr": "La facture de chaque cas livré va au compte de ce fournisseur"},
+ "Raise the lab's supplier bill for {0}?": {"ar": "هل تصدر فاتورة المورد الخاصة بالمعمل عن {0}؟", "en": "Raise the lab's supplier bill for {0}?", "fr": "Établir la facture fournisseur du laboratoire pour {0} ?"}
+}}

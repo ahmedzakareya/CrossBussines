@@ -118,6 +118,8 @@ namespace CrossBuy.Controllers
 			ViewBag.CanConsult = await _access.CanAsync(ctx, HospitalActions.Consult, null, ct);
 			ViewBag.CanMove = ViewBag.CanConsult == true || await _access.CanAsync(ctx, HospitalActions.Book, null, ct);
 			ViewBag.CanManage = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
+			ViewBag.CanBill = ViewBag.CanManage == true || await _access.CanAsync(ctx, HospitalActions.Bill, null, ct);   // dental phase 0a
+			if (ViewBag.CanManage == true) ViewBag.Vendors = await PracticeSvc.LabVendorsAsync(ctx, ct);
 			return View(await PracticeSvc.CasesAsync(ctx, DateTime.Now, ct));
 		}
 
@@ -144,6 +146,16 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
 			return Result(await PracticeSvc.MoveCaseAsync(ctx, id, input.To, input.Fault, input.Reason, DateTime.UtcNow, ct, input.Disinfectant, input.Qc, ctx.EmployeeId));
+		}
+
+		/// Dental phase 0a: bill a received case whose lab was not linked (or the account not mapped) when it arrived.
+		/// `read` at the door; the service asks `bill` or `manage`.
+		[HttpPost("Dental/LabCase/{id:int}/Bill"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		public async Task<IActionResult> DentalBillCase(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await PracticeSvc.BillCaseAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
 		// ---------------- recall & sterilisation ----------------

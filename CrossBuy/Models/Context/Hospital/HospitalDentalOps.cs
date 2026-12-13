@@ -72,6 +72,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public string NameEn { get; set; } = "";
 		public string? Phone { get; set; }
 		public bool IsActive { get; set; } = true;
+		/// Dental phase 0a: the supplier record the lab bills as; null = its cases are received but not billed.
+		public int? VendorId { get; set; }
 	}
 
 	public class HospitalDentalLabCase
@@ -100,6 +102,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public byte Remakes { get; set; }
 		/// What the lab charges, in the facility's currency.
 		public decimal Cost { get; set; }
+		/// Dental phase 0a: the supplier bill raised when the work was received (set once).
+		public int? PurchaseInvoiceId { get; set; }
 		public DateTime CreatedAt { get; set; }
 		public int? CreatedByEmployeeId { get; set; }
 		/// H187: the impression (digital scan / conventional), its disinfection before it last left, and the check of the
