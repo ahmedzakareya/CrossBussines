@@ -62,10 +62,10 @@ BEGIN
  IF EXISTS(SELECT 1 FROM deleted d JOIN dbo.JournalEntries e ON e.ID=d.JournalEntryId WHERE e.Status IN('Posted','Reversed')
    AND NOT EXISTS(SELECT 1 FROM inserted i WHERE i.ID=d.ID))
   THROW 51701,'A line of a posted journal entry cannot be deleted. Correct it with a reversing entry.',1;
- -- UPDATE of anything but the descriptions on a posted entry's line
- IF EXISTS(SELECT d.ID,d.JournalEntryId,d.LineNo,d.AccountId,d.Debit,d.Credit,d.CostCenterId,d.ProjectId,d.EmployeeId,d.CurrencyId,d.ForeignAmount,d.ExchangeRate
+ -- UPDATE of anything but the descriptions on a posted entry's line (every column bracketed: LineNo is a reserved word)
+ IF EXISTS(SELECT d.[ID],d.[JournalEntryId],d.[LineNo],d.[AccountId],d.[Debit],d.[Credit],d.[CostCenterId],d.[ProjectId],d.[EmployeeId],d.[CurrencyId],d.[ForeignAmount],d.[ExchangeRate]
    FROM deleted d JOIN dbo.JournalEntries e ON e.ID=d.JournalEntryId WHERE e.Status IN('Posted','Reversed') AND EXISTS(SELECT 1 FROM inserted i WHERE i.ID=d.ID)
-   EXCEPT SELECT i.ID,i.JournalEntryId,i.LineNo,i.AccountId,i.Debit,i.Credit,i.CostCenterId,i.ProjectId,i.EmployeeId,i.CurrencyId,i.ForeignAmount,i.ExchangeRate FROM inserted i)
+   EXCEPT SELECT i.[ID],i.[JournalEntryId],i.[LineNo],i.[AccountId],i.[Debit],i.[Credit],i.[CostCenterId],i.[ProjectId],i.[EmployeeId],i.[CurrencyId],i.[ForeignAmount],i.[ExchangeRate] FROM inserted i)
   THROW 51702,'A line of a posted journal entry cannot be changed. Correct it with a reversing entry.',1;
  -- INSERT of a new line into a posted entry (lines are written while the entry is still a draft)
  IF EXISTS(SELECT 1 FROM inserted i JOIN dbo.JournalEntries e ON e.ID=i.JournalEntryId WHERE e.Status IN('Posted','Reversed')
