@@ -11141,4 +11141,31 @@
   <data name="Take my request back" xml:space="preserve"><value>استرداد طلبي</value></data>
   <data name="Take this discount request back?" xml:space="preserve"><value>هل تسترد طلب الخصم هذا؟</value></data>
   <data name="Only the one who asked takes the request back" xml:space="preserve"><value>لا يسترد الطلب إلا من قدّمه</value></data>
+  <data name="Dental indicators" xml:space="preserve"><value>مؤشرات الأسنان</value></data>
+  <data name="Production" xml:space="preserve"><value>الإنتاج</value></data>
+  <data name="Billed of it" xml:space="preserve"><value>المفوتر منه</value></data>
+  <data name="Paid toward plans" xml:space="preserve"><value>المدفوع للخطط</value></data>
+  <data name="Chair utilisation" xml:space="preserve"><value>إشغال الكراسي</value></data>
+  <data name="Case acceptance" xml:space="preserve"><value>قبول الخطط</value></data>
+  <data name="Accepted value" xml:space="preserve"><value>قيمة المقبول</value></data>
+  <data name="Recall booked" xml:space="preserve"><value>المستدعَون المحجوزون</value></data>
+  <data name="By dentist" xml:space="preserve"><value>حسب الطبيب</value></data>
+  <data name="By chair" xml:space="preserve"><value>حسب الكرسي</value></data>
+  <data name="No chairs yet." xml:space="preserve"><value>لا توجد كراسٍ بعد.</value></data>
+  <data name="No dental work in this period." xml:space="preserve"><value>لا يوجد عمل أسنان في هذه الفترة.</value></data>
+  <data name="No dentist named" xml:space="preserve"><value>دون طبيب محدد</value></data>
+  <data name="Production is the work completed, at the fee charged." xml:space="preserve"><value>الإنتاج هو العمل المنجز بالسعر المحصَّل.</value></data>
+  <data name="Booked time over 8 hours a day, on the days the clinic worked." xml:space="preserve"><value>الوقت المحجوز من 8 ساعات يوميًا، في أيام عمل العيادة.</value></data>
+  <data name="deposits and instalments, less refunds" xml:space="preserve"><value>العربون والأقساط، بعد خصم المرتجع</value></data>
+  <data name="discounts given {0}" xml:space="preserve"><value>خصومات ممنوحة {0}</value></data>
+  <data name="no discount given" xml:space="preserve"><value>لا خصومات ممنوحة</value></data>
+  <data name="{0} accepted · {1} declined" xml:space="preserve"><value>{0} مقبولة · {1} مرفوضة</value></data>
+  <data name="{0} booked on {1} chairs over {2} days" xml:space="preserve"><value>{0} محجوزة على {1} كراسٍ خلال {2} أيام</value></data>
+  <data name="{0} missed of {1} visits due" xml:space="preserve"><value>{0} غياب من {1} زيارة مستحقة</value></data>
+  <data name="{0} of {1} proposed" xml:space="preserve"><value>{0} من {1} معروضة</value></data>
+  <data name="{0} preventive visits done · {1} overdue" xml:space="preserve"><value>{0} زيارة وقائية منجزة · {1} متأخرة</value></data>
+  <data name="{0} procedures for {1} patients" xml:space="preserve"><value>{0} إجراء لـ {1} مريض</value></data>
+  <data name="How the figures are counted: production is the plan work completed in the period, after any plan discount. A missed or cancelled visit does not count as chair time. No-show counts only the visits that fell due. Case acceptance counts the phases the patients decided in the period. Recall booked is the share of recalls due within a month that already have a booking." xml:space="preserve"><value>طريقة الحساب: الإنتاج هو عمل الخطط المنجز في الفترة بعد أي خصم على الخطة. الزيارة الفائتة أو الملغاة لا تُحتسب من وقت الكرسي. نسبة الغياب تُحسب من الزيارات التي حلّ موعدها فقط. قبول الخطط يحتسب المراحل التي قرّرها المرضى في الفترة. المستدعَون المحجوزون هم نسبة من يحلّ موعد استدعائهم خلال شهر ولديهم حجز بالفعل.</value></data>
+  <data name="Missed visits" xml:space="preserve"><value>زيارات فائتة</value></data>
+  <data name="from {0} to {1}" xml:space="preserve"><value>من {0} إلى {1}</value></data>
 </root>

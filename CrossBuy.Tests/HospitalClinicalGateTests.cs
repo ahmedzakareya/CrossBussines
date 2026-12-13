@@ -70,7 +70,7 @@ namespace CrossBuy.Tests
 			var a = Access(host);
 			foreach (var desk in new[] { "FrontDesk", "FrontDeskPatient", "FrontDeskSearch", "Patient", "Bills", "Cashier", "IntakeWhere" })
 				Assert.True(await Passes(a, Ctx(20), desk), desk);
-			foreach (var clinical in new[] { "Consult", "Pharmacy", "Records", "Antenatal", "DentalChart", "Compounding", "PharmacyIndicators", "CanvasSheet" })
+			foreach (var clinical in new[] { "Consult", "Pharmacy", "Records", "Antenatal", "DentalChart", "Compounding", "PharmacyIndicators", "CanvasSheet", "DentalIndicators" })
 			{
 				Assert.False(await Passes(a, Ctx(20), clinical), clinical);
 				Assert.True(await Passes(a, Ctx(21), clinical), "staff: " + clinical);

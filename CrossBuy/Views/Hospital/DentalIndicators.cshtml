@@ -1,0 +1,162 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@model HospitalDentalKpis
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    Dental phase 3 — the dental practice's indicators over a chosen period: production, payments toward plans, chair
+    utilisation, no-shows, recall and case acceptance; then per dentist and per chair. Every figure is
+    HospitalDentalKpiService's; the page only lays them out.
+*@
+@{
+    Layout = "~/Views/Shared/_LayoutHospital.cshtml";
+    ViewData["Title"] = T["Dental indicators"].Value;
+    var currency = ViewBag.Currency as HospitalCurrency;
+    string M(decimal v) => currency == null ? v.ToString("N2") : currency.Format(v);
+    string P(int? p) => p == null ? "—" : p + "%";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Hours(int minutes) => string.Format(T["{0} h"].Value, (minutes / 60m).ToString("0.#", inv));
+    var tiles = new (string Label, string Value, string Note, string Icon, bool Alert)[] {
+        (T["Production"].Value, M(Model.Production), string.Format(T["{0} procedures for {1} patients"].Value, Model.Procedures, Model.Patients), "ki-chart-line-up", false),
+        (T["Billed of it"].Value, M(Model.Billed), Model.DiscountGiven > 0 ? string.Format(T["discounts given {0}"].Value, M(Model.DiscountGiven)) : T["no discount given"].Value, "ki-bill", false),
+        (T["Paid toward plans"].Value, M(Model.Collected), T["deposits and instalments, less refunds"].Value, "ki-wallet", false),
+        (T["Chair utilisation"].Value, P(Model.UtilisationPct), string.Format(T["{0} booked on {1} chairs over {2} days"].Value, Hours(Model.BookedMinutes), Model.Chairs, Model.OpenDays), "ki-time", Model.UtilisationPct is < 50),
+        (T["No-show"].Value, P(Model.NoShowPct), string.Format(T["{0} missed of {1} visits due"].Value, Model.NoShows, Model.Due), "ki-user-tick", Model.NoShowPct is > 15),
+        (T["Case acceptance"].Value, P(Model.AcceptancePct), string.Format(T["{0} accepted · {1} declined"].Value, Model.Accepted, Model.Declined), "ki-check-circle", false),
+        (T["Accepted value"].Value, P(Model.AcceptedValuePct), string.Format(T["{0} of {1} proposed"].Value, M(Model.AcceptedValue), M(Model.ProposedValue)), "ki-price-tag", false),
+        (T["Recall booked"].Value, P(Model.RecallBookedPct), string.Format(T["{0} preventive visits done · {1} overdue"].Value, Model.PreventiveDone, Model.RecallOverdue), "ki-notification-on", Model.RecallOverdue > 0) };
+}
+<link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T["Dental indicators"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item"><a href="@Url.Action("Dental")" class="text-muted text-hover-primary">@T["Dentistry"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-400 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><span>@Html.Raw(string.Format(System.Net.WebUtility.HtmlEncode(T["from {0} to {1}"].Value), "<bdi dir=\"ltr\" class=\"hp-num\">" + Model.FromLocal.ToString("yyyy-MM-dd", inv) + "</bdi>", "<bdi dir=\"ltr\" class=\"hp-num\">" + Model.ToLocal.ToString("yyyy-MM-dd", inv) + "</bdi>"))</span></li>
+            </ul>
+        </div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <div class="w-175px"><select class="form-select form-select-solid form-select-sm" data-control="select2" data-hide-search="true" id="f_days" aria-label="@T["Period"]">
+                @foreach (var d in HospitalDentalKpiRules.Periods) { <option value="@d" selected="@(d == Model.Days)">@string.Format(T["Last {0} days"].Value, d)</option> }
+            </select></div>
+            <a href="@Url.Action("Dental")" class="btn btn-sm btn-light btn-active-light-primary"><i class="ki-outline ki-calendar fs-4"></i>@T["Chair schedule"]</a>
+            <a href="@Url.Action("DentalPlans")" class="btn btn-sm btn-light btn-active-light-primary"><i class="ki-outline ki-questionnaire-tablet fs-4"></i>@T["Treatment plans"]</a>
+        </div>
+    </div></div>
+
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        <div class="row g-5 g-xl-8 mb-5">
+            @foreach (var s in tiles)
+            {
+                <div class="col-sm-6 col-xl-3">
+                    <div class="card card-flush h-100">
+                        <div class="card-body d-flex flex-column justify-content-between pt-6 pb-0 px-6">
+                            <div class="symbol symbol-45px mb-5"><span class="symbol-label bg-light-@(s.Alert ? "danger" : "primary")"><i class="ki-outline @s.Icon fs-2x text-@(s.Alert ? "danger" : "primary")"></i></span></div>
+                            <div class="d-flex flex-column">
+                                <span class="fs-2hx fw-bold text-@(s.Alert ? "danger" : "gray-900") lh-1 ls-n2 hp-num" dir="ltr">@s.Value</span>
+                                <span class="text-gray-500 pt-2 fw-semibold fs-6">@s.Label</span>
+                            </div>
+                        </div>
+                        <div class="card-body d-flex align-items-end pt-3 pb-6 px-6">
+                            <div class="d-flex fs-7 fw-semibold align-items-center text-gray-500"><div class="bullet w-8px h-6px rounded-2 bg-@(s.Alert ? "danger" : "primary") me-3 flex-shrink-0"></div><bdi>@s.Note</bdi></div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="row g-5 g-xl-8 mb-5">
+            <div class="col-12">
+                <div class="card card-flush h-100">
+                    <div class="card-header pt-5">
+                        <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["By dentist"]</span>
+                            <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Production is the work completed, at the fee charged."]</span></h3>
+                    </div>
+                    <div class="card-body pt-2">
+                        @if (Model.Dentists.Count == 0)
+                        {
+                            <div class="text-center text-muted fs-6 py-10">@T["No dental work in this period."]</div>
+                        }
+                        else
+                        {
+                            <div class="table-responsive"><table class="table align-middle gs-0 gy-3 mb-0">
+                                <thead><tr class="fw-bold text-muted bg-light">
+                                    <th class="ps-4 min-w-200px rounded-start">@T["Dentist"]</th><th class="text-end">@T["Production"]</th><th class="text-end">@T["Procedures"]</th><th class="text-end">@T["Patients"]</th><th class="text-end">@T["Visits"]</th><th class="text-end">@T["No-show"]</th><th class="text-end pe-4 rounded-end">@T["Case acceptance"]</th>
+                                </tr></thead>
+                                <tbody>
+                                    @foreach (var d in Model.Dentists)
+                                    {
+                                        <tr>
+                                            <td class="ps-4">
+                                                @if (d.DentistId == null) { <span class="text-muted fs-7">@T["No dentist named"]</span> }
+                                                else
+                                                {
+                                                    <div class="d-flex align-items-center gap-3"><div class="symbol symbol-35px symbol-circle flex-shrink-0">@if (d.Photo != null) {<img src="@d.Photo" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(d.NameEn)" />} else {<span class="symbol-label fw-bold fs-7 hp-initials">@HospitalUi.Initials(d.NameEn)</span>}</div>
+                                                        <span class="text-gray-800 fw-bold fs-6">@DisplayName.Of(d.Name, d.NameEn)</span></div>
+                                                }
+                                            </td>
+                                            <td class="text-end fw-bold text-gray-900 hp-num" dir="ltr">@M(d.Production)</td>
+                                            <td class="text-end hp-num">@d.Procedures</td>
+                                            <td class="text-end hp-num">@d.Patients</td>
+                                            <td class="text-end hp-num">@d.Visits</td>
+                                            <td class="text-end"><span class="badge badge-light@(d.NoShowPct is > 15 ? "-danger" : "") hp-num" dir="ltr">@P(d.NoShowPct)</span> <span class="text-muted fs-8 hp-num">(@d.NoShows)</span></td>
+                                            <td class="text-end pe-4"><span class="badge badge-light-primary hp-num" dir="ltr">@P(d.AcceptancePct)</span> <span class="text-muted fs-8 hp-num" dir="ltr">(@d.Accepted/@(d.Accepted + d.Declined))</span></td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table></div>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="card card-flush h-100">
+                    <div class="card-header pt-5">
+                        <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["By chair"]</span>
+                            <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Booked time over 8 hours a day, on the days the clinic worked."]</span></h3>
+                    </div>
+                    <div class="card-body pt-4"><div class="row g-6">
+                        @if (Model.ChairRows.Count == 0)
+                        {
+                            <div class="col-12 text-center text-muted fs-6 py-10">@T["No chairs yet."]</div>
+                        }
+                        @foreach (var c in Model.ChairRows)
+                        {
+                            <div class="col-md-6 col-xl-4">
+                                <div class="d-flex flex-stack mb-2">
+                                    <span class="text-gray-800 fw-bold fs-6">@DisplayName.Of(c.Name, c.NameEn)</span>
+                                    <span class="fw-bold fs-6 hp-num" dir="ltr">@P(c.UtilisationPct)</span>
+                                </div>
+                                <div class="progress h-6px bg-light-primary"><div class="progress-bar bg-primary" role="progressbar" style="width:@((c.UtilisationPct ?? 0).ToString(inv))%"></div></div>
+                                <div class="d-flex flex-wrap gap-3 text-muted fs-8 fw-semibold mt-2">
+                                    <span>@T["Production"]: <span class="hp-num" dir="ltr">@M(c.Production)</span></span>
+                                    <span>@T["Visits"]: <span class="hp-num">@c.Visits</span></span>
+                                    <span>@Hours(c.BookedMinutes)</span>
+                                    @if (c.NoShows > 0) { <span class="text-danger">@T["Missed visits"]: <span class="hp-num">@c.NoShows</span></span> }
+                                </div>
+                            </div>
+                        }
+                    </div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5 mb-5">
+            <i class="ki-outline ki-information-5 fs-2tx text-primary me-4"></i>
+            <div class="fs-7 text-gray-700 fw-semibold">
+                @T["How the figures are counted: production is the plan work completed in the period, after any plan discount. A missed or cancelled visit does not count as chair time. No-show counts only the visits that fell due. Case acceptance counts the phases the patients decided in the period. Recall booked is the share of recalls due within a month that already have a booking."]
+            </div>
+        </div>
+    </div></div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var days = document.getElementById('f_days');
+            CB.onSelectChange(days, function () { location.href = @Json.Serialize(Url.Action("DentalIndicators")) + '?days=' + days.value; });
+        })();
+    </script>
+}

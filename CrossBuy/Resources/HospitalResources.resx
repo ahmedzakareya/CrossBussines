@@ -10988,4 +10988,31 @@
   <data name="Take my request back" xml:space="preserve"><value>Take my request back</value></data>
   <data name="Take this discount request back?" xml:space="preserve"><value>Take this discount request back?</value></data>
   <data name="Only the one who asked takes the request back" xml:space="preserve"><value>Only the one who asked takes the request back</value></data>
+  <data name="Dental indicators" xml:space="preserve"><value>Dental indicators</value></data>
+  <data name="Production" xml:space="preserve"><value>Production</value></data>
+  <data name="Billed of it" xml:space="preserve"><value>Billed of it</value></data>
+  <data name="Paid toward plans" xml:space="preserve"><value>Paid toward plans</value></data>
+  <data name="Chair utilisation" xml:space="preserve"><value>Chair utilisation</value></data>
+  <data name="Case acceptance" xml:space="preserve"><value>Case acceptance</value></data>
+  <data name="Accepted value" xml:space="preserve"><value>Accepted value</value></data>
+  <data name="Recall booked" xml:space="preserve"><value>Recall booked</value></data>
+  <data name="By dentist" xml:space="preserve"><value>By dentist</value></data>
+  <data name="By chair" xml:space="preserve"><value>By chair</value></data>
+  <data name="No chairs yet." xml:space="preserve"><value>No chairs yet.</value></data>
+  <data name="No dental work in this period." xml:space="preserve"><value>No dental work in this period.</value></data>
+  <data name="No dentist named" xml:space="preserve"><value>No dentist named</value></data>
+  <data name="Production is the work completed, at the fee charged." xml:space="preserve"><value>Production is the work completed, at the fee charged.</value></data>
+  <data name="Booked time over 8 hours a day, on the days the clinic worked." xml:space="preserve"><value>Booked time over 8 hours a day, on the days the clinic worked.</value></data>
+  <data name="deposits and instalments, less refunds" xml:space="preserve"><value>deposits and instalments, less refunds</value></data>
+  <data name="discounts given {0}" xml:space="preserve"><value>discounts given {0}</value></data>
+  <data name="no discount given" xml:space="preserve"><value>no discount given</value></data>
+  <data name="{0} accepted · {1} declined" xml:space="preserve"><value>{0} accepted · {1} declined</value></data>
+  <data name="{0} booked on {1} chairs over {2} days" xml:space="preserve"><value>{0} booked on {1} chairs over {2} days</value></data>
+  <data name="{0} missed of {1} visits due" xml:space="preserve"><value>{0} missed of {1} visits due</value></data>
+  <data name="{0} of {1} proposed" xml:space="preserve"><value>{0} of {1} proposed</value></data>
+  <data name="{0} preventive visits done · {1} overdue" xml:space="preserve"><value>{0} preventive visits done · {1} overdue</value></data>
+  <data name="{0} procedures for {1} patients" xml:space="preserve"><value>{0} procedures for {1} patients</value></data>
+  <data name="How the figures are counted: production is the plan work completed in the period, after any plan discount. A missed or cancelled visit does not count as chair time. No-show counts only the visits that fell due. Case acceptance counts the phases the patients decided in the period. Recall booked is the share of recalls due within a month that already have a booking." xml:space="preserve"><value>How the figures are counted: production is the plan work completed in the period, after any plan discount. A missed or cancelled visit does not count as chair time. No-show counts only the visits that fell due. Case acceptance counts the phases the patients decided in the period. Recall booked is the share of recalls due within a month that already have a booking.</value></data>
+  <data name="Missed visits" xml:space="preserve"><value>Missed visits</value></data>
+  <data name="from {0} to {1}" xml:space="preserve"><value>from {0} to {1}</value></data>
 </root>

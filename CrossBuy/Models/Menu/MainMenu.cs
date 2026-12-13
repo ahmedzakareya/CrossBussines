@@ -650,6 +650,7 @@
 			new() { LabelAr = "الأسنان", LabelEn = "Dentistry", Icon = "ki-outline ki-emoji-happy", Items = new()
 			{
 				new() { LabelAr = "جدول الكراسي", LabelEn = "Chair schedule", Action = "Dental", Controller = "Hospital" },
+				new() { LabelAr = "مؤشرات الأسنان", LabelEn = "Dental indicators", Action = "DentalIndicators", Controller = "Hospital" },   // dental phase 3
 				new() { LabelAr = "مخطط الأسنان واللثة", LabelEn = "Dental & perio chart", Action = "DentalChart", Controller = "Hospital" },
 				new() { LabelAr = "خطط العلاج", LabelEn = "Treatment plans", Action = "DentalPlans", Controller = "Hospital" },
 				new() { LabelAr = "معمل التركيبات", LabelEn = "Dental lab cases", Action = "DentalLab", Controller = "Hospital" },
