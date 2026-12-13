@@ -1,0 +1,160 @@
+{
+ "unit": "GAP-1 - the built-in DICOM image viewer on the imaging order, one tile per series",
+ "strings": {
+  "Image viewer": {
+   "ar": "عارض الصور الطبية",
+   "en": "Image viewer",
+   "fr": "Visionneuse d'images"
+  },
+  "Window / level": {
+   "ar": "التباين والسطوع",
+   "en": "Window / level",
+   "fr": "Fenêtre / niveau"
+  },
+  "Move the image": {
+   "ar": "تحريك الصورة",
+   "en": "Move the image",
+   "fr": "Déplacer l'image"
+  },
+  "Zoom": {
+   "ar": "تكبير",
+   "en": "Zoom",
+   "fr": "Zoom"
+  },
+  "Measure": {
+   "ar": "قياس",
+   "en": "Measure",
+   "fr": "Mesurer"
+  },
+  "Invert": {
+   "ar": "عكس الألوان",
+   "en": "Invert",
+   "fr": "Inverser"
+  },
+  "Fit to screen": {
+   "ar": "ملاءمة الشاشة",
+   "en": "Fit to screen",
+   "fr": "Ajuster à l'écran"
+  },
+  "Clear measurements": {
+   "ar": "مسح القياسات",
+   "en": "Clear measurements",
+   "fr": "Effacer les mesures"
+  },
+  "Reset": {
+   "ar": "إعادة الضبط",
+   "en": "Reset",
+   "fr": "Réinitialiser"
+  },
+  "Previous image": {
+   "ar": "الصورة السابقة",
+   "en": "Previous image",
+   "fr": "Image précédente"
+  },
+  "Next image": {
+   "ar": "الصورة التالية",
+   "en": "Next image",
+   "fr": "Image suivante"
+  },
+  "images in the series": {
+   "ar": "صورة",
+   "en": "images",
+   "fr": "images"
+  },
+  "Image": {
+   "ar": "الصورة",
+   "en": "Image",
+   "fr": "Image"
+  },
+  "Pixel": {
+   "ar": "البكسل",
+   "en": "Pixel",
+   "fr": "Pixel"
+  },
+  "No pixel size: lengths in pixels": {
+   "ar": "لا يوجد حجم للبكسل: الأطوال بالبكسل",
+   "en": "No pixel size: lengths in pixels",
+   "fr": "Pas de taille de pixel : longueurs en pixels"
+  },
+  "Loading the images…": {
+   "ar": "جارٍ تحميل الصور…",
+   "en": "Loading the images…",
+   "fr": "Chargement des images…"
+  },
+  "This file could not be read as a DICOM image": {
+   "ar": "تعذّرت قراءة هذا الملف كصورة DICOM",
+   "en": "This file could not be read as a DICOM image",
+   "fr": "Ce fichier n'a pas pu être lu comme image DICOM"
+  },
+  "This DICOM file holds no image": {
+   "ar": "ملف DICOM هذا لا يحتوي على صورة",
+   "en": "This DICOM file holds no image",
+   "fr": "Ce fichier DICOM ne contient aucune image"
+  },
+  "This compression is not read by the built-in viewer yet": {
+   "ar": "العارض المدمج لا يقرأ هذا النوع من الضغط بعد",
+   "en": "This compression is not read by the built-in viewer yet",
+   "fr": "Cette compression n'est pas encore lue par la visionneuse intégrée"
+  },
+  "Window from the file": {
+   "ar": "الضبط المحفوظ في الملف",
+   "en": "Window from the file",
+   "fr": "Fenêtre du fichier"
+  },
+  "Lung": {
+   "ar": "الرئة",
+   "en": "Lung",
+   "fr": "Poumon"
+  },
+  "Soft tissue": {
+   "ar": "الأنسجة الرخوة",
+   "en": "Soft tissue",
+   "fr": "Tissus mous"
+  },
+  "Bone": {
+   "ar": "العظام",
+   "en": "Bone",
+   "fr": "Os"
+  },
+  "Brain": {
+   "ar": "الدماغ",
+   "en": "Brain",
+   "fr": "Cerveau"
+  },
+  "Open in the image viewer": {
+   "ar": "فتح في عارض الصور",
+   "en": "Open in the image viewer",
+   "fr": "Ouvrir dans la visionneuse"
+  },
+  "DICOM up to 60 MB, or JPEG, PNG or WebP up to 15 MB; click an image to read it in the viewer": {
+   "ar": "ملفات DICOM حتى 60 ميجابايت، أو صور بصيغة JPEG أو PNG أو WebP حتى 15 ميجابايت؛ اضغط على الصورة لقراءتها في العارض",
+   "en": "DICOM up to 60 MB, or JPEG, PNG or WebP up to 15 MB; click an image to read it in the viewer",
+   "fr": "DICOM jusqu'à 60 Mo, ou JPEG, PNG ou WebP jusqu'à 15 Mo ; cliquez sur une image pour la lire dans la visionneuse"
+  },
+  "Only JPEG, PNG, WebP or DICOM images are attached": {
+   "ar": "تُرفق صور JPEG أو PNG أو WebP أو ملفات DICOM فقط",
+   "en": "Only JPEG, PNG, WebP or DICOM images are attached",
+   "fr": "Seules les images JPEG, PNG, WebP ou DICOM sont jointes"
+  },
+  "A DICOM file is up to 60 MB": {
+   "ar": "الحد الأقصى لملف DICOM هو 60 ميجابايت",
+   "en": "A DICOM file is up to 60 MB",
+   "fr": "Un fichier DICOM fait au plus 60 Mo"
+  },
+  "DICOM study - view it at the hospital": {
+   "ar": "صور أشعة طبية (DICOM) — تُعرض في المستشفى",
+   "en": "DICOM study — view it at the hospital",
+   "fr": "Examen DICOM — à consulter à l'hôpital"
+  },
+  "Remove the series": {
+   "ar": "حذف السلسلة",
+   "en": "Remove the series",
+   "fr": "Retirer la série"
+  },
+  "Remove this series ({0} images) from the exam?": {
+   "ar": "حذف هذه السلسلة ({0} صورة) من الفحص؟",
+   "en": "Remove this series ({0} images) from the exam?",
+   "fr": "Retirer cette série ({0} images) de l'examen ?"
+  }
+ }
+}

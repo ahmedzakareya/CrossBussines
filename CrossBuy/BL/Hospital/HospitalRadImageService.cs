@@ -17,12 +17,32 @@ namespace CrossBuy.BL.Hospital
 	// (or their family's) orders that the doctor released to the portal.
 	// ==========================================================================================
 
-	public sealed record HospitalRadImageRow(int Id, int RadOrderId, string FileName, string? Caption, DateTime UploadedAt);
+	public sealed record HospitalRadImageRow(int Id, int RadOrderId, string FileName, string? Caption, DateTime UploadedAt, string ContentType = "image/jpeg",
+		string? SeriesUid = null, string? Series = null, string? Modality = null, int? Instance = null)
+	{
+		/// GAP-1: a DICOM file is read by the built-in viewer, never by an <img>.
+		public bool IsDicom => ContentType == HospitalRadImageRules.Dicom;
+	}
+
+	/// GAP-1b: what the order shows as one tile - a DICOM series (all its files, in their order), or one picture.
+	public sealed record HospitalRadImageGroup(string Key, string Title, string? Modality, IReadOnlyList<HospitalRadImageRow> Files)
+	{
+		public HospitalRadImageRow First => Files[0];
+		/// The file whose picture stands for the series: the middle one, as a radiologist would pick.
+		public HospitalRadImageRow Middle => Files[Files.Count / 2];
+		public bool IsDicom => First.IsDicom;
+	}
+
+	/// GAP-1b: the header facts a DICOM file is filed by. Frames > 1 is a multi-frame file (a cine, a tomosynthesis).
+	public sealed record HospitalDicomHeader(string? SeriesUid, string? Series, string? Modality, int? Instance, int Frames);
 
 	public static class HospitalRadImageRules
 	{
 		public const int MaxBytes = 15 * 1024 * 1024;
-		public static readonly IReadOnlyList<string> Types = new[] { "image/jpeg", "image/png", "image/webp" };
+		/// GAP-1: a DICOM file (one image, or a multi-frame study) is larger than a picture: up to 60 MB.
+		public const int DicomMaxBytes = 60 * 1024 * 1024;
+		public const string Dicom = "application/dicom";
+		public static readonly IReadOnlyList<string> Types = new[] { "image/jpeg", "image/png", "image/webp", Dicom };
 
 		/// The type the bytes really are (their signature), or null — never the browser's word for it.
 		public static string? Sniff(ReadOnlySpan<byte> head)
@@ -30,6 +50,8 @@ namespace CrossBuy.BL.Hospital
 			if (head.Length >= 3 && head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF) return "image/jpeg";
 			if (head.Length >= 8 && head[0] == 0x89 && head[1] == 0x50 && head[2] == 0x4E && head[3] == 0x47 && head[4] == 0x0D && head[5] == 0x0A && head[6] == 0x1A && head[7] == 0x0A) return "image/png";
 			if (head.Length >= 12 && head[0] == 'R' && head[1] == 'I' && head[2] == 'F' && head[3] == 'F' && head[8] == 'W' && head[9] == 'E' && head[10] == 'B' && head[11] == 'P') return "image/webp";
+			// GAP-1: a DICOM Part 10 file - a 128-byte preamble, then "DICM"
+			if (head.Length >= 132 && head[128] == 'D' && head[129] == 'I' && head[130] == 'C' && head[131] == 'M') return Dicom;
 			return null;
 		}
 
@@ -38,12 +60,46 @@ namespace CrossBuy.BL.Hospital
 		public static string? UploadRefusal(string orderStatus, long size, string? sniffed)
 		{
 			if (orderStatus == HospitalRadStatus.Signed) return "A signed report's images are locked";
-			if (size <= 0 || size > MaxBytes) return "An image is up to 15 MB";
-			if (sniffed == null) return "Only JPEG, PNG or WebP images are attached";
+			if (sniffed == null) return "Only JPEG, PNG, WebP or DICOM images are attached";
+			if (sniffed == Dicom ? size <= 0 || size > DicomMaxBytes : size <= 0 || size > MaxBytes)
+				return sniffed == Dicom ? "A DICOM file is up to 60 MB" : "An image is up to 15 MB";
 			return null;
 		}
 
 		public static string? RemoveRefusal(string orderStatus) => orderStatus == HospitalRadStatus.Signed ? "A signed report's images are locked" : null;
+
+		/// GAP-1b: the header of a DICOM Part 10 file (read through fo-dicom, the pixels skipped), or null when it
+		/// is not one. A field longer than its column is cut, never refused: the series is still the series.
+		public static HospitalDicomHeader? ReadHeader(Stream content)
+		{
+			try
+			{
+				var f = FellowOakDicom.DicomFile.Open(content, FellowOakDicom.FileReadOption.SkipLargeTags);
+				var ds = f.Dataset;
+				if (!ds.Contains(FellowOakDicom.DicomTag.SOPClassUID)) return null;   // every real DICOM object names its class; a mark with nothing after it is not one
+				static string? Cut(string? v, int n) => string.IsNullOrWhiteSpace(v) ? null : v.Trim()[..Math.Min(n, v.Trim().Length)];
+				return new HospitalDicomHeader(
+					Cut(ds.GetSingleValueOrDefault<string?>(FellowOakDicom.DicomTag.SeriesInstanceUID, null), 64),
+					Cut(ds.GetSingleValueOrDefault<string?>(FellowOakDicom.DicomTag.SeriesDescription, null), 120),
+					Cut(ds.GetSingleValueOrDefault<string?>(FellowOakDicom.DicomTag.Modality, null), 16),
+					ds.TryGetSingleValue<int>(FellowOakDicom.DicomTag.InstanceNumber, out var n) ? n : null,
+					ds.TryGetSingleValue<int>(FellowOakDicom.DicomTag.NumberOfFrames, out var fr) && fr > 0 ? fr : 1);
+			}
+			catch (Exception) { return null; }   // fo-dicom throws its own types for a broken file; every one means "not a DICOM image"
+		}
+
+		/// GAP-1b: the order's tiles - the DICOM files of one series together, in their place (instance number, then
+		/// the order they were attached); a picture, or a DICOM file with no series, alone. Tiles keep the order in
+		/// which their first file was attached.
+		public static IReadOnlyList<HospitalRadImageGroup> Groups(IReadOnlyList<HospitalRadImageRow> rows)
+			=> rows.GroupBy(r => r.IsDicom && r.SeriesUid != null ? "s:" + r.SeriesUid : "f:" + r.Id)
+				.Select(g =>
+				{
+					var files = g.OrderBy(r => r.Instance ?? int.MaxValue).ThenBy(r => r.Id).ToList();
+					var first = files[0];
+					return new HospitalRadImageGroup(g.Key, first.Series ?? first.Caption ?? first.FileName, first.Modality, files);
+				})
+				.OrderBy(g => g.Files.Min(f => f.Id)).ToList();
 	}
 
 	/// H35: who may do what to an imaging order's documents — read to view, `rad` (which every radiologist also
@@ -84,9 +140,19 @@ namespace CrossBuy.BL.Hospital
 			if (orderIds.Count == 0) return new();
 			try
 			{
-				return (await Images(ctx).AsNoTracking().Where(i => orderIds.Contains(i.RadOrderId)).OrderBy(i => i.ID)
-						.Select(i => new HospitalRadImageRow(i.ID, i.RadOrderId, i.FileName, i.Caption, i.UploadedAt)).ToListAsync(ct))
-					.GroupBy(i => i.RadOrderId).ToDictionary(g => g.Key, g => (IReadOnlyList<HospitalRadImageRow>)g.ToList());
+				List<HospitalRadImageRow> rows;
+				try
+				{
+					rows = await Images(ctx).AsNoTracking().Where(i => orderIds.Contains(i.RadOrderId)).OrderBy(i => i.ID)
+						.Select(i => new HospitalRadImageRow(i.ID, i.RadOrderId, i.FileName, i.Caption, i.UploadedAt, i.ContentType, i.DicomSeriesUid, i.DicomSeries, i.DicomModality, i.DicomInstance)).ToListAsync(ct);
+				}
+				catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 207)
+				{
+					// GAP-1b's columns are not there yet: every file is its own tile, as before
+					rows = await Images(ctx).AsNoTracking().Where(i => orderIds.Contains(i.RadOrderId)).OrderBy(i => i.ID)
+						.Select(i => new HospitalRadImageRow(i.ID, i.RadOrderId, i.FileName, i.Caption, i.UploadedAt, i.ContentType, null, null, null, null)).ToListAsync(ct);
+				}
+				return rows.GroupBy(i => i.RadOrderId).ToDictionary(g => g.Key, g => (IReadOnlyList<HospitalRadImageRow>)g.ToList());
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { return new(); }
 		}
@@ -97,11 +163,18 @@ namespace CrossBuy.BL.Hospital
 			var status = await _db.HospitalRadOrders.AsNoTracking().Where(o => o.ID == orderId && o.CompanyId == ctx.CompanyId).Select(o => o.Status).FirstOrDefaultAsync(ct);
 			if (status == null) return HospitalResult.Fail("not_found");
 			// read the head to know what the bytes are; the whole file is buffered (≤ 15 MB) so nothing half-written is kept
-			if (size is <= 0 or > HospitalRadImageRules.MaxBytes) return HospitalResult.Fail(HospitalRadImageRules.UploadRefusal(status, size, "image/jpeg")!);
+			if (size is <= 0 or > HospitalRadImageRules.DicomMaxBytes) return HospitalResult.Fail(HospitalRadImageRules.UploadRefusal(status, size, HospitalRadImageRules.Dicom)!);
 			var buffer = new MemoryStream();
 			await content.CopyToAsync(buffer, ct);
-			var type = HospitalRadImageRules.Sniff(buffer.GetBuffer().AsSpan(0, (int)Math.Min(16, buffer.Length)));
+			var type = HospitalRadImageRules.Sniff(buffer.GetBuffer().AsSpan(0, (int)Math.Min(132, buffer.Length)));
 			if (HospitalRadImageRules.UploadRefusal(status, buffer.Length, type) is string why) return HospitalResult.Fail(why);
+			HospitalDicomHeader? head = null;
+			if (type == HospitalRadImageRules.Dicom)
+			{
+				buffer.Position = 0;
+				head = HospitalRadImageRules.ReadHeader(buffer);
+				if (head == null) return HospitalResult.Fail("This file could not be read as a DICOM image");
+			}
 			buffer.Position = 0;
 			var name = Path.GetFileName(fileName ?? "");
 			name = string.IsNullOrWhiteSpace(name) ? "image" : name[..Math.Min(200, name.Length)];
@@ -115,6 +188,7 @@ namespace CrossBuy.BL.Hospital
 				CompanyId = ctx.CompanyId, RadOrderId = orderId, StorageKey = null, DocumentId = doc.DocumentId, FileName = name,
 				ContentType = type!, SizeBytes = (int)buffer.Length, Caption = string.IsNullOrWhiteSpace(caption) ? null : caption.Trim()[..Math.Min(200, caption.Trim().Length)],
 				UploadedAt = nowUtc, UploadedByEmployeeId = employeeId,
+				DicomSeriesUid = head?.SeriesUid, DicomSeries = head?.Series, DicomModality = head?.Modality, DicomInstance = head?.Instance,
 			};
 			try
 			{

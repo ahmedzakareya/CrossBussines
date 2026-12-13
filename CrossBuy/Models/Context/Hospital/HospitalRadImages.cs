@@ -28,6 +28,12 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? Caption { get; set; }
 		public DateTime UploadedAt { get; set; }
 		public int? UploadedByEmployeeId { get; set; }
+		/// GAP-1b: a DICOM file's place in its study, read from its header when attached (null for a picture).
+		/// hospital_gap01b_rad_images_series.sql adds them.
+		public string? DicomSeriesUid { get; set; }
+		public string? DicomSeries { get; set; }
+		public string? DicomModality { get; set; }
+		public int? DicomInstance { get; set; }
 	}
 
 	public static class HospitalRadImagesModel
@@ -41,6 +47,9 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.FileName).HasMaxLength(200);
 				e.Property(x => x.ContentType).HasMaxLength(60);
 				e.Property(x => x.Caption).HasMaxLength(200);
+				e.Property(x => x.DicomSeriesUid).HasMaxLength(64);
+				e.Property(x => x.DicomSeries).HasMaxLength(120);
+				e.Property(x => x.DicomModality).HasMaxLength(16);
 				e.HasIndex(x => new { x.CompanyId, x.RadOrderId });
 			});
 		}

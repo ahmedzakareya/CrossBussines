@@ -10850,4 +10850,34 @@
   <data name="Record the insurer's rejection of {0} for {1}?" xml:space="preserve"><value>Enregistrer le refus de l'assureur pour {0} de {1} ?</value></data>
   <data name="Journey step: results-review" xml:space="preserve"><value>Revue des résultats avec le médecin</value></data>
   <data name="Open now too - any order" xml:space="preserve"><value>Ouvert aussi maintenant — dans n'importe quel ordre</value></data>
+  <data name="Image viewer" xml:space="preserve"><value>Visionneuse d'images</value></data>
+  <data name="Window / level" xml:space="preserve"><value>Fenêtre / niveau</value></data>
+  <data name="Move the image" xml:space="preserve"><value>Déplacer l'image</value></data>
+  <data name="Zoom" xml:space="preserve"><value>Zoom</value></data>
+  <data name="Measure" xml:space="preserve"><value>Mesurer</value></data>
+  <data name="Invert" xml:space="preserve"><value>Inverser</value></data>
+  <data name="Fit to screen" xml:space="preserve"><value>Ajuster à l'écran</value></data>
+  <data name="Clear measurements" xml:space="preserve"><value>Effacer les mesures</value></data>
+  <data name="Previous image" xml:space="preserve"><value>Image précédente</value></data>
+  <data name="Next image" xml:space="preserve"><value>Image suivante</value></data>
+  <data name="images in the series" xml:space="preserve"><value>images</value></data>
+  <data name="Image" xml:space="preserve"><value>Image</value></data>
+  <data name="Pixel" xml:space="preserve"><value>Pixel</value></data>
+  <data name="No pixel size: lengths in pixels" xml:space="preserve"><value>Pas de taille de pixel : longueurs en pixels</value></data>
+  <data name="Loading the images…" xml:space="preserve"><value>Chargement des images…</value></data>
+  <data name="This file could not be read as a DICOM image" xml:space="preserve"><value>Ce fichier n'a pas pu être lu comme image DICOM</value></data>
+  <data name="This DICOM file holds no image" xml:space="preserve"><value>Ce fichier DICOM ne contient aucune image</value></data>
+  <data name="This compression is not read by the built-in viewer yet" xml:space="preserve"><value>Cette compression n'est pas encore lue par la visionneuse intégrée</value></data>
+  <data name="Window from the file" xml:space="preserve"><value>Fenêtre du fichier</value></data>
+  <data name="Lung" xml:space="preserve"><value>Poumon</value></data>
+  <data name="Soft tissue" xml:space="preserve"><value>Tissus mous</value></data>
+  <data name="Bone" xml:space="preserve"><value>Os</value></data>
+  <data name="Brain" xml:space="preserve"><value>Cerveau</value></data>
+  <data name="Open in the image viewer" xml:space="preserve"><value>Ouvrir dans la visionneuse</value></data>
+  <data name="DICOM up to 60 MB, or JPEG, PNG or WebP up to 15 MB; click an image to read it in the viewer" xml:space="preserve"><value>DICOM jusqu'à 60 Mo, ou JPEG, PNG ou WebP jusqu'à 15 Mo ; cliquez sur une image pour la lire dans la visionneuse</value></data>
+  <data name="Only JPEG, PNG, WebP or DICOM images are attached" xml:space="preserve"><value>Seules les images JPEG, PNG, WebP ou DICOM sont jointes</value></data>
+  <data name="A DICOM file is up to 60 MB" xml:space="preserve"><value>Un fichier DICOM fait au plus 60 Mo</value></data>
+  <data name="DICOM study - view it at the hospital" xml:space="preserve"><value>Examen DICOM — à consulter à l'hôpital</value></data>
+  <data name="Remove the series" xml:space="preserve"><value>Retirer la série</value></data>
+  <data name="Remove this series ({0} images) from the exam?" xml:space="preserve"><value>Retirer cette série ({0} images) de l'examen ?</value></data>
 </root>

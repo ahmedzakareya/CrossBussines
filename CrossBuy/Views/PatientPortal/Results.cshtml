@@ -112,7 +112,8 @@
                             @foreach (var p in pics)
                             {
                                 <div class="col-6 col-md-3"><a href="@Url.Action("Image", new { id = p.Id })" target="_blank" rel="noopener" class="d-block">
-                                    <div class="rounded overflow-hidden bg-dark" style="height:140px"><img src="@Url.Action("Image", new { id = p.Id })" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy" /></div>
+                                    @* GAP-1: a DICOM file is not a picture a browser draws: it is named and downloaded *@
+                                    <div class="rounded overflow-hidden bg-dark d-flex align-items-center justify-content-center" style="height:140px">@if (p.IsDicom) {<span class="d-flex flex-column align-items-center gap-2 px-3 text-center"><i class="ki-outline ki-picture fs-2x text-white"></i><span class="text-white fs-8 fw-semibold">@T["DICOM study - view it at the hospital"]</span></span>} else {<img src="@Url.Action("Image", new { id = p.Id })" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy" />}</div>
                                     <div class="text-gray-700 fs-8 mt-1 text-truncate">@(p.Caption ?? p.FileName)</div></a></div>
                             }
                         </div>

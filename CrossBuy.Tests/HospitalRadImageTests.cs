@@ -31,15 +31,81 @@ namespace CrossBuy.Tests
 			Assert.Null(HospitalRadImageRules.Sniff(Array.Empty<byte>()));
 		}
 
+		[Fact]
+		public void A_DICOM_file_is_known_by_its_DICM_mark_after_the_preamble()
+		{
+			var f = new byte[200]; "DICM"u8.CopyTo(f.AsSpan(128));
+			Assert.Equal(HospitalRadImageRules.Dicom, HospitalRadImageRules.Sniff(f));
+			Assert.Null(HospitalRadImageRules.Sniff(f.AsSpan(0, 131)));           // too short to hold the mark
+			var g = new byte[200]; "DICM"u8.CopyTo(g.AsSpan(0));
+			Assert.Null(HospitalRadImageRules.Sniff(g));                          // the mark must sit at 128, not at the start
+			Assert.True(new HospitalRadImageRow(1, 1, "a.dcm", null, DateTime.UtcNow, HospitalRadImageRules.Dicom).IsDicom);
+			Assert.False(new HospitalRadImageRow(1, 1, "a.jpg", null, DateTime.UtcNow).IsDicom);
+		}
+
 		[Theory]
 		[InlineData(HospitalRadStatus.Scanning, 1000, "image/jpeg", null)]
 		[InlineData(HospitalRadStatus.Reporting, HospitalRadImageRules.MaxBytes, "image/png", null)]
 		[InlineData(HospitalRadStatus.Signed, 1000, "image/jpeg", "A signed report's images are locked")]
 		[InlineData(HospitalRadStatus.Scanning, 0, "image/jpeg", "An image is up to 15 MB")]
 		[InlineData(HospitalRadStatus.Scanning, HospitalRadImageRules.MaxBytes + 1, "image/jpeg", "An image is up to 15 MB")]
-		[InlineData(HospitalRadStatus.Scanning, 1000, null, "Only JPEG, PNG or WebP images are attached")]
+		[InlineData(HospitalRadStatus.Scanning, 1000, null, "Only JPEG, PNG, WebP or DICOM images are attached")]
+		[InlineData(HospitalRadStatus.Scanning, HospitalRadImageRules.MaxBytes + 1, HospitalRadImageRules.Dicom, null)]          // GAP-1: a study is larger than a picture
+		[InlineData(HospitalRadStatus.Scanning, HospitalRadImageRules.DicomMaxBytes, HospitalRadImageRules.Dicom, null)]
+		[InlineData(HospitalRadStatus.Scanning, HospitalRadImageRules.DicomMaxBytes + 1, HospitalRadImageRules.Dicom, "A DICOM file is up to 60 MB")]
+		[InlineData(HospitalRadStatus.Signed, 1000, HospitalRadImageRules.Dicom, "A signed report's images are locked")]
 		public void A_picture_is_attached_only_to_an_open_exam_and_only_a_real_image(string status, long size, string? sniffed, string? why) =>
 			Assert.Equal(why, HospitalRadImageRules.UploadRefusal(status, size, sniffed));
+
+		// ---------------- GAP-1b: a DICOM file is filed by its series ----------------
+
+		private static byte[] Dicom(string? series, int? instance, string? desc = "Chest CT", string modality = "CT")
+		{
+			var ds = new FellowOakDicom.DicomDataset(FellowOakDicom.DicomTransferSyntax.ExplicitVRLittleEndian)
+			{
+				{ FellowOakDicom.DicomTag.SOPClassUID, FellowOakDicom.DicomUID.CTImageStorage },
+				{ FellowOakDicom.DicomTag.SOPInstanceUID, FellowOakDicom.DicomUIDGenerator.GenerateDerivedFromUUID() },
+				{ FellowOakDicom.DicomTag.Modality, modality },
+			};
+			if (series != null) ds.Add(FellowOakDicom.DicomTag.SeriesInstanceUID, series);
+			if (desc != null) ds.Add(FellowOakDicom.DicomTag.SeriesDescription, desc);
+			if (instance != null) ds.Add(FellowOakDicom.DicomTag.InstanceNumber, instance.Value);
+			var ms = new MemoryStream(); new FellowOakDicom.DicomFile(ds).Save(ms); return ms.ToArray();
+		}
+
+		[Fact]
+		public void A_DICOM_header_gives_its_series_place_and_modality()
+		{
+			var bytes = Dicom("1.2.3.4", 7);
+			Assert.Equal(HospitalRadImageRules.Dicom, HospitalRadImageRules.Sniff(bytes));   // a real Part 10 file carries the mark the upload sniffs
+			var h = HospitalRadImageRules.ReadHeader(new MemoryStream(bytes))!;
+			Assert.Equal("1.2.3.4", h.SeriesUid); Assert.Equal("Chest CT", h.Series); Assert.Equal("CT", h.Modality); Assert.Equal(7, h.Instance); Assert.Equal(1, h.Frames);
+			var bare = HospitalRadImageRules.ReadHeader(new MemoryStream(Dicom(null, null, null)))!;
+			Assert.Null(bare.SeriesUid); Assert.Null(bare.Instance);                     // a file without them still opens; it is a tile of its own
+			Assert.Null(HospitalRadImageRules.ReadHeader(new MemoryStream(new byte[200]))); // 128 zeros and no DICM: not one
+			var fake = new byte[400]; "DICM"u8.CopyTo(fake.AsSpan(128)); fake.AsSpan(132).Fill(0xFF);
+			Assert.Null(HospitalRadImageRules.ReadHeader(new MemoryStream(fake)));           // the mark, then garbage: refused, not filed
+		}
+
+		[Fact]
+		public void A_series_is_one_tile_in_its_instance_order_and_a_picture_stays_alone()
+		{
+			var t = DateTime.UtcNow;
+			HospitalRadImageRow R(int id, string type, string? s = null, int? n = null, string? d = null) => new(id, 10, "f" + id, null, t, type, s, d, s == null ? null : "CT", n);
+			var rows = new[]
+			{
+				R(1, "image/jpeg"),
+				R(2, HospitalRadImageRules.Dicom, "A", 3, "Axial"), R(3, HospitalRadImageRules.Dicom, "A", 1, "Axial"), R(4, HospitalRadImageRules.Dicom, "A", 2, "Axial"),
+				R(5, HospitalRadImageRules.Dicom, "B", null, "Scout"),
+				R(6, HospitalRadImageRules.Dicom),                                          // no series: alone
+				R(7, HospitalRadImageRules.Dicom, "A", null, "Axial"),                     // no instance number: after the numbered ones
+			};
+			var g = HospitalRadImageRules.Groups(rows);
+			Assert.Equal(new[] { "f:1", "s:A", "s:B", "f:6" }, g.Select(x => x.Key));
+			Assert.Equal(new[] { 3, 4, 2, 7 }, g[1].Files.Select(f => f.Id));
+			Assert.Equal("Axial", g[1].Title); Assert.Equal(2, g[1].Middle.Id); Assert.True(g[1].IsDicom);
+			Assert.False(g[0].IsDicom); Assert.Equal("f1", g[0].Title);
+		}
 
 		[Fact]
 		public void A_signed_report_keeps_its_pictures()
@@ -73,13 +139,15 @@ namespace CrossBuy.Tests
 		public void The_model_names_the_table_its_slice_creates() => HospitalSliceParity.NamesItsTable(Model(), Slice(), typeof(HospitalRadImage), "HospitalRadImages");
 
 		[Fact]
-		public void Every_column_is_read_in_the_type_its_slice_creates() => HospitalSliceParity.ColumnsMatch(Model(), Slice() + HospitalSliceParity.Slice("hospital_h35_rad_images_on_documents.sql"), typeof(HospitalRadImage), "HospitalRadImages");   // H35 adds DocumentId
+		public void Every_column_is_read_in_the_type_its_slice_creates() => HospitalSliceParity.ColumnsMatch(Model(), Slice() + HospitalSliceParity.Slice("hospital_h35_rad_images_on_documents.sql") + HospitalSliceParity.Slice("hospital_gap01b_rad_images_series.sql"), typeof(HospitalRadImage), "HospitalRadImages");   // H35 adds DocumentId, GAP-1b the series
 
 		[Fact]
 		public void The_slice_checks_its_prerequisite_allows_every_type_and_alters_nothing()
 		{
 			Assert.Single(HospitalSliceParity.CheckedPrerequisites(Slice()));
-			foreach (var t in HospitalRadImageRules.Types) Assert.Contains($"N'{t}'", Slice());
+			var dicom = HospitalSliceParity.Slice("hospital_gap01_rad_images_dicom.sql");   // GAP-1 widens the type check
+			foreach (var t in HospitalRadImageRules.Types) Assert.Contains($"N'{t}'", t == HospitalRadImageRules.Dicom ? dicom : Slice());
+			Assert.Contains("N'image/jpeg', N'image/png', N'image/webp', N'application/dicom'", dicom);   // the rebuilt check keeps every picture type
 			Assert.DoesNotContain("ALTER TABLE", Slice(), StringComparison.OrdinalIgnoreCase);
 		}
 	}

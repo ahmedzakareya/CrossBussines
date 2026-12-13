@@ -185,3 +185,25 @@ a.hp-bed:hover, .hp-bed.clickable:hover { transform: translateY(-1px); box-shado
 /* H272an: a select whose chosen text must be read whole (a payer + policy number) wraps instead of ending in "..." */
 .hp-select-wrap + .select2-container .select2-selection--single { height: auto !important; min-height: calc(1.5em + 1.55rem + 2px); }
 .hp-select-wrap + .select2-container .select2-selection__rendered { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.5 !important; }
+
+/* GAP-1: the built-in DICOM viewer (hospital-dicom-viewer.js) - the image stays left-to-right in both languages */
+.hp-dcm-modal .modal-body { height: calc(100vh - 140px); }
+.hp-dcm-stage { background: #000; min-height: 320px; touch-action: none; user-select: none; }
+.hp-dcm-stage canvas { position: absolute; inset: 0; display: block; }
+.hp-dcm-stage[data-tool="wl"] canvas { cursor: ns-resize; }
+.hp-dcm-stage[data-tool="pan"] canvas { cursor: grab; }
+.hp-dcm-stage[data-tool="zoom"] canvas { cursor: zoom-in; }
+.hp-dcm-stage[data-tool="measure"] canvas { cursor: crosshair; }
+.hp-dcm-ov { position: absolute; color: #e6e9f0; font: 600 12px/1.45 Inter, system-ui, sans-serif; text-shadow: 0 1px 2px #000; pointer-events: none; max-width: 45%; }
+/* each line takes its direction from its own first letter: «الصورة 11 / 30» reads right to left on the left-to-right image */
+.hp-dcm-ov > div { unicode-bidi: plaintext; }
+.hp-dcm-ov.tl { top: 10px; left: 12px; } .hp-dcm-ov.tr { top: 10px; right: 12px; text-align: right; }
+.hp-dcm-ov.bl { bottom: 10px; left: 12px; } .hp-dcm-ov.br { bottom: 10px; right: 12px; text-align: right; }
+.hp-dcm-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #e6e9f0; font-weight: 600; padding: 2rem; text-align: center; }
+.hp-dcm-side { width: 150px; }
+/* the theme's .btn sets its own outline and background with !important, so the chosen card needs the same weight */
+.hp-dcm-thumb.hp-dcm-on, .hp-dcm-thumb.hp-dcm-on:hover { box-shadow: inset 0 0 0 2px var(--bs-primary) !important; background-color: var(--bs-primary-light) !important; color: var(--bs-gray-800) !important; }
+@media (max-width: 991.98px) { .hp-dcm-side { width: auto; } .hp-dcm-thumb { width: 130px; flex-shrink: 0; } }
+.hp-dcm-tile { position: relative; display: block; height: 150px; background: #000; border-radius: .475rem; overflow: hidden; cursor: zoom-in; border: 0; padding: 0; width: 100%; }
+.hp-dcm-tile canvas, .hp-dcm-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hp-dcm-tile .badge { position: absolute; bottom: 8px; left: 8px; }

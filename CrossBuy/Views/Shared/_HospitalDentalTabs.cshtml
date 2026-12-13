@@ -157,7 +157,7 @@
                     {
                         var src = Model.PictureSrc?.Invoke(p.Id);
                         <div class="col-6 col-md-3"><a href="@(src ?? "#")" target="_blank" rel="noopener" class="d-block text-hover-primary">
-                            <div class="rounded dn-xray overflow-hidden">@if (src != null) {<img src="@src" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy" />}</div>
+                            <div class="rounded dn-xray overflow-hidden">@if (p.IsDicom) {<span class="d-flex flex-column align-items-center gap-2"><i class="ki-outline ki-picture fs-2x text-white"></i><span class="badge badge-primary fs-8">DICOM</span></span>} else if (src != null) {<img src="@src" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy" />}</div>
                             <div class="text-gray-700 fs-8 mt-2 text-truncate">@(p.Caption ?? p.FileName)</div>
                         </a></div>
                     }

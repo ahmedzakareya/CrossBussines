@@ -177,13 +177,13 @@
                 <div class="card card-flush mb-5">
                     <div class="card-header pt-5">
                         <h3 class="card-title align-items-start flex-column">
-                            <span class="card-label fw-bold text-gray-800">@T["Images"] <span class="badge badge-light-primary fs-7 fw-bold hp-num ms-1">@images.Count</span></span>
-                            <span class="text-gray-500 mt-1 fw-semibold fs-7">@(signed ? T["Locked with the signed report"] : T["JPEG, PNG or WebP, up to 15 MB each; the patient sees them once the report is released"])</span>
+                            <span class="card-label fw-bold text-gray-800">@T["Images"] <span class="badge badge-light-primary fs-7 fw-bold hp-num ms-1">@HospitalRadImageRules.Groups(images).Count</span></span>
+                            <span class="text-gray-500 mt-1 fw-semibold fs-7">@(signed ? T["Locked with the signed report"] : T["DICOM up to 60 MB, or JPEG, PNG or WebP up to 15 MB; click an image to read it in the viewer"])</span>
                         </h3>
                         @if (canAttach)
                         {
                             <div class="card-toolbar"><label class="btn btn-sm btn-light-primary mb-0"><i class="ki-outline ki-picture fs-4"></i>@T["Attach images"]
-                                <input type="file" accept="image/jpeg,image/png,image/webp" multiple class="d-none" data-rad-upload="@o.ID" /></label></div>
+                                <input type="file" accept=".dcm,application/dicom,image/jpeg,image/png,image/webp" multiple class="d-none" data-rad-upload="@o.ID" /></label></div>
                         }
                     </div>
                     <div class="card-body pt-2">
@@ -191,14 +191,19 @@
                         else
                         {
                             <div class="row g-4">
-                                @foreach (var im in images)
+                                @* GAP-1b: one tile per DICOM series (its middle image stands for it), one per picture; each opens in the built-in viewer *@
+                                @foreach (var g in HospitalRadImageRules.Groups(images))
                                 {
-                                    var src = Url.Action("RadImage", new { id = im.Id });
+                                    var files = g.Files.Select(f => new { id = f.Id, url = Url.Action("RadImage", new { id = f.Id }), name = f.Caption ?? f.FileName, type = f.ContentType, isDicom = f.IsDicom });
+                                    var mid = Url.Action("RadImage", new { id = g.Middle.Id });
                                     <div class="col-6 col-md-4 col-xxl-3"><div class="position-relative">
-                                        <a href="@src" target="_blank" rel="noopener" class="d-block rounded overflow-hidden bg-dark" style="height:150px"><img src="@src" alt="" style="width:100%;height:100%;object-fit:cover" loading="lazy" /></a>
-                                        @if (canAttach) { <button type="button" class="btn btn-icon btn-sm btn-light-danger position-absolute top-0 end-0 m-2 w-25px h-25px" data-rad-image-remove="@im.Id" title="@T["Remove"]"><i class="ki-outline ki-trash fs-6"></i></button> }
-                                        <div class="text-gray-800 fw-bold fs-7 mt-2 text-truncate"><bdi>@(im.Caption ?? im.FileName)</bdi></div>
-                                        <div class="text-muted fw-semibold fs-8 hp-num" dir="ltr" data-fmt data-utc="@im.UploadedAt.ToString("o")">@im.UploadedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</div>
+                                        <button type="button" class="hp-dcm-tile" data-dcm-group="@g.Key" data-dcm-open="@g.First.Id" data-dcm-mid="@g.Middle.Id" data-dcm-title="@g.Title" data-dcm-modality="@g.Modality" data-dcm-files="@(System.Text.Json.JsonSerializer.Serialize(files))" title="@T["Open in the image viewer"]">
+                                            @if (g.IsDicom) { <canvas data-dcm-thumb></canvas><span class="badge badge-primary fs-8">DICOM@(g.Files.Count > 1 ? " · " + g.Files.Count : "")</span> } else { <img src="@mid" alt="" loading="lazy" /> }
+                                        </button>
+                                        @if (canAttach) { <button type="button" class="btn btn-icon btn-sm btn-light-danger position-absolute top-0 end-0 m-2 w-25px h-25px" data-rad-image-remove="@string.Join(",", g.Files.Select(f => f.Id))" data-count="@g.Files.Count" title="@(g.Files.Count > 1 ? T["Remove the series"] : T["Remove"])"><i class="ki-outline ki-trash fs-6"></i></button> }
+                                        <div class="text-gray-800 fw-bold fs-7 mt-2 text-truncate"><bdi>@g.Title</bdi></div>
+                                        @if (g.Modality != null || g.Files.Count > 1) { <div class="text-gray-600 fw-semibold fs-8">@g.Modality@(g.Modality != null && g.Files.Count > 1 ? " · " : "")@if (g.Files.Count > 1) { <bdi class="hp-num">@g.Files.Count</bdi> @T["images in the series"] }</div> }
+                                        <div class="text-muted fw-semibold fs-8 hp-num" dir="ltr" data-fmt data-utc="@g.First.UploadedAt.ToString("o")">@g.First.UploadedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</div>
                                     </div></div>
                                 }
                             </div>
@@ -300,8 +305,31 @@
 
 @section Scripts {
     <partial name="_HospitalPrompt" />
+    <script src="~/lib/dicom-parser/dicomParser-1.8.21.min.js" asp-append-version="true"></script>
+    <script src="~/js/hospital/hospital-dicom-viewer.js" asp-append-version="true"></script>
     <script>
         (function () {
+            // GAP-1: the built-in image viewer
+            var DCM = { title: @Json.Serialize(T["Image viewer"].Value), wl: @Json.Serialize(T["Window / level"].Value), pan: @Json.Serialize(T["Move the image"].Value), zoom: @Json.Serialize(T["Zoom"].Value), measure: @Json.Serialize(T["Measure"].Value), invert: @Json.Serialize(T["Invert"].Value), fit: @Json.Serialize(T["Fit to screen"].Value), clear: @Json.Serialize(T["Clear measurements"].Value), reset: @Json.Serialize(T["Reset"].Value), prev: @Json.Serialize(T["Previous image"].Value), next: @Json.Serialize(T["Next image"].Value), images: @Json.Serialize(T["images in the series"].Value), image: @Json.Serialize(T["Image"].Value), pixel: @Json.Serialize(T["Pixel"].Value), noSpacing: @Json.Serialize(T["No pixel size: lengths in pixels"].Value), loading: @Json.Serialize(T["Loading the images…"].Value), unreadable: @Json.Serialize(T["This file could not be read as a DICOM image"].Value), noPixels: @Json.Serialize(T["This DICOM file holds no image"].Value), compressed: @Json.Serialize(T["This compression is not read by the built-in viewer yet"].Value), presetFile: @Json.Serialize(T["Window from the file"].Value), presetLung: @Json.Serialize(T["Lung"].Value), presetSoft: @Json.Serialize(T["Soft tissue"].Value), presetBone: @Json.Serialize(T["Bone"].Value), presetBrain: @Json.Serialize(T["Brain"].Value) };
+            // the order's tiles: each one a series (or a picture) with its files, read from the page
+            function dcmGroups() {
+                return Array.prototype.map.call(document.querySelectorAll('[data-dcm-group]'), function (b) {
+                    return { key: b.getAttribute('data-dcm-group'), title: b.getAttribute('data-dcm-title'), modality: b.getAttribute('data-dcm-modality'), items: JSON.parse(b.getAttribute('data-dcm-files') || '[]') };
+                });
+            }
+            function dcmThumbs() {
+                CbDicomViewer.words(DCM);
+                document.querySelectorAll('[data-dcm-group] [data-dcm-thumb]:not([data-ready])').forEach(function (c) {
+                    var b = c.closest('[data-dcm-group]'), mid = +b.getAttribute('data-dcm-mid');
+                    CbDicomViewer.thumb(c, JSON.parse(b.getAttribute('data-dcm-files')).filter(function (x) { return x.id === mid; })[0]);
+                });
+            }
+            dcmThumbs();
+            document.addEventListener('click', function (e) {
+                var b = e.target.closest('[data-dcm-group]'); if (!b) return;
+                CbDicomViewer.open({ groups: dcmGroups(), start: b.getAttribute('data-dcm-group'), words: DCM, title: DCM.title + ' — ' + @Json.Serialize(o.AccessionNo) });
+            });
+
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var base = @Json.Serialize(Url.Action("RadOrder", new { id = o.ID }));
             var critUrl = @Json.Serialize(Url.Action("RadCritical", new { id = o.ID }));
@@ -333,6 +361,7 @@
                     var doc = new DOMParser().parseFromString(html, 'text/html');
                     ['kt_app_content', 'kt_app_toolbar'].forEach(function (id) { var f = doc.getElementById(id); if (f) document.getElementById(id).innerHTML = f.innerHTML; });
                     if (window.KTApp && KTApp.createSelect2) KTApp.createSelect2();
+                    dcmThumbs();
                 });
             }
             // H31: attach pictures (multipart) and take one off; both swap the page in place
@@ -348,10 +377,19 @@
             });
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-rad-image-remove]'); if (!t) return;
-                cbConfirm(@Json.Serialize(T["Remove this image from the exam?"].Value), { kind: 'danger' }).then(function (ok) {
+                // GAP-1b: a series tile takes all its files with it, one confirmation for the series
+                var ids = t.getAttribute('data-rad-image-remove').split(','), n = ids.length;
+                var askSeries = @Json.Serialize(T["Remove this series ({0} images) from the exam?"].Value), askOne = @Json.Serialize(T["Remove this image from the exam?"].Value);
+                var ask = n > 1 ? askSeries.replace('{0}', n) : askOne;
+                cbConfirm(ask, { kind: 'danger' }).then(function (ok) {
                     if (!ok) return; t.disabled = true;
-                    fetch(@Json.Serialize(Url.Content("~/Hospital/Radiology/Images/")) + t.getAttribute('data-rad-image-remove') + '/Remove', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token } })
-                        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }).then(done(t));
+                    ids.reduce(function (chain, id) {
+                        return chain.then(function (last) {
+                            if (last && !last.ok) return last;
+                            return fetch(@Json.Serialize(Url.Content("~/Hospital/Radiology/Images/")) + id + '/Remove', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token } })
+                                .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
+                        });
+                    }, Promise.resolve(null)).then(done(t));
                 });
             });
             // H34: English for the signed report, in place

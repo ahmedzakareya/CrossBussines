@@ -11001,4 +11001,34 @@
   <data name="Record the insurer's rejection of {0} for {1}?" xml:space="preserve"><value>تسجيل رفض شركة التأمين لـ{0} للمريض {1}؟</value></data>
   <data name="Journey step: results-review" xml:space="preserve"><value>مراجعة النتائج عند الطبيب</value></data>
   <data name="Open now too - any order" xml:space="preserve"><value>متاح الآن أيضًا — بأي ترتيب</value></data>
+  <data name="Image viewer" xml:space="preserve"><value>عارض الصور الطبية</value></data>
+  <data name="Window / level" xml:space="preserve"><value>التباين والسطوع</value></data>
+  <data name="Move the image" xml:space="preserve"><value>تحريك الصورة</value></data>
+  <data name="Zoom" xml:space="preserve"><value>تكبير</value></data>
+  <data name="Measure" xml:space="preserve"><value>قياس</value></data>
+  <data name="Invert" xml:space="preserve"><value>عكس الألوان</value></data>
+  <data name="Fit to screen" xml:space="preserve"><value>ملاءمة الشاشة</value></data>
+  <data name="Clear measurements" xml:space="preserve"><value>مسح القياسات</value></data>
+  <data name="Previous image" xml:space="preserve"><value>الصورة السابقة</value></data>
+  <data name="Next image" xml:space="preserve"><value>الصورة التالية</value></data>
+  <data name="images in the series" xml:space="preserve"><value>صورة</value></data>
+  <data name="Image" xml:space="preserve"><value>الصورة</value></data>
+  <data name="Pixel" xml:space="preserve"><value>البكسل</value></data>
+  <data name="No pixel size: lengths in pixels" xml:space="preserve"><value>لا يوجد حجم للبكسل: الأطوال بالبكسل</value></data>
+  <data name="Loading the images…" xml:space="preserve"><value>جارٍ تحميل الصور…</value></data>
+  <data name="This file could not be read as a DICOM image" xml:space="preserve"><value>تعذّرت قراءة هذا الملف كصورة DICOM</value></data>
+  <data name="This DICOM file holds no image" xml:space="preserve"><value>ملف DICOM هذا لا يحتوي على صورة</value></data>
+  <data name="This compression is not read by the built-in viewer yet" xml:space="preserve"><value>العارض المدمج لا يقرأ هذا النوع من الضغط بعد</value></data>
+  <data name="Window from the file" xml:space="preserve"><value>الضبط المحفوظ في الملف</value></data>
+  <data name="Lung" xml:space="preserve"><value>الرئة</value></data>
+  <data name="Soft tissue" xml:space="preserve"><value>الأنسجة الرخوة</value></data>
+  <data name="Bone" xml:space="preserve"><value>العظام</value></data>
+  <data name="Brain" xml:space="preserve"><value>الدماغ</value></data>
+  <data name="Open in the image viewer" xml:space="preserve"><value>فتح في عارض الصور</value></data>
+  <data name="DICOM up to 60 MB, or JPEG, PNG or WebP up to 15 MB; click an image to read it in the viewer" xml:space="preserve"><value>ملفات DICOM حتى 60 ميجابايت، أو صور بصيغة JPEG أو PNG أو WebP حتى 15 ميجابايت؛ اضغط على الصورة لقراءتها في العارض</value></data>
+  <data name="Only JPEG, PNG, WebP or DICOM images are attached" xml:space="preserve"><value>تُرفق صور JPEG أو PNG أو WebP أو ملفات DICOM فقط</value></data>
+  <data name="A DICOM file is up to 60 MB" xml:space="preserve"><value>الحد الأقصى لملف DICOM هو 60 ميجابايت</value></data>
+  <data name="DICOM study - view it at the hospital" xml:space="preserve"><value>صور أشعة طبية (DICOM) — تُعرض في المستشفى</value></data>
+  <data name="Remove the series" xml:space="preserve"><value>حذف السلسلة</value></data>
+  <data name="Remove this series ({0} images) from the exam?" xml:space="preserve"><value>حذف هذه السلسلة ({0} صورة) من الفحص؟</value></data>
 </root>
