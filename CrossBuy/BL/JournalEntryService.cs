@@ -41,6 +41,26 @@ namespace CrossBuy.BL
 		// posts WITHOUT opening its own transaction — for callers that already own one (e.g. StockService)
 		Task<(bool ok, string? error, JournalEntry? entry)> CreateAndPostNoTxAsync(JournalEntryInput input, int? userId);
 		Task<(bool ok, string? error, int? reversalId)> ReverseAsync(int entryId, int? userId, string? reason);
+
+		/// <summary>
+		/// The full reversal: the mirror entry is dated <paramref name="reversalDate"/> (today when null) and
+		/// the original is looked up inside <paramref name="companyId"/> (any company when null — the global
+		/// company filter still applies). The date must fall in an OPEN period; the ordinary posting guard
+		/// refuses anything else.
+		///
+		/// Why the date matters: reopening a fiscal year reverses its closing entry, and dated today that
+		/// reversal moved the prior year's result into the CURRENT year.
+		///
+		/// The default body exists only so hand-written test doubles keep compiling; JournalEntryService
+		/// implements it for real.
+		/// </summary>
+		Task<(bool ok, string? error, int? reversalId)> ReverseAsync(int entryId, int? userId, string? reason, DateTime? reversalDate, int? companyId)
+			=> ReverseAsync(entryId, userId, reason);
+
+		/// PostAsync inside one company: an id from another company answers "not found". Default body for
+		/// test doubles only, as above.
+		Task<(bool ok, string? error)> PostAsync(int entryId, int companyId, int? userId)
+			=> PostAsync(entryId, userId);
 		// A DRAFT MANUAL entry is the only thing that may be changed after the fact. Everything else is
 		// corrected by a reversal, which is why these two take the same guard (see LoadEditableDraftAsync).
 		Task<(bool ok, string? error)> UpdateDraftAsync(int entryId, int companyId, JournalEntryInput input, int? userId);
@@ -74,9 +94,15 @@ namespace CrossBuy.BL
 			_context = context; _periods = periods; _scopes = scopes; _config = config; _rounding = rounding; L = localizer; _logger = logger; _events = events;
 		}
 
+		// An entry with no currency is in the company's FUNCTIONAL currency. It used to be tagged EGP whatever
+		// the company kept its books in, so a Kuwaiti company's entries said EGP while their amounts were KWD.
 		private async Task<int> ResolveCurrencyAsync(int currencyId, int companyId)
 		{
 			if (currencyId > 0) return currencyId;
+			if (_rounding is ICurrencyRoundingEvidence evidence)
+				return (await evidence.FunctionalBasisAsync(companyId)).CurrencyId;
+			// Only an opaque rounding substitute (a test double) reaches here: it cannot name a functional
+			// currency, so the legacy lookup stands rather than inventing one.
 			var egp = await _context.Currencies.AsNoTracking().FirstOrDefaultAsync(c => c.Code == "EGP");
 			return egp?.ID ?? 0;
 		}
@@ -294,10 +320,17 @@ namespace CrossBuy.BL
 			return (true, null);
 		}
 
-		public async Task<(bool ok, string? error)> PostAsync(int entryId, int? userId)
+		public Task<(bool ok, string? error)> PostAsync(int entryId, int? userId) => PostCoreAsync(entryId, null, userId);
+
+		public Task<(bool ok, string? error)> PostAsync(int entryId, int companyId, int? userId) => PostCoreAsync(entryId, companyId, userId);
+
+		private async Task<(bool ok, string? error)> PostCoreAsync(int entryId, int? companyId, int? userId)
 		{
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
-			var entry = await _context.JournalEntries.Include(e => e.Lines).FirstOrDefaultAsync(e => e.ID == entryId);
+			// The company predicate is a second wall behind the global company filter: a caller that knows
+			// its company says so, and an id from another company then reads as "not found".
+			var entry = await _context.JournalEntries.Include(e => e.Lines)
+				.FirstOrDefaultAsync(e => e.ID == entryId && (companyId == null || e.CompanyID == companyId));
 			if (entry == null) return (false, "Journal entry not found");
 			if (entry.Status != "Draft" && entry.Status != "Submitted") return (false, "An entry that is already posted or cancelled cannot be posted");
 
@@ -371,6 +404,20 @@ namespace CrossBuy.BL
 				if (!a.IsActive) return (false, $"Account {a.Code} is not active");
 				if (!a.IsPostable && !isSystem) return (false, $"Account {a.Code} ({a.Name}) is a group/control account — it cannot be posted to directly");
 			}
+			// A FILED VAT period is closed to VAT. Once a return has declared a period's output and input tax,
+			// an entry dated inside it that touches a VAT account would change a figure already reported to the
+			// authority. Its settlement (SourceType VatReturn) is the one entry allowed through.
+			if (!string.Equals(entry.SourceType, "VatReturn", StringComparison.Ordinal)
+				&& accounts.Any(a => a.Code == TaxService.OutputVatCode || a.Code == TaxService.InputVatCode))
+			{
+				var d = entry.EntryDate.Date;
+				var filed = await _context.VatReturns.AsNoTracking()
+					.Where(r => r.CompanyID == entry.CompanyID && r.PeriodStart <= d && r.PeriodEnd >= d)
+					.Select(r => new { r.PeriodStart, r.PeriodEnd }).FirstOrDefaultAsync();
+				if (filed != null)
+					return (false, $"The VAT return for {filed.PeriodStart:yyyy-MM-dd} – {filed.PeriodEnd:yyyy-MM-dd} has been filed: an entry that touches VAT cannot be dated inside it. Date it in a period with no filed return.");
+			}
+
 			// cost-center requirement (cost centers arrive in Phase 2; enforced here for correctness)
 			foreach (var l in lines)
 				if (byId[l.AccountId].RequireCostCenter && l.CostCenterId == null)
@@ -449,18 +496,26 @@ UPDATE dbo.NumberSequences SET NextNumber = NextNumber + 1 OUTPUT deleted.NextNu
 			return $"{prefix}-{year}-{used.ToString().PadLeft(pad, '0')}";
 		}
 
-		public async Task<(bool ok, string? error, int? reversalId)> ReverseAsync(int entryId, int? userId, string? reason)
+		public Task<(bool ok, string? error, int? reversalId)> ReverseAsync(int entryId, int? userId, string? reason)
+			=> ReverseAsync(entryId, userId, reason, null, null);
+
+		public async Task<(bool ok, string? error, int? reversalId)> ReverseAsync(int entryId, int? userId, string? reason, DateTime? reversalDate, int? companyId)
 		{
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
-			var entry = await _context.JournalEntries.Include(e => e.Lines).FirstOrDefaultAsync(e => e.ID == entryId);
+			var entry = await _context.JournalEntries.Include(e => e.Lines)
+				.FirstOrDefaultAsync(e => e.ID == entryId && (companyId == null || e.CompanyID == companyId));
 			if (entry == null) return (false, "Journal entry not found", null);
 			if (entry.Status != "Posted") return (false, "An entry that is not posted cannot be reversed", null);
+			// A reversal cannot precede what it reverses: it would sit in the ledger before its own original.
+			if (reversalDate.HasValue && reversalDate.Value.Date < entry.EntryDate.Date)
+				return (false, "The reversal date cannot be earlier than the date of the entry it reverses", null);
 
-			// build the mirror entry (debit ↔ credit swapped), dated today (current open period)
+			// build the mirror entry (debit ↔ credit swapped). Dated today unless the caller names a date; either
+			// way PostInternalAsync refuses a date whose period is closed.
 			var reversal = new JournalEntry
 			{
 				CompanyID = entry.CompanyID,
-				EntryDate = DateTime.UtcNow.Date,
+				EntryDate = (reversalDate ?? DateTime.UtcNow).Date,
 				JournalType = "Reversing",
 				SourceType = "Reversal",
 				SourceId = entry.ID,

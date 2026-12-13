@@ -145,4 +145,13 @@
   <data name="Journal voucher" xml:space="preserve">
     <value>Journal voucher</value>
   </data>
+  <data name="A mirror entry will cancel this one. Its date must be in an open period, and not before the original entry's date." xml:space="preserve">
+    <value>A mirror entry will cancel this one. Its date must be in an open period, and not before the original entry's date.</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="Reversal date" xml:space="preserve">
+    <value>Reversal date</value>
+  </data>
 </root>

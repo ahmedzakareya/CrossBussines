@@ -410,10 +410,12 @@ namespace CrossBuy.BL
 			else
 			{
 				debit = await _db.BranchPaymentMethods.Where(p => p.BranchId == o.BranchId && p.IsActive && p.PaymentMethod == m && p.TargetAccountId != null).Select(p => p.TargetAccountId!.Value).FirstOrDefaultAsync();
-				if (debit == 0) debit = await _db.Accounts.Where(a => a.CompanyID == companyId && a.Code == "110102").Select(a => a.ID).FirstOrDefaultAsync();
+				// No fallback to 110102: a card tip lands where the branch's card method settles, or nowhere.
+				if (debit == 0) return (false, $"The branch has no active '{m}' payment method with a target account, so the tip cannot be posted. Set it up under POS › Payment methods.");
 			}
 			var tips = await _db.Accounts.Where(a => a.CompanyID == companyId && a.Code == "210207").Select(a => (int?)a.ID).FirstOrDefaultAsync();
-			if (debit == 0 || tips == null) return (false, "The cash/card account or the tips-payable account (210207) does not exist");
+			if (debit == 0) return (false, NoCashAccount);
+			if (tips == null) return (false, "The tips-payable account (210207) does not exist. Add it to the chart of accounts before taking tips.");
 			int __dp = await _rounding.DecimalsAsync(companyId, o.CurrencyId, o.BranchId);   // HM-2: tip in the order's document currency
 			decimal R(decimal v) => Math.Round(v, __dp, MidpointRounding.AwayFromZero);
 			decimal amt = R(tipAmount);
@@ -471,7 +473,7 @@ namespace CrossBuy.BL
 			if (liability == 0) return (true, null);
 
 			int revenue = await RevenueAccountAsync(companyId);
-			if (revenue == 0) return (false, "No revenue account is defined");
+			if (revenue == 0) return (false, NoRevenueAccount);
 
 			// The deferral is a P&L/liability entry, so it is measured in the FUNCTIONAL currency, like the
 			// shift-close variance and unlike the drawer figures.
@@ -526,19 +528,18 @@ namespace CrossBuy.BL
 			return await DefaultVatRateAsync(companyId);
 		}
 
+		// CONFIGURED ACCOUNTS ONLY. Both used to fall back to "the first postable account whose code starts
+		// with 4" (revenue) or "1101" (cash) — so a company without 4101 booked its till sales to whatever
+		// revenue account sorted first, which could be interest income or FX gains. Now a missing account
+		// returns 0 and every caller refuses the sale with a setup message instead of guessing.
 		private async Task<int> RevenueAccountAsync(int companyId)
-		{
-			int rev = await _db.Accounts.Where(a => a.CompanyID == companyId && a.Code == "4101").Select(a => a.ID).FirstOrDefaultAsync();
-			if (rev == 0) rev = await _db.Accounts.Where(a => a.CompanyID == companyId && a.IsPostable && a.Code.StartsWith("4")).OrderBy(a => a.Code).Select(a => a.ID).FirstOrDefaultAsync();
-			return rev;
-		}
+			=> await _db.Accounts.Where(a => a.CompanyID == companyId && a.Code == "4101" && a.IsActive).Select(a => a.ID).FirstOrDefaultAsync();
 
 		private async Task<int> CashAccountAsync(int companyId)
-		{
-			int cash = await _db.Accounts.Where(a => a.CompanyID == companyId && a.Code == "110101").Select(a => a.ID).FirstOrDefaultAsync();
-			if (cash == 0) cash = await _db.Accounts.Where(a => a.CompanyID == companyId && a.IsPostable && a.Code.StartsWith("1101")).OrderBy(a => a.Code).Select(a => a.ID).FirstOrDefaultAsync();
-			return cash;
-		}
+			=> await _db.Accounts.Where(a => a.CompanyID == companyId && a.Code == "110101" && a.IsActive).Select(a => a.ID).FirstOrDefaultAsync();
+
+		public const string NoRevenueAccount = "Sales revenue account 4101 is not set up for this company. Add it to the chart of accounts (Accounting › Chart of accounts) before selling.";
+		public const string NoCashAccount = "No cash account is set up: give the terminal a cash drawer account, add a Cash payment method with a target account for the branch, or add account 110101.";
 
 		// A single reusable walk-in customer per company (cash sales). Keyed by a stable NameEn marker.
 		private async Task<Models.Context.Accounting.Customer> EnsureWalkInAsync(int companyId)
@@ -1353,7 +1354,7 @@ namespace CrossBuy.BL
 			await _db.SaveChangesAsync();
 
 			int revenue = await RevenueAccountAsync(companyId);
-			if (revenue == 0) return (false, "No revenue account is defined", null);
+			if (revenue == 0) return (false, NoRevenueAccount, null);
 			// cash target account priority: the TERMINAL's own drawer (POS-2) → branch Cash payment method → default cash box
 			var terminal = o.TerminalId != null ? await _db.PosTerminals.FirstOrDefaultAsync(t => t.ID == o.TerminalId) : null;
 			int cash = terminal?.CashAccountId ?? 0;
@@ -1492,7 +1493,7 @@ namespace CrossBuy.BL
 
 			await RecomputeAsync(o); await _db.SaveChangesAsync();
 			int revenue = await RevenueAccountAsync(companyId);
-			if (revenue == 0) return (false, "No revenue account is defined", null);
+			if (revenue == 0) return (false, NoRevenueAccount, null);
 			var terminal = o.TerminalId != null ? await _db.PosTerminals.FirstOrDefaultAsync(t => t.ID == o.TerminalId) : null;
 			var setting = await _db.BranchPosSettings.AsNoTracking().FirstOrDefaultAsync(s => s.BranchId == o.BranchId);
 			int? whId = setting?.DefaultSalesWarehouseId;
@@ -1640,12 +1641,12 @@ namespace CrossBuy.BL
 			await RecomputeAsync(o); await _db.SaveChangesAsync();
 
 			int revenue = await RevenueAccountAsync(companyId);
-			if (revenue == 0) return (false, "No revenue account is defined", new());
+			if (revenue == 0) return (false, NoRevenueAccount, new());
 			var terminal = o.TerminalId != null ? await _db.PosTerminals.FirstOrDefaultAsync(t => t.ID == o.TerminalId) : null;
 			int cash = terminal?.CashAccountId ?? 0;
 			if (cash == 0) cash = await _db.BranchPaymentMethods.Where(p => p.BranchId == o.BranchId && p.IsActive && p.PaymentMethod == "Cash" && p.TargetAccountId != null).Select(p => p.TargetAccountId!.Value).FirstOrDefaultAsync();
 			if (cash == 0) cash = await CashAccountAsync(companyId);
-			if (cash == 0) return (false, "No cash account is defined", new());
+			if (cash == 0) return (false, NoCashAccount, new());
 			var setting = await _db.BranchPosSettings.AsNoTracking().FirstOrDefaultAsync(s => s.BranchId == o.BranchId);
 			int? whId = setting?.DefaultSalesWarehouseId;
 			if (whId == null) return (false, "The branch default sales warehouse is not set", new());
@@ -1865,7 +1866,7 @@ namespace CrossBuy.BL
 			int? whId = setting?.DefaultSalesWarehouseId;
 			if (whId == null) return (false, "The branch default sales warehouse is not set", null);
 			int revenue = await RevenueAccountAsync(companyId);
-			if (revenue == 0) return (false, "No revenue account is defined", null);
+			if (revenue == 0) return (false, NoRevenueAccount, null);
 			var cust = o.CustomerId != null ? await _db.Customers.FirstOrDefaultAsync(x => x.ID == o.CustomerId && x.CompanyID == companyId) : await EnsureWalkInAsync(companyId);
 			if (cust == null) return (false, "Customer not found", null);
 			// drawer to refund from: terminal drawer → branch Cash method → 110101
@@ -1873,7 +1874,7 @@ namespace CrossBuy.BL
 			int drawer = terminal?.CashAccountId ?? 0;
 			if (drawer == 0) drawer = await _db.BranchPaymentMethods.Where(p => p.BranchId == o.BranchId && p.IsActive && p.PaymentMethod == "Cash" && p.TargetAccountId != null).Select(p => p.TargetAccountId!.Value).FirstOrDefaultAsync();
 			if (drawer == 0) drawer = await CashAccountAsync(companyId);
-			if (drawer == 0) return (false, "No cash account is defined", null);
+			if (drawer == 0) return (false, NoCashAccount, null);
 
 			var modsByLine = await LoadLineModifiersAsync(lines.Select(l => l.ID).ToList());
 			// BIS-4: build the return lines by MIRRORING the sale (AppendSaleLines) — so a RecipeAtSale (method 4) item returns

@@ -280,7 +280,11 @@ namespace CrossBuy.Controllers.Api
 			};
 			// The actor is recorded now (CreatedBy/PostedBy). MVC already passes empId here; the API passed null,
 			// so every API-created journal was anonymous. Additive audit only — no calculation changes.
-			if (dto.PostNow)
+			// The SAME materiality rule as the screen (AccountingApproval): a material entry is saved as a draft
+			// for a chief accountant who did not create it. The API used to post it straight through.
+			bool forcedDraft = dto.PostNow && (await AccountingApproval.DecideJournalAsync(_context, auth.CompanyId,
+				AccountingApproval.JournalAct.CreateAndPost, (dto.Lines ?? new()).Sum(l => l.Debit), auth.EmployeeId, auth.EmployeeId, cancellationToken)).ForceDraft;
+			if (dto.PostNow && !forcedDraft)
 			{
 				var (ok, err, entry) = await _journals.CreateAndPostAsync(input, auth.EmployeeId);
 				if (!ok) return BadRequest(new { success = false, message = err });
@@ -290,7 +294,7 @@ namespace CrossBuy.Controllers.Api
 			{
 				var (ok, err, entry) = await _journals.CreateDraftAsync(input, auth.EmployeeId);
 				if (!ok) return BadRequest(new { success = false, message = err });
-				return Ok(new { success = true, data = new { entry!.ID, entry.Status } });
+				return Ok(new { success = true, requiresApproval = forcedDraft, data = new { entry!.ID, entry.Status } });
 			}
 		}
 
@@ -303,9 +307,11 @@ namespace CrossBuy.Controllers.Api
 
 			// No company arrives on this route, so ownership is checked against the entry itself — otherwise a
 			// guessed id would post another company's draft to their ledger.
-			if (!await JournalBelongsToAsync(id, auth.CompanyId, cancellationToken)) return NotFoundSafe();
+			var decision = await AccountingApproval.DecideForEntryAsync(_context, auth.CompanyId, id, AccountingApproval.JournalAct.PostDraft, auth.EmployeeId, cancellationToken);
+			if (decision == null) return NotFoundSafe();
+			if (!decision.Allowed) return StatusCode(403, new { success = false, message = string.Format(decision.Refusal!, decision.Total) });
 
-			var (ok, err) = await _journals.PostAsync(id, auth.EmployeeId);
+			var (ok, err) = await _journals.PostAsync(id, auth.CompanyId, auth.EmployeeId);
 			return ok ? Ok(new { success = true }) : BadRequest(new { success = false, message = err });
 		}
 
@@ -316,12 +322,14 @@ namespace CrossBuy.Controllers.Api
 			var auth = await _guard.AuthorizeAsync(PermPost, null, cancellationToken);
 			if (!auth.Ok) return auth.Error!;
 
-			if (!await JournalBelongsToAsync(id, auth.CompanyId, cancellationToken)) return NotFoundSafe();
+			var decision = await AccountingApproval.DecideForEntryAsync(_context, auth.CompanyId, id, AccountingApproval.JournalAct.Reverse, auth.EmployeeId, cancellationToken);
+			if (decision == null) return NotFoundSafe();
+			if (!decision.Allowed) return StatusCode(403, new { success = false, message = string.Format(decision.Refusal!, decision.Total) });
 
-			var (ok, err, reversalId) = await _journals.ReverseAsync(id, auth.EmployeeId, dto?.Reason);
+			var (ok, err, reversalId) = await _journals.ReverseAsync(id, auth.EmployeeId, dto?.Reason, dto?.ReversalDate, auth.CompanyId);
 			return ok ? Ok(new { success = true, reversalId }) : BadRequest(new { success = false, message = err });
 		}
-		public class ReverseDto { public string? Reason { get; set; } }
+		public class ReverseDto { public string? Reason { get; set; } public DateTime? ReversalDate { get; set; } }
 
 		// ---- Reports ----
 

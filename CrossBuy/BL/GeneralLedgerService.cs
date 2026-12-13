@@ -20,7 +20,10 @@ namespace CrossBuy.BL
 		public List<TrialBalanceRow> Rows { get; set; } = new();
 		public decimal TotalDebit { get; set; }
 		public decimal TotalCredit { get; set; }
-		public bool IsBalanced => Math.Round(TotalDebit - TotalCredit, 2) == 0;
+		/// The functional currency's decimals (KWD = 3). Every amount above is rounded to it once, per row,
+		/// so the totals are exact sums and the identity is tested with no tolerance at all.
+		public int Decimals { get; set; } = 2;
+		public bool IsBalanced => TotalDebit == TotalCredit;
 	}
 
 	public class LedgerLine
@@ -42,6 +45,7 @@ namespace CrossBuy.BL
 		public string NormalBalance { get; set; } = "D";
 		public decimal Opening { get; set; }
 		public decimal Closing { get; set; }
+		public int Decimals { get; set; } = 2;   // the functional currency's decimals
 		public List<LedgerLine> Lines { get; set; } = new();
 	}
 
@@ -54,7 +58,14 @@ namespace CrossBuy.BL
 	public class GeneralLedgerService : IGeneralLedgerService
 	{
 		private readonly CrossDbContext _context;
-		public GeneralLedgerService(CrossDbContext context) { _context = context; }
+		private readonly ICurrencyRounding? _rounding;
+		public GeneralLedgerService(CrossDbContext context, ICurrencyRounding? rounding = null) { _context = context; _rounding = rounding; }
+
+		// Precision through the single source (ICurrencyRounding). It was a hardcoded 2, so a KWD trial
+		// balance lost its third decimal and could show "balanced" while being out by up to 9 fils a row.
+		// Only a hand-built instance with no rounding service keeps the legacy 2.
+		private async Task<int> DecimalsAsync(int companyId) => _rounding == null ? 2 : await _rounding.DecimalsAsync(companyId, null);
+		private static decimal Rd(decimal v, int dp) => Math.Round(v, dp, MidpointRounding.AwayFromZero);
 
 		public async Task<TrialBalanceResult> TrialBalanceAsync(int companyId, DateTime? fromDate, DateTime? toDate, int? costCenterId = null)
 		{
@@ -73,7 +84,8 @@ namespace CrossBuy.BL
 			var accounts = await _context.Accounts.AsNoTracking().Where(a => accIds.Contains(a.ID)).ToListAsync();
 			var types = await _context.AccountTypes.AsNoTracking().ToDictionaryAsync(t => t.ID);
 
-			var result = new TrialBalanceResult();
+			int dp = await DecimalsAsync(companyId);
+			var result = new TrialBalanceResult { Decimals = dp };
 			foreach (var g in grouped)
 			{
 				var a = accounts.FirstOrDefault(x => x.ID == g.AccountId);
@@ -83,13 +95,13 @@ namespace CrossBuy.BL
 				result.Rows.Add(new TrialBalanceRow
 				{
 					AccountId = a.ID, Code = a.Code, NameAr = a.Name, NameEn = a.NameEn,
-					NormalBalance = nb, Debit = Math.Round(g.D, 2), Credit = Math.Round(g.C, 2),
-					Balance = Math.Round(bal, 2),
+					NormalBalance = nb, Debit = Rd(g.D, dp), Credit = Rd(g.C, dp),
+					Balance = Rd(bal, dp),
 				});
 			}
 			result.Rows = result.Rows.OrderBy(r => r.Code).ToList();
-			result.TotalDebit = Math.Round(result.Rows.Sum(r => r.Debit), 2);
-			result.TotalCredit = Math.Round(result.Rows.Sum(r => r.Credit), 2);
+			result.TotalDebit = result.Rows.Sum(r => r.Debit);     // exact: a sum of values already at dp
+			result.TotalCredit = result.Rows.Sum(r => r.Credit);
 			return result;
 		}
 
@@ -117,10 +129,11 @@ namespace CrossBuy.BL
 				.OrderBy(x => x.EntryDate).ThenBy(x => x.EntryNo)
 				.ToList();
 
+			int dp = await DecimalsAsync(companyId);
 			var st = new AccountStatement
 			{
 				AccountId = a.ID, Code = a.Code, NameAr = a.Name, NameEn = a.NameEn,
-				NormalBalance = nb, Opening = Math.Round(opening, 2),
+				NormalBalance = nb, Opening = Rd(opening, dp), Decimals = dp,
 			};
 			var running = opening;
 			foreach (var x in inRange)
@@ -129,10 +142,10 @@ namespace CrossBuy.BL
 				st.Lines.Add(new LedgerLine
 				{
 					Date = x.EntryDate, EntryNo = x.EntryNo, Description = x.Description,
-					Debit = Math.Round(x.Debit, 2), Credit = Math.Round(x.Credit, 2), Running = Math.Round(running, 2),
+					Debit = Rd(x.Debit, dp), Credit = Rd(x.Credit, dp), Running = Rd(running, dp),
 				});
 			}
-			st.Closing = Math.Round(running, 2);
+			st.Closing = Rd(running, dp);
 			return st;
 		}
 	}

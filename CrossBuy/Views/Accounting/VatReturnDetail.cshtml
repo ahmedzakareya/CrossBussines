@@ -6,6 +6,7 @@
     Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
     var payable = Model.NetDue >= 0;
     string Raw(decimal v) => v.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);   // invariant countUp value
+    var breakdown = ViewBag.Breakdown as CrossBuy.BL.VatBreakdown;
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack">
@@ -39,7 +40,46 @@
             <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Filed at"]</div><div class="fw-bold">@(Model.FiledAt?.ToString("yyyy/MM/dd") ?? "—")</div></div>
             <div class="col-md-3"><div class="fs-7 text-muted">@SR["Status"]</div><div>@if (Model.Status=="Settled") { <span class="badge badge-light-primary fw-bold">@Localizer["Settled"]</span> } else { <span class="badge fw-bold" style="background:#f1f3f7;color:#7e8299;">@Localizer["Filed"]</span> }</div></div>
             <div class="col-md-3"><div class="fs-7 text-muted">@SR["Notes"]</div><div class="fw-semibold">@(Model.Notes ?? "—")</div></div>
+            @if (Model.CarryForwardApplied > 0)
+            {
+                <div class="col-md-12"><div class="fs-7 text-muted">@Localizer["Carried-forward credit used"]</div><div class="fw-bold" style="color:#0E4A9E;">@Model.CarryForwardApplied.ToString("N2") <span class="fs-8 text-muted fw-semibold">@Localizer["(VAT credit left over from earlier returns, deducted from this one)"]</span></div></div>
+            }
         </div></div></div>
+
+        @if (breakdown != null)
+        {
+        <div class="card mt-5">
+            <div class="card-header"><div class="card-title"><h3>@Localizer["Breakdown by tax rate"]</h3></div></div>
+            <div class="card-body px-0 pt-0 pb-4"><div class="table-responsive">
+                <table class="table table-row-dashed align-middle gy-3 mb-0" style="font-variant-numeric:tabular-nums;">
+                    <thead class="fs-8 fw-bold text-uppercase text-muted"><tr style="border-bottom:2px solid #0E4A9E;">
+                        <th class="ps-9">@Localizer["Type"]</th><th>@Localizer["Tax code"]</th><th class="text-end">@Localizer["Rate"]</th>
+                        <th class="text-end">@Localizer["Taxable amount"]</th><th class="text-end pe-9">@Localizer["Tax"]</th>
+                    </tr></thead>
+                    <tbody class="fs-6 fw-semibold text-gray-700">
+                    @foreach (var l in breakdown.Lines)
+                    {
+                        <tr>
+                            <td class="ps-9">@(l.Direction == "Output" ? Localizer["Output VAT (sales)"] : Localizer["Input VAT (purchases)"])</td>
+                            <td>@(l.TaxCode ?? "—")</td>
+                            <td class="text-end">@l.Rate.ToString("0.##")%</td>
+                            <td class="text-end">@l.TaxableBase.ToString("N2")</td>
+                            <td class="text-end pe-9 fw-bold text-gray-900">@l.Tax.ToString("N2")</td>
+                        </tr>
+                    }
+                    @if (breakdown.Lines.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-8">@Localizer["No posted invoices or returns in this period"]</td></tr> }
+                    @if (breakdown.UnexplainedOutput != 0 || breakdown.UnexplainedInput != 0)
+                    {
+                        <tr style="background:#fdeaea;">
+                            <td class="ps-9" colspan="4">@Localizer["VAT in the ledger that no invoice explains (for example a manual entry)"] — @Localizer["Output VAT (sales)"]: @breakdown.UnexplainedOutput.ToString("N2") · @Localizer["Input VAT (purchases)"]: @breakdown.UnexplainedInput.ToString("N2")</td>
+                            <td></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div></div>
+        </div>
+        }
     </div></div>
 </div>
 

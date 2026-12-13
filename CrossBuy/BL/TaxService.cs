@@ -27,6 +27,22 @@ namespace CrossBuy.BL
 			Task.FromResult(new EtaSubmitResult { Submitted = false, Status = "NotConfigured", Message = "The tax authority integration is not enabled (deferred)" });
 	}
 
+	/// One line of the VAT breakdown: what a rate contributed, in the functional currency, read from the
+	/// posted documents of the period. The ledger figure stays authoritative; this explains it.
+	public sealed record VatRateLine(string Direction, decimal Rate, string? TaxCode, decimal TaxableBase, decimal Tax);
+
+	public sealed class VatBreakdown
+	{
+		public List<VatRateLine> Lines { get; init; } = new();
+		public decimal LedgerOutput { get; init; }
+		public decimal LedgerInput { get; init; }
+		public decimal DocumentOutput => Lines.Where(l => l.Direction == "Output").Sum(l => l.Tax);
+		public decimal DocumentInput => Lines.Where(l => l.Direction == "Input").Sum(l => l.Tax);
+		/// VAT on the ledger that no posted document explains (a manual VAT entry, say). Shown, never hidden.
+		public decimal UnexplainedOutput => LedgerOutput - DocumentOutput;
+		public decimal UnexplainedInput => LedgerInput - DocumentInput;
+	}
+
 	public interface ITaxService
 	{
 		Task<List<TaxCode>> GetCodesAsync(int companyId);
@@ -36,6 +52,10 @@ namespace CrossBuy.BL
 		Task<List<VatReturn>> GetReturnsAsync(int companyId);
 		Task<VatReturn?> GetReturnAsync(int companyId, int id);
 		Task<(decimal output, decimal input)> PreviewVatAsync(int companyId, DateTime from, DateTime to);
+		/// The return's figures split by tax rate, from the period's posted invoices and returns.
+		Task<VatBreakdown> BreakdownAsync(int companyId, DateTime from, DateTime to);
+		/// The VAT credit carried forward from earlier settlements that a new return may still use.
+		Task<decimal> CarryForwardAvailableAsync(int companyId);
 		Task<(bool ok, string? error, VatReturn? ret)> FileVatReturnAsync(int companyId, DateTime from, DateTime to, string? notes);
 		Task<(bool ok, string? error)> SettleVatReturnAsync(int companyId, int returnId, DateTime settleDate, int? userId);
 		Task<EtaSettings> GetEtaSettingsAsync(int companyId);
@@ -45,9 +65,25 @@ namespace CrossBuy.BL
 	{
 		private readonly CrossDbContext _context;
 		private readonly IJournalEntryService _journals;
-		public TaxService(CrossDbContext context, IJournalEntryService journals) { _context = context; _journals = journals; }
+		private readonly ICurrencyRounding? _rounding;
+		public TaxService(CrossDbContext context, IJournalEntryService journals, ICurrencyRounding? rounding = null)
+		{ _context = context; _journals = journals; _rounding = rounding; }
 
-		private static decimal R(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+		// The VAT accounts. JournalEntryService reads the same two codes to lock a filed period, so they
+		// are named once here. (Phase 1 replaces hardcoded codes with a per-company account mapping.)
+		public const string OutputVatCode = "210201";
+		public const string InputVatCode = "110401";
+		public const string CarryForwardCode = "110402";
+
+		// Precision is the company's functional currency (KWD = 3), resolved once per company per call.
+		private int _dp = 2; private int _dpCompany;
+		private async Task UseCompanyAsync(int companyId)
+		{
+			if (_rounding == null || _dpCompany == companyId) return;
+			_dp = await _rounding.DecimalsAsync(companyId, null);
+			_dpCompany = companyId;
+		}
+		private decimal R(decimal v) => Math.Round(v, _dp, MidpointRounding.AwayFromZero);
 		private async Task<int?> AccIdAsync(int companyId, string code) =>
 			await _context.Accounts.Where(a => a.CompanyID == companyId && a.Code == code).Select(a => (int?)a.ID).FirstOrDefaultAsync();
 
@@ -116,15 +152,20 @@ namespace CrossBuy.BL
 			await _context.VatReturns.AsNoTracking().FirstOrDefaultAsync(r => r.ID == id && r.CompanyID == companyId);
 
 		// movement on the VAT accounts within the period
+		//
+		// The SETTLEMENT entries are excluded: a settlement clears the VAT accounts, it is not VAT activity.
+		// Counted, a settlement dated inside the next period wiped that period's output tax off its return.
 		private async Task<(decimal output, decimal input)> ComputeAsync(int companyId, DateTime fromDate, DateTime toDate)
 		{
-			var outAcc = await AccIdAsync(companyId, "210201");   // VAT output payable (credit-normal)
-			var inAcc = await AccIdAsync(companyId, "110401");    // VAT input (debit-normal)
+			await UseCompanyAsync(companyId);
+			var outAcc = await AccIdAsync(companyId, OutputVatCode);   // VAT output payable (credit-normal)
+			var inAcc = await AccIdAsync(companyId, InputVatCode);     // VAT input (debit-normal)
 			var start = fromDate.Date; var end = toDate.Date;
 			var lines = await (from l in _context.JournalEntryLines.AsNoTracking()
 							   join e in _context.JournalEntries.AsNoTracking() on l.JournalEntryId equals e.ID
 							   where e.CompanyID == companyId && (e.Status == "Posted" || e.Status == "Reversed")
 									 && e.EntryDate >= start && e.EntryDate <= end
+									 && (e.SourceType == null || e.SourceType != "VatReturn")
 									 && (l.AccountId == outAcc || l.AccountId == inAcc)
 							   select new { l.AccountId, l.Debit, l.Credit }).ToListAsync();
 			var output = R(lines.Where(x => x.AccountId == outAcc).Sum(x => x.Credit - x.Debit));
@@ -135,16 +176,90 @@ namespace CrossBuy.BL
 		public async Task<(decimal output, decimal input)> PreviewVatAsync(int companyId, DateTime from, DateTime to) =>
 			await ComputeAsync(companyId, from, to);
 
+		// The carry-forward credit (110402) that earlier settlements booked and no later return has used
+		// yet. A settlement posts the excess input VAT there; until now no return ever read it back, so the
+		// credit sat on the balance sheet forever while the company paid full VAT. Credit already promised
+		// to a return that is filed but not yet settled is not available a second time.
+		public async Task<decimal> CarryForwardAvailableAsync(int companyId)
+		{
+			await UseCompanyAsync(companyId);
+			var carry = await AccIdAsync(companyId, CarryForwardCode);
+			if (carry == null) return 0m;
+			var balance = await (from l in _context.JournalEntryLines.AsNoTracking()
+								 join e in _context.JournalEntries.AsNoTracking() on l.JournalEntryId equals e.ID
+								 where e.CompanyID == companyId && (e.Status == "Posted" || e.Status == "Reversed") && l.AccountId == carry
+								 select (decimal?)(l.Debit - l.Credit)).SumAsync() ?? 0m;
+			var promised = await _context.VatReturns.AsNoTracking()
+				.Where(r => r.CompanyID == companyId && r.Status == "Filed").SumAsync(r => (decimal?)r.CarryForwardApplied) ?? 0m;
+			var available = R(balance - promised);
+			return available > 0 ? available : 0m;
+		}
+
+		// The return split by rate, from the posted documents of the period: sales invoices minus sales
+		// returns (output), purchase invoices minus purchase returns (input). Amounts are converted to the
+		// functional currency with each document's own rate. Whatever the ledger holds beyond what the
+		// documents explain is reported as unexplained, so a manual VAT entry is visible on the return.
+		public async Task<VatBreakdown> BreakdownAsync(int companyId, DateTime from, DateTime to)
+		{
+			var (ledgerOut, ledgerIn) = await ComputeAsync(companyId, from, to);
+			var start = from.Date; var end = to.Date;
+
+			var sales = await (from l in _context.SalesInvoiceLines.AsNoTracking()
+							   join h in _context.SalesInvoices.AsNoTracking() on l.SalesInvoiceId equals h.ID
+							   where h.CompanyID == companyId && h.JournalEntryId != null && h.Status != "Draft" && h.Status != "Cancelled"
+									 && h.InvoiceDate >= start && h.InvoiceDate <= end
+							   select new { l.TaxRate, Base = l.LineTotal * (h.ExchangeRate ?? 1m) }).ToListAsync();
+			var salesRet = await (from l in _context.SalesReturnLines.AsNoTracking()
+								  join h in _context.SalesReturns.AsNoTracking() on l.SalesReturnId equals h.ID
+								  where h.CompanyID == companyId && h.JournalEntryId != null && h.Status != "Draft" && h.Status != "Cancelled"
+										&& h.ReturnDate >= start && h.ReturnDate <= end
+								  select new { l.TaxRate, Base = -l.LineTotal * (h.ExchangeRate ?? 1m) }).ToListAsync();
+			var purch = await (from l in _context.PurchaseInvoiceLines.AsNoTracking()
+							   join h in _context.PurchaseInvoices.AsNoTracking() on l.PurchaseInvoiceId equals h.ID
+							   where h.CompanyID == companyId && h.JournalEntryId != null && h.Status != "Draft" && h.Status != "Cancelled"
+									 && h.InvoiceDate >= start && h.InvoiceDate <= end
+							   select new { l.TaxRate, Base = l.LineTotal * (h.ExchangeRate ?? 1m) }).ToListAsync();
+			var purchRet = await (from l in _context.PurchaseReturnLines.AsNoTracking()
+								  join h in _context.PurchaseReturns.AsNoTracking() on l.PurchaseReturnId equals h.ID
+								  where h.CompanyID == companyId && h.JournalEntryId != null && h.Status != "Draft" && h.Status != "Cancelled"
+										&& h.ReturnDate >= start && h.ReturnDate <= end
+								  select new { l.TaxRate, Base = -l.LineTotal * (h.ExchangeRate ?? 1m) }).ToListAsync();
+
+			// A rate names its code only when exactly one active VAT code carries it.
+			var codes = (await _context.TaxCodes.AsNoTracking().Where(c => c.CompanyID == companyId && c.Kind == "VAT").ToListAsync())
+				.GroupBy(c => c.Rate).Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => g.First().Code);
+
+			List<VatRateLine> Group(string direction, IEnumerable<(decimal Rate, decimal Base)> rows) =>
+				rows.GroupBy(r => r.Rate).OrderBy(g => g.Key)
+					.Select(g => new VatRateLine(direction, g.Key, codes.TryGetValue(g.Key, out var c) ? c : null,
+						R(g.Sum(x => x.Base)), R(g.Sum(x => x.Base * x.Rate / 100m))))
+					.Where(x => x.TaxableBase != 0 || x.Tax != 0).ToList();
+
+			var lines = Group("Output", sales.Select(x => (x.TaxRate, x.Base)).Concat(salesRet.Select(x => (x.TaxRate, x.Base))));
+			lines.AddRange(Group("Input", purch.Select(x => (x.TaxRate, x.Base)).Concat(purchRet.Select(x => (x.TaxRate, x.Base)))));
+			return new VatBreakdown { Lines = lines, LedgerOutput = ledgerOut, LedgerInput = ledgerIn };
+		}
+
 		public async Task<(bool ok, string? error, VatReturn? ret)> FileVatReturnAsync(int companyId, DateTime from, DateTime to, string? notes)
 		{
 			if (to.Date < from.Date) return (false, "The period end is before its start", null);
-			if (await _context.VatReturns.AnyAsync(r => r.CompanyID == companyId && r.PeriodStart == from.Date && r.PeriodEnd == to.Date))
-				return (false, "A return has already been filed for this period", null);
+			var start = from.Date; var end = to.Date;
+			// ANY overlap is refused, not only the identical period: two returns covering the same day
+			// declare that day's VAT twice.
+			var clash = await _context.VatReturns.AsNoTracking()
+				.Where(r => r.CompanyID == companyId && r.PeriodStart <= end && r.PeriodEnd >= start)
+				.OrderBy(r => r.PeriodStart).Select(r => new { r.PeriodStart, r.PeriodEnd }).FirstOrDefaultAsync();
+			if (clash != null)
+				return (false, $"This period overlaps the return already filed for {clash.PeriodStart:yyyy-MM-dd} – {clash.PeriodEnd:yyyy-MM-dd}", null);
 			var (output, input) = await ComputeAsync(companyId, from, to);
+			var net = R(output - input);
+			// Credit carried forward from earlier returns reduces what is due now, never below zero.
+			var applied = net > 0 ? Math.Min(net, await CarryForwardAvailableAsync(companyId)) : 0m;
 			var ret = new VatReturn
 			{
-				CompanyID = companyId, PeriodStart = from.Date, PeriodEnd = to.Date, OutputVat = output, InputVat = input,
-				NetDue = R(output - input), Status = "Filed", FiledAt = DateTime.UtcNow, Notes = notes, CreatedAt = DateTime.UtcNow,
+				CompanyID = companyId, PeriodStart = start, PeriodEnd = end, OutputVat = output, InputVat = input,
+				CarryForwardApplied = applied, NetDue = R(net - applied),
+				Status = "Filed", FiledAt = DateTime.UtcNow, Notes = notes, CreatedAt = DateTime.UtcNow,
 			};
 			_context.VatReturns.Add(ret);
 			await _context.SaveChangesAsync();
@@ -156,16 +271,23 @@ namespace CrossBuy.BL
 			var ret = await _context.VatReturns.FirstOrDefaultAsync(r => r.ID == returnId && r.CompanyID == companyId);
 			if (ret == null) return (false, "Return not found");
 			if (ret.Status == "Settled") return (false, "The return has already been settled");
+			await UseCompanyAsync(companyId);
 
-			var outAcc = await AccIdAsync(companyId, "210201");
-			var inAcc = await AccIdAsync(companyId, "110401");
+			var outAcc = await AccIdAsync(companyId, OutputVatCode);
+			var inAcc = await AccIdAsync(companyId, InputVatCode);
 			if (outAcc == null || inAcc == null) return (false, "The VAT accounts are not configured");
 
 			var jlines = new List<JournalLineInput>();
 			if (ret.OutputVat != 0) jlines.Add(new() { AccountId = outAcc.Value, Debit = ret.OutputVat, Credit = 0, Description = "Closing of output VAT" });
 			if (ret.InputVat != 0) jlines.Add(new() { AccountId = inAcc.Value, Debit = 0, Credit = ret.InputVat, Description = "Closing of input VAT" });
 
-			var net = R(ret.OutputVat - ret.InputVat);
+			// The carry-forward this return used is released from 110402 now.
+			if (ret.CarryForwardApplied > 0)
+			{
+				var carryUsed = await EnsureAccAsync(companyId, CarryForwardCode, "رصيد ض.ق.م مُرحَّل", "VAT Credit Carryforward", "ASSET", "1104");
+				jlines.Add(new() { AccountId = carryUsed, Debit = 0, Credit = ret.CarryForwardApplied, Description = "Carried-forward VAT credit used" });
+			}
+			var net = R(ret.OutputVat - ret.InputVat - ret.CarryForwardApplied);
 			if (net > 0)
 			{
 				var payable = await EnsureAccAsync(companyId, "210205", "ض.ق.م مستحقة السداد للمصلحة", "VAT Payable to Authority", "LIAB", "2102");
@@ -173,7 +295,7 @@ namespace CrossBuy.BL
 			}
 			else if (net < 0)
 			{
-				var carry = await EnsureAccAsync(companyId, "110402", "رصيد ض.ق.م مُرحَّل", "VAT Credit Carryforward", "ASSET", "1104");
+				var carry = await EnsureAccAsync(companyId, CarryForwardCode, "رصيد ض.ق.م مُرحَّل", "VAT Credit Carryforward", "ASSET", "1104");
 				jlines.Add(new() { AccountId = carry, Debit = -net, Credit = 0, Description = "Tax credit carried forward" });
 			}
 			if (jlines.Count < 2) return (false, "There is no tax activity in this period to settle");

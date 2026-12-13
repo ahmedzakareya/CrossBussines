@@ -10,6 +10,9 @@
     YearEndClosing? ClosingFor(int yearId) => closings.FirstOrDefault(c => c.FiscalYearId == yearId && c.Status == "Closed");
     var openCount = Model.Count(y => y.Status != "Closed");
     var closedCount = Model.Count(y => y.Status == "Closed");
+    // A refused reopen comes back with its message for ONE form: shown under that form's reason box.
+    var reopenErrId = TempData["ReopenClosingId"] as int?;
+    var reopenErr = TempData["ReopenReasonErr"] as string;
 }
 <div class="d-flex flex-column flex-column-fluid">
     <!--begin::Toolbar-->
@@ -87,11 +90,17 @@
                                 <td class="text-center pe-9">
                                     @if (y.Status != "Closed")
                                     {
-                                        <form asp-action="CloseYear" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Confirm closing the year?"]" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="fiscalYearId" value="@y.ID" /><button class="btn btn-sm" style="background:#E7F0FF;color:#0E4A9E;"><i class="ki-outline ki-lock-2 fs-5" style="color:#0E4A9E;"></i>@Localizer["Close"]</button></form>
+                                        <form asp-action="CloseYear" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Confirm closing the year?"]" class="d-inline-flex align-items-center gap-3">@Html.AntiForgeryToken()<input type="hidden" name="fiscalYearId" value="@y.ID" /><label class="form-check form-check-sm form-check-custom form-check-solid" title="@Localizer["Close even if a month shows warnings (unposted drafts, reconciliation differences). Blocking problems are never overridden."]"><input class="form-check-input" type="checkbox" name="overrideWarnings" value="true" /><span class="form-check-label fs-8 text-muted">@Localizer["Override warnings"]</span></label><button class="btn btn-sm" style="background:#E7F0FF;color:#0E4A9E;"><i class="ki-outline ki-lock-2 fs-5" style="color:#0E4A9E;"></i>@Localizer["Close"]</button></form>
                                     }
                                     else if (closing != null)
                                     {
-                                        <form asp-action="ReopenYear" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Reopen and reverse closing entry?"]" class="d-inline">@Html.AntiForgeryToken()<input type="hidden" name="closingId" value="@closing.ID" /><button class="btn btn-sm" style="background:#f1f3f7;color:#7e8299;"><i class="ki-outline ki-lock-3 fs-5" style="color:#7e8299;"></i>@Localizer["Reopen"]</button></form>
+                                        var reasonErr = reopenErrId == closing.ID ? reopenErr : null;
+                                        <form asp-action="ReopenYear" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Reopen and reverse closing entry?"]" class="d-inline-flex align-items-start gap-2">@Html.AntiForgeryToken()<input type="hidden" name="closingId" value="@closing.ID" />
+                                            <div class="text-start">
+                                                <input type="text" name="reason" maxlength="500" class="form-control form-control-sm form-control-solid @(reasonErr != null ? "is-invalid" : "")" style="min-width:220px;" placeholder="@Localizer["Reason for reopening (required)"]" />
+                                                @if (reasonErr != null) { <div class="invalid-feedback d-block">@reasonErr</div> }
+                                            </div>
+                                            <button class="btn btn-sm" style="background:#f1f3f7;color:#7e8299;"><i class="ki-outline ki-lock-3 fs-5" style="color:#7e8299;"></i>@Localizer["Reopen"]</button></form>
                                     }
                                 </td>
                             </tr>

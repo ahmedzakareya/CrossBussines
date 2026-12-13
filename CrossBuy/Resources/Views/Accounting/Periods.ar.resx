@@ -103,4 +103,10 @@
   <data name="No matching results" xml:space="preserve">
     <value>لا نتائج مطابقة</value>
   </data>
+  <data name="Reason for reopening (required)" xml:space="preserve">
+    <value>سبب إعادة الفتح (مطلوب)</value>
+  </data>
+  <data name="Reopen this period? Posting into it will be allowed again." xml:space="preserve">
+    <value>إعادة فتح هذه الفترة؟ سيُسمح بالترحيل إليها من جديد.</value>
+  </data>
 </root>

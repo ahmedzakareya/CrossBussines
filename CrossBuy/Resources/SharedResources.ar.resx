@@ -6055,4 +6055,22 @@
   <data name="Station not found" xml:space="preserve">
     <value>المحطة غير موجودة</value>
   </data>
+  <data name="A reason for reopening is required" xml:space="preserve">
+    <value>سبب إعادة الفتح مطلوب</value>
+  </data>
+  <data name="Assign accounting roles" xml:space="preserve">
+    <value>تعيين الأدوار المحاسبية</value>
+  </data>
+  <data name="Everyone signed in can view the books, but posting, payments and period closing are blocked until a chief accountant is assigned." xml:space="preserve">
+    <value>يستطيع كل من سجّل الدخول الاطلاع على الدفاتر، لكن الترحيل والمدفوعات وإقفال الفترات موقوفة حتى يُعيَّن رئيس للحسابات.</value>
+  </data>
+  <data name="No accounting roles are set up for this company yet" xml:space="preserve">
+    <value>لم تُحدَّد أدوار محاسبية لهذه الشركة بعد</value>
+  </data>
+  <data name="Segregation of duties: the entry's creator cannot reverse it — another chief accountant is required" xml:space="preserve">
+    <value>فصل المهام: لا يجوز لمُنشئ القيد أن يعكسه، ويلزم رئيس حسابات آخر</value>
+  </data>
+  <data name="The reversal date cannot be earlier than the date of the entry it reverses" xml:space="preserve">
+    <value>لا يجوز أن يسبق تاريخ القيد العكسي تاريخ القيد الذي يعكسه</value>
+  </data>
 </root>

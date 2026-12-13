@@ -106,4 +106,34 @@
   <data name="Settlement date" xml:space="preserve">
     <value>تاريخ التسوية</value>
   </data>
+  <data name="(VAT credit left over from earlier returns, deducted from this one)" xml:space="preserve">
+    <value>(رصيد ضريبي دائن متبقٍّ من إقرارات سابقة، يُخصم من هذا الإقرار)</value>
+  </data>
+  <data name="Breakdown by tax rate" xml:space="preserve">
+    <value>التفصيل حسب نسبة الضريبة</value>
+  </data>
+  <data name="Carried-forward credit used" xml:space="preserve">
+    <value>الرصيد المرحَّل المستخدم</value>
+  </data>
+  <data name="No posted invoices or returns in this period" xml:space="preserve">
+    <value>لا توجد فواتير أو مرتجعات مرحَّلة في هذه الفترة</value>
+  </data>
+  <data name="Rate" xml:space="preserve">
+    <value>النسبة</value>
+  </data>
+  <data name="Tax code" xml:space="preserve">
+    <value>رمز الضريبة</value>
+  </data>
+  <data name="Tax" xml:space="preserve">
+    <value>الضريبة</value>
+  </data>
+  <data name="Taxable amount" xml:space="preserve">
+    <value>المبلغ الخاضع للضريبة</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="VAT in the ledger that no invoice explains (for example a manual entry)" xml:space="preserve">
+    <value>ضريبة في الدفاتر لا تفسّرها أي فاتورة (مثل قيد يدوي)</value>
+  </data>
 </root>

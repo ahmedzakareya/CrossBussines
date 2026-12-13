@@ -266,6 +266,8 @@ namespace CrossBuy.Models.Context
 
 			builder.Entity<Accounting.FiscalPeriod>(e =>
 				e.Property(x => x.ReopenReason).HasMaxLength(500));
+			builder.Entity<Accounting.YearEndClosing>(e =>
+				e.Property(x => x.ReopenReason).HasMaxLength(500));   // accounting_phase0_controls.sql
 
 			// ---- Platform Kernel slice 1: BusinessEvents + BusinessEventDispatch ----
 			// The real structure ships as an idempotent script (deploy/sql/platform_business_events.sql)

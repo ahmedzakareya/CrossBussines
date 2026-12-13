@@ -18,7 +18,7 @@ namespace CrossBuy.BL
 		public string TitleAr { get; set; } = "";
 		public string TitleEn { get; set; } = "";
 		public List<StatementLine> Lines { get; set; } = new();
-		public decimal Total => Math.Round(Lines.Sum(l => l.Amount), 2);
+		public decimal Total => Lines.Sum(l => l.Amount);   // exact: every line is already at the functional decimals
 	}
 
 	public class IncomeStatement
@@ -27,7 +27,8 @@ namespace CrossBuy.BL
 		public DateTime To { get; set; }
 		public StatementGroup Revenue { get; set; } = new() { Key = "REV", TitleAr = "الإيرادات", TitleEn = "Revenue" };
 		public StatementGroup Expenses { get; set; } = new() { Key = "EXP", TitleAr = "المصروفات", TitleEn = "Expenses" };
-		public decimal NetProfit => Math.Round(Revenue.Total - Expenses.Total, 2);
+		public decimal NetProfit => Revenue.Total - Expenses.Total;
+		public int Decimals { get; set; } = 2;   // the functional currency's decimals
 	}
 
 	public class BalanceSheet
@@ -38,8 +39,9 @@ namespace CrossBuy.BL
 		public StatementGroup Equity { get; set; } = new() { Key = "EQUITY", TitleAr = "حقوق الملكية", TitleEn = "Equity" };
 		public decimal NetProfit { get; set; }   // current-period result, folded into equity
 		public decimal TotalAssets => Assets.Total;
-		public decimal TotalLiabAndEquity => Math.Round(Liabilities.Total + Equity.Total + NetProfit, 2);
-		public bool IsBalanced => Math.Round(TotalAssets - TotalLiabAndEquity, 2) == 0;
+		public decimal TotalLiabAndEquity => Liabilities.Total + Equity.Total + NetProfit;
+		public bool IsBalanced => TotalAssets == TotalLiabAndEquity;
+		public int Decimals { get; set; } = 2;   // the functional currency's decimals
 	}
 
 	public class CashFlowStatement
@@ -50,8 +52,9 @@ namespace CrossBuy.BL
 		public decimal Investing { get; set; }
 		public decimal Financing { get; set; }
 		public decimal BeginningCash { get; set; }
-		public decimal NetChange => Math.Round(Operating + Investing + Financing, 2);
-		public decimal EndingCash => Math.Round(BeginningCash + NetChange, 2);
+		public decimal NetChange => Operating + Investing + Financing;
+		public decimal EndingCash => BeginningCash + NetChange;
+		public int Decimals { get; set; } = 2;   // the functional currency's decimals
 	}
 
 	public interface IFinancialStatementService
@@ -64,9 +67,14 @@ namespace CrossBuy.BL
 	public class FinancialStatementService : IFinancialStatementService
 	{
 		private readonly CrossDbContext _context;
-		public FinancialStatementService(CrossDbContext context) { _context = context; }
+		private readonly ICurrencyRounding? _rounding;
+		public FinancialStatementService(CrossDbContext context, ICurrencyRounding? rounding = null) { _context = context; _rounding = rounding; }
 
-		private static decimal R(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+		// Precision through the single source (ICurrencyRounding), resolved for the company of the call.
+		// It was a hardcoded 2, which cut a Kuwaiti company's fils off every statement line.
+		private int _dp = 2;
+		private async Task UseCompanyAsync(int companyId) { if (_rounding != null) _dp = await _rounding.DecimalsAsync(companyId, null); }
+		private decimal R(decimal v) => Math.Round(v, _dp, MidpointRounding.AwayFromZero);
 
 		// per-account net movement (Debit - Credit) over an optional date window, posted/reversed only
 		private async Task<List<(int AccountId, decimal Net)>> MovementAsync(int companyId, DateTime? fromDate, DateTime? toDate)
@@ -83,7 +91,8 @@ namespace CrossBuy.BL
 
 		public async Task<IncomeStatement> IncomeStatementAsync(int companyId, DateTime from, DateTime to)
 		{
-			var stmt = new IncomeStatement { From = from.Date, To = to.Date };
+			await UseCompanyAsync(companyId);
+			var stmt = new IncomeStatement { From = from.Date, To = to.Date, Decimals = _dp };
 			var move = await MovementAsync(companyId, from.Date, to.Date);
 			var accounts = await _context.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId).ToListAsync();
 			var types = await _context.AccountTypes.AsNoTracking().ToDictionaryAsync(t => t.ID, t => t.Code);
@@ -104,7 +113,8 @@ namespace CrossBuy.BL
 
 		public async Task<BalanceSheet> BalanceSheetAsync(int companyId, DateTime asOf)
 		{
-			var bs = new BalanceSheet { AsOf = asOf.Date };
+			await UseCompanyAsync(companyId);
+			var bs = new BalanceSheet { AsOf = asOf.Date, Decimals = _dp };
 			var move = await MovementAsync(companyId, null, asOf.Date);
 			var accounts = await _context.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId).ToListAsync();
 			var types = await _context.AccountTypes.AsNoTracking().ToDictionaryAsync(t => t.ID, t => t.Code);
@@ -133,8 +143,9 @@ namespace CrossBuy.BL
 
 		public async Task<CashFlowStatement> CashFlowAsync(int companyId, DateTime fromDate, DateTime toDate)
 		{
+			await UseCompanyAsync(companyId);
 			var start = fromDate.Date; var end = toDate.Date;
-			var cf = new CashFlowStatement { From = start, To = end };
+			var cf = new CashFlowStatement { From = start, To = end, Decimals = _dp };
 			var cashIds = await _context.Accounts.AsNoTracking()
 				.Where(a => a.CompanyID == companyId && a.Code.StartsWith("1101"))
 				.Select(a => a.ID).ToListAsync();

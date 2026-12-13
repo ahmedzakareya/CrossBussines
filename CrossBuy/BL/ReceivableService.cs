@@ -877,43 +877,47 @@ namespace CrossBuy.BL
 			return (true, null);
 		}
 
+		// Point-in-time, by due date, honouring allocations — the rules are AgingEngine's, shared with payables.
 		public async Task<List<AgingRow>> AgingAsync(int companyId, DateTime asOf)
 		{
+			var day = asOf.Date;
 			// culture-aware party name: English (NameEn) when UI is not Arabic, fall back to Arabic
 			var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "ar";
-			var customers = await _context.Customers.AsNoTracking().Where(c => c.CompanyID == companyId).ToListAsync();
-			var invoices = await _context.SalesInvoices.AsNoTracking().Where(i => i.CompanyID == companyId && i.Status == "Posted").ToListAsync();
-			var receipts = await _context.Receipts.AsNoTracking().Where(r => r.CompanyID == companyId && r.Status == "Posted").ToListAsync();
-			// a posted sales return is a credit to the customer exactly like a receipt: CustomerOutstandingAsync subtracts both,
-			// so the aging applies both, oldest invoice first — otherwise a customer with returns is aged on more than is owed
-			var returns = await _context.SalesReturns.AsNoTracking().Where(s => s.CompanyID == companyId && s.Status == "Posted")
-				.Select(s => new { s.CustomerId, Amount = s.GrandTotalBase ?? s.GrandTotal }).ToListAsync();
+			var customers = await _context.Customers.AsNoTracking().Where(c => c.CompanyID == companyId)
+				.Select(c => new { c.ID, c.Name, c.NameEn, c.PaymentTermsDays }).ToListAsync();
+			var terms = customers.ToDictionary(c => c.ID, c => c.PaymentTermsDays);
+			// Multi-Currency: age in the functional currency (base columns)
+			var invoices = await _context.SalesInvoices.AsNoTracking()
+				.Where(i => i.CompanyID == companyId && i.Status == "Posted" && i.InvoiceDate <= day)
+				.Select(i => new { i.ID, i.CustomerId, i.InvoiceDate, Amount = i.GrandTotalBase ?? i.GrandTotal }).ToListAsync();
+			var receipts = await _context.Receipts.AsNoTracking()
+				.Where(r => r.CompanyID == companyId && r.Status == "Posted" && r.CustomerId != null && r.ReceiptDate <= day)
+				.Select(r => new { r.ID, CustomerId = r.CustomerId!.Value, r.ReceiptDate, r.Amount, Base = r.AmountBase ?? r.Amount }).ToListAsync();
+			var receiptIds = receipts.Select(r => r.ID).ToList();
+			var allocs = await _context.ReceiptAllocations.AsNoTracking()
+				.Where(a => a.CompanyID == companyId && receiptIds.Contains(a.ReceiptId))
+				.Select(a => new { a.ReceiptId, a.SalesInvoiceId, a.ForeignAmount, a.ArBase }).ToListAsync();
+			// a posted sales return is a credit to the customer exactly like a receipt, applied to its own invoice first
+			var returns = await _context.SalesReturns.AsNoTracking()
+				.Where(s => s.CompanyID == companyId && s.Status == "Posted" && s.ReturnDate <= day)
+				.Select(s => new { s.CustomerId, s.ReturnDate, s.OriginalInvoiceId, Amount = s.GrandTotalBase ?? s.GrandTotal }).ToListAsync();
 
-			var rows = new List<AgingRow>();
-			foreach (var c in customers)
+			var credits = new List<AgingEngine.Credit>();
+			foreach (var r in receipts)
 			{
-				var custInv = invoices.Where(i => i.CustomerId == c.ID).OrderBy(i => i.InvoiceDate).ToList();
-				if (custInv.Count == 0) continue;
-				// Multi-Currency: age in the functional currency (base columns)
-				var paid = receipts.Where(r => r.CustomerId == c.ID).Sum(r => r.AmountBase ?? r.Amount)
-					+ returns.Where(s => s.CustomerId == c.ID).Sum(s => s.Amount);
-
-				// FIFO: apply receipts to the oldest invoices first
-				var row = new AgingRow { PartyId = c.ID, Name = (isEn && !string.IsNullOrWhiteSpace(c.NameEn)) ? c.NameEn! : c.Name };
-				foreach (var inv in custInv)
-				{
-					var open = inv.GrandTotalBase ?? inv.GrandTotal;
-					if (paid > 0) { var used = Math.Min(paid, open); open -= used; paid -= used; }
-					if (open <= 0) continue;
-					var days = (asOf.Date - inv.InvoiceDate.Date).Days;
-					if (days <= 30) row.Current += open;
-					else if (days <= 60) row.D30 += open;
-					else if (days <= 90) row.D60 += open;
-					else row.D90 += open;
-				}
-				if (row.Total > 0) rows.Add(row);
+				var mine = allocs.Where(a => a.ReceiptId == r.ID).ToList();
+				// each allocation clears its invoice at the INVOICE rate (ArBase); the unallocated rest of the
+				// receipt is valued at the receipt's own rate.
+				foreach (var a in mine) credits.Add(new(r.CustomerId, r.ReceiptDate, a.ArBase, a.SalesInvoiceId));
+				var foreignLeft = r.Amount - mine.Sum(a => a.ForeignAmount);
+				if (foreignLeft > 0 && r.Amount != 0) credits.Add(new(r.CustomerId, r.ReceiptDate, foreignLeft * (r.Base / r.Amount), null));
 			}
-			return rows.OrderByDescending(r => r.Total).ToList();
+			credits.AddRange(returns.Select(s => new AgingEngine.Credit(s.CustomerId, s.ReturnDate, s.Amount, s.OriginalInvoiceId)));
+
+			return AgingEngine.Age(
+				customers.Select(c => (c.ID, (isEn && !string.IsNullOrWhiteSpace(c.NameEn)) ? c.NameEn! : c.Name)),
+				invoices.Select(i => new AgingEngine.Invoice(i.ID, i.CustomerId, i.InvoiceDate, AgingEngine.DueDate(i.InvoiceDate, terms.GetValueOrDefault(i.CustomerId)), i.Amount)),
+				credits, day);
 		}
 
 		public async Task<CustomerAnalytics> GetCustomerAnalyticsAsync(int companyId)

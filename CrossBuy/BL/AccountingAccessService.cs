@@ -10,7 +10,9 @@ using Microsoft.EntityFrameworkCore;
 namespace CrossBuy.BL
 {
 	/// Accounting RBAC. Roles: ChiefAccountant (full + approve + close), Accountant (post journals/invoices),
-	/// Cashier (receipts/payments/bank only), Auditor (read-only). No role configured for the company → open (bootstrap).
+	/// Cashier (receipts/payments/bank only), Auditor (read-only). No role configured for the company → bootstrap:
+	/// VIEWING only (an explicit compatibility policy); post/pay/manage/close are NeverBootstrapOpen and refused.
+	/// Views/Shared/_AccountingRolesNotice says so on every accounting screen until a role is assigned.
 	///
 	/// STAGE 1 BATCH A: the policy moved to CanAsync(BusinessContext, …) — the canonical, session-free method on
 	/// IModuleAccessService. Every legacy member below still exists with its original signature and delegates to it,

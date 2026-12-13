@@ -24,7 +24,9 @@ namespace CrossBuy.Models.Context.Accounting
 		public DateTime PeriodEnd { get; set; }
 		public decimal OutputVat { get; set; }   // ضريبة المخرجات (مبيعات)
 		public decimal InputVat { get; set; }    // ضريبة المدخلات (مشتريات)
-		public decimal NetDue { get; set; }      // Output - Input (>0 يُسدَّد للمصلحة)
+		// Carry-forward credit (110402) from earlier returns used by this one (deploy/sql/accounting_phase0_controls.sql).
+		public decimal CarryForwardApplied { get; set; }
+		public decimal NetDue { get; set; }      // Output - Input - CarryForwardApplied (>0 is paid to the authority)
 		public string Status { get; set; } = "Filed";   // Filed / Settled
 		public int? JournalEntryId { get; set; }
 		public DateTime? FiledAt { get; set; }

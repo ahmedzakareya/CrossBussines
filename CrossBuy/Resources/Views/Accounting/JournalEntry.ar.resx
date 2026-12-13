@@ -145,4 +145,13 @@
   <data name="Journal voucher" xml:space="preserve">
     <value>سند قيد</value>
   </data>
+  <data name="A mirror entry will cancel this one. Its date must be in an open period, and not before the original entry's date." xml:space="preserve">
+    <value>سيُلغي هذا القيدَ قيدٌ معاكس له. يجب أن يقع تاريخه في فترة مفتوحة، وألّا يسبق تاريخ القيد الأصلي.</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>السبب</value>
+  </data>
+  <data name="Reversal date" xml:space="preserve">
+    <value>تاريخ العكس</value>
+  </data>
 </root>

@@ -4180,4 +4180,22 @@
   <data name="Station not found" xml:space="preserve">
     <value>Poste introuvable</value>
   </data>
+  <data name="A reason for reopening is required" xml:space="preserve">
+    <value>Un motif de réouverture est obligatoire</value>
+  </data>
+  <data name="Assign accounting roles" xml:space="preserve">
+    <value>Attribuer les rôles comptables</value>
+  </data>
+  <data name="Everyone signed in can view the books, but posting, payments and period closing are blocked until a chief accountant is assigned." xml:space="preserve">
+    <value>Toute personne connectée peut consulter les livres, mais la comptabilisation, les paiements et la clôture des périodes sont bloqués jusqu'à la désignation d'un chef comptable.</value>
+  </data>
+  <data name="No accounting roles are set up for this company yet" xml:space="preserve">
+    <value>Aucun rôle comptable n'est encore défini pour cette société</value>
+  </data>
+  <data name="Segregation of duties: the entry's creator cannot reverse it — another chief accountant is required" xml:space="preserve">
+    <value>Séparation des tâches : le créateur de l'écriture ne peut pas l'extourner — un autre chef comptable est requis</value>
+  </data>
+  <data name="The reversal date cannot be earlier than the date of the entry it reverses" xml:space="preserve">
+    <value>La date d'extourne ne peut pas précéder la date de l'écriture extournée</value>
+  </data>
 </root>

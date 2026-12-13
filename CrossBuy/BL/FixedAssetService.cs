@@ -202,7 +202,9 @@ namespace CrossBuy.BL
 			if (costAcc == 0 || accumAcc == 0 || expAcc == 0) return (false, "The fixed-asset accounts are not configured", null);
 			var obe = await AccIdAsync(companyId, "3301");
 			if (obe == null) return (false, "The opening-balance account (3301) does not exist", null);
-			var cc = input.CostCenterId ?? await _context.CostCenters.Where(c => c.CompanyID == companyId).OrderBy(c => c.ID).Select(c => (int?)c.ID).FirstOrDefaultAsync();
+			// The cost centre is the one the user chose. It used to fall back to the company's first cost centre,
+			// which charged an asset's depreciation to a department picked by row order.
+			var cc = input.CostCenterId;
 
 			decimal cost = R(input.Cost), accum = R(openingAccumDep), nbv = R(cost - accum);
 			var asset = new FixedAsset
@@ -238,9 +240,24 @@ namespace CrossBuy.BL
 		public async Task<DepreciationRun?> GetRunAsync(int companyId, int id) =>
 			await _context.DepreciationRuns.AsNoTracking().Include(r => r.Lines).FirstOrDefaultAsync(r => r.ID == id && r.CompanyID == companyId);
 
+		// =====================================================================================
+		// THE DEPRECIATION RUN — one transaction, and no month is ever skipped.
+		//
+		// It used to raise each asset's AccumulatedDepreciation and LastDepreciationDate and SAVE them
+		// before posting the journal. When the journal then failed (a closed period, a missing cost
+		// centre), only the run rows were removed: the register kept depreciation the ledger never got,
+		// and because LastDepreciationDate already said "done", that month was skipped forever.
+		//
+		// Now the asset updates, the run, its lines, the journal and the business event share ONE
+		// transaction. And each asset is depreciated for EVERY month due since its last depreciated
+		// month (or its acquisition month), so a month nobody ran is caught up on the next run, in the
+		// open, with the month count on the line — instead of vanishing.
+		// =====================================================================================
 		public async Task<(bool ok, string? error, DepreciationRun? run)> RunDepreciationAsync(int companyId, DateTime periodDate, int? userId)
 		{
 			var period = MonthEnd(periodDate);
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
+
 			var exists = await _context.DepreciationRuns.AnyAsync(r => r.CompanyID == companyId && r.PeriodDate == period && r.Status == "Posted");
 			if (exists) return (false, $"Depreciation for this period ({period:yyyy/MM}) has already been calculated", null);
 
@@ -249,7 +266,12 @@ namespace CrossBuy.BL
 				.ToListAsync();
 			if (assets.Count == 0) return (false, "There are no depreciable assets in this period", null);
 
-			int? fallbackCc = await _context.CostCenters.Where(c => c.CompanyID == companyId).OrderBy(c => c.ID).Select(c => (int?)c.ID).FirstOrDefaultAsync();
+			// No cost centre is ever guessed. An asset without one posts its expense without one; if the
+			// expense account demands a cost centre the run refuses and names the asset to fix.
+			var expAccIds = assets.Select(a => a.DepExpenseAccountId).Distinct().ToList();
+			var needsCc = await _context.Accounts.AsNoTracking()
+				.Where(x => x.CompanyID == companyId && expAccIds.Contains(x.ID) && x.RequireCostCenter)
+				.Select(x => x.ID).ToListAsync();
 
 			var run = new DepreciationRun { CompanyID = companyId, PeriodDate = period, RunDate = DateTime.UtcNow.Date, Status = "Posted", CreatedAt = DateTime.UtcNow };
 			var jlines = new List<JournalLineInput>();
@@ -257,28 +279,32 @@ namespace CrossBuy.BL
 
 			foreach (var a in assets)
 			{
-				// skip if already depreciated for this month
-				if (a.LastDepreciationDate.HasValue && MonthEnd(a.LastDepreciationDate.Value) >= period) continue;
+				int months = MonthsDue(a, period);
+				if (months <= 0) continue;   // already depreciated through this month
 				var depreciable = a.Cost - a.SalvageValue;
 				var remaining = R(depreciable - a.AccumulatedDepreciation);
 				if (remaining <= 0) { a.Status = "FullyDepreciated"; continue; }
-				var monthly = MonthlyDepreciation(a);
-				var amount = Math.Min(monthly, remaining);
+				var amount = Math.Min(R(MonthlyDepreciation(a) * months), remaining);
 				if (amount <= 0) continue;
+
+				if (a.CostCenterId == null && needsCc.Contains(a.DepExpenseAccountId))
+					return (false, $"Asset {a.AssetNo} has no cost centre, and its depreciation expense account requires one. Set the asset's cost centre and run again.", null);
 
 				a.AccumulatedDepreciation = R(a.AccumulatedDepreciation + amount);
 				a.LastDepreciationDate = period;
 				if (a.AccumulatedDepreciation >= depreciable) a.Status = "FullyDepreciated";
 
+				var what = months == 1 ? "" : $" ({months} months, catching up missed months)";
 				run.Lines.Add(new DepreciationLine { FixedAssetId = a.ID, Amount = amount, AccumulatedAfter = a.AccumulatedDepreciation, NetBookValueAfter = R(a.Cost - a.AccumulatedDepreciation) });
-				jlines.Add(new JournalLineInput { AccountId = a.DepExpenseAccountId, Debit = amount, Credit = 0, CostCenterId = a.CostCenterId ?? fallbackCc, Description = $"Depreciation of {a.AssetNo}" });
-				jlines.Add(new JournalLineInput { AccountId = a.AccumDepAccountId, Debit = 0, Credit = amount, Description = $"Accumulated depreciation of {a.AssetNo}" });
+				jlines.Add(new JournalLineInput { AccountId = a.DepExpenseAccountId, Debit = amount, Credit = 0, CostCenterId = a.CostCenterId, Description = $"Depreciation of {a.AssetNo}{what}" });
+				jlines.Add(new JournalLineInput { AccountId = a.AccumDepAccountId, Debit = 0, Credit = amount, Description = $"Accumulated depreciation of {a.AssetNo}{what}" });
 				total += amount; count++;
 			}
 
 			if (count == 0)
 			{
 				await _context.SaveChangesAsync();  // persist any FullyDepreciated status changes
+				await tx.CommitAsync();
 				return (false, "There are no depreciation amounts to calculate in this period", null);
 			}
 
@@ -293,15 +319,26 @@ namespace CrossBuy.BL
 			}, userId);
 			if (!ok)
 			{
-				// undo accumulations
-				_context.DepreciationLines.RemoveRange(run.Lines);
-				_context.DepreciationRuns.Remove(run);
-				await _context.SaveChangesAsync();
+				// Undoes the asset updates, the run and its lines together, and clears the tracker so no
+				// half-applied asset is written by a later save in this request.
+				await tx.RollbackAsync();
 				return (false, err, null);
 			}
 			run.JournalEntryId = entry!.ID;
 			await _context.SaveChangesAsync();
+			await tx.CommitAsync();
 			return (true, null, run);
+		}
+
+		/// How many months of depreciation an asset owes through <paramref name="period"/>: every month
+		/// after the last one it was depreciated for, or — never depreciated — from its acquisition month.
+		/// Zero when it is already depreciated through that month.
+		public static int MonthsDue(FixedAsset a, DateTime period)
+		{
+			var first = a.LastDepreciationDate.HasValue
+				? MonthEnd(a.LastDepreciationDate.Value).AddDays(1)
+				: new DateTime(a.AcquisitionDate.Year, a.AcquisitionDate.Month, 1);
+			return (period.Year - first.Year) * 12 + period.Month - first.Month + 1;
 		}
 
 		public async Task<(bool ok, string? error)> DisposeAssetAsync(int companyId, int assetId, DateTime date, decimal proceeds, int cashAccountId, int? userId)

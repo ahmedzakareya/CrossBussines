@@ -121,4 +121,13 @@
   <data name="No closings yet" xml:space="preserve">
     <value>No closings yet</value>
   </data>
+  <data name="Close even if a month shows warnings (unposted drafts, reconciliation differences). Blocking problems are never overridden." xml:space="preserve">
+    <value>Close even if a month shows warnings (unposted drafts, reconciliation differences). Blocking problems are never overridden.</value>
+  </data>
+  <data name="Override warnings" xml:space="preserve">
+    <value>Override warnings</value>
+  </data>
+  <data name="Reason for reopening (required)" xml:space="preserve">
+    <value>Reason for reopening (required)</value>
+  </data>
 </root>

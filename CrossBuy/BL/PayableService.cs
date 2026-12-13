@@ -919,41 +919,45 @@ namespace CrossBuy.BL
 			return (true, null);
 		}
 
+		// Point-in-time, by due date, honouring allocations — the rules are AgingEngine's, shared with receivables.
 		public async Task<List<AgingRow>> AgingAsync(int companyId, DateTime asOf)
 		{
+			var day = asOf.Date;
 			// culture-aware party name: English (NameEn) when UI is not Arabic, fall back to Arabic
 			var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "ar";
-			var vendors = await _context.Vendors.AsNoTracking().Where(v => v.CompanyID == companyId).ToListAsync();
-			var invoices = await _context.PurchaseInvoices.AsNoTracking().Where(i => i.CompanyID == companyId && i.Status == "Posted").ToListAsync();
-			var payments = await _context.Payments.AsNoTracking().Where(p => p.CompanyID == companyId && p.Status == "Posted").ToListAsync();
-			// a posted purchase return is a credit from the vendor exactly like a payment: apply both, oldest invoice first,
-			// so the aging never shows as owed what has already been returned
-			var returns = await _context.PurchaseReturns.AsNoTracking().Where(s => s.CompanyID == companyId && s.Status == "Posted")
-				.Select(s => new { s.VendorId, Amount = s.GrandTotalBase ?? s.GrandTotal }).ToListAsync();
+			var vendors = await _context.Vendors.AsNoTracking().Where(v => v.CompanyID == companyId)
+				.Select(v => new { v.ID, v.Name, v.NameEn, v.PaymentTermsDays }).ToListAsync();
+			var terms = vendors.ToDictionary(v => v.ID, v => v.PaymentTermsDays);
+			// Multi-Currency: age in the functional currency (base columns)
+			var invoices = await _context.PurchaseInvoices.AsNoTracking()
+				.Where(i => i.CompanyID == companyId && i.Status == "Posted" && i.InvoiceDate <= day)
+				.Select(i => new { i.ID, i.VendorId, i.InvoiceDate, Amount = i.GrandTotalBase ?? i.GrandTotal }).ToListAsync();
+			var payments = await _context.Payments.AsNoTracking()
+				.Where(p => p.CompanyID == companyId && p.Status == "Posted" && p.VendorId != null && p.PaymentDate <= day)
+				.Select(p => new { p.ID, VendorId = p.VendorId!.Value, p.PaymentDate, p.Amount, Base = p.AmountBase ?? p.Amount }).ToListAsync();
+			var paymentIds = payments.Select(p => p.ID).ToList();
+			var allocs = await _context.PaymentAllocations.AsNoTracking()
+				.Where(a => a.CompanyID == companyId && paymentIds.Contains(a.PaymentId))
+				.Select(a => new { a.PaymentId, a.PurchaseInvoiceId, a.ForeignAmount, a.ApBase }).ToListAsync();
+			// a posted purchase return is a credit from the vendor exactly like a payment, applied to its own invoice first
+			var returns = await _context.PurchaseReturns.AsNoTracking()
+				.Where(s => s.CompanyID == companyId && s.Status == "Posted" && s.ReturnDate <= day)
+				.Select(s => new { s.VendorId, s.ReturnDate, s.OriginalInvoiceId, Amount = s.GrandTotalBase ?? s.GrandTotal }).ToListAsync();
 
-			var rows = new List<AgingRow>();
-			foreach (var v in vendors)
+			var credits = new List<AgingEngine.Credit>();
+			foreach (var p in payments)
 			{
-				var venInv = invoices.Where(i => i.VendorId == v.ID).OrderBy(i => i.InvoiceDate).ToList();
-				if (venInv.Count == 0) continue;
-				// Multi-Currency: age in the functional currency (base columns)
-				var paid = payments.Where(p => p.VendorId == v.ID).Sum(p => p.AmountBase ?? p.Amount)
-					+ returns.Where(s => s.VendorId == v.ID).Sum(s => s.Amount);
-				var row = new AgingRow { PartyId = v.ID, Name = (isEn && !string.IsNullOrWhiteSpace(v.NameEn)) ? v.NameEn! : v.Name };
-				foreach (var inv in venInv)
-				{
-					var open = inv.GrandTotalBase ?? inv.GrandTotal;
-					if (paid > 0) { var used = Math.Min(paid, open); open -= used; paid -= used; }
-					if (open <= 0) continue;
-					var days = (asOf.Date - inv.InvoiceDate.Date).Days;
-					if (days <= 30) row.Current += open;
-					else if (days <= 60) row.D30 += open;
-					else if (days <= 90) row.D60 += open;
-					else row.D90 += open;
-				}
-				if (row.Total > 0) rows.Add(row);
+				var mine = allocs.Where(a => a.PaymentId == p.ID).ToList();
+				foreach (var a in mine) credits.Add(new(p.VendorId, p.PaymentDate, a.ApBase, a.PurchaseInvoiceId));
+				var foreignLeft = p.Amount - mine.Sum(a => a.ForeignAmount);
+				if (foreignLeft > 0 && p.Amount != 0) credits.Add(new(p.VendorId, p.PaymentDate, foreignLeft * (p.Base / p.Amount), null));
 			}
-			return rows.OrderByDescending(r => r.Total).ToList();
+			credits.AddRange(returns.Select(s => new AgingEngine.Credit(s.VendorId, s.ReturnDate, s.Amount, s.OriginalInvoiceId)));
+
+			return AgingEngine.Age(
+				vendors.Select(v => (v.ID, (isEn && !string.IsNullOrWhiteSpace(v.NameEn)) ? v.NameEn! : v.Name)),
+				invoices.Select(i => new AgingEngine.Invoice(i.ID, i.VendorId, i.InvoiceDate, AgingEngine.DueDate(i.InvoiceDate, terms.GetValueOrDefault(i.VendorId)), i.Amount)),
+				credits, day);
 		}
 	}
 }

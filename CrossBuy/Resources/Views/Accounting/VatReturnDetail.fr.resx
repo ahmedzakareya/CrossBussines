@@ -106,4 +106,34 @@
   <data name="Settlement date" xml:space="preserve">
     <value>Date de règlement</value>
   </data>
+  <data name="(VAT credit left over from earlier returns, deducted from this one)" xml:space="preserve">
+    <value>(crédit de TVA reporté des déclarations précédentes, déduit de celle-ci)</value>
+  </data>
+  <data name="Breakdown by tax rate" xml:space="preserve">
+    <value>Ventilation par taux de taxe</value>
+  </data>
+  <data name="Carried-forward credit used" xml:space="preserve">
+    <value>Crédit reporté utilisé</value>
+  </data>
+  <data name="No posted invoices or returns in this period" xml:space="preserve">
+    <value>Aucune facture ni retour comptabilisé sur cette période</value>
+  </data>
+  <data name="Rate" xml:space="preserve">
+    <value>Taux</value>
+  </data>
+  <data name="Tax code" xml:space="preserve">
+    <value>Code de taxe</value>
+  </data>
+  <data name="Tax" xml:space="preserve">
+    <value>Taxe</value>
+  </data>
+  <data name="Taxable amount" xml:space="preserve">
+    <value>Montant imposable</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="VAT in the ledger that no invoice explains (for example a manual entry)" xml:space="preserve">
+    <value>TVA au grand livre qu'aucune facture n'explique (par exemple une écriture manuelle)</value>
+  </data>
 </root>

@@ -100,7 +100,11 @@ namespace CrossBuy.BL
 				: (await _context.BankReconciliationLines.AsNoTracking().Where(x => reconIds.Contains(x.BankReconciliationId) && x.Cleared).Select(x => x.JournalEntryLineId).ToListAsync()).ToHashSet();
 
 			var lines = rows.Select(r => new ReconLine { LineId = r.ID, EntryNo = r.EntryNo, Date = r.EntryDate, Description = (isEn && !string.IsNullOrWhiteSpace(r.DescriptionEn)) ? r.DescriptionEn! : r.Description, Debit = r.Debit, Credit = r.Credit, Cleared = clearedSet.Contains(r.ID) }).ToList();
-			var bookBalance = R(bank.OpeningBalance + rows.Sum(r => r.Debit - r.Credit));
+			// THE BOOK IS THE LEDGER. BankAccount.OpeningBalance is a memo typed on the bank card and is never
+			// posted; adding it here double-counted every opening that WAS posted (Opening Balances, which
+			// writes it to this GL account). An opening that exists only on the card is missing from the
+			// ledger, and the reconciliation now shows that difference instead of hiding it.
+			var bookBalance = R(rows.Sum(r => r.Debit - r.Credit));
 			return (bank, bookBalance, lines);
 		}
 
@@ -110,7 +114,7 @@ namespace CrossBuy.BL
 			if (bank == null) return (false, "Bank account not found", null);
 
 			var cleared = (clearedLineIds ?? new()).ToHashSet();
-			var clearedBalance = R(bank.OpeningBalance + lines.Where(l => cleared.Contains(l.LineId)).Sum(l => l.Debit - l.Credit));
+			var clearedBalance = R(lines.Where(l => cleared.Contains(l.LineId)).Sum(l => l.Debit - l.Credit));   // ledger lines only, as above
 			var diff = R(statementBalance - clearedBalance);
 
 			var recon = new BankReconciliation

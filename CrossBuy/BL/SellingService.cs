@@ -317,8 +317,8 @@ namespace CrossBuy.BL
 			var deliveries = await _context.DeliveryNotes.Where(d => d.CompanyID == companyId && d.SalesOrderId == soId && d.Status == "Posted").ToListAsync();
 			bool anyDelivery = deliveries.Any();
 			int revenue = await _context.Accounts.Where(a => a.CompanyID == companyId && a.Code == "4101").Select(a => a.ID).FirstOrDefaultAsync();
-			if (revenue == 0) revenue = await _context.Accounts.Where(a => a.CompanyID == companyId && a.IsPostable && a.Code.StartsWith("4")).OrderBy(a => a.Code).Select(a => a.ID).FirstOrDefaultAsync();
-			if (revenue == 0) return (false, "No revenue account is defined", null);
+			// Configured account only — never "the first postable 4* account", which could be any income line.
+			if (revenue == 0) return (false, PosOrderService.NoRevenueAccount, null);
 
 			var lines = new List<SalesLineInput>();
 			var billedNow = new List<Models.Context.Inventory.DeliveryNote>();

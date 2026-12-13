@@ -81,7 +81,7 @@ namespace CrossBuy.BL
 				.Select(p => p.TargetAccountId!.Value).FirstOrDefaultAsync();
 			if (acc != 0) return acc;
 			acc = await _db.Accounts.Where(a => a.CompanyID == companyId && a.Code == "110101").Select(a => a.ID).FirstOrDefaultAsync();
-			if (acc == 0) acc = await _db.Accounts.Where(a => a.CompanyID == companyId && a.IsPostable && a.Code.StartsWith("1101")).OrderBy(a => a.Code).Select(a => a.ID).FirstOrDefaultAsync();
+			// No "first 1101* account" guess: a missing configured account returns 0 and the caller refuses.
 			return acc;
 		}
 

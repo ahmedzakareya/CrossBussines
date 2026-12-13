@@ -224,10 +224,9 @@ namespace CrossBuy.Controllers
 		}
 
 		// ===== segregation of duties helpers (1c) =====
-		private async Task<decimal> ApprovalThresholdAsync(int companyId)
-			=> (await _context.AccountingSettings.AsNoTracking().Where(s => s.CompanyID == companyId).Select(s => (decimal?)s.ApprovalThreshold).FirstOrDefaultAsync()) ?? 0m;
-		private async Task<bool> IsChiefAsync()
-			=> (await _access.MyRolesAsync()).Contains("ChiefAccountant");
+		// The materiality rule lives in AccountingApproval so the page assistant asks the SAME one.
+		private Task<decimal> ApprovalThresholdAsync(int companyId) => AccountingApproval.ThresholdAsync(_context, companyId);
+		private Task<bool> IsChiefAsync() => AccountingApproval.IsChiefAsync(_access);
 
 		private async Task<List<AccountNode>> CashAccountsAsync(int companyId) =>
 			(await _coa.GetFlatAsync(companyId, postableOnly: true)).Where(a => a.Code.StartsWith("1101")).ToList();
@@ -1249,9 +1248,9 @@ namespace CrossBuy.Controllers
 
 			// large entries can't be self-posted: above the threshold they are saved as a draft for a ChiefAccountant to approve & post (SoD)
 			var total = lines.Sum(l => l.Debit);
-			var threshold = await ApprovalThresholdAsync(co);
 			bool forcedDraft = false;
-			if (post && threshold > 0 && total >= threshold) { post = false; forcedDraft = true; }
+			if (post && (await AccountingApproval.DecideJournalAsync(_context, co, AccountingApproval.JournalAct.CreateAndPost, total, empId, empId)).ForceDraft)
+			{ post = false; forcedDraft = true; }
 
 			bool ok; string? err;
 			if (post)
@@ -1375,19 +1374,13 @@ namespace CrossBuy.Controllers
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 			var empId = _access.CurrentEmployeeId();
-			var entry = await _context.JournalEntries.AsNoTracking().Where(e => e.ID == id && e.CompanyID == co)
-				.Select(e => new { e.CreatedBy, Total = _context.JournalEntryLines.Where(l => l.JournalEntryId == e.ID).Sum(l => (decimal?)l.Debit) ?? 0 }).FirstOrDefaultAsync();
-			if (entry == null) { TempData["AccErr"] = L["Journal entry not found"].Value; return RedirectToAction(nameof(Journals)); }
+			// material entry → only a ChiefAccountant may approve & post, and not the one who created it (SoD).
+			// The rule is AccountingApproval's, shared with the REST API and the page assistant.
+			var decision = await AccountingApproval.DecideForEntryAsync(_context, co, id, AccountingApproval.JournalAct.PostDraft, empId);
+			if (decision == null) { TempData["AccErr"] = L["Journal entry not found"].Value; return RedirectToAction(nameof(Journals)); }
+			if (!decision.Allowed) { TempData["AccErr"] = L[decision.Refusal!, decision.Total].Value; return RedirectToAction(nameof(Journals)); }
 
-			var threshold = await ApprovalThresholdAsync(co);
-			if (threshold > 0 && entry.Total >= threshold)
-			{
-				// material entry → only a ChiefAccountant may approve & post, and not the one who created it (SoD)
-				if (!await IsChiefAsync()) { TempData["AccErr"] = L["The entry ({0:N2}) exceeds the approval threshold — the chief accountant's approval is required", entry.Total].Value; return RedirectToAction(nameof(Journals)); }
-				if (entry.CreatedBy != null && entry.CreatedBy == empId) { TempData["AccErr"] = L["Segregation of duties: the entry's creator cannot approve it — another chief accountant is required"].Value; return RedirectToAction(nameof(Journals)); }
-			}
-
-			var (ok, err) = await _journals.PostAsync(id, empId);
+			var (ok, err) = await _journals.PostAsync(id, co, empId);
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["Posted and approved"].Value : err;
 			return RedirectToAction(nameof(Journals));
 		}
@@ -1396,10 +1389,19 @@ namespace CrossBuy.Controllers
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("post")]
-		public async Task<IActionResult> ReverseJournal(int id)
+		// A manual reversal records WHO reversed it, applies the same materiality and segregation rule as
+		// posting, and may be dated (in an open period) instead of always today. It used to pass no actor
+		// at all, so the reversal of any entry was anonymous.
+		public async Task<IActionResult> ReverseJournal(int id, DateTime? reversalDate, string? reason)
 		{
-			var (ok, err, _) = await _journals.ReverseAsync(id, null, null);
-			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The journal entry was reversed"].Value : err;
+			var co = await CompanyIdAsync();
+			if (co == 0) return CompanyRefusedView();
+			var empId = _access.CurrentEmployeeId();
+			var decision = await AccountingApproval.DecideForEntryAsync(_context, co, id, AccountingApproval.JournalAct.Reverse, empId);
+			if (decision == null) { TempData["AccErr"] = L["Journal entry not found"].Value; return RedirectToAction(nameof(Journals)); }
+			if (!decision.Allowed) { TempData["AccErr"] = L[decision.Refusal!, decision.Total].Value; return RedirectToAction(nameof(Journals)); }
+			var (ok, err, _) = await _journals.ReverseAsync(id, empId, string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(), reversalDate, co);
+			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The journal entry was reversed"].Value : (string.IsNullOrWhiteSpace(err) ? err : L[err].Value);
 			return RedirectToAction(nameof(Journals));
 		}
 
@@ -1478,6 +1480,14 @@ namespace CrossBuy.Controllers
 			if (__accounting == null || !await __accounting.CanAsync(ctx, __required))
 			{
 				TempData["AccErr"] = L["You do not have permission to perform this action"].Value;
+				return RedirectToAction(nameof(Periods));
+			}
+
+			// A reopen must say why (the period audit keeps it). Refused here, under the reason field, before the service.
+			if (status == CrossBuy.Models.Context.Accounting.AccountingPeriodStatuses.Open && string.IsNullOrWhiteSpace(reason))
+			{
+				TempData["PeriodReasonErr"] = L["A reason for reopening is required"].Value;
+				TempData["PeriodReasonId"] = id;
 				return RedirectToAction(nameof(Periods));
 			}
 
@@ -3154,6 +3164,7 @@ namespace CrossBuy.Controllers
 			if (co == 0) return CompanyRefusedView();
 			var ret = await _tax.GetReturnAsync(co, id);
 			if (ret == null) return RedirectToAction(nameof(VatReturns));
+			ViewBag.Breakdown = await _tax.BreakdownAsync(co, ret.PeriodStart, ret.PeriodEnd);
 			return View(ret);
 		}
 
@@ -3163,7 +3174,7 @@ namespace CrossBuy.Controllers
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
-			var (ok, err) = await _tax.SettleVatReturnAsync(co, id, settleDate, null);
+			var (ok, err) = await _tax.SettleVatReturnAsync(co, id, settleDate, _access.CurrentEmployeeId());   // the actor is recorded on the settlement entry
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The VAT settlement entry was posted"].Value : err;
 			return RedirectToAction(nameof(VatReturnDetail), new { id });
 		}
@@ -3231,11 +3242,20 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("manage")]
-		public async Task<IActionResult> CloseYear(int fiscalYearId)
+		public async Task<IActionResult> CloseYear(int fiscalYearId, bool overrideWarnings = false)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
-			var (ok, err) = await _closing.CloseYearAsync(co, fiscalYearId, null);
+			// The resolved BusinessContext carries the company AND the actor; the year close records both
+			// and closes each month through the governed period-control service.
+			var ctx = BusinessContexts == null ? null : await BusinessContexts.TryGetCurrentAsync();
+			if (ctx == null || ctx.CompanyId != co)
+			{
+				TempData["AccErr"] = L["You do not have permission to perform this action"].Value;
+				return RedirectToAction(nameof(YearEndClose));
+			}
+			var (ok, err) = await _closing.CloseYearAsync(ctx, fiscalYearId, overrideWarnings);
+			if (!ok && !string.IsNullOrWhiteSpace(err)) err = L[err].Value;
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The fiscal year was closed and the closing entry posted"].Value : err;
 			return RedirectToAction(nameof(YearEndClose));
 		}
@@ -3259,11 +3279,25 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("manage")]
-		public async Task<IActionResult> ReopenYear(int closingId)
+		public async Task<IActionResult> ReopenYear(int closingId, string? reason)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
-			var (ok, err) = await _closing.ReopenYearAsync(co, closingId, null);
+			var ctx = BusinessContexts == null ? null : await BusinessContexts.TryGetCurrentAsync();
+			if (ctx == null || ctx.CompanyId != co)
+			{
+				TempData["AccErr"] = L["You do not have permission to perform this action"].Value;
+				return RedirectToAction(nameof(YearEndClose));
+			}
+			// A missing reason is a field problem: it goes back under the reason box, not into a toast.
+			if (string.IsNullOrWhiteSpace(reason))
+			{
+				TempData["ReopenReasonErr"] = L["A reason for reopening is required"].Value;
+				TempData["ReopenClosingId"] = closingId;
+				return RedirectToAction(nameof(YearEndClose));
+			}
+			var (ok, err) = await _closing.ReopenYearAsync(ctx, closingId, reason);
+			if (!ok && !string.IsNullOrWhiteSpace(err)) err = L[err].Value;
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The year was reopened and the closing entry reversed"].Value : err;
 			return RedirectToAction(nameof(YearEndClose));
 		}

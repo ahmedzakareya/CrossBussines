@@ -106,4 +106,34 @@
   <data name="Settlement date" xml:space="preserve">
     <value>Settlement date</value>
   </data>
+  <data name="(VAT credit left over from earlier returns, deducted from this one)" xml:space="preserve">
+    <value>(VAT credit left over from earlier returns, deducted from this one)</value>
+  </data>
+  <data name="Breakdown by tax rate" xml:space="preserve">
+    <value>Breakdown by tax rate</value>
+  </data>
+  <data name="Carried-forward credit used" xml:space="preserve">
+    <value>Carried-forward credit used</value>
+  </data>
+  <data name="No posted invoices or returns in this period" xml:space="preserve">
+    <value>No posted invoices or returns in this period</value>
+  </data>
+  <data name="Rate" xml:space="preserve">
+    <value>Rate</value>
+  </data>
+  <data name="Tax code" xml:space="preserve">
+    <value>Tax code</value>
+  </data>
+  <data name="Tax" xml:space="preserve">
+    <value>Tax</value>
+  </data>
+  <data name="Taxable amount" xml:space="preserve">
+    <value>Taxable amount</value>
+  </data>
+  <data name="Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="VAT in the ledger that no invoice explains (for example a manual entry)" xml:space="preserve">
+    <value>VAT in the ledger that no invoice explains (for example a manual entry)</value>
+  </data>
 </root>

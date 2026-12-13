@@ -145,4 +145,13 @@
   <data name="Journal voucher" xml:space="preserve">
     <value>Bon de journal</value>
   </data>
+  <data name="A mirror entry will cancel this one. Its date must be in an open period, and not before the original entry's date." xml:space="preserve">
+    <value>Une écriture miroir annulera celle-ci. Sa date doit se situer dans une période ouverte et ne pas précéder celle de l'écriture d'origine.</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>Motif</value>
+  </data>
+  <data name="Reversal date" xml:space="preserve">
+    <value>Date d'extourne</value>
+  </data>
 </root>

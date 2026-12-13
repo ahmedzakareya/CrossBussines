@@ -157,12 +157,16 @@ namespace CrossBuy.BL
 			}
 			if (lines.Count == 0) return (false, "There is no difference to revalue (the rates match)", null);
 
+			// ONE transaction for the revaluation, its next-day reversal and the run row. They used to commit
+			// one by one, and when the reversal failed the code tried to undo the revaluation with a SECOND
+			// reversal — itself able to fail — leaving an unreversed revaluation in the books.
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
 				CompanyID = companyId, EntryDate = asOf.Date, JournalType = "Auto", SourceType = "FxRevaluation",
 				Description = $"إعادة تقييم عملات أجنبية {asOf:yyyy-MM-dd}", DescriptionEn = $"FX revaluation {asOf:yyyy-MM-dd}", Lines = lines,
 			}, userId != null && int.TryParse(userId, out var uid) ? uid : (int?)null);
-			if (!ok) return (false, err, null);
+			if (!ok) { await tx.RollbackAsync(); return (false, err, null); }
 
 			// automatic reversal dated the next day (start of next period)
 			var revLines = lines.Select(x => new JournalLineInput { AccountId = x.AccountId, Debit = x.Credit, Credit = x.Debit, CostCenterId = x.CostCenterId, Description = "Revaluation reversal" }).ToList();
@@ -173,8 +177,8 @@ namespace CrossBuy.BL
 			}, userId != null && int.TryParse(userId, out var uid2) ? uid2 : (int?)null);
 			if (!rok)
 			{
-				// undo the revaluation so nothing is left unbalanced
-				await _journals.ReverseAsync(entry!.ID, null, "Could not create the automatic reversing entry");
+				// Both entries go: the rollback undoes the revaluation too, so nothing is left half-done.
+				await tx.RollbackAsync();
 				return (false, $"Could not post the automatic reversing entry: {rerr}", null);
 			}
 
@@ -186,6 +190,7 @@ namespace CrossBuy.BL
 			};
 			_db.FxRevaluationRuns.Add(run);
 			await _db.SaveChangesAsync();
+			await tx.CommitAsync();
 			return (true, null, run.ID);
 		}
 

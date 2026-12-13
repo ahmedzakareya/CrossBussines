@@ -121,4 +121,13 @@
   <data name="No closings yet" xml:space="preserve">
     <value>Aucune clôture pour l'instant</value>
   </data>
+  <data name="Close even if a month shows warnings (unposted drafts, reconciliation differences). Blocking problems are never overridden." xml:space="preserve">
+    <value>Clôturer même si un mois présente des avertissements (brouillons non comptabilisés, écarts de rapprochement). Les problèmes bloquants ne sont jamais ignorés.</value>
+  </data>
+  <data name="Override warnings" xml:space="preserve">
+    <value>Ignorer les avertissements</value>
+  </data>
+  <data name="Reason for reopening (required)" xml:space="preserve">
+    <value>Motif de réouverture (obligatoire)</value>
+  </data>
 </root>

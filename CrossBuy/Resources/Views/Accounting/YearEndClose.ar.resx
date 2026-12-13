@@ -121,4 +121,13 @@
   <data name="No closings yet" xml:space="preserve">
     <value>لم يتم إقفال أي سنة بعد</value>
   </data>
+  <data name="Close even if a month shows warnings (unposted drafts, reconciliation differences). Blocking problems are never overridden." xml:space="preserve">
+    <value>أقفل حتى لو ظهرت تنبيهات في أحد الأشهر (مسودات غير مرحَّلة، فروق تسوية). أما المشكلات المانعة فلا يُتجاوز عنها أبدًا.</value>
+  </data>
+  <data name="Override warnings" xml:space="preserve">
+    <value>تجاوز التنبيهات</value>
+  </data>
+  <data name="Reason for reopening (required)" xml:space="preserve">
+    <value>سبب إعادة الفتح (مطلوب)</value>
+  </data>
 </root>
