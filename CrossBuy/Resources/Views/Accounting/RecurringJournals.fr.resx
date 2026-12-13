@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Accrual: reverse each entry on the first day of the next month" xml:space="preserve">
+    <value>Régularisation : extourner chaque écriture le premier jour du mois suivant</value>
+  </data>
+  <data name="Cancel reversal" xml:space="preserve">
+    <value>Annuler l'extourne</value>
+  </data>
+  <data name="Cancel the automatic reversal of this entry?" xml:space="preserve">
+    <value>Annuler l'extourne automatique de cette écriture ?</value>
+  </data>
+  <data name="Last date (optional)" xml:space="preserve">
+    <value>Dernière date (facultatif)</value>
+  </data>
+  <data name="Monthly" xml:space="preserve">
+    <value>Mensuelle</value>
+  </data>
+  <data name="Quarterly" xml:space="preserve">
+    <value>Trimestrielle</value>
+  </data>
+  <data name="Yearly" xml:space="preserve">
+    <value>Annuelle</value>
+  </data>
+  <data name="Name (Arabic)" xml:space="preserve">
+    <value>Nom (arabe)</value>
+  </data>
+  <data name="Name (English)" xml:space="preserve">
+    <value>Nom (anglais)</value>
+  </data>
+  <data name="Post automatically (otherwise a draft for review)" xml:space="preserve">
+    <value>Comptabiliser automatiquement (sinon un brouillon à vérifier)</value>
+  </data>
+  <data name="Repeats" xml:space="preserve">
+    <value>Récurrence</value>
+  </data>
+  <data name="Reverse on" xml:space="preserve">
+    <value>Extourner le</value>
+  </data>
+  <data name="Accrual — reversed next month" xml:space="preserve">
+    <value>Régularisation — extournée le mois suivant</value>
+  </data>
+  <data name="Accruals reversed on a set date" xml:space="preserve">
+    <value>Régularisations extournées à une date fixée</value>
+  </data>
+  <data name="Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Automatic reversals" xml:space="preserve">
+    <value>Extournes automatiques</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Annulée</value>
+  </data>
+  <data name="Due" xml:space="preserve">
+    <value>Échue</value>
+  </data>
+  <data name="Edit recurring entry" xml:space="preserve">
+    <value>Modifier l'écriture récurrente</value>
+  </data>
+  <data name="Entries posted" xml:space="preserve">
+    <value>Écritures comptabilisées</value>
+  </data>
+  <data name="Entries reversed" xml:space="preserve">
+    <value>Écritures extournées</value>
+  </data>
+  <data name="Entry No" xml:space="preserve">
+    <value>N° d'écriture</value>
+  </data>
+  <data name="Finished" xml:space="preserve">
+    <value>Terminée</value>
+  </data>
+  <data name="How a recurring entry is made" xml:space="preserve">
+    <value>Comment créer une écriture récurrente</value>
+  </data>
+  <data name="Journals" xml:space="preserve">
+    <value>Journaux</value>
+  </data>
+  <data name="Last date" xml:space="preserve">
+    <value>Dernière date</value>
+  </data>
+  <data name="Last day" xml:space="preserve">
+    <value>Dernier jour</value>
+  </data>
+  <data name="Next date" xml:space="preserve">
+    <value>Prochaine date</value>
+  </data>
+  <data name="No automatic reversal is scheduled" xml:space="preserve">
+    <value>Aucune extourne automatique n'est planifiée</value>
+  </data>
+  <data name="No recurring entries yet" xml:space="preserve">
+    <value>Aucune écriture récurrente pour l'instant</value>
+  </data>
+  <data name="Not done — they stay due and the next run tries again:" xml:space="preserve">
+    <value>Non effectuées — elles restent dues et la prochaine exécution réessaie :</value>
+  </data>
+  <data name="Page {0} of {1}" xml:space="preserve">
+    <value>Page {0} sur {1}</value>
+  </data>
+  <data name="Post every recurring entry that is due and run every automatic reversal that is due, as of today?" xml:space="preserve">
+    <value>Comptabiliser chaque écriture récurrente échue et exécuter chaque extourne automatique échue à ce jour ?</value>
+  </data>
+  <data name="Post the entry once by hand, open it, and press «Make recurring». Its lines are copied; the schedule says how often it is posted again. An accrual can be reversed automatically on the first day of the next month." xml:space="preserve">
+    <value>Comptabilisez l'écriture une fois à la main, ouvrez-la et appuyez sur «Rendre récurrente». Ses lignes sont copiées ; le calendrier fixe la fréquence de comptabilisation. Une régularisation peut être extournée automatiquement le premier jour du mois suivant.</value>
+  </data>
+  <data name="Posted automatically" xml:space="preserve">
+    <value>Comptabilisée automatiquement</value>
+  </data>
+  <data name="Recurring entries" xml:space="preserve">
+    <value>Écritures récurrentes</value>
+  </data>
+  <data name="Reversal" xml:space="preserve">
+    <value>Extourne</value>
+  </data>
+  <data name="Reversed" xml:space="preserve">
+    <value>Extournée</value>
+  </data>
+  <data name="Run due now" xml:space="preserve">
+    <value>Exécuter les échéances</value>
+  </data>
+  <data name="Save the changes to this recurring entry?" xml:space="preserve">
+    <value>Enregistrer les modifications de cette écriture récurrente ?</value>
+  </data>
+  <data name="Saved as draft" xml:space="preserve">
+    <value>Enregistrée en brouillon</value>
+  </data>
+  <data name="Saved as drafts for approval" xml:space="preserve">
+    <value>Enregistrées en brouillon pour approbation</value>
+  </data>
+  <data name="Scheduled" xml:space="preserve">
+    <value>Planifiée</value>
+  </data>
+  <data name="Search by name" xml:space="preserve">
+    <value>Rechercher par nom</value>
+  </data>
+  <data name="Stop and remove this recurring entry? The entries it already posted stay." xml:space="preserve">
+    <value>Arrêter et supprimer cette écriture récurrente ? Les écritures déjà comptabilisées restent.</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>Arrêtée</value>
+  </data>
+  <data name="The run finished" xml:space="preserve">
+    <value>L'exécution est terminée</value>
+  </data>
+  <data name="Times posted" xml:space="preserve">
+    <value>Fois comptabilisée</value>
+  </data>
+  <data name="day" xml:space="preserve">
+    <value>jour</value>
+  </data>
+  <data name="from" xml:space="preserve">
+    <value>à partir du</value>
+  </data>
+  <data name="{0} recurring entries" xml:space="preserve">
+    <value>{0} écritures récurrentes</value>
+  </data>
+</root>

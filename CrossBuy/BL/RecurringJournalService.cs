@@ -67,7 +67,7 @@ namespace CrossBuy.BL
 	/// A refusal that belongs under one field of the form (Field null = the form as a whole).
 	public sealed record RecurringRefusal(string? Field, string Message);
 
-	public sealed record RecurringRunFailure(string What, DateTime Date, string Error);
+	public sealed record RecurringRunFailure(string What, DateTime Date, string Error, decimal Amount = 0m);
 
 	public sealed class RecurringRunResult
 	{
@@ -326,7 +326,7 @@ namespace CrossBuy.BL
 
 				if (error != null)
 				{
-					result.Failures.Add(new RecurringRunFailure(name, date, error));
+					result.Failures.Add(new RecurringRunFailure(name, date, error, total));
 					await RecordFailureAsync(companyId, id, date, error, userId);
 					return;   // the schedule stays on this date, so the next run retries it
 				}
@@ -366,13 +366,14 @@ namespace CrossBuy.BL
 				var e = await _db.JournalEntries.AsNoTracking().Where(x => x.ID == r.JournalEntryId && x.CompanyID == companyId)
 					.Select(x => new { x.EntryNo, x.Status, x.ReversedByEntryId }).FirstOrDefaultAsync();
 				var what = e?.EntryNo ?? ("#" + r.JournalEntryId);
-				string? error = null; int? reversalId = null;
+				string? error = null; int? reversalId = null; decimal amount = 0m;
 				if (e == null) error = "Journal entry not found";
 				else if (e.ReversedByEntryId != null) reversalId = e.ReversedByEntryId;   // reversed by hand meanwhile: done
 				else if (e.Status != "Posted") error = "An entry that is not posted cannot be reversed";
 				else
 				{
 					var decision = await AccountingApproval.DecideForEntryAsync(_db, companyId, r.JournalEntryId, AccountingApproval.JournalAct.Reverse, userId);
+					if (decision != null) amount = decision.Total;
 					if (decision == null) error = "Journal entry not found";
 					else if (!decision.Allowed) error = decision.Refusal ?? AccountingApproval.ChiefRequired;
 					else
@@ -401,7 +402,7 @@ namespace CrossBuy.BL
 				else
 				{
 					keep.LastError = error!.Length > 400 ? error[..400] : error;   // stays Pending: the next run tries again
-					result.Failures.Add(new RecurringRunFailure(what, r.ReverseOn, error));
+					result.Failures.Add(new RecurringRunFailure(what, r.ReverseOn, error, amount));
 				}
 				await _db.SaveChangesAsync();
 			}

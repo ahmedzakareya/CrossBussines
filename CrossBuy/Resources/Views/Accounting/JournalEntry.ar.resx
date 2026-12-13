@@ -154,4 +154,73 @@
   <data name="Reversal date" xml:space="preserve">
     <value>تاريخ العكس</value>
   </data>
+  <data name="Accrual: reverse each entry on the first day of the next month" xml:space="preserve">
+    <value>قيد استحقاق: يُعكس كل قيد في أول يوم من الشهر التالي</value>
+  </data>
+  <data name="Cancel reversal" xml:space="preserve">
+    <value>إلغاء العكس</value>
+  </data>
+  <data name="Cancel the automatic reversal of this entry?" xml:space="preserve">
+    <value>إلغاء العكس التلقائي لهذا القيد؟</value>
+  </data>
+  <data name="Last date (optional)" xml:space="preserve">
+    <value>آخر تاريخ (اختياري)</value>
+  </data>
+  <data name="Monthly" xml:space="preserve">
+    <value>شهري</value>
+  </data>
+  <data name="Quarterly" xml:space="preserve">
+    <value>ربع سنوي</value>
+  </data>
+  <data name="Yearly" xml:space="preserve">
+    <value>سنوي</value>
+  </data>
+  <data name="Name (Arabic)" xml:space="preserve">
+    <value>الاسم (عربي)</value>
+  </data>
+  <data name="Name (English)" xml:space="preserve">
+    <value>الاسم (إنجليزي)</value>
+  </data>
+  <data name="Post automatically (otherwise a draft for review)" xml:space="preserve">
+    <value>ترحيل تلقائي (وإلا يُحفظ مسودة للمراجعة)</value>
+  </data>
+  <data name="Repeats" xml:space="preserve">
+    <value>التكرار</value>
+  </data>
+  <data name="Reverse on" xml:space="preserve">
+    <value>تاريخ العكس</value>
+  </data>
+  <data name="Automatic reversal" xml:space="preserve">
+    <value>عكس تلقائي</value>
+  </data>
+  <data name="For an accrual: a mirror entry cancels this one on the chosen date, usually the first day of the next month." xml:space="preserve">
+    <value>لقيد الاستحقاق: قيد معاكس يلغي هذا القيد في التاريخ المختار، وعادةً أول يوم من الشهر التالي.</value>
+  </data>
+  <data name="Last day of the month" xml:space="preserve">
+    <value>آخر يوم في الشهر</value>
+  </data>
+  <data name="Make recurring" xml:space="preserve">
+    <value>جعله متكررًا</value>
+  </data>
+  <data name="On day" xml:space="preserve">
+    <value>في يوم</value>
+  </data>
+  <data name="Save this entry as a recurring entry with this schedule?" xml:space="preserve">
+    <value>حفظ هذا القيد قيدًا متكررًا بهذا الجدول؟</value>
+  </data>
+  <data name="Schedule the automatic reversal of this entry on this date?" xml:space="preserve">
+    <value>جدولة العكس التلقائي لهذا القيد في هذا التاريخ؟</value>
+  </data>
+  <data name="Starts on" xml:space="preserve">
+    <value>يبدأ في</value>
+  </data>
+  <data name="The lines of this entry are copied. On each date of the schedule the same entry is posted again, through the same posting rules." xml:space="preserve">
+    <value>تُنسخ سطور هذا القيد، وفي كل تاريخ من الجدول يُرحَّل القيد نفسه من جديد بقواعد الترحيل نفسها.</value>
+  </data>
+  <data name="The reversal is posted when «Run due now» is pressed on the recurring entries screen, on or after that date." xml:space="preserve">
+    <value>يُرحَّل قيد العكس عند الضغط على «تشغيل المستحق الآن» في شاشة القيود المتكررة، في ذلك التاريخ أو بعده.</value>
+  </data>
+  <data name="This entry will be reversed automatically on {0}" xml:space="preserve">
+    <value>سيُعكس هذا القيد تلقائيًا في {0}</value>
+  </data>
 </root>

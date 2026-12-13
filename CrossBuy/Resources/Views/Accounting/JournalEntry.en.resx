@@ -154,4 +154,73 @@
   <data name="Reversal date" xml:space="preserve">
     <value>Reversal date</value>
   </data>
+  <data name="Accrual: reverse each entry on the first day of the next month" xml:space="preserve">
+    <value>Accrual: reverse each entry on the first day of the next month</value>
+  </data>
+  <data name="Cancel reversal" xml:space="preserve">
+    <value>Cancel reversal</value>
+  </data>
+  <data name="Cancel the automatic reversal of this entry?" xml:space="preserve">
+    <value>Cancel the automatic reversal of this entry?</value>
+  </data>
+  <data name="Last date (optional)" xml:space="preserve">
+    <value>Last date (optional)</value>
+  </data>
+  <data name="Monthly" xml:space="preserve">
+    <value>Monthly</value>
+  </data>
+  <data name="Quarterly" xml:space="preserve">
+    <value>Quarterly</value>
+  </data>
+  <data name="Yearly" xml:space="preserve">
+    <value>Yearly</value>
+  </data>
+  <data name="Name (Arabic)" xml:space="preserve">
+    <value>Name (Arabic)</value>
+  </data>
+  <data name="Name (English)" xml:space="preserve">
+    <value>Name (English)</value>
+  </data>
+  <data name="Post automatically (otherwise a draft for review)" xml:space="preserve">
+    <value>Post automatically (otherwise a draft for review)</value>
+  </data>
+  <data name="Repeats" xml:space="preserve">
+    <value>Repeats</value>
+  </data>
+  <data name="Reverse on" xml:space="preserve">
+    <value>Reverse on</value>
+  </data>
+  <data name="Automatic reversal" xml:space="preserve">
+    <value>Automatic reversal</value>
+  </data>
+  <data name="For an accrual: a mirror entry cancels this one on the chosen date, usually the first day of the next month." xml:space="preserve">
+    <value>For an accrual: a mirror entry cancels this one on the chosen date, usually the first day of the next month.</value>
+  </data>
+  <data name="Last day of the month" xml:space="preserve">
+    <value>Last day of the month</value>
+  </data>
+  <data name="Make recurring" xml:space="preserve">
+    <value>Make recurring</value>
+  </data>
+  <data name="On day" xml:space="preserve">
+    <value>On day</value>
+  </data>
+  <data name="Save this entry as a recurring entry with this schedule?" xml:space="preserve">
+    <value>Save this entry as a recurring entry with this schedule?</value>
+  </data>
+  <data name="Schedule the automatic reversal of this entry on this date?" xml:space="preserve">
+    <value>Schedule the automatic reversal of this entry on this date?</value>
+  </data>
+  <data name="Starts on" xml:space="preserve">
+    <value>Starts on</value>
+  </data>
+  <data name="The lines of this entry are copied. On each date of the schedule the same entry is posted again, through the same posting rules." xml:space="preserve">
+    <value>The lines of this entry are copied. On each date of the schedule the same entry is posted again, through the same posting rules.</value>
+  </data>
+  <data name="The reversal is posted when «Run due now» is pressed on the recurring entries screen, on or after that date." xml:space="preserve">
+    <value>The reversal is posted when «Run due now» is pressed on the recurring entries screen, on or after that date.</value>
+  </data>
+  <data name="This entry will be reversed automatically on {0}" xml:space="preserve">
+    <value>This entry will be reversed automatically on {0}</value>
+  </data>
 </root>

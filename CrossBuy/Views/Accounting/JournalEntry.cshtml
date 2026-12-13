@@ -2,6 +2,7 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @model JournalEntry
+@inject CrossBuy.BL.IRecurringJournalService Rec
 @{
     Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
     var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
@@ -9,6 +10,15 @@
     var ccs = ViewBag.CostCenters as Dictionary<int, string> ?? new();
     string AccName(int id) => accs.TryGetValue(id, out var a) ? a[0] + " — " + (isAr ? a[1] : a[2]) : id.ToString();
     var totD = Model.Lines.Sum(l => l.Debit); var totC = Model.Lines.Sum(l => l.Credit);
+    // Recurring + automatic reversal (accounting Phase 1). A posted MANUAL entry may become a template; any
+    // posted entry not yet reversed may be scheduled for an automatic reversal (an accrual).
+    var canRecur = Model.Status == "Posted" && Model.JournalType == "Manual" && string.IsNullOrWhiteSpace(Model.SourceType);
+    var canAutoRev = Model.Status == "Posted" && Model.ReversedByEntryId == null;
+    var autoRev = await Rec.ReversalForEntryAsync(Model.CompanyID, Model.ID, DateTime.Today);
+    var recErr = (TempData["RecErr"] as string)?.Split('|', 3);
+    string? RecErrFor(string form, string field) => recErr != null && recErr.Length == 3 && recErr[0] == form && recErr[1] == field ? recErr[2] : null;
+    var nextMonth1 = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).AddMonths(1);
+    var revDefault = CrossBuy.BL.RecurringSchedule.ReverseOnFor(Model.EntryDate);
     // SourceType is a stored CODE ("SalesInvoice", "Receipt"…); the badge reads it in the screen's language.
     string SourceName(string s) => !isAr ? System.Text.RegularExpressions.Regex.Replace(s, "(?<=[a-z])(?=[A-Z])", " ") : s switch
     {
@@ -68,6 +78,14 @@
             </a>
 
             <a href="@Url.Action("Journals","Accounting")" class="btn btn-sm btn-light">@SR["Back"]</a>
+            @if (canRecur)
+            {
+                <button type="button" class="btn btn-sm btn-light-primary" data-bs-toggle="modal" data-bs-target="#mRecur"><i class="ki-outline ki-arrows-loop fs-5"></i>@Localizer["Make recurring"]</button>
+            }
+            @if (canAutoRev && (autoRev == null || autoRev.Status != CrossBuy.Models.Context.Accounting.JournalAutoReversalStatuses.Pending))
+            {
+                <button type="button" class="btn btn-sm btn-light-primary" data-bs-toggle="modal" data-bs-target="#mAutoRev"><i class="ki-outline ki-calendar-tick fs-5"></i>@Localizer["Automatic reversal"]</button>
+            }
             @if (Model.Status == "Posted")
             {
                 <button type="button" class="btn btn-sm btn-light-danger" data-bs-toggle="modal" data-bs-target="#mReverse"><i class="ki-outline ki-arrows-circle fs-5"></i>@Localizer["Reverse"]</button>
@@ -75,6 +93,20 @@
         </div>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        @if (autoRev != null && autoRev.Status == CrossBuy.Models.Context.Accounting.JournalAutoReversalStatuses.Pending)
+        {
+            <div class="notice d-flex align-items-center rounded border border-dashed p-5 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+                <i class="ki-outline ki-calendar-tick fs-2tx me-4" style="color:#0E4A9E;"></i>
+                <div class="flex-grow-1 fw-semibold">
+                    <div class="fs-6 fw-bold text-gray-900">@Localizer["This entry will be reversed automatically on {0}", autoRev.ReverseOn.ToString("yyyy-MM-dd")]</div>
+                    <div class="fs-7 text-gray-700">@Localizer["The reversal is posted when «Run due now» is pressed on the recurring entries screen, on or after that date."]</div>
+                    @if (!string.IsNullOrWhiteSpace(autoRev.LastError)) { <div class="text-danger fs-7 mt-1">@SR[autoRev.LastError!, autoRev.Amount]</div> }
+                </div>
+                <form asp-action="CancelReversal" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Cancel the automatic reversal of this entry?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@autoRev.Id" /><input type="hidden" name="entryId" value="@Model.ID" />
+                    <button type="submit" class="btn btn-sm btn-light-danger">@Localizer["Cancel reversal"]</button></form>
+            </div>
+        }
 
         <!--begin::Summary card-->
         <div class="card mb-5 mb-xl-10">
@@ -210,6 +242,61 @@
    document being previewed, which here is the voucher for this entry. *@
 @await Html.PartialAsync("_ReportPreviewModal", (object)(Localizer["Journal voucher"].Value + " " + (Model.EntryNo ?? "")))
 
+@if (canRecur)
+{
+    var mName = RecErrFor("make", "name"); var mFreq = RecErrFor("make", "frequency"); var mDay = RecErrFor("make", "dayOfMonth");
+    var mStart = RecErrFor("make", "startDate"); var mEnd = RecErrFor("make", "endDate"); var mForm = RecErrFor("make", "");
+<div class="modal fade" id="mRecur" tabindex="-1" data-reopen="@(recErr != null && recErr[0] == "make" ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form asp-action="MakeRecurring" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Save this entry as a recurring entry with this schedule?"]">@Html.AntiForgeryToken()<input type="hidden" name="entryId" value="@Model.ID" />
+        <div class="modal-header"><h2 class="fw-bold">@Localizer["Make recurring"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body py-6 px-8">
+            <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@Localizer["The lines of this entry are copied. On each date of the schedule the same entry is posted again, through the same posting rules."]</div>
+            @if (mForm != null) { <div class="text-danger fs-7 mb-4">@mForm</div> }
+            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Name (Arabic)"]</label><input name="name" maxlength="200" value="@Model.Description" class="form-control form-control-solid @(mName != null ? "is-invalid" : "")" />
+                @if (mName != null) { <div class="invalid-feedback d-block">@mName</div> }</div>
+            <div class="mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Name (English)"]</label><input name="nameEn" maxlength="200" value="@Model.DescriptionEn" class="form-control form-control-solid" dir="ltr" /></div>
+            <div class="row g-4 mb-4">
+                <div class="col-6"><label class="required fw-semibold fs-6 mb-2">@Localizer["Repeats"]</label>
+                    <select name="frequency" class="form-select form-select-solid @(mFreq != null ? "is-invalid" : "")" data-control="select2" data-hide-search="true" data-dropdown-parent="#mRecur">
+                        <option value="Monthly">@Localizer["Monthly"]</option><option value="Quarterly">@Localizer["Quarterly"]</option><option value="Yearly">@Localizer["Yearly"]</option>
+                    </select>
+                    @if (mFreq != null) { <div class="invalid-feedback d-block">@mFreq</div> }</div>
+                <div class="col-6"><label class="required fw-semibold fs-6 mb-2">@Localizer["On day"]</label>
+                    <select name="dayOfMonth" class="form-select form-select-solid @(mDay != null ? "is-invalid" : "")" data-control="select2" data-hide-search="true" data-dropdown-parent="#mRecur">
+                        @for (var dd = 1; dd <= 28; dd++) { <option value="@dd" selected="@(dd == Model.EntryDate.Day)">@dd</option> }
+                        <option value="0" selected="@(Model.EntryDate.Day > 28)">@Localizer["Last day of the month"]</option>
+                    </select>
+                    @if (mDay != null) { <div class="invalid-feedback d-block">@mDay</div> }</div>
+            </div>
+            <div class="row g-4 mb-4">
+                <div class="col-6"><label class="required fw-semibold fs-6 mb-2">@Localizer["Starts on"]</label><input type="date" name="startDate" value="@nextMonth1.ToString("yyyy-MM-dd")" class="form-control form-control-solid @(mStart != null ? "is-invalid" : "")" />
+                    @if (mStart != null) { <div class="invalid-feedback d-block">@mStart</div> }</div>
+                <div class="col-6"><label class="fw-semibold fs-6 mb-2">@Localizer["Last date (optional)"]</label><input type="date" name="endDate" class="form-control form-control-solid @(mEnd != null ? "is-invalid" : "")" />
+                    @if (mEnd != null) { <div class="invalid-feedback d-block">@mEnd</div> }</div>
+            </div>
+            <label class="form-check form-switch form-check-custom form-check-solid mb-3"><input class="form-check-input" type="checkbox" name="autoPost" value="true" checked /><input type="hidden" name="autoPost" value="false" /><span class="form-check-label">@Localizer["Post automatically (otherwise a draft for review)"]</span></label>
+            <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" name="reverseNextPeriod" value="true" /><input type="hidden" name="reverseNextPeriod" value="false" /><span class="form-check-label">@Localizer["Accrual: reverse each entry on the first day of the next month"]</span></label>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button class="btn btn-primary">@SR["Save"]</button></div>
+    </form>
+</div></div></div>
+}
+@if (canAutoRev)
+{
+    var rOn = RecErrFor("reverse", "reverseOn"); var rForm = RecErrFor("reverse", "");
+<div class="modal fade" id="mAutoRev" tabindex="-1" data-reopen="@(recErr != null && recErr[0] == "reverse" ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form asp-action="ScheduleReversal" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Schedule the automatic reversal of this entry on this date?"]">@Html.AntiForgeryToken()<input type="hidden" name="entryId" value="@Model.ID" />
+        <div class="modal-header"><h2 class="fw-bold">@Localizer["Automatic reversal"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body py-6 px-8">
+            <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@Localizer["For an accrual: a mirror entry cancels this one on the chosen date, usually the first day of the next month."]</div>
+            @if (rForm != null) { <div class="text-danger fs-7 mb-4">@rForm</div> }
+            <div class="mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Reverse on"]</label><input type="date" name="reverseOn" value="@revDefault.ToString("yyyy-MM-dd")" class="form-control form-control-solid @(rOn != null ? "is-invalid" : "")" />
+                @if (rOn != null) { <div class="invalid-feedback d-block">@rOn</div> }</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button class="btn btn-primary">@SR["Save"]</button></div>
+    </form>
+</div></div></div>
+}
 @if (Model.Status == "Posted")
 {
 <div class="modal fade" id="mReverse" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
@@ -223,4 +310,10 @@
         <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button class="btn btn-danger">@Localizer["Reverse"]</button></div>
     </form>
 </div></div></div>
+}
+@section Scripts {
+<script>
+// A refused "make recurring" / "automatic reversal" reopens its dialog with the reason under the field.
+document.querySelectorAll('.modal[data-reopen="1"]').forEach(function (m) { new bootstrap.Modal(m).show(); });
+</script>
 }

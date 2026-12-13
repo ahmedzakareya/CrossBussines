@@ -1,0 +1,212 @@
+@using CrossBuy.BL
+@using CrossBuy.Models.Context.Accounting
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model List<RecurringJournalRow>
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var reversals = (List<AutoReversalRow>)ViewBag.Reversals;
+    int dueT = ViewBag.DueTemplates, dueR = ViewBag.DueReversals, total = ViewBag.Total, page = ViewBag.Page, size = ViewBag.PageSize;
+    var q = ViewBag.Q as string;
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+    // "<form>|<field>|<message>" from a refused save: the message goes under that field when its form reopens.
+    var recErr = (TempData["RecErr"] as string)?.Split('|', 3);
+    string? ErrFor(string form, string field) => recErr != null && recErr.Length == 3 && recErr[0] == form && recErr[1] == field ? recErr[2] : null;
+    string? FormErr(string form) => recErr != null && recErr.Length == 3 && recErr[0] == form && recErr[1] == "" ? recErr[2] : null;
+    var run = TempData["RecRun"] as string;
+    System.Text.Json.JsonElement? runRes = run == null ? null : System.Text.Json.JsonDocument.Parse(run).RootElement;
+    string Freq(string f) => f == RecurringFrequencies.Quarterly ? Localizer["Quarterly"].Value : f == RecurringFrequencies.Yearly ? Localizer["Yearly"].Value : Localizer["Monthly"].Value;
+    string Day(int d) => d == 0 ? Localizer["Last day"].Value : d.ToString();
+    string Nm(RecurringJournalRow r) => isAr || string.IsNullOrWhiteSpace(r.NameEn) ? r.Name : r.NameEn!;
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@Localizer["Recurring entries"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@Localizer["Recurring entries"]</li>
+            </ul>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <a href="@Url.Action("Journals","Accounting")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-book fs-3"></i>@Localizer["Journals"]</a>
+            <form asp-action="RunRecurringDue" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Post every recurring entry that is due and run every automatic reversal that is due, as of today?"]">@Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-primary"><i class="ki-outline ki-arrows-loop fs-3"></i>@Localizer["Run due now"]
+                    @if (dueT + dueR > 0) { <span class="badge badge-circle badge-white ms-2" style="color:#0E4A9E;">@(dueT + dueR)</span> }
+                </button>
+            </form>
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        @if (runRes != null)
+        {
+            var r = runRes.Value; var fails = r.GetProperty("Failures");
+            <div class="card mb-5" style="border:1px solid #cfdcf3;"><div class="card-body py-5">
+                <div class="d-flex flex-wrap gap-8 align-items-center">
+                    <div class="fw-bold fs-5 text-gray-900"><i class="ki-outline ki-check-circle fs-2 me-2" style="color:#0E4A9E;"></i>@Localizer["The run finished"]</div>
+                    <div><span class="text-muted fs-7">@Localizer["Entries posted"]</span> <span class="fw-bold fs-4 ms-1">@r.GetProperty("Posted").GetInt32()</span></div>
+                    <div><span class="text-muted fs-7">@Localizer["Saved as drafts for approval"]</span> <span class="fw-bold fs-4 ms-1">@r.GetProperty("Drafts").GetInt32()</span></div>
+                    <div><span class="text-muted fs-7">@Localizer["Entries reversed"]</span> <span class="fw-bold fs-4 ms-1">@r.GetProperty("Reversed").GetInt32()</span></div>
+                </div>
+                @if (fails.GetArrayLength() > 0)
+                {
+                    <div class="mt-4">
+                        <div class="fw-bold text-danger mb-2">@Localizer["Not done — they stay due and the next run tries again:"]</div>
+                        @foreach (var f in fails.EnumerateArray())
+                        {
+                            <div class="text-danger fs-7"><span class="fw-semibold">@f.GetProperty("What").GetString()</span> · <span dir="ltr">@f.GetProperty("Date").GetString()</span> — @f.GetProperty("Error").GetString()</div>
+                        }
+                    </div>
+                }
+            </div></div>
+        }
+
+        <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+            <i class="ki-outline ki-information-5 fs-2tx me-4" style="color:#0E4A9E;"></i>
+            <div class="fw-semibold">
+                <div class="fs-6 fw-bold text-gray-900">@Localizer["How a recurring entry is made"]</div>
+                <div class="fs-7 text-gray-700">@Localizer["Post the entry once by hand, open it, and press «Make recurring». Its lines are copied; the schedule says how often it is posted again. An accrual can be reversed automatically on the first day of the next month."]</div>
+            </div>
+        </div>
+
+        <div class="card mb-5">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <form method="get" class="d-flex align-items-center position-relative">
+                        <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                        <input type="text" name="q" value="@q" class="form-control form-control-solid w-300px ps-12" placeholder="@Localizer["Search by name"]" autocomplete="off" />
+                    </form>
+                </div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@Localizer["{0} recurring entries", total]</span></div>
+            </div>
+            <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gy-3" style="font-variant-numeric:tabular-nums;">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4">@SR["Name"]</th><th>@Localizer["Repeats"]</th><th class="text-end">@SR["Amount"]</th><th>@Localizer["Next date"]</th><th>@Localizer["Last date"]</th><th class="text-center">@Localizer["Times posted"]</th><th class="text-center">@SR["Status"]</th><th class="text-end pe-4"></th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-15"><i class="ki-outline ki-arrows-loop fs-3x text-muted mb-4 d-block"></i>@Localizer["No recurring entries yet"]</td></tr>
+                }
+                @foreach (var r in Model)
+                {
+                    <tr style="border-bottom:1px dashed #eef1f6;">
+                        <td class="ps-4">
+                            <div class="fw-bold text-gray-900" style="unicode-bidi:plaintext;">@Nm(r)</div>
+                            <div class="d-flex gap-1 mt-1">
+                                @if (r.AutoPost) { <span class="badge badge-light-primary fs-8">@Localizer["Posted automatically"]</span> } else { <span class="badge badge-light fs-8">@Localizer["Saved as draft"]</span> }
+                                @if (r.ReverseNextPeriod) { <span class="badge badge-light-info fs-8">@Localizer["Accrual — reversed next month"]</span> }
+                            </div>
+                        </td>
+                        <td class="text-gray-700">@Freq(r.Frequency) · @Localizer["day"] @Day(r.DayOfMonth)</td>
+                        <td class="text-end fw-bold">@r.Amount.ToString(Fmt.N)</td>
+                        <td dir="ltr" class="text-start @(r.IsDue ? "text-danger fw-bold" : "")">@r.NextRunDate.ToString("yyyy-MM-dd")</td>
+                        <td dir="ltr" class="text-start text-muted">@(r.LastRunDate?.ToString("yyyy-MM-dd") ?? "—")</td>
+                        <td class="text-center">@r.Runs</td>
+                        <td class="text-center">
+                            @if (!r.IsActive) { <span class="badge badge-light">@Localizer["Stopped"]</span> }
+                            else if (r.IsDue) { <span class="badge badge-light-danger">@Localizer["Due"]</span> }
+                            else if (r.EndDate != null && r.NextRunDate > r.EndDate) { <span class="badge badge-light">@Localizer["Finished"]</span> }
+                            else { <span class="badge badge-light-primary">@Localizer["Active"]</span> }
+                        </td>
+                        <td class="text-end pe-4 text-nowrap">
+                            <button type="button" class="btn btn-sm btn-light-primary" data-bs-toggle="modal" data-bs-target="#mEdit@(r.Id)"><i class="ki-outline ki-pencil fs-5"></i>@SR["Edit"]</button>
+                            <form asp-action="DeleteRecurring" method="post" class="d-inline" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Stop and remove this recurring entry? The entries it already posted stay."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@r.Id" />
+                                <button type="submit" class="btn btn-sm btn-icon btn-light-danger" title="@SR["Delete"]"><i class="ki-outline ki-trash fs-5"></i></button></form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+            @if (pages > 1)
+            {
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@Localizer["Page {0} of {1}", page, pages]</div>
+                    <ul class="pagination">
+                        @for (var p = 1; p <= pages; p++)
+                        {
+                            <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="@Url.Action("RecurringJournals", new { q, page = p })">@p</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title"><h3 class="fw-bold m-0">@Localizer["Automatic reversals"]</h3></div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@Localizer["Accruals reversed on a set date"]</span></div>
+            </div>
+            <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gy-3" style="font-variant-numeric:tabular-nums;">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4">@Localizer["Entry No"]</th><th>@SR["Date"]</th><th>@SR["Description"]</th><th class="text-end">@SR["Amount"]</th><th>@Localizer["Reverse on"]</th><th class="text-center">@SR["Status"]</th><th>@Localizer["Reversal"]</th><th class="text-end pe-4"></th>
+                </tr></thead>
+                <tbody>
+                @if (reversals.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-10">@Localizer["No automatic reversal is scheduled"]</td></tr>
+                }
+                @foreach (var v in reversals)
+                {
+                    <tr style="border-bottom:1px dashed #eef1f6;">
+                        <td class="ps-4"><a href="@Url.Action("JournalEntry", new { id = v.JournalEntryId })" class="fw-bold text-gray-900 text-hover-primary" dir="ltr">@(v.EntryNo ?? "#" + v.JournalEntryId)</a></td>
+                        <td dir="ltr" class="text-start">@v.EntryDate.ToString("yyyy-MM-dd")</td>
+                        <td class="text-gray-700" style="unicode-bidi:plaintext;">@(isAr || string.IsNullOrWhiteSpace(v.DescriptionEn) ? v.Description : v.DescriptionEn)
+                            @if (!string.IsNullOrWhiteSpace(v.LastError) && v.Status == JournalAutoReversalStatuses.Pending) { <div class="text-danger fs-8 mt-1">@SR[v.LastError!, v.Amount]</div> }</td>
+                        <td class="text-end fw-bold">@v.Amount.ToString(Fmt.N)</td>
+                        <td dir="ltr" class="text-start @(v.IsDue ? "text-danger fw-bold" : "")">@v.ReverseOn.ToString("yyyy-MM-dd")</td>
+                        <td class="text-center">
+                            @if (v.Status == JournalAutoReversalStatuses.Done) { <span class="badge badge-light-primary">@Localizer["Reversed"]</span> }
+                            else if (v.Status == JournalAutoReversalStatuses.Cancelled) { <span class="badge badge-light">@Localizer["Cancelled"]</span> }
+                            else if (v.IsDue) { <span class="badge badge-light-danger">@Localizer["Due"]</span> }
+                            else { <span class="badge badge-light-info">@Localizer["Scheduled"]</span> }
+                        </td>
+                        <td>@if (v.ReversalEntryId != null) { <a href="@Url.Action("JournalEntry", new { id = v.ReversalEntryId })" class="text-hover-primary" dir="ltr">@(v.ReversalNo ?? "#" + v.ReversalEntryId)</a> } else { <span class="text-muted">—</span> }</td>
+                        <td class="text-end pe-4">
+                            @if (v.Status == JournalAutoReversalStatuses.Pending)
+                            {
+                                <form asp-action="CancelReversal" method="post" class="d-inline" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Cancel the automatic reversal of this entry?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@v.Id" />
+                                    <button type="submit" class="btn btn-sm btn-light-danger">@Localizer["Cancel reversal"]</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table></div></div>
+        </div>
+    </div></div>
+</div>
+
+@* one edit dialog per row: the schedule itself (repeat, day, start) is fixed once made *@
+@foreach (var r in Model)
+{
+    var form = "edit" + r.Id;
+    var eName = ErrFor(form, "name"); var eEnd = ErrFor(form, "endDate"); var eForm = FormErr(form);
+    <div class="modal fade" id="mEdit@(r.Id)" tabindex="-1" data-reopen="@((recErr != null && recErr[0] == form) ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form asp-action="UpdateRecurring" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Save the changes to this recurring entry?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@r.Id" />
+            <div class="modal-header"><h3 class="modal-title">@Localizer["Edit recurring entry"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+            <div class="modal-body">
+                @if (eForm != null) { <div class="text-danger fs-7 mb-4">@eForm</div> }
+                <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Name (Arabic)"]</label><input name="name" value="@r.Name" class="form-control form-control-solid @(eName != null ? "is-invalid" : "")" />
+                    @if (eName != null) { <div class="invalid-feedback d-block">@eName</div> }</div>
+                <div class="mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Name (English)"]</label><input name="nameEn" value="@r.NameEn" class="form-control form-control-solid" dir="ltr" /></div>
+                <div class="mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Last date (optional)"]</label><input type="date" name="endDate" value="@r.EndDate?.ToString("yyyy-MM-dd")" class="form-control form-control-solid @(eEnd != null ? "is-invalid" : "")" />
+                    @if (eEnd != null) { <div class="invalid-feedback d-block">@eEnd</div> }</div>
+                <div class="text-muted fs-7 mb-4">@Freq(r.Frequency) · @Localizer["day"] @Day(r.DayOfMonth) · @Localizer["from"] <span dir="ltr">@r.StartDate.ToString("yyyy-MM-dd")</span></div>
+                <label class="form-check form-switch form-check-custom form-check-solid mb-3"><input class="form-check-input" type="checkbox" name="autoPost" value="true" @(r.AutoPost ? "checked" : "") /><input type="hidden" name="autoPost" value="false" /><span class="form-check-label">@Localizer["Post automatically (otherwise a draft for review)"]</span></label>
+                <label class="form-check form-switch form-check-custom form-check-solid mb-3"><input class="form-check-input" type="checkbox" name="reverseNextPeriod" value="true" @(r.ReverseNextPeriod ? "checked" : "") /><input type="hidden" name="reverseNextPeriod" value="false" /><span class="form-check-label">@Localizer["Accrual: reverse each entry on the first day of the next month"]</span></label>
+                <label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" name="isActive" value="true" @(r.IsActive ? "checked" : "") /><input type="hidden" name="isActive" value="false" /><span class="form-check-label">@Localizer["Active"]</span></label>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Save"]</button></div>
+        </form>
+    </div></div></div>
+}
+@section Scripts {
+<script>
+document.querySelectorAll('.modal[data-reopen="1"]').forEach(function (m) { new bootstrap.Modal(m).show(); });
+</script>
+}

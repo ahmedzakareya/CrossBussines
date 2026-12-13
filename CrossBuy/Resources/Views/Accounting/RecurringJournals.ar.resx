@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Accrual: reverse each entry on the first day of the next month" xml:space="preserve">
+    <value>قيد استحقاق: يُعكس كل قيد في أول يوم من الشهر التالي</value>
+  </data>
+  <data name="Cancel reversal" xml:space="preserve">
+    <value>إلغاء العكس</value>
+  </data>
+  <data name="Cancel the automatic reversal of this entry?" xml:space="preserve">
+    <value>إلغاء العكس التلقائي لهذا القيد؟</value>
+  </data>
+  <data name="Last date (optional)" xml:space="preserve">
+    <value>آخر تاريخ (اختياري)</value>
+  </data>
+  <data name="Monthly" xml:space="preserve">
+    <value>شهري</value>
+  </data>
+  <data name="Quarterly" xml:space="preserve">
+    <value>ربع سنوي</value>
+  </data>
+  <data name="Yearly" xml:space="preserve">
+    <value>سنوي</value>
+  </data>
+  <data name="Name (Arabic)" xml:space="preserve">
+    <value>الاسم (عربي)</value>
+  </data>
+  <data name="Name (English)" xml:space="preserve">
+    <value>الاسم (إنجليزي)</value>
+  </data>
+  <data name="Post automatically (otherwise a draft for review)" xml:space="preserve">
+    <value>ترحيل تلقائي (وإلا يُحفظ مسودة للمراجعة)</value>
+  </data>
+  <data name="Repeats" xml:space="preserve">
+    <value>التكرار</value>
+  </data>
+  <data name="Reverse on" xml:space="preserve">
+    <value>تاريخ العكس</value>
+  </data>
+  <data name="Accrual — reversed next month" xml:space="preserve">
+    <value>استحقاق — يُعكس الشهر التالي</value>
+  </data>
+  <data name="Accruals reversed on a set date" xml:space="preserve">
+    <value>قيود استحقاق تُعكس في تاريخ محدد</value>
+  </data>
+  <data name="Active" xml:space="preserve">
+    <value>نشط</value>
+  </data>
+  <data name="Automatic reversals" xml:space="preserve">
+    <value>العكس التلقائي</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>ملغى</value>
+  </data>
+  <data name="Due" xml:space="preserve">
+    <value>مستحق</value>
+  </data>
+  <data name="Edit recurring entry" xml:space="preserve">
+    <value>تعديل القيد المتكرر</value>
+  </data>
+  <data name="Entries posted" xml:space="preserve">
+    <value>قيود رُحِّلت</value>
+  </data>
+  <data name="Entries reversed" xml:space="preserve">
+    <value>قيود عُكست</value>
+  </data>
+  <data name="Entry No" xml:space="preserve">
+    <value>رقم القيد</value>
+  </data>
+  <data name="Finished" xml:space="preserve">
+    <value>منتهٍ</value>
+  </data>
+  <data name="How a recurring entry is made" xml:space="preserve">
+    <value>كيف يُنشأ القيد المتكرر</value>
+  </data>
+  <data name="Journals" xml:space="preserve">
+    <value>القيود اليومية</value>
+  </data>
+  <data name="Last date" xml:space="preserve">
+    <value>آخر تاريخ</value>
+  </data>
+  <data name="Last day" xml:space="preserve">
+    <value>آخر يوم</value>
+  </data>
+  <data name="Next date" xml:space="preserve">
+    <value>التاريخ التالي</value>
+  </data>
+  <data name="No automatic reversal is scheduled" xml:space="preserve">
+    <value>لا يوجد عكس تلقائي مجدول</value>
+  </data>
+  <data name="No recurring entries yet" xml:space="preserve">
+    <value>لا توجد قيود متكررة بعد</value>
+  </data>
+  <data name="Not done — they stay due and the next run tries again:" xml:space="preserve">
+    <value>لم تُنفَّذ — تبقى مستحقة وتُعاد المحاولة في التشغيل التالي:</value>
+  </data>
+  <data name="Page {0} of {1}" xml:space="preserve">
+    <value>صفحة {0} من {1}</value>
+  </data>
+  <data name="Post every recurring entry that is due and run every automatic reversal that is due, as of today?" xml:space="preserve">
+    <value>ترحيل كل قيد متكرر مستحق وتنفيذ كل عكس تلقائي مستحق حتى اليوم؟</value>
+  </data>
+  <data name="Post the entry once by hand, open it, and press «Make recurring». Its lines are copied; the schedule says how often it is posted again. An accrual can be reversed automatically on the first day of the next month." xml:space="preserve">
+    <value>رحِّل القيد مرة واحدة يدويًا، ثم افتحه واضغط «جعله متكررًا». تُنسخ سطوره، ويحدد الجدول كم مرة يُرحَّل من جديد. ويمكن عكس قيد الاستحقاق تلقائيًا في أول يوم من الشهر التالي.</value>
+  </data>
+  <data name="Posted automatically" xml:space="preserve">
+    <value>تُرحَّل تلقائيًا</value>
+  </data>
+  <data name="Recurring entries" xml:space="preserve">
+    <value>القيود المتكررة</value>
+  </data>
+  <data name="Reversal" xml:space="preserve">
+    <value>قيد العكس</value>
+  </data>
+  <data name="Reversed" xml:space="preserve">
+    <value>عُكس</value>
+  </data>
+  <data name="Run due now" xml:space="preserve">
+    <value>تشغيل المستحق الآن</value>
+  </data>
+  <data name="Save the changes to this recurring entry?" xml:space="preserve">
+    <value>حفظ التعديلات على هذا القيد المتكرر؟</value>
+  </data>
+  <data name="Saved as draft" xml:space="preserve">
+    <value>تُحفظ مسودة</value>
+  </data>
+  <data name="Saved as drafts for approval" xml:space="preserve">
+    <value>حُفظت مسودات للاعتماد</value>
+  </data>
+  <data name="Scheduled" xml:space="preserve">
+    <value>مجدول</value>
+  </data>
+  <data name="Search by name" xml:space="preserve">
+    <value>ابحث بالاسم</value>
+  </data>
+  <data name="Stop and remove this recurring entry? The entries it already posted stay." xml:space="preserve">
+    <value>إيقاف هذا القيد المتكرر وحذفه؟ القيود التي رحّلها تبقى كما هي.</value>
+  </data>
+  <data name="Stopped" xml:space="preserve">
+    <value>متوقف</value>
+  </data>
+  <data name="The run finished" xml:space="preserve">
+    <value>انتهى التشغيل</value>
+  </data>
+  <data name="Times posted" xml:space="preserve">
+    <value>مرات الترحيل</value>
+  </data>
+  <data name="day" xml:space="preserve">
+    <value>يوم</value>
+  </data>
+  <data name="from" xml:space="preserve">
+    <value>من</value>
+  </data>
+  <data name="{0} recurring entries" xml:space="preserve">
+    <value>{0} قيد متكرر</value>
+  </data>
+</root>

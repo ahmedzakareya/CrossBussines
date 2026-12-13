@@ -798,6 +798,7 @@ builder.Services.AddScoped<IEtaInvoiceService, EtaInvoiceServiceStub>();
 builder.Services.AddScoped<IFinancialStatementService, FinancialStatementService>();
 builder.Services.AddScoped<IClosingService, ClosingService>();
 builder.Services.AddScoped<CrossBuy.BL.MoneyFormat>();   // accounting views: the functional currency's decimals
+builder.Services.AddScoped<CrossBuy.BL.IRecurringJournalService, CrossBuy.BL.RecurringJournalService>();   // recurring journals + auto-reversing accruals
 builder.Services.AddScoped<IItemService, ItemService>();
 builder.Services.AddScoped<IWarehouseService, WarehouseService>();
 // The canonical bill-of-materials explosion. One registration, one implementation: POS RecipeAtSale,

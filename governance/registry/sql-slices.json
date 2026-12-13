@@ -454,6 +454,42 @@
       "appliedStatus": "APPLIED to CrossBuyDB2, CrossBuyDev and CrossBuyCert 2026-12-13 (run twice each: idempotent; hash 16fc8ac3...); the PlatformSchemaHistory row was inserted BY HAND (DB2 ID 2023). LIVE APPLIED 2026-12-13 07:40 by TARGET on the owner's direct word (178.18.250.154; run twice, exit 0; 9 objects + 5 trusted CHECKs verified; 725 TaskItems untouched). NOTE: its CHECK guards test the name without pinning parent_object_id; safe here (names verified unused), future slices pin the parent",
       "gatesCorePath": "No",
       "note": "Tasks Hub section 10.12 (the weaknesses of the evaluation): nullable TaskTeams.MaxOpenPerMember (1..500), TaskSkills.Level (1..3) + ValidUntil DATE, TaskTypes.MinSkillLevel (1..3), TaskTypeCourses.ValidMonths (1..120), TaskItems.StageCode NVARCHAR(40), and the new table TaskTypeStages (unique CompanyId+TaskTypeCode+Code; Category CHECK New|InProgress|Done). Five CHECK constraints, all trusted. Purely additive: nothing dropped, no data written. The code maps every one of these columns, so this slice must reach a database BEFORE the code (SQL before code)."
+    },
+    {
+      "sliceId": "SQL-51",
+      "slice": "accounting_phase0_controls.sql",
+      "tree": "CANONICAL",
+      "owner": "Accounting",
+      "appliedStatus": "APPLIED to CrossBuyDB2 2026-12-13 (owner's word). LIVE APPLIED 2026-12-13 06:34 by TARGET on the owner's word (PlatformSchemaHistory). sha256 8092235c...",
+      "gatesCorePath": "Yes",
+      "note": "Phase 0: YearEndClosings actor/reopen columns + one live closing per year; VatReturns.CarryForwardApplied; posted-journal immutability triggers (TR_JournalEntryLines_PostedImmutable, TR_JournalEntries_PostedNoDelete). The triggers must be declared to EF (HasTrigger, commit a3887dd3) or EF's INSERT ... OUTPUT fails."
+    },
+    {
+      "sliceId": "SQL-52",
+      "slice": "accounting_phase0_hold_lines_trigger.sql",
+      "tree": "CANONICAL",
+      "owner": "Accounting",
+      "appliedStatus": "LIVE APPLIED 2026-12-13 by TARGET on the owner's word: TR_JournalEntryLines_PostedImmutable DISABLED on live until a build containing a3887dd3 runs there; then ENABLE TRIGGER (tracked). Not applied locally (local runs the fixed build). sha256 9aefcd45...",
+      "gatesCorePath": "Yes",
+      "note": "Emergency hold: disables (does not drop) the one trigger the deployed build cannot write through. Idempotent."
+    },
+    {
+      "sliceId": "SQL-53",
+      "slice": "accounting_phase1_cash_accounts.sql",
+      "tree": "CANONICAL",
+      "owner": "Accounting",
+      "appliedStatus": "LIVE APPLIED 2026-12-13 08:27 UTC by TARGET on the owner's word (PlatformSchemaHistory 2030; 7 accounts marked; second run 0). Not yet applied to CrossBuyDB2. sha256 748eb83d...",
+      "gatesCorePath": "No",
+      "note": "Data only: marks postable 1101 accounts CashFlowCategory='Cash' once per company (the cash flow, dashboard, cheques and AI read the mark, not the code). Must precede any build containing d333f117. Header understates it: a non-Cash category (110101/110102 'Operating') is overwritten."
+    },
+    {
+      "sliceId": "SQL-54",
+      "slice": "accounting_phase1_recurring_journals.sql",
+      "tree": "CANONICAL",
+      "owner": "Accounting",
+      "appliedStatus": "NOT APPLIED anywhere yet (dry run on CrossBuyDev twice under a rolled-back transaction: 4 tables, idempotent).",
+      "gatesCorePath": "No",
+      "note": "Phase 1 items 3-4: RecurringJournals, RecurringJournalLines, RecurringJournalRuns (unique per template and date), JournalAutoReversals (unique per entry). Four new tables, no trigger, nothing existing altered. SQL before code."
     }
   ]
 }

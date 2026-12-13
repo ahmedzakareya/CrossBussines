@@ -154,4 +154,73 @@
   <data name="Reversal date" xml:space="preserve">
     <value>Date d'extourne</value>
   </data>
+  <data name="Accrual: reverse each entry on the first day of the next month" xml:space="preserve">
+    <value>Régularisation : extourner chaque écriture le premier jour du mois suivant</value>
+  </data>
+  <data name="Cancel reversal" xml:space="preserve">
+    <value>Annuler l'extourne</value>
+  </data>
+  <data name="Cancel the automatic reversal of this entry?" xml:space="preserve">
+    <value>Annuler l'extourne automatique de cette écriture ?</value>
+  </data>
+  <data name="Last date (optional)" xml:space="preserve">
+    <value>Dernière date (facultatif)</value>
+  </data>
+  <data name="Monthly" xml:space="preserve">
+    <value>Mensuelle</value>
+  </data>
+  <data name="Quarterly" xml:space="preserve">
+    <value>Trimestrielle</value>
+  </data>
+  <data name="Yearly" xml:space="preserve">
+    <value>Annuelle</value>
+  </data>
+  <data name="Name (Arabic)" xml:space="preserve">
+    <value>Nom (arabe)</value>
+  </data>
+  <data name="Name (English)" xml:space="preserve">
+    <value>Nom (anglais)</value>
+  </data>
+  <data name="Post automatically (otherwise a draft for review)" xml:space="preserve">
+    <value>Comptabiliser automatiquement (sinon un brouillon à vérifier)</value>
+  </data>
+  <data name="Repeats" xml:space="preserve">
+    <value>Récurrence</value>
+  </data>
+  <data name="Reverse on" xml:space="preserve">
+    <value>Extourner le</value>
+  </data>
+  <data name="Automatic reversal" xml:space="preserve">
+    <value>Extourne automatique</value>
+  </data>
+  <data name="For an accrual: a mirror entry cancels this one on the chosen date, usually the first day of the next month." xml:space="preserve">
+    <value>Pour une régularisation : une écriture miroir annule celle-ci à la date choisie, en général le premier jour du mois suivant.</value>
+  </data>
+  <data name="Last day of the month" xml:space="preserve">
+    <value>Dernier jour du mois</value>
+  </data>
+  <data name="Make recurring" xml:space="preserve">
+    <value>Rendre récurrente</value>
+  </data>
+  <data name="On day" xml:space="preserve">
+    <value>Le jour</value>
+  </data>
+  <data name="Save this entry as a recurring entry with this schedule?" xml:space="preserve">
+    <value>Enregistrer cette écriture comme récurrente avec ce calendrier ?</value>
+  </data>
+  <data name="Schedule the automatic reversal of this entry on this date?" xml:space="preserve">
+    <value>Planifier l'extourne automatique de cette écriture à cette date ?</value>
+  </data>
+  <data name="Starts on" xml:space="preserve">
+    <value>Commence le</value>
+  </data>
+  <data name="The lines of this entry are copied. On each date of the schedule the same entry is posted again, through the same posting rules." xml:space="preserve">
+    <value>Les lignes de cette écriture sont copiées. À chaque date du calendrier, la même écriture est comptabilisée à nouveau, selon les mêmes règles.</value>
+  </data>
+  <data name="The reversal is posted when «Run due now» is pressed on the recurring entries screen, on or after that date." xml:space="preserve">
+    <value>L'extourne est comptabilisée lorsque «Exécuter les échéances» est pressé sur l'écran des écritures récurrentes, à cette date ou après.</value>
+  </data>
+  <data name="This entry will be reversed automatically on {0}" xml:space="preserve">
+    <value>Cette écriture sera extournée automatiquement le {0}</value>
+  </data>
 </root>
