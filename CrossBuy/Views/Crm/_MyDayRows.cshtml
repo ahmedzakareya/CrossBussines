@@ -1,0 +1,27 @@
+@model List<CrossBuy.BL.CrmIdentity.DayItem>
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.CrmResources> T
+@* One page of "Today, in order" (CrmController.MyDayData). Brand palette only: navy for a person waiting, blue for work. *@
+@{
+    var kinds = new Dictionary<string, (string ic, string c)> { ["Inbox"] = ("ki-messages", "#1F2D4D"), ["Deal"] = ("ki-briefcase", "#3A5795"), ["Call"] = ("ki-phone", "#1F2D4D"),
+        ["Meeting"] = ("ki-calendar-tick", "#3A5795"), ["Task"] = ("ki-check-square", "#3A5795"), ["Email"] = ("ki-sms", "#3A5795") };
+    string Sub(string? s)
+    {
+        if (s == null) return "";
+        if (!s.StartsWith("nba:")) return s;
+        var p = s[4..].Split('|', 2);
+        return T["nba:" + p[0]].Value + (p.Length > 1 ? " — " + p[1] + (p[0] is "fixCloseDate" or "reconnect" ? " " + T["days"].Value : "") : "");
+    }
+}
+@foreach (var i in Model)
+{
+    var (ic, c) = kinds.GetValueOrDefault(i.Kind, ("ki-check-square", "#3A5795"));
+    <a href="@i.Url" class="d-flex align-items-center gap-4 py-4 border-bottom border-gray-200 text-hover-primary">
+        <span class="crm-step-ico" style="--c:@c"><i class="ki-outline @ic fs-3"></i></span>
+        <div class="flex-grow-1 min-w-0"><div class="fw-bold text-gray-900 text-truncate">@i.Title @if (i.Badge != null && i.Kind == "Inbox") { <span class="badge badge-circle badge-primary ms-1 num">@i.Badge</span> }</div>
+            <div class="text-muted fs-7 text-truncate">@Sub(i.Sub)@if (i.Kind == "Deal" && i.Badge != null) { <span class="num"> · @i.Badge</span> }</div></div>
+        <div class="text-end text-nowrap">
+            @if (i.Due != null) { <div class="num fw-bold @(i.Late ? "text-danger" : "text-gray-700")">@(i.Due.Value.Date == DateTime.Today ? i.Due.Value.ToString("HH:mm") : i.Due.Value.ToString("MM-dd"))</div> }
+            @if (i.Late) { <span class="badge badge-light-danger fs-9">@(i.Kind == "Deal" ? T["at risk"] : T["overdue"])</span> }
+        </div>
+    </a>
+}

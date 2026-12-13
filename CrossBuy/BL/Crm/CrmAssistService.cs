@@ -189,7 +189,7 @@ namespace CrossBuy.BL.CrmIdentity
 			var today = DateTime.Today; var tomorrow = today.AddDays(1);
 			// 1) my tasks, calls and meetings due today or overdue
 			var acts = me is int me1 ? await _db.Activities.AsNoTracking().Where(a => a.CompanyID == cid && a.OwnerEmployeeId == me1 && !a.Done && a.DueDate != null && a.DueDate < tomorrow)
-				.OrderBy(a => a.DueDate).Take(30).ToListAsync() : new();
+				.OrderBy(a => a.DueDate).Take(1000).ToListAsync() : new();   // the list pages now (MyDayData); a cap here hid work
 			foreach (var a in acts)
 			{
 				var late = a.DueDate!.Value < today;
@@ -198,7 +198,7 @@ namespace CrossBuy.BL.CrmIdentity
 			}
 			// 2) customers waiting on me in the inbox
 			var waiting = me is int me2 ? await _db.Set<CrmConversation>().AsNoTracking().Where(c => c.CompanyId == cid && c.OwnerEmployeeId == me2 && c.Status != "Closed" && c.UnreadCount > 0)
-				.OrderByDescending(c => c.LastInboundAt).Take(10).ToListAsync() : new();
+				.OrderByDescending(c => c.LastInboundAt).Take(500).ToListAsync() : new();
 			foreach (var c in waiting)
 				items.Add(new DayItem("Inbox", 90, c.DisplayName ?? c.Phone ?? c.Email ?? "—", c.LastPreview, "/Crm/Inbox?id=" + c.ID, c.LastInboundAt?.ToLocalTime(), false, c.UnreadCount.ToString()));
 			// 3) my open deals that need something, by the assistant's own urgency
@@ -206,7 +206,7 @@ namespace CrossBuy.BL.CrmIdentity
 			dq = me is int me3 ? dq.Where(o => o.OwnerEmployeeId == me3) : dq.Where(o => false);
 			var deals = await dq.Select(o => new { o.ID, o.Title, o.TitleEn, o.Amount }).Take(200).ToListAsync();
 			var hints = await PipelineHintsAsync(cid, deals.Select(d => d.ID).ToList());
-			foreach (var d in deals.Where(d => hints.TryGetValue(d.ID, out var h) && h.top != null).OrderByDescending(d => hints[d.ID].urgency).Take(6))
+			foreach (var d in deals.Where(d => hints.TryGetValue(d.ID, out var h) && h.top != null).OrderByDescending(d => hints[d.ID].urgency))
 			{
 				var h = hints[d.ID];
 				items.Add(new DayItem("Deal", h.urgency, (!IsAr && !string.IsNullOrWhiteSpace(d.TitleEn) ? d.TitleEn! : d.Title), "nba:" + h.top!.Code + (h.top.Param != null ? "|" + h.top.Param : ""),

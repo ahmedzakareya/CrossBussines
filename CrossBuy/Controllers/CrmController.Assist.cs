@@ -22,6 +22,26 @@ namespace CrossBuy.Controllers
 			return View(await AssistSvc.MyDayAsync(cid, me, await _access.VisibleOwnerIdsAsync()));
 		}
 
+		/// "Today, in order" as a server list (house cbServerList contract): q / page / pageSize in, rows out with
+		/// X-Total / X-Page / X-Pages. The order is the assistant's ranking, so a page is a slice of that ranking.
+		[HttpGet] public async Task<IActionResult> MyDayData(string? q, int page = 1, int pageSize = 25)
+		{
+			var (ok, cid, _) = await ResolveCompanyAsync();
+			if (!ok) return StatusCode(403);
+			if (pageSize is < 1 or > 200) pageSize = 25;
+			if (page < 1) page = 1;
+			var day = await AssistSvc.MyDayAsync(cid, _access.CurrentEmployeeId(), await _access.VisibleOwnerIdsAsync());
+			var terms = (q ?? "").Split(new[] { ',', ' ' }, StringSplitOptions.RemoveEmptyEntries).Select(t => t.Trim()).Where(t => t.Length > 0).ToList();
+			var hit = day.Items.Where(i => terms.All(t => (i.Title ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)
+				|| (i.Sub != null && !i.Sub.StartsWith("nba:") && i.Sub.Contains(t, StringComparison.OrdinalIgnoreCase)))).ToList();
+			int total = hit.Count, pages = Math.Max(1, (int)Math.Ceiling(total / (double)pageSize));
+			if (page > pages) page = pages;
+			Response.Headers["X-Total"] = total.ToString();
+			Response.Headers["X-Page"] = page.ToString();
+			Response.Headers["X-Pages"] = pages.ToString();
+			return PartialView("_MyDayRows", hit.Skip((page - 1) * pageSize).Take(pageSize).ToList());
+		}
+
 		/// The deal page's assistant panel: summary, next actions, draft reply, risks.
 		[HttpGet] public async Task<IActionResult> DealAssist(int id)
 		{
