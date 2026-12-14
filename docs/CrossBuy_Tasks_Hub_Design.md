@@ -554,7 +554,7 @@ Compared against Asana, ClickUp, monday.com, Odoo 18 Project, ServiceNow AWA, Zo
   - `TaskItems.ParentTaskId`: for sub-tasks. Its FK refuses a task as its own parent.
   - `EntityFollowers`: for followers.
   - Applied locally on lpc:. to CrossBuyDB2, CrossBuyDev and CrossBuyCert. The PlatformSchemaHistory row was inserted by hand: the script does NOT insert its own row (TARGET, 2026-12-12).
-  - **Live (178.18.250.154) is NOT applied yet.** It goes through the TARGET tab after the owner approves it.
+  - **Live (the live server) is NOT applied yet.** It goes through the TARGET tab after the owner approves it.
 - **Calendar.** `TaskRecurrenceSchedule` in `TaskRecurrenceRules.cs` has three modes:
   - every N days;
   - every N weeks on chosen weekdays (weeks start on Sunday);
@@ -631,7 +631,7 @@ Compared against Asana, ClickUp, monday.com, Odoo 18 Project, ServiceNow AWA, Zo
 - **Mail → task.** On /Comm/View/2042, «إنشاء مهمة» created 29142 with the description «المصدر: رسالة بريد: … — /Comm/View/2042».
 - **Checks.** Zero console errors and zero failed requests.
 - **Tests.** 529 of 530 green. The only red is UiConformance's visual-authority baseline, which drifted across inventory, brand, calendar and tasks; re-blessing it is the owner's, in a dedicated commit.
-- **NOT live on 178.18.250.154.** No TARGET tab was open, so slice 003 waits for the owner's word to TARGET.
+- **NOT live on the live server.** No TARGET tab was open, so slice 003 waits for the owner's word to TARGET.
 - **Not built, and why.**
   - Skill routing: there is no skills data anywhere, and employee skills belong to HR, which is TAB-0's.
   - Custom fields per type: low value where the ERP record carries the data.
@@ -652,7 +652,7 @@ Compared against Asana, ClickUp, monday.com, Odoo 18 Project, ServiceNow AWA, Zo
 
 ### 10.8 Slices 002 and 003 are LIVE (2026-12-12)
 
-- The TARGET tab applied `tasks_hub_slice_002.sql` and then `tasks_hub_slice_003.sql` to **CrossBuyDB2 @ 178.18.250.154**, on the owner's direct word in that tab.
+- The TARGET tab applied `tasks_hub_slice_002.sql` and then `tasks_hub_slice_003.sql` to **CrossBuyDB2 @ the live server**, on the owner's direct word in that tab.
 - Each file's hash was checked just before its run. Both ran with `sqlcmd -I -b` and exit 0.
 - Both were run a second time, again exit 0, with nothing duplicated.
 - TARGET verified all 17 objects from the sys catalogs.
@@ -735,7 +735,7 @@ The owner asked «المهارة على حسب إيه، التقييم مثلً�
   - Screen: `/Tasks/Skills` was driven in Arabic on :7183 with 0 console errors (team 10 switched to Skill; Khaled marked Qualified by the manager).
   - End to end: a daily recurring task of type Crm.Ticket was created into team 10 through `/Tasks/Recurring`. Task 29146 was routed at once to employee 5, who is qualified by experience, online, and owns the team (no queue wait).
   - The AI tab added the Skill arm to TasksTeamsPage.
-- **LIVE (2026-12-13 04:34).** TARGET applied slice 004 on 178.18.250.154 on the owner's direct word: exit 0; a re-run was idempotent; CK_TaskTeams_Mode is back enabled and trusted; the history row was inserted by hand.
+- **LIVE (2026-12-13 04:34).** TARGET applied slice 004 on the live server on the owner's direct word: exit 0; a re-run was idempotent; CK_TaskTeams_Mode is back enabled and trusted; the history row was inserted by hand.
   - TARGET's caution for the future: widening a CHECK by DROP then ADD in two batches leaves a window with no constraint. On a table with rows, do it in one transaction, or add the new constraint under a new name and then drop the old one.
 - **Company integrity without FKs.** `TaskSkills.TaskTypeCode` and `TaskTypeCourses.CourseId` carry no FK. `TaskSkillService` is the only writer, and it checks that the type, the employee and the course belong to the caller's company before every write. This is the same shape as `ParentTaskId` (§10.7). Any future writer MUST keep these checks.
 
@@ -817,7 +817,7 @@ Integrations are set aside. The three weaknesses that code can close are now clo
    - **Menu:** «مراحل العمل» was added under Setup, so the agreed sidebar test now counts 15 rows.
 - **Gates:** Manage for every definition screen; Read and Edit on the task for its stage (the same right the status dropdown and the board drag need).
 - **LIVE ORDER MATTERS:** the model maps every column of slices 005 and 006, so both must reach live BEFORE this code does.
-- **LIVE (2026-12-13 07:40):** TARGET applied slices 005 and 006 to 178.18.250.154 on the owner's word.
+- **LIVE (2026-12-13 07:40):** TARGET applied slices 005 and 006 to the live server on the owner's word.
   - Each ran twice with exit 0. All 9 objects and 5 trusted CHECKs were verified, and the 725 existing tasks were untouched.
   - The Tasks hub schema is live through slice 006.
 - **Corrections recorded at apply time (the applied scripts are left unedited, so their recorded hashes stay true):**
@@ -883,7 +883,7 @@ With TaskMutationAuthorization and Stage1DiWiring: 35/35.
 **Slice 007:**
 - PARSEONLY clean; dry run on CrossBuyDev twice under a rolled-back transaction (14 columns, 2 indexes, nothing left after).
 - Applied twice each to CrossBuyDB2, CrossBuyDev and CrossBuyCert on lpc:.; PlatformSchemaHistory DB2 ID 2024; sha256 3ec84d07…; registry SQL-55.
-- **LIVE 2026-12-13 10:32** (server-local) on 178.18.250.154, applied by TARGET on the owner's direct word. The hash was re-verified, the file was run twice, and the catalog was checked (14 columns, 2 indexes, trusted CHECK). TaskItems held 725 rows before and after; PlatformSchemaHistory ID 2033. The file is committed alone as 787ba605.
+- **LIVE 2026-12-13 10:32** (server-local) on the live server, applied by TARGET on the owner's direct word. The hash was re-verified, the file was run twice, and the catalog was checked (14 columns, 2 indexes, trusted CHECK). TaskItems held 725 rows before and after; PlatformSchemaHistory ID 2033. The file is committed alone as 787ba605.
 - **TARGET's review notes**, taken up in slice 008: a DB guard for one default per list (UX_TaskSavedViews_OneDefault), a CreatedAt default, QUOTED_IDENTIFIER set inside the file, and the no-transaction failure mode stated in the header. The service now clears the old default with a tracked save BEFORE writing the new one; an earlier ExecuteUpdate left a stale tracked row that a later save skipped, and a test caught it.
 
 ### 10.14 Working hours, weekends and holidays in deadlines and escalation (owner 2026-12-13: «موافق», item 3)
@@ -936,7 +936,7 @@ The escalation test does **not** swap the global clock `TaskCalendarTime.UtcNow`
 - Adds TaskWorkCalendarSettings, plus UX_TaskSavedViews_OneDefault and DF_TaskSavedViews_CreatedAt from TARGET's review.
 - PARSEONLY clean; dry run on CrossBuyDev twice under a rolled-back transaction.
 - Applied twice each on CrossBuyDB2, CrossBuyDev and CrossBuyCert (lpc:.); PlatformSchemaHistory DB2 ID 2025; sha256 5a1fbbef…; registry SQL-56; committed alone as cfc35373.
-- **LIVE 2026-12-13 11:15** (178.18.250.154, CrossBuyDB2) via TARGET on the owner's direct word; hash re-verified before the run; PlatformSchemaHistory ID 2036. TARGET read every expected object from the catalog (9 columns, 5 defaults, CK trusted, both unique indexes) and proved the re-run created nothing. TaskSavedViews 0 / TaskItems 725 before and after. The feature stays **off** on live until a company's settings row exists.
+- **LIVE 2026-12-13 11:15** (the live server, CrossBuyDB2) via TARGET on the owner's direct word; hash re-verified before the run; PlatformSchemaHistory ID 2036. TARGET read every expected object from the catalog (9 columns, 5 defaults, CK trusted, both unique indexes) and proved the re-run created nothing. TaskSavedViews 0 / TaskItems 725 before and after. The feature stays **off** on live until a company's settings row exists.
 
 ### 10.15 Request forms: staff and customers ask for work (owner 2026-12-13: «موافق», item 2)
 
