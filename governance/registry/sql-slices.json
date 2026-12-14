@@ -544,6 +544,60 @@
       "appliedStatus": "APPLIED to local CrossBuyDB2 2026-12-14 (run twice behind the production guard: idempotent; PARSEONLY clean; dry run on CrossBuyDev with the body twice inside a rolled-back transaction: 2 unique indexes, 5 FKs, 11 CHECKs, nothing left; behaviour proved under rollback: margin without account 547, expiry before issue 547, margin over face 547, duplicate reference 2601, same reference other kind allowed, fee without entry 547, extension backwards 547, one entry on two events 2601, release without margin allowed). LIVE 2026-12-14 via TARGET on the owner's direct word (live PlatformSchemaHistory ID 2047, ApplicationVersion 6b49245e; verified from the catalogs: 18+12 columns, 5 FKs trusted and enabled, 11 CHECKs trusted, 6 indexes with the filtered UX_BankInstrumentEvents_Entry built, 0 triggers; a second run kept both object_ids and every index_id: idempotent). sha256 be4d25fef244b91a2eacf5e72ba19acef33145c461f429901c1e35f8d081bd0e.",
       "gatesCorePath": "No",
       "note": "Phase 1 item 12 (letters of guarantee and letters of credit): BankInstruments (Guarantee|Credit, bank reference unique per company+kind+bank, issuing BankAccount, beneficiary, face amount > 0, date issue/expiry with expiry >= issue, cash margin 0..face with its asset account iff > 0, Active|Released|Claimed) and BankInstrumentEvents (Margin|Fee|Extension|Release|Claim; an extension records both dates and moves later; a margin/fee/claim has its entry; filtered UNIQUE JournalEntryId). No trigger; no existing table touched; the face amount is never posted. Apply BEFORE the code: the screens and the daily expiry follow-up read these tables."
+    },
+    {
+      "sliceId": "SQL-55",
+      "slice": "tasks_hub_slice_007.sql",
+      "tree": "CANONICAL",
+      "owner": "Tasks",
+      "appliedStatus": "APPLIED to CrossBuyDB2, CrossBuyDev and CrossBuyCert on lpc:. 2026-12-13 (run twice each: idempotent; dry run first on CrossBuyDev under a rolled-back transaction; PARSEONLY clean). PlatformSchemaHistory row inserted by hand (DB2 ID 2024). sha256 3ec84d07... LIVE APPLIED 2026-12-13 10:32 (server-local) by TARGET on the owner's direct word (178.18.250.154; hash re-verified before running; run twice, exit 0; 14 columns, 2 indexes, trusted CHECK, 0 rows; TaskItems 725 before and after; PlatformSchemaHistory ID 2033). Committed alone as 787ba605 (blob hash = 3ec84d07...).",
+      "gatesCorePath": "No",
+      "note": "Tasks Hub section 10.13 (saved views on the task list): the new table TaskSavedViews (CompanyId, EmployeeId, Name, Scope CHECK mine|all, the list's own filter parameters, IsDefault, soft DeletedAt) and the filtered unique index UX_TaskSavedViews_Name (CompanyId, EmployeeId, Scope, Name) WHERE DeletedAt IS NULL. Purely additive: nothing existing altered, no data written. Bulk actions need no schema. The code maps the table, so this slice must reach a database BEFORE the code (SQL before code)."
+    },
+    {
+      "sliceId": "SQL-56",
+      "slice": "tasks_hub_slice_008.sql",
+      "tree": "CANONICAL",
+      "owner": "Tasks",
+      "appliedStatus": "APPLIED to CrossBuyDB2, CrossBuyDev and CrossBuyCert on lpc:. 2026-12-13 (run twice each: idempotent; PARSEONLY clean; dry run on CrossBuyDev twice under a rolled-back transaction). PlatformSchemaHistory row inserted by hand (DB2 ID 2025). sha256 (LF) 5a1fbbef... LIVE 2026-12-13 11:15 on 178.18.250.154 via TARGET on the owner's direct word (hash re-verified; live PlatformSchemaHistory ID 2036; re-run created nothing).",
+      "gatesCorePath": "No",
+      "note": "Tasks Hub section 10.14 (working hours, weekends and holidays in task deadlines and escalation): the new table TaskWorkCalendarSettings (one row per company: IsEnabled, DayStart/DayEnd TIME(0) with CHECK DayEnd > DayStart, TimeZoneId, CreatedAt DEFAULT SYSUTCDATETIME(); unique CompanyId). Weekend and holidays are NOT stored: read from the HR rule pack and OfficialHolidays. Plus TARGET's slice-007 review: UX_TaskSavedViews_OneDefault (CompanyId, EmployeeId, Scope) WHERE IsDefault = 1 AND DeletedAt IS NULL, and DF_TaskSavedViews_CreatedAt. Sets QUOTED_IDENTIFIER ON itself. No transaction: a failed later batch leaves earlier ones applied; a re-run completes it. The code maps the new table, so this slice must reach a database BEFORE the code."
+    },
+    {
+      "sliceId": "SQL-58",
+      "slice": "tasks_hub_slice_009.sql",
+      "tree": "CANONICAL",
+      "owner": "Tasks",
+      "appliedStatus": "APPLIED to CrossBuyDB2, CrossBuyDev and CrossBuyCert on lpc:. 2026-12-13 (run twice each: idempotent; PARSEONLY clean; dry run on CrossBuyDev under a rolled-back transaction). PlatformSchemaHistory row inserted by hand (DB2 ID 2026). sha256 (LF) cac0cd42... LIVE 2026-12-13 13:14 on 178.18.250.154 via TARGET on the owner's direct word (live PlatformSchemaHistory ID 2040, ApplicationVersion de592cb8; re-run created nothing). Live TaskTypes had 0 rows, so the NOT NULL adds rewrote nothing there.",
+      "gatesCorePath": "No",
+      "note": "Tasks Hub section 10.15 (request forms): TaskTypes gains IsRequestable and IsPortalRequestable (BIT NOT NULL DEFAULT 0: nothing opens on its own) and RequestHintAr/En NVARCHAR(400). New table TaskRequests (CompanyId, TaskTypeCode, Channel Internal|Portal with CHECK, Subject, Details, RequesterEmployeeId or CustomerId+PortalUserId per CK_TaskRequests_Who, TaskId, CreatedAt DEFAULT SYSUTCDATETIME()); filtered indexes by requester and by customer. Sets QUOTED_IDENTIFIER ON itself. No transaction: a failed later batch leaves earlier ones applied; a re-run completes it. The code maps the new columns and table, so this slice must reach a database BEFORE the code."
+    },
+    {
+      "sliceId": "SQL-62",
+      "slice": "tasks_hub_slice_010.sql",
+      "tree": "CANONICAL",
+      "owner": "Tasks",
+      "appliedStatus": "APPLIED to CrossBuyDB2, CrossBuyDev and CrossBuyCert on lpc:. 2026-12-14 (run twice each: idempotent; PARSEONLY clean; dry run on CrossBuyDev under a rolled-back transaction, the key created trusted, a re-run created nothing, nothing left after rollback). PlatformSchemaHistory row inserted by hand (DB2 ID 2027). Committed alone as 83c6256a; sha256 (LF) 736009a90f25d40dcc7213415732a6cc7fcc72503df1997b0e794d80675eb5d2. LIVE 2026-12-14 on 178.18.250.154 via TARGET on the owner's direct word (live PlatformSchemaHistory ID 2043; FK trusted, column pairs in order, re-run created nothing).",
+      "gatesCorePath": "No",
+      "note": "Tasks Hub section 10.15 follow-up (TARGET review of slice 009): composite FK_TaskRequests_TaskTypes (CompanyId, TaskTypeCode) -> TaskTypes (CompanyId, Code), backed by the existing UX_TaskTypes_Company_Code, NO ACTION. The guard pins the name and the parent table. THROWs without change when TaskRequests is missing, the unique index is missing, or an orphan request exists; never WITH NOCHECK. No column, no data change; the code does not depend on it, so it may reach a database before or after the code."
+    },
+    {
+      "sliceId": "SQL-63",
+      "slice": "tasks_hub_slice_011.sql",
+      "tree": "CANONICAL",
+      "owner": "Tasks",
+      "appliedStatus": "APPLIED to CrossBuyDB2, CrossBuyDev and CrossBuyCert on lpc:. 2026-12-14 (run twice each: idempotent; PARSEONLY clean; dry run on CrossBuyDev with the body twice inside a rolled-back transaction: 20+10 columns, 4 indexes, 8 CHECKs; a rule with no action refused 547, a status condition off its trigger refused 547, a duplicate (rule, event) run refused 2601; nothing left after rollback). PlatformSchemaHistory row inserted by hand (DB2 ID 2028). Committed alone as 222945b9; sha256 (LF) 04daaa92c1323fe5d8723126e8ffb42655691726b13b4f90c40e82affcc61ff1. LIVE 2026-12-14 on 178.18.250.154 via TARGET on the owner's direct word (live PlatformSchemaHistory ID 2045; 20+10 columns, 6 indexes, 8 CHECKs, filtered index intact, re-run created nothing).",
+      "gatesCorePath": "No",
+      "note": "Tasks Hub section 10.17 (no-code automation rules, market gap #1): new TaskAutomationRules (fixed shape: trigger Created|StatusChanged|Completed|BecameOverdue|Assigned, optional conditions type/priority/team/status, actions status/priority/assignee/due working days/notify; CHECK at least one action; soft delete; filtered index on active rules) and TaskAutomationRuns (FK to the rule, UNIQUE (RuleId, EventUid) = a redelivered event acts once; outcome Applied|Unchanged|Refused|LoopGuard). No existing table touched. The code maps both tables and a new outbox consumer (TaskAutomation) reads them, so this slice must reach a database BEFORE the code."
+    },
+    {
+      "sliceId": "SQL-66",
+      "slice": "tasks_hub_slice_012.sql",
+      "tree": "CANONICAL",
+      "owner": "Tasks",
+      "appliedStatus": "APPLIED to local CrossBuyDB2 on DESKTOP-K8SA5SV (lpc:.) 2026-12-14 behind the production guard; PARSEONLY clean (a known-bad file proven to fail the check); dry run on CrossBuyDev under a rolled-back transaction: duplicate ClientActionId refused 2601, an Outcome outside the CHECK refused 547, nothing left after rollback. NOT on live: waits for TARGET on the owner's word. sha256 d0cb4c344c528a3f7ae0a455056e83a318df438d5a78a444ebbcc29b1fb92bf0.",
+      "gatesCorePath": "No",
+      "note": "Tasks hub §10.21 (offline phone): dbo.TaskSyncReceipts + UX_TaskSyncReceipts_Action (CompanyId, EmployeeId, ClientActionId). One table, one unique index, additive and idempotent; no data written."
     }
   ]
 }
