@@ -13,13 +13,17 @@ namespace CrossBuy.BL
 		Task<List<StoreProductVM>> GetProductsAsync(int companyId);
 		Task<StoreProductDetailVM?> GetProductAsync(int companyId, int id);
 		Task<StoreCategoryPageVM?> GetCategoryAsync(int companyId, int categoryId);
+		Task<StoreMetaVM> GetStoreMetaAsync(int companyId);
 	}
 
 	public class StoreCatalogService : IStoreCatalogService
 	{
 		private readonly CrossDbContext _db;
 		private readonly IIdProtector _ids;
-		public StoreCatalogService(CrossDbContext db, IIdProtector ids) { _db = db; _ids = ids; }
+		private readonly ICurrencyService _currency;
+		private readonly ICurrencyRounding _rounding;
+		public StoreCatalogService(CrossDbContext db, IIdProtector ids, ICurrencyService currency, ICurrencyRounding rounding)
+		{ _db = db; _ids = ids; _currency = currency; _rounding = rounding; }
 
 		// featured-categories carousel = the ItemCategories flagged for the storefront (have an icon)
 		public async Task<List<StoreCategoryVM>> GetCategoriesAsync(int companyId)
@@ -28,7 +32,9 @@ namespace CrossBuy.BL
 			var list = await _db.ItemCategories.AsNoTracking()
 				.Where(c => c.CompanyID == companyId && c.IsActive && c.StoreIcon != null)
 				.OrderBy(c => c.ID)
-				.Select(c => new StoreCategoryVM { Id = c.ID, Name = arabic ? c.Name : ((c.NameEn != null && c.NameEn != "") ? c.NameEn : c.Name), Icon = c.StoreIcon, ItemsCount = c.StoreItemsCount ?? 0 })
+				.Select(c => new StoreCategoryVM { Id = c.ID, Name = arabic ? c.Name : ((c.NameEn != null && c.NameEn != "") ? c.NameEn : c.Name), Icon = c.StoreIcon,
+					// counted live: the stored StoreItemsCount was a seeded number that never followed the catalogue
+					ItemsCount = _db.Items.Count(i => i.CompanyID == companyId && i.IsActive && i.ItemCategoryId == c.ID && i.ItemCode.StartsWith("STORE-")) })
 				.ToListAsync();
 			foreach (var c in list) c.Token = _ids.Protect(c.Id);   // encrypt Id for the URL (in memory — can't run in SQL)
 			return list;
@@ -154,5 +160,25 @@ namespace CrossBuy.BL
 			cat.Categories = await GetCategoriesAsync(companyId);
 			return cat;
 		}
-	}
+			// store name + functional currency for the public pages (display only)
+		public async Task<StoreMetaVM> GetStoreMetaAsync(int companyId)
+		{
+			var arabic = DisplayName.IsArabic;
+			var co = await _db.Companies.AsNoTracking().Where(c => c.CompanyID == companyId)
+				.Select(c => new { c.CompanyName, c.ComoanyNameAr }).FirstOrDefaultAsync();
+			var meta = new StoreMetaVM
+			{
+				Name = co == null ? "" : (arabic ? DisplayName.Or(co.ComoanyNameAr, co.CompanyName) : DisplayName.Or(co.CompanyName, co.ComoanyNameAr))
+			};
+			var currencyId = await _currency.GetFunctionalCurrencyIdAsync(companyId, null);
+			if (currencyId > 0)
+			{
+				var cur = await _db.Currencies.AsNoTracking().Where(x => x.ID == currencyId)
+					.Select(x => new { x.Code, x.Symbol }).FirstOrDefaultAsync();
+				if (cur != null) meta.CurrencyLabel = arabic && !string.IsNullOrWhiteSpace(cur.Symbol) ? cur.Symbol : cur.Code;
+				meta.Decimals = await _rounding.DecimalsAsync(companyId, currencyId);
+			}
+			return meta;
+		}
+}
 }

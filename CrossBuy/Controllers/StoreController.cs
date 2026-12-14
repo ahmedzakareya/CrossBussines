@@ -34,6 +34,7 @@ namespace CrossBuy.Controllers
             using var publicScope = _isolation.BeginPublicCatalogRead("Anonymous storefront: product page.");
 			var vm = await _catalog.GetProductAsync(StoreCompanyId, realId.Value);
             if (vm == null) return NotFound();
+            ViewData["StoreMeta"] = await _catalog.GetStoreMetaAsync(StoreCompanyId);
             return View(vm);
         }
 
@@ -45,6 +46,7 @@ namespace CrossBuy.Controllers
             using var publicScope = _isolation.BeginPublicCatalogRead("Anonymous storefront: category page.");
 			var vm = await _catalog.GetCategoryAsync(StoreCompanyId, realId.Value);
             if (vm == null) return NotFound();
+            ViewData["StoreMeta"] = await _catalog.GetStoreMetaAsync(StoreCompanyId);
             return View(vm);
         }
     }

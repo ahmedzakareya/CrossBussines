@@ -53,6 +53,7 @@ namespace CrossBuy.Controllers
                 Categories = await _catalog.GetCategoriesAsync(StoreCompanyId),
                 Products = await _catalog.GetProductsAsync(StoreCompanyId)
             };
+            ViewData["StoreMeta"] = await _catalog.GetStoreMetaAsync(StoreCompanyId);
             return View(vm);
         }
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]

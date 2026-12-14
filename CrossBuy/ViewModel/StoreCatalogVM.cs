@@ -2,6 +2,20 @@ namespace CrossBuy.ViewModel
 {
 	// E-commerce storefront: catalog page model. Data now comes from the real inventory Items + ItemCategories
 	// (display only — no stock/GL/transaction). These are lightweight view DTOs so the view stays decoupled.
+	// Who is selling and in what money: the public catalogue company's display name and its functional
+	// currency. Every storefront price is formatted through Money() so no page prints a hardcoded "$".
+	public class StoreMetaVM
+	{
+		public string Name { get; set; } = "";
+		public string? CurrencyLabel { get; set; }   // Arabic UI: the symbol when one is set, else the ISO code
+		public int Decimals { get; set; } = 2;
+		public string Money(decimal v)
+		{
+			var n = v.ToString("N" + Decimals, System.Globalization.CultureInfo.InvariantCulture);
+			return string.IsNullOrEmpty(CurrencyLabel) ? n : n + " " + CurrencyLabel;
+		}
+	}
+
 	public class StoreCategoryVM
 	{
 		public int Id { get; set; }
