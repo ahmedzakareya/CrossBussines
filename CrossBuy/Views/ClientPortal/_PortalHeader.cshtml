@@ -27,6 +27,7 @@
     if (string.Equals(section, "Conversation", StringComparison.OrdinalIgnoreCase)) section = "Updates";
     // CRM C8: one request and one help article are pages within Support
     if (section is "SupportRequest" or "HelpArticle" or "OpenRequest") section = "Support";
+    if (section is "SubmitPortalRequest") section = "Requests";
     var returnUrl = Context.Request.Path + Context.Request.QueryString;
 
     // The portal identity, resolved from the signed-in principal alone — the same accessor every
@@ -102,6 +103,7 @@
         ("Invoices",   "الفواتير والمدفوعات",  "Invoices & Payments"),
         ("Updates",    "المستجدات",            "Updates"),
         ("Documents",  "مستنداتي",             "My Documents"),
+        ("Requests",   "طلباتي",               "My requests"),   // Tasks hub §10.15: ask for a service, follow it
         ("Support",    "الدعم",                "Support"),
     };
 }

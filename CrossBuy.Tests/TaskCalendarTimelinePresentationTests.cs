@@ -48,6 +48,17 @@ namespace CrossBuy.Tests
             new object[] { TaskEvents.Cancelled },
         };
 
+        // Live 2026-12-14 (TARGET): 18 TimelineProjection rows for Task.Escalated died at Attempts = 5 because the type had no
+        // arm. The payload below is exactly what TaskCalendarEventPublisher.TaskEscalatedAsync writes, extra fields included.
+        [Fact]
+        public void Task_escalated_has_a_strict_timeline_arm_for_the_real_payload()
+        {
+            var p = Strict(TaskEvents.Escalated, new { newDueAt = new DateTime(2026, 12, 10, 9, 0, 0, DateTimeKind.Utc), newAssigneeId = 7,
+                managerEmployeeId = 3, overdueHours = 30, sourceModule = "Tasks" });
+            Assert.Equal(("صُعِّدت المهمة", "Task escalated"), (p.TitleAr, p.TitleEn));
+            Assert.Equal("Task.Escalated", TaskEvents.Escalated);
+        }
+
         public static IEnumerable<object[]> CalendarEventTypes() => new[]
         {
             new object[] { CalendarEventEvents.Created }, new object[] { CalendarEventEvents.Updated },

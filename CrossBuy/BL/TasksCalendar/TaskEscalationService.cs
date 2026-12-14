@@ -152,7 +152,9 @@ namespace CrossBuy.BL.TasksCalendar
 			if (companyId <= 0)
 				return Empty(companyId, now);
 
-			var threshold = now.AddHours(-GraceHours);
+			// §10.14: the grace is counted in WORKING hours when the company's calendar is on — a task due on Thursday
+			// is not escalated over the weekend. Only the threshold instant moves; the eligibility rule is unchanged.
+			var threshold = (await TasksHub.TaskWorkCalendar.LoadAsync(_db, companyId, ct)).WorkingHoursBefore(now, GraceHours);
 
 			// The whole entity, not a projection: the publisher builds its payload and dedup key from the
 			// task's own fields. AsNoTracking — this sweep observes a transition, it never edits the task.
@@ -249,7 +251,7 @@ namespace CrossBuy.BL.TasksCalendar
 			if (companyId <= 0 || taskIds.Count == 0) return result;
 
 			var now = TaskCalendarTime.UtcNow();
-			var threshold = now.AddHours(-GraceHours);
+			var threshold = (await TasksHub.TaskWorkCalendar.LoadAsync(_db, companyId, ct)).WorkingHoursBefore(now, GraceHours);
 
 			// Company from the ROW, and the id filter on top of it: a task of another company is not described
 			// here at all, not even as NotDue.

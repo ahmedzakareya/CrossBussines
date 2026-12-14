@@ -251,10 +251,10 @@ public sealed class SystemEntryPointNavigationTests
 
         Assert.Equal(new[]
         {
-            // Tasks hub §10: Timeline (10.4), Recurring tasks (10.2), Skills (10.10), Custom fields (10.11) and Work stages (10.12) joined the tree.
-            "Tasks: My tasks, All tasks, Board, Timeline, Tasks hub",
+            // Tasks hub §10: Timeline (10.4), Recurring tasks (10.2), Skills (10.10), Custom fields (10.11), Work stages (10.12) Working hours & holidays (10.14), Request a service and Task types (10.15/10.16) and My daily log (10.16) joined the tree.
+            "Tasks: My tasks, All tasks, Board, Timeline, Workload, Tasks hub, Request a service, My daily log",
             "Task reports: Reports dashboard, Hours report",
-            "Setup: Teams, Recurring tasks, Skills, Custom fields, Work stages, Auto-task rules, Match suggestions, Task templates",
+            "Setup: Teams, Recurring tasks, Skills, Custom fields, Work stages, Working hours & holidays, Task types, Auto-task rules, Automation rules, Match suggestions, Task templates",
         }, actual);
     }
 
@@ -329,7 +329,7 @@ public sealed class SystemEntryPointNavigationTests
         Assert.Contains("var sysItems", MainMenuPartial(), StringComparison.Ordinal);
         Assert.True(SystemCatalog.All.Count >= 13, "the catalogue holds too few systems to be real");
         Assert.Equal(13, SystemCatalog.Sidebar.Count());
-        Assert.Equal(15, MainMenu.Tasks().SelectMany(c => c.Items).Count());   // Tasks hub §10 added Timeline, Recurring tasks, Skills, Custom fields, Work stages
+        Assert.Equal(21, MainMenu.Tasks().SelectMany(c => c.Items).Count());   // Tasks hub §10 added Timeline, Recurring tasks, Skills, Custom fields, Work stages, Working hours & holidays (10.14), Request a service + Task types (10.15), My daily log (10.16), Automation rules (10.17), Workload (10.18)
         Assert.Equal(3, MainMenu.Calendar().SelectMany(c => c.Items).Count());
     }
 }

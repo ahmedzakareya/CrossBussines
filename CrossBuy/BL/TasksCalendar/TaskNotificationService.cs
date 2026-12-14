@@ -62,10 +62,12 @@ namespace CrossBuy.BL.TasksCalendar
 		public const string HandoverAccepted = "task_handover_accepted";
 		public const string HandoverDeclined = "task_handover_declined";
 		public const string HandoverWithdrawn = "task_handover_withdrawn";
+		// Tasks hub §10.17: an automation rule asked for this notice. One per (rule, event): the occurrence key carries both.
+		public const string Automation = "task_automation";
 
 		public static readonly IReadOnlyList<string> All =
 			new[] { Assigned, Reassigned, DueDateChanged, BecameOverdue, Completed, Reopened, Cancelled, Escalated, QueuedForTeam,
-				HandoverRequested, HandoverAccepted, HandoverDeclined, HandoverWithdrawn };
+				HandoverRequested, HandoverAccepted, HandoverDeclined, HandoverWithdrawn, Automation };
 	}
 
 	/// The outcome of one notification attempt — auditable, and honest about what actually happened.
@@ -119,6 +121,11 @@ namespace CrossBuy.BL.TasksCalendar
 		//   requested → the receiver; accepted/declined → the holder and the requester; withdrawn → the receiver.
 		Task<IReadOnlyList<TaskNotificationOutcome>> TaskHandoverAsync(
 			int handoverId, string kind, int? actorEmployeeId, Guid correlationId, CancellationToken ct = default);
+
+		// Tasks hub §10.17: the «notify» action of an automation rule. The recipient is the rule's own column,
+		// checked against the task's company here like every other recipient; the rule name is the body's first line.
+		Task<IReadOnlyList<TaskNotificationOutcome>> TaskAutomationNoticeAsync(
+			int taskId, int recipientEmployeeId, int ruleId, string ruleNameAr, string ruleNameEn, Guid eventUid, CancellationToken ct = default);
 	}
 
 	public sealed class TaskNotificationService : ITaskNotificationService
@@ -149,6 +156,14 @@ namespace CrossBuy.BL.TasksCalendar
 				occurrence: _ => "assign",
 				titleAr: "مهمة جديدة مُسندة إليك", titleEn: "A task was assigned to you",
 				body: t => (Ar: t.Title, En: t.TitleEn ?? t.Title), ct: ct);
+
+		public Task<IReadOnlyList<TaskNotificationOutcome>> TaskAutomationNoticeAsync(
+			int taskId, int recipientEmployeeId, int ruleId, string ruleNameAr, string ruleNameEn, Guid eventUid, CancellationToken ct = default) =>
+			SendAsync(taskId, TaskNotificationKinds.Automation, null, eventUid,
+				recipients: _ => new[] { recipientEmployeeId },
+				occurrence: _ => $"auto:{ruleId}:{eventUid:N}",
+				titleAr: "تنبيه من قاعدة أتمتة", titleEn: "A notice from an automation rule",
+				body: t => (Ar: $"{ruleNameAr}: {t.Title}", En: $"{ruleNameEn}: {t.TitleEn ?? t.Title}"), ct: ct);
 
 		public Task<IReadOnlyList<TaskNotificationOutcome>> TaskReassignedAsync(
 			int taskId, int previousAssigneeId, int? actorEmployeeId, Guid correlationId, CancellationToken ct = default) =>

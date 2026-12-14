@@ -118,8 +118,13 @@ namespace CrossBuy.BL.Communication
         // ---------------------------------------------------------------------------------------------
         private const string QuotationCode = "Quotation";
 
+        // Tasks hub §10.20: the customer's conversation about their own portal request. Its customer is a column
+        // on the request row, and only a request made THROUGH the portal has one — an internal request never
+        // resolves to a customer, so it can never be reached from outside.
+        private const string TaskRequestCode = CrossBuy.BL.Platform.EntityRegistry.TaskRequest;
+
         public IReadOnlyCollection<string> ExternallyAnchorableEntityCodes { get; } =
-            new HashSet<string>(StringComparer.Ordinal) { QuotationCode };
+            new HashSet<string>(StringComparer.Ordinal) { QuotationCode, TaskRequestCode };
 
         public async Task<CommExternalAccess> ResolveThreadAccessAsync(
             PortalContext portal, CommThread thread, CancellationToken cancellationToken = default)
@@ -189,6 +194,14 @@ namespace CrossBuy.BL.Communication
                         .AnyAsync(q => q.ID == thread.EntityId
                                        && q.CompanyID == portal.CompanyId
                                        && q.CustomerId == portal.CustomerId,
+                            cancellationToken);
+
+                case TaskRequestCode:
+                    return await _db.TaskRequests.AsNoTracking()
+                        .AnyAsync(r => r.ID == thread.EntityId
+                                       && r.CompanyId == portal.CompanyId
+                                       && r.Channel == CrossBuy.Models.Context.Tasks.TaskRequestChannels.Portal
+                                       && r.CustomerId == portal.CustomerId,
                             cancellationToken);
 
                 default:

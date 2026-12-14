@@ -29,6 +29,8 @@ namespace CrossBuy.BL.TasksHub
 		Task<List<TaskFieldValue>> ForTaskAsync(int companyId, int taskId, CancellationToken ct = default);
 		/// Errors keyed "f{fieldId}". Nothing is saved unless every value is valid.
 		Task<TaskSkillWriteResult> SetValuesAsync(int companyId, int taskId, IReadOnlyDictionary<int, string?> values, CancellationToken ct = default);
+		/// §10.15: the active fields a task of this type WILL carry (general + the type's), for a form shown before the task exists.
+		Task<List<TaskFieldDef>> ForTypeAsync(int companyId, string? typeCode, CancellationToken ct = default);
 	}
 
 	public sealed class TaskFieldService : ITaskFieldService
@@ -98,15 +100,34 @@ namespace CrossBuy.BL.TasksHub
 			return fields.Select(f => new TaskFieldValue(Def(f), vals.GetValueOrDefault(f.ID))).ToList();
 		}
 
+		public async Task<List<TaskFieldDef>> ForTypeAsync(int companyId, string? typeCode, CancellationToken ct = default)
+		{
+			if (companyId <= 0) return new();
+			string? type = string.IsNullOrWhiteSpace(typeCode) ? null : typeCode.Trim();
+			return (await _db.CrmCustomFields.AsNoTracking()
+				.Where(f => f.CompanyID == companyId && f.EntityType == Entity && f.IsActive && (f.Scope == null || f.Scope == type))
+				.OrderBy(f => f.Scope == null ? 0 : 1).ThenBy(f => f.SortOrder).ThenBy(f => f.ID).ToListAsync(ct)).Select(Def).ToList();
+		}
+
 		public async Task<TaskSkillWriteResult> SetValuesAsync(int companyId, int taskId, IReadOnlyDictionary<int, string?> values, CancellationToken ct = default)
 		{
 			var applies = await ForTaskAsync(companyId, taskId, ct);
 			if (applies.Count == 0) return TaskSkillWriteResult.Fail("form", "لا حقول لهذه المهمة.", "This task has no fields.");
+			var r = Check(applies.Select(a => a.Field).ToList(), values, out var clean);
+			if (!r.Ok) return r;
+			await _crm.SaveValuesAsync(companyId, Entity, taskId, clean);
+			return r;
+		}
+
+		/// The ONE validation of field values, used by the task's own field card and by the request form (§10.15), so a
+		/// request cannot carry a value the task screen would refuse. Errors keyed "f{fieldId}"; `clean` holds the
+		/// normalised values (a Select stored as its Arabic option, a number in invariant culture).
+		public static TaskSkillWriteResult Check(IReadOnlyList<TaskFieldDef> fields, IReadOnlyDictionary<int, string?> values, out Dictionary<int, string?> clean)
+		{
 			var r = new TaskSkillWriteResult();
-			var clean = new Dictionary<int, string?>();
-			foreach (var a in applies)
+			clean = new Dictionary<int, string?>();
+			foreach (var f in fields)
 			{
-				var f = a.Field;
 				values.TryGetValue(f.Id, out var raw);
 				string v = (raw ?? "").Trim();
 				string key = "f" + f.Id;
@@ -142,8 +163,6 @@ namespace CrossBuy.BL.TasksHub
 				}
 				clean[f.Id] = v;
 			}
-			if (!r.Ok) return r;
-			await _crm.SaveValuesAsync(companyId, Entity, taskId, clean);
 			return r;
 		}
 

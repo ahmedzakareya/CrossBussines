@@ -426,7 +426,10 @@
 				new() { LabelAr = "كل المهام", LabelEn = "All tasks", Action = "All", Controller = "Tasks" },
 				new() { LabelAr = "اللوحة", LabelEn = "Board", Action = "Board", Controller = "Tasks", Aliases = new() { "Detail" } },
 				new() { LabelAr = "الجدول الزمني", LabelEn = "Timeline", Action = "Timeline", Controller = "Tasks" },
+				new() { LabelAr = "ضغط العمل", LabelEn = "Workload", Action = "Workload", Controller = "Tasks" },   // Tasks hub §10.18
 				new() { LabelAr = "مركز المهام", LabelEn = "Tasks hub", Action = "Hub", Controller = "Tasks" },
+				new() { LabelAr = "طلب خدمة", LabelEn = "Request a service", Action = "RequestService", Controller = "Tasks" },   // Tasks hub §10.15
+				new() { LabelAr = "سجلّي اليومي", LabelEn = "My daily log", Action = "DayLog", Controller = "Tasks" },   // Tasks hub §10.16
 			}},
 			// NAMED «تقارير المهام», NOT «التقارير». The platform's own Reporting group is also called
 			// «التقارير» in Arabic and carries the same icon, so the Tasks sidebar showed the word twice,
@@ -446,7 +449,10 @@
 				new() { LabelAr = "المهارات", LabelEn = "Skills", Action = "Skills", Controller = "Tasks" },
 				new() { LabelAr = "الحقول المخصّصة", LabelEn = "Custom fields", Action = "Fields", Controller = "Tasks" },
 				new() { LabelAr = "مراحل العمل", LabelEn = "Work stages", Action = "Stages", Controller = "Tasks" },
+				new() { LabelAr = "أوقات الدوام والعطلات", LabelEn = "Working hours & holidays", Action = "WorkCalendar", Controller = "Tasks" },
+				new() { LabelAr = "أنواع المهام", LabelEn = "Task types", Action = "RequestTypes", Controller = "Tasks" },
 				new() { LabelAr = "قواعد التوليد التلقائي", LabelEn = "Auto-task rules", Action = "AutoRules", Controller = "Tasks" },
+				new() { LabelAr = "قواعد الأتمتة", LabelEn = "Automation rules", Action = "Automations", Controller = "Tasks" },
 					new() { LabelAr = "مطابقات مقترحة", LabelEn = "Match suggestions", Action = "MatchSuggestions", Controller = "Tasks" },
 					new() { LabelAr = "قوالب المهام", LabelEn = "Task templates", Action = "Templates", Controller = "Tasks" },
 			}},

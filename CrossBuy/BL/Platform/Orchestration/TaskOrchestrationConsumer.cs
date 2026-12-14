@@ -24,11 +24,46 @@ namespace CrossBuy.BL.Platform.Orchestration
         private readonly ILogger<TaskOrchestrationConsumer>? _log;
         private readonly IServiceScopeFactory? _scopes;
 
+        private readonly TasksHub.ITaskAutomationService? _automation;
+
         public TaskOrchestrationConsumer(
             ITaskOrchestrationService orchestration,
             ILogger<TaskOrchestrationConsumer>? log = null,
-            IServiceScopeFactory? scopes = null)
-        { _orchestration = orchestration; _log = log; _scopes = scopes; }
+            IServiceScopeFactory? scopes = null,
+            TasksHub.ITaskAutomationService? automation = null)
+        { _orchestration = orchestration; _log = log; _scopes = scopes; _automation = automation; }
+
+        // TASKS HUB §10.17 — the second door into automation rules. Tasks projected here raise NO Task.Created
+        // event (only the manual form does), so the TaskAutomation consumer never hears of them; without this a
+        // «when a task is created» rule would miss every task made from an operation or a request form.
+        //
+        // It runs AFTER the projection committed, in the same company-bound scope, and on a redelivery too: the
+        // rules' own run log (UNIQUE rule + event) makes the second pass a no-op, so a failure here can throw and
+        // let this dispatch row retry without creating the task twice (ProjectAsync answers AlreadyProjected).
+        // The event key is derived from (source event, task), because one source event may create two tasks.
+        private static async Task RunCreatedAutomationAsync(TasksHub.ITaskAutomationService? automation,
+            BusinessEventEnvelope envelope, TaskProjectionResult result, CancellationToken ct)
+        {
+            if (automation == null) return;
+            int company = envelope.Context.CompanyId;
+            if (company <= 0) return;
+            foreach (var r in new[] { result }.Concat(result.Also))
+            {
+                if (r.Action != TaskProjectionAction.Create || r.TaskId <= 0) continue;
+                await automation.RunForEventAsync(new TasksHub.TaskAutomationEvent(company, r.TaskId,
+                    Models.Context.Tasks.TaskAutomationTriggers.Created, TaskEvents.Created,
+                    DerivedUid(envelope.EventUid, r.TaskId)), ct);
+            }
+        }
+
+        public static Guid DerivedUid(Guid source, int taskId)
+        {
+            var bytes = source.ToByteArray();
+            var id = BitConverter.GetBytes(taskId);
+            var hash = System.Security.Cryptography.SHA256.HashData(
+                bytes.Concat(id).Concat(System.Text.Encoding.ASCII.GetBytes("task-automation-created")).ToArray());
+            return new Guid(hash.AsSpan(0, 16));
+        }
 
         public string Consumer => BusinessEventConsumers.TaskOrchestration;
 
@@ -57,10 +92,13 @@ namespace CrossBuy.BL.Platform.Orchestration
                 using var scope = WorkerScope.ForCompany(_scopes, company);
                 result = await scope.ServiceProvider.GetRequiredService<ITaskOrchestrationService>()
                     .ProjectAsync(envelope, cancellationToken);
+                await RunCreatedAutomationAsync(scope.ServiceProvider.GetService<TasksHub.ITaskAutomationService>(),
+                    envelope, result, cancellationToken);
             }
             else
             {
                 result = await _orchestration.ProjectAsync(envelope, cancellationToken);
+                await RunCreatedAutomationAsync(_automation, envelope, result, cancellationToken);
             }
 
             // Ignore is the common answer and a successful one: most business events are not work.

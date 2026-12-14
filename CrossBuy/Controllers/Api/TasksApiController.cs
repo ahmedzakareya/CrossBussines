@@ -310,6 +310,40 @@ namespace CrossBuy.Controllers.Api
 			return Ok(new { ok = r.Ok, id = r.HandoverId, errors = r.Errors.ToDictionary(kv => kv.Key, kv => Ar ? kv.Value.Ar : kv.Value.En) });
 		}
 
+		/// POST /api/tasks/sync — what the person did on the phone with no connection (§10.21), in the order it happened.
+		/// Each action answers done · duplicate (already received) · conflict (someone changed the task since the phone
+		/// read it: who, what, when) · failed (the server's words) · retry (try again later). The rules are the web's:
+		/// TaskOfflineSyncService asks ITasksAccessService for every action before it writes.
+		[HttpPost("sync")]
+		[IgnoreAntiforgeryToken]
+		public async Task<IActionResult> Sync([FromBody] OfflineSyncRequest? body, CancellationToken ct)
+		{
+			var me = await MeAsync(ct); if (me == null) return NotFound(Refused);
+			if (!await _access.CanAsync(me, TasksActions.Read, new PermissionTarget { CompanyId = me.CompanyId })) return NotFound(Refused);
+			var actions = body?.Actions ?? new List<OfflineTaskAction>();
+			if (actions.Count > TaskOfflineSyncService.MaxActions)
+				return Ok(new { ok = false, error = T("دفعة أكبر من 50 إجراءً.", "More than 50 actions in one batch.") });
+			var outcomes = await _sp.GetRequiredService<ITaskOfflineSyncService>().ApplyAsync(me, actions, ct);
+			var people = await PeopleAsync(me.CompanyId, outcomes.Where(o => o.Conflict != null)
+				.SelectMany(o => new[] { o.Conflict!.ActorEmployeeId ?? 0, o.Conflict.AssigneeEmployeeId }), ct);
+			object? Person(int? id) => id is int i && people.TryGetValue(i, out var p) ? new { id = i, name = p.Name, photo = p.Photo, initials = p.Initials } : null;
+			return Ok(new
+			{
+				ok = true,
+				outcomes = outcomes.Select(o => new
+				{
+					id = o.Id, result = o.Result, error = Ar ? o.ErrorAr : o.ErrorEn, resultId = o.ResultId,
+					conflict = o.Conflict == null ? null : new
+					{
+						eventType = o.Conflict.EventType, at = o.Conflict.AtUtc, who = Person(o.Conflict.ActorEmployeeId),
+						assignee = Person(o.Conflict.AssigneeEmployeeId), status = o.Conflict.Status,
+					},
+				}),
+			});
+		}
+
+		public sealed class OfflineSyncRequest { public List<OfflineTaskAction>? Actions { get; set; } }
+
 		/// GET /api/tasks/people?q= — whom a new task or sub-task can go to: active colleagues, online first.
 		[HttpGet("people")]
 		public async Task<IActionResult> People(string? q, CancellationToken ct)

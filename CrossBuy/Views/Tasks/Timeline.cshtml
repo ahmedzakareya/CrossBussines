@@ -26,11 +26,23 @@
         bool blocked = b?.IsBlocked == true, late = due < now;
         string cls = late ? "tl-late" : blocked ? "tl-blocked" : r.Status == "InProgress" ? "tl-doing" : "tl-new";
         if (r.Priority == "Urgent") cls += " tl-urgent";
+        cls += " tl-id-" + r.Id;
         string tip = r.Title + "\n" + T("الاستحقاق: ", "Due: ") + due.ToString("yyyy-MM-dd")
             + (late ? "\n" + T("متأخرة", "Overdue") : "")
             + (blocked ? "\n" + T("بانتظار: ", "Waiting for: ") + string.Join(isAr ? "، " : ", ", b!.BlockedByTitles) : "");
         return new { id = r.Id, group = r.AssigneeEmployeeId, content = r.Title, start = start.ToString("yyyy-MM-ddTHH:mm:ss"), end = due.ToString("yyyy-MM-ddTHH:mm:ss"), className = cls, title = tip };
     }).ToList();
+    // §10.19 dependency arrows: both ends are on this screen (EdgesAmongAsync). A finish-bound edge whose successor
+    // is due before its predecessor (plus the lag) is a clash and is drawn red.
+    var dueById = Model.ToDictionary(r => r.Id, r => r.DueDate!.Value);
+    var titleById = Model.ToDictionary(r => r.Id, r => r.Title);
+    var edges = (ViewBag.Edges as List<TaskDependencyEdge> ?? new()).Select(e => new
+    {
+        from = e.PredecessorTaskId, to = e.SuccessorTaskId, kind = e.Kind,
+        clash = TaskDependencyEdge.Clashes(e.Kind, e.LagDays, dueById[e.PredecessorTaskId], dueById[e.SuccessorTaskId]),
+        title = T("«", "“") + titleById[e.PredecessorTaskId] + T("» قبل «", "” before “") + titleById[e.SuccessorTaskId] + T("»", "”")
+    }).ToList();
+    int clashes = edges.Count(e => e.clash);
     var opts = new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Default };
 }
 @section Styles {
@@ -50,6 +62,12 @@
         .tl-ini { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .66rem; font-weight: 700; background: var(--cb-blue-50, #E7F0FF); color: var(--cb-brand, #3A5795); }
         .tl-key { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; color: var(--bs-gray-700); }
         .tl-key i { width: 18px; height: 10px; border-radius: 3px; display: inline-block; }
+        .tl-key svg { width: 22px; height: 10px; }
+        #tlChart { position: relative; }
+        #tlArrows { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 2; }
+        #tlArrows path { fill: none; stroke-width: 1.6; pointer-events: stroke; cursor: help; }
+        #tlArrows path.dep { stroke: #0E2A5C; }
+        #tlArrows path.clash { stroke: var(--bs-danger); stroke-dasharray: 5 3; }
     </style>
 }
 <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
@@ -112,6 +130,11 @@
                 <span class="tl-key"><i style="background:#3A5795"></i>@T("قيد التنفيذ", "In progress")</span>
                 <span class="tl-key"><i style="background:repeating-linear-gradient(135deg,#6C7A96,#6C7A96 3px,#8592AD 3px,#8592AD 6px)"></i>@T("بانتظار مهمة سابقة", "Waiting for a predecessor")</span>
                 <span class="tl-key"><i class="bg-danger"></i>@T("متأخرة", "Overdue")</span>
+                @if (edges.Count > 0)
+                {
+                    <span class="tl-key"><svg viewBox="0 0 22 10"><path d="M1 5H17" stroke="#0E2A5C" stroke-width="1.6"/><path d="M15 2L20 5L15 8Z" fill="#0E2A5C"/></svg>@T("تعتمد على", "Depends on")</span>
+                    <span class="tl-key"><svg viewBox="0 0 22 10"><path d="M1 5H17" stroke="var(--bs-danger)" stroke-width="1.6" stroke-dasharray="4 2"/><path d="M15 2L20 5L15 8Z" fill="var(--bs-danger)"/></svg>@T("تعارض في المواعيد", "Date clash")</span>
+                }
             </div>
             <div class="card-toolbar gap-2">
                 <span class="text-muted fs-7">@T("المهام المعروضة:", "Tasks shown:") @Model.Count</span>
@@ -128,6 +151,13 @@
             {
                 <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-4 mb-4 fs-7">
                     @T("يعرض الجدول أقرب 200 مهمة استحقاقًا فقط. ضيّق النطاق بالبحث أو المكلَّف لرؤية الباقي.", "The timeline shows only the 200 nearest-due tasks. Narrow it by search or assignee to see the rest.")
+                </div>
+            }
+            @if (clashes > 0)
+            {
+                <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-4 mb-4 fs-7">
+                    <i class="ki-outline ki-information-5 fs-2 text-danger me-3"></i>
+                    <span>@T("علاقات اعتماد متعارضة: ", "Clashing dependencies: ")<b>@clashes</b> — @T("المهمة اللاحقة مستحقة قبل أن تنتهي المهمة التي تعتمد عليها. مرّر المؤشر على السهم الأحمر لمعرفة المهمتين، ثم عدّل تاريخ إحداهما من نموذج المهمة.", "a successor is due before the task it depends on finishes. Hover the red arrow to see both tasks, then change one date from the task form.")</span>
                 </div>
             }
             @if (Model.Count == 0)
@@ -147,6 +177,7 @@
 
 <script type="application/json" id="tlGroups">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(groups, opts))</script>
 <script type="application/json" id="tlItems">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(items, opts))</script>
+<script type="application/json" id="tlEdges">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(edges, opts))</script>
 @section Scripts {
 <script src="~/Backend-assets/plugins/custom/vis-timeline/vis-timeline.bundle.js" asp-append-version="true"></script>
 <script>
@@ -176,6 +207,58 @@
         tooltip: { followMouse: true }, selectable: true, editable: false
     });
     tl.on('click', function (p) { if (p.item) location.href = '/Tasks/Detail/' + p.item; });
+
+    // §10.19 dependency arrows: an SVG layer over the chart, redrawn whenever vis re-renders (pan, zoom, resize).
+    // A bar outside the visible window is not in the DOM, so its arrows are simply not drawn until it scrolls in.
+    var edges = JSON.parse(document.getElementById('tlEdges').textContent);
+    if (edges.length) {
+        var NS = 'http://www.w3.org/2000/svg';
+        var svg = document.createElementNS(NS, 'svg'); svg.id = 'tlArrows';
+        var defs = document.createElementNS(NS, 'defs');
+        [['tlHeadDep', '#0E2A5C'], ['tlHeadClash', getComputedStyle(document.documentElement).getPropertyValue('--bs-danger').trim() || '#F8285A']].forEach(function (m) {
+            var mk = document.createElementNS(NS, 'marker');
+            mk.setAttribute('id', m[0]); mk.setAttribute('viewBox', '0 0 10 10'); mk.setAttribute('refX', '9'); mk.setAttribute('refY', '5');
+            mk.setAttribute('markerWidth', '7'); mk.setAttribute('markerHeight', '7'); mk.setAttribute('orient', 'auto-start-reverse');
+            var p = document.createElementNS(NS, 'path'); p.setAttribute('d', 'M0,0 L10,5 L0,10 Z'); p.setAttribute('fill', m[1]);
+            mk.appendChild(p); defs.appendChild(mk);
+        });
+        svg.appendChild(defs);
+        var layer = document.createElementNS(NS, 'g'); svg.appendChild(layer);
+        el.appendChild(svg);
+        // The END of a bar is its right side in LTR and its left side in RTL; a Start-bound kind uses the other side.
+        function side(r, finish) { return (finish !== AR) ? r.right : r.left; }
+        function draw() {
+            while (layer.firstChild) layer.removeChild(layer.firstChild);
+            var box = el.getBoundingClientRect(), center = el.querySelector('.vis-panel.vis-center');
+            var clip = center ? center.getBoundingClientRect() : box;
+            var out = AR ? -10 : 10;
+            edges.forEach(function (e) {
+                var a = el.querySelector('.vis-item.tl-id-' + e.from), b = el.querySelector('.vis-item.tl-id-' + e.to);
+                if (!a || !b) return;
+                var ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+                if (ra.bottom < clip.top || ra.top > clip.bottom || rb.bottom < clip.top || rb.top > clip.bottom) return;
+                var fromFinish = e.kind !== 'StartToStart' && e.kind !== 'StartToFinish';
+                var toFinish = e.kind === 'FinishToFinish' || e.kind === 'StartToFinish';
+                var x1 = side(ra, fromFinish) - box.left, y1 = ra.top + ra.height / 2 - box.top;
+                var x2 = side(rb, toFinish) - box.left, y2 = rb.top + rb.height / 2 - box.top;
+                // Leave the predecessor outward, drop to the successor's row, enter it from its outer side.
+                var o1 = fromFinish ? out : -out, o2 = toFinish ? out : -out;
+                var d = 'M' + x1 + ',' + y1 + ' H' + (x1 + o1) + ' V' + y2 + ' H' + (x2 + o2) + ' L' + x2 + ',' + y2;
+                if (Math.abs(y1 - y2) < 2) d = 'M' + x1 + ',' + y1 + ' L' + x2 + ',' + y2;
+                var path = document.createElementNS(NS, 'path');
+                path.setAttribute('d', d); path.setAttribute('class', e.clash ? 'clash' : 'dep');
+                path.setAttribute('marker-end', 'url(#' + (e.clash ? 'tlHeadClash' : 'tlHeadDep') + ')');
+                var t = document.createElementNS(NS, 'title'); t.textContent = e.title; path.appendChild(t);
+                layer.appendChild(path);
+            });
+        }
+        var pending = false;
+        function schedule() { if (pending) return; pending = true; requestAnimationFrame(function () { pending = false; draw(); }); }
+        tl.on('changed', schedule);
+        window.addEventListener('resize', schedule);
+        el.addEventListener('scroll', schedule, true);
+        schedule();
+    }
     document.querySelectorAll('[data-zoom]').forEach(function (b) {
         b.addEventListener('click', function () { var d = +b.getAttribute('data-zoom'); tl.setWindow(new Date(today.getTime() - Math.round(d / 4) * 864e5), new Date(today.getTime() + Math.round(3 * d / 4) * 864e5)); });
     });

@@ -184,6 +184,8 @@ License: For each use you must have a valid license purchased only from above li
 																   class="text-gray-900 fw-bold text-hover-primary fs-6">
 																	@(c.EntityType == "Quotation"
 																		? (isAr ? $"عرض سعر رقم {c.EntityId}" : $"Quotation #{c.EntityId}")
+																		: c.EntityType == CrossBuy.BL.Platform.EntityRegistry.TaskRequest
+																		? (isAr ? $"طلبك رقم {c.EntityId}" : $"Your request #{c.EntityId}")
 																		: (isAr ? $"مستند رقم {c.EntityId}" : $"Document #{c.EntityId}"))
 																</a>
 															</td>

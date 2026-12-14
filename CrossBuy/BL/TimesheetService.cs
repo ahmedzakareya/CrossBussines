@@ -40,6 +40,10 @@ namespace CrossBuy.BL
 		Task<(bool ok, string? error)> AddManualAsync(int companyId, int taskId, int employeeId, DateTime workDate, decimal hours, string? description);
 		Task<(bool ok, string? error)> DeleteEntryAsync(int companyId, int id);
 		Task<List<TimesheetLineDto>> GetEntriesAsync(int companyId, int taskId);
+		// Tasks Hub §10.21 (offline phone): a period timed on the device, and a server timer stopped at the moment the
+		// device stopped it. The times are UTC and already bounded by the caller (TaskOfflineSyncService).
+		Task<(bool ok, string? error, int entryId)> AddTimedAsync(int companyId, int taskId, int employeeId, DateTime startedUtc, DateTime endedUtc);
+		Task<(bool ok, string? error)> StopAtAsync(int companyId, int employeeId, int taskId, DateTime endedUtc);
 	}
 
 	public class TimesheetService : ITimesheetService
@@ -88,6 +92,44 @@ namespace CrossBuy.BL
 			open.EndedAt = now; open.Hours = HoursBetween(open.StartedAt ?? now, now);
 			await _db.SaveChangesAsync();
 			await RecalcActualHoursAsync(companyId, open.TaskId);
+			return (true, null);
+		}
+
+		/// A period the phone timed with no connection: one Timer line with its real start and end. A period that overlaps
+		/// another timed line of the same person is refused, so a minute is never counted twice (the same reason
+		/// StartAsync stops the previous timer).
+		public async Task<(bool ok, string? error, int entryId)> AddTimedAsync(int companyId, int taskId, int employeeId, DateTime startedUtc, DateTime endedUtc)
+		{
+			if (employeeId <= 0) return (false, "The current employee could not be determined", 0);
+			if (endedUtc <= startedUtc) return (false, "The period must end after it starts", 0);
+			if (endedUtc - startedUtc > TimeSpan.FromHours(16)) return (false, "A timed period cannot exceed 16 hours", 0);
+			if (!await _db.TaskItems.AsNoTracking().AnyAsync(t => t.ID == taskId && t.CompanyId == companyId)) return (false, "Task not found", 0);
+			bool overlaps = await _db.TimesheetEntries.AsNoTracking().AnyAsync(e => e.CompanyId == companyId && e.EmployeeId == employeeId && e.Source == "Timer"
+				&& e.StartedAt != null && e.StartedAt < endedUtc && (e.EndedAt == null || e.EndedAt > startedUtc));
+			if (overlaps) return (false, "This period overlaps time already logged", 0);
+			var entry = new TimesheetEntry
+			{
+				CompanyId = companyId, TaskId = taskId, EmployeeId = employeeId,
+				WorkDate = startedUtc.Date, Hours = HoursBetween(startedUtc, endedUtc), Source = "Timer",
+				StartedAt = startedUtc, EndedAt = endedUtc, CreatedAt = DateTime.UtcNow
+			};
+			_db.TimesheetEntries.Add(entry);
+			await _db.SaveChangesAsync();
+			await RecalcActualHoursAsync(companyId, taskId);
+			return (true, null, entry.ID);
+		}
+
+		/// The timer that runs on the server for this task, stopped at the moment the phone stopped it (never before
+		/// it started).
+		public async Task<(bool ok, string? error)> StopAtAsync(int companyId, int employeeId, int taskId, DateTime endedUtc)
+		{
+			var open = await _db.TimesheetEntries.FirstOrDefaultAsync(e => e.CompanyId == companyId && e.EmployeeId == employeeId && e.TaskId == taskId && e.Source == "Timer" && e.EndedAt == null);
+			if (open == null) return (false, "There is no running timer on this task");
+			var start = open.StartedAt ?? open.CreatedAt;
+			var end = endedUtc < start ? start : endedUtc;
+			open.EndedAt = end; open.Hours = HoursBetween(start, end);
+			await _db.SaveChangesAsync();
+			await RecalcActualHoursAsync(companyId, taskId);
 			return (true, null);
 		}
 

@@ -97,7 +97,9 @@ namespace CrossBuy.BL.TasksHub
 			skipped += adoptSkipped;
 
 			// ---- 2. hand out what waited too long -------------------------------------------------
-			var h = await HandOutAsync(companyId, now, now.AddHours(-WaitHours), onlyTeamId: null, justAdopted, canRecord,
+			// §10.14: the wait is counted in WORKING hours when the company's calendar is on.
+			var waitedSince = (await TaskWorkCalendar.LoadAsync(_db, companyId, ct)).WorkingHoursBefore(now, WaitHours);
+			var h = await HandOutAsync(companyId, now, waitedSince, onlyTeamId: null, justAdopted, canRecord,
 				actorEmployeeId: null, ModeQueueTimeout, ModeQueueTimeoutLead, "queue-timeout", ct);
 			return new TaskQueueSweepResult
 			{

@@ -380,7 +380,9 @@ namespace CrossBuy.Tests
             Assert.Contains(BusinessEventConsumers.TimelineProjection, BusinessEventConsumers.Registered);
             Assert.Contains(BusinessEventConsumers.NotificationProjection, BusinessEventConsumers.Registered);
             Assert.Contains(BusinessEventConsumers.AiProjection, BusinessEventConsumers.Registered);
-            Assert.Equal(4, BusinessEventConsumers.Registered.Length);
+            // Tasks hub §10.17 added the fifth: TaskAutomation (no-code rules on Task.* events).
+            Assert.Contains(BusinessEventConsumers.TaskAutomation, BusinessEventConsumers.Registered);
+            Assert.Equal(5, BusinessEventConsumers.Registered.Length);
         }
 
         [Fact]

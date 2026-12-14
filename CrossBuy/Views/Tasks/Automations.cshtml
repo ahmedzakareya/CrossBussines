@@ -1,0 +1,444 @@
+@using CrossBuy.BL.TasksHub
+@using CrossBuy.Models.Context.Tasks
+@{
+    @* NO-CODE AUTOMATION RULES (Tasks hub §10.17, market gap #1): «when this happens to a task → if it matches → do this».
+       Company-wide setup, Tasks.Manage. Two tabs: the rules, and the run log (what each rule DID, and why it stopped). *@
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    var rows = ViewBag.Rows as List<TaskAutomationView> ?? new();
+    var runs = ViewBag.Runs as List<TaskAutomationRunRow> ?? new();
+    var opt = ViewBag.Options as TaskAutomationOptions ?? new(new(), new(), new());
+    var zone = ViewBag.Zone as TimeZoneInfo ?? TimeZoneInfo.Utc;
+    int pg = (int)(ViewBag.Page ?? 1), pages = (int)(ViewBag.Pages ?? 1), total = (int)(ViewBag.Total ?? 0);
+    int rpg = (int)(ViewBag.RunPage ?? 1), rpages = (int)(ViewBag.RunPages ?? 1), rtotal = (int)(ViewBag.RunTotal ?? 0);
+    string q = ViewBag.Q as string ?? "";
+    string tab = ViewBag.Tab as string ?? "rules";
+    int? ruleFilter = ViewBag.Rule as int?;
+    ViewData["Title"] = T("قواعد الأتمتة", "Automation rules");
+
+    string Trig(string t) => t switch
+    {
+        TaskAutomationTriggers.Created => T("عند إنشاء مهمة", "When a task is created"),
+        TaskAutomationTriggers.StatusChanged => T("عند تغيّر حالة المهمة", "When a task's status changes"),
+        TaskAutomationTriggers.Completed => T("عند إنجاز المهمة", "When a task is completed"),
+        TaskAutomationTriggers.BecameOverdue => T("عند تأخّر المهمة عن موعدها", "When a task becomes overdue"),
+        TaskAutomationTriggers.Assigned => T("عند إسناد المهمة", "When a task is assigned"),
+        _ => t,
+    };
+    string St(string? s) => s switch { "New" => T("جديدة", "New"), "InProgress" => T("جارية", "In progress"), "Done" => T("مكتملة", "Done"), _ => s ?? "" };
+    string Pr(string? p) => p switch { "Low" => T("منخفضة", "Low"), "Normal" => T("عادية", "Normal"), "High" => T("عالية", "High"), "Urgent" => T("عاجلة", "Urgent"), _ => p ?? "" };
+    string Ev(string e) => e switch
+    {
+        "Task.Created" => T("إنشاء", "Created"), "Task.StatusChanged" => T("تغيّر الحالة", "Status changed"),
+        "Task.Completed" => T("إنجاز", "Completed"), "Task.BecameOverdue" => T("تأخّر", "Overdue"),
+        "Task.Assigned" or "Task.Reassigned" or "Task.AssignedToTeam" or "Task.Claimed" => T("إسناد", "Assigned"),
+        _ => e,
+    };
+    List<string> Conds(TaskAutomationView v)
+    {
+        var l = new List<string>();
+        if (v.Rule.CondTaskTypeCode != null) l.Add(T("النوع «", "type «") + (isAr ? v.TypeAr : v.TypeEn) + "»");
+        if (v.Rule.CondPriority != null) l.Add(T("الأولوية ", "priority ") + Pr(v.Rule.CondPriority));
+        if (v.Rule.CondTeamId != null) l.Add(T("الفريق «", "team «") + (isAr ? v.TeamAr : v.TeamEn) + "»");
+        if (v.Rule.CondStatus != null) l.Add(T("أصبحت ", "now ") + St(v.Rule.CondStatus));
+        return l;
+    }
+    List<string> Acts(TaskAutomationView v)
+    {
+        var l = new List<string>();
+        if (v.Rule.ActStatus != null) l.Add(T("اجعل الحالة ", "set the status to ") + St(v.Rule.ActStatus));
+        if (v.Rule.ActPriority != null) l.Add(T("اجعل الأولوية ", "set the priority to ") + Pr(v.Rule.ActPriority));
+        if (v.Rule.ActAssigneeEmployeeId != null) l.Add(T("أسندها إلى ", "assign it to ") + (isAr ? v.AssigneeAr : v.AssigneeEn));
+        if (v.Rule.ActDueWorkingDays is int d) l.Add(d == 0 ? T("موعدها اليوم", "due today") : T("موعدها بعد " + d + " من أيام العمل", "due in " + d + " working day(s)"));
+        if (v.Rule.ActNotifyEmployeeId != null) l.Add(T("نبّه ", "notify ") + (isAr ? v.NotifyAr : v.NotifyEn));
+        return l;
+    }
+    string Local(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zone).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+    string Href(string t, int p, int rp) => "?tab=" + t + "&page=" + p + "&runPage=" + rp + "&q=" + Uri.EscapeDataString(q) + (ruleFilter is int rf ? "&rule=" + rf : "");
+}
+<style>
+    .au-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
+    .au-err:empty { display: none; }
+    .au-step { font-size: .72rem; font-weight: 700; letter-spacing: .02em; color: #0E4A9E; text-transform: uppercase; }
+    .au-sentence { line-height: 1.7; }
+    .au-sentence b { color: var(--bs-gray-900); font-weight: 600; }
+    .au-off { opacity: .6; }
+</style>
+<div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2">
+    <div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T("قواعد الأتمتة", "Automation rules")</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="/Tasks/Index" class="text-muted text-hover-primary">@T("المهام", "Tasks")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@T("قواعد الأتمتة", "Automation rules")</li></ul>
+            <span class="text-muted fs-7">@T("اكتب القاعدة بلا برمجة: «عندما يحدث كذا لمهمة، وإذا طابقت هذه الشروط، فنفّذ هذه الإجراءات». تعمل القاعدة على كل مهمة في الشركة، يدوية كانت أو منشأة تلقائيًا من العمليات والطلبات.", "Write a rule without code: «when this happens to a task, and if it matches these conditions, do these actions». A rule works on every task in the company, whether made by hand or created automatically from operations and requests.")</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-primary" id="auNew"><i class="ki-outline ki-plus-square fs-5"></i>@T("قاعدة جديدة", "New rule")</button>
+    </div>
+</div>
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-fluid">
+        <div class="card card-flush">
+            <div class="card-header align-items-center py-4 gap-2">
+                <ul class="nav nav-tabs nav-line-tabs nav-stretch fs-6 border-0 fw-semibold">
+                    <li class="nav-item"><a class="nav-link @(tab == "rules" ? "active" : "")" href="@Href("rules", pg, rpg)">@T("القواعد", "Rules") <span class="badge badge-light ms-1">@total</span></a></li>
+                    <li class="nav-item"><a class="nav-link @(tab == "runs" ? "active" : "")" href="@Href("runs", pg, rpg)">@T("سجل التنفيذ", "Run log") <span class="badge badge-light ms-1">@rtotal</span></a></li>
+                </ul>
+                @if (tab == "rules")
+                {
+                    <div class="card-toolbar">
+                        <form method="get" class="d-flex align-items-center position-relative" role="search">
+                            <input type="hidden" name="tab" value="rules" />
+                            <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                            <input type="search" name="q" value="@q" class="form-control form-control-solid form-control-sm w-250px ps-12" placeholder="@T("ابحث باسم القاعدة", "Search by rule name")" aria-label="@T("ابحث باسم القاعدة", "Search by rule name")" />
+                        </form>
+                    </div>
+                }
+                else if (ruleFilter != null)
+                {
+                    <div class="card-toolbar"><a class="btn btn-sm btn-light" href="?tab=runs">@T("كل القواعد", "All rules")</a></div>
+                }
+            </div>
+            <div class="card-body pt-0">
+            @if (tab == "rules")
+            {
+                <table class="table table-row-dashed align-middle gy-3 mb-0" style="font-variant-numeric:tabular-nums;">
+                    <thead class="fs-8 fw-bold text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;">
+                        <tr class="text-start text-nowrap"><th>@T("القاعدة", "Rule")</th><th>@T("متى ← بشرط ← فماذا", "When → if → then")</th><th>@T("الحالة", "State")</th><th>@T("نُفِّذت", "Acted")</th><th>@T("آخر تشغيل", "Last run")</th><th></th></tr>
+                    </thead>
+                    <tbody class="fw-semibold text-gray-700">
+                        @if (!rows.Any())
+                        {
+                            <tr><td colspan="6" class="text-center text-muted py-10">@(string.IsNullOrWhiteSpace(q) ? T("لا قواعد بعد. أنشئ أول قاعدة من «قاعدة جديدة».", "No rules yet. Create the first one with «New rule».") : T("لا قاعدة تطابق البحث.", "No rule matches the search."))</td></tr>
+                        }
+                        @foreach (var v in rows)
+                        {
+                            var r = v.Rule; var c = Conds(v); var a = Acts(v);
+                            <tr class="@(r.IsActive ? "" : "au-off")">
+                                <td class="text-gray-900 mw-200px">@(isAr ? r.NameAr : (r.NameEn ?? r.NameAr))</td>
+                                <td class="au-sentence fs-7">
+                                    <b>@Trig(r.TriggerEvent)</b>
+                                    @if (c.Any()) { <span>— @T("إذا", "if") <b>@string.Join(T(" و", " and "), c)</b></span> }
+                                    <span>— @T("ثم", "then") <b>@string.Join(T("، ", ", "), a)</b></span>
+                                </td>
+                                <td><span class="badge @(r.IsActive ? "badge-light-primary" : "badge-light")">@(r.IsActive ? T("تعمل", "On") : T("متوقفة", "Off"))</span></td>
+                                <td dir="ltr" class="text-start" style="unicode-bidi:isolate">@v.Applied</td>
+                                <td class="text-nowrap fs-7">@if (v.LastRunAt is DateTime lr) { <span dir="ltr" style="unicode-bidi:isolate">@Local(lr)</span> } else { <span class="text-muted">—</span> }</td>
+                                <td class="text-end text-nowrap">
+                                    <a class="btn btn-sm btn-light" href="?tab=runs&rule=@r.ID">@T("السجل", "Log")</a>
+                                    <button type="button" class="btn btn-sm btn-light-primary" data-au-edit='@Json.Serialize(new { r.ID, r.NameAr, r.NameEn, r.IsActive, r.TriggerEvent, r.CondTaskTypeCode, r.CondPriority, r.CondTeamId, r.CondStatus, r.ActStatus, r.ActPriority, r.ActAssigneeEmployeeId, r.ActDueWorkingDays, r.ActNotifyEmployeeId })'>@T("تعديل", "Edit")</button>
+                                    <button type="button" class="btn btn-sm btn-light-danger" data-au-del="@r.ID" data-name="@(isAr ? r.NameAr : (r.NameEn ?? r.NameAr))">@T("حذف", "Delete")</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@T("صفحة", "Page") @pg / @pages · @total @T("قاعدة", "rule(s)")</div>
+                    @if (pages > 1)
+                    {
+                        <ul class="pagination">
+                            @for (int n = 1; n <= pages; n++) { <li class="page-item @(n == pg ? "active" : "")"><a class="page-link" href="@Href("rules", n, rpg)">@n</a></li> }
+                        </ul>
+                    }
+                </div>
+            }
+            else
+            {
+                <table class="table table-row-dashed align-middle gy-3 mb-0" style="font-variant-numeric:tabular-nums;">
+                    <thead class="fs-8 fw-bold text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;">
+                        <tr class="text-start text-nowrap"><th>@T("الوقت", "Time")</th><th>@T("القاعدة", "Rule")</th><th>@T("المهمة", "Task")</th><th>@T("الحدث", "Event")</th><th>@T("النتيجة", "Outcome")</th></tr>
+                    </thead>
+                    <tbody class="fw-semibold text-gray-700">
+                        @if (!runs.Any())
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-10">@T("لم تعمل أي قاعدة بعد.", "No rule has run yet.")</td></tr>
+                        }
+                        @foreach (var x in runs)
+                        {
+                            <tr>
+                                <td class="text-nowrap fs-7"><span dir="ltr" style="unicode-bidi:isolate">@Local(x.At)</span></td>
+                                <td>@(isAr ? x.RuleNameAr : (x.RuleNameEn ?? x.RuleNameAr))</td>
+                                <td><a href="/Tasks/Index?taskId=@x.TaskId" class="text-gray-900 text-hover-primary">@(isAr ? x.TaskTitle : (x.TaskTitleEn ?? x.TaskTitle))</a> <span class="text-muted fs-8" dir="ltr" style="unicode-bidi:isolate">#@x.TaskId</span></td>
+                                <td class="fs-7">@Ev(x.EventType)</td>
+                                <td>
+                                    @switch (x.Outcome)
+                                    {
+                                        case TaskAutomationOutcomes.Applied: <span class="badge badge-light-primary">@T("نُفِّذت", "Applied")</span> break;
+                                        case TaskAutomationOutcomes.Unchanged: <span class="badge badge-light">@T("لا تغيير — كان كذلك", "Unchanged — already so")</span> break;
+                                        case TaskAutomationOutcomes.Refused: <span class="badge badge-light-danger">@T("رُفض الإجراء", "Refused")</span> break;
+                                        default: <span class="badge badge-light-info">@T("أوقفها حارس التكرار", "Stopped by the loop guard")</span> break;
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(isAr ? x.DetailAr : x.DetailEn)) { <div class="text-muted fs-8 mt-1">@(isAr ? x.DetailAr : x.DetailEn)</div> }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@T("صفحة", "Page") @rpg / @rpages · @rtotal @T("تشغيل", "run(s)")</div>
+                    @if (rpages > 1)
+                    {
+                        <ul class="pagination">
+                            @for (int n = Math.Max(1, rpg - 4); n <= Math.Min(rpages, rpg + 4); n++) { <li class="page-item @(n == rpg ? "active" : "")"><a class="page-link" href="@Href("runs", pg, n)">@n</a></li> }
+                        </ul>
+                    }
+                </div>
+                <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-4 mt-6 fs-7 text-gray-700">
+                    @T("يُسجَّل هنا ما فعلته كل قاعدة فقط؛ المهام التي لا تطابق شروطها لا تظهر. ولا تعمل القاعدة على المهمة نفسها أكثر من مرة كل 10 دقائق ولا أكثر من 10 مرات إجمالًا، حتى لا تُشغّل قاعدتان بعضهما بلا نهاية.", "Only what each rule did is logged here; tasks that do not match a rule's conditions do not appear. A rule acts on the same task at most once every 10 minutes and at most 10 times in all, so two rules can never set each other off without end.")
+                </div>
+            }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="auModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered mw-750px">
+        <div class="modal-content">
+            <form id="auForm" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="auId" />
+                <div class="modal-header"><h3 class="fw-bold m-0" id="auTitle"></h3><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+                <div class="modal-body">
+                    <div class="row g-4 mb-2">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold required" for="auNameAr">@T("اسم القاعدة (عربي)", "Rule name (Arabic)")</label>
+                            <input type="text" id="auNameAr" name="NameAr" maxlength="150" class="form-control form-control-solid" dir="rtl" />
+                            <div class="au-err" data-au-err="nameAr"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold" for="auNameEn">@T("اسم القاعدة (إنجليزي)", "Rule name (English)")</label>
+                            <input type="text" id="auNameEn" name="NameEn" maxlength="150" class="form-control form-control-solid" dir="ltr" />
+                            <div class="au-err" data-au-err="nameEn"></div>
+                        </div>
+                    </div>
+
+                    <div class="separator my-5"></div>
+                    <div class="au-step mb-3">1 · @T("متى", "When")</div>
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <select id="auTrigger" name="Trigger" class="form-select form-select-solid" data-au-select data-placeholder="@T("اختر الحدث", "Choose the event")" aria-label="@T("متى", "When")">
+                                <option></option>
+                                @foreach (var t in TaskAutomationTriggers.All) { <option value="@t">@Trig(t)</option> }
+                            </select>
+                            <div class="au-err" data-au-err="trigger"></div>
+                        </div>
+                        <div class="col-md-6" id="auCondStatusWrap">
+                            <select id="auCondStatus" name="CondStatus" class="form-select form-select-solid" data-au-select data-allow-clear="true" data-placeholder="@T("إلى أي حالة (اختياري)", "To which status (optional)")" aria-label="@T("الحالة الجديدة", "New status")">
+                                <option></option>
+                                @foreach (var s in TaskAutomationService.Statuses) { <option value="@s">@St(s)</option> }
+                            </select>
+                            <div class="au-err" data-au-err="condStatus"></div>
+                        </div>
+                    </div>
+
+                    <div class="separator my-5"></div>
+                    <div class="au-step mb-1">2 · @T("بشرط (اختياري — كلها معًا)", "If (optional — all of them)")</div>
+                    <div class="text-muted fs-7 mb-3">@T("اترك الشرط فارغًا ليعمل على كل المهام.", "Leave a condition empty to match every task.")</div>
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <label class="form-label fs-7" for="auCondType">@T("نوع المهمة", "Task type")</label>
+                            <select id="auCondType" name="CondTaskTypeCode" class="form-select form-select-solid" data-au-select data-allow-clear="true" data-placeholder="@T("أي نوع", "Any type")">
+                                <option></option>
+                                @foreach (var o in opt.Types) { <option value="@o.Value">@(isAr ? o.Ar : o.En)</option> }
+                            </select>
+                            <div class="au-err" data-au-err="condType"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fs-7" for="auCondPriority">@T("الأولوية", "Priority")</label>
+                            <select id="auCondPriority" name="CondPriority" class="form-select form-select-solid" data-au-select data-allow-clear="true" data-placeholder="@T("أي أولوية", "Any priority")">
+                                <option></option>
+                                @foreach (var p in TaskAutomationService.Priorities) { <option value="@p">@Pr(p)</option> }
+                            </select>
+                            <div class="au-err" data-au-err="condPriority"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fs-7" for="auCondTeam">@T("الفريق", "Team")</label>
+                            <select id="auCondTeam" name="CondTeamId" class="form-select form-select-solid" data-au-select data-allow-clear="true" data-placeholder="@T("أي فريق", "Any team")">
+                                <option></option>
+                                @foreach (var o in opt.Teams) { <option value="@o.Value">@(isAr ? o.Ar : o.En)</option> }
+                            </select>
+                            <div class="au-err" data-au-err="condTeam"></div>
+                        </div>
+                    </div>
+
+                    <div class="separator my-5"></div>
+                    <div class="au-step mb-1">3 · @T("فنفّذ (إجراء واحد على الأقل)", "Then (at least one action)")</div>
+                    <div class="au-err mb-2" data-au-err="actions"></div>
+                    <div class="row g-4">
+                        <div class="col-md-4">
+                            <label class="form-label fs-7" for="auActStatus">@T("اجعل الحالة", "Set the status")</label>
+                            <select id="auActStatus" name="ActStatus" class="form-select form-select-solid" data-au-select data-allow-clear="true" data-placeholder="@T("بلا تغيير", "No change")">
+                                <option></option>
+                                @foreach (var s in TaskAutomationService.Statuses) { <option value="@s">@St(s)</option> }
+                            </select>
+                            <div class="au-err" data-au-err="actStatus"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fs-7" for="auActPriority">@T("اجعل الأولوية", "Set the priority")</label>
+                            <select id="auActPriority" name="ActPriority" class="form-select form-select-solid" data-au-select data-allow-clear="true" data-placeholder="@T("بلا تغيير", "No change")">
+                                <option></option>
+                                @foreach (var p in TaskAutomationService.Priorities) { <option value="@p">@Pr(p)</option> }
+                            </select>
+                            <div class="au-err" data-au-err="actPriority"></div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fs-7" for="auActDue">@T("الموعد بعد (أيام عمل)", "Due in (working days)")</label>
+                            <input type="text" id="auActDue" name="ActDueWorkingDays" inputmode="numeric" maxlength="3" dir="ltr" class="form-control form-control-solid" placeholder="@T("بلا تغيير", "No change")" />
+                            <div class="au-err" data-au-err="actDue"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fs-7" for="auActAssignee">@T("أسندها إلى", "Assign it to")</label>
+                            <select id="auActAssignee" name="ActAssigneeEmployeeId" class="form-select form-select-solid" data-au-select data-allow-clear="true" data-au-person data-placeholder="@T("بلا تغيير", "No change")">
+                                <option></option>
+                                @foreach (var o in opt.Employees) { <option value="@o.Value">@(isAr ? o.Ar : o.En)</option> }
+                            </select>
+                            <div class="au-err" data-au-err="actAssignee"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fs-7" for="auActNotify">@T("نبّه", "Notify")</label>
+                            <select id="auActNotify" name="ActNotifyEmployeeId" class="form-select form-select-solid" data-au-select data-allow-clear="true" data-au-person data-placeholder="@T("لا أحد", "Nobody")">
+                                <option></option>
+                                @foreach (var o in opt.Employees) { <option value="@o.Value">@(isAr ? o.Ar : o.En)</option> }
+                            </select>
+                            <div class="au-err" data-au-err="actNotify"></div>
+                        </div>
+                    </div>
+                    <div class="text-muted fs-7 mt-2">@T("تُحسب أيام العمل بتقويم «أوقات الدوام والعطلات»؛ 0 تعني اليوم (أو أول يوم عمل بعده).", "Working days follow the «Working hours & holidays» calendar; 0 means today (or the next working day).")</div>
+
+                    <div class="separator my-5"></div>
+                    <div class="form-check form-switch form-check-custom form-check-solid">
+                        <input class="form-check-input" type="checkbox" id="auActive" />
+                        <label class="form-check-label fw-semibold text-gray-800" for="auActive">@T("القاعدة تعمل", "The rule is on")</label>
+                    </div>
+                    <div class="bg-light-primary rounded p-4 mt-5 fs-7 au-sentence" id="auPreview"></div>
+                    <div class="au-err" data-au-err="form"></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T("إلغاء", "Cancel")</button><button type="submit" class="btn btn-primary">@T("حفظ", "Save")</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        var AR = document.documentElement.lang === 'ar' || (document.documentElement.getAttribute('dir') || '') === 'rtl';
+        function L(a, e) { return AR ? a : e; }
+        var $ = window.jQuery;
+        var form = document.getElementById('auForm'), modalEl = document.getElementById('auModal');
+        var modal = window.bootstrap ? bootstrap.Modal.getOrCreateInstance(modalEl) : null;
+        var F = function (id) { return document.getElementById(id); };
+        var fieldOf = { nameAr: 'auNameAr', nameEn: 'auNameEn', trigger: 'auTrigger', condStatus: 'auCondStatus', condType: 'auCondType', condPriority: 'auCondPriority', condTeam: 'auCondTeam', actStatus: 'auActStatus', actPriority: 'auActPriority', actDue: 'auActDue', actAssignee: 'auActAssignee', actNotify: 'auActNotify' };
+
+        if ($ && $.fn.select2) {
+            $('[data-au-select]').each(function () {
+                $(this).select2({ dropdownParent: $(modalEl), placeholder: this.dataset.placeholder, allowClear: this.dataset.allowClear === 'true', width: '100%', minimumResultsForSearch: this.hasAttribute('data-au-person') || this.id === 'auCondType' || this.id === 'auCondTeam' ? 0 : Infinity });
+            }).on('change', function () { clear(); sync(); });
+        }
+        function val(id) { return F(id).value || ''; }
+        function set(id, v) { F(id).value = v == null ? '' : String(v); if ($ && $.fn.select2 && F(id).tagName === 'SELECT') $(F(id)).trigger('change.select2'); }
+        function text(id) { var s = F(id); return s.tagName === 'SELECT' ? (s.selectedIndex > 0 ? s.options[s.selectedIndex].text : '') : s.value.trim(); }
+        function clear() { form.querySelectorAll('[data-au-err]').forEach(function (d) { d.textContent = ''; }); form.querySelectorAll('.is-invalid').forEach(function (c) { c.classList.remove('is-invalid'); }); }
+        function show(errs) {
+            Object.keys(errs || {}).forEach(function (k) {
+                var d = form.querySelector('[data-au-err="' + k + '"]') || form.querySelector('[data-au-err="form"]'); d.textContent = errs[k];
+                var c = fieldOf[k]; if (c) { F(c).classList.add('is-invalid'); var s2 = F(c).nextElementSibling; if (s2 && s2.classList.contains('select2')) s2.querySelector('.select2-selection') && s2.querySelector('.select2-selection').classList.add('is-invalid'); }
+            });
+        }
+        // The rule in one plain sentence, rebuilt on every change: the manager reads what will happen before saving.
+        function sentence() {
+            var when = text('auTrigger') || L('(اختر متى)', '(choose when)');
+            if (val('auTrigger') === 'StatusChanged' && val('auCondStatus')) when += ' ' + L('إلى «', 'to «') + text('auCondStatus') + '»';
+            var c = [];
+            if (val('auCondType')) c.push(L('نوعها «', 'its type is «') + text('auCondType') + '»');
+            if (val('auCondPriority')) c.push(L('أولويتها ', 'its priority is ') + text('auCondPriority'));
+            if (val('auCondTeam')) c.push(L('فريقها «', 'its team is «') + text('auCondTeam') + '»');
+            var a = [];
+            if (val('auActStatus')) a.push(L('اجعل حالتها ', 'set its status to ') + text('auActStatus'));
+            if (val('auActPriority')) a.push(L('اجعل أولويتها ', 'set its priority to ') + text('auActPriority'));
+            if (val('auActAssignee')) a.push(L('أسندها إلى ', 'assign it to ') + text('auActAssignee'));
+            var d = F('auActDue').value.trim();
+            if (d !== '') a.push(d === '0' ? L('اجعل موعدها اليوم', 'make it due today') : L('اجعل موعدها بعد ' + d + ' من أيام العمل', 'make it due in ' + d + ' working day(s)'));
+            if (val('auActNotify')) a.push(L('نبّه ', 'notify ') + text('auActNotify'));
+            return '<b>' + esc(when) + '</b>' + (c.length ? L('، وإذا ', ', and if ') + '<b>' + esc(c.join(L(' و', ' and '))) + '</b>' : '') +
+                L('، عندها: ', ', then ') + '<b>' + esc(a.length ? a.join(L('، ثم ', ', then ')) : L('(اختر إجراءً)', '(choose an action)')) + '</b>.';
+        }
+        function esc(s) { var d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+        function sync() {
+            var sc = val('auTrigger') === 'StatusChanged';
+            F('auCondStatusWrap').style.visibility = sc ? 'visible' : 'hidden';
+            if (!sc && val('auCondStatus')) set('auCondStatus', '');
+            F('auPreview').innerHTML = sentence();
+        }
+        function open(r) {
+            clear();
+            r = r || {};
+            F('auTitle').textContent = r.id ? L('تعديل القاعدة', 'Edit the rule') : L('قاعدة جديدة', 'New rule');
+            F('auId').value = r.id || '';
+            F('auNameAr').value = r.nameAr || ''; F('auNameEn').value = r.nameEn || '';
+            set('auTrigger', r.triggerEvent || ''); set('auCondStatus', r.condStatus); set('auCondType', r.condTaskTypeCode);
+            set('auCondPriority', r.condPriority); set('auCondTeam', r.condTeamId); set('auActStatus', r.actStatus);
+            set('auActPriority', r.actPriority); set('auActAssignee', r.actAssigneeEmployeeId); set('auActNotify', r.actNotifyEmployeeId);
+            F('auActDue').value = r.actDueWorkingDays == null ? '' : r.actDueWorkingDays;
+            F('auActive').checked = r.id ? !!r.isActive : true;
+            sync();
+            modal && modal.show();
+        }
+        F('auNew').addEventListener('click', function () { open(null); });
+        document.querySelectorAll('[data-au-edit]').forEach(function (b) { b.addEventListener('click', function () { open(JSON.parse(b.getAttribute('data-au-edit'))); }); });
+        form.querySelectorAll('input[type=text]').forEach(function (c) { c.addEventListener('input', function () { clear(); sync(); }); });
+        if (!($ && $.fn.select2)) form.querySelectorAll('select').forEach(function (s) { s.addEventListener('change', function () { clear(); sync(); }); });
+
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault(); clear();
+            var local = {};
+            if (!F('auNameAr').value.trim()) local.nameAr = L('اكتب اسم القاعدة.', "Write the rule's name.");
+            if (!val('auTrigger')) local.trigger = L('اختر متى تعمل القاعدة.', 'Choose when the rule runs.');
+            var d = F('auActDue').value.trim();
+            if (d !== '' && (!/^\d+$/.test(d) || +d > 365)) local.actDue = L('عدد أيام العمل من 0 إلى 365، أو اتركه فارغًا.', 'Working days from 0 to 365, or leave it empty.');
+            if (!val('auActStatus') && !val('auActPriority') && !val('auActAssignee') && d === '' && !val('auActNotify')) local.actions = L('اختر إجراءً واحدًا على الأقل.', 'Choose at least one action.');
+            if (val('auTrigger') === 'StatusChanged' && val('auCondStatus') && val('auCondStatus') === val('auActStatus')) local.actStatus = L('الحالة المطلوبة هي نفسها التي تُشغّل القاعدة.', 'The status to set is the one that starts the rule.');
+            if (Object.keys(local).length) { show(local); return; }
+            var name = F('auNameAr').value.trim();
+            var on = F('auActive').checked;
+            CB.confirmSave({
+                title: L('حفظ القاعدة «' + name + '»؟', 'Save the rule «' + name + '»?'),
+                html: '<div class="au-sentence fs-6">' + sentence() + '</div><div class="text-muted fs-7 mt-3">' + (on ? L('تعمل القاعدة فور الحفظ على ما يحدث للمهام من الآن، لا على ما مضى.', 'The rule works from the moment it is saved, on what happens to tasks from now on, not on the past.') : L('تُحفظ القاعدة متوقفة؛ لا تعمل حتى تشغّلها.', 'The rule is saved switched off; it does nothing until you turn it on.')) + '</div>',
+                confirmText: L('حفظ', 'Save')
+            }).then(function (ok) {
+                if (!ok) return;
+                var fd = new FormData(form);
+                fd.set('IsActive', on ? 'true' : 'false');
+                fetch('@Url.Action("SaveAutomation", "Tasks")', { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (res) {
+                        if (!res.ok) { show(res.errors); return; }
+                        CB.toast.success(L('حُفظت القاعدة.', 'The rule was saved.'));
+                        setTimeout(function () { location.reload(); }, 600);
+                    })
+                    .catch(function () { show({ form: L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.') }); });
+            });
+        });
+
+        document.querySelectorAll('[data-au-del]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                var name = b.dataset.name;
+                CB.confirmSave({
+                    title: L('حذف القاعدة «' + name + '»؟', 'Delete the rule «' + name + '»?'),
+                    text: L('تتوقف القاعدة فورًا ولا تعمل بعد الآن. يبقى سجل ما فعلته من قبل كما هو.', 'The rule stops at once and never runs again. The log of what it did stays as it is.'),
+                    confirmText: L('حذف', 'Delete')
+                }).then(function (ok) {
+                    if (!ok) return;
+                    var fd = new FormData(); fd.set('id', b.dataset.auDel);
+                    fd.set('__RequestVerificationToken', form.querySelector('input[name="__RequestVerificationToken"]').value);
+                    fetch('@Url.Action("DeleteAutomation", "Tasks")', { method: 'POST', body: fd, credentials: 'same-origin' })
+                        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                        .then(function (res) { if (res.ok) { CB.toast.success(L('حُذفت القاعدة.', 'The rule was deleted.')); setTimeout(function () { location.reload(); }, 600); } else { location.reload(); } })
+                        .catch(function () { location.reload(); });
+                });
+            });
+        });
+    })();
+</script>
+}

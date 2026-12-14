@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 
 import 'api_service.dart';
 import 'mail_api.dart' show mailTime;
+import 'tasks_offline.dart';
 
 /// المهام — /api/tasks (owner, 2026-12-12: «موافق» to the prototype pages tasks · tasks-queue · tasks-follow · task ·
 /// task-new, then «كمل بدون توقف»). The same tasks and the same rules as the browser: every action is asked of the
@@ -11,22 +12,94 @@ class TasksApi {
   static final TasksApi instance = TasksApi._();
   Dio get _dio => ApiService.instance.http;
 
-  Future<Map<String, dynamic>?> summary() async {
-    try { return (await _dio.get('/api/tasks/summary')).data as Map<String, dynamic>; } on DioException { return null; }
+  // Every read keeps its copy on the phone with the server's time of it; with no connection the copy answers
+  // (tasks_offline.dart, the approved prototype pages tasks-offline · task-offline · tasks-sync).
+  OfflineTasks get _off => OfflineTasks.I;
+
+  Future<Response> _get(String path, {Map<String, dynamic>? query}) async {
+    final r = await _dio.get(path, queryParameters: query);
+    _off.cameOnline();
+    return r;
   }
 
-  /// tab: mine · queue · follow
+  Future<Map<String, dynamic>?> summary() async {
+    try {
+      final r = await _get('/api/tasks/summary');
+      await _off.keep('summary', r.data, OfflineTasks.serverTime(r));
+      return r.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      if (!OfflineTasks.isOffline(e)) return null;
+      _off.wentOffline();
+      return ((await _off.copy('summary'))?.value as Map?)?.cast<String, dynamic>();
+    }
+  }
+
+  /// When the server last sent this list (null when never), for «آخر تحديث من الخادم».
+  Future<DateTime?> listTime(String tab) async => (await _off.copy('list.$tab'))?.serverAt;
+
+  /// tab: mine · queue · follow. With no connection: the saved list, searched on the phone.
   Future<List<TaskRow>> list(String tab, {String? q}) async {
-    final d = (await _dio.get('/api/tasks/list', queryParameters: {'tab': tab, if (q != null && q.isNotEmpty) 'q': q})).data;
-    return (d as List).map((e) => TaskRow.fromJson(e as Map<String, dynamic>)).toList();
+    try {
+      final r = await _get('/api/tasks/list', query: {'tab': tab, if (q != null && q.isNotEmpty) 'q': q});
+      if (q == null || q.isEmpty) await _off.keep('list.$tab', r.data, OfflineTasks.serverTime(r));
+      return (r.data as List).map((e) => TaskRow.fromJson(e as Map<String, dynamic>)).toList();
+    } on DioException catch (e) {
+      if (!OfflineTasks.isOffline(e)) rethrow;
+      _off.wentOffline();
+      final c = await _off.copy('list.$tab');
+      if (c == null) rethrow;
+      final term = (q ?? '').trim().toLowerCase();
+      return (c.value as List).map((e) => TaskRow.fromJson((e as Map).cast<String, dynamic>()))
+          .where((t) => term.isEmpty || t.title.toLowerCase().contains(term)).toList();
+    }
   }
 
   Future<Map<String, dynamic>?> task(int id) async {
-    try { return (await _dio.get('/api/tasks/$id')).data as Map<String, dynamic>; } on DioException { return null; }
+    try {
+      final r = await _get('/api/tasks/$id');
+      await _off.keep('task.$id', r.data, OfflineTasks.serverTime(r));
+      return r.data as Map<String, dynamic>;
+    } on DioException catch (e) {
+      if (!OfflineTasks.isOffline(e)) return null;
+      _off.wentOffline();
+      return ((await _off.copy('task.$id'))?.value as Map?)?.cast<String, dynamic>();
+    }
   }
 
+  /// When the server last sent this task (null when the phone never opened it).
+  Future<DateTime?> taskTime(int id) => _off.baseOf(id);
+
   Future<List<Map<String, dynamic>>> comments(int id) async {
-    try { return ((await _dio.get('/api/tasks/$id/comments')).data as List).cast<Map<String, dynamic>>(); } on DioException { return const []; }
+    try {
+      final r = await _get('/api/tasks/$id/comments');
+      await _off.keep('comments.$id', r.data, OfflineTasks.serverTime(r));
+      return (r.data as List).cast<Map<String, dynamic>>();
+    } on DioException catch (e) {
+      if (!OfflineTasks.isOffline(e)) return const [];
+      _off.wentOffline();
+      return (((await _off.copy('comments.$id'))?.value as List?) ?? const []).map((x) => (x as Map).cast<String, dynamic>()).toList();
+    }
+  }
+
+  /// Keeps my open tasks readable offline: opens (quietly, one by one) those whose saved copy is missing or older
+  /// than 15 minutes, at most 20 per pass.
+  bool _warming = false;
+  Future<void> warm(List<TaskRow> rows) async {
+    if (_warming) return;
+    _warming = true;
+    try {
+      var n = 0;
+      for (final t in rows.where((r) => !r.done)) {
+        if (n >= 20 || !_off.online) break;
+        final at = await _off.baseOf(t.id);
+        if (at != null && DateTime.now().toUtc().difference(at).inMinutes < 15) continue;
+        n++;
+        if (await task(t.id) == null) break;
+        await comments(t.id);
+      }
+    } finally {
+      _warming = false;
+    }
   }
 
   Future<List<Map<String, dynamic>>> people(String q) async {
@@ -42,6 +115,7 @@ class TasksApi {
     try {
       return (await _dio.post(path, data: FormData.fromMap(form))).data as Map<String, dynamic>;
     } on DioException catch (e) {
+      if (OfflineTasks.isOffline(e)) { _off.wentOffline(); return {'ok': false, 'offline': true}; }
       final d = e.response?.data;
       return d is Map<String, dynamic> ? d : {'ok': false};
     }

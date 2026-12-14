@@ -25,6 +25,13 @@ namespace CrossBuy.Models.Context.Tasks
 		public int? ManualTargetMinutes { get; set; }
 		// Slice 006: the least skill level (TaskSkillLevels) this type's tasks need when a team routes by skill. Null = any.
 		public byte? MinSkillLevel { get; set; }
+		// Slice 009 (§10.15): may a person ask for this kind of work through the request form? Internal = any employee who
+		// uses Tasks; Portal = a customer through the client portal as well. Both off = the type is only raised by rules.
+		public bool IsRequestable { get; set; }
+		public bool IsPortalRequestable { get; set; }
+		// The line shown under the type on the request form («اكتب رقم الجهاز ومكانه»).
+		public string? RequestHintAr { get; set; }
+		public string? RequestHintEn { get; set; }
 		public bool IsActive { get; set; } = true;
 		public DateTime CreatedAt { get; set; }
 	}
@@ -213,9 +220,91 @@ namespace CrossBuy.Models.Context.Tasks
 		public DateTime CreatedAt { get; set; }
 	}
 
+	/// Slice 007: one employee's named filter set on the task list («مهامي العاجلة هذا الأسبوع»). Personal: only its
+	/// owner sees, applies or removes it. At most one per owner is the DEFAULT, opened when the list is opened bare.
+	public class TaskSavedView
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int EmployeeId { get; set; }
+		public string Name { get; set; } = "";
+		public string Scope { get; set; } = "mine";   // mine | all — which list it belongs to
+		public string? ViewKey { get; set; }           // all | urgent | overdue | inprogress | done
+		public string? Q { get; set; }
+		public int? AssigneeId { get; set; }
+		public string? Status { get; set; }
+		public string? Priority { get; set; }
+		public string? Sort { get; set; }
+		public bool IsDefault { get; set; }
+		public DateTime CreatedAt { get; set; }
+		public DateTime? DeletedAt { get; set; }
+	}
+
+	/// Slice 008: a company's WORKING TIME for task deadlines and escalation (§10.14). Only the HOURS and the zone live
+	/// here; the weekly rest days come from the company's HR rule pack (HrRules.Weekend) and the holidays from
+	/// OfficialHolidays — read, never copied. No row, or IsEnabled = false, = plain calendar time (the behaviour before).
+	public class TaskWorkCalendarSetting
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public bool IsEnabled { get; set; }
+		public TimeSpan DayStart { get; set; } = new(8, 0, 0);
+		public TimeSpan DayEnd { get; set; } = new(16, 0, 0);
+		public string TimeZoneId { get; set; } = "Arab Standard Time";
+		public int? UpdatedByEmployeeId { get; set; }
+		public DateTime? UpdatedAt { get; set; }
+		public DateTime CreatedAt { get; set; }
+	}
+
+	/// Slice 009 (§10.15): one request made through the request form. The request is the SOURCE of the task it raised
+	/// (TaskItems.EntityType = "TaskRequest"), so the requester and the channel are kept even after the task is reassigned.
+	/// Internal: RequesterEmployeeId is set. Portal: CustomerId + PortalUserId are set, and the customer reads the
+	/// request's progress through this row, never the task itself.
+	public class TaskRequest
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public string TaskTypeCode { get; set; } = "";
+		public string Channel { get; set; } = TaskRequestChannels.Internal;
+		public string Subject { get; set; } = "";
+		public string? Details { get; set; }
+		public int? RequesterEmployeeId { get; set; }
+		public int? CustomerId { get; set; }
+		public int? PortalUserId { get; set; }
+		public int? TaskId { get; set; }
+		public DateTime CreatedAt { get; set; }
+	}
+
+	public static class TaskRequestChannels
+	{
+		public const string Internal = "Internal", Portal = "Portal";
+	}
+
 	public static class TaskRecurrenceFrequencies
 	{
 		public const string Daily = "Daily", Weekly = "Weekly", Monthly = "Monthly";
 		public static bool IsKnown(string? f) => f is Daily or Weekly or Monthly;
+	}
+
+	/// Slice 012: one action the phone queued while it had no connection (§10.21). Written BEFORE the action runs; the
+	/// unique (CompanyId, EmployeeId, ClientActionId) refuses a second copy, so an action sent twice is done once.
+	[Microsoft.EntityFrameworkCore.Index(nameof(CompanyId), nameof(EmployeeId), nameof(ClientActionId), IsUnique = true, Name = "UX_TaskSyncReceipts_Action")]
+	public class TaskSyncReceipt
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int EmployeeId { get; set; }
+		public Guid ClientActionId { get; set; }
+		public string Kind { get; set; } = "";
+		public int? TaskId { get; set; }
+		public string Outcome { get; set; } = TaskSyncOutcomes.Pending;   // Pending | Done | Failed
+		public long? ResultId { get; set; }
+		public DateTime? DeviceAt { get; set; }                         // when it happened on the phone (UTC, clamped)
+		public DateTime CreatedAt { get; set; }
+	}
+
+	public static class TaskSyncOutcomes
+	{
+		public const string Pending = "Pending", Done = "Done", Failed = "Failed";
 	}
 }

@@ -38,6 +38,13 @@ namespace CrossBuy.Models.Communication
                 {
                     MaximumVisibility = CommVisibility.Public,
                     ExternalPolicyReference = "CommExternalAccessPolicy.Quotation"
+                },
+                // Tasks hub §10.20: a customer's portal request carries one Public conversation with its customer.
+                // The external authority is CommExternalAccessPolicy's TaskRequest arm (customer from the request row).
+                ["TaskRequest"] = new()
+                {
+                    MaximumVisibility = CommVisibility.Public,
+                    ExternalPolicyReference = "CommExternalAccessPolicy.TaskRequest"
                 }
             };
 
@@ -55,7 +62,7 @@ namespace CrossBuy.Models.Communication
 
         // Backend registrations, not configuration: a string in appsettings cannot invent an external authority.
         private readonly Dictionary<string, string> _externalPolicyReferences = new(StringComparer.Ordinal)
-        { ["Quotation"] = "CommExternalAccessPolicy.Quotation" };
+        { ["Quotation"] = "CommExternalAccessPolicy.Quotation", ["TaskRequest"] = "CommExternalAccessPolicy.TaskRequest" };   // TaskRequest: Tasks hub §10.20
 
         public CommunicationPlatformOptions RegisterExternalPolicy(string entityCode, string reference)
         {

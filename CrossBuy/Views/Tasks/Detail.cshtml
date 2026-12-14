@@ -400,6 +400,31 @@
 
                 EVERY ROW IS ONE LINK. A task linked twice in one conversation is two rows with two
                 LinkIds, because each was a separate act and each unlinks on its own.  *@
+            @*  THE CUSTOMER CONVERSATION (Tasks hub §10.20). Shown only for a task raised by a customer's portal
+                request. It is NOT this task's discussion: it is a separate Public thread on the REQUEST, the only
+                one the customer can read, so an internal comment can never reach them through it. Every message
+                asks first (CB.confirmSave) and names who will read it.  *@
+            <div class="card card-flush mb-5 d-none" id="cbCustCard">
+                <div class="card-header py-4">
+                    <h3 class="card-title fw-bold text-gray-900 d-flex flex-column align-items-start">
+                        <span>@T("المحادثة مع العميل", "Conversation with the customer")</span>
+                        <span class="fs-8 text-muted fw-semibold mt-1" id="cbCustWho" dir="auto"></span>
+                    </h3>
+                    <div class="card-toolbar"><span class="badge badge-light-primary fs-8">@T("يقرؤها العميل", "The customer reads this")</span></div>
+                </div>
+                <div class="card-body pt-0">
+                    <div id="cbCustList" class="d-flex flex-column gap-3 mb-4" style="max-height:360px;overflow:auto"></div>
+                    <div id="cbCustForm" class="d-none">
+                        <textarea id="cbCustBody" class="form-control form-control-solid" rows="3" maxlength="4000" dir="auto"
+                                  placeholder="@T("اكتب للعميل… لا تكتب هنا ما لا يجوز أن يقرأه.", "Write to the customer… do not write anything here they must not read.")"></textarea>
+                        <div class="text-danger fs-7 mt-1 d-none" id="cbCustErr"></div>
+                        <div class="d-flex justify-content-end mt-3">
+                            <button type="button" class="btn btn-sm btn-primary" id="cbCustSend"><i class="ki-outline ki-send fs-5"></i>@T("إرسال للعميل", "Send to the customer")</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="card card-flush mb-5" id="cbTaskMsgCard">
                 <div class="card-header py-4">
                     <h3 class="card-title fw-bold text-gray-900">@T("الرسائل المرتبطة", "Linked messages")</h3>
@@ -1601,6 +1626,72 @@
             .then(function () { cbBusy("cbTimeLogPane", false); });
     };
 })();
+    </script>
+    <script>
+    // §10.20 the customer conversation: loaded once; the card stays hidden for a task that has no portal request.
+    (function () {
+        var card = document.getElementById('cbCustCard'); if (!card) return;
+        var taskId = @(t?.ID ?? 0); if (!taskId) return;
+        var AR = @(isAr ? "true" : "false");
+        function L(a, e) { return AR ? a : e; }
+        function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+        function ini(n) { return String(n || '').trim().split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0); }).join(''); }
+        function when(s) { if (!s) return ''; var d = new Date(s); var p = function (n) { return (n < 10 ? '0' : '') + n; }; return '<bdi>' + d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes()) + '</bdi>'; }
+        var customer = '';
+        function render(res) {
+            customer = res.customer || '';
+            document.getElementById('cbCustWho').textContent = L('العميل: ', 'Customer: ') + customer + ' — ' + L('الطلب: ', 'Request: ') + (res.subject || '');
+            var list = document.getElementById('cbCustList');
+            if (!res.messages.length) {
+                list.innerHTML = '<div class="text-muted fs-7">' + L('لم تُكتب رسالة بعد. أول رسالة تفتح المحادثة ويراها العميل في البوابة.', 'No message yet. The first message opens the conversation, and the customer sees it in the portal.') + '</div>';
+            } else {
+                list.innerHTML = res.messages.map(function (m) {
+                    var av = m.fromCustomer || !m.avatar
+                        ? '<span class="symbol-label fs-8 fw-bold ' + (m.fromCustomer ? 'bg-light-primary text-primary' : 'bg-primary text-white') + '">' + esc(ini(m.author)) + '</span>'
+                        : '<img src="' + esc(m.avatar) + '" alt="" />';
+                    return '<div class="d-flex gap-3' + (m.fromCustomer ? '' : ' flex-row-reverse') + '">' +
+                        '<div class="symbol symbol-30px symbol-circle flex-shrink-0">' + av + '</div>' +
+                        '<div class="rounded p-3 ' + (m.fromCustomer ? 'bg-light' : 'bg-light-primary') + '" style="max-width:80%">' +
+                        '<div class="fs-8 text-muted mb-1"><span class="fw-bold text-gray-700" dir="auto">' + esc(m.author) + '</span>' + (m.fromCustomer ? ' · ' + L('العميل', 'customer') : '') + ' · ' + when(m.at) + '</div>' +
+                        '<div class="fs-7 text-gray-800" style="white-space:pre-wrap;unicode-bidi:plaintext">' + esc(m.body) + '</div></div></div>';
+                }).join('');
+                list.scrollTop = list.scrollHeight;
+            }
+            document.getElementById('cbCustForm').classList.toggle('d-none', !res.canWrite);
+        }
+        function load() {
+            fetch('/Tasks/CustomerConversation?taskId=' + taskId, { credentials: 'same-origin', headers: { 'X-No-Busy': '1' } })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (res) { if (!res || !res.portal) return; card.classList.remove('d-none'); render(res); })
+                .catch(function () { });
+        }
+        var err = document.getElementById('cbCustErr'), box = document.getElementById('cbCustBody');
+        function showErr(m) { err.textContent = m || ''; err.classList.toggle('d-none', !m); box.classList.toggle('is-invalid', !!m); }
+        box.addEventListener('input', function () { showErr(''); });
+        document.getElementById('cbCustSend').addEventListener('click', function () {
+            var text = box.value.trim();
+            if (!text) { showErr(L('اكتب الرسالة.', 'Write the message.')); return; }
+            CB.confirmSave({
+                title: L('إرسال الرسالة إلى العميل؟', 'Send the message to the customer?'),
+                html: '<div class="fs-6 mb-2">' + L('سيقرأ العميل «', 'The customer «') + '<bdi>' + esc(customer) + '</bdi>' + L('» هذه الرسالة في البوابة:', '» will read this message in the portal:') + '</div>' +
+                      '<div class="rounded bg-light p-3 fs-7" style="white-space:pre-wrap;unicode-bidi:plaintext;text-align:start">' + esc(text) + '</div>',
+                confirmText: L('إرسال', 'Send')
+            }).then(function (ok) {
+                if (!ok) return;
+                var fd = new FormData();
+                fd.append('taskId', taskId); fd.append('body', text);
+                var tok = document.querySelector('input[name="__RequestVerificationToken"]'); if (tok) fd.append('__RequestVerificationToken', tok.value);
+                fetch('/Tasks/CustomerMessage', { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (res) {
+                        if (!res.ok) { showErr(res.errors && res.errors.body); return; }
+                        box.value = ''; CB.toast.success(L('أُرسلت الرسالة إلى العميل.', 'The message was sent to the customer.')); load();
+                    })
+                    .catch(function () { showErr(L('تعذّر الإرسال؛ أعد المحاولة.', 'Could not send; try again.')); });
+            });
+        });
+        load();
+    })();
     </script>
 }
 

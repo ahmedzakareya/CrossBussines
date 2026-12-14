@@ -355,6 +355,8 @@ namespace CrossBuy.Tests
                 EntityRegistry.StockBatch,
                 // 2026-12-12, Tasks hub §10.2: a recurring-task definition.
                 EntityRegistry.TaskRecurrence,
+                // 2026-12-13, Tasks hub §10.15: a request made through the request form.
+                EntityRegistry.TaskRequest,
             };
 
             Assert.All(preCrm, c => Assert.Contains(c, codes));

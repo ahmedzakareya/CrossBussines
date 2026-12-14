@@ -833,3 +833,309 @@ Integrations are set aside. The three weaknesses that code can close are now clo
   - Four stages were built for support tickets: استلام الطلب → تشخيص المشكلة → المعالجة / إغلاق التذكرة.
   - Task 29119 was moved to استلام then تشخيص. Its status became InProgress through the status path, and BusinessEvents shows Task.StageChanged, Task.StatusChanged, Task.StageChanged.
   - Screenshots: wk-*.png.
+
+### 10.13 Bulk actions and saved views on the task list (owner 2026-12-13: «موافق», item 4 of the market-gap order 4 → 3 → 2 → 1)
+
+The market review found two list gaps that Asana, ClickUp, Jira and monday.com all cover: changing many tasks at once, and getting a set of filters back in one click.
+
+**Bulk actions** (`BL/TasksHub/TaskBulkService.cs`, `POST /Tasks/BulkUpdate`; no schema):
+- **The bar.** A checkbox column and a select-all on `/Tasks/Index` and `/Tasks/All` open a bar with one action (status | priority | assignee | due date) and its value. The value controls are select2 and flatpickr (no past dates; empty clears the due date).
+- **Confirmation.** CB.confirmSave names the count and the value before anything is sent.
+- **Authorisation.** Every task is authorised on **its own row** with the right the change needs, asked exactly as the row menu and the edit form ask:
+  - status → Complete when finishing, Reopen when leaving Done, Edit otherwise;
+  - assignee → **Reassign** (never the assignee handing their own work on);
+  - priority and due date → Edit.
+- **Status** goes through `TaskService.ChangeStatusAsync`, the one status path. Transitions, holds, start/finish stamps, events and notifications are the same as from the row.
+- **Assignee and due date** record the same events (Task.Reassigned / Task.Assigned / Task.DueDateChanged) and send the same post-commit notifications as the edit form, through the same publisher and notifier. One correlation id spans the whole run.
+- **One task at a time.** Each task commits on its own, so a refused task never rolls back the others.
+- **The answer** counts changed / already-had-that-value / refused, and lists every refused task with its reason **in red under the bar** (never a toast).
+- **Up front.** Nothing selected, more than 200 tasks, an unknown action, or a bad value (unknown status/priority, an employee outside the company, a past or malformed date) changes nothing and names its field.
+- **Priority.** A priority change records no event; this is the same as the single edit form today.
+
+**Saved views** (`BL/TasksHub/TaskSavedViewService.cs`, slice 007 = `deploy/sql/tasks_hub_slice_007.sql`, table `TaskSavedViews`):
+- **Saving.** «حفظ العرض الحالي» names the filters on screen: the tab, search, assignee, status, priority and sort. Saving again under the same name updates that view.
+- **The strip.** Saved views show as chips above the list. Each chip's menu offers «اجعله الافتراضي» and «حذف العرض» (themed confirm). Removal is soft (DeletedAt).
+- **Personal.** Every read and write is pinned to (company, employee); nobody else lists, applies, changes or removes a view. The endpoints ask the Tasks module's Read right (CBA001), which is the right the list itself rests on.
+- **Validation.** A view stores only the list's own parameters, checked against the list's vocabulary. Applying one is an ordinary list URL, so the list's read authorisation still decides the rows: a view never widens what someone may read.
+- **The default.** One default per list (mine / all). Opening the list **bare** (no parameter) redirects to it; any tab or filter link carries parameters and is not redirected.
+- **Limits.** A name is up to 60 characters; an employee keeps up to 30 views.
+
+**Tests:** `CrossBuy.Tests/TasksHubBulkAndViewsTests.cs` (7). They cover:
+- the right per change, and that it is asked per task;
+- refused and other-company tasks untouched while the rest change;
+- the status path and the Done→New refusal;
+- the Reassigned / DueDateChanged events under one correlation, and clearing the due date;
+- field-named refusals that change nothing;
+- views being personal, validated, updated by name and soft-removed;
+- one default per list.
+
+With TaskMutationAuthorization and Stage1DiWiring: 35/35.
+
+**Browser proof** (my own :7193, build .tm140, Arabic, 0 console errors; local lpc:. CrossBuyDB2):
+- Three ZZ-bulk tasks were seeded through `/Tasks/Save`.
+- Select-all → «3 مهمة محددة». Apply with no action → «اختر الإجراء.» in red under the field.
+- Priority → Urgent on 3 after the confirm naming the count.
+- One task → Done. Then all → New: «تغيّرت 0 مهمة، وكانت 2 على القيمة نفسها، ولم تتغيّر 1: #29155 … لا يمكن نقل المهمة من «مكتملة» إلى «جديدة» مباشرة.» in red.
+- Saved view: an empty name was refused under the field. It was then saved as the default; the bare `/Tasks/Index` opened `?q=…&priority=Urgent&sv=1`. Removed through its menu.
+- The DB shows the 3 tasks Urgent, #29155 Done, the events Created/Assigned ×3 + StatusChanged/Completed ×1, and the view row with DeletedAt set.
+- Screenshots: bk-*.png.
+
+**Slice 007:**
+- PARSEONLY clean; dry run on CrossBuyDev twice under a rolled-back transaction (14 columns, 2 indexes, nothing left after).
+- Applied twice each to CrossBuyDB2, CrossBuyDev and CrossBuyCert on lpc:.; PlatformSchemaHistory DB2 ID 2024; sha256 3ec84d07…; registry SQL-55.
+- **LIVE 2026-12-13 10:32** (server-local) on 178.18.250.154, applied by TARGET on the owner's direct word. The hash was re-verified, the file was run twice, and the catalog was checked (14 columns, 2 indexes, trusted CHECK). TaskItems held 725 rows before and after; PlatformSchemaHistory ID 2033. The file is committed alone as 787ba605.
+- **TARGET's review notes**, taken up in slice 008: a DB guard for one default per list (UX_TaskSavedViews_OneDefault), a CreatedAt default, QUOTED_IDENTIFIER set inside the file, and the no-transaction failure mode stated in the header. The service now clears the old default with a tracked save BEFORE writing the new one; an earlier ExecuteUpdate left a stale tracked row that a later save skipped, and a test caught it.
+
+### 10.14 Working hours, weekends and holidays in deadlines and escalation (owner 2026-12-13: «موافق», item 3)
+
+Jira, ServiceNow and Zendesk all count deadlines and SLAs in a **business calendar**. Before this, every task deadline and every escalation here counted plain calendar time. A task due on Thursday was escalated to the manager on Friday, and a generated task could fall due on an Eid holiday.
+
+**One calendar, three sources, none copied** (`BL/TasksHub/TaskWorkCalendar.cs`):
+- **Hours and zone.** The working day's start and end, and the zone they are read in, come from the new table `TaskWorkCalendarSettings` (slice 008). It has one row per company and is edited at `/Tasks/WorkCalendar` (Tasks.Manage).
+- **Weekly rest days.** These come from the company's **HR rule pack** (`HrRules.Weekend`), the same list leave and payroll read. The screen shows them with a link to `/Admin/HrRules`.
+- **Holidays.** These come from **`OfficialHolidays`**, one-off or recurring every year, the same rows the HR holiday screen keeps. The screen lists the coming year's holidays (search + pages) with a link to `/Admin/HolidaysList`.
+- **Off is the old behaviour.** No row, or IsEnabled = false, is plain calendar time: every method returns exactly what the code computed before. A zone that does not resolve on the server also makes the calendar off, so a background sweep never crashes over it.
+
+**Where it applies.** The same rule is used everywhere through one static loader, so no constructor changed:
+
+| Where | Counted in | How |
+|---|---|---|
+| A generated task's deadline from the work-policy offset (`TaskOrchestrationService`) | working days | `AddWorkingDays(occurred, offset)`; a source's **own** date (a VAT deadline, a promised date) is never moved |
+| A recurring task's «due after N days» | working days | new `TaskIntent.DueAfterWorkingDays` (null = the source's own date) |
+| Escalation grace to the manager (`TaskEscalationService`, sweep **and** the screens' state) | working hours | the threshold instant becomes `WorkingHoursBefore(now, GraceHours)`; the eligibility SQL is unchanged |
+| A team queue's wait before hand-out (`TaskQueueSweepService`) | working hours | same, `WorkingHoursBefore(now, WaitHours)` |
+
+**The task form.** The due-date box in the task modal was a browser-native `type="date"`; it is now the theme's flatpickr. When the calendar is on, choosing a rest day shows a hint under the field, for example «هذا اليوم عطلة أسبوعية (الجمعة)؛ أقرب يوم عمل 2026-12-20.» It is a hint, not a refusal. The date inside the sentence is an LTR isolate, or it reads 20-12-2026. The hint is served by `GET /Tasks/WorkDay?date=` (Tasks Read).
+
+**Not changed, on purpose:**
+- the overdue flag itself: a task is late the moment its due passes;
+- the «time left» column;
+- CRM's own ticket SLA stamping (CrmService, another tab's file);
+- dates a source supplies.
+
+**Tests:** `CrossBuy.Tests/TasksHubWorkCalendarTests.cs` (7). They cover:
+- working days skipping the weekend, a one-off holiday and a recurring one in another year;
+- off = plain time;
+- working hours in the company zone across a weekend and a holiday, with `WorkingHoursBefore` as the exact inverse of `WorkingHoursBetween`;
+- the loader reading the HR default weekend and only this company's holidays;
+- bad settings refused under their fields;
+- a recurring task due after 1 day from Thursday landing on Sunday;
+- escalation state Overdue (calendar on) vs EscalationPending (off) for the same task 50 hours late.
+
+The escalation test does **not** swap the global clock `TaskCalendarTime.UtcNow`: a first version did and raced `TaskEscalationRuleTests` running in parallel. It now makes the days around the real "now" holidays.
+
+**Browser proof** (my own :7193, build .tm141, Arabic, 0 console errors; local lpc:. CrossBuyDB2):
+- The screen shows «متوقف», the weekend «السبت، الجمعة» from HR, and 9 holidays in the coming year.
+- End 07:00 before start 08:00 → «نهاية الدوام بعد بدايته في اليوم نفسه.» in red under the field.
+- Switched on 08:00–16:00 Kuwait after a confirm that names the hours, the zone and the effect → «مُفعّل».
+- The task modal on Friday 2026-12-18 shows the hint naming Sunday 2026-12-20.
+- Then switched **off** again on the shared local database; the row reads IsEnabled 0, updated by employee 5.
+- Screenshots: wc-*.png.
+
+**Slice 008:**
+- Adds TaskWorkCalendarSettings, plus UX_TaskSavedViews_OneDefault and DF_TaskSavedViews_CreatedAt from TARGET's review.
+- PARSEONLY clean; dry run on CrossBuyDev twice under a rolled-back transaction.
+- Applied twice each on CrossBuyDB2, CrossBuyDev and CrossBuyCert (lpc:.); PlatformSchemaHistory DB2 ID 2025; sha256 5a1fbbef…; registry SQL-56; committed alone as cfc35373.
+- **LIVE 2026-12-13 11:15** (178.18.250.154, CrossBuyDB2) via TARGET on the owner's direct word; hash re-verified before the run; PlatformSchemaHistory ID 2036. TARGET read every expected object from the catalog (9 columns, 5 defaults, CK trusted, both unique indexes) and proved the re-run created nothing. TaskSavedViews 0 / TaskItems 725 before and after. The feature stays **off** on live until a company's settings row exists.
+
+### 10.15 Request forms: staff and customers ask for work (owner 2026-12-13: «موافق», item 2)
+
+**What.** A manager opens a task type for requests under Tasks → Setup → «أنواع المهام» (`/Tasks/RequestTypes`, Tasks.Manage).
+- **Staff:** any employee who uses Tasks asks for an open type under Tasks → «طلب خدمة» (`/Tasks/RequestService`, module Read).
+- **Customers:** if the type is also opened to customers, a customer asks for it from the client portal → «طلباتي» (`/ClientPortal/Requests`).
+- **The task:** each request is stored in `TaskRequests` and raises ONE task through orchestration (`TaskRequestRule`, key `TaskProjection:Request:{id}:`). So the type's default team queue, skill routing, the deadline policy (working days when §10.14 is on), escalation and productivity all apply. Linked back as (`TaskRequest`, id).
+
+**Rules.**
+- A request may name only an OPEN type. The task goes to the type's team, never to a person the requester picks.
+- Portal open implies internal open: a customer may never ask for what staff cannot.
+- A switched-off type cannot be opened for requests.
+- Internal requester = the task's creator. They pressed the button, so they can read the task and get the completion notice.
+- A portal request has creator 0. The customer reads only their request row (subject, type, date, status, due date), never the internal task. The company and the customer come from the `PortalContext`.
+- Custom fields (§10.11) are asked on the internal form only, validated by the ONE check the task's field card uses (`TaskFieldService.Check`). The portal asks for subject and details only: a company's fields may be internal.
+- Limits: 30 requests a day per employee, 10 per portal login.
+- One transaction for the request, its task and the field values.
+- `EntityRegistry.IsTasksOwnEntity` (recurrence + request) replaces the two separate recurrence exceptions in `TasksAccessService` and the Tasks permission adapter.
+
+**Slice 009 (SQL-58).**
+- Adds `TaskTypes.IsRequestable`, `IsPortalRequestable` (BIT NOT NULL DEFAULT 0, so nothing opens by itself) and `RequestHintAr/En`.
+- Adds the table `TaskRequests`, with `CK_TaskRequests_Channel`, `CK_TaskRequests_Who` and two filtered indexes.
+- PARSEONLY clean; rolled-back dry run on CrossBuyDev; applied twice each on CrossBuyDB2/Dev/Cert (lpc:.), local history ID 2026, sha256 cac0cd42….
+- **LIVE 2026-12-13 13:14** via TARGET on the owner's word («نعم»), live history ID 2040. TARGET checked every object in the catalog and proved the re-run created nothing. TaskItems 725 before and after.
+- **Live has 0 TaskTypes rows**: the request form offers nothing until types exist and a manager opens them. That is a configuration step, like the §10.14 calendar row.
+- TARGET's review: a composite FK from TaskRequests(CompanyId, TaskTypeCode) to TaskTypes(CompanyId, Code) is cheap while the table is empty. Taken for the next slice (010). The service already refuses any type that is not open.
+- **Slice 010 built 2026-12-14** (`tasks_hub_slice_010.sql`, committed alone as 83c6256a, sha256 736009a9…): `FK_TaskRequests_TaskTypes`, NO ACTION, WITH CHECK. It THROWs with no change on an orphan, never NOCHECK. Applied locally (DB2 history 2027, Dev, Cert, trusted). **LIVE 2026-12-14** via TARGET on the owner's word, live history 2043.
+
+**Tests:** `TasksHubRequestTests` (6), plus the rule-key length test and the registry count.
+
+### 10.16 My daily log (owner 2026-12-13: «انا كمستخدم لو محتاج اشوف ال time sheet ال تم خلال اليوم ال هو اصلا اتوماتيك المفروض اقدر»)
+
+**The gap.** The hours report reads `TimesheetEntries` only (timer + manual). The work the system records BY ITSELF had no daily view: tasks raised as done from the operation (`Origin = WorkDone`) and tasks a person finished. Locally, Admin had 8 tasks done on 2026-12-13 and only 6 timesheet entries company-wide.
+
+**What.** Tasks → «سجلّي اليومي» (`/Tasks/DayLog`). One person, one day (the company's working-time zone), in time order:
+- **Auto items:** tasks the person completed that day, each on ONE stated basis:
+  - **Measured:** start → completion inside the day, less hold time (`TaskHoldTime`, the productivity basis).
+  - **Standard:** no start, and the type has a standard time (`TaskTypes.ManualTargetMinutes`, now editable on «أنواع المهام»). Shown as an ESTIMATE.
+  - **None:** listed with its time and «بلا مدة مسجّلة».
+  - Most operation-recorded work carries only the moment it was done. Counting from `CreatedAt` would invent hours, so it is not done.
+- **Timer and manual** entries; a running timer counts up to now.
+- **No double count:** a task with timer/manual time that day counts that time; its automatic duration is shown but not added.
+- **Totals:** Actual = Measured + Timer/manual; the Standard estimate is shown apart and never inside Actual.
+- **Who sees what:** own day for everyone; any employee for Tasks.Manage (the hours-report rule).
+- **On the screen:** search, pages, previous/next day, flatpickr, and the person's photo.
+- **A task started and finished in the same second** shows «أقل من دقيقة» (under a minute). The «counted in the timer» badge appears only when timer time really exists; it was mislabelled before the 2026-12-14 browser proof caught it.
+
+**Tests:** `TasksHubDayLogTests` (3): bases and totals; midnight clipping; another person or day excluded; hold time; running timer; company isolation.
+
+### 10.17 Automation rules — «when → if → then» (market gap #1; owner 2026-12-13 «موافق» to the order 4 → 3 → 2 → 1)
+
+**What the manager builds** (Setup → «قواعد الأتمتة», Tasks.Manage): a rule with a fixed shape:
+- **When:** a task is created, its status changes (optionally to a given status), it is completed, it becomes overdue, or it is assigned (assigned, reassigned, sent to a team, claimed).
+- **If** (optional, all must match): task type, priority, team.
+- **Then** (at least one): set the status; set the priority; assign to a person; due in N working days (the §10.14 calendar, 0 = today or the next working day); notify a person.
+- The screen shows the rule as one plain sentence while it is being written, and the confirm dialog repeats that sentence. Errors appear under each field. The rule list and the run log both have search and pages.
+
+**Why a fixed shape, not JSON:** every value can be checked against the company before saving (type, team and employees exist; statuses and priorities from the tables), and the database enforces the same rules (CHECKs: known trigger, at least one action, a status condition only on «status changes», 0–365 days).
+
+**Where rules run — two entry points, one engine (`TaskAutomationService.RunForEventAsync`):**
+- `TaskAutomationConsumer` is the **fifth outbox consumer** (`BusinessEventConsumers.TaskAutomation`). It takes Task.* events only; every other event returns before any query. It is separate from TaskOrchestration on purpose, because TaskOrchestration never consumes Task.* events. It runs in `WorkerScope.ForCompany`.
+- `TaskOrchestrationConsumer` calls the engine with «Created» for every task it projects. Those tasks raise **no Task.Created event**, because only the manual form does; without this entry point a «when created» rule would miss every operation and request task. The event key is derived from (source event, task), because one source event can create two tasks.
+
+**Actions reuse the existing write paths:**
+- Status, priority, assignee and due date go through `TaskBulkService` (§10.13), so they produce the same events, holds, durations and notifications as the row menu.
+- The notice goes through `TaskNotificationService.TaskAutomationNoticeAsync` (kind `task_automation`, one per rule and event).
+- The rule acts as the system (actor 0), within its own company only.
+
+**Safety:**
+- `TaskAutomationRuns` has UNIQUE (RuleId, EventUid), so a redelivered event acts once.
+- Loop guard: a rule acts on one task at most once per 10 minutes and at most 10 times in total. Beyond that it writes a `LoopGuard` row instead of acting.
+- A rule whose conditions do not match writes no row, so the log shows only what rules did. Outcomes are Applied, Unchanged («already so»), Refused (with the reason) and LoopGuard.
+- Deleting a rule is soft, so the log keeps naming it. Each company can have at most 100 rules.
+
+**Kept apart from «قواعد التوليد التلقائي» (TM-7 TaskAutoRules):** those are fixed switches that create tasks from system state on a timer. These rules act on tasks that already exist. The two do not overlap.
+
+**SQL:** `tasks_hub_slice_011.sql` adds the two new tables and touches no existing table. PARSEONLY is clean. A rolled-back dry run on CrossBuyDev gave 20 + 10 columns, 4 indexes and 8 CHECKs; a rule with no action and a duplicate run were both refused, and nothing was left behind. It is applied twice on CrossBuyDB2, Dev and Cert. **LIVE 2026-12-14** via TARGET on the owner's word, live history 2045 (6 named indexes, 8 CHECKs, 0 rows).
+
+**Tests:** `TasksHubAutomationTests` (5):
+- validation per field, with nothing saved;
+- every action applied through the bulk path (Task.Assigned recorded, the notice delivered), and a non-matching task leaves no row;
+- one event acts once, the loop guard holds inside the window, and the rule acts again after it;
+- inactive, deleted and other-company rules never act;
+- the consumer filters to Task.* events, and the derived key is stable and per task.
+
+**Task.Escalated timeline arm (2026-12-14):** TARGET found 18 TimelineProjection rows for Task.Escalated dead on live at Attempts = 5 («no timeline presentation registered»). The escalation sweep has raised the type since Tasks & Calendar, but it was never listed in `TaskEvents`. Now `TaskEvents.Escalated` exists, with a strict arm in `TimelineEventPresenter` (title «صُعِّدت المهمة»). The test feeds it the real payload. Replaying the 18 Failed rows is a separate decision for the owner.
+
+### 10.18 Workload grid (owner 2026-12-14 «موافق عليهم كلهم رتب وكمل»: the four remaining market gaps)
+
+**Order agreed for the four:** (1) workload grid; (2) dependency arrows on the timeline; (3) task sharing with the customer in the portal; (4) mobile offline, which starts with a PROTOTYPE for the owner's approval before anything is built (standing rule).
+
+**The screen** (Tasks → «ضغط العمل», Tasks.Manage, because other people's load is not public):
+- One row per person, showing photo, online dot, open and overdue counts, load in working days with a bar, and day capacity with its source (roster, or the 480 default).
+- Columns: overdue · the next 10 WORKING days (§10.14 calendar, today included when it is a working day) · later · no date.
+- A cell shows the person's OPEN tasks due then and the estimated minutes left on them. Its shade deepens with load, and it turns red when the minutes due that day pass the person's daily capacity. A due date on a weekend or holiday lands on the next working day shown.
+- Busiest person first. Search by name, team filter (select2), and pages.
+- Clicking a cell lists its tasks (up to 100). Select some, pick a person, and the move runs through `/Tasks/BulkUpdate` (§10.13). Every task is authorised on its own row, refusals are listed with their reason under the field, and CB.confirmSave runs first. No write path of its own.
+
+**Nothing is guessed:** a task's estimate is its own duration baseline (median − elapsed, never below 0, `TaskDurationStats`). A task with no baseline is counted «unestimated». Capacity is `TaskCapacityService` (§5b), reused as is.
+
+**Code:** `TaskWorkloadService` (`Columns` and `Bucket` are pure and tested), `TasksController.Workload.cs` (`Workload`, `WorkloadCell` JSON), and `Views/Tasks/Workload.cshtml`. No SQL.
+
+**Tests:** `TasksHubWorkloadTests` (3):
+- weekend skipping, and a Friday due date landing on Sunday;
+- open-only counting, Done and other companies excluded, unestimated counted, busiest first, cell list scoped to the company;
+- the team filter and search.
+
+### 10.19 Dependency arrows on the timeline (owner 2026-12-14 «موافق عليهم كلهم رتب وكمل», item 2)
+
+**Before:** the timeline (§10.4) drew a hatched bar for a blocked task and named what it waited for in the tooltip. It drew no line from one task to the other, and it never showed a clash.
+
+**What it does now:**
+- Each predecessor → successor edge is drawn as an arrow when **both** bars are on the screen.
+- The arrow leaves the predecessor from its finish side, or its start side for a start-bound kind (SS/SF). It enters the successor at its start, or its finish for FF/SF. In Arabic (RTL) the sides mirror.
+- Arrows are navy. A **clash** is drawn as a red dashed arrow, and a red notice counts the clashes. A clash is a finish-bound edge (FS/FF) whose successor is due before its predecessor plus the lag. Start-bound kinds are never judged, because a bar starts on its creation day, not on a planned start.
+- Hovering an arrow names both tasks.
+- The arrows are an SVG layer redrawn on every vis render (pan, zoom, resize). A bar outside the visible window has no arrow until it scrolls in.
+- Adding or removing an edge stays on the task screen (`DependencyAdd`/`DependencyRemove`, with the cycle check). The timeline remains read-only.
+
+**Security:** `ITaskDependencyService.EdgesAmongAsync(co, ids)` returns only edges whose two ends are among the ids that the authorised read already returned (the same rows the list shows). An arrow can therefore never reveal a task the reader cannot see. It is company-scoped, an unresolved company reads nothing, and it is capped at 500 ids.
+
+**Where:** `TaskDependencyEdge` (record and the pure `Clashes`) and `EdgesAmongAsync` in `BL/TasksCalendar/TaskDependencyService.cs`; one line in `TasksController.Timeline.cs`; the arrow layer in `Views/Tasks/Timeline.cshtml`. No SQL.
+
+**Tests:** `TasksHubTimelineArrowTests` (2):
+- both-ends-shown only, other company excluded, empty/unresolved input reads nothing;
+- the clash rule for all four kinds, with lag and lead.
+
+### 10.20 Sharing a task with the customer (owner 2026-12-14 «موافق عليهم كلهم رتب وكمل», item 3)
+
+**Before:** a customer who asked for work from the portal (§10.15) saw their request's status line and nothing else. They got no word from the team doing the work and had no way to answer a question about it.
+
+**What it does now:**
+- **Staff side.** On the task screen, a task raised by a portal request shows a card «المحادثة مع العميل». It shows the customer's name and the request subject, the messages as chat bubbles (customer vs team, team members with their photos), and a box «إرسال للعميل».
+- **Every message asks first.** CB.confirmSave names the customer and shows the exact text they will read. Errors appear in red under the box.
+- **Customer side.** The customer sees the conversation in the portal's existing «المستجدات» (Updates) list as «طلبك رقم N». They read it and reply on the existing portal conversation screen.
+- **Replies come back.** A customer reply appears on the task card, marked as the customer's.
+- **The card stays hidden** for a task that did not come from the portal.
+
+**No second store.** The conversation is a Communication-platform thread, the same tables as the task's own comments. It is anchored on the **request** (`TaskRequest`), not the task:
+- The task's own thread stays the team's internal discussion, and the customer can never reach it.
+- The request thread is opened at the **Public** ceiling. Every message written from the card is Public.
+- The card lists only Public comments, so it shows exactly what the customer reads. An internal note written into the same thread through the generic API is hidden from both.
+
+**Security (the five external conditions, unchanged and re-proven on every call by `CommPortalService`):**
+- `CommExternalAccessPolicy` gains a `TaskRequest` arm. The customer comes from the request **row**: same company, `Channel = Portal`, `CustomerId = portal.CustomerId`. An internal request never resolves to a customer.
+- The only portal user added to the thread is the requester (`TaskRequests.PortalUserId`). A colleague at the same customer is not a participant.
+- `CommunicationPlatformOptions` registers `TaskRequest` in both halves of the code-only external registration: the privacy policy (Public ceiling) and the backend reference `CommExternalAccessPolicy.TaskRequest`. A configured reference that does not match is refused.
+- `EntityRegistry.TaskRequest.SupportsComments = true`.
+- **`CommPortalService` list read is now per anchor type.** Its own ownership read (`OwnedAnchorIdsAsync` → `OwnedAnchorsAsync`) matched quotation ids only and ignored the type. With a second anchor type, a request id equal to one of the customer's quotation ids would have passed. Each type now has its arm, mirroring the policy. My round-trip test found this: the list came back empty.
+- **`TasksAccessService` answers a request as its task.** A permission question about `(TaskRequest, id)` is resolved to the request's task (company-checked) and follows the task's row rule. Before this change, anyone holding the module-level Tasks answer could open any request's conversation by id.
+- Reading the card requires task Read. Writing to the customer requires task Edit, because the writer speaks for the company. Both are checked in the action bodies (`TasksController.CustomerConversation.cs`).
+
+**Where:**
+- `BL/TasksHub/TaskCustomerConversationService.cs` (`ForTaskAsync` never creates a thread; `PostAsync` opens the thread, adds the requester and writes one Public comment).
+- `TasksController.CustomerConversation.cs` (`CustomerConversation` GET, `CustomerMessage` POST).
+- The card in `Views/Tasks/Detail.cshtml`.
+- One label in `Views/ClientPortal/Updates.cshtml`.
+- No SQL: the Comm tables already exist.
+
+**Tests:**
+- `TasksHubCustomerConversationTests` (7):
+  - the control round trip (team → customer reads → customer replies → team sees it);
+  - another customer, another company and a non-participant colleague see nothing;
+  - a participant row alone never opens another customer's request;
+  - an internal request has no conversation;
+  - an internal note never leaks;
+  - empty and overlong messages are refused before any write;
+  - the production defaults, with a forged reference refused.
+- `TasksHubRequestAccessTests` (1): a request is answered as its task.
+
+### 10.21 Tasks on the phone with no connection (built 2026-12-14)
+
+The owner approved the prototype pages `tasks-offline`, `task-offline` and `tasks-sync` (design-output/executive-prototype) on 2026-12-14 with «yes». The mobile app now keeps working when the network drops, and sends what was done when it returns.
+
+**What works offline:** completing a task or starting work, a comment, the timer, a sub-task (it goes to the parent task's assignee), and a new task for oneself (once, not repeating). **What needs the connection:** assigning to someone else, claiming from the team queue, handing over, pausing, following, and big attachments. Those buttons say so instead of failing.
+
+**On the phone** (`crossbuy_mobile/lib/services/tasks_offline.dart`):
+- Every read keeps its copy: the lists, each opened task and its comments, the summary. The time stored with each copy is the server's own (its `Date` header). My open tasks are kept readable in advance: up to 20 per pass, refreshed after 15 minutes.
+- Each signed-in person has their own queue, keyed by the token's `employeeId`. One person's actions are never sent with another person's token.
+- Every action gets its own id (a v4 UUID). Actions are sent in the order they happened: by hand with «أرسل الآن», and on their own every 20 seconds while something waits.
+- The offline timer runs on the phone's clock and is sent as one period with its real start and end. A period under one minute is dropped.
+
+**On the server** (`POST /api/tasks/sync`, `BL/TasksHub/TaskOfflineSyncService.cs`):
+- **Done once.** A receipt row (`TaskSyncReceipts`, slice 012) is written first, in the same transaction as the action. The unique index (CompanyId, EmployeeId, ClientActionId) refuses a second copy. If an action is sent twice, for example because its answer was lost on the way back, the second copy is answered `duplicate` and nothing runs. A refused action is remembered as Failed, so a resend gets the same answer.
+- **The real time.** A task completed at 09:12 on the phone records `CompletedAt` = 09:12, and a first start records `StartedAt`. The phone's clock is a claim, so the time is bounded: never in the future, never before the phone last read the task, and never more than 7 days old (`Bound`).
+- **Nothing is overwritten without asking.** Suppose someone else changes the task after the phone's last read: reassigns, completes, reopens, cancels, changes the due date, approves a pause, or changes the stage. The action is then not run. It comes back as a `conflict` naming who, what and when. It runs only when the person sends it again with `Force`, through «أضِف … كما هي الآن». The check reads the business events, so it covers every place a task can change. The clock's own events (overdue, escalated) are not conflicts, and neither are the person's own changes.
+- **No second set of rules.** Every action asks `ITasksAccessService` the web's question: Complete, Edit, or Edit plus Create. The work is done by the web's services: TaskService, TaskRelationsService, TimesheetService (new `AddTimedAsync` and `StopAtAsync`) and the communication platform's comments. Being offline is not a way around a permission or a company.
+- At most 50 actions per batch.
+
+**SQL:** `deploy/sql/tasks_hub_slice_012.sql`, sha256 `d0cb4c344c528a3f7ae0a455056e83a318df438d5a78a444ebbcc29b1fb92bf0`.
+- Checked first: PARSEONLY passed, and a rolled-back dry run on CrossBuyDev showed a duplicate refused (2601), an invalid Outcome refused (547), and nothing left behind.
+- Applied to local CrossBuyDB2 on DESKTOP-K8SA5SV. Live waits for TARGET and the owner's word.
+
+**Tests:** `TasksHubOfflineSyncTests` (8):
+- a completion keeps its real time, and a second copy is done once (one `Task.Completed` event);
+- a comment sent twice is added once;
+- someone else's reassignment is a conflict that writes nothing, until Force;
+- my own changes are not a conflict;
+- the phone's clock is bounded;
+- an offline timer logs its real period, and an overlapping one is refused and remembered;
+- a refused permission and another company both write nothing, beside a control that succeeds;
+- an offline-created task is the creator's own, a sub-task lands under its parent, and an empty title is refused.

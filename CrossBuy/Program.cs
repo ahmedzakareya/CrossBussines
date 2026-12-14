@@ -750,6 +750,8 @@ builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskRelationsService, CrossBuy.
 builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskSkillService, CrossBuy.BL.TasksHub.TaskSkillService>();   // Tasks hub §10.10: skill-based routing   // Tasks hub §10.3 sub-tasks + followers
 builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskFieldService, CrossBuy.BL.TasksHub.TaskFieldService>();   // Tasks hub §10.11: custom fields per task type
 builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskStageService, CrossBuy.BL.TasksHub.TaskStageService>();   // Tasks hub §10.12: stages per task type
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskBulkService, CrossBuy.BL.TasksHub.TaskBulkService>();   // Tasks hub §10.13: bulk actions on the task list
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskSavedViewService, CrossBuy.BL.TasksHub.TaskSavedViewService>();   // Tasks hub §10.13: saved task-list views
 // Tasks Hub §9.24: hourly queue sweep (run by TaskEscalationHostedService) — adopt teamless typed tasks, hand out day-old queue tasks.
 builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskQueueSweepService>(sp => new CrossBuy.BL.TasksHub.TaskQueueSweepService(
     sp.GetRequiredService<CrossDbContext>(),
@@ -1458,6 +1460,7 @@ builder.Services.AddScoped<CrossBuy.BL.Platform.IBusinessEventConsumer, CrossBuy
 builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskWorkPolicyResolver, CrossBuy.BL.Platform.Orchestration.TaskWorkPolicyResolver>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationService, CrossBuy.BL.Platform.Orchestration.TaskOrchestrationService>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.IBusinessEventConsumer, CrossBuy.BL.Platform.Orchestration.TaskOrchestrationConsumer>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.IBusinessEventConsumer, CrossBuy.BL.Platform.Orchestration.TaskAutomationConsumer>();   // Tasks hub §10.17: automation rules (Task.* only)
 
 // ---- TAB-6 P0 - THE FIRST BUSINESS ORCHESTRATION RULE ----
 //
@@ -1629,6 +1632,13 @@ builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestration
 builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.PosShiftLeftOpenRule>();   // Tasks hub §9.43
 builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.StockBatchExpiryRule>();   // Tasks hub §9.44
 builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.TaskRecurrenceRule>();   // Tasks hub §10.2
+builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.TaskRequestRule>();   // Tasks hub §10.15: request forms
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskRequestService, CrossBuy.BL.TasksHub.TaskRequestService>();   // Tasks hub §10.15
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskDayLogService, CrossBuy.BL.TasksHub.TaskDayLogService>();   // Tasks hub §10.16: my daily log
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskAutomationService, CrossBuy.BL.TasksHub.TaskAutomationService>();   // Tasks hub §10.17: automation rules
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskWorkloadService, CrossBuy.BL.TasksHub.TaskWorkloadService>();   // Tasks hub §10.18: workload grid
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskCustomerConversationService, CrossBuy.BL.TasksHub.TaskCustomerConversationService>();   // Tasks hub §10.20: the customer conversation on a portal request
+builder.Services.AddScoped<CrossBuy.BL.TasksHub.ITaskOfflineSyncService, CrossBuy.BL.TasksHub.TaskOfflineSyncService>();   // Tasks hub §10.21: the phone's offline actions, each done once
 builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.StockDocumentWorkRule>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.BusinessDocumentWorkRule>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Orchestration.ITaskOrchestrationRule, CrossBuy.BL.Platform.Orchestration.PosShiftWorkRule>();

@@ -168,9 +168,17 @@ _ => TaskProjectionResult.Ignored("no action"),
             // date wins; otherwise the configured offset from when the fact occurred; and None is a
             // real answer — work with no deadline never becomes overdue and never escalates, which is
             // a decision somebody makes rather than an omission.
-            DateTime? due = policy.DueDate == DueDatePolicy.None
-                ? null
-                : intent.SourceDueDate ?? envelope.OccurredAt.Date.AddDays(policy.DueOffsetDays);
+            //
+            // §10.14: the policy OFFSET (and a rule's «N days after») is counted in WORKING days of the company's
+            // calendar; a source's own date is never moved. Calendar off = plain days, the behaviour before.
+            DateTime? due = null;
+            if (policy.DueDate != DueDatePolicy.None)
+            {
+                var cal = await TasksHub.TaskWorkCalendar.LoadAsync(_db, companyId, ct);
+                due = intent.SourceDueDate is DateTime src
+                    ? (intent.DueAfterWorkingDays is int n ? cal.AddWorkingDays(src, n) : src)
+                    : cal.AddWorkingDays(envelope.OccurredAt.Date, policy.DueOffsetDays);
+            }
 
             var now = _clock.GetUtcNow().UtcDateTime;
 

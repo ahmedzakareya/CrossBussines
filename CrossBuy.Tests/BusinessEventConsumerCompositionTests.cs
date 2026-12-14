@@ -34,6 +34,9 @@ namespace CrossBuy.Tests
 			// required to appear as a registration in Program.cs.
 			(BusinessEventConsumers.TaskOrchestration,
 				typeof(CrossBuy.BL.Platform.Orchestration.TaskOrchestrationConsumer)),
+			// Tasks hub §10.17 - the fifth: automation rules, Task.* events only.
+			(BusinessEventConsumers.TaskAutomation,
+				typeof(CrossBuy.BL.Platform.Orchestration.TaskAutomationConsumer)),
 		};
 
 		[Fact]

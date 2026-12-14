@@ -34,7 +34,7 @@ namespace CrossBuy.Tests
 				{ new AssetWorkRule(), new MaintenanceDueCloseRule(), new MaintenanceDueOpenRule(), new KitchenShortageRule(), new KitchenWasteReviewRule(),
 				  new WorkOrderProductionCloseRule(), new WorkOrderProductionOpenRule(),
 				  new LabResultWorkRule(), new LabVerifyWorkRule(), new RadScanWorkRule(), new RadReportWorkRule(),
-				  new HospitalAdmitWorkRule(), new HospitalDischargeWorkRule(), new HospitalDischargeSummaryWorkRule(), new HospitalPreauthRule(), new OrderFollowUpRule(), new CrmDiscountApprovalRule(), new HospitalClaimBatchRule(), new DeliveryInvoicingRule(), new CrmDealPastCloseRule(), new VatReturnRule(), new PosSyncConflictRule(), new PeriodCloseRule(), new CrmLeadFirstContactRule(), new CrmConversationReplyRule(), new PosShiftLeftOpenRule(), new StockBatchExpiryRule(), new TaskRecurrenceRule() });
+				  new HospitalAdmitWorkRule(), new HospitalDischargeWorkRule(), new HospitalDischargeSummaryWorkRule(), new HospitalPreauthRule(), new OrderFollowUpRule(), new CrmDiscountApprovalRule(), new HospitalClaimBatchRule(), new DeliveryInvoicingRule(), new CrmDealPastCloseRule(), new VatReturnRule(), new PosSyncConflictRule(), new PeriodCloseRule(), new CrmLeadFirstContactRule(), new CrmConversationReplyRule(), new PosShiftLeftOpenRule(), new StockBatchExpiryRule(), new TaskRecurrenceRule(), new TaskRequestRule() });
 			var who = f.AddEmployee(Co, "keylen");
 			string asset = EntityRegistry.FixedAsset, order = EntityRegistry.PosOrder;
 			await f.Orchestration.ProjectAsync(Event(FixedAssetEvents.Acquired, asset, Max, """{"assetNo":"FA-2026-99999","amount":1}""", who.ID));
@@ -86,9 +86,10 @@ namespace CrossBuy.Tests
 			await f.Orchestration.ProjectAsync(Event(StockBatchExpiryFacts.Expiring, EntityRegistry.StockBatch, Max, """{"warehouseId":2147483647,"item":"x","batchNo":"x","expiry":"2099-12-31T00:00:00","keeperEmployeeId":0}""", null));
 
 			await f.Orchestration.ProjectAsync(Event(TaskRecurrenceFacts.Due, EntityRegistry.TaskRecurrence, Max, """{"day":"2099-12-31T00:00:00","title":"x","assigneeEmployeeId":0,"dueAfterDays":0}""", null));
+			await f.Orchestration.ProjectAsync(Event(TaskRequestFacts.Submitted, EntityRegistry.TaskRequest, Max, """{"subject":"x","taskTypeCode":"Requests.ItSupport","channel":"Portal"}""", null));
 
 			var keys = f.Ledger(Co).Select(l => l.RuleKey).ToList();
-			Assert.Equal(31, keys.Count);
+			Assert.Equal(32, keys.Count);
 			Assert.All(keys, k => Assert.True(k.Length <= RuleKeyMax, $"{k.Length} chars: {k}"));
 		}
 	}

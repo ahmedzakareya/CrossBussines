@@ -1,0 +1,192 @@
+@using CrossBuy.BL.TasksHub
+@{
+    @* TASK TYPES (Tasks hub §10.15 + §10.16): which task types staff may ask for, which customers may ask for through the
+       client portal too, the hint line under each on the form, and the type's STANDARD TIME (ManualTargetMinutes): the
+       duration baseline while history is thin, and the daily log's estimate for work the operation records with no start. Company-wide setup, Tasks.Manage. The team that receives a
+       request is the type's default team (Tasks → Skills / Teams), shown here so a manager sees where requests land. *@
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    var rows = ViewBag.Rows as List<RequestTypeSetting> ?? new();
+    int pg = (int)(ViewBag.Page ?? 1), pages = (int)(ViewBag.Pages ?? 1), total = (int)(ViewBag.Total ?? 0);
+    string q = ViewBag.Q as string ?? "";
+    ViewData["Title"] = T("أنواع المهام", "Task types");
+}
+<style>
+    .rt-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
+    .rt-err:empty { display: none; }
+</style>
+<div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2">
+    <div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T("أنواع المهام", "Task types")</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="/Tasks/Index" class="text-muted text-hover-primary">@T("المهام", "Tasks")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@T("أنواع المهام", "Task types")</li></ul>
+            <span class="text-muted fs-7">@T("افتح نوع المهمة للطلب ليطلبه الموظفون من «طلب خدمة»، أو للعملاء أيضًا ليطلبوه من بوابة العملاء. يصل كل طلب مهمةً إلى الفريق الافتراضي للنوع بموعده وتصعيده. والمدة المعيارية هي الوقت المعتاد لإنجاز مهمة من النوع: تُستعمل تقديرًا في «سجلّي اليومي» للعمل الذي يُسجَّل تلقائيًا بلا وقت بداية.", "Open a task type for requests so staff can ask for it under «Request a service», or for customers too through the client portal. Each request reaches the type's default team as a task, with its deadline and escalation. The standard time is how long one task of the type usually takes: «My daily log» uses it as the estimate for work recorded automatically with no start time.")</span>
+        </div>
+        <a href="@Url.Action("RequestService", "Tasks")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-message-add fs-5"></i>@T("طلب خدمة", "Request a service")</a>
+    </div>
+</div>
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-fluid">
+        <div class="card card-flush">
+            <div class="card-header align-items-center py-4 gap-2">
+                <h3 class="card-title fw-bold">@T("أنواع المهام", "Task types")</h3>
+                <div class="card-toolbar">
+                    <form method="get" class="d-flex align-items-center position-relative" role="search">
+                        <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                        <input type="search" name="q" value="@q" class="form-control form-control-solid form-control-sm w-250px ps-12" placeholder="@T("ابحث بالاسم أو الوحدة", "Search by name or module")" aria-label="@T("ابحث بالاسم أو الوحدة", "Search by name or module")" />
+                    </form>
+                </div>
+            </div>
+            <div class="card-body pt-0">
+                <table class="table table-row-dashed align-middle gy-3 mb-0" style="font-variant-numeric:tabular-nums;">
+                    <thead class="fs-8 fw-bold text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;">
+                        <tr class="text-start text-nowrap"><th>@T("النوع", "Type")</th><th>@T("الوحدة", "Module")</th><th>@T("الفريق المستلم", "Receiving team")</th><th>@T("للموظفين", "Staff")</th><th>@T("للعملاء", "Customers")</th><th>@T("المدة المعيارية", "Standard time")</th><th>@T("الطلبات", "Requests")</th><th></th></tr>
+                    </thead>
+                    <tbody class="fw-semibold text-gray-700">
+                        @if (!rows.Any())
+                        {
+                            <tr><td colspan="8" class="text-center text-muted py-10">@(string.IsNullOrWhiteSpace(q) ? T("لا أنواع مهام بعد.", "No task types yet.") : T("لا أنواع تطابق البحث.", "No type matches the search."))</td></tr>
+                        }
+                        @foreach (var r in rows)
+                        {
+                            <tr>
+                                <td><div class="text-gray-900">@(isAr ? r.NameAr : r.NameEn)</div>
+                                    @if (!r.IsActive) { <span class="badge badge-light fs-8">@T("موقوف", "Switched off")</span> }
+                                    @if (!string.IsNullOrWhiteSpace(isAr ? r.HintAr : (r.HintEn ?? r.HintAr))) { <div class="text-muted fs-7">@(isAr ? r.HintAr : (r.HintEn ?? r.HintAr))</div> }
+                                </td>
+                                <td>@(isAr ? TaskHubScreen.ModuleAr(r.Module) : TaskHubScreen.ModuleEn(r.Module))</td>
+                                <td>@if (r.TeamAr != null) { @(isAr ? r.TeamAr : r.TeamEn) } else { <span class="text-muted fs-7">@T("لا فريق — يبقى الطلب بلا مسؤول", "No team — the request stays unassigned")</span> }</td>
+                                <td><span class="badge @(r.IsRequestable ? "badge-light-primary" : "badge-light")">@(r.IsRequestable ? T("مفتوح", "Open") : T("مغلق", "Closed"))</span></td>
+                                <td><span class="badge @(r.IsPortalRequestable ? "badge-light-primary" : "badge-light")">@(r.IsPortalRequestable ? T("مفتوح", "Open") : T("مغلق", "Closed"))</span></td>
+                                <td>@if (r.StandardMinutes is int sm) { <span dir="ltr" style="unicode-bidi:isolate">@sm</span> @T("دقيقة", "min") } else { <span class="text-muted fs-7">—</span> }</td>
+                                <td dir="ltr" class="text-start" style="unicode-bidi:isolate">@r.Requests</td>
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-sm btn-light-primary" data-rt-edit
+                                            data-code="@r.Code" data-name="@(isAr ? r.NameAr : r.NameEn)" data-active="@(r.IsActive ? "1" : "0")"
+                                            data-req="@(r.IsRequestable ? "1" : "0")" data-portal="@(r.IsPortalRequestable ? "1" : "0")"
+                                            data-hint-ar="@r.HintAr" data-hint-en="@r.HintEn" data-std="@r.StandardMinutes">@T("تعديل", "Edit")</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@T("صفحة", "Page") @pg / @pages · @total @T("نوع", "type(s)")</div>
+                    @if (pages > 1)
+                    {
+                        <ul class="pagination">
+                            @for (int n = 1; n <= pages; n++)
+                            {
+                                <li class="page-item @(n == pg ? "active" : "")"><a class="page-link" href="?page=@n&q=@Uri.EscapeDataString(q)">@n</a></li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="rtModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered mw-550px">
+        <div class="modal-content">
+            <form id="rtForm" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="code" id="rtCode" />
+                <div class="modal-header"><h3 class="fw-bold m-0" id="rtTitle"></h3><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+                <div class="modal-body">
+                    <div class="form-check form-switch form-check-custom form-check-solid mb-2">
+                        <input class="form-check-input" type="checkbox" id="rtReq" />
+                        <label class="form-check-label fw-semibold text-gray-800" for="rtReq">@T("يطلبه الموظفون من «طلب خدمة»", "Staff may ask for it under «Request a service»")</label>
+                    </div>
+                    <div class="rt-err mb-4" data-rt-err="isRequestable"></div>
+                    <div class="form-check form-switch form-check-custom form-check-solid mb-2">
+                        <input class="form-check-input" type="checkbox" id="rtPortal" />
+                        <label class="form-check-label fw-semibold text-gray-800" for="rtPortal">@T("يطلبه العملاء أيضًا من بوابة العملاء", "Customers may ask for it too, through the client portal")</label>
+                    </div>
+                    <div class="text-muted fs-7 mb-6">@T("يرى العميل عنوان طلبه ونوعه وحالته وموعده فقط، ولا يرى المهمة الداخلية.", "A customer sees only their request's subject, type, status and due date, never the internal task.")</div>
+                    <div class="mb-5">
+                        <label class="form-label fw-semibold" for="rtHintAr">@T("إرشاد تحت النوع (عربي)", "Hint under the type (Arabic)")</label>
+                        <input type="text" id="rtHintAr" name="hintAr" maxlength="400" class="form-control form-control-solid" dir="rtl" placeholder="مثال: اذكر رقم الجهاز ومكانه" />
+                        <div class="rt-err" data-rt-err="hintAr"></div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold" for="rtHintEn">@T("إرشاد تحت النوع (إنجليزي)", "Hint under the type (English)")</label>
+                        <input type="text" id="rtHintEn" name="hintEn" maxlength="400" class="form-control form-control-solid" dir="ltr" placeholder="e.g. Give the device number and where it is" />
+                        <div class="rt-err" data-rt-err="hintEn"></div>
+                    </div>
+                    <div class="mt-5">
+                        <label class="form-label fw-semibold" for="rtStd">@T("المدة المعيارية (بالدقائق)", "Standard time (minutes)")</label>
+                        <input type="text" id="rtStd" name="standardMinutes" inputmode="numeric" maxlength="4" dir="ltr" class="form-control form-control-solid w-150px" placeholder="@T("مثال: 10", "e.g. 10")" />
+                        <div class="text-muted fs-7 mt-1">@T("الوقت المعتاد لإنجاز مهمة واحدة من هذا النوع. اتركها فارغة إن لم تُحدَّد.", "How long one task of this type usually takes. Leave empty when not set.")</div>
+                        <div class="rt-err" data-rt-err="standardMinutes"></div>
+                    </div>
+                    <div class="rt-err" data-rt-err="form"></div>
+                </div>
+                <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T("إلغاء", "Cancel")</button><button type="submit" class="btn btn-primary">@T("حفظ", "Save")</button></div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        var AR = document.documentElement.lang === 'ar' || (document.documentElement.getAttribute('dir') || '') === 'rtl';
+        function L(a, e) { return AR ? a : e; }
+        var form = document.getElementById('rtForm'), modalEl = document.getElementById('rtModal');
+        var modal = window.bootstrap ? bootstrap.Modal.getOrCreateInstance(modalEl) : null;
+        var req = document.getElementById('rtReq'), portal = document.getElementById('rtPortal'), active = true;
+        function clear() { form.querySelectorAll('[data-rt-err]').forEach(function (d) { d.textContent = ''; }); form.querySelectorAll('.is-invalid').forEach(function (c) { c.classList.remove('is-invalid'); }); }
+        function show(errs) {
+            Object.keys(errs || {}).forEach(function (k) {
+                var d = form.querySelector('[data-rt-err="' + k + '"]') || form.querySelector('[data-rt-err="form"]'); d.textContent = errs[k];
+                var c = { hintAr: 'rtHintAr', hintEn: 'rtHintEn', isRequestable: 'rtReq', standardMinutes: 'rtStd' }[k]; if (c) document.getElementById(c).classList.add('is-invalid');
+            });
+        }
+        document.querySelectorAll('[data-rt-edit]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                clear();
+                document.getElementById('rtCode').value = b.dataset.code;
+                document.getElementById('rtTitle').textContent = b.dataset.name;
+                req.checked = b.dataset.req === '1'; portal.checked = b.dataset.portal === '1'; active = b.dataset.active === '1';
+                document.getElementById('rtHintAr').value = b.dataset.hintAr || '';
+                document.getElementById('rtHintEn').value = b.dataset.hintEn || '';
+                document.getElementById('rtStd').value = b.dataset.std || '';
+                modal && modal.show();
+            });
+        });
+        [req, portal].forEach(function (c) { c.addEventListener('change', clear); });
+        form.querySelectorAll('input[type=text]').forEach(function (c) { c.addEventListener('input', clear); });
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault(); clear();
+            var local = {};
+            if (portal.checked && !req.checked) local.isRequestable = L('فعّل الطلب الداخلي أولًا؛ ما يطلبه العميل يطلبه الموظف كذلك.', 'Turn on internal requests first; what a customer may ask for, staff may too.');
+            var std = document.getElementById('rtStd').value.trim();
+            if (std && (!/^\d+$/.test(std) || +std < 1 || +std > 1440)) local.standardMinutes = L('المدة المعيارية من 1 إلى 1440 دقيقة، أو اتركها فارغة.', 'The standard time is 1 to 1440 minutes, or leave it empty.');
+            if (req.checked && !active) local.isRequestable = L('هذا النوع موقوف؛ لا يمكن فتحه للطلب.', 'This type is switched off; it cannot be opened for requests.');
+            if (Object.keys(local).length) { show(local); return; }
+            var name = document.getElementById('rtTitle').textContent;
+            var who = req.checked ? (portal.checked ? L('للموظفين وللعملاء عبر البوابة', 'to staff and to customers through the portal') : L('للموظفين فقط', 'to staff only')) : L('مغلقًا أمام الطلب', 'closed to requests');
+            CB.confirmSave({
+                title: L('حفظ إعداد «' + name + '»؟', 'Save «' + name + '»?'),
+                text: L('يصبح النوع ' + who + '، مع الإرشاد المكتوب تحته' + (std ? '، ومدته المعيارية ' + std + ' دقيقة' : '، بلا مدة معيارية') + '.', 'The type becomes ' + who + ', with the hint written under it' + (std ? ', and a standard time of ' + std + ' min' : ', with no standard time') + '.'),
+                confirmText: L('حفظ', 'Save')
+            }).then(function (ok) {
+                if (!ok) return;
+                var fd = new FormData(form);
+                fd.set('isRequestable', req.checked ? 'true' : 'false'); fd.set('isPortalRequestable', portal.checked ? 'true' : 'false');
+                fetch('@Url.Action("SaveRequestType", "Tasks")', { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (res) {
+                        if (!res.ok) { show(res.errors); return; }
+                        CB.toast.success(L('حُفظ إعداد النوع.', 'The type was saved.'));
+                        setTimeout(function () { location.reload(); }, 600);
+                    })
+                    .catch(function () { show({ form: L('تعذّر الحفظ؛ أعد المحاولة.', 'Could not save; try again.') }); });
+            });
+        });
+    })();
+</script>
+}

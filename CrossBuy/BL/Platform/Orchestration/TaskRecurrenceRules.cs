@@ -111,7 +111,9 @@ namespace CrossBuy.BL.Platform.Orchestration
 				Priority = HospitalWorkEvents.StringOf(p, "priority"),
 				AssigneeEmployeeId = assignee,
 				NotifyAssignee = assignee > 0,
-				SourceDueDate = day.AddDays(after).AddHours(23).AddMinutes(59),
+				// §10.14: «due after N days» counts WORKING days when the company's calendar is on.
+				SourceDueDate = day.AddHours(23).AddMinutes(59),
+				DueAfterWorkingDays = after,
 				EntityType = EntityRegistry.TaskRecurrence,
 				EntityId = id,
 				TaskTypeCode = type,

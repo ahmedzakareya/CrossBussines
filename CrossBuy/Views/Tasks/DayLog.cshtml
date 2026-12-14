@@ -1,0 +1,177 @@
+@using CrossBuy.BL.TasksHub
+@{
+    @* MY DAILY LOG (Tasks hub §10.16). One person's day in time order: work the system recorded by itself (tasks completed
+       that day), the timer and the manual time. Real time (measured + timer/manual) is totalled apart from the ESTIMATE
+       (a type's standard time for work recorded with no start). Own day for everyone; any employee for Tasks.Manage. *@
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    var log = (DayLog)ViewBag.Log;
+    var items = ViewBag.Items as List<DayLogItem> ?? new();
+    var sources = ViewBag.Sources as Dictionary<string, string?> ?? new();
+    DateTime day = ViewBag.Day, today = ViewBag.Today;
+    int pg = (int)(ViewBag.Page ?? 1), pages = (int)(ViewBag.Pages ?? 1), shownCount = (int)(ViewBag.Shown ?? 0);
+    string q = ViewBag.Q as string ?? "";
+    bool seesAll = ViewBag.SeesAll == true;
+    var person = ((int Id, string Name, string? Photo, string Initials))ViewBag.Person;
+    var employees = ViewBag.Employees as List<(int Id, string Name)> ?? new();
+    ViewData["Title"] = T("سجلّي اليومي", "My daily log");
+    string Dur(int m) => m <= 0 ? "—" : (m >= 60 ? (isAr ? $"{m / 60} س {m % 60} د" : $"{m / 60}h {m % 60}m") : (isAr ? $"{m} د" : $"{m}m"));
+    string dayName = isAr ? TaskWorkCalendar.DayAr(day.DayOfWeek) : day.DayOfWeek.ToString();
+    string Url(DateTime d) => "?date=" + d.ToString("yyyy-MM-dd") + (seesAll ? "&employeeId=" + person.Id : "");
+    (string Text, string Css) KindOf(DayLogItem i) => i.Running ? (T("مؤقت يعمل الآن", "Timer running"), "badge-primary")
+        : i.Kind == DayLogKinds.Timer ? (T("مؤقت", "Timer"), "badge-light-primary")
+        : i.Kind == DayLogKinds.Manual ? (T("يدوي", "Manual"), "badge-light-info")
+        : i.Origin == "WorkDone" ? (T("تلقائي من العملية", "Recorded by the operation"), "badge-light-primary")
+        : (T("مهمة أنجزتها", "Task completed"), "badge-light");
+}
+<style>
+    .dl-kpi { border: 1px dashed var(--bs-gray-300); border-radius: .75rem; padding: 1rem 1.25rem; height: 100%; }
+    .dl-kpi .v { font-size: 1.6rem; font-weight: 700; color: var(--bs-gray-900); font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
+    .dl-muted-row td { color: var(--bs-gray-600); }
+</style>
+<div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2">
+    <div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T("سجلّي اليومي", "My daily log")</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="/Tasks/Index" class="text-muted text-hover-primary">@T("المهام", "Tasks")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@T("سجلّي اليومي", "My daily log")</li></ul>
+            <span class="text-muted fs-7">@T("كل ما أنجزته في اليوم مرتّبًا بالوقت: العمل الذي سجّله النظام تلقائيًا من العمليات، والمهام التي أنهيتها، ووقت المؤقت والإدخال اليدوي.", "Everything you did in the day, in time order: work the system recorded by itself from the operations, the tasks you completed, and your timer and manual time.")</span>
+        </div>
+    </div>
+</div>
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-fluid">
+        <div class="card card-flush mb-6">
+            <div class="card-body py-5 d-flex flex-wrap align-items-center gap-5">
+                <div class="d-flex align-items-center gap-3 me-auto">
+                    <div class="symbol symbol-45px symbol-circle">
+                        @if (!string.IsNullOrEmpty(person.Photo)) { <img src="@person.Photo" alt="@person.Name" /> }
+                        else { <span class="symbol-label bg-light-primary text-primary fw-bold">@person.Initials</span> }
+                    </div>
+                    <div>
+                        <div class="fw-bold text-gray-900 fs-5">@person.Name</div>
+                        <div class="text-muted fs-7">@dayName · <span dir="ltr" style="unicode-bidi:isolate">@day.ToString("yyyy-MM-dd")</span>@(day == today ? T(" · اليوم", " · today") : "")</div>
+                    </div>
+                </div>
+                <form method="get" id="dlForm" class="d-flex flex-wrap align-items-center gap-3">
+                    @if (seesAll && employees.Count > 0)
+                    {
+                        <select name="employeeId" id="dlEmp" class="form-select form-select-solid form-select-sm w-250px" data-control="select2" data-placeholder="@T("اختر الموظف", "Choose the employee")" aria-label="@T("الموظف", "Employee")">
+                            @foreach (var e in employees)
+                            {
+                                <option value="@e.Id" selected="@(e.Id == person.Id)">@e.Name</option>
+                            }
+                        </select>
+                    }
+                    <a href="@Url(day.AddDays(-1))" class="btn btn-sm btn-icon btn-light" title="@T("اليوم السابق", "Previous day")" aria-label="@T("اليوم السابق", "Previous day")"><i class="ki-outline ki-arrow-@(isAr ? "right" : "left") fs-4"></i></a>
+                    <input type="text" name="date" id="dlDate" value="@day.ToString("yyyy-MM-dd")" dir="ltr" class="form-control form-control-solid form-control-sm w-125px text-center" aria-label="@T("اليوم", "Day")" />
+                    @if (day < today)
+                    {
+                        <a href="@Url(day.AddDays(1))" class="btn btn-sm btn-icon btn-light" title="@T("اليوم التالي", "Next day")" aria-label="@T("اليوم التالي", "Next day")"><i class="ki-outline ki-arrow-@(isAr ? "left" : "right") fs-4"></i></a>
+                        <a href="@Url(today)" class="btn btn-sm btn-light-primary">@T("اليوم", "Today")</a>
+                    }
+                </form>
+            </div>
+        </div>
+
+        <div class="row g-5 mb-6">
+            <div class="col-6 col-xl-3"><div class="dl-kpi"><div class="text-muted fs-7 mb-1">@T("الوقت الفعلي", "Actual time")</div><div class="v">@Dur(log.TotalMinutes)</div><div class="text-muted fs-8">@T("المُقاس + المؤقت واليدوي", "Measured + timer and manual")</div></div></div>
+            <div class="col-6 col-xl-3"><div class="dl-kpi"><div class="text-muted fs-7 mb-1">@T("مُقاس تلقائيًا", "Measured automatically")</div><div class="v">@Dur(log.MeasuredMinutes)</div><div class="text-muted fs-8">@T("من بداية المهمة إلى إنجازها، دون فترات الإيقاف", "From a task's start to its completion, less hold time")</div></div></div>
+            <div class="col-6 col-xl-3"><div class="dl-kpi"><div class="text-muted fs-7 mb-1">@T("المؤقت واليدوي", "Timer and manual")</div><div class="v">@Dur(log.LoggedMinutes)</div><div class="text-muted fs-8">@T("ما سجّلته بنفسك", "What you recorded yourself")</div></div></div>
+            <div class="col-6 col-xl-3"><div class="dl-kpi"><div class="text-muted fs-7 mb-1">@T("مهام أنجزتها", "Tasks completed")</div><div class="v">@log.TasksDone</div><div class="text-muted fs-8">@(log.StandardMinutes > 0 ? T("وتقديرها بالمدة المعيارية ", "estimated at standard time ") + Dur(log.StandardMinutes) : T("في هذا اليوم", "on this day"))</div></div></div>
+        </div>
+
+        <div class="card card-flush">
+            <div class="card-header align-items-center py-4 gap-2">
+                <h3 class="card-title fw-bold">@T("أحداث اليوم", "The day, in order")</h3>
+                <div class="card-toolbar">
+                    <form method="get" class="d-flex align-items-center position-relative" role="search">
+                        <input type="hidden" name="date" value="@day.ToString("yyyy-MM-dd")" />
+                        @if (seesAll) { <input type="hidden" name="employeeId" value="@person.Id" /> }
+                        <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                        <input type="search" name="q" value="@q" class="form-control form-control-solid form-control-sm w-200px ps-12" placeholder="@T("ابحث بالمهمة أو رقمها", "Search by task or number")" aria-label="@T("ابحث بالمهمة أو رقمها", "Search by task or number")" />
+                    </form>
+                </div>
+            </div>
+            <div class="card-body pt-0">
+                <table class="table table-row-dashed align-middle gy-3 mb-0" style="font-variant-numeric:tabular-nums;">
+                    <thead class="fs-8 fw-bold text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;">
+                        <tr class="text-start text-nowrap"><th>@T("الوقت", "Time")</th><th>@T("المهمة", "Task")</th><th>@T("كيف سُجّل", "Recorded as")</th><th>@T("المدة", "Duration")</th></tr>
+                    </thead>
+                    <tbody class="fw-semibold text-gray-700">
+                        @if (!items.Any())
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-10">@(string.IsNullOrWhiteSpace(q) ? T("لا عمل مسجّل في هذا اليوم.", "No work recorded on this day.") : T("لا شيء يطابق البحث.", "Nothing matches the search."))</td></tr>
+                        }
+                        @foreach (var i in items)
+                        {
+                            var k = KindOf(i);
+                            string? src = i.EntityType != null ? sources.GetValueOrDefault(i.EntityType) : null;
+                            <tr class="@(i.Counted || i.Running || i.Minutes == 0 ? "" : "dl-muted-row")">
+                                <td dir="ltr" class="text-start text-nowrap" style="unicode-bidi:isolate">@(i.StartLocal?.ToString("HH:mm") ?? "")@(i.StartLocal != null && (i.EndLocal != null || i.Running) ? " – " : "")@(i.Running ? T("الآن", "now") : i.EndLocal?.ToString("HH:mm") ?? "")</td>
+                                <td>
+                                    <a href="/Tasks/Index?taskId=@i.TaskId" class="text-gray-900 text-hover-primary" style="unicode-bidi:plaintext">@(isAr ? i.TitleAr : i.TitleEn)</a>
+                                    <div class="text-muted fs-7"><span dir="ltr" style="unicode-bidi:isolate">#@i.TaskId</span>@(src != null ? " · " + src : "")@(string.IsNullOrWhiteSpace(i.Note) ? "" : " · " + i.Note)</div>
+                                </td>
+                                <td><span class="badge @k.Css">@k.Text</span></td>
+                                <td class="text-nowrap">
+                                    @if (i.Basis == DayLogBases.Standard)
+                                    {
+                                        <span>@Dur(i.Minutes)</span> <span class="badge badge-light fs-8">@T("تقديري — المدة المعيارية", "Estimate — standard time")</span>
+                                    }
+                                    else if (i.Basis == DayLogBases.None)
+                                    {
+                                        <span class="text-muted fs-7">@T("بلا مدة مسجّلة", "No duration recorded")</span>
+                                    }
+                                    else
+                                    {
+                                        @if (i.Minutes == 0 && !i.Running && i.Basis == DayLogBases.Measured)
+                                        {
+                                            <span class="text-muted fs-7">@T("أقل من دقيقة", "Under a minute")</span>
+                                        }
+                                        else
+                                        {
+                                            <span>@Dur(i.Minutes)</span>
+                                        }
+                                        @if (!i.Counted && !i.Running && i.Minutes > 0) { <span class="badge badge-light fs-8">@T("محسوب في المؤقت", "Counted in the timer")</span> }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@T("صفحة", "Page") @pg / @pages · @shownCount @T("بند", "item(s)")</div>
+                    @if (pages > 1)
+                    {
+                        <ul class="pagination">
+                            @for (int n = 1; n <= pages; n++)
+                            {
+                                <li class="page-item @(n == pg ? "active" : "")"><a class="page-link" href="@(Url(day))&q=@Uri.EscapeDataString(q)&page=@n">@n</a></li>
+                            }
+                        </ul>
+                    }
+                </div>
+                @if (log.Items.Any(i => i.Basis == DayLogBases.None))
+                {
+                    <div class="notice d-flex rounded border border-dashed border-primary bg-light-primary p-4 mt-5">
+                        <i class="ki-outline ki-information-5 fs-2 text-primary me-3"></i>
+                        <div class="fs-7 text-gray-700">@T("بعض العمل سجّله النظام لحظة إنجازه دون وقت بداية، فلا تُعرف مدته الفعلية. يستطيع مدير المهام تحديد «المدة المعيارية» لكل نوع من «أنواع المهام» لتظهر تقديرًا هنا.", "Some work was recorded at the moment it was done, with no start time, so its real duration is unknown. A tasks manager can set each type's «standard time» under «Task types» to show an estimate here.")</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        var form = document.getElementById('dlForm'), date = document.getElementById('dlDate');
+        var AR = document.documentElement.lang === 'ar' || (document.documentElement.getAttribute('dir') || '') === 'rtl';
+        if (window.flatpickr) flatpickr(date, { dateFormat: 'Y-m-d', maxDate: '@today.ToString("yyyy-MM-dd")', allowInput: false, locale: AR && flatpickr.l10ns && flatpickr.l10ns.ar ? 'ar' : 'default', onChange: function () { form.submit(); } });
+        var emp = document.getElementById('dlEmp');
+        if (emp) { if (window.jQuery && jQuery.fn.select2) jQuery(emp).on('change', function () { form.submit(); }); else emp.addEventListener('change', function () { form.submit(); }); }
+    })();
+</script>
+}

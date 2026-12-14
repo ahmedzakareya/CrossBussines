@@ -66,6 +66,21 @@ namespace CrossBuy.BL.TasksCalendar
 		/// edge changes what BOTH of them wait for.
 		Task<(int predecessorTaskId, int successorTaskId)?> EndpointsAsync(
 			int companyId, int id, CancellationToken ct = default);
+
+		/// Tasks hub §10.19: the edges whose BOTH ends are in `taskIds` — the timeline draws an arrow only between
+		/// two bars the reader can already see, so an arrow never reveals a task the authorised read withheld.
+		Task<List<TaskDependencyEdge>> EdgesAmongAsync(
+			int companyId, IReadOnlyCollection<int> taskIds, CancellationToken ct = default);
+	}
+
+	public sealed record TaskDependencyEdge(int Id, int PredecessorTaskId, int SuccessorTaskId, string Kind, int LagDays)
+	{
+		/// A finish-bound edge whose successor is due before its predecessor (plus the lag) cannot be honoured
+		/// as planned: the timeline draws it red so the clash is seen before the date arrives. Start-bound kinds
+		/// are not judged — a bar's start is its creation day, not a planned start.
+		public static bool Clashes(string kind, int lagDays, DateTime predecessorDue, DateTime successorDue)
+			=> (kind == TaskDependencyKinds.FinishToStart || kind == TaskDependencyKinds.FinishToFinish)
+			   && successorDue.Date < predecessorDue.Date.AddDays(lagDays);
 	}
 
 	public sealed class TaskDependencyService : ITaskDependencyService
@@ -248,6 +263,20 @@ namespace CrossBuy.BL.TasksCalendar
 					TaskId = taskId, IsBlocked = false,
 					BlockedByTaskIds = Array.Empty<int>(), BlockedByTitles = Array.Empty<string>()
 				};
+		}
+
+		public const int MaxEdgeTasks = 500;
+
+		public async Task<List<TaskDependencyEdge>> EdgesAmongAsync(
+			int companyId, IReadOnlyCollection<int> taskIds, CancellationToken ct = default)
+		{
+			if (companyId <= 0 || taskIds.Count == 0) return new();
+			var ids = taskIds.Distinct().Take(MaxEdgeTasks).ToList();
+			return await _db.TaskDependencies.AsNoTracking()
+				.Where(d => d.CompanyId == companyId && ids.Contains(d.PredecessorTaskId) && ids.Contains(d.SuccessorTaskId))
+				.OrderBy(d => d.ID)
+				.Select(d => new TaskDependencyEdge(d.ID, d.PredecessorTaskId, d.SuccessorTaskId, d.Kind, d.LagDays))
+				.ToListAsync(ct);
 		}
 
 		public async Task<Dictionary<int, TaskBlockingState>> BlockingStateManyAsync(

@@ -1,0 +1,42 @@
+@using System.Globalization
+@{ var isAr = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"; }
+@* Tasks hub §10.15: the portal request form. The hint under the chosen service; the required fields checked in red under
+   each before anything is sent; and a themed confirm (the theme's SweetAlert, never the browser's confirm()) naming
+   what will be sent. The server checks everything again. *@
+<script>
+	(function () {
+		var form = document.getElementById('rqForm'); if (!form) return;
+		var AR = @(isAr ? "true" : "false");
+		function L(a, e) { return AR ? a : e; }
+		var type = document.getElementById('rqType'), hint = document.getElementById('rqHint');
+		function setHint() { var o = type.options[type.selectedIndex]; hint.textContent = o ? (o.getAttribute('data-hint') || '') : ''; }
+		function clear(k) {
+			form.querySelectorAll(k ? '[data-rq-err="' + k + '"]' : '[data-rq-err]').forEach(function (d) { d.textContent = ''; });
+			form.querySelectorAll('.is-invalid').forEach(function (c) { if (!k || c.name === ({ type: 'typeCode' }[k] || k)) c.classList.remove('is-invalid'); });
+		}
+		function err(k, msg, el) { form.querySelector('[data-rq-err="' + k + '"]').textContent = msg; if (el) el.classList.add('is-invalid'); }
+		setHint();
+		if (window.jQuery) jQuery(type).on('change', function () { setHint(); clear('type'); }); else type.addEventListener('change', function () { setHint(); clear('type'); });
+		form.subject.addEventListener('input', function () { clear('subject'); });
+		form.details.addEventListener('input', function () { clear('details'); });
+		var confirmed = false;
+		form.addEventListener('submit', function (ev) {
+			if (confirmed) return;
+			ev.preventDefault(); clear();
+			var bad = false, subject = form.subject.value.trim();
+			if (!type.value) { err('type', L('اختر الخدمة.', 'Choose the service.'), type); bad = true; }
+			if (!subject) { err('subject', L('اكتب عنوان الطلب.', 'Enter the request\'s subject.'), form.subject); bad = true; }
+			if (bad) return;
+			var service = type.options[type.selectedIndex].text;
+			var ask = window.Swal ? Swal.fire({
+				icon: 'question',
+				title: L('إرسال الطلب؟', 'Send the request?'),
+				text: L('سيصل طلب «' + subject + '» (' + service + ') إلى فريقنا، وتتابع حالته في هذه الصفحة.', 'Your request «' + subject + '» (' + service + ') will reach our team; you can follow it on this page.'),
+				showCancelButton: true, buttonsStyling: false,
+				confirmButtonText: L('إرسال', 'Send'), cancelButtonText: L('إلغاء', 'Cancel'),
+				customClass: { confirmButton: 'btn btn-primary', cancelButton: 'btn btn-light' }
+			}).then(function (r) { return r.isConfirmed; }) : Promise.resolve(true);
+			ask.then(function (ok) { if (!ok) return; confirmed = true; form.submit(); });
+		});
+	})();
+</script>

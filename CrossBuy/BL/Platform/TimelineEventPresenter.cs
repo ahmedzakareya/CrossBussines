@@ -199,6 +199,7 @@ namespace CrossBuy.BL.Platform
                 case TaskEvents.HandoverDeclined:
                 case TaskEvents.HandoverWithdrawn:
                 case TaskEvents.StageChanged:
+                case TaskEvents.Escalated:
                     if (!TryPayload<TaskEventPayload>(eventType, payloadVersion, TaskEventPayload.Version, payloadJson, out var task, out error))
                         return false;
                     presentation = PresentTask(eventType, task);
@@ -847,6 +848,15 @@ namespace CrossBuy.BL.Platform
                         DescriptionAr = Transition("الحالة", p?.PreviousStatus, p?.NewStatus),
                         DescriptionEn = Transition("Status", p?.PreviousStatus, p?.NewStatus),
                         Icon = "ki-outline ki-arrow-circle-left", Color = "warning",
+                    };
+
+                case TaskEvents.Escalated:
+                    return new Presentation
+                    {
+                        TitleAr = "صُعِّدت المهمة", TitleEn = "Task escalated",
+                        DescriptionAr = "أُبلغ المدير المباشر بأن المهمة ما زالت متأخرة" + Due(" —", p?.NewDueAt, arabic: true),
+                        DescriptionEn = "The direct manager was told the task is still overdue" + Due(" —", p?.NewDueAt, arabic: false),
+                        Icon = "ki-outline ki-arrow-up", Color = "danger",
                     };
 
                 case TaskEvents.Cancelled:

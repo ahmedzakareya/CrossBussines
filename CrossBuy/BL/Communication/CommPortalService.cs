@@ -176,10 +176,10 @@ namespace CrossBuy.BL.Communication
 
             // THE CUSTOMER ANCHOR, for the whole page in ONE read per anchor type rather than per row.
             // A thread whose anchor is not this customer's is dropped here; it never reaches the DTO.
-            var mine = await OwnedAnchorIdsAsync(
-                portal, candidates.Select(c => c.EntityId).Distinct().ToList(), cancellationToken);
+            var mine = await OwnedAnchorsAsync(
+                portal, candidates.Select(c => (c.EntityType, c.EntityId)).Distinct().ToList(), cancellationToken);
 
-            var visible = candidates.Where(c => mine.Contains(c.EntityId)).ToList();
+            var visible = candidates.Where(c => mine.Contains((c.EntityType, c.EntityId))).ToList();
             if (visible.Count == 0) return Array.Empty<PortalConversationDto>();
 
             var threadIds = visible.Select(c => c.Id).ToList();
@@ -454,19 +454,38 @@ namespace CrossBuy.BL.Communication
         ///
         /// It mirrors CommExternalAccessPolicy's own predicate deliberately: company AND customer in
         /// the same statement, and an entity type outside the allow-list contributes nothing.
-        private async Task<HashSet<int>> OwnedAnchorIdsAsync(
-            PortalContext portal, List<int> entityIds, CancellationToken cancellationToken)
+        // PER ANCHOR TYPE (Tasks hub §10.20). With Quotation the only anchor, matching on the id alone was
+        // enough; with a second type (TaskRequest) an id must be matched with ITS type, or a request id that
+        // equals one of this customer's quotation ids would pass. Each arm mirrors its arm in
+        // CommExternalAccessPolicy.AnchorBelongsToCustomerAsync; an unknown type owns nothing.
+        private async Task<HashSet<(string, int)>> OwnedAnchorsAsync(
+            PortalContext portal, List<(string EntityType, int EntityId)> anchors, CancellationToken cancellationToken)
         {
-            if (entityIds.Count == 0) return new HashSet<int>();
+            var result = new HashSet<(string, int)>();
+            if (anchors.Count == 0) return result;
 
-            var owned = await _db.Context.Quotations.AsNoTracking()
-                .Where(q => entityIds.Contains(q.ID)
-                            && q.CompanyID == portal.CompanyId
-                            && q.CustomerId == portal.CustomerId)
-                .Select(q => q.ID)
-                .ToListAsync(cancellationToken);
+            var quoteIds = anchors.Where(a => a.EntityType == "Quotation").Select(a => a.EntityId).ToList();
+            if (quoteIds.Count > 0)
+                foreach (var id in await _db.Context.Quotations.AsNoTracking()
+                    .Where(q => quoteIds.Contains(q.ID)
+                                && q.CompanyID == portal.CompanyId
+                                && q.CustomerId == portal.CustomerId)
+                    .Select(q => q.ID)
+                    .ToListAsync(cancellationToken))
+                    result.Add(("Quotation", id));
 
-            return new HashSet<int>(owned);
+            var requestIds = anchors.Where(a => a.EntityType == CrossBuy.BL.Platform.EntityRegistry.TaskRequest).Select(a => a.EntityId).ToList();
+            if (requestIds.Count > 0)
+                foreach (var id in await _db.Context.TaskRequests.AsNoTracking()
+                    .Where(r => requestIds.Contains(r.ID)
+                                && r.CompanyId == portal.CompanyId
+                                && r.Channel == CrossBuy.Models.Context.Tasks.TaskRequestChannels.Portal
+                                && r.CustomerId == portal.CustomerId)
+                    .Select(r => r.ID)
+                    .ToListAsync(cancellationToken))
+                    result.Add((CrossBuy.BL.Platform.EntityRegistry.TaskRequest, id));
+
+            return result;
         }
 
         /// Unread counts for a PAGE of threads in one grouped query.

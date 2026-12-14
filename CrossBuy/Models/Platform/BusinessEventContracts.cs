@@ -58,8 +58,13 @@ namespace CrossBuy.Models.Platform
         // so one projection cannot produce the next.
         public const string TaskOrchestration = "TaskOrchestration";
 
+        // Tasks hub §10.17 - the fifth real consumer: no-code automation rules. Unlike TaskOrchestration it
+        // consumes ONLY Task.* events (every other event returns before any query); its own loop guard and the
+        // UNIQUE (rule, event) run log keep one rule from feeding itself.
+        public const string TaskAutomation = "TaskAutomation";
+
         public static readonly string[] Registered =
-            { TimelineProjection, NotificationProjection, AiProjection, TaskOrchestration };
+            { TimelineProjection, NotificationProjection, AiProjection, TaskOrchestration, TaskAutomation };
 
         public static bool IsRegistered(string? consumer) =>
             consumer != null && Registered.Contains(consumer, StringComparer.Ordinal);

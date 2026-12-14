@@ -269,6 +269,10 @@ namespace CrossBuy.BL.Platform
         // §10.12 (slice 006): a task moved to another of its type's own stages (TaskTypeStages). Presented in
         // TimelineEventPresenter in the same change.
         public const string StageChanged = "Task.StageChanged";
+        // The escalation sweep (TaskEscalationService) has raised this since Tasks & Calendar, but it was never named
+        // here, so the timeline had no arm: on live 18 TimelineProjection rows died at Attempts = 5 with «no timeline
+        // presentation registered» (TARGET, 2026-12-14). Presented in TimelineEventPresenter in the same change.
+        public const string Escalated = "Task.Escalated";
     }
 
     // Named CalendarEventEvents because the ENTITY is "CalendarEvent": the doubled word is the entity plus the

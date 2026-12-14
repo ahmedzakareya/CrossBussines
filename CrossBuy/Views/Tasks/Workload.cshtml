@@ -1,0 +1,269 @@
+@using CrossBuy.BL.TasksHub
+@{
+    @* WORKLOAD GRID (Tasks hub §10.18): one row per person — overdue · the next working days · later · no date. A cell is
+       the person's open tasks due then, and the estimated time still left on them; red when it passes their day's capacity.
+       Click a cell to see its tasks and move some to someone else (through /Tasks/BulkUpdate). Tasks.Manage. *@
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    var grid = ViewBag.Grid as WorkloadGrid;
+    var teams = ViewBag.Teams as List<TaskTeamRow> ?? new();
+    var people = ViewBag.People as IReadOnlyList<TaskTeamPerson> ?? Array.Empty<TaskTeamPerson>();
+    int pg = (int)(ViewBag.Page ?? 1), pages = (int)(ViewBag.Pages ?? 1);
+    string q = ViewBag.Q as string ?? "";
+    int? team = ViewBag.Team as int?;
+    ViewData["Title"] = T("ضغط العمل", "Workload");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Dur(int m) => m <= 0 ? "" : m < 60 ? (m + T(" د", "m")) : (m / 60) + T(" س", "h") + (m % 60 > 0 ? " " + (m % 60) + T(" د", "m") : "");
+    string DayAr(DateTime d) => d.DayOfWeek switch { DayOfWeek.Saturday => "السبت", DayOfWeek.Sunday => "الأحد", DayOfWeek.Monday => "الاثنين", DayOfWeek.Tuesday => "الثلاثاء", DayOfWeek.Wednesday => "الأربعاء", DayOfWeek.Thursday => "الخميس", _ => "الجمعة" };
+    string ColTitle(WorkloadCell c) => c.Kind switch
+    {
+        WorkloadColumns.Overdue => T("متأخرة", "Overdue"),
+        WorkloadColumns.Later => T("بعد ذلك", "Later"),
+        WorkloadColumns.NoDate => T("بلا موعد", "No date"),
+        _ => (isAr ? DayAr(c.Day!.Value) : c.Day!.Value.ToString("ddd", System.Globalization.CultureInfo.GetCultureInfo("en-US"))),
+    };
+    string Href(int p) => "?page=" + p + "&q=" + Uri.EscapeDataString(q) + (team is int t ? "&team=" + t : "");
+}
+<style>
+    .wl-wrap { overflow-x: auto; }
+    .wl-table { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
+    .wl-table th, .wl-table td { padding: .55rem .4rem; text-align: center; vertical-align: middle; border-bottom: 1px dashed var(--bs-gray-300); }
+    .wl-table thead th { font-size: .72rem; font-weight: 700; color: var(--bs-gray-600); border-bottom: 2px solid #0E4A9E; white-space: nowrap; }
+    .wl-table .wl-person { text-align: start; min-width: 230px; position: sticky; inset-inline-start: 0; background: var(--bs-body-bg); z-index: 1; }
+    .wl-cell { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 54px; min-height: 42px; border-radius: .5rem; cursor: pointer; border: 0; background: transparent; line-height: 1.15; }
+    .wl-cell:hover { outline: 2px solid #0E4A9E; }
+    .wl-cell .n { font-weight: 700; font-size: .95rem; }
+    .wl-cell .m { font-size: .68rem; color: var(--bs-gray-600); }
+    .wl-l1 { background: #EEF3FB; } .wl-l2 { background: #D6E3F6; } .wl-l3 { background: #B5CCEE; }
+    .wl-over { background: #FDE8EC !important; } .wl-over .n { color: var(--bs-danger); }
+    .wl-od .n { color: var(--bs-danger); }
+    .wl-empty { color: var(--bs-gray-400); cursor: default; }
+    .wl-empty:hover { outline: 0; }
+    .wl-today { background: #F5F8FD; }
+    .wl-photo { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+    .wl-ini { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #D6E3F6; color: #0E4A9E; font-weight: 700; font-size: .8rem; }
+    .wl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 2px solid var(--bs-body-bg); position: absolute; bottom: 0; inset-inline-end: 0; }
+    .wl-load { height: 5px; border-radius: 3px; background: var(--bs-gray-200); overflow: hidden; width: 110px; }
+    .wl-load > span { display: block; height: 100%; background: #0E4A9E; }
+    .wl-load.over > span { background: var(--bs-danger); }
+    .wl-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
+    .wl-err:empty { display: none; }
+</style>
+<div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2">
+    <div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T("ضغط العمل", "Workload")</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="/Tasks/Index" class="text-muted text-hover-primary">@T("المهام", "Tasks")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@T("ضغط العمل", "Workload")</li></ul>
+            <span class="text-muted fs-7">@T("من يحمل كم من العمل، يومًا بيوم. كل خانة: المهام المفتوحة المستحقة في ذلك اليوم والوقت المقدَّر الباقي عليها، وتصير حمراء إذا تجاوز الوقت سعة الموظف في يومه. اضغط الخانة لترى مهامها وتنقل بعضها إلى غيره.", "Who carries how much work, day by day. Each cell: the open tasks due that day and the estimated time left on them; it turns red when that time passes the person's capacity for the day. Click a cell to see its tasks and move some to someone else.")</span>
+        </div>
+    </div>
+</div>
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-fluid">
+        <div class="card card-flush">
+            <div class="card-header align-items-center py-4 gap-2">
+                <h3 class="card-title fw-bold">@T("الموظفون", "People")</h3>
+                <div class="card-toolbar">
+                    <form method="get" class="d-flex align-items-center gap-2 flex-wrap" role="search" id="wlFilter">
+                        <select name="team" class="form-select form-select-solid form-select-sm w-200px" data-control="select2" data-allow-clear="true" data-placeholder="@T("كل الفرق", "All teams")" aria-label="@T("الفريق", "Team")" id="wlTeam">
+                            <option></option>
+                            @foreach (var t in teams) { <option value="@t.Id" selected="@(team == t.Id)">@(isAr ? t.NameAr : (t.NameEn ?? t.NameAr))</option> }
+                        </select>
+                        <div class="position-relative">
+                            <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 top-50 translate-middle-y"></i>
+                            <input type="search" name="q" value="@q" class="form-control form-control-solid form-control-sm w-200px ps-12" placeholder="@T("ابحث بالاسم", "Search by name")" aria-label="@T("ابحث بالاسم", "Search by name")" />
+                        </div>
+                    </form>
+                </div>
+            </div>
+            <div class="card-body pt-0">
+                <div class="wl-wrap">
+                    <table class="wl-table">
+                        <thead>
+                            <tr>
+                                <th class="wl-person">@T("الموظف والحِمل", "Person and load")</th>
+                                @if (grid != null && grid.Rows.Any())
+                                {
+                                    foreach (var c in grid.Rows[0].Cells)
+                                    {
+                                        <th class="@(c.Day == grid.Today ? "wl-today" : "")">@ColTitle(c)@if (c.Day is DateTime cd) { <div class="fw-normal" dir="ltr" style="unicode-bidi:isolate">@cd.ToString("MM/dd", inv)</div> }</th>
+                                    }
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (grid == null || !grid.Rows.Any())
+                            {
+                                <tr><td colspan="16" class="text-center text-muted py-10">@(string.IsNullOrWhiteSpace(q) && team == null ? T("لا موظفين نشطين.", "No active people.") : T("لا أحد يطابق البحث.", "Nobody matches the search."))</td></tr>
+                            }
+                            else
+                            {
+                                foreach (var r in grid.Rows)
+                                {
+                                    var cap = r.Capacity;
+                                    decimal load = cap?.LoadDays ?? 0m;
+                                    int pct = (int)Math.Min(100, load * 10);   // 10 working days = full bar, matching the columns shown
+                                    <tr>
+                                        <td class="wl-person">
+                                            <div class="d-flex align-items-center gap-3">
+                                                <div class="position-relative">
+                                                    @if (!string.IsNullOrEmpty(r.Person.Photo)) { <img src="@r.Person.Photo" alt="" class="wl-photo" /> } else { <span class="wl-ini">@r.Person.Initials</span> }
+                                                    <span class="wl-dot" style="background:@(r.Person.Online ? "#0E4A9E" : "#B5B5C3")" title="@(r.Person.Online ? T("متصل", "Online") : T("غير متصل", "Offline"))"></span>
+                                                </div>
+                                                <div>
+                                                    <div class="fw-semibold text-gray-900">@r.Person.Name</div>
+                                                    <div class="text-muted fs-8">
+                                                        @(cap?.OpenTasks ?? 0) @T("مفتوحة", "open")
+                                                        @if ((cap?.OverdueTasks ?? 0) > 0) { <span class="text-danger">· @cap!.OverdueTasks @T("متأخرة", "overdue")</span> }
+                                                        · <span dir="ltr" style="unicode-bidi:isolate">@load.ToString("0.#", inv)</span> @T("يوم عمل", "working day(s)")
+                                                    </div>
+                                                    <div class="wl-load mt-1 @(load > 10 ? "over" : "")" title="@T("الحِمل بأيام العمل", "Load in working days")"><span style="width:@pct%"></span></div>
+                                                    <div class="text-muted fs-9 mt-1">
+                                                        @T("سعة اليوم", "Day capacity") @Dur(cap?.DailyCapacityMinutes ?? TaskCapacityService.DefaultDailyCapacityMinutes)
+                                                        @(cap?.CapacitySource == TaskCapacityService.SourceRoster ? T("(من جدول الورديات)", "(from the roster)") : T("(افتراضية: لا جدول ورديات)", "(default: no roster)"))
+                                                        @if ((cap?.UnestimatedTasks ?? 0) > 0) { <span>· @cap!.UnestimatedTasks @T("بلا تقدير", "unestimated")</span> }
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        @foreach (var c in r.Cells)
+                                        {
+                                            int daily = cap?.DailyCapacityMinutes ?? TaskCapacityService.DefaultDailyCapacityMinutes;
+                                            string level = c.Tasks == 0 ? "" : c.Over ? "wl-over" : c.Kind == WorkloadColumns.Day && c.EstimatedMinutes > daily / 2 ? "wl-l3" : c.Tasks >= 3 ? "wl-l2" : "wl-l1";
+                                            <td class="@(c.Day == grid.Today ? "wl-today" : "")">
+                                                @if (c.Tasks == 0)
+                                                {
+                                                    <span class="wl-cell wl-empty">·</span>
+                                                }
+                                                else
+                                                {
+                                                    <button type="button" class="wl-cell @level @(c.Kind == WorkloadColumns.Overdue ? "wl-od" : "")" data-wl-cell
+                                                            data-emp="@r.Person.Id" data-name="@r.Person.Name" data-kind="@c.Kind" data-day="@(c.Day?.ToString("yyyy-MM-dd", inv))" data-col="@ColTitle(c)@(c.Day is DateTime dd ? " " + dd.ToString("MM/dd", inv) : "")"
+                                                            title="@(c.Over ? T("يتجاوز سعة اليوم", "Over the day's capacity") : "")">
+                                                        <span class="n">@c.Tasks</span>
+                                                        @if (c.EstimatedMinutes > 0) { <span class="m" dir="ltr" style="unicode-bidi:isolate">@Dur(c.EstimatedMinutes)</span> }
+                                                    </button>
+                                                }
+                                            </td>
+                                        }
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@T("صفحة", "Page") @pg / @pages · @(grid?.Total ?? 0) @T("موظف", "person(s)") · @T("الأكثر حِملًا أولًا", "Busiest first")</div>
+                    @if (pages > 1)
+                    {
+                        <ul class="pagination">
+                            @for (int n = Math.Max(1, pg - 4); n <= Math.Min(pages, pg + 4); n++) { <li class="page-item @(n == pg ? "active" : "")"><a class="page-link" href="@Href(n)">@n</a></li> }
+                        </ul>
+                    }
+                </div>
+                <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-4 mt-6 fs-7 text-gray-700">
+                    @T("الوقت المقدَّر لكل مهمة هو المدة المعتادة لنوعها مطروحًا منها ما مضى عليها، ولا يُخمَّن: المهمة التي لا مدة معتادة لنوعها تُعدّ «بلا تقدير». أيام العمل من «أوقات الدوام والعطلات»، والموعد الواقع في عطلة يُعرض في أول يوم عمل بعدها.", "Each task's estimate is its type's usual duration minus the time already spent, never a guess: a task whose type has no usual duration is counted as «unestimated». Working days come from «Working hours & holidays», and a due date on a holiday shows on the next working day.")
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="wlModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-650px">
+        <div class="modal-content">
+            <div class="modal-header"><h3 class="fw-bold m-0" id="wlTitle"></h3><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+            <div class="modal-body">
+                <table class="table table-row-dashed align-middle gy-2 mb-0 fs-7">
+                    <thead class="fs-8 fw-bold text-muted" style="border-bottom:2px solid #0E4A9E;"><tr><th class="w-25px"><input type="checkbox" class="form-check-input" id="wlAll" aria-label="@T("تحديد الكل", "Select all")" /></th><th>@T("المهمة", "Task")</th><th>@T("الموعد", "Due")</th><th>@T("المقدَّر الباقي", "Estimate left")</th></tr></thead>
+                    <tbody id="wlRows"></tbody>
+                </table>
+                <div class="separator my-5"></div>
+                @Html.AntiForgeryToken()
+                <label class="form-label fw-semibold" for="wlTo">@T("انقل المحدَّد إلى", "Move the selected to")</label>
+                <select id="wlTo" class="form-select form-select-solid" data-placeholder="@T("اختر الموظف", "Choose the person")">
+                    <option></option>
+                    @foreach (var p in people) { <option value="@p.Id">@p.Name@(p.Online ? T(" — متصل", " — online") : "")</option> }
+                </select>
+                <div class="wl-err" data-wl-err="to"></div>
+                <div class="wl-err" data-wl-err="ids"></div>
+                <div class="wl-err" data-wl-err="form"></div>
+                <div class="text-muted fs-8 mt-2">@T("يُنقل كل مهمة بصلاحيتها هي، كما في التعديل الجماعي؛ والمهمة التي لا تملك نقلها تُذكر هنا مع السبب.", "Each task is moved under its own permission, as in bulk edit; a task you may not move is listed here with the reason.")</div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T("إغلاق", "Close")</button><button type="button" class="btn btn-primary" id="wlMove">@T("نقل", "Move")</button></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        var AR = document.documentElement.lang === 'ar' || (document.documentElement.getAttribute('dir') || '') === 'rtl';
+        function L(a, e) { return AR ? a : e; }
+        var $ = window.jQuery;
+        var modalEl = document.getElementById('wlModal'), modal = window.bootstrap ? bootstrap.Modal.getOrCreateInstance(modalEl) : null;
+        var rowsEl = document.getElementById('wlRows'), to = document.getElementById('wlTo'), current = null;
+        var token = function () { return modalEl.querySelector('input[name="__RequestVerificationToken"]').value; };
+        if ($ && $.fn.select2) {
+            $(to).select2({ dropdownParent: $(modalEl), placeholder: to.dataset.placeholder, width: '100%' }).on('change', clear);
+            $('#wlTeam').on('change', function () { document.getElementById('wlFilter').submit(); });
+        } else {
+            to.addEventListener('change', clear);
+            document.getElementById('wlTeam').addEventListener('change', function () { document.getElementById('wlFilter').submit(); });
+        }
+        function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+        function dur(m) { if (m == null) return '<span class="text-muted">' + L('بلا تقدير', 'unestimated') + '</span>'; if (m <= 0) return '0'; return m < 60 ? m + L(' د', 'm') : Math.floor(m / 60) + L(' س', 'h') + (m % 60 ? ' ' + (m % 60) + L(' د', 'm') : ''); }
+        function clear() { modalEl.querySelectorAll('[data-wl-err]').forEach(function (d) { d.textContent = ''; }); }
+        function show(errs) { Object.keys(errs || {}).forEach(function (k) { var d = modalEl.querySelector('[data-wl-err="' + k + '"]') || modalEl.querySelector('[data-wl-err="form"]'); d.textContent = errs[k]; }); }
+        function load(b) {
+            current = b; clear();
+            document.getElementById('wlTitle').textContent = b.dataset.name + ' — ' + b.dataset.col;
+            rowsEl.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-6">' + L('جارٍ التحميل…', 'Loading…') + '</td></tr>';
+            document.getElementById('wlAll').checked = false;
+            if ($ && $.fn.select2) $(to).val(null).trigger('change'); else to.value = '';
+            modal && modal.show();
+            var u = '@Url.Action("WorkloadCell", "Tasks")' + '?employeeId=' + encodeURIComponent(b.dataset.emp) + '&kind=' + encodeURIComponent(b.dataset.kind) + (b.dataset.day ? '&day=' + encodeURIComponent(b.dataset.day) : '');
+            fetch(u, { credentials: 'same-origin', headers: { 'X-No-Busy': '1' } }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (list) {
+                if (!list.length) { rowsEl.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-6">' + L('لا مهام هنا الآن.', 'No tasks here now.') + '</td></tr>'; return; }
+                rowsEl.innerHTML = list.map(function (t) {
+                    return '<tr><td><input type="checkbox" class="form-check-input" data-wl-id="' + t.id + '" /></td>' +
+                        '<td><a href="/Tasks/Index?taskId=' + t.id + '" class="text-gray-900 text-hover-primary">' + esc(t.title) + '</a> <span class="text-muted fs-8" dir="ltr" style="unicode-bidi:isolate">#' + t.id + '</span></td>' +
+                        '<td dir="ltr" style="unicode-bidi:isolate">' + (t.due || '—') + '</td><td>' + dur(t.remaining) + '</td></tr>';
+                }).join('');
+            }).catch(function () { rowsEl.innerHTML = ''; show({ form: L('تعذّر التحميل؛ أعد المحاولة.', 'Could not load; try again.') }); });
+        }
+        document.querySelectorAll('[data-wl-cell]').forEach(function (b) { b.addEventListener('click', function () { load(b); }); });
+        document.getElementById('wlAll').addEventListener('change', function () { var on = this.checked; rowsEl.querySelectorAll('[data-wl-id]').forEach(function (c) { c.checked = on; }); clear(); });
+        rowsEl.addEventListener('change', clear);
+        document.getElementById('wlMove').addEventListener('click', function () {
+            clear();
+            var ids = [].slice.call(rowsEl.querySelectorAll('[data-wl-id]:checked')).map(function (c) { return c.dataset.wlId; });
+            var local = {};
+            if (!ids.length) local.ids = L('حدِّد مهمة واحدة على الأقل.', 'Select at least one task.');
+            if (!to.value) local.to = L('اختر الموظف الذي تنتقل إليه المهام.', 'Choose who the tasks move to.');
+            else if (current && to.value === current.dataset.emp) local.to = L('المهام عنده أصلًا؛ اختر شخصًا آخر.', 'The tasks are already theirs; choose someone else.');
+            if (Object.keys(local).length) { show(local); return; }
+            var toName = to.options[to.selectedIndex].text.replace(/ — .*$/, '');
+            CB.confirmSave({
+                title: L('نقل ' + ids.length + ' مهمة إلى ' + toName + '؟', 'Move ' + ids.length + ' task(s) to ' + toName + '?'),
+                text: L('تُسند المهام المحدَّدة من ' + current.dataset.name + ' إلى ' + toName + '، ويُبلَّغ كلاهما.', 'The selected tasks are reassigned from ' + current.dataset.name + ' to ' + toName + ', and both are told.'),
+                confirmText: L('نقل', 'Move')
+            }).then(function (ok) {
+                if (!ok) return;
+                var fd = new FormData();
+                ids.forEach(function (i) { fd.append('Ids', i); });
+                fd.append('Op', 'assignee'); fd.append('Value', to.value); fd.append('__RequestVerificationToken', token());
+                fetch('@Url.Action("BulkUpdate", "Tasks")', { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (res) {
+                        if (!res.ok) { show(res.errors); return; }
+                        if (res.refused) { show({ form: (res.items || []).map(function (i) { return '#' + i.id + ' ' + (i.error || ''); }).join(' · ') }); }
+                        if (res.changed) { CB.toast.success(L('نُقلت ' + res.changed + ' مهمة.', res.changed + ' task(s) moved.')); setTimeout(function () { location.reload(); }, res.refused ? 2500 : 700); }
+                    })
+                    .catch(function () { show({ form: L('تعذّر النقل؛ أعد المحاولة.', 'Could not move; try again.') }); });
+            });
+        });
+    })();
+</script>
+}

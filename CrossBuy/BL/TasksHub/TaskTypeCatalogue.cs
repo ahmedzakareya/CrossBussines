@@ -48,6 +48,7 @@ namespace CrossBuy.BL.TasksHub
 		public const string AccountingVatSettlement = "Accounting.VatSettlement";
 		public const string PosSyncConflictReview = "Pos.SyncConflictReview";
 		public const string AccountingPeriodClose = "Accounting.PeriodClose";
+		public const string AccountingInstrumentExpiry = "Accounting.InstrumentExpiry";   // accounting item 12: bank guarantees / letters of credit
 		public const string CrmLeadFirstContact = "Crm.LeadFirstContact";
 		public const string CrmConversationReply = "Crm.ConversationReply";
 		public const string PosShiftLeftOpen = "Pos.ShiftLeftOpen";
@@ -131,6 +132,7 @@ namespace CrossBuy.BL.TasksHub
 			// §9.38: an offline sale that replayed with a conflict; §9.39: a month that ended and is not closed
 			new TaskTypeSpec(PosSyncConflictReview, "مراجعة تعارض مزامنة نقطة البيع", "Review a POS sync conflict", "Pos"),
 			new TaskTypeSpec(AccountingPeriodClose, "إقفال الفترة المحاسبية", "Close the accounting period", "Accounting"),
+			new TaskTypeSpec(AccountingInstrumentExpiry, "متابعة خطاب ضمان أو اعتماد قبل انتهائه", "Follow up a bank guarantee or letter of credit before it expires", "Accounting"),
 			// §9.40: a new lead nobody has contacted yet
 			new TaskTypeSpec(CrmLeadFirstContact, "أول تواصل مع عميل محتمل", "First contact with a lead", "Crm"),
 			// §9.41: a customer wrote in the inbox and nobody answered

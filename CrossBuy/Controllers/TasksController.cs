@@ -209,6 +209,18 @@ namespace CrossBuy.Controllers
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 
+			// §10.13: the list opened BARE (no parameter at all) opens the employee's default saved view, if any.
+			int meForViews = CurrentEmployeeId();
+			var savedViewSvc = _services.GetService<CrossBuy.BL.TasksHub.ITaskSavedViewService>();
+			var listQuery = HttpContext?.Request?.Query;
+			if (savedViewSvc != null && listQuery != null && listQuery.Count == 0)
+			{
+				var def = await savedViewSvc.DefaultAsync(co, meForViews, scope);
+				if (def != null) return Redirect(def.Href());
+			}
+			ViewBag.SavedViews = savedViewSvc == null ? new List<CrossBuy.BL.TasksHub.TaskSavedViewRow>() : await savedViewSvc.ListAsync(co, meForViews, scope);
+			ViewBag.CurrentSavedView = int.TryParse(listQuery?["sv"].ToString(), out var svId) ? svId : 0;
+
 			ViewBag.SidebarMenu = MainMenu.Tasks();
 			ViewBag.Scope = scope;
 			ViewBag.Status = status; ViewBag.Priority = priority; ViewBag.Q = q; ViewBag.View = view ?? "all"; ViewBag.Assignee = assignee; ViewBag.Sort = sort;

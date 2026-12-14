@@ -147,6 +147,21 @@ namespace CrossBuy.BL
                 _ => false,
             };
 
+            // A REQUEST is answered as ITS TASK (Tasks hub §10.20). A request's customer conversation lives on the
+            // request (EntityRegistry.TaskRequest); without this, any Tasks reader holding the module-level right could
+            // open any request's conversation by id. The request row is read company-checked; a request with no task
+            // yet, another company's, and an absent one all fall to the module-level answer below, which is what
+            // they had before.
+            if (target != null && target.TaskId is null && target.EntityId is int reqId && reqId > 0
+                && string.Equals(target.EntityType, CrossBuy.BL.Platform.EntityRegistry.TaskRequest, StringComparison.Ordinal))
+            {
+                var reqTask = await _db.TaskRequests.AsNoTracking()
+                    .Where(r => r.ID == reqId && r.CompanyId == context.CompanyId)
+                    .Select(r => r.TaskId).FirstOrDefaultAsync(cancellationToken);
+                if (reqTask is int rt && rt > 0)
+                    target = new PermissionTarget { EntityType = target.EntityType, EntityId = target.EntityId, TaskId = rt, CompanyId = target.CompanyId };
+            }
+
             // No task named ⇒ this is a module-level question (e.g. "may I see the task screen at all").
             if (target?.TaskId is not int taskId || taskId <= 0)
                 return bootstrapOpen ? action != TasksActions.Manage : companyWide;
@@ -169,7 +184,7 @@ namespace CrossBuy.BL
             // its occurrences ARE the work, and it hides nothing the occurrence does not already show — so the
             // occurrence is governed by its own row rule alone (Tasks hub §10.11 fix, 2026-12-13).
             if (task.EntityType != null && task.EntityId is > 0
-                && !string.Equals(task.EntityType, CrossBuy.BL.Platform.EntityRegistry.TaskRecurrence, StringComparison.Ordinal))
+                && !CrossBuy.BL.Platform.EntityRegistry.IsTasksOwnEntity(task.EntityType))   // a recurrence or a request (§10.15)
             {
                 var decision = await _permissions().CanAsync(
                     context, task.EntityType, task.EntityId.Value, PlatformActions.View, cancellationToken);

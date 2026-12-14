@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons_300.dart';
 
 import '../app_config.dart';
 import '../services/api_service.dart';
+import '../services/tasks_offline.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/brand.dart';
 
@@ -111,11 +112,12 @@ class ExecTop extends StatelessWidget {
                 Text(branch, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, color: Brand.onNavyMuted)),
               ]),
             ),
-            Row(children: [
-              Container(width: 4, height: 4, decoration: const BoxDecoration(color: Brand.gold, shape: BoxShape.circle)),
+            // «غير متصل» when the phone has no network (the tasks offline prototype, owner 2026-12-14)
+            ListenableBuilder(listenable: OfflineTasks.I, builder: (context, _) => Row(children: [
+              Container(width: 4, height: 4, decoration: BoxDecoration(color: OfflineTasks.I.online ? Brand.gold : Brand.onNavyMuted, shape: BoxShape.circle)),
               const SizedBox(width: 5),
-              Text(L(context, 'متصل', 'Online'), style: const TextStyle(fontSize: 9, color: Color(0xFFDBD8BE))),
-            ]),
+              Text(OfflineTasks.I.online ? L(context, 'متصل', 'Online') : L(context, 'غير متصل', 'Offline'), style: const TextStyle(fontSize: 9, color: Color(0xFFDBD8BE))),
+            ])),
           ])
         : Row(children: [
             iconBox(mode!.$1, bg: const Color(0x1FD4AF37), fg: const Color(0xFFE9D48D)),

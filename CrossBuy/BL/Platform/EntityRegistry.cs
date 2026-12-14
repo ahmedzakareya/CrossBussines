@@ -85,6 +85,13 @@ namespace CrossBuy.BL.Platform
         public const string FiscalPeriod = "FiscalPeriod";         // Tasks hub §9.39: an accounting period to close
         public const string CrmConversation = "CrmConversation";   // Tasks hub §9.41: an inbox conversation awaiting our reply
         public const string TaskRecurrence = "TaskRecurrence";     // Tasks hub §10.2: a recurring-task definition (its occurrences link to it)
+        public const string TaskRequest = "TaskRequest";           // Tasks hub §10.15: a request made through the request form (its task links to it)
+
+        /// The Tasks module's OWN source entities: a task linked to one of them is governed by the task's own row rule
+        /// alone. The link names a setting or a request of the Tasks module itself, which hides nothing the task does not
+        /// already show; its id is never a task id. One list, read by TasksAccessService and the Tasks permission adapter.
+        public static bool IsTasksOwnEntity(string? code)
+            => string.Equals(code, TaskRecurrence, StringComparison.Ordinal) || string.Equals(code, TaskRequest, StringComparison.Ordinal);
         public const string StockBatch = "StockBatch";             // Tasks hub §9.44: a dated batch with stock left, close to its expiry
         public const string JobApplication = "JobApplication";   // HR recruitment: an applicant, files only (2026-11-08)
 
@@ -879,6 +886,21 @@ namespace CrossBuy.BL.Platform
                 Module = "Tasks", Icon = "ki-outline ki-arrows-loop", Color = "primary",
                 RouteTemplate = "/Tasks/Recurring?id={id}",
                 SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
+                SupportsFiles = false, SupportsFollowers = false,
+                PermissionScope = ScopeTasks,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Tasks hub §10.15. A request made through the request form: task link only. It opens the requests screen.
+                // §10.20: SupportsComments — a portal request carries ONE Public conversation with its customer
+                // (TaskCustomerConversationService). Access is the request's TASK (TasksAccessService), and the
+                // customer side is CommExternalAccessPolicy's TaskRequest arm.
+                Code = TaskRequest,
+                DisplayNameAr = "طلب", DisplayNameEn = "Request",
+                Module = "Tasks", Icon = "ki-outline ki-message-add", Color = "primary",
+                RouteTemplate = "/Tasks/RequestService?id={id}",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = true,
                 SupportsFiles = false, SupportsFollowers = false,
                 PermissionScope = ScopeTasks,
                 ListedInRecordPicker = false,
@@ -1749,6 +1771,11 @@ namespace CrossBuy.BL.Platform
                     label = await _db.TaskRecurrences.AsNoTracking()
                         .Where(x => x.ID == entityId && x.CompanyId == companyId)
                         .Select(x => x.Title).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case TaskRequest:
+                    label = await _db.TaskRequests.AsNoTracking()
+                        .Where(x => x.ID == entityId && x.CompanyId == companyId)
+                        .Select(x => x.Subject).FirstOrDefaultAsync(cancellationToken);
                     break;
                 case StockBatch:
                     label = await _db.StockBatches.AsNoTracking()

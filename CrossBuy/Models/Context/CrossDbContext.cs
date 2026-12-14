@@ -991,6 +991,12 @@ namespace CrossBuy.Models.Context
         public DbSet<Tasks.TaskSkill> TaskSkills { get; set; }                    // Tasks Hub §10.10 (slice 004): a manager's qualified/excluded word per person and type
         public DbSet<Tasks.TaskTypeCourse> TaskTypeCourses { get; set; }          // Tasks Hub §10.10 (slice 004): a course that qualifies for a task type
         public DbSet<Tasks.TaskTypeStage> TaskTypeStages { get; set; }            // Tasks Hub §10.12 (slice 006): a task type's own stages
+        public DbSet<Tasks.TaskSavedView> TaskSavedViews { get; set; }            // Tasks Hub §10.13 (slice 007): an employee's saved task-list filters
+        public DbSet<Tasks.TaskWorkCalendarSetting> TaskWorkCalendarSettings { get; set; }   // Tasks Hub §10.14 (slice 008): working hours for deadlines and escalation
+        public DbSet<Tasks.TaskRequest> TaskRequests { get; set; }                // Tasks Hub §10.15 (slice 009): requests made through the request form
+        public DbSet<Tasks.TaskAutomationRule> TaskAutomationRules { get; set; }  // Tasks Hub §10.17 (slice 011): no-code «when → if → then» rules
+        public DbSet<Tasks.TaskAutomationRun> TaskAutomationRuns { get; set; }    // Tasks Hub §10.17 (slice 011): one row per rule meeting an event
+        public DbSet<Tasks.TaskSyncReceipt> TaskSyncReceipts { get; set; }      // Tasks Hub §10.21 (slice 012): the phone's offline actions, each done once
         public DbSet<Accounting.PostingRule> PostingRules { get; set; }
         public DbSet<Accounting.AccountingUserRole> AccountingUserRoles { get; set; }
         public DbSet<Accounting.AccountingSettings> AccountingSettings { get; set; }

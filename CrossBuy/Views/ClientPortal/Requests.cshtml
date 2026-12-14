@@ -1,0 +1,272 @@
+@model List<CrossBuy.BL.TasksHub.TaskRequestRow>
+@using System.Globalization
+@using System.Text.Json
+@*
+    MY REQUESTS (Tasks hub §10.15) — the customer asks for a service the company opened to customers and follows it.
+    Customer language only: the customer sees the subject, the type, the date, the status and the due date; never the
+    internal task, its owner or its team. Same demo30 skeleton as Support. A refusal comes back in red under its field.
+*@
+@{
+    Layout = null;
+    var isAr = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["PortalSection"] = "Requests";
+    var types = ViewBag.Types as List<CrossBuy.BL.TasksHub.RequestableType> ?? new();
+    int pg = (int)(ViewBag.Page ?? 1), pages = (int)(ViewBag.Pages ?? 1), total = (int)(ViewBag.Total ?? 0);
+    string q = ViewBag.Q as string ?? "";
+    var errs = TempData["PortalRequestErrors"] is string ej ? (JsonSerializer.Deserialize<Dictionary<string, string>>(ej) ?? new()) : new Dictionary<string, string>();
+    string? keepType = TempData["PortalRequestType"] as string, keepSubject = TempData["PortalRequestSubject"] as string, keepDetails = TempData["PortalRequestDetails"] as string;
+    var sent = TempData["PortalRequestSent"];
+    string E(string k) => errs.TryGetValue(k, out var v) ? v : "";
+    (string cls, string text) Badge(string? s) => s switch
+    {
+        "Done" => ("badge-primary", isAr ? "مكتمل" : "Done"),
+        "InProgress" => ("badge-light-info", isAr ? "قيد التنفيذ" : "In progress"),
+        "New" => ("badge-light-primary", isAr ? "استُلم" : "Received"),
+        _ => ("badge-light", isAr ? "قيد المراجعة" : "Under review"),
+    };
+}
+<!DOCTYPE html>
+<!--
+Author: Keenthemes
+Product Name: Metronic
+Product Version: 8.3.3 (demo30)
+Purchase: https://1.envato.market/EA4JP
+License: For each use you must have a valid license purchased only from above link in order to legally use the theme for your project.
+-->
+<html lang="@(isAr ? "ar" : "en")" dir="@(isAr ? "rtl" : "ltr")">
+	<!--begin::Head-->
+	<head>
+		<title>@(isAr ? "طلباتي" : "My requests") — @CrossBuy.BL.Platform.ProductIdentity.Name</title>
+		<meta charset="utf-8" />
+		<meta name="description" content="@(CrossBuy.BL.Platform.ProductIdentity.ShortName) client portal." />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="shortcut icon" href="@Url.Content(CrossBuy.BL.Platform.ProductIdentity.Assets.FaviconIco)" asp-append-version="true" />
+		<link rel="icon" type="image/svg+xml" href="@Url.Content(CrossBuy.BL.Platform.ProductIdentity.Assets.Icon)" asp-append-version="true" />
+		<!--begin::Fonts(mandatory for all pages)-->
+		<link rel="stylesheet" href="~/Backend-assets/fonts/inter/inter.css" />
+		<!--end::Fonts-->
+		<!--begin::Global Stylesheets Bundle(mandatory for all pages)-->
+		@if (isAr)
+		{
+			<link href="/portal-assets/plugins/global/plugins.bundle.rtl.css" rel="stylesheet" type="text/css" asp-append-version="true" />
+			<link href="/portal-assets/css/style.bundle.rtl.css" rel="stylesheet" type="text/css" asp-append-version="true" />
+			<!-- The product token layer, AFTER the theme bundle so it wins on specificity order.
+			     Without this the portal rendered raw Metronic demo30: the theme's blue, the theme's
+			     buttons, the theme's radii - none of them the CrossBusiness identity the rest of the
+			     product uses. Same stylesheet the back office loads; one token layer, not two. -->
+			<link href="/Backend-assets/css/crossbuy-brand.css" rel="stylesheet" type="text/css" asp-append-version="true" />
+			<link href="/Backend-assets/css/crossbusiness-portal.css" rel="stylesheet" type="text/css" asp-append-version="true" />
+			<link href="/Backend-assets/fonts/cairo/cairo.css" rel="stylesheet" asp-append-version="true">
+			<style>
+				html[lang="ar"] body { font-family: 'Cairo', sans-serif; direction: rtl; text-align: right; }
+				html[lang="ar"] .btn, html[lang="ar"] input, html[lang="ar"] select, html[lang="ar"] textarea,
+				html[lang="ar"] h1, html[lang="ar"] h2, html[lang="ar"] h3, html[lang="ar"] h4, html[lang="ar"] h5, html[lang="ar"] h6 { font-family: 'Cairo', sans-serif; }
+				html[lang="ar"] td, html[lang="ar"] th, html[lang="ar"] .fs-2hx, html[lang="ar"] .app-toolbar .fs-3 { unicode-bidi: plaintext; }
+			</style>
+		}
+		else
+		{
+			<link href="/portal-assets/plugins/global/plugins.bundle.css" rel="stylesheet" type="text/css" asp-append-version="true" />
+			<link href="/portal-assets/css/style.bundle.css" rel="stylesheet" type="text/css" asp-append-version="true" />
+			<!-- The product token layer, AFTER the theme bundle so it wins on specificity order.
+			     Without this the portal rendered raw Metronic demo30: the theme's blue, the theme's
+			     buttons, the theme's radii - none of them the CrossBusiness identity the rest of the
+			     product uses. Same stylesheet the back office loads; one token layer, not two. -->
+			<link href="/Backend-assets/css/crossbuy-brand.css" rel="stylesheet" type="text/css" asp-append-version="true" />
+			<link href="/Backend-assets/css/crossbusiness-portal.css" rel="stylesheet" type="text/css" asp-append-version="true" />
+		}
+		<!--end::Global Stylesheets Bundle-->
+	</head>
+	<!--end::Head-->
+	<!--begin::Body-->
+	<body id="kt_app_body" data-kt-app-header-fixed-mobile="true" data-kt-app-toolbar-enabled="true" class="app-default">
+		<!--begin::Theme mode setup on page load-->
+		<script>var defaultThemeMode = "light"; var themeMode; if ( document.documentElement ) { if ( document.documentElement.hasAttribute("data-bs-theme-mode")) { themeMode = document.documentElement.getAttribute("data-bs-theme-mode"); } else { if ( localStorage.getItem("data-bs-theme") !== null ) { themeMode = localStorage.getItem("data-bs-theme"); } else { themeMode = defaultThemeMode; } } if (themeMode === "system") { themeMode = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"; } document.documentElement.setAttribute("data-bs-theme", themeMode); }</script>
+		<!--end::Theme mode setup on page load-->
+		<!--begin::App-->
+		<div class="d-flex flex-column flex-root app-root" id="kt_app_root">
+			<!--begin::Page-->
+			<div class="app-page flex-column flex-column-fluid" id="kt_app_page">
+				@await Html.PartialAsync("_PortalHeader")
+				<!--begin::Wrapper-->
+				<div class="app-wrapper flex-column flex-row-fluid" id="kt_app_wrapper">
+					<!--begin::Toolbar-->
+					<div id="kt_app_toolbar" class="app-toolbar py-6">
+						<!--begin::Toolbar container-->
+						<div id="kt_app_toolbar_container" class="app-container container-xxl d-flex align-items-start">
+							<div class="d-flex flex-column flex-row-fluid">
+								<!--begin::Toolbar wrapper-->
+								<div class="d-flex align-items-center pt-1">
+									<ul class="breadcrumb breadcrumb-separatorless fw-semibold">
+										<li class="breadcrumb-item text-white fw-bold lh-1">
+											<i class="ki-outline ki-home text-white fs-3"></i>
+										</li>
+									</ul>
+								</div>
+								<!--end::Toolbar wrapper-->
+								<!--begin::Toolbar wrapper-->
+								<div class="d-flex flex-stack flex-wrap flex-lg-nowrap gap-4 gap-lg-10 pt-6 pb-18 py-lg-13">
+									<!--begin::Page title-->
+									<div class="page-title d-flex flex-column me-3">
+										<h1 class="page-heading d-flex text-white fw-bolder fs-2 flex-column justify-content-center my-0">@(isAr ? "طلباتي" : "My requests")</h1>
+										<span class="text-white opacity-75 pt-2 fs-6">
+											@(isAr ? "اطلب خدمة من فريقنا وتابع حالتها وموعدها." : "Ask our team for a service and follow its status and date.")
+										</span>
+									</div>
+									<!--end::Page title-->
+									<!--begin::Open total-->
+									<div class="d-flex align-items-center flex-shrink-0">
+										<span class="fs-2hx text-white fw-bold me-2">@total</span>
+										<span class="text-white opacity-75 fs-6">@(isAr ? "طلب" : "requests")</span>
+									</div>
+									<!--end::Open total-->
+								</div>
+								<!--end::Toolbar wrapper-->
+							</div>
+						</div>
+						<!--end::Toolbar container-->
+					</div>
+					<!--end::Toolbar-->
+					<!--begin::Wrapper container-->
+					<div class="app-container container-xxl">
+						<!--begin::Main-->
+						<div class="app-main flex-column flex-row-fluid" id="kt_app_main">
+							<!--begin::Content wrapper-->
+							<div class="d-flex flex-column flex-column-fluid">
+								<!--begin::Content-->
+								<div id="kt_app_content" class="app-content">
+
+<style>
+	.rq-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
+	.rq-err:empty { display: none; }
+</style>
+										<div class="row g-6">
+										<div class="col-xl-7">
+										<div class="card h-100">
+											<div class="card-header border-0 pt-6">
+												<div class="card-title"><h2 class="fw-bold">@(isAr ? "طلباتي" : "My requests")</h2></div>
+												<div class="card-toolbar">
+													<form method="get" action="@Url.Action("Requests", "ClientPortal")" class="position-relative" role="search">
+														<i class="ki-outline ki-magnifier fs-3 position-absolute top-50 translate-middle-y ms-4"></i>
+														<input type="search" name="q" value="@q" class="form-control form-control-solid form-control-sm w-200px ps-12" placeholder="@(isAr ? "ابحث بالعنوان أو الرقم" : "Search by subject or number")" aria-label="@(isAr ? "ابحث بالعنوان أو الرقم" : "Search by subject or number")" />
+													</form>
+												</div>
+											</div>
+											<div class="card-body pt-0">
+											@if (sent != null)
+											{
+												<div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5 mb-5">
+													<i class="ki-outline ki-check-circle fs-2tx text-primary me-4"></i>
+													<div class="fw-semibold fs-6 text-gray-700 align-self-center">@(isAr ? "استلمنا طلبك رقم " : "We received your request number ")<span dir="ltr" style="unicode-bidi:isolate">@sent</span>@(isAr ? "، وتجد حالته هنا." : "; you will find its status here.")</div>
+												</div>
+											}
+											<div class="table-responsive"><table class="table table-row-dashed table-row-gray-300 align-middle gs-0 gy-4 mb-0" style="font-variant-numeric:tabular-nums;">
+												<thead><tr class="fw-bold text-muted" style="border-bottom:2px solid #0E4A9E;"><th class="min-w-50px">#</th><th class="min-w-200px">@(isAr ? "الطلب" : "Request")</th><th class="min-w-100px">@(isAr ? "التاريخ" : "Date")</th><th class="min-w-100px">@(isAr ? "الموعد" : "Expected by")</th><th class="min-w-100px text-end">@(isAr ? "الحالة" : "Status")</th></tr></thead>
+												<tbody>
+												@if (!Model.Any())
+												{
+													<tr><td colspan="5" class="text-center text-muted py-10">@(string.IsNullOrWhiteSpace(q) ? (isAr ? "لا طلبات بعد. اختر الخدمة في النموذج واكتب طلبك." : "No requests yet. Choose the service in the form and write your request.") : (isAr ? "لا طلبات تطابق البحث." : "No request matches the search."))</td></tr>
+												}
+												@foreach (var r in Model)
+												{
+													var b = Badge(r.Status);
+													<tr>
+														<td class="text-gray-600 fw-semibold" dir="ltr" style="unicode-bidi:isolate">@r.Id</td>
+														<td><div class="text-gray-900 fw-bold fs-6" style="unicode-bidi:plaintext">@r.Subject</div><div class="fs-7 text-muted">@(isAr ? r.TypeAr : r.TypeEn)</div></td>
+														<td class="text-gray-600 fw-semibold" dir="ltr" style="unicode-bidi:isolate">@r.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd")</td>
+														<td class="text-gray-600 fw-semibold" dir="ltr" style="unicode-bidi:isolate">@(r.Status == "Done" ? (r.CompletedAt?.ToLocalTime().ToString("yyyy/MM/dd") ?? "") : (r.DueDate?.ToString("yyyy/MM/dd") ?? "—"))</td>
+														<td class="text-end"><span class="badge @b.cls fw-bold">@b.text</span></td>
+													</tr>
+												}
+												</tbody></table></div>
+											<div class="d-flex flex-stack flex-wrap pt-5">
+												<div class="fs-7 text-muted">@(isAr ? "صفحة" : "Page") @pg / @pages · @total @(isAr ? "طلب" : "request(s)")</div>
+												@if (pages > 1)
+												{
+													<ul class="pagination">
+														@for (int n = 1; n <= pages; n++)
+														{
+															<li class="page-item @(n == pg ? "active" : "")"><a class="page-link" href="?page=@n&q=@Uri.EscapeDataString(q)">@n</a></li>
+														}
+													</ul>
+												}
+											</div>
+											</div>
+										</div>
+										</div>
+										<div class="col-xl-5">
+										<div class="card h-100">
+											<div class="card-header border-0 pt-6"><div class="card-title"><h2 class="fw-bold">@(isAr ? "طلب جديد" : "New request")</h2></div></div>
+											<div class="card-body pt-0">
+											@if (!types.Any())
+											{
+												<div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-6">
+													<i class="ki-outline ki-information-5 fs-2tx text-primary me-4"></i>
+													<div class="fw-semibold fs-6 text-gray-700 align-self-center">@(isAr ? "لا توجد خدمات متاحة للطلب من البوابة حاليًا. للتواصل مع فريقنا استخدم صفحة الدعم." : "No services can be requested through the portal right now. To reach our team, use the Support page.")</div>
+												</div>
+											}
+											else
+											{
+												<form method="post" action="@Url.Action("SubmitPortalRequest", "ClientPortal")" id="rqForm" novalidate>
+													@Html.AntiForgeryToken()
+													<div class="mb-5">
+														<label class="form-label required fw-semibold" for="rqType">@(isAr ? "الخدمة" : "Service")</label>
+														<select name="typeCode" id="rqType" class="form-select form-select-solid @(E("type") != "" ? "is-invalid" : "")" data-control="select2" data-hide-search="true" data-placeholder="@(isAr ? "اختر الخدمة" : "Choose the service")">
+															<option value=""></option>
+															@foreach (var t in types)
+															{
+																<option value="@t.Code" data-hint="@(isAr ? t.HintAr : t.HintEn)" selected="@(t.Code == keepType)">@(isAr ? t.NameAr : t.NameEn)</option>
+															}
+														</select>
+														<div class="text-muted fs-7 mt-2" id="rqHint"></div>
+														<div class="rq-err" data-rq-err="type">@E("type")</div>
+													</div>
+													<div class="mb-5">
+														<label class="form-label required fw-semibold" for="rqSubject">@(isAr ? "عنوان الطلب" : "Subject")</label>
+														<input name="subject" id="rqSubject" class="form-control form-control-solid @(E("subject") != "" ? "is-invalid" : "")" maxlength="200" value="@keepSubject" />
+														<div class="rq-err" data-rq-err="subject">@E("subject")</div>
+													</div>
+													<div class="mb-5">
+														<label class="form-label fw-semibold" for="rqDetails">@(isAr ? "التفاصيل" : "Details")</label>
+														<textarea name="details" id="rqDetails" class="form-control form-control-solid @(E("details") != "" ? "is-invalid" : "")" rows="5" maxlength="4000" style="unicode-bidi:plaintext">@keepDetails</textarea>
+														<div class="rq-err" data-rq-err="details">@E("details")</div>
+													</div>
+													<div class="rq-err mb-3" data-rq-err="form">@E("form")</div>
+													<button type="submit" class="btn btn-primary"><i class="ki-outline ki-send fs-3"></i>@(isAr ? "أرسل الطلب" : "Send the request")</button>
+												</form>
+											}
+											</div>
+										</div>
+										</div>
+										</div>
+								</div>
+								<!--end::Content-->
+							</div>
+							<!--end::Content wrapper-->
+							<!--begin::Footer-->
+							<div id="kt_app_footer" class="app-footer d-flex flex-column flex-md-row align-items-center flex-center flex-md-stack py-2 py-lg-4">
+								<div class="text-gray-900 order-2 order-md-1">
+									<span class="text-muted fw-semibold me-1">@DateTime.UtcNow.Year&copy;</span>
+									<span class="text-gray-800">@CrossBuy.BL.Platform.ProductIdentity.ShortName</span>
+								</div>
+							</div>
+							<!--end::Footer-->
+						</div>
+						<!--end::Main-->
+					</div>
+					<!--end::Wrapper container-->
+				</div>
+				<!--end::Wrapper-->
+			</div>
+			<!--end::Page-->
+		</div>
+		<!--end::App-->
+		<!--begin::Javascript-->
+		<script>var hostUrl = "/portal-assets/";</script>
+		<script src="/portal-assets/plugins/global/plugins.bundle.js"></script>
+		<script src="/portal-assets/js/scripts.bundle.js"></script>
+		@await Html.PartialAsync("_PortalRequestsScript")
+		<!--end::Javascript-->
+	</body>
+	<!--end::Body-->
+</html>

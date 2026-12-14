@@ -268,7 +268,7 @@ namespace CrossBuy.BL.ModulePermissions
         // recurring task was refused to its own assignee. A recurrence is answered at module level (no TaskId);
         // every other Tasks-scope check still forwards its id as the task id, exactly as before.
         protected override PermissionTarget? BuildTarget(PermissionCheckRequest request)
-            => !string.Equals(request.EntityType, EntityRegistry.TaskRecurrence, StringComparison.Ordinal)
+            => !EntityRegistry.IsTasksOwnEntity(request.EntityType)   // a recurrence or a request (§10.15): not a task id
                 ? new PermissionTarget
                 {
                     EntityType = request.EntityType, EntityId = request.EntityId,

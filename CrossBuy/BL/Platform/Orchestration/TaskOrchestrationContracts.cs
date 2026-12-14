@@ -85,6 +85,10 @@ namespace CrossBuy.BL.Platform.Orchestration
         /// when the source names none, in which case the work policy supplies the offset. A rule
         /// never computes `now + N` of its own: that is a configurable decision with one home.
         public DateTime? SourceDueDate { get; init; }
+        /// §10.14: when set, the deadline is SourceDueDate PLUS this many WORKING days of the company's calendar
+        /// (weekends from the HR rule pack, OfficialHolidays). Calendar off = plain days, exactly as before.
+        /// Null = SourceDueDate is the source's own date and is never moved.
+        public int? DueAfterWorkingDays { get; init; }
 
         /// SOURCE LINKAGE, through the fields TaskItem already carries. Entity identity, never title
         /// matching, so "why does this task exist?" is answerable by the link resolver and the

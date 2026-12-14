@@ -1,0 +1,236 @@
+@using CrossBuy.BL.TasksHub
+@using CrossBuy.Models.Context.Tasks
+@{
+    @* REQUEST A SERVICE (Tasks hub §10.15). An employee asks for a kind of work a manager opened for requests; the request
+       raises one task in that type's team queue. The form draws the type's own fields; every refusal lands in red under
+       its field; the submit asks first. «My requests» follows each request's task: status and due date. *@
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    Func<string, string, string> T = (ar, en) => isAr ? ar : en;
+    var types = ViewBag.Types as List<RequestableType> ?? new();
+    var rows = ViewBag.Rows as List<TaskRequestRow> ?? new();
+    string? chosen = ViewBag.Type as string;
+    int pg = (int)(ViewBag.Page ?? 1), pages = (int)(ViewBag.Pages ?? 1), total = (int)(ViewBag.Total ?? 0);
+    string q = ViewBag.Q as string ?? "";
+    bool canManage = ViewBag.CanManage == true;
+    ViewData["Title"] = T("طلب خدمة", "Request a service");
+    (string Text, string Css) StatusOf(TaskRequestRow r) => r.Status switch
+    {
+        TaskStatuses.Done => (T("مكتمل", "Done"), "badge-primary"),
+        TaskStatuses.InProgress => (T("قيد التنفيذ", "In progress"), "badge-light-info"),
+        TaskStatuses.New => (T("استُلم", "Received"), "badge-light-primary"),
+        _ => (T("غير متاح", "Unavailable"), "badge-light"),
+    };
+}
+<style>
+    .rq-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
+    .rq-err:empty { display: none; }
+    .rq-type { cursor: pointer; transition: border-color .15s; }
+    .rq-type.active { border-color: var(--bs-primary) !important; background: var(--bs-primary-light); }
+</style>
+<div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2">
+    <div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T("طلب خدمة", "Request a service")</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="/Tasks/Index" class="text-muted text-hover-primary">@T("المهام", "Tasks")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@T("طلب خدمة", "Request a service")</li></ul>
+            <span class="text-muted fs-7">@T("اختر ما تحتاجه واكتب تفاصيله؛ يصل طلبك إلى الفريق المختص مهمةً بموعد، وتتابع حالته هنا، ويصلك إشعار عند إنجازه.", "Choose what you need and describe it; your request reaches the right team as a task with a deadline, you follow it here, and you are notified when it is done.")</span>
+        </div>
+        @if (canManage)
+        {
+            <a href="@Url.Action("RequestTypes", "Tasks")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-setting-2 fs-5"></i>@T("أنواع المهام", "Task types")</a>
+        }
+    </div>
+</div>
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-fluid">
+        <div class="row g-6">
+            <div class="col-xl-5">
+                <div class="card card-flush h-100">
+                    <div class="card-header pt-6"><h3 class="card-title fw-bold">@T("طلب جديد", "New request")</h3></div>
+                    <div class="card-body pt-2">
+                        @if (!types.Any())
+                        {
+                            <div class="notice d-flex rounded border border-dashed border-primary bg-light-primary p-5">
+                                <i class="ki-outline ki-information-5 fs-2tx text-primary me-4"></i>
+                                <div class="fs-6 text-gray-700">@T("لم تُفتح أي خدمة للطلب بعد. يفتحها مدير المهام من «أنواع المهام».", "No service is open for requests yet. A tasks manager opens them under «Task types».")</div>
+                            </div>
+                        }
+                        else
+                        {
+                            <form id="rqForm" novalidate>
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="typeCode" id="rqType" value="@chosen" />
+                                <label class="form-label required fw-semibold">@T("ماذا تحتاج؟", "What do you need?")</label>
+                                <div class="d-flex flex-column gap-3 mb-2" id="rqTypes">
+                                    @foreach (var t in types)
+                                    {
+                                        <div class="rq-type border border-dashed border-gray-300 rounded px-5 py-4 @(t.Code == chosen ? "active" : "")" data-code="@t.Code" role="button" tabindex="0">
+                                            <div class="fw-bold text-gray-900">@(isAr ? t.NameAr : t.NameEn)</div>
+                                            @if (!string.IsNullOrWhiteSpace(isAr ? t.HintAr : t.HintEn))
+                                            {
+                                                <div class="text-muted fs-7 mt-1">@(isAr ? t.HintAr : t.HintEn)</div>
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                                <div class="rq-err mb-4" data-rq-err="type"></div>
+                                <div class="mb-5">
+                                    <label class="form-label required fw-semibold" for="rqSubject">@T("عنوان الطلب", "Subject")</label>
+                                    <input type="text" id="rqSubject" name="subject" maxlength="200" class="form-control form-control-solid" placeholder="@T("مثال: الطابعة في الدور الثاني لا تعمل", "e.g. The printer on the second floor is not working")" />
+                                    <div class="rq-err" data-rq-err="subject"></div>
+                                </div>
+                                <div class="mb-5">
+                                    <label class="form-label fw-semibold" for="rqDetails">@T("التفاصيل", "Details")</label>
+                                    <textarea id="rqDetails" name="details" rows="4" maxlength="4000" class="form-control form-control-solid" style="unicode-bidi:plaintext"></textarea>
+                                    <div class="rq-err" data-rq-err="details"></div>
+                                </div>
+                                <div id="rqFields"></div>
+                                <div class="rq-err mb-3" data-rq-err="form"></div>
+                                <button type="submit" class="btn btn-primary"><i class="ki-outline ki-send fs-4"></i>@T("إرسال الطلب", "Send the request")</button>
+                            </form>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-7">
+                <div class="card card-flush h-100">
+                    <div class="card-header align-items-center py-4 gap-2">
+                        <h3 class="card-title fw-bold">@T("طلباتي", "My requests")</h3>
+                        <div class="card-toolbar">
+                            <form method="get" class="d-flex align-items-center position-relative" role="search">
+                                <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                                <input type="search" name="q" value="@q" class="form-control form-control-solid form-control-sm w-200px ps-12" placeholder="@T("ابحث بالعنوان أو الرقم", "Search by subject or number")" aria-label="@T("ابحث بالعنوان أو الرقم", "Search by subject or number")" />
+                            </form>
+                        </div>
+                    </div>
+                    <div class="card-body pt-0">
+                        <table class="table table-row-dashed align-middle gy-3 mb-0" style="font-variant-numeric:tabular-nums;">
+                            <thead class="fs-8 fw-bold text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;">
+                                <tr class="text-start text-nowrap"><th>#</th><th>@T("الطلب", "Request")</th><th>@T("أُرسل", "Sent")</th><th>@T("الحالة", "Status")</th><th>@T("الموعد", "Due")</th><th></th></tr>
+                            </thead>
+                            <tbody class="fw-semibold text-gray-700">
+                                @if (!rows.Any())
+                                {
+                                    <tr><td colspan="6" class="text-center text-muted py-10">@(string.IsNullOrWhiteSpace(q) ? T("لم ترسل أي طلب بعد.", "You have not sent a request yet.") : T("لا طلبات تطابق البحث.", "No request matches the search."))</td></tr>
+                                }
+                                @foreach (var r in rows)
+                                {
+                                    var st = StatusOf(r);
+                                    <tr>
+                                        <td dir="ltr" class="text-start" style="unicode-bidi:isolate">@r.Id</td>
+                                        <td><div class="text-gray-900" style="unicode-bidi:plaintext">@r.Subject</div><div class="text-muted fs-7">@(isAr ? r.TypeAr : r.TypeEn)</div></td>
+                                        <td dir="ltr" class="text-start text-nowrap" style="unicode-bidi:isolate">@r.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
+                                        <td><span class="badge @st.Css">@st.Text</span></td>
+                                        <td dir="ltr" class="text-start text-nowrap" style="unicode-bidi:isolate">@(r.Status == TaskStatuses.Done ? (r.CompletedAt?.ToLocalTime().ToString("yyyy-MM-dd") ?? "") : (r.DueDate?.ToString("yyyy-MM-dd") ?? "—"))</td>
+                                        <td class="text-end">@if (r.TaskId is int tid) { <a href="/Tasks/Index?taskId=@tid" class="btn btn-sm btn-light-primary">@T("المهمة", "Task")</a> }</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                        <div class="d-flex flex-stack flex-wrap pt-5">
+                            <div class="fs-7 text-muted">@T("صفحة", "Page") @pg / @pages · @total @T("طلب", "request(s)")</div>
+                            @if (pages > 1)
+                            {
+                                <ul class="pagination">
+                                    @for (int n = 1; n <= pages; n++)
+                                    {
+                                        <li class="page-item @(n == pg ? "active" : "")"><a class="page-link" href="?page=@n&q=@Uri.EscapeDataString(q)">@n</a></li>
+                                    }
+                                </ul>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        var form = document.getElementById('rqForm'); if (!form) return;
+        var AR = document.documentElement.lang === 'ar' || (document.documentElement.getAttribute('dir') || '') === 'rtl';
+        function L(a, e) { return AR ? a : e; }
+        var typeInput = document.getElementById('rqType'), box = document.getElementById('rqFields'), fieldDefs = [];
+        function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+        function clear() { form.querySelectorAll('[data-rq-err]').forEach(function (d) { d.textContent = ''; }); form.querySelectorAll('.is-invalid').forEach(function (c) { c.classList.remove('is-invalid'); }); }
+        function show(errs) {
+            Object.keys(errs || {}).forEach(function (k) {
+                var d = form.querySelector('[data-rq-err="' + k + '"]') || form.querySelector('[data-rq-err="form"]'); d.textContent = errs[k];
+                var c = k === 'subject' ? document.getElementById('rqSubject') : k === 'details' ? document.getElementById('rqDetails') : form.querySelector('[name="' + k + '"]');
+                if (c) c.classList.add('is-invalid');
+            });
+        }
+        function drawFields(list) {
+            fieldDefs = list || []; box.innerHTML = '';
+            fieldDefs.forEach(function (f) {
+                var name = 'f' + f.id, req = f.required ? ' required' : '', html;
+                if (f.type === 'Checkbox') {
+                    html = '<div class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" value="true" name="' + name + '" id="rq' + name + '">'
+                        + '<label class="form-check-label fw-semibold' + req + '" for="rq' + name + '">' + esc(f.label) + '</label></div>';
+                } else {
+                    html = '<label class="form-label fw-semibold' + req + '" for="rq' + name + '">' + esc(f.label) + '</label>';
+                    if (f.type === 'Select') {
+                        html += '<select class="form-select form-select-solid" name="' + name + '" id="rq' + name + '" data-placeholder="' + esc(L('اختر', 'Choose')) + '"><option value=""></option>'
+                            + f.options.map(function (o, i) { return '<option value="' + esc(o) + '">' + esc(f.optionsShown[i] || o) + '</option>'; }).join('') + '</select>';
+                    } else {
+                        html += '<input type="text" class="form-control form-control-solid" name="' + name + '" id="rq' + name + '"' + (f.type === 'Number' ? ' inputmode="decimal" dir="ltr"' : '') + '>';
+                    }
+                }
+                var wrap = document.createElement('div'); wrap.className = 'mb-5';
+                wrap.innerHTML = html + '<div class="rq-err" data-rq-err="' + name + '"></div>';
+                box.appendChild(wrap);
+                var el = wrap.querySelector('[name="' + name + '"]');
+                if (f.type === 'Date' && window.flatpickr) flatpickr(el, { dateFormat: 'Y-m-d', allowInput: true, locale: AR && window.flatpickr.l10ns && flatpickr.l10ns.ar ? 'ar' : 'default' });
+                if (f.type === 'Select' && window.jQuery && jQuery.fn.select2) jQuery(el).select2({ minimumResultsForSearch: 8, allowClear: !f.required, dir: AR ? 'rtl' : 'ltr', width: '100%' }).on('change', clear);
+                el.addEventListener('change', clear);
+            });
+        }
+        function choose(code) {
+            typeInput.value = code; clear();
+            form.querySelectorAll('.rq-type').forEach(function (c) { c.classList.toggle('active', c.getAttribute('data-code') === code); });
+            fetch('@Url.Action("RequestFields", "Tasks")?type=' + encodeURIComponent(code), { credentials: 'same-origin', headers: { 'X-No-Busy': '1' } })
+                .then(function (r) { return r.ok ? r.json() : { fields: [] }; })
+                .then(function (res) { drawFields(res.fields); })
+                .catch(function () { drawFields([]); });
+        }
+        form.querySelectorAll('.rq-type').forEach(function (c) {
+            c.addEventListener('click', function () { choose(c.getAttribute('data-code')); });
+            c.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(c.getAttribute('data-code')); } });
+        });
+        if (typeInput.value) choose(typeInput.value);
+        form.querySelectorAll('input,textarea').forEach(function (c) { c.addEventListener('input', clear); });
+        form.addEventListener('submit', function (ev) {
+            ev.preventDefault(); clear();
+            var local = {}, subject = form.subject.value.trim();
+            if (!typeInput.value) local.type = L('اختر ما تحتاجه.', 'Choose what you need.');
+            if (!subject) local.subject = L('اكتب عنوان الطلب.', 'Enter the request\'s subject.');
+            fieldDefs.forEach(function (f) {
+                var el = form.querySelector('[name="f' + f.id + '"]'); if (!el || !f.required) return;
+                var empty = f.type === 'Checkbox' ? !el.checked : !String(el.value || '').trim();
+                if (empty) local['f' + f.id] = f.type === 'Checkbox' ? L('يجب تأكيد هذا الحقل.', 'This must be ticked.') : L('هذا الحقل مطلوب.', 'This field is required.');
+            });
+            if (Object.keys(local).length) { show(local); return; }
+            var typeName = (form.querySelector('.rq-type.active .fw-bold') || {}).textContent || '';
+            CB.confirmSave({
+                title: L('إرسال الطلب؟', 'Send the request?'),
+                text: L('سيُرسل طلب «' + subject + '» (' + typeName + ') إلى الفريق المختص مهمةً جديدة.', 'The request «' + subject + '» (' + typeName + ') will reach the right team as a new task.'),
+                confirmText: L('إرسال', 'Send')
+            }).then(function (ok) {
+                if (!ok) return;
+                var fd = new FormData(form);
+                fieldDefs.forEach(function (f) { if (f.type === 'Checkbox') { var el = form.querySelector('[name="f' + f.id + '"]'); fd.set('f' + f.id, el && el.checked ? 'true' : 'false'); } });
+                fetch('@Url.Action("SubmitRequest", "Tasks")', { method: 'POST', body: fd, credentials: 'same-origin' })
+                    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+                    .then(function (res) {
+                        if (!res.ok) { show(res.errors); return; }
+                        CB.toast.success(L('أُرسل طلبك برقم ' + res.requestId + '.', 'Your request was sent as number ' + res.requestId + '.'));
+                        setTimeout(function () { location.href = '@Url.Action("RequestService", "Tasks")'; }, 700);
+                    })
+                    .catch(function () { show({ form: L('تعذّر الإرسال؛ أعد المحاولة.', 'Could not send; try again.') }); });
+            });
+        });
+    })();
+</script>
+}
