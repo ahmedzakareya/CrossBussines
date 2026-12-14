@@ -14,6 +14,7 @@
     // H179
     var consents = (ViewBag.PhaseConsents as IReadOnlyDictionary<int, HospitalConsent>) ?? new Dictionary<int, HospitalConsent>();
     var sessions = (ViewBag.Sessions as IReadOnlyList<HospitalDentalSessionRow>) ?? Array.Empty<HospitalDentalSessionRow>();
+    var afterSent = (ViewBag.AfterCareSent as HashSet<int>) ?? new HashSet<int>(); bool canBook = ViewBag.CanBook == true;   // dental phase 3g
     var unrecorded = (ViewBag.Unrecorded as IReadOnlyList<HospitalSessionLine>) ?? Array.Empty<HospitalSessionLine>();
     var sessionAddenda = (ViewBag.SessionAddenda as Dictionary<int, HospitalAddendaBlock>) ?? new Dictionary<int, HospitalAddendaBlock>();
     var corrections = (ViewBag.Corrections as IReadOnlyList<HospitalDentalCorrectionRow>) ?? Array.Empty<HospitalDentalCorrectionRow>();   // H184
@@ -222,7 +223,9 @@
                             <div class="border border-gray-300 border-dashed rounded p-5 mb-4">
                                 <div class="d-flex flex-wrap align-items-center gap-2 mb-3"><bdi class="badge badge-light-primary fs-7 fw-bold hp-num">@x.SessionNo</bdi>
                                     <span class="text-gray-800 fw-bold fs-7">@se.Dentist</span><span class="text-muted fs-8 hp-num" dir="ltr">@x.SessionAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
-                                    <span class="badge badge-light-primary fs-8 fw-bold">@T["Signed"]</span></div>
+                                    <span class="badge badge-light-primary fs-8 fw-bold">@T["Signed"]</span>
+                                    @if (x.PostOpInstructions != null && afterSent.Contains(x.ID)) {<span class="badge badge-light-info fs-8 fw-bold ms-auto"><i class="ki-outline ki-sms fs-7 me-1"></i>@T["Instructions message written"]</span>}
+                                    else if (x.PostOpInstructions != null && canBook) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-8 ms-auto" data-aftercare="@x.ID"><i class="ki-outline ki-sms fs-6"></i>@T["Tell the patient by SMS"]</button>}</div>
                                 <div class="fs-7 text-gray-800 mb-2"><span class="text-gray-500">@T["Work done"]:</span> @string.Join(" · ", se.Lines.Select(u => DisplayName.Of(u.Procedure, u.ProcedureEn) + (u.Tooth is int t ? " (" + t + ")" : "")))</div>
                                 <div class="row g-3 fs-7">
                                     <div class="col-md-6"><span class="text-gray-500">@T["Anaesthetic"]:</span> <span dir="auto">@x.Anaesthetic @x.AnaestheticAmount @x.AnaestheticSite</span></div>
@@ -629,6 +632,27 @@
                     post(base + '/Discount/' + id + '/Decide', { approve: approve, note: note || null }).then(function (res) { t.disabled = false; if (!res.ok) { inline(t.closest('.rounded'), res.error || W.failed); return; } location.reload(); }); };
                 if (approve) cbConfirm(W.approve).then(function (ok) { if (ok) go(null); });
                 else cbPrompt(W.refuse, { kind: 'danger', textarea: true }).then(function (why) { if (why) go(why); });
+            });
+        })();
+    </script>
+    }
+    @if (canBook)
+    {
+    <script>
+        // dental phase 3g: the SMS that tells the patient the session's care instructions wait in the portal (no clinical text in it)
+        (function () {
+            var token = document.querySelector('input[name="__RequestVerificationToken"]').value, base = @Json.Serialize(Url.Content("~/Hospital/Dental/Session/"));
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Send the patient an SMS that the care instructions of this session are in the patient portal?"].Value) };
+            document.addEventListener('click', function (e) {
+                var t = e.target.closest('[data-aftercare]'); if (!t) return;
+                var box = t.closest('.rounded'); box.querySelectorAll('[data-ac-err]').forEach(function (x) { x.remove(); });
+                cbConfirm(W.ask).then(function (ok) { if (!ok) return; t.disabled = true;
+                    fetch(base + t.getAttribute('data-aftercare') + '/AfterCare', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: '{}' })
+                        .then(function (x) { return x.json().catch(function () { return { ok: false }; }); })
+                        .then(function (res) { t.disabled = false;
+                            if (res.ok) { location.reload(); return; }
+                            var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-ac-err', ''); d.textContent = res.error || W.failed; t.parentElement.after(d); });
+                });
             });
         })();
     </script>

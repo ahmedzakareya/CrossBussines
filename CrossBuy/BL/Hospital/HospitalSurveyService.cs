@@ -77,6 +77,12 @@ namespace CrossBuy.BL.Hospital
 			Q("E1", HospitalSurveyKind.Emergency, 1, "كيف تقيّم سرعة استقبالك وفرزك؟", "How quickly were you received and triaged?"),
 			Q("E2", HospitalSurveyKind.Emergency, 2, "كيف تقيّم مدة الانتظار قبل رؤية الطبيب؟", "How was the waiting time before you saw a doctor?"),
 			Q("E3", HospitalSurveyKind.Emergency, 3, "هل شُرح لك ما حدث وما عليك فعله بعد الخروج؟", "Was it explained what happened and what to do after you left?"),
+			// dental phase 3g: a dental treatment session
+			Q("D1", HospitalSurveyKind.Dental, 1, "هل شرح لك طبيب الأسنان العلاج قبل البدء؟", "Did the dentist explain the treatment before starting?"),
+			Q("D2", HospitalSurveyKind.Dental, 2, "كيف تقيّم راحتك وتخفيف الألم أثناء العلاج؟", "How comfortable were you, and how well was pain kept down, during the treatment?"),
+			Q("D3", HospitalSurveyKind.Dental, 3, "هل عرفت التكلفة قبل العلاج بوضوح؟", "Were you told the cost clearly before the treatment?"),
+			Q("D4", HospitalSurveyKind.Dental, 4, "كيف تقيّم نظافة العيادة وتعقيم الأدوات؟", "How clean was the clinic, and how well were the instruments sterilised?"),
+			Q("D5", HospitalSurveyKind.Dental, 5, "هل كانت تعليمات العناية بعد العلاج واضحة؟", "Were the care instructions after the treatment clear?"),
 		};
 
 		private static HospitalSurveyQuestionInput Q(string code, string kind, int order, string ar, string en) => new() { Code = code, Kind = kind, SortOrder = order, Text = ar, TextEn = en, IsActive = true };
@@ -141,7 +147,8 @@ namespace CrossBuy.BL.Hospital
 		public async Task<IReadOnlyList<HospitalSurveyEpisode>> EpisodesAsync(BusinessContext ctx, DateTime nowUtc, CancellationToken ct = default)
 		{
 			int c = ctx.CompanyId; var since = nowUtc.AddDays(-HospitalSurveyRules.WindowDays);
-			var done = await Responses(ctx).AsNoTracking().Select(r => new { r.EncounterId, r.AdmissionId, r.ErVisitId }).ToListAsync(ct);
+			var done = await Responses(ctx).AsNoTracking().Select(r => new { r.EncounterId, r.AdmissionId, r.ErVisitId, r.DentalSessionId }).ToListAsync(ct);
+			var dent = done.Where(d => d.DentalSessionId != null).Select(d => d.DentalSessionId!.Value).ToHashSet();
 			var enc = done.Where(d => d.EncounterId != null).Select(d => d.EncounterId!.Value).ToHashSet();
 			var adm = done.Where(d => d.AdmissionId != null).Select(d => d.AdmissionId!.Value).ToHashSet();
 			var er = done.Where(d => d.ErVisitId != null).Select(d => d.ErVisitId!.Value).ToHashSet();
@@ -154,9 +161,14 @@ namespace CrossBuy.BL.Hospital
 			var ers = await (from v in _db.Set<HospitalErVisit>().AsNoTracking() join p in _db.HospitalPatients.AsNoTracking() on v.PatientId equals p.ID
 							 where v.CompanyId == c && v.ClosedAt != null && v.ClosedAt >= since && v.Outcome != HospitalErOutcome.Deceased && v.Outcome != HospitalErOutcome.LeftWithoutBeingSeen
 							 select new { v.ID, PatientId = p.ID, p.Name, p.NameEn, p.Mrn, At = v.ClosedAt!.Value, v.VisitNo }).ToListAsync(ct);
+			// dental phase 3g: a signed dental treatment session
+			var sessions = await (from d in _db.Set<HospitalDentalSession>().AsNoTracking() join p in _db.HospitalPatients.AsNoTracking() on d.PatientId equals p.ID
+								  where d.CompanyId == c && d.SignedAt >= since
+								  select new { d.ID, d.PatientId, p.Name, p.NameEn, p.Mrn, At = d.SignedAt, d.SessionNo }).ToListAsync(ct);
 			return visits.Where(v => !enc.Contains(v.ID)).Select(v => new HospitalSurveyEpisode(HospitalSurveyKind.Visit, v.ID, v.PatientId, v.Name, v.NameEn, v.Mrn, v.At, ""))
 				.Concat(stays.Where(s => !adm.Contains(s.ID)).Select(s => new HospitalSurveyEpisode(HospitalSurveyKind.Stay, s.ID, s.PatientId, s.Name, s.NameEn, s.Mrn, s.At, "")))
 				.Concat(ers.Where(e => !er.Contains(e.ID)).Select(e => new HospitalSurveyEpisode(HospitalSurveyKind.Emergency, e.ID, e.PatientId, e.Name, e.NameEn, e.Mrn, e.At, e.VisitNo)))
+				.Concat(sessions.Where(d => !dent.Contains(d.ID)).Select(d => new HospitalSurveyEpisode(HospitalSurveyKind.Dental, d.ID, d.PatientId, d.Name, d.NameEn, d.Mrn, d.At, d.SessionNo)))
 				.OrderByDescending(e => e.EndedAt).ToList();
 		}
 
@@ -168,6 +180,41 @@ namespace CrossBuy.BL.Hospital
 			if (!HospitalSurveyKind.All.Contains(input.Kind ?? "")) return HospitalResult.Fail("not_found");
 			var episode = (await EpisodesAsync(ctx, nowUtc, ct)).FirstOrDefault(e => e.Kind == input.Kind && e.Id == input.EpisodeId);
 			if (episode == null) return HospitalResult.Fail("This visit was already surveyed, or is too old to survey");
+			return await KeepAsync(ctx, input, episode, me, null, nowUtc, ct);
+		}
+
+		/// Dental phase 3g: the patient answers in the portal, for a visit of one of the account's own people (the caller
+		/// passes them, from ClinicalPeopleAsync). No employee: the response keeps the portal account instead.
+		public async Task<HospitalResult> TakeFromPortalAsync(BusinessContext ctx, int accountId, IReadOnlyCollection<int> people, HospitalSurveyInput input, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!HospitalSurveyKind.All.Contains(input.Kind ?? "")) return HospitalResult.Fail("not_found");
+			var episode = (await EpisodesAsync(ctx, nowUtc, ct)).FirstOrDefault(e => e.Kind == input.Kind && e.Id == input.EpisodeId);
+			if (episode != null && !people.Contains(episode.PatientId)) return HospitalResult.Fail("not_found");
+			if (episode == null) return HospitalResult.Fail("This visit was already surveyed, or is too old to survey");
+			return await KeepAsync(ctx, input, episode, null, accountId, nowUtc, ct);
+		}
+
+		/// Dental phase 3g: the dental sessions of these patients the survey still takes (in the window, not yet rated).
+		public async Task<HashSet<int>> DentalRateableAsync(BusinessContext ctx, IReadOnlyCollection<int> patientIds, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (patientIds.Count == 0) return new HashSet<int>();
+			var since = nowUtc.AddDays(-HospitalSurveyRules.WindowDays);
+			var ids = await _db.Set<HospitalDentalSession>().AsNoTracking().Where(d => d.CompanyId == ctx.CompanyId && patientIds.Contains(d.PatientId) && d.SignedAt >= since)
+				.Select(d => d.ID).ToListAsync(ct);
+			if (ids.Count == 0) return new HashSet<int>();
+			var done = await Responses(ctx).AsNoTracking().Where(r => r.DentalSessionId != null && ids.Contains(r.DentalSessionId.Value)).Select(r => r.DentalSessionId!.Value).ToListAsync(ct);
+			return ids.Except(done).ToHashSet();
+		}
+
+		/// The questions this survey's patient may answer in the portal (active, of the kind).
+		public async Task<IReadOnlyList<HospitalSurveyQuestion>> PortalQuestionsAsync(BusinessContext ctx, string kind, CancellationToken ct = default)
+		{
+			try { return await Questions(ctx).AsNoTracking().Where(q => q.Kind == kind && q.IsActive).OrderBy(q => q.SortOrder).ThenBy(q => q.ID).ToListAsync(ct); }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return Array.Empty<HospitalSurveyQuestion>(); }
+		}
+
+		private async Task<HospitalResult> KeepAsync(BusinessContext ctx, HospitalSurveyInput input, HospitalSurveyEpisode episode, int? employeeId, int? accountId, DateTime nowUtc, CancellationToken ct)
+		{
 			List<int> qids;
 			try { qids = await Questions(ctx).Where(q => q.Kind == input.Kind && q.IsActive).Select(q => q.ID).ToListAsync(ct); }
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return HospitalResult.Fail(NoTables); }
@@ -181,8 +228,9 @@ namespace CrossBuy.BL.Hospital
 				{
 					CompanyId = ctx.CompanyId, ResponseNo = HospitalDentalPracticeRules.NextNo(nos, "SV-", 6), Kind = input.Kind!, PatientId = episode.PatientId,
 					EncounterId = input.Kind == HospitalSurveyKind.Visit ? episode.Id : null, AdmissionId = input.Kind == HospitalSurveyKind.Stay ? episode.Id : null,
-					ErVisitId = input.Kind == HospitalSurveyKind.Emergency ? episode.Id : null, Recommend = input.Recommend!.Value, Average = avg, Comment = Clip(input.Comment, 1000),
-					Anonymous = input.Anonymous, At = nowUtc, CollectedByEmployeeId = me,
+					ErVisitId = input.Kind == HospitalSurveyKind.Emergency ? episode.Id : null, DentalSessionId = input.Kind == HospitalSurveyKind.Dental ? episode.Id : null,
+					Recommend = input.Recommend!.Value, Average = avg, Comment = Clip(input.Comment, 1000),
+					Anonymous = input.Anonymous, At = nowUtc, CollectedByEmployeeId = employeeId, PortalAccountId = accountId,
 					FollowUp = HospitalSurveyRules.NeedsFollowUp(avg, input.Recommend.Value) ? HospitalSurveyFollowUp.Open : HospitalSurveyFollowUp.None,
 				};
 				_db.Add(row);

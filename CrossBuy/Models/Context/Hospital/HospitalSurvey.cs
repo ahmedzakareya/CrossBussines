@@ -16,7 +16,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string Visit = "Visit";
 		public const string Stay = "Stay";
 		public const string Emergency = "Emergency";
-		public static readonly IReadOnlyList<string> All = new[] { Visit, Stay, Emergency };
+		/// Dental phase 3g: one signed dental treatment session (hospital_dental_p3g_aftercare.sql).
+		public const string Dental = "Dental";
+		public static readonly IReadOnlyList<string> All = new[] { Visit, Stay, Emergency, Dental };
 	}
 
 	public static class HospitalSurveyFollowUp
@@ -48,6 +50,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? EncounterId { get; set; }
 		public int? AdmissionId { get; set; }
 		public int? ErVisitId { get; set; }
+		/// Dental phase 3g: the dental treatment session surveyed (Kind = Dental).
+		public int? DentalSessionId { get; set; }
 		/// "How likely are you to recommend us?" 0–10.
 		public int Recommend { get; set; }
 		/// The average of the 1–5 answers, kept with the response.
@@ -55,7 +59,10 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? Comment { get; set; }
 		public bool Anonymous { get; set; }
 		public DateTime At { get; set; }
-		public int CollectedByEmployeeId { get; set; }
+		/// Who handed the tablet over; null when the patient answered in the portal (then PortalAccountId).
+		public int? CollectedByEmployeeId { get; set; }
+		/// Dental phase 3g: the portal account that answered (null = taken in the hospital).
+		public int? PortalAccountId { get; set; }
 		public string FollowUp { get; set; } = HospitalSurveyFollowUp.None;
 		public DateTime? FollowedUpAt { get; set; }
 		public int? FollowedUpByEmployeeId { get; set; }
@@ -96,6 +103,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.HasIndex(x => new { x.CompanyId, x.ResponseNo }).IsUnique();
 				e.HasIndex(x => new { x.CompanyId, x.PatientId });
 				e.HasIndex(x => new { x.CompanyId, x.At });
+				e.HasIndex(x => new { x.CompanyId, x.DentalSessionId }).IsUnique().HasFilter("[DentalSessionId] IS NOT NULL").HasDatabaseName("UX_HospitalSurveyResponses_DentalSession");   // dental phase 3g
 			});
 			b.Entity<HospitalSurveyAnswer>(e =>
 			{

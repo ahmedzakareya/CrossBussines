@@ -59,10 +59,12 @@ namespace CrossBuy.Tests
 		public void The_tables_match_their_slice_and_a_survey_moves_in_a_merge()
 		{
 			var s = HospitalSliceParity.Slice("hospital_h65_surveys.sql");
+			var all = s + Environment.NewLine + HospitalSliceParity.Slice("hospital_dental_p3g_aftercare.sql");   // dental phase 3g: kind Dental, DentalSessionId, PortalAccountId
 			var m = HospitalSliceParity.Model(HospitalSurveyModel.Configure);
 			foreach (var (t, n) in new[] { (typeof(HospitalSurveyQuestion), "HospitalSurveyQuestions"), (typeof(HospitalSurveyResponse), "HospitalSurveyResponses"), (typeof(HospitalSurveyAnswer), "HospitalSurveyAnswers") })
-			{ HospitalSliceParity.NamesItsTable(m, s, t, n); HospitalSliceParity.ColumnsMatch(m, s, t, n); }
-			foreach (var k in HospitalSurveyKind.All) Assert.Contains("'" + k + "'", s);
+			{ HospitalSliceParity.NamesItsTable(m, all, t, n); HospitalSliceParity.ColumnsMatch(m, all, t, n); }
+			foreach (var k in HospitalSurveyKind.All) Assert.Contains("'" + k + "'", all);
+			Assert.Contains("UX_HospitalSurveyResponses_DentalSession", all);
 			Assert.Contains("CHECK (Recommend BETWEEN 0 AND 10)", s);
 			Assert.Contains("CHECK (Score BETWEEN 1 AND 5)", s);
 			Assert.Contains("UX_HospitalSurveyResponses_Encounter", s);

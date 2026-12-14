@@ -13387,6 +13387,38 @@
                         "excludedReason":  null
                     },
                     {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3g_aftercare.sql",
+                        "name":  "hospital_dental_p3g_aftercare.sql",
+                        "bytes":  9601,
+                        "rawBytes":  9601,
+                        "encoding":  "utf-8",
+                        "sha256":  "97b77d7cb6c2e7e092840757fba0f8190bf2f92f2d5e39f3670cfd2f7139dea3",
+                        "rawSha256":  "97b77d7cb6c2e7e092840757fba0f8190bf2f92f2d5e39f3670cfd2f7139dea3",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "alter-drop",
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3g_aftercare.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
                         "path":  "CrossBuy/deploy/sql/hospital_gap01_rad_images_dicom.sql",
                         "name":  "hospital_gap01_rad_images_dicom.sql",
                         "bytes":  1445,

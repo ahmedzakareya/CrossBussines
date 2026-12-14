@@ -1,0 +1,21 @@
+{"unit":"dental-p3g","strings":{
+"sv:Dental":{"ar": "جلسة أسنان", "en": "Dental session", "fr": "Séance dentaire"},
+"smk:AfterCare":{"ar": "تعليمات بعد العلاج", "en": "Care instructions", "fr": "Consignes post-soins"},
+"Instructions message written":{"ar": "كُتبت رسالة التعليمات", "en": "Instructions message written", "fr": "Message des consignes rédigé"},
+"Tell the patient by SMS":{"ar": "إبلاغ المريض برسالة نصية", "en": "Tell the patient by SMS", "fr": "Prévenir le patient par SMS"},
+"Send the patient an SMS that the care instructions of this session are in the patient portal?":{"ar": "هل تُرسَل للمريض رسالة نصية بأن تعليمات العناية لهذه الجلسة موجودة في بوابة المريض؟", "en": "Send the patient an SMS that the care instructions of this session are in the patient portal?", "fr": "Envoyer au patient un SMS indiquant que les consignes de cette séance sont sur le portail patient ?"},
+"The care-instructions message for this session was already written":{"ar": "رسالة التعليمات لهذه الجلسة كُتبت من قبل", "en": "The care-instructions message for this session was already written", "fr": "Le message des consignes de cette séance a déjà été rédigé"},
+"The care-instructions message is turned off on the SMS screen":{"ar": "رسالة التعليمات موقوفة في شاشة الرسائل النصية", "en": "The care-instructions message is turned off on the SMS screen", "fr": "Le message des consignes est désactivé dans l'écran SMS"},
+"This session has no care instructions to send":{"ar": "لا توجد تعليمات عناية في هذه الجلسة لإرسالها", "en": "This session has no care instructions to send", "fr": "Cette séance n'a pas de consignes à envoyer"},
+"After your treatment":{"ar": "بعد علاجك", "en": "After your treatment", "fr": "Après votre traitement"},
+"The instructions your dentist gave you, for the last 30 days. Call the clinic if anything worries you.":{"ar": "التعليمات التي أعطاك إياها طبيب الأسنان خلال آخر 30 يومًا. اتصل بالعيادة إن أقلقك أي شيء.", "en": "The instructions your dentist gave you, for the last 30 days. Call the clinic if anything worries you.", "fr": "Les consignes données par votre dentiste ces 30 derniers jours. Appelez la clinique si quelque chose vous inquiète."},
+"Rate this visit":{"ar": "قيّم هذه الزيارة", "en": "Rate this visit", "fr": "Évaluer cette visite"},
+"1 = poor · 5 = excellent":{"ar": "1 = ضعيف · 5 = ممتاز", "en": "1 = poor · 5 = excellent", "fr": "1 = médiocre · 5 = excellent"},
+"How likely are you to recommend us to a friend? (0–10)":{"ar": "ما مدى احتمال أن تنصح صديقًا بنا؟ (0–10)", "en": "How likely are you to recommend us to a friend? (0–10)", "fr": "Quelle est la probabilité que vous nous recommandiez à un ami ? (0–10)"},
+"Anything you want to tell us (optional)":{"ar": "أي شيء تود إخبارنا به (اختياري)", "en": "Anything you want to tell us (optional)", "fr": "Quelque chose à nous dire (facultatif)"},
+"Send without my name":{"ar": "أرسل دون اسمي", "en": "Send without my name", "fr": "Envoyer sans mon nom"},
+"Send my rating":{"ar": "أرسل تقييمي", "en": "Send my rating", "fr": "Envoyer mon évaluation"},
+"Rated, or the time to rate it has passed. Thank you.":{"ar": "قُيّمت، أو انتهت مدة التقييم. شكرًا لك.", "en": "Rated, or the time to rate it has passed. Thank you.", "fr": "Évaluée, ou le délai d'évaluation est passé. Merci."},
+"Send your rating of this visit?":{"ar": "هل تُرسل تقييمك لهذه الزيارة؟", "en": "Send your rating of this visit?", "fr": "Envoyer votre évaluation de cette visite ?"},
+"In the patient portal":{"ar": "من بوابة المريض", "en": "In the patient portal", "fr": "Sur le portail patient"}
+}}

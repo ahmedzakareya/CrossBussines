@@ -11049,4 +11049,23 @@
   <data name="Type your full name to sign" xml:space="preserve"><value>Saisissez votre nom complet pour signer</value></data>
   <data name="Tick that you agree to the work and its cost" xml:space="preserve"><value>Cochez votre accord sur les soins et leur coût</value></data>
   <data name="Part of this phase needs your insurer's approval first: the clinic completes your acceptance with you" xml:space="preserve"><value>Une partie de cette phase nécessite d'abord l'accord de votre assureur : la clinique finalise votre acceptation avec vous</value></data>
+  <data name="sv:Dental" xml:space="preserve"><value>Séance dentaire</value></data>
+  <data name="smk:AfterCare" xml:space="preserve"><value>Consignes post-soins</value></data>
+  <data name="Instructions message written" xml:space="preserve"><value>Message des consignes rédigé</value></data>
+  <data name="Tell the patient by SMS" xml:space="preserve"><value>Prévenir le patient par SMS</value></data>
+  <data name="Send the patient an SMS that the care instructions of this session are in the patient portal?" xml:space="preserve"><value>Envoyer au patient un SMS indiquant que les consignes de cette séance sont sur le portail patient ?</value></data>
+  <data name="The care-instructions message for this session was already written" xml:space="preserve"><value>Le message des consignes de cette séance a déjà été rédigé</value></data>
+  <data name="The care-instructions message is turned off on the SMS screen" xml:space="preserve"><value>Le message des consignes est désactivé dans l'écran SMS</value></data>
+  <data name="This session has no care instructions to send" xml:space="preserve"><value>Cette séance n'a pas de consignes à envoyer</value></data>
+  <data name="After your treatment" xml:space="preserve"><value>Après votre traitement</value></data>
+  <data name="The instructions your dentist gave you, for the last 30 days. Call the clinic if anything worries you." xml:space="preserve"><value>Les consignes données par votre dentiste ces 30 derniers jours. Appelez la clinique si quelque chose vous inquiète.</value></data>
+  <data name="Rate this visit" xml:space="preserve"><value>Évaluer cette visite</value></data>
+  <data name="1 = poor · 5 = excellent" xml:space="preserve"><value>1 = médiocre · 5 = excellent</value></data>
+  <data name="How likely are you to recommend us to a friend? (0–10)" xml:space="preserve"><value>Quelle est la probabilité que vous nous recommandiez à un ami ? (0–10)</value></data>
+  <data name="Anything you want to tell us (optional)" xml:space="preserve"><value>Quelque chose à nous dire (facultatif)</value></data>
+  <data name="Send without my name" xml:space="preserve"><value>Envoyer sans mon nom</value></data>
+  <data name="Send my rating" xml:space="preserve"><value>Envoyer mon évaluation</value></data>
+  <data name="Rated, or the time to rate it has passed. Thank you." xml:space="preserve"><value>Évaluée, ou le délai d'évaluation est passé. Merci.</value></data>
+  <data name="Send your rating of this visit?" xml:space="preserve"><value>Envoyer votre évaluation de cette visite ?</value></data>
+  <data name="In the patient portal" xml:space="preserve"><value>Sur le portail patient</value></data>
 </root>

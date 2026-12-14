@@ -52,6 +52,9 @@ namespace CrossBuy.BL.Hospital
 				"{patient}, your lab results ({test}) are ready. {hospital}"),
 			HospitalSmsKind.Recall => ("{patient}، حان موعد فحص أسنانك الدوري ({date}). اتصل بنا لحجز موعدك. {hospital}",
 				"{patient}, your dental check-up is due ({date}). Call us to book your visit. {hospital}"),
+			// dental phase 3g: no clinical text in a message — the instructions themselves stay in the portal
+			HospitalSmsKind.AfterCare => ("{patient}، تعليمات العناية بعد علاج أسنانك يوم {date} تجدها في بوابة المريض، ويسعدنا تقييمك للزيارة. {hospital}",
+				"{patient}, the care instructions after your dental treatment on {date} are in the patient portal; we would value your rating of the visit. {hospital}"),
 			_ => ("", ""),
 		};
 

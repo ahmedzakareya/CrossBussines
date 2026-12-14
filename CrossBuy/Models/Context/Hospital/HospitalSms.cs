@@ -21,9 +21,11 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string Custom = "Custom";
 		/// Dental phase 3: a hygiene recall that is due (hospital_dental_p3e_recall_sms.sql widens the CHECKs).
 		public const string Recall = "Recall";
-		public static readonly IReadOnlyList<string> All = new[] { Booked, Reminder, NoShow, LabReady, Custom, Recall };
+		/// Dental phase 3g: the care instructions after a treatment session wait in the portal (hospital_dental_p3g_aftercare.sql).
+		public const string AfterCare = "AfterCare";
+		public static readonly IReadOnlyList<string> All = new[] { Booked, Reminder, NoShow, LabReady, Custom, Recall, AfterCare };
 		/// The kinds written by an event, each with its template.
-		public static readonly IReadOnlyList<string> Templated = new[] { Booked, Reminder, NoShow, LabReady, Recall };
+		public static readonly IReadOnlyList<string> Templated = new[] { Booked, Reminder, NoShow, LabReady, Recall, AfterCare };
 	}
 
 	public static class HospitalSmsStatus

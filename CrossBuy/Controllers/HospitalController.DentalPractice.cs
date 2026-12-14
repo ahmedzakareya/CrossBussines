@@ -214,6 +214,15 @@ namespace CrossBuy.Controllers
 			return Json(new { ok = true, queued = run.Queued, skipped = run.Skipped, already = run.Already, off = run.Off });
 		}
 
+		// dental phase 3g: the SMS telling the patient the care instructions of a session wait in the portal
+		[HttpPost("Dental/Session/{id:int}/AfterCare"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		public async Task<IActionResult> DentalAfterCareMessage(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await ActivatorUtilities.CreateInstance<HospitalDentalAfterCareService>(HttpContext.RequestServices).SendAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
 		[HttpPost("Dental/Steril"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
 		public async Task<IActionResult> DentalCreateCycle([FromBody] HospitalSterilCycleInput input, CancellationToken ct = default)
 		{

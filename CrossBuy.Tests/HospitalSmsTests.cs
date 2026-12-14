@@ -89,7 +89,7 @@ namespace CrossBuy.Tests
 			HospitalSliceParity.ColumnsMatch(m, s, typeof(HospitalSmsTemplate), "HospitalSmsTemplates");
 			HospitalSliceParity.NamesItsTable(m, s, typeof(HospitalSmsOptOut), "HospitalSmsOptOuts");
 			HospitalSliceParity.ColumnsMatch(m, s, typeof(HospitalSmsOptOut), "HospitalSmsOptOuts");
-			var kinds = s + HospitalSliceParity.Slice("hospital_dental_p3e_recall_sms.sql");   // dental phase 3 widens the kind CHECKs with Recall
+			var kinds = s + HospitalSliceParity.Slice("hospital_dental_p3e_recall_sms.sql") + HospitalSliceParity.Slice("hospital_dental_p3g_aftercare.sql");   // dental phase 3 widens the kind CHECKs with Recall, then AfterCare
 			foreach (var x in HospitalSmsKind.All.Concat(HospitalSmsStatus.All)) Assert.Contains("'" + x + "'", kinds);
 			Assert.Equal(new[] { "HospitalPatients" }, HospitalSliceParity.CheckedPrerequisites(s));
 			Assert.Contains(HospitalPatientMergeRules.PatientTables, t => t.Entity == typeof(HospitalSmsMessage));

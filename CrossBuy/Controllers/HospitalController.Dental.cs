@@ -135,6 +135,10 @@ namespace CrossBuy.Controllers
 			var sessions = ActivatorUtilities.CreateInstance<HospitalDentalSessionService>(HttpContext.RequestServices);
 			ViewBag.PhaseConsents = await sessions.PhaseConsentsAsync(ctx, view.Phases.Select(p => p.Phase.ID).ToList(), ct);
 			ViewBag.Sessions = await sessions.SessionsAsync(ctx, view.Row.Plan.PatientId, ct);
+			// dental phase 3g: which sessions' care-instructions message was written, and who may write one
+			ViewBag.AfterCareSent = await ActivatorUtilities.CreateInstance<HospitalDentalAfterCareService>(HttpContext.RequestServices)
+				.SentAsync(ctx, ((IReadOnlyList<HospitalDentalSessionRow>)ViewBag.Sessions).Select(x => x.Session.ID).ToList(), ct);
+			ViewBag.CanBook = await _access.CanAsync(ctx, HospitalActions.Book, null, ct);
 			ViewBag.Corrections = await DentalCorrectionSvc().ListAsync(ctx, id, ct);   // H184
 			ViewBag.KitCells = await DentalKitSvc.CellsAsync(ctx, view.Phases.SelectMany(p => p.Lines).Select(l => l.Line.ID).ToList(), ct);   // dental phase 0b
 			ViewBag.Unrecorded = await sessions.UnrecordedAsync(ctx, view.Row.Plan.PatientId, ct);

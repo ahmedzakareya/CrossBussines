@@ -11047,4 +11047,23 @@
   <data name="Type your full name to sign" xml:space="preserve"><value>Type your full name to sign</value></data>
   <data name="Tick that you agree to the work and its cost" xml:space="preserve"><value>Tick that you agree to the work and its cost</value></data>
   <data name="Part of this phase needs your insurer's approval first: the clinic completes your acceptance with you" xml:space="preserve"><value>Part of this phase needs your insurer's approval first: the clinic completes your acceptance with you</value></data>
+  <data name="sv:Dental" xml:space="preserve"><value>Dental session</value></data>
+  <data name="smk:AfterCare" xml:space="preserve"><value>Care instructions</value></data>
+  <data name="Instructions message written" xml:space="preserve"><value>Instructions message written</value></data>
+  <data name="Tell the patient by SMS" xml:space="preserve"><value>Tell the patient by SMS</value></data>
+  <data name="Send the patient an SMS that the care instructions of this session are in the patient portal?" xml:space="preserve"><value>Send the patient an SMS that the care instructions of this session are in the patient portal?</value></data>
+  <data name="The care-instructions message for this session was already written" xml:space="preserve"><value>The care-instructions message for this session was already written</value></data>
+  <data name="The care-instructions message is turned off on the SMS screen" xml:space="preserve"><value>The care-instructions message is turned off on the SMS screen</value></data>
+  <data name="This session has no care instructions to send" xml:space="preserve"><value>This session has no care instructions to send</value></data>
+  <data name="After your treatment" xml:space="preserve"><value>After your treatment</value></data>
+  <data name="The instructions your dentist gave you, for the last 30 days. Call the clinic if anything worries you." xml:space="preserve"><value>The instructions your dentist gave you, for the last 30 days. Call the clinic if anything worries you.</value></data>
+  <data name="Rate this visit" xml:space="preserve"><value>Rate this visit</value></data>
+  <data name="1 = poor · 5 = excellent" xml:space="preserve"><value>1 = poor · 5 = excellent</value></data>
+  <data name="How likely are you to recommend us to a friend? (0–10)" xml:space="preserve"><value>How likely are you to recommend us to a friend? (0–10)</value></data>
+  <data name="Anything you want to tell us (optional)" xml:space="preserve"><value>Anything you want to tell us (optional)</value></data>
+  <data name="Send without my name" xml:space="preserve"><value>Send without my name</value></data>
+  <data name="Send my rating" xml:space="preserve"><value>Send my rating</value></data>
+  <data name="Rated, or the time to rate it has passed. Thank you." xml:space="preserve"><value>Rated, or the time to rate it has passed. Thank you.</value></data>
+  <data name="Send your rating of this visit?" xml:space="preserve"><value>Send your rating of this visit?</value></data>
+  <data name="In the patient portal" xml:space="preserve"><value>In the patient portal</value></data>
 </root>

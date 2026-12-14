@@ -11200,4 +11200,23 @@
   <data name="Type your full name to sign" xml:space="preserve"><value>اكتب اسمك الكامل للتوقيع</value></data>
   <data name="Tick that you agree to the work and its cost" xml:space="preserve"><value>أشِّر على موافقتك على العمل وتكلفته</value></data>
   <data name="Part of this phase needs your insurer's approval first: the clinic completes your acceptance with you" xml:space="preserve"><value>جزء من هذه المرحلة يحتاج موافقة شركة التأمين أولًا: تُكمل العيادة موافقتك معك</value></data>
+  <data name="sv:Dental" xml:space="preserve"><value>جلسة أسنان</value></data>
+  <data name="smk:AfterCare" xml:space="preserve"><value>تعليمات بعد العلاج</value></data>
+  <data name="Instructions message written" xml:space="preserve"><value>كُتبت رسالة التعليمات</value></data>
+  <data name="Tell the patient by SMS" xml:space="preserve"><value>إبلاغ المريض برسالة نصية</value></data>
+  <data name="Send the patient an SMS that the care instructions of this session are in the patient portal?" xml:space="preserve"><value>هل تُرسَل للمريض رسالة نصية بأن تعليمات العناية لهذه الجلسة موجودة في بوابة المريض؟</value></data>
+  <data name="The care-instructions message for this session was already written" xml:space="preserve"><value>رسالة التعليمات لهذه الجلسة كُتبت من قبل</value></data>
+  <data name="The care-instructions message is turned off on the SMS screen" xml:space="preserve"><value>رسالة التعليمات موقوفة في شاشة الرسائل النصية</value></data>
+  <data name="This session has no care instructions to send" xml:space="preserve"><value>لا توجد تعليمات عناية في هذه الجلسة لإرسالها</value></data>
+  <data name="After your treatment" xml:space="preserve"><value>بعد علاجك</value></data>
+  <data name="The instructions your dentist gave you, for the last 30 days. Call the clinic if anything worries you." xml:space="preserve"><value>التعليمات التي أعطاك إياها طبيب الأسنان خلال آخر 30 يومًا. اتصل بالعيادة إن أقلقك أي شيء.</value></data>
+  <data name="Rate this visit" xml:space="preserve"><value>قيّم هذه الزيارة</value></data>
+  <data name="1 = poor · 5 = excellent" xml:space="preserve"><value>1 = ضعيف · 5 = ممتاز</value></data>
+  <data name="How likely are you to recommend us to a friend? (0–10)" xml:space="preserve"><value>ما مدى احتمال أن تنصح صديقًا بنا؟ (0–10)</value></data>
+  <data name="Anything you want to tell us (optional)" xml:space="preserve"><value>أي شيء تود إخبارنا به (اختياري)</value></data>
+  <data name="Send without my name" xml:space="preserve"><value>أرسل دون اسمي</value></data>
+  <data name="Send my rating" xml:space="preserve"><value>أرسل تقييمي</value></data>
+  <data name="Rated, or the time to rate it has passed. Thank you." xml:space="preserve"><value>قُيّمت، أو انتهت مدة التقييم. شكرًا لك.</value></data>
+  <data name="Send your rating of this visit?" xml:space="preserve"><value>هل تُرسل تقييمك لهذه الزيارة؟</value></data>
+  <data name="In the patient portal" xml:space="preserve"><value>من بوابة المريض</value></data>
 </root>
