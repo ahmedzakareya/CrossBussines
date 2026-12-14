@@ -2109,11 +2109,11 @@
         if (!err) { return; }
         err.textContent = msg;
         err.classList.toggle('text-danger', !!warn);
-        err.classList.toggle('text-success', !warn);
+        err.classList.toggle('text-primary', !warn);
         err.classList.remove('d-none');
         setTimeout(function () {
             err.classList.add('d-none');
-            err.classList.remove('text-success'); err.classList.add('text-danger');
+            err.classList.remove('text-primary'); err.classList.add('text-danger');
         }, 5000);
     }
 
@@ -2128,7 +2128,7 @@
     function statusBadge(s) {
         // TaskStatuses is New | InProgress | Done. Overdue is DERIVED and never stored, so it is
         // derived here too rather than expected in the payload.
-        var cls = s === 'Done' ? 'badge-light-success'
+        var cls = s === 'Done' ? 'badge-light-primary'
                 : s === 'InProgress' ? 'badge-light-info' : 'badge-light-primary';
         return '<span class="badge ' + cls + ' fs-9 fw-semibold">' + esc(statusLabel(s)) + '</span>';
     }

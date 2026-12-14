@@ -373,7 +373,7 @@
         function libRenderChips() {
             libIds.value = Object.keys(libSel).join(',');
             libChips.innerHTML = Object.keys(libSel).map(function (id) {
-                return '<span class="badge badge-light-success d-inline-flex align-items-center gap-1 py-2" data-id="' + id + '">' +
+                return '<span class="badge badge-light-primary d-inline-flex align-items-center gap-1 py-2" data-id="' + id + '">' +
                        '<i class="ki-outline ki-paper-clip fs-6"></i>' + esc(libSel[id].name) +
                        ' <i class="ki-outline ki-cross fs-7 cursor-pointer cbml-rm"></i></span>';
             }).join('');
