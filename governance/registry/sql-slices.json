@@ -748,7 +748,7 @@
       "slice": "hospital_dental_p3g_aftercare.sql",
       "tree": "CANONICAL",
       "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
-      "appliedStatus": "NOT on live: queued at TARGET (live refuses DDL until the owner restarts it, then waits for the owner's word). Applied twice on local CrossBuyDB2 (-S .); PARSEONLY clean; refusal THROWs proven in rolled-back transactions. sha256 97b77d7c...dea3 (blob 1b7ec038). Two live attempts rolled back cleanly (connection drop; lock timeout).",
+      "appliedStatus": "LIVE on the live CrossBuyDB2 2026-12-14 via TARGET, PlatformSchemaHistory 2049 (sha256 97b77d7c…); verified by TARGET from sys.* catalogs (columns, CHECK/FK trusted and enabled), no data written, re-run proven idempotent by identical object markers. Also applied on local CrossBuyDB2.",
       "gatesCorePath": "No",
       "note": "Dental phase 3g: SMS kind AfterCare, survey kind Dental, HospitalSurveyResponses.DentalSessionId/PortalAccountId, CollectedByEmployeeId nullable (commit f90b9df5). THROW 51821/51822/51823."
     },
@@ -757,7 +757,7 @@
       "slice": "hospital_dental_p3h_claim_teeth.sql",
       "tree": "CANONICAL",
       "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
-      "appliedStatus": "NOT on live: queued at TARGET (live refuses DDL until the owner restarts it, then waits for the owner's word). Applied twice on local CrossBuyDB2 (-S .); PARSEONLY clean; refusal THROWs proven in rolled-back transactions. sha256 ecb70c61e88c848e7aaf84a038c10428b1ec92ab2d968bc0a5b0214bbdc1f84f. One live attempt blocked on a lock and rolled back.",
+      "appliedStatus": "LIVE on the live CrossBuyDB2 2026-12-14 via TARGET, PlatformSchemaHistory 2050 (sha256 ecb70c61…); verified by TARGET from sys.* catalogs (columns, CHECK/FK trusted and enabled), no data written, re-run proven idempotent by identical object markers. Also applied on local CrossBuyDB2.",
       "gatesCorePath": "No",
       "note": "Dental phase 3h: HospitalClaimLines.Tooth tinyint, Surfaces varchar(5), CK_HospitalClaimLines_Surfaces (commit c8ca3e07). THROW 51831/51832/51833."
     },
@@ -766,7 +766,7 @@
       "slice": "hospital_dental_p3i_branches.sql",
       "tree": "CANONICAL",
       "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
-      "appliedStatus": "NOT on live: queued at TARGET (live refuses DDL until the owner restarts it, then waits for the owner's word). Applied twice on local CrossBuyDB2 (-S .); PARSEONLY clean; refusal THROWs proven in rolled-back transactions. sha256 185ae43d29a468fa3a5fb1554a4a6348a96abefc5fc7de7af1b31e98993cf822. Not yet pre-flighted on live by design (a read would queue behind the stuck schema lock).",
+      "appliedStatus": "LIVE on the live CrossBuyDB2 2026-12-14 via TARGET, PlatformSchemaHistory 2054 (sha256 185ae43d…); verified by TARGET from sys.* catalogs (columns, CHECK/FK trusted and enabled), no data written, re-run proven idempotent by identical object markers. Also applied on local CrossBuyDB2.",
       "gatesCorePath": "No",
       "note": "Dental phase 3i: BranchId + FK to Branches on HospitalDentalChairs, HospitalDentalVisits, HospitalDentalLabCases; SET LOCK_TIMEOUT 60000 (commit fd1242ae). THROW 51841/51842/51843."
     },
@@ -775,7 +775,7 @@
       "slice": "hospital_dental_p3j_practice_mode.sql",
       "tree": "CANONICAL",
       "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
-      "appliedStatus": "NOT on live: queued at TARGET last, after SQL-84 (live refuses DDL until the owner restarts it, then waits for the owner's word). Applied twice on local CrossBuyDB2 (-S .); PARSEONLY clean; refusal THROW 51852 proven in a rolled-back transaction. sha256 4872b8374966bdd647d24beef4063ab47f56014c2a4cf7c3b05a888f361ebbc6.",
+      "appliedStatus": "LIVE on the live CrossBuyDB2 2026-12-14 via TARGET, PlatformSchemaHistory 2051 (sha256 4872b837…); verified by TARGET from sys.* catalogs (columns, CHECK/FK trusted and enabled), no data written, re-run proven idempotent by identical object markers. Also applied on local CrossBuyDB2.",
       "gatesCorePath": "No",
       "note": "Dental phase 3j: HospitalBillingSettings.PracticeMode varchar(20) NULL + CHECK (NULL, 'Hospital', 'DentalClinic'); SET LOCK_TIMEOUT 60000 (commit 19eb7354). THROW 51851/51852/51853."
     },
