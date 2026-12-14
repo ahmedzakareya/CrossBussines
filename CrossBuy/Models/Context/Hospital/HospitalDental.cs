@@ -233,6 +233,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? Signatory { get; set; }
 		public DateTime? DecidedAt { get; set; }
 		public int? DecidedByEmployeeId { get; set; }
+		/// Dental phase 3f: accepted online in the patient portal — the account that signed and where from (null = at the desk).
+		public int? SignedPortalAccountId { get; set; }
+		public string? SignedFromIp { get; set; }
 	}
 
 	public class HospitalDentalPlanLine
@@ -345,6 +348,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.ToTable("HospitalDentalPlanPhases");
 				e.Property(x => x.Seq).HasColumnType("tinyint").HasConversion<byte>();
 				e.HasIndex(x => new { x.PlanId, x.Seq }).IsUnique();
+				e.Property(x => x.SignedFromIp).HasMaxLength(45);   // dental phase 3f
 			});
 			b.Entity<HospitalDentalDiscount>(e =>   // dental phase 3c
 			{

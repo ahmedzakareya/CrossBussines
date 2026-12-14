@@ -96,7 +96,7 @@
                         <div class="card-header pt-5">
                             <h3 class="card-title align-items-start flex-column">
                                 <span class="card-label fw-bold text-gray-800">@T["Phase"] <span class="hp-num">@ph.Phase.Seq</span> — @DisplayName.Of(ph.Phase.Title, ph.Phase.TitleEn)</span>
-                                @if (ph.Phase.Signatory != null) { <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Signed by"] <bdi>@ph.Phase.Signatory</bdi> · <span class="hp-num">@ph.Phase.DecidedAt?.ToLocalTime().ToString("yyyy-MM-dd")</span></span> }
+                                @if (ph.Phase.Signatory != null) { <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Signed by"] <bdi>@ph.Phase.Signatory</bdi> · <span class="hp-num">@ph.Phase.DecidedAt?.ToLocalTime().ToString("yyyy-MM-dd")</span>@if (ph.Phase.SignedPortalAccountId != null) {<span> · @T["online, in the patient portal"]</span>}</span> }
                             </h3>
                             <div class="card-toolbar gap-2">
                                 @* H179: the phase's informed consent, apart from the patient's acceptance of its price *@

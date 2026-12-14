@@ -11177,4 +11177,27 @@
   <data name="The recall message for this due date was already written" xml:space="preserve"><value>كُتبت رسالة الاستدعاء لهذا الموعد من قبل</value></data>
   <data name="The recall message is turned off on the SMS screen" xml:space="preserve"><value>رسالة الاستدعاء متوقفة في شاشة الرسائل القصيرة</value></data>
   <data name="This recall is booked or not due yet" xml:space="preserve"><value>هذا الاستدعاء محجوز أو لم يحن موعده بعد</value></data>
+  <data name="Your dental treatment: each phase, its cost, and what you have paid" xml:space="preserve"><value>علاج أسنانك: كل مرحلة وتكلفتها وما دفعته</value></data>
+  <data name="Phases waiting for your decision" xml:space="preserve"><value>مراحل تنتظر قرارك</value></data>
+  <data name="Your treatment plans show here once the front desk has verified your account." xml:space="preserve"><value>تظهر خطط علاجك هنا بعد أن يتحقق الاستقبال من حسابك.</value></data>
+  <data name="Pay the deposit" xml:space="preserve"><value>ادفع العربون</value></data>
+  <data name="Pay what is due" xml:space="preserve"><value>ادفع المستحق</value></data>
+  <data name="Deposit due" xml:space="preserve"><value>عربون مستحق</value></data>
+  <data name="Deposit before the work starts" xml:space="preserve"><value>العربون قبل بدء العمل</value></data>
+  <data name="already paid" xml:space="preserve"><value>مدفوع</value></data>
+  <data name="not paid yet" xml:space="preserve"><value>لم يُدفع بعد</value></data>
+  <data name="the first on" xml:space="preserve"><value>الأول في</value></data>
+  <data name="Waiting for your decision" xml:space="preserve"><value>بانتظار قرارك</value></data>
+  <data name="Treatment" xml:space="preserve"><value>العلاج</value></data>
+  <data name="Not covered by your insurer" xml:space="preserve"><value>لا تغطيه شركة التأمين</value></data>
+  <data name="online, in the patient portal" xml:space="preserve"><value>إلكترونيًا من بوابة المريض</value></data>
+  <data name="Accept this phase" xml:space="preserve"><value>الموافقة على هذه المرحلة</value></data>
+  <data name="Your electronic signature: type your full name and tick the agreement. The clinic sees that you signed online, and when." xml:space="preserve"><value>توقيعك الإلكتروني: اكتب اسمك الكامل وأشِّر على الموافقة. ترى العيادة أنك وقّعت إلكترونيًا ومتى.</value></data>
+  <data name="Your full name" xml:space="preserve"><value>اسمك الكامل</value></data>
+  <data name="I agree to this phase's work and to paying my share of its cost." xml:space="preserve"><value>أوافق على أعمال هذه المرحلة وعلى دفع حصتي من تكلفتها.</value></data>
+  <data name="Sign and accept" xml:space="preserve"><value>توقيع وموافقة</value></data>
+  <data name="Accept this phase and sign with your name?" xml:space="preserve"><value>هل توافق على هذه المرحلة وتوقّع باسمك؟</value></data>
+  <data name="Type your full name to sign" xml:space="preserve"><value>اكتب اسمك الكامل للتوقيع</value></data>
+  <data name="Tick that you agree to the work and its cost" xml:space="preserve"><value>أشِّر على موافقتك على العمل وتكلفته</value></data>
+  <data name="Part of this phase needs your insurer's approval first: the clinic completes your acceptance with you" xml:space="preserve"><value>جزء من هذه المرحلة يحتاج موافقة شركة التأمين أولًا: تُكمل العيادة موافقتك معك</value></data>
 </root>

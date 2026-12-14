@@ -11026,4 +11026,27 @@
   <data name="The recall message for this due date was already written" xml:space="preserve"><value>Le message de rappel pour cette échéance existe déjà</value></data>
   <data name="The recall message is turned off on the SMS screen" xml:space="preserve"><value>Le message de rappel est désactivé sur l'écran SMS</value></data>
   <data name="This recall is booked or not due yet" xml:space="preserve"><value>Ce rappel est réservé ou pas encore dû</value></data>
+  <data name="Your dental treatment: each phase, its cost, and what you have paid" xml:space="preserve"><value>Votre traitement dentaire : chaque phase, son coût et ce que vous avez payé</value></data>
+  <data name="Phases waiting for your decision" xml:space="preserve"><value>Phases en attente de votre décision</value></data>
+  <data name="Your treatment plans show here once the front desk has verified your account." xml:space="preserve"><value>Vos plans de traitement apparaissent ici une fois votre compte vérifié par l'accueil.</value></data>
+  <data name="Pay the deposit" xml:space="preserve"><value>Payer l'acompte</value></data>
+  <data name="Pay what is due" xml:space="preserve"><value>Payer le montant dû</value></data>
+  <data name="Deposit due" xml:space="preserve"><value>Acompte dû</value></data>
+  <data name="Deposit before the work starts" xml:space="preserve"><value>Acompte avant le début des soins</value></data>
+  <data name="already paid" xml:space="preserve"><value>déjà payé</value></data>
+  <data name="not paid yet" xml:space="preserve"><value>pas encore payé</value></data>
+  <data name="the first on" xml:space="preserve"><value>le premier le</value></data>
+  <data name="Waiting for your decision" xml:space="preserve"><value>En attente de votre décision</value></data>
+  <data name="Treatment" xml:space="preserve"><value>Soin</value></data>
+  <data name="Not covered by your insurer" xml:space="preserve"><value>Non couvert par votre assureur</value></data>
+  <data name="online, in the patient portal" xml:space="preserve"><value>en ligne, sur le portail patient</value></data>
+  <data name="Accept this phase" xml:space="preserve"><value>Accepter cette phase</value></data>
+  <data name="Your electronic signature: type your full name and tick the agreement. The clinic sees that you signed online, and when." xml:space="preserve"><value>Votre signature électronique : saisissez votre nom complet et cochez l'accord. La clinique voit que vous avez signé en ligne, et quand.</value></data>
+  <data name="Your full name" xml:space="preserve"><value>Votre nom complet</value></data>
+  <data name="I agree to this phase's work and to paying my share of its cost." xml:space="preserve"><value>J'accepte les soins de cette phase et de payer ma part de leur coût.</value></data>
+  <data name="Sign and accept" xml:space="preserve"><value>Signer et accepter</value></data>
+  <data name="Accept this phase and sign with your name?" xml:space="preserve"><value>Accepter cette phase et signer de votre nom ?</value></data>
+  <data name="Type your full name to sign" xml:space="preserve"><value>Saisissez votre nom complet pour signer</value></data>
+  <data name="Tick that you agree to the work and its cost" xml:space="preserve"><value>Cochez votre accord sur les soins et leur coût</value></data>
+  <data name="Part of this phase needs your insurer's approval first: the clinic completes your acceptance with you" xml:space="preserve"><value>Une partie de cette phase nécessite d'abord l'accord de votre assureur : la clinique finalise votre acceptation avec vous</value></data>
 </root>

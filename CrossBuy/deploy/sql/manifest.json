@@ -13360,6 +13360,33 @@
                         "excludedReason":  null
                     },
                     {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3f_portal_signature.sql",
+                        "name":  "hospital_dental_p3f_portal_signature.sql",
+                        "bytes":  1695,
+                        "rawBytes":  1695,
+                        "encoding":  "utf-8",
+                        "sha256":  "2c47aa69b019e705aec8ee494179c138814d39b8d920daa3bd7dd18e5f25b49c",
+                        "rawSha256":  "2c47aa69b019e705aec8ee494179c138814d39b8d920daa3bd7dd18e5f25b49c",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "col-length"
+                                   ],
+                        "mutations":  [
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3f_portal_signature.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
                         "path":  "CrossBuy/deploy/sql/hospital_gap01_rad_images_dicom.sql",
                         "name":  "hospital_gap01_rad_images_dicom.sql",
                         "bytes":  1445,
