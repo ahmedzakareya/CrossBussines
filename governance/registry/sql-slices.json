@@ -598,6 +598,168 @@
       "appliedStatus": "v2 (after TARGET's review 2026-12-14) APPLIED to local CrossBuyDB2 on DESKTOP-K8SA5SV (lpc:.) 2026-12-14 behind the production guard; it added DF_TaskSyncReceipts_CreatedAt to the v1 table there. PARSEONLY clean. Rolled-back dry runs on CrossBuyDev: fresh create verified; second run idempotent; a v1-shaped table without the default gets it; a disabled unique index refused with THROW 51012, @@TRANCOUNT 0, nothing left. v1 (d0cb4c34…, commit 8ebad3e0) checks: duplicate refused 2601, bad Outcome 547. NOT on live: TARGET queued it; live currently refuses DDL until the owner restarts it, then waits for the owner's word. sha256 78d777e2cd809831935d0034e89bc3d3357b27d304e427b5f730fb9f77c10c6f.",
       "gatesCorePath": "No",
       "note": "Tasks hub §10.21 (offline phone): dbo.TaskSyncReceipts + DF_TaskSyncReceipts_CreatedAt + CK_TaskSyncReceipts_Outcome + UX_TaskSyncReceipts_Action (CompanyId, EmployeeId, ClientActionId). One XACT_ABORT transaction that reads its objects back and THROWS 51012 if any is missing/untrusted/disabled. No foreign keys by design (append-only receipts must outlive task deletes). Additive and idempotent; no data written."
+    },
+    {
+      "sliceId": "SQL-67",
+      "slice": "hospital_h15_dental.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "APPLIED on live (CrossBuyDB2 on the VPS) by TARGET with the H15-H17 dental module (history id not recorded here).",
+      "gatesCorePath": "No",
+      "note": "Dental chart, findings, procedures, treatment plans (plan/phase/line), perio. H15."
+    },
+    {
+      "sliceId": "SQL-68",
+      "slice": "hospital_h16_dental_practice.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "APPLIED on live (CrossBuyDB2 on the VPS) by TARGET with the H15-H17 dental module (history id not recorded here).",
+      "gatesCorePath": "No",
+      "note": "Chairs, chair visits, dental labs and lab cases, recall, sterilisation. H16."
+    },
+    {
+      "sliceId": "SQL-69",
+      "slice": "hospital_h17_dental_cases.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "APPLIED on live (CrossBuyDB2 on the VPS) by TARGET with the H15-H17 dental module (history id not recorded here).",
+      "gatesCorePath": "No",
+      "note": "Orthodontic cases, visits, payments; implants. H17."
+    },
+    {
+      "sliceId": "SQL-70",
+      "slice": "hospital_h53_dental_line_billing.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "Live state not recorded in this registry: verify with TARGET against dbo.PlatformSchemaHistory before relying on it. Applied on local CrossBuyDB2.",
+      "gatesCorePath": "No",
+      "note": "H53: a plan line billed (BillLineId)."
+    },
+    {
+      "sliceId": "SQL-71",
+      "slice": "hospital_h179_dental_sessions.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "Live state not recorded in this registry: verify with TARGET against dbo.PlatformSchemaHistory before relying on it. Applied on local CrossBuyDB2.",
+      "gatesCorePath": "No",
+      "note": "H179: dental sessions (signed clinical notes)."
+    },
+    {
+      "sliceId": "SQL-72",
+      "slice": "hospital_h180_dental_image_teeth.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "Live state not recorded in this registry: verify with TARGET against dbo.PlatformSchemaHistory before relying on it. Applied on local CrossBuyDB2.",
+      "gatesCorePath": "No",
+      "note": "H180: teeth tagged on dental images."
+    },
+    {
+      "sliceId": "SQL-73",
+      "slice": "hospital_h182_dental_contract_rules.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "Live state not recorded in this registry: verify with TARGET against dbo.PlatformSchemaHistory before relying on it. Applied on local CrossBuyDB2.",
+      "gatesCorePath": "No",
+      "note": "H182: payer contract rules for dental benefits."
+    },
+    {
+      "sliceId": "SQL-74",
+      "slice": "hospital_h184_dental_corrections.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "Live state not recorded in this registry: verify with TARGET against dbo.PlatformSchemaHistory before relying on it. Applied on local CrossBuyDB2.",
+      "gatesCorePath": "No",
+      "note": "H184: corrections to signed dental sessions."
+    },
+    {
+      "sliceId": "SQL-75",
+      "slice": "hospital_dental_p0a_lab_billing.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "APPLIED on live (CrossBuyDB2 on the VPS) by TARGET (commit aab7b65a; history id not recorded here).",
+      "gatesCorePath": "No",
+      "note": "Dental phase 0a: a lab bills as a supplier (VendorId); received work raises a purchase invoice (PurchaseInvoiceId)."
+    },
+    {
+      "sliceId": "SQL-76",
+      "slice": "hospital_dental_p0b_kits.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "APPLIED on live (CrossBuyDB2 on the VPS) by TARGET (commit 0206d996; history id not recorded here).",
+      "gatesCorePath": "No",
+      "note": "Dental phase 0b: the dental store and each procedure's consumables kit (KitIssuedAt)."
+    },
+    {
+      "sliceId": "SQL-77",
+      "slice": "hospital_dental_p3a_doctor_share.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "APPLIED on live (CrossBuyDB2 on the VPS) by TARGET, dbo.PlatformSchemaHistory 2035.",
+      "gatesCorePath": "No",
+      "note": "Dental phase 3a: the dentist's work on fee statements, lab cost deducted (commit 3211645b)."
+    },
+    {
+      "sliceId": "SQL-78",
+      "slice": "hospital_dental_p3b_plan_terms.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "APPLIED on live (CrossBuyDB2 on the VPS) by TARGET, dbo.PlatformSchemaHistory 2038.",
+      "gatesCorePath": "No",
+      "note": "Dental phase 3b: deposit before work + monthly instalments on a plan (commit 32bec670)."
+    },
+    {
+      "sliceId": "SQL-79",
+      "slice": "hospital_dental_p3c_discounts.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "APPLIED on live (CrossBuyDB2 on the VPS) by TARGET, dbo.PlatformSchemaHistory 2041.",
+      "gatesCorePath": "No",
+      "note": "Dental phase 3c: plan discounts with an approval limit and a second approver (commit 9c23e9b7)."
+    },
+    {
+      "sliceId": "SQL-80",
+      "slice": "hospital_dental_p3e_recall_sms.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "APPLIED on live (CrossBuyDB2 on the VPS) by TARGET, dbo.PlatformSchemaHistory 2046.",
+      "gatesCorePath": "No",
+      "note": "Dental phase 3e: SMS kind Recall (commit 7ff19a05)."
+    },
+    {
+      "sliceId": "SQL-81",
+      "slice": "hospital_dental_p3f_portal_signature.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "APPLIED on live (CrossBuyDB2 on the VPS) by TARGET, dbo.PlatformSchemaHistory 2048.",
+      "gatesCorePath": "No",
+      "note": "Dental phase 3f: portal phase acceptance - SignedPortalAccountId, SignedFromIp (commit 3dd5b754)."
+    },
+    {
+      "sliceId": "SQL-82",
+      "slice": "hospital_dental_p3g_aftercare.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "NOT on live: queued at TARGET (live refuses DDL until the owner restarts it, then waits for the owner's word). Applied twice on local CrossBuyDB2 (-S .); PARSEONLY clean; refusal THROWs proven in rolled-back transactions. sha256 97b77d7c...dea3 (blob 1b7ec038). Two live attempts rolled back cleanly (connection drop; lock timeout).",
+      "gatesCorePath": "No",
+      "note": "Dental phase 3g: SMS kind AfterCare, survey kind Dental, HospitalSurveyResponses.DentalSessionId/PortalAccountId, CollectedByEmployeeId nullable (commit f90b9df5). THROW 51821/51822/51823."
+    },
+    {
+      "sliceId": "SQL-83",
+      "slice": "hospital_dental_p3h_claim_teeth.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "NOT on live: queued at TARGET (live refuses DDL until the owner restarts it, then waits for the owner's word). Applied twice on local CrossBuyDB2 (-S .); PARSEONLY clean; refusal THROWs proven in rolled-back transactions. sha256 ecb70c61e88c848e7aaf84a038c10428b1ec92ab2d968bc0a5b0214bbdc1f84f. One live attempt blocked on a lock and rolled back.",
+      "gatesCorePath": "No",
+      "note": "Dental phase 3h: HospitalClaimLines.Tooth tinyint, Surfaces varchar(5), CK_HospitalClaimLines_Surfaces (commit c8ca3e07). THROW 51831/51832/51833."
+    },
+    {
+      "sliceId": "SQL-84",
+      "slice": "hospital_dental_p3i_branches.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "NOT on live: queued at TARGET (live refuses DDL until the owner restarts it, then waits for the owner's word). Applied twice on local CrossBuyDB2 (-S .); PARSEONLY clean; refusal THROWs proven in rolled-back transactions. sha256 185ae43d29a468fa3a5fb1554a4a6348a96abefc5fc7de7af1b31e98993cf822. Not yet pre-flighted on live by design (a read would queue behind the stuck schema lock).",
+      "gatesCorePath": "No",
+      "note": "Dental phase 3i: BranchId + FK to Branches on HospitalDentalChairs, HospitalDentalVisits, HospitalDentalLabCases; SET LOCK_TIMEOUT 60000 (commit fd1242ae). THROW 51841/51842/51843."
     }
   ]
 }
