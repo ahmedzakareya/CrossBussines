@@ -34,6 +34,14 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				|| x.StartsWith("ingredient", StringComparison.Ordinal) || x is "generic" or "alternative" or "alternatives" or "substitute" or "equivalent" or "contains" or "molecule");
 		}
 
+		/// Does the sentence ask for ANOTHER product (an alternative), not only what the medicine is? Exposed for the tests.
+		public static bool AsksAlternative(string? question)
+		{
+			var w = ArabicText.Words(question);
+			return w.Any(x => x.Contains("بديل", StringComparison.Ordinal) || x.Contains("بدائل", StringComparison.Ordinal) || x.Contains("جنيس", StringComparison.Ordinal)
+				|| x is "alternative" or "alternatives" or "substitute" or "equivalent");
+		}
+
 		/// The sentence with each word also written without a joined «ال» / «ل» / «ب» / «و», so «البنادول» and «لبنادول» find «بنادول».
 		public static string Unjoined(string? question)
 		{
@@ -129,9 +137,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Answered = true,
 				Spoken = AskText.Of(
 					$"المادة الفعالة: {Ing(d, true)} {Strength(d)}{Form(d.Form, true)}" + (product.Length > 0 ? $" — الصنف «{product}»" : "") + $". {Status(d.FormularyStatus).Ar}."
-						+ (same.Count > 0 ? $" منتجات أخرى بالمادة نفسها: {same.Count}." : ""),
+						+ (same.Count > 0 ? $" منتجات أخرى بالمادة نفسها: {same.Count}." : AsksAlternative(question) ? " لا بديل في الدليل: لا منتج آخر بالمادة الفعالة نفسها." : ""),
 					$"Active ingredient: {Ing(d, false)} {Strength(d)}{Form(d.Form, false)}" + (product.Length > 0 ? $" — item “{product}”" : "") + $". {Status(d.FormularyStatus).En}."
-						+ (same.Count > 0 ? $" Other products with the same ingredient: {same.Count}." : "")),
+						+ (same.Count > 0 ? $" Other products with the same ingredient: {same.Count}." : AsksAlternative(question) ? " No alternative in the formulary: no other product has the same active ingredient." : "")),
 				Facts = new[]
 					{
 						brands.Count > 0 ? (ar ? "• الأسماء التجارية: " : "• Brand names: ") + string.Join(ar ? "، " : ", ", brands) : null,

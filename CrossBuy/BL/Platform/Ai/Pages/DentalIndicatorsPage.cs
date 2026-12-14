@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CrossBuy.BL.Hospital;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrossBuy.BL.Platform.Ai.Pages
@@ -69,13 +70,15 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		}
 
 		/// What the sentence asks about. Exposed for the tests.
-		public enum Topic { Summary, Dentists, NoShow, Chairs, Acceptance, Recall, Money }
+		public enum Topic { Summary, Dentists, NoShow, Chairs, Acceptance, Recall, Money, Branches }
 
 		public static Topic TopicOf(string? question)
 		{
 			var w = ArabicText.Words(question);
 			bool Any(Func<string, bool> f) => w.Any(f);
 			bool C(string x, string s) => x.Contains(s, StringComparison.Ordinal);
+			// dental phase 3i: a branch word wins — «أي فرع فيه غياب أكثر» ranks BRANCHES by no-show.
+			if (Any(x => C(x, "فرع") || C(x, "فروع") || x.StartsWith("branch", StringComparison.Ordinal))) return Topic.Branches;
 			if (Any(x => C(x, "غياب") || C(x, "تغيب") || C(x, "غاب") || x is "noshow" or "no-show" or "noshows" or "missed" || C(x, "يحضر") || C(x, "حضور")) || (Any(x => x == "no") && Any(x => x is "show" or "shows")))
 				return Topic.NoShow;
 			if (Any(x => C(x, "كرسي") || C(x, "كراسي") || C(x, "انشغال") || C(x, "اشغال") || C(x, "استغلال") || x.StartsWith("chair", StringComparison.Ordinal) || x.StartsWith("utili", StringComparison.Ordinal) || x is "busy"))
@@ -249,9 +252,141 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 							$"In {per.En}: {M(k.Production)} produced from {N(k.Procedures)} procedures for {N(k.Patients)} patients; {M(k.Billed)} of it billed, {M(k.DiscountGiven)} given in discounts, {M(k.Collected)} paid toward plans."),
 						Notes = Defined(ar, "المدفوع للخطط: الدفعات المقدمة والأقساط على خطط الأسنان ناقص المرتجع.", "Paid toward plans: deposits and instalments against dental plans, less refunds."),
 					};
+				case Topic.Branches:
+					return await BranchesAsync(ctx, k, question, ar, per, M, ct);
 				default:
 					return null;
 			}
+		}
+
+		// ---------------------------------------------------------------------------------------------
+		// BY BRANCH (dental phase 3i, commit fd1242ae) — HospitalDentalKpis.Branches, and the chairs a branch holds.
+		// ---------------------------------------------------------------------------------------------
+
+		/// What a branch ranking is sorted by. Exposed for the tests.
+		public enum BranchSort { Busy, Missed, Production }
+
+		public static BranchSort BranchSortOf(string? question)
+		{
+			var w = ArabicText.Words(question);
+			bool C(string x, string s) => x.Contains(s, StringComparison.Ordinal);
+			if (w.Any(x => C(x, "غياب") || C(x, "غاب") || C(x, "تغيب") || x is "missed" or "noshow" or "no-show" || C(x, "يحضر"))) return BranchSort.Missed;
+			if (w.Any(x => C(x, "انتاج") || C(x, "دخل") || C(x, "ايراد") || x.StartsWith("produc", StringComparison.Ordinal) || x.StartsWith("revenue", StringComparison.Ordinal))) return BranchSort.Production;
+			return BranchSort.Busy;
+		}
+
+		/// Does the sentence ask for the chairs a branch holds (rather than a ranking)? Exposed for the tests.
+		public static bool AsksChairsIn(string? question)
+		{
+			var w = ArabicText.Words(question);
+			bool rank = w.Any(x => x.Contains("انشغال", StringComparison.Ordinal) || x.Contains("مشغول", StringComparison.Ordinal) || x is "busiest" or "busy" or "utilisation" or "utilization");
+			return !rank && w.Any(x => x.Contains("كرسي", StringComparison.Ordinal) || x.Contains("كراسي", StringComparison.Ordinal) || x.StartsWith("chair", StringComparison.Ordinal));
+		}
+
+		/// The branch the sentence names: every word of three letters or more of either name, «ال» and a joined «ب/ل/في» off. Exposed for the tests.
+		public static HospitalBranchOption? BranchNamed(string? question, IReadOnlyList<HospitalBranchOption> branches)
+		{
+			static string Bare(string w) => w.Length > 4 && w.StartsWith("ال", StringComparison.Ordinal) ? w[2..] : w;
+			var said = ArabicText.Words(question).SelectMany(w => new[] { Bare(w), w.Length > 3 && (w[0] == 'ب' || w[0] == 'ل') ? Bare(w[1..]) : "" }).Where(w => w.Length > 0).ToHashSet();
+			var generic = new HashSet<string> { "فرع", "branch", "clinic", "عياده", "main", "رئيسي" };
+			int Hits(HospitalBranchOption b) => ArabicText.Words(b.Name).Concat(ArabicText.Words(b.NameEn)).Select(Bare).Where(w => w.Length >= 3 && !generic.Contains(w)).Distinct().Count(said.Contains);
+			var scored = branches.Select(b => (b, n: Hits(b))).Where(x => x.n > 0).ToList();
+			if (scored.Count == 0) return null;
+			int best = scored.Max(x => x.n);
+			var top = scored.Where(x => x.n == best).ToList();
+			return top.Count == 1 ? top[0].b : null;
+		}
+
+		/// Does the sentence put a name after the word «فرع» / "branch" (one we may not know)? Exposed for the tests.
+		public static bool NamesSomeBranch(string? question)
+		{
+			var w = ArabicText.Words(question).ToList();
+			int i = w.FindIndex(x => x.Contains("فرع", StringComparison.Ordinal) || x == "branch");
+			var notAName = new HashSet<string> { "اكثر", "الاكثر", "اقل", "فيه", "عنده", "لديه", "has", "with", "most", "least", "the" };
+			return i >= 0 && i + 1 < w.Count && w[i + 1].Length >= 3 && !notAName.Contains(w[i + 1]);
+		}
+
+		private async Task<PageAnswer> BranchesAsync(CrossBuy.Models.Platform.BusinessContext ctx, HospitalDentalKpis k, string question, bool ar, AskText per, Func<decimal, string> M, CancellationToken ct)
+		{
+			var db = _sp.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>();
+			var options = await HospitalDentalBranchRules.OptionsAsync(db, ctx.CompanyId, ct);
+			var chairs = await db.Set<CrossBuy.Models.Context.Hospital.HospitalDentalChair>().AsNoTracking()
+				.Where(c => c.CompanyId == ctx.CompanyId && c.IsActive).OrderBy(c => c.SortOrder).Select(c => new { c.Name, c.NameEn, c.BranchId }).ToListAsync(ct);
+			string Bn(int? id) => options.FirstOrDefault(o => o.Id == id) is { } o ? (ar ? o.Name : o.NameEn) : (ar ? "المنشأة كلها" : "the whole facility");
+			if (!chairs.Any(c => c.BranchId != null))
+				return Say(AskText.Of("لا كرسي أسنان مربوط بفرع بعد، فكل الكراسي للمنشأة كلها. يُحدَّد فرع الكرسي من نافذة «الكراسي» في جدول الكراسي.",
+					"No dental chair has a branch yet, so every chair belongs to the whole facility. A chair's branch is set in the Chairs window of the chair schedule."));
+
+			var named = BranchNamed(question, options);
+			if (named != null && AsksChairsIn(question))
+			{
+				var inIt = chairs.Where(c => c.BranchId == named.Id).ToList();
+				var shared = chairs.Where(c => c.BranchId == null).ToList();
+				return new PageAnswer
+				{
+					Answered = true,
+					Spoken = AskText.Of(
+						$"في فرع {named.Name}: {A(inIt.Count, Chairs)}" + (shared.Count > 0 ? $"، ويظهر فيه أيضًا {A(shared.Count, Chairs)} للمنشأة كلها." : "."),
+						$"Branch {named.NameEn} has {N(inIt.Count)} chairs" + (shared.Count > 0 ? $", and {N(shared.Count)} facility-wide chairs show there too." : ".")),
+					Facts = inIt.Select(c => "• " + (ar ? c.Name : DisplayName.Or(c.NameEn, c.Name)))
+						.Concat(shared.Select(c => "• " + (ar ? c.Name : DisplayName.Or(c.NameEn, c.Name)) + (ar ? " (للمنشأة كلها)" : " (facility-wide)"))).ToList(),
+				};
+			}
+
+			if (named == null && AsksChairsIn(question))
+			{
+				// a chairs question that names no branch we know: say so, and show where every chair is.
+				bool saidOne = NamesSomeBranch(question);
+				var groups = chairs.GroupBy(c => c.BranchId).OrderBy(g => g.Key == null).ToList();
+				return new PageAnswer
+				{
+					Answered = true,
+					Spoken = AskText.Of(
+						(saidOne ? "لم أجد فرعًا بهذا الاسم. " : "") + $"الكراسي النشطة {A(chairs.Count, Chairs)}، موزعة هكذا:",
+						(saidOne ? "I found no branch by that name. " : "") + $"There are {N(chairs.Count)} active chairs, spread like this:"),
+					Facts = groups.Select(g => $"• {Bn(g.Key)}: " + string.Join(ar ? "، " : ", ", g.Select(c => ar ? c.Name : DisplayName.Or(c.NameEn, c.Name)))).ToList(),
+				};
+			}
+
+			var sort = BranchSortOf(question);
+			var rows = (sort switch
+			{
+				BranchSort.Missed => k.Branches.OrderByDescending(b => b.NoShowPct ?? -1).ThenByDescending(b => b.NoShows),
+				BranchSort.Production => k.Branches.OrderByDescending(b => b.Production),
+				_ => k.Branches.OrderByDescending(b => b.UtilisationPct ?? -1).ThenByDescending(b => b.BookedMinutes),
+			}).ToList();
+			if (rows.Count == 0)
+				return Say(AskText.Of($"لا زيارات في أي فرع في {per.Ar}.", $"No visits in any branch in {per.En}."));
+			if (sort == BranchSort.Busy && rows.All(b => b.UtilisationPct == null && b.BookedMinutes == 0))
+				return new PageAnswer
+				{
+					Answered = true,
+					Spoken = AskText.Of($"لا حجوزات على كراسي الأسنان في {per.Ar}، فلا فرع أكثر انشغالًا من غيره.",
+						$"No dental chair bookings in {per.En}, so no branch is busier than another."),
+					Facts = rows.Select(b => b.BranchId == null ? Bn(null) : (ar ? b.Name : DisplayName.Or(b.NameEn, b.Name)))
+						.Zip(rows, (n, b) => ar ? $"• {n} — {A(b.Chairs, Chairs)}" : $"• {n} — {N(b.Chairs)} chairs").ToList(),
+				};
+			var top = rows[0];
+			string TopName = top.BranchId == null ? Bn(null) : (ar ? top.Name : DisplayName.Or(top.NameEn, top.Name));
+			string NameOf(HospitalBranchKpi b) => b.BranchId == null ? Bn(null) : (ar ? b.Name : DisplayName.Or(b.NameEn, b.Name));
+			var spoken = sort switch
+			{
+				BranchSort.Missed => AskText.Of($"الأكثر غيابًا في {per.Ar}: {TopName} بنسبة {P(top.NoShowPct)} ({N(top.NoShows)} زيارة فائتة).",
+					$"Most missed visits in {per.En}: {TopName}, {P(top.NoShowPct)} ({N(top.NoShows)} missed)."),
+				BranchSort.Production => AskText.Of($"الأعلى إنتاجًا في {per.Ar}: {TopName} بـ{M(top.Production)}.", $"Highest production in {per.En}: {TopName}, {M(top.Production)}."),
+				_ => AskText.Of($"الأكثر انشغالًا في {per.Ar}: {TopName} بانشغال {P(top.UtilisationPct)} على {A(top.Chairs, Chairs)}.",
+					$"Busiest in {per.En}: {TopName}, {P(top.UtilisationPct)} utilisation on {N(top.Chairs)} chairs."),
+			};
+			return new PageAnswer
+			{
+				Answered = true,
+				Spoken = spoken,
+				Facts = rows.Take(15).Select(b => ar
+					? $"• {NameOf(b)} — {A(b.Chairs, Chairs)} — انشغال {P(b.UtilisationPct)} — {A(b.Visits, PageSay.Visits)} — غياب {P(b.NoShowPct)} — إنتاج {M(b.Production)}"
+					: $"• {NameOf(b)} — {N(b.Chairs)} chairs — {P(b.UtilisationPct)} utilisation — {N(b.Visits)} visits — {P(b.NoShowPct)} no-show — {M(b.Production)} produced").ToList(),
+				Notes = Defined(ar, "الزيارة تبقى في فرع الكرسي الذي حُجزت عليه حتى لو نُقل الكرسي لاحقًا. الكراسي بلا فرع تُحسب للمنشأة كلها.",
+					"A visit stays in the branch of the chair it was booked on, even if the chair moves later. Chairs with no branch count for the whole facility."),
+			};
 		}
 
 		private static PageAnswer Say(AskText t) => new() { Answered = true, Spoken = t };

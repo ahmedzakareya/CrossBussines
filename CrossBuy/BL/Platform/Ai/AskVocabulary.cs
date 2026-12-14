@@ -406,6 +406,9 @@ namespace CrossBuy.BL.Platform.Ai
 				"مؤشرات الاسنان", "مؤشرات عيادة الاسنان", "انتاج الاطباء", "انتاج الطبيب", "الطبيب الاعلى انتاجا", "اكثر طبيب انتاجا", "اعلى طبيب انتاجا",
 				"غياب المرضى", "نسبة غياب المرضى", "عدم حضور المرضى", "انشغال الكراسي", "اشغال الكراسي", "استغلال الكراسي", "الكراسي مشغولة",
 				"نسبة قبول الخطط", "قبول خطط العلاج", "استدعاء المرضى", "الاستدعاء الدوري",
+				// dental phase 3i: by branch. «فرع» alone is every module's branch, so the phrase says the dental idea.
+				"الفرع الاكثر انشغالا", "اكثر فرع انشغالا", "اي فرع اكثر انشغالا", "الفرع الاكثر غيابا", "اكثر فرع غيابا", "انشغال الفروع", "غياب الفروع", "كراسي الفرع", "كراسي فرع",
+				"busiest branch", "branch utilisation", "branch utilization", "branch no-show", "chairs in branch",
 				"dental indicators", "dental kpis", "top dentist", "dentist production", "no show rate", "no-show rate", "chair utilisation", "chair utilization", "case acceptance",
 			}),
 			new(DentalAfterCare, new[]

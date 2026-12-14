@@ -35,6 +35,13 @@ namespace CrossBuy.Tests
 		public void An_ingredient_question_is_recognised(string text, bool asks)
 			=> Assert.Equal(asks, DrugIdentityAnswers.AsksIngredient(text));
 
+		[Theory]
+		[InlineData("فيه بديل للأموكسيسيلين؟", true)]
+		[InlineData("is there an alternative to Augmentin", true)]
+		[InlineData("ما المادة الفعالة في بنادول؟", false)]
+		public void An_alternative_question_is_told_apart(string text, bool asks)
+			=> Assert.Equal(asks, DrugIdentityAnswers.AsksAlternative(text));
+
 		private static readonly IReadOnlyList<HospitalDrug> Drugs = new[]
 		{
 			new HospitalDrug { ID = 1, ItemId = 10, GenericName = "باراسيتامول", GenericNameEn = "paracetamol", BrandNames = "Panadol, Adol, بنادول" },
