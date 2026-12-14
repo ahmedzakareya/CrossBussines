@@ -3693,13 +3693,11 @@ html[dir="ltr"] #kt_attendance_modal .att-final-card .form-label,
                         @CrossBuy.Resources.SharedResources.Policies
                     </h1>
                     <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
-                        <li class="breadcrumb-item text-muted"><a href="index.html" class="text-muted text-hover-primary">@Localizer["Home"]</a></li>
-                        <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
-                        <li class="breadcrumb-item text-muted">@Localizer["Apps"]</li>
-                        <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
-                        <li class="breadcrumb-item text-muted">@Localizer["eCommerce"]</li>
-                        <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
-                        <li class="breadcrumb-item text-muted">@Localizer["Catalog"]</li>
+                    	<li class="breadcrumb-item text-muted"><a href="@Url.Action("Index", "Admin")" class="text-muted text-hover-primary">@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "الإدارة" : "Administration")</a></li>
+                    	<li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                    	<li class="breadcrumb-item text-muted">@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "الإجازات والحضور" : "Leave & attendance")</li>
+                    	<li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                    	<li class="breadcrumb-item text-gray-700">@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "السياسات" : "Policies")</li>
                     </ul>
                 </div>
                 <div class="d-flex align-items-center gap-2 gap-lg-3">

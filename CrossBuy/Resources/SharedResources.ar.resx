@@ -286,16 +286,16 @@
     <value>اسم المستخدم أو كلمة المرور غير صحيح.</value>
   </data>
   <data name="JobTitle" xml:space="preserve">
-    <value>المسمي الوظيفي</value>
+    <value>المسمى الوظيفي</value>
   </data>
   <data name="JobTitleArabic" xml:space="preserve">
-    <value>المسمي الوظيفي - اللغة العربية</value>
+    <value>المسمى الوظيفي - اللغة العربية</value>
   </data>
   <data name="JobTitleData" xml:space="preserve">
-    <value>بيانات المسمي الوظيفي</value>
+    <value>بيانات المسمى الوظيفي</value>
   </data>
   <data name="JobTitleEnglish" xml:space="preserve">
-    <value>المسمي الوظيفي - اللغة الانجليزية</value>
+    <value>المسمى الوظيفي - اللغة الإنجليزية</value>
   </data>
   <data name="JobTitleList" xml:space="preserve">
     <value>قائمة المسميات</value>

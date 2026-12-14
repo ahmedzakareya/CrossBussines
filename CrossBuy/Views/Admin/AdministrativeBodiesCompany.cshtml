@@ -21,27 +21,11 @@
 					<!--end::Title-->
 					<!--begin::Breadcrumb-->
 					<ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
-						<!--begin::Item-->
-						<li class="breadcrumb-item text-muted">
-							<a href="index.html" class="text-muted text-hover-primary">@Localizer["Home"]</a>
-						</li>
-						<!--end::Item-->
-						<!--begin::Item-->
-						<li class="breadcrumb-item">
-							<span class="bullet bg-gray-500 w-5px h-2px"></span>
-						</li>
-						<!--end::Item-->
-						<!--begin::Item-->
-						<li class="breadcrumb-item text-muted">@Localizer["Apps"]</li>
-						<!--end::Item-->
-						<!--begin::Item-->
-						<li class="breadcrumb-item">
-							<span class="bullet bg-gray-500 w-5px h-2px"></span>
-						</li>
-						<!--end::Item-->
-						<!--begin::Item-->
-						<li class="breadcrumb-item text-muted">@Localizer["Contacts"]</li>
-						<!--end::Item-->
+						<li class="breadcrumb-item text-muted"><a href="@Url.Action("Index", "Admin")" class="text-muted text-hover-primary">@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "الإدارة" : "Administration")</a></li>
+						<li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+						<li class="breadcrumb-item text-muted">@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "الموظفون والهيكل" : "Employees & structure")</li>
+						<li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+						<li class="breadcrumb-item text-muted"><a href="@Url.Action("AdministrativeBodiesCompanyList", "Admin")" class="text-muted text-hover-primary">@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "الجهات الإدارية" : "Administrative bodies")</a></li>
 					</ul>
 					<!--end::Breadcrumb-->
 				</div>
@@ -73,11 +57,11 @@
 						<!--begin::Input group-->
 						<div class="row mb-6">
 							<!--begin::Label-->
-							<label class="col-lg-3 col-form-label required fw-semibold fs-6">@CrossBuy.Resources.SharedResources.NameAr : </label>
+							<label class="col-lg-3 col-form-label required fw-semibold fs-6">@CrossBuy.Resources.SharedResources.NameAr</label>
 							<!--end::Label-->
 							<!--begin::Col-->
 							<div class="col-lg-9 fv-row">
-								<input type="text" placeholder="@CrossBuy.Resources.SharedResources.NameAr" asp-for="NameAr" class="form-control" />
+								<input type="text" placeholder="@CrossBuy.Resources.SharedResources.NameAr" asp-for="NameAr" class="form-control form-control-solid" />
 
 							</div>
 							<!--end::Col-->
@@ -86,11 +70,11 @@
 						<!--begin::Input group-->
 						<div class="row mb-6">
 							<!--begin::Label-->
-							<label class="col-lg-3 col-form-label required fw-semibold fs-6">@CrossBuy.Resources.SharedResources.NameEn : </label>
+							<label class="col-lg-3 col-form-label required fw-semibold fs-6">@CrossBuy.Resources.SharedResources.NameEn</label>
 							<!--end::Label-->
 							<!--begin::Col-->
 							<div class="col-lg-9 fv-row">
-								<input type="text" placeholder="@CrossBuy.Resources.SharedResources.NameEn" asp-for="NameEN" class="form-control" />
+								<input type="text" placeholder="@CrossBuy.Resources.SharedResources.NameEn" asp-for="NameEN" class="form-control form-control-solid" />
 
 							</div>
 							<!--end::Col-->
@@ -98,10 +82,9 @@
 						<!--end::Input group-->
 						<!--begin::Input group-->
 						<div class="row mb-6">
-							<label class="col-lg-3 col-form-label required fw-semibold fs-6">@CrossBuy.Resources.SharedResources.Notes : </label>
-							<div class="form-floating">
-								<textarea class="form-control" name="Description" asp-for="Notes" placeholder="@CrossBuy.Resources.SharedResources.Notes" id="Notes" style="height: 100px ; font-weight:bold"></textarea>
-								<label for="floatingTextarea2" class="fw-bold">@CrossBuy.Resources.SharedResources.Notes</label>
+							<label class="col-lg-3 col-form-label required fw-semibold fs-6">@CrossBuy.Resources.SharedResources.Notes</label>
+							<div class="col-lg-9 fv-row">
+								<textarea class="form-control form-control-solid" name="Description" asp-for="Notes" placeholder="@CrossBuy.Resources.SharedResources.Notes" id="Notes" rows="4"></textarea>
 							</div>
 						</div>
 						<!--end::Input group-->
