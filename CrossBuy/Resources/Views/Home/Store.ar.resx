@@ -68,7 +68,7 @@
     <value>الأقسام</value>
   </data>
   <data name="{0} items" xml:space="preserve">
-    <value>{0} منتج</value>
+    <value>المنتجات: {0}</value>
   </data>
   <data name="Products" xml:space="preserve">
     <value>المنتجات</value>
@@ -84,5 +84,17 @@
   </data>
   <data name="No products yet." xml:space="preserve">
     <value>لا توجد منتجات بعد.</value>
+  </data>
+  <data name="Hot" xml:space="preserve">
+    <value>رائج</value>
+  </data>
+  <data name="Sale" xml:space="preserve">
+    <value>تخفيض</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>جديد</value>
+  </data>
+  <data name="Best" xml:space="preserve">
+    <value>الأكثر مبيعًا</value>
   </data>
 </root>

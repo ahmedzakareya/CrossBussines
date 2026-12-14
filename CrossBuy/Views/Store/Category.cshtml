@@ -35,7 +35,7 @@
             <div class="col-lg-4-5">
                 <div class="shop-product-fillter">
                     <div class="totall-product">
-                        <p>@Localizer["We found"] <strong class="text-brand">@Model.Products.Count</strong> @Localizer["items for you!"]</p>
+                        <p>@Localizer["Products:"] <strong class="text-brand">@Model.Products.Count</strong></p>
                     </div>
                 </div>
                 @if (Model.Products.Any())
@@ -61,7 +61,7 @@
                                         @if (!string.IsNullOrWhiteSpace(p.Badge))
                                         {
                                             <div class="product-badges product-badges-position product-badges-mrg">
-                                                <span class="@p.Badge.ToLower()">@p.Badge</span>
+                                                <span class="@p.Badge.ToLower()">@Localizer[p.Badge]</span>
                                             </div>
                                         }
                                     </div>

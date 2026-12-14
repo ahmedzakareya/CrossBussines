@@ -204,3 +204,9 @@ textarea:focus { border: 1px solid #C9D3EA; }
 .product-cart-wrap .product-card-bottom { flex-wrap: wrap; gap: 8px; }
 .product-cart-wrap .product-card-bottom .add-cart .add { white-space: nowrap; }
 .product-cart-wrap .product-price span { white-space: nowrap; }
+/* Product badges: the template's pink / green / sky / orange (orange = amber ban) become brand shades. */
+.product-cart-wrap .product-badges span.hot, .vendor-wrap .product-badges.product-badges-position span.hot { background-color: #1F2D4D; }
+.product-cart-wrap .product-badges span.new, .vendor-wrap .product-badges.product-badges-position span.new { background-color: #3A5795; }
+.product-cart-wrap .product-badges span.sale, .vendor-wrap .product-badges.product-badges-position span.sale { background-color: #5B79B8; }
+.product-cart-wrap .product-badges span.best, .vendor-wrap .product-badges.product-badges-position span.best { background-color: #2B3F6B; }
+.stock-status.out-stock { color: #1F2D4D; background: #EEF2FA; }

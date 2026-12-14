@@ -112,4 +112,19 @@
   <data name="View product" xml:space="preserve">
     <value>عرض المنتج</value>
   </data>
+  <data name="Hot" xml:space="preserve">
+    <value>رائج</value>
+  </data>
+  <data name="Sale" xml:space="preserve">
+    <value>تخفيض</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>جديد</value>
+  </data>
+  <data name="Best" xml:space="preserve">
+    <value>الأكثر مبيعًا</value>
+  </data>
+  <data name="Products:" xml:space="preserve">
+    <value>المنتجات:</value>
+  </data>
 </root>

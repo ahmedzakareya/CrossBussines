@@ -106,4 +106,16 @@
   <data name="Save 17% on Organic Juice" xml:space="preserve">
     <value>وفّر 17% على العصير العضوي</value>
   </data>
+  <data name="Hot" xml:space="preserve">
+    <value>رائج</value>
+  </data>
+  <data name="Sale" xml:space="preserve">
+    <value>تخفيض</value>
+  </data>
+  <data name="New" xml:space="preserve">
+    <value>جديد</value>
+  </data>
+  <data name="Best" xml:space="preserve">
+    <value>الأكثر مبيعًا</value>
+  </data>
 </root>

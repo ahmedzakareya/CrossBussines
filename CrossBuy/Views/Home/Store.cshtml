@@ -82,7 +82,7 @@
                                 @if (!string.IsNullOrEmpty(p.Badge))
                                 {
                                     <div class="product-badges product-badges-position product-badges-mrg">
-                                        <span class="@p.Badge.ToLower()">@p.Badge</span>
+                                        <span class="@p.Badge.ToLower()">@Localizer[p.Badge]</span>
                                     </div>
                                 }
                             </div>

@@ -58,7 +58,7 @@
                                     <div class="detail-info pr-30 pl-30">
                                         @if (!string.IsNullOrWhiteSpace(Model.Badge))
                                         {
-                                            <span class="stock-status out-stock"> @Model.Badge </span>
+                                            <span class="stock-status out-stock"> @Localizer[Model.Badge] </span>
                                         }
                                         <h2 class="title-detail">@Model.Name</h2>
                                         <div class="clearfix product-price-cover">
@@ -160,7 +160,7 @@
                                                             @if (!string.IsNullOrWhiteSpace(r.Badge))
                                                             {
                                                                 <div class="product-badges product-badges-position product-badges-mrg">
-                                                                    <span class="@r.Badge.ToLower()">@r.Badge</span>
+                                                                    <span class="@r.Badge.ToLower()">@Localizer[r.Badge]</span>
                                                                 </div>
                                                             }
                                                         </div>
