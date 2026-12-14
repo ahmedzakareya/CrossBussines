@@ -132,9 +132,9 @@
 										<button type="button" class="btn btn-primary ms-2" id="btnSavePolicy">
 											<i class="ki-outline ki-save-2 fs-2"></i> @CrossBuy.Resources.SharedResources.Save
 										</button>
-										<button type="button" class="btn btn-light-primary" data-bs-toggle="modal" data-bs-target="#kt_policy_modal">
-											<i class="ki-outline ki-cloud-add fs-2"></i> @CrossBuy.Resources.SharedResources.New
-										</button>
+										<a href="@Url.Action("PolicesData", "Admin")" class="btn btn-light-primary">
+											<i class="ki-outline ki-notepad-edit fs-2"></i> @CrossBuy.Resources.SharedResources.New
+										</a>
 									</div>
 
 
@@ -143,76 +143,7 @@
 
 
 							<!--end::General options-->
-							<div class="card ">
-								<div class="card-header collapsible cursor-pointer rotate" data-bs-toggle="collapse" data-bs-target="#kt_docs_card_collapsible">
-									<h3 class="card-title text-primary fw-bold">@CrossBuy.Resources.SharedResources.MainPolicyData</h3>
-									<div class="card-toolbar rotate-180">
-										<i class="ki-duotone ki-down fs-1"></i>
-									</div>
-								</div>
-								<div id="kt_docs_card_collapsible" class="collapse show">
-									<div class="card-body">
-										<div class="row mb-10">
-											<div class="col-md-6">
-												<label class="form-label w-100">@CrossBuy.Resources.SharedResources.TypesOfLeaves</label>
-												<select class="form-select form-select-solid" data-control="select2" id="CompanyID" name="CompanyID" data-placeholder="@CrossBuy.Resources.SharedResources.ChooseItem">
-													<option value="" selected disabled hidden>@CrossBuy.Resources.SharedResources.ChooseItem</option>
-													@* @foreach (var item in Model.companies)
-													{
-														if ((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"))
-														{
-															<option value="@item.CompanyID">@item.CompanyNameAr</option>
-														}
-														else
-														{
-															<option value="@item.CompanyID">@item.CompanyName</option>
-														}
-													} *@
-												</select>
-											</div>
-
-											<div class="col-md-6">
-												<label class="form-label w-100">@CrossBuy.Resources.SharedResources.EntitlementDaysPerYear</label>
-												<input type="number" class="form-control form-control-solid" name="EntitlementDaysPerYear" placeholder="@CrossBuy.Resources.SharedResources.EntitlementDaysPerYear" />
-											</div>
-										</div>
-
-										<div class="row mb-10">
-											<div class="col-md-6">
-												<label class="form-label w-100">@CrossBuy.Resources.SharedResources.CarryOverLimit</label>
-												<input type="number" class="form-control form-control-solid" name="CarryOverLimit" placeholder="@CrossBuy.Resources.SharedResources.CarryOverLimit" />
-											</div>
-
-											<div class="col-md-6">
-												<label class="form-label w-100">@CrossBuy.Resources.SharedResources.NoticePeriodDays</label>
-												<input type="number" class="form-control form-control-solid" name="NoticePeriodDays" placeholder="@CrossBuy.Resources.SharedResources.NoticePeriodDays" />
-											</div>
-										</div>
-
-										<div class="row mb-10">
-											<div class="col-md-6">
-												<label class="form-label w-100">@Localizer["Requires Medical Certificate"]</label>
-												
-												<div class="form-check form-switch">
-													<input class="form-check-input" type="checkbox" id="RequiresMedicalCertificate" name="RequiresMedicalCertificate" value="true"><input type="hidden" name="RequiresMedicalCertificate" value="false">
-													<label class="form-check-label" for="RequiresMedicalCertificate">@SR["Yes"]</label>
-												</div>
-											</div>
-										</div>
-
-										<div class="row">
-											<div class="col-12 text-end">
-												<button type="submit" class="btn btn-primary fs-1 w-100 py-3">
-													<i class="ki-outline ki-notepad-edit fs-2 me-1"></i> @SR["Add"]
-												</button>
-											</div>
-										</div>
-										
-									</div>
-									<div class="card-footer">
-									</div>
-								</div>
-							</div>
+							
 						</div>
 						
 
@@ -220,139 +151,8 @@
 					<!--end::Card body-->
 
 				
-					<!--begin::Actions-->
-					<div class="card-footer d-flex justify-content-end py-6 px-9">
-						<button type="reset" class="btn btn-light btn-active-light-primary me-2">@CrossBuy.Resources.SharedResources.Cancel</button>
-						<button type="submit" class="btn btn-primary" id="kt_account_profile_details_submit">@CrossBuy.Resources.SharedResources.Save</button>
-					</div>
-					<!--end::Actions-->
-					<!--begin::Modal - Policy Details-->
-					<!--begin::Modal-->
-					<div class="modal fade" id="kt_policy_modal" tabindex="-1" aria-hidden="true">
-						<div class="modal-dialog modal-xl modal-dialog-centered">
-							<div class="modal-content">
-								<!--begin::Modal header-->
-								<div class="modal-header">
-									<h2 class="fw-bold">@Localizer["Add policy"]</h2>
-									<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-								</div>
-								<!--end::Modal header-->
-								<!--begin::Modal body-->
-								<div class="modal-body py-10 px-lg-17">
-
-									<!--begin::Policy Type Switcher-->
-									<div class="d-flex justify-content-center mb-10">
-										<div class="nav-group nav-group-outline" data-kt-buttons="true">
-											<button type="button"
-													class="btn btn-color-gray-500 btn-active btn-active-primary px-6 py-3 me-2 active"
-													data-policy="leave">
-												@Localizer["Leave policy"]
-											</button>
-											<button type="button"
-													class="btn btn-color-gray-500 btn-active btn-active-primary px-6 py-3"
-													data-policy="salary">
-												@Localizer["Salary policy"]
-											</button>
-										</div>
-									</div>
-									<!--end::Policy Type Switcher-->
-									<!--begin::Leave Policy Section-->
-									<div id="leave_policy_section" class="policy-section">
-										<div class="row mb-10">
-											<div class="col-md-6">
-												<label class="form-label">@SR["LeaveType"]</label>
-												<select class="form-select form-select-solid" data-control="select2" name="LeaveType">
-													<option value="" selected disabled hidden>@Localizer["Select leave type"]</option>
-													<option value="Annual">@Localizer["Annual leave"]</option>
-													<option value="Sick">@Localizer["Sick leave"]</option>
-													<option value="Emergency">@Localizer["Emergency"]</option>
-												</select>
-											</div>
-											<div class="col-md-6">
-												<label class="form-label">@Localizer["Entitlement days per year"]</label>
-												<input type="number" class="form-control form-control-solid" name="EntitlementDays" placeholder="@Localizer["e.g. 30"]" />
-											</div>
-										</div>
-
-										<div class="row mb-10">
-											<div class="col-md-6">
-												<label class="form-label">@Localizer["Carry-over limit"]</label>
-												<input type="number" class="form-control form-control-solid" name="CarryOverLimit" />
-											</div>
-											<div class="col-md-6">
-												<label class="form-label">@Localizer["Notice period before leave"]</label>
-												<input type="number" class="form-control form-control-solid" name="NoticePeriodDays" />
-											</div>
-										</div>
-
-										<div class="row mb-10">
-											<div class="col-md-6">
-												<label class="form-label">@Localizer["Requires medical certificate?"]</label>
-												
-												<div class="form-check form-switch">
-													<input class="form-check-input" type="checkbox" id="RequiresMedicalCertificate" name="RequiresMedicalCertificate" value="true"><input type="hidden" name="RequiresMedicalCertificate" value="false">
-													<label class="form-check-label" for="RequiresMedicalCertificate">@SR["Yes"]</label>
-												</div>
-											</div>
-										</div>
-									</div>
-									<!--end::Leave Policy Section-->
-									<!--begin::Salary Policy Section-->
-									<div id="salary_policy_section" class="policy-section d-none">
-										<div class="row mb-10">
-											<div class="col-md-6">
-												<label class="form-label">@Localizer["Financial item"]</label>
-												<input type="text" class="form-control form-control-solid" name="SalaryItem" placeholder="@Localizer["e.g. housing allowance"]" />
-											</div>
-											<div class="col-md-6">
-												<label class="form-label">@Localizer["Value or percentage"]</label>
-												<input type="text" class="form-control form-control-solid" name="SalaryValue" placeholder="@Localizer["e.g. 25% or 150 dinars"]" />
-											</div>
-										</div>
-
-										<div class="row mb-10">
-											<div class="col-md-6">
-												<label class="form-label">@Localizer["Subject to insurance"]</label>
-												<select class="form-select form-select-solid" name="IsInsurable">
-													<option value="true">@SR["Yes"]</option>
-													<option value="false">@SR["No"]</option>
-												</select>
-											</div>
-										</div>
-									</div>
-									<!--end::Salary Policy Section-->
-
-								</div>
-								<!--end::Modal body-->
-								<!--begin::Modal footer-->
-								<div class="modal-footer">
-									<button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button>
-									<button type="submit" class="btn btn-primary">@SR["Save"]</button>
-								</div>
-								<!--end::Modal footer-->
-							</div>
-						</div>
-					</div>
-					<!--end::Modal-->
-					<!--begin::Script-->
-					<script>
-						document.querySelectorAll('[data-kt-buttons="true"] button').forEach(btn => {
-							btn.addEventListener('click', function () {
-								// Toggle active class
-								document.querySelectorAll('[data-kt-buttons="true"] button').forEach(b => b.classList.remove('active'));
-								this.classList.add('active');
-
-								// Toggle content
-								const selected = this.getAttribute('data-policy');
-								document.querySelectorAll('.policy-section').forEach(section => section.classList.add('d-none'));
-								document.getElementById(`${selected}_policy_section`).classList.remove('d-none');
-							});
-						});
-					</script>
-					<!--end::Script-->
-					<!--end::Modal-->
-
-				</form>
+					
+					</form>
 				<!--end::Form-->
 				<script>
 					/* Policies AJAX: save (POST) + reload (GET) + toastr */
@@ -366,7 +166,7 @@
 
 						// --- elements ---
 						var $form       = $('#kt_account_profile_details_form');
-						var $btnSubmit1 = $('#kt_ecommerce_add_category_submit');
+						var $btnSubmit1 = $('#btnSavePolicy');
 						var $btnSubmit2 = $('#kt_account_profile_details_submit');
 						var $btnSave    = $('#btnSavePolicy');
 						var busy = false;
