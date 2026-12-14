@@ -778,6 +778,15 @@
       "appliedStatus": "NOT on live: queued at TARGET last, after SQL-84 (live refuses DDL until the owner restarts it, then waits for the owner's word). Applied twice on local CrossBuyDB2 (-S .); PARSEONLY clean; refusal THROW 51852 proven in a rolled-back transaction. sha256 4872b8374966bdd647d24beef4063ab47f56014c2a4cf7c3b05a888f361ebbc6.",
       "gatesCorePath": "No",
       "note": "Dental phase 3j: HospitalBillingSettings.PracticeMode varchar(20) NULL + CHECK (NULL, 'Hospital', 'DentalClinic'); SET LOCK_TIMEOUT 60000 (commit 19eb7354). THROW 51851/51852/51853."
+    },
+    {
+      "sliceId": "SQL-87",
+      "slice": "accounting_phase1_kw_levies.sql",
+      "tree": "CANONICAL",
+      "owner": "Accounting",
+      "appliedStatus": "APPLIED to local CrossBuyDB2 on DESKTOP-K8SA5SV 2026-12-14 (behind the production guard, run repeatedly: idempotent; PARSEONLY clean; CrossBuyDev: body twice inside a rolled-back transaction clean, 3 tables inside and 0 after; a pre-existing KwLevyRules of another shape refused by the read-back with THROW 51763 and rolled back whole; behaviour proved under rollback: settings twice 2601, reviewer without date 547, rule twice 2601, unknown levy 547, rate over 100 547, same account both sides 547, due day 32 547, a second live computation 2601, amount without entry 547, reversed without date 547, a new computation after a reversal allowed, one entry on two computations 2601, zero amount without entry allowed). NOT on live. sha256 455ca661a485e3ed62c0b6b77ee39f33ac7dc1d7f7250ac53da1f1bbe9d53a15.",
+      "gatesCorePath": "No",
+      "note": "Phase 1 item 2 (Kuwait levies: Zakat, NLST, KFAS): KwLevySettings (one per company: board remuneration account, reviewer name and date both or neither), KwLevyRules (one per company and levy Zakat|Nlst|Kfas: applicable, rate 0..100, expense and payable accounts different, KFAS statutory reserve and losses switches, due months 0..24 and day 1..31, sources) and KwLevyComputations (one live computation per company, levy and fiscal year via a filtered unique index; frozen figures; journal required when the amount is above zero; Reversed iff ReversedAt). 5 FKs (Accounts x3, FiscalYears, JournalEntries), 14 CHECKs. SET LOCK_TIMEOUT 60000 before the transaction; read-back before COMMIT that THROWS 51763 on a COUNT of missing, untrusted or disabled objects (40 columns, 5 FKs, 14 CHECKs, 7 indexes with unique and filter pinned). Who-columns carry no FK to Employees by design. No trigger; no existing table touched; nothing posted. Apply BEFORE the code."
     }
   ]
 }
