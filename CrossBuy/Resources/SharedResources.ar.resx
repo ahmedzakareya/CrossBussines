@@ -241,7 +241,7 @@
     <value>تعديل</value>
   </data>
   <data name="Email" xml:space="preserve">
-    <value>الايميل</value>
+    <value>البريد الإلكتروني</value>
   </data>
   <data name="EmployeeInsuranceContribution" xml:space="preserve">
     <value>تأمين الموظف</value>
@@ -9086,7 +9086,7 @@
     <value>التذكير كما سيُرسل</value>
   </data>
   <data name="Sent" xml:space="preserve">
-    <value>أُرسل</value>
+    <value>مُرسَل</value>
   </data>
   <data name="Waiting to be sent" xml:space="preserve">
     <value>بانتظار الإرسال</value>

@@ -213,7 +213,8 @@ namespace CrossBuy.BL
 			string[] h = arabic
 				? new[] { "رقم الفاتورة", "تاريخ الفاتورة", "تاريخ الاستحقاق", "أيام التأخر", "المبلغ المستحق" }
 				: new[] { "Invoice no.", "Invoice date", "Due date", "Days late", "Amount due" };
-			var align = arabic ? "right" : "left";
+			// "start" follows the dir of the table, and keeps a justified renderer from stretching Arabic words with kashida.
+			const string align = "start";
 			var sb = new StringBuilder();
 			sb.Append("<table style=\"border-collapse:collapse;margin:12px 0;font-size:13px\" dir=\"").Append(arabic ? "rtl" : "ltr").Append("\"><thead><tr>");
 			foreach (var x in h) sb.Append("<th style=\"border-bottom:2px solid #0E4A9E;padding:6px 10px;text-align:").Append(align).Append("\">").Append(WebUtility.HtmlEncode(x)).Append("</th>");
@@ -239,8 +240,8 @@ namespace CrossBuy.BL
 			var subAr = Fill(level.SubjectAr, ar, false, true);
 			var subEn = Fill(string.IsNullOrWhiteSpace(level.SubjectEn) ? level.SubjectAr : level.SubjectEn!, en, false, false);
 			var subject = wantAr && wantEn && !string.IsNullOrWhiteSpace(level.SubjectEn) ? subAr + " | " + subEn : wantAr ? subAr : subEn;
-			var bodyAr = "<div dir=\"rtl\" style=\"text-align:right;font-family:Tahoma,Arial,sans-serif;line-height:1.8\">" + Fill(level.BodyAr, ar, true, true) + "</div>";
-			var bodyEn = "<div dir=\"ltr\" style=\"text-align:left;font-family:Arial,sans-serif;line-height:1.6\">" + Fill(string.IsNullOrWhiteSpace(level.BodyEn) ? level.BodyAr : level.BodyEn!, en, true, false) + "</div>";
+			var bodyAr = "<div dir=\"rtl\" style=\"text-align:start;font-family:Tahoma,Arial,sans-serif;line-height:1.8\">" + Fill(level.BodyAr, ar, true, true) + "</div>";
+			var bodyEn = "<div dir=\"ltr\" style=\"text-align:start;font-family:Arial,sans-serif;line-height:1.6\">" + Fill(string.IsNullOrWhiteSpace(level.BodyEn) ? level.BodyAr : level.BodyEn!, en, true, false) + "</div>";
 			var html = wantAr && wantEn && !string.IsNullOrWhiteSpace(level.BodyEn) ? bodyAr + "<hr style=\"border:0;border-top:1px solid #dfe3ea;margin:20px 0\">" + bodyEn : wantAr ? bodyAr : bodyEn;
 			string? sms = null;
 			if (!string.IsNullOrWhiteSpace(level.SmsAr))
@@ -285,15 +286,15 @@ namespace CrossBuy.BL
 				IsActive = true, UpdatedBy = actorId, UpdatedAt = nowUtc },
 			new() { CompanyID = companyId, Seq = 2, Name = "تذكير ثان", NameEn = "Second reminder", DaysOverdue = 30, RepeatDays = 14, SendEmail = true, SendSms = true,
 				SubjectAr = "تذكير ثان: فواتير متأخرة السداد لدى {company}", SubjectEn = "Second reminder: overdue invoices with {company}",
-				BodyAr = "السادة {customer} المحترمين،\n\nسبق أن ذكرناكم بالفواتير التالية، وقد مضى على أقدمها {oldest_days} يومًا بعد تاريخ استحقاقها، وإجمالي المستحق {total} {currency}:\n{invoices}\nنرجو السداد في أقرب وقت، أو التواصل معنا إن كان هناك ما يحول دون ذلك.\n\n{company}",
+				BodyAr = "السادة {customer} المحترمين،\n\nسبق أن ذكرناكم بالفواتير التالية، وعدد أيام التأخر في أقدمها {oldest_days}، وإجمالي المستحق {total} {currency}:\n{invoices}\nنرجو السداد في أقرب وقت، أو التواصل معنا إن كان هناك ما يحول دون ذلك.\n\n{company}",
 				BodyEn = "Dear {customer},\n\nWe wrote to you about the invoices below; the oldest is now {oldest_days} days past its due date, with {total} {currency} due in all:\n{invoices}\nPlease settle them at your earliest convenience, or contact us if anything prevents it.\n\n{company}",
-				SmsAr = "{company}: لديكم {count} فواتير متأخرة بإجمالي {total} {currency}. نرجو السداد.", SmsEn = "{company}: {count} overdue invoices, {total} {currency} in all. Please pay.",
+				SmsAr = "{company}: عدد الفواتير المتأخرة {count}، بإجمالي {total} {currency}. نرجو السداد.", SmsEn = "{company}: overdue invoices: {count}, total {total} {currency}. Please pay.",
 				IsActive = true, UpdatedBy = actorId, UpdatedAt = nowUtc },
 			new() { CompanyID = companyId, Seq = 3, Name = "إشعار أخير", NameEn = "Final notice", DaysOverdue = 60, RepeatDays = 7, SendEmail = true, SendSms = true,
 				SubjectAr = "إشعار أخير بالسداد من {company}", SubjectEn = "Final notice of payment from {company}",
-				BodyAr = "السادة {customer} المحترمين،\n\nلم يصلنا سداد الفواتير التالية رغم تذكيرنا السابق، وقد مضى على أقدمها {oldest_days} يومًا بعد تاريخ استحقاقها، وإجمالي المستحق {total} {currency}:\n{invoices}\nنرجو السداد خلال سبعة أيام من تاريخه، ونأمل ألا نضطر إلى إيقاف التعامل الآجل.\n\n{company}",
+				BodyAr = "السادة {customer} المحترمين،\n\nلم يصلنا سداد الفواتير التالية رغم تذكيرنا السابق، وعدد أيام التأخر في أقدمها {oldest_days}، وإجمالي المستحق {total} {currency}:\n{invoices}\nنرجو السداد خلال سبعة أيام من تاريخه، ونأمل ألا نضطر إلى إيقاف التعامل الآجل.\n\n{company}",
 				BodyEn = "Dear {customer},\n\nDespite our earlier reminders we have not received payment of the invoices below; the oldest is {oldest_days} days past its due date, with {total} {currency} due in all:\n{invoices}\nPlease pay within seven days of this notice; we hope not to have to suspend credit terms.\n\n{company}",
-				SmsAr = "{company}: إشعار أخير. المستحق {total} {currency} منذ {oldest_days} يومًا. نرجو السداد خلال سبعة أيام.", SmsEn = "{company}: final notice. {total} {currency} overdue for {oldest_days} days. Please pay within 7 days.",
+				SmsAr = "{company}: إشعار أخير. المستحق {total} {currency}، وعدد أيام التأخر {oldest_days}. نرجو السداد خلال سبعة أيام.", SmsEn = "{company}: final notice. {total} {currency} overdue; days late: {oldest_days}. Please pay within 7 days.",
 				IsActive = true, UpdatedBy = actorId, UpdatedAt = nowUtc },
 		};
 

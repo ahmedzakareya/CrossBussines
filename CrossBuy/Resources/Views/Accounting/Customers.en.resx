@@ -127,4 +127,7 @@
   <data name="PageRange" xml:space="preserve">
     <value>{0}–{1} of {2}</value>
   </data>
+  <data name="Save this new customer?" xml:space="preserve">
+    <value>Save this new customer?</value>
+  </data>
 </root>

@@ -264,6 +264,18 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void A_letter_aligns_to_its_own_start_so_arabic_words_are_never_stretched()
+		{
+			// Shot 07: an Arabic letter aligned "right" came out with kashida-stretched words in the preview. "start"
+			// follows each block's own dir: right in the Arabic letter, left in the English one, the table included.
+			var level = new DunningLevel { Seq = 1, SubjectAr = "s", SubjectEn = "s", BodyAr = "السادة {customer}\n{invoices}", BodyEn = "Dear {customer}\n{invoices}" };
+			var html = DunningService.Compose(level, "both", Ctx("عميل المثال", true), Ctx("Example Client")).Html;
+			Assert.Equal(2, Regex.Matches(html, @"<div dir=""(rtl|ltr)"" style=""text-align:start;").Count);
+			Assert.Equal(10, Regex.Matches(html, @"<th style=""[^""]*text-align:start""").Count);   // five headings in each letter
+			Assert.DoesNotMatch(@"text-align:\s*(right|left|justify)", html);
+		}
+
+		[Fact]
 		public void A_long_text_message_is_cut_to_the_limit()
 		{
 			var level = new DunningLevel { Seq = 1, SubjectAr = "s", BodyAr = "b", SmsAr = new string('م', DunningService.SmsMax) };
@@ -320,6 +332,10 @@ namespace CrossBuy.Tests
 					SubjectAr = l.SubjectAr, SubjectEn = l.SubjectEn, BodyAr = l.BodyAr, BodyEn = l.BodyEn, SmsAr = l.SmsAr, SmsEn = l.SmsEn };
 				Assert.Null(DunningService.CheckLevel(f));
 				foreach (var t in new[] { l.Name, l.SubjectAr, l.BodyAr, l.SmsAr ?? "" }) Assert.DoesNotContain('ـ', t);   // no kashida
+				// A count or a number of days is filled in at send time, so no Arabic noun may follow it ("1 فواتير", "1 يومًا"
+				// read wrong): the number is stated after a label instead. Likewise "{count} overdue invoices" in English.
+				foreach (var t in new[] { l.SubjectAr, l.BodyAr, l.SmsAr ?? "" }) Assert.DoesNotMatch(@"\{(count|oldest_days)\}\s*[ء-ي]", t);
+				foreach (var t in new[] { l.SubjectEn ?? "", l.SmsEn ?? "" }) Assert.DoesNotMatch(@"\{count\}\s*[A-Za-z]", t);
 				Assert.Equal(5, l.UpdatedBy);
 				Assert.True(l.IsActive);
 			}
@@ -625,6 +641,32 @@ namespace CrossBuy.Tests
 				// days"); the arguments are applied only when the string is written. A value needed as text uses SR.GetString.
 				Assert.DoesNotMatch(@"SR\[""[^""]*\{\d\}[^""]*""\s*,[^\]]*\]\.Value", s);
 			}
+		}
+
+		[Fact]
+		public void A_new_customer_is_confirmed_like_an_edit_and_its_button_carries_no_cross()
+		{
+			// The reminder test created its customer with no question asked: the form confirmed only when f_id was not 0.
+			var page = Src("Views", "Accounting", "Customers.cshtml");
+			var form = Regex.Match(page, @"<form asp-action=""SaveCustomer""[^>]*>").Value;
+			Assert.Contains(" data-cb-confirm ", form);
+			Assert.DoesNotContain("data-cb-confirm-if", form);
+			Assert.DoesNotContain("data-cb-confirm-unless", form);
+			Assert.Contains("data-text-new=\"@Localizer[\"Save this new customer?\"]\"", form);
+			Assert.Contains("custMode('save','new');", page);
+			Assert.Contains("custMode('edit','edit');", page);
+			Assert.DoesNotContain("ki-plus", page);
+			foreach (var lang in new[] { "ar", "en", "fr" })
+				Assert.Contains("<data name=\"Save this new customer?\"", Src("Resources", "Views", "Accounting", "Customers." + lang + ".resx"));
+		}
+
+		[Fact]
+		public void The_email_label_and_the_sent_status_read_as_proper_arabic()
+		{
+			var ar = System.Xml.Linq.XDocument.Parse(Src("Resources", "SharedResources.ar.resx")).Root!.Elements("data")
+				.Where(d => (string)d.Attribute("name")! is "Email" or "Sent").ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("value"));
+			Assert.Equal("البريد الإلكتروني", ar["Email"]);
+			Assert.Equal("مُرسَل", ar["Sent"]);
 		}
 
 		[Fact]

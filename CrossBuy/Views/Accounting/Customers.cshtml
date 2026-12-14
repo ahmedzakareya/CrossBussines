@@ -16,7 +16,7 @@
                 <li class="breadcrumb-item text-muted">@SR["Customers"]</li>
             </ul>
         </div>
-        <button class="btn btn-sm btn-primary" onclick="custNew()"><i class="ki-outline ki-plus fs-2"></i>@Localizer["New customer"]</button>
+        <button class="btn btn-sm btn-primary" onclick="custNew()"><i class="ki-outline ki-profile-user fs-2"></i>@Localizer["New customer"]</button>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
 
@@ -49,7 +49,7 @@
 </div>
 
 <div class="modal fade" id="mNew" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
-    <form asp-action="SaveCustomer" method="post" data-cb-confirm data-cb-action="edit" data-cb-confirm-if="#f_id" data-cb-text="@Localizer["Save changes?"]">@Html.AntiForgeryToken()
+    <form asp-action="SaveCustomer" method="post" id="custForm" data-cb-confirm data-cb-action="edit" data-cb-text="@Localizer["Save changes?"]" data-text-new="@Localizer["Save this new customer?"]" data-text-edit="@Localizer["Save changes?"]">@Html.AntiForgeryToken()
         <input type="hidden" name="id" id="f_id" value="0" />
         <div class="modal-header"><h2 class="fw-bold" id="mTitle">@Localizer["New customer"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
@@ -83,8 +83,11 @@ cbServerList({
 });
 var modal;
 function val(id,v){document.getElementById(id).value=v||'';}
+// Adding and editing both go through the themed confirm; only the wording differs.
+function custMode(action,key){var f=document.getElementById('custForm');f.setAttribute('data-cb-action',action);f.setAttribute('data-cb-text',f.getAttribute('data-text-'+key));}
 function custNew(){
   document.getElementById('mTitle').textContent='@Localizer["New customer"]';
+  custMode('save','new');
   val('f_id','0');val('f_name','');val('f_nameen','');val('f_tax','');val('f_segment','');val('f_credit','');
   val('f_phone','');val('f_email','');val('f_contact','');val('f_terms','');val('f_address','');val('f_shipping','');
   document.getElementById('f_active').checked=true;
@@ -93,6 +96,7 @@ function custNew(){
 function custEdit(btn){
   var r=btn.closest('tr');
   document.getElementById('mTitle').textContent='@Localizer["Edit customer"]';
+  custMode('edit','edit');
   val('f_id',r.getAttribute('data-id'));val('f_name',r.getAttribute('data-name'));val('f_nameen',r.getAttribute('data-nameen'));
   val('f_tax',r.getAttribute('data-tax'));val('f_segment',r.getAttribute('data-segment'));val('f_credit',r.getAttribute('data-credit'));
   val('f_phone',r.getAttribute('data-phone'));val('f_email',r.getAttribute('data-email'));val('f_contact',r.getAttribute('data-contact'));
