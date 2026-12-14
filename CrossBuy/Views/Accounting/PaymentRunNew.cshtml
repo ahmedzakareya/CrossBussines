@@ -86,7 +86,7 @@
                                 <td class="ps-4">
                                     @if (v.Invoices.Count > 0) { <input type="checkbox" class="form-check-input" name="VendorIds" value="@v.VendorId" data-amount="@v.Total.ToString(inv)" @(on ? "checked" : "") /> }
                                 </td>
-                                <td class="fw-semibold text-gray-900" style="unicode-bidi:plaintext;">@v.Name</td>
+                                <td class="fw-semibold text-gray-900 text-nowrap" style="unicode-bidi:plaintext;">@v.Name</td>
                                 <td class="fs-7">
                                     @foreach (var i in v.Invoices)
                                     {

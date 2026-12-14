@@ -80,12 +80,12 @@
             <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Payment date"]</div><div class="fs-4 fw-bold text-gray-900"><bdi dir="ltr">@D(run.PayDate)</bdi></div><div class="fs-8 text-muted">@SR["Invoices due by"] <bdi dir="ltr">@D(run.DueBy)</bdi></div></div></div></div>
             <div class="col-6 col-lg-3"><div class="card h-100" style="border-top:3px solid #0E4A9E;"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Total"]</div><div class="fs-2 fw-bold" style="color:#0E4A9E;font-variant-numeric:tabular-nums;">@run.Total.ToString(Fmt.N)</div><div class="fs-8 text-muted">@SR["{0} suppliers, {1} invoices", Model.Bank.Count, Model.Lines.Count]</div></div></div></div>
             <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-5 fs-7">
-                <div><span class="text-muted">@SR["Made by"]</span> <span class="fw-semibold">@Who(run.CreatedBy)</span> <bdi dir="ltr" class="text-muted fs-8">@When(run.CreatedAt)</bdi></div>
-                @if (run.ApprovedBy != null) { <div class="mt-1"><span class="text-muted">@SR["Approved by"]</span> <span class="fw-semibold">@Who(run.ApprovedBy)</span> <bdi dir="ltr" class="text-muted fs-8">@When(run.ApprovedAt)</bdi></div> }
-                @if (run.PaidBy != null) { <div class="mt-1"><span class="text-muted">@SR["Payment recorded by"]</span> <span class="fw-semibold">@Who(run.PaidBy)</span> <bdi dir="ltr" class="text-muted fs-8">@When(run.PaidAt)</bdi></div> }
-                @if (run.CancelledBy != null) { <div class="mt-1"><span class="text-muted">@SR["Cancelled by"]</span> <span class="fw-semibold">@Who(run.CancelledBy)</span> <bdi dir="ltr" class="text-muted fs-8">@When(run.CancelledAt)</bdi></div>
+                <div><span class="text-muted">@SR["Made by"]</span> <span class="fw-semibold">@Who(run.CreatedBy)</span> <bdi dir="ltr" class="text-muted fs-8 text-nowrap">@When(run.CreatedAt)</bdi></div>
+                @if (run.ApprovedBy != null) { <div class="mt-1"><span class="text-muted">@SR["Approved by"]</span> <span class="fw-semibold">@Who(run.ApprovedBy)</span> <bdi dir="ltr" class="text-muted fs-8 text-nowrap">@When(run.ApprovedAt)</bdi></div> }
+                @if (run.PaidBy != null) { <div class="mt-1"><span class="text-muted">@SR["Payment recorded by"]</span> <span class="fw-semibold">@Who(run.PaidBy)</span> <bdi dir="ltr" class="text-muted fs-8 text-nowrap">@When(run.PaidAt)</bdi></div> }
+                @if (run.CancelledBy != null) { <div class="mt-1"><span class="text-muted">@SR["Cancelled by"]</span> <span class="fw-semibold">@Who(run.CancelledBy)</span> <bdi dir="ltr" class="text-muted fs-8 text-nowrap">@When(run.CancelledAt)</bdi></div>
                     <div class="mt-1 text-gray-800" style="unicode-bidi:plaintext;">@run.CancelReason</div> }
-                @if (run.FileExportedAt != null) { <div class="mt-1"><span class="text-muted">@SR["Bank file downloaded"]</span> <bdi dir="ltr" class="text-muted fs-8">@When(run.FileExportedAt)</bdi></div> }
+                @if (run.FileExportedAt != null) { <div class="mt-1"><span class="text-muted">@SR["Bank file downloaded"]</span> <bdi dir="ltr" class="text-muted fs-8 text-nowrap">@When(run.FileExportedAt)</bdi></div> }
             </div></div></div>
         </div>
         @if (!string.IsNullOrWhiteSpace(run.Notes)) { <div class="text-gray-700 fs-7 mb-5" style="unicode-bidi:plaintext;">@run.Notes</div> }
