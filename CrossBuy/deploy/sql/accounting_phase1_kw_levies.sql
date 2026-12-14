@@ -88,7 +88,9 @@ CREATE TABLE dbo.KwLevyComputations (
   [ReversedBy]          int NULL,
   [ReversedAt]          datetime2 NULL,
   -- an accrual of zero posts nothing; any other amount has its journal
-  CONSTRAINT CK_KwLevyComputations_Entry CHECK ([Amount] = 0 OR [JournalEntryId] IS NOT NULL),
+  -- an amount above zero is always accrued by a journal; a Draft is a computation whose accrual journal was saved as a
+  -- DRAFT entry (above the approval threshold), so a Draft always names its entry too. Only a Posted zero needs none.
+  CONSTRAINT CK_KwLevyComputations_Entry CHECK ([JournalEntryId] IS NOT NULL OR ([Amount] = 0 AND [Status] <> N'Draft')),
   -- reversed means a reversal date; nothing else has one
   CONSTRAINT CK_KwLevyComputations_Reversed CHECK (([Status] = N'Reversed' AND [ReversedAt] IS NOT NULL) OR ([Status] <> N'Reversed' AND [ReversedAt] IS NULL))
 );
@@ -152,6 +154,9 @@ WHERE NOT EXISTS (SELECT 1 FROM sys.check_constraints x WHERE x.name = k.n AND x
 INSERT @miss (n) SELECT k.n
 FROM (VALUES (N'dbo.KwLevySettings',N'PK_KwLevySettings',1,0),(N'dbo.KwLevySettings',N'UX_KwLevySettings_Company',1,0),(N'dbo.KwLevyRules',N'PK_KwLevyRules',1,0),(N'dbo.KwLevyRules',N'UX_KwLevyRules_Levy',1,0),(N'dbo.KwLevyComputations',N'PK_KwLevyComputations',1,0),(N'dbo.KwLevyComputations',N'UX_KwLevyComputations_Live',1,1),(N'dbo.KwLevyComputations',N'UX_KwLevyComputations_Entry',1,1)) k(t, n, u, f)
 WHERE NOT EXISTS (SELECT 1 FROM sys.indexes i WHERE i.object_id = OBJECT_ID(k.t) AND i.name = k.n AND i.is_unique = k.u AND i.has_filter = k.f AND i.is_disabled = 0);
+INSERT @miss (n) SELECT k.n
+FROM (VALUES (N'dbo.KwLevyRules',N'DF_KwLevyRules_Applicable'),(N'dbo.KwLevyRules',N'DF_KwLevyRules_Reserve'),(N'dbo.KwLevyRules',N'DF_KwLevyRules_ReservePct'),(N'dbo.KwLevyRules',N'DF_KwLevyRules_Losses'),(N'dbo.KwLevyRules',N'DF_KwLevyRules_DueMonths'),(N'dbo.KwLevyRules',N'DF_KwLevyRules_DueDay'),(N'dbo.KwLevyComputations',N'DF_KwLevyComputations_CreatedAt')) k(t, n)
+WHERE NOT EXISTS (SELECT 1 FROM sys.default_constraints d WHERE d.name = k.n AND d.parent_object_id = OBJECT_ID(k.t));
 -- the assertion is the COUNT; the list is only the message (built with FOR XML, not by aggregate concatenation)
 IF (SELECT COUNT(*) FROM @miss) > 0
 BEGIN
