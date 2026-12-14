@@ -236,6 +236,9 @@ namespace CrossBuy.Tests
 			Assert.Equal(110.5m, run.Total);
 			var src = Src("BL", "PaymentRunService.cs");
 			Assert.Empty(Regex.Matches(src, @"\bnew PaymentRun\b"));   // only NewRun builds one (PaymentRunLine does not match)
+			// whatever the spelling (new PaymentRun { }, PaymentRun r = new() { }, r.CreatedBy = ...), recording a maker is one
+			// assignment in one place: a second means a run is built somewhere else (TARGET review of 3bdc72db)
+			Assert.Single(Regex.Matches(src, @"\bCreatedBy\s*=(?!=)"));
 			Assert.Contains("var run = NewRun(companyId, f, functional, proposal.Sum(v => v.Total), actorId.Value);", Body(src, "public async Task<(PaymentRunRefusal? Refusal, int? Id)> CreateAsync("));
 		}
 
