@@ -4187,5 +4187,368 @@
   <data name="Charge the payment to what it settles, not to the bank or the margin account" xml:space="preserve">
     <value>Charge the payment to what it settles, not to the bank or the margin account</value>
   </data>
+  <data name="The account code is missing" xml:space="preserve">
+    <value>The account code is missing</value>
+  </data>
+  <data name="{0} is longer than {1} characters" xml:space="preserve">
+    <value>{0} is longer than {1} characters</value>
+  </data>
+  <data name="Code {0} already exists in the chart of accounts" xml:space="preserve">
+    <value>Code {0} already exists in the chart of accounts</value>
+  </data>
+  <data name="{0} appears more than once in the file" xml:space="preserve">
+    <value>{0} appears more than once in the file</value>
+  </data>
+  <data name="The Arabic name is missing" xml:space="preserve">
+    <value>The Arabic name is missing</value>
+  </data>
+  <data name="Unknown account type {0}: use ASSET, LIAB, EQUITY, REV or EXP" xml:space="preserve">
+    <value>Unknown account type {0}: use ASSET, LIAB, EQUITY, REV or EXP</value>
+  </data>
+  <data name="Write yes or no under {0}" xml:space="preserve">
+    <value>Write yes or no under {0}</value>
+  </data>
+  <data name="Unknown cash-flow category {0}: use Operating, Investing or Financing" xml:space="preserve">
+    <value>Unknown cash-flow category {0}: use Operating, Investing or Financing</value>
+  </data>
+  <data name="Parent account {0} is neither in the chart of accounts nor in the file" xml:space="preserve">
+    <value>Parent account {0} is neither in the chart of accounts nor in the file</value>
+  </data>
+  <data name="Parent account {0} accepts postings: a parent must be a heading account" xml:space="preserve">
+    <value>Parent account {0} accepts postings: a parent must be a heading account</value>
+  </data>
+  <data name="An account cannot be its own parent" xml:space="preserve">
+    <value>An account cannot be its own parent</value>
+  </data>
+  <data name="The chain of parent accounts loops back to this account" xml:space="preserve">
+    <value>The chain of parent accounts loops back to this account</value>
+  </data>
+  <data name="Account {0} has child accounts in the file, so it cannot accept postings" xml:space="preserve">
+    <value>Account {0} has child accounts in the file, so it cannot accept postings</value>
+  </data>
+  <data name="The account type differs from parent account {0} ({1})" xml:space="preserve">
+    <value>The account type differs from parent account {0} ({1})</value>
+  </data>
+  <data name="Account {0} is not in the chart of accounts" xml:space="preserve">
+    <value>Account {0} is not in the chart of accounts</value>
+  </data>
+  <data name="Account {0} is a heading account and does not accept postings" xml:space="preserve">
+    <value>Account {0} is a heading account and does not accept postings</value>
+  </data>
+  <data name="Account {0} is inactive" xml:space="preserve">
+    <value>Account {0} is inactive</value>
+  </data>
+  <data name="Account {0} is a customer or supplier control account: enter its opening through customer and supplier opening balances" xml:space="preserve">
+    <value>Account {0} is a customer or supplier control account: enter its opening through customer and supplier opening balances</value>
+  </data>
+  <data name="Account {0} is an inventory account: enter it through opening stock" xml:space="preserve">
+    <value>Account {0} is an inventory account: enter it through opening stock</value>
+  </data>
+  <data name="Account {0} is the opening-balance account itself: it takes the difference automatically" xml:space="preserve">
+    <value>Account {0} is the opening-balance account itself: it takes the difference automatically</value>
+  </data>
+  <data name="Account {0} already has an opening balance" xml:space="preserve">
+    <value>Account {0} already has an opening balance</value>
+  </data>
+  <data name="{0} is not a valid amount" xml:space="preserve">
+    <value>{0} is not a valid amount</value>
+  </data>
+  <data name="Amounts are entered as positive numbers in their own column" xml:space="preserve">
+    <value>Amounts are entered as positive numbers in their own column</value>
+  </data>
+  <data name="{0} has more than {1} decimal places" xml:space="preserve">
+    <value>{0} has more than {1} decimal places</value>
+  </data>
+  <data name="The line has neither a debit nor a credit" xml:space="preserve">
+    <value>The line has neither a debit nor a credit</value>
+  </data>
+  <data name="Cost centre {0} was not found" xml:space="preserve">
+    <value>Cost centre {0} was not found</value>
+  </data>
+  <data name="Account {0} requires a cost centre" xml:space="preserve">
+    <value>Account {0} requires a cost centre</value>
+  </data>
+  <data name="Account {0} requires a project: enter this entry on the journal screen" xml:space="preserve">
+    <value>Account {0} requires a project: enter this entry on the journal screen</value>
+  </data>
+  <data name="The entry number is missing" xml:space="preserve">
+    <value>The entry number is missing</value>
+  </data>
+  <data name="{0} is not a valid date: write it as yyyy-mm-dd" xml:space="preserve">
+    <value>{0} is not a valid date: write it as yyyy-mm-dd</value>
+  </data>
+  <data name="The date is missing" xml:space="preserve">
+    <value>The date is missing</value>
+  </data>
+  <data name="All lines of entry {0} must carry the same date" xml:space="preserve">
+    <value>All lines of entry {0} must carry the same date</value>
+  </data>
+  <data name="Entry {0} needs at least two lines" xml:space="preserve">
+    <value>Entry {0} needs at least two lines</value>
+  </data>
+  <data name="Entry {0} is not balanced: debit {1}, credit {2}" xml:space="preserve">
+    <value>Entry {0} is not balanced: debit {1}, credit {2}</value>
+  </data>
+  <data name="No fiscal period covers {0}" xml:space="preserve">
+    <value>No fiscal period covers {0}</value>
+  </data>
+  <data name="The fiscal period of {0} is closed" xml:space="preserve">
+    <value>The fiscal period of {0} is closed</value>
+  </data>
+  <data name="Choose the cut-off date of the opening balances" xml:space="preserve">
+    <value>Choose the cut-off date of the opening balances</value>
+  </data>
+  <data name="The opening balances are dated {0}: use the same cut-off date" xml:space="preserve">
+    <value>The opening balances are dated {0}: use the same cut-off date</value>
+  </data>
+  <data name="The opening balances are locked: nothing can be added" xml:space="preserve">
+    <value>The opening balances are locked: nothing can be added</value>
+  </data>
+  <data name="The opening-balance account (3301) does not exist" xml:space="preserve">
+    <value>The opening-balance account (3301) does not exist</value>
+  </data>
+  <data name="The file has no rows to import" xml:space="preserve">
+    <value>The file has no rows to import</value>
+  </data>
+  <data name="The rows no longer pass the checks: upload the file again" xml:space="preserve">
+    <value>The rows no longer pass the checks: upload the file again</value>
+  </data>
+  <data name="Entry {0} could not be saved: {1}" xml:space="preserve">
+    <value>Entry {0} could not be saved: {1}</value>
+  </data>
+  <data name="Account {0} could not be created: {1}" xml:space="preserve">
+    <value>Account {0} could not be created: {1}</value>
+  </data>
+  <data name="Account code" xml:space="preserve">
+    <value>Account code</value>
+  </data>
+  <data name="Account name" xml:space="preserve">
+    <value>Account name</value>
+  </data>
+  <data name="Cost centre code" xml:space="preserve">
+    <value>Cost centre code</value>
+  </data>
+  <data name="Line description" xml:space="preserve">
+    <value>Line description</value>
+  </data>
+  <data name="Arabic name" xml:space="preserve">
+    <value>Arabic name</value>
+  </data>
+  <data name="English name" xml:space="preserve">
+    <value>English name</value>
+  </data>
+  <data name="Account type" xml:space="preserve">
+    <value>Account type</value>
+  </data>
+  <data name="Parent account code" xml:space="preserve">
+    <value>Parent account code</value>
+  </data>
+  <data name="Postable" xml:space="preserve">
+    <value>Postable</value>
+  </data>
+  <data name="Cost centre required" xml:space="preserve">
+    <value>Cost centre required</value>
+  </data>
+  <data name="Cash-flow category" xml:space="preserve">
+    <value>Cash-flow category</value>
+  </data>
+  <data name="Journal entries" xml:space="preserve">
+    <value>Journal entries</value>
+  </data>
+  <data name="How to fill" xml:space="preserve">
+    <value>How to fill</value>
+  </data>
+  <data name="Fill the debit or the credit of each account that has a balance on the cut-off date; leave the others empty." xml:space="preserve">
+    <value>Fill the debit or the credit of each account that has a balance on the cut-off date; leave the others empty.</value>
+  </data>
+  <data name="The difference between the debits and the credits goes to the opening-balance account (3301)." xml:space="preserve">
+    <value>The difference between the debits and the credits goes to the opening-balance account (3301).</value>
+  </data>
+  <data name="Customers, suppliers and stock are entered through their own opening screens, so their accounts are not listed." xml:space="preserve">
+    <value>Customers, suppliers and stock are entered through their own opening screens, so their accounts are not listed.</value>
+  </data>
+  <data name="A cost centre is needed only where the account requires one; write its code." xml:space="preserve">
+    <value>A cost centre is needed only where the account requires one; write its code.</value>
+  </data>
+  <data name="Each row is one line. Rows with the same entry no. make one entry; every entry must balance." xml:space="preserve">
+    <value>Each row is one line. Rows with the same entry no. make one entry; every entry must balance.</value>
+  </data>
+  <data name="Write the date as yyyy-mm-dd. All lines of one entry carry the same date." xml:space="preserve">
+    <value>Write the date as yyyy-mm-dd. All lines of one entry carry the same date.</value>
+  </data>
+  <data name="Write the debit or the credit of a line, never both. Amounts are positive numbers." xml:space="preserve">
+    <value>Write the debit or the credit of a line, never both. Amounts are positive numbers.</value>
+  </data>
+  <data name="On the import screen choose whether the entries are saved as drafts or posted." xml:space="preserve">
+    <value>On the import screen choose whether the entries are saved as drafts or posted.</value>
+  </data>
+  <data name="One row per new account. The code must not already exist." xml:space="preserve">
+    <value>One row per new account. The code must not already exist.</value>
+  </data>
+  <data name="Account type: ASSET, LIAB, EQUITY, REV or EXP." xml:space="preserve">
+    <value>Account type: ASSET, LIAB, EQUITY, REV or EXP.</value>
+  </data>
+  <data name="Parent account code: an account already in the chart or a row in this file. A parent is a heading account (Postable = no)." xml:space="preserve">
+    <value>Parent account code: an account already in the chart or a row in this file. A parent is a heading account (Postable = no).</value>
+  </data>
+  <data name="Postable and Cost centre required: yes or no. An empty Postable means yes, unless the account has children in the file." xml:space="preserve">
+    <value>Postable and Cost centre required: yes or no. An empty Postable means yes, unless the account has children in the file.</value>
+  </data>
+  <data name="Cash-flow category: Operating, Investing or Financing, or empty." xml:space="preserve">
+    <value>Cash-flow category: Operating, Investing or Financing, or empty.</value>
+  </data>
+  <data name="Import from Excel" xml:space="preserve">
+    <value>Import from Excel</value>
+  </data>
+  <data name="Import opening balances" xml:space="preserve">
+    <value>Import opening balances</value>
+  </data>
+  <data name="Import journal entries" xml:space="preserve">
+    <value>Import journal entries</value>
+  </data>
+  <data name="Import the chart of accounts" xml:space="preserve">
+    <value>Import the chart of accounts</value>
+  </data>
+  <data name="How the import works" xml:space="preserve">
+    <value>How the import works</value>
+  </data>
+  <data name="Download the template, fill it in Excel and upload it. Every row is checked and shown with its own reasons; nothing is saved at this step. When every row passes, confirm: the rows are checked again and saved together. One error anywhere and nothing is saved, so the ledger never holds half an import." xml:space="preserve">
+    <value>Download the template, fill it in Excel and upload it. Every row is checked and shown with its own reasons; nothing is saved at this step. When every row passes, confirm: the rows are checked again and saved together. One error anywhere and nothing is saved, so the ledger never holds half an import.</value>
+  </data>
+  <data name="Importing journals needs the permission to post journal entries." xml:space="preserve">
+    <value>Importing journals needs the permission to post journal entries.</value>
+  </data>
+  <data name="This import needs the permission to manage the chart of accounts." xml:space="preserve">
+    <value>This import needs the permission to manage the chart of accounts.</value>
+  </data>
+  <data name="The template lists every account that can take an opening balance; customers, suppliers and stock have their own opening screens." xml:space="preserve">
+    <value>The template lists every account that can take an opening balance; customers, suppliers and stock have their own opening screens.</value>
+  </data>
+  <data name="Rows with the same entry no. make one entry; each entry must balance." xml:space="preserve">
+    <value>Rows with the same entry no. make one entry; each entry must balance.</value>
+  </data>
+  <data name="One row per new account; a parent may be an existing account or a row of the same file." xml:space="preserve">
+    <value>One row per new account; a parent may be an existing account or a row of the same file.</value>
+  </data>
+  <data name="Step 1" xml:space="preserve">
+    <value>Step 1</value>
+  </data>
+  <data name="Step 2" xml:space="preserve">
+    <value>Step 2</value>
+  </data>
+  <data name="Download the template" xml:space="preserve">
+    <value>Download the template</value>
+  </data>
+  <data name="Cut-off date" xml:space="preserve">
+    <value>Cut-off date</value>
+  </data>
+  <data name="Save as drafts" xml:space="preserve">
+    <value>Save as drafts</value>
+  </data>
+  <data name="Post the entries" xml:space="preserve">
+    <value>Post the entries</value>
+  </data>
+  <data name="After the import" xml:space="preserve">
+    <value>After the import</value>
+  </data>
+  <data name="Upload and check" xml:space="preserve">
+    <value>Upload and check</value>
+  </data>
+  <data name="Rows ready" xml:space="preserve">
+    <value>Rows ready</value>
+  </data>
+  <data name="Rows with errors" xml:space="preserve">
+    <value>Rows with errors</value>
+  </data>
+  <data name="Accounts left empty" xml:space="preserve">
+    <value>Accounts left empty</value>
+  </data>
+  <data name="Import entries count" xml:space="preserve">
+    <value>Import entries count</value>
+  </data>
+  <data name="Total debit" xml:space="preserve">
+    <value>Total debit</value>
+  </data>
+  <data name="Total credit" xml:space="preserve">
+    <value>Total credit</value>
+  </data>
+  <data name="To the opening-balance account" xml:space="preserve">
+    <value>To the opening-balance account</value>
+  </data>
+  <data name="Search the rows" xml:space="preserve">
+    <value>Search the rows</value>
+  </data>
+  <data name="Rows with errors only" xml:space="preserve">
+    <value>Rows with errors only</value>
+  </data>
+  <data name="Post the opening balances" xml:space="preserve">
+    <value>Post the opening balances</value>
+  </data>
+  <data name="Import and post" xml:space="preserve">
+    <value>Import and post</value>
+  </data>
+  <data name="Import as drafts" xml:space="preserve">
+    <value>Import as drafts</value>
+  </data>
+  <data name="Add the accounts" xml:space="preserve">
+    <value>Add the accounts</value>
+  </data>
+  <data name="Correct the file and upload it again" xml:space="preserve">
+    <value>Correct the file and upload it again</value>
+  </data>
+  <data name="Sheet row" xml:space="preserve">
+    <value>Sheet row</value>
+  </data>
+  <data name="Row check" xml:space="preserve">
+    <value>Row check</value>
+  </data>
+  <data name="Row has errors" xml:space="preserve">
+    <value>Row has errors</value>
+  </data>
+  <data name="Left empty" xml:space="preserve">
+    <value>Left empty</value>
+  </data>
+  <data name="Row ready" xml:space="preserve">
+    <value>Row ready</value>
+  </data>
+  <data name="No rows" xml:space="preserve">
+    <value>No rows</value>
+  </data>
+  <data name="Choose an Excel file (.xlsx)" xml:space="preserve">
+    <value>Choose an Excel file (.xlsx)</value>
+  </data>
+  <data name="The file could not be read: use the template downloaded from this screen" xml:space="preserve">
+    <value>The file could not be read: use the template downloaded from this screen</value>
+  </data>
+  <data name="Post the opening balances of {0} accounts dated {1}? Debits {2}, credits {3}; the difference of {4} goes to the opening-balance account (3301)." xml:space="preserve">
+    <value>Post the opening balances of {0} accounts dated {1}? Debits {2}, credits {3}; the difference of {4} goes to the opening-balance account (3301).</value>
+  </data>
+  <data name="Import and post {0} journal entries ({1} lines, total {2})? An entry above the approval threshold is saved as a draft for the chief accountant." xml:space="preserve">
+    <value>Import and post {0} journal entries ({1} lines, total {2})? An entry above the approval threshold is saved as a draft for the chief accountant.</value>
+  </data>
+  <data name="Import {0} journal entries ({1} lines, total {2}) as drafts? Nothing is posted until each draft is posted." xml:space="preserve">
+    <value>Import {0} journal entries ({1} lines, total {2}) as drafts? Nothing is posted until each draft is posted.</value>
+  </data>
+  <data name="Add {0} accounts to the chart of accounts?" xml:space="preserve">
+    <value>Add {0} accounts to the chart of accounts?</value>
+  </data>
+  <data name="{0} accounts were added to the chart of accounts" xml:space="preserve">
+    <value>{0} accounts were added to the chart of accounts</value>
+  </data>
+  <data name="The opening balances of {0} accounts were posted in one entry" xml:space="preserve">
+    <value>The opening balances of {0} accounts were posted in one entry</value>
+  </data>
+  <data name="{0} entries imported: {1} posted, {2} saved as drafts because they exceed the approval threshold" xml:space="preserve">
+    <value>{0} entries imported: {1} posted, {2} saved as drafts because they exceed the approval threshold</value>
+  </data>
+  <data name="{0} entries imported and posted" xml:space="preserve">
+    <value>{0} entries imported and posted</value>
+  </data>
+  <data name="{0} entries imported as drafts" xml:space="preserve">
+    <value>{0} entries imported as drafts</value>
+  </data>
+  <data name="Choose the Excel file" xml:space="preserve">
+    <value>Choose the Excel file</value>
+  </data>
 </root>
 

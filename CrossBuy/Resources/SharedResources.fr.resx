@@ -5338,4 +5338,367 @@
   <data name="Charge the payment to what it settles, not to the bank or the margin account" xml:space="preserve">
     <value>Imputez le paiement à ce qu'il règle, pas à la banque ni au compte de marge</value>
   </data>
+  <data name="The account code is missing" xml:space="preserve">
+    <value>Le code du compte manque</value>
+  </data>
+  <data name="{0} is longer than {1} characters" xml:space="preserve">
+    <value>« {0} » dépasse {1} caractères</value>
+  </data>
+  <data name="Code {0} already exists in the chart of accounts" xml:space="preserve">
+    <value>Le code {0} existe déjà dans le plan comptable</value>
+  </data>
+  <data name="{0} appears more than once in the file" xml:space="preserve">
+    <value>« {0} » apparaît plusieurs fois dans le fichier</value>
+  </data>
+  <data name="The Arabic name is missing" xml:space="preserve">
+    <value>Le nom arabe manque</value>
+  </data>
+  <data name="Unknown account type {0}: use ASSET, LIAB, EQUITY, REV or EXP" xml:space="preserve">
+    <value>Type de compte inconnu « {0} » : utilisez ASSET, LIAB, EQUITY, REV ou EXP</value>
+  </data>
+  <data name="Write yes or no under {0}" xml:space="preserve">
+    <value>Écrivez oui ou non sous « {0} »</value>
+  </data>
+  <data name="Unknown cash-flow category {0}: use Operating, Investing or Financing" xml:space="preserve">
+    <value>Catégorie de flux inconnue « {0} » : utilisez Operating, Investing ou Financing</value>
+  </data>
+  <data name="Parent account {0} is neither in the chart of accounts nor in the file" xml:space="preserve">
+    <value>Le compte parent {0} n'est ni dans le plan comptable ni dans le fichier</value>
+  </data>
+  <data name="Parent account {0} accepts postings: a parent must be a heading account" xml:space="preserve">
+    <value>Le compte parent {0} accepte des écritures : un parent doit être un compte de regroupement</value>
+  </data>
+  <data name="An account cannot be its own parent" xml:space="preserve">
+    <value>Un compte ne peut pas être son propre parent</value>
+  </data>
+  <data name="The chain of parent accounts loops back to this account" xml:space="preserve">
+    <value>La chaîne des comptes parents revient à ce compte</value>
+  </data>
+  <data name="Account {0} has child accounts in the file, so it cannot accept postings" xml:space="preserve">
+    <value>Le compte {0} a des sous-comptes dans le fichier : il ne peut pas accepter d'écritures</value>
+  </data>
+  <data name="The account type differs from parent account {0} ({1})" xml:space="preserve">
+    <value>Le type diffère de celui du compte parent {0} ({1})</value>
+  </data>
+  <data name="Account {0} is not in the chart of accounts" xml:space="preserve">
+    <value>Le compte {0} n'est pas dans le plan comptable</value>
+  </data>
+  <data name="Account {0} is a heading account and does not accept postings" xml:space="preserve">
+    <value>Le compte {0} est un compte de regroupement et n'accepte pas d'écritures</value>
+  </data>
+  <data name="Account {0} is inactive" xml:space="preserve">
+    <value>Le compte {0} est inactif</value>
+  </data>
+  <data name="Account {0} is a customer or supplier control account: enter its opening through customer and supplier opening balances" xml:space="preserve">
+    <value>Le compte {0} est un compte collectif clients ou fournisseurs : saisissez son ouverture via les soldes d'ouverture clients et fournisseurs</value>
+  </data>
+  <data name="Account {0} is an inventory account: enter it through opening stock" xml:space="preserve">
+    <value>Le compte {0} est un compte de stock : saisissez-le via le stock d'ouverture</value>
+  </data>
+  <data name="Account {0} is the opening-balance account itself: it takes the difference automatically" xml:space="preserve">
+    <value>Le compte {0} est le compte des soldes d'ouverture : il reçoit la différence automatiquement</value>
+  </data>
+  <data name="Account {0} already has an opening balance" xml:space="preserve">
+    <value>Le compte {0} a déjà un solde d'ouverture</value>
+  </data>
+  <data name="{0} is not a valid amount" xml:space="preserve">
+    <value>« {0} » n'est pas un montant valide</value>
+  </data>
+  <data name="Amounts are entered as positive numbers in their own column" xml:space="preserve">
+    <value>Les montants sont saisis en positif, chacun dans sa colonne</value>
+  </data>
+  <data name="{0} has more than {1} decimal places" xml:space="preserve">
+    <value>« {0} » a plus de {1} décimales</value>
+  </data>
+  <data name="The line has neither a debit nor a credit" xml:space="preserve">
+    <value>La ligne n'a ni débit ni crédit</value>
+  </data>
+  <data name="Cost centre {0} was not found" xml:space="preserve">
+    <value>Le centre de coût {0} est introuvable</value>
+  </data>
+  <data name="Account {0} requires a cost centre" xml:space="preserve">
+    <value>Le compte {0} exige un centre de coût</value>
+  </data>
+  <data name="Account {0} requires a project: enter this entry on the journal screen" xml:space="preserve">
+    <value>Le compte {0} exige un projet : saisissez cette écriture à l'écran des écritures</value>
+  </data>
+  <data name="The entry number is missing" xml:space="preserve">
+    <value>Le numéro d'écriture manque</value>
+  </data>
+  <data name="{0} is not a valid date: write it as yyyy-mm-dd" xml:space="preserve">
+    <value>« {0} » n'est pas une date valide : écrivez-la aaaa-mm-jj</value>
+  </data>
+  <data name="The date is missing" xml:space="preserve">
+    <value>La date manque</value>
+  </data>
+  <data name="All lines of entry {0} must carry the same date" xml:space="preserve">
+    <value>Toutes les lignes de l'écriture {0} doivent porter la même date</value>
+  </data>
+  <data name="Entry {0} needs at least two lines" xml:space="preserve">
+    <value>L'écriture {0} doit avoir au moins deux lignes</value>
+  </data>
+  <data name="Entry {0} is not balanced: debit {1}, credit {2}" xml:space="preserve">
+    <value>L'écriture {0} n'est pas équilibrée : débit {1}, crédit {2}</value>
+  </data>
+  <data name="No fiscal period covers {0}" xml:space="preserve">
+    <value>Aucune période fiscale ne couvre le {0}</value>
+  </data>
+  <data name="The fiscal period of {0} is closed" xml:space="preserve">
+    <value>La période fiscale du {0} est clôturée</value>
+  </data>
+  <data name="Choose the cut-off date of the opening balances" xml:space="preserve">
+    <value>Choisissez la date d'arrêté des soldes d'ouverture</value>
+  </data>
+  <data name="The opening balances are dated {0}: use the same cut-off date" xml:space="preserve">
+    <value>Les soldes d'ouverture sont datés du {0} : utilisez la même date</value>
+  </data>
+  <data name="The opening balances are locked: nothing can be added" xml:space="preserve">
+    <value>Les soldes d'ouverture sont verrouillés : rien ne peut être ajouté</value>
+  </data>
+  <data name="The opening-balance account (3301) does not exist" xml:space="preserve">
+    <value>Le compte des soldes d'ouverture (3301) n'existe pas</value>
+  </data>
+  <data name="The file has no rows to import" xml:space="preserve">
+    <value>Le fichier n'a aucune ligne à importer</value>
+  </data>
+  <data name="The rows no longer pass the checks: upload the file again" xml:space="preserve">
+    <value>Les lignes ne passent plus les contrôles : téléversez à nouveau le fichier</value>
+  </data>
+  <data name="Entry {0} could not be saved: {1}" xml:space="preserve">
+    <value>L'écriture {0} n'a pas pu être enregistrée : {1}</value>
+  </data>
+  <data name="Account {0} could not be created: {1}" xml:space="preserve">
+    <value>Le compte {0} n'a pas pu être créé : {1}</value>
+  </data>
+  <data name="Account code" xml:space="preserve">
+    <value>Code du compte</value>
+  </data>
+  <data name="Account name" xml:space="preserve">
+    <value>Nom du compte</value>
+  </data>
+  <data name="Cost centre code" xml:space="preserve">
+    <value>Code du centre de coût</value>
+  </data>
+  <data name="Line description" xml:space="preserve">
+    <value>Libellé de la ligne</value>
+  </data>
+  <data name="Arabic name" xml:space="preserve">
+    <value>Nom arabe</value>
+  </data>
+  <data name="English name" xml:space="preserve">
+    <value>Nom anglais</value>
+  </data>
+  <data name="Account type" xml:space="preserve">
+    <value>Type de compte</value>
+  </data>
+  <data name="Parent account code" xml:space="preserve">
+    <value>Code du compte parent</value>
+  </data>
+  <data name="Postable" xml:space="preserve">
+    <value>Imputable</value>
+  </data>
+  <data name="Cost centre required" xml:space="preserve">
+    <value>Centre de coût requis</value>
+  </data>
+  <data name="Cash-flow category" xml:space="preserve">
+    <value>Catégorie de flux de trésorerie</value>
+  </data>
+  <data name="Journal entries" xml:space="preserve">
+    <value>Écritures</value>
+  </data>
+  <data name="How to fill" xml:space="preserve">
+    <value>Comment remplir</value>
+  </data>
+  <data name="Fill the debit or the credit of each account that has a balance on the cut-off date; leave the others empty." xml:space="preserve">
+    <value>Saisissez le débit ou le crédit de chaque compte qui a un solde à la date d'arrêté ; laissez les autres vides.</value>
+  </data>
+  <data name="The difference between the debits and the credits goes to the opening-balance account (3301)." xml:space="preserve">
+    <value>La différence entre débits et crédits va au compte des soldes d'ouverture (3301).</value>
+  </data>
+  <data name="Customers, suppliers and stock are entered through their own opening screens, so their accounts are not listed." xml:space="preserve">
+    <value>Clients, fournisseurs et stock ont leurs propres écrans d'ouverture : leurs comptes ne sont pas listés.</value>
+  </data>
+  <data name="A cost centre is needed only where the account requires one; write its code." xml:space="preserve">
+    <value>Un centre de coût n'est nécessaire que si le compte l'exige ; écrivez son code.</value>
+  </data>
+  <data name="Each row is one line. Rows with the same entry no. make one entry; every entry must balance." xml:space="preserve">
+    <value>Chaque ligne du fichier est une ligne d'écriture. Les lignes au même n° forment une écriture, qui doit être équilibrée.</value>
+  </data>
+  <data name="Write the date as yyyy-mm-dd. All lines of one entry carry the same date." xml:space="preserve">
+    <value>Écrivez la date aaaa-mm-jj. Toutes les lignes d'une écriture portent la même date.</value>
+  </data>
+  <data name="Write the debit or the credit of a line, never both. Amounts are positive numbers." xml:space="preserve">
+    <value>Écrivez le débit ou le crédit d'une ligne, jamais les deux. Les montants sont positifs.</value>
+  </data>
+  <data name="On the import screen choose whether the entries are saved as drafts or posted." xml:space="preserve">
+    <value>À l'écran d'import, choisissez d'enregistrer les écritures en brouillon ou de les comptabiliser.</value>
+  </data>
+  <data name="One row per new account. The code must not already exist." xml:space="preserve">
+    <value>Une ligne par nouveau compte. Le code ne doit pas déjà exister.</value>
+  </data>
+  <data name="Account type: ASSET, LIAB, EQUITY, REV or EXP." xml:space="preserve">
+    <value>Type de compte : ASSET, LIAB, EQUITY, REV ou EXP.</value>
+  </data>
+  <data name="Parent account code: an account already in the chart or a row in this file. A parent is a heading account (Postable = no)." xml:space="preserve">
+    <value>Code du compte parent : un compte du plan ou une ligne de ce fichier. Un parent est un compte de regroupement (Imputable = non).</value>
+  </data>
+  <data name="Postable and Cost centre required: yes or no. An empty Postable means yes, unless the account has children in the file." xml:space="preserve">
+    <value>Imputable et Centre de coût requis : oui ou non. Imputable vide signifie oui, sauf si le compte a des sous-comptes dans le fichier.</value>
+  </data>
+  <data name="Cash-flow category: Operating, Investing or Financing, or empty." xml:space="preserve">
+    <value>Catégorie de flux : Operating, Investing ou Financing, ou vide.</value>
+  </data>
+  <data name="Import from Excel" xml:space="preserve">
+    <value>Import depuis Excel</value>
+  </data>
+  <data name="Import opening balances" xml:space="preserve">
+    <value>Importer les soldes d'ouverture</value>
+  </data>
+  <data name="Import journal entries" xml:space="preserve">
+    <value>Importer des écritures</value>
+  </data>
+  <data name="Import the chart of accounts" xml:space="preserve">
+    <value>Importer le plan comptable</value>
+  </data>
+  <data name="How the import works" xml:space="preserve">
+    <value>Comment fonctionne l'import</value>
+  </data>
+  <data name="Download the template, fill it in Excel and upload it. Every row is checked and shown with its own reasons; nothing is saved at this step. When every row passes, confirm: the rows are checked again and saved together. One error anywhere and nothing is saved, so the ledger never holds half an import." xml:space="preserve">
+    <value>Téléchargez le modèle, remplissez-le dans Excel et téléversez-le. Chaque ligne est contrôlée et affichée avec ses propres motifs ; rien n'est enregistré à cette étape. Quand toutes les lignes passent, confirmez : elles sont contrôlées à nouveau et enregistrées ensemble. Une seule erreur et rien n'est enregistré : le grand livre ne contient jamais un demi-import.</value>
+  </data>
+  <data name="Importing journals needs the permission to post journal entries." xml:space="preserve">
+    <value>L'import d'écritures exige la permission de comptabiliser des écritures.</value>
+  </data>
+  <data name="This import needs the permission to manage the chart of accounts." xml:space="preserve">
+    <value>Cet import exige la permission de gérer le plan comptable.</value>
+  </data>
+  <data name="The template lists every account that can take an opening balance; customers, suppliers and stock have their own opening screens." xml:space="preserve">
+    <value>Le modèle liste chaque compte pouvant recevoir un solde d'ouverture ; clients, fournisseurs et stock ont leurs propres écrans.</value>
+  </data>
+  <data name="Rows with the same entry no. make one entry; each entry must balance." xml:space="preserve">
+    <value>Les lignes au même n° forment une écriture ; chaque écriture doit être équilibrée.</value>
+  </data>
+  <data name="One row per new account; a parent may be an existing account or a row of the same file." xml:space="preserve">
+    <value>Une ligne par nouveau compte ; un parent peut être un compte existant ou une ligne du même fichier.</value>
+  </data>
+  <data name="Step 1" xml:space="preserve">
+    <value>Étape 1</value>
+  </data>
+  <data name="Step 2" xml:space="preserve">
+    <value>Étape 2</value>
+  </data>
+  <data name="Download the template" xml:space="preserve">
+    <value>Télécharger le modèle</value>
+  </data>
+  <data name="Cut-off date" xml:space="preserve">
+    <value>Date d'arrêté</value>
+  </data>
+  <data name="Save as drafts" xml:space="preserve">
+    <value>Enregistrer en brouillon</value>
+  </data>
+  <data name="Post the entries" xml:space="preserve">
+    <value>Comptabiliser les écritures</value>
+  </data>
+  <data name="After the import" xml:space="preserve">
+    <value>Après l'import</value>
+  </data>
+  <data name="Upload and check" xml:space="preserve">
+    <value>Téléverser et contrôler</value>
+  </data>
+  <data name="Rows ready" xml:space="preserve">
+    <value>Lignes prêtes</value>
+  </data>
+  <data name="Rows with errors" xml:space="preserve">
+    <value>Lignes en erreur</value>
+  </data>
+  <data name="Accounts left empty" xml:space="preserve">
+    <value>Comptes laissés vides</value>
+  </data>
+  <data name="Import entries count" xml:space="preserve">
+    <value>Nombre d'écritures</value>
+  </data>
+  <data name="Total debit" xml:space="preserve">
+    <value>Total débit</value>
+  </data>
+  <data name="Total credit" xml:space="preserve">
+    <value>Total crédit</value>
+  </data>
+  <data name="To the opening-balance account" xml:space="preserve">
+    <value>Vers le compte des soldes d'ouverture</value>
+  </data>
+  <data name="Search the rows" xml:space="preserve">
+    <value>Rechercher dans les lignes</value>
+  </data>
+  <data name="Rows with errors only" xml:space="preserve">
+    <value>Lignes en erreur seulement</value>
+  </data>
+  <data name="Post the opening balances" xml:space="preserve">
+    <value>Comptabiliser les soldes d'ouverture</value>
+  </data>
+  <data name="Import and post" xml:space="preserve">
+    <value>Importer et comptabiliser</value>
+  </data>
+  <data name="Import as drafts" xml:space="preserve">
+    <value>Importer en brouillon</value>
+  </data>
+  <data name="Add the accounts" xml:space="preserve">
+    <value>Ajouter les comptes</value>
+  </data>
+  <data name="Correct the file and upload it again" xml:space="preserve">
+    <value>Corrigez le fichier et téléversez-le à nouveau</value>
+  </data>
+  <data name="Sheet row" xml:space="preserve">
+    <value>Ligne du fichier</value>
+  </data>
+  <data name="Row check" xml:space="preserve">
+    <value>Contrôle</value>
+  </data>
+  <data name="Row has errors" xml:space="preserve">
+    <value>En erreur</value>
+  </data>
+  <data name="Left empty" xml:space="preserve">
+    <value>Laissé vide</value>
+  </data>
+  <data name="Row ready" xml:space="preserve">
+    <value>Prête</value>
+  </data>
+  <data name="No rows" xml:space="preserve">
+    <value>Aucune ligne</value>
+  </data>
+  <data name="Choose an Excel file (.xlsx)" xml:space="preserve">
+    <value>Choisissez un fichier Excel (.xlsx)</value>
+  </data>
+  <data name="The file could not be read: use the template downloaded from this screen" xml:space="preserve">
+    <value>Le fichier n'a pas pu être lu : utilisez le modèle téléchargé depuis cet écran</value>
+  </data>
+  <data name="Post the opening balances of {0} accounts dated {1}? Debits {2}, credits {3}; the difference of {4} goes to the opening-balance account (3301)." xml:space="preserve">
+    <value>Comptabiliser les soldes d'ouverture de {0} comptes au {1} ? Débits {2}, crédits {3} ; la différence de {4} va au compte des soldes d'ouverture (3301).</value>
+  </data>
+  <data name="Import and post {0} journal entries ({1} lines, total {2})? An entry above the approval threshold is saved as a draft for the chief accountant." xml:space="preserve">
+    <value>Importer et comptabiliser {0} écritures ({1} lignes, total {2}) ? Une écriture au-delà du seuil d'approbation est enregistrée en brouillon pour le chef comptable.</value>
+  </data>
+  <data name="Import {0} journal entries ({1} lines, total {2}) as drafts? Nothing is posted until each draft is posted." xml:space="preserve">
+    <value>Importer {0} écritures ({1} lignes, total {2}) en brouillon ? Rien n'est comptabilisé tant que chaque brouillon ne l'est pas.</value>
+  </data>
+  <data name="Add {0} accounts to the chart of accounts?" xml:space="preserve">
+    <value>Ajouter {0} comptes au plan comptable ?</value>
+  </data>
+  <data name="{0} accounts were added to the chart of accounts" xml:space="preserve">
+    <value>{0} comptes ont été ajoutés au plan comptable</value>
+  </data>
+  <data name="The opening balances of {0} accounts were posted in one entry" xml:space="preserve">
+    <value>Les soldes d'ouverture de {0} comptes ont été comptabilisés en une écriture</value>
+  </data>
+  <data name="{0} entries imported: {1} posted, {2} saved as drafts because they exceed the approval threshold" xml:space="preserve">
+    <value>{0} écritures importées : {1} comptabilisées, {2} en brouillon car au-delà du seuil d'approbation</value>
+  </data>
+  <data name="{0} entries imported and posted" xml:space="preserve">
+    <value>{0} écritures importées et comptabilisées</value>
+  </data>
+  <data name="{0} entries imported as drafts" xml:space="preserve">
+    <value>{0} écritures importées en brouillon</value>
+  </data>
+  <data name="Choose the Excel file" xml:space="preserve">
+    <value>Choisissez le fichier Excel</value>
+  </data>
 </root>

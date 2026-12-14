@@ -1,0 +1,251 @@
+@using CrossBuy.BL
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.SharedResources> SL
+@model CrossBuy.Controllers.AccountingController.LedgerImportPage
+@* Excel import of the chart of accounts, opening balances and journals (Phase 1 item 5). Strings from SharedResources. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var kind = Model.Kind;
+    var rv = Model.Review;
+    var cols = LedgerImportKinds.Columns(kind);
+    string N(decimal v) => v.ToString("N" + (rv?.Decimals ?? 2));
+    object[] Args(LedgerImportIssue i) => i.Args.Select(a => a is decimal d ? (object)N(d) : SL[a?.ToString() ?? ""].Value).ToArray();
+    string Say(LedgerImportIssue i) => SL[i.Message, Args(i)].Value;
+    var cutoffKeys = new[] { LedgerImportService.MsgCutoffMissing, LedgerImportService.MsgCutoffFixed };
+    var cutoffIssues = rv?.Blockers.Where(b => cutoffKeys.Contains(b.Message)).ToList() ?? new();
+    var otherBlockers = rv?.Blockers.Where(b => !cutoffKeys.Contains(b.Message)).ToList() ?? new();
+    string title = kind == LedgerImportKinds.Opening ? "Import opening balances" : kind == LedgerImportKinds.Journals ? "Import journal entries" : "Import the chart of accounts";
+    int skipped = rv?.Rows.Count(r => r.Skipped && !r.IsError) ?? 0;
+    // the confirm names exactly what is saved
+    string confirmText = rv == null ? "" : kind == LedgerImportKinds.Opening
+        ? SL["Post the opening balances of {0} accounts dated {1}? Debits {2}, credits {3}; the difference of {4} goes to the opening-balance account (3301).", rv.OkRows, Model.Cutoff?.ToString("yyyy-MM-dd", inv) ?? "", N(rv.Debit), N(rv.Credit), N(Math.Abs(rv.Debit - rv.Credit))].Value
+        : kind == LedgerImportKinds.Journals
+            ? (Model.Post ? SL["Import and post {0} journal entries ({1} lines, total {2})? An entry above the approval threshold is saved as a draft for the chief accountant.", rv.Entries, rv.OkRows, N(rv.Debit)].Value
+                          : SL["Import {0} journal entries ({1} lines, total {2}) as drafts? Nothing is posted until each draft is posted.", rv.Entries, rv.OkRows, N(rv.Debit)].Value)
+            : SL["Add {0} accounts to the chart of accounts?", rv.OkRows].Value;
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Import from Excel"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["Import from Excel"]</li>
+            </ul>
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        <ul class="nav nav-tabs nav-line-tabs nav-line-tabs-2x border-transparent fs-6 fw-bold mb-5">
+            <li class="nav-item"><a class="nav-link text-active-primary pb-3 @(kind == LedgerImportKinds.Accounts ? "active" : "")" href="@Url.Action("LedgerImport", new { kind = LedgerImportKinds.Accounts })"><i class="ki-outline ki-abstract-26 fs-3 me-2"></i>@SR["Chart of accounts"]</a></li>
+            <li class="nav-item"><a class="nav-link text-active-primary pb-3 @(kind == LedgerImportKinds.Opening ? "active" : "")" href="@Url.Action("LedgerImport", new { kind = LedgerImportKinds.Opening })"><i class="ki-outline ki-flag fs-3 me-2"></i>@SR["Opening balances"]</a></li>
+            <li class="nav-item"><a class="nav-link text-active-primary pb-3 @(kind == LedgerImportKinds.Journals ? "active" : "")" href="@Url.Action("LedgerImport", new { kind = LedgerImportKinds.Journals })"><i class="ki-outline ki-book-open fs-3 me-2"></i>@SR["Journal entries"]</a></li>
+        </ul>
+
+        <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+            <i class="ki-outline ki-information-5 fs-2tx me-4" style="color:#0E4A9E;"></i>
+            <div class="fw-semibold">
+                <div class="fs-6 fw-bold text-gray-900">@SR["How the import works"]</div>
+                <div class="fs-7 text-gray-700">@SR["Download the template, fill it in Excel and upload it. Every row is checked and shown with its own reasons; nothing is saved at this step. When every row passes, confirm: the rows are checked again and saved together. One error anywhere and nothing is saved, so the ledger never holds half an import."]</div>
+            </div>
+        </div>
+
+        @if (!Model.CanAct)
+        {
+            <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="border-color:#B42318 !important;background:#FEF3F2;">
+                <i class="ki-outline ki-lock fs-2tx me-4" style="color:#B42318;"></i>
+                <div class="fs-7 fw-semibold text-gray-800">@(kind == LedgerImportKinds.Journals ? SR["Importing journals needs the permission to post journal entries."] : SR["This import needs the permission to manage the chart of accounts."])</div>
+            </div>
+        }
+
+        <div class="card mb-5">
+            <div class="card-header border-0 pt-6"><div class="card-title flex-column">
+                <h3 class="fw-bold m-0">@SR[title]</h3>
+                <div class="text-muted fs-7 mt-1">@(kind == LedgerImportKinds.Opening ? SR["The template lists every account that can take an opening balance; customers, suppliers and stock have their own opening screens."] : kind == LedgerImportKinds.Journals ? SR["Rows with the same entry no. make one entry; each entry must balance."] : SR["One row per new account; a parent may be an existing account or a row of the same file."])</div>
+            </div></div>
+            <div class="card-body pt-2">
+                <div class="row g-5 align-items-start">
+                    <div class="col-lg-3">
+                        <div class="fs-7 fw-bold text-gray-700 mb-2">@SR["Step 1"]</div>
+                        <a class="btn btn-light-primary w-100" href="@Url.Action("LedgerImportTemplate", new { kind })"><i class="ki-outline ki-file-down fs-3"></i>@SR["Download the template"]</a>
+                    </div>
+                    <div class="col-lg-9">
+                        <div class="fs-7 fw-bold text-gray-700 mb-2">@SR["Step 2"]</div>
+                        <form asp-action="LedgerImportUpload" method="post" enctype="multipart/form-data" class="row g-3 align-items-start">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="kind" value="@kind" />
+                            <div class="col-md-5">
+                                @* the browser's own file control speaks the browser's language; this one speaks the page's *@
+                                <input type="file" name="file" id="impFile" accept=".xlsx" class="d-none" @(Model.CanAct ? "" : "disabled") />
+                                <label for="impFile" class="form-control form-control-solid d-flex align-items-center gap-2 @(Model.CanAct ? "cursor-pointer" : "") @(Model.FileError != null ? "is-invalid" : "")">
+                                    <i class="ki-outline ki-folder-up fs-3" style="color:#0E4A9E;"></i>
+                                    <span id="impFileName" class="text-gray-700 text-truncate">@SR["Choose the Excel file"]</span>
+                                </label>
+                                @if (Model.FileError != null) { <div class="text-danger fs-7 mt-1">@SR[Model.FileError]</div> }
+                                else if (Model.FileName != null) { <div class="text-muted fs-8 mt-1"><i class="ki-outline ki-document fs-7"></i> <bdi>@Model.FileName</bdi></div> }
+                            </div>
+                            @if (kind == LedgerImportKinds.Opening)
+                            {
+                                <div class="col-md-3">
+                                    <input type="date" name="cutoff" value="@Model.Cutoff?.ToString("yyyy-MM-dd", inv)" class="form-control form-control-solid @(cutoffIssues.Count > 0 ? "is-invalid" : "")" @(Model.FixedCutoff != null ? "readonly" : "") title="@SR["Cut-off date"]" />
+                                    <div class="text-muted fs-8 mt-1">@SR["Cut-off date"]</div>
+                                    @foreach (var b in cutoffIssues) { <div class="text-danger fs-7 mt-1">@Say(b)</div> }
+                                </div>
+                            }
+                            @if (kind == LedgerImportKinds.Journals)
+                            {
+                                <div class="col-md-3">
+                                    <select name="post" class="form-select form-select-solid" data-control="select2" data-hide-search="true">
+                                        <option value="false" selected="@(!Model.Post)">@SR["Save as drafts"]</option>
+                                        <option value="true" selected="@Model.Post">@SR["Post the entries"]</option>
+                                    </select>
+                                    <div class="text-muted fs-8 mt-1">@SR["After the import"]</div>
+                                </div>
+                            }
+                            <div class="col-md-auto"><button type="submit" class="btn btn-primary" @(Model.CanAct ? "" : "disabled")><i class="ki-outline ki-file-up fs-3"></i>@SR["Upload and check"]</button></div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (rv != null)
+        {
+            @if (Model.Refusal != null)
+            {
+                <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="border-color:#B42318 !important;background:#FEF3F2;">
+                    <i class="ki-outline ki-shield-cross fs-2tx me-4" style="color:#B42318;"></i>
+                    <div class="fs-7 fw-semibold text-danger">@SR["Nothing was saved."] @Say(Model.Refusal)</div>
+                </div>
+            }
+            @if (otherBlockers.Count > 0)
+            {
+                <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="border-color:#B42318 !important;background:#FEF3F2;">
+                    <i class="ki-outline ki-information-2 fs-2tx me-4" style="color:#B42318;"></i>
+                    <div class="fs-7 fw-semibold">@foreach (var b in otherBlockers) { <div class="text-danger">@Say(b)</div> }</div>
+                </div>
+            }
+
+            <div class="row g-4 mb-5">
+                <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Rows ready"]</div><div class="fs-2 fw-bold" style="color:#0E4A9E;">@rv.OkRows</div></div></div></div>
+                <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Rows with errors"]</div><div class="fs-2 fw-bold @(rv.ErrorRows > 0 ? "text-danger" : "text-gray-900")">@rv.ErrorRows</div></div></div></div>
+                @if (kind == LedgerImportKinds.Opening)
+                {
+                    <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Accounts left empty"]</div><div class="fs-2 fw-bold text-gray-900">@skipped</div></div></div></div>
+                }
+                @if (kind == LedgerImportKinds.Journals)
+                {
+                    <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Import entries count"]</div><div class="fs-2 fw-bold text-gray-900">@rv.Entries</div></div></div></div>
+                }
+                @if (kind != LedgerImportKinds.Accounts)
+                {
+                    <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Total debit"]</div><div class="fs-3 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums;">@N(rv.Debit)</div></div></div></div>
+                    <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Total credit"]</div><div class="fs-3 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums;">@N(rv.Credit)</div></div></div></div>
+                }
+                @if (kind == LedgerImportKinds.Opening)
+                {
+                    <div class="col-6 col-lg-2"><div class="card h-100" style="border-top:3px solid #0E4A9E;"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["To the opening-balance account"]</div><div class="fs-3 fw-bold" style="color:#0E4A9E;font-variant-numeric:tabular-nums;">@N(Math.Abs(rv.Debit - rv.Credit))</div><div class="fs-8 text-muted">@(rv.Debit >= rv.Credit ? SR["Credit"] : SR["Debit"])</div></div></div></div>
+                }
+            </div>
+
+            <div class="card">
+                <div class="card-header border-0 pt-6">
+                    <div class="card-title d-flex flex-row align-items-center gap-3 flex-nowrap">
+                        <div class="position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 top-50 translate-middle-y"></i>
+                            <input type="text" id="impSearch" class="form-control form-control-solid w-250px ps-12" placeholder="@SR["Search the rows"]" autocomplete="off" /></div>
+                        <label class="form-check form-switch form-check-custom form-check-solid text-nowrap">
+                            <input class="form-check-input" type="checkbox" id="impErrorsOnly" @(rv.ErrorRows > 0 ? "checked" : "") />
+                            <span class="form-check-label fs-7">@SR["Rows with errors only"]</span>
+                        </label>
+                    </div>
+                    <div class="card-toolbar">
+                        @if (rv.CanApply && Model.CanAct)
+                        {
+                            <form asp-action="LedgerImportApply" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@confirmText">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="kind" value="@kind" />
+                                <input type="hidden" name="payload" value="@Model.Payload" />
+                                <input type="hidden" name="fileName" value="@Model.FileName" />
+                                <input type="hidden" name="cutoff" value="@Model.Cutoff?.ToString("yyyy-MM-dd", inv)" />
+                                <input type="hidden" name="post" value="@(Model.Post ? "true" : "false")" />
+                                <button type="submit" class="btn btn-primary"><i class="ki-outline ki-check-circle fs-3"></i>@(kind == LedgerImportKinds.Opening ? SR["Post the opening balances"] : kind == LedgerImportKinds.Journals ? (Model.Post ? SR["Import and post"] : SR["Import as drafts"]) : SR["Add the accounts"])</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="text-muted fs-7">@(rv.OkRows == 0 && rv.ErrorRows == 0 ? SR["The file has no rows to import"] : SR["Correct the file and upload it again"])</span>
+                        }
+                    </div>
+                </div>
+                <div class="card-body pt-0"><div class="table-responsive">
+                    <table id="impTable" class="table align-middle gy-3" style="font-variant-numeric:tabular-nums;">
+                        <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                            <th class="ps-4">@SR["Sheet row"]</th>
+                            @foreach (var c in cols) { <th>@SR[c]</th> }
+                            <th class="min-w-250px">@SR["Row check"]</th>
+                        </tr></thead>
+                        <tbody>
+                        @foreach (var r in rv.Rows.OrderBy(r => r.IsError ? 0 : r.Ok ? 1 : 2).ThenBy(r => r.RowNo))
+                        {
+                            <tr data-err="@(r.IsError ? "1" : "0")" style="border-bottom:1px dashed #eef1f6;">
+                                <td class="ps-4 text-muted" data-order="@r.RowNo">@r.RowNo</td>
+                                @for (int i = 0; i < cols.Count; i++)
+                                {
+                                    <td class="text-gray-800" style="unicode-bidi:plaintext;">@(r.Cells.ElementAtOrDefault(i) ?? "")</td>
+                                }
+                                <td>
+                                    @if (r.IsError)
+                                    {
+                                        <span class="badge badge-light-danger">@SR["Row has errors"]</span>
+                                        @foreach (var i in r.Issues) { <div class="text-danger fs-7 mt-1">@Say(i)</div> }
+                                    }
+                                    else if (r.Skipped) { <span class="badge badge-light">@SR["Left empty"]</span> }
+                                    else { <span class="badge badge-light-primary">@SR["Row ready"]</span> }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div></div>
+            </div>
+        }
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    var f = document.getElementById('impFile'), n = document.getElementById('impFileName');
+    if (f && n) f.addEventListener('change', function () { if (f.files && f.files[0]) n.textContent = f.files[0].name; });
+})();
+(function () {
+    if (!(window.jQuery && jQuery.fn && jQuery.fn.DataTable)) return;
+    var $t = jQuery('#impTable');
+    if (!$t.length) return;
+    var isAr = @(isAr ? "true" : "false");
+    var dt = $t.DataTable({
+        info: true, order: [], pageLength: 25, lengthChange: false,
+        dom: "t<'d-flex flex-stack flex-wrap align-items-center mt-4'ip>",
+        language: {
+            emptyTable: '@SR["No rows"]', zeroRecords: '@SR["No rows"]',
+            info: isAr ? 'عرض _START_ إلى _END_ من _TOTAL_' : 'Showing _START_ to _END_ of _TOTAL_',
+            infoEmpty: isAr ? 'لا نتائج' : 'No records',
+            infoFiltered: isAr ? '(مُرشّح من _MAX_)' : '(filtered from _MAX_)',
+            paginate: { previous: isAr ? '›' : '‹', next: isAr ? '‹' : '›' }
+        }
+    });
+    var only = document.getElementById('impErrorsOnly');
+    jQuery.fn.dataTable.ext.search.push(function (s, data, idx) {
+        if (s.nTable !== $t[0] || !only || !only.checked) return true;
+        return dt.row(idx).node().getAttribute('data-err') === '1';
+    });
+    if (only) only.addEventListener('change', function () { dt.draw(); });
+    var q = document.getElementById('impSearch');
+    if (q) q.addEventListener('input', function () { dt.search(q.value).draw(); });
+    dt.draw();
+})();
+</script>
+}

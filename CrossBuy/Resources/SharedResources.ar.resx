@@ -7231,4 +7231,367 @@
   <data name="Charge the payment to what it settles, not to the bank or the margin account" xml:space="preserve">
     <value>حمِّل المبلغ على ما يسدّده، لا على البنك ولا على حساب التأمين</value>
   </data>
+  <data name="The account code is missing" xml:space="preserve">
+    <value>رمز الحساب غير مكتوب</value>
+  </data>
+  <data name="{0} is longer than {1} characters" xml:space="preserve">
+    <value>«{0}» أطول من {1} حرفًا</value>
+  </data>
+  <data name="Code {0} already exists in the chart of accounts" xml:space="preserve">
+    <value>الرمز {0} موجود من قبل في شجرة الحسابات</value>
+  </data>
+  <data name="{0} appears more than once in the file" xml:space="preserve">
+    <value>«{0}» مكرَّر في الملف</value>
+  </data>
+  <data name="The Arabic name is missing" xml:space="preserve">
+    <value>الاسم العربي غير مكتوب</value>
+  </data>
+  <data name="Unknown account type {0}: use ASSET, LIAB, EQUITY, REV or EXP" xml:space="preserve">
+    <value>نوع الحساب «{0}» غير معروف: اكتب ASSET أو LIAB أو EQUITY أو REV أو EXP</value>
+  </data>
+  <data name="Write yes or no under {0}" xml:space="preserve">
+    <value>اكتب «نعم» أو «لا» في عمود «{0}»</value>
+  </data>
+  <data name="Unknown cash-flow category {0}: use Operating, Investing or Financing" xml:space="preserve">
+    <value>فئة التدفق النقدي «{0}» غير معروفة: اكتب Operating أو Investing أو Financing</value>
+  </data>
+  <data name="Parent account {0} is neither in the chart of accounts nor in the file" xml:space="preserve">
+    <value>الحساب الأب {0} غير موجود في شجرة الحسابات ولا في الملف</value>
+  </data>
+  <data name="Parent account {0} accepts postings: a parent must be a heading account" xml:space="preserve">
+    <value>الحساب الأب {0} يقبل الترحيل، والحساب الأب يجب أن يكون حسابًا رئيسيًا لا يُرحَّل إليه</value>
+  </data>
+  <data name="An account cannot be its own parent" xml:space="preserve">
+    <value>لا يجوز أن يكون الحساب أبًا لنفسه</value>
+  </data>
+  <data name="The chain of parent accounts loops back to this account" xml:space="preserve">
+    <value>سلسلة الحسابات الأب تعود إلى هذا الحساب نفسه</value>
+  </data>
+  <data name="Account {0} has child accounts in the file, so it cannot accept postings" xml:space="preserve">
+    <value>للحساب {0} حسابات فرعية في الملف، فلا يجوز أن يقبل الترحيل</value>
+  </data>
+  <data name="The account type differs from parent account {0} ({1})" xml:space="preserve">
+    <value>نوع الحساب يخالف نوع الحساب الأب {0} ({1})</value>
+  </data>
+  <data name="Account {0} is not in the chart of accounts" xml:space="preserve">
+    <value>الحساب {0} غير موجود في شجرة الحسابات</value>
+  </data>
+  <data name="Account {0} is a heading account and does not accept postings" xml:space="preserve">
+    <value>الحساب {0} حساب رئيسي لا يقبل الترحيل</value>
+  </data>
+  <data name="Account {0} is inactive" xml:space="preserve">
+    <value>الحساب {0} موقوف</value>
+  </data>
+  <data name="Account {0} is a customer or supplier control account: enter its opening through customer and supplier opening balances" xml:space="preserve">
+    <value>الحساب {0} حساب مراقبة للعملاء أو الموردين: أدخل رصيده الافتتاحي من أرصدة العملاء والموردين الافتتاحية</value>
+  </data>
+  <data name="Account {0} is an inventory account: enter it through opening stock" xml:space="preserve">
+    <value>الحساب {0} حساب مخزون: أدخله من المخزون الافتتاحي</value>
+  </data>
+  <data name="Account {0} is the opening-balance account itself: it takes the difference automatically" xml:space="preserve">
+    <value>الحساب {0} هو حساب الأرصدة الافتتاحية نفسه، ويأخذ الفرق تلقائيًا</value>
+  </data>
+  <data name="Account {0} already has an opening balance" xml:space="preserve">
+    <value>للحساب {0} رصيد افتتاحي مُدخَل من قبل</value>
+  </data>
+  <data name="{0} is not a valid amount" xml:space="preserve">
+    <value>«{0}» ليس مبلغًا صحيحًا</value>
+  </data>
+  <data name="Amounts are entered as positive numbers in their own column" xml:space="preserve">
+    <value>تُكتب المبالغ أرقامًا موجبة، كلٌّ في عموده (مدين أو دائن)</value>
+  </data>
+  <data name="{0} has more than {1} decimal places" xml:space="preserve">
+    <value>«{0}» فيه خانات عشرية أكثر من المسموح ({1})</value>
+  </data>
+  <data name="The line has neither a debit nor a credit" xml:space="preserve">
+    <value>السطر ليس فيه مبلغ مدين ولا دائن</value>
+  </data>
+  <data name="Cost centre {0} was not found" xml:space="preserve">
+    <value>مركز التكلفة {0} غير موجود</value>
+  </data>
+  <data name="Account {0} requires a cost centre" xml:space="preserve">
+    <value>الحساب {0} يتطلب مركز تكلفة</value>
+  </data>
+  <data name="Account {0} requires a project: enter this entry on the journal screen" xml:space="preserve">
+    <value>الحساب {0} يتطلب مشروعًا: أدخل هذا القيد من شاشة القيود</value>
+  </data>
+  <data name="The entry number is missing" xml:space="preserve">
+    <value>رقم القيد غير مكتوب</value>
+  </data>
+  <data name="{0} is not a valid date: write it as yyyy-mm-dd" xml:space="preserve">
+    <value>«{0}» ليس تاريخًا صحيحًا: اكتبه بالصيغة yyyy-mm-dd</value>
+  </data>
+  <data name="The date is missing" xml:space="preserve">
+    <value>التاريخ غير مكتوب</value>
+  </data>
+  <data name="All lines of entry {0} must carry the same date" xml:space="preserve">
+    <value>يجب أن تحمل أسطر القيد {0} كلها التاريخ نفسه</value>
+  </data>
+  <data name="Entry {0} needs at least two lines" xml:space="preserve">
+    <value>القيد {0} يحتاج إلى سطرين على الأقل</value>
+  </data>
+  <data name="Entry {0} is not balanced: debit {1}, credit {2}" xml:space="preserve">
+    <value>القيد {0} غير متوازن: المدين {1} والدائن {2}</value>
+  </data>
+  <data name="No fiscal period covers {0}" xml:space="preserve">
+    <value>لا توجد فترة مالية تغطي {0}</value>
+  </data>
+  <data name="The fiscal period of {0} is closed" xml:space="preserve">
+    <value>الفترة المالية التي تضم {0} مقفلة</value>
+  </data>
+  <data name="Choose the cut-off date of the opening balances" xml:space="preserve">
+    <value>اختر تاريخ الأرصدة الافتتاحية</value>
+  </data>
+  <data name="The opening balances are dated {0}: use the same cut-off date" xml:space="preserve">
+    <value>الأرصدة الافتتاحية مؤرَّخة بـ {0}: استخدم التاريخ نفسه</value>
+  </data>
+  <data name="The opening balances are locked: nothing can be added" xml:space="preserve">
+    <value>الأرصدة الافتتاحية مُقفَلة: لا يمكن إضافة شيء</value>
+  </data>
+  <data name="The opening-balance account (3301) does not exist" xml:space="preserve">
+    <value>حساب الأرصدة الافتتاحية (3301) غير موجود</value>
+  </data>
+  <data name="The file has no rows to import" xml:space="preserve">
+    <value>الملف ليس فيه أسطر للاستيراد</value>
+  </data>
+  <data name="The rows no longer pass the checks: upload the file again" xml:space="preserve">
+    <value>لم تعد الأسطر تجتاز الفحص: ارفع الملف من جديد</value>
+  </data>
+  <data name="Entry {0} could not be saved: {1}" xml:space="preserve">
+    <value>تعذّر حفظ القيد {0}: {1}</value>
+  </data>
+  <data name="Account {0} could not be created: {1}" xml:space="preserve">
+    <value>تعذّر إنشاء الحساب {0}: {1}</value>
+  </data>
+  <data name="Account code" xml:space="preserve">
+    <value>رمز الحساب</value>
+  </data>
+  <data name="Account name" xml:space="preserve">
+    <value>اسم الحساب</value>
+  </data>
+  <data name="Cost centre code" xml:space="preserve">
+    <value>رمز مركز التكلفة</value>
+  </data>
+  <data name="Line description" xml:space="preserve">
+    <value>بيان السطر</value>
+  </data>
+  <data name="Arabic name" xml:space="preserve">
+    <value>الاسم العربي</value>
+  </data>
+  <data name="English name" xml:space="preserve">
+    <value>الاسم الإنجليزي</value>
+  </data>
+  <data name="Account type" xml:space="preserve">
+    <value>نوع الحساب</value>
+  </data>
+  <data name="Parent account code" xml:space="preserve">
+    <value>رمز الحساب الأب</value>
+  </data>
+  <data name="Postable" xml:space="preserve">
+    <value>يقبل الترحيل</value>
+  </data>
+  <data name="Cost centre required" xml:space="preserve">
+    <value>يتطلب مركز تكلفة</value>
+  </data>
+  <data name="Cash-flow category" xml:space="preserve">
+    <value>فئة التدفق النقدي</value>
+  </data>
+  <data name="Journal entries" xml:space="preserve">
+    <value>القيود اليومية</value>
+  </data>
+  <data name="How to fill" xml:space="preserve">
+    <value>طريقة التعبئة</value>
+  </data>
+  <data name="Fill the debit or the credit of each account that has a balance on the cut-off date; leave the others empty." xml:space="preserve">
+    <value>اكتب المبلغ المدين أو الدائن لكل حساب له رصيد في تاريخ الأرصدة الافتتاحية، واترك الحسابات الأخرى فارغة.</value>
+  </data>
+  <data name="The difference between the debits and the credits goes to the opening-balance account (3301)." xml:space="preserve">
+    <value>الفرق بين المدين والدائن يذهب إلى حساب الأرصدة الافتتاحية (3301).</value>
+  </data>
+  <data name="Customers, suppliers and stock are entered through their own opening screens, so their accounts are not listed." xml:space="preserve">
+    <value>أرصدة العملاء والموردين والمخزون تُدخَل من شاشاتها الافتتاحية الخاصة، لذلك لا تظهر حساباتها هنا.</value>
+  </data>
+  <data name="A cost centre is needed only where the account requires one; write its code." xml:space="preserve">
+    <value>مركز التكلفة مطلوب فقط حيث يتطلبه الحساب، واكتب رمزه.</value>
+  </data>
+  <data name="Each row is one line. Rows with the same entry no. make one entry; every entry must balance." xml:space="preserve">
+    <value>كل صف سطرٌ واحد. الصفوف التي تحمل رقم القيد نفسه تكوّن قيدًا واحدًا، ويجب أن يتوازن كل قيد.</value>
+  </data>
+  <data name="Write the date as yyyy-mm-dd. All lines of one entry carry the same date." xml:space="preserve">
+    <value>اكتب التاريخ بالصيغة yyyy-mm-dd، وتحمل أسطر القيد الواحد التاريخ نفسه.</value>
+  </data>
+  <data name="Write the debit or the credit of a line, never both. Amounts are positive numbers." xml:space="preserve">
+    <value>اكتب مدين السطر أو دائنه، لا الاثنين معًا. والمبالغ أرقام موجبة.</value>
+  </data>
+  <data name="On the import screen choose whether the entries are saved as drafts or posted." xml:space="preserve">
+    <value>اختر في شاشة الاستيراد هل تُحفظ القيود مسودات أم تُرحَّل.</value>
+  </data>
+  <data name="One row per new account. The code must not already exist." xml:space="preserve">
+    <value>صفٌّ لكل حساب جديد، ولا يجوز أن يكون الرمز موجودًا من قبل.</value>
+  </data>
+  <data name="Account type: ASSET, LIAB, EQUITY, REV or EXP." xml:space="preserve">
+    <value>نوع الحساب: ASSET (أصول) أو LIAB (خصوم) أو EQUITY (حقوق ملكية) أو REV (إيرادات) أو EXP (مصروفات).</value>
+  </data>
+  <data name="Parent account code: an account already in the chart or a row in this file. A parent is a heading account (Postable = no)." xml:space="preserve">
+    <value>رمز الحساب الأب: حساب موجود في الشجرة أو صفّ في هذا الملف. والحساب الأب حساب رئيسي (يقبل الترحيل = لا).</value>
+  </data>
+  <data name="Postable and Cost centre required: yes or no. An empty Postable means yes, unless the account has children in the file." xml:space="preserve">
+    <value>«يقبل الترحيل» و«يتطلب مركز تكلفة»: نعم أو لا. وإذا تُرك «يقبل الترحيل» فارغًا فمعناه نعم، إلا إذا كان للحساب فروع في الملف.</value>
+  </data>
+  <data name="Cash-flow category: Operating, Investing or Financing, or empty." xml:space="preserve">
+    <value>فئة التدفق النقدي: Operating (تشغيلية) أو Investing (استثمارية) أو Financing (تمويلية)، أو فارغة.</value>
+  </data>
+  <data name="Import from Excel" xml:space="preserve">
+    <value>الاستيراد من Excel</value>
+  </data>
+  <data name="Import opening balances" xml:space="preserve">
+    <value>استيراد الأرصدة الافتتاحية</value>
+  </data>
+  <data name="Import journal entries" xml:space="preserve">
+    <value>استيراد القيود اليومية</value>
+  </data>
+  <data name="Import the chart of accounts" xml:space="preserve">
+    <value>استيراد شجرة الحسابات</value>
+  </data>
+  <data name="How the import works" xml:space="preserve">
+    <value>كيف يعمل الاستيراد</value>
+  </data>
+  <data name="Download the template, fill it in Excel and upload it. Every row is checked and shown with its own reasons; nothing is saved at this step. When every row passes, confirm: the rows are checked again and saved together. One error anywhere and nothing is saved, so the ledger never holds half an import." xml:space="preserve">
+    <value>نزّل النموذج واملأه في Excel ثم ارفعه. يُفحص كل صفٍّ ويظهر مع أسبابه الخاصة، ولا يُحفظ شيء في هذه الخطوة. فإذا اجتازت الصفوف كلها الفحص فأكِّد: تُفحص الصفوف مرة أخرى وتُحفظ معًا. وإذا وُجد خطأ واحد في أي مكان لم يُحفظ شيء، فلا يحمل الدفتر نصف استيراد أبدًا.</value>
+  </data>
+  <data name="Importing journals needs the permission to post journal entries." xml:space="preserve">
+    <value>استيراد القيود يحتاج إلى صلاحية ترحيل القيود.</value>
+  </data>
+  <data name="This import needs the permission to manage the chart of accounts." xml:space="preserve">
+    <value>هذا الاستيراد يحتاج إلى صلاحية إدارة شجرة الحسابات.</value>
+  </data>
+  <data name="The template lists every account that can take an opening balance; customers, suppliers and stock have their own opening screens." xml:space="preserve">
+    <value>يسرد النموذج كل حساب يقبل رصيدًا افتتاحيًا، أما العملاء والموردون والمخزون فلها شاشاتها الافتتاحية الخاصة.</value>
+  </data>
+  <data name="Rows with the same entry no. make one entry; each entry must balance." xml:space="preserve">
+    <value>الصفوف التي تحمل رقم القيد نفسه تكوّن قيدًا واحدًا، ويجب أن يتوازن كل قيد.</value>
+  </data>
+  <data name="One row per new account; a parent may be an existing account or a row of the same file." xml:space="preserve">
+    <value>صفٌّ لكل حساب جديد، ويجوز أن يكون الحساب الأب حسابًا موجودًا أو صفًّا في الملف نفسه.</value>
+  </data>
+  <data name="Step 1" xml:space="preserve">
+    <value>الخطوة 1</value>
+  </data>
+  <data name="Step 2" xml:space="preserve">
+    <value>الخطوة 2</value>
+  </data>
+  <data name="Download the template" xml:space="preserve">
+    <value>تنزيل النموذج</value>
+  </data>
+  <data name="Cut-off date" xml:space="preserve">
+    <value>تاريخ الأرصدة الافتتاحية</value>
+  </data>
+  <data name="Save as drafts" xml:space="preserve">
+    <value>حفظها مسودات</value>
+  </data>
+  <data name="Post the entries" xml:space="preserve">
+    <value>ترحيل القيود</value>
+  </data>
+  <data name="After the import" xml:space="preserve">
+    <value>بعد الاستيراد</value>
+  </data>
+  <data name="Upload and check" xml:space="preserve">
+    <value>رفع الملف وفحصه</value>
+  </data>
+  <data name="Rows ready" xml:space="preserve">
+    <value>صفوف جاهزة</value>
+  </data>
+  <data name="Rows with errors" xml:space="preserve">
+    <value>صفوف فيها أخطاء</value>
+  </data>
+  <data name="Accounts left empty" xml:space="preserve">
+    <value>حسابات تُركت فارغة</value>
+  </data>
+  <data name="Import entries count" xml:space="preserve">
+    <value>عدد القيود</value>
+  </data>
+  <data name="Total debit" xml:space="preserve">
+    <value>إجمالي المدين</value>
+  </data>
+  <data name="Total credit" xml:space="preserve">
+    <value>إجمالي الدائن</value>
+  </data>
+  <data name="To the opening-balance account" xml:space="preserve">
+    <value>إلى حساب الأرصدة الافتتاحية</value>
+  </data>
+  <data name="Search the rows" xml:space="preserve">
+    <value>ابحث في الصفوف</value>
+  </data>
+  <data name="Rows with errors only" xml:space="preserve">
+    <value>الصفوف التي فيها أخطاء فقط</value>
+  </data>
+  <data name="Post the opening balances" xml:space="preserve">
+    <value>ترحيل الأرصدة الافتتاحية</value>
+  </data>
+  <data name="Import and post" xml:space="preserve">
+    <value>استيراد وترحيل</value>
+  </data>
+  <data name="Import as drafts" xml:space="preserve">
+    <value>استيراد مسودات</value>
+  </data>
+  <data name="Add the accounts" xml:space="preserve">
+    <value>إضافة الحسابات</value>
+  </data>
+  <data name="Correct the file and upload it again" xml:space="preserve">
+    <value>صحّح الملف وارفعه من جديد</value>
+  </data>
+  <data name="Sheet row" xml:space="preserve">
+    <value>صف الملف</value>
+  </data>
+  <data name="Row check" xml:space="preserve">
+    <value>نتيجة الفحص</value>
+  </data>
+  <data name="Row has errors" xml:space="preserve">
+    <value>فيه خطأ</value>
+  </data>
+  <data name="Left empty" xml:space="preserve">
+    <value>متروك فارغًا</value>
+  </data>
+  <data name="Row ready" xml:space="preserve">
+    <value>جاهز</value>
+  </data>
+  <data name="No rows" xml:space="preserve">
+    <value>لا توجد صفوف</value>
+  </data>
+  <data name="Choose an Excel file (.xlsx)" xml:space="preserve">
+    <value>اختر ملف Excel بصيغة ‎.xlsx</value>
+  </data>
+  <data name="The file could not be read: use the template downloaded from this screen" xml:space="preserve">
+    <value>تعذّرت قراءة الملف: استخدم النموذج المنزَّل من هذه الشاشة</value>
+  </data>
+  <data name="Post the opening balances of {0} accounts dated {1}? Debits {2}, credits {3}; the difference of {4} goes to the opening-balance account (3301)." xml:space="preserve">
+    <value>ترحيل الأرصدة الافتتاحية بتاريخ {1}؟ عدد الحسابات {0}، والمدين {2}، والدائن {3}، ويذهب الفرق وقدره {4} إلى حساب الأرصدة الافتتاحية (3301).</value>
+  </data>
+  <data name="Import and post {0} journal entries ({1} lines, total {2})? An entry above the approval threshold is saved as a draft for the chief accountant." xml:space="preserve">
+    <value>استيراد القيود وترحيلها؟ عدد القيود {0}، وعدد الأسطر {1}، والإجمالي {2}. والقيد الذي يتجاوز حد الاعتماد يُحفظ مسودةً لرئيس الحسابات.</value>
+  </data>
+  <data name="Import {0} journal entries ({1} lines, total {2}) as drafts? Nothing is posted until each draft is posted." xml:space="preserve">
+    <value>استيراد القيود مسوداتٍ؟ عدد القيود {0}، وعدد الأسطر {1}، والإجمالي {2}. ولا يُرحَّل شيء حتى تُرحَّل كل مسودة.</value>
+  </data>
+  <data name="Add {0} accounts to the chart of accounts?" xml:space="preserve">
+    <value>إضافة الحسابات إلى شجرة الحسابات؟ عدد الحسابات: {0}.</value>
+  </data>
+  <data name="{0} accounts were added to the chart of accounts" xml:space="preserve">
+    <value>أُضيفت الحسابات إلى شجرة الحسابات، وعددها {0}</value>
+  </data>
+  <data name="The opening balances of {0} accounts were posted in one entry" xml:space="preserve">
+    <value>رُحِّلت الأرصدة الافتتاحية في قيد واحد، وعدد حساباتها {0}</value>
+  </data>
+  <data name="{0} entries imported: {1} posted, {2} saved as drafts because they exceed the approval threshold" xml:space="preserve">
+    <value>استُوردت القيود وعددها {0}: رُحِّل منها {1}، وحُفظ {2} مسوداتٍ لأنها تتجاوز حد الاعتماد</value>
+  </data>
+  <data name="{0} entries imported and posted" xml:space="preserve">
+    <value>استُوردت القيود ورُحِّلت، وعددها {0}</value>
+  </data>
+  <data name="{0} entries imported as drafts" xml:space="preserve">
+    <value>استُوردت القيود مسوداتٍ، وعددها {0}</value>
+  </data>
+  <data name="Choose the Excel file" xml:space="preserve">
+    <value>اختر ملف Excel</value>
+  </data>
 </root>

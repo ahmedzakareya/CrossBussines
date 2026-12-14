@@ -803,6 +803,7 @@ builder.Services.AddScoped<CrossBuy.BL.IGlBudgetService, CrossBuy.BL.GlBudgetSer
 builder.Services.AddScoped<CrossBuy.BL.IAmortizationService, CrossBuy.BL.AmortizationService>();   // prepaid expenses + deferred revenue (accounting Phase 1 item 18)
 builder.Services.AddScoped<CrossBuy.BL.IPettyCashService, CrossBuy.BL.PettyCashService>();   // petty cash, custody + employee advances view (accounting Phase 1 item 11)
 builder.Services.AddScoped<CrossBuy.BL.IBankInstrumentService, CrossBuy.BL.BankInstrumentService>();   // letters of guarantee and credit (accounting Phase 1 item 12)
+builder.Services.AddScoped<CrossBuy.BL.ILedgerImportService, CrossBuy.BL.LedgerImportService>();   // Excel import of accounts, opening balances and journals (accounting Phase 1 item 5)
 builder.Services.AddScoped<IItemService, ItemService>();
 builder.Services.AddScoped<IWarehouseService, WarehouseService>();
 // The canonical bill-of-materials explosion. One registration, one implementation: POS RecipeAtSale,
