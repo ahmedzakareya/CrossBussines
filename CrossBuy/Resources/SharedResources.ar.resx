@@ -8278,4 +8278,304 @@
   <data name="The levy settings were saved" xml:space="preserve">
     <value>حُفظت إعدادات الرسوم</value>
   </data>
+  <data name="Enter the cheque number" xml:space="preserve">
+    <value>أدخل رقم الشيك</value>
+  </data>
+  <data name="The cheque number is at most 40 characters" xml:space="preserve">
+    <value>رقم الشيك أربعون حرفًا على الأكثر</value>
+  </data>
+  <data name="Cheque {0} is already written on this bank account" xml:space="preserve">
+    <value>الشيك رقم {0} مكتوب من قبل على هذا الحساب البنكي</value>
+  </data>
+  <data name="Pick the bank account the cheque is drawn on" xml:space="preserve">
+    <value>اختر الحساب البنكي الذي يُسحب عليه الشيك</value>
+  </data>
+  <data name="The bank account was not found or is inactive" xml:space="preserve">
+    <value>الحساب البنكي غير موجود أو غير نشط</value>
+  </data>
+  <data name="Only a bank account in the company currency can be used for cheques for now" xml:space="preserve">
+    <value>يمكن حاليًا كتابة الشيكات على حساب بنكي بعملة الشركة فقط</value>
+  </data>
+  <data name="Choose who the cheque is for" xml:space="preserve">
+    <value>اختر لمن الشيك</value>
+  </data>
+  <data name="Pick the supplier" xml:space="preserve">
+    <value>اختر المورد</value>
+  </data>
+  <data name="The supplier was not found" xml:space="preserve">
+    <value>المورد غير موجود</value>
+  </data>
+  <data name="Enter the payee's name" xml:space="preserve">
+    <value>أدخل اسم المستفيد</value>
+  </data>
+  <data name="Pick the account the cheque pays" xml:space="preserve">
+    <value>اختر الحساب الذي يسدّده الشيك</value>
+  </data>
+  <data name="The account must be an active posting account" xml:space="preserve">
+    <value>يجب أن يكون الحساب حساب ترحيل نشطًا</value>
+  </data>
+  <data name="The cheque cannot pay the bank account or the cheques-payable account itself" xml:space="preserve">
+    <value>لا يسدّد الشيك الحساب البنكي نفسه ولا حساب الشيكات المستحقة الدفع</value>
+  </data>
+  <data name="The amount must be greater than zero" xml:space="preserve">
+    <value>يجب أن يكون المبلغ أكبر من صفر</value>
+  </data>
+  <data name="The date on the cheque is required" xml:space="preserve">
+    <value>تاريخ الشيك مطلوب</value>
+  </data>
+  <data name="The date on the cheque cannot be before the issue date" xml:space="preserve">
+    <value>لا يجوز أن يسبق تاريخ الشيك تاريخ الإصدار</value>
+  </data>
+  <data name="Choose the cheques-payable account in the cheque settings first" xml:space="preserve">
+    <value>اختر أولًا حساب الشيكات المستحقة الدفع في إعدادات الشيكات</value>
+  </data>
+  <data name="The amount ({0}) is at or above the approval threshold: only the chief accountant can write this cheque" xml:space="preserve">
+    <value>المبلغ ({0}) يبلغ حد الاعتماد أو يتجاوزه: لا يكتب هذا الشيك إلا رئيس الحسابات</value>
+  </data>
+  <data name="Cheque not found" xml:space="preserve">
+    <value>الشيك غير موجود</value>
+  </data>
+  <data name="Only an outstanding cheque can be cleared or voided" xml:space="preserve">
+    <value>لا يُسجَّل صرف الشيك أو إلغاؤه إلا إذا كان قائمًا</value>
+  </data>
+  <data name="The clearing date is required" xml:space="preserve">
+    <value>تاريخ الصرف مطلوب</value>
+  </data>
+  <data name="The bank cannot pay a cheque before the date written on it ({0})" xml:space="preserve">
+    <value>لا يصرف البنك الشيك قبل التاريخ المكتوب عليه ({0})</value>
+  </data>
+  <data name="Say why the cheque is voided" xml:space="preserve">
+    <value>اذكر سبب إلغاء الشيك</value>
+  </data>
+  <data name="Someone else changed this cheque a moment ago; reload and try again" xml:space="preserve">
+    <value>عدّل شخص آخر هذا الشيك قبل لحظات؛ أعد تحميل الصفحة وحاول مرة أخرى</value>
+  </data>
+  <data name="The payment voucher could not be read back" xml:space="preserve">
+    <value>تعذّرت قراءة سند الدفع بعد حفظه</value>
+  </data>
+  <data name="The cheques-payable account must be an active liability posting account" xml:space="preserve">
+    <value>يجب أن يكون حساب الشيكات المستحقة الدفع حساب ترحيل نشطًا من الخصوم</value>
+  </data>
+  <data name="The reminder must be between 0 and {0} days" xml:space="preserve">
+    <value>يجب أن يكون التذكير بين 0 و{0} يومًا</value>
+  </data>
+  <data name="Cheques issued" xml:space="preserve">
+    <value>الشيكات الصادرة</value>
+  </data>
+  <data name="Cheques falling due" xml:space="preserve">
+    <value>الشيكات المستحقة قريبًا</value>
+  </data>
+  <data name="Print the register" xml:space="preserve">
+    <value>طباعة السجل</value>
+  </data>
+  <data name="Cheque settings" xml:space="preserve">
+    <value>إعدادات الشيكات</value>
+  </data>
+  <data name="Write a cheque" xml:space="preserve">
+    <value>اكتب شيكًا</value>
+  </data>
+  <data name="Cheques cannot be written yet" xml:space="preserve">
+    <value>لا يمكن كتابة الشيكات بعد</value>
+  </data>
+  <data name="Choose the cheques-payable account in the cheque settings first. A cheque is credited to it when written, and the bank account is credited only when the bank pays the cheque." xml:space="preserve">
+    <value>اختر أولًا حساب الشيكات المستحقة الدفع في إعدادات الشيكات. يُقيَّد الشيك في الجانب الدائن من هذا الحساب عند كتابته، ولا يُقيَّد في الجانب الدائن من الحساب البنكي إلا حين يصرفه البنك.</value>
+  </data>
+  <data name="How a cheque we write is recorded" xml:space="preserve">
+    <value>كيف يُسجَّل الشيك الذي نكتبه</value>
+  </data>
+  <data name="Writing a cheque settles the supplier (or the expense) on the day it is written, and the amount waits in the cheques-payable account. The bank's balance drops only on the day the bank pays the cheque, which cannot be before the date written on it. A cheque dated later than the day it was written is post-dated; on its date it moves to the due list by itself, and a follow-up task is raised a few days before. A cheque the bank has not paid can be voided: its entry is reversed, nothing is deleted." xml:space="preserve">
+    <value>كتابة الشيك تسدّد المورد (أو المصروف) يوم كتابته، ويبقى المبلغ في حساب الشيكات المستحقة الدفع. ولا ينقص رصيد البنك إلا يوم يصرف البنك الشيك، ولا يكون ذلك قبل التاريخ المكتوب عليه. والشيك المؤرَّخ بعد يوم كتابته شيك مؤجَّل؛ فإذا حلّ تاريخه انتقل وحده إلى قائمة المستحق، وتُنشأ مهمة متابعة قبله بأيام. ويمكن إلغاء الشيك ما دام البنك لم يصرفه: يُعكس قيده ولا يُحذف شيء.</value>
+  </data>
+  <data name="Outstanding cheques" xml:space="preserve">
+    <value>الشيكات القائمة</value>
+  </data>
+  <data name="Post-dated, not due yet" xml:space="preserve">
+    <value>مؤجلة لم يحلّ تاريخها</value>
+  </data>
+  <data name="Due: the bank can pay them now" xml:space="preserve">
+    <value>مستحقة: يستطيع البنك صرفها الآن</value>
+  </data>
+  <data name="Reminder before the due date" xml:space="preserve">
+    <value>التذكير قبل تاريخ الاستحقاق</value>
+  </data>
+  <data name="{0} days" xml:space="preserve">
+    <value>{0} أيام</value>
+  </data>
+  <data name="Search by number, payee, bank or memo" xml:space="preserve">
+    <value>ابحث بالرقم أو المستفيد أو البنك أو البيان</value>
+  </data>
+  <data name="All cheques" xml:space="preserve">
+    <value>كل الشيكات</value>
+  </data>
+  <data name="Due, not paid by the bank yet" xml:space="preserve">
+    <value>مستحقة لم يصرفها البنك بعد</value>
+  </data>
+  <data name="Paid by the bank" xml:space="preserve">
+    <value>صرفه البنك</value>
+  </data>
+  <data name="Voided" xml:space="preserve">
+    <value>ملغى</value>
+  </data>
+  <data name="{0} cheques" xml:space="preserve">
+    <value>{0} شيكات</value>
+  </data>
+  <data name="Cheque no." xml:space="preserve">
+    <value>رقم الشيك</value>
+  </data>
+  <data name="Payee" xml:space="preserve">
+    <value>المستفيد</value>
+  </data>
+  <data name="Cheque date" xml:space="preserve">
+    <value>تاريخ الشيك</value>
+  </data>
+  <data name="Entries" xml:space="preserve">
+    <value>القيود</value>
+  </data>
+  <data name="No cheque yet" xml:space="preserve">
+    <value>لا توجد شيكات بعد</value>
+  </data>
+  <data name="Supplier" xml:space="preserve">
+    <value>مورد</value>
+  </data>
+  <data name="Post-dated" xml:space="preserve">
+    <value>مؤجل</value>
+  </data>
+  <data name="Not due yet" xml:space="preserve">
+    <value>لم يحلّ تاريخه</value>
+  </data>
+  <data name="Print the cheque" xml:space="preserve">
+    <value>طباعة الشيك</value>
+  </data>
+  <data name="Void" xml:space="preserve">
+    <value>إلغاء</value>
+  </data>
+  <data name="Write this cheque? Its entry is posted now: the supplier (or the account it pays) is debited and the cheques-payable account credited. The bank account is credited only when the bank pays it." xml:space="preserve">
+    <value>هل تكتب هذا الشيك؟ يُرحَّل قيده الآن: يُقيَّد المورد (أو الحساب الذي يسدّده) في الجانب المدين، وحساب الشيكات المستحقة الدفع في الجانب الدائن. ولا يُقيَّد الحساب البنكي إلا حين يصرفه البنك.</value>
+  </data>
+  <data name="The cheque is for" xml:space="preserve">
+    <value>الشيك لـ</value>
+  </data>
+  <data name="A supplier (settles open invoices)" xml:space="preserve">
+    <value>مورد (يسدّد الفواتير المفتوحة)</value>
+  </data>
+  <data name="Someone else (pays an account)" xml:space="preserve">
+    <value>جهة أخرى (يسدّد حسابًا)</value>
+  </data>
+  <data name="A payment voucher is posted: it settles the supplier's oldest open invoices first." xml:space="preserve">
+    <value>يُرحَّل سند دفع: يسدّد أقدم فواتير المورد المفتوحة أولًا.</value>
+  </data>
+  <data name="Account it pays" xml:space="preserve">
+    <value>الحساب الذي يسدّده</value>
+  </data>
+  <data name="Date written on the cheque" xml:space="preserve">
+    <value>التاريخ المكتوب على الشيك</value>
+  </data>
+  <data name="A later date makes it post-dated." xml:space="preserve">
+    <value>التاريخ اللاحق يجعله شيكًا مؤجلًا.</value>
+  </data>
+  <data name="Memo" xml:space="preserve">
+    <value>البيان</value>
+  </data>
+  <data name="Write the cheque" xml:space="preserve">
+    <value>اكتب الشيك</value>
+  </data>
+  <data name="Record that the bank paid this cheque? An entry is posted: the cheques-payable account is debited and the bank account credited on the date you give." xml:space="preserve">
+    <value>هل تسجّل أن البنك صرف هذا الشيك؟ يُرحَّل قيد بالتاريخ الذي تحدّده: يُقيَّد حساب الشيكات المستحقة الدفع في الجانب المدين، والحساب البنكي في الجانب الدائن.</value>
+  </data>
+  <data name="The bank paid the cheque" xml:space="preserve">
+    <value>صرف البنك الشيك</value>
+  </data>
+  <data name="Date the bank paid it" xml:space="preserve">
+    <value>تاريخ صرف البنك له</value>
+  </data>
+  <data name="Not before the date written on the cheque." xml:space="preserve">
+    <value>لا يسبق التاريخ المكتوب على الشيك.</value>
+  </data>
+  <data name="Post the bank's payment" xml:space="preserve">
+    <value>رحّل صرف البنك</value>
+  </data>
+  <data name="Void this cheque? Its entry is reversed (a supplier's invoices it settled are open again). Nothing is deleted, and a voided cheque cannot be used again." xml:space="preserve">
+    <value>هل تلغي هذا الشيك؟ يُعكس قيده (وتعود فواتير المورد التي سدّدها مفتوحة). لا يُحذف شيء، ولا يُستعمل الشيك الملغى مرة أخرى.</value>
+  </data>
+  <data name="Void the cheque" xml:space="preserve">
+    <value>ألغِ الشيك</value>
+  </data>
+  <data name="Why is it voided?" xml:space="preserve">
+    <value>لماذا يُلغى؟</value>
+  </data>
+  <data name="For example: written with a wrong amount, or lost" xml:space="preserve">
+    <value>مثلًا: كُتب بمبلغ خاطئ، أو فُقد</value>
+  </data>
+  <data name="Save the cheque settings? New cheques are credited to the chosen account; cheques already written keep the account they were written with." xml:space="preserve">
+    <value>هل تحفظ إعدادات الشيكات؟ تُقيَّد الشيكات الجديدة في الحساب المختار، وتبقى الشيكات المكتوبة من قبل على الحساب الذي كُتبت به.</value>
+  </data>
+  <data name="Cheques-payable account (liability)" xml:space="preserve">
+    <value>حساب الشيكات المستحقة الدفع (من الخصوم)</value>
+  </data>
+  <data name="Often named «cheques payable» or «post-dated cheques payable»." xml:space="preserve">
+    <value>يُسمّى غالبًا «شيكات مستحقة الدفع» أو «شيكات مؤجلة الدفع».</value>
+  </data>
+  <data name="Days before the due date to raise the follow-up task" xml:space="preserve">
+    <value>عدد الأيام قبل الاستحقاق لإنشاء مهمة المتابعة</value>
+  </data>
+  <data name="Run the due-date follow-up now? Each open cheque due within the reminder days gets one task, due on its date; a cheque already tracked is skipped." xml:space="preserve">
+    <value>هل تشغّل متابعة الاستحقاق الآن؟ لكل شيك قائم يحلّ تاريخه خلال أيام التذكير مهمة واحدة تستحق في تاريخه، ويُتخطّى الشيك الذي له مهمة من قبل.</value>
+  </data>
+  <data name="Run the due-date follow-up now" xml:space="preserve">
+    <value>شغّل متابعة الاستحقاق الآن</value>
+  </data>
+  <data name="Every cheque not yet settled whose date falls within the period you choose, earliest first: the cheques we wrote (the bank will pay them, so the balance must cover them) and the customers' cheques we hold (deposit them on their date). A cheque moves here by itself as its date approaches; nobody has to move it." xml:space="preserve">
+    <value>كل شيك لم يُسوَّ بعد ويقع تاريخه في المدة التي تختارها، الأقرب أولًا: الشيكات التي كتبناها (سيصرفها البنك، فيجب أن يغطيها الرصيد)، وشيكات العملاء التي لدينا (أودعها في تاريخها). يظهر الشيك هنا وحده كلما اقترب تاريخه، ولا يحتاج أحد إلى نقله.</value>
+  </data>
+  <data name="We will pay (cheques we wrote)" xml:space="preserve">
+    <value>سندفع (شيكات كتبناها)</value>
+  </data>
+  <data name="We will collect (customers' cheques)" xml:space="preserve">
+    <value>سنحصّل (شيكات العملاء)</value>
+  </data>
+  <data name="Search by number, party or bank" xml:space="preserve">
+    <value>ابحث بالرقم أو الطرف أو البنك</value>
+  </data>
+  <data name="Both kinds" xml:space="preserve">
+    <value>النوعان</value>
+  </data>
+  <data name="Cheques we wrote" xml:space="preserve">
+    <value>شيكات كتبناها</value>
+  </data>
+  <data name="Customers' cheques" xml:space="preserve">
+    <value>شيكات العملاء</value>
+  </data>
+  <data name="Due today or earlier" xml:space="preserve">
+    <value>المستحق اليوم أو قبله</value>
+  </data>
+  <data name="Within {0} days" xml:space="preserve">
+    <value>خلال {0} يومًا</value>
+  </data>
+  <data name="Party" xml:space="preserve">
+    <value>الطرف</value>
+  </data>
+  <data name="No cheque falls due in this period" xml:space="preserve">
+    <value>لا يستحق أي شيك في هذه المدة</value>
+  </data>
+  <data name="{0} days overdue" xml:space="preserve">
+    <value>متأخر {0} يومًا</value>
+  </data>
+  <data name="We pay" xml:space="preserve">
+    <value>ندفع</value>
+  </data>
+  <data name="We collect" xml:space="preserve">
+    <value>نحصّل</value>
+  </data>
+  <data name="The cheque was written and its entry posted" xml:space="preserve">
+    <value>كُتب الشيك ورُحِّل قيده</value>
+  </data>
+  <data name="The bank's payment of the cheque was posted" xml:space="preserve">
+    <value>رُحِّل صرف البنك للشيك</value>
+  </data>
+  <data name="The cheque was voided and its entry reversed" xml:space="preserve">
+    <value>أُلغي الشيك وعُكس قيده</value>
+  </data>
+  <data name="The cheque settings were saved" xml:space="preserve">
+    <value>حُفظت إعدادات الشيكات</value>
+  </data>
 </root>

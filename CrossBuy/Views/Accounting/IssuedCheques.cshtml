@@ -1,0 +1,297 @@
+@using CrossBuy.BL
+@using CrossBuy.Models.Context.Accounting
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model List<IssuedChequeRow>
+@* Cheques we write (Phase 1 item 10). Strings from SharedResources. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    int total = ViewBag.Total, page = ViewBag.Page, size = ViewBag.PageSize;
+    var q = ViewBag.Q as string; var stage = ViewBag.Stage as string;
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+    var totals = (IssuedChequeTotals)ViewBag.Totals;
+    DateTime today = ViewBag.Today;
+    var banks = (List<(int Id, string Name)>)ViewBag.Banks;
+    var vendors = (List<(int ID, string Name)>)ViewBag.Vendors;
+    var accounts = (List<AccountNode>)ViewBag.Accounts;
+    var liabilities = (List<AccountNode>)ViewBag.Liabilities;
+    var settings = (ChequeSettingsView)ViewBag.Settings;
+    bool canPay = ViewBag.CanPay, canManage = ViewBag.CanManage;
+    var err = (TempData["IcErr"] as string)?.Split('|', 3);
+    string? ErrFor(string form, string field) => err != null && err.Length == 3 && err[0] == form && string.Equals(err[1], field, StringComparison.OrdinalIgnoreCase) ? err[2] : null;
+    string? FormErr(string form) => err != null && err.Length == 3 && err[0] == form && err[1] == "" ? err[2] : null;
+    var errForm = err != null && err.Length == 3 ? err[0] : null;
+    var errRowId = errForm != null && errForm.Contains(':') && int.TryParse(errForm.Split(':')[1], out var rid) ? rid : (int?)null;
+    var typed = TempData["IcForm"] as string;
+    System.Text.Json.JsonElement? f = typed == null ? null : System.Text.Json.JsonDocument.Parse(typed).RootElement;
+    System.Text.Json.JsonElement? T(string k) => f != null && f.Value.TryGetProperty(k, out var v) && v.ValueKind != System.Text.Json.JsonValueKind.Null ? v : null;
+    string? TStr(string k) => T(k) is { ValueKind: System.Text.Json.JsonValueKind.String } v ? v.GetString() : null;
+    int? TInt(string k) => T(k) is { ValueKind: System.Text.Json.JsonValueKind.Number } v ? v.GetInt32() : null;
+    string? TDec(string k) => T(k) is { ValueKind: System.Text.Json.JsonValueKind.Number } v ? v.GetDecimal().ToString(inv) : null;
+    string? TDate(string k) => TStr(k) is string s && DateTime.TryParse(s, inv, System.Globalization.DateTimeStyles.None, out var d) ? d.ToString("yyyy-MM-dd", inv) : null;
+    var issueTyped = errForm == "issue";
+    string? I(string k) => issueTyped ? TStr(k) : null;
+    var eNo = ErrFor("issue", "chequeNo"); var eBank = ErrFor("issue", "bankAccountId"); var eKind = ErrFor("issue", "payeeKind"); var eVen = ErrFor("issue", "vendorId");
+    var ePayee = ErrFor("issue", "payeeName"); var eDebit = ErrFor("issue", "debitAccountId"); var eAmt = ErrFor("issue", "amount");
+    var eIssue = ErrFor("issue", "issueDate"); var eDue = ErrFor("issue", "dueDate"); var eIssueForm = FormErr("issue");
+    var payeeKind = (issueTyped ? TStr("PayeeKind") : null) ?? IssuedChequePayees.Vendor;
+    var eSetAcc = ErrFor("settings", "issuedPayableAccountId"); var eSetDays = ErrFor("settings", "reminderDays");
+    var setAcc = errForm == "settings" ? TInt("IssuedPayableAccountId") : settings.IssuedPayableAccountId;
+    var setDays = errForm == "settings" ? TInt("ReminderDays") : settings.ReminderDays;
+    string D(DateTime d) => d.ToString("yyyy/MM/dd", inv);
+    string Bank(IssuedChequeRow r) => isAr ? r.BankName : DisplayName.Or(r.BankNameEn, r.BankName);
+    string Acc(AccountNode a) => a.Code + " — " + (isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name));
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Cheques issued"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["Cheques issued"]</li>
+            </ul>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <a href="@Url.Action("ChequesDue")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-calendar-tick fs-3"></i>@SR["Cheques falling due"]</a>
+            <a href="/Reports/Viewer?id=@(CrossBuy.BL.Reporting.IssuedChequeDatasets.Code)&run=true" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-printer fs-3"></i>@SR["Print the register"]</a>
+            @if (canManage) { <button type="button" class="btn btn-sm btn-light-primary" data-bs-toggle="modal" data-bs-target="#mChequeSettings"><i class="ki-outline ki-setting-2 fs-3"></i>@SR["Cheque settings"]</button> }
+            @if (canPay) { <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#mIssue" @(settings.IssuedPayableAccountId == null ? "disabled" : "")><i class="ki-outline ki-bill fs-3"></i>@SR["Write a cheque"]</button> }
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        @if (settings.IssuedPayableAccountId == null)
+        {
+            <div class="notice d-flex rounded border border-danger border-dashed p-6 mb-5" id="icNoSetting" style="background:#FFF5F8;">
+                <i class="ki-outline ki-information-5 fs-2tx text-danger me-4"></i>
+                <div class="fw-semibold">
+                    <div class="fs-6 fw-bold text-gray-900">@SR["Cheques cannot be written yet"]</div>
+                    <div class="fs-7 text-gray-700">@SR["Choose the cheques-payable account in the cheque settings first. A cheque is credited to it when written, and the bank account is credited only when the bank pays the cheque."]</div>
+                </div>
+            </div>
+        }
+
+        <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+            <i class="ki-outline ki-information-5 fs-2tx me-4" style="color:#0E4A9E;"></i>
+            <div class="fw-semibold">
+                <div class="fs-6 fw-bold text-gray-900">@SR["How a cheque we write is recorded"]</div>
+                <div class="fs-7 text-gray-700">@SR["Writing a cheque settles the supplier (or the expense) on the day it is written, and the amount waits in the cheques-payable account. The bank's balance drops only on the day the bank pays the cheque, which cannot be before the date written on it. A cheque dated later than the day it was written is post-dated; on its date it moves to the due list by itself, and a follow-up task is raised a few days before. A cheque the bank has not paid can be voided: its entry is reversed, nothing is deleted."]</div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-5">
+            <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Outstanding cheques"]</div><div class="fs-2 fw-bold text-gray-900">@totals.Outstanding</div><div class="fs-7 text-muted" style="font-variant-numeric:tabular-nums;">@totals.OutstandingAmount.ToString(Fmt.N)</div></div></div></div>
+            <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Post-dated, not due yet"]</div><div class="fs-2 fw-bold text-gray-900">@totals.Waiting</div><div class="fs-7 text-muted" style="font-variant-numeric:tabular-nums;">@totals.WaitingAmount.ToString(Fmt.N)</div></div></div></div>
+            <div class="col-6 col-lg-3"><div class="card h-100" style="border-top:3px solid #0E4A9E;"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Due: the bank can pay them now"]</div><div class="fs-2 fw-bold" style="color:#0E4A9E;">@totals.Due</div><div class="fs-7 text-muted" style="font-variant-numeric:tabular-nums;">@totals.DueAmount.ToString(Fmt.N)</div></div></div></div>
+            <div class="col-6 col-lg-3"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Reminder before the due date"]</div><div class="fs-2 fw-bold text-gray-900">@SR["{0} days", settings.ReminderDays]</div></div></div></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <form method="get" class="d-flex flex-row align-items-center gap-3 flex-nowrap">
+                        <div class="position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 top-50 translate-middle-y"></i>
+                            <input type="text" name="q" value="@q" class="form-control form-control-solid w-250px ps-12" placeholder="@SR["Search by number, payee, bank or memo"]" autocomplete="off" /></div>
+                        <div class="w-225px"><select name="stage" class="form-select form-select-solid" data-control="select2" data-hide-search="true" onchange="this.form.submit()">
+                            <option value="" selected="@string.IsNullOrEmpty(stage)">@SR["All cheques"]</option>
+                            <option value="@ChequeStages.Waiting" selected="@(stage == ChequeStages.Waiting)">@SR["Post-dated, not due yet"]</option>
+                            <option value="@ChequeStages.Due" selected="@(stage == ChequeStages.Due)">@SR["Due, not paid by the bank yet"]</option>
+                            <option value="@IssuedChequeStatuses.Cleared" selected="@(stage == IssuedChequeStatuses.Cleared)">@SR["Paid by the bank"]</option>
+                            <option value="@IssuedChequeStatuses.Voided" selected="@(stage == IssuedChequeStatuses.Voided)">@SR["Voided"]</option>
+                        </select></div>
+                    </form>
+                </div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@SR["{0} cheques", total]</span></div>
+            </div>
+            <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gy-3" id="icList" style="font-variant-numeric:tabular-nums;">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4">@SR["Cheque no."]</th><th>@SR["Bank"]</th><th>@SR["Payee"]</th><th class="text-end">@SR["Amount"]</th><th>@SR["Issue date"]</th><th>@SR["Cheque date"]</th><th class="text-center">@SR["Status"]</th><th>@SR["Entries"]</th><th class="text-end pe-4"></th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-15"><i class="ki-outline ki-bill fs-3x text-muted mb-4 d-block"></i>@SR["No cheque yet"]</td></tr>
+                }
+                @foreach (var r in Model)
+                {
+                    var st = r.Stage(today);
+                    var rowErr = errRowId == r.Id && err != null ? err[2] : null;
+                    <tr style="border-bottom:1px dashed #eef1f6;" data-cheque="@r.Id">
+                        <td class="ps-4 text-nowrap fw-bold text-gray-900"><bdi dir="ltr">@r.ChequeNo</bdi></td>
+                        <td class="text-gray-800" style="unicode-bidi:plaintext;">@Bank(r)</td>
+                        <td class="text-gray-800" style="unicode-bidi:plaintext;">@r.PayeeName @if (r.IsVendor) { <span class="badge badge-light ms-1">@SR["Supplier"]</span> }</td>
+                        <td class="text-end fw-semibold">@r.Amount.ToString(Fmt.N)</td>
+                        <td class="text-nowrap"><bdi dir="ltr">@D(r.IssueDate)</bdi></td>
+                        <td class="text-nowrap"><bdi dir="ltr">@D(r.DueDate)</bdi> @if (r.IsPostDated) { <span class="badge badge-light-primary ms-1">@SR["Post-dated"]</span> }</td>
+                        <td class="text-center">
+                            @if (st == ChequeStages.Waiting) { <span class="badge badge-light-primary">@SR["Not due yet"]</span> }
+                            else if (st == ChequeStages.Due) { <span class="badge badge-primary">@SR["Due"]</span> }
+                            else if (r.Status == IssuedChequeStatuses.Cleared) { <span class="badge badge-light">@SR["Paid by the bank"]</span> }
+                            else { <span class="badge badge-light-danger" title="@r.VoidReason">@SR["Voided"]</span> }
+                        </td>
+                        <td class="text-nowrap fs-7">
+                            @if (r.IssueEntryId != null) { <a href="@Url.Action("JournalEntry", new { id = r.IssueEntryId })" class="text-primary"><bdi dir="ltr">@r.IssueEntryNo</bdi></a> }
+                            @if (r.ClearingEntryId != null) { <span class="text-muted mx-1">·</span><a href="@Url.Action("JournalEntry", new { id = r.ClearingEntryId })" class="text-primary"><bdi dir="ltr">@r.ClearingEntryNo</bdi></a> }
+                        </td>
+                        <td class="text-end pe-4 text-nowrap">
+                            <a href="/Reports/Viewer?id=@(CrossBuy.BL.Reporting.IssuedChequeDatasets.Code)&run=true&ChequeId=@r.Id" class="btn btn-sm btn-icon btn-light-primary" title="@SR["Print the cheque"]"><i class="ki-outline ki-printer fs-4"></i></a>
+                            @if (canPay && r.Status == IssuedChequeStatuses.Outstanding)
+                            {
+                                <button type="button" class="btn btn-sm btn-light-primary ms-1" data-ic-clear="@r.Id" data-ic-no="@r.ChequeNo" data-ic-due="@r.DueDate.ToString("yyyy-MM-dd", inv)">@SR["Paid by the bank"]</button>
+                                <button type="button" class="btn btn-sm btn-light-danger ms-1" data-ic-void="@r.Id" data-ic-no="@r.ChequeNo">@SR["Void"]</button>
+                            }
+                            @if (rowErr != null) { <div class="text-danger fs-8 mt-1 text-wrap" style="max-width:260px;margin-inline-start:auto;">@rowErr</div> }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+            @if (pages > 1)
+            {
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@SR["Page {0} of {1}", page, pages]</div>
+                    <ul class="pagination">
+                        @for (var p = 1; p <= pages; p++)
+                        {
+                            <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="@Url.Action("IssuedCheques", new { q, stage, page = p })">@p</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+            </div>
+        </div>
+    </div></div>
+</div>
+
+@if (canPay)
+{
+<div class="modal fade" id="mIssue" tabindex="-1" data-reopen="@(issueTyped ? "1" : "0")"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+    <form asp-action="IssueCheque" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Write this cheque? Its entry is posted now: the supplier (or the account it pays) is debited and the cheques-payable account credited. The bank account is credited only when the bank pays it."]">@Html.AntiForgeryToken()
+        <div class="modal-header"><h3 class="modal-title">@SR["Write a cheque"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            @if (eIssueForm != null) { <div class="text-danger fs-7 mb-4" id="icIssueErr">@eIssueForm</div> }
+            <div class="row g-4 mb-4">
+                <div class="col-md-7"><label class="required fw-semibold fs-6 mb-2">@SR["Bank account"]</label>
+                    <select name="BankAccountId" class="form-select form-select-solid @(eBank != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mIssue" data-placeholder="@SR["Pick a bank account"]">
+                        <option value=""></option>
+                        @foreach (var b in banks) { <option value="@b.Id" selected="@(issueTyped && TInt("BankAccountId") == b.Id)">@b.Name</option> }
+                    </select>
+                    @if (eBank != null) { <div class="invalid-feedback d-block">@eBank</div> }</div>
+                <div class="col-md-5"><label class="required fw-semibold fs-6 mb-2">@SR["Cheque no."]</label><input name="ChequeNo" maxlength="40" value="@I("ChequeNo")" class="form-control form-control-solid @(eNo != null ? "is-invalid" : "")" dir="ltr" />
+                    @if (eNo != null) { <div class="invalid-feedback d-block">@eNo</div> }</div>
+            </div>
+            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["The cheque is for"]</label>
+                <div class="d-flex gap-6">
+                    <label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="radio" name="PayeeKind" value="@IssuedChequePayees.Vendor" @(payeeKind == IssuedChequePayees.Vendor ? "checked" : "") /><span class="form-check-label">@SR["A supplier (settles open invoices)"]</span></label>
+                    <label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="radio" name="PayeeKind" value="@IssuedChequePayees.Other" @(payeeKind == IssuedChequePayees.Other ? "checked" : "") /><span class="form-check-label">@SR["Someone else (pays an account)"]</span></label>
+                </div>
+                @if (eKind != null) { <div class="invalid-feedback d-block">@eKind</div> }</div>
+            <div class="row g-4 mb-4" data-ic-kind="@IssuedChequePayees.Vendor">
+                <div class="col-12"><label class="required fw-semibold fs-6 mb-2">@SR["Supplier"]</label>
+                    <select name="VendorId" class="form-select form-select-solid @(eVen != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mIssue" data-placeholder="@SR["Pick the supplier"]">
+                        <option value=""></option>
+                        @foreach (var v in vendors) { <option value="@v.ID" selected="@(issueTyped && TInt("VendorId") == v.ID)">@v.Name</option> }
+                    </select>
+                    <div class="text-muted fs-8 mt-1">@SR["A payment voucher is posted: it settles the supplier's oldest open invoices first."]</div>
+                    @if (eVen != null) { <div class="invalid-feedback d-block">@eVen</div> }</div>
+            </div>
+            <div class="row g-4 mb-4" data-ic-kind="@IssuedChequePayees.Other">
+                <div class="col-md-6"><label class="required fw-semibold fs-6 mb-2">@SR["Payee"]</label><input name="PayeeName" maxlength="200" value="@I("PayeeName")" class="form-control form-control-solid @(ePayee != null ? "is-invalid" : "")" style="unicode-bidi:plaintext;" />
+                    @if (ePayee != null) { <div class="invalid-feedback d-block">@ePayee</div> }</div>
+                <div class="col-md-6"><label class="required fw-semibold fs-6 mb-2">@SR["Account it pays"]</label>
+                    <select name="DebitAccountId" class="form-select form-select-solid @(eDebit != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mIssue" data-placeholder="@SR["Pick an account"]">
+                        <option value=""></option>
+                        @foreach (var a in accounts) { <option value="@a.Id" selected="@(issueTyped && TInt("DebitAccountId") == a.Id)">@Acc(a)</option> }
+                    </select>
+                    @if (eDebit != null) { <div class="invalid-feedback d-block">@eDebit</div> }</div>
+            </div>
+            <div class="row g-4 mb-4">
+                <div class="col-md-4"><label class="required fw-semibold fs-6 mb-2">@SR["Amount"]</label>
+                    <input name="Amount" type="number" step="@Fmt.Step" value="@(issueTyped ? TDec("Amount") : null)" class="form-control form-control-solid @(eAmt != null ? "is-invalid" : "")" dir="ltr" />
+                    @if (eAmt != null) { <div class="invalid-feedback d-block">@eAmt</div> }</div>
+                <div class="col-md-4"><label class="required fw-semibold fs-6 mb-2">@SR["Issue date"]</label>
+                    <input name="IssueDate" type="date" value="@((issueTyped ? TDate("IssueDate") : null) ?? today.ToString("yyyy-MM-dd", inv))" class="form-control form-control-solid @(eIssue != null ? "is-invalid" : "")" />
+                    @if (eIssue != null) { <div class="invalid-feedback d-block">@eIssue</div> }</div>
+                <div class="col-md-4"><label class="required fw-semibold fs-6 mb-2">@SR["Date written on the cheque"]</label>
+                    <input name="DueDate" type="date" value="@((issueTyped ? TDate("DueDate") : null) ?? today.ToString("yyyy-MM-dd", inv))" class="form-control form-control-solid @(eDue != null ? "is-invalid" : "")" />
+                    <div class="text-muted fs-8 mt-1">@SR["A later date makes it post-dated."]</div>
+                    @if (eDue != null) { <div class="invalid-feedback d-block">@eDue</div> }</div>
+            </div>
+            <div><label class="fw-semibold fs-6 mb-2">@SR["Memo"]</label><input name="Memo" maxlength="400" value="@I("Memo")" class="form-control form-control-solid" style="unicode-bidi:plaintext;" /></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Write the cheque"]</button></div>
+    </form>
+</div></div></div>
+
+<div class="modal fade" id="mClear" tabindex="-1" data-reopen="@(errForm != null && errForm.StartsWith("clear:") ? "1" : "0")" data-reopen-id="@(errForm != null && errForm.StartsWith("clear:") ? errRowId : null)"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form asp-action="ClearIssuedCheque" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Record that the bank paid this cheque? An entry is posted: the cheques-payable account is debited and the bank account credited on the date you give."]">@Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@(errForm != null && errForm.StartsWith("clear:") ? errRowId : null)" />
+        <div class="modal-header"><h3 class="modal-title">@SR["The bank paid the cheque"] <bdi dir="ltr" data-ic-title></bdi></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            @{ var eClearDate = errForm != null && errForm.StartsWith("clear:") ? err![2] : null; }
+            <label class="required fw-semibold fs-6 mb-2">@SR["Date the bank paid it"]</label>
+            <input name="Date" type="date" value="@today.ToString("yyyy-MM-dd", inv)" class="form-control form-control-solid @(eClearDate != null ? "is-invalid" : "")" />
+            @if (eClearDate != null) { <div class="invalid-feedback d-block">@eClearDate</div> }
+            <div class="text-muted fs-8 mt-1">@SR["Not before the date written on the cheque."]</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Post the bank's payment"]</button></div>
+    </form>
+</div></div></div>
+
+<div class="modal fade" id="mVoid" tabindex="-1" data-reopen="@(errForm != null && errForm.StartsWith("void:") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form asp-action="VoidIssuedCheque" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Void this cheque? Its entry is reversed (a supplier's invoices it settled are open again). Nothing is deleted, and a voided cheque cannot be used again."]">@Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@(errForm != null && errForm.StartsWith("void:") ? errRowId : null)" />
+        <div class="modal-header"><h3 class="modal-title">@SR["Void the cheque"] <bdi dir="ltr" data-ic-title></bdi></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            @{ var eVoid = errForm != null && errForm.StartsWith("void:") ? err![2] : null; }
+            <label class="required fw-semibold fs-6 mb-2">@SR["Why is it voided?"]</label>
+            <input name="Reason" maxlength="400" class="form-control form-control-solid @(eVoid != null ? "is-invalid" : "")" style="unicode-bidi:plaintext;" placeholder="@SR["For example: written with a wrong amount, or lost"]" />
+            @if (eVoid != null) { <div class="invalid-feedback d-block">@eVoid</div> }
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-danger">@SR["Void the cheque"]</button></div>
+    </form>
+</div></div></div>
+}
+
+@if (canManage)
+{
+<div class="modal fade" id="mChequeSettings" tabindex="-1" data-reopen="@(errForm == "settings" ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form asp-action="ChequeSettingsSave" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save the cheque settings? New cheques are credited to the chosen account; cheques already written keep the account they were written with."]">@Html.AntiForgeryToken()
+        <div class="modal-header"><h3 class="modal-title">@SR["Cheque settings"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            <div class="mb-5"><label class="required fw-semibold fs-6 mb-2">@SR["Cheques-payable account (liability)"]</label>
+                <select name="issuedPayableAccountId" class="form-select form-select-solid @(eSetAcc != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mChequeSettings" data-placeholder="@SR["Pick an account"]">
+                    <option value=""></option>
+                    @foreach (var a in liabilities) { <option value="@a.Id" selected="@(setAcc == a.Id)">@Acc(a)</option> }
+                </select>
+                <div class="text-muted fs-8 mt-1">@SR["Often named «cheques payable» or «post-dated cheques payable»."]</div>
+                @if (eSetAcc != null) { <div class="invalid-feedback d-block">@eSetAcc</div> }</div>
+            <div><label class="required fw-semibold fs-6 mb-2">@SR["Days before the due date to raise the follow-up task"]</label>
+                <input name="reminderDays" type="number" step="1" value="@setDays" class="form-control form-control-solid w-150px @(eSetDays != null ? "is-invalid" : "")" dir="ltr" />
+                @if (eSetDays != null) { <div class="invalid-feedback d-block">@eSetDays</div> }</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Save"]</button></div>
+    </form>
+</div></div></div>
+}
+@section Scripts {
+<script>
+(function () {
+    function kind() { var c = document.querySelector('#mIssue input[name="PayeeKind"]:checked'); return c ? c.value : ''; }
+    function showKind() { document.querySelectorAll('#mIssue [data-ic-kind]').forEach(function (r) { r.classList.toggle('d-none', r.getAttribute('data-ic-kind') !== kind()); }); }
+    document.querySelectorAll('#mIssue input[name="PayeeKind"]').forEach(function (r) { r.addEventListener('change', showKind); });
+    showKind();
+    function open(id, sel, no) {
+        var m = document.getElementById(id); if (!m) return;
+        m.querySelector('input[name="Id"]').value = sel;
+        var t = m.querySelector('[data-ic-title]'); if (t) t.textContent = no || '';
+        new bootstrap.Modal(m).show();
+    }
+    document.querySelectorAll('[data-ic-clear]').forEach(function (b) { b.addEventListener('click', function () { open('mClear', b.getAttribute('data-ic-clear'), b.getAttribute('data-ic-no')); }); });
+    document.querySelectorAll('[data-ic-void]').forEach(function (b) { b.addEventListener('click', function () { open('mVoid', b.getAttribute('data-ic-void'), b.getAttribute('data-ic-no')); }); });
+    document.querySelectorAll('.modal[data-reopen="1"]').forEach(function (m) { new bootstrap.Modal(m).show(); });
+})();
+</script>
+}

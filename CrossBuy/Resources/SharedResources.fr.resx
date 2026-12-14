@@ -6385,4 +6385,307 @@
   <data name="The levy settings were saved" xml:space="preserve">
     <value>Les paramètres des contributions ont été enregistrés</value>
   </data>
+  <data name="Enter the cheque number" xml:space="preserve">
+    <value>Saisissez le numéro du chèque</value>
+  </data>
+  <data name="The cheque number is at most 40 characters" xml:space="preserve">
+    <value>Le numéro du chèque compte au plus 40 caractères</value>
+  </data>
+  <data name="Cheque {0} is already written on this bank account" xml:space="preserve">
+    <value>Le chèque {0} est déjà émis sur ce compte bancaire</value>
+  </data>
+  <data name="Pick the bank account the cheque is drawn on" xml:space="preserve">
+    <value>Choisissez le compte bancaire sur lequel le chèque est tiré</value>
+  </data>
+  <data name="The bank account was not found or is inactive" xml:space="preserve">
+    <value>Le compte bancaire est introuvable ou inactif</value>
+  </data>
+  <data name="Only a bank account in the company currency can be used for cheques for now" xml:space="preserve">
+    <value>Pour l'instant, seuls les comptes bancaires dans la devise de la société peuvent servir aux chèques</value>
+  </data>
+  <data name="Choose who the cheque is for" xml:space="preserve">
+    <value>Choisissez le bénéficiaire du chèque</value>
+  </data>
+  <data name="Pick the supplier" xml:space="preserve">
+    <value>Choisissez le fournisseur</value>
+  </data>
+  <data name="The supplier was not found" xml:space="preserve">
+    <value>Le fournisseur est introuvable</value>
+  </data>
+  <data name="Enter the payee's name" xml:space="preserve">
+    <value>Saisissez le nom du bénéficiaire</value>
+  </data>
+  <data name="Pick the account the cheque pays" xml:space="preserve">
+    <value>Choisissez le compte que le chèque règle</value>
+  </data>
+  <data name="The account must be an active posting account" xml:space="preserve">
+    <value>Le compte doit être un compte de saisie actif</value>
+  </data>
+  <data name="The cheque cannot pay the bank account or the cheques-payable account itself" xml:space="preserve">
+    <value>Le chèque ne peut pas régler le compte bancaire ni le compte des chèques à payer eux-mêmes</value>
+  </data>
+  <data name="The amount must be greater than zero" xml:space="preserve">
+    <value>Le montant doit être supérieur à zéro</value>
+  </data>
+  <data name="The date on the cheque is required" xml:space="preserve">
+    <value>La date du chèque est obligatoire</value>
+  </data>
+  <data name="The date on the cheque cannot be before the issue date" xml:space="preserve">
+    <value>La date du chèque ne peut pas précéder la date d'émission</value>
+  </data>
+  <data name="Choose the cheques-payable account in the cheque settings first" xml:space="preserve">
+    <value>Choisissez d'abord le compte des chèques à payer dans les paramètres des chèques</value>
+  </data>
+  <data name="The amount ({0}) is at or above the approval threshold: only the chief accountant can write this cheque" xml:space="preserve">
+    <value>Le montant ({0}) atteint ou dépasse le seuil d'approbation : seul le chef comptable peut émettre ce chèque</value>
+  </data>
+  <data name="Cheque not found" xml:space="preserve">
+    <value>Chèque introuvable</value>
+  </data>
+  <data name="Only an outstanding cheque can be cleared or voided" xml:space="preserve">
+    <value>Seul un chèque en circulation peut être encaissé ou annulé</value>
+  </data>
+  <data name="The clearing date is required" xml:space="preserve">
+    <value>La date d'encaissement est obligatoire</value>
+  </data>
+  <data name="The bank cannot pay a cheque before the date written on it ({0})" xml:space="preserve">
+    <value>La banque ne peut pas payer un chèque avant la date qui y figure ({0})</value>
+  </data>
+  <data name="Say why the cheque is voided" xml:space="preserve">
+    <value>Indiquez pourquoi le chèque est annulé</value>
+  </data>
+  <data name="Someone else changed this cheque a moment ago; reload and try again" xml:space="preserve">
+    <value>Quelqu'un d'autre vient de modifier ce chèque ; rechargez et réessayez</value>
+  </data>
+  <data name="The payment voucher could not be read back" xml:space="preserve">
+    <value>Le bon de paiement n'a pas pu être relu</value>
+  </data>
+  <data name="The cheques-payable account must be an active liability posting account" xml:space="preserve">
+    <value>Le compte des chèques à payer doit être un compte de passif actif et de saisie</value>
+  </data>
+  <data name="The reminder must be between 0 and {0} days" xml:space="preserve">
+    <value>Le rappel doit être compris entre 0 et {0} jours</value>
+  </data>
+  <data name="Cheques issued" xml:space="preserve">
+    <value>Chèques émis</value>
+  </data>
+  <data name="Cheques falling due" xml:space="preserve">
+    <value>Chèques arrivant à échéance</value>
+  </data>
+  <data name="Print the register" xml:space="preserve">
+    <value>Imprimer le registre</value>
+  </data>
+  <data name="Cheque settings" xml:space="preserve">
+    <value>Paramètres des chèques</value>
+  </data>
+  <data name="Write a cheque" xml:space="preserve">
+    <value>Émettre un chèque</value>
+  </data>
+  <data name="Cheques cannot be written yet" xml:space="preserve">
+    <value>Les chèques ne peuvent pas encore être émis</value>
+  </data>
+  <data name="Choose the cheques-payable account in the cheque settings first. A cheque is credited to it when written, and the bank account is credited only when the bank pays the cheque." xml:space="preserve">
+    <value>Choisissez d'abord le compte des chèques à payer dans les paramètres des chèques. Le chèque y est crédité à son émission, et le compte bancaire n'est crédité que lorsque la banque paie le chèque.</value>
+  </data>
+  <data name="How a cheque we write is recorded" xml:space="preserve">
+    <value>Comment un chèque émis est enregistré</value>
+  </data>
+  <data name="Writing a cheque settles the supplier (or the expense) on the day it is written, and the amount waits in the cheques-payable account. The bank's balance drops only on the day the bank pays the cheque, which cannot be before the date written on it. A cheque dated later than the day it was written is post-dated; on its date it moves to the due list by itself, and a follow-up task is raised a few days before. A cheque the bank has not paid can be voided: its entry is reversed, nothing is deleted." xml:space="preserve">
+    <value>L'émission d'un chèque règle le fournisseur (ou la dépense) le jour même, et le montant attend sur le compte des chèques à payer. Le solde bancaire ne baisse que le jour où la banque paie le chèque, jamais avant la date qui y figure. Un chèque daté après le jour de son émission est postdaté ; à sa date, il passe seul dans la liste des échéances, et une tâche de suivi est créée quelques jours avant. Un chèque que la banque n'a pas payé peut être annulé : son écriture est contrepassée, rien n'est supprimé.</value>
+  </data>
+  <data name="Outstanding cheques" xml:space="preserve">
+    <value>Chèques en circulation</value>
+  </data>
+  <data name="Post-dated, not due yet" xml:space="preserve">
+    <value>Postdatés, pas encore échus</value>
+  </data>
+  <data name="Due: the bank can pay them now" xml:space="preserve">
+    <value>Échus : la banque peut les payer maintenant</value>
+  </data>
+  <data name="Reminder before the due date" xml:space="preserve">
+    <value>Rappel avant l'échéance</value>
+  </data>
+  <data name="{0} days" xml:space="preserve">
+    <value>{0} jours</value>
+  </data>
+  <data name="Search by number, payee, bank or memo" xml:space="preserve">
+    <value>Rechercher par numéro, bénéficiaire, banque ou libellé</value>
+  </data>
+  <data name="All cheques" xml:space="preserve">
+    <value>Tous les chèques</value>
+  </data>
+  <data name="Due, not paid by the bank yet" xml:space="preserve">
+    <value>Échus, pas encore payés par la banque</value>
+  </data>
+  <data name="Paid by the bank" xml:space="preserve">
+    <value>Payé par la banque</value>
+  </data>
+  <data name="Voided" xml:space="preserve">
+    <value>Annulé</value>
+  </data>
+  <data name="{0} cheques" xml:space="preserve">
+    <value>{0} chèques</value>
+  </data>
+  <data name="Cheque no." xml:space="preserve">
+    <value>N° de chèque</value>
+  </data>
+  <data name="Payee" xml:space="preserve">
+    <value>Bénéficiaire</value>
+  </data>
+  <data name="Cheque date" xml:space="preserve">
+    <value>Date du chèque</value>
+  </data>
+  <data name="Entries" xml:space="preserve">
+    <value>Écritures</value>
+  </data>
+  <data name="No cheque yet" xml:space="preserve">
+    <value>Aucun chèque pour l'instant</value>
+  </data>
+  <data name="Supplier" xml:space="preserve">
+    <value>Fournisseur</value>
+  </data>
+  <data name="Post-dated" xml:space="preserve">
+    <value>Postdaté</value>
+  </data>
+  <data name="Not due yet" xml:space="preserve">
+    <value>Pas encore échu</value>
+  </data>
+  <data name="Print the cheque" xml:space="preserve">
+    <value>Imprimer le chèque</value>
+  </data>
+  <data name="Void" xml:space="preserve">
+    <value>Annuler</value>
+  </data>
+  <data name="Write this cheque? Its entry is posted now: the supplier (or the account it pays) is debited and the cheques-payable account credited. The bank account is credited only when the bank pays it." xml:space="preserve">
+    <value>Émettre ce chèque ? Son écriture est passée maintenant : le fournisseur (ou le compte qu'il règle) est débité et le compte des chèques à payer crédité. Le compte bancaire n'est crédité que lorsque la banque le paie.</value>
+  </data>
+  <data name="The cheque is for" xml:space="preserve">
+    <value>Le chèque est destiné à</value>
+  </data>
+  <data name="A supplier (settles open invoices)" xml:space="preserve">
+    <value>Un fournisseur (règle les factures ouvertes)</value>
+  </data>
+  <data name="Someone else (pays an account)" xml:space="preserve">
+    <value>Un autre bénéficiaire (règle un compte)</value>
+  </data>
+  <data name="A payment voucher is posted: it settles the supplier's oldest open invoices first." xml:space="preserve">
+    <value>Un bon de paiement est passé : il règle d'abord les factures ouvertes les plus anciennes du fournisseur.</value>
+  </data>
+  <data name="Account it pays" xml:space="preserve">
+    <value>Compte réglé</value>
+  </data>
+  <data name="Date written on the cheque" xml:space="preserve">
+    <value>Date inscrite sur le chèque</value>
+  </data>
+  <data name="A later date makes it post-dated." xml:space="preserve">
+    <value>Une date ultérieure le rend postdaté.</value>
+  </data>
+  <data name="Memo" xml:space="preserve">
+    <value>Libellé</value>
+  </data>
+  <data name="Write the cheque" xml:space="preserve">
+    <value>Émettre le chèque</value>
+  </data>
+  <data name="Record that the bank paid this cheque? An entry is posted: the cheques-payable account is debited and the bank account credited on the date you give." xml:space="preserve">
+    <value>Enregistrer que la banque a payé ce chèque ? Une écriture est passée à la date indiquée : le compte des chèques à payer est débité et le compte bancaire crédité.</value>
+  </data>
+  <data name="The bank paid the cheque" xml:space="preserve">
+    <value>La banque a payé le chèque</value>
+  </data>
+  <data name="Date the bank paid it" xml:space="preserve">
+    <value>Date du paiement par la banque</value>
+  </data>
+  <data name="Not before the date written on the cheque." xml:space="preserve">
+    <value>Pas avant la date inscrite sur le chèque.</value>
+  </data>
+  <data name="Post the bank's payment" xml:space="preserve">
+    <value>Passer le paiement de la banque</value>
+  </data>
+  <data name="Void this cheque? Its entry is reversed (a supplier's invoices it settled are open again). Nothing is deleted, and a voided cheque cannot be used again." xml:space="preserve">
+    <value>Annuler ce chèque ? Son écriture est contrepassée (les factures du fournisseur qu'il réglait sont rouvertes). Rien n'est supprimé, et un chèque annulé ne peut plus servir.</value>
+  </data>
+  <data name="Void the cheque" xml:space="preserve">
+    <value>Annuler le chèque</value>
+  </data>
+  <data name="Why is it voided?" xml:space="preserve">
+    <value>Pourquoi est-il annulé ?</value>
+  </data>
+  <data name="For example: written with a wrong amount, or lost" xml:space="preserve">
+    <value>Par exemple : émis avec un mauvais montant, ou perdu</value>
+  </data>
+  <data name="Save the cheque settings? New cheques are credited to the chosen account; cheques already written keep the account they were written with." xml:space="preserve">
+    <value>Enregistrer les paramètres des chèques ? Les nouveaux chèques sont crédités au compte choisi ; les chèques déjà émis gardent le compte avec lequel ils l'ont été.</value>
+  </data>
+  <data name="Cheques-payable account (liability)" xml:space="preserve">
+    <value>Compte des chèques à payer (passif)</value>
+  </data>
+  <data name="Often named «cheques payable» or «post-dated cheques payable»." xml:space="preserve">
+    <value>Souvent nommé « chèques à payer » ou « chèques postdatés à payer ».</value>
+  </data>
+  <data name="Days before the due date to raise the follow-up task" xml:space="preserve">
+    <value>Nombre de jours avant l'échéance pour créer la tâche de suivi</value>
+  </data>
+  <data name="Run the due-date follow-up now? Each open cheque due within the reminder days gets one task, due on its date; a cheque already tracked is skipped." xml:space="preserve">
+    <value>Lancer le suivi des échéances maintenant ? Chaque chèque ouvert échéant dans les jours de rappel reçoit une tâche, due à sa date ; un chèque déjà suivi est ignoré.</value>
+  </data>
+  <data name="Run the due-date follow-up now" xml:space="preserve">
+    <value>Lancer le suivi des échéances maintenant</value>
+  </data>
+  <data name="Every cheque not yet settled whose date falls within the period you choose, earliest first: the cheques we wrote (the bank will pay them, so the balance must cover them) and the customers' cheques we hold (deposit them on their date). A cheque moves here by itself as its date approaches; nobody has to move it." xml:space="preserve">
+    <value>Chaque chèque non encore réglé dont la date tombe dans la période choisie, le plus proche d'abord : les chèques que nous avons émis (la banque les paiera, le solde doit les couvrir) et les chèques clients que nous détenons (à déposer à leur date). Un chèque apparaît ici de lui-même à l'approche de sa date ; personne n'a à le déplacer.</value>
+  </data>
+  <data name="We will pay (cheques we wrote)" xml:space="preserve">
+    <value>Nous paierons (chèques émis)</value>
+  </data>
+  <data name="We will collect (customers' cheques)" xml:space="preserve">
+    <value>Nous encaisserons (chèques clients)</value>
+  </data>
+  <data name="Search by number, party or bank" xml:space="preserve">
+    <value>Rechercher par numéro, tiers ou banque</value>
+  </data>
+  <data name="Both kinds" xml:space="preserve">
+    <value>Les deux types</value>
+  </data>
+  <data name="Cheques we wrote" xml:space="preserve">
+    <value>Chèques émis</value>
+  </data>
+  <data name="Customers' cheques" xml:space="preserve">
+    <value>Chèques clients</value>
+  </data>
+  <data name="Due today or earlier" xml:space="preserve">
+    <value>Échus aujourd'hui ou avant</value>
+  </data>
+  <data name="Within {0} days" xml:space="preserve">
+    <value>Dans les {0} jours</value>
+  </data>
+  <data name="Party" xml:space="preserve">
+    <value>Tiers</value>
+  </data>
+  <data name="No cheque falls due in this period" xml:space="preserve">
+    <value>Aucun chèque n'arrive à échéance sur cette période</value>
+  </data>
+  <data name="{0} days overdue" xml:space="preserve">
+    <value>En retard de {0} jours</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Aujourd'hui</value>
+  </data>
+  <data name="We pay" xml:space="preserve">
+    <value>Nous payons</value>
+  </data>
+  <data name="We collect" xml:space="preserve">
+    <value>Nous encaissons</value>
+  </data>
+  <data name="The cheque was written and its entry posted" xml:space="preserve">
+    <value>Le chèque a été émis et son écriture passée</value>
+  </data>
+  <data name="The bank's payment of the cheque was posted" xml:space="preserve">
+    <value>Le paiement du chèque par la banque a été passé</value>
+  </data>
+  <data name="The cheque was voided and its entry reversed" xml:space="preserve">
+    <value>Le chèque a été annulé et son écriture contrepassée</value>
+  </data>
+  <data name="The cheque settings were saved" xml:space="preserve">
+    <value>Les paramètres des chèques ont été enregistrés</value>
+  </data>
 </root>

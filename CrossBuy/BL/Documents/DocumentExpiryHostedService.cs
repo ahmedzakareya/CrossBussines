@@ -117,6 +117,21 @@ namespace CrossBuy.BL.Documents
                             {
                                 _log.LogError(ex, "Bank letter expiry follow-up failed for company {CompanyId}", companyId);
                             }
+
+                            // Accounting Phase 1 item 10: every open cheque (ours and the customers') due within the
+                            // reminder days becomes one task, due on its date. Its own try, for the same reason as HR's.
+                            try
+                            {
+                                var cd = ActivatorUtilities.CreateInstance<CrossBuy.BL.ChequeDueFollowUp>(scope.ServiceProvider);
+                                var cdSummary = await cd.RunAsync(companyId, stoppingToken);
+                                if (cdSummary.TasksCreated > 0)
+                                    _log.LogInformation("Cheque due dates, company {CompanyId}: {Created} task(s) created of {Examined}",
+                                        companyId, cdSummary.TasksCreated, cdSummary.Examined);
+                            }
+                            catch (Exception ex) when (ex is not OperationCanceledException)
+                            {
+                                _log.LogError(ex, "Cheque due-date follow-up failed for company {CompanyId}", companyId);
+                            }
                         },
                         stoppingToken);
                 }

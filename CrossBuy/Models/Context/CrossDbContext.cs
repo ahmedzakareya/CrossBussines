@@ -950,6 +950,8 @@ namespace CrossBuy.Models.Context
         public DbSet<Accounting.KwLevySetting> KwLevySettings { get; set; }                // accounting_phase1_kw_levies.sql
         public DbSet<Accounting.KwLevyRule> KwLevyRules { get; set; }
         public DbSet<Accounting.KwLevyComputation> KwLevyComputations { get; set; }
+        public DbSet<Accounting.IssuedCheque> IssuedCheques { get; set; }                  // accounting_phase1_issued_cheques.sql
+        public DbSet<Accounting.ChequeSetting> ChequeSettings { get; set; }
         public DbSet<Accounting.NumberSequence> NumberSequences { get; set; }
         public DbSet<Accounting.CostCenter> CostCenters { get; set; }
         public DbSet<Accounting.Project> Projects { get; set; }

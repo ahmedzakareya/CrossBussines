@@ -342,6 +342,9 @@ namespace CrossBuy.Tests
 			Assert.Contains(def.Parameters, p => p.SystemSupplied);
 			// a Kuwaiti dinar figure prints with its three decimals (the platform default N2 printed 1,300.000 as 1,300.00)
 			Assert.All(def.Fields.Where(f => f.Type == ReportFieldType.Money), f => Assert.Equal("N3", f.Format));
+			// A4 portrait leaves about 186 mm. Wider, and the renderer shrinks every column until dates, statuses and entry
+			// numbers print cut off ("2027-04...", "Revers..."), which is what the first printed report showed.
+			Assert.InRange(KwLevyDatasets.Computations().Fields.Where(f => f.VisibleByDefault).Sum(f => f.WidthMm), 150, 192);
 			var src = Src("BL", "Reporting", "KwLevyDatasets.cs");
 			Assert.Contains("if (context.CompanyId <= 0) return builder.Build(totalRowCount: 0);", src);
 			Assert.Contains("c.CompanyID == co", src);
