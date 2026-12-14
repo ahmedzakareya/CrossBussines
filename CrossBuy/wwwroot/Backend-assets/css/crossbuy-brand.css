@@ -2007,3 +2007,32 @@
 .swal2-icon.swal2-success { border-color: rgba(58,87,149,.3) !important; color: #3A5795 !important; }
 .swal2-icon.swal2-success .swal2-success-ring { border-color: rgba(58,87,149,.3) !important; }
 .swal2-icon.swal2-success [class^=swal2-success-line] { background-color: #3A5795 !important; }
+
+/* ---- The page beside an open assistant panel (owner 2026-12-14) -------------------------------------
+   On a wide screen the open panel (_PageAi, 520px) narrows #kt_app_wrapper. Bootstrap columns read the
+   SCREEN width, so six stat tiles stayed in one row inside ~600px and their words broke letter by letter.
+   While the panel is open the main column becomes a size container, and the grid follows ITS width:
+   small tiles go to 3 a row, then 2; wide halves (5..9 of 12) stack. With the panel closed no container
+   exists, so none of this applies. */
+body:has(.cb-pai.offcanvas.show) .app-main { container: cb-main / inline-size; }
+@container cb-main (max-width: 1100px) {
+    .row > .col-xl-2, .row > .col-xl-3, .row > .col-xxl-2, .row > .col-xxl-3 { flex: 0 0 auto; width: 33.3333%; }
+}
+@container cb-main (max-width: 760px) {
+    .row > .col-xl-2, .row > .col-xl-3, .row > .col-xl-4, .row > .col-xxl-2, .row > .col-xxl-3, .row > .col-xxl-4,
+    .row > .col-lg-3, .row > .col-lg-4 { flex: 0 0 auto; width: 50%; }
+    .row > .col-xl-5, .row > .col-xl-6, .row > .col-xl-7, .row > .col-xl-8, .row > .col-xl-9,
+    .row > .col-lg-5, .row > .col-lg-6, .row > .col-lg-7, .row > .col-lg-8, .row > .col-lg-9 { flex: 0 0 auto; width: 100%; }
+    /* a word is never split: a tile too narrow for a word is a layout fault, not a reason to break it */
+    .card { word-break: normal; overflow-wrap: normal; }
+    /* a table keeps each cell on one line and scrolls sideways inside its .table-responsive: a name or a
+       plan number (TP-2026-0005) is never folded over several lines */
+    .table-responsive > .table > :is(thead, tbody, tfoot) > tr > :is(th, td) { white-space: nowrap; }
+}
+@container cb-main (max-width: 420px) {
+    .row > [class*="col-xl-"], .row > [class*="col-xxl-"], .row > [class*="col-lg-"] { width: 100%; }
+}
+
+/* The floating chat button (comm.css .cm-fab: 60px, 28px from the bottom) sits over the page. The content
+   keeps that much room at its end, so the last row of a table or a form can always be scrolled clear of it. */
+body:has(.cm-fab) .app-main .app-content { padding-bottom: 104px; }
