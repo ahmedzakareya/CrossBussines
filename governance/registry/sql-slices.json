@@ -595,9 +595,9 @@
       "slice": "tasks_hub_slice_012.sql",
       "tree": "CANONICAL",
       "owner": "Tasks",
-      "appliedStatus": "APPLIED to local CrossBuyDB2 on DESKTOP-K8SA5SV (lpc:.) 2026-12-14 behind the production guard; PARSEONLY clean (a known-bad file proven to fail the check); dry run on CrossBuyDev under a rolled-back transaction: duplicate ClientActionId refused 2601, an Outcome outside the CHECK refused 547, nothing left after rollback. NOT on live: waits for TARGET on the owner's word. sha256 d0cb4c344c528a3f7ae0a455056e83a318df438d5a78a444ebbcc29b1fb92bf0.",
+      "appliedStatus": "v2 (after TARGET's review 2026-12-14) APPLIED to local CrossBuyDB2 on DESKTOP-K8SA5SV (lpc:.) 2026-12-14 behind the production guard; it added DF_TaskSyncReceipts_CreatedAt to the v1 table there. PARSEONLY clean. Rolled-back dry runs on CrossBuyDev: fresh create verified; second run idempotent; a v1-shaped table without the default gets it; a disabled unique index refused with THROW 51012, @@TRANCOUNT 0, nothing left. v1 (d0cb4c34…, commit 8ebad3e0) checks: duplicate refused 2601, bad Outcome 547. NOT on live: TARGET queued it; live currently refuses DDL until the owner restarts it, then waits for the owner's word. sha256 78d777e2cd809831935d0034e89bc3d3357b27d304e427b5f730fb9f77c10c6f.",
       "gatesCorePath": "No",
-      "note": "Tasks hub §10.21 (offline phone): dbo.TaskSyncReceipts + UX_TaskSyncReceipts_Action (CompanyId, EmployeeId, ClientActionId). One table, one unique index, additive and idempotent; no data written."
+      "note": "Tasks hub §10.21 (offline phone): dbo.TaskSyncReceipts + DF_TaskSyncReceipts_CreatedAt + CK_TaskSyncReceipts_Outcome + UX_TaskSyncReceipts_Action (CompanyId, EmployeeId, ClientActionId). One XACT_ABORT transaction that reads its objects back and THROWS 51012 if any is missing/untrusted/disabled. No foreign keys by design (append-only receipts must outlive task deletes). Additive and idempotent; no data written."
     }
   ]
 }

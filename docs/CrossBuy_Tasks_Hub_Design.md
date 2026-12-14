@@ -1126,8 +1126,10 @@ The owner approved the prototype pages `tasks-offline`, `task-offline` and `task
 - **No second set of rules.** Every action asks `ITasksAccessService` the web's question: Complete, Edit, or Edit plus Create. The work is done by the web's services: TaskService, TaskRelationsService, TimesheetService (new `AddTimedAsync` and `StopAtAsync`) and the communication platform's comments. Being offline is not a way around a permission or a company.
 - At most 50 actions per batch.
 
-**SQL:** `deploy/sql/tasks_hub_slice_012.sql`, sha256 `d0cb4c344c528a3f7ae0a455056e83a318df438d5a78a444ebbcc29b1fb92bf0`.
-- Checked first: PARSEONLY passed, and a rolled-back dry run on CrossBuyDev showed a duplicate refused (2601), an invalid Outcome refused (547), and nothing left behind.
+**SQL:** `deploy/sql/tasks_hub_slice_012.sql`, sha256 `78d777e2cd809831935d0034e89bc3d3357b27d304e427b5f730fb9f77c10c6f` (v2, after TARGET's review).
+- **One transaction that checks itself.** The unique index IS the done-once guarantee, so the table never exists without it. Table, CreatedAt default, Outcome CHECK and index are made under XACT_ABORT in one transaction. The script then reads them back and refuses (THROW 51012, nothing committed) if any is missing, not unique, untrusted or disabled.
+- **No foreign keys, by design.** A receipt is an append-only record of what a phone sent. It must outlive the task it names, because tasks can be deleted, and a lost receipt would let a late resend run twice. CompanyId and EmployeeId come from the signed-in context, never from the request.
+- Checked: PARSEONLY passed. Rolled-back dry runs on CrossBuyDev covered a fresh create, a second run (no change), a v1 table without the default (the default is added) and a disabled index (refused, nothing left). The v1 checks also passed: duplicate 2601, invalid Outcome 547.
 - Applied to local CrossBuyDB2 on DESKTOP-K8SA5SV. Live waits for TARGET and the owner's word.
 
 **Tests:** `TasksHubOfflineSyncTests` (8):
