@@ -6277,8 +6277,8 @@
   <data name="Less: losses brought forward" xml:space="preserve">
     <value>Moins : pertes reportées</value>
   </data>
-  <data name="Less: other deductions entered" xml:space="preserve">
-    <value>Moins : autres déductions saisies</value>
+  <data name="Less: deductions entered" xml:space="preserve">
+    <value>Moins : déductions saisies</value>
   </data>
   <data name="Base (not below zero)" xml:space="preserve">
     <value>Assiette (jamais négative)</value>

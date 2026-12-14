@@ -255,9 +255,12 @@ namespace CrossBuy.Tests
 		public void Every_save_asks_first_and_never_through_the_browser()
 		{
 			var settings = Src("Views", "Accounting", "KwLevySettings.cshtml");
-			Assert.Matches(@"<form asp-action=""KwLevySettingsSave"" method=""post"" data-cb-confirm", settings);
+			// novalidate: the browser's own min/max bubble would block the form before the themed confirm, and the
+			// refusal must come back in red under its field (the first run of this screen was stopped by max="100")
+			Assert.Matches(@"<form asp-action=""KwLevySettingsSave"" method=""post"" novalidate data-cb-confirm", settings);
 			var page = Src("Views", "Accounting", "KwLevies.cshtml");
 			Assert.Matches(@"<form asp-action=""KwLevyReverse"" method=""post""[^>]*data-cb-confirm", page);
+			Assert.Contains("<form asp-action=\"KwLevyPreview\" method=\"post\" id=\"kwForm\" novalidate>", page);
 			Assert.Matches(@"formaction=""@Url.Action\(""KwLevyPost""\)""[^>]*data-cb-confirm", page);
 			foreach (var s in new[] { settings, page })
 			{
@@ -337,6 +340,8 @@ namespace CrossBuy.Tests
 			var def = KwLevyDatasets.Computations();
 			Assert.Equal(AccountingReportPermissions.View, def.RequiredPermissionKey);
 			Assert.Contains(def.Parameters, p => p.SystemSupplied);
+			// a Kuwaiti dinar figure prints with its three decimals (the platform default N2 printed 1,300.000 as 1,300.00)
+			Assert.All(def.Fields.Where(f => f.Type == ReportFieldType.Money), f => Assert.Equal("N3", f.Format));
 			var src = Src("BL", "Reporting", "KwLevyDatasets.cs");
 			Assert.Contains("if (context.CompanyId <= 0) return builder.Build(totalRowCount: 0);", src);
 			Assert.Contains("c.CompanyID == co", src);

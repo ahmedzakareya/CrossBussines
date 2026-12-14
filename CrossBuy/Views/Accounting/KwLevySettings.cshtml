@@ -55,7 +55,7 @@
             </div>
         }
 
-        <form asp-action="KwLevySettingsSave" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save the levy settings? Computations already made keep the figures they were made with."]">
+        <form asp-action="KwLevySettingsSave" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save the levy settings? Computations already made keep the figures they were made with."]">
             @foreach (var e in formErrs) { <div class="text-danger fs-7 fw-semibold mb-4">@e</div> }
 
             <div class="card mb-5">

@@ -8114,7 +8114,7 @@
     <value>اخصم الخسائر المرحّلة من الوعاء</value>
   </data>
   <data name="Due: months after year end" xml:space="preserve">
-    <value>الاستحقاق: عدد الأشهر بعد نهاية السنة</value>
+    <value>عدد أشهر الاستحقاق بعد السنة</value>
   </data>
   <data name="Due: day of that month" xml:space="preserve">
     <value>الاستحقاق: اليوم من ذلك الشهر</value>
@@ -8170,8 +8170,8 @@
   <data name="Less: losses brought forward" xml:space="preserve">
     <value>ناقص: الخسائر المرحّلة</value>
   </data>
-  <data name="Less: other deductions entered" xml:space="preserve">
-    <value>ناقص: الخصومات الأخرى المُدخلة</value>
+  <data name="Less: deductions entered" xml:space="preserve">
+    <value>ناقص: الخصومات المُدخلة</value>
   </data>
   <data name="Base (not below zero)" xml:space="preserve">
     <value>الوعاء (لا يقل عن صفر)</value>

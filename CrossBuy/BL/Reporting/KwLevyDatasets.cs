@@ -12,6 +12,10 @@ namespace CrossBuy.BL.Reporting
 	{
 		public const string Code = "Accounting.KwLevies";
 
+		// The levies exist only for Kuwaiti companies, and the Kuwaiti dinar has three decimals: the platform's default
+		// money format (N2) would print 1,300.000 as 1,300.00 and 0.501 as 0.50, which is not what was posted.
+		public const string KwdFormat = "N3";
+
 		public static ReportDatasetDefinition Computations() => new()
 		{
 			DatasetCode = Code,
@@ -28,14 +32,14 @@ namespace CrossBuy.BL.Reporting
 			{
 				new ReportDatasetField { Key = "Levy", TitleAr = "الرسم", TitleEn = "Levy", WidthMm = 40, Groupable = true },
 				new ReportDatasetField { Key = "YearName", TitleAr = "السنة المالية", TitleEn = "Fiscal year", WidthMm = 26, Groupable = true },
-				new ReportDatasetField { Key = "Profit", TitleAr = "الربح قبل الرسوم", TitleEn = "Profit before levies", Type = ReportFieldType.Money, Align = ReportAlign.End, WidthMm = 30 },
-				new ReportDatasetField { Key = "Deductions", TitleAr = "الخصومات", TitleEn = "Deductions", Type = ReportFieldType.Money, Align = ReportAlign.End, WidthMm = 28 },
-				new ReportDatasetField { Key = "Base", TitleAr = "الوعاء", TitleEn = "Base", Type = ReportFieldType.Money, Align = ReportAlign.End, WidthMm = 28 },
-				new ReportDatasetField { Key = "RatePct", TitleAr = "النسبة ٪", TitleEn = "Rate %", Type = ReportFieldType.Decimal, Align = ReportAlign.End, WidthMm = 16 },
-				new ReportDatasetField { Key = "Credits", TitleAr = "المقاصة", TitleEn = "Credits", Type = ReportFieldType.Money, Align = ReportAlign.End, WidthMm = 24, VisibleByDefault = false },
+				new ReportDatasetField { Key = "Profit", TitleAr = "الربح قبل الرسوم", TitleEn = "Profit before levies", Type = ReportFieldType.Money, Format = KwdFormat, Align = ReportAlign.End, WidthMm = 30 },
+				new ReportDatasetField { Key = "Deductions", TitleAr = "الخصومات", TitleEn = "Deductions", Type = ReportFieldType.Money, Format = KwdFormat, Align = ReportAlign.End, WidthMm = 28 },
+				new ReportDatasetField { Key = "Base", TitleAr = "الوعاء", TitleEn = "Base", Type = ReportFieldType.Money, Format = KwdFormat, Align = ReportAlign.End, WidthMm = 28 },
+				new ReportDatasetField { Key = "RatePct", TitleAr = "النسبة ٪", TitleEn = "Rate %", Type = ReportFieldType.Decimal, Format = "0.####", Align = ReportAlign.End, WidthMm = 16 },
+				new ReportDatasetField { Key = "Credits", TitleAr = "المقاصة", TitleEn = "Credits", Type = ReportFieldType.Money, Format = KwdFormat, Align = ReportAlign.End, WidthMm = 24, VisibleByDefault = false },
 				new ReportDatasetField
 				{
-					Key = "Amount", TitleAr = "المبلغ", TitleEn = "Amount", Type = ReportFieldType.Money, Align = ReportAlign.End, WidthMm = 28,
+					Key = "Amount", TitleAr = "المبلغ", TitleEn = "Amount", Type = ReportFieldType.Money, Format = KwdFormat, Align = ReportAlign.End, WidthMm = 28,
 					SupportedAggregates = new[] { ReportAggregate.Sum },
 				},
 				new ReportDatasetField { Key = "DueDate", TitleAr = "تاريخ الاستحقاق", TitleEn = "Due date", Type = ReportFieldType.Date, Format = "yyyy-MM-dd", WidthMm = 24 },

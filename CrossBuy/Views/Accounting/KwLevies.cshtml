@@ -57,7 +57,7 @@
                 else
                 {
                     @if (RefusalAt(null) is string top) { <div class="text-danger fs-7 fw-semibold mb-4">@top</div> }
-                    <form asp-action="KwLevyPreview" method="post" id="kwForm">
+                    <form asp-action="KwLevyPreview" method="post" id="kwForm" novalidate>
                         <div class="row g-5">
                             <div class="col-md-4">
                                 <label class="form-label fw-semibold required">@SR["Levy"]</label>
@@ -125,7 +125,7 @@
                         <tr><td class="text-gray-800">@SR["Profit of the year before the levies (from the ledger)"]</td><td class="text-end fw-bold"><bdi dir="ltr">@N(w.Profit)</bdi></td></tr>
                         @if (pr.DeductStatutoryReserve) { <tr><td class="text-gray-700 ps-8">@SR["Less: statutory reserve transfer"]</td><td class="text-end"><bdi dir="ltr">(@N(w.Reserve))</bdi></td></tr> }
                         @if (pr.OffsetLossesBroughtForward) { <tr><td class="text-gray-700 ps-8">@SR["Less: losses brought forward"]</td><td class="text-end"><bdi dir="ltr">(@N(w.Losses))</bdi></td></tr> }
-                        <tr><td class="text-gray-700 ps-8">@SR["Less: other deductions entered"]</td><td class="text-end"><bdi dir="ltr">(@N(w.Deductions - w.Reserve - w.Losses))</bdi></td></tr>
+                        <tr><td class="text-gray-700 ps-8">@SR["Less: deductions entered"]</td><td class="text-end"><bdi dir="ltr">(@N(w.Deductions - w.Reserve - w.Losses))</bdi></td></tr>
                         <tr style="border-top:1px solid #0E4A9E;"><td class="fw-bold">@SR["Base (not below zero)"]</td><td class="text-end fw-bold"><bdi dir="ltr">@N(w.Base)</bdi></td></tr>
                         <tr><td class="text-gray-700">@SR["Times the rate"]</td><td class="text-end"><bdi dir="ltr">@w.RatePct.ToString("0.####", inv)%</bdi></td></tr>
                         <tr><td class="text-gray-700">@SR["Levy before credits"]</td><td class="text-end"><bdi dir="ltr">@N(w.Gross)</bdi></td></tr>

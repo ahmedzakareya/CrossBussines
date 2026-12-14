@@ -5126,8 +5126,8 @@
   <data name="Less: losses brought forward" xml:space="preserve">
     <value>Less: losses brought forward</value>
   </data>
-  <data name="Less: other deductions entered" xml:space="preserve">
-    <value>Less: other deductions entered</value>
+  <data name="Less: deductions entered" xml:space="preserve">
+    <value>Less: deductions entered</value>
   </data>
   <data name="Base (not below zero)" xml:space="preserve">
     <value>Base (not below zero)</value>
