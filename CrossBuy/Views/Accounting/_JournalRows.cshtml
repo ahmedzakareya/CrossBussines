@@ -15,7 +15,7 @@
     // of it, plus the fiscal period, on the way in. The button never decides anything.
     bool CanChange(JournalListItem e) => e.Status == "Draft" && e.JournalType == "Manual"
         && string.IsNullOrWhiteSpace(e.SourceType) && e.SourceId == null;
-    string TypeText(string? t) => (t ?? "") switch { "Manual" => SR["Manual"].Value, "Auto" => SR["Auto"].Value, "Recurring" => SR["Recurring"].Value, "Reversing" => SR["Reversing"].Value, "Opening" => SR["Opening"].Value, "Closing" => SR["Closing"].Value, _ => t ?? "—" };
+    string TypeText(string? t) => JournalTypeText.Key(t) is string k ? SR[k].Value : (t ?? "—");
 }
 @foreach (var e in Model)
 {

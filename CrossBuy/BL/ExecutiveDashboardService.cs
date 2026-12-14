@@ -46,8 +46,8 @@ namespace CrossBuy.BL
 		// liquidity / efficiency ratios
 		public decimal QuickRatio { get; set; }
 		public decimal CurrentRatio { get; set; }
-		public decimal Dso { get; set; }   // days sales outstanding (run-rate)
-		public decimal Dpo { get; set; }   // days payables outstanding (run-rate)
+		public decimal? Dso { get; set; }  // days sales outstanding (run-rate); null = not meaningful, shown «—»
+		public decimal? Dpo { get; set; }  // days payables outstanding (run-rate); null = not meaningful, shown «—»
 		// operations
 		public int Headcount { get; set; }
 		public int OpenLeads { get; set; }
@@ -136,10 +136,20 @@ namespace CrossBuy.BL
 			d.QuickRatio = Ratio(d.Cash + d.Receivables, d.Payables);
 			d.CurrentRatio = Ratio(d.Cash + d.Receivables + d.InventoryValue, d.Payables);
 			var daysElapsed = Math.Max(1, (today - new DateTime(d.Year, 1, 1)).Days + 1);
-			d.Dso = d.Revenue <= 0 ? 0 : R(d.Receivables / (d.Revenue / daysElapsed));
-			d.Dpo = d.Expense <= 0 ? 0 : R(d.Payables / (d.Expense / daysElapsed));
+			d.Dso = DaysOutstanding(d.Receivables, d.Revenue, daysElapsed);
+			d.Dpo = DaysOutstanding(d.Payables, d.Expense, daysElapsed);
 
 			return d;
+		}
+
+		/// Days a balance represents at the year's daily run-rate: balance ÷ (flow ÷ days). Null when it means
+		/// nothing — no flow yet, or a balance on the wrong side (customers in credit, suppliers in debit), which
+		/// printed «-50» days before; the screen shows «—». A huge figure from a tiny flow is returned as it is and
+		/// the screen caps the display at «> 365»: a year's worth is already the whole story.
+		public static decimal? DaysOutstanding(decimal balance, decimal flow, int days)
+		{
+			if (balance <= 0 || flow <= 0 || days <= 0) return null;
+			return Math.Round(balance / (flow / days), 0, MidpointRounding.AwayFromZero);
 		}
 	}
 }

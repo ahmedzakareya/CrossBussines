@@ -394,7 +394,7 @@
                         {
                             <span class="badge fw-bold fs-8 me-2" style="background:#FFE7E7;color:#B32D2D;">@Localizer["This entry is not balanced"]</span>
                         }
-                        <span class="badge fw-bold fs-8 me-2" style="background:#f2f4f7;color:#475467;">@j.JournalType</span>
+                        <span class="badge fw-bold fs-8 me-2" style="background:#f2f4f7;color:#475467;">@(JournalTypeText.Key(j.JournalType) is string jk ? SR[jk].Value : j.JournalType)</span>
                         <span class="badge fw-bold fs-8" style="background:#f2f4f7;color:#475467;">@j.Status</span>
                     </div>
                 </div>

@@ -7,9 +7,11 @@
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var monthsAr = new[] { "", "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" };
     var monthsEn = new[] { "", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
-    string Money(decimal v) => v.ToString(Fmt.N);
-    string Ratio(decimal v) => v.ToString("0.00");
-    string Pct(decimal v) => v.ToString("0.0") + "%";
+    string Money(decimal v) => Fmt.Money(v);
+    string Ratio(decimal v) => MoneyFormat.Signed(v, "0.00", 2);
+    string Pct(decimal v) => MoneyFormat.Signed(v, "0.0", 1, "%");
+    // DSO/DPO: «—» when the figure means nothing (null), «> 365» past a year (a tiny flow makes it explode).
+    string Days(decimal? v) => v is not decimal d ? "—" : d > 365 ? "\u2066> 365\u2069" : d.ToString("0");
     var stageMap = new Dictionary<string, string> {
         ["Prospecting"] = Localizer["Prospecting"].Value, ["Qualification"] = Localizer["Qualification"].Value,
         ["Proposal"] = Localizer["Proposal"].Value, ["Negotiation"] = Localizer["Negotiation"].Value,
@@ -116,9 +118,9 @@
                             <div class="separator separator-dashed border-white opacity-10 my-1"></div>
                             <div class="d-flex flex-stack text-white opacity-75 py-2"><span class="fw-semibold fs-7">@Localizer["Quick ratio"]</span><span class="fw-bold fs-7">@Ratio(Model.QuickRatio)</span></div>
                             <div class="separator separator-dashed border-white opacity-10 my-1"></div>
-                            <div class="d-flex flex-stack text-white opacity-75 py-2"><span class="fw-semibold fs-7">@Localizer["DSO (days)"]</span><span class="fw-bold fs-7">@Model.Dso.ToString("0")</span></div>
+                            <div class="d-flex flex-stack text-white opacity-75 py-2"><span class="fw-semibold fs-7">@Localizer["DSO (days)"]</span><span class="fw-bold fs-7">@Days(Model.Dso)</span></div>
                             <div class="separator separator-dashed border-white opacity-10 my-1"></div>
-                            <div class="d-flex flex-stack text-white py-2"><span class="fw-bold fs-7">@Localizer["DPO (days)"]</span><span class="fw-bold fs-7">@Model.Dpo.ToString("0")</span></div>
+                            <div class="d-flex flex-stack text-white py-2"><span class="fw-bold fs-7">@Localizer["DPO (days)"]</span><span class="fw-bold fs-7">@Days(Model.Dpo)</span></div>
                         </div>
                     </div>
                 </div>
@@ -259,7 +261,7 @@
         (function () {
             var isAr = @(isAr ? "true" : "false");
             if (!window.ApexCharts) return;
-            var egp = function (v) { return v.toLocaleString() + ' ' + '@Localizer["EGP"]'; };
+            var money = function (v) { return Number(v).toLocaleString('en-US', { minimumFractionDigits: @Fmt.Decimals, maximumFractionDigits: @Fmt.Decimals }); };
 
             var months = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Months.Select(m => (isAr ? monthsAr : monthsEn)[m.Month] + " " + m.Year)));
             var revenue = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Months.Select(m => m.Revenue)));
@@ -278,7 +280,7 @@
                     fill: { type: 'gradient', gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.05, stops: [0, 90, 100] } },
                     dataLabels: { enabled: false }, legend: { show: false },
                     grid: { borderColor: '#E4E6EF', strokeDashArray: 4 },
-                    tooltip: { y: { formatter: fmt || egp } }
+                    tooltip: { y: { formatter: fmt || money } }
                 });
             }
             function relayout(ids) { ids.forEach(function (id) { var t = document.getElementById(id); if (t) t.addEventListener('shown.bs.tab', function () { window.dispatchEvent(new Event('resize')); }); }); }
@@ -294,7 +296,9 @@
                 var total = data.reduce(function (a, b) { return a + (b || 0); }, 0) || 1;
                 var run = 0;
                 var cum = data.map(function (v) { run += (v || 0); return Math.round(run / total * 1000) / 10; });
-                return new ApexCharts(document.querySelector(el), {
+                // drawn left-to-right: inside the Arabic page the mirrored % axis landed on the bars and clipped «100%»
+                var host = document.querySelector(el); if (host) host.setAttribute('dir', 'ltr');
+                return new ApexCharts(host, {
                     chart: { height: 300, type: 'line', fontFamily: 'inherit', toolbar: { show: false }, animations: { enabled: false } },
                     series: [
                         { name: valueName, type: 'column', data: data },

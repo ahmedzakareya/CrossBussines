@@ -7,7 +7,8 @@
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var monthsAr = new[] { "", "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" };
     var monthsEn = new[] { "", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
-    string Money(decimal v) => v.ToString(Fmt.N);
+    string Money(decimal v) => Fmt.Money(v);
+    string TypeText(string? t) => JournalTypeText.Key(t) is string k ? SR[k].Value : (t ?? "—");
     string StatusBadge(string s) => s switch { "Posted" => "primary", "Reversed" => "dark", _ => "secondary" };
     var vatPayable = Model.VatNetDue >= 0;
     var depPct = Model.AssetCost > 0 ? (int)Math.Min(100, Math.Round(Model.AssetAccumDep / Model.AssetCost * 100)) : 0;
@@ -175,7 +176,7 @@
                                             </td>
                                             <td class="text-muted fw-semibold">@e.Date.ToString("yyyy/MM/dd")</td>
                                             <td class="text-end fw-bold text-gray-800">@Money(e.Amount)</td>
-                                            <td class="text-center"><span class="badge badge-light-@bc">@e.JournalType</span></td>
+                                            <td class="text-center"><span class="badge badge-light-@bc">@TypeText(e.JournalType)</span></td>
                                         </tr>
                                     }
                                 </tbody>
@@ -217,7 +218,6 @@
                                     }
                                 }
                             </div>
-                            <div id="acc_exp_chart" style="height:90px"></div>
                         </div>
                     </div>
                 </div>
@@ -317,6 +317,7 @@
             var expense = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Months.Select(m => m.Expense)));
             var netTrend = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.Months.Select(m => m.Revenue - m.Expense)));
             if (!window.ApexCharts) return;
+            var money = function (v) { return Number(v).toLocaleString('en-US', { minimumFractionDigits: @Fmt.Decimals, maximumFractionDigits: @Fmt.Decimals }); };
 
             new ApexCharts(document.querySelector('#acc_trend_chart'), {
                 chart: { type: 'area', height: 330, fontFamily: 'inherit', toolbar: { show: false } },
@@ -331,7 +332,7 @@
                 fill: { type: 'gradient', gradient: { opacityFrom: 0.4, opacityTo: 0.05 } },
                 dataLabels: { enabled: false }, legend: { show: false },
                 grid: { borderColor: '#E4E6EF', strokeDashArray: 4 },
-                tooltip: { y: { formatter: function (v) { return v.toLocaleString() + ' @Localizer["EGP"]'; } } }
+                tooltip: { y: { formatter: money } }
             }).render();
 
             // mini net-trend chart on the blue financial-position card
@@ -341,21 +342,9 @@
                 colors: ['#FFFFFF'],
                 stroke: { curve: 'smooth', width: 2 },
                 fill: { type: 'gradient', gradient: { opacityFrom: 0.35, opacityTo: 0 } },
-                tooltip: { theme: 'dark', y: { formatter: function (v) { return v.toLocaleString() + ' @Localizer["EGP"]'; } } }
+                tooltip: { theme: 'dark', y: { formatter: money } }
             }).render();
 
-            var expLabels = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopExpenses.Select(e => isAr ? e.NameAr : DisplayName.Or(e.NameEn, e.NameAr))));
-            var expData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.TopExpenses.Select(e => e.Amount)));
-            if (expData.length) {
-                new ApexCharts(document.querySelector('#acc_exp_chart'), {
-                    chart: { type: 'bar', height: 90, sparkline: { enabled: true } },
-                    series: [{ name: '@Localizer["Expense"]', data: expData }],
-                    colors: ['#145DBF'],
-                    plotOptions: { bar: { borderRadius: 4, columnWidth: '45%' } },
-                    xaxis: { categories: expLabels },
-                    tooltip: { y: { formatter: function (v) { return v.toLocaleString() + ' @Localizer["EGP"]'; } } }
-                }).render();
-            }
         })();
     </script>
 }
