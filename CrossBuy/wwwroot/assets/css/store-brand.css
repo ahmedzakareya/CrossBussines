@@ -192,3 +192,15 @@ textarea:focus { border: 1px solid #C9D3EA; }
 .cb-store-hero p { color: rgba(255,255,255,.85); font-size: 17px; margin: 0; }
 .cb-store-lang { font-size: 14px; font-weight: 600; color: #3A5795; white-space: nowrap; }
 @media (max-width: 767px) { .cb-store-hero { padding: 32px 24px; } .cb-store-hero h1 { font-size: 28px; } }
+
+/* Category cards: the template's pastel backgrounds were green (bg-9/11/15) and yellow/peach
+   (bg-10/13); all seven become brand-blue tints. */
+.bg-9, .bg-12, .bg-15 { background-color: #EEF2FA !important; }
+.bg-10, .bg-13 { background-color: #F4F6FB !important; }
+.bg-11, .bg-14 { background-color: #E6ECF7 !important; }
+/* Category page header: the template's mint leaf illustration becomes a plain brand tint. */
+.archive-header { background: #EEF2FA; }
+/* Card footer: price and "View product" share one row when there is room, else the button drops below. */
+.product-cart-wrap .product-card-bottom { flex-wrap: wrap; gap: 8px; }
+.product-cart-wrap .product-card-bottom .add-cart .add { white-space: nowrap; }
+.product-cart-wrap .product-price span { white-space: nowrap; }
