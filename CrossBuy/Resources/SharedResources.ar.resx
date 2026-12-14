@@ -181,7 +181,7 @@
     <value>اسم الفرع - باللغة الإنجليزية</value>
   </data>
   <data name="Cancel" xml:space="preserve">
-    <value>إلغــــــــــــــــــاء</value>
+    <value>إلغاء</value>
   </data>
   <data name="CarryOverLimit" xml:space="preserve">
     <value>اقصي عد ايام يمكن ترحيلها</value>
@@ -256,7 +256,7 @@
     <value>عدد ايام الاجازه السنوية</value>
   </data>
   <data name="Error" xml:space="preserve">
-    <value>خطـــــأ</value>
+    <value>خطأ</value>
   </data>
   <data name="Exempt" xml:space="preserve">
     <value>معفى</value>
@@ -322,7 +322,7 @@
     <value>قائمة الأفرع</value>
   </data>
   <data name="Loading" xml:space="preserve">
-    <value>تحمــــــــــــيل ........</value>
+    <value>جارٍ التحميل…</value>
   </data>
   <data name="Login" xml:space="preserve">
     <value>تسجيل دخول</value>
@@ -361,7 +361,7 @@
     <value>اسم الجهة  الأساسية - اللغة الانجليزية</value>
   </data>
   <data name="New" xml:space="preserve">
-    <value>جــديـــــد</value>
+    <value>جديد</value>
   </data>
   <data name="No" xml:space="preserve">
     <value>لا </value>
@@ -373,7 +373,7 @@
     <value>فترة الإخطار المطلوبة</value>
   </data>
   <data name="Ok" xml:space="preserve">
-    <value>حســـــــنا</value>
+    <value>حسنًا</value>
   </data>
   <data name="OtherAllowances" xml:space="preserve">
     <value>بدلات اخري</value>
@@ -424,7 +424,7 @@
     <value>مطلوب </value>
   </data>
   <data name="Save" xml:space="preserve">
-    <value>حفـــــظ</value>
+    <value>حفظ</value>
   </data>
   <data name="SaveFailed" xml:space="preserve">
     <value>حدث خطأ لم يتم حفظ البيانات !</value>
