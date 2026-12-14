@@ -395,6 +395,15 @@ namespace CrossBuy.BL
 
 		// ------------------------------------------------------------------ reads
 
+		/// One letter, only within the company: the gate every detail read goes through.
+		internal IQueryable<BankInstrument> Letter(int companyId, int id) =>
+			_db.BankInstruments.AsNoTracking().Where(x => x.ID == id && x.CompanyID == companyId);
+
+		/// A letter's history, company-safe ON ITS OWN: BankInstrumentEvents carries no CompanyID, so the company is
+		/// checked through the parent inside this query, not by whatever ran before it.
+		internal IQueryable<BankInstrumentEvent> EventsOf(int companyId, int id) =>
+			_db.BankInstrumentEvents.AsNoTracking().Where(e => e.InstrumentId == id && _db.BankInstruments.Any(x => x.ID == e.InstrumentId && x.CompanyID == companyId));
+
 		private IQueryable<BankInstrumentRow> Rows(int companyId) =>
 			from x in _db.BankInstruments.AsNoTracking()
 			where x.CompanyID == companyId
@@ -439,14 +448,12 @@ namespace CrossBuy.BL
 		{
 			var row = await Rows(companyId).FirstOrDefaultAsync(x => x.Id == id);
 			if (row == null) return null;
-			// Company-filtered on its own as well: correct even if the gate above is ever moved (TARGET, 2026-12-14).
-			var ins = await _db.BankInstruments.AsNoTracking().FirstAsync(x => x.ID == id && x.CompanyID == companyId);
+			var ins = await Letter(companyId, id).FirstAsync();
 			var bank = await _db.BankAccounts.AsNoTracking().Where(b => b.ID == ins.BankAccountId)
 				.Select(b => new { b.AccountNumber, Gl = _db.Accounts.Where(a => a.ID == b.GlAccountId).Select(a => a.Code).FirstOrDefault() }).FirstAsync();
 			var margin = ins.MarginAccountId == null ? null : await _db.Accounts.AsNoTracking().Where(a => a.ID == ins.MarginAccountId)
 				.Select(a => new { a.Code, a.Name, a.NameEn }).FirstOrDefaultAsync();
-			var events = await (from e in _db.BankInstrumentEvents.AsNoTracking()
-								where e.InstrumentId == id
+			var events = await (from e in EventsOf(companyId, id)
 								orderby e.EventDate descending, e.ID descending
 								select new BankInstrumentEventRow
 								{

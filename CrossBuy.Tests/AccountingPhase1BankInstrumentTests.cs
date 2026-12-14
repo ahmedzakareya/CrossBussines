@@ -117,29 +117,33 @@ namespace CrossBuy.Tests
 			Assert.Contains("BankInstrumentEvents", sql);   // the fees, summed in SQL
 		}
 
-		// Tenancy (TARGET, 2026-12-14): BankInstrumentEvents carries no CompanyID, so a letter's history is company-safe
-		// only through its parent. The gate is Rows(companyId): its SQL must filter the company, GetAsync must go through
-		// it and return before any event is read, and the re-read of the letter must filter the company on its own.
-		// A real wrong-company call needs a database, which is not opened here (owner policy); each assertion below fails
-		// if its leg of the gate is removed.
+		// Tenancy. BankInstrumentEvents carries no CompanyID (finding: TARGET, 2026-12-14), so each detail read must filter
+		// the company itself. Every leg compiles the REAL query with the SQL Server provider and asserts the company
+		// predicate in the SQL, so it fails on the behaviour, whatever the code is spelled like. A call against
+		// rows is not made: in-memory SQLite is also a database, and the owner's rule forbids creating one ("لا تقم باي
+		// قاعدة بيانات جديدة ابدا", given in answer to exactly that question).
 		[Fact]
-		public void A_letters_history_is_read_only_after_its_company_gate()
-		{
-			using var db = new CrossBuy.Models.Context.CrossDbContext(new DbContextOptionsBuilder<CrossBuy.Models.Context.CrossDbContext>()
-				.UseSqlServer("Server=none.invalid;Database=none;Integrated Security=true").Options);
-			var svc = new BankInstrumentService(db, null!);
-			var m = typeof(BankInstrumentService).GetMethod("Rows", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
-			var sql = ((IQueryable<BankInstrumentRow>)m.Invoke(svc, new object[] { 7 })!).Where(x => x.Id == 1).ToQueryString();
-			Assert.Matches(@"WHERE \[b\]\.\[CompanyID\] = @", sql);
+		public void The_list_query_keeps_to_the_company()
+			=> Assert.Matches(@"WHERE \[b\]\.\[CompanyID\] = @", Query<BankInstrumentRow>("Rows", 7).Where(x => x.Id == 1).ToQueryString());
 
-			var s = Src("BL", "BankInstrumentService.cs");
-			var a = s.IndexOf("public async Task<BankInstrumentDetail?> GetAsync(int companyId, int id)", StringComparison.Ordinal);
-			var body = s.Substring(a, s.IndexOf("return new BankInstrumentDetail", a, StringComparison.Ordinal) - a);
-			var gate = body.IndexOf("await Rows(companyId).FirstOrDefaultAsync(x => x.Id == id);", StringComparison.Ordinal);
-			var stop = body.IndexOf("if (row == null) return null;", StringComparison.Ordinal);
-			var events = body.IndexOf("_db.BankInstrumentEvents", StringComparison.Ordinal);
-			Assert.True(gate >= 0 && stop > gate && events > stop);
-			Assert.Contains("FirstAsync(x => x.ID == id && x.CompanyID == companyId)", body);
+		[Fact]
+		public void The_letter_itself_is_read_only_within_the_company()
+			=> Assert.Matches(@"\[CompanyID\] = @", Query<BankInstrument>("Letter", 7, 1).ToQueryString());
+
+		[Fact]
+		public void A_letters_history_is_read_only_through_a_parent_of_the_company()
+		{
+			var sql = Query<BankInstrumentEvent>("EventsOf", 7, 1).ToQueryString();
+			Assert.Contains("EXISTS", sql);
+			Assert.Matches(@"\[CompanyID\] = @", sql);
+		}
+
+		private static IQueryable<T> Query<T>(string method, params object[] args)
+		{
+			var db = new CrossBuy.Models.Context.CrossDbContext(new DbContextOptionsBuilder<CrossBuy.Models.Context.CrossDbContext>()
+				.UseSqlServer("Server=none.invalid;Database=none;Integrated Security=true").Options);
+			var m = typeof(BankInstrumentService).GetMethod(method, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+			return (IQueryable<T>)m.Invoke(new BankInstrumentService(db, null!), args)!;
 		}
 
 		// --- expiry follow-up
