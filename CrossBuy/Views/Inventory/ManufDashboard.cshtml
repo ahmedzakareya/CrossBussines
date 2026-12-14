@@ -2,16 +2,18 @@
 @model ManufDashboardDto
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@inject CrossBuy.BL.MoneyFormat Fmt
 @{
     Layout = "~/Views/Shared/_LayoutManufacturing.cshtml";
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var monthsAr = new[] { "", "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" };
     var monthsEn = new[] { "", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
-    string Money(decimal v) => v.ToString("N2");
-    // brand-safe status palette: green = done/active-ok, amber-caution = in-progress, red = cancelled, gray = draft
+    await Fmt.LoadAsync();   // the company currency's decimals (3 for KWD), not a fixed 2
+    string Money(decimal v) => v.ToString(Fmt.N);
+    // brand-safe status palette: blue = done, light brand blue = in progress, red = cancelled, gray = draft
     string stStyle(string s) => s switch {
         "Completed" => "background:#E7F0FF;color:#0E4A9E;",
-        "Released" or "InProgress" => "background:#fef3e2;color:#b96a00;",
+        "Released" or "InProgress" => "background:#EEF2FA;color:#3A5795;",
         "Cancelled" => "background:#fdeaea;color:#d92d20;",
         _ => "background:#f2f4f7;color:#475467;" };
     string stName(string s) => s switch {
@@ -94,7 +96,7 @@
                     var stats = new (string label, string value, string icon, string bg, string fg, string href)[] {
                         (Localizer["Work orders"].Value, Model.TotalWos.ToString(), "ki-gear", "#E7F0FF", "#0E4A9E", Url.Action("WorkOrders","Inventory")),
                         (Localizer["Draft"].Value, Model.Draft.ToString(), "ki-document", "#f2f4f7", "#475467", Url.Action("WorkOrders","Inventory")),
-                        (Localizer["Active orders"].Value, Model.Active.ToString(), "ki-time", "#fef3e2", "#b96a00", Url.Action("WorkOrders","Inventory")),
+                        (Localizer["Active orders"].Value, Model.Active.ToString(), "ki-time", "#EEF2FA", "#3A5795", Url.Action("WorkOrders","Inventory")),
                         (Localizer["Completed"].Value, Model.Completed.ToString(), "ki-check-circle", "#E7F0FF", "#0E4A9E", Url.Action("WorkOrders","Inventory")),
                         (Localizer["Open WIP"].Value, Money(Model.OpenWip), "ki-abstract-26", "#E7F0FF", "#0E4A9E", Url.Action("WorkOrders","Inventory")),
                         (Localizer["Cancelled"].Value, Model.Cancelled.ToString(), "ki-cross-circle", Model.Cancelled>0?"#fdeaea":"#f2f4f7", Model.Cancelled>0?"#d92d20":"#475467", Url.Action("WorkOrders","Inventory")),
@@ -167,7 +169,7 @@
                                 <div id="manuf_cost_chart" style="height:220px"></div>
                                 <div class="mt-4">
                                     <div class="d-flex flex-stack mb-2"><span class="d-flex align-items-center text-gray-700 fw-semibold"><span class="bullet bullet-dot me-2" style="background:#145DBF;width:9px;height:9px;"></span>@Localizer["Material"]</span><span class="fw-bold text-gray-900">@Money(Model.TotMaterial)</span></div>
-                                    <div class="d-flex flex-stack mb-2"><span class="d-flex align-items-center text-gray-700 fw-semibold"><span class="bullet bullet-dot me-2" style="background:#b96a00;width:9px;height:9px;"></span>@Localizer["Labor"]</span><span class="fw-bold text-gray-900">@Money(Model.TotLabor)</span></div>
+                                    <div class="d-flex flex-stack mb-2"><span class="d-flex align-items-center text-gray-700 fw-semibold"><span class="bullet bullet-dot me-2" style="background:#3A5795;width:9px;height:9px;"></span>@Localizer["Labor"]</span><span class="fw-bold text-gray-900">@Money(Model.TotLabor)</span></div>
                                     <div class="d-flex flex-stack"><span class="d-flex align-items-center text-gray-700 fw-semibold"><span class="bullet bullet-dot me-2" style="background:#5B8CFF;width:9px;height:9px;"></span>@Localizer["Overhead"]</span><span class="fw-bold text-gray-900">@Money(Model.TotOverhead)</span></div>
                                 </div>
                             }
@@ -263,7 +265,7 @@
             chart: { type: 'donut', height: 220, fontFamily: 'inherit' },
             series: costData,
             labels: ['@Localizer["Material"]', '@Localizer["Labor"]', '@Localizer["Overhead"]'],
-            colors: ['#145DBF', '#b96a00', '#5B8CFF'],
+            colors: ['#145DBF', '#3A5795', '#5B8CFF'],
             legend: { show: false },
             dataLabels: { enabled: true, formatter: function (v) { return Math.round(v) + '%'; } },
             plotOptions: { pie: { donut: { size: '62%' } } },
