@@ -1679,6 +1679,19 @@ var app = builder.Build();
         keysDir, keyCount, app.Environment.ContentRootPath, string.Join(',', app.Urls.Count == 0 ? new[] { "(from launchSettings/ASPNETCORE_URLS)" } : app.Urls.ToArray()));
 }
 
+// AI SKILLS ARE READ AT STARTUP, AND A REFUSED ONE IS AN ERROR IN THE LOG. The catalogue used to be read
+// lazily, so a skill the loader refused was logged only when someone first asked the assistant — and from
+// 2026-12-13 every accounting skill was silently refused for a day. Each refusal is also logged on its own
+// (file + reason) by AiSkillCatalog; AiSkillsTests.Every_shipped_skill_loads… fails on any of them.
+{
+    var aiSkills = app.Services.GetRequiredService<CrossBuy.BL.Platform.Ai.IAiSkills>();
+    if (aiSkills.Rejected.Count > 0)
+        app.Logger.LogError("[AI-SKILLS] {Refused} skill(s) refused at startup and never offered ({Loaded} loaded): {List}",
+            aiSkills.Rejected.Count, aiSkills.Skills.Count, string.Join(" | ", aiSkills.Rejected.Select(r => r.Folder + ": " + r.Reason)));
+    else
+        app.Logger.LogInformation("[AI-SKILLS] {Loaded} skills loaded, none refused.", aiSkills.Skills.Count);
+}
+
 app.UseSwagger();
 app.UseSwaggerUI(c =>
 {

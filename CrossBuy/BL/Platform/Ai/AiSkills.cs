@@ -60,7 +60,7 @@ namespace CrossBuy.BL.Platform.Ai
 		string Folder);
 
 	/// <summary>A folder that did not load, and the reason in words a person can act on.</summary>
-	public sealed record AiSkillRejection(string Folder, string Source, string Reason);
+	public sealed record AiSkillRejection(string Folder, string Source, string Reason, string? File = null);
 
 	public interface IAiSkills
 	{
@@ -319,30 +319,30 @@ namespace CrossBuy.BL.Platform.Ai
 							var file = Path.Combine(dir, AiSkillFile.FileName);
 							if (!File.Exists(file))
 							{
-								rejected.Add(new(folder, r.Source, $"The folder has no {AiSkillFile.FileName}."));
+								rejected.Add(new(folder, r.Source, $"The folder has no {AiSkillFile.FileName}.", file));
 								continue;
 							}
 							var files = Directory.GetFiles(dir, "*", SearchOption.AllDirectories)
 								.Select(p => Path.GetRelativePath(dir, p)).ToList();
 							var (skill, reason) = AiSkillFile.Parse(folder, File.ReadAllText(file), files, r.Source);
-							if (skill == null) { rejected.Add(new(folder, r.Source, reason!)); continue; }
+							if (skill == null) { rejected.Add(new(folder, r.Source, reason!, file)); continue; }
 							if (!names.Add(skill.Name))
 							{
 								rejected.Add(new(folder, r.Source,
-									$"A skill named “{skill.Name}” is already loaded from an earlier folder; an installed skill may add, never replace."));
+									$"A skill named “{skill.Name}” is already loaded from an earlier folder; an installed skill may add, never replace.", file));
 								continue;
 							}
 							skills.Add(skill);
 						}
 						catch (Exception ex)
 						{
-							rejected.Add(new(folder, r.Source, "The folder could not be read: " + ex.Message));
+							rejected.Add(new(folder, r.Source, "The folder could not be read: " + ex.Message, Path.Combine(dir, AiSkillFile.FileName)));
 						}
 					}
 				}
 
 				foreach (var x in rejected)
-					_log?.LogWarning("Skill {Folder} ({Source}) was not loaded: {Reason}", x.Folder, x.Source, x.Reason);
+					_log?.LogWarning("[AI-SKILLS] Skill {File} ({Source}) was REFUSED and will never be offered: {Reason}", x.File ?? x.Folder, x.Source, x.Reason);
 
 				_skills = skills;
 				_rejected = rejected;
