@@ -30,20 +30,20 @@ namespace CrossBuy.BL.Reporting
 			RowCapPolicy = ReportRowCapPolicy.TruncateAndDeclare,
 			Fields = new[]
 			{
-				new ReportDatasetField { Key = "Levy", TitleAr = "الرسم", TitleEn = "Levy", WidthMm = 24, Groupable = true },
-				new ReportDatasetField { Key = "YearName", TitleAr = "السنة المالية", TitleEn = "Fiscal year", WidthMm = 13, Groupable = true },
+				new ReportDatasetField { Key = "Levy", TitleAr = "الرسم", TitleEn = "Levy", WidthMm = 22, Groupable = true },
+				new ReportDatasetField { Key = "YearName", TitleAr = "السنة المالية", TitleEn = "Fiscal year", WidthMm = 12, Groupable = true },
 				new ReportDatasetField { Key = "Profit", TitleAr = "الربح قبل الرسوم", TitleEn = "Profit before levies", Type = ReportFieldType.Money, Format = KwdFormat, Align = ReportAlign.End, WidthMm = 21 },
-				new ReportDatasetField { Key = "Deductions", TitleAr = "الخصومات", TitleEn = "Deductions", Type = ReportFieldType.Money, Format = KwdFormat, Align = ReportAlign.End, WidthMm = 20 },
+				new ReportDatasetField { Key = "Deductions", TitleAr = "الخصومات", TitleEn = "Deductions", Type = ReportFieldType.Money, Format = KwdFormat, Align = ReportAlign.End, WidthMm = 20, VisibleByDefault = false },
 				new ReportDatasetField { Key = "Base", TitleAr = "الوعاء", TitleEn = "Base", Type = ReportFieldType.Money, Format = KwdFormat, Align = ReportAlign.End, WidthMm = 21 },
 				new ReportDatasetField { Key = "RatePct", TitleAr = "النسبة ٪", TitleEn = "Rate %", Type = ReportFieldType.Decimal, Format = "0.####", Align = ReportAlign.End, WidthMm = 9 },
 				new ReportDatasetField { Key = "Credits", TitleAr = "المقاصة", TitleEn = "Credits", Type = ReportFieldType.Money, Format = KwdFormat, Align = ReportAlign.End, WidthMm = 24, VisibleByDefault = false },
 				new ReportDatasetField
 				{
-					Key = "Amount", TitleAr = "المبلغ", TitleEn = "Amount", Type = ReportFieldType.Money, Format = KwdFormat, Align = ReportAlign.End, WidthMm = 20,
+					Key = "Amount", TitleAr = "المبلغ", TitleEn = "Amount", Type = ReportFieldType.Money, Format = KwdFormat, Align = ReportAlign.End, WidthMm = 21,
 					SupportedAggregates = new[] { ReportAggregate.Sum },
 				},
-				new ReportDatasetField { Key = "DueDate", TitleAr = "تاريخ الاستحقاق", TitleEn = "Due date", Type = ReportFieldType.Date, Format = "yyyy-MM-dd", WidthMm = 19 },
-				new ReportDatasetField { Key = "Status", TitleAr = "الحالة", TitleEn = "Status", WidthMm = 17 },
+				new ReportDatasetField { Key = "DueDate", TitleAr = "تاريخ الاستحقاق", TitleEn = "Due date", Type = ReportFieldType.Date, Format = "yyyy-MM-dd", WidthMm = 21 },
+				new ReportDatasetField { Key = "Status", TitleAr = "الحالة", TitleEn = "Status", WidthMm = 19 },
 				new ReportDatasetField { Key = "EntryNo", TitleAr = "رقم القيد", TitleEn = "Entry no.", WidthMm = 26 },
 			},
 			Parameters = new[]

@@ -60,8 +60,10 @@ CREATE TABLE dbo.IssuedCheques (
   CONSTRAINT CK_IssuedCheques_Cleared CHECK (([Status] = N'Cleared' AND [ClearingEntryId] IS NOT NULL AND [ClearedDate] IS NOT NULL)
                                           OR ([Status] <> N'Cleared' AND [ClearingEntryId] IS NULL AND [ClearedDate] IS NULL)),
   CONSTRAINT CK_IssuedCheques_Voided CHECK (([Status] = N'Voided' AND [VoidedAt] IS NOT NULL AND [VoidReason] IS NOT NULL)
-                                         OR ([Status] <> N'Voided' AND [VoidedAt] IS NULL AND [VoidReason] IS NULL)),
-  CONSTRAINT CK_IssuedCheques_ClearAfterDue CHECK ([ClearedDate] IS NULL OR [ClearedDate] >= [DueDate])
+                                         OR ([Status] <> N'Voided' AND [VoidedAt] IS NULL AND [VoidReason] IS NULL))
+  -- deliberately NO "cleared on or after the cheque date" rule: a cheque is payable when presented (the Geneva rule
+  -- Kuwait follows), so a bank may pay a post-dated cheque early; the register records what the bank did, and the
+  -- service asks for the reason and writes it into the clearing entry
 );
 -- one live cheque per number per bank account; a voided cheque keeps its number in the register
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_IssuedCheques_No' AND object_id = OBJECT_ID('dbo.IssuedCheques'))
@@ -116,7 +118,7 @@ WHERE NOT EXISTS (SELECT 1 FROM sys.foreign_keys f
                     AND (SELECT COUNT(*) FROM sys.foreign_key_columns z WHERE z.constraint_object_id = f.object_id) = 1);
 INSERT @miss (n) SELECT k.n
 FROM (VALUES (N'CK_IssuedCheques_Amount'),(N'CK_IssuedCheques_Status'),(N'CK_IssuedCheques_Dates'),(N'CK_IssuedCheques_Payee'),(N'CK_IssuedCheques_Cleared'),
-             (N'CK_IssuedCheques_Voided'),(N'CK_IssuedCheques_ClearAfterDue'),(N'CK_ChequeSettings_Reminder')) k(n)
+             (N'CK_IssuedCheques_Voided'),(N'CK_ChequeSettings_Reminder')) k(n)
 WHERE NOT EXISTS (SELECT 1 FROM sys.check_constraints x WHERE x.name = k.n AND x.is_not_trusted = 0 AND x.is_disabled = 0 AND x.parent_object_id IN (OBJECT_ID(N'dbo.IssuedCheques'), OBJECT_ID(N'dbo.ChequeSettings')));
 INSERT @miss (n) SELECT k.n
 FROM (VALUES (N'dbo.IssuedCheques',N'PK_IssuedCheques',1,0),(N'dbo.IssuedCheques',N'UX_IssuedCheques_No',1,1),(N'dbo.IssuedCheques',N'UX_IssuedCheques_Payment',1,1),

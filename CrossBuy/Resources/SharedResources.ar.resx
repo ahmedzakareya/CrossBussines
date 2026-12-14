@@ -8341,9 +8341,6 @@
   <data name="The clearing date is required" xml:space="preserve">
     <value>تاريخ الصرف مطلوب</value>
   </data>
-  <data name="The bank cannot pay a cheque before the date written on it ({0})" xml:space="preserve">
-    <value>لا يصرف البنك الشيك قبل التاريخ المكتوب عليه ({0})</value>
-  </data>
   <data name="Say why the cheque is voided" xml:space="preserve">
     <value>اذكر سبب إلغاء الشيك</value>
   </data>
@@ -8488,9 +8485,6 @@
   <data name="Date the bank paid it" xml:space="preserve">
     <value>تاريخ صرف البنك له</value>
   </data>
-  <data name="Not before the date written on the cheque." xml:space="preserve">
-    <value>لا يسبق التاريخ المكتوب على الشيك.</value>
-  </data>
   <data name="Post the bank's payment" xml:space="preserve">
     <value>رحّل صرف البنك</value>
   </data>
@@ -8577,5 +8571,17 @@
   </data>
   <data name="The cheque settings were saved" xml:space="preserve">
     <value>حُفظت إعدادات الشيكات</value>
+  </data>
+  <data name="The bank paid it before the date written on it ({0}). Write why, for example: the payee presented it early" xml:space="preserve">
+    <value>صرف البنك الشيك قبل التاريخ المكتوب عليه ({0}). اكتب السبب، مثل: قدّمه المستفيد مبكرًا</value>
+  </data>
+  <data name="A cheque is payable when it is presented, so the bank may pay it before the date written on it." xml:space="preserve">
+    <value>الشيك مستحق الوفاء عند تقديمه، فقد يصرفه البنك قبل التاريخ المكتوب عليه.</value>
+  </data>
+  <data name="If it was paid before its date, why?" xml:space="preserve">
+    <value>إن صُرف قبل تاريخه، فما السبب؟</value>
+  </data>
+  <data name="For example: the payee presented it early" xml:space="preserve">
+    <value>مثلًا: قدّمه المستفيد مبكرًا</value>
   </data>
 </root>

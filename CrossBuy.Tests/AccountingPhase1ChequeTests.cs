@@ -114,16 +114,23 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
-		public void The_bank_cannot_pay_a_cheque_before_the_date_written_on_it()
+		public void A_cheque_paid_before_its_date_is_recorded_with_its_reason_never_refused()
 		{
+			// a cheque is payable when presented: an early payment is what the bank did, so the register must accept it
 			var due = Today.AddDays(10);
 			Assert.Equal("date", IssuedChequeService.CheckClear(null, due)!.Field);
 			var early = IssuedChequeService.CheckClear(due.AddDays(-1), due)!;
-			Assert.Equal("date", early.Field);
-			Assert.Equal(IssuedChequeService.MsgClearBeforeDue, early.Message);
+			Assert.Equal("reason", early.Field);
+			Assert.Equal(IssuedChequeService.MsgEarlyReason, early.Message);
 			Assert.Equal("2026-12-24", early.Args.Single());
+			Assert.Null(IssuedChequeService.CheckClear(due.AddDays(-1), due, "presented early by the payee"));
 			Assert.Null(IssuedChequeService.CheckClear(due, due));
 			Assert.Null(IssuedChequeService.CheckClear(due.AddDays(3), due));
+			// the reason reaches the clearing entry, and nothing in the schema refuses the early date
+			var svc = Src("BL", "IssuedChequeService.cs");
+			Assert.Contains("CheckClear(f.Date, c.DueDate, f.Reason)", svc);
+			Assert.Contains("{c.PayeeName}{early}", svc);
+			Assert.DoesNotContain("ClearAfterDue", Src("deploy", "sql", "accounting_phase1_issued_cheques.sql"));
 		}
 
 		[Theory]
@@ -212,7 +219,7 @@ namespace CrossBuy.Tests
 			Assert.Contains("SET LOCK_TIMEOUT 60000;", slice);
 			Assert.Contains("THROW 51763", slice);
 			Assert.Contains("WHERE [Status] <> N'Voided'", slice);           // a voided cheque frees its number
-			Assert.Contains("CONSTRAINT CK_IssuedCheques_ClearAfterDue CHECK ([ClearedDate] IS NULL OR [ClearedDate] >= [DueDate])", slice);
+			Assert.DoesNotContain("ClearAfterDue", slice);                  // a cheque is payable when presented: an early clearing is legal
 			Assert.DoesNotContain("DROP ", slice);
 			using var db = NoDb();
 			Assert.Equal("IssuedCheques", db.Model.FindEntityType(typeof(IssuedCheque))!.GetTableName());
@@ -360,7 +367,12 @@ namespace CrossBuy.Tests
 			Assert.Equal("1,300.501", 1300.501m.ToString(money.Format, System.Globalization.CultureInfo.InvariantCulture));
 			// A4 portrait leaves about 186 mm. Wider, and the renderer shrinks every column until dates, statuses and entry
 			// numbers print cut off ("2027-04...", "Revers..."), which is what the first printed report showed.
-			Assert.InRange(IssuedChequeDatasets.Register().Fields.Where(f => f.VisibleByDefault).Sum(f => f.WidthMm), 150, 192);
+			// Report Studio's automatic layout takes at most 9 columns and scales them into 182 mm (A4, 14 mm margins):
+			// wider than that and every column shrinks, so a date or a status loses its end to an ellipsis
+			var shown = IssuedChequeDatasets.Register().Fields.Where(f => f.VisibleByDefault).ToList();
+			Assert.InRange(shown.Count, 1, 9);
+			Assert.InRange(shown.Sum(f => f.WidthMm), 150, 182);
+			Assert.All(shown.Where(f => f.Type == ReportFieldType.Date), f => Assert.True(f.WidthMm >= 21, f.Key));
 			var src = Src("BL", "Reporting", "IssuedChequeDatasets.cs");
 			Assert.Contains("if (context.CompanyId <= 0) return builder.Build(totalRowCount: 0);", src);
 			Assert.Contains("c.CompanyID == co", src);

@@ -11,7 +11,7 @@ namespace CrossBuy.BL
 	//   ISSUE  — to a supplier: a payment voucher through PayableService.CreatePaymentAsync (unchanged; it settles the
 	//            oldest open invoices), whose credit account is the company's cheques-payable account, not the bank.
 	//            To anyone else: Dr the account the cheque pays / Cr cheques payable.
-	//   CLEAR  — the bank paid it: Dr cheques payable / Cr the bank's GL account. Not before the date on the cheque.
+	//   CLEAR  — the bank paid it: Dr cheques payable / Cr the bank's GL account. A cheque is payable when presented, so an early date is accepted with its reason.
 	//   VOID   — cancelled before the bank paid it: the issue entry is reversed through JournalEntryService.ReverseAsync,
 	//            after the journal rule (AccountingApproval.DecideForEntryAsync: a material entry needs another chief
 	//            accountant). A supplier payment is marked Reversed and its allocations get equal and opposite rows.
@@ -120,7 +120,9 @@ namespace CrossBuy.BL
 		public const string MsgNotFound = "Cheque not found";
 		public const string MsgNotOutstanding = "Only an outstanding cheque can be cleared or voided";
 		public const string MsgClearDate = "The clearing date is required";
-		public const string MsgClearBeforeDue = "The bank cannot pay a cheque before the date written on it ({0})";
+		// A cheque is payable when it is presented (the Geneva rule Kuwait follows): a post-dated cheque can be paid before
+		// its date. That is recorded as it happened, with the reason, never refused (the register must match the bank).
+		public const string MsgEarlyReason = "The bank paid it before the date written on it ({0}). Write why, for example: the payee presented it early";
 		public const string MsgVoidReason = "Say why the cheque is voided";
 		public const string MsgAlreadyChanged = "Someone else changed this cheque a moment ago; reload and try again";
 		public const string MsgPaymentReadBack = "The payment voucher could not be read back";
@@ -168,10 +170,11 @@ namespace CrossBuy.BL
 			return null;
 		}
 
-		public static IssuedChequeRefusal? CheckClear(DateTime? date, DateTime dueDate)
+		public static IssuedChequeRefusal? CheckClear(DateTime? date, DateTime dueDate, string? reason = null)
 		{
 			if (date == null) return new("date", MsgClearDate);
-			if (date.Value.Date < dueDate.Date) return new("date", MsgClearBeforeDue, dueDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
+			if (date.Value.Date < dueDate.Date && string.IsNullOrWhiteSpace(reason))
+				return new("reason", MsgEarlyReason, dueDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
 			return null;
 		}
 
@@ -407,8 +410,16 @@ namespace CrossBuy.BL
 			var c = await _db.IssuedCheques.AsNoTracking().FirstOrDefaultAsync(x => x.ID == f.Id && x.CompanyID == companyId, ct);
 			if (c == null) return new(null, MsgNotFound);
 			if (c.Status != IssuedChequeStatuses.Outstanding) return new(null, MsgNotOutstanding);
-			var r = CheckClear(f.Date, c.DueDate);
+			var r = CheckClear(f.Date, c.DueDate, f.Reason);
 			if (r != null) return r;
+			// paid before its date: the reason is written into the clearing entry, so the ledger says what happened and why
+			string early = "", earlyEn = "";
+			if (f.Date!.Value.Date < c.DueDate.Date)
+			{
+				var why = f.Reason!.Trim(); if (why.Length > 200) why = why[..200];
+				var due = c.DueDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+				early = $" — قبل تاريخه {due}: {why}"; earlyEn = $" — before its date {due}: {why}";
+			}
 			var bankGl = await _db.BankAccounts.AsNoTracking().Where(b => b.ID == c.BankAccountId && b.CompanyID == companyId).Select(b => (int?)b.GlAccountId).FirstOrDefaultAsync(ct);
 			if (bankGl == null) return new(null, MsgBankNotFound);
 
@@ -417,7 +428,7 @@ namespace CrossBuy.BL
 			{
 				CompanyID = companyId, EntryDate = f.Date!.Value.Date, JournalType = "Auto", SourceType = SourceClear, SourceId = c.ID,
 				CurrencyId = await _currency.GetFunctionalCurrencyIdAsync(companyId, null),
-				Description = $"صرف البنك للشيك {c.ChequeNo} — {c.PayeeName}", DescriptionEn = $"Cheque {c.ChequeNo} paid by the bank — {c.PayeeName}",
+				Description = $"صرف البنك للشيك {c.ChequeNo} — {c.PayeeName}{early}", DescriptionEn = $"Cheque {c.ChequeNo} paid by the bank — {c.PayeeName}{earlyEn}",
 				Lines = new()
 				{
 					new JournalLineInput { AccountId = c.PayableAccountId, Debit = c.Amount, Description = $"شيك {c.ChequeNo}", DescriptionEn = $"Cheque {c.ChequeNo}" },

@@ -344,7 +344,12 @@ namespace CrossBuy.Tests
 			Assert.All(def.Fields.Where(f => f.Type == ReportFieldType.Money), f => Assert.Equal("N3", f.Format));
 			// A4 portrait leaves about 186 mm. Wider, and the renderer shrinks every column until dates, statuses and entry
 			// numbers print cut off ("2027-04...", "Revers..."), which is what the first printed report showed.
-			Assert.InRange(KwLevyDatasets.Computations().Fields.Where(f => f.VisibleByDefault).Sum(f => f.WidthMm), 150, 192);
+			// Report Studio's automatic layout takes at most 9 columns and scales them into 182 mm (A4, 14 mm margins):
+			// wider than that and every column shrinks, so a date or a status loses its end to an ellipsis
+			var shown = KwLevyDatasets.Computations().Fields.Where(f => f.VisibleByDefault).ToList();
+			Assert.InRange(shown.Count, 1, 9);
+			Assert.InRange(shown.Sum(f => f.WidthMm), 150, 182);
+			Assert.All(shown.Where(f => f.Type == ReportFieldType.Date), f => Assert.True(f.WidthMm >= 21, f.Key));
 			var src = Src("BL", "Reporting", "KwLevyDatasets.cs");
 			Assert.Contains("if (context.CompanyId <= 0) return builder.Build(totalRowCount: 0);", src);
 			Assert.Contains("c.CompanyID == co", src);

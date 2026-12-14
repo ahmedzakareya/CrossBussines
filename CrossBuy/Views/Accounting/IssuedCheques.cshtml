@@ -230,11 +230,14 @@
         <input type="hidden" name="Id" value="@(errForm != null && errForm.StartsWith("clear:") ? errRowId : null)" />
         <div class="modal-header"><h3 class="modal-title">@SR["The bank paid the cheque"] <bdi dir="ltr" data-ic-title></bdi></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
         <div class="modal-body">
-            @{ var eClearDate = errForm != null && errForm.StartsWith("clear:") ? err![2] : null; }
+            @{ var isClearErr = errForm != null && errForm.StartsWith("clear:"); var eClearReason = isClearErr && err![1] == "reason" ? err[2] : null; var eClearDate = isClearErr && eClearReason == null ? err![2] : null; }
             <label class="required fw-semibold fs-6 mb-2">@SR["Date the bank paid it"]</label>
             <input name="Date" type="date" value="@today.ToString("yyyy-MM-dd", inv)" class="form-control form-control-solid @(eClearDate != null ? "is-invalid" : "")" />
             @if (eClearDate != null) { <div class="invalid-feedback d-block">@eClearDate</div> }
-            <div class="text-muted fs-8 mt-1">@SR["Not before the date written on the cheque."]</div>
+            <div class="text-muted fs-8 mt-1">@SR["A cheque is payable when it is presented, so the bank may pay it before the date written on it."]</div>
+            <label class="fw-semibold fs-6 mb-2 mt-5">@SR["If it was paid before its date, why?"]</label>
+            <input name="Reason" maxlength="200" class="form-control form-control-solid @(eClearReason != null ? "is-invalid" : "")" style="unicode-bidi:plaintext;" placeholder="@SR["For example: the payee presented it early"]" />
+            @if (eClearReason != null) { <div class="invalid-feedback d-block">@eClearReason</div> }
         </div>
         <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Post the bank's payment"]</button></div>
     </form>
