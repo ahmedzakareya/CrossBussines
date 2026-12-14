@@ -6,6 +6,9 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Dental lab cases"].Value;
+    // The lab's own assistant: what is owed to the labs and not billed, fits at risk, and billing a case.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.DentalLabPage.PageKey;
+    ViewData["PageAiTitle"] = T["Dental lab cases"].Value;
     var s = (HospitalDentalLabStats)ViewBag.Stats;
     var labs = (ViewBag.Labs as IReadOnlyList<HospitalDentalLab>) ?? Array.Empty<HospitalDentalLab>();
     var fac = (HospitalPriceCurrency)ViewBag.Facility;

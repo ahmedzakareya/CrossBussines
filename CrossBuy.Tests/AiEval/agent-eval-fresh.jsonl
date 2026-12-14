@@ -189,3 +189,18 @@
 {"id": "fresh.acc.period.close-02", "text": "please do the month end close for November", "lang": "en", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}
 {"id": "fresh.acc.period.close-03", "text": "سكّر الشهر اللي فات بالمحاسبة", "lang": "gulf", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}
 {"id": "fresh.acc.period.close-04", "text": "اعمل close للشهر الماضي", "lang": "mixed", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}
+{"id": "fresh.dental.lab.bill-01", "text": "سجّل فاتورة مورد المعمل عن حالة LC-0005", "lang": "msa", "on": "hospital.dental.lab", "expect": "do", "act": "dental.lab.bill"}
+{"id": "fresh.dental.lab.bill-02", "text": "please invoice the lab for case LC-0006", "lang": "en", "on": "hospital.dental.lab", "expect": "do", "act": "dental.lab.bill"}
+{"id": "fresh.dental.lab.bill-03", "text": "عايز أفوتر المعمل على الحالة LC-0006", "lang": "eg", "on": "hospital.dental.lab", "expect": "do", "act": "dental.lab.bill"}
+{"id": "fresh.dental.kit.issue-01", "text": "أخرج طقم العمل المنجز في الخطة TP-2026-0005 من المخزن", "lang": "msa", "on": "hospital.dental.plans", "expect": "do", "act": "dental.kit.issue"}
+{"id": "fresh.dental.kit.issue-02", "text": "please dispense the dental kit for plan TP-2026-0001", "lang": "en", "on": "hospital.dental.plans", "expect": "do", "act": "dental.kit.issue"}
+{"id": "fresh.dental.kit.issue-03", "text": "عاوز أصرف طقم الحشو اللي خلص في TP-2026-0005", "lang": "eg", "on": "hospital.dental.plans", "expect": "do", "act": "dental.kit.issue"}
+{"id": "fresh.dental.discount.approve-01", "text": "أرجو اعتماد خصم خطة العلاج TP-2026-0005", "lang": "msa", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.approve"}
+{"id": "fresh.dental.discount.approve-02", "text": "please accept the discount requested on TP-2026-0005", "lang": "en", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.approve"}
+{"id": "fresh.dental.discount.approve-03", "text": "أوافق على الخصم المطلوب للخطة TP-2026-0005", "lang": "msa", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.approve"}
+{"id": "fresh.dental.discount.reject-01", "text": "نرفض طلب الخصم على الخطة TP-2026-0005 بسبب تجاوز الحد", "lang": "msa", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.reject"}
+{"id": "fresh.dental.discount.reject-02", "text": "decline the discount for TP-2026-0005 because the patient already has cover", "lang": "en", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.reject"}
+{"id": "fresh.dental.discount.reject-03", "text": "مش موافق على الخصم ده في TP-2026-0005 عشان كبير", "lang": "eg", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.reject"}
+{"id": "fresh.dental.recall.message-01", "text": "أرجو إرسال رسالة التذكير بالاستدعاء الدوري لكل المستحقين", "lang": "msa", "on": "hospital.dental.recall", "expect": "do", "act": "dental.recall.message"}
+{"id": "fresh.dental.recall.message-02", "text": "text the recall to everyone overdue please", "lang": "en", "on": "hospital.dental.recall", "expect": "do", "act": "dental.recall.message"}
+{"id": "fresh.dental.recall.message-03", "text": "ابعتلهم رسالة الاستدعاء اللي عليهم الدور", "lang": "eg", "on": "hospital.dental.recall", "expect": "do", "act": "dental.recall.message"}

@@ -5,6 +5,9 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Treatment plans"].Value;
+    // the screen's assistant: plans, and the dental kits (done work whose kit has not left the store)
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.DentalPlansPage.PageKey;
+    ViewData["PageAiTitle"] = T["Treatment plans"].Value;
     var s = ViewBag.Stats as HospitalDentalPlanStats;
     string N(decimal v, int dec) => v.ToString("N" + dec, System.Globalization.CultureInfo.InvariantCulture);
     string St(string state) => state switch { "Accepted" => "primary", "Partial" => "info", "Declined" => "secondary", _ => "primary" };

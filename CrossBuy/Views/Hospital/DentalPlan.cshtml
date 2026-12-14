@@ -7,6 +7,8 @@
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     var r = Model.Row;
     ViewData["Title"] = T["Treatment plan"].Value + " " + r.Plan.PlanNo;
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.DentalPlansPage.PageKey;   // the plans screen's assistant (kits)
+    ViewData["PageAiTitle"] = T["Treatment plans"].Value;
     bool canConsult = ViewBag.CanConsult == true, canDecide = ViewBag.CanDecide == true;
     string N(decimal v) => v.ToString("N" + r.Decimals, System.Globalization.CultureInfo.InvariantCulture);
     string St(string state) => state switch { "Accepted" => "primary", "Partial" => "info", "Declined" => "secondary", _ => "primary" };

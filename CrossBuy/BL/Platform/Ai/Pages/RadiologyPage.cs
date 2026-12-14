@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CrossBuy.BL.Hospital;
 using CrossBuy.Models.Context.Hospital;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrossBuy.BL.Platform.Ai.Pages
@@ -195,6 +196,11 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				};
 			}
 
+			// THE PICTURES (GAP-1/1b). «كم صورة في RAD-000010؟», «كم سلسلة DICOM؟» — answered from the order's
+			// own files, grouped the way the order shows them (one tile per DICOM series).
+			if (AsksImages(question))
+				return await ImagesAsync(question, ctx, isAr, ct);
+
 			bool asksCritical = AskVocabulary.Of(AskVocabulary.LabCritical).Any(p => ArabicLexicon.Weigh(said, p) > 0);
 			bool asksRooms = AskVocabulary.Of(AskVocabulary.RadRooms).Any(p => ArabicLexicon.Weigh(said, p) > 0);
 			bool asksQueue = AskVocabulary.Of(AskVocabulary.RadQueue).Any(p => ArabicLexicon.Weigh(said, p) > 0);
@@ -304,6 +310,131 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				People = rows.Take(25).Select(r => Row(r, now, isAr)).ToList(),
 			};
 		}
+
+		// ---- the pictures -----------------------------------------------------------------------------
+
+		/// Folded words that ask about an order's pictures. A WORD SET, not stems: «تصوير» (scanning) shares
+		/// the root of «صور» and must stay with the worklist.
+		private static readonly HashSet<string> ImageWords = new(StringComparer.Ordinal)
+		{
+			"صور", "الصور", "صوره", "الصوره", "صورها", "ديكوم", "dicom", "سلسله", "السلسله", "سلاسل", "السلاسل",
+			"series", "images", "image", "pictures", "picture", "مرفقات", "المرفقات",
+		};
+
+		/// <summary>Does the sentence ask about the pictures? Exposed for the tests.</summary>
+		public static bool AsksImages(string? question)
+			=> ArabicText.Words(question).Any(w =>
+			{
+				var x = w.ToLowerInvariant();
+				if (ImageWords.Contains(x)) return true;
+				// «بالصور», «والسلاسل», «للصور» — a joined preposition or conjunction.
+				return x.Length > 3 && (x[0] is 'ب' or 'و' or 'ل' or 'ف') && (ImageWords.Contains(x[1..]) || (x.StartsWith("لل") && ImageWords.Contains("ال" + x[2..])));
+			});
+
+		/// The order the sentence names by its accession number: «RAD-000010», or its digits «10».
+		private static async Task<(int Id, string No, string Status)?> OrderNamedAsync(IServiceProvider sp, CrossBuy.Models.Platform.BusinessContext ctx, string question, CancellationToken ct)
+		{
+			var tokens = ArabicText.Words(question).Where(w => w.Any(char.IsDigit)).ToList();
+			if (tokens.Count == 0) return null;
+			var db = sp.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>();
+			bool saysRad = ArabicText.Words(question).Any(w => w.Equals("rad", StringComparison.OrdinalIgnoreCase) || w.StartsWith("rad", StringComparison.OrdinalIgnoreCase));
+			foreach (var t in tokens)
+			{
+				// A short number is a count or a day («آخر 3 أيام»), not an order — unless the sentence says RAD.
+				var raw = new string(t.Where(char.IsDigit).ToArray());
+				if (raw.Length < 4 && !saysRad) continue;
+				var digits = raw.TrimStart('0');
+				if (digits.Length == 0) continue;
+				var hits = await db.HospitalRadOrders.AsNoTracking()
+					.Where(r => r.CompanyId == ctx.CompanyId && r.AccessionNo.EndsWith(digits))
+					.Select(r => new { r.ID, r.AccessionNo, r.Status }).Take(20).ToListAsync(ct);
+				var exact = hits.FirstOrDefault(h => new string(h.AccessionNo.Where(char.IsDigit).ToArray()).TrimStart('0') == digits);
+				if (exact != null) return (exact.ID, exact.AccessionNo, exact.Status);
+			}
+			return null;
+		}
+
+		private static string Kind(HospitalRadImageGroup g, bool isAr) => g.IsDicom
+			? (g.Modality ?? "DICOM") + " · " + (isAr ? PageSay.Ar(g.Files.Count, Files) : PageSay.En(g.Files.Count, "file", "files"))
+			: (isAr ? "صورة" : "picture");
+
+		private async Task<PageAnswer> ImagesAsync(string question, CrossBuy.Models.Platform.BusinessContext ctx, bool isAr, CancellationToken ct)
+		{
+			var images = ActivatorUtilities.CreateInstance<HospitalRadImageService>(_sp);
+			var how = AskText.Of(
+				"الإرفاق: الأشعة ← الطلب ← بطاقة «الصور» ← «إرفاق صور» (DICOM حتى 60 ميغابايت، أو صورة JPEG/PNG/WebP حتى 15). اضغط أي صورة لتفتح في العارض: النافذة/المستوى، إعدادات CT، التكبير، القياس بالمليمتر، والتنقل داخل السلسلة. الإرفاق مفتوح حتى توقيع التقرير، بصلاحية الأشعة أو كتابة التقرير.",
+				"To attach: Radiology → the order → “Images” card → “Attach images” (DICOM up to 60 MB, or a JPEG/PNG/WebP picture up to 15). Click any image to read it in the viewer: window/level, CT presets, zoom, measuring in mm, and scrolling through the series. Attaching stays open until the report is signed, with the rad or rad-report permission.");
+
+			// ONE ORDER, NAMED: its tiles, exactly as the order shows them.
+			if (await OrderNamedAsync(_sp, ctx, question, ct) is var (id, no, status))
+			{
+				var rows = (await images.OfOrdersAsync(ctx, new[] { id }, ct)).GetValueOrDefault(id) ?? Array.Empty<HospitalRadImageRow>();
+				var groups = HospitalRadImageRules.Groups(rows);
+				int dicom = rows.Count(r => r.IsDicom), pics = rows.Count - dicom, series = groups.Count(g => g.IsDicom);
+				return new PageAnswer
+				{
+					Answered = true,
+					Spoken = rows.Count == 0
+						? AskText.Of($"لا صور مرفقة بالطلب ⁦{no}⁩ بعد ({Stage(status).Ar}).", $"No images are attached to {no} yet ({Stage(status).En}).")
+						: pics == 0
+						? AskText.Of(
+							$"الطلب ⁦{no}⁩: {PageSay.Ar(rows.Count, Files)}، كلها DICOM في {PageSay.Ar(series, Series)}.",
+							$"{no}: {PageSay.En(rows.Count, "file", "files")}, all DICOM, in {PageSay.En(series, "series", "series")}.")
+						: dicom == 0
+						? AskText.Of(
+							$"الطلب ⁦{no}⁩: {PageSay.Ar(rows.Count, Files)}، صور عادية لا DICOM فيها.",
+							$"{no}: {PageSay.En(rows.Count, "file", "files")}, ordinary pictures, no DICOM.")
+						: AskText.Of(
+							$"الطلب ⁦{no}⁩: {PageSay.Ar(rows.Count, Files)} — DICOM منها {PageSay.Ar(dicom, Files)} في {PageSay.Ar(series, Series)}، وصور عادية {PageSay.Ar(pics, Files)}.",
+							$"{no}: {PageSay.En(rows.Count, "file", "files")} — {PageSay.En(dicom, "DICOM file", "DICOM files")} in {PageSay.En(series, "series", "series")}, and {PageSay.En(pics, "picture", "pictures")}."),
+					// FACTS, NOT TILES. With rows the chat hands the answer to the model to phrase, and on
+					// the first live probe it phrased «32 ملفًا — DICOM في 3 سلاسل» as «32 صورة في RAD-…»
+					// and the single file as «واحد صورة»: the breakdown — the whole point — was lost. These
+					// counts are already the answer; with no rows the page's sentence passes through as is.
+					Facts = groups.Select(g => $"• {g.Title} — {Kind(g, isAr)}").ToList(),
+					Notes = AskText.Of(
+						$"افتح الطلب ⁦{no}⁩ من قائمة الأشعة لترى الصور في العارض. " + how.Ar,
+						$"Open {no} from the radiology list to read the images in the viewer. " + how.En),
+				};
+			}
+
+			// THE DEPARTMENT: what has pictures, and — the finding — what waits for a report with none.
+			var work = await Svc(_sp).WorklistAsync(ctx, null, null, ct);
+			var byOrder = await images.OfOrdersAsync(ctx, work.Select(r => r.Id).ToList(), ct);
+			int withImages = work.Count(r => byOrder.ContainsKey(r.Id));
+			int files = byOrder.Values.Sum(v => v.Count), dicomAll = byOrder.Values.Sum(v => v.Count(x => x.IsDicom));
+			var bare = work.Where(r => r.Status == HospitalRadStatus.Reporting && !byOrder.ContainsKey(r.Id)).ToList();
+			var facts = new List<string>();
+			if (bare.Count > 0)
+				facts.Add(isAr
+					? $"تنتظر التقرير بلا أي صورة مرفقة: {PageSay.Ar(bare.Count, Exams)}؛ أولها ⁦{bare[0].AccessionNo}⁩ لـ{bare[0].PatientName}."
+					: $"Awaiting a report with no image attached: {PageSay.En(bare.Count, "exam", "exams")}; the first is {bare[0].AccessionNo} for {PatientName(bare[0], false)}.");
+			return new PageAnswer
+			{
+				Answered = true,
+				Spoken = AskText.Of(
+					$"في قائمة القسم {PageSay.Ar(work.Count, Exams)}، منها {PageSay.Ar(withImages, Exams)} مرفق بها صور: {PageSay.Ar(files, Files)}، DICOM منها {PageSay.Ar(dicomAll, Files)}.",
+					$"{PageSay.En(work.Count, "exam", "exams")} on the worklist, {withImages} with images attached: {PageSay.En(files, "file", "files")}, {dicomAll} of them DICOM."),
+				Facts = facts,
+				People = work.Where(r => byOrder.ContainsKey(r.Id)).Take(25).Select(r =>
+				{
+					var g = HospitalRadImageRules.Groups(byOrder[r.Id]);
+					return new PagePerson(
+						Name: PatientName(r, isAr),
+						Detail: string.Join(" · ", new[] { r.AccessionNo, ExamName(r, isAr),
+							isAr ? PageSay.Ar(byOrder[r.Id].Count, Files) : PageSay.En(byOrder[r.Id].Count, "file", "files"),
+							g.Any(x => x.IsDicom) ? (isAr ? PageSay.Ar(g.Count(x => x.IsDicom), Series) : PageSay.En(g.Count(x => x.IsDicom), "series", "series")) : null }
+							.Where(x => !string.IsNullOrWhiteSpace(x))),
+						Photo: r.PatientPhoto ?? string.Empty,
+						Initials: HospitalUi.Initials(r.PatientName),
+						Url: "/Hospital/Radiology/" + r.Id.ToString(CultureInfo.InvariantCulture));
+				}).ToList(),
+				Notes = how,
+			};
+		}
+
+		internal static readonly PageSay.ArNoun Files = new("لا ملفات", "ملف واحد", "ملفان", "ملفات", "ملفًا");
+		internal static readonly PageSay.ArNoun Series = new("لا سلاسل", "سلسلة واحدة", "سلسلتان", "سلاسل", "سلسلة");
 
 		/// <summary>The modality the sentence names, matched against the ones actually in the list.</summary>
 		/// <remarks>

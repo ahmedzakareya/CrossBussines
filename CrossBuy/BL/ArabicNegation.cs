@@ -45,6 +45,9 @@ namespace CrossBuy.BL
 
 			// English.
 			"no", "not", "without", "never", "didnt", "doesnt", "wasnt", "isnt", "cannot", "cant",
+			// The apostrophe forms: folding makes «'» a space, so "don't" arrives as "don" + "t".
+			// "don't approve the discount" reached the approve act before these (2026-12-14).
+			"dont", "don", "didn", "doesn", "isn", "wasn", "shouldn", "shouldnt", "wont", "aren", "arent",
 		};
 
 		/// <summary>The negators this sentence actually uses. Empty for an ordinary sentence.</summary>

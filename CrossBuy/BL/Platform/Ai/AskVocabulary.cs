@@ -95,6 +95,29 @@ namespace CrossBuy.BL.Platform.Ai
 		/// asking for one of these two piles does not want the other, so they are two concepts.
 		public const string BillsSettled = "bills.settled";
 
+		/// The dental lab: cases at the labs, and the money owed to the labs that is not billed yet.
+		/// It shares the billing words with BillsOpen ON PURPOSE — so the lab screen keeps first refusal
+		/// on its own screen — and the page answers a billing question only when the sentence names a
+		/// lab or a lab case, so the tie never hands it a patient's bill.
+		public const string DentalLab = "dental.lab";
+
+		/// The dental work's consumables: each procedure's kit, the dental store, and done work whose kit has
+		/// not left the store. Lives on the treatment plans screen (DentalPlansPage).
+		public const string DentalKits = "dental.kits";
+
+		/// Treatment-plan discounts and their approval (dental phase 3c). Specific phrases only: «خصم» alone is
+		/// every till's discount, so the plans screen answers it only on its own screen (first refusal).
+		public const string DentalDiscounts = "dental.discounts";
+
+		/// The dental practice's indicators: production by dentist, patient no-show, chair utilisation, case
+		/// acceptance, recall. Phrases name the DENTAL idea — «الغياب» alone is also an employee's absence.
+		public const string DentalKpis = "dental.kpis";
+
+		/// The hygiene recall and its message (dental phase 3): who is due with no booking, and the recall SMS. Specific
+		/// phrases: «رسائل» alone is the chat and the mail. Shares «استدعاء المرضى» / «الاستدعاء الدوري» with DentalKpis
+		/// on purpose, so each of the two screens keeps first refusal on its own screen.
+		public const string DentalRecall = "dental.recall";
+
 		/// The emergency board: who is in the department right now. Its own concept rather than a
 		/// corner of the desk's board, because «مين عندنا» at a triage desk means something with a
 		/// severity level attached and the outpatient board has none.
@@ -367,6 +390,45 @@ namespace CrossBuy.BL.Platform.Ai
 			// stemmer takes off, so only one of the pair needs listing — but «مستحق», «متبقي»,
 			// «مديونية» and «علي ايه» are four different ideas of the same number and none of them
 			// reduces to another, so each is a line of its own.
+			// THE DENTAL LAB. «المعمل» alone is NOT here: in Egypt it is the medical laboratory too.
+			new(DentalKpis, new[]
+			{
+				"مؤشرات الاسنان", "مؤشرات عيادة الاسنان", "انتاج الاطباء", "انتاج الطبيب", "الطبيب الاعلى انتاجا", "اكثر طبيب انتاجا", "اعلى طبيب انتاجا",
+				"غياب المرضى", "نسبة غياب المرضى", "عدم حضور المرضى", "انشغال الكراسي", "اشغال الكراسي", "استغلال الكراسي", "الكراسي مشغولة",
+				"نسبة قبول الخطط", "قبول خطط العلاج", "استدعاء المرضى", "الاستدعاء الدوري",
+				"dental indicators", "dental kpis", "top dentist", "dentist production", "no show rate", "no-show rate", "chair utilisation", "chair utilization", "case acceptance",
+			}),
+			new(DentalRecall, new[]
+			{
+				"رساله الاستدعاء", "رسائل الاستدعاء", "رساله استدعاء", "رسائل استدعاء", "مستحق للاستدعاء", "مستحقين للاستدعاء", "المستحقين للاستدعاء",
+				"الاستدعاء المتاخر", "استدعاء متاخر", "استدعاءات متاخره", "استدعاء المرضى", "الاستدعاء الدوري", "مستحقين الاستدعاء",
+				"recall message", "recall messages", "recall sms", "due for recall", "overdue recall", "overdue recalls", "hygiene recall",
+			}),
+			new(DentalDiscounts, new[]
+			{
+				"خصم الخطة", "خصم خطة", "خصم خطة العلاج", "خصومات الخطط", "طلب خصم", "طلبات الخصم", "طلبات خصم", "خصم العلاج",
+				// «كم طلب خصم ينتظر الموافقة؟» went to the waiting board on «ينتظر» (live probe 2026-12-14): the whole idea, said whole.
+				"خصم ينتظر الموافقة", "طلب خصم ينتظر", "طلبات خصم تنتظر", "خصومات تنتظر الموافقة", "خصم معلق", "خصومات معلقة",
+				"discounts waiting", "discount waiting for approval", "pending discounts",
+				"plan discount", "plan discounts", "discount request", "discount requests",
+			}),
+			// THE DENTAL KITS. «طقم أسنان» is also a denture (a lab case) — the page answers only kit questions.
+			new(DentalKits, new[]
+			{
+				"طقم", "الطقم", "اطقم", "الاطقم", "طقمها", "مستلزمات", "المستلزمات", "مستلزمات الاسنان", "مستهلكات",
+				"خطط العلاج", "خطة العلاج",
+				"kit", "kits", "dental kit", "consumables", "treatment plan", "treatment plans",
+			}),
+			new(DentalLab, new[]
+			{
+				"معمل الاسنان", "معامل الاسنان", "مختبر الاسنان", "حالات المعمل", "حالة المعمل", "المعامل", "للمعامل",
+				"التركيبات", "معمل التركيبات", "فاتورة المعمل", "فواتير المعامل",
+				"فاتورة", "الفاتورة", "فواتير", "الفواتير", "المستحق", "مستحق",
+				// «الحالة LC-0006 اتفوترت؟» was claimed by the patient vocabulary («الحالة» = the patient) and
+				// never reached this screen on its own screen. Tied now; the page answers only a lab case number.
+				"الحالة", "حالة",
+				"dental lab", "lab case", "lab cases", "labs", "lab bill", "lab invoice",
+			}),
 			new(BillsOpen, new[]
 			{
 				"الفواتير", "فاتورة", "الفاتورة", "فواتير", "الحساب", "حساب", "المستحق", "مستحق",

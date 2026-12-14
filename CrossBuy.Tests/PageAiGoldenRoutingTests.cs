@@ -197,6 +197,14 @@ namespace CrossBuy.Tests
 			("create a journal entry of 250 from bank to cash", "acc.journal"),
 			("اقفل شهر أكتوبر المحاسبي", "acc.period.close"),
 			("close the accounting month of October", "acc.period.close"),
+			("فوتر حالة المعمل LC-0006", "dental.lab.bill"),
+			("bill the lab case LC-0005", "dental.lab.bill"),
+			("اصرف طقم الخطة TP-2026-0001 سن 36", "dental.kit.issue"),
+			("issue the kit for plan TP-2026-0005", "dental.kit.issue"),
+			("وافق على خصم الخطة TP-2026-0005", "dental.discount.approve"),
+			("reject the discount on plan TP-2026-0005 because it is too high", "dental.discount.reject"),
+			("أرسل رسائل الاستدعاء للمستحقين", "dental.recall.message"),
+			("send the recall message to MRN-100006", "dental.recall.message"),
 			("غير سعر العصير الطبيعي إلى 1.5", "pos.item.price"),
 			("update the price of mineral water to 0.2", "pos.item.price"),
 			("رتب اجتماعًا مع فريق الجودة الأربعاء الساعة 13", "calendar.meeting"),
@@ -228,6 +236,9 @@ namespace CrossBuy.Tests
 		{
 			// Questions that contain an act's own verb. Each of these planned something once.
 			"مين التالي؟",                      // «التالي» — the desk's commonest question
+			"لا توافق على خصم الخطة TP-2026-0001",   // «موافق/توافق» contains the approve verb «وافق»; negated, it is no order
+			"don't approve the discount on plan TP-2026-0001",
+			"لا ترسل رسائل الاستدعاء الآن",          // a negated send is no order
 			"كم مريضًا سجلنا اليوم؟",            // «سجل» belongs to registering, but this asks a count
 			"كم التحصيل النهارده؟",              // «تحصيل» — a question about money
 			"الاستشارات اللي عليا كام؟",         // «عليا» — owed to me, not an instruction

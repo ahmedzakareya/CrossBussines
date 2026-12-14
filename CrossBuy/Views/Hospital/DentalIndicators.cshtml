@@ -10,6 +10,8 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Dental indicators"].Value;
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.DentalIndicatorsPage.PageKey;   // the screen's assistant
+    ViewData["PageAiTitle"] = T["Dental indicators"].Value;
     var currency = ViewBag.Currency as HospitalCurrency;
     string M(decimal v) => currency == null ? v.ToString("N2") : currency.Format(v);
     string P(int? p) => p == null ? "—" : p + "%";

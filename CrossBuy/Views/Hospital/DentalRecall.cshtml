@@ -6,6 +6,8 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Recall & sterilisation"].Value;
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.DentalRecallPage.PageKey;   // the screen's assistant
+    ViewData["PageAiTitle"] = T["Recall & sterilisation"].Value;
     var s = (HospitalRecallStats)ViewBag.Stats;
     var cycles = (ViewBag.Cycles as IReadOnlyList<HospitalSterilRow>) ?? Array.Empty<HospitalSterilRow>();
     bool canBook = ViewBag.CanBook == true, canConsult = ViewBag.CanConsult == true;

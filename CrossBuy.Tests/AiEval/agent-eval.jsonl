@@ -326,3 +326,28 @@
 {"id": "acc.period.close-02", "text": "close the accounting period for last month", "lang": "en", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}
 {"id": "acc.period.close-03", "text": "سكّر شهر أكتوبر بالحسابات", "lang": "gulf", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}
 {"id": "acc.period.close-04", "text": "اعمل month close لشهر أكتوبر", "lang": "mixed", "on": "acc.periods", "expect": "do", "act": "acc.period.close"}
+{"id": "dental.lab.bill-01", "text": "أصدر فاتورة المعمل للحالة LC-0006", "lang": "msa", "on": "hospital.dental.lab", "expect": "do", "act": "dental.lab.bill"}
+{"id": "dental.lab.bill-02", "text": "فوتر حالة المعمل LC-0006", "lang": "eg", "on": "hospital.dental.lab", "expect": "do", "act": "dental.lab.bill"}
+{"id": "dental.lab.bill-03", "text": "سوّ فاتورة المعمل حق الحالة LC-0005", "lang": "gulf", "on": "hospital.dental.lab", "expect": "do", "act": "dental.lab.bill"}
+{"id": "dental.lab.bill-04", "text": "bill the lab case LC-0006", "lang": "en", "on": "hospital.dental.lab", "expect": "do", "act": "dental.lab.bill"}
+{"id": "dental.lab.bill-05", "text": "اعمل lab bill للحالة LC-0005", "lang": "mixed", "on": "hospital.dental.lab", "expect": "do", "act": "dental.lab.bill"}
+{"id": "dental.kit.issue-01", "text": "اصرف طقم الخطة TP-2026-0001 للسن 36", "lang": "msa", "on": "hospital.dental.plans", "expect": "do", "act": "dental.kit.issue"}
+{"id": "dental.kit.issue-02", "text": "اصرفلي الطقم بتاع الخطة TP-2026-0005 ضرس 16", "lang": "eg", "on": "hospital.dental.plans", "expect": "do", "act": "dental.kit.issue"}
+{"id": "dental.kit.issue-03", "text": "اصرف الطقم حق الخطة TP-2026-0005", "lang": "gulf", "on": "hospital.dental.plans", "expect": "do", "act": "dental.kit.issue"}
+{"id": "dental.kit.issue-04", "text": "issue the kit for plan TP-2026-0001 tooth 36", "lang": "en", "on": "hospital.dental.plans", "expect": "do", "act": "dental.kit.issue"}
+{"id": "dental.kit.issue-05", "text": "اعمل issue kit للخطة TP-2026-0001", "lang": "mixed", "on": "hospital.dental.plans", "expect": "do", "act": "dental.kit.issue"}
+{"id": "dental.discount.approve-01", "text": "وافق على خصم الخطة TP-2026-0005", "lang": "msa", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.approve"}
+{"id": "dental.discount.approve-02", "text": "وافق على الخصم بتاع الخطة TP-2026-0005", "lang": "eg", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.approve"}
+{"id": "dental.discount.approve-03", "text": "اعتمد الخصم حق الخطة TP-2026-0005", "lang": "gulf", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.approve"}
+{"id": "dental.discount.approve-04", "text": "approve the discount on plan TP-2026-0005", "lang": "en", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.approve"}
+{"id": "dental.discount.approve-05", "text": "اعمل approve discount للخطة TP-2026-0005", "lang": "mixed", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.approve"}
+{"id": "dental.discount.reject-01", "text": "ارفض خصم الخطة TP-2026-0005 لأن النسبة كبيرة", "lang": "msa", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.reject"}
+{"id": "dental.discount.reject-02", "text": "ارفض الخصم بتاع TP-2026-0005 عشان مش مبرر", "lang": "eg", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.reject"}
+{"id": "dental.discount.reject-03", "text": "ارفض الخصم حق الخطة TP-2026-0005 لان ما له سبب", "lang": "gulf", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.reject"}
+{"id": "dental.discount.reject-04", "text": "reject the discount on plan TP-2026-0005 because it is too high", "lang": "en", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.reject"}
+{"id": "dental.discount.reject-05", "text": "reject discount للخطة TP-2026-0005 لأن النسبة عالية", "lang": "mixed", "on": "hospital.dental.plans", "expect": "do", "act": "dental.discount.reject"}
+{"id": "dental.recall.message-01", "text": "ارسل رسالة الاستدعاء للمستحقين", "lang": "msa", "on": "hospital.dental.recall", "expect": "do", "act": "dental.recall.message"}
+{"id": "dental.recall.message-02", "text": "ابعت رسايل الاستدعاء للعيانين اللي ما حجزوش", "lang": "eg", "on": "hospital.dental.recall", "expect": "do", "act": "dental.recall.message"}
+{"id": "dental.recall.message-03", "text": "ارسل رسائل الاستدعاء حق المراجعين المتأخرين", "lang": "gulf", "on": "hospital.dental.recall", "expect": "do", "act": "dental.recall.message"}
+{"id": "dental.recall.message-04", "text": "send the recall messages to the patients who are due", "lang": "en", "on": "hospital.dental.recall", "expect": "do", "act": "dental.recall.message"}
+{"id": "dental.recall.message-05", "text": "send recall messages للمرضى المتأخرين", "lang": "mixed", "on": "hospital.dental.recall", "expect": "do", "act": "dental.recall.message"}
