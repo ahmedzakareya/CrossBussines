@@ -19,7 +19,7 @@
     (string Text, string Css) Why(DunningCandidate c) => c.Decision switch
     {
         DunningService.Decisions.Due => (SR["Due today"].Value, "badge-light-primary"),
-        DunningService.Decisions.NotYet => (c.NextInDays is int n ? SR["Again in {0} days", n].Value : SR["Already sent at this level"].Value, "badge-light"),
+        DunningService.Decisions.NotYet => (c.NextInDays is int n ? SR.GetString("Again in {0} days", n).Value : SR["Already sent at this level"].Value, "badge-light"),
         DunningService.Decisions.OnHold => (SR["On hold"].Value, "badge-light-info"),
         DunningService.Decisions.NoContact => (SR["No email or phone for this level"].Value, "badge-light-danger"),
         DunningService.Decisions.BelowMinimum => (SR["Below the minimum amount"].Value, "badge-light"),

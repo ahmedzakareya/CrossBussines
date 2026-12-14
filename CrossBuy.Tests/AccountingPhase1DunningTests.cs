@@ -621,6 +621,9 @@ namespace CrossBuy.Tests
 				var s = Src("Views", "Accounting", v);
 				foreach (var bad in new[] { "confirm(", "alert(", "innerHTML", "ki-plus", "badge-success", "badge-warning", "text-success", "text-warning", "toastr" })
 					Assert.DoesNotContain(bad, s);
+				// IHtmlLocalizer: SR["... {0} ...", x].Value is the format string UNFILLED (the browser test showed "Again in {0}
+				// days"); the arguments are applied only when the string is written. A value needed as text uses SR.GetString.
+				Assert.DoesNotMatch(@"SR\[""[^""]*\{\d\}[^""]*""\s*,[^\]]*\]\.Value", s);
 			}
 		}
 
