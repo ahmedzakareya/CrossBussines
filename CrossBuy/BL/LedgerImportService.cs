@@ -221,9 +221,11 @@ namespace CrossBuy.BL
 		/// The rows of an uploaded workbook: the first sheet, the header on row 1, the columns by position. A number cell
 		/// is read as its value (not as the text Excel shows, which may be rounded); a date cell as yyyy-MM-dd.
 		/// Null when the file is not a readable workbook.
-		public static List<LedgerImportCells>? Parse(Stream file, string kind)
+		public static List<LedgerImportCells>? Parse(Stream file, string kind) => ParseColumns(file, LedgerImportKinds.Columns(kind).Count);
+
+		/// The same reader for any sheet whose first n columns are read by position (the bank statement import uses it too).
+		public static List<LedgerImportCells>? ParseColumns(Stream file, int n)
 		{
-			int n = LedgerImportKinds.Columns(kind).Count;
 			try
 			{
 				using var wb = new XLWorkbook(file);
@@ -350,7 +352,7 @@ namespace CrossBuy.BL
 			return new LedgerImportRow { RowNo = c.RowNo, Cells = cells };
 		}
 
-		private static void Amount(LedgerImportRow row, string? cell, int dp, out decimal value)
+		public static void Amount(LedgerImportRow row, string? cell, int dp, out decimal value)
 		{
 			var (ok, v) = ParseAmount(cell);
 			value = 0m;

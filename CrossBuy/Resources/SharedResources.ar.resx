@@ -7594,4 +7594,367 @@
   <data name="Choose the Excel file" xml:space="preserve">
     <value>اختر ملف Excel</value>
   </data>
+  <data name="Import {0} statement lines of {1} from {2} to {3}? Deposits {4}, withdrawals {5}. Then the lines are matched with the ledger automatically (same amount, date within ± the days chosen). Nothing is posted." xml:space="preserve">
+    <value>استيراد أسطر الكشف (العدد: {0}) لحساب {1} من {2} إلى {3}؟ الإيداعات {4}، والسحوبات {5}. ثم تُطابَق الأسطر مع الدفتر تلقائيًا (المبلغ نفسه، والتاريخ في حدود الأيام المختارة قبله وبعده). لا يُرحَّل شيء.</value>
+  </data>
+  <data name="Import a bank statement" xml:space="preserve">
+    <value>استيراد كشف حساب بنكي</value>
+  </data>
+  <data name="Bank statements and matching" xml:space="preserve">
+    <value>كشوف البنك والمطابقة</value>
+  </data>
+  <data name="How the statement import works" xml:space="preserve">
+    <value>كيف يعمل استيراد الكشف</value>
+  </data>
+  <data name="Upload the statement the bank gave you: the Excel or CSV template of this screen, or the MT940 file most banks can send. Every line is checked and shown with its reasons; nothing is saved at this step. A line already imported from an earlier statement is skipped. When you confirm, the lines are saved and matched with the ledger automatically." xml:space="preserve">
+    <value>ارفع الكشف الذي أعطاك إياه البنك: نموذج Excel أو CSV من هذه الشاشة، أو ملف MT940 الذي ترسله أغلب البنوك. يُفحص كل سطر ويظهر مع أسبابه، ولا يُحفظ شيء في هذه الخطوة. والسطر الذي استُورد من كشف سابق يُتخطّى. وعند التأكيد تُحفظ الأسطر وتُطابَق مع الدفتر تلقائيًا.</value>
+  </data>
+  <data name="Importing a statement needs the permission to manage bank reconciliations." xml:space="preserve">
+    <value>استيراد الكشف يحتاج إلى صلاحية إدارة التسويات البنكية.</value>
+  </data>
+  <data name="The statement file" xml:space="preserve">
+    <value>ملف الكشف</value>
+  </data>
+  <data name="Excel or CSV in the template&#x27;s columns, or MT940 (.sta, .940, .txt). An MT940 file brings its own opening and closing balances." xml:space="preserve">
+    <value>Excel أو CSV بأعمدة النموذج، أو MT940 (‏.sta و‏.940 و‏.txt). وملف MT940 يأتي برصيدي أول المدة وآخرها.</value>
+  </data>
+  <data name="Bank account" xml:space="preserve">
+    <value>الحساب البنكي</value>
+  </data>
+  <data name="Choose the statement file" xml:space="preserve">
+    <value>اختر ملف الكشف</value>
+  </data>
+  <data name="Opening balance (optional)" xml:space="preserve">
+    <value>الرصيد الافتتاحي (اختياري)</value>
+  </data>
+  <data name="Lines ready" xml:space="preserve">
+    <value>أسطر جاهزة</value>
+  </data>
+  <data name="Already imported" xml:space="preserve">
+    <value>مستوردة من قبل</value>
+  </data>
+  <data name="skipped" xml:space="preserve">
+    <value>تُتخطّى</value>
+  </data>
+  <data name="Deposits" xml:space="preserve">
+    <value>الإيداعات</value>
+  </data>
+  <data name="Withdrawals" xml:space="preserve">
+    <value>السحوبات</value>
+  </data>
+  <data name="from the MT940 file" xml:space="preserve">
+    <value>من ملف MT940</value>
+  </data>
+  <data name="Date within ± {0} days" xml:space="preserve">
+    <value>التاريخ في حدود {0} يوم قبله وبعده</value>
+  </data>
+  <data name="Import and match" xml:space="preserve">
+    <value>استيراد ومطابقة</value>
+  </data>
+  <data name="Already in an earlier statement" xml:space="preserve">
+    <value>موجود في كشف سابق</value>
+  </data>
+  <data name="What matching does" xml:space="preserve">
+    <value>ماذا تفعل المطابقة</value>
+  </data>
+  <data name="The statement is what the bank says happened; the ledger is what you recorded. Each statement line is paired with the ledger line of the same amount and a close date. What the bank has and the ledger does not (charges, interest) becomes a journal from the same screen. When every line is paired, closing the statement saves the bank reconciliation." xml:space="preserve">
+    <value>الكشف هو ما يقول البنك إنه حدث، والدفتر هو ما سجّلته أنت. يُقرَن كل سطر في الكشف بسطر الدفتر الذي له المبلغ نفسه وتاريخ قريب. وما عند البنك وليس في الدفتر (العمولات والفوائد) يصبح قيدًا من الشاشة نفسها. وحين تُقرَن الأسطر كلها، يحفظ إقفال الكشف التسوية البنكية.</value>
+  </data>
+  <data name="Search by file or bank" xml:space="preserve">
+    <value>ابحث باسم الملف أو البنك</value>
+  </data>
+  <data name="All bank accounts" xml:space="preserve">
+    <value>كل الحسابات البنكية</value>
+  </data>
+  <data name="{0} statements" xml:space="preserve">
+    <value>عدد الكشوف: {0}</value>
+  </data>
+  <data name="File" xml:space="preserve">
+    <value>الملف</value>
+  </data>
+  <data name="Period" xml:space="preserve">
+    <value>الفترة</value>
+  </data>
+  <data name="Not matched" xml:space="preserve">
+    <value>غير مطابَقة</value>
+  </data>
+  <data name="No statement imported yet" xml:space="preserve">
+    <value>لم يُستورد أي كشف بعد</value>
+  </data>
+  <data name="Closed and reconciled" xml:space="preserve">
+    <value>مُقفل ومسوّى</value>
+  </data>
+  <data name="Matched automatically" xml:space="preserve">
+    <value>مطابَق تلقائيًا</value>
+  </data>
+  <data name="Matched to a new journal" xml:space="preserve">
+    <value>مطابَق بقيد جديد</value>
+  </data>
+  <data name="Matched by hand" xml:space="preserve">
+    <value>مطابَق يدويًا</value>
+  </data>
+  <data name="Match the open lines automatically? A line is matched only when exactly one ledger line has the same amount and a date within the days chosen (or the same reference). Nothing is posted." xml:space="preserve">
+    <value>مطابقة الأسطر المفتوحة تلقائيًا؟ لا يُطابَق السطر إلا إذا وُجد في الدفتر سطر واحد فقط بالمبلغ نفسه وتاريخ في حدود الأيام المختارة (أو بالمرجع نفسه). لا يُرحَّل شيء.</value>
+  </data>
+  <data name="Match automatically" xml:space="preserve">
+    <value>مطابقة تلقائية</value>
+  </data>
+  <data name="Close the statement" xml:space="preserve">
+    <value>إقفال الكشف</value>
+  </data>
+  <data name="Remove this statement and its {0} lines? Nothing in the ledger changes; you can import the file again." xml:space="preserve">
+    <value>حذف هذا الكشف وأسطره (العدد: {0})؟ لا يتغير شيء في الدفتر، ويمكنك استيراد الملف مرة أخرى.</value>
+  </data>
+  <data name="Remove the statement" xml:space="preserve">
+    <value>حذف الكشف</value>
+  </data>
+  <data name="This statement is closed: its reconciliation was saved on {0} and its matches can no longer change." xml:space="preserve">
+    <value>هذا الكشف مُقفل: حُفظت تسويته في {0}، ولم يعد ممكنًا تغيير مطابقاته.</value>
+  </data>
+  <data name="Open the reconciliations" xml:space="preserve">
+    <value>افتح التسويات</value>
+  </data>
+  <data name="An earlier statement of this bank account is still open: close it first" xml:space="preserve">
+    <value>يوجد كشف سابق لهذا الحساب البنكي ما زال مفتوحًا: أقفله أولًا</value>
+  </data>
+  <data name="Net of matched lines" xml:space="preserve">
+    <value>صافي الأسطر المطابَقة</value>
+  </data>
+  <data name="Search the lines" xml:space="preserve">
+    <value>ابحث في الأسطر</value>
+  </data>
+  <data name="Unmatched lines only" xml:space="preserve">
+    <value>الأسطر غير المطابَقة فقط</value>
+  </data>
+  <data name="Withdrawal" xml:space="preserve">
+    <value>سحب</value>
+  </data>
+  <data name="Deposit" xml:space="preserve">
+    <value>إيداع</value>
+  </data>
+  <data name="In the ledger" xml:space="preserve">
+    <value>في الدفتر</value>
+  </data>
+  <data name="Undo this match? The journal made from this line stays posted; reverse it from the journal screen if it is not needed." xml:space="preserve">
+    <value>إلغاء هذه المطابقة؟ يبقى القيد الذي أُنشئ من هذا السطر مُرحَّلًا؛ اعكسه من شاشة القيود إن لم يكن مطلوبًا.</value>
+  </data>
+  <data name="Undo this match? The line and the ledger line become free to match again." xml:space="preserve">
+    <value>إلغاء هذه المطابقة؟ يصبح السطر وسطر الدفتر متاحين للمطابقة من جديد.</value>
+  </data>
+  <data name="Undo the match" xml:space="preserve">
+    <value>إلغاء المطابقة</value>
+  </data>
+  <data name="Not in the ledger yet" xml:space="preserve">
+    <value>ليس في الدفتر بعد</value>
+  </data>
+  <data name="Match ({0})" xml:space="preserve">
+    <value>مطابقة ({0})</value>
+  </data>
+  <data name="Make a journal" xml:space="preserve">
+    <value>إنشاء قيد</value>
+  </data>
+  <data name="Match this statement line with the ledger line chosen?" xml:space="preserve">
+    <value>مطابقة سطر الكشف هذا مع سطر الدفتر المختار؟</value>
+  </data>
+  <data name="Match by hand" xml:space="preserve">
+    <value>مطابقة يدوية</value>
+  </data>
+  <data name="Statement line" xml:space="preserve">
+    <value>سطر الكشف</value>
+  </data>
+  <data name="Ledger lines of the same amount, nearest date first" xml:space="preserve">
+    <value>أسطر الدفتر ذات المبلغ نفسه، الأقرب تاريخًا أولًا</value>
+  </data>
+  <data name="Match" xml:space="preserve">
+    <value>مطابقة</value>
+  </data>
+  <data name="Post this journal on the line&#x27;s date? The bank account and the account chosen are posted for the line&#x27;s amount, and the line is matched with it. Above the approval threshold it is saved as a draft instead." xml:space="preserve">
+    <value>ترحيل هذا القيد بتاريخ السطر؟ يُرحَّل الحساب البنكي والحساب المختار بمبلغ السطر، ويُطابَق السطر معه. وإن تجاوز حد الاعتماد حُفظ مسودة بدلًا من ذلك.</value>
+  </data>
+  <data name="Make a journal from the line" xml:space="preserve">
+    <value>إنشاء قيد من السطر</value>
+  </data>
+  <data name="Account of the other side" xml:space="preserve">
+    <value>حساب الطرف الآخر</value>
+  </data>
+  <data name="Choose the account" xml:space="preserve">
+    <value>اختر الحساب</value>
+  </data>
+  <data name="Suggested: the account used the last time a line with the same description became a journal" xml:space="preserve">
+    <value>مقترح: الحساب الذي استُخدم آخر مرة أصبح فيها سطر بالوصف نفسه قيدًا</value>
+  </data>
+  <data name="Cost centre" xml:space="preserve">
+    <value>مركز التكلفة</value>
+  </data>
+  <data name="Post the journal" xml:space="preserve">
+    <value>ترحيل القيد</value>
+  </data>
+  <data name="Close this statement and save the bank reconciliation dated {0}? The matches become final." xml:space="preserve">
+    <value>إقفال هذا الكشف وحفظ التسوية البنكية بتاريخ {0}؟ تصبح المطابقات نهائية.</value>
+  </data>
+  <data name="Closing saves the bank reconciliation: the statement&#x27;s closing balance against every ledger line the bank has cleared. Every line must be matched first." xml:space="preserve">
+    <value>الإقفال يحفظ التسوية البنكية: الرصيد الختامي للكشف مقابل كل سطر في الدفتر صرفه البنك. ويجب أن تُطابَق الأسطر كلها أولًا.</value>
+  </data>
+  <data name="From the statement file" xml:space="preserve">
+    <value>من ملف الكشف</value>
+  </data>
+  <data name="Close and reconcile" xml:space="preserve">
+    <value>إقفال وتسوية</value>
+  </data>
+  <data name="No ledger line of this amount is free" xml:space="preserve">
+    <value>لا يوجد سطر متاح في الدفتر بهذا المبلغ</value>
+  </data>
+  <data name="Money in" xml:space="preserve">
+    <value>مبلغ وارد</value>
+  </data>
+  <data name="Money out" xml:space="preserve">
+    <value>مبلغ صادر</value>
+  </data>
+  <data name="The statement was imported: {0} lines, {1} matched automatically" xml:space="preserve">
+    <value>استُورد الكشف: الأسطر {0}، والمطابَق منها تلقائيًا {1}</value>
+  </data>
+  <data name="{0} lines were matched automatically" xml:space="preserve">
+    <value>الأسطر المطابَقة تلقائيًا: {0}</value>
+  </data>
+  <data name="The line was matched" xml:space="preserve">
+    <value>طوبِق السطر</value>
+  </data>
+  <data name="The match was undone" xml:space="preserve">
+    <value>أُلغيت المطابقة</value>
+  </data>
+  <data name="The journal was posted and the line is matched" xml:space="preserve">
+    <value>رُحِّل القيد وطوبِق السطر</value>
+  </data>
+  <data name="The journal was saved as a draft because it exceeds the approval threshold; the line will be matched once it is posted" xml:space="preserve">
+    <value>حُفظ القيد مسودة لأنه يتجاوز حد الاعتماد؛ وسيُطابَق السطر بعد ترحيله</value>
+  </data>
+  <data name="The statement was closed and the bank account is reconciled" xml:space="preserve">
+    <value>أُقفل الكشف، والحساب البنكي مسوّى</value>
+  </data>
+  <data name="The statement was closed; the reconciliation shows a difference of {0}" xml:space="preserve">
+    <value>أُقفل الكشف، وتُظهر التسوية فرقًا قدره {0}</value>
+  </data>
+  <data name="The statement was removed" xml:space="preserve">
+    <value>حُذف الكشف</value>
+  </data>
+  <data name="Choose the bank account" xml:space="preserve">
+    <value>اختر الحساب البنكي</value>
+  </data>
+  <data name="This bank account is inactive" xml:space="preserve">
+    <value>هذا الحساب البنكي غير نشط</value>
+  </data>
+  <data name="Statements of foreign-currency bank accounts cannot be matched yet: the ledger does not keep each line&#x27;s foreign amount" xml:space="preserve">
+    <value>لا يمكن بعدُ مطابقة كشوف الحسابات البنكية بعملة أجنبية: فالدفتر لا يحفظ المبلغ بالعملة الأجنبية لكل سطر</value>
+  </data>
+  <data name="The file is for account {0}, not for the bank account chosen" xml:space="preserve">
+    <value>الملف للحساب {0}، لا للحساب البنكي المختار</value>
+  </data>
+  <data name="A line cannot be both a withdrawal and a deposit" xml:space="preserve">
+    <value>لا يكون السطر سحبًا وإيداعًا معًا</value>
+  </data>
+  <data name="The line has neither a withdrawal nor a deposit" xml:space="preserve">
+    <value>ليس في السطر سحب ولا إيداع</value>
+  </data>
+  <data name="The statement does not add up: opening {0} + deposits {1} − withdrawals {2} = {3}, but the closing balance is {4}" xml:space="preserve">
+    <value>الكشف غير متوازن: الافتتاحي {0} + الإيداعات {1} − السحوبات {2} = {3}، لكن الرصيد الختامي {4}</value>
+  </data>
+  <data name="The balance {0} has more than {1} decimal places" xml:space="preserve">
+    <value>الرصيد {0} فيه منازل عشرية أكثر من {1}</value>
+  </data>
+  <data name="This statement was already imported for this bank account" xml:space="preserve">
+    <value>هذا الكشف استُورد من قبل لهذا الحساب البنكي</value>
+  </data>
+  <data name="Every line of this file is already in an earlier statement of this bank account" xml:space="preserve">
+    <value>كل أسطر هذا الملف موجودة في كشف سابق لهذا الحساب البنكي</value>
+  </data>
+  <data name="The file could not be read: use the Excel or CSV template of this screen, or an MT940 file from the bank" xml:space="preserve">
+    <value>تعذّرت قراءة الملف: استخدم نموذج Excel أو CSV من هذه الشاشة، أو ملف MT940 من البنك</value>
+  </data>
+  <data name="Choose an Excel (.xlsx), CSV (.csv) or MT940 (.sta, .940, .txt) file" xml:space="preserve">
+    <value>اختر ملف Excel (‏.xlsx) أو CSV (‏.csv) أو MT940 (‏.sta و‏.940 و‏.txt)</value>
+  </data>
+  <data name="The statement was not found" xml:space="preserve">
+    <value>لم يُعثر على الكشف</value>
+  </data>
+  <data name="The statement line was not found" xml:space="preserve">
+    <value>لم يُعثر على سطر الكشف</value>
+  </data>
+  <data name="The statement is closed: its matches are part of a saved reconciliation" xml:space="preserve">
+    <value>الكشف مُقفل: مطابقاته جزء من تسوية محفوظة</value>
+  </data>
+  <data name="This line is already matched" xml:space="preserve">
+    <value>هذا السطر مطابَق من قبل</value>
+  </data>
+  <data name="This line is not matched" xml:space="preserve">
+    <value>هذا السطر غير مطابَق</value>
+  </data>
+  <data name="Choose the ledger line that matches" xml:space="preserve">
+    <value>اختر سطر الدفتر المطابِق</value>
+  </data>
+  <data name="That ledger line is no longer available: it was matched to another line or is not a posted line of this bank" xml:space="preserve">
+    <value>سطر الدفتر هذا لم يعد متاحًا: فقد طوبِق مع سطر آخر، أو ليس سطرًا مُرحَّلًا لهذا البنك</value>
+  </data>
+  <data name="The ledger line is {0} and the statement line is {1}: a match needs the same amount" xml:space="preserve">
+    <value>سطر الدفتر {0} وسطر الكشف {1}: المطابقة تحتاج إلى المبلغ نفسه</value>
+  </data>
+  <data name="Choose the account of the other side" xml:space="preserve">
+    <value>اختر حساب الطرف الآخر</value>
+  </data>
+  <data name="The account was not found" xml:space="preserve">
+    <value>لم يُعثر على الحساب</value>
+  </data>
+  <data name="This is a heading account and does not accept postings" xml:space="preserve">
+    <value>هذا حساب رئيسي لا يقبل الترحيل</value>
+  </data>
+  <data name="This account is inactive" xml:space="preserve">
+    <value>هذا الحساب غير نشط</value>
+  </data>
+  <data name="The other side cannot be the bank&#x27;s own account" xml:space="preserve">
+    <value>لا يكون الطرف الآخر حساب البنك نفسه</value>
+  </data>
+  <data name="The cost centre was not found" xml:space="preserve">
+    <value>لم يُعثر على مركز التكلفة</value>
+  </data>
+  <data name="This account requires a project: record this line on the journal screen and it will be matched" xml:space="preserve">
+    <value>هذا الحساب يتطلب مشروعًا: سجّل هذا السطر من شاشة القيود وسيُطابَق</value>
+  </data>
+  <data name="The journal could not be saved: {0}" xml:space="preserve">
+    <value>تعذّر حفظ القيد: {0}</value>
+  </data>
+  <data name="Enter the closing balance shown on the statement" xml:space="preserve">
+    <value>أدخل الرصيد الختامي الظاهر في الكشف</value>
+  </data>
+  <data name="{0} lines are not matched yet: match each line or turn it into a journal before closing" xml:space="preserve">
+    <value>أسطر لم تُطابَق بعد (العدد: {0}): طابِق كل سطر أو حوّله إلى قيد قبل الإقفال</value>
+  </data>
+  <data name="The reconciliation could not be saved: {0}" xml:space="preserve">
+    <value>تعذّر حفظ التسوية: {0}</value>
+  </data>
+  <data name="Undo the matches of this statement before removing it" xml:space="preserve">
+    <value>ألغِ مطابقات هذا الكشف قبل حذفه</value>
+  </data>
+  <data name="Bank statement line" xml:space="preserve">
+    <value>سطر كشف بنكي</value>
+  </data>
+  <data name="Bank statement" xml:space="preserve">
+    <value>كشف البنك</value>
+  </data>
+  <data name="One row for each line of the bank statement, in the order the bank shows them." xml:space="preserve">
+    <value>صف واحد لكل سطر في كشف البنك، بالترتيب الذي يعرضه البنك.</value>
+  </data>
+  <data name="Date: the value date of the line, written as yyyy-mm-dd." xml:space="preserve">
+    <value>التاريخ: تاريخ القيمة للسطر، ويُكتب بالصيغة yyyy-mm-dd.</value>
+  </data>
+  <data name="Withdrawal: money that left the account. Deposit: money that came in. Fill one of the two, as a positive number." xml:space="preserve">
+    <value>السحب: مال خرج من الحساب. الإيداع: مال دخل إليه. املأ أحدهما فقط برقم موجب.</value>
+  </data>
+  <data name="Reference: the cheque number or the bank&#x27;s reference, if any. It helps the automatic matching." xml:space="preserve">
+    <value>المرجع: رقم الشيك أو مرجع البنك إن وُجد، وهو يساعد المطابقة التلقائية.</value>
+  </data>
+  <data name="The closing balance is entered on the screen when you upload; it is checked against the lines." xml:space="preserve">
+    <value>يُدخَل الرصيد الختامي في الشاشة عند الرفع، ويُفحص مقابل الأسطر.</value>
+  </data>
+  <data name="Statement lines" xml:space="preserve">
+    <value>أسطر الكشف</value>
+  </data>
 </root>

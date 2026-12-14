@@ -4550,5 +4550,368 @@
   <data name="Choose the Excel file" xml:space="preserve">
     <value>Choose the Excel file</value>
   </data>
+  <data name="Import {0} statement lines of {1} from {2} to {3}? Deposits {4}, withdrawals {5}. Then the lines are matched with the ledger automatically (same amount, date within ± the days chosen). Nothing is posted." xml:space="preserve">
+    <value>Import {0} statement lines of {1} from {2} to {3}? Deposits {4}, withdrawals {5}. Then the lines are matched with the ledger automatically (same amount, date within ± the days chosen). Nothing is posted.</value>
+  </data>
+  <data name="Import a bank statement" xml:space="preserve">
+    <value>Import a bank statement</value>
+  </data>
+  <data name="Bank statements and matching" xml:space="preserve">
+    <value>Bank statements and matching</value>
+  </data>
+  <data name="How the statement import works" xml:space="preserve">
+    <value>How the statement import works</value>
+  </data>
+  <data name="Upload the statement the bank gave you: the Excel or CSV template of this screen, or the MT940 file most banks can send. Every line is checked and shown with its reasons; nothing is saved at this step. A line already imported from an earlier statement is skipped. When you confirm, the lines are saved and matched with the ledger automatically." xml:space="preserve">
+    <value>Upload the statement the bank gave you: the Excel or CSV template of this screen, or the MT940 file most banks can send. Every line is checked and shown with its reasons; nothing is saved at this step. A line already imported from an earlier statement is skipped. When you confirm, the lines are saved and matched with the ledger automatically.</value>
+  </data>
+  <data name="Importing a statement needs the permission to manage bank reconciliations." xml:space="preserve">
+    <value>Importing a statement needs the permission to manage bank reconciliations.</value>
+  </data>
+  <data name="The statement file" xml:space="preserve">
+    <value>The statement file</value>
+  </data>
+  <data name="Excel or CSV in the template&#x27;s columns, or MT940 (.sta, .940, .txt). An MT940 file brings its own opening and closing balances." xml:space="preserve">
+    <value>Excel or CSV in the template's columns, or MT940 (.sta, .940, .txt). An MT940 file brings its own opening and closing balances.</value>
+  </data>
+  <data name="Bank account" xml:space="preserve">
+    <value>Bank account</value>
+  </data>
+  <data name="Choose the statement file" xml:space="preserve">
+    <value>Choose the statement file</value>
+  </data>
+  <data name="Opening balance (optional)" xml:space="preserve">
+    <value>Opening balance (optional)</value>
+  </data>
+  <data name="Lines ready" xml:space="preserve">
+    <value>Lines ready</value>
+  </data>
+  <data name="Already imported" xml:space="preserve">
+    <value>Already imported</value>
+  </data>
+  <data name="skipped" xml:space="preserve">
+    <value>skipped</value>
+  </data>
+  <data name="Deposits" xml:space="preserve">
+    <value>Deposits</value>
+  </data>
+  <data name="Withdrawals" xml:space="preserve">
+    <value>Withdrawals</value>
+  </data>
+  <data name="from the MT940 file" xml:space="preserve">
+    <value>from the MT940 file</value>
+  </data>
+  <data name="Date within ± {0} days" xml:space="preserve">
+    <value>Date within ± {0} days</value>
+  </data>
+  <data name="Import and match" xml:space="preserve">
+    <value>Import and match</value>
+  </data>
+  <data name="Already in an earlier statement" xml:space="preserve">
+    <value>Already in an earlier statement</value>
+  </data>
+  <data name="What matching does" xml:space="preserve">
+    <value>What matching does</value>
+  </data>
+  <data name="The statement is what the bank says happened; the ledger is what you recorded. Each statement line is paired with the ledger line of the same amount and a close date. What the bank has and the ledger does not (charges, interest) becomes a journal from the same screen. When every line is paired, closing the statement saves the bank reconciliation." xml:space="preserve">
+    <value>The statement is what the bank says happened; the ledger is what you recorded. Each statement line is paired with the ledger line of the same amount and a close date. What the bank has and the ledger does not (charges, interest) becomes a journal from the same screen. When every line is paired, closing the statement saves the bank reconciliation.</value>
+  </data>
+  <data name="Search by file or bank" xml:space="preserve">
+    <value>Search by file or bank</value>
+  </data>
+  <data name="All bank accounts" xml:space="preserve">
+    <value>All bank accounts</value>
+  </data>
+  <data name="{0} statements" xml:space="preserve">
+    <value>{0} statements</value>
+  </data>
+  <data name="File" xml:space="preserve">
+    <value>File</value>
+  </data>
+  <data name="Period" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Not matched" xml:space="preserve">
+    <value>Not matched</value>
+  </data>
+  <data name="No statement imported yet" xml:space="preserve">
+    <value>No statement imported yet</value>
+  </data>
+  <data name="Closed and reconciled" xml:space="preserve">
+    <value>Closed and reconciled</value>
+  </data>
+  <data name="Matched automatically" xml:space="preserve">
+    <value>Matched automatically</value>
+  </data>
+  <data name="Matched to a new journal" xml:space="preserve">
+    <value>Matched to a new journal</value>
+  </data>
+  <data name="Matched by hand" xml:space="preserve">
+    <value>Matched by hand</value>
+  </data>
+  <data name="Match the open lines automatically? A line is matched only when exactly one ledger line has the same amount and a date within the days chosen (or the same reference). Nothing is posted." xml:space="preserve">
+    <value>Match the open lines automatically? A line is matched only when exactly one ledger line has the same amount and a date within the days chosen (or the same reference). Nothing is posted.</value>
+  </data>
+  <data name="Match automatically" xml:space="preserve">
+    <value>Match automatically</value>
+  </data>
+  <data name="Close the statement" xml:space="preserve">
+    <value>Close the statement</value>
+  </data>
+  <data name="Remove this statement and its {0} lines? Nothing in the ledger changes; you can import the file again." xml:space="preserve">
+    <value>Remove this statement and its {0} lines? Nothing in the ledger changes; you can import the file again.</value>
+  </data>
+  <data name="Remove the statement" xml:space="preserve">
+    <value>Remove the statement</value>
+  </data>
+  <data name="This statement is closed: its reconciliation was saved on {0} and its matches can no longer change." xml:space="preserve">
+    <value>This statement is closed: its reconciliation was saved on {0} and its matches can no longer change.</value>
+  </data>
+  <data name="Open the reconciliations" xml:space="preserve">
+    <value>Open the reconciliations</value>
+  </data>
+  <data name="An earlier statement of this bank account is still open: close it first" xml:space="preserve">
+    <value>An earlier statement of this bank account is still open: close it first</value>
+  </data>
+  <data name="Net of matched lines" xml:space="preserve">
+    <value>Net of matched lines</value>
+  </data>
+  <data name="Search the lines" xml:space="preserve">
+    <value>Search the lines</value>
+  </data>
+  <data name="Unmatched lines only" xml:space="preserve">
+    <value>Unmatched lines only</value>
+  </data>
+  <data name="Withdrawal" xml:space="preserve">
+    <value>Withdrawal</value>
+  </data>
+  <data name="Deposit" xml:space="preserve">
+    <value>Deposit</value>
+  </data>
+  <data name="In the ledger" xml:space="preserve">
+    <value>In the ledger</value>
+  </data>
+  <data name="Undo this match? The journal made from this line stays posted; reverse it from the journal screen if it is not needed." xml:space="preserve">
+    <value>Undo this match? The journal made from this line stays posted; reverse it from the journal screen if it is not needed.</value>
+  </data>
+  <data name="Undo this match? The line and the ledger line become free to match again." xml:space="preserve">
+    <value>Undo this match? The line and the ledger line become free to match again.</value>
+  </data>
+  <data name="Undo the match" xml:space="preserve">
+    <value>Undo the match</value>
+  </data>
+  <data name="Not in the ledger yet" xml:space="preserve">
+    <value>Not in the ledger yet</value>
+  </data>
+  <data name="Match ({0})" xml:space="preserve">
+    <value>Match ({0})</value>
+  </data>
+  <data name="Make a journal" xml:space="preserve">
+    <value>Make a journal</value>
+  </data>
+  <data name="Match this statement line with the ledger line chosen?" xml:space="preserve">
+    <value>Match this statement line with the ledger line chosen?</value>
+  </data>
+  <data name="Match by hand" xml:space="preserve">
+    <value>Match by hand</value>
+  </data>
+  <data name="Statement line" xml:space="preserve">
+    <value>Statement line</value>
+  </data>
+  <data name="Ledger lines of the same amount, nearest date first" xml:space="preserve">
+    <value>Ledger lines of the same amount, nearest date first</value>
+  </data>
+  <data name="Match" xml:space="preserve">
+    <value>Match</value>
+  </data>
+  <data name="Post this journal on the line&#x27;s date? The bank account and the account chosen are posted for the line&#x27;s amount, and the line is matched with it. Above the approval threshold it is saved as a draft instead." xml:space="preserve">
+    <value>Post this journal on the line's date? The bank account and the account chosen are posted for the line's amount, and the line is matched with it. Above the approval threshold it is saved as a draft instead.</value>
+  </data>
+  <data name="Make a journal from the line" xml:space="preserve">
+    <value>Make a journal from the line</value>
+  </data>
+  <data name="Account of the other side" xml:space="preserve">
+    <value>Account of the other side</value>
+  </data>
+  <data name="Choose the account" xml:space="preserve">
+    <value>Choose the account</value>
+  </data>
+  <data name="Suggested: the account used the last time a line with the same description became a journal" xml:space="preserve">
+    <value>Suggested: the account used the last time a line with the same description became a journal</value>
+  </data>
+  <data name="Cost centre" xml:space="preserve">
+    <value>Cost centre</value>
+  </data>
+  <data name="Post the journal" xml:space="preserve">
+    <value>Post the journal</value>
+  </data>
+  <data name="Close this statement and save the bank reconciliation dated {0}? The matches become final." xml:space="preserve">
+    <value>Close this statement and save the bank reconciliation dated {0}? The matches become final.</value>
+  </data>
+  <data name="Closing saves the bank reconciliation: the statement&#x27;s closing balance against every ledger line the bank has cleared. Every line must be matched first." xml:space="preserve">
+    <value>Closing saves the bank reconciliation: the statement's closing balance against every ledger line the bank has cleared. Every line must be matched first.</value>
+  </data>
+  <data name="From the statement file" xml:space="preserve">
+    <value>From the statement file</value>
+  </data>
+  <data name="Close and reconcile" xml:space="preserve">
+    <value>Close and reconcile</value>
+  </data>
+  <data name="No ledger line of this amount is free" xml:space="preserve">
+    <value>No ledger line of this amount is free</value>
+  </data>
+  <data name="Money in" xml:space="preserve">
+    <value>Money in</value>
+  </data>
+  <data name="Money out" xml:space="preserve">
+    <value>Money out</value>
+  </data>
+  <data name="The statement was imported: {0} lines, {1} matched automatically" xml:space="preserve">
+    <value>The statement was imported: {0} lines, {1} matched automatically</value>
+  </data>
+  <data name="{0} lines were matched automatically" xml:space="preserve">
+    <value>{0} lines were matched automatically</value>
+  </data>
+  <data name="The line was matched" xml:space="preserve">
+    <value>The line was matched</value>
+  </data>
+  <data name="The match was undone" xml:space="preserve">
+    <value>The match was undone</value>
+  </data>
+  <data name="The journal was posted and the line is matched" xml:space="preserve">
+    <value>The journal was posted and the line is matched</value>
+  </data>
+  <data name="The journal was saved as a draft because it exceeds the approval threshold; the line will be matched once it is posted" xml:space="preserve">
+    <value>The journal was saved as a draft because it exceeds the approval threshold; the line will be matched once it is posted</value>
+  </data>
+  <data name="The statement was closed and the bank account is reconciled" xml:space="preserve">
+    <value>The statement was closed and the bank account is reconciled</value>
+  </data>
+  <data name="The statement was closed; the reconciliation shows a difference of {0}" xml:space="preserve">
+    <value>The statement was closed; the reconciliation shows a difference of {0}</value>
+  </data>
+  <data name="The statement was removed" xml:space="preserve">
+    <value>The statement was removed</value>
+  </data>
+  <data name="Choose the bank account" xml:space="preserve">
+    <value>Choose the bank account</value>
+  </data>
+  <data name="This bank account is inactive" xml:space="preserve">
+    <value>This bank account is inactive</value>
+  </data>
+  <data name="Statements of foreign-currency bank accounts cannot be matched yet: the ledger does not keep each line&#x27;s foreign amount" xml:space="preserve">
+    <value>Statements of foreign-currency bank accounts cannot be matched yet: the ledger does not keep each line's foreign amount</value>
+  </data>
+  <data name="The file is for account {0}, not for the bank account chosen" xml:space="preserve">
+    <value>The file is for account {0}, not for the bank account chosen</value>
+  </data>
+  <data name="A line cannot be both a withdrawal and a deposit" xml:space="preserve">
+    <value>A line cannot be both a withdrawal and a deposit</value>
+  </data>
+  <data name="The line has neither a withdrawal nor a deposit" xml:space="preserve">
+    <value>The line has neither a withdrawal nor a deposit</value>
+  </data>
+  <data name="The statement does not add up: opening {0} + deposits {1} − withdrawals {2} = {3}, but the closing balance is {4}" xml:space="preserve">
+    <value>The statement does not add up: opening {0} + deposits {1} − withdrawals {2} = {3}, but the closing balance is {4}</value>
+  </data>
+  <data name="The balance {0} has more than {1} decimal places" xml:space="preserve">
+    <value>The balance {0} has more than {1} decimal places</value>
+  </data>
+  <data name="This statement was already imported for this bank account" xml:space="preserve">
+    <value>This statement was already imported for this bank account</value>
+  </data>
+  <data name="Every line of this file is already in an earlier statement of this bank account" xml:space="preserve">
+    <value>Every line of this file is already in an earlier statement of this bank account</value>
+  </data>
+  <data name="The file could not be read: use the Excel or CSV template of this screen, or an MT940 file from the bank" xml:space="preserve">
+    <value>The file could not be read: use the Excel or CSV template of this screen, or an MT940 file from the bank</value>
+  </data>
+  <data name="Choose an Excel (.xlsx), CSV (.csv) or MT940 (.sta, .940, .txt) file" xml:space="preserve">
+    <value>Choose an Excel (.xlsx), CSV (.csv) or MT940 (.sta, .940, .txt) file</value>
+  </data>
+  <data name="The statement was not found" xml:space="preserve">
+    <value>The statement was not found</value>
+  </data>
+  <data name="The statement line was not found" xml:space="preserve">
+    <value>The statement line was not found</value>
+  </data>
+  <data name="The statement is closed: its matches are part of a saved reconciliation" xml:space="preserve">
+    <value>The statement is closed: its matches are part of a saved reconciliation</value>
+  </data>
+  <data name="This line is already matched" xml:space="preserve">
+    <value>This line is already matched</value>
+  </data>
+  <data name="This line is not matched" xml:space="preserve">
+    <value>This line is not matched</value>
+  </data>
+  <data name="Choose the ledger line that matches" xml:space="preserve">
+    <value>Choose the ledger line that matches</value>
+  </data>
+  <data name="That ledger line is no longer available: it was matched to another line or is not a posted line of this bank" xml:space="preserve">
+    <value>That ledger line is no longer available: it was matched to another line or is not a posted line of this bank</value>
+  </data>
+  <data name="The ledger line is {0} and the statement line is {1}: a match needs the same amount" xml:space="preserve">
+    <value>The ledger line is {0} and the statement line is {1}: a match needs the same amount</value>
+  </data>
+  <data name="Choose the account of the other side" xml:space="preserve">
+    <value>Choose the account of the other side</value>
+  </data>
+  <data name="The account was not found" xml:space="preserve">
+    <value>The account was not found</value>
+  </data>
+  <data name="This is a heading account and does not accept postings" xml:space="preserve">
+    <value>This is a heading account and does not accept postings</value>
+  </data>
+  <data name="This account is inactive" xml:space="preserve">
+    <value>This account is inactive</value>
+  </data>
+  <data name="The other side cannot be the bank&#x27;s own account" xml:space="preserve">
+    <value>The other side cannot be the bank's own account</value>
+  </data>
+  <data name="The cost centre was not found" xml:space="preserve">
+    <value>The cost centre was not found</value>
+  </data>
+  <data name="This account requires a project: record this line on the journal screen and it will be matched" xml:space="preserve">
+    <value>This account requires a project: record this line on the journal screen and it will be matched</value>
+  </data>
+  <data name="The journal could not be saved: {0}" xml:space="preserve">
+    <value>The journal could not be saved: {0}</value>
+  </data>
+  <data name="Enter the closing balance shown on the statement" xml:space="preserve">
+    <value>Enter the closing balance shown on the statement</value>
+  </data>
+  <data name="{0} lines are not matched yet: match each line or turn it into a journal before closing" xml:space="preserve">
+    <value>{0} lines are not matched yet: match each line or turn it into a journal before closing</value>
+  </data>
+  <data name="The reconciliation could not be saved: {0}" xml:space="preserve">
+    <value>The reconciliation could not be saved: {0}</value>
+  </data>
+  <data name="Undo the matches of this statement before removing it" xml:space="preserve">
+    <value>Undo the matches of this statement before removing it</value>
+  </data>
+  <data name="Bank statement line" xml:space="preserve">
+    <value>Bank statement line</value>
+  </data>
+  <data name="Bank statement" xml:space="preserve">
+    <value>Bank statement</value>
+  </data>
+  <data name="One row for each line of the bank statement, in the order the bank shows them." xml:space="preserve">
+    <value>One row for each line of the bank statement, in the order the bank shows them.</value>
+  </data>
+  <data name="Date: the value date of the line, written as yyyy-mm-dd." xml:space="preserve">
+    <value>Date: the value date of the line, written as yyyy-mm-dd.</value>
+  </data>
+  <data name="Withdrawal: money that left the account. Deposit: money that came in. Fill one of the two, as a positive number." xml:space="preserve">
+    <value>Withdrawal: money that left the account. Deposit: money that came in. Fill one of the two, as a positive number.</value>
+  </data>
+  <data name="Reference: the cheque number or the bank&#x27;s reference, if any. It helps the automatic matching." xml:space="preserve">
+    <value>Reference: the cheque number or the bank's reference, if any. It helps the automatic matching.</value>
+  </data>
+  <data name="The closing balance is entered on the screen when you upload; it is checked against the lines." xml:space="preserve">
+    <value>The closing balance is entered on the screen when you upload; it is checked against the lines.</value>
+  </data>
+  <data name="Statement lines" xml:space="preserve">
+    <value>Statement lines</value>
+  </data>
 </root>
 

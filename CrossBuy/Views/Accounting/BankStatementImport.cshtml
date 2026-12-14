@@ -1,0 +1,244 @@
+@using CrossBuy.BL
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.SharedResources> SL
+@model CrossBuy.Controllers.AccountingController.BankStatementImportPage
+@* Bank statement import (Phase 1 item 9): upload, review row by row, confirm. Strings from SharedResources. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var rv = Model.Review;
+    var cols = BankStatementColumns.All;
+    int dp = rv?.Decimals ?? 3;
+    string N(decimal v) => v.ToString("N" + dp);
+    object[] Args(LedgerImportIssue i) => i.Args.Select(a => a is decimal d ? (object)N(d) : SL[a?.ToString() ?? ""].Value).ToArray();
+    string Say(LedgerImportIssue i) => SL[i.Message, Args(i)].Value;
+    string SayR(BankStatementRefusal r) => SL[r.Message, r.Args].Value;
+    string ShowAmount(string? c)
+    {
+        var (ok, v) = LedgerImportService.ParseAmount(c);
+        if (!ok || c == null) return c ?? "";
+        return LedgerImportService.DecimalPlaces(v) > dp ? v.ToString(inv) : N(v);
+    }
+    string ShowDate(string? c) => LedgerImportService.ParseDate(c)?.ToString("yyyy-MM-dd", inv) ?? c ?? "";
+    string BankName(CrossBuy.Models.Context.Accounting.BankAccount b) => (isAr ? b.BankName : DisplayName.Or(b.BankNameEn, b.BankName)) + (string.IsNullOrWhiteSpace(b.AccountNumber) ? "" : " — " + b.AccountNumber);
+    var bankKeys = new[] { BankStatementService.MsgBankMissing, BankStatementService.MsgBankInactive, BankStatementService.MsgForeignBank, BankStatementService.MsgWrongAccount };
+    var balanceKeys = new[] { BankStatementService.MsgDoesNotAddUp, BankStatementService.MsgBalanceDecimals };
+    var bankIssues = rv?.Blockers.Where(b => bankKeys.Contains(b.Message)).ToList() ?? new();
+    var balanceIssues = rv?.Blockers.Where(b => balanceKeys.Contains(b.Message)).ToList() ?? new();
+    var otherBlockers = rv?.Blockers.Where(b => !bankKeys.Contains(b.Message) && !balanceKeys.Contains(b.Message)).ToList() ?? new();
+    bool fromFile = rv?.Format == CrossBuy.Models.Context.Accounting.BankStatementFormats.Mt940;
+    var chosen = Model.Banks.FirstOrDefault(b => b.ID == Model.BankAccountId);
+    string confirmText = rv == null || chosen == null ? "" : SL["Import {0} statement lines of {1} from {2} to {3}? Deposits {4}, withdrawals {5}. Then the lines are matched with the ledger automatically (same amount, date within ± the days chosen). Nothing is posted.",
+        rv.OkRows, BankName(chosen), rv.From?.ToString("yyyy-MM-dd", inv) ?? "", rv.To?.ToString("yyyy-MM-dd", inv) ?? "", N(rv.MoneyIn), N(rv.MoneyOut)].Value;
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Import a bank statement"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("BankStatements")" class="text-muted">@SR["Bank statements and matching"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["Import a bank statement"]</li>
+            </ul>
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+            <i class="ki-outline ki-information-5 fs-2tx me-4" style="color:#0E4A9E;"></i>
+            <div class="fw-semibold">
+                <div class="fs-6 fw-bold text-gray-900">@SR["How the statement import works"]</div>
+                <div class="fs-7 text-gray-700">@SR["Upload the statement the bank gave you: the Excel or CSV template of this screen, or the MT940 file most banks can send. Every line is checked and shown with its reasons; nothing is saved at this step. A line already imported from an earlier statement is skipped. When you confirm, the lines are saved and matched with the ledger automatically."]</div>
+            </div>
+        </div>
+
+        @if (!Model.CanAct)
+        {
+            <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="border-color:#B42318 !important;background:#FEF3F2;">
+                <i class="ki-outline ki-lock fs-2tx me-4" style="color:#B42318;"></i>
+                <div class="fs-7 fw-semibold text-gray-800">@SR["Importing a statement needs the permission to manage bank reconciliations."]</div>
+            </div>
+        }
+
+        <div class="card mb-5">
+            <div class="card-header border-0 pt-6"><div class="card-title flex-column">
+                <h3 class="fw-bold m-0">@SR["The statement file"]</h3>
+                <div class="text-muted fs-7 mt-1">@SR["Excel or CSV in the template's columns, or MT940 (.sta, .940, .txt). An MT940 file brings its own opening and closing balances."]</div>
+            </div></div>
+            <div class="card-body pt-2">
+                <div class="row g-5 align-items-start">
+                    <div class="col-lg-3">
+                        <div class="fs-7 fw-bold text-gray-700 mb-2">@SR["Step 1"]</div>
+                        <a class="btn btn-light-primary w-100" href="@Url.Action("BankStatementTemplate")"><i class="ki-outline ki-file-down fs-3"></i>@SR["Download the template"]</a>
+                    </div>
+                    <div class="col-lg-9">
+                        <div class="fs-7 fw-bold text-gray-700 mb-2">@SR["Step 2"]</div>
+                        <form asp-action="BankStatementUpload" method="post" enctype="multipart/form-data" class="row g-3 align-items-start">
+                            @Html.AntiForgeryToken()
+                            <div class="col-md-4">
+                                <select name="bankAccountId" class="form-select form-select-solid @(bankIssues.Count > 0 ? "is-invalid" : "")" data-control="select2" data-placeholder="@SR["Bank account"]">
+                                    <option></option>
+                                    @foreach (var b in Model.Banks) { <option value="@b.ID" selected="@(b.ID == Model.BankAccountId)">@BankName(b)</option> }
+                                </select>
+                                <div class="text-muted fs-8 mt-1">@SR["Bank account"]</div>
+                                @foreach (var b in bankIssues) { <div class="text-danger fs-7 mt-1">@Say(b)</div> }
+                            </div>
+                            <div class="col-md-4">
+                                @* the browser's own file control speaks the browser's language; this one speaks the page's *@
+                                <input type="file" name="file" id="impFile" accept=".xlsx,.csv,.txt,.sta,.940,.mt940" class="d-none" @(Model.CanAct ? "" : "disabled") />
+                                <label for="impFile" class="form-control form-control-solid d-flex align-items-center gap-2 @(Model.CanAct ? "cursor-pointer" : "") @(Model.FileError != null ? "is-invalid" : "")">
+                                    <i class="ki-outline ki-folder-up fs-3" style="color:#0E4A9E;"></i>
+                                    <span id="impFileName" class="text-gray-700 text-truncate">@SR["Choose the statement file"]</span>
+                                </label>
+                                @if (Model.FileError != null) { <div class="text-danger fs-7 mt-1">@SR[Model.FileError]</div> }
+                                else if (Model.FileName != null) { <div class="text-muted fs-8 mt-1"><i class="ki-outline ki-document fs-7"></i> <bdi>@Model.FileName</bdi></div> }
+                            </div>
+                            <div class="col-md-2">
+                                <input type="number" step="any" name="opening" value="@Model.Opening?.ToString(inv)" class="form-control form-control-solid" dir="ltr" />
+                                <div class="text-muted fs-8 mt-1">@SR["Opening balance (optional)"]</div>
+                            </div>
+                            <div class="col-md-2">
+                                <input type="number" step="any" name="closing" value="@Model.Closing?.ToString(inv)" class="form-control form-control-solid @(balanceIssues.Count > 0 ? "is-invalid" : "")" dir="ltr" />
+                                <div class="text-muted fs-8 mt-1">@SR["Closing balance"]</div>
+                                @foreach (var b in balanceIssues) { <div class="text-danger fs-7 mt-1">@Say(b)</div> }
+                            </div>
+                            <div class="col-12"><button type="submit" class="btn btn-primary" @(Model.CanAct ? "" : "disabled")><i class="ki-outline ki-file-up fs-3"></i>@SR["Upload and check"]</button></div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (rv != null)
+        {
+            @if (Model.Refusal != null)
+            {
+                <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="border-color:#B42318 !important;background:#FEF3F2;">
+                    <i class="ki-outline ki-shield-cross fs-2tx me-4" style="color:#B42318;"></i>
+                    <div class="fs-7 fw-semibold text-danger">@SR["Nothing was saved."] @SayR(Model.Refusal)</div>
+                </div>
+            }
+            @if (otherBlockers.Count > 0)
+            {
+                <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="border-color:#B42318 !important;background:#FEF3F2;">
+                    <i class="ki-outline ki-information-2 fs-2tx me-4" style="color:#B42318;"></i>
+                    <div class="fs-7 fw-semibold">@foreach (var b in otherBlockers) { <div class="text-danger">@Say(b)</div> }</div>
+                </div>
+            }
+
+            <div class="row g-4 mb-5">
+                <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Lines ready"]</div><div class="fs-2 fw-bold" style="color:#0E4A9E;">@rv.OkRows</div></div></div></div>
+                <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Rows with errors"]</div><div class="fs-2 fw-bold @(rv.ErrorRows > 0 ? "text-danger" : "text-gray-900")">@rv.ErrorRows</div></div></div></div>
+                <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Already imported"]</div><div class="fs-2 fw-bold text-gray-900">@rv.DuplicateRows</div><div class="fs-8 text-muted">@SR["skipped"]</div></div></div></div>
+                <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Deposits"]</div><div class="fs-3 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums;"><bdi dir="ltr">@N(rv.MoneyIn)</bdi></div></div></div></div>
+                <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Withdrawals"]</div><div class="fs-3 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums;"><bdi dir="ltr">@N(rv.MoneyOut)</bdi></div></div></div></div>
+                <div class="col-6 col-lg-2"><div class="card h-100" style="border-top:3px solid #0E4A9E;"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Closing balance"]</div><div class="fs-3 fw-bold" style="color:#0E4A9E;font-variant-numeric:tabular-nums;"><bdi dir="ltr">@(rv.Closing is decimal closingV ? N(closingV) : "—")</bdi></div>@if (fromFile) { <div class="fs-8 text-muted">@SR["from the MT940 file"]</div> }</div></div></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header border-0 pt-6">
+                    <div class="card-title d-flex flex-row align-items-center gap-3 flex-nowrap">
+                        <div class="position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 top-50 translate-middle-y"></i>
+                            <input type="text" id="impSearch" class="form-control form-control-solid w-250px ps-12" placeholder="@SR["Search the rows"]" autocomplete="off" /></div>
+                        <label class="form-check form-switch form-check-custom form-check-solid text-nowrap">
+                            <input class="form-check-input" type="checkbox" id="impErrorsOnly" @(rv.ErrorRows > 0 ? "checked" : "") />
+                            <span class="form-check-label fs-7">@SR["Rows with errors only"]</span>
+                        </label>
+                    </div>
+                    <div class="card-toolbar">
+                        @if (rv.CanApply && Model.CanAct && chosen != null)
+                        {
+                            <form asp-action="BankStatementApply" method="post" class="d-flex align-items-center gap-3" data-cb-confirm data-cb-action="generic" data-cb-text="@confirmText">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="bankAccountId" value="@Model.BankAccountId" />
+                                <input type="hidden" name="payload" value="@Model.Payload" />
+                                <input type="hidden" name="fileName" value="@Model.FileName" />
+                                <input type="hidden" name="opening" value="@Model.Opening?.ToString(inv)" />
+                                <input type="hidden" name="closing" value="@Model.Closing?.ToString(inv)" />
+                                <div class="w-175px">
+                                    <select name="days" class="form-select form-select-solid form-select-sm" data-control="select2" data-hide-search="true">
+                                        @foreach (var d in new[] { 0, 1, 2, 3, 5, 7, 10, 15 }) { <option value="@d" selected="@(d == BankStatementService.DefaultDays)">@SR["Date within ± {0} days", d]</option> }
+                                    </select>
+                                </div>
+                                <button type="submit" class="btn btn-primary"><i class="ki-outline ki-check-circle fs-3"></i>@SR["Import and match"]</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="text-muted fs-7">@SR["Correct the file and upload it again"]</span>
+                        }
+                    </div>
+                </div>
+                <div class="card-body pt-0"><div class="table-responsive">
+                    <table id="impTable" class="table align-middle gy-3" style="font-variant-numeric:tabular-nums;">
+                        <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                            <th class="ps-4">@SR["Sheet row"]</th>
+                            @foreach (var c in cols) { <th class="@(c is "Withdrawal" or "Deposit" ? "text-end" : "")">@SR[c]</th> }
+                            <th class="min-w-250px">@SR["Row check"]</th>
+                        </tr></thead>
+                        <tbody>
+                        @foreach (var r in rv.Rows.OrderBy(r => r.IsError ? 0 : r.Ok ? 1 : 2).ThenBy(r => r.RowNo))
+                        {
+                            <tr data-err="@(r.IsError ? "1" : "0")" style="border-bottom:1px dashed #eef1f6;">
+                                <td class="ps-4 text-muted" data-order="@r.RowNo">@r.RowNo</td>
+                                <td class="text-gray-800 text-nowrap"><bdi dir="ltr">@ShowDate(r.Cells[BankStatementColumns.Date])</bdi></td>
+                                <td class="text-gray-800" style="unicode-bidi:plaintext;">@(r.Cells[BankStatementColumns.Description] ?? "")</td>
+                                <td class="text-gray-800 text-nowrap"><bdi dir="ltr">@r.Cells[BankStatementColumns.Reference]</bdi></td>
+                                <td class="text-gray-800 text-end text-nowrap"><bdi dir="ltr">@ShowAmount(r.Cells[BankStatementColumns.Withdrawal])</bdi></td>
+                                <td class="text-gray-800 text-end text-nowrap"><bdi dir="ltr">@ShowAmount(r.Cells[BankStatementColumns.Deposit])</bdi></td>
+                                <td>
+                                    @if (r.IsError)
+                                    {
+                                        <span class="badge badge-light-danger">@SR["Row has errors"]</span>
+                                        @foreach (var i in r.Issues) { <div class="text-danger fs-7 mt-1">@Say(i)</div> }
+                                    }
+                                    else if (r.Skipped) { <span class="badge badge-light">@SR["Already in an earlier statement"]</span> }
+                                    else { <span class="badge badge-light-primary">@SR["Row ready"]</span> }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div></div>
+            </div>
+        }
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    var f = document.getElementById('impFile'), n = document.getElementById('impFileName');
+    if (f && n) f.addEventListener('change', function () { if (f.files && f.files[0]) n.textContent = f.files[0].name; });
+})();
+(function () {
+    if (!(window.jQuery && jQuery.fn && jQuery.fn.DataTable)) return;
+    var $t = jQuery('#impTable');
+    if (!$t.length) return;
+    var isAr = @(isAr ? "true" : "false");
+    var dt = $t.DataTable({
+        info: true, order: [], pageLength: 25, lengthChange: false,
+        dom: "t<'d-flex flex-stack flex-wrap align-items-center mt-4'ip>",
+        language: {
+            emptyTable: '@SR["No rows"]', zeroRecords: '@SR["No rows"]',
+            info: isAr ? 'عرض _START_ إلى _END_ من _TOTAL_' : 'Showing _START_ to _END_ of _TOTAL_',
+            infoEmpty: isAr ? 'لا نتائج' : 'No records',
+            infoFiltered: isAr ? '(مُرشّح من _MAX_)' : '(filtered from _MAX_)',
+            paginate: { previous: isAr ? '›' : '‹', next: isAr ? '‹' : '›' }
+        }
+    });
+    var only = document.getElementById('impErrorsOnly');
+    jQuery.fn.dataTable.ext.search.push(function (s, data, idx) {
+        if (s.nTable !== $t[0] || !only || !only.checked) return true;
+        return dt.row(idx).node().getAttribute('data-err') === '1';
+    });
+    if (only) only.addEventListener('change', function () { dt.draw(); });
+    var q = document.getElementById('impSearch');
+    if (q) q.addEventListener('input', function () { dt.search(q.value).draw(); });
+    dt.draw();
+})();
+</script>
+}

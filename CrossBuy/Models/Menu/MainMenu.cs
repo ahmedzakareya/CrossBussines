@@ -378,6 +378,7 @@
 				new() { LabelAr = "خطابات الضمان والاعتمادات", LabelEn = "Guarantees and letters of credit", Action = "BankInstruments", Controller = "Accounting" },   // accounting Phase 1 item 12
 				new() { LabelAr = "تحويل نقدي", LabelEn = "Cash transfer", Action = "Transfer", Controller = "Accounting" },
 				new() { LabelAr = "تسوية بنكية", LabelEn = "Bank reconcile", Action = "Reconcile", Controller = "Accounting" },
+				new() { LabelAr = "كشوف البنك والمطابقة", LabelEn = "Bank statements and matching", Action = "BankStatements", Controller = "Accounting" },   // accounting Phase 1 item 9
 			}},
 			new() { LabelAr = "الرواتب", LabelEn = "Payroll", Icon = "ki-outline ki-people", Items = new()
 			{

@@ -600,6 +600,15 @@
       "note": "Tasks hub §10.21 (offline phone): dbo.TaskSyncReceipts + DF_TaskSyncReceipts_CreatedAt + CK_TaskSyncReceipts_Outcome + UX_TaskSyncReceipts_Action (CompanyId, EmployeeId, ClientActionId). One XACT_ABORT transaction that reads its objects back and THROWS 51012 if any is missing/untrusted/disabled. No foreign keys by design (append-only receipts must outlive task deletes). Additive and idempotent; no data written."
     },
     {
+      "sliceId": "SQL-85",
+      "slice": "accounting_phase1_bank_statements.sql",
+      "tree": "CANONICAL",
+      "owner": "Accounting",
+      "appliedStatus": "APPLIED to local CrossBuyDB2 on DESKTOP-K8SA5SV 2026-12-14 (run twice behind the production guard: idempotent; PARSEONLY clean; dry run on CrossBuyDev with the body twice inside a rolled-back transaction, nothing left; behaviour proved under rollback: same statement twice 2601, unknown format 547, period backwards 547, reconciliation without ClosedAt 547, zero amount 547, same row number 2601, one ledger line on two statement lines 2601, a match without its kind 547, unknown kind 547, two unmatched lines allowed, close with both allowed). NOT on live. sha256 7201548c775ccb5591178b3622ebc56c3df41265224fe6b4491159b7988ed170.",
+      "gatesCorePath": "No",
+      "note": "Phase 1 item 9 (bank statement import and matching): BankStatements (one imported file of one BankAccount: Excel|Csv|Mt940, a SHA-256 of its lines unique per company+bank, period, optional opening/closing balances, LineCount > 0, BankReconciliationId and ClosedAt both or neither) and BankStatementLines (RowNo unique per statement, value date, signed Amount <> 0, reference, description, JournalEntryLineId + MatchKind (Auto|Manual|Journal) + MatchedAt all or none; filtered UNIQUE JournalEntryLineId: one ledger line answers one statement line). No trigger; no existing table touched; nothing posted. Apply BEFORE the code: the screens read these tables."
+    },
+    {
       "sliceId": "SQL-67",
       "slice": "hospital_h15_dental.sql",
       "tree": "CANONICAL",

@@ -1,0 +1,306 @@
+@using CrossBuy.BL
+@using CrossBuy.Models.Context.Accounting
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@inject Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.SharedResources> SL
+@model BankStatementPage
+@* One imported bank statement: automatic and manual matching, journals from unmatched lines, closing (Phase 1 item 9). *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var st = Model.Statement;
+    bool canAct = ViewBag.CanAct, canPost = ViewBag.CanPost, closed = Model.IsClosed;
+    var accounts = (List<AccountNode>)ViewBag.Accounts;
+    var costCentres = (List<(int Id, string Code, string Name, string NameEn)>)ViewBag.CostCentres;
+    string N(decimal v) => v.ToString(Fmt.N);
+    string D(DateTime d) => d.ToString("yyyy/MM/dd", inv);
+    string AccName(AccountNode a) => a.Code + " — " + (isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name));
+    string bankName = isAr ? Model.BankName : DisplayName.Or(Model.BankNameEn, Model.BankName);
+    // a refusal: "<form>|<line id>|<field>|<message>"
+    var err = (TempData["BsErr"] as string)?.Split('|', 4);
+    bool hasErr = err != null && err.Length == 4;
+    string? ErrForm = hasErr ? err![0] : null;
+    int? ErrLine = hasErr && int.TryParse(err![1], out var errLineNo) ? errLineNo : null;
+    string? ErrField = hasErr && err![2] != "" ? err[2] : null;
+    string? ErrText = hasErr ? err![3] : null;
+    string? ErrAt(string form, string? field = null) => ErrForm == form && ErrField == field ? ErrText : null;
+    decimal matchedSum = Model.Lines.Where(l => l.IsMatched).Sum(l => l.Amount);
+    string Kind(string? k) => k == BankMatchKinds.Auto ? SL["Matched automatically"].Value : k == BankMatchKinds.Journal ? SL["Matched to a new journal"].Value : SL["Matched by hand"].Value;
+    var candJson = System.Text.Json.JsonSerializer.Serialize(Model.Candidates.ToDictionary(k => k.Key.ToString(), k => k.Value.Select(c => new
+    {
+        id = c.LineId, no = c.EntryNo ?? ("#" + c.EntryId), date = c.Date.ToString("yyyy/MM/dd", inv), text = (c.LineText ?? c.EntryText ?? "").Trim(), amount = c.Amount.ToString(Fmt.N),
+    })));
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0"><span style="unicode-bidi:plaintext;">@bankName</span> · <bdi dir="ltr">@D(st.PeriodFrom) – @D(st.PeriodTo)</bdi></h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("BankStatements")" class="text-muted">@SR["Bank statements and matching"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><bdi>@st.FileName</bdi></li>
+            </ul>
+        </div>
+        @if (!closed && canAct)
+        {
+            <div class="d-flex gap-2 align-items-start flex-wrap">
+                <form asp-action="BankStatementAutoMatch" method="post" class="d-flex gap-2 align-items-center" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Match the open lines automatically? A line is matched only when exactly one ledger line has the same amount and a date within the days chosen (or the same reference). Nothing is posted."]">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@st.ID" />
+                    <div class="w-175px"><select name="days" class="form-select form-select-solid form-select-sm" data-control="select2" data-hide-search="true">
+                        @foreach (var d in new[] { 0, 1, 2, 3, 5, 7, 10, 15 }) { <option value="@d" selected="@(d == BankStatementService.DefaultDays)">@SR["Date within ± {0} days", d]</option> }
+                    </select></div>
+                    <button type="submit" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-arrow-right-left fs-3"></i>@SR["Match automatically"]</button>
+                </form>
+                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#mClose"><i class="ki-outline ki-check-circle fs-3"></i>@SR["Close the statement"]</button>
+                @if (Model.Matched == 0)
+                {
+                    <form asp-action="BankStatementRemove" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Remove this statement and its {0} lines? Nothing in the ledger changes; you can import the file again.", st.LineCount]">
+                        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@st.ID" />
+                        <button type="submit" class="btn btn-sm btn-light-danger"><i class="ki-outline ki-trash fs-3"></i>@SR["Remove the statement"]</button>
+                    </form>
+                }
+            </div>
+        }
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        @foreach (var f in new[] { "auto", "remove" })
+        {
+            if (ErrAt(f) is string e) { <div class="text-danger fs-7 fw-semibold mb-4 text-end">@e</div> }
+        }
+        @if (closed)
+        {
+            <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+                <i class="ki-outline ki-lock fs-2tx me-4" style="color:#0E4A9E;"></i>
+                <div class="fs-7 fw-semibold text-gray-800">@SR["This statement is closed: its reconciliation was saved on {0} and its matches can no longer change.", st.ClosedAt?.ToLocalTime().ToString("yyyy/MM/dd", inv) ?? ""]
+                    <a href="@Url.Action("Reconciliations")" class="fw-bold ms-1">@SR["Open the reconciliations"]</a></div>
+            </div>
+        }
+        else if (Model.EarlierOpen)
+        {
+            <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+                <i class="ki-outline ki-information-5 fs-2tx me-4" style="color:#0E4A9E;"></i>
+                <div class="fs-7 fw-semibold text-gray-800">@SR["An earlier statement of this bank account is still open: close it first"]</div>
+            </div>
+        }
+
+        <div class="row g-4 mb-5">
+            <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Statement lines"]</div><div class="fs-2 fw-bold text-gray-900">@Model.Lines.Count</div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Matched"]</div><div class="fs-2 fw-bold" style="color:#0E4A9E;">@Model.Matched</div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Not matched"]</div><div class="fs-2 fw-bold @(Model.Unmatched > 0 ? "text-danger" : "text-gray-900")">@Model.Unmatched</div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Opening balance"]</div><div class="fs-3 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums;"><bdi dir="ltr">@(st.OpeningBalance is decimal openingV ? N(openingV) : "—")</bdi></div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Net of matched lines"]</div><div class="fs-3 fw-bold text-gray-900" style="font-variant-numeric:tabular-nums;"><bdi dir="ltr">@N(matchedSum)</bdi></div></div></div></div>
+            <div class="col-6 col-lg-2"><div class="card h-100" style="border-top:3px solid #0E4A9E;"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@SR["Closing balance"]</div><div class="fs-3 fw-bold" style="color:#0E4A9E;font-variant-numeric:tabular-nums;"><bdi dir="ltr">@(st.ClosingBalance is decimal closingV ? N(closingV) : "—")</bdi></div></div></div></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title d-flex flex-row align-items-center gap-3 flex-nowrap">
+                    <div class="position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 top-50 translate-middle-y"></i>
+                        <input type="text" id="bsSearch" class="form-control form-control-solid w-250px ps-12" placeholder="@SR["Search the lines"]" autocomplete="off" /></div>
+                    <label class="form-check form-switch form-check-custom form-check-solid text-nowrap">
+                        <input class="form-check-input" type="checkbox" id="bsOpenOnly" @(Model.Unmatched > 0 && !closed ? "checked" : "") />
+                        <span class="form-check-label fs-7">@SR["Unmatched lines only"]</span>
+                    </label>
+                </div>
+            </div>
+            <div class="card-body pt-0"><div class="table-responsive">
+                <table id="bsTable" class="table align-middle gy-3" style="font-variant-numeric:tabular-nums;">
+                    <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                        <th class="ps-4">#</th><th>@SR["Date"]</th><th>@SR["Description"]</th><th>@SR["Reference"]</th><th class="text-end">@SR["Withdrawal"]</th><th class="text-end">@SR["Deposit"]</th><th class="min-w-250px">@SR["In the ledger"]</th>
+                    </tr></thead>
+                    <tbody>
+                    @foreach (var l in Model.Lines)
+                    {
+                        var lineErr = ErrLine == l.Id ? ErrText : null;
+                        var cands = Model.Candidates.TryGetValue(l.Id, out var cs) ? cs.Count : 0;
+                        <tr data-open="@(l.IsMatched ? "0" : "1")" style="border-bottom:1px dashed #eef1f6;">
+                            <td class="ps-4 text-muted" data-order="@l.RowNo">@l.RowNo</td>
+                            <td class="text-gray-800 text-nowrap"><bdi dir="ltr">@D(l.ValueDate)</bdi></td>
+                            <td class="text-gray-800" style="unicode-bidi:plaintext;">@l.Description</td>
+                            <td class="text-gray-800 text-nowrap"><bdi dir="ltr">@l.Reference</bdi></td>
+                            <td class="text-end text-nowrap"><bdi dir="ltr">@(l.Amount < 0 ? N(-l.Amount) : "")</bdi></td>
+                            <td class="text-end text-nowrap"><bdi dir="ltr">@(l.Amount > 0 ? N(l.Amount) : "")</bdi></td>
+                            <td>
+                                @if (l.IsMatched)
+                                {
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <span class="badge badge-light-primary">@Kind(l.MatchKind)</span>
+                                        <a href="@Url.Action("JournalEntry", new { id = l.EntryId })" class="fw-bold text-gray-900 text-hover-primary text-nowrap"><bdi dir="ltr">@(l.EntryNo ?? "#" + l.EntryId)</bdi></a>
+                                        <span class="text-muted fs-8 text-nowrap"><bdi dir="ltr">@(l.EntryDate is DateTime ed ? D(ed) : "")</bdi></span>
+                                        @if (!closed && canAct)
+                                        {
+                                            <form asp-action="BankStatementUnmatch" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@(l.MatchKind == BankMatchKinds.Journal ? SR["Undo this match? The journal made from this line stays posted; reverse it from the journal screen if it is not needed."] : SR["Undo this match? The line and the ledger line become free to match again."])">
+                                                @Html.AntiForgeryToken()<input type="hidden" name="id" value="@st.ID" /><input type="hidden" name="lineId" value="@l.Id" />
+                                                <button type="submit" class="btn btn-sm btn-icon btn-light" title="@SR["Undo the match"]"><i class="ki-outline ki-arrow-circle-left fs-3"></i></button>
+                                            </form>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <span class="badge badge-light-danger">@SR["Not in the ledger yet"]</span>
+                                        @if (!closed && canAct && cands > 0)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-light-primary bs-match" data-line="@l.Id" data-amount="@N(l.Amount)" data-date="@D(l.ValueDate)"><i class="ki-outline ki-arrow-right-left fs-4"></i>@SR["Match ({0})", cands]</button>
+                                        }
+                                        @if (!closed && canPost)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-light bs-journal" data-line="@l.Id" data-amount="@N(Math.Abs(l.Amount))" data-in="@(l.Amount > 0 ? "1" : "0")" data-desc="@l.Description" data-suggest="@(Model.Suggestions.TryGetValue(l.Id, out var sa) ? sa.ToString() : "")"><i class="ki-outline ki-notepad-edit fs-4"></i>@SR["Make a journal"]</button>
+                                        }
+                                    </div>
+                                }
+                                @if (lineErr != null && ErrForm == "unmatch") { <div class="text-danger fs-7 mt-1">@lineErr</div> }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div></div>
+        </div>
+    </div></div>
+</div>
+
+@* manual match: the ledger lines of the same amount, nearest date first *@
+<div class="modal fade" id="mMatch" tabindex="-1" data-reopen="@(ErrForm == "match" ? ErrLine?.ToString() : "")"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+    <form asp-action="BankStatementMatch" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Match this statement line with the ledger line chosen?"]">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@st.ID" /><input type="hidden" name="lineId" id="mMatchLine" value="@(ErrForm == "match" ? ErrLine : null)" />
+        <div class="modal-header"><h3 class="modal-title">@SR["Match by hand"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            <div class="fs-7 text-gray-700 mb-4">@SR["Statement line"]: <bdi dir="ltr" id="mMatchWhat" class="fw-bold"></bdi></div>
+            <div class="fs-7 fw-semibold text-gray-700 mb-2">@SR["Ledger lines of the same amount, nearest date first"]</div>
+            <div id="mMatchList" class="d-flex flex-column gap-2"></div>
+            @if (ErrAt("match", "ledgerLineId") is string em) { <div class="text-danger fs-7 mt-2">@em</div> }
+            @if (ErrAt("match") is string em2) { <div class="text-danger fs-7 mt-2">@em2</div> }
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Match"]</button></div>
+    </form>
+</div></div></div>
+
+@* a journal from an unmatched line: the bank on one side, the chosen account on the other *@
+<div class="modal fade" id="mJournal" tabindex="-1" data-reopen="@(ErrForm == "journal" ? ErrLine?.ToString() : "")"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+    <form asp-action="BankStatementJournal" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Post this journal on the line's date? The bank account and the account chosen are posted for the line's amount, and the line is matched with it. Above the approval threshold it is saved as a draft instead."]">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@st.ID" /><input type="hidden" name="lineId" id="mJournalLine" value="@(ErrForm == "journal" ? ErrLine : null)" />
+        <div class="modal-header"><h3 class="modal-title">@SR["Make a journal from the line"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            <div class="fs-7 text-gray-700 mb-4" id="mJournalWhat"></div>
+            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Account of the other side"]</label>
+                <select name="accountId" id="mJournalAccount" class="form-select form-select-solid @(ErrAt("journal", "accountId") != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mJournal" data-placeholder="@SR["Choose the account"]">
+                    <option></option>
+                    @foreach (var a in accounts) { <option value="@a.Id">@AccName(a)</option> }
+                </select>
+                <div class="text-muted fs-8 mt-1 d-none" id="mJournalHint">@SR["Suggested: the account used the last time a line with the same description became a journal"]</div>
+                @if (ErrAt("journal", "accountId") is string ea) { <div class="invalid-feedback d-block">@ea</div> }</div>
+            <div class="mb-4"><label class="fw-semibold fs-6 mb-2">@SR["Cost centre"]</label>
+                <select name="costCentreId" class="form-select form-select-solid @(ErrAt("journal", "costCentreId") != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mJournal" data-allow-clear="true" data-placeholder="@SR["None"]">
+                    <option></option>
+                    @foreach (var c in costCentres) { <option value="@c.Id">@c.Code — @(isAr ? c.Name : DisplayName.Or(c.NameEn, c.Name))</option> }
+                </select>
+                @if (ErrAt("journal", "costCentreId") is string ec) { <div class="invalid-feedback d-block">@ec</div> }</div>
+            <div class="mb-2"><label class="fw-semibold fs-6 mb-2">@SR["Description"]</label>
+                <input name="description" id="mJournalDesc" maxlength="400" class="form-control form-control-solid" style="unicode-bidi:plaintext;" /></div>
+            @if (ErrAt("journal") is string ej) { <div class="text-danger fs-7 mt-2">@ej</div> }
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Post the journal"]</button></div>
+    </form>
+</div></div></div>
+
+@if (!closed)
+{
+<div class="modal fade" id="mClose" tabindex="-1" data-reopen="@(ErrForm == "close" ? "1" : "")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form asp-action="BankStatementClose" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Close this statement and save the bank reconciliation dated {0}? The matches become final.", D(st.PeriodTo)]">
+        @Html.AntiForgeryToken()<input type="hidden" name="id" value="@st.ID" />
+        <div class="modal-header"><h3 class="modal-title">@SR["Close the statement"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            <div class="fs-7 text-gray-700 mb-4">@SR["Closing saves the bank reconciliation: the statement's closing balance against every ledger line the bank has cleared. Every line must be matched first."]</div>
+            <label class="required fw-semibold fs-6 mb-2">@SR["Closing balance"]</label>
+            <input type="number" step="any" name="closingBalance" value="@st.ClosingBalance?.ToString(inv)" class="form-control form-control-solid @(ErrAt("close", "closingBalance") != null ? "is-invalid" : "")" dir="ltr" @(st.ClosingBalance != null ? "readonly" : "") />
+            @if (st.ClosingBalance != null) { <div class="text-muted fs-8 mt-1">@SR["From the statement file"]</div> }
+            @if (ErrAt("close", "closingBalance") is string ecb) { <div class="invalid-feedback d-block">@ecb</div> }
+            @if (ErrAt("close") is string ecl) { <div class="text-danger fs-7 mt-2">@ecl</div> }
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Close and reconcile"]</button></div>
+    </form>
+</div></div></div>
+}
+
+<script type="application/json" id="bsCands">@Html.Raw(candJson.Replace("<", "\\u003c"))</script>
+@section Scripts {
+<script>
+(function () {
+    var cands = JSON.parse(document.getElementById('bsCands').textContent || '{}');
+    var noneText = '@SR["No ledger line of this amount is free"]';
+    function openMatch(line, what) {
+        document.getElementById('mMatchLine').value = line;
+        document.getElementById('mMatchWhat').textContent = what || '';
+        var list = document.getElementById('mMatchList'); list.textContent = '';
+        var items = cands[line] || [];
+        if (!items.length) { var p = document.createElement('div'); p.className = 'text-muted fs-7'; p.textContent = noneText; list.appendChild(p); }
+        items.forEach(function (c, i) {
+            var lab = document.createElement('label');
+            lab.className = 'd-flex align-items-center gap-3 rounded border border-dashed p-3 cursor-pointer';
+            var r = document.createElement('input'); r.type = 'radio'; r.name = 'ledgerLineId'; r.value = c.id; r.className = 'form-check-input m-0'; if (i === 0) r.checked = true;
+            var no = document.createElement('bdi'); no.dir = 'ltr'; no.className = 'fw-bold text-gray-900 text-nowrap'; no.textContent = c.no;
+            var dt = document.createElement('bdi'); dt.dir = 'ltr'; dt.className = 'text-muted fs-8 text-nowrap'; dt.textContent = c.date;
+            var tx = document.createElement('span'); tx.className = 'text-gray-700 fs-7 flex-grow-1'; tx.style.unicodeBidi = 'plaintext'; tx.textContent = c.text;
+            var am = document.createElement('bdi'); am.dir = 'ltr'; am.className = 'fw-semibold text-nowrap'; am.textContent = c.amount;
+            [r, no, dt, tx, am].forEach(function (x) { lab.appendChild(x); });
+            list.appendChild(lab);
+        });
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('mMatch')).show();
+    }
+    function openJournal(btn) {
+        document.getElementById('mJournalLine').value = btn.getAttribute('data-line');
+        var isIn = btn.getAttribute('data-in') === '1';
+        document.getElementById('mJournalWhat').textContent = (isIn ? '@SR["Money in"]' : '@SR["Money out"]') + ': ' + btn.getAttribute('data-amount');
+        document.getElementById('mJournalDesc').value = btn.getAttribute('data-desc') || '';
+        var s = btn.getAttribute('data-suggest'), $a = window.jQuery ? jQuery('#mJournalAccount') : null;
+        if ($a) $a.val(s || null).trigger('change');
+        document.getElementById('mJournalHint').classList.toggle('d-none', !s);
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('mJournal')).show();
+    }
+    document.querySelectorAll('.bs-match').forEach(function (b) {
+        b.addEventListener('click', function () { openMatch(b.getAttribute('data-line'), b.getAttribute('data-date') + '  ' + b.getAttribute('data-amount')); });
+    });
+    document.querySelectorAll('.bs-journal').forEach(function (b) { b.addEventListener('click', function () { openJournal(b); }); });
+    // after a refusal the dialog opens again on the same line, with the reason under the field
+    var rm = document.getElementById('mMatch').getAttribute('data-reopen');
+    if (rm) { var b = document.querySelector('.bs-match[data-line="' + rm + '"]'); openMatch(rm, b ? b.getAttribute('data-date') + '  ' + b.getAttribute('data-amount') : ''); }
+    var rj = document.getElementById('mJournal').getAttribute('data-reopen');
+    if (rj) { var bj = document.querySelector('.bs-journal[data-line="' + rj + '"]'); if (bj) openJournal(bj); }
+    var mc = document.getElementById('mClose');
+    if (mc && mc.getAttribute('data-reopen')) bootstrap.Modal.getOrCreateInstance(mc).show();
+})();
+(function () {
+    if (!(window.jQuery && jQuery.fn && jQuery.fn.DataTable)) return;
+    var $t = jQuery('#bsTable');
+    var isAr = @(isAr ? "true" : "false");
+    var dt = $t.DataTable({
+        info: true, order: [], pageLength: 25, lengthChange: false,
+        dom: "t<'d-flex flex-stack flex-wrap align-items-center mt-4'ip>",
+        language: {
+            emptyTable: '@SR["No rows"]', zeroRecords: '@SR["No rows"]',
+            info: isAr ? 'عرض _START_ إلى _END_ من _TOTAL_' : 'Showing _START_ to _END_ of _TOTAL_',
+            infoEmpty: isAr ? 'لا نتائج' : 'No records',
+            infoFiltered: isAr ? '(مُرشّح من _MAX_)' : '(filtered from _MAX_)',
+            paginate: { previous: isAr ? '›' : '‹', next: isAr ? '‹' : '›' }
+        }
+    });
+    var only = document.getElementById('bsOpenOnly');
+    jQuery.fn.dataTable.ext.search.push(function (s, data, idx) {
+        if (s.nTable !== $t[0] || !only || !only.checked) return true;
+        return dt.row(idx).node().getAttribute('data-open') === '1';
+    });
+    if (only) only.addEventListener('change', function () { dt.draw(); });
+    var q = document.getElementById('bsSearch');
+    if (q) q.addEventListener('input', function () { dt.search(q.value).draw(); });
+    dt.draw();
+})();
+</script>
+}
