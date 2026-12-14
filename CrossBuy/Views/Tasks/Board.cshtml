@@ -32,9 +32,9 @@
     // a status — a column that could not be saved would be a column a card can never rest in.
     var columns = new[]
     {
-        (Key: "New",        Label: T("جديدة", "New"),         Colour: "primary", Icon: "ki-abstract-26"),
+        (Key: "New",        Label: T("جديدة", "New"),         Colour: "dark",    Icon: "ki-abstract-26"),
         (Key: "InProgress", Label: T("جارية", "In progress"), Colour: "info",    Icon: "ki-timer"),
-        (Key: "Done",       Label: T("مكتملة", "Done"),        Colour: "success", Icon: "ki-check-circle"),
+        (Key: "Done",       Label: T("مكتملة", "Done"),        Colour: "primary", Icon: "ki-check-circle"),
     };
 }
 
@@ -193,7 +193,7 @@
                                             <i class="ki-outline ki-check-square fs-7 me-1"></i>
                                             <span class="me-2">@cl!.Done / @cl.Total</span>
                                             <div class="progress h-4px flex-grow-1 bg-light">
-                                                <div class="progress-bar bg-@(cl.Percent >= 100 ? "success" : "primary")" role="progressbar"
+                                                <div class="progress-bar bg-@(cl.Percent >= 100 ? "primary" : "info")" role="progressbar"
                                                      style="width:@(cl.Percent)%" aria-valuenow="@cl.Percent" aria-valuemin="0" aria-valuemax="100"></div>
                                             </div>
                                         </div>

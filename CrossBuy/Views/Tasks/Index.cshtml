@@ -61,12 +61,12 @@
         _ => "<span class='cb-glyph me-2'></span>"
     };
     Func<string, string> sl = s => s switch { "InProgress" => T("جارية", "In progress"), "Done" => T("مكتملة", "Done"), _ => T("جديدة", "New") };
-    @* STATUS: Done is the one positive terminal state, so it keeps success. In progress keeps
+    @* STATUS (no-green rule, 2026-12-15): Done takes the brand primary - no green anywhere. In progress keeps
        info, which now means ONLY "work in flight". New goes neutral - a task nobody has started
        is the definition of normal, and it was wearing the BRAND colour, which is identity and
        not a state. Overdue overrides all of this with danger, further down. *@
-    Func<string, string> sc = s => s switch { "InProgress" => "info", "Done" => "success", _ => "secondary" };
-    Func<int, string> progColor = pct => pct >= 100 ? "success" : pct >= 60 ? "primary" : pct > 0 ? "info" : "secondary";
+    Func<string, string> sc = s => s switch { "InProgress" => "info", "Done" => "primary", _ => "secondary" };
+    Func<int, string> progColor = pct => pct >= 100 ? "primary" : pct > 0 ? "info" : "secondary";
     // Metronic design tokens, not invented hex: the ring inherits whatever the brand stylesheet
     // defines for these semantic roles, so it can never drift from the Inventory palette.
     Func<DateTime, string> tfmt = d => isAr ? d.ToString("hh:mm tt", System.Globalization.CultureInfo.GetCultureInfo("ar")) : d.ToString("hh:mm tt");
@@ -98,7 +98,7 @@
         var hrs = (due - now2).TotalHours;
         if (hrs < 24) { int h = (int)Math.Ceiling(hrs); return (T(HourTxt(h), $"{h}h"), "primary"); }
         int days = (int)Math.Ceiling(hrs / 24);
-        return (T(DayTxt(days), $"{days}d"), days <= 3 ? "primary" : "success");
+        return (T(DayTxt(days), $"{days}d"), days <= 3 ? "primary" : "info");
     }
     Func<string, string> initials = n => { n = (n ?? "").Trim(); if (n.Length == 0) return "—"; var parts = n.Split(' ', StringSplitOptions.RemoveEmptyEntries); return parts.Length >= 2 ? $"{parts[0][0]}{parts[1][0]}" : n.Substring(0, Math.Min(2, n.Length)); };
     Func<string, string> photoSrc = p => string.IsNullOrWhiteSpace(p) ? Url.Content("~/Backend-assets/media/svg/avatars/blank.svg") : Url.Content("~" + p.Replace("\\", "/"));
@@ -107,7 +107,7 @@
     // Inventory language: Metronic SEMANTIC colours (success/info/warning/danger/primary) via
     // bg-light-* / text-* utilities. No invented hex, no bespoke .kpi-* classes.
     var kpiCards = new[] {
-        (key: "done",       cls: "success", label: T("مكتملة", "Done"),         val: kpis.Done,       icon: "ki-check-circle"),
+        (key: "done",       cls: "primary", label: T("مكتملة", "Done"),         val: kpis.Done,       icon: "ki-check-circle"),
         (key: "inprogress", cls: "info",    label: T("جارية", "In progress"),   val: kpis.InProgress, icon: "ki-timer"),
         @* DANGER, to match the ROW. An overdue row is painted danger in the table below; this card
            called the same fact warning, so one screen gave one fact two colours. Two danger cards
@@ -115,9 +115,9 @@
            table matters more than spreading the palette around. *@
         (key: "overdue",    cls: "danger",  label: T("متأخرة", "Overdue"),      val: kpis.Overdue,    icon: "ki-time"),
         (key: "urgent",     cls: "danger",  label: T("عاجلة", "Urgent"),        val: kpis.Urgent,     icon: "ki-information-5"),
-        (key: "all",        cls: "primary", label: T("إجمالي المهام", "Total"), val: kpis.Total,      icon: "ki-calendar"),
+        (key: "all",        cls: "dark",    label: T("إجمالي المهام", "Total"), val: kpis.Total,      icon: "ki-calendar"),
     };
-    Func<CrossBuy.BL.TaskRowDto, string> dotColor = x => (x.IsOverdue && x.Status != "Done") ? "danger" : x.Status == "Done" ? "success" : x.Status == "InProgress" ? "info" : "primary";
+    Func<CrossBuy.BL.TaskRowDto, string> dotColor = x => (x.IsOverdue && x.Status != "Done") ? "danger" : x.Status == "Done" ? "primary" : x.Status == "InProgress" ? "info" : "secondary";
 }
 
 
@@ -164,7 +164,7 @@
             <div class="d-flex flex-stack flex-grow-1 flex-wrap flex-md-nowrap gap-4">
                 <div class="fw-semibold pe-5 min-w-0">
                     <div class="d-flex align-items-center gap-2">
-                        <h4 class="text-gray-900 fw-bold m-0">@T("المؤقّت شغّال", "Timer running")</h4>
+                        <h4 class="text-gray-900 fw-bold m-0">@T("المؤقّت يعمل", "Timer running")</h4>
                         @* THE LIVE CUE. Without it a running timer and a stopped one differ only by a
                            seconds field nobody is watching. Reduced motion turns it into a fade. *@
                         <span class="cb-live-dot bg-primary rounded-circle"></span>
@@ -519,7 +519,7 @@
                                         @if (running != null && running.TaskId == t.Id)
                                         {
                                             <i class="ki-outline ki-timer fs-5 text-primary me-1 cb-timer-spin"
-                                               title="@T("المؤقّت شغّال", "Timer running")"></i>
+                                               title="@T("المؤقّت يعمل", "Timer running")"></i>
                                         }
                                         @* OPENS THE TASK. This was href="javascript:;" with no handler bound to it,
                                            so the list had no route to /Tasks/Detail - and Detail is where the Activity
@@ -558,7 +558,7 @@
                                        rows - a fixed-width bar starting on the same edge every time can be
                                        scanned, twelve rings cannot. Colour says FINISHED or not; the length
                                        already says how much, so it does not need saying twice. *@
-                                    @{ var _tone = t.ProgressPct >= 100 ? "success" : "primary"; }
+                                    @{ var _tone = t.ProgressPct >= 100 ? "primary" : "info"; }
                                     <div class="d-flex align-items-center gap-2">
                                         <div class="progress h-6px bg-light-@_tone flex-shrink-0" style="width:64px"
                                              role="progressbar" aria-valuenow="@t.ProgressPct"
@@ -915,7 +915,7 @@
                 </div>
                 <!--end::Cost-->
                 <!--begin::Billing (TM-5)-->
-                <div id="tsBillBox" class="d-flex flex-stack bg-light-success rounded p-4 mt-3 d-none">
+                <div id="tsBillBox" class="d-flex flex-stack bg-light-primary rounded p-4 mt-3 d-none">
                     <div>
                         <span class="text-muted fs-8 d-block">@T("ساعات قابلة للفوترة (غير مفوترة)", "Billable hours (uninvoiced)")</span>
                         <span class="fs-4 fw-bold text-gray-900"><span id="tsBillHours">0</span> @T("ساعة", "h") · <span id="tsBillAmount">0</span></span>
@@ -1043,9 +1043,10 @@
     function cbTaskConfirmText() {
         var f = document.getElementById('taskForm'); if (!f) return;
         var isNew = (document.getElementById('tId').value || '0') === '0';
+        var ISO = '@T("\\u2067", "\\u2068")';   // bidi isolate as crossbuy-confirm.js addConfirmOpts: RLI in Arabic, FSI in English; closed by PDI
         var title = document.getElementById('tTitle').value.trim();
-        var a = document.getElementById('tAssignee'), who = (a && a.value && a.selectedIndex >= 0) ? a.options[a.selectedIndex].text.trim() : '';
-        var named = title ? '«\u2068' + title + '\u2069»' : '';   // FSI/PDI: a Latin title stays inside its quotes in an Arabic sentence
+        var a = document.getElementById('tAssignee'), who = (a && a.value && a.selectedIndex >= 0) ? ISO + a.options[a.selectedIndex].text.trim() + '\u2069' : '';   // isolated like the title
+        var named = title ? '«' + ISO + title + '\u2069»' : '';
         f.setAttribute('data-cb-title', isNew ? '@T("إضافة المهمة الجديدة؟", "Add the new task?")' : '@T("حفظ تعديلات المهمة؟", "Save the task changes?")');
         f.setAttribute('data-cb-text', isNew
             ? '@T("تُضاف المهمة", "The task")' + (named ? ' ' + named : '') + (who ? ' @T("وتُسند إلى", "is added and assigned to") ' + who : ' @T("وتُحفظ", "is added")') + '.'
@@ -1151,7 +1152,7 @@
                 if (!rows.length) { body.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-6">@T("لا سطور وقت بعد.", "No time entries yet.")</td></tr>'; return; }
                 var tok = CB_AF ? CB_AF.value : '';
                 body.innerHTML = rows.map(function (l) {
-                    var run = l.running ? ' <span class="badge badge-light-primary">@T("شغّال", "running")</span>' : '';
+                    var run = l.running ? ' <span class="badge badge-light-primary">@T("يعمل", "running")</span>' : '';
                     var src = l.source === 'Timer' ? '@T("مؤقّت", "Timer")' : '@T("يدوي", "Manual")';
                     var del = l.running ? '' : '<form action="/Tasks/DeleteTime" method="post" class="d-inline" data-cb-confirm data-cb-action="delete">'
                         + '<input type="hidden" name="__RequestVerificationToken" value="' + tok + '">'
@@ -1187,7 +1188,7 @@
             act.innerHTML = '<form action="/Tasks/GenerateInvoice" method="post" data-cb-confirm data-cb-action="approve" data-cb-confirm-text="@T("توليد", "Generate")" data-cb-title="@T("توليد فاتورة خدمة بالساعة؟", "Generate an hourly service invoice?")">'
                 + '<input type="hidden" name="__RequestVerificationToken" value="' + tok + '">'
                 + '<input type="hidden" name="taskId" value="' + taskId + '"><input type="hidden" name="scope" value="' + CB_SCOPE + '">'
-                + '<button type="submit" class="btn btn-sm btn-success"><i class="ki-outline ki-bill fs-5"></i>@T("توليد فاتورة", "Generate invoice")</button></form>';
+                + '<button type="submit" class="btn btn-sm btn-primary"><i class="ki-outline ki-bill fs-5"></i>@T("توليد فاتورة", "Generate invoice")</button></form>';
         } else { act.innerHTML = '<span class="text-muted fs-8">' + (b.reason || '') + '</span>'; }
     }
 </script>

@@ -26,7 +26,7 @@
 
     Func<string, string> pc = p => p switch { "Low" => "secondary", "High" => "primary", "Urgent" => "danger", _ => "info" };
     Func<string, string> pl = p => p switch { "Low" => T("منخفضة", "Low"), "High" => T("عالية", "High"), "Urgent" => T("عاجلة", "Urgent"), _ => T("متوسطة", "Medium") };
-    Func<string, string> sc = s => s switch { "InProgress" => "info", "Done" => "success", _ => "primary" };
+    Func<string, string> sc = s => s switch { "InProgress" => "info", "Done" => "primary", _ => "secondary" };
     Func<string, string> sl = s => s switch { "InProgress" => T("جارية", "In progress"), "Done" => T("مكتملة", "Done"), _ => T("جديدة", "New") };
 }
 
@@ -175,7 +175,7 @@
                             </div>
                             <div class="d-flex flex-stack py-2 border-bottom border-gray-200">
                                 <span class="text-muted fs-7">@T("مُرحّلة لأمر تشغيل", "Posted to a work order")</span>
-                                <span class="badge badge-light-@(cost.LaborPosted ? "success" : "secondary") fs-8 fw-bold">
+                                <span class="badge badge-light-@(cost.LaborPosted ? "primary" : "secondary") fs-8 fw-bold">
                                     @(cost.LaborPosted ? T("نعم", "Yes") : T("لا", "No"))</span>
                             </div>
                         }
@@ -183,7 +183,7 @@
                         {
                             <div class="d-flex flex-stack py-2 border-bottom border-gray-200">
                                 <span class="text-muted fs-7">@T("قابلة للفوترة", "Billable")</span>
-                                <span class="badge badge-light-@(bill.IsBillable ? "success" : "secondary") fs-8 fw-bold">
+                                <span class="badge badge-light-@(bill.IsBillable ? "primary" : "secondary") fs-8 fw-bold">
                                     @(bill.IsBillable ? T("نعم", "Yes") : T("لا", "No"))</span>
                             </div>
                             @if (bill.IsBillable)
@@ -239,7 +239,7 @@
                             @* A MARK, NOT A CHECKBOX. An input on a read-only page invites a click that
                                goes nowhere, and a disabled one reads as "you may not" rather than
                                "this is a record". *@
-                            <i class="ki-solid @(c.IsDone ? "ki-check-circle text-success" : "ki-abstract-26 text-gray-400") fs-4"></i>
+                            <i class="ki-solid @(c.IsDone ? "ki-check-circle text-primary" : "ki-abstract-26 text-gray-400") fs-4"></i>
                             <span class="flex-grow-1 fs-6 @(c.IsDone ? "text-muted text-decoration-line-through" : "text-gray-900")"
                                   dir="auto">@DisplayName.Of(c.Title, c.TitleEn)</span>
                             @if (c.IsDone && c.DoneAt.HasValue)

@@ -58,7 +58,7 @@
             {
                 <div class="col-md-6"><div class="card h-100"><div class="card-header border-0 pt-6"><div class="card-title fw-bold">@title</div></div>
                     <div class="card-body pt-2"><div class="row g-3">
-                        @foreach (var (lbl, val, col) in new[] { (T("جديدة","New"), s.New, "primary"), (T("شغّالة","In progress"), s.InProgress, "info"), (T("خلصت","Done"), s.Done, "success"), (T("متأخرة","Overdue"), s.Overdue, "danger") })
+                        @foreach (var (lbl, val, col) in new[] { (T("جديدة","New"), s.New, "dark"), (T("جارية","In progress"), s.InProgress, "info"), (T("مكتملة","Done"), s.Done, "primary"), (T("متأخرة","Overdue"), s.Overdue, "danger") })
                         {
                             <div class="col-6"><div class="d-flex flex-stack bg-light-@col rounded p-4">
                                 <span class="fw-semibold text-gray-700">@lbl</span><span class="fs-2 fw-bold text-@col">@val</span>
