@@ -16,7 +16,9 @@ namespace CrossBuy.Controllers
 		private async Task IssuedChequeRefusedAsync(string form, IssuedChequeRefusal r, object? typed, MoneyFormat fmt)
 		{
 			await fmt.LoadAsync();
-			var args = r.Args.Select(a => a is decimal d ? (object)d.ToString(fmt.N) : a).ToArray();
+			// every value is isolated (U+2066 … U+2069): a date or an amount inside an Arabic sentence keeps its own order
+			// («2026-12-24», not «24-12-2026»); the message is plain text under the field, so the isolate is a character, not markup
+			var args = r.Args.Select(a => (object)("\u2066" + (a is decimal d ? d.ToString(fmt.N) : Convert.ToString(a, System.Globalization.CultureInfo.InvariantCulture)) + "\u2069")).ToArray();
 			TempData["IcErr"] = form + "|" + (r.Field ?? "") + "|" + L[r.Message, args].Value;
 			if (typed != null) TempData["IcForm"] = JsonSerializer.Serialize(typed);
 		}

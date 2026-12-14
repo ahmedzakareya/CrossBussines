@@ -130,7 +130,7 @@ namespace CrossBuy.Tests
 			var svc = Src("BL", "IssuedChequeService.cs");
 			Assert.Contains("CheckClear(f.Date, c.DueDate, f.Reason)", svc);
 			Assert.Contains("{c.PayeeName}{early}", svc);
-			Assert.DoesNotContain("ClearAfterDue", Src("deploy", "sql", "accounting_phase1_issued_cheques.sql"));
+			Assert.DoesNotContain("CONSTRAINT CK_IssuedCheques_ClearAfterDue CHECK", Src("deploy", "sql", "accounting_phase1_issued_cheques.sql"));
 		}
 
 		[Theory]
@@ -209,6 +209,14 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void A_value_inside_a_refusal_keeps_its_own_direction_in_an_Arabic_sentence()
+		{
+			// «(2026-12-24)» rendered «(24-12-2026)» under the reason field: each argument is wrapped in an isolate
+			var c = Src("Controllers", "AccountingController.IssuedCheques.cs");
+			Assert.Contains("\"\\u2066\" + (a is decimal d ? d.ToString(fmt.N) : Convert.ToString(a, System.Globalization.CultureInfo.InvariantCulture)) + \"\\u2069\"", c);
+		}
+
+		[Fact]
 		public void The_model_matches_the_slice_column_by_column()
 		{
 			var slice = Src("deploy", "sql", "accounting_phase1_issued_cheques.sql");
@@ -219,8 +227,13 @@ namespace CrossBuy.Tests
 			Assert.Contains("SET LOCK_TIMEOUT 60000;", slice);
 			Assert.Contains("THROW 51763", slice);
 			Assert.Contains("WHERE [Status] <> N'Voided'", slice);           // a voided cheque frees its number
-			Assert.DoesNotContain("ClearAfterDue", slice);                  // a cheque is payable when presented: an early clearing is legal
-			Assert.DoesNotContain("DROP ", slice);
+			// a cheque is payable when presented: v1's early-clearing refusal is never created, is dropped where v1 left it,
+			// and its absence is asserted by the read-back (an additive CREATE cannot remove what an earlier version added)
+			Assert.DoesNotContain("CONSTRAINT CK_IssuedCheques_ClearAfterDue CHECK", slice);
+			Assert.Contains("ALTER TABLE dbo.IssuedCheques DROP CONSTRAINT CK_IssuedCheques_ClearAfterDue;", slice);
+			Assert.Contains("N'CK_IssuedCheques_ClearAfterDue(must be absent)'", slice);
+			// nothing else is ever dropped: that one constraint is the only DROP in the slice (no table, column or index)
+			Assert.Equal(1, Regex.Matches(slice, @"\bDROP\s").Count);
 			using var db = NoDb();
 			Assert.Equal("IssuedCheques", db.Model.FindEntityType(typeof(IssuedCheque))!.GetTableName());
 			Assert.Equal("ChequeSettings", db.Model.FindEntityType(typeof(ChequeSetting))!.GetTableName());

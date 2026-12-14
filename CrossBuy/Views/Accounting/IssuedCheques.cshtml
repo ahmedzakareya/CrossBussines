@@ -24,6 +24,9 @@
     var errForm = err != null && err.Length == 3 ? err[0] : null;
     var errRowId = errForm != null && errForm.Contains(':') && int.TryParse(errForm.Split(':')[1], out var rid) ? rid : (int?)null;
     var typed = TempData["IcForm"] as string;
+    // a refusal that belongs to a field is shown under that field in the reopened dialog; one with no field (the cheque
+    // changed meanwhile, the chief accountant is needed) is shown under the cheque's row, and the dialog stays closed
+    bool fieldErr = err != null && err.Length == 3 && err[1] != "";
     System.Text.Json.JsonElement? f = typed == null ? null : System.Text.Json.JsonDocument.Parse(typed).RootElement;
     System.Text.Json.JsonElement? T(string k) => f != null && f.Value.TryGetProperty(k, out var v) && v.ValueKind != System.Text.Json.JsonValueKind.Null ? v : null;
     string? TStr(string k) => T(k) is { ValueKind: System.Text.Json.JsonValueKind.String } v ? v.GetString() : null;
@@ -117,7 +120,7 @@
                 @foreach (var r in Model)
                 {
                     var st = r.Stage(today);
-                    var rowErr = errRowId == r.Id && err != null ? err[2] : null;
+                    var rowErr = errRowId == r.Id && err != null && !fieldErr ? err[2] : null;
                     <tr style="border-bottom:1px dashed #eef1f6;" data-cheque="@r.Id">
                         <td class="ps-4 text-nowrap fw-bold text-gray-900"><bdi dir="ltr">@r.ChequeNo</bdi></td>
                         <td class="text-gray-800" style="unicode-bidi:plaintext;">@Bank(r)</td>
@@ -225,12 +228,12 @@
     </form>
 </div></div></div>
 
-<div class="modal fade" id="mClear" tabindex="-1" data-reopen="@(errForm != null && errForm.StartsWith("clear:") ? "1" : "0")" data-reopen-id="@(errForm != null && errForm.StartsWith("clear:") ? errRowId : null)"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+<div class="modal fade" id="mClear" tabindex="-1" data-reopen="@(fieldErr && errForm!.StartsWith("clear:") ? "1" : "0")" data-reopen-id="@(errForm != null && errForm.StartsWith("clear:") ? errRowId : null)"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="ClearIssuedCheque" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Record that the bank paid this cheque? An entry is posted: the cheques-payable account is debited and the bank account credited on the date you give."]">@Html.AntiForgeryToken()
         <input type="hidden" name="Id" value="@(errForm != null && errForm.StartsWith("clear:") ? errRowId : null)" />
         <div class="modal-header"><h3 class="modal-title">@SR["The bank paid the cheque"] <bdi dir="ltr" data-ic-title></bdi></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
         <div class="modal-body">
-            @{ var isClearErr = errForm != null && errForm.StartsWith("clear:"); var eClearReason = isClearErr && err![1] == "reason" ? err[2] : null; var eClearDate = isClearErr && eClearReason == null ? err![2] : null; }
+            @{ var isClearErr = fieldErr && errForm!.StartsWith("clear:"); var eClearReason = isClearErr && err![1] == "reason" ? err[2] : null; var eClearDate = isClearErr && err![1] == "date" ? err[2] : null; }
             <label class="required fw-semibold fs-6 mb-2">@SR["Date the bank paid it"]</label>
             <input name="Date" type="date" value="@today.ToString("yyyy-MM-dd", inv)" class="form-control form-control-solid @(eClearDate != null ? "is-invalid" : "")" />
             @if (eClearDate != null) { <div class="invalid-feedback d-block">@eClearDate</div> }
@@ -243,12 +246,12 @@
     </form>
 </div></div></div>
 
-<div class="modal fade" id="mVoid" tabindex="-1" data-reopen="@(errForm != null && errForm.StartsWith("void:") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+<div class="modal fade" id="mVoid" tabindex="-1" data-reopen="@(fieldErr && errForm!.StartsWith("void:") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="VoidIssuedCheque" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Void this cheque? Its entry is reversed (a supplier's invoices it settled are open again). Nothing is deleted, and a voided cheque cannot be used again."]">@Html.AntiForgeryToken()
         <input type="hidden" name="Id" value="@(errForm != null && errForm.StartsWith("void:") ? errRowId : null)" />
         <div class="modal-header"><h3 class="modal-title">@SR["Void the cheque"] <bdi dir="ltr" data-ic-title></bdi></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
         <div class="modal-body">
-            @{ var eVoid = errForm != null && errForm.StartsWith("void:") ? err![2] : null; }
+            @{ var eVoid = fieldErr && errForm!.StartsWith("void:") && err![1] == "reason" ? err[2] : null; }
             <label class="required fw-semibold fs-6 mb-2">@SR["Why is it voided?"]</label>
             <input name="Reason" maxlength="400" class="form-control form-control-solid @(eVoid != null ? "is-invalid" : "")" style="unicode-bidi:plaintext;" placeholder="@SR["For example: written with a wrong amount, or lost"]" />
             @if (eVoid != null) { <div class="invalid-feedback d-block">@eVoid</div> }

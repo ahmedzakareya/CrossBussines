@@ -86,6 +86,12 @@ CREATE TABLE dbo.ChequeSettings (
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'UX_ChequeSettings_Company' AND object_id = OBJECT_ID('dbo.ChequeSettings'))
  CREATE UNIQUE INDEX UX_ChequeSettings_Company ON dbo.ChequeSettings ([CompanyID]);
 
+-- v3: v1 of this slice created CK_IssuedCheques_ClearAfterDue ("cleared on or after the cheque date"). An additive
+-- IF OBJECT_ID ... IS NULL CREATE cannot take it away from a database where v1 already ran, so it is removed here, by
+-- name, only if present. A cheque is payable when presented: an early clearing is legal and is recorded with its reason.
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_IssuedCheques_ClearAfterDue' AND parent_object_id = OBJECT_ID(N'dbo.IssuedCheques'))
+ ALTER TABLE dbo.IssuedCheques DROP CONSTRAINT CK_IssuedCheques_ClearAfterDue;
+
 -- READ-BACK: an IF OBJECT_ID ... IS NULL skip on a table of another shape would otherwise end "successfully" on the
 -- wrong schema. Every column, constraint and index this slice relies on must exist, be trusted and be enabled.
 DECLARE @miss TABLE (n nvarchar(300) NOT NULL);
@@ -120,6 +126,9 @@ INSERT @miss (n) SELECT k.n
 FROM (VALUES (N'CK_IssuedCheques_Amount'),(N'CK_IssuedCheques_Status'),(N'CK_IssuedCheques_Dates'),(N'CK_IssuedCheques_Payee'),(N'CK_IssuedCheques_Cleared'),
              (N'CK_IssuedCheques_Voided'),(N'CK_ChequeSettings_Reminder')) k(n)
 WHERE NOT EXISTS (SELECT 1 FROM sys.check_constraints x WHERE x.name = k.n AND x.is_not_trusted = 0 AND x.is_disabled = 0 AND x.parent_object_id IN (OBJECT_ID(N'dbo.IssuedCheques'), OBJECT_ID(N'dbo.ChequeSettings')));
+-- and what must be ABSENT: a database still carrying v1's early-clearing refusal fails loudly instead of passing
+INSERT @miss (n) SELECT N'CK_IssuedCheques_ClearAfterDue(must be absent)'
+WHERE EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_IssuedCheques_ClearAfterDue');
 INSERT @miss (n) SELECT k.n
 FROM (VALUES (N'dbo.IssuedCheques',N'PK_IssuedCheques',1,0),(N'dbo.IssuedCheques',N'UX_IssuedCheques_No',1,1),(N'dbo.IssuedCheques',N'UX_IssuedCheques_Payment',1,1),
              (N'dbo.IssuedCheques',N'IX_IssuedCheques_Due',0,0),(N'dbo.ChequeSettings',N'PK_ChequeSettings',1,0),(N'dbo.ChequeSettings',N'UX_ChequeSettings_Company',1,0)) k(t, n, u, f)
