@@ -116,6 +116,16 @@ namespace CrossBuy.Tests
 			Assert.Contains("host.setAttribute('dir', 'ltr')", src);
 		}
 
+		// Every chart host draws left-to-right: inside the Arabic page ApexCharts mirrored its axes, so the trend
+		// chart's y-axis read «80,000-» and the Pareto % axis lay on the bars.
+		[Theory]
+		[InlineData("Index.cshtml", "acc_trend_chart")] [InlineData("Index.cshtml", "acc_pos_chart")]
+		[InlineData("Executive.cshtml", "exec_rev_chart")] [InlineData("Executive.cshtml", "exec_exp_chart")] [InlineData("Executive.cshtml", "exec_net_chart")]
+		public void ChartHosts_DrawLeftToRight(string view, string id)
+		{
+			Assert.Contains("<div id=\"" + id + "\" dir=\"ltr\"", Src("Views", "Accounting", view));
+		}
+
 		[Fact]
 		public void ExpenseCard_HasNoOrphanChart()
 		{
