@@ -22,6 +22,14 @@ namespace CrossBuy.Controllers
 		}
 		public sealed record BankFileRowsModel(string Kind, IReadOnlyList<CrossBuy.BL.Hr.HrBankFileLine> Rows, Dictionary<int, string> Photos);
 
+		// The HR screens serve the salary and insurance files only. The supplier transfer file (accounting Phase 1 item 13)
+		// shares the engine but is the accounting screen's, behind accounting permissions: a ?kind=supplier here is the salary file.
+		private static string HrScreenKind(string? kind)
+		{
+			var k = CrossBuy.BL.Hr.HrBankFileFields.Norm(kind);
+			return k == CrossBuy.BL.Hr.HrBankFileFields.Supplier ? CrossBuy.BL.Hr.HrBankFileFields.Bank : k;
+		}
+
 		private async Task<string> PackCurrencyAsync(int companyId, CancellationToken ct) =>
 			(await new CrossBuy.BL.Hr.HrRulePackService(Db).EffectiveAsync(companyId, ct))?.Rules.Currency ?? "KWD";
 
@@ -39,7 +47,7 @@ namespace CrossBuy.Controllers
 		{
 			var gate = await HrGateAsync(CrossBuy.BL.HrActions.PayrollView);
 			if (!gate.Ok) return HrDenied(nameof(Index));
-			var k = CrossBuy.BL.Hr.HrBankFileFields.Norm(kind);
+			var k = HrScreenKind(kind);
 			var m = month == null && k == CrossBuy.BL.Hr.HrBankFileFields.Bank ? LatestPostedMonth(gate.CompanyId) ?? MonthOf(null) : MonthOf(month);
 			var svc = new CrossBuy.BL.Hr.HrBankFileService(Db);
 			var (fmt, saved) = await svc.FormatAsync(gate.CompanyId, k, ct);
@@ -65,7 +73,7 @@ namespace CrossBuy.Controllers
 		{
 			var gate = await HrGateAsync(CrossBuy.BL.HrActions.PayrollView);
 			if (!gate.Ok) return StatusCode(403);
-			var k = CrossBuy.BL.Hr.HrBankFileFields.Norm(kind);
+			var k = HrScreenKind(kind);
 			var terms = SearchTerms(q);
 			var all = (await ExportLinesAsync(k, gate.CompanyId, MonthOf(month), ct))
 				.Where(l => AllTermsIn(terms, l.NameAr, l.NameEn, l.CivilId, l.Iban, l.BankName)).ToList();
@@ -83,7 +91,7 @@ namespace CrossBuy.Controllers
 		{
 			var gate = await HrGateAsync(CrossBuy.BL.HrActions.PayrollManage);
 			if (!gate.Ok) return HrDenied(nameof(BankFile));
-			var k = CrossBuy.BL.Hr.HrBankFileFields.Norm(kind);
+			var k = HrScreenKind(kind);
 			var cols = new List<CrossBuy.BL.Hr.HrBankFileColumn>();
 			for (int i = 0; i < (colField?.Length ?? 0); i++)
 				cols.Add(new CrossBuy.BL.Hr.HrBankFileColumn { Field = colField![i], Header = colHeader?.ElementAtOrDefault(i)?.Trim() ?? "", Value = colValue?.ElementAtOrDefault(i) });
@@ -103,7 +111,7 @@ namespace CrossBuy.Controllers
 		{
 			var gate = await HrGateAsync(CrossBuy.BL.HrActions.PayrollManage);
 			if (!gate.Ok) return HrDenied(nameof(BankFile));
-			var k = CrossBuy.BL.Hr.HrBankFileFields.Norm(kind);
+			var k = HrScreenKind(kind);
 			var m = MonthOf(month);
 			var (fmt, _) = await new CrossBuy.BL.Hr.HrBankFileService(Db).FormatAsync(gate.CompanyId, k, ct);
 			var lines = await ExportLinesAsync(k, gate.CompanyId, m, ct);

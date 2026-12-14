@@ -29,7 +29,7 @@ namespace CrossBuy.BL.Hr
 	/// contribution for social insurance). Amounts carries any further money fields a file kind offers, by field key.
 	public sealed record HrBankFileLine(int Seq, int EmployeeId, string NameAr, string? NameEn, string? CivilId, string? Iban, string? BankName,
 		decimal Basic, decimal Allowances, decimal Gross, decimal Deductions, decimal Net, string? Problem,
-		IReadOnlyDictionary<string, decimal>? Amounts = null, string? Nationality = null);
+		IReadOnlyDictionary<string, decimal>? Amounts = null, string? Nationality = null, string? Reference = null);
 
 	public sealed record HrBankFileResult(byte[] Content, string FileName, int Lines, decimal Total, int Problems);
 
@@ -37,7 +37,9 @@ namespace CrossBuy.BL.Hr
 	{
 		public const string Bank = "Bank";
 		public const string Insurance = "Insurance";
-		public static string Norm(string? kind) => string.Equals(kind, Insurance, StringComparison.OrdinalIgnoreCase) ? Insurance : Bank;
+		public const string Supplier = "Supplier";   // accounting Phase 1 item 13: the supplier payment run's transfer file
+		public static string Norm(string? kind) => string.Equals(kind, Insurance, StringComparison.OrdinalIgnoreCase) ? Insurance
+			: string.Equals(kind, Supplier, StringComparison.OrdinalIgnoreCase) ? Supplier : Bank;
 
 		/// The social-insurance file's catalogue (the monthly contributions file, e.g. Kuwait PIFSS).
 		public static readonly (string Key, string Ar, string En)[] InsuranceFields =
@@ -49,7 +51,16 @@ namespace CrossBuy.BL.Hr
 			("PaymentDate", "تاريخ السداد", "Payment date"), ("EmployerCode", "رقم صاحب العمل", "Employer code"), ("Constant", "نص ثابت", "Fixed text"),
 		};
 
-		public static (string Key, string Ar, string En)[] For(string? kind) => Norm(kind) == Insurance ? InsuranceFields : All;
+		/// The supplier transfer file's catalogue (a payment run: one line per supplier).
+		public static readonly (string Key, string Ar, string En)[] SupplierFields =
+		{
+			("Seq", "مسلسل", "Sequence"), ("EmployeeId", "رقم المورد", "Supplier no."), ("NameAr", "اسم المستفيد", "Beneficiary"),
+			("NameEn", "اسم المستفيد بالإنجليزي", "Beneficiary (English)"), ("Iban", "IBAN", "IBAN"), ("BankName", "بنك المستفيد", "Beneficiary bank"),
+			("Net", "المبلغ", "Amount"), ("Currency", "العملة", "Currency"), ("PaymentDate", "تاريخ الدفع", "Payment date"),
+			("Reference", "المرجع", "Reference"), ("CompanyAccount", "حساب الشركة", "Company account"), ("Constant", "نص ثابت", "Fixed text"),
+		};
+
+		public static (string Key, string Ar, string En)[] For(string? kind) => Norm(kind) switch { Insurance => InsuranceFields, Supplier => SupplierFields, _ => All };
 		public static bool Known(string? kind, string key) => For(kind).Any(f => f.Key == key);
 
 		/// The catalogue the bank file's column editor offers: key, Arabic, English.
@@ -72,7 +83,14 @@ namespace CrossBuy.BL.Hr
 		private readonly CrossDbContext _db;
 		public HrBankFileService(CrossDbContext db) { _db = db; }
 
-		public static List<HrBankFileColumn> DefaultColumns(string? kind) => HrBankFileFields.Norm(kind) == HrBankFileFields.Insurance
+		public static List<HrBankFileColumn> DefaultColumns(string? kind) => HrBankFileFields.Norm(kind) == HrBankFileFields.Supplier
+			? new()
+			{
+				new() { Field = "Seq", Header = "SEQ" }, new() { Field = "NameEn", Header = "BENEFICIARY" }, new() { Field = "Iban", Header = "IBAN" },
+				new() { Field = "BankName", Header = "BANK" }, new() { Field = "Net", Header = "AMOUNT" }, new() { Field = "Currency", Header = "CURRENCY" },
+				new() { Field = "PaymentDate", Header = "VALUE_DATE" }, new() { Field = "Reference", Header = "REFERENCE" },
+			}
+			: HrBankFileFields.Norm(kind) == HrBankFileFields.Insurance
 			? new()
 			{
 				new() { Field = "Seq", Header = "SEQ" }, new() { Field = "CivilId", Header = "CIVIL_ID" }, new() { Field = "NameAr", Header = "NAME" },
@@ -103,7 +121,7 @@ namespace CrossBuy.BL.Hr
 			return f != null ? (f, true) : (new HrBankFileFormat
 			{
 				CompanyID = companyId, Kind = k, ColumnsJson = JsonSerializer.Serialize(DefaultColumns(k)),
-				FileNamePattern = k == HrBankFileFields.Insurance ? "INSURANCE_{yyyyMM}.csv" : "SALARIES_{yyyyMM}.csv",
+				FileNamePattern = k == HrBankFileFields.Insurance ? "INSURANCE_{yyyyMM}.csv" : k == HrBankFileFields.Supplier ? "SUPPLIERS_{run}.csv" : "SALARIES_{yyyyMM}.csv",
 			}, false);
 		}
 
@@ -114,6 +132,8 @@ namespace CrossBuy.BL.Hr
 			if (columns.Count == 0) return (false, "أضف عموداً واحداً على الأقل", "Add at least one column");
 			if (columns.Any(c => !HrBankFileFields.Known(kind, c.Field))) return (false, "حقل غير معروف في الأعمدة", "Unknown field in the columns");
 			if (kind == HrBankFileFields.Bank && !columns.Any(c => c.Field == "Net")) return (false, "الملف يحتاج عمود صافي الراتب", "The file needs the net salary column");
+			if (kind == HrBankFileFields.Supplier && !(columns.Any(c => c.Field == "Net") && columns.Any(c => c.Field == "Iban")))
+				return (false, "ملف الموردين يحتاج عمودي المبلغ والـ IBAN", "The supplier file needs the amount and IBAN columns");
 			if (kind == HrBankFileFields.Insurance && !columns.Any(c => c.Field is "EmployeeShare" or "EmployerShare" or "TotalShare"))
 				return (false, "الملف يحتاج عموداً للاشتراك", "The file needs a contribution column");
 			if (input.Delimiter is not ("," or ";" or "\t" or "|")) return (false, "الفاصل غير مدعوم", "Unsupported delimiter");
@@ -201,6 +221,7 @@ namespace CrossBuy.BL.Hr
 				"Currency" => currency, "Month" => $"{year:D4}{month:D2}", "PaymentDate" => pay.ToString(f.DateFormat, inv),
 				"CompanyAccount" => f.CompanyAccount ?? "", "EmployerCode" => f.EmployerCode ?? "", "Constant" => c.Value ?? "",
 				"Nationality" => l.Nationality ?? "",
+				"Reference" => l.Reference ?? "",
 				_ when l.Amounts != null && l.Amounts.TryGetValue(c.Field, out var amount) => Money(amount),
 				_ => "",
 			};
