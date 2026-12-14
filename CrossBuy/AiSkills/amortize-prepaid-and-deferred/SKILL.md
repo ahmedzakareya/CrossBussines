@@ -1,6 +1,15 @@
 ---
 name: amortize-prepaid-and-deferred
 description: How to spread a prepaid expense (rent, insurance, a licence paid for a year) or a deferred revenue (a subscription or contract collected in advance) over the months it belongs to, with the Prepaid and deferred screen. Use when someone asks how to book rent paid in advance, how to recognise a subscription monthly, why an instalment did not post, or what is left to release.
+license: Proprietary
+allowed-tools:
+metadata:
+  module: Accounting
+  action: post
+  title-ar: توزيع المصروفات المقدمة والإيرادات المؤجلة
+  title-en: Spread prepaid expenses and deferred revenue
+  keywords: مصروف مقدم, إيراد مؤجل, إيجار مقدم, تأمين مقدم, استهلاك المصروف المقدم, توزيع على الأشهر, prepaid expense, deferred revenue, prepaid rent, amortization schedule, spread over months
+  screen: Accounting/Amortizations
 ---
 
 # Prepaid expenses and deferred revenue
@@ -42,3 +51,18 @@ description: How to spread a prepaid expense (rent, insurance, a licence paid fo
 - "Why did nothing post?" → no instalment is due yet (dates are month ends), the schedule is stopped or
   completed, or the month failed: open the schedule and read the red reason under that month.
 - The assistant explains and points to the screen; it never posts an instalment itself.
+
+
+## العربية
+
+1. سجّل الدفعة أو التحصيل أولًا بقيد يومية عادي على حساب الميزانية (المصروف المقدم أو الإيراد المؤجل).
+2. افتح المحاسبة ثم «عام» ثم «المصروفات المقدمة والإيرادات المؤجلة» واضغط «جدول جديد».
+3. اختر النوع والاسم والمبلغ الكلي وعدد الأشهر وتاريخ البدء والحسابين، ثم احفظ وأكّد.
+4. اضغط «تشغيل المستحق الآن» لترحيل كل قسط حلّ تاريخه.
+
+## English
+
+1. First record the payment or the collection as a normal journal entry onto the balance-sheet account (the prepaid expense or the deferred revenue).
+2. Open Accounting, then «General», then «Prepaid and deferred», and press «New schedule».
+3. Choose the type, the name, the total amount, the number of months, the start date and the two accounts, then save and confirm.
+4. Press «Run due now» to post every instalment whose date has come.

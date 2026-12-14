@@ -6,54 +6,164 @@
 @{
     Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
     var accounts = ViewBag.Accounts as List<AccountNode> ?? new();
     var assetAccs = accounts.Where(a => a.Code.StartsWith("12")).ToList();
     var expAccs = accounts.Where(a => a.TypeCode == "EXP").ToList();
     var byId = accounts.ToDictionary(a => a.Id, a => a);
-    string AccName(int id) => byId.TryGetValue(id, out var a) ? a.Code + " — " + (isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name)) : "—";
+    bool canManage = ViewBag.CanManage;
+    int total = ViewBag.Total, page = ViewBag.Page, size = ViewBag.PageSize;
+    var q = ViewBag.Q as string;
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+    string AccText(AccountNode a) => a.Code + " — " + (isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name));
+    string AccName(int? id) => id.HasValue && byId.TryGetValue(id.Value, out var a) ? AccText(a) : "—";
+    string MethodName(string? m) => m switch { FixedAssetMethods.DecliningBalance => SR["Declining balance"].Value, FixedAssetMethods.UnitsOfProduction => SR["Units of production"].Value, _ => SR["Straight line"].Value };
+    // a refusal comes back as "category|<field>|<message>" with what was typed, and reopens the form
+    var err = (TempData["FaErr"] as string)?.Split('|', 3);
+    bool mine = err != null && err.Length == 3 && err[0] == "category";
+    string? E(string field) => mine && string.Equals(err![1], field, StringComparison.OrdinalIgnoreCase) ? err[2] : null;
+    var eForm = mine && err![1] == "" ? err[2] : null;
+    var typed = mine ? TempData["FaForm"] as string : null;
+    string Inv(string field) => E(field) != null ? "is-invalid" : "";
+    object Json(AssetCategory c) => new { Id = c.ID, c.Name, c.NameEn, c.DefaultUsefulLifeMonths, c.DepreciationMethod, DecliningFactor = c.DecliningFactor?.ToString("0.##", inv), c.CostAccountId, c.AccumDepAccountId, c.DepExpenseAccountId, c.RevaluationSurplusAccountId, c.ImpairmentLossAccountId, c.AccumImpairmentAccountId, c.IsActive };
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
         <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@Localizer["Asset Categories"]</h1>
         <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@Localizer["Asset Categories"]</li></ul></div>
+        @if (canManage)
+        {
         <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#mNew"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New category"]</button>
+        }
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         <div class="card">
-            <div class="card-header border-0 pt-6"><div class="card-title"><div class="d-flex align-items-center position-relative my-1">
-                <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
-                <input type="text" id="s" class="form-control form-control-solid w-300px ps-12" placeholder="@SR["Search"]" autocomplete="off" />
-            </div></div></div>
-            <div class="card-body pt-0 pb-4"><div class="table-responsive"><table class="table table-row-dashed align-middle gy-4 mb-0" id="t" style="font-variant-numeric:tabular-nums;">
-                <thead class="fs-8 fw-bold text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;"><tr style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["Category"]</th><th class="text-center">@Localizer["Default life"]</th><th>@Localizer["Cost account"]</th><th>@Localizer["Accum. dep."]</th><th>@Localizer["Dep. expense"]</th></tr></thead>
+            <div class="card-header border-0 pt-6"><form method="get" class="card-title d-flex gap-3 align-items-center">
+                <div class="d-flex align-items-center position-relative my-1">
+                    <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                    <input type="text" name="q" value="@q" class="form-control form-control-solid w-300px ps-12" placeholder="@SR["Search"]" autocomplete="off" />
+                </div>
+                <button type="submit" class="btn btn-sm btn-light-primary">@SR["Search"]</button>
+            </form></div>
+            <div class="card-body pt-0 pb-4"><div class="table-responsive"><table class="table table-row-dashed align-middle gy-4 mb-0" style="font-variant-numeric:tabular-nums;">
+                <thead class="fs-8 fw-bold text-uppercase text-muted"><tr style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["Category"]</th><th class="text-center">@Localizer["Default life"]</th><th>@SR["Depreciation method"]</th><th>@Localizer["Cost account"]</th><th>@Localizer["Accum. dep."]</th><th>@Localizer["Dep. expense"]</th><th>@SR["Revaluation and impairment"]</th>@if (canManage) { <th class="text-end"></th> }</tr></thead>
                 <tbody>
                 @foreach (var c in Model) {
-                    <tr class="r" data-s="@c.Name @c.NameEn">
-                        <td class="fw-bold text-gray-900">@(isAr ? c.Name : (c.NameEn ?? c.Name))</td>
+                    <tr>
+                        <td class="fw-bold text-gray-900">@(isAr ? c.Name : DisplayName.Or(c.NameEn, c.Name))
+                            @if (!c.IsActive) { <span class="badge badge-light fw-bold ms-2">@SR["Inactive"]</span> }</td>
                         <td class="text-center"><span class="badge fw-bold" style="background:#E7F0FF;color:#145DBF;">@c.DefaultUsefulLifeMonths @Localizer["mo"]</span></td>
-                        <td class="text-muted">@AccName(c.CostAccountId)</td>
-                        <td class="text-muted">@AccName(c.AccumDepAccountId)</td>
-                        <td class="text-muted">@AccName(c.DepExpenseAccountId)</td>
+                        <td class="text-gray-800 fs-7">@MethodName(c.DepreciationMethod)
+                            @if (c.DepreciationMethod == FixedAssetMethods.DecliningBalance && c.DecliningFactor.HasValue) { <span class="text-muted">(<bdi>@c.DecliningFactor.Value.ToString("0.##", inv)</bdi>)</span> }</td>
+                        <td class="text-muted fs-7">@AccName(c.CostAccountId)</td>
+                        <td class="text-muted fs-7">@AccName(c.AccumDepAccountId)</td>
+                        <td class="text-muted fs-7">@AccName(c.DepExpenseAccountId)</td>
+                        <td class="fs-7">@if (c.RevaluationSurplusAccountId.HasValue) { <span class="badge fw-bold" style="background:#E7F0FF;color:#0E4A9E;">@SR["Ready"]</span> } else { <span class="text-muted">@SR["Accounts not set"]</span> }</td>
+                        @if (canManage) { <td class="text-end"><button type="button" class="btn btn-sm btn-icon btn-light-primary" title="@SR["Edit"]" data-ac-edit data-ac-json="@System.Text.Json.JsonSerializer.Serialize(Json(c))"><i class="ki-outline ki-pencil fs-6"></i></button></td> }
                     </tr>
                 }
-                @if (Model.Count == 0) { <tr><td colspan="5" class="text-center text-muted py-10">@Localizer["No categories"]</td></tr> }
+                @if (Model.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-10">@Localizer["No categories"]</td></tr> }
                 </tbody>
-            </table></div></div>
+            </table></div>
+            @if (pages > 1)
+            {
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@SR.GetString("Page {0} of {1}", page, pages)</div>
+                    <ul class="pagination">
+                        @for (var p = 1; p <= pages; p++)
+                        {
+                            <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="@Url.Action("AssetCategories", new { q, page = p })">@(p)</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+            </div>
         </div>
     </div></div>
 </div>
 
-<div class="modal fade" id="mNew" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-    <form asp-action="CreateAssetCategory" method="post">@Html.AntiForgeryToken()
-        <div class="modal-header"><h2 class="fw-bold">@Localizer["New asset category"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+@if (canManage)
+{
+<div class="modal fade" id="mNew" tabindex="-1" data-typed="@typed"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
+    <form asp-action="SaveAssetCategory" method="post" novalidate id="catForm" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save this category?"]" data-text-new="@SR["Save this new category?"]" data-text-edit="@SR["Save the changes to this category? Assets already recorded keep their own method."]">@Html.AntiForgeryToken()<input type="hidden" name="Id" value="0" />
+        <div class="modal-header"><h2 class="fw-bold" data-ac-title data-title-new="@Localizer["New asset category"]" data-title-edit="@SR["Edit the category"]">@Localizer["New asset category"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
-            <div class="row"><div class="col-7 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Name (AR)"]</label><input name="name" class="form-control form-control-solid" required /></div>
-            <div class="col-5 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Life (months)"]</label><input name="defaultUsefulLifeMonths" type="number" value="60" class="form-control form-control-solid" required /></div></div>
-            <div class="mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Name (EN)"]</label><input name="nameEn" class="form-control form-control-solid" /></div>
-            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Cost account"]</label><select name="costAccountId" class="form-select form-select-solid" required>@foreach (var a in assetAccs) { <option value="@a.Id">@a.Code — @(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</option> }</select></div>
-            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Accum. depreciation"]</label><select name="accumDepAccountId" class="form-select form-select-solid" required>@foreach (var a in assetAccs) { <option value="@a.Id">@a.Code — @(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</option> }</select></div>
-            <div class="mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Depreciation expense"]</label><select name="depExpenseAccountId" class="form-select form-select-solid" required>@foreach (var a in expAccs) { <option value="@a.Id">@a.Code — @(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</option> }</select></div>
+            @if (eForm != null) { <div class="text-danger fs-7 mb-4">@eForm</div> }
+            <div class="row">
+                <div class="col-md-5 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Name (AR)"]</label><input name="Name" class="form-control form-control-solid @Inv("name")" />
+                    @if (E("name") is string e1) { <div class="invalid-feedback d-block">@e1</div> }</div>
+                <div class="col-md-4 mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Name (EN)"]</label><input name="NameEn" class="form-control form-control-solid" /></div>
+                <div class="col-md-3 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Life (months)"]</label><input name="DefaultUsefulLifeMonths" type="number" class="form-control form-control-solid @Inv("defaultUsefulLifeMonths")" />
+                    @if (E("defaultUsefulLifeMonths") is string e2) { <div class="invalid-feedback d-block">@e2</div> }</div>
+            </div>
+            <div class="row">
+                <div class="col-md-6 mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Depreciation method"]</label>
+                    <select name="DepreciationMethod" id="acMethod" class="form-select form-select-solid @Inv("depreciationMethod")" data-control="select2" data-hide-search="true" data-dropdown-parent="#mNew">
+                        <option value="@FixedAssetMethods.StraightLine">@SR["Straight line"]</option>
+                        <option value="@FixedAssetMethods.DecliningBalance">@SR["Declining balance"]</option>
+                        <option value="@FixedAssetMethods.UnitsOfProduction">@SR["Units of production"]</option>
+                    </select>
+                    @if (E("depreciationMethod") is string e3) { <div class="invalid-feedback d-block">@e3</div> }</div>
+                <div class="col-md-6 mb-4" id="acFactorBox"><label class="fw-semibold fs-6 mb-2">@SR["Declining factor"]</label><input name="DecliningFactor" type="number" step="0.01" placeholder="2" class="form-control form-control-solid @Inv("decliningFactor")" />
+                    <div class="form-text">@SR["2 is double-declining"]</div>
+                    @if (E("decliningFactor") is string e4) { <div class="invalid-feedback d-block">@e4</div> }</div>
+            </div>
+            <div class="row">
+                <div class="col-md-4 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Cost account"]</label><select name="CostAccountId" class="form-select form-select-solid @Inv("costAccountId")" data-control="select2" data-dropdown-parent="#mNew"><option value="">@SR["Select"]</option>@foreach (var a in assetAccs) { <option value="@a.Id">@AccText(a)</option> }</select>
+                    @if (E("costAccountId") is string e5) { <div class="invalid-feedback d-block">@e5</div> }</div>
+                <div class="col-md-4 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Accum. depreciation"]</label><select name="AccumDepAccountId" class="form-select form-select-solid @Inv("accumDepAccountId")" data-control="select2" data-dropdown-parent="#mNew"><option value="">@SR["Select"]</option>@foreach (var a in assetAccs) { <option value="@a.Id">@AccText(a)</option> }</select>
+                    @if (E("accumDepAccountId") is string e6) { <div class="invalid-feedback d-block">@e6</div> }</div>
+                <div class="col-md-4 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Depreciation expense"]</label><select name="DepExpenseAccountId" class="form-select form-select-solid @Inv("depExpenseAccountId")" data-control="select2" data-dropdown-parent="#mNew"><option value="">@SR["Select"]</option>@foreach (var a in expAccs) { <option value="@a.Id">@AccText(a)</option> }</select>
+                    @if (E("depExpenseAccountId") is string e7) { <div class="invalid-feedback d-block">@e7</div> }</div>
+            </div>
+            <div class="separator my-4"></div>
+            <div class="fw-bold fs-6 mb-1">@SR["Revaluation and impairment"]</div>
+            <div class="fs-7 text-muted mb-4">@SR["Choose all three accounts to allow revaluing or impairing this category's assets, or leave all three empty."]</div>
+            <div class="row">
+                <div class="col-md-4 mb-4"><label class="fw-semibold fs-6 mb-2">@SR["Revaluation surplus (equity)"]</label><select name="RevaluationSurplusAccountId" class="form-select form-select-solid @Inv("revaluationSurplusAccountId")" data-control="select2" data-dropdown-parent="#mNew"><option value="">—</option>@foreach (var a in accounts) { <option value="@a.Id">@AccText(a)</option> }</select>
+                    @if (E("revaluationSurplusAccountId") is string e8) { <div class="invalid-feedback d-block">@e8</div> }</div>
+                <div class="col-md-4 mb-4"><label class="fw-semibold fs-6 mb-2">@SR["Impairment loss (expense)"]</label><select name="ImpairmentLossAccountId" class="form-select form-select-solid @Inv("impairmentLossAccountId")" data-control="select2" data-dropdown-parent="#mNew"><option value="">—</option>@foreach (var a in accounts) { <option value="@a.Id">@AccText(a)</option> }</select>
+                    @if (E("impairmentLossAccountId") is string e9) { <div class="invalid-feedback d-block">@e9</div> }</div>
+                <div class="col-md-4 mb-4"><label class="fw-semibold fs-6 mb-2">@SR["Accumulated impairment"]</label><select name="AccumImpairmentAccountId" class="form-select form-select-solid @Inv("accumImpairmentAccountId")" data-control="select2" data-dropdown-parent="#mNew"><option value="">—</option>@foreach (var a in assetAccs) { <option value="@a.Id">@AccText(a)</option> }</select>
+                    @if (E("accumImpairmentAccountId") is string e10) { <div class="invalid-feedback d-block">@e10</div> }</div>
+            </div>
+            <div class="form-check form-switch form-check-custom form-check-solid">
+                <input class="form-check-input" type="checkbox" name="IsActive" value="true" id="acActive" />
+                <input type="hidden" name="IsActive" value="false" />
+                <label class="form-check-label fw-semibold" for="acActive">@SR["Active"]</label>
+            </div>
         </div>
-        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button class="btn btn-primary">@SR["Save"]</button></div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Save"]</button></div>
     </form>
 </div></div></div>
+}
+
+@section Scripts {
+<script>
+(function () {
+    var m = document.getElementById('mNew'); if (!m) return;
+    var f = document.getElementById('catForm');
+    var text = ['Name', 'NameEn', 'DefaultUsefulLifeMonths', 'DecliningFactor'];
+    var picks = ['DepreciationMethod', 'CostAccountId', 'AccumDepAccountId', 'DepExpenseAccountId', 'RevaluationSurplusAccountId', 'ImpairmentLossAccountId', 'AccumImpairmentAccountId'];
+    function factor() { document.getElementById('acFactorBox').style.display = $('#acMethod').val() === 'DecliningBalance' ? '' : 'none'; }
+    function fill(d, keepErrors, opening) {
+        f.querySelector('[name="Id"]').value = d.Id || 0;
+        text.forEach(function (k) { f.querySelector('[name="' + k + '"]').value = d[k] == null ? '' : d[k]; });
+        picks.forEach(function (k) { $(f.querySelector('[name="' + k + '"]')).val(d[k] == null ? '' : String(d[k])).trigger('change'); });
+        document.getElementById('acActive').checked = d.IsActive !== false;
+        var isNew = !(d.Id > 0);
+        f.setAttribute('data-cb-text', f.getAttribute(isNew ? 'data-text-new' : 'data-text-edit'));
+        var t = m.querySelector('[data-ac-title]'); t.textContent = t.getAttribute(isNew ? 'data-title-new' : 'data-title-edit');
+        if (!keepErrors) { m.querySelectorAll('.is-invalid').forEach(function (e) { e.classList.remove('is-invalid'); }); m.querySelectorAll('.invalid-feedback, .modal-body > .text-danger').forEach(function (e) { e.remove(); }); }
+        factor();
+        if (!opening) bootstrap.Modal.getOrCreateInstance(m).show();
+    }
+    $('#acMethod').on('change', factor);
+    var blank = { DefaultUsefulLifeMonths: 60, DepreciationMethod: 'StraightLine', IsActive: true };
+    m.addEventListener('show.bs.modal', function (e) { if (e.relatedTarget && e.relatedTarget.getAttribute('data-bs-target') === '#mNew') fill(blank, false, true); });
+    document.querySelectorAll('[data-ac-edit]').forEach(function (b) { b.addEventListener('click', function () { fill(JSON.parse(b.getAttribute('data-ac-json'))); }); });
+    var typed = m.getAttribute('data-typed');
+    if (typed) fill(JSON.parse(typed), true);
+})();
+</script>
+}

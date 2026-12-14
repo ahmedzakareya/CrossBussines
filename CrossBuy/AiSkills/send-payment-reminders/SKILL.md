@@ -1,6 +1,15 @@
 ---
 name: send-payment-reminders
 description: How the company reminds customers of overdue invoices (تذكير العملاء بالسداد) — who is due a reminder today and why, the reminder levels (a friendly reminder, a second reminder, a final notice) and their texts, sending by email or text message, automatic daily sending (off unless turned on), holding a customer (a dispute, an agreed plan), the reminder log and printing it. Use when someone asks which customers are late, how to send them a reminder, why a customer was not reminded, what a reminder said, or how to stop reminders to one customer.
+license: Proprietary
+allowed-tools:
+metadata:
+  module: Accounting
+  action: post
+  title-ar: تذكير العملاء بالسداد
+  title-en: Send payment reminders
+  keywords: تذكير العملاء, مطالبة بالسداد, فواتير متأخرة, عملاء متأخرون, إنذار نهائي, payment reminder, dunning, overdue invoices, late customers, final notice
+  screen: Accounting/Dunning
 ---
 
 # Payment reminders
@@ -60,3 +69,18 @@ The page lists every customer with something overdue and one decision each, chec
 - "Did the reminder reach them?" → Reminder log: the email's status comes from the outbox.
 - "Stop reminding this customer" → Held customers › Hold a customer.
 - The assistant explains and points to the screen. It never sends a reminder itself, never turns automatic sending on, and never holds or releases a customer.
+
+
+## العربية
+
+1. افتح المحاسبة ثم «العملاء» ثم «تذكير العملاء بالسداد».
+2. راجع قرار كل عميل، وحدّد العملاء الذين حان تذكيرهم اليوم، واضغط «معاينة» لترى الرسالة.
+3. اضغط «إرسال التذكيرات المحددة» ثم أكّد.
+4. تابع النتيجة في «سجل التذكيرات»، وأوقف التذكير لعميل من «العملاء الموقوف تذكيرهم» عند الحاجة.
+
+## English
+
+1. Open Accounting, then «Receivables», then «Payment reminders».
+2. Read each customer's decision, tick those due a reminder today, and press «Preview» to see the letter.
+3. Press «Send the ticked reminders» and confirm.
+4. Follow the outcome in the «Reminder log», and stop reminders to a customer from «Held customers» when needed.

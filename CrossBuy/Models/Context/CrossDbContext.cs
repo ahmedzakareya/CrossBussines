@@ -1049,6 +1049,8 @@ namespace CrossBuy.Models.Context
         public DbSet<Accounting.FixedAsset> FixedAssets { get; set; }
         public DbSet<Accounting.DepreciationRun> DepreciationRuns { get; set; }
         public DbSet<Accounting.DepreciationLine> DepreciationLines { get; set; }
+        public DbSet<Accounting.FixedAssetAdjustment> FixedAssetAdjustments { get; set; }   // item 16 (SQL-92)
+        public DbSet<Accounting.FixedAssetUsage> FixedAssetUsages { get; set; }
         public DbSet<Accounting.TaxCode> TaxCodes { get; set; }
         public DbSet<Accounting.VatReturn> VatReturns { get; set; }
         public DbSet<Accounting.EtaSettings> EtaSettings { get; set; }

@@ -1,6 +1,15 @@
 ---
 name: import-and-match-bank-statements
 description: How to import a bank statement (كشف حساب بنكي) from Excel, CSV or an MT940 file, how the automatic matching with the ledger works (same amount, date within ± n days, reference), how to match by hand, undo a match, turn a bank charge or interest line into a journal, and close the statement into a bank reconciliation. Use when someone asks why a statement line did not match, why a file was refused, or how to reconcile a bank account from its statement.
+license: Proprietary
+allowed-tools:
+metadata:
+  module: Accounting
+  action: post
+  title-ar: استيراد كشف البنك ومطابقته
+  title-en: Import and match a bank statement
+  keywords: كشف حساب بنكي, استيراد كشف البنك, مطابقة البنك, تسوية بنكية, bank statement, import bank statement, bank matching, bank reconciliation
+  screen: Accounting/BankStatements
 ---
 
 # Bank statements and matching
@@ -65,3 +74,18 @@ description: How to import a bank statement (كشف حساب بنكي) from Exce
 - "Why was the file refused?" → the red message under the bank, file or balance field, or under the row.
 - "Is the bank account reconciled?" → a closed statement says «Closed and reconciled»; the difference, if any, is on the Reconciliations page.
 - The assistant explains and points to the screen; it never imports, matches, posts or closes anything itself.
+
+
+## العربية
+
+1. افتح المحاسبة ثم «البنوك والنقدية» ثم «كشوف البنك والمطابقة» واضغط «استيراد كشف حساب بنكي».
+2. اختر الحساب البنكي والملف ونافذة التاريخ، ثم اضغط «استيراد ومطابقة».
+3. في صفحة الكشف عالج كل سطر غير موجود في الدفاتر: طابقه يدويًا أو أنشئ له قيدًا.
+4. عندما تتطابق كل الأسطر اضغط «إقفال الكشف» لحفظ التسوية البنكية.
+
+## English
+
+1. Open Accounting, then «Banks & cash», then «Bank statements and matching», and press «Import a bank statement».
+2. Choose the bank account, the file and the date window, then press «Import and match».
+3. On the statement's page, deal with each line not in the ledger yet: match it by hand or make its journal entry.
+4. When every line is matched, press «Close the statement» to save the bank reconciliation.

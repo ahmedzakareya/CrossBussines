@@ -7492,4 +7492,391 @@
   <data name="Overdue" xml:space="preserve">
     <value>En retard</value>
   </data>
+  <data name="2 is double-declining" xml:space="preserve">
+    <value>2 correspond au dégressif double</value>
+  </data>
+  <data name="2 is double-declining; leave empty to use the category&#x27;s" xml:space="preserve">
+    <value>2 correspond au dégressif double ; laissez vide pour utiliser celui de la catégorie</value>
+  </data>
+  <data name="A move between branches is recorded on the asset only: the ledger has no branch yet." xml:space="preserve">
+    <value>Un transfert entre succursales n'est enregistré que sur l'immobilisation : le grand livre n'a pas encore de dimension succursale.</value>
+  </data>
+  <data name="Accounts not set" xml:space="preserve">
+    <value>Comptes non définis</value>
+  </data>
+  <data name="Accumulated impairment" xml:space="preserve">
+    <value>Dépréciations cumulées</value>
+  </data>
+  <data name="An increase goes to the revaluation surplus in equity, after reversing any decrease charged to profit or loss before; a decrease uses up the asset&#x27;s surplus first." xml:space="preserve">
+    <value>Une hausse va à l'écart de réévaluation en capitaux propres, après reprise de toute baisse imputée auparavant en résultat ; une baisse consomme d'abord l'écart de l'immobilisation.</value>
+  </data>
+  <data name="As the category says" xml:space="preserve">
+    <value>Selon la catégorie</value>
+  </data>
+  <data name="Asset name is required" xml:space="preserve">
+    <value>Le nom de l'immobilisation est obligatoire</value>
+  </data>
+  <data name="Asset not found" xml:space="preserve">
+    <value>Immobilisation introuvable</value>
+  </data>
+  <data name="By the day" xml:space="preserve">
+    <value>Au jour près</value>
+  </data>
+  <data name="Carrying amount" xml:space="preserve">
+    <value>Valeur comptable</value>
+  </data>
+  <data name="Carrying amount after" xml:space="preserve">
+    <value>Valeur comptable après</value>
+  </data>
+  <data name="Carrying amount before" xml:space="preserve">
+    <value>Valeur comptable avant</value>
+  </data>
+  <data name="Choose a depreciation method" xml:space="preserve">
+    <value>Choisissez une méthode d'amortissement</value>
+  </data>
+  <data name="Choose all three accounts to allow revaluing or impairing this category&#x27;s assets, or leave all three empty." xml:space="preserve">
+    <value>Choisissez les trois comptes pour permettre la réévaluation ou la dépréciation des immobilisations de cette catégorie, ou laissez les trois vides.</value>
+  </data>
+  <data name="Choose all three remeasurement accounts, or none" xml:space="preserve">
+    <value>Choisissez les trois comptes de réévaluation, ou aucun</value>
+  </data>
+  <data name="Choose another cost centre or another branch" xml:space="preserve">
+    <value>Choisissez un autre centre de coûts ou une autre succursale</value>
+  </data>
+  <data name="Choose the account the asset was bought against" xml:space="preserve">
+    <value>Choisissez le compte de contrepartie de l'achat</value>
+  </data>
+  <data name="Choose the account the proceeds were received in" xml:space="preserve">
+    <value>Choisissez le compte qui a reçu le produit de cession</value>
+  </data>
+  <data name="Choose the cost, accumulated depreciation and depreciation expense accounts" xml:space="preserve">
+    <value>Choisissez les comptes de coût, d'amortissements cumulés et de dotation</value>
+  </data>
+  <data name="Choose the funding account (cash/bank/supplier)" xml:space="preserve">
+    <value>Choisissez le compte de financement (caisse, banque ou fournisseur)</value>
+  </data>
+  <data name="Declining balance" xml:space="preserve">
+    <value>Dégressif</value>
+  </data>
+  <data name="Declining factor" xml:space="preserve">
+    <value>Coefficient dégressif</value>
+  </data>
+  <data name="Depreciated" xml:space="preserve">
+    <value>Amorti</value>
+  </data>
+  <data name="Depreciation has already been run through {0}. Date it in that month or later." xml:space="preserve">
+    <value>L'amortissement a déjà été calculé jusqu'à {0}. Datez l'opération dans ce mois ou plus tard.</value>
+  </data>
+  <data name="Depreciation method" xml:space="preserve">
+    <value>Méthode d'amortissement</value>
+  </data>
+  <data name="Depreciation next month" xml:space="preserve">
+    <value>Amortissement du mois prochain</value>
+  </data>
+  <data name="Disposal" xml:space="preserve">
+    <value>Cession</value>
+  </data>
+  <data name="Dispose of this asset and post the journal entry? Depreciation is charged up to the disposal date first. This cannot be undone here." xml:space="preserve">
+    <value>Céder cette immobilisation et comptabiliser l'écriture ? L'amortissement est d'abord calculé jusqu'à la date de cession. Cette opération ne peut pas être annulée ici.</value>
+  </data>
+  <data name="Edit the category" xml:space="preserve">
+    <value>Modifier la catégorie</value>
+  </data>
+  <data name="Enter the acquisition date" xml:space="preserve">
+    <value>Saisissez la date d'acquisition</value>
+  </data>
+  <data name="Enter the asset&#x27;s name" xml:space="preserve">
+    <value>Saisissez le nom de l'immobilisation</value>
+  </data>
+  <data name="Enter the category&#x27;s name" xml:space="preserve">
+    <value>Saisissez le nom de la catégorie</value>
+  </data>
+  <data name="Enter the disposal date" xml:space="preserve">
+    <value>Saisissez la date de cession</value>
+  </data>
+  <data name="Enter the fair value: zero or more" xml:space="preserve">
+    <value>Saisissez la juste valeur : zéro ou plus</value>
+  </data>
+  <data name="Enter the reason" xml:space="preserve">
+    <value>Saisissez le motif</value>
+  </data>
+  <data name="Enter the units the asset will produce over its life" xml:space="preserve">
+    <value>Saisissez les unités que l'immobilisation produira sur sa durée de vie</value>
+  </data>
+  <data name="Enter the units: zero or more" xml:space="preserve">
+    <value>Saisissez les unités : zéro ou plus</value>
+  </data>
+  <data name="Fair value" xml:space="preserve">
+    <value>Juste valeur</value>
+  </data>
+  <data name="First and last month" xml:space="preserve">
+    <value>Premier et dernier mois</value>
+  </data>
+  <data name="For example: the valuer&#x27;s report and its date" xml:space="preserve">
+    <value>Par exemple : le rapport de l'expert et sa date</value>
+  </data>
+  <data name="From the units recorded for that month" xml:space="preserve">
+    <value>D'après les unités saisies pour ce mois</value>
+  </data>
+  <data name="From {0} to {1}" xml:space="preserve">
+    <value>De {0} à {1}</value>
+  </data>
+  <data name="Hours, kilometres or pieces: the unit you will record each month" xml:space="preserve">
+    <value>Heures, kilomètres ou pièces : l'unité que vous saisirez chaque mois</value>
+  </data>
+  <data name="Impairment" xml:space="preserve">
+    <value>Dépréciation</value>
+  </data>
+  <data name="Impairment loss (expense)" xml:space="preserve">
+    <value>Perte de valeur (charge)</value>
+  </data>
+  <data name="Keep it" xml:space="preserve">
+    <value>Inchangé</value>
+  </data>
+  <data name="Log this maintenance?" xml:space="preserve">
+    <value>Enregistrer cette maintenance ?</value>
+  </data>
+  <data name="Month" xml:space="preserve">
+    <value>Mois</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Transférer</value>
+  </data>
+  <data name="Move the asset" xml:space="preserve">
+    <value>Transférer l'immobilisation</value>
+  </data>
+  <data name="Move this asset? A move to another cost centre posts a journal entry that carries its cost and depreciation there." xml:space="preserve">
+    <value>Transférer cette immobilisation ? Un transfert vers un autre centre de coûts comptabilise une écriture qui y porte son coût et ses amortissements.</value>
+  </data>
+  <data name="New assets are depreciated by the day in their first and last month." xml:space="preserve">
+    <value>Les nouvelles immobilisations sont amorties au jour près le premier et le dernier mois.</value>
+  </data>
+  <data name="No units recorded yet" xml:space="preserve">
+    <value>Aucune unité saisie pour l'instant</value>
+  </data>
+  <data name="None yet" xml:space="preserve">
+    <value>Aucun pour l'instant</value>
+  </data>
+  <data name="Now" xml:space="preserve">
+    <value>Actuellement</value>
+  </data>
+  <data name="Only a units-of-production asset records units" xml:space="preserve">
+    <value>Seule une immobilisation amortie selon les unités d'œuvre enregistre des unités</value>
+  </data>
+  <data name="Open the journal entry" xml:space="preserve">
+    <value>Ouvrir l'écriture</value>
+  </data>
+  <data name="Put the asset in a category that names its remeasurement accounts first" xml:space="preserve">
+    <value>Placez d'abord l'immobilisation dans une catégorie qui désigne ses comptes de réévaluation</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Prête</value>
+  </data>
+  <data name="Record an impairment" xml:space="preserve">
+    <value>Enregistrer une dépréciation</value>
+  </data>
+  <data name="Record and post" xml:space="preserve">
+    <value>Enregistrer et comptabiliser</value>
+  </data>
+  <data name="Record this asset and post its acquisition entry?" xml:space="preserve">
+    <value>Enregistrer cette immobilisation et comptabiliser son écriture d'acquisition ?</value>
+  </data>
+  <data name="Record this impairment and post the journal entry?" xml:space="preserve">
+    <value>Enregistrer cette dépréciation et comptabiliser l'écriture ?</value>
+  </data>
+  <data name="Recoverable amount" xml:space="preserve">
+    <value>Valeur recouvrable</value>
+  </data>
+  <data name="Revaluation" xml:space="preserve">
+    <value>Réévaluation</value>
+  </data>
+  <data name="Revaluation and impairment" xml:space="preserve">
+    <value>Réévaluation et dépréciation</value>
+  </data>
+  <data name="Revaluation surplus" xml:space="preserve">
+    <value>Écart de réévaluation</value>
+  </data>
+  <data name="Revaluation surplus (equity)" xml:space="preserve">
+    <value>Écart de réévaluation (capitaux propres)</value>
+  </data>
+  <data name="Revaluations, impairments and moves" xml:space="preserve">
+    <value>Réévaluations, dépréciations et transferts</value>
+  </data>
+  <data name="Revalue" xml:space="preserve">
+    <value>Réévaluer</value>
+  </data>
+  <data name="Revalue and post" xml:space="preserve">
+    <value>Réévaluer et comptabiliser</value>
+  </data>
+  <data name="Revalue the asset" xml:space="preserve">
+    <value>Réévaluer l'immobilisation</value>
+  </data>
+  <data name="Revalue this asset and post the journal entry?" xml:space="preserve">
+    <value>Réévaluer cette immobilisation et comptabiliser l'écriture ?</value>
+  </data>
+  <data name="Run depreciation through {0} first" xml:space="preserve">
+    <value>Calculez d'abord l'amortissement jusqu'à {0}</value>
+  </data>
+  <data name="Save the changes to this category? Assets already recorded keep their own method." xml:space="preserve">
+    <value>Enregistrer les modifications de cette catégorie ? Les immobilisations déjà enregistrées gardent leur propre méthode.</value>
+  </data>
+  <data name="Save the units for this month?" xml:space="preserve">
+    <value>Enregistrer les unités de ce mois ?</value>
+  </data>
+  <data name="Save this category?" xml:space="preserve">
+    <value>Enregistrer cette catégorie ?</value>
+  </data>
+  <data name="Save this maintenance schedule?" xml:space="preserve">
+    <value>Enregistrer ce plan de maintenance ?</value>
+  </data>
+  <data name="Save this new category?" xml:space="preserve">
+    <value>Enregistrer cette nouvelle catégorie ?</value>
+  </data>
+  <data name="Select" xml:space="preserve">
+    <value>Sélectionner</value>
+  </data>
+  <data name="Straight line" xml:space="preserve">
+    <value>Linéaire</value>
+  </data>
+  <data name="The asset carries an impairment but its category names no accumulated impairment account" xml:space="preserve">
+    <value>L'immobilisation porte une dépréciation mais sa catégorie ne désigne aucun compte de dépréciations cumulées</value>
+  </data>
+  <data name="The asset category was saved" xml:space="preserve">
+    <value>La catégorie d'immobilisations a été enregistrée</value>
+  </data>
+  <data name="The asset has already been disposed of" xml:space="preserve">
+    <value>L'immobilisation a déjà été cédée</value>
+  </data>
+  <data name="The asset has been disposed of" xml:space="preserve">
+    <value>L'immobilisation a été cédée</value>
+  </data>
+  <data name="The asset was moved and its cost carried to the new cost centre" xml:space="preserve">
+    <value>L'immobilisation a été transférée et son coût porté au nouveau centre de coûts</value>
+  </data>
+  <data name="The asset was moved to the new branch" xml:space="preserve">
+    <value>L'immobilisation a été transférée vers la nouvelle succursale</value>
+  </data>
+  <data name="The asset was revalued and the journal entry posted" xml:space="preserve">
+    <value>L'immobilisation a été réévaluée et l'écriture comptabilisée</value>
+  </data>
+  <data name="The asset&#x27;s category does not name its remeasurement accounts. Set them under asset categories first." xml:space="preserve">
+    <value>La catégorie de l'immobilisation ne désigne pas ses comptes de réévaluation. Définissez-les d'abord dans les catégories d'immobilisations.</value>
+  </data>
+  <data name="The branch was not found" xml:space="preserve">
+    <value>Succursale introuvable</value>
+  </data>
+  <data name="The category {0} does not name its remeasurement accounts. Set them under asset categories." xml:space="preserve">
+    <value>La catégorie {0} ne désigne pas ses comptes de réévaluation. Définissez-les dans les catégories d'immobilisations.</value>
+  </data>
+  <data name="The cost must be greater than zero" xml:space="preserve">
+    <value>Le coût doit être supérieur à zéro</value>
+  </data>
+  <data name="The date cannot be in the future" xml:space="preserve">
+    <value>La date ne peut pas être dans le futur</value>
+  </data>
+  <data name="The date is before the asset was acquired" xml:space="preserve">
+    <value>La date est antérieure à l'acquisition de l'immobilisation</value>
+  </data>
+  <data name="The declining factor must be more than 0 and at most {0}" xml:space="preserve">
+    <value>Le coefficient dégressif doit être supérieur à 0 et au plus {0}</value>
+  </data>
+  <data name="The depreciation run charges each month by the units recorded for it. A month with no units is not depreciated." xml:space="preserve">
+    <value>Le calcul d'amortissement impute chaque mois selon les unités saisies ; un mois sans unités n'est pas amorti.</value>
+  </data>
+  <data name="The fair value equals the carrying amount ({0}): there is nothing to post" xml:space="preserve">
+    <value>La juste valeur est égale à la valeur comptable ({0}) : rien à comptabiliser</value>
+  </data>
+  <data name="The fixed-asset accounts are not configured" xml:space="preserve">
+    <value>Les comptes d'immobilisations ne sont pas configurés</value>
+  </data>
+  <data name="The fixed-asset accounts are not configured in the chart of accounts" xml:space="preserve">
+    <value>Les comptes d'immobilisations ne sont pas configurés dans le plan comptable</value>
+  </data>
+  <data name="The impairment was recorded and the journal entry posted" xml:space="preserve">
+    <value>La dépréciation a été enregistrée et l'écriture comptabilisée</value>
+  </data>
+  <data name="The loss down to the recoverable amount uses up the asset&#x27;s revaluation surplus first; the rest is charged to profit or loss. Depreciation then continues on the lower amount." xml:space="preserve">
+    <value>La perte jusqu'à la valeur recouvrable consomme d'abord l'écart de réévaluation de l'immobilisation ; le reste est imputé en résultat. L'amortissement se poursuit ensuite sur le montant réduit.</value>
+  </data>
+  <data name="The month is before the asset was acquired" xml:space="preserve">
+    <value>Le mois est antérieur à l'acquisition de l'immobilisation</value>
+  </data>
+  <data name="The opening accumulated depreciation must be between zero and (cost - salvage)" xml:space="preserve">
+    <value>Les amortissements cumulés d'ouverture doivent être compris entre zéro et (coût - valeur résiduelle)</value>
+  </data>
+  <data name="The person saving this could not be identified. Sign in again." xml:space="preserve">
+    <value>La personne qui enregistre n'a pas pu être identifiée. Reconnectez-vous.</value>
+  </data>
+  <data name="The recoverable amount must be zero or more and less than the carrying amount ({0})" xml:space="preserve">
+    <value>La valeur recouvrable doit être positive ou nulle et inférieure à la valeur comptable ({0})</value>
+  </data>
+  <data name="The sale value cannot be negative" xml:space="preserve">
+    <value>Le prix de cession ne peut pas être négatif</value>
+  </data>
+  <data name="The salvage value must be between zero and less than the cost" xml:space="preserve">
+    <value>La valeur résiduelle doit être positive ou nulle et inférieure au coût</value>
+  </data>
+  <data name="The salvage value must be zero or more, and less than the cost" xml:space="preserve">
+    <value>La valeur résiduelle doit être positive ou nulle, et inférieure au coût</value>
+  </data>
+  <data name="The units for the month were saved" xml:space="preserve">
+    <value>Les unités du mois ont été enregistrées</value>
+  </data>
+  <data name="The useful life must be between 1 and 1200 months" xml:space="preserve">
+    <value>La durée d'utilité doit être comprise entre 1 et 1200 mois</value>
+  </data>
+  <data name="The useful life must be greater than zero" xml:space="preserve">
+    <value>La durée d'utilité doit être supérieure à zéro</value>
+  </data>
+  <data name="There are no depreciable assets in this period" xml:space="preserve">
+    <value>Aucune immobilisation amortissable sur cette période</value>
+  </data>
+  <data name="There are no depreciation amounts to calculate in this period" xml:space="preserve">
+    <value>Aucun amortissement à calculer sur cette période</value>
+  </data>
+  <data name="This asset already has a later adjustment, on {0}" xml:space="preserve">
+    <value>Cette immobilisation a déjà un ajustement postérieur, au {0}</value>
+  </data>
+  <data name="This month has already been depreciated: its units can no longer change" xml:space="preserve">
+    <value>Ce mois a déjà été amorti : ses unités ne peuvent plus changer</value>
+  </data>
+  <data name="To branch" xml:space="preserve">
+    <value>Vers la succursale</value>
+  </data>
+  <data name="To cost centre" xml:space="preserve">
+    <value>Vers le centre de coûts</value>
+  </data>
+  <data name="To profit or loss" xml:space="preserve">
+    <value>En résultat</value>
+  </data>
+  <data name="To the revaluation surplus" xml:space="preserve">
+    <value>À l'écart de réévaluation</value>
+  </data>
+  <data name="Transfer" xml:space="preserve">
+    <value>Transfert</value>
+  </data>
+  <data name="Units can be recorded only for this month or an earlier one" xml:space="preserve">
+    <value>Les unités ne peuvent être saisies que pour ce mois ou un mois antérieur</value>
+  </data>
+  <data name="Units each month" xml:space="preserve">
+    <value>Unités par mois</value>
+  </data>
+  <data name="Units of production" xml:space="preserve">
+    <value>Unités d'œuvre</value>
+  </data>
+  <data name="Units over the whole life" xml:space="preserve">
+    <value>Unités sur toute la durée de vie</value>
+  </data>
+  <data name="Units used" xml:space="preserve">
+    <value>Unités consommées</value>
+  </data>
+  <data name="Waiting for the run" xml:space="preserve">
+    <value>En attente du calcul</value>
+  </data>
+  <data name="Whole months" xml:space="preserve">
+    <value>Mois entiers</value>
+  </data>
+  <data name="factor" xml:space="preserve">
+    <value>coefficient</value>
+  </data>
 </root>

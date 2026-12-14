@@ -1,6 +1,15 @@
 ---
 name: issue-and-track-cheques
 description: How cheques the company writes are recorded (شيكات صادرة) — writing a cheque to a supplier or to anyone else, post-dated cheques (شيكات مؤجلة), the bank paying a cheque, voiding one, printing a cheque through Report Studio — and the due-date list and follow-up tasks that cover both the cheques we wrote and the customers' cheques we hold. Use when someone asks which cheques fall due this week, whether the bank balance covers them, why the bank balance has not dropped after a cheque was written, or how to cancel a cheque.
+license: Proprietary
+allowed-tools:
+metadata:
+  module: Accounting
+  action: pay
+  title-ar: إصدار الشيكات ومتابعتها
+  title-en: Issue and track cheques
+  keywords: شيك صادر, دفتر شيكات, إصدار شيك, صرف شيك, إلغاء شيك, شيكات مستحقة, cheque, issue a cheque, cheque book, cleared cheque, void a cheque
+  screen: Accounting/IssuedCheques
 ---
 
 # Cheques issued, and cheques falling due
@@ -60,3 +69,18 @@ description: How cheques the company writes are recorded (شيكات صادرة)
 - "I wrote a cheque but the bank balance did not change" → correct: it changes when the bank pays the cheque. Until then the amount waits in cheques payable.
 - "Cancel cheque 1234" → explain the Void button and that it needs a reason. If the bank already paid it, it cannot be voided.
 - The assistant explains and points to the screen. It never writes, clears or voids a cheque itself.
+
+
+## العربية
+
+1. افتح المحاسبة ثم «البنوك والنقدية» ثم «الشيكات الصادرة».
+2. اختر أولًا حساب الشيكات المستحقة الدفع في «إعدادات الشيكات».
+3. اضغط «اكتب شيكًا» وأدخل المستفيد والمبلغ وتاريخ الشيك، ثم احفظ وأكّد.
+4. عندما يصرف البنك الشيك اضغط «صرف البنك الشيك»، وإذا لم يُصرف اضغط «ألغِ الشيك».
+
+## English
+
+1. Open Accounting, then «Banks & cash», then «Cheques issued».
+2. First choose the cheques-payable account in «Cheque settings».
+3. Press «Write a cheque», enter the payee, the amount and the cheque date, then save and confirm.
+4. When the bank pays it press «The bank paid the cheque»; if it is not paid press «Void the cheque».

@@ -6,23 +6,59 @@
 @{
     Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
     var history = ViewBag.History as List<DepreciationLine> ?? new();
     var monthly = (decimal)(ViewBag.Monthly ?? 0m);
     var cash = ViewBag.CashAccounts as List<AccountNode> ?? new();
+    var cat = ViewBag.Category as AssetCategory;
+    var adjustments = ViewBag.Adjustments as List<FixedAssetAdjustment> ?? new();
+    var usages = ViewBag.Usages as List<FixedAssetUsage> ?? new();
+    var ccs = ViewBag.CostCenters as List<CostCenter> ?? new();
+    var branches = ViewBag.Branches as List<(int id, string name)> ?? new();
+    bool canManage = ViewBag.CanManage, canPost = ViewBag.CanPost;
+    bool open = Model.Status != "Disposed";
+    bool uop = Model.DepreciationMethod == FixedAssetMethods.UnitsOfProduction;
+    bool remeasurable = cat?.RevaluationSurplusAccountId != null;
+    var carrying = Model.NetBookValue;
     var depreciable = Model.Cost - Model.SalvageValue;
     var pct = depreciable > 0 ? (int)Math.Min(100, Math.Round(Model.AccumulatedDepreciation / depreciable * 100)) : 0;
     string StatusStyle(string s) => s switch { "Active" => "background:#E7F0FF;color:#0E4A9E;", "FullyDepreciated" => "background:#eef1f5;color:#5e6278;", "Disposed" => "background:#f1f3f7;color:#7e8299;", _ => "background:#f1f3f7;color:#7e8299;" };
     string StatusName(string s) => s switch { "Active" => SR["Active"].Value, "FullyDepreciated" => Localizer["Fully dep."].Value, "Disposed" => Localizer["Disposed"].Value, _ => s };
-    string Raw(decimal v) => v.ToString(Fmt.F, System.Globalization.CultureInfo.InvariantCulture);   // invariant countUp value
+    string MethodName(string? m) => m switch { FixedAssetMethods.DecliningBalance => SR["Declining balance"].Value, FixedAssetMethods.UnitsOfProduction => SR["Units of production"].Value, _ => SR["Straight line"].Value };
+    string KindName(string k) => k switch { FixedAssetAdjustmentKinds.Revaluation => SR["Revaluation"].Value, FixedAssetAdjustmentKinds.Impairment => SR["Impairment"].Value, FixedAssetAdjustmentKinds.Transfer => SR["Transfer"].Value, FixedAssetAdjustmentKinds.Disposal => SR["Disposal"].Value, _ => k };
+    string CcName(int? id) { var c = ccs.FirstOrDefault(x => x.ID == id); return c == null ? "—" : (isAr ? c.Name : DisplayName.Or(c.NameEn, c.Name)); }
+    string BrName(int? id) { var b = branches.FirstOrDefault(x => x.id == id); return b.id == 0 ? "—" : b.name; }
+    string Raw(decimal v) => v.ToString(Fmt.F, inv);   // invariant countUp value
+    // a refusal comes back as "<form>|<field>|<message>" with what was typed, and reopens its form
+    var err = (TempData["FaErr"] as string)?.Split('|', 3);
+    var errForm = err != null && err.Length == 3 ? err[0] : null;
+    string? E(string form, string field) => errForm == form && string.Equals(err![1], field, StringComparison.OrdinalIgnoreCase) ? err[2] : null;
+    string? EF(string form) => errForm == form && err![1] == "" ? err[2] : null;
+    var typed = errForm != null ? TempData["FaForm"] as string : null;
+    System.Text.Json.JsonElement? tf = typed == null ? null : System.Text.Json.JsonDocument.Parse(typed).RootElement;
+    string? T(string form, string k) => errForm == form && tf != null && tf.Value.TryGetProperty(k, out var v) ? (v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : v.ValueKind == System.Text.Json.JsonValueKind.Number ? v.ToString() : null) : null;
+    string Inv(string form, string field) => E(form, field) != null ? "is-invalid" : "";
+    var reopen = errForm switch { "revalue" => "#mRevalue", "impair" => "#mImpair", "transfer" => "#mTransfer", "dispose" => "#mDispose", _ => "" };
+    var today = DateTime.Today.ToString("yyyy-MM-dd");
+    // the months whose units can still be recorded: from the month after the last depreciation (or the acquisition month) to this month
+    var firstOpen = Model.LastDepreciationDate.HasValue ? DepreciationSchedule.MonthEnd(Model.LastDepreciationDate.Value.AddDays(1)) : DepreciationSchedule.MonthEnd(Model.AcquisitionDate);
+    var openMonths = new List<DateTime>();
+    for (var mth = firstOpen; mth <= DepreciationSchedule.MonthEnd(DateTime.Today) && openMonths.Count < 36; mth = DepreciationSchedule.MonthEnd(mth.AddDays(1))) openMonths.Add(mth);
 }
 <div class="d-flex flex-column flex-column-fluid">
-    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack">
-        <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@(isAr ? Model.Name : (Model.NameEn ?? Model.Name))</h1>
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@(isAr ? Model.Name : DisplayName.Or(Model.NameEn, Model.Name))</h1>
         <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="@Url.Action("FixedAssets","Accounting")" class="text-muted">@Localizer["Fixed Assets"]</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@Model.AssetNo</li></ul></div>
-        <div class="d-flex gap-2">
+        <div class="d-flex gap-2 flex-wrap">
             <a href="@Url.Action("FixedAssets","Accounting")" class="btn btn-sm btn-light">@SR["Back"]</a>
             @if (Model.AcquisitionJournalEntryId.HasValue) { <a href="@Url.Action("JournalEntry","Accounting", new { id = Model.AcquisitionJournalEntryId })" class="btn btn-sm" style="background:#E7F0FF;color:#0E4A9E;"><i class="ki-outline ki-document fs-5" style="color:#0E4A9E;"></i>@Localizer["Acquisition JV"]</a> }
-            @if (Model.Status != "Disposed") { <button class="btn btn-sm btn-light-danger" data-bs-toggle="modal" data-bs-target="#mDispose"><i class="ki-outline ki-trash fs-5"></i>@Localizer["Dispose"]</button> }
+            @if (open && canManage)
+            {
+                <button class="btn btn-sm btn-light-primary" data-bs-toggle="modal" data-bs-target="#mRevalue"><i class="ki-outline ki-chart-line-up fs-5"></i>@SR["Revalue"]</button>
+                <button class="btn btn-sm btn-light-primary" data-bs-toggle="modal" data-bs-target="#mImpair"><i class="ki-outline ki-chart-line-down fs-5"></i>@SR["Record an impairment"]</button>
+                <button class="btn btn-sm btn-light-primary" data-bs-toggle="modal" data-bs-target="#mTransfer"><i class="ki-outline ki-arrows-circle fs-5"></i>@SR["Move the asset"]</button>
+                <button class="btn btn-sm btn-light-danger" data-bs-toggle="modal" data-bs-target="#mDispose"><i class="ki-outline ki-trash fs-5"></i>@Localizer["Dispose"]</button>
+            }
         </div>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
@@ -31,7 +67,8 @@
             <div class="col-md-3"><div class="card h-100"><div class="card-body text-center py-6"><div class="fs-7 text-muted">@Localizer["Cost"]</div><div class="fw-bold fs-2 text-gray-900" data-kt-countup="true" data-kt-countup-value="@Raw(Model.Cost)">@Model.Cost.ToString(Fmt.N)</div></div></div></div>
             <div class="col-md-3"><div class="card h-100"><div class="card-body text-center py-6"><div class="fs-7 text-muted">@Localizer["Accum. depreciation"]</div><div class="fw-bold fs-2" style="color:#145DBF;" data-kt-countup="true" data-kt-countup-value="@Raw(Model.AccumulatedDepreciation)">@Model.AccumulatedDepreciation.ToString(Fmt.N)</div></div></div></div>
             <div class="col-md-3"><div class="card h-100"><div class="card-body text-center py-6"><div class="fs-7 text-muted">@Localizer["Net book value"]</div><div class="fw-bold fs-2" style="color:#0E4A9E;" data-kt-countup="true" data-kt-countup-value="@Raw(Model.NetBookValue)">@Model.NetBookValue.ToString(Fmt.N)</div></div></div></div>
-            <div class="col-md-3"><div class="card h-100"><div class="card-body text-center py-6"><div class="fs-7 text-muted">@Localizer["Monthly depreciation"]</div><div class="fw-bold fs-2 text-gray-900" data-kt-countup="true" data-kt-countup-value="@Raw(monthly)">@monthly.ToString(Fmt.N)</div></div></div></div>
+            <div class="col-md-3"><div class="card h-100"><div class="card-body text-center py-6"><div class="fs-7 text-muted">@(uop ? SR["Depreciation next month"] : Localizer["Monthly depreciation"])</div><div class="fw-bold fs-2 text-gray-900" data-kt-countup="true" data-kt-countup-value="@Raw(monthly)">@monthly.ToString(Fmt.N)</div>
+                @if (uop) { <div class="fs-8 text-muted mt-1">@SR["From the units recorded for that month"]</div> }</div></div></div>
         </div>
 
         <div class="card mb-5"><div class="card-body py-5">
@@ -43,6 +80,14 @@
                 <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Useful life"]</div><div class="fw-bold">@Model.UsefulLifeMonths @Localizer["mo"]</div></div>
                 <div class="col-md-3"><div class="fs-7 text-muted">@SR["Status"]</div><div><span class="badge fw-bold" style="@StatusStyle(Model.Status)">@StatusName(Model.Status)</span></div></div>
                 <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Salvage value"]</div><div class="fw-bold">@Model.SalvageValue.ToString(Fmt.N)</div></div>
+                <div class="col-md-3"><div class="fs-7 text-muted">@SR["Depreciation method"]</div><div class="fw-bold">@MethodName(Model.DepreciationMethod)
+                    @if (Model.DepreciationMethod == FixedAssetMethods.DecliningBalance && Model.DecliningFactor.HasValue) { <span class="text-muted fw-semibold fs-7">(@SR["factor"] <bdi>@Model.DecliningFactor.Value.ToString("0.##", inv)</bdi>)</span> }</div></div>
+                @if (uop) { <div class="col-md-3"><div class="fs-7 text-muted">@SR["Units used"]</div><div class="fw-bold"><bdi>@Model.UnitsUsed.ToString("#,0.##", inv) / @(Model.TotalUnits?.ToString("#,0.##", inv))</bdi></div></div> }
+                <div class="col-md-3"><div class="fs-7 text-muted">@SR["First and last month"]</div><div class="fw-bold">@(Model.ProrationBasis == ProrationBases.Daily ? SR["By the day"] : SR["Whole months"])</div></div>
+                <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Cost center"]</div><div class="fw-bold">@CcName(Model.CostCenterId)</div></div>
+                <div class="col-md-3"><div class="fs-7 text-muted">@SR["Branch"]</div><div class="fw-bold">@BrName(Model.BranchId)</div></div>
+                @if (Model.AccumulatedImpairment > 0) { <div class="col-md-3"><div class="fs-7 text-muted">@SR["Accumulated impairment"]</div><div class="fw-bold">@Model.AccumulatedImpairment.ToString(Fmt.N)</div></div> }
+                @if (Model.RevaluationSurplus > 0) { <div class="col-md-3"><div class="fs-7 text-muted">@SR["Revaluation surplus"]</div><div class="fw-bold">@Model.RevaluationSurplus.ToString(Fmt.N)</div></div> }
                 @if (Model.Status == "Disposed") {
                     <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Disposed on"]</div><div class="fw-bold">@(Model.DisposalDate?.ToString("yyyy/MM/dd"))</div></div>
                     <div class="col-md-3"><div class="fs-7 text-muted">@Localizer["Proceeds"]</div><div class="fw-bold">@(Model.DisposalProceeds?.ToString(Fmt.N))</div></div>
@@ -51,21 +96,83 @@
             </div>
         </div></div>
 
-        <div class="card"><div class="card-header border-0 pt-6"><div class="card-title"><h3 class="fw-bold">@Localizer["Depreciation history"]</h3></div></div>
+        @if (uop)
+        {
+        <div class="card mb-5"><div class="card-header border-0 pt-6"><div class="card-title flex-column"><h3 class="fw-bold mb-1">@SR["Units each month"]</h3><div class="fs-7 text-muted">@SR["The depreciation run charges each month by the units recorded for it. A month with no units is not depreciated."]</div></div></div>
+        <div class="card-body pt-0">
+            @if (open && canPost && openMonths.Count > 0)
+            {
+            <form asp-action="SaveAssetUsage" method="post" novalidate class="row g-3 align-items-start mb-5 rounded p-4" style="background:#E7F0FF;" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save the units for this month?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
+                @if (EF("usage") is string eu) { <div class="col-12 text-danger fs-7">@eu</div> }
+                <div class="col-md-3"><label class="required fw-semibold fs-7 mb-1">@SR["Month"]</label>
+                    <select name="month" class="form-select form-select-solid form-select-sm @Inv("usage","month")" data-control="select2" data-hide-search="true">
+                        @foreach (var mth in openMonths.AsEnumerable().Reverse()) { var v = mth.ToString("yyyy-MM-dd", inv); <option value="@v" selected="@(T("usage","month") == mth.ToString("yyyy-MM", inv))">@mth.ToString("yyyy/MM", inv)</option> }
+                    </select>
+                    @if (E("usage","month") is string e1) { <div class="invalid-feedback d-block">@e1</div> }</div>
+                <div class="col-md-3"><label class="required fw-semibold fs-7 mb-1">@SR["Units"]</label><input name="units" type="number" step="any" value="@T("usage","units")" class="form-control form-control-solid form-control-sm @Inv("usage","units")" />
+                    @if (E("usage","units") is string e2) { <div class="invalid-feedback d-block">@e2</div> }</div>
+                <div class="col-md-4"><label class="fw-semibold fs-7 mb-1">@SR["Notes"]</label><input name="note" maxlength="200" value="@T("usage","note")" class="form-control form-control-solid form-control-sm" /></div>
+                <div class="col-md-2 d-flex align-items-end" style="padding-top:1.6rem;"><button type="submit" class="btn btn-sm btn-primary w-100">@SR["Save"]</button></div>
+            </form>
+            }
+            <div class="table-responsive"><table class="table table-row-dashed align-middle gy-3 mb-0" style="font-variant-numeric:tabular-nums;">
+                <thead class="fs-8 fw-bold text-uppercase text-muted"><tr style="border-bottom:2px solid #0E4A9E;"><th>@SR["Month"]</th><th class="text-end">@SR["Units"]</th><th>@SR["Notes"]</th><th class="text-center">@SR["Status"]</th></tr></thead>
+                <tbody>
+                @foreach (var u in usages)
+                {
+                    var done = Model.LastDepreciationDate.HasValue && u.PeriodDate <= Model.LastDepreciationDate.Value.Date;
+                    <tr><td class="fw-bold text-gray-800"><bdi>@u.PeriodDate.ToString("yyyy/MM", inv)</bdi></td><td class="text-end fw-bold"><bdi>@u.Units.ToString("#,0.##", inv)</bdi></td><td class="text-muted fs-7">@u.Note</td>
+                        <td class="text-center"><span class="badge fw-bold" style="@(done ? "background:#eef1f5;color:#5e6278;" : "background:#E7F0FF;color:#0E4A9E;")">@(done ? SR["Depreciated"] : SR["Waiting for the run"])</span></td></tr>
+                }
+                @if (usages.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-8">@SR["No units recorded yet"]</td></tr> }
+                </tbody>
+            </table></div>
+        </div></div>
+        }
+
+        <div class="card mb-5"><div class="card-header border-0 pt-6"><div class="card-title"><h3 class="fw-bold">@Localizer["Depreciation history"]</h3></div></div>
         <div class="card-body pt-0 pb-4"><div class="table-responsive"><table class="table table-row-dashed align-middle gy-4 mb-0" style="font-variant-numeric:tabular-nums;">
-            <thead class="fs-8 fw-bold text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;"><tr style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["Period"]</th><th class="text-end">@SR["Amount"]</th><th class="text-end">@Localizer["Accumulated"]</th><th class="text-end">@Localizer["Net book value"]</th></tr></thead>
+            <thead class="fs-8 fw-bold text-uppercase text-muted"><tr style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["Period"]</th><th class="text-end">@SR["Amount"]</th><th class="text-end">@Localizer["Accumulated"]</th><th class="text-end">@Localizer["Net book value"]</th></tr></thead>
             <tbody>
             @foreach (var h in history) {
-                <tr><td><span class="badge fw-bold" style="background:#E7F0FF;color:#145DBF;">@(history.IndexOf(h)+1)</span></td><td class="text-end fw-bold text-gray-900">@h.Amount.ToString(Fmt.N)</td><td class="text-end text-muted">@h.AccumulatedAfter.ToString(Fmt.N)</td><td class="text-end fw-bold">@h.NetBookValueAfter.ToString(Fmt.N)</td></tr>
+                <tr><td><span class="badge fw-bold" style="background:#E7F0FF;color:#145DBF;"><bdi>@(h.Run?.PeriodDate.ToString("yyyy/MM", inv) ?? "—")</bdi></span></td><td class="text-end fw-bold text-gray-900">@h.Amount.ToString(Fmt.N)</td><td class="text-end text-muted">@h.AccumulatedAfter.ToString(Fmt.N)</td><td class="text-end fw-bold">@h.NetBookValueAfter.ToString(Fmt.N)</td></tr>
             }
             @if (history.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-10">@Localizer["No depreciation yet"]</td></tr> }
+            </tbody>
+        </table></div></div></div>
+
+        <div class="card mb-5"><div class="card-header border-0 pt-6"><div class="card-title"><h3 class="fw-bold">@SR["Revaluations, impairments and moves"]</h3></div></div>
+        <div class="card-body pt-0 pb-4"><div class="table-responsive"><table class="table table-row-dashed align-middle gy-4 mb-0" style="font-variant-numeric:tabular-nums;">
+            <thead class="fs-8 fw-bold text-uppercase text-muted"><tr style="border-bottom:2px solid #0E4A9E;"><th>@SR["Date"]</th><th>@SR["Type"]</th><th class="text-end">@SR["Carrying amount before"]</th><th class="text-end">@SR["Carrying amount after"]</th><th class="text-end">@SR["To the revaluation surplus"]</th><th class="text-end">@SR["To profit or loss"]</th><th>@SR["Reason"]</th><th class="text-center">@Localizer["GL"]</th></tr></thead>
+            <tbody>
+            @foreach (var x in adjustments)
+            {
+                <tr>
+                    <td class="text-gray-800"><bdi>@x.EffectiveDate.ToString("yyyy/MM/dd", inv)</bdi></td>
+                    <td><span class="badge fw-bold" style="background:#E7F0FF;color:#0E4A9E;">@KindName(x.Kind)</span>
+                        @if (x.Kind == FixedAssetAdjustmentKinds.Transfer)
+                        {
+                            <div class="fs-8 text-muted mt-1">
+                                @if (x.FromCostCenterId != x.ToCostCenterId) { <div>@SR.GetString("From {0} to {1}", CcName(x.FromCostCenterId), CcName(x.ToCostCenterId))</div> }
+                                @if (x.FromBranchId != x.ToBranchId) { <div>@SR.GetString("From {0} to {1}", BrName(x.FromBranchId), BrName(x.ToBranchId))</div> }
+                            </div>
+                        }</td>
+                    <td class="text-end">@x.CarryingBefore.ToString(Fmt.N)</td>
+                    <td class="text-end fw-bold">@x.CarryingAfter.ToString(Fmt.N)</td>
+                    <td class="text-end">@(x.ToSurplus == 0 ? "—" : x.ToSurplus.ToString(Fmt.N))</td>
+                    <td class="text-end">@(x.ToProfitOrLoss == 0 ? "—" : x.ToProfitOrLoss.ToString(Fmt.N))</td>
+                    <td class="text-gray-700 fs-7" style="unicode-bidi:plaintext;">@x.Reason</td>
+                    <td class="text-center">@if (x.JournalEntryId.HasValue) { <a href="@Url.Action("JournalEntry","Accounting", new { id = x.JournalEntryId })" title="@SR["Open the journal entry"]"><i class="ki-outline ki-document fs-4" style="color:#0E4A9E;"></i></a> } else { <span class="text-gray-300">—</span> }</td>
+                </tr>
+            }
+            @if (adjustments.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-8">@SR["None yet"]</td></tr> }
             </tbody>
         </table></div></div></div>
 
         @{ var mSch = ViewBag.MaintSchedules as List<MaintenanceSchedule> ?? new(); var mRec = ViewBag.MaintRecords as List<MaintenanceRecord> ?? new(); var mProjects = ViewBag.Projects as List<(int id, string text)> ?? new(); var mTypes = new[] { "Preventive", "Inspection", "Calibration", "Repair" }; }
         <div class="card mb-5"><div class="card-header"><div class="card-title fw-bold">@Localizer["Scheduled maintenance"]</div></div>
             <div class="card-body">
-                <form asp-action="SaveMaintenanceSchedule" method="post" class="row g-2 align-items-end mb-4 rounded p-3" style="background:#E7F0FF;">@Html.AntiForgeryToken()<input type="hidden" name="assetId" value="@Model.ID" /><input type="hidden" name="isActive" value="true" />
+                <form asp-action="SaveMaintenanceSchedule" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save this maintenance schedule?"]" class="row g-2 align-items-end mb-4 rounded p-3" style="background:#E7F0FF;">@Html.AntiForgeryToken()<input type="hidden" name="assetId" value="@Model.ID" /><input type="hidden" name="isActive" value="true" />
                     <div class="col-md-3"><label class="fw-semibold fs-8 mb-1">@Localizer["Title"]</label><input name="title" class="form-control form-control-solid form-control-sm" required /></div>
                     <div class="col-md-3"><label class="fw-semibold fs-8 mb-1">@Localizer["Title (English)"]</label><input name="titleEn" class="form-control form-control-solid form-control-sm" /></div>
                     <div class="col-md-2"><label class="fw-semibold fs-8 mb-1">@SR["Type"]</label><select name="type" class="form-select form-select-solid form-select-sm">@foreach (var t in mTypes) { <option value="@t">@t</option> }</select></div>
@@ -92,7 +199,7 @@
                 </table></div>
 
                 <div class="fw-bold fs-6 mb-2">@Localizer["Log a performed maintenance"]</div>
-                <form asp-action="LogMaintenance" method="post" class="row g-2 align-items-end mb-4">@Html.AntiForgeryToken()<input type="hidden" name="assetId" value="@Model.ID" />
+                <form asp-action="LogMaintenance" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Log this maintenance?"]" class="row g-2 align-items-end mb-4">@Html.AntiForgeryToken()<input type="hidden" name="assetId" value="@Model.ID" />
                     <div class="col-md-2"><label class="fw-semibold fs-8 mb-1">@Localizer["Schedule"]</label><select name="scheduleId" class="form-select form-select-solid form-select-sm"><option value="">@Localizer["No schedule"]</option>@foreach (var s in mSch) { <option value="@s.ID">@DisplayName.Of(s.Title, s.TitleEn)</option> }</select></div>
                     <div class="col-md-2"><label class="fw-semibold fs-8 mb-1">@SR["Date"]</label><input name="date" type="date" value="@DateTime.Today.ToString("yyyy-MM-dd")" class="form-control form-control-solid form-control-sm" required /></div>
                     <div class="col-md-2"><label class="fw-semibold fs-8 mb-1">@SR["Description"]</label><input name="description" class="form-control form-control-solid form-control-sm" /></div>
@@ -113,20 +220,98 @@
                 </table></div>
             </div>
         </div>
+
     </div></div>
 </div>
 
-@if (Model.Status != "Disposed") {
+@if (open && canManage) {
+<div class="modal fade" id="mRevalue" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form asp-action="RevalueAsset" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Revalue this asset and post the journal entry?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
+        <div class="modal-header"><h2 class="fw-bold">@SR["Revalue the asset"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body py-6 px-8">
+            <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@SR["Carrying amount"]: <b>@carrying.ToString(Fmt.N)</b>. @SR["An increase goes to the revaluation surplus in equity, after reversing any decrease charged to profit or loss before; a decrease uses up the asset's surplus first."]</div>
+            @if (!remeasurable) { <div class="text-danger fs-7 mb-4">@SR["The asset's category does not name its remeasurement accounts. Set them under asset categories first."]</div> }
+            @if (EF("revalue") is string ef) { <div class="text-danger fs-7 mb-4">@ef</div> }
+            <div class="row">
+                <div class="col-6 mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input name="date" type="date" value="@(T("revalue","date") ?? today)" class="form-control form-control-solid @Inv("revalue","date")" />
+                    @if (E("revalue","date") is string e1) { <div class="invalid-feedback d-block">@e1</div> }</div>
+                <div class="col-6 mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Fair value"]</label><input name="fairValue" type="number" step="@Fmt.Step" value="@T("revalue","fairValue")" class="form-control form-control-solid @Inv("revalue","fairValue")" />
+                    @if (E("revalue","fairValue") is string e2) { <div class="invalid-feedback d-block">@e2</div> }</div>
+            </div>
+            <div class="mb-2"><label class="required fw-semibold fs-6 mb-2">@SR["Reason"]</label><input name="reason" maxlength="400" value="@T("revalue","reason")" placeholder="@SR["For example: the valuer's report and its date"]" class="form-control form-control-solid @Inv("revalue","reason")" />
+                @if (E("revalue","reason") is string e3) { <div class="invalid-feedback d-block">@e3</div> }</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary" @(remeasurable ? "" : "disabled")>@SR["Revalue and post"]</button></div>
+    </form>
+</div></div></div>
+
+<div class="modal fade" id="mImpair" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form asp-action="ImpairAsset" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Record this impairment and post the journal entry?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
+        <div class="modal-header"><h2 class="fw-bold">@SR["Record an impairment"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body py-6 px-8">
+            <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@SR["Carrying amount"]: <b>@carrying.ToString(Fmt.N)</b>. @SR["The loss down to the recoverable amount uses up the asset's revaluation surplus first; the rest is charged to profit or loss. Depreciation then continues on the lower amount."]</div>
+            @if (!remeasurable) { <div class="text-danger fs-7 mb-4">@SR["The asset's category does not name its remeasurement accounts. Set them under asset categories first."]</div> }
+            @if (EF("impair") is string ef2) { <div class="text-danger fs-7 mb-4">@ef2</div> }
+            <div class="row">
+                <div class="col-6 mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input name="date" type="date" value="@(T("impair","date") ?? today)" class="form-control form-control-solid @Inv("impair","date")" />
+                    @if (E("impair","date") is string e4) { <div class="invalid-feedback d-block">@e4</div> }</div>
+                <div class="col-6 mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Recoverable amount"]</label><input name="recoverable" type="number" step="@Fmt.Step" value="@T("impair","recoverable")" class="form-control form-control-solid @Inv("impair","recoverable")" />
+                    @if (E("impair","recoverable") is string e5) { <div class="invalid-feedback d-block">@e5</div> }</div>
+            </div>
+            <div class="mb-2"><label class="required fw-semibold fs-6 mb-2">@SR["Reason"]</label><input name="reason" maxlength="400" value="@T("impair","reason")" class="form-control form-control-solid @Inv("impair","reason")" />
+                @if (E("impair","reason") is string e6) { <div class="invalid-feedback d-block">@e6</div> }</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary" @(remeasurable ? "" : "disabled")>@SR["Record and post"]</button></div>
+    </form>
+</div></div></div>
+
+<div class="modal fade" id="mTransfer" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form asp-action="TransferAsset" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Move this asset? A move to another cost centre posts a journal entry that carries its cost and depreciation there."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
+        <div class="modal-header"><h2 class="fw-bold">@SR["Move the asset"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body py-6 px-8">
+            <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@SR["Now"]: @Localizer["Cost center"] <b>@CcName(Model.CostCenterId)</b>, @SR["Branch"] <b>@BrName(Model.BranchId)</b>. @SR["A move between branches is recorded on the asset only: the ledger has no branch yet."]</div>
+            @if (EF("transfer") is string ef3) { <div class="text-danger fs-7 mb-4">@ef3</div> }
+            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input name="date" type="date" value="@(T("transfer","date") ?? today)" class="form-control form-control-solid @Inv("transfer","date")" />
+                @if (E("transfer","date") is string e7) { <div class="invalid-feedback d-block">@e7</div> }</div>
+            <div class="row">
+                <div class="col-6 mb-4"><label class="fw-semibold fs-6 mb-2">@SR["To cost centre"]</label>
+                    <select name="toCostCenterId" class="form-select form-select-solid @Inv("transfer","toCostCenterId")" data-control="select2" data-dropdown-parent="#mTransfer"><option value="">@SR["Keep it"]</option>@foreach (var c in ccs.Where(c => c.ID != Model.CostCenterId)) { <option value="@c.ID" selected="@(T("transfer","toCostCenterId") == c.ID.ToString(inv))">@(isAr ? c.Name : DisplayName.Or(c.NameEn, c.Name))</option> }</select>
+                    @if (E("transfer","toCostCenterId") is string e8) { <div class="invalid-feedback d-block">@e8</div> }</div>
+                <div class="col-6 mb-4"><label class="fw-semibold fs-6 mb-2">@SR["To branch"]</label>
+                    <select name="toBranchId" class="form-select form-select-solid @Inv("transfer","toBranchId")" data-control="select2" data-dropdown-parent="#mTransfer"><option value="">@SR["Keep it"]</option>@foreach (var b in branches.Where(b => b.id != Model.BranchId)) { <option value="@b.id" selected="@(T("transfer","toBranchId") == b.id.ToString(inv))">@b.name</option> }</select>
+                    @if (E("transfer","toBranchId") is string e9) { <div class="invalid-feedback d-block">@e9</div> }</div>
+            </div>
+            <div class="mb-2"><label class="required fw-semibold fs-6 mb-2">@SR["Reason"]</label><input name="reason" maxlength="400" value="@T("transfer","reason")" class="form-control form-control-solid @Inv("transfer","reason")" />
+                @if (E("transfer","reason") is string e10) { <div class="invalid-feedback d-block">@e10</div> }</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Move"]</button></div>
+    </form>
+</div></div></div>
+
 <div class="modal fade" id="mDispose" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-    <form asp-action="DisposeAsset" method="post">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
+    <form asp-action="DisposeAsset" method="post" novalidate data-cb-confirm data-cb-action="delete" data-cb-text="@SR["Dispose of this asset and post the journal entry? Depreciation is charged up to the disposal date first. This cannot be undone here."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
         <div class="modal-header"><h2 class="fw-bold">@Localizer["Dispose asset"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@Localizer["Current net book value"]: <b>@Model.NetBookValue.ToString(Fmt.N)</b></div>
-            <div class="row"><div class="col-6 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Disposal date"]</label><input name="disposalDate" type="date" class="form-control form-control-solid" value="2026-06-01" required /></div>
-            <div class="col-6 mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Proceeds"]</label><input name="proceeds" type="number" step="@Fmt.Step" value="0" class="form-control form-control-solid" /></div></div>
-            <div class="mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Received into"]</label><select name="cashAccountId" class="form-select form-select-solid" required>@foreach (var a in cash) { <option value="@a.Id">@a.Code — @(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</option> }</select></div>
+            @if (EF("dispose") is string ef4) { <div class="text-danger fs-7 mb-4">@ef4</div> }
+            <div class="row"><div class="col-6 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Disposal date"]</label><input name="disposalDate" type="date" class="form-control form-control-solid @Inv("dispose","disposalDate")" value="@(T("dispose","disposalDate") ?? today)" />
+                @if (E("dispose","disposalDate") is string e11) { <div class="invalid-feedback d-block">@e11</div> }</div>
+            <div class="col-6 mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Proceeds"]</label><input name="proceeds" type="number" step="@Fmt.Step" value="@(T("dispose","proceeds") ?? "0")" class="form-control form-control-solid @Inv("dispose","proceeds")" />
+                @if (E("dispose","proceeds") is string e12) { <div class="invalid-feedback d-block">@e12</div> }</div></div>
+            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Received into"]</label><select name="cashAccountId" class="form-select form-select-solid @Inv("dispose","cashAccountId")" data-control="select2" data-dropdown-parent="#mDispose"><option value="">@SR["Select"]</option>@foreach (var a in cash) { <option value="@a.Id" selected="@(T("dispose","cashAccountId") == a.Id.ToString(inv))">@a.Code — @(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</option> }</select>
+                @if (E("dispose","cashAccountId") is string e13) { <div class="invalid-feedback d-block">@e13</div> }</div>
+            <div class="mb-2"><label class="fw-semibold fs-6 mb-2">@SR["Reason"]</label><input name="reason" maxlength="400" value="@T("dispose","reason")" class="form-control form-control-solid" /></div>
         </div>
-        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button class="btn btn-danger">@Localizer["Dispose & post"]</button></div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-danger">@Localizer["Dispose & post"]</button></div>
     </form>
 </div></div></div>
+}
+
+@section Scripts {
+@if (reopen != "")
+{
+<script>
+(function () { var m = document.querySelector('@reopen'); if (m) new bootstrap.Modal(m).show(); })();
+</script>
+}
 }

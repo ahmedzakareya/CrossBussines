@@ -1,6 +1,15 @@
 ---
 name: run-bank-guarantees-and-letters-of-credit
 description: How to register a letter of guarantee (خطاب ضمان) or a letter of credit (اعتماد مستندي), post its cash margin and bank charges, extend it, release it or record a claim, and how exposure and expiry follow-up work. Use when someone asks how much the banks are committed for, which letters expire soon, why a letter action was refused, or how a claim is posted.
+license: Proprietary
+allowed-tools:
+metadata:
+  module: Accounting
+  action: post
+  title-ar: خطابات الضمان والاعتمادات المستندية
+  title-en: Run letters of guarantee and letters of credit
+  keywords: خطاب ضمان, اعتماد مستندي, تأمين نقدي, انتهاء خطاب الضمان, letter of guarantee, bank guarantee, letter of credit, cash margin
+  screen: Accounting/BankInstruments
 ---
 
 # Guarantees and letters of credit
@@ -52,3 +61,18 @@ description: How to register a letter of guarantee (خطاب ضمان) or a lett
 - "What expires soon?" → **Expiring within 30 days**; **Past expiry, still active** means a letter nobody released.
 - "Why was it refused?" → the red message under the field.
 - The assistant explains and points to the screen; it never registers, releases or claims anything itself.
+
+
+## العربية
+
+1. افتح المحاسبة ثم «البنوك والنقدية» ثم «خطابات الضمان والاعتمادات».
+2. اضغط «تسجيل خطاب» وأدخل النوع ومرجع البنك والمستفيد والمبلغ وتاريخ الانتهاء، ثم احفظ وأكّد.
+3. من صفحة الخطاب سجّل التأمين النقدي أو التمديد أو الإفراج حسب ما يحدث.
+4. اضغط «تشغيل متابعة الانتهاء الآن» لترى الخطابات التي يقترب انتهاؤها.
+
+## English
+
+1. Open Accounting, then «Banks & cash», then «Guarantees and letters of credit».
+2. Press «Register a letter», enter the kind, the bank's reference, the beneficiary, the amount and the expiry date, then save and confirm.
+3. From the letter's page record the cash margin, an extension or a release as it happens.
+4. Press «Run the expiry follow-up now» to see the letters close to expiry.

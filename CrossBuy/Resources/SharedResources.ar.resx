@@ -9379,4 +9379,388 @@
   <data name="This customer has nothing overdue" xml:space="preserve">
     <value>لا شيء متأخر على هذا العميل</value>
   </data>
+  <data name="2 is double-declining" xml:space="preserve">
+    <value>القيمة 2 تعني القسط المتناقص المضاعف</value>
+  </data>
+  <data name="2 is double-declining; leave empty to use the category&#x27;s" xml:space="preserve">
+    <value>القيمة 2 تعني القسط المتناقص المضاعف؛ اتركه فارغًا لاستخدام معامل الفئة</value>
+  </data>
+  <data name="A move between branches is recorded on the asset only: the ledger has no branch yet." xml:space="preserve">
+    <value>يُسجَّل النقل بين الفروع على الأصل فقط، لأن الدفاتر لا تتضمن الفرع بعد.</value>
+  </data>
+  <data name="Accounts not set" xml:space="preserve">
+    <value>الحسابات غير محددة</value>
+  </data>
+  <data name="Accumulated impairment" xml:space="preserve">
+    <value>مجمع خسائر الهبوط</value>
+  </data>
+  <data name="An increase goes to the revaluation surplus in equity, after reversing any decrease charged to profit or loss before; a decrease uses up the asset&#x27;s surplus first." xml:space="preserve">
+    <value>تُقيَّد الزيادة في فائض إعادة التقييم ضمن حقوق الملكية بعد عكس أي نقص حُمِّل سابقًا على الأرباح والخسائر، ويُخصم النقص من فائض الأصل أولًا.</value>
+  </data>
+  <data name="As the category says" xml:space="preserve">
+    <value>حسب الفئة</value>
+  </data>
+  <data name="Asset name is required" xml:space="preserve">
+    <value>اسم الأصل مطلوب</value>
+  </data>
+  <data name="Asset not found" xml:space="preserve">
+    <value>الأصل غير موجود</value>
+  </data>
+  <data name="By the day" xml:space="preserve">
+    <value>بالأيام</value>
+  </data>
+  <data name="Carrying amount" xml:space="preserve">
+    <value>القيمة الدفترية</value>
+  </data>
+  <data name="Carrying amount after" xml:space="preserve">
+    <value>القيمة الدفترية بعد</value>
+  </data>
+  <data name="Carrying amount before" xml:space="preserve">
+    <value>القيمة الدفترية قبل</value>
+  </data>
+  <data name="Choose a depreciation method" xml:space="preserve">
+    <value>اختر طريقة الإهلاك</value>
+  </data>
+  <data name="Choose all three accounts to allow revaluing or impairing this category&#x27;s assets, or leave all three empty." xml:space="preserve">
+    <value>اختر الحسابات الثلاثة لتسمح بإعادة تقييم أصول هذه الفئة أو تسجيل هبوط في قيمتها، أو اترك الثلاثة فارغة.</value>
+  </data>
+  <data name="Choose all three remeasurement accounts, or none" xml:space="preserve">
+    <value>اختر حسابات إعادة القياس الثلاثة كلها أو لا تختر أيًّا منها</value>
+  </data>
+  <data name="Choose another cost centre or another branch" xml:space="preserve">
+    <value>اختر مركز تكلفة آخر أو فرعًا آخر</value>
+  </data>
+  <data name="Choose the account the asset was bought against" xml:space="preserve">
+    <value>اختر الحساب الذي اشتُري الأصل مقابله</value>
+  </data>
+  <data name="Choose the account the proceeds were received in" xml:space="preserve">
+    <value>اختر الحساب الذي استُلم فيه المتحصل</value>
+  </data>
+  <data name="Choose the cost, accumulated depreciation and depreciation expense accounts" xml:space="preserve">
+    <value>اختر حساب التكلفة وحساب مجمع الإهلاك وحساب مصروف الإهلاك</value>
+  </data>
+  <data name="Choose the funding account (cash/bank/supplier)" xml:space="preserve">
+    <value>اختر حساب التمويل (نقدية أو بنك أو مورد)</value>
+  </data>
+  <data name="Declining balance" xml:space="preserve">
+    <value>القسط المتناقص</value>
+  </data>
+  <data name="Declining factor" xml:space="preserve">
+    <value>معامل التناقص</value>
+  </data>
+  <data name="Depreciated" xml:space="preserve">
+    <value>مُهلَك</value>
+  </data>
+  <data name="Depreciation has already been run through {0}. Date it in that month or later." xml:space="preserve">
+    <value>شُغِّل الإهلاك حتى {0}. اجعل التاريخ في ذلك الشهر أو بعده.</value>
+  </data>
+  <data name="Depreciation method" xml:space="preserve">
+    <value>طريقة الإهلاك</value>
+  </data>
+  <data name="Depreciation next month" xml:space="preserve">
+    <value>إهلاك الشهر القادم</value>
+  </data>
+  <data name="Disposal" xml:space="preserve">
+    <value>استبعاد</value>
+  </data>
+  <data name="Dispose of this asset and post the journal entry? Depreciation is charged up to the disposal date first. This cannot be undone here." xml:space="preserve">
+    <value>هل تريد استبعاد هذا الأصل وترحيل القيد؟ يُحتسب الإهلاك أولًا حتى تاريخ الاستبعاد، ولا يمكن التراجع عن ذلك من هنا.</value>
+  </data>
+  <data name="Edit the category" xml:space="preserve">
+    <value>تعديل الفئة</value>
+  </data>
+  <data name="Enter the acquisition date" xml:space="preserve">
+    <value>أدخل تاريخ الاقتناء</value>
+  </data>
+  <data name="Enter the asset&#x27;s name" xml:space="preserve">
+    <value>أدخل اسم الأصل</value>
+  </data>
+  <data name="Enter the category&#x27;s name" xml:space="preserve">
+    <value>أدخل اسم الفئة</value>
+  </data>
+  <data name="Enter the disposal date" xml:space="preserve">
+    <value>أدخل تاريخ الاستبعاد</value>
+  </data>
+  <data name="Enter the fair value: zero or more" xml:space="preserve">
+    <value>أدخل القيمة العادلة: صفرًا أو أكثر</value>
+  </data>
+  <data name="Enter the reason" xml:space="preserve">
+    <value>أدخل السبب</value>
+  </data>
+  <data name="Enter the units the asset will produce over its life" xml:space="preserve">
+    <value>أدخل عدد الوحدات التي سينتجها الأصل طوال عمره</value>
+  </data>
+  <data name="Enter the units: zero or more" xml:space="preserve">
+    <value>أدخل الوحدات: صفرًا أو أكثر</value>
+  </data>
+  <data name="Fair value" xml:space="preserve">
+    <value>القيمة العادلة</value>
+  </data>
+  <data name="First and last month" xml:space="preserve">
+    <value>الشهر الأول والأخير</value>
+  </data>
+  <data name="For example: the valuer&#x27;s report and its date" xml:space="preserve">
+    <value>مثلًا: تقرير المُقيِّم وتاريخه</value>
+  </data>
+  <data name="From the units recorded for that month" xml:space="preserve">
+    <value>من الوحدات المسجلة لذلك الشهر</value>
+  </data>
+  <data name="From {0} to {1}" xml:space="preserve">
+    <value>من {0} إلى {1}</value>
+  </data>
+  <data name="Hours, kilometres or pieces: the unit you will record each month" xml:space="preserve">
+    <value>ساعات أو كيلومترات أو قطع: الوحدة التي ستسجلها كل شهر</value>
+  </data>
+  <data name="Impairment" xml:space="preserve">
+    <value>هبوط في القيمة</value>
+  </data>
+  <data name="Impairment loss (expense)" xml:space="preserve">
+    <value>خسارة الهبوط (مصروف)</value>
+  </data>
+  <data name="Keep it" xml:space="preserve">
+    <value>دون تغيير</value>
+  </data>
+  <data name="Log this maintenance?" xml:space="preserve">
+    <value>هل تريد تسجيل هذه الصيانة؟</value>
+  </data>
+  <data name="Month" xml:space="preserve">
+    <value>الشهر</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>نقل</value>
+  </data>
+  <data name="Move the asset" xml:space="preserve">
+    <value>نقل الأصل</value>
+  </data>
+  <data name="Move this asset? A move to another cost centre posts a journal entry that carries its cost and depreciation there." xml:space="preserve">
+    <value>هل تريد نقل هذا الأصل؟ النقل إلى مركز تكلفة آخر يرحّل قيدًا ينقل إليه تكلفة الأصل وإهلاكه.</value>
+  </data>
+  <data name="New assets are depreciated by the day in their first and last month." xml:space="preserve">
+    <value>تُهلَك الأصول الجديدة بالأيام في شهرها الأول وشهرها الأخير.</value>
+  </data>
+  <data name="No units recorded yet" xml:space="preserve">
+    <value>لم تُسجَّل وحدات بعد</value>
+  </data>
+  <data name="None yet" xml:space="preserve">
+    <value>لا يوجد بعد</value>
+  </data>
+  <data name="Now" xml:space="preserve">
+    <value>حاليًا</value>
+  </data>
+  <data name="Only a units-of-production asset records units" xml:space="preserve">
+    <value>تُسجَّل الوحدات للأصل المُهلَك بطريقة وحدات الإنتاج فقط</value>
+  </data>
+  <data name="Open the journal entry" xml:space="preserve">
+    <value>فتح القيد</value>
+  </data>
+  <data name="Put the asset in a category that names its remeasurement accounts first" xml:space="preserve">
+    <value>ضع الأصل أولًا في فئة محدد لها حسابات إعادة القياس</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>جاهزة</value>
+  </data>
+  <data name="Record an impairment" xml:space="preserve">
+    <value>تسجيل هبوط في القيمة</value>
+  </data>
+  <data name="Record and post" xml:space="preserve">
+    <value>تسجيل وترحيل</value>
+  </data>
+  <data name="Record this asset and post its acquisition entry?" xml:space="preserve">
+    <value>هل تريد تسجيل هذا الأصل وترحيل قيد اقتنائه؟</value>
+  </data>
+  <data name="Record this impairment and post the journal entry?" xml:space="preserve">
+    <value>هل تريد تسجيل هذا الهبوط في القيمة وترحيل القيد؟</value>
+  </data>
+  <data name="Recoverable amount" xml:space="preserve">
+    <value>القيمة القابلة للاسترداد</value>
+  </data>
+  <data name="Revaluation" xml:space="preserve">
+    <value>إعادة تقييم</value>
+  </data>
+  <data name="Revaluation and impairment" xml:space="preserve">
+    <value>إعادة التقييم والهبوط في القيمة</value>
+  </data>
+  <data name="Revaluation surplus" xml:space="preserve">
+    <value>فائض إعادة التقييم</value>
+  </data>
+  <data name="Revaluation surplus (equity)" xml:space="preserve">
+    <value>فائض إعادة التقييم (حقوق الملكية)</value>
+  </data>
+  <data name="Revaluations, impairments and moves" xml:space="preserve">
+    <value>إعادات التقييم والهبوط في القيمة وعمليات النقل</value>
+  </data>
+  <data name="Revalue" xml:space="preserve">
+    <value>إعادة تقييم</value>
+  </data>
+  <data name="Revalue and post" xml:space="preserve">
+    <value>إعادة التقييم والترحيل</value>
+  </data>
+  <data name="Revalue the asset" xml:space="preserve">
+    <value>إعادة تقييم الأصل</value>
+  </data>
+  <data name="Revalue this asset and post the journal entry?" xml:space="preserve">
+    <value>هل تريد إعادة تقييم هذا الأصل وترحيل القيد؟</value>
+  </data>
+  <data name="Run depreciation through {0} first" xml:space="preserve">
+    <value>شغّل الإهلاك أولًا حتى {0}</value>
+  </data>
+  <data name="Save the changes to this category? Assets already recorded keep their own method." xml:space="preserve">
+    <value>هل تريد حفظ التعديلات على هذه الفئة؟ تحتفظ الأصول المسجلة من قبل بطريقتها.</value>
+  </data>
+  <data name="Save the units for this month?" xml:space="preserve">
+    <value>هل تريد حفظ وحدات هذا الشهر؟</value>
+  </data>
+  <data name="Save this category?" xml:space="preserve">
+    <value>هل تريد حفظ هذه الفئة؟</value>
+  </data>
+  <data name="Save this maintenance schedule?" xml:space="preserve">
+    <value>هل تريد حفظ جدول الصيانة هذا؟</value>
+  </data>
+  <data name="Save this new category?" xml:space="preserve">
+    <value>هل تريد حفظ هذه الفئة الجديدة؟</value>
+  </data>
+  <data name="Select" xml:space="preserve">
+    <value>اختر</value>
+  </data>
+  <data name="Straight line" xml:space="preserve">
+    <value>القسط الثابت</value>
+  </data>
+  <data name="The asset carries an impairment but its category names no accumulated impairment account" xml:space="preserve">
+    <value>على الأصل هبوط في القيمة، لكن فئته لا تحدد حساب مجمع خسائر الهبوط</value>
+  </data>
+  <data name="The asset category was saved" xml:space="preserve">
+    <value>حُفظت فئة الأصول</value>
+  </data>
+  <data name="The asset has already been disposed of" xml:space="preserve">
+    <value>استُبعد الأصل من قبل</value>
+  </data>
+  <data name="The asset has been disposed of" xml:space="preserve">
+    <value>الأصل مُستبعَد</value>
+  </data>
+  <data name="The asset was moved and its cost carried to the new cost centre" xml:space="preserve">
+    <value>نُقل الأصل وحُمِّلت تكلفته على مركز التكلفة الجديد</value>
+  </data>
+  <data name="The asset was moved to the new branch" xml:space="preserve">
+    <value>نُقل الأصل إلى الفرع الجديد</value>
+  </data>
+  <data name="The asset was revalued and the journal entry posted" xml:space="preserve">
+    <value>أُعيد تقييم الأصل ورُحِّل القيد</value>
+  </data>
+  <data name="The asset&#x27;s category does not name its remeasurement accounts. Set them under asset categories first." xml:space="preserve">
+    <value>فئة الأصل لا تحدد حسابات إعادة القياس. حدِّدها أولًا في فئات الأصول.</value>
+  </data>
+  <data name="The branch was not found" xml:space="preserve">
+    <value>الفرع غير موجود</value>
+  </data>
+  <data name="The category {0} does not name its remeasurement accounts. Set them under asset categories." xml:space="preserve">
+    <value>الفئة {0} لا تحدد حسابات إعادة القياس. حدِّدها في فئات الأصول.</value>
+  </data>
+  <data name="The cost must be greater than zero" xml:space="preserve">
+    <value>يجب أن تكون التكلفة أكبر من صفر</value>
+  </data>
+  <data name="The date cannot be in the future" xml:space="preserve">
+    <value>لا يمكن أن يكون التاريخ في المستقبل</value>
+  </data>
+  <data name="The date is before the asset was acquired" xml:space="preserve">
+    <value>التاريخ يسبق تاريخ اقتناء الأصل</value>
+  </data>
+  <data name="The declining factor must be more than 0 and at most {0}" xml:space="preserve">
+    <value>يجب أن يكون معامل التناقص أكبر من صفر وألا يزيد على {0}</value>
+  </data>
+  <data name="The depreciation run charges each month by the units recorded for it. A month with no units is not depreciated." xml:space="preserve">
+    <value>يحتسب تشغيل الإهلاك كل شهر حسب الوحدات المسجلة له، والشهر الذي لا وحدات له لا يُهلَك.</value>
+  </data>
+  <data name="The fair value equals the carrying amount ({0}): there is nothing to post" xml:space="preserve">
+    <value>القيمة العادلة تساوي القيمة الدفترية ({0})، فلا يوجد ما يُرحَّل</value>
+  </data>
+  <data name="The fixed-asset accounts are not configured" xml:space="preserve">
+    <value>حسابات الأصول الثابتة غير مُعدَّة</value>
+  </data>
+  <data name="The fixed-asset accounts are not configured in the chart of accounts" xml:space="preserve">
+    <value>حسابات الأصول الثابتة غير مُعدَّة في دليل الحسابات</value>
+  </data>
+  <data name="The impairment was recorded and the journal entry posted" xml:space="preserve">
+    <value>سُجِّل الهبوط في القيمة ورُحِّل القيد</value>
+  </data>
+  <data name="The loss down to the recoverable amount uses up the asset&#x27;s revaluation surplus first; the rest is charged to profit or loss. Depreciation then continues on the lower amount." xml:space="preserve">
+    <value>تُخصم الخسارة حتى القيمة القابلة للاسترداد من فائض إعادة تقييم الأصل أولًا، ويُحمَّل الباقي على الأرباح والخسائر، ثم يستمر الإهلاك على القيمة الأقل.</value>
+  </data>
+  <data name="The month is before the asset was acquired" xml:space="preserve">
+    <value>الشهر يسبق تاريخ اقتناء الأصل</value>
+  </data>
+  <data name="The opening accumulated depreciation must be between zero and (cost - salvage)" xml:space="preserve">
+    <value>يجب أن يكون مجمع الإهلاك الافتتاحي بين الصفر والتكلفة مطروحًا منها قيمة الخردة</value>
+  </data>
+  <data name="The person saving this could not be identified. Sign in again." xml:space="preserve">
+    <value>تعذّر التعرف على الشخص الذي يحفظ. سجّل الدخول مرة أخرى.</value>
+  </data>
+  <data name="The recoverable amount must be zero or more and less than the carrying amount ({0})" xml:space="preserve">
+    <value>يجب أن تكون القيمة القابلة للاسترداد صفرًا أو أكثر وأقل من القيمة الدفترية ({0})</value>
+  </data>
+  <data name="The sale value cannot be negative" xml:space="preserve">
+    <value>لا يمكن أن تكون قيمة البيع سالبة</value>
+  </data>
+  <data name="The salvage value must be between zero and less than the cost" xml:space="preserve">
+    <value>يجب أن تكون قيمة الخردة صفرًا أو أكثر وأقل من التكلفة</value>
+  </data>
+  <data name="The salvage value must be zero or more, and less than the cost" xml:space="preserve">
+    <value>يجب أن تكون قيمة الخردة صفرًا أو أكثر، وأقل من التكلفة</value>
+  </data>
+  <data name="The units for the month were saved" xml:space="preserve">
+    <value>حُفظت وحدات الشهر</value>
+  </data>
+  <data name="The useful life must be between 1 and 1200 months" xml:space="preserve">
+    <value>يجب أن يكون العمر الإنتاجي بين 1 و1200 شهر</value>
+  </data>
+  <data name="The useful life must be greater than zero" xml:space="preserve">
+    <value>يجب أن يكون العمر الإنتاجي أكبر من صفر</value>
+  </data>
+  <data name="There are no depreciable assets in this period" xml:space="preserve">
+    <value>لا توجد أصول قابلة للإهلاك في هذه الفترة</value>
+  </data>
+  <data name="There are no depreciation amounts to calculate in this period" xml:space="preserve">
+    <value>لا توجد مبالغ إهلاك تُحتسب في هذه الفترة</value>
+  </data>
+  <data name="This asset already has a later adjustment, on {0}" xml:space="preserve">
+    <value>لهذا الأصل تسوية لاحقة بتاريخ {0}</value>
+  </data>
+  <data name="This month has already been depreciated: its units can no longer change" xml:space="preserve">
+    <value>أُهلك هذا الشهر من قبل، فلا يمكن تغيير وحداته</value>
+  </data>
+  <data name="To branch" xml:space="preserve">
+    <value>إلى الفرع</value>
+  </data>
+  <data name="To cost centre" xml:space="preserve">
+    <value>إلى مركز التكلفة</value>
+  </data>
+  <data name="To profit or loss" xml:space="preserve">
+    <value>إلى الأرباح والخسائر</value>
+  </data>
+  <data name="To the revaluation surplus" xml:space="preserve">
+    <value>إلى فائض إعادة التقييم</value>
+  </data>
+  <data name="Units can be recorded only for this month or an earlier one" xml:space="preserve">
+    <value>تُسجَّل الوحدات للشهر الحالي أو لشهر سابق فقط</value>
+  </data>
+  <data name="Units each month" xml:space="preserve">
+    <value>الوحدات الشهرية</value>
+  </data>
+  <data name="Units of production" xml:space="preserve">
+    <value>وحدات الإنتاج</value>
+  </data>
+  <data name="Units over the whole life" xml:space="preserve">
+    <value>الوحدات طوال العمر</value>
+  </data>
+  <data name="Units used" xml:space="preserve">
+    <value>الوحدات المستخدمة</value>
+  </data>
+  <data name="Waiting for the run" xml:space="preserve">
+    <value>بانتظار تشغيل الإهلاك</value>
+  </data>
+  <data name="Whole months" xml:space="preserve">
+    <value>أشهر كاملة</value>
+  </data>
+  <data name="factor" xml:space="preserve">
+    <value>المعامل</value>
+  </data>
 </root>

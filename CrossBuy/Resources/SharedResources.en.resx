@@ -6344,5 +6344,392 @@
   <data name="Overdue" xml:space="preserve">
     <value>Overdue</value>
   </data>
+  <data name="2 is double-declining" xml:space="preserve">
+    <value>2 is double-declining</value>
+  </data>
+  <data name="2 is double-declining; leave empty to use the category&#x27;s" xml:space="preserve">
+    <value>2 is double-declining; leave empty to use the category's</value>
+  </data>
+  <data name="A move between branches is recorded on the asset only: the ledger has no branch yet." xml:space="preserve">
+    <value>A move between branches is recorded on the asset only: the ledger has no branch yet.</value>
+  </data>
+  <data name="Accounts not set" xml:space="preserve">
+    <value>Accounts not set</value>
+  </data>
+  <data name="Accumulated impairment" xml:space="preserve">
+    <value>Accumulated impairment</value>
+  </data>
+  <data name="An increase goes to the revaluation surplus in equity, after reversing any decrease charged to profit or loss before; a decrease uses up the asset&#x27;s surplus first." xml:space="preserve">
+    <value>An increase goes to the revaluation surplus in equity, after reversing any decrease charged to profit or loss before; a decrease uses up the asset's surplus first.</value>
+  </data>
+  <data name="As the category says" xml:space="preserve">
+    <value>As the category says</value>
+  </data>
+  <data name="Asset name is required" xml:space="preserve">
+    <value>Asset name is required</value>
+  </data>
+  <data name="Asset not found" xml:space="preserve">
+    <value>Asset not found</value>
+  </data>
+  <data name="By the day" xml:space="preserve">
+    <value>By the day</value>
+  </data>
+  <data name="Carrying amount" xml:space="preserve">
+    <value>Carrying amount</value>
+  </data>
+  <data name="Carrying amount after" xml:space="preserve">
+    <value>Carrying amount after</value>
+  </data>
+  <data name="Carrying amount before" xml:space="preserve">
+    <value>Carrying amount before</value>
+  </data>
+  <data name="Choose a depreciation method" xml:space="preserve">
+    <value>Choose a depreciation method</value>
+  </data>
+  <data name="Choose all three accounts to allow revaluing or impairing this category&#x27;s assets, or leave all three empty." xml:space="preserve">
+    <value>Choose all three accounts to allow revaluing or impairing this category's assets, or leave all three empty.</value>
+  </data>
+  <data name="Choose all three remeasurement accounts, or none" xml:space="preserve">
+    <value>Choose all three remeasurement accounts, or none</value>
+  </data>
+  <data name="Choose another cost centre or another branch" xml:space="preserve">
+    <value>Choose another cost centre or another branch</value>
+  </data>
+  <data name="Choose the account the asset was bought against" xml:space="preserve">
+    <value>Choose the account the asset was bought against</value>
+  </data>
+  <data name="Choose the account the proceeds were received in" xml:space="preserve">
+    <value>Choose the account the proceeds were received in</value>
+  </data>
+  <data name="Choose the cost, accumulated depreciation and depreciation expense accounts" xml:space="preserve">
+    <value>Choose the cost, accumulated depreciation and depreciation expense accounts</value>
+  </data>
+  <data name="Choose the funding account (cash/bank/supplier)" xml:space="preserve">
+    <value>Choose the funding account (cash/bank/supplier)</value>
+  </data>
+  <data name="Declining balance" xml:space="preserve">
+    <value>Declining balance</value>
+  </data>
+  <data name="Declining factor" xml:space="preserve">
+    <value>Declining factor</value>
+  </data>
+  <data name="Depreciated" xml:space="preserve">
+    <value>Depreciated</value>
+  </data>
+  <data name="Depreciation has already been run through {0}. Date it in that month or later." xml:space="preserve">
+    <value>Depreciation has already been run through {0}. Date it in that month or later.</value>
+  </data>
+  <data name="Depreciation method" xml:space="preserve">
+    <value>Depreciation method</value>
+  </data>
+  <data name="Depreciation next month" xml:space="preserve">
+    <value>Depreciation next month</value>
+  </data>
+  <data name="Disposal" xml:space="preserve">
+    <value>Disposal</value>
+  </data>
+  <data name="Dispose of this asset and post the journal entry? Depreciation is charged up to the disposal date first. This cannot be undone here." xml:space="preserve">
+    <value>Dispose of this asset and post the journal entry? Depreciation is charged up to the disposal date first. This cannot be undone here.</value>
+  </data>
+  <data name="Edit the category" xml:space="preserve">
+    <value>Edit the category</value>
+  </data>
+  <data name="Enter the acquisition date" xml:space="preserve">
+    <value>Enter the acquisition date</value>
+  </data>
+  <data name="Enter the asset&#x27;s name" xml:space="preserve">
+    <value>Enter the asset's name</value>
+  </data>
+  <data name="Enter the category&#x27;s name" xml:space="preserve">
+    <value>Enter the category's name</value>
+  </data>
+  <data name="Enter the disposal date" xml:space="preserve">
+    <value>Enter the disposal date</value>
+  </data>
+  <data name="Enter the fair value: zero or more" xml:space="preserve">
+    <value>Enter the fair value: zero or more</value>
+  </data>
+  <data name="Enter the reason" xml:space="preserve">
+    <value>Enter the reason</value>
+  </data>
+  <data name="Enter the units the asset will produce over its life" xml:space="preserve">
+    <value>Enter the units the asset will produce over its life</value>
+  </data>
+  <data name="Enter the units: zero or more" xml:space="preserve">
+    <value>Enter the units: zero or more</value>
+  </data>
+  <data name="Fair value" xml:space="preserve">
+    <value>Fair value</value>
+  </data>
+  <data name="First and last month" xml:space="preserve">
+    <value>First and last month</value>
+  </data>
+  <data name="For example: the valuer&#x27;s report and its date" xml:space="preserve">
+    <value>For example: the valuer's report and its date</value>
+  </data>
+  <data name="From the units recorded for that month" xml:space="preserve">
+    <value>From the units recorded for that month</value>
+  </data>
+  <data name="From {0} to {1}" xml:space="preserve">
+    <value>From {0} to {1}</value>
+  </data>
+  <data name="Hours, kilometres or pieces: the unit you will record each month" xml:space="preserve">
+    <value>Hours, kilometres or pieces: the unit you will record each month</value>
+  </data>
+  <data name="Impairment" xml:space="preserve">
+    <value>Impairment</value>
+  </data>
+  <data name="Impairment loss (expense)" xml:space="preserve">
+    <value>Impairment loss (expense)</value>
+  </data>
+  <data name="Keep it" xml:space="preserve">
+    <value>Keep it</value>
+  </data>
+  <data name="Log this maintenance?" xml:space="preserve">
+    <value>Log this maintenance?</value>
+  </data>
+  <data name="Month" xml:space="preserve">
+    <value>Month</value>
+  </data>
+  <data name="Move" xml:space="preserve">
+    <value>Move</value>
+  </data>
+  <data name="Move the asset" xml:space="preserve">
+    <value>Move the asset</value>
+  </data>
+  <data name="Move this asset? A move to another cost centre posts a journal entry that carries its cost and depreciation there." xml:space="preserve">
+    <value>Move this asset? A move to another cost centre posts a journal entry that carries its cost and depreciation there.</value>
+  </data>
+  <data name="New assets are depreciated by the day in their first and last month." xml:space="preserve">
+    <value>New assets are depreciated by the day in their first and last month.</value>
+  </data>
+  <data name="No units recorded yet" xml:space="preserve">
+    <value>No units recorded yet</value>
+  </data>
+  <data name="None yet" xml:space="preserve">
+    <value>None yet</value>
+  </data>
+  <data name="Now" xml:space="preserve">
+    <value>Now</value>
+  </data>
+  <data name="Only a units-of-production asset records units" xml:space="preserve">
+    <value>Only a units-of-production asset records units</value>
+  </data>
+  <data name="Open the journal entry" xml:space="preserve">
+    <value>Open the journal entry</value>
+  </data>
+  <data name="Put the asset in a category that names its remeasurement accounts first" xml:space="preserve">
+    <value>Put the asset in a category that names its remeasurement accounts first</value>
+  </data>
+  <data name="Ready" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="Record an impairment" xml:space="preserve">
+    <value>Record an impairment</value>
+  </data>
+  <data name="Record and post" xml:space="preserve">
+    <value>Record and post</value>
+  </data>
+  <data name="Record this asset and post its acquisition entry?" xml:space="preserve">
+    <value>Record this asset and post its acquisition entry?</value>
+  </data>
+  <data name="Record this impairment and post the journal entry?" xml:space="preserve">
+    <value>Record this impairment and post the journal entry?</value>
+  </data>
+  <data name="Recoverable amount" xml:space="preserve">
+    <value>Recoverable amount</value>
+  </data>
+  <data name="Revaluation" xml:space="preserve">
+    <value>Revaluation</value>
+  </data>
+  <data name="Revaluation and impairment" xml:space="preserve">
+    <value>Revaluation and impairment</value>
+  </data>
+  <data name="Revaluation surplus" xml:space="preserve">
+    <value>Revaluation surplus</value>
+  </data>
+  <data name="Revaluation surplus (equity)" xml:space="preserve">
+    <value>Revaluation surplus (equity)</value>
+  </data>
+  <data name="Revaluations, impairments and moves" xml:space="preserve">
+    <value>Revaluations, impairments and moves</value>
+  </data>
+  <data name="Revalue" xml:space="preserve">
+    <value>Revalue</value>
+  </data>
+  <data name="Revalue and post" xml:space="preserve">
+    <value>Revalue and post</value>
+  </data>
+  <data name="Revalue the asset" xml:space="preserve">
+    <value>Revalue the asset</value>
+  </data>
+  <data name="Revalue this asset and post the journal entry?" xml:space="preserve">
+    <value>Revalue this asset and post the journal entry?</value>
+  </data>
+  <data name="Run depreciation through {0} first" xml:space="preserve">
+    <value>Run depreciation through {0} first</value>
+  </data>
+  <data name="Save the changes to this category? Assets already recorded keep their own method." xml:space="preserve">
+    <value>Save the changes to this category? Assets already recorded keep their own method.</value>
+  </data>
+  <data name="Save the units for this month?" xml:space="preserve">
+    <value>Save the units for this month?</value>
+  </data>
+  <data name="Save this category?" xml:space="preserve">
+    <value>Save this category?</value>
+  </data>
+  <data name="Save this maintenance schedule?" xml:space="preserve">
+    <value>Save this maintenance schedule?</value>
+  </data>
+  <data name="Save this new category?" xml:space="preserve">
+    <value>Save this new category?</value>
+  </data>
+  <data name="Select" xml:space="preserve">
+    <value>Select</value>
+  </data>
+  <data name="Straight line" xml:space="preserve">
+    <value>Straight line</value>
+  </data>
+  <data name="The asset carries an impairment but its category names no accumulated impairment account" xml:space="preserve">
+    <value>The asset carries an impairment but its category names no accumulated impairment account</value>
+  </data>
+  <data name="The asset category was saved" xml:space="preserve">
+    <value>The asset category was saved</value>
+  </data>
+  <data name="The asset has already been disposed of" xml:space="preserve">
+    <value>The asset has already been disposed of</value>
+  </data>
+  <data name="The asset has been disposed of" xml:space="preserve">
+    <value>The asset has been disposed of</value>
+  </data>
+  <data name="The asset was moved and its cost carried to the new cost centre" xml:space="preserve">
+    <value>The asset was moved and its cost carried to the new cost centre</value>
+  </data>
+  <data name="The asset was moved to the new branch" xml:space="preserve">
+    <value>The asset was moved to the new branch</value>
+  </data>
+  <data name="The asset was revalued and the journal entry posted" xml:space="preserve">
+    <value>The asset was revalued and the journal entry posted</value>
+  </data>
+  <data name="The asset&#x27;s category does not name its remeasurement accounts. Set them under asset categories first." xml:space="preserve">
+    <value>The asset's category does not name its remeasurement accounts. Set them under asset categories first.</value>
+  </data>
+  <data name="The branch was not found" xml:space="preserve">
+    <value>The branch was not found</value>
+  </data>
+  <data name="The category {0} does not name its remeasurement accounts. Set them under asset categories." xml:space="preserve">
+    <value>The category {0} does not name its remeasurement accounts. Set them under asset categories.</value>
+  </data>
+  <data name="The cost must be greater than zero" xml:space="preserve">
+    <value>The cost must be greater than zero</value>
+  </data>
+  <data name="The date cannot be in the future" xml:space="preserve">
+    <value>The date cannot be in the future</value>
+  </data>
+  <data name="The date is before the asset was acquired" xml:space="preserve">
+    <value>The date is before the asset was acquired</value>
+  </data>
+  <data name="The declining factor must be more than 0 and at most {0}" xml:space="preserve">
+    <value>The declining factor must be more than 0 and at most {0}</value>
+  </data>
+  <data name="The depreciation run charges each month by the units recorded for it. A month with no units is not depreciated." xml:space="preserve">
+    <value>The depreciation run charges each month by the units recorded for it. A month with no units is not depreciated.</value>
+  </data>
+  <data name="The fair value equals the carrying amount ({0}): there is nothing to post" xml:space="preserve">
+    <value>The fair value equals the carrying amount ({0}): there is nothing to post</value>
+  </data>
+  <data name="The fixed-asset accounts are not configured" xml:space="preserve">
+    <value>The fixed-asset accounts are not configured</value>
+  </data>
+  <data name="The fixed-asset accounts are not configured in the chart of accounts" xml:space="preserve">
+    <value>The fixed-asset accounts are not configured in the chart of accounts</value>
+  </data>
+  <data name="The impairment was recorded and the journal entry posted" xml:space="preserve">
+    <value>The impairment was recorded and the journal entry posted</value>
+  </data>
+  <data name="The loss down to the recoverable amount uses up the asset&#x27;s revaluation surplus first; the rest is charged to profit or loss. Depreciation then continues on the lower amount." xml:space="preserve">
+    <value>The loss down to the recoverable amount uses up the asset's revaluation surplus first; the rest is charged to profit or loss. Depreciation then continues on the lower amount.</value>
+  </data>
+  <data name="The month is before the asset was acquired" xml:space="preserve">
+    <value>The month is before the asset was acquired</value>
+  </data>
+  <data name="The opening accumulated depreciation must be between zero and (cost - salvage)" xml:space="preserve">
+    <value>The opening accumulated depreciation must be between zero and (cost - salvage)</value>
+  </data>
+  <data name="The person saving this could not be identified. Sign in again." xml:space="preserve">
+    <value>The person saving this could not be identified. Sign in again.</value>
+  </data>
+  <data name="The recoverable amount must be zero or more and less than the carrying amount ({0})" xml:space="preserve">
+    <value>The recoverable amount must be zero or more and less than the carrying amount ({0})</value>
+  </data>
+  <data name="The sale value cannot be negative" xml:space="preserve">
+    <value>The sale value cannot be negative</value>
+  </data>
+  <data name="The salvage value must be between zero and less than the cost" xml:space="preserve">
+    <value>The salvage value must be between zero and less than the cost</value>
+  </data>
+  <data name="The salvage value must be zero or more, and less than the cost" xml:space="preserve">
+    <value>The salvage value must be zero or more, and less than the cost</value>
+  </data>
+  <data name="The units for the month were saved" xml:space="preserve">
+    <value>The units for the month were saved</value>
+  </data>
+  <data name="The useful life must be between 1 and 1200 months" xml:space="preserve">
+    <value>The useful life must be between 1 and 1200 months</value>
+  </data>
+  <data name="The useful life must be greater than zero" xml:space="preserve">
+    <value>The useful life must be greater than zero</value>
+  </data>
+  <data name="There are no depreciable assets in this period" xml:space="preserve">
+    <value>There are no depreciable assets in this period</value>
+  </data>
+  <data name="There are no depreciation amounts to calculate in this period" xml:space="preserve">
+    <value>There are no depreciation amounts to calculate in this period</value>
+  </data>
+  <data name="This asset already has a later adjustment, on {0}" xml:space="preserve">
+    <value>This asset already has a later adjustment, on {0}</value>
+  </data>
+  <data name="This month has already been depreciated: its units can no longer change" xml:space="preserve">
+    <value>This month has already been depreciated: its units can no longer change</value>
+  </data>
+  <data name="To branch" xml:space="preserve">
+    <value>To branch</value>
+  </data>
+  <data name="To cost centre" xml:space="preserve">
+    <value>To cost centre</value>
+  </data>
+  <data name="To profit or loss" xml:space="preserve">
+    <value>To profit or loss</value>
+  </data>
+  <data name="To the revaluation surplus" xml:space="preserve">
+    <value>To the revaluation surplus</value>
+  </data>
+  <data name="Transfer" xml:space="preserve">
+    <value>Transfer</value>
+  </data>
+  <data name="Units can be recorded only for this month or an earlier one" xml:space="preserve">
+    <value>Units can be recorded only for this month or an earlier one</value>
+  </data>
+  <data name="Units each month" xml:space="preserve">
+    <value>Units each month</value>
+  </data>
+  <data name="Units of production" xml:space="preserve">
+    <value>Units of production</value>
+  </data>
+  <data name="Units over the whole life" xml:space="preserve">
+    <value>Units over the whole life</value>
+  </data>
+  <data name="Units used" xml:space="preserve">
+    <value>Units used</value>
+  </data>
+  <data name="Waiting for the run" xml:space="preserve">
+    <value>Waiting for the run</value>
+  </data>
+  <data name="Whole months" xml:space="preserve">
+    <value>Whole months</value>
+  </data>
+  <data name="factor" xml:space="preserve">
+    <value>factor</value>
+  </data>
 </root>
 

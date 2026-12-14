@@ -1,6 +1,15 @@
 ---
 name: import-accounts-opening-balances-and-journals
 description: How to import the chart of accounts, opening trial-balance figures or many journal entries from an Excel file (استيراد شجرة الحسابات أو الأرصدة الافتتاحية أو القيود من Excel), what each template column means, and why a row was refused. Use when someone is moving to the system from another program, has balances in a spreadsheet, or asks why an import shows errors or saved nothing.
+license: Proprietary
+allowed-tools:
+metadata:
+  module: Accounting
+  action: post
+  title-ar: استيراد الحسابات والأرصدة الافتتاحية والقيود من Excel
+  title-en: Import accounts, opening balances and journals from Excel
+  keywords: استيراد من Excel, استيراد دليل الحسابات, أرصدة افتتاحية, استيراد قيود, ملف Excel, import from excel, import chart of accounts, opening balances, import journal entries
+  screen: Accounting/LedgerImport
 ---
 
 # Import from Excel: accounts, opening balances, journals
@@ -57,3 +66,18 @@ description: How to import the chart of accounts, opening trial-balance figures 
 - "Where did the difference go?" To the opening-balance account 3301, in the same entry.
 - After an import, the accounts appear in the chart, the opening entry opens on its own page, and imported journals
   appear in the journals list (as drafts or posted).
+
+
+## العربية
+
+1. افتح المحاسبة ثم «عام» ثم «الاستيراد من Excel» واختر التبويب: دليل الحسابات أو الأرصدة الافتتاحية أو القيود.
+2. اضغط «تنزيل النموذج»، واقرأ في الملف الورقة التي تشرح كل عمود.
+3. املأ الملف في Excel ثم اضغط «رفع الملف وفحصه»، وتظهر أسباب رفض كل صف باللون الأحمر.
+4. عندما تنجح كل الصفوف اضغط زر الحفظ وأكّد، فيُعاد فحص الصفوف ثم تُحفظ.
+
+## English
+
+1. Open Accounting, then «General», then «Import from Excel», and choose the tab: chart of accounts, opening balances or journal entries.
+2. Press «Download the template» and read its «How to fill» sheet, which explains every column.
+3. Fill it in Excel and press «Upload and check»: each row shows its own reasons in red.
+4. When every row passes, press the save button and confirm: the rows are checked again and saved.

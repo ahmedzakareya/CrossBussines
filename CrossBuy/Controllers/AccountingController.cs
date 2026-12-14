@@ -2996,31 +2996,52 @@ namespace CrossBuy.Controllers
 		// ===== Phase 6: Fixed Assets & Depreciation =====
 
 		[SessionValidation][HttpGet]
-		public async Task<IActionResult> FixedAssets()
+		public async Task<IActionResult> FixedAssets(string? q, string? status, int page = 1)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
+			const int size = 25;
+			var all = await _assets.GetAssetsAsync(co);
+			var term = (q ?? "").Trim();
+			IEnumerable<CrossBuy.Models.Context.Accounting.FixedAsset> shown = all;
+			if (term.Length > 0) shown = shown.Where(a => (a.AssetNo ?? "").Contains(term, StringComparison.OrdinalIgnoreCase) || (a.Name ?? "").Contains(term, StringComparison.OrdinalIgnoreCase) || (a.NameEn ?? "").Contains(term, StringComparison.OrdinalIgnoreCase));
+			if (!string.IsNullOrEmpty(status)) shown = shown.Where(a => a.Status == status);
+			var list = shown.ToList();
+			var p = Math.Max(1, page);
+			ViewBag.Q = q; ViewBag.Status = status; ViewBag.Page = p; ViewBag.PageSize = size; ViewBag.Total = list.Count;
+			ViewBag.CanPost = await _access.CanAsync("post");
 			ViewBag.Categories = await _assets.GetCategoriesAsync(co);
 			ViewBag.CostCenters = await _costCenters.GetFlatAsync(co);
 			ViewBag.FundingAccounts = (await _coa.GetFlatAsync(co, postableOnly: true))
 				.Where(a => a.Code.StartsWith("1101") || a.TypeCode == "LIAB").ToList();
-			return View(await _assets.GetAssetsAsync(co));
+			ViewBag.Branches = await _assets.BranchesAsync(co);
+			return View(list.Skip((p - 1) * size).Take(size).ToList());
 		}
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("post")]
 		public async Task<IActionResult> CreateFixedAsset(string name, string? nameEn, int? categoryId, DateTime acquisitionDate,
-			decimal cost, decimal salvageValue, int usefulLifeMonths, int? costCenterId, int fundingAccountId, string? notes)
+			decimal cost, decimal salvageValue, int usefulLifeMonths, int? costCenterId, int fundingAccountId, string? notes,
+			string? method, decimal? decliningFactor, decimal? totalUnits, int? branchId, [FromServices] MoneyFormat fmt)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
-			var (ok, err, _) = await _assets.CreateAssetAsync(co, new FixedAssetInput
+			var input = new FixedAssetInput
 			{
-				Name = name, NameEn = nameEn, CategoryId = categoryId, AcquisitionDate = acquisitionDate, Cost = cost,
+				Name = name ?? "", NameEn = nameEn, CategoryId = categoryId, AcquisitionDate = acquisitionDate, Cost = cost,
 				SalvageValue = salvageValue, UsefulLifeMonths = usefulLifeMonths, CostCenterId = costCenterId,
 				FundingAccountId = fundingAccountId, Notes = notes,
-			}, null);
-			if (ok) TempData["AccMsg"] = L["The asset was recorded and its acquisition entry posted"].Value; else TempData["AccErr"] = err;
+				Method = method, DecliningFactor = decliningFactor, TotalUnits = totalUnits, BranchId = branchId,
+			};
+			var typed = new { name, nameEn, categoryId, acquisitionDate = acquisitionDate == default ? "" : acquisitionDate.ToString("yyyy-MM-dd"), cost, salvageValue, usefulLifeMonths, costCenterId, fundingAccountId, notes, method, decliningFactor, totalUnits, branchId };
+			// the same method defaulting and checks the service runs, so the refusal lands under its field
+			var cat = categoryId.HasValue ? (await _assets.GetCategoriesAsync(co)).FirstOrDefault(c => c.ID == categoryId) : null;
+			DepreciationSchedule.ResolveMethod(input, cat);
+			var refusal = DepreciationSchedule.CheckAsset(input);
+			if (refusal != null) { await FixedAssetRefusedAsync("asset", refusal, typed, fmt); return RedirectToAction(nameof(FixedAssets)); }
+			var (ok, err, _) = await _assets.CreateAssetAsync(co, input, _access.CurrentEmployeeId());
+			if (ok) TempData["AccMsg"] = L["The asset was recorded and its acquisition entry posted"].Value;
+			else await FixedAssetRefusedAsync("asset", new FaRefusal("", err ?? ""), typed, fmt);
 			return RedirectToAction(nameof(FixedAssets));
 		}
 
@@ -3034,6 +3055,14 @@ namespace CrossBuy.Controllers
 			ViewBag.History = await _assets.GetAssetHistoryAsync(id);
 			ViewBag.Monthly = _assets.MonthlyDepreciation(asset);
 			ViewBag.CashAccounts = await CashAccountsAsync(co);
+			// item 16: remeasurement, transfer and units of production
+			ViewBag.Category = asset.CategoryId.HasValue ? (await _assets.GetCategoriesAsync(co)).FirstOrDefault(c => c.ID == asset.CategoryId) : null;
+			ViewBag.Adjustments = await _assets.GetAdjustmentsAsync(co, id);
+			ViewBag.Usages = asset.DepreciationMethod == FixedAssetMethods.UnitsOfProduction ? await _assets.GetUsagesAsync(co, id) : new List<CrossBuy.Models.Context.Accounting.FixedAssetUsage>();
+			ViewBag.CostCenters = await _costCenters.GetFlatAsync(co);
+			ViewBag.Branches = await _assets.BranchesAsync(co);
+			ViewBag.CanManage = await _access.CanAsync("manage");
+			ViewBag.CanPost = await _access.CanAsync("post");
 			ViewBag.MaintSchedules = await MntSvc.GetSchedulesAsync(co, id);   // asset maintenance
 			ViewBag.MaintRecords = await MntSvc.GetRecordsAsync(co, id);
 			ViewBag.Projects = await PrjSvc.ForPickAsync(co);
@@ -3084,33 +3113,38 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("manage")]
-		public async Task<IActionResult> DisposeAsset(int id, DateTime disposalDate, decimal proceeds, int cashAccountId)
+		public async Task<IActionResult> DisposeAsset(int id, DateTime disposalDate, decimal proceeds, int cashAccountId, string? reason, [FromServices] MoneyFormat fmt)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
-			var (ok, err) = await _assets.DisposeAssetAsync(co, id, disposalDate, proceeds, cashAccountId, null);
-			if (ok) TempData["AccMsg"] = L["The asset was disposed and the journal entry posted"].Value; else TempData["AccErr"] = err;
+			var typed = new { disposalDate = disposalDate == default ? "" : disposalDate.ToString("yyyy-MM-dd"), proceeds, cashAccountId, reason };
+			FaRefusal? refusal = disposalDate == default ? new("disposalDate", "Enter the disposal date")
+				: cashAccountId <= 0 ? new("cashAccountId", "Choose the account the proceeds were received in")
+				: proceeds < 0 ? new("proceeds", "The sale value cannot be negative") : null;
+			if (refusal == null)
+			{
+				var (ok, err) = await _assets.DisposeAssetAsync(co, id, disposalDate, proceeds, cashAccountId, _access.CurrentEmployeeId(), reason);
+				if (ok) { TempData["AccMsg"] = L["The asset was disposed and the journal entry posted"].Value; return RedirectToAction(nameof(FixedAssetDetail), new { id }); }
+				refusal = new("", err ?? "");
+			}
+			await FixedAssetRefusedAsync("dispose", refusal, typed, fmt);
 			return RedirectToAction(nameof(FixedAssetDetail), new { id });
 		}
 
 		[SessionValidation][HttpGet]
-		public async Task<IActionResult> AssetCategories()
+		public async Task<IActionResult> AssetCategories(string? q, int page = 1)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 			ViewBag.Accounts = await _coa.GetFlatAsync(co, postableOnly: true);
-			return View(await _assets.GetCategoriesAsync(co));
-		}
-
-		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
-			[CrossBuy.Models.AccPerm("manage")]
-		public async Task<IActionResult> CreateAssetCategory(string name, string? nameEn, int defaultUsefulLifeMonths, int costAccountId, int accumDepAccountId, int depExpenseAccountId)
-		{
-			var co = await CompanyIdAsync();
-			if (co == 0) return CompanyRefusedView();
-			var (ok, err, _) = await _assets.CreateCategoryAsync(co, name, nameEn, defaultUsefulLifeMonths, costAccountId, accumDepAccountId, depExpenseAccountId);
-			if (ok) TempData["AccMsg"] = L["Category added"].Value; else TempData["AccErr"] = err;
-			return RedirectToAction(nameof(AssetCategories));
+			ViewBag.CanManage = await _access.CanAsync("manage");
+			const int size = 25;
+			var term = (q ?? "").Trim();
+			var list = (await _assets.GetCategoriesAsync(co))
+				.Where(c => term.Length == 0 || (c.Name ?? "").Contains(term, StringComparison.OrdinalIgnoreCase) || (c.NameEn ?? "").Contains(term, StringComparison.OrdinalIgnoreCase)).ToList();
+			var p = Math.Max(1, page);
+			ViewBag.Q = q; ViewBag.Page = p; ViewBag.PageSize = size; ViewBag.Total = list.Count;
+			return View(list.Skip((p - 1) * size).Take(size).ToList());
 		}
 
 		[SessionValidation][HttpGet]

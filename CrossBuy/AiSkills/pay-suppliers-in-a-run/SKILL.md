@@ -1,6 +1,15 @@
 ---
 name: pay-suppliers-in-a-run
 description: How the company pays many supplier invoices together (دفعة موردين مجمّعة) — choosing what falls due by a date, making the run, a second person approving it, downloading the bank transfer file for the bank's portal, recording the payment (one payment voucher per supplier), cancelling a run, the suppliers' bank accounts (IBAN) and the transfer file's format. Use when someone asks which supplier invoices fall due this week, how to pay suppliers by bank transfer in one go, why a run cannot be approved, or where a supplier's IBAN is entered.
+license: Proprietary
+allowed-tools:
+metadata:
+  module: Accounting
+  action: pay
+  title-ar: دفع الموردين في دفعة مجمعة
+  title-en: Pay suppliers in a payment run
+  keywords: دفعة موردين مجمعة, سداد الموردين, ملف البنك, تحويل بنكي للموردين, payment run, pay suppliers, bank file, supplier payments
+  screen: Accounting/PaymentRuns
 ---
 
 # Supplier payment runs
@@ -51,3 +60,18 @@ description: How the company pays many supplier invoices together (دفعة مو
 - "Why can't I approve this run?" → the person who made it cannot approve it; a chief accountant is needed at the threshold; or a supplier has no valid IBAN (the run's page names them).
 - "The payment was refused: invoices changed" → someone paid or changed one of that supplier's invoices after the run was made. Cancel the run and make a new one.
 - The assistant explains and points to the screen. It never makes, approves, pays or cancels a run itself.
+
+
+## العربية
+
+1. افتح المحاسبة ثم «الموردون» ثم «دفعات الموردين المجمّعة» واضغط «دفعة موردين جديدة».
+2. اختر الحساب البنكي وتاريخ الدفع والتاريخ الذي يجب أن تستحق الفواتير قبله، ثم اضغط «اعرض المستحق».
+3. حدّد الموردين واضغط «إعداد الدفعة»، ثم يضغط «اعتماد الدفعة» شخص غير الذي أعدّها.
+4. اضغط «تنزيل ملف البنك»، وبعد أن ينفذ البنك التحويلات اضغط «تسجيل الدفع».
+
+## English
+
+1. Open Accounting, then «Payables», then «Supplier payment runs», and press «New payment run».
+2. Pick the bank account, the payment date and the date invoices must fall due by, then press «Show what is due».
+3. Tick the suppliers and press «Make the run»; then someone other than its maker presses «Approve the run».
+4. Press «Download the bank file», and once the bank has made the transfers press «Record the payment».

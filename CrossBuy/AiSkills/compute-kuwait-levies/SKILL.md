@@ -1,6 +1,15 @@
 ---
 name: compute-kuwait-levies
 description: How the Kuwaiti levies on company profit are set up and computed — Zakat (الزكاة, 1%), the National Labour Support Tax (ضريبة دعم العمالة الوطنية, 2.5%, listed companies) and the KFAS contribution (حصة مؤسسة الكويت للتقدم العلمي, 1%) — where their rules are edited, what is deducted from each base, how the accrual journal is posted and reversed, and why the screens say the rules were not reviewed by an accountant. Use when someone asks how much zakat or NLST the company owes, why a levy is zero, when it is due, or how to correct a computed levy.
+license: Proprietary
+allowed-tools:
+metadata:
+  module: Accounting
+  action: post
+  title-ar: احتساب الزكاة ودعم العمالة الوطنية ومؤسسة الكويت للتقدم العلمي
+  title-en: Compute Zakat, NLST and KFAS
+  keywords: الزكاة, ضريبة دعم العمالة الوطنية, مؤسسة الكويت للتقدم العلمي, استقطاعات الأرباح, zakat, nlst, kfas, kuwait levies, national labour support tax
+  screen: Accounting/KwLevies
 ---
 
 # Zakat, NLST and KFAS
@@ -47,3 +56,18 @@ For each levy, on Levy settings:
 - "Why is it zero?" → the year made a loss, the deductions exceed the profit, or the subsidiaries' credit covers it. **Show the working** explains which.
 - "The levy is switched off" or "Set the accounts first" → open Levy settings.
 - The assistant explains and points to the screen; it never computes, posts or reverses a levy itself.
+
+
+## العربية
+
+1. افتح المحاسبة ثم «الضرائب» ثم «الزكاة ودعم العمالة الوطنية ومؤسسة الكويت للتقدم العلمي».
+2. راجع قواعد كل استقطاع في «إعدادات الرسوم»، فهي قابلة للتعديل ولم يراجعها محاسب.
+3. اختر السنة والاستقطاع، وأدخل الخصومات، ثم اضغط «اعرض طريقة الحساب»، ولا يُحفظ شيء.
+4. اضغط «احسب ورحّل» ثم أكّد ليُرحَّل قيد الاستحقاق بتاريخ آخر يوم في السنة.
+
+## English
+
+1. Open Accounting, then «Tax», then «Zakat, NLST and KFAS».
+2. Review each levy's rules in «Levy settings»: they are editable and have not been reviewed by an accountant.
+3. Choose the year and the levy, enter the deductions, then press «Show the working», which saves nothing.
+4. Press «Compute and post» and confirm: the accrual is posted on the year's last day.
