@@ -955,6 +955,10 @@ namespace CrossBuy.Models.Context
         public DbSet<Accounting.PaymentRun> PaymentRuns { get; set; }                      // accounting_phase1_payment_runs.sql
         public DbSet<Accounting.PaymentRunLine> PaymentRunLines { get; set; }
         public DbSet<Accounting.VendorBankAccount> VendorBankAccounts { get; set; }
+        public DbSet<Accounting.DunningLevel> DunningLevels { get; set; }                  // accounting_phase1_dunning.sql
+        public DbSet<Accounting.DunningLetter> DunningLetters { get; set; }
+        public DbSet<Accounting.DunningSetting> DunningSettings { get; set; }
+        public DbSet<Accounting.DunningHold> DunningHolds { get; set; }
         public DbSet<Accounting.NumberSequence> NumberSequences { get; set; }
         public DbSet<Accounting.CostCenter> CostCenters { get; set; }
         public DbSet<Accounting.Project> Projects { get; set; }

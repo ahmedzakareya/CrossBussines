@@ -132,6 +132,21 @@ namespace CrossBuy.BL.Documents
                             {
                                 _log.LogError(ex, "Cheque due-date follow-up failed for company {CompanyId}", companyId);
                             }
+
+                            // Accounting Phase 1 item 14: payment reminders, only for a company that turned automatic
+                            // sending on (off by default); otherwise it reads the settings and stops. Its own try, as above.
+                            try
+                            {
+                                var dn = ActivatorUtilities.CreateInstance<CrossBuy.BL.DunningFollowUp>(scope.ServiceProvider);
+                                var dnSummary = await dn.RunAsync(companyId, stoppingToken);
+                                if (dnSummary is { Customers: > 0 })
+                                    _log.LogInformation("Payment reminders, company {CompanyId}: {Customers} customer(s), {Emails} email(s), {Texts} text(s), {Failed} failed",
+                                        companyId, dnSummary.Customers, dnSummary.Emails, dnSummary.Texts, dnSummary.Failed);
+                            }
+                            catch (Exception ex) when (ex is not OperationCanceledException)
+                            {
+                                _log.LogError(ex, "Payment reminder follow-up failed for company {CompanyId}", companyId);
+                            }
                         },
                         stoppingToken);
                 }

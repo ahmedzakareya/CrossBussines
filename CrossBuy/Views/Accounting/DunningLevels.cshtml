@@ -1,0 +1,195 @@
+@using CrossBuy.BL
+@using CrossBuy.Models.Context.Accounting
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model List<DunningLevel>
+@* Payment reminder levels and settings (Phase 1 item 14): when each stage is sent, on which channels, and what it says. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var settings = (DunningSetting)ViewBag.Settings; bool smsOk = ViewBag.SmsConfigured, canManage = ViewBag.CanManage;
+    var err = (TempData["DnErr"] as string)?.Split('|', 3);
+    string? E(string form, string field) => err != null && err.Length == 3 && err[0] == form && string.Equals(err[1], field, StringComparison.OrdinalIgnoreCase) ? err[2] : null;
+    var eLevelForm = err != null && err.Length == 3 && err[0] == "level" && err[1] == "" ? err[2] : null;
+    var eSeed = err != null && err.Length == 3 && err[0] == "seed" ? err[2] : null;
+    var eSetForm = err != null && err.Length == 3 && err[0] == "settings" && err[1] == "" ? err[2] : null;
+    bool reopen = err != null && err.Length == 3 && err[0] == "level" && err[1] != "";
+    var typed = err != null && err.Length == 3 ? TempData["DnForm"] as string : null;
+    System.Text.Json.JsonElement? tf = typed == null ? null : System.Text.Json.JsonDocument.Parse(typed).RootElement;
+    string? T(string k) => tf != null && tf.Value.TryGetProperty(k, out var v) ? (v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : v.ValueKind == System.Text.Json.JsonValueKind.Number ? v.ToString() : null) : null;
+    bool TB(string k) => tf != null && tf.Value.TryGetProperty(k, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.True;
+    string LevelName(DunningLevel l) => EmployeeNames.Arabic ? l.Name : DisplayName.Or(l.NameEn, l.Name);
+    var placeholders = string.Join("  ", DunningService.Placeholders.Select(p => "{" + p + "}"));
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Reminder levels"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Dunning")" class="text-muted">@SR["Payment reminders"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["Reminder levels"]</li>
+            </ul>
+        </div>
+        @if (canManage && Model.Count > 0 && Model.Count < DunningService.MaxSeq)
+        {
+            <button type="button" class="btn btn-sm btn-primary" data-dl-new><i class="ki-outline ki-notification-status fs-4"></i>@SR["New level"]</button>
+        }
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        <div class="card mb-5"><div class="card-header border-0 pt-6"><div class="card-title"><h3 class="fw-bold m-0">@SR["Reminder settings"]</h3></div></div>
+        <div class="card-body pt-0">
+            <form asp-action="SaveDunningSettings" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save the reminder settings? With automatic sending on, the daily run sends every reminder that is due without anyone ticking it."]">@Html.AntiForgeryToken()
+                @if (eSetForm != null) { <div class="text-danger fs-7 mb-4">@eSetForm</div> }
+                <div class="row g-5 align-items-start">
+                    <div class="col-md-4">
+                        <label class="form-check form-switch form-check-custom form-check-solid mt-md-8"><input class="form-check-input" type="checkbox" name="AutoSend" value="true" @(settings.AutoSend ? "checked" : "") @(canManage ? "" : "disabled") /><span class="form-check-label fw-semibold">@SR["Send reminders automatically every day"]</span></label>
+                        <input type="hidden" name="AutoSend" value="false" />
+                        <div class="text-muted fs-8 mt-2">@SR["Off by default: reminders go out only when a person sends them from the reminders screen."]</div>
+                    </div>
+                    <div class="col-md-4"><label class="required fw-semibold fs-6 mb-2">@SR["Letter language"]</label>
+                        <select name="Language" class="form-select form-select-solid @(E("settings","language") != null ? "is-invalid" : "")" data-control="select2" data-hide-search="true" @(canManage ? "" : "disabled")>
+                            <option value="both" selected="@(settings.Language == "both")">@SR["Arabic and English"]</option>
+                            <option value="ar" selected="@(settings.Language == "ar")">@SR["Arabic"]</option>
+                            <option value="en" selected="@(settings.Language == "en")">@SR["English"]</option>
+                        </select>
+                        @if (E("settings","language") is string el) { <div class="invalid-feedback d-block">@el</div> }</div>
+                    <div class="col-md-4"><label class="fw-semibold fs-6 mb-2">@SR["Do not chase a customer owing less than"]</label>
+                        <input name="MinAmount" type="number" min="0" step="0.001" value="@settings.MinAmount.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-solid @(E("settings","minAmount") != null ? "is-invalid" : "")" dir="ltr" @(canManage ? "" : "disabled") />
+                        @if (E("settings","minAmount") is string em) { <div class="invalid-feedback d-block">@em</div> }</div>
+                </div>
+                @if (canManage) { <div class="d-flex justify-content-end mt-5"><button type="submit" class="btn btn-primary">@SR["Save"]</button></div> }
+            </form>
+        </div></div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6"><div class="card-title"><h3 class="fw-bold m-0">@SR["The levels"]</h3></div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@SR["A customer gets the highest level their oldest overdue invoice has reached."]</span></div></div>
+            <div class="card-body pt-0">
+                @if (eLevelForm != null) { <div class="text-danger fs-7 mb-4">@eLevelForm</div> }
+                @if (eSeed != null) { <div class="text-danger fs-7 mb-4">@eSeed</div> }
+                @if (Model.Count == 0)
+                {
+                    <div class="text-center py-12">
+                        <i class="ki-outline ki-notification-status fs-3x text-muted mb-4 d-block"></i>
+                        <div class="fs-5 fw-semibold text-gray-800 mb-2">@SR["No reminder level yet"]</div>
+                        <div class="text-muted fs-7 mb-5">@SR["Start from three suggested levels (a friendly reminder, a second reminder at 30 days, a final notice at 60) and edit their texts."]</div>
+                        @if (canManage)
+                        {
+                            <form asp-action="SeedDunningLevels" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Create the three suggested reminder levels? You can edit or stop each one."]">@Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-primary">@SR["Create the suggested levels"]</button></form>
+                        }
+                    </div>
+                }
+                else
+                {
+                <div class="table-responsive"><table class="table align-middle gy-3" id="dlList">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4">@SR["Order"]</th><th>@SR["Level"]</th><th class="text-end">@SR["From days overdue"]</th><th>@SR["Repeat"]</th><th>@SR["Channels"]</th><th>@SR["Status"]</th><th class="text-end pe-4"></th>
+                </tr></thead>
+                <tbody>
+                @foreach (var l in Model)
+                {
+                    <tr style="border-bottom:1px dashed #eef1f6;" data-level="@l.ID">
+                        <td class="ps-4"><bdi dir="ltr">@l.Seq</bdi></td>
+                        <td><div class="fw-semibold text-gray-900 text-nowrap" style="unicode-bidi:plaintext;">@LevelName(l)</div><div class="text-muted fs-8 text-truncate" style="max-width:380px;unicode-bidi:plaintext;">@l.SubjectAr</div></td>
+                        <td class="text-end"><bdi dir="ltr">@l.DaysOverdue</bdi></td>
+                        <td class="text-nowrap">@(l.RepeatDays == 0 ? SR["Once"] : SR["Every {0} days", l.RepeatDays])</td>
+                        <td class="text-nowrap">@if (l.SendEmail) { <span class="badge badge-light-primary me-1">@SR["Email"]</span> }@if (l.SendSms) { <span class="badge badge-light-primary">@SR["Text message"]</span>@if (!smsOk) { <span class="text-muted fs-8 ms-1">@SR["(waits for a provider)"]</span> } }</td>
+                        <td>@if (l.IsActive) { <span class="badge badge-light-primary">@SR["Active"]</span> } else { <span class="badge badge-light">@SR["Stopped"]</span> }</td>
+                        <td class="text-end pe-4 text-nowrap">
+                            @if (canManage)
+                            {
+                                <button type="button" class="btn btn-sm btn-light-primary me-1" data-dl-edit="@l.ID" data-dl-json="@System.Text.Json.JsonSerializer.Serialize(new { Id = l.ID, l.Seq, l.Name, l.NameEn, l.DaysOverdue, l.RepeatDays, l.SendEmail, l.SendSms, l.SubjectAr, l.SubjectEn, l.BodyAr, l.BodyEn, l.SmsAr, l.SmsEn })">@SR["Edit"]</button>
+                                <form asp-action="SetDunningLevelActive" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@(l.IsActive ? SR["Stop this level? No customer gets it from now on; the reminders already written stay in the log."] : SR["Make this level active again?"])">@Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@l.ID" /><input type="hidden" name="active" value="@(l.IsActive ? "false" : "true")" />
+                                    <button type="submit" class="btn btn-sm btn-light">@(l.IsActive ? SR["Stop"] : SR["Resume"])</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+                </table></div>
+                }
+            </div>
+        </div>
+    </div></div>
+</div>
+
+@if (canManage)
+{
+<div class="modal fade" id="mLevel" tabindex="-1" data-reopen="@(reopen ? "1" : "0")"><div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content">
+    <form asp-action="SaveDunningLevel" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save this reminder level? Customers who reach it get these texts from the next reminder on."]">@Html.AntiForgeryToken()
+        <input type="hidden" name="Id" value="@T("Id")" />
+        <div class="modal-header"><h3 class="modal-title" data-dl-title>@SR["Reminder level"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            <div class="row g-4">
+                <div class="col-md-2"><label class="required fw-semibold fs-6 mb-2">@SR["Order"]</label>
+                    <input name="Seq" type="number" min="1" max="@DunningService.MaxSeq" value="@T("Seq")" class="form-control form-control-solid @(E("level","seq") != null ? "is-invalid" : "")" dir="ltr" />
+                    @if (E("level","seq") is string a1) { <div class="invalid-feedback d-block">@a1</div> }</div>
+                <div class="col-md-4"><label class="required fw-semibold fs-6 mb-2">@SR["Name (Arabic)"]</label>
+                    <input name="Name" maxlength="100" value="@T("Name")" class="form-control form-control-solid @(E("level","name") != null ? "is-invalid" : "")" dir="rtl" />
+                    @if (E("level","name") is string a2) { <div class="invalid-feedback d-block">@a2</div> }</div>
+                <div class="col-md-3"><label class="fw-semibold fs-6 mb-2">@SR["Name (English)"]</label>
+                    <input name="NameEn" maxlength="100" value="@T("NameEn")" class="form-control form-control-solid" dir="ltr" /></div>
+                <div class="col-md-3"><label class="required fw-semibold fs-6 mb-2">@SR["From days overdue"]</label>
+                    <input name="DaysOverdue" type="number" min="1" max="3650" value="@T("DaysOverdue")" class="form-control form-control-solid @(E("level","daysOverdue") != null ? "is-invalid" : "")" dir="ltr" />
+                    @if (E("level","daysOverdue") is string a3) { <div class="invalid-feedback d-block">@a3</div> }</div>
+                <div class="col-md-3"><label class="required fw-semibold fs-6 mb-2">@SR["Repeat every (days)"]</label>
+                    <input name="RepeatDays" type="number" min="0" max="365" value="@T("RepeatDays")" class="form-control form-control-solid @(E("level","repeatDays") != null ? "is-invalid" : "")" dir="ltr" />
+                    <div class="text-muted fs-8 mt-1">@SR["0 sends it once"]</div>
+                    @if (E("level","repeatDays") is string a4) { <div class="invalid-feedback d-block">@a4</div> }</div>
+                <div class="col-md-9"><label class="fw-semibold fs-6 mb-2 d-block">@SR["Channels"]</label>
+                    <label class="form-check form-check-custom form-check-solid d-inline-flex me-6"><input class="form-check-input" type="checkbox" name="SendEmail" value="true" @(TB("SendEmail") ? "checked" : "") /><span class="form-check-label">@SR["Email"]</span></label>
+                    <input type="hidden" name="SendEmail" value="false" />
+                    <label class="form-check form-check-custom form-check-solid d-inline-flex"><input class="form-check-input" type="checkbox" name="SendSms" value="true" @(TB("SendSms") ? "checked" : "") /><span class="form-check-label">@SR["Text message"]</span></label>
+                    <input type="hidden" name="SendSms" value="false" />
+                    @if (E("level","sendEmail") is string a5) { <div class="invalid-feedback d-block">@a5</div> }</div>
+                <div class="col-12"><div class="text-muted fs-8">@SR["Placeholders filled for each customer:"] <bdi dir="ltr">@placeholders</bdi></div></div>
+                <div class="col-md-6"><label class="fw-semibold fs-6 mb-2">@SR["Email subject (Arabic)"]</label>
+                    <input name="SubjectAr" maxlength="200" value="@T("SubjectAr")" class="form-control form-control-solid @(E("level","subjectAr") != null ? "is-invalid" : "")" dir="rtl" />
+                    @if (E("level","subjectAr") is string a6) { <div class="invalid-feedback d-block">@a6</div> }</div>
+                <div class="col-md-6"><label class="fw-semibold fs-6 mb-2">@SR["Email subject (English)"]</label>
+                    <input name="SubjectEn" maxlength="200" value="@T("SubjectEn")" class="form-control form-control-solid @(E("level","subjectEn") != null ? "is-invalid" : "")" dir="ltr" />
+                    @if (E("level","subjectEn") is string a7) { <div class="invalid-feedback d-block">@a7</div> }</div>
+                <div class="col-md-6"><label class="fw-semibold fs-6 mb-2">@SR["Email text (Arabic)"]</label>
+                    <textarea name="BodyAr" rows="8" class="form-control form-control-solid @(E("level","bodyAr") != null ? "is-invalid" : "")" dir="rtl">@T("BodyAr")</textarea>
+                    @if (E("level","bodyAr") is string a8) { <div class="invalid-feedback d-block">@a8</div> }</div>
+                <div class="col-md-6"><label class="fw-semibold fs-6 mb-2">@SR["Email text (English)"]</label>
+                    <textarea name="BodyEn" rows="8" class="form-control form-control-solid @(E("level","bodyEn") != null ? "is-invalid" : "")" dir="ltr">@T("BodyEn")</textarea>
+                    @if (E("level","bodyEn") is string a9) { <div class="invalid-feedback d-block">@a9</div> }</div>
+                <div class="col-md-6"><label class="fw-semibold fs-6 mb-2">@SR["Text message (Arabic)"]</label>
+                    <textarea name="SmsAr" rows="3" maxlength="@DunningService.SmsMax" class="form-control form-control-solid @(E("level","smsAr") != null ? "is-invalid" : "")" dir="rtl">@T("SmsAr")</textarea>
+                    @if (E("level","smsAr") is string b1) { <div class="invalid-feedback d-block">@b1</div> }</div>
+                <div class="col-md-6"><label class="fw-semibold fs-6 mb-2">@SR["Text message (English)"]</label>
+                    <textarea name="SmsEn" rows="3" maxlength="@DunningService.SmsMax" class="form-control form-control-solid @(E("level","smsEn") != null ? "is-invalid" : "")" dir="ltr">@T("SmsEn")</textarea>
+                    @if (E("level","smsEn") is string b2) { <div class="invalid-feedback d-block">@b2</div> }</div>
+            </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Save"]</button></div>
+    </form>
+</div></div></div>
+}
+@section Scripts {
+<script>
+(function () {
+    var m = document.getElementById('mLevel'); if (!m) return;
+    var keys = ['Id', 'Seq', 'Name', 'NameEn', 'DaysOverdue', 'RepeatDays', 'SubjectAr', 'SubjectEn', 'BodyAr', 'BodyEn', 'SmsAr', 'SmsEn'];
+    function open(d) {
+        keys.forEach(function (k) { var i = m.querySelector('[name="' + k + '"]'); i.value = d[k] == null ? '' : d[k]; i.classList.remove('is-invalid'); });
+        m.querySelector('input[type=checkbox][name="SendEmail"]').checked = !!d.SendEmail;
+        m.querySelector('input[type=checkbox][name="SendSms"]').checked = !!d.SendSms;
+        m.querySelectorAll('.invalid-feedback').forEach(function (e) { e.remove(); });
+        new bootstrap.Modal(m).show();
+    }
+    document.querySelectorAll('[data-dl-edit]').forEach(function (b) { b.addEventListener('click', function () { open(JSON.parse(b.getAttribute('data-dl-json'))); }); });
+    var n = document.querySelector('[data-dl-new]');
+    if (n) n.addEventListener('click', function () {
+        var seqs = [].map.call(document.querySelectorAll('#dlList tr[data-level] td:first-child'), function (td) { return parseInt(td.textContent, 10) || 0; });
+        open({ Seq: Math.max.apply(null, [0].concat(seqs)) + 1, RepeatDays: 0, SendEmail: true });
+    });
+    if (m.getAttribute('data-reopen') === '1') new bootstrap.Modal(m).show();
+})();
+</script>
+}

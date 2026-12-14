@@ -1,0 +1,180 @@
+@using CrossBuy.BL
+@using CrossBuy.Models.Context.Accounting
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@inject CrossBuy.BL.MoneyFormat Money
+@model List<DunningCandidate>
+@* Payment reminders by aging stage (Phase 1 item 14): who is due a reminder today, ticked and sent by a person. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    await Money.LoadAsync();
+    int total = ViewBag.Total, page = ViewBag.Page, size = ViewBag.PageSize, dueCount = ViewBag.DueCount;
+    decimal dueTotal = ViewBag.DueTotal;
+    var q = ViewBag.Q as string; var decision = ViewBag.Decision as string;
+    var settings = (DunningSetting)ViewBag.Settings; bool hasLevels = ViewBag.HasLevels, smsOk = ViewBag.SmsConfigured, canPost = ViewBag.CanPost, canManage = ViewBag.CanManage;
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+    var err = (TempData["DnErr"] as string)?.Split('|', 3);
+    var eSend = err != null && err.Length == 3 && err[0] == "send" ? err[2] : null;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string LevelName(DunningLevel? l) => l == null ? "" : (EmployeeNames.Arabic ? l.Name : DisplayName.Or(l.NameEn, l.Name));
+    (string Text, string Css) Why(DunningCandidate c) => c.Decision switch
+    {
+        DunningService.Decisions.Due => (SR["Due today"].Value, "badge-light-primary"),
+        DunningService.Decisions.NotYet => (c.NextInDays is int n ? SR["Again in {0} days", n].Value : SR["Already sent at this level"].Value, "badge-light"),
+        DunningService.Decisions.OnHold => (SR["On hold"].Value, "badge-light-info"),
+        DunningService.Decisions.NoContact => (SR["No email or phone for this level"].Value, "badge-light-danger"),
+        DunningService.Decisions.BelowMinimum => (SR["Below the minimum amount"].Value, "badge-light"),
+        _ => (SR["Below the first level"].Value, "badge-light"),
+    };
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Payment reminders"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["Payment reminders"]</li>
+            </ul>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="@Url.Action("DunningLog")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-sms fs-4"></i>@SR["Reminder log"]</a>
+            <a href="@Url.Action("DunningHolds")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-shield-tick fs-4"></i>@SR["Held customers"]</a>
+            <a href="@Url.Action("DunningLevels")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-setting-2 fs-4"></i>@SR["Reminder levels"]</a>
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        <div class="row g-5 mb-5">
+            <div class="col-md-4"><div class="card h-100" style="border-top:3px solid #0E4A9E;"><div class="card-body py-5">
+                <div class="text-muted fs-7">@SR["Due a reminder today"]</div>
+                <div class="fs-2 fw-bold text-gray-900 mt-1"><bdi dir="ltr">@dueCount</bdi></div>
+                <div class="text-muted fs-8">@SR["Overdue in all"] <bdi dir="ltr">@dueTotal.ToString(Money.N)</bdi></div>
+            </div></div></div>
+            <div class="col-md-4"><div class="card h-100"><div class="card-body py-5">
+                <div class="text-muted fs-7">@SR["Automatic sending"]</div>
+                <div class="fs-5 fw-bold text-gray-900 mt-1">@(settings.AutoSend ? SR["On: the daily run sends what is due"] : SR["Off: nothing is sent until a person sends it"])</div>
+                <div class="text-muted fs-8">@SR["Letter language"]: @(settings.Language == "ar" ? SR["Arabic"] : settings.Language == "en" ? SR["English"] : SR["Arabic and English"])</div>
+            </div></div></div>
+            <div class="col-md-4"><div class="card h-100"><div class="card-body py-5">
+                <div class="text-muted fs-7">@SR["Text messages"]</div>
+                <div class="fs-5 fw-bold text-gray-900 mt-1">@(smsOk ? SR["An SMS provider is connected"] : SR["No SMS provider is connected"])</div>
+                <div class="text-muted fs-8">@(smsOk ? SR["Texts are sent with the emails"] : SR["Texts are kept in the log and sent once a provider is connected"])</div>
+            </div></div></div>
+        </div>
+
+        @if (!hasLevels)
+        {
+            <div class="card"><div class="card-body text-center py-15">
+                <i class="ki-outline ki-notification-status fs-3x text-muted mb-4 d-block"></i>
+                <div class="fs-5 fw-semibold text-gray-800 mb-2">@SR["Set up the reminder levels first"]</div>
+                <div class="text-muted fs-7 mb-5">@SR["A level says how many days overdue a customer is when they get it, and what it says."]</div>
+                <a href="@Url.Action("DunningLevels")" class="btn btn-primary">@SR["Reminder levels"]</a>
+            </div></div>
+        }
+        else
+        {
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <form method="get" class="d-flex flex-row align-items-center gap-4 flex-nowrap">
+                        <div class="position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 top-50 translate-middle-y"></i>
+                            <input type="text" name="q" value="@q" class="form-control form-control-solid w-250px ps-12" placeholder="@SR["Search by customer or email"]" autocomplete="off" /></div>
+                        <select name="decision" class="form-select form-select-solid w-225px" data-control="select2" data-hide-search="true" onchange="this.form.submit()">
+                            <option value="">@SR["Every customer overdue"]</option>
+                            <option value="@DunningService.Decisions.Due" selected="@(decision == DunningService.Decisions.Due)">@SR["Due today"]</option>
+                            <option value="@DunningService.Decisions.NotYet" selected="@(decision == DunningService.Decisions.NotYet)">@SR["Not due yet"]</option>
+                            <option value="@DunningService.Decisions.OnHold" selected="@(decision == DunningService.Decisions.OnHold)">@SR["On hold"]</option>
+                            <option value="@DunningService.Decisions.NoContact" selected="@(decision == DunningService.Decisions.NoContact)">@SR["No email or phone for this level"]</option>
+                        </select>
+                    </form>
+                </div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@SR["{0} customers overdue", total]</span></div>
+            </div>
+            <div class="card-body pt-0">
+                <form asp-action="SendDunning" method="post" id="fSend" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Send the ticked reminders? Each email goes to the company outbox and leaves with the next delivery run."]">@Html.AntiForgeryToken()
+                <input type="hidden" name="q" value="@q" /><input type="hidden" name="decision" value="@decision" />
+                @if (eSend != null) { <div class="text-danger fs-7 mb-4" id="dnSendErr">@eSend</div> }
+                <div class="table-responsive"><table class="table align-middle gy-3" id="dnList">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4 w-25px">@if (canPost) { <input type="checkbox" class="form-check-input" id="dnAll" title="@SR["Tick every customer due today"]" /> }</th>
+                    <th>@SR["Customer"]</th><th class="text-end">@SR["Overdue"]</th><th class="text-end">@SR["Oldest, days late"]</th><th>@SR["Level"]</th><th>@SR["Last reminder"]</th><th>@SR["Channels"]</th><th>@SR["Status"]</th><th class="text-end pe-4"></th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-15"><i class="ki-outline ki-check-circle fs-3x text-muted mb-4 d-block"></i>@SR["No customer matches"]</td></tr>
+                }
+                @foreach (var c in Model)
+                {
+                    var w = Why(c);
+                    <tr style="border-bottom:1px dashed #eef1f6;" data-customer="@c.CustomerId" data-decision="@c.Decision">
+                        <td class="ps-4">@if (canPost && c.Decision == DunningService.Decisions.Due) { <input type="checkbox" class="form-check-input" name="customerIds" value="@c.CustomerId" /> }</td>
+                        <td><div class="fw-semibold text-gray-900 text-nowrap" style="unicode-bidi:plaintext;">@c.Name</div>
+                            <div class="text-muted fs-8">@SR["{0} invoices overdue", c.Invoices.Count]@if (c.HoldReason != null) { <span> · <span style="unicode-bidi:plaintext;">@c.HoldReason</span></span> }</div></td>
+                        <td class="text-end fw-semibold"><bdi dir="ltr">@c.OverdueTotal.ToString(Money.N)</bdi></td>
+                        <td class="text-end"><bdi dir="ltr">@c.OldestDays</bdi></td>
+                        <td class="text-nowrap">@(c.Level == null ? "—" : LevelName(c.Level))</td>
+                        <td class="text-nowrap text-muted fs-7">@if (c.Last != null) { <span>@SR["Level {0}", c.Last.Seq]</span> <bdi dir="ltr" class="text-nowrap">@c.Last.At.ToLocalTime().ToString("yyyy/MM/dd", inv)</bdi> } else { <span>—</span> }</td>
+                        <td class="fs-7 text-nowrap">@if (c.CanEmail) { <span class="badge badge-light-primary me-1">@SR["Email"]</span> }@if (c.CanSms) { <span class="badge badge-light-primary">@SR["Text message"]</span> }</td>
+                        <td><span class="badge @w.Css">@w.Text</span></td>
+                        <td class="text-end pe-4">@if (c.Level != null) { <button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-dn-preview="@c.CustomerId" data-dn-name="@c.Name">@SR["Preview"]</button> }</td>
+                    </tr>
+                }
+                </tbody>
+                </table></div>
+                @if (canPost && Model.Any(c => c.Decision == DunningService.Decisions.Due))
+                {
+                    <div class="d-flex justify-content-end mt-4"><button type="submit" class="btn btn-primary" id="dnSend"><i class="ki-outline ki-send fs-4"></i>@SR["Send the ticked reminders"]</button></div>
+                }
+                </form>
+            @if (pages > 1)
+            {
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@SR["Page {0} of {1}", page, pages]</div>
+                    <ul class="pagination">
+                        @for (var p = 1; p <= pages; p++)
+                        {
+                            <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="@Url.Action("Dunning", new { q, decision, page = p })">@(p)</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+            </div>
+        </div>
+        }
+    </div></div>
+</div>
+
+<div class="modal fade" id="mDnPreview" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content">
+    <div class="modal-header"><h3 class="modal-title">@SR["The reminder as it would be sent"] — <span data-dn-title style="unicode-bidi:plaintext;"></span></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+    <div class="modal-body">
+        <div class="text-danger fs-7 mb-3 d-none" data-dn-error></div>
+        <div class="fw-semibold text-gray-900 mb-3" data-dn-subject style="unicode-bidi:plaintext;"></div>
+        <iframe sandbox="" data-dn-frame style="width:100%;height:480px;border:1px solid #eef1f6;border-radius:8px;background:#fff;"></iframe>
+        <div class="mt-4 d-none" data-dn-smsbox><div class="text-muted fs-7 mb-1">@SR["Text message"]</div><div class="p-3 rounded" style="background:#f5f8fa;white-space:pre-wrap;unicode-bidi:plaintext;" data-dn-sms></div></div>
+    </div>
+</div></div></div>
+@section Scripts {
+<script>
+(function () {
+    var all = document.getElementById('dnAll');
+    if (all) all.addEventListener('change', function () { document.querySelectorAll('#dnList input[name="customerIds"]').forEach(function (b) { b.checked = all.checked; }); });
+    var m = document.getElementById('mDnPreview'); if (!m) return;
+    document.querySelectorAll('[data-dn-preview]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            var err = m.querySelector('[data-dn-error]'), frame = m.querySelector('[data-dn-frame]'), sbox = m.querySelector('[data-dn-smsbox]');
+            m.querySelector('[data-dn-title]').textContent = b.getAttribute('data-dn-name');
+            err.classList.add('d-none'); frame.srcdoc = ''; sbox.classList.add('d-none'); m.querySelector('[data-dn-subject]').textContent = '';
+            new bootstrap.Modal(m).show();
+            fetch('@Url.Action("DunningPreview")?customerId=' + encodeURIComponent(b.getAttribute('data-dn-preview')), { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (!d.ok) { err.textContent = d.error; err.classList.remove('d-none'); return; }
+                    m.querySelector('[data-dn-subject]').textContent = d.subject;
+                    frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:16px">' + d.html + '</body></html>';
+                    if (d.sms) { m.querySelector('[data-dn-sms]').textContent = d.sms; sbox.classList.remove('d-none'); }
+                });
+        });
+    });
+})();
+</script>
+}

@@ -1,0 +1,108 @@
+@using CrossBuy.BL
+@using CrossBuy.Models.Context.Accounting
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@inject CrossBuy.BL.MoneyFormat Money
+@model List<DunningLetterRow>
+@* Every payment reminder written (Phase 1 item 14): to whom, on which channel, and what became of it. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    await Money.LoadAsync();
+    int total = ViewBag.Total, page = ViewBag.Page, size = ViewBag.PageSize;
+    var q = ViewBag.Q as string; var channel = ViewBag.Channel as string; var status = ViewBag.Status as string;
+    bool smsOk = ViewBag.SmsConfigured, canPost = ViewBag.CanPost;
+    var people = (Dictionary<int, string>)ViewBag.People;
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+    var err = (TempData["DnErr"] as string)?.Split('|', 3);
+    var eRetry = err != null && err.Length == 3 && err[0] == "retry" ? err[2] : null;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    (string Text, string Css) St(string s) => s == DunningStatuses.Sent ? (SR["Sent"].Value, "badge-light-primary")
+        : s == DunningStatuses.Failed ? (SR["Failed"].Value, "badge-light-danger") : (SR["Waiting to be sent"].Value, "badge-light");
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Reminder log"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Dunning")" class="text-muted">@SR["Payment reminders"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["Reminder log"]</li>
+            </ul>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="/Reports/Viewer?id=@(CrossBuy.BL.Reporting.DunningDatasets.Code)&run=true" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-printer fs-3"></i>@SR["Print the log"]</a>
+            @if (canPost && smsOk)
+            {
+                <form asp-action="RetryDunningTexts" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Send the text messages waiting in the log now?"]">@Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-sm btn-primary"><i class="ki-outline ki-send fs-4"></i>@SR["Send waiting texts"]</button></form>
+            }
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <form method="get" class="d-flex flex-row align-items-center gap-4 flex-nowrap">
+                        <div class="position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 top-50 translate-middle-y"></i>
+                            <input type="text" name="q" value="@q" class="form-control form-control-solid w-250px ps-12" placeholder="@SR["Search by customer, email or phone"]" autocomplete="off" /></div>
+                        <select name="channel" class="form-select form-select-solid w-175px" data-control="select2" data-hide-search="true" onchange="this.form.submit()">
+                            <option value="">@SR["Every channel"]</option>
+                            <option value="@DunningChannels.Email" selected="@(channel == DunningChannels.Email)">@SR["Email"]</option>
+                            <option value="@DunningChannels.Sms" selected="@(channel == DunningChannels.Sms)">@SR["Text message"]</option>
+                        </select>
+                        <select name="status" class="form-select form-select-solid w-175px" data-control="select2" data-hide-search="true" onchange="this.form.submit()">
+                            <option value="">@SR["Every status"]</option>
+                            <option value="@DunningStatuses.Queued" selected="@(status == DunningStatuses.Queued)">@SR["Waiting to be sent"]</option>
+                            <option value="@DunningStatuses.Sent" selected="@(status == DunningStatuses.Sent)">@SR["Sent"]</option>
+                            <option value="@DunningStatuses.Failed" selected="@(status == DunningStatuses.Failed)">@SR["Failed"]</option>
+                        </select>
+                    </form>
+                </div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@SR["{0} reminders", total]</span></div>
+            </div>
+            <div class="card-body pt-0">
+                @if (eRetry != null) { <div class="text-danger fs-7 mb-4">@eRetry</div> }
+                <div class="table-responsive"><table class="table align-middle gy-3" id="dnLog">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4">@SR["Written"]</th><th>@SR["Customer"]</th><th>@SR["Level"]</th><th>@SR["Channel"]</th><th>@SR["To"]</th>
+                    <th class="text-end">@SR["Overdue"]</th><th class="text-end">@SR["Oldest, days late"]</th><th>@SR["Sent by"]</th><th class="pe-4">@SR["Status"]</th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-15"><i class="ki-outline ki-sms fs-3x text-muted mb-4 d-block"></i>@SR["No reminder matches"]</td></tr>
+                }
+                @foreach (var r in Model)
+                {
+                    var s = St(r.Status);
+                    <tr style="border-bottom:1px dashed #eef1f6;" data-letter="@r.Id">
+                        <td class="ps-4"><bdi dir="ltr" class="text-nowrap">@r.CreatedAt.ToLocalTime().ToString("yyyy/MM/dd HH:mm", inv)</bdi></td>
+                        <td class="fw-semibold text-gray-900 text-nowrap" style="unicode-bidi:plaintext;">@r.Customer</td>
+                        <td class="text-nowrap">@SR["Level {0}", r.Seq]@if (r.LevelName != null) { <span class="text-muted fs-8"> · @r.LevelName</span> }</td>
+                        <td class="text-nowrap">@(r.Channel == DunningChannels.Sms ? SR["Text message"] : SR["Email"])</td>
+                        <td><bdi dir="ltr">@r.Recipient</bdi></td>
+                        <td class="text-end"><bdi dir="ltr">@r.OverdueTotal.ToString(Money.N)</bdi></td>
+                        <td class="text-end"><bdi dir="ltr">@r.OldestDays</bdi></td>
+                        <td class="text-nowrap">@(r.Mode == DunningModes.Auto ? SR["The daily run"].Value : r.SentBy is int who && people.TryGetValue(who, out var n) ? n : "—")</td>
+                        <td class="pe-4"><span class="badge @s.Css">@s.Text</span>@if (r.Error != null) { <div class="text-danger fs-8 mt-1" style="unicode-bidi:plaintext;">@(r.Error == DunningService.MsgNoSmsProvider ? SR[DunningService.MsgNoSmsProvider].Value : r.Error)</div> }</td>
+                    </tr>
+                }
+                </tbody>
+                </table></div>
+            @if (pages > 1)
+            {
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@SR["Page {0} of {1}", page, pages]</div>
+                    <ul class="pagination">
+                        @for (var p = 1; p <= pages; p++)
+                        {
+                            <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="@Url.Action("DunningLog", new { q, channel, status, page = p })">@(p)</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+            </div>
+        </div>
+    </div></div>
+</div>

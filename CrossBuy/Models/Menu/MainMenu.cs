@@ -297,6 +297,9 @@
 				new() { LabelAr = "مرتجعات البيع (إشعار دائن)", LabelEn = "Sales returns", Action = "SalesReturns", Controller = "Accounting" },
 				new() { LabelAr = "كشف حساب عميل", LabelEn = "Customer statement", Action = "CustomerStatement", Controller = "Accounting" },
 				new() { LabelAr = "أعمار ديون العملاء", LabelEn = "AR aging", Action = "ArAging", Controller = "Accounting" },
+				new() { LabelAr = "تذكير العملاء بالسداد", LabelEn = "Payment reminders", Action = "Dunning", Controller = "Accounting" },   // accounting Phase 1 item 14
+				new() { LabelAr = "سجل التذكيرات", LabelEn = "Reminder log", Action = "DunningLog", Controller = "Accounting" },
+				new() { LabelAr = "مراحل التذكير", LabelEn = "Reminder levels", Action = "DunningLevels", Controller = "Accounting" },
 					new() { LabelAr = "تحليلات العملاء", LabelEn = "Customer analytics", Action = "CustomerAnalytics", Controller = "Accounting" },
 				}},
 				new() { LabelAr = "إدارة العلاقات (CRM)", LabelEn = "CRM", Icon = "ki-outline ki-people", Items = new()

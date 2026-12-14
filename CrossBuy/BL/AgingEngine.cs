@@ -33,20 +33,22 @@ namespace CrossBuy.BL
 		public static DateTime DueDate(DateTime invoiceDate, int? paymentTermsDays)
 			=> invoiceDate.Date.AddDays(Math.Max(0, paymentTermsDays ?? 0));
 
-		public static List<AgingRow> Age(IEnumerable<(int Id, string Name)> parties, IEnumerable<Invoice> invoices, IEnumerable<Credit> credits, DateTime asOf)
+		/// What is still open on one invoice as of the day, after rules 1-3. The aging buckets these; payment reminders
+		/// (Phase 1 item 14) list them, so the two never disagree about what a customer owes.
+		public sealed record OpenItem(int InvoiceId, int PartyId, DateTime Date, DateTime Due, decimal Open);
+
+		public static List<OpenItem> OpenItems(IEnumerable<Invoice> invoices, IEnumerable<Credit> credits, DateTime asOf)
 		{
 			var day = asOf.Date;
-			var byParty = invoices.Where(i => i.Date.Date <= day).GroupBy(i => i.PartyId).ToDictionary(g => g.Key, g => g.ToList());
 			var creditsByParty = credits.Where(c => c.Date.Date <= day && c.Amount != 0).GroupBy(c => c.PartyId).ToDictionary(g => g.Key, g => g.ToList());
-
-			var rows = new List<AgingRow>();
-			foreach (var (id, name) in parties)
+			var result = new List<OpenItem>();
+			foreach (var g in invoices.Where(i => i.Date.Date <= day).GroupBy(i => i.PartyId))
 			{
-				if (!byParty.TryGetValue(id, out var invs)) continue;
+				var invs = g.ToList();
 				var open = invs.ToDictionary(i => i.Id, i => i.Amount);
 				decimal pool = 0;
 
-				foreach (var c in creditsByParty.GetValueOrDefault(id) ?? new())
+				foreach (var c in creditsByParty.GetValueOrDefault(g.Key) ?? new())
 				{
 					if (c.InvoiceId is int target && open.TryGetValue(target, out var left) && left > 0)
 					{
@@ -67,16 +69,29 @@ namespace CrossBuy.BL
 					pool -= used;
 				}
 
-				var row = new AgingRow { PartyId = id, Name = name };
 				foreach (var inv in invs)
+					if (open[inv.Id] > 0) result.Add(new OpenItem(inv.Id, inv.PartyId, inv.Date, inv.Due, open[inv.Id]));
+			}
+			return result;
+		}
+
+		public static List<AgingRow> Age(IEnumerable<(int Id, string Name)> parties, IEnumerable<Invoice> invoices, IEnumerable<Credit> credits, DateTime asOf)
+		{
+			var day = asOf.Date;
+			var byParty = OpenItems(invoices, credits, day).GroupBy(i => i.PartyId).ToDictionary(g => g.Key, g => g.ToList());
+
+			var rows = new List<AgingRow>();
+			foreach (var (id, name) in parties)
+			{
+				if (!byParty.TryGetValue(id, out var items)) continue;
+				var row = new AgingRow { PartyId = id, Name = name };
+				foreach (var it in items)
 				{
-					var amt = open[inv.Id];
-					if (amt <= 0) continue;
-					var late = (day - inv.Due.Date).Days;
-					if (late <= 30) row.Current += amt;
-					else if (late <= 60) row.D30 += amt;
-					else if (late <= 90) row.D60 += amt;
-					else row.D90 += amt;
+					var late = (day - it.Due.Date).Days;
+					if (late <= 30) row.Current += it.Open;
+					else if (late <= 60) row.D30 += it.Open;
+					else if (late <= 90) row.D60 += it.Open;
+					else row.D90 += it.Open;
 				}
 				if (row.Total > 0) rows.Add(row);
 			}

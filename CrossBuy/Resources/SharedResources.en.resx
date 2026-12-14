@@ -5918,5 +5918,431 @@
   <data name="Your sign-in could not be identified: sign in again" xml:space="preserve">
     <value>Your sign-in could not be identified: sign in again</value>
   </data>
+  <data name="Due today" xml:space="preserve">
+    <value>Due today</value>
+  </data>
+  <data name="Again in {0} days" xml:space="preserve">
+    <value>Again in {0} days</value>
+  </data>
+  <data name="Already sent at this level" xml:space="preserve">
+    <value>Already sent at this level</value>
+  </data>
+  <data name="On hold" xml:space="preserve">
+    <value>On hold</value>
+  </data>
+  <data name="No email or phone for this level" xml:space="preserve">
+    <value>No email or phone for this level</value>
+  </data>
+  <data name="Below the minimum amount" xml:space="preserve">
+    <value>Below the minimum amount</value>
+  </data>
+  <data name="Below the first level" xml:space="preserve">
+    <value>Below the first level</value>
+  </data>
+  <data name="Payment reminders" xml:space="preserve">
+    <value>Payment reminders</value>
+  </data>
+  <data name="Reminder log" xml:space="preserve">
+    <value>Reminder log</value>
+  </data>
+  <data name="Held customers" xml:space="preserve">
+    <value>Held customers</value>
+  </data>
+  <data name="Reminder levels" xml:space="preserve">
+    <value>Reminder levels</value>
+  </data>
+  <data name="Due a reminder today" xml:space="preserve">
+    <value>Due a reminder today</value>
+  </data>
+  <data name="Overdue in all" xml:space="preserve">
+    <value>Overdue in all</value>
+  </data>
+  <data name="Automatic sending" xml:space="preserve">
+    <value>Automatic sending</value>
+  </data>
+  <data name="On: the daily run sends what is due" xml:space="preserve">
+    <value>On: the daily run sends what is due</value>
+  </data>
+  <data name="Off: nothing is sent until a person sends it" xml:space="preserve">
+    <value>Off: nothing is sent until a person sends it</value>
+  </data>
+  <data name="Letter language" xml:space="preserve">
+    <value>Letter language</value>
+  </data>
+  <data name="Arabic" xml:space="preserve">
+    <value>Arabic</value>
+  </data>
+  <data name="English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Arabic and English" xml:space="preserve">
+    <value>Arabic and English</value>
+  </data>
+  <data name="Text messages" xml:space="preserve">
+    <value>Text messages</value>
+  </data>
+  <data name="An SMS provider is connected" xml:space="preserve">
+    <value>An SMS provider is connected</value>
+  </data>
+  <data name="No SMS provider is connected" xml:space="preserve">
+    <value>No SMS provider is connected</value>
+  </data>
+  <data name="Texts are sent with the emails" xml:space="preserve">
+    <value>Texts are sent with the emails</value>
+  </data>
+  <data name="Texts are kept in the log and sent once a provider is connected" xml:space="preserve">
+    <value>Texts are kept in the log and sent once a provider is connected</value>
+  </data>
+  <data name="Set up the reminder levels first" xml:space="preserve">
+    <value>Set up the reminder levels first</value>
+  </data>
+  <data name="A level says how many days overdue a customer is when they get it, and what it says." xml:space="preserve">
+    <value>A level says how many days overdue a customer is when they get it, and what it says.</value>
+  </data>
+  <data name="Search by customer or email" xml:space="preserve">
+    <value>Search by customer or email</value>
+  </data>
+  <data name="Every customer overdue" xml:space="preserve">
+    <value>Every customer overdue</value>
+  </data>
+  <data name="{0} customers overdue" xml:space="preserve">
+    <value>{0} customers overdue</value>
+  </data>
+  <data name="Send the ticked reminders? Each email goes to the company outbox and leaves with the next delivery run." xml:space="preserve">
+    <value>Send the ticked reminders? Each email goes to the company outbox and leaves with the next delivery run.</value>
+  </data>
+  <data name="Tick every customer due today" xml:space="preserve">
+    <value>Tick every customer due today</value>
+  </data>
+  <data name="Oldest, days late" xml:space="preserve">
+    <value>Oldest, days late</value>
+  </data>
+  <data name="Level" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="Last reminder" xml:space="preserve">
+    <value>Last reminder</value>
+  </data>
+  <data name="Channels" xml:space="preserve">
+    <value>Channels</value>
+  </data>
+  <data name="No customer matches" xml:space="preserve">
+    <value>No customer matches</value>
+  </data>
+  <data name="{0} invoices overdue" xml:space="preserve">
+    <value>{0} invoices overdue</value>
+  </data>
+  <data name="Level {0}" xml:space="preserve">
+    <value>Level {0}</value>
+  </data>
+  <data name="Text message" xml:space="preserve">
+    <value>Text message</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>Preview</value>
+  </data>
+  <data name="Send the ticked reminders" xml:space="preserve">
+    <value>Send the ticked reminders</value>
+  </data>
+  <data name="The reminder as it would be sent" xml:space="preserve">
+    <value>The reminder as it would be sent</value>
+  </data>
+  <data name="Sent" xml:space="preserve">
+    <value>Sent</value>
+  </data>
+  <data name="Waiting to be sent" xml:space="preserve">
+    <value>Waiting to be sent</value>
+  </data>
+  <data name="Print the log" xml:space="preserve">
+    <value>Print the log</value>
+  </data>
+  <data name="Send the text messages waiting in the log now?" xml:space="preserve">
+    <value>Send the text messages waiting in the log now?</value>
+  </data>
+  <data name="Send waiting texts" xml:space="preserve">
+    <value>Send waiting texts</value>
+  </data>
+  <data name="Search by customer, email or phone" xml:space="preserve">
+    <value>Search by customer, email or phone</value>
+  </data>
+  <data name="Every channel" xml:space="preserve">
+    <value>Every channel</value>
+  </data>
+  <data name="Every status" xml:space="preserve">
+    <value>Every status</value>
+  </data>
+  <data name="{0} reminders" xml:space="preserve">
+    <value>{0} reminders</value>
+  </data>
+  <data name="Written" xml:space="preserve">
+    <value>Written</value>
+  </data>
+  <data name="Channel" xml:space="preserve">
+    <value>Channel</value>
+  </data>
+  <data name="Sent by" xml:space="preserve">
+    <value>Sent by</value>
+  </data>
+  <data name="No reminder matches" xml:space="preserve">
+    <value>No reminder matches</value>
+  </data>
+  <data name="The daily run" xml:space="preserve">
+    <value>The daily run</value>
+  </data>
+  <data name="New level" xml:space="preserve">
+    <value>New level</value>
+  </data>
+  <data name="Reminder settings" xml:space="preserve">
+    <value>Reminder settings</value>
+  </data>
+  <data name="Save the reminder settings? With automatic sending on, the daily run sends every reminder that is due without anyone ticking it." xml:space="preserve">
+    <value>Save the reminder settings? With automatic sending on, the daily run sends every reminder that is due without anyone ticking it.</value>
+  </data>
+  <data name="Send reminders automatically every day" xml:space="preserve">
+    <value>Send reminders automatically every day</value>
+  </data>
+  <data name="Off by default: reminders go out only when a person sends them from the reminders screen." xml:space="preserve">
+    <value>Off by default: reminders go out only when a person sends them from the reminders screen.</value>
+  </data>
+  <data name="Do not chase a customer owing less than" xml:space="preserve">
+    <value>Do not chase a customer owing less than</value>
+  </data>
+  <data name="The levels" xml:space="preserve">
+    <value>The levels</value>
+  </data>
+  <data name="A customer gets the highest level their oldest overdue invoice has reached." xml:space="preserve">
+    <value>A customer gets the highest level their oldest overdue invoice has reached.</value>
+  </data>
+  <data name="No reminder level yet" xml:space="preserve">
+    <value>No reminder level yet</value>
+  </data>
+  <data name="Start from three suggested levels (a friendly reminder, a second reminder at 30 days, a final notice at 60) and edit their texts." xml:space="preserve">
+    <value>Start from three suggested levels (a friendly reminder, a second reminder at 30 days, a final notice at 60) and edit their texts.</value>
+  </data>
+  <data name="Create the three suggested reminder levels? You can edit or stop each one." xml:space="preserve">
+    <value>Create the three suggested reminder levels? You can edit or stop each one.</value>
+  </data>
+  <data name="Create the suggested levels" xml:space="preserve">
+    <value>Create the suggested levels</value>
+  </data>
+  <data name="Order" xml:space="preserve">
+    <value>Order</value>
+  </data>
+  <data name="From days overdue" xml:space="preserve">
+    <value>From days overdue</value>
+  </data>
+  <data name="Repeat" xml:space="preserve">
+    <value>Repeat</value>
+  </data>
+  <data name="Once" xml:space="preserve">
+    <value>Once</value>
+  </data>
+  <data name="Every {0} days" xml:space="preserve">
+    <value>Every {0} days</value>
+  </data>
+  <data name="(waits for a provider)" xml:space="preserve">
+    <value>(waits for a provider)</value>
+  </data>
+  <data name="Stop this level? No customer gets it from now on; the reminders already written stay in the log." xml:space="preserve">
+    <value>Stop this level? No customer gets it from now on; the reminders already written stay in the log.</value>
+  </data>
+  <data name="Make this level active again?" xml:space="preserve">
+    <value>Make this level active again?</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>Stop</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>Resume</value>
+  </data>
+  <data name="Save this reminder level? Customers who reach it get these texts from the next reminder on." xml:space="preserve">
+    <value>Save this reminder level? Customers who reach it get these texts from the next reminder on.</value>
+  </data>
+  <data name="Reminder level" xml:space="preserve">
+    <value>Reminder level</value>
+  </data>
+  <data name="Repeat every (days)" xml:space="preserve">
+    <value>Repeat every (days)</value>
+  </data>
+  <data name="0 sends it once" xml:space="preserve">
+    <value>0 sends it once</value>
+  </data>
+  <data name="Placeholders filled for each customer:" xml:space="preserve">
+    <value>Placeholders filled for each customer:</value>
+  </data>
+  <data name="Email subject (Arabic)" xml:space="preserve">
+    <value>Email subject (Arabic)</value>
+  </data>
+  <data name="Email subject (English)" xml:space="preserve">
+    <value>Email subject (English)</value>
+  </data>
+  <data name="Email text (Arabic)" xml:space="preserve">
+    <value>Email text (Arabic)</value>
+  </data>
+  <data name="Email text (English)" xml:space="preserve">
+    <value>Email text (English)</value>
+  </data>
+  <data name="Text message (Arabic)" xml:space="preserve">
+    <value>Text message (Arabic)</value>
+  </data>
+  <data name="Text message (English)" xml:space="preserve">
+    <value>Text message (English)</value>
+  </data>
+  <data name="Hold a customer" xml:space="preserve">
+    <value>Hold a customer</value>
+  </data>
+  <data name="Search by customer or reason" xml:space="preserve">
+    <value>Search by customer or reason</value>
+  </data>
+  <data name="No reminder reaches a held customer, sent by hand or automatically, until the hold ends." xml:space="preserve">
+    <value>No reminder reaches a held customer, sent by hand or automatically, until the hold ends.</value>
+  </data>
+  <data name="No customer is held" xml:space="preserve">
+    <value>No customer is held</value>
+  </data>
+  <data name="No hold matches the search" xml:space="preserve">
+    <value>No hold matches the search</value>
+  </data>
+  <data name="Until" xml:space="preserve">
+    <value>Until</value>
+  </data>
+  <data name="Held by" xml:space="preserve">
+    <value>Held by</value>
+  </data>
+  <data name="Until lifted" xml:space="preserve">
+    <value>Until lifted</value>
+  </data>
+  <data name="Held" xml:space="preserve">
+    <value>Held</value>
+  </data>
+  <data name="Ended" xml:space="preserve">
+    <value>Ended</value>
+  </data>
+  <data name="Lift the hold on {0}? Reminders resume from the next run." xml:space="preserve">
+    <value>Lift the hold on {0}? Reminders resume from the next run.</value>
+  </data>
+  <data name="Lift the hold" xml:space="preserve">
+    <value>Lift the hold</value>
+  </data>
+  <data name="Hold reminders to this customer? No reminder reaches them until the hold ends." xml:space="preserve">
+    <value>Hold reminders to this customer? No reminder reaches them until the hold ends.</value>
+  </data>
+  <data name="Choose a customer" xml:space="preserve">
+    <value>Choose a customer</value>
+  </data>
+  <data name="Holding a customer already held replaces the earlier hold." xml:space="preserve">
+    <value>Holding a customer already held replaces the earlier hold.</value>
+  </data>
+  <data name="A dispute, an agreed instalment plan, a legal case" xml:space="preserve">
+    <value>A dispute, an agreed instalment plan, a legal case</value>
+  </data>
+  <data name="Leave it empty to hold until someone lifts it." xml:space="preserve">
+    <value>Leave it empty to hold until someone lifts it.</value>
+  </data>
+  <data name="Reminders written to {0} customers: {1} emails to the outbox, {2} text messages sent, {3} failed, {4} skipped" xml:space="preserve">
+    <value>Reminders written to {0} customers: {1} emails to the outbox, {2} text messages sent, {3} failed, {4} skipped</value>
+  </data>
+  <data name="{0} waiting text messages were sent" xml:space="preserve">
+    <value>{0} waiting text messages were sent</value>
+  </data>
+  <data name="The reminder level was saved" xml:space="preserve">
+    <value>The reminder level was saved</value>
+  </data>
+  <data name="The reminder level is active again" xml:space="preserve">
+    <value>The reminder level is active again</value>
+  </data>
+  <data name="The reminder level was stopped: no customer gets it from now on" xml:space="preserve">
+    <value>The reminder level was stopped: no customer gets it from now on</value>
+  </data>
+  <data name="The three suggested reminder levels were created: review their texts before sending" xml:space="preserve">
+    <value>The three suggested reminder levels were created: review their texts before sending</value>
+  </data>
+  <data name="The reminder settings were saved" xml:space="preserve">
+    <value>The reminder settings were saved</value>
+  </data>
+  <data name="Reminders to this customer are held" xml:space="preserve">
+    <value>Reminders to this customer are held</value>
+  </data>
+  <data name="The hold was lifted: reminders resume from the next run" xml:space="preserve">
+    <value>The hold was lifted: reminders resume from the next run</value>
+  </data>
+  <data name="Tick at least one customer to remind" xml:space="preserve">
+    <value>Tick at least one customer to remind</value>
+  </data>
+  <data name="None of the ticked customers is due a reminder now: the list was refreshed" xml:space="preserve">
+    <value>None of the ticked customers is due a reminder now: the list was refreshed</value>
+  </data>
+  <data name="The order must be a whole number from 1 to {0}" xml:space="preserve">
+    <value>The order must be a whole number from 1 to {0}</value>
+  </data>
+  <data name="Another level already has this order" xml:space="preserve">
+    <value>Another level already has this order</value>
+  </data>
+  <data name="Enter the level's name" xml:space="preserve">
+    <value>Enter the level's name</value>
+  </data>
+  <data name="Enter the days overdue: a whole number from 1 to 3650" xml:space="preserve">
+    <value>Enter the days overdue: a whole number from 1 to 3650</value>
+  </data>
+  <data name="Another active level starts at the same number of days" xml:space="preserve">
+    <value>Another active level starts at the same number of days</value>
+  </data>
+  <data name="Enter the repeat days: 0 to send once, up to 365" xml:space="preserve">
+    <value>Enter the repeat days: 0 to send once, up to 365</value>
+  </data>
+  <data name="Choose email, text message or both" xml:space="preserve">
+    <value>Choose email, text message or both</value>
+  </data>
+  <data name="Enter the email's subject in Arabic" xml:space="preserve">
+    <value>Enter the email's subject in Arabic</value>
+  </data>
+  <data name="Enter the email's text in Arabic" xml:space="preserve">
+    <value>Enter the email's text in Arabic</value>
+  </data>
+  <data name="Enter the text message in Arabic" xml:space="preserve">
+    <value>Enter the text message in Arabic</value>
+  </data>
+  <data name="A text message is at most {0} characters" xml:space="preserve">
+    <value>A text message is at most {0} characters</value>
+  </data>
+  <data name="Unknown placeholder {0}: use {1}" xml:space="preserve">
+    <value>Unknown placeholder {0}: use {1}</value>
+  </data>
+  <data name="The reminder level was not found" xml:space="preserve">
+    <value>The reminder level was not found</value>
+  </data>
+  <data name="Reminder levels are already set up" xml:space="preserve">
+    <value>Reminder levels are already set up</value>
+  </data>
+  <data name="Choose the letter's language" xml:space="preserve">
+    <value>Choose the letter's language</value>
+  </data>
+  <data name="The minimum amount cannot be negative" xml:space="preserve">
+    <value>The minimum amount cannot be negative</value>
+  </data>
+  <data name="Choose the customer" xml:space="preserve">
+    <value>Choose the customer</value>
+  </data>
+  <data name="Write why reminders are held" xml:space="preserve">
+    <value>Write why reminders are held</value>
+  </data>
+  <data name="The hold cannot end before today" xml:space="preserve">
+    <value>The hold cannot end before today</value>
+  </data>
+  <data name="The hold was not found" xml:space="preserve">
+    <value>The hold was not found</value>
+  </data>
+  <data name="The provider refused it without giving a reason" xml:space="preserve">
+    <value>The provider refused it without giving a reason</value>
+  </data>
+  <data name="No SMS provider is connected: the text waits until one is" xml:space="preserve">
+    <value>No SMS provider is connected: the text waits until one is</value>
+  </data>
+  <data name="This customer has nothing overdue" xml:space="preserve">
+    <value>This customer has nothing overdue</value>
+  </data>
+  <data name="Overdue" xml:space="preserve">
+    <value>Overdue</value>
+  </data>
 </root>
 

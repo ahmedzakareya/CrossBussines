@@ -8956,4 +8956,427 @@
   <data name="Your sign-in could not be identified: sign in again" xml:space="preserve">
     <value>تعذّر التعرّف على حساب الدخول: سجّل الدخول من جديد</value>
   </data>
+  <data name="Due today" xml:space="preserve">
+    <value>مستحق اليوم</value>
+  </data>
+  <data name="Again in {0} days" xml:space="preserve">
+    <value>مجددًا بعد {0} يومًا</value>
+  </data>
+  <data name="Already sent at this level" xml:space="preserve">
+    <value>أُرسل في هذه المرحلة</value>
+  </data>
+  <data name="On hold" xml:space="preserve">
+    <value>موقوف</value>
+  </data>
+  <data name="No email or phone for this level" xml:space="preserve">
+    <value>لا بريد ولا هاتف لهذه المرحلة</value>
+  </data>
+  <data name="Below the minimum amount" xml:space="preserve">
+    <value>أقل من الحد الأدنى</value>
+  </data>
+  <data name="Below the first level" xml:space="preserve">
+    <value>لم يبلغ المرحلة الأولى</value>
+  </data>
+  <data name="Payment reminders" xml:space="preserve">
+    <value>تذكير العملاء بالسداد</value>
+  </data>
+  <data name="Reminder log" xml:space="preserve">
+    <value>سجل التذكيرات</value>
+  </data>
+  <data name="Held customers" xml:space="preserve">
+    <value>العملاء الموقوف تذكيرهم</value>
+  </data>
+  <data name="Reminder levels" xml:space="preserve">
+    <value>مراحل التذكير</value>
+  </data>
+  <data name="Due a reminder today" xml:space="preserve">
+    <value>مستحقون للتذكير اليوم</value>
+  </data>
+  <data name="Overdue in all" xml:space="preserve">
+    <value>إجمالي المتأخر</value>
+  </data>
+  <data name="Automatic sending" xml:space="preserve">
+    <value>الإرسال التلقائي</value>
+  </data>
+  <data name="On: the daily run sends what is due" xml:space="preserve">
+    <value>مفعّل: التشغيل اليومي يرسل المستحق</value>
+  </data>
+  <data name="Off: nothing is sent until a person sends it" xml:space="preserve">
+    <value>متوقف: لا يُرسل شيء حتى يرسله شخص</value>
+  </data>
+  <data name="Letter language" xml:space="preserve">
+    <value>لغة الرسالة</value>
+  </data>
+  <data name="Arabic" xml:space="preserve">
+    <value>العربية</value>
+  </data>
+  <data name="English" xml:space="preserve">
+    <value>الإنجليزية</value>
+  </data>
+  <data name="Arabic and English" xml:space="preserve">
+    <value>العربية والإنجليزية</value>
+  </data>
+  <data name="Text messages" xml:space="preserve">
+    <value>الرسائل النصية</value>
+  </data>
+  <data name="An SMS provider is connected" xml:space="preserve">
+    <value>مزود الرسائل النصية متصل</value>
+  </data>
+  <data name="No SMS provider is connected" xml:space="preserve">
+    <value>لا يوجد مزود رسائل نصية متصل</value>
+  </data>
+  <data name="Texts are sent with the emails" xml:space="preserve">
+    <value>تُرسل الرسائل النصية مع رسائل البريد</value>
+  </data>
+  <data name="Texts are kept in the log and sent once a provider is connected" xml:space="preserve">
+    <value>تُحفظ الرسائل النصية في السجل وتُرسل عند اتصال مزود</value>
+  </data>
+  <data name="Set up the reminder levels first" xml:space="preserve">
+    <value>أعدّ مراحل التذكير أولًا</value>
+  </data>
+  <data name="A level says how many days overdue a customer is when they get it, and what it says." xml:space="preserve">
+    <value>تحدد المرحلة عدد أيام التأخر التي يصل عندها التذكير إلى العميل، ونص التذكير.</value>
+  </data>
+  <data name="Search by customer or email" xml:space="preserve">
+    <value>البحث باسم العميل أو البريد</value>
+  </data>
+  <data name="Every customer overdue" xml:space="preserve">
+    <value>كل العملاء المتأخرين</value>
+  </data>
+  <data name="{0} customers overdue" xml:space="preserve">
+    <value>{0} عميل متأخر</value>
+  </data>
+  <data name="Send the ticked reminders? Each email goes to the company outbox and leaves with the next delivery run." xml:space="preserve">
+    <value>إرسال التذكيرات المحددة؟ يذهب كل بريد إلى صندوق الصادر للشركة ويُرسل في دورة الإرسال التالية.</value>
+  </data>
+  <data name="Tick every customer due today" xml:space="preserve">
+    <value>تحديد كل العملاء المستحقين اليوم</value>
+  </data>
+  <data name="Oldest, days late" xml:space="preserve">
+    <value>أقدم تأخر بالأيام</value>
+  </data>
+  <data name="Level" xml:space="preserve">
+    <value>المرحلة</value>
+  </data>
+  <data name="Last reminder" xml:space="preserve">
+    <value>آخر تذكير</value>
+  </data>
+  <data name="Channels" xml:space="preserve">
+    <value>القنوات</value>
+  </data>
+  <data name="No customer matches" xml:space="preserve">
+    <value>لا يوجد عميل مطابق</value>
+  </data>
+  <data name="{0} invoices overdue" xml:space="preserve">
+    <value>{0} فاتورة متأخرة</value>
+  </data>
+  <data name="Level {0}" xml:space="preserve">
+    <value>المرحلة {0}</value>
+  </data>
+  <data name="Text message" xml:space="preserve">
+    <value>رسالة نصية</value>
+  </data>
+  <data name="Preview" xml:space="preserve">
+    <value>معاينة</value>
+  </data>
+  <data name="Send the ticked reminders" xml:space="preserve">
+    <value>إرسال التذكيرات المحددة</value>
+  </data>
+  <data name="The reminder as it would be sent" xml:space="preserve">
+    <value>التذكير كما سيُرسل</value>
+  </data>
+  <data name="Sent" xml:space="preserve">
+    <value>أُرسل</value>
+  </data>
+  <data name="Waiting to be sent" xml:space="preserve">
+    <value>بانتظار الإرسال</value>
+  </data>
+  <data name="Print the log" xml:space="preserve">
+    <value>طباعة السجل</value>
+  </data>
+  <data name="Send the text messages waiting in the log now?" xml:space="preserve">
+    <value>إرسال الرسائل النصية المنتظرة في السجل الآن؟</value>
+  </data>
+  <data name="Send waiting texts" xml:space="preserve">
+    <value>إرسال الرسائل المنتظرة</value>
+  </data>
+  <data name="Search by customer, email or phone" xml:space="preserve">
+    <value>البحث باسم العميل أو البريد أو الهاتف</value>
+  </data>
+  <data name="Every channel" xml:space="preserve">
+    <value>كل القنوات</value>
+  </data>
+  <data name="Every status" xml:space="preserve">
+    <value>كل الحالات</value>
+  </data>
+  <data name="{0} reminders" xml:space="preserve">
+    <value>{0} تذكير</value>
+  </data>
+  <data name="Written" xml:space="preserve">
+    <value>تاريخ الكتابة</value>
+  </data>
+  <data name="Channel" xml:space="preserve">
+    <value>القناة</value>
+  </data>
+  <data name="Sent by" xml:space="preserve">
+    <value>أرسله</value>
+  </data>
+  <data name="No reminder matches" xml:space="preserve">
+    <value>لا يوجد تذكير مطابق</value>
+  </data>
+  <data name="The daily run" xml:space="preserve">
+    <value>التشغيل اليومي</value>
+  </data>
+  <data name="New level" xml:space="preserve">
+    <value>مرحلة جديدة</value>
+  </data>
+  <data name="Reminder settings" xml:space="preserve">
+    <value>إعدادات التذكير</value>
+  </data>
+  <data name="Save the reminder settings? With automatic sending on, the daily run sends every reminder that is due without anyone ticking it." xml:space="preserve">
+    <value>حفظ إعدادات التذكير؟ إذا فُعّل الإرسال التلقائي فإن التشغيل اليومي يرسل كل تذكير مستحق دون أن يحدده أحد.</value>
+  </data>
+  <data name="Send reminders automatically every day" xml:space="preserve">
+    <value>إرسال التذكيرات تلقائيًا كل يوم</value>
+  </data>
+  <data name="Off by default: reminders go out only when a person sends them from the reminders screen." xml:space="preserve">
+    <value>متوقف افتراضيًا: لا تُرسل التذكيرات إلا حين يرسلها شخص من شاشة التذكيرات.</value>
+  </data>
+  <data name="Do not chase a customer owing less than" xml:space="preserve">
+    <value>لا يُذكَّر عميل يقل المستحق عليه عن</value>
+  </data>
+  <data name="The levels" xml:space="preserve">
+    <value>المراحل</value>
+  </data>
+  <data name="A customer gets the highest level their oldest overdue invoice has reached." xml:space="preserve">
+    <value>يتلقى العميل أعلى مرحلة بلغتها أقدم فاتورة متأخرة لديه.</value>
+  </data>
+  <data name="No reminder level yet" xml:space="preserve">
+    <value>لا توجد مراحل تذكير بعد</value>
+  </data>
+  <data name="Start from three suggested levels (a friendly reminder, a second reminder at 30 days, a final notice at 60) and edit their texts." xml:space="preserve">
+    <value>ابدأ بثلاث مراحل مقترحة (تذكير ودي، وتذكير ثان عند 30 يومًا، وإشعار أخير عند 60 يومًا) ثم عدّل نصوصها.</value>
+  </data>
+  <data name="Create the three suggested reminder levels? You can edit or stop each one." xml:space="preserve">
+    <value>إنشاء مراحل التذكير الثلاث المقترحة؟ يمكنك تعديل كل مرحلة أو إيقافها.</value>
+  </data>
+  <data name="Create the suggested levels" xml:space="preserve">
+    <value>إنشاء المراحل المقترحة</value>
+  </data>
+  <data name="Order" xml:space="preserve">
+    <value>الترتيب</value>
+  </data>
+  <data name="From days overdue" xml:space="preserve">
+    <value>من أيام التأخر</value>
+  </data>
+  <data name="Repeat" xml:space="preserve">
+    <value>التكرار</value>
+  </data>
+  <data name="Once" xml:space="preserve">
+    <value>مرة واحدة</value>
+  </data>
+  <data name="Every {0} days" xml:space="preserve">
+    <value>كل {0} يومًا</value>
+  </data>
+  <data name="(waits for a provider)" xml:space="preserve">
+    <value>(بانتظار مزود)</value>
+  </data>
+  <data name="Stop this level? No customer gets it from now on; the reminders already written stay in the log." xml:space="preserve">
+    <value>إيقاف هذه المرحلة؟ لن يتلقاها أي عميل من الآن، وتبقى التذكيرات المكتوبة في السجل.</value>
+  </data>
+  <data name="Make this level active again?" xml:space="preserve">
+    <value>إعادة تفعيل هذه المرحلة؟</value>
+  </data>
+  <data name="Stop" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+  <data name="Resume" xml:space="preserve">
+    <value>استئناف</value>
+  </data>
+  <data name="Save this reminder level? Customers who reach it get these texts from the next reminder on." xml:space="preserve">
+    <value>حفظ مرحلة التذكير هذه؟ يتلقى العملاء الذين يبلغونها هذه النصوص بدءًا من التذكير التالي.</value>
+  </data>
+  <data name="Reminder level" xml:space="preserve">
+    <value>مرحلة التذكير</value>
+  </data>
+  <data name="Repeat every (days)" xml:space="preserve">
+    <value>التكرار كل (يومًا)</value>
+  </data>
+  <data name="0 sends it once" xml:space="preserve">
+    <value>0 يعني الإرسال مرة واحدة</value>
+  </data>
+  <data name="Placeholders filled for each customer:" xml:space="preserve">
+    <value>المتغيرات التي تُملأ لكل عميل:</value>
+  </data>
+  <data name="Email subject (Arabic)" xml:space="preserve">
+    <value>عنوان البريد (بالعربية)</value>
+  </data>
+  <data name="Email subject (English)" xml:space="preserve">
+    <value>عنوان البريد (بالإنجليزية)</value>
+  </data>
+  <data name="Email text (Arabic)" xml:space="preserve">
+    <value>نص البريد (بالعربية)</value>
+  </data>
+  <data name="Email text (English)" xml:space="preserve">
+    <value>نص البريد (بالإنجليزية)</value>
+  </data>
+  <data name="Text message (Arabic)" xml:space="preserve">
+    <value>الرسالة النصية (بالعربية)</value>
+  </data>
+  <data name="Text message (English)" xml:space="preserve">
+    <value>الرسالة النصية (بالإنجليزية)</value>
+  </data>
+  <data name="Hold a customer" xml:space="preserve">
+    <value>إيقاف التذكير لعميل</value>
+  </data>
+  <data name="Search by customer or reason" xml:space="preserve">
+    <value>البحث باسم العميل أو السبب</value>
+  </data>
+  <data name="No reminder reaches a held customer, sent by hand or automatically, until the hold ends." xml:space="preserve">
+    <value>لا يصل أي تذكير إلى العميل الموقوف، يدويًا أو تلقائيًا، حتى ينتهي الإيقاف.</value>
+  </data>
+  <data name="No customer is held" xml:space="preserve">
+    <value>لا يوجد عميل موقوف</value>
+  </data>
+  <data name="No hold matches the search" xml:space="preserve">
+    <value>لا يوجد إيقاف يطابق البحث</value>
+  </data>
+  <data name="Until" xml:space="preserve">
+    <value>حتى</value>
+  </data>
+  <data name="Held by" xml:space="preserve">
+    <value>أوقفه</value>
+  </data>
+  <data name="Until lifted" xml:space="preserve">
+    <value>حتى يُرفع</value>
+  </data>
+  <data name="Held" xml:space="preserve">
+    <value>موقوف</value>
+  </data>
+  <data name="Ended" xml:space="preserve">
+    <value>انتهى</value>
+  </data>
+  <data name="Lift the hold on {0}? Reminders resume from the next run." xml:space="preserve">
+    <value>رفع الإيقاف عن {0}؟ تُستأنف التذكيرات من التشغيل التالي.</value>
+  </data>
+  <data name="Lift the hold" xml:space="preserve">
+    <value>رفع الإيقاف</value>
+  </data>
+  <data name="Hold reminders to this customer? No reminder reaches them until the hold ends." xml:space="preserve">
+    <value>إيقاف التذكيرات لهذا العميل؟ لن يصله أي تذكير حتى ينتهي الإيقاف.</value>
+  </data>
+  <data name="Choose a customer" xml:space="preserve">
+    <value>اختر عميلًا</value>
+  </data>
+  <data name="Holding a customer already held replaces the earlier hold." xml:space="preserve">
+    <value>إيقاف عميل موقوف من قبل يحل محل الإيقاف السابق.</value>
+  </data>
+  <data name="A dispute, an agreed instalment plan, a legal case" xml:space="preserve">
+    <value>نزاع، أو خطة أقساط متفق عليها، أو قضية قانونية</value>
+  </data>
+  <data name="Leave it empty to hold until someone lifts it." xml:space="preserve">
+    <value>اتركه فارغًا ليبقى الإيقاف حتى يرفعه أحد.</value>
+  </data>
+  <data name="Reminders written to {0} customers: {1} emails to the outbox, {2} text messages sent, {3} failed, {4} skipped" xml:space="preserve">
+    <value>كُتبت تذكيرات إلى {0} عميل: {1} بريد إلى صندوق الصادر، و{2} رسالة نصية أُرسلت، و{3} تعذر إرسالها، و{4} تُخطيت</value>
+  </data>
+  <data name="{0} waiting text messages were sent" xml:space="preserve">
+    <value>أُرسلت {0} رسالة نصية كانت بالانتظار</value>
+  </data>
+  <data name="The reminder level was saved" xml:space="preserve">
+    <value>حُفظت مرحلة التذكير</value>
+  </data>
+  <data name="The reminder level is active again" xml:space="preserve">
+    <value>أُعيد تفعيل مرحلة التذكير</value>
+  </data>
+  <data name="The reminder level was stopped: no customer gets it from now on" xml:space="preserve">
+    <value>أُوقفت مرحلة التذكير: لن يتلقاها أي عميل من الآن</value>
+  </data>
+  <data name="The three suggested reminder levels were created: review their texts before sending" xml:space="preserve">
+    <value>أُنشئت مراحل التذكير الثلاث المقترحة: راجع نصوصها قبل الإرسال</value>
+  </data>
+  <data name="The reminder settings were saved" xml:space="preserve">
+    <value>حُفظت إعدادات التذكير</value>
+  </data>
+  <data name="Reminders to this customer are held" xml:space="preserve">
+    <value>أُوقفت التذكيرات لهذا العميل</value>
+  </data>
+  <data name="The hold was lifted: reminders resume from the next run" xml:space="preserve">
+    <value>رُفع الإيقاف: تُستأنف التذكيرات من التشغيل التالي</value>
+  </data>
+  <data name="Tick at least one customer to remind" xml:space="preserve">
+    <value>حدد عميلًا واحدًا على الأقل لتذكيره</value>
+  </data>
+  <data name="None of the ticked customers is due a reminder now: the list was refreshed" xml:space="preserve">
+    <value>لا أحد من العملاء المحددين مستحق للتذكير الآن: حُدّثت القائمة</value>
+  </data>
+  <data name="The order must be a whole number from 1 to {0}" xml:space="preserve">
+    <value>يجب أن يكون الترتيب عددًا صحيحًا من 1 إلى {0}</value>
+  </data>
+  <data name="Another level already has this order" xml:space="preserve">
+    <value>هذا الترتيب مستخدم في مرحلة أخرى</value>
+  </data>
+  <data name="Enter the level's name" xml:space="preserve">
+    <value>أدخل اسم المرحلة</value>
+  </data>
+  <data name="Enter the days overdue: a whole number from 1 to 3650" xml:space="preserve">
+    <value>أدخل أيام التأخر: عددًا صحيحًا من 1 إلى 3650</value>
+  </data>
+  <data name="Another active level starts at the same number of days" xml:space="preserve">
+    <value>توجد مرحلة نشطة أخرى تبدأ عند عدد الأيام نفسه</value>
+  </data>
+  <data name="Enter the repeat days: 0 to send once, up to 365" xml:space="preserve">
+    <value>أدخل أيام التكرار: 0 للإرسال مرة واحدة، وحتى 365</value>
+  </data>
+  <data name="Choose email, text message or both" xml:space="preserve">
+    <value>اختر البريد أو الرسالة النصية أو كليهما</value>
+  </data>
+  <data name="Enter the email's subject in Arabic" xml:space="preserve">
+    <value>أدخل عنوان البريد بالعربية</value>
+  </data>
+  <data name="Enter the email's text in Arabic" xml:space="preserve">
+    <value>أدخل نص البريد بالعربية</value>
+  </data>
+  <data name="Enter the text message in Arabic" xml:space="preserve">
+    <value>أدخل الرسالة النصية بالعربية</value>
+  </data>
+  <data name="A text message is at most {0} characters" xml:space="preserve">
+    <value>لا تتجاوز الرسالة النصية {0} حرفًا</value>
+  </data>
+  <data name="Unknown placeholder {0}: use {1}" xml:space="preserve">
+    <value>متغير غير معروف {0}: استخدم {1}</value>
+  </data>
+  <data name="The reminder level was not found" xml:space="preserve">
+    <value>لم يُعثر على مرحلة التذكير</value>
+  </data>
+  <data name="Reminder levels are already set up" xml:space="preserve">
+    <value>مراحل التذكير معدّة من قبل</value>
+  </data>
+  <data name="Choose the letter's language" xml:space="preserve">
+    <value>اختر لغة الرسالة</value>
+  </data>
+  <data name="The minimum amount cannot be negative" xml:space="preserve">
+    <value>لا يجوز أن يكون الحد الأدنى سالبًا</value>
+  </data>
+  <data name="Choose the customer" xml:space="preserve">
+    <value>اختر العميل</value>
+  </data>
+  <data name="Write why reminders are held" xml:space="preserve">
+    <value>اكتب سبب إيقاف التذكيرات</value>
+  </data>
+  <data name="The hold cannot end before today" xml:space="preserve">
+    <value>لا يجوز أن ينتهي الإيقاف قبل اليوم</value>
+  </data>
+  <data name="The hold was not found" xml:space="preserve">
+    <value>لم يُعثر على الإيقاف</value>
+  </data>
+  <data name="The provider refused it without giving a reason" xml:space="preserve">
+    <value>رفضها المزود دون ذكر سبب</value>
+  </data>
+  <data name="No SMS provider is connected: the text waits until one is" xml:space="preserve">
+    <value>لا يوجد مزود رسائل نصية متصل: تنتظر الرسالة حتى يتصل مزود</value>
+  </data>
+  <data name="This customer has nothing overdue" xml:space="preserve">
+    <value>لا شيء متأخر على هذا العميل</value>
+  </data>
 </root>

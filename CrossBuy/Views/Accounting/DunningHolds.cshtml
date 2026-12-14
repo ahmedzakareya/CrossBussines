@@ -1,0 +1,142 @@
+@using CrossBuy.BL
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model List<DunningHoldRow>
+@* Customers no payment reminder may reach (Phase 1 item 14): a dispute, an agreed instalment plan, a legal case. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    int total = ViewBag.Total, page = ViewBag.Page, size = ViewBag.PageSize;
+    var q = ViewBag.Q as string; bool canPost = ViewBag.CanPost;
+    var people = (Dictionary<int, string>)ViewBag.People;
+    var customers = (List<(int ID, string Name)>)ViewBag.Customers;
+    var today = (DateTime)ViewBag.Today;
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+    var err = (TempData["DnErr"] as string)?.Split('|', 3);
+    string? E(string field) => err != null && err.Length == 3 && err[0] == "hold" && string.Equals(err[1], field, StringComparison.OrdinalIgnoreCase) ? err[2] : null;
+    var eHoldForm = err != null && err.Length == 3 && err[0] == "hold" && err[1] == "" ? err[2] : null;
+    var eLift = err != null && err.Length == 3 && err[0] == "lift" ? err[2] : null;
+    bool reopen = err != null && err.Length == 3 && err[0] == "hold";
+    var typed = reopen ? TempData["DnForm"] as string : null;
+    System.Text.Json.JsonElement? tf = typed == null ? null : System.Text.Json.JsonDocument.Parse(typed).RootElement;
+    string? T(string k) => tf != null && tf.Value.TryGetProperty(k, out var v) ? (v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : v.ValueKind == System.Text.Json.JsonValueKind.Number ? v.ToString() : null) : null;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Held customers"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Dunning")" class="text-muted">@SR["Payment reminders"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["Held customers"]</li>
+            </ul>
+        </div>
+        @if (canPost)
+        {
+            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#mHold"><i class="ki-outline ki-shield-tick fs-4"></i>@SR["Hold a customer"]</button>
+        }
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <form method="get" class="d-flex flex-row align-items-center gap-4 flex-nowrap">
+                        <div class="position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 top-50 translate-middle-y"></i>
+                            <input type="text" name="q" value="@q" class="form-control form-control-solid w-250px ps-12" placeholder="@SR["Search by customer or reason"]" autocomplete="off" /></div>
+                    </form>
+                </div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@SR["No reminder reaches a held customer, sent by hand or automatically, until the hold ends."]</span></div>
+            </div>
+            <div class="card-body pt-0">
+                @if (eLift != null) { <div class="text-danger fs-7 mb-4">@eLift</div> }
+                @if (Model.Count == 0)
+                {
+                    <div class="text-center py-12">
+                        <i class="ki-outline ki-shield-tick fs-3x text-muted mb-4 d-block"></i>
+                        <div class="fs-5 fw-semibold text-gray-800">@(string.IsNullOrWhiteSpace(q) ? SR["No customer is held"] : SR["No hold matches the search"])</div>
+                    </div>
+                }
+                else
+                {
+                <div class="table-responsive"><table class="table align-middle gy-3">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4">@SR["Customer"]</th><th>@SR["Reason"]</th><th>@SR["Until"]</th><th>@SR["Status"]</th><th>@SR["Held by"]</th><th class="text-end pe-4"></th>
+                </tr></thead>
+                <tbody>
+                @foreach (var h in Model)
+                {
+                    <tr style="border-bottom:1px dashed #eef1f6;">
+                        <td class="ps-4"><div class="fw-semibold text-gray-900 text-nowrap" style="unicode-bidi:plaintext;">@h.Customer</div></td>
+                        <td><div class="text-gray-800 text-truncate" style="max-width:360px;unicode-bidi:plaintext;" title="@h.Reason">@h.Reason</div></td>
+                        <td class="text-nowrap">@if (h.Until == null) { <span class="text-muted">@SR["Until lifted"]</span> } else { <bdi dir="ltr">@h.Until.Value.ToString("yyyy-MM-dd", inv)</bdi> }</td>
+                        <td>@if (h.Active) { <span class="badge badge-light-primary">@SR["Held"]</span> } else { <span class="badge badge-light">@SR["Ended"]</span> }</td>
+                        <td class="text-nowrap"><div>@(people.GetValueOrDefault(h.CreatedBy) ?? ("#" + h.CreatedBy))</div><div class="text-muted fs-8"><bdi dir="ltr">@h.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", inv)</bdi></div></td>
+                        <td class="text-end pe-4 text-nowrap">
+                            @if (canPost && h.Active)
+                            {
+                                <form asp-action="LiftDunningHold" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Lift the hold on {0}? Reminders resume from the next run.", h.Customer]">@Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@h.Id" /><input type="hidden" name="q" value="@q" />
+                                    <button type="submit" class="btn btn-sm btn-light-primary">@SR["Lift the hold"]</button></form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+                </table></div>
+                }
+            @if (pages > 1)
+            {
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@SR["Page {0} of {1}", page, pages]</div>
+                    <ul class="pagination">
+                        @for (var p = 1; p <= pages; p++)
+                        {
+                            <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="@Url.Action("DunningHolds", new { q, page = p })">@(p)</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+            </div>
+        </div>
+    </div></div>
+</div>
+
+@if (canPost)
+{
+<div class="modal fade" id="mHold" tabindex="-1" data-reopen="@(reopen ? "1" : "0")"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content">
+    <form asp-action="SaveDunningHold" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Hold reminders to this customer? No reminder reaches them until the hold ends."]">@Html.AntiForgeryToken()
+        <input type="hidden" name="q" value="@q" />
+        <div class="modal-header"><h3 class="modal-title">@SR["Hold a customer"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            @if (eHoldForm != null) { <div class="text-danger fs-7 mb-4">@eHoldForm</div> }
+            <div class="mb-5"><label class="required fw-semibold fs-6 mb-2">@SR["Customer"]</label>
+                <select name="customerId" class="form-select form-select-solid @(E("customerId") != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mHold" data-placeholder="@SR["Choose a customer"]">
+                    <option></option>
+                    @foreach (var c in customers)
+                    {
+                        <option value="@c.ID" selected="@(T("CustomerId") == c.ID.ToString(inv))">@c.Name</option>
+                    }
+                </select>
+                @if (E("customerId") is string e1) { <div class="invalid-feedback d-block">@e1</div> }
+                <div class="text-muted fs-8 mt-1">@SR["Holding a customer already held replaces the earlier hold."]</div></div>
+            <div class="mb-5"><label class="required fw-semibold fs-6 mb-2">@SR["Reason"]</label>
+                <input name="reason" maxlength="200" value="@T("Reason")" class="form-control form-control-solid @(E("reason") != null ? "is-invalid" : "")" placeholder="@SR["A dispute, an agreed instalment plan, a legal case"]" />
+                @if (E("reason") is string e2) { <div class="invalid-feedback d-block">@e2</div> }</div>
+            <div><label class="fw-semibold fs-6 mb-2">@SR["Until"]</label>
+                <input name="until" type="date" min="@today.ToString("yyyy-MM-dd", inv)" value="@T("Until")" class="form-control form-control-solid @(E("until") != null ? "is-invalid" : "")" dir="ltr" />
+                <div class="text-muted fs-8 mt-1">@SR["Leave it empty to hold until someone lifts it."]</div>
+                @if (E("until") is string e3) { <div class="invalid-feedback d-block">@e3</div> }</div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Save"]</button></div>
+    </form>
+</div></div></div>
+}
+@section Scripts {
+<script>
+(function () {
+    var m = document.getElementById('mHold');
+    if (m && m.getAttribute('data-reopen') === '1') new bootstrap.Modal(m).show();
+})();
+</script>
+}
