@@ -8960,7 +8960,7 @@
     <value>مستحق اليوم</value>
   </data>
   <data name="Again in {0} days" xml:space="preserve">
-    <value>مجددًا بعد {0} يومًا</value>
+    <value>أيام حتى التذكير التالي: {0}</value>
   </data>
   <data name="Already sent at this level" xml:space="preserve">
     <value>أُرسل في هذه المرحلة</value>

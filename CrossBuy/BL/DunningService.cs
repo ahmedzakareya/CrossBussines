@@ -240,7 +240,7 @@ namespace CrossBuy.BL
 			var subAr = Fill(level.SubjectAr, ar, false, true);
 			var subEn = Fill(string.IsNullOrWhiteSpace(level.SubjectEn) ? level.SubjectAr : level.SubjectEn!, en, false, false);
 			var subject = wantAr && wantEn && !string.IsNullOrWhiteSpace(level.SubjectEn) ? subAr + " | " + subEn : wantAr ? subAr : subEn;
-			var bodyAr = "<div dir=\"rtl\" style=\"text-align:start;font-family:Tahoma,Arial,sans-serif;line-height:1.8\">" + Fill(level.BodyAr, ar, true, true) + "</div>";
+			var bodyAr = "<div dir=\"rtl\" style=\"text-align:start;font-family:'Segoe UI',Tahoma,Arial,sans-serif;line-height:1.8\">" + Fill(level.BodyAr, ar, true, true) + "</div>";
 			var bodyEn = "<div dir=\"ltr\" style=\"text-align:start;font-family:Arial,sans-serif;line-height:1.6\">" + Fill(string.IsNullOrWhiteSpace(level.BodyEn) ? level.BodyAr : level.BodyEn!, en, true, false) + "</div>";
 			var html = wantAr && wantEn && !string.IsNullOrWhiteSpace(level.BodyEn) ? bodyAr + "<hr style=\"border:0;border-top:1px solid #dfe3ea;margin:20px 0\">" + bodyEn : wantAr ? bodyAr : bodyEn;
 			string? sms = null;

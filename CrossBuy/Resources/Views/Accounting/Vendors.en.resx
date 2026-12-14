@@ -112,4 +112,7 @@
   <data name="of" xml:space="preserve">
     <value>of</value>
   </data>
+  <data name="Save this new vendor?" xml:space="preserve">
+    <value>Save this new vendor?</value>
+  </data>
 </root>

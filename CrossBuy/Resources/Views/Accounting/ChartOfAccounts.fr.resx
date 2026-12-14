@@ -139,4 +139,7 @@
   <data name="Cash and cash equivalents" xml:space="preserve">
     <value>Trésorerie et équivalents</value>
   </data>
+  <data name="Create this account?" xml:space="preserve">
+    <value>Créer ce compte ?</value>
+  </data>
 </root>

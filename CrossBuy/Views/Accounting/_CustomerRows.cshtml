@@ -2,6 +2,7 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @model List<Customer>
+@{ await Fmt.LoadAsync(); }
 @{
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var outstanding = ViewBag.Outstanding as Dictionary<int, decimal> ?? new();
@@ -21,12 +22,12 @@
             @{ var used = outstanding.TryGetValue(c.ID, out var u) ? u : 0m; var lim = c.CreditLimit ?? 0m; var over = lim > 0 && used > lim; var pct = lim > 0 ? (int)Math.Min(100, Math.Max(0, used / lim * 100)) : 0; }
             @if (lim <= 0) { <span class="text-muted fs-8">@Localizer["No limit"]</span> }
             else {
-                <div class="d-flex justify-content-between fs-8 mb-1"><span class="@(over?"text-danger fw-bold":"text-gray-700")">@used.ToString("N0")</span><span class="text-muted">@((lim-used).ToString("N0"))</span></div>
-                <div class="progress h-5px w-100px"><div class="progress-bar bg-@(over?"danger":pct>=80?"warning":"success")" style="width:@(pct)%"></div></div>
+                <div class="d-flex justify-content-between fs-8 mb-1"><span class="@(over?"text-danger fw-bold":"text-gray-700")">@used.ToString(Fmt.N)</span><span class="text-muted">@((lim-used).ToString(Fmt.N))</span></div>
+                <div class="progress h-5px w-100px"><div class="progress-bar @(over?"bg-danger":"")" style="width:@(pct)%;@(over?"":pct>=80?"background:#0E4A9E;":"background:#5B8DEF;")"></div></div>
                 @if (over) { <span class="badge badge-light-danger fs-9 mt-1">@Localizer["Over limit"]</span> }
             }
         </td>
-        <td class="text-center"><span class="badge badge-light-@(c.IsActive?"success":"secondary")">@(c.IsActive?SR["Active"]:SR["Inactive"])</span></td>
+        <td class="text-center"><span class="badge fw-bold" style="@(c.IsActive ? "background:#E7F0FF;color:#0E4A9E;" : "background:#f2f4f7;color:#475467;")">@(c.IsActive?SR["Active"]:SR["Inactive"])</span></td>
         <td class="text-center">
             <button class="btn btn-sm btn-icon btn-light-primary me-1" title="@SR["Edit"]" onclick="custEdit(this)"><i class="ki-outline ki-pencil fs-6"></i></button>
             <a href="@Url.Action("CustomerStatement","Accounting", new { id = c.ID })" class="btn btn-sm btn-icon btn-light" title="@Localizer["Statement"]"><i class="ki-outline ki-eye fs-6"></i></a>

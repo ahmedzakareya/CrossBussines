@@ -273,6 +273,8 @@ namespace CrossBuy.Tests
 			Assert.Equal(2, Regex.Matches(html, @"<div dir=""(rtl|ltr)"" style=""text-align:start;").Count);
 			Assert.Equal(10, Regex.Matches(html, @"<th style=""[^""]*text-align:start""").Count);   // five headings in each letter
 			Assert.DoesNotMatch(@"text-align:\s*(right|left|justify)", html);
+			// Tahoma draws a long stroke after «س» that reads as stretching in a signature standing alone; Segoe UI first.
+			Assert.Contains("<div dir=\"rtl\" style=\"text-align:start;font-family:'Segoe UI',Tahoma,", html);
 		}
 
 		[Fact]
@@ -661,12 +663,47 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void Vendors_and_accounts_confirm_adding_too_and_the_customer_list_uses_the_brand_palette_and_company_decimals()
+		{
+			var vendors = Src("Views", "Accounting", "Vendors.cshtml");
+			var vf = Regex.Match(vendors, @"<form asp-action=""SaveVendor""[^>]*>").Value;
+			Assert.Contains(" data-cb-confirm ", vf);
+			Assert.DoesNotContain("data-cb-confirm-if", vf);
+			Assert.Contains("vendMode('save','new');", vendors);
+			var coa = Src("Views", "Accounting", "ChartOfAccounts.cshtml");
+			foreach (var action in new[] { "CreateAccount", "EditAccount" })
+			{
+				var f = Regex.Match(coa, @"<form asp-action=""" + action + @"""[^>]*>").Value;
+				Assert.Contains(" data-cb-confirm ", f);
+				Assert.DoesNotContain("data-cb-confirm-if", f);
+			}
+			foreach (var lang in new[] { "ar", "en", "fr" })
+			{
+				Assert.Contains("<data name=\"Save this new vendor?\"", Src("Resources", "Views", "Accounting", "Vendors." + lang + ".resx"));
+				Assert.Contains("<data name=\"Create this account?\"", Src("Resources", "Views", "Accounting", "ChartOfAccounts." + lang + ".resx"));
+			}
+			var rows = Src("Views", "Accounting", "_CustomerRows.cshtml");
+			foreach (var bad in new[] { "success", "warning", "\"N0\"", "\"N2\"" }) Assert.DoesNotContain(bad, rows);
+			// A partial does not run _ViewStart, so a row partial that formats money loads the company's decimals itself:
+			// the customer list showed 100,000.00 for a 3-decimal KWD company.
+			foreach (var f in Directory.GetFiles(Path.Combine(Root(), "CrossBuy", "Views", "Accounting"), "_*.cshtml"))
+			{
+				var t = File.ReadAllText(f);
+				if (Path.GetFileName(f) == "_ViewStart.cshtml" || !t.Contains("Fmt.")) continue;
+				Assert.True(t.Contains("await Fmt.LoadAsync()"), Path.GetFileName(f));
+			}
+		}
+
+		[Fact]
 		public void The_email_label_and_the_sent_status_read_as_proper_arabic()
 		{
 			var ar = System.Xml.Linq.XDocument.Parse(Src("Resources", "SharedResources.ar.resx")).Root!.Elements("data")
 				.Where(d => (string)d.Attribute("name")! is "Email" or "Sent").ToDictionary(d => (string)d.Attribute("name")!, d => (string?)d.Element("value"));
 			Assert.Equal("البريد الإلكتروني", ar["Email"]);
 			Assert.Equal("مُرسَل", ar["Sent"]);
+			// «بعد 7 يومًا» is wrong Arabic: from 3 to 10 the noun is a plural. The number follows a label instead.
+			var again = System.Xml.Linq.XDocument.Parse(Src("Resources", "SharedResources.ar.resx")).Root!.Elements("data").Single(d => (string)d.Attribute("name")! == "Again in {0} days");
+			Assert.DoesNotMatch(@"\{0\}\s*[ء-ي]", (string)again.Element("value")!);
 		}
 
 		[Fact]

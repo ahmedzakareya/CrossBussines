@@ -139,4 +139,7 @@
   <data name="Cash and cash equivalents" xml:space="preserve">
     <value>النقدية وما في حكمها</value>
   </data>
+  <data name="Create this account?" xml:space="preserve">
+    <value>إنشاء هذا الحساب؟</value>
+  </data>
 </root>

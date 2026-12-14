@@ -2,6 +2,7 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @model List<JournalListItem>
+@{ await Fmt.LoadAsync(); }   @* a partial does not run _ViewStart: load the company's decimals here *@
 @{
     var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     string desc(JournalListItem e) => !isAr && !string.IsNullOrWhiteSpace(e.DescriptionEn) ? e.DescriptionEn! : (e.Description ?? "—");
