@@ -2036,3 +2036,17 @@ body:has(.cb-pai.offcanvas.show) .app-main { container: cb-main / inline-size; }
 /* The floating chat button (comm.css .cm-fab: 60px, 28px from the bottom) sits over the page. The content
    keeps that much room at its end, so the last row of a table or a form can always be scrolled clear of it. */
 body:has(.cm-fab) .app-main .app-content { padding-bottom: 104px; }
+
+/* Floating messages start BELOW the page header (owner 2026-12-14). toastr pinned them 12px from the top, so in
+   Arabic the «statement imported» toast sat on the CrossBusiness logo and the menu button, and in English on the
+   header icons. Every top-anchored container (toastr's #toast-container, Metronic's #toastr-container) now
+   clears the fixed header, and a corner one moves to the middle: pushed down at a corner it landed on the
+   sidebar menu in both languages. The bottom-anchored ones are left alone. */
+:is(#toast-container, #toastr-container):is([class*="-top-left"], [class*="-top-right"], [class*="-top-center"], [class*="-top-full-width"]) {
+    top: calc(var(--bs-app-header-height, 70px) + 12px) !important;
+}
+:is(#toast-container, #toastr-container):is([class*="-top-left"], [class*="-top-right"]) {
+    left: 50% !important; right: auto !important; transform: translateX(-50%);
+}
+/* The warning toast takes the brand blue, never the plugin's yellow (amber/yellow is not in the palette). */
+.toastr.toastr-warning, #toastr-container > .toastr-warning, #toast-container > .toast-warning { background-color: #3A5795 !important; color: #fff !important; }
