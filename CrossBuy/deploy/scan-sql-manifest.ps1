@@ -186,6 +186,12 @@ function Get-Rank([string]$relative, [string]$name) {
 # Reviewed 2026-08-03 for Stage 0 Batch B. Re-review whenever the scan flags a new batch.
 # ---------------------------------------------------------------------------------------------
 $reviewLedger = @{
+    'CrossBuy/deploy/sql/hospital_h208_sick_leave_kuwait.sql' = @{
+        verdict = 'idempotent'
+        sha256 = '7ee218cf0f5f8f1ed963b1582873902fe5b711980e8e5cf34572fd1fd1a017ba'
+        canonicalHash = $true
+        evidence = 'Reviewed by its author (hospital tab, 2026-12-14). Each ALTER ADD is guarded by COL_LENGTH IS NULL; the one UPDATE gives a code only to certificates WHERE VerifyCode IS NULL, so a re-run matches no row and an issued code is never replaced; the filtered unique index is IF NOT EXISTS. A missing HospitalSickLeaves THROWs 52008 before anything.'
+    }
     'CrossBuy/deploy/sql/hr0_company_isolation.sql' = @{
         verdict = 'idempotent'
         sha256 = 'ac7ab6414e78d36e49ec715dde6af132307563052f7e1373f232773333de95e5'

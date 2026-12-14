@@ -18,8 +18,8 @@
     "totalScripts":  520,
     "counts":  {
                    "guarded":  489,
-                   "guardedByPredicate":  18,
-                   "review":  1,
+                   "guardedByPredicate":  19,
+                   "review":  0,
                    "notDeployable":  1,
                    "noMutation":  11,
                    "excluded":  67
@@ -9924,9 +9924,9 @@
                         "unguardedBatches":  [
                                                  2
                                              ],
-                        "idempotency":  "review",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
+                        "idempotency":  "guarded-by-predicate",
+                        "reviewVerdict":  "idempotent",
+                        "reviewEvidence":  "Reviewed by its author (hospital tab, 2026-12-14). Each ALTER ADD is guarded by COL_LENGTH IS NULL; the one UPDATE gives a code only to certificates WHERE VerifyCode IS NULL, so a re-run matches no row and an issued code is never replaced; the filtered unique index is IF NOT EXISTS. A missing HospitalSickLeaves THROWs 52008 before anything.",
                         "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_h208_sick_leave_kuwait.sql",
                         "isGeneratedPackageCopy":  false,
                         "excludedFromDeploy":  false,
