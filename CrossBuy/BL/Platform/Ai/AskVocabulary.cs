@@ -118,6 +118,16 @@ namespace CrossBuy.BL.Platform.Ai
 		/// on purpose, so each of the two screens keeps first refusal on its own screen.
 		public const string DentalRecall = "dental.recall";
 
+		/// Treatment-plan payment terms (dental phase 3b): deposit, instalments, what is left and who is behind. Specific
+		/// phrases: «الأقساط» alone is also an employee loan and an orthodontic contract.
+		public const string DentalTerms = "dental.terms";
+
+		/// What a medicine is: the active ingredient behind a brand name, and other products with it (Hospital GAP-2).
+		public const string DrugIdentity = "drug.identity";
+
+		/// The care instructions after a dental session and the SMS that tells the patient they wait in the portal (dental 3g).
+		public const string DentalAfterCare = "dental.aftercare";
+
 		/// The emergency board: who is in the department right now. Its own concept rather than a
 		/// corner of the desk's board, because «مين عندنا» at a triage desk means something with a
 		/// severity level attached and the outpatient board has none.
@@ -397,6 +407,23 @@ namespace CrossBuy.BL.Platform.Ai
 				"غياب المرضى", "نسبة غياب المرضى", "عدم حضور المرضى", "انشغال الكراسي", "اشغال الكراسي", "استغلال الكراسي", "الكراسي مشغولة",
 				"نسبة قبول الخطط", "قبول خطط العلاج", "استدعاء المرضى", "الاستدعاء الدوري",
 				"dental indicators", "dental kpis", "top dentist", "dentist production", "no show rate", "no-show rate", "chair utilisation", "chair utilization", "case acceptance",
+			}),
+			new(DentalAfterCare, new[]
+			{
+				"تعليمات ما بعد العلاج", "تعليمات بعد العلاج", "تعليمات الجلسه", "تعليمات الرعايه", "رساله التعليمات", "ارشادات ما بعد العلاج",
+				"aftercare", "after care", "care instructions", "post-op instructions", "instructions message",
+			}),
+			new(DrugIdentity, new[]
+			{
+				"الماده الفعاله", "ماده فعاله", "المواد الفعاله", "الاسم العلمي", "اسمه العلمي", "الاسم العلمي للدواء", "تركيب الدواء", "مكونات الدواء",
+				"بديل الدواء", "بدائل الدواء", "بديل له", "دواء بديل", "دليل الادويه", "سجل الدواء",
+				"active ingredient", "generic name", "generic of", "drug alternative", "same ingredient", "drug formulary", "formulary",
+			}),
+			new(DentalTerms, new[]
+			{
+				"اقساط الخطه", "اقساط خطه", "اقساط خطه العلاج", "قسط الخطه", "تقسيط الخطه", "عربون الخطه", "مقدم الخطه",
+				"متاخر في الاقساط", "متاخرين في الاقساط", "المتاخرين في الاقساط", "الاقساط المتاخره", "اقساط متاخره", "باقي علي الخطه", "الباقي علي الخطه",
+				"plan instalments", "plan installments", "overdue instalments", "overdue installments", "behind on instalments", "plan deposit", "left on the plan",
 			}),
 			new(DentalRecall, new[]
 			{

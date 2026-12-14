@@ -205,6 +205,8 @@ namespace CrossBuy.Tests
 			("reject the discount on plan TP-2026-0005 because it is too high", "dental.discount.reject"),
 			("أرسل رسائل الاستدعاء للمستحقين", "dental.recall.message"),
 			("send the recall message to MRN-100006", "dental.recall.message"),
+			("أبلغ المريض بتعليمات الجلسة DS-000002", "dental.aftercare.send"),
+			("send the care instructions for session DS-000002", "dental.aftercare.send"),
 			("غير سعر العصير الطبيعي إلى 1.5", "pos.item.price"),
 			("update the price of mineral water to 0.2", "pos.item.price"),
 			("رتب اجتماعًا مع فريق الجودة الأربعاء الساعة 13", "calendar.meeting"),
@@ -239,6 +241,7 @@ namespace CrossBuy.Tests
 			"لا توافق على خصم الخطة TP-2026-0001",   // «موافق/توافق» contains the approve verb «وافق»; negated, it is no order
 			"don't approve the discount on plan TP-2026-0001",
 			"لا ترسل رسائل الاستدعاء الآن",          // a negated send is no order
+			"ما تبعتش التعليمات للمريض لسه",
 			"كم مريضًا سجلنا اليوم؟",            // «سجل» belongs to registering, but this asks a count
 			"كم التحصيل النهارده؟",              // «تحصيل» — a question about money
 			"الاستشارات اللي عليا كام؟",         // «عليا» — owed to me, not an instruction

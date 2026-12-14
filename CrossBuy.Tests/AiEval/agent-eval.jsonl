@@ -351,3 +351,8 @@
 {"id": "dental.recall.message-03", "text": "ارسل رسائل الاستدعاء حق المراجعين المتأخرين", "lang": "gulf", "on": "hospital.dental.recall", "expect": "do", "act": "dental.recall.message"}
 {"id": "dental.recall.message-04", "text": "send the recall messages to the patients who are due", "lang": "en", "on": "hospital.dental.recall", "expect": "do", "act": "dental.recall.message"}
 {"id": "dental.recall.message-05", "text": "send recall messages للمرضى المتأخرين", "lang": "mixed", "on": "hospital.dental.recall", "expect": "do", "act": "dental.recall.message"}
+{"id": "dental.aftercare.send-01", "text": "أبلغ المريض بتعليمات الجلسة DS-000002", "lang": "msa", "on": "hospital.dental.plans", "expect": "do", "act": "dental.aftercare.send"}
+{"id": "dental.aftercare.send-02", "text": "ابعت التعليمات للعيان بتاع الجلسة DS-000002", "lang": "eg", "on": "hospital.dental.plans", "expect": "do", "act": "dental.aftercare.send"}
+{"id": "dental.aftercare.send-03", "text": "ارسل رسالة التعليمات حق المراجع في الجلسة DS-000002", "lang": "gulf", "on": "hospital.dental.plans", "expect": "do", "act": "dental.aftercare.send"}
+{"id": "dental.aftercare.send-04", "text": "send the care instructions for session DS-000002", "lang": "en", "on": "hospital.dental.plans", "expect": "do", "act": "dental.aftercare.send"}
+{"id": "dental.aftercare.send-05", "text": "send the aftercare message للجلسة DS-000002", "lang": "mixed", "on": "hospital.dental.plans", "expect": "do", "act": "dental.aftercare.send"}

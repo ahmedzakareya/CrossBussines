@@ -12,6 +12,8 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Drug formulary"].Value;
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.FormularyPage.PageKey;   // the screen's assistant
+    ViewData["PageAiTitle"] = T["Drug formulary"].Value;
     bool isAr = System.Globalization.CultureInfo.CurrentUICulture.Name.StartsWith("ar");
     bool canEdit = ViewBag.CanPharmacy == true;
     int undescribed = Model.Medicines - Model.Described;

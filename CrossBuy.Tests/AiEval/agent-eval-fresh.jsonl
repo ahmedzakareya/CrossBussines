@@ -204,3 +204,6 @@
 {"id": "fresh.dental.recall.message-01", "text": "أرجو إرسال رسالة التذكير بالاستدعاء الدوري لكل المستحقين", "lang": "msa", "on": "hospital.dental.recall", "expect": "do", "act": "dental.recall.message"}
 {"id": "fresh.dental.recall.message-02", "text": "text the recall to everyone overdue please", "lang": "en", "on": "hospital.dental.recall", "expect": "do", "act": "dental.recall.message"}
 {"id": "fresh.dental.recall.message-03", "text": "ابعتلهم رسالة الاستدعاء اللي عليهم الدور", "lang": "eg", "on": "hospital.dental.recall", "expect": "do", "act": "dental.recall.message"}
+{"id": "fresh.dental.aftercare.send-01", "text": "أرجو إبلاغ المريض برسالة تعليمات ما بعد العلاج عن الجلسة DS-000001", "lang": "msa", "on": "hospital.dental.plans", "expect": "do", "act": "dental.aftercare.send"}
+{"id": "fresh.dental.aftercare.send-02", "text": "text the care instructions to the patient of DS-000001", "lang": "en", "on": "hospital.dental.plans", "expect": "do", "act": "dental.aftercare.send"}
+{"id": "fresh.dental.aftercare.send-03", "text": "ابعتله التعليمات بتاعة جلسة DS-000001", "lang": "eg", "on": "hospital.dental.plans", "expect": "do", "act": "dental.aftercare.send"}

@@ -54,7 +54,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public AskText Where => Me.Where;
 		public string Url => Me.Url;
 
-		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.DentalKits, AskVocabulary.DentalDiscounts };
+		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.DentalKits, AskVocabulary.DentalDiscounts, AskVocabulary.DentalTerms, AskVocabulary.DentalAfterCare };
 
 		/// Built the way HospitalController builds it (ActivatorUtilities) — the service is not registered in DI.
 		internal static HospitalDentalKitService KitSvc(IServiceProvider sp) => ActivatorUtilities.CreateInstance<HospitalDentalKitService>(sp);
@@ -259,6 +259,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			bool ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
 			// THE PLAN DISCOUNTS (dental phase 3c) — DentalDiscountActs.cs.
 			if (await DentalDiscounts.AnswerAsync(_sp, ctx, question, ar, ct) is PageAnswer discount) return discount;
+			if (await DentalTerms.AnswerAsync(_sp, ctx, question, ar, ct) is PageAnswer terms) return terms;   // dental phase 3b: instalments
+			if (await DentalAfterCare.AnswerAsync(_sp, ctx, question, ar, ct) is PageAnswer care) return care;   // dental phase 3g: care instructions
 			bool kit = AsksKit(question), uses = AsksUses(question);
 			if (!kit && !uses) return null;
 			var k = await KitsAsync(_sp, ctx, ct);

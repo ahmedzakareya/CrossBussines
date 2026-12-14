@@ -165,6 +165,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			if (ctx == null) return null;
 			var isAr = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
 
+			// «ما المادة الفعالة في بنادول؟» — what a medicine is, the same lookup the formulary screen and the safety checks use.
+			if (await DrugIdentityAnswers.AnswerAsync(_sp, ctx, question, isAr, ct) is PageAnswer drug) return drug;
+
 			// «في حاجة محتاجة مني؟» — the screen's own findings, same as every other page.
 			if (AskVocabulary.Of(AskVocabulary.NeedsAttention).Any(p => ArabicLexicon.Weigh(said, p) > 0))
 			{
