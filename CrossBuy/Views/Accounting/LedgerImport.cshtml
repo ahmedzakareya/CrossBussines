@@ -13,6 +13,18 @@
     string N(decimal v) => v.ToString("N" + (rv?.Decimals ?? 2));
     object[] Args(LedgerImportIssue i) => i.Args.Select(a => a is decimal d ? (object)N(d) : SL[a?.ToString() ?? ""].Value).ToArray();
     string Say(LedgerImportIssue i) => SL[i.Message, Args(i)].Value;
+    // the file's cells are shown the way the page shows money and dates: one format whatever digits were typed
+    var amountCols = kind == LedgerImportKinds.Opening ? new[] { 2, 3 } : kind == LedgerImportKinds.Journals ? new[] { 4, 5 } : Array.Empty<int>();
+    var ltrCols = kind == LedgerImportKinds.Opening ? new[] { 0, 4 } : kind == LedgerImportKinds.Journals ? new[] { 0, 1, 3, 6 } : new[] { 0, 4 };
+    int dateCol = kind == LedgerImportKinds.Journals ? 1 : -1;
+    string ShowAmount(string? c)
+    {
+        var (ok, v) = LedgerImportService.ParseAmount(c);
+        if (!ok || c == null) return c ?? "";
+        // a value with more decimals than the currency keeps all its digits, so the refusal under it can be read
+        return LedgerImportService.DecimalPlaces(v) > (rv?.Decimals ?? 2) ? v.ToString(inv) : N(v);
+    }
+    string ShowDate(string? c) => LedgerImportService.ParseDate(c)?.ToString("yyyy-MM-dd", inv) ?? c ?? "";
     var cutoffKeys = new[] { LedgerImportService.MsgCutoffMissing, LedgerImportService.MsgCutoffFixed };
     var cutoffIssues = rv?.Blockers.Where(b => cutoffKeys.Contains(b.Message)).ToList() ?? new();
     var otherBlockers = rv?.Blockers.Where(b => !cutoffKeys.Contains(b.Message)).ToList() ?? new();
@@ -194,7 +206,19 @@
                                 <td class="ps-4 text-muted" data-order="@r.RowNo">@r.RowNo</td>
                                 @for (int i = 0; i < cols.Count; i++)
                                 {
-                                    <td class="text-gray-800" style="unicode-bidi:plaintext;">@(r.Cells.ElementAtOrDefault(i) ?? "")</td>
+                                    var cell = r.Cells.ElementAtOrDefault(i);
+                                    if (amountCols.Contains(i))
+                                    {
+                                        <td class="text-gray-800 text-end text-nowrap"><bdi dir="ltr">@ShowAmount(cell)</bdi></td>
+                                    }
+                                    else if (ltrCols.Contains(i))
+                                    {
+                                        <td class="text-gray-800 text-nowrap"><bdi dir="ltr">@(i == dateCol ? ShowDate(cell) : cell)</bdi></td>
+                                    }
+                                    else
+                                    {
+                                        <td class="text-gray-800" style="unicode-bidi:plaintext;">@(cell ?? "")</td>
+                                    }
                                 }
                                 <td>
                                     @if (r.IsError)
