@@ -33,7 +33,7 @@
             </div>
             <div class="d-flex align-items-center gap-2 gap-lg-3">
                 <a href="@Url.Action("WorkOrders","Inventory")" class="btn btn-sm btn-flex btn-light fw-bold">@Localizer["Work orders"]</a>
-                <a href="@Url.Action("NewWorkOrder","Inventory")" class="btn btn-sm btn-flex btn-primary fw-bold"><i class="ki-outline ki-plus fs-3"></i>@Localizer["New work order"]</a>
+                <a href="@Url.Action("NewWorkOrder","Inventory")" class="btn btn-sm btn-flex btn-primary fw-bold"><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["New work order"]</a>
             </div>
         </div>
     </div>
@@ -199,7 +199,7 @@
                             <div class="row g-3">
                                 @{
                                     var links = new (string action, string label, string icon)[] {
-                                        ("NewWorkOrder", Localizer["New work order"].Value, "ki-plus-square"),
+                                        ("NewWorkOrder", Localizer["New work order"].Value, "ki-notepad-edit"),
                                         ("WorkOrders", Localizer["Work orders"].Value, "ki-gear"),
                                         ("ProductionPlanning", Localizer["Production planning"].Value, "ki-chart-line-up"),
                                         ("NewAssembly", Localizer["Quick assembly"].Value, "ki-abstract-26"),

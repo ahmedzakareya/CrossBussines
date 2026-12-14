@@ -52,7 +52,7 @@
                 DocumentTitle = r.Plan.PlanNo,
             })
             <a href="@Url.Action("DentalChart", new { patientId = r.Plan.PatientId })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-emoji-happy fs-4"></i>@T["Patient chart"]</a>
-            @if (canConsult) { <button type="button" class="btn btn-sm btn-primary" data-add-phase><i class="ki-outline ki-plus fs-4"></i>@T["Add a phase"]</button> }
+            @if (canConsult) { <button type="button" class="btn btn-sm btn-primary" data-add-phase><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add a phase"]</button> }
         </div>
     </div></div>
 

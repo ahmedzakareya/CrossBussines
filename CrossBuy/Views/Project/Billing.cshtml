@@ -29,11 +29,11 @@
             <a href="@Url.Action("Projects","Project")" class="btn btn-light"><i class="ki-outline ki-arrow-@(isAr ? "right" : "left") fs-2"></i>@Localizer["Projects"]</a>
             @if (billable)
             {
-                <a href="@Url.Action("Billing","Project", new { id = prj?.ID, neu = true })" class="btn btn-light-primary"><i class="ki-outline ki-plus fs-2"></i>@Localizer["New billing"]</a>
+                <a href="@Url.Action("Billing","Project", new { id = prj?.ID, neu = true })" class="btn btn-light-primary"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New billing"]</a>
             }
             else
             {
-                <button type="button" class="btn btn-light-primary" disabled title="@Localizer["No confirmed measurement to bill. Confirm a progress measurement first."]"><i class="ki-outline ki-plus fs-2"></i>@Localizer["New billing"]</button>
+                <button type="button" class="btn btn-light-primary" disabled title="@Localizer["No confirmed measurement to bill. Confirm a progress measurement first."]"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New billing"]</button>
             }
         </div>
     </div></div>
@@ -230,7 +230,7 @@
                 <span class="symbol symbol-60px mb-4"><span class="symbol-label" style="background:#E7F0FF;"><i class="ki-outline ki-document fs-2x" style="color:@brand;"></i></span></span>
                 <div class="fw-bold fs-4 text-gray-900 mb-1">@Localizer["Ready to bill"]</div>
                 <div class="text-muted fs-6 mb-5">@string.Format(Localizer["{0} confirmed measurement(s) ready. Start a new billing to invoice this period."].Value, Model.BillableMeasurements.Count)</div>
-                <a href="@Url.Action("Billing","Project", new { id = prj?.ID, neu = true })" class="btn btn-primary"><i class="ki-outline ki-plus fs-2"></i>@Localizer["New billing"]</a>
+                <a href="@Url.Action("Billing","Project", new { id = prj?.ID, neu = true })" class="btn btn-primary"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New billing"]</a>
             </div></div>
         }
         else { <div class="card"><div class="card-body text-muted text-center py-10">@Localizer["No confirmed measurement to bill. Confirm a progress measurement first."]</div></div> }

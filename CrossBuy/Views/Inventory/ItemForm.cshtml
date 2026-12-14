@@ -331,7 +331,7 @@
                                         </tbody>
                                     </table>
                                 </div>
-                                <button type="button" class="btn btn-light-primary btn-sm" id="addUnitRow"><i class="ki-outline ki-plus fs-3"></i>@Localizer["Add unit"]</button>
+                                <button type="button" class="btn btn-light-primary btn-sm" id="addUnitRow"><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["Add unit"]</button>
                                 <template id="unitRowTpl">
                                     <tr class="grid-row">
                                         <td><select name="Units[__I__].UoMId" class="form-select form-select-solid grid-select"><option value="">@Localizer["Select"]</option>@foreach (var u in units) { <option value="@u.ID">@(isAr ? u.Name : DisplayName.Or(u.NameEn, u.Name))</option> }</select></td>
@@ -412,7 +412,7 @@
                                         </tbody>
                                     </table>
                                 </div>
-                                <button type="button" class="btn btn-light-primary btn-sm" id="addCompRow"><i class="ki-outline ki-plus fs-3"></i>@Localizer["Add component"]</button>
+                                <button type="button" class="btn btn-light-primary btn-sm" id="addCompRow"><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["Add component"]</button>
                                 <template id="compRowTpl">
                                     <tr class="grid-row">
                                         <td><select name="Components[__I__].ComponentItemId" class="form-select form-select-solid grid-select"><option value="">@Localizer["Select"]</option>@foreach (var it in allItems) { <option value="@it.ID">@it.ItemCode — @(isAr ? it.Name : (string.IsNullOrEmpty(it.NameEn) ? it.Name : it.NameEn))</option> }</select></td>

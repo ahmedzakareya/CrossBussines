@@ -44,7 +44,7 @@
         </div>
         <div class="d-flex gap-2">
             @await Html.PartialAsync("_UnitSettings", ViewBag.UnitSettings as HospitalUnitSettingsView)   @* H167: the service an instalment is billed as *@
-            @if (canConsult) { <button type="button" class="btn btn-sm btn-primary" data-case-open><i class="ki-outline ki-plus fs-4"></i>@T["New ortho case"]</button> }
+            @if (canConsult) { <button type="button" class="btn btn-sm btn-primary" data-case-open><i class="ki-outline ki-notepad-edit fs-4"></i>@T["New ortho case"]</button> }
         </div>
     </div></div>
 
@@ -101,7 +101,7 @@
                                         @if (c.MonthlyInstalment > 0) {<div class="text-muted fw-semibold fs-8">@T["monthly"] <span class="hp-num">@fac.Format(c.MonthlyInstalment)</span></div>}
                                         @if (r.Due > 0) {<div class="text-danger fw-semibold fs-8">@T["Due"] <span class="hp-num">@fac.Format(r.Due)</span></div>}</td>
                                     <td class="text-end pe-4 text-nowrap">
-                                        @if (canConsult && HospitalOrthoStatus.Open(c.Status)) { <button type="button" class="btn btn-sm btn-light-primary" data-visit="@System.Text.Json.JsonSerializer.Serialize(new { id = c.ID, no = c.CaseNo, stages = c.Stages, stage = c.CurrentStage, status = c.Status })"><i class="ki-outline ki-plus fs-4"></i>@T["Adjustment"]</button> }
+                                        @if (canConsult && HospitalOrthoStatus.Open(c.Status)) { <button type="button" class="btn btn-sm btn-light-primary" data-visit="@System.Text.Json.JsonSerializer.Serialize(new { id = c.ID, no = c.CaseNo, stages = c.Stages, stage = c.CurrentStage, status = c.Status })"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Adjustment"]</button> }
                                         @if (canPay && r.Paid < c.ContractTotal) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary ms-1" title="@T["Payment"]" data-bs-toggle="tooltip" data-pay="@c.ID" data-what="@c.CaseNo" data-due="@(r.Due > 0 ? r.Due : c.MonthlyInstalment)"><i class="ki-outline ki-wallet fs-3"></i></button> }
                                     </td>
                                 </tr>

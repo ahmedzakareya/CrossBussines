@@ -90,7 +90,7 @@
                 <div class="card-toolbar gap-2">
                     <div class="d-flex align-items-center position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
                         <input type="text" class="form-control form-control-solid form-control-sm w-225px ps-12" placeholder="@T["Search..."]" data-pa-search autocomplete="off" /></div>
-                    @if (ready) { <button type="button" class="btn btn-sm btn-primary" data-pa-new><i class="ki-outline ki-plus fs-4"></i>@T["Open an account"]</button> }
+                    @if (ready) { <button type="button" class="btn btn-sm btn-primary" data-pa-new><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Open an account"]</button> }
                 </div>
             </div>
             <div class="card-body pt-2">
@@ -204,7 +204,7 @@
             <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Family members this account books for"]</label>
                 <div class="d-flex gap-2"><div class="flex-grow-1"><select class="form-select form-select-solid" data-pa-family data-placeholder="@T["Search..."]"></select></div>
                     <div class="w-150px flex-shrink-0"><select class="form-select form-select-solid" data-control="select2" data-hide-search="true" data-dropdown-parent="#paNewModal" data-pa-relation>@foreach (var rel in HospitalPortalRelations.All) { <option value="@rel">@T["rel:" + rel]</option> }</select></div>
-                    <button type="button" class="btn btn-light-primary" data-pa-family-add><i class="ki-outline ki-plus fs-4"></i></button></div>
+                    <button type="button" class="btn btn-light-primary" data-pa-family-add><i class="ki-outline ki-notepad-edit fs-4"></i></button></div>
                 <div class="mt-3" data-pa-family-list></div></div>
             <div class="col-12"><div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5"><i class="ki-outline ki-information fs-2tx text-primary me-4"></i>
                 <div class="fs-6 text-gray-700 fw-semibold">@string.Format(T["The patient gets an email invitation with a link to set their password (valid {0} hours). No password is typed here."].Value, HospitalPortalPasswordRules.InviteHours)</div></div></div>

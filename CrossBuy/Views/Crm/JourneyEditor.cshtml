@@ -65,7 +65,7 @@
     if (n.type === 'task') return '<input class="form-control form-control-sm form-control-solid mb-2" data-u="' + u + '" data-f="subject" maxlength="200" placeholder="' + txt.title + '" value="' + esc(n.subject) + '" /><input class="form-control form-control-sm form-control-solid" data-u="' + u + '" data-f="body" maxlength="2000" placeholder="' + txt.notes + '" value="' + esc(n.body) + '" />';
     return '<select class="form-select form-select-sm form-select-solid" data-u="' + u + '" data-f="cond">' + conds.map(function(c){ return '<option value="' + c + '"' + (c === n.cond ? ' selected' : '') + '>' + esc(txt['c_' + c]) + '</option>'; }).join('') + '</select>';
   }
-  function adder(lu){ return '<div class="dropdown crm-jr-add"><button type="button" class="btn btn-sm btn-light-primary dropdown-toggle" data-bs-toggle="dropdown"><i class="ki-outline ki-plus fs-5"></i>' + txt.add + '</button><ul class="dropdown-menu">'
+  function adder(lu){ return '<div class="dropdown crm-jr-add"><button type="button" class="btn btn-sm btn-light-primary dropdown-toggle" data-bs-toggle="dropdown"><i class="ki-outline ki-notepad-edit fs-5"></i>' + txt.add + '</button><ul class="dropdown-menu">'
       + ['email','whatsapp','wait','branch','task'].map(function(t){ return '<li><a class="dropdown-item" href="#" data-add="' + t + '" data-l="' + lu + '"><i class="ki-outline ' + icon[t] + ' fs-5 me-2"></i>' + txt[t] + '</a></li>'; }).join('') + '</ul></div>'; }
   function drawList(list){
     var lu = 'L' + (++uid); listByUid[lu] = list;

@@ -98,7 +98,7 @@
                                     <td><input class="form-control form-control-sm form-control-solid hp-num" dir="ltr" inputmode="decimal" data-k="deltaPercent" data-n value="@Num(a?.DeltaPercent)" @ro /></td>
                                     <td><div class="form-check form-check-sm form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-k="autoVerify" @(a?.AutoVerify == true ? "checked" : "") @ro /></div></td>
                                     <td><div class="form-check form-check-sm form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-k="isActive" @(a == null || a.IsActive ? "checked" : "") @ro /></div></td>
-                                    <td class="text-end pe-4 text-nowrap">@if (a != null) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary me-1" data-ranges="@a.ID" data-name="@DisplayName.Of(a.Name, a.NameEn)" title="@T["Ranges by age and sex"]" data-bs-toggle="tooltip"><i class="ki-outline ki-people fs-3"></i></button>}@if (canManage) {<button type="button" class="btn btn-sm btn-icon @(a == null ? "btn-primary" : "btn-bg-light btn-active-color-primary")" data-save-analyte title="@(a == null ? T["Add"] : T["Save"])" data-bs-toggle="tooltip"><i class="ki-outline @(a == null ? "ki-plus" : "ki-check") fs-3"></i></button>}</td>
+                                    <td class="text-end pe-4 text-nowrap">@if (a != null) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary me-1" data-ranges="@a.ID" data-name="@DisplayName.Of(a.Name, a.NameEn)" title="@T["Ranges by age and sex"]" data-bs-toggle="tooltip"><i class="ki-outline ki-people fs-3"></i></button>}@if (canManage) {<button type="button" class="btn btn-sm btn-icon @(a == null ? "btn-primary" : "btn-bg-light btn-active-color-primary")" data-save-analyte title="@(a == null ? T["Add"] : T["Save"])" data-bs-toggle="tooltip"><i class="ki-outline @(a == null ? "ki-notepad-edit" : "ki-check") fs-3"></i></button>}</td>
                                 </tr>
                             }
                         </tbody>
@@ -128,7 +128,7 @@
                     <td><input class="form-control form-control-sm form-control-solid hp-num w-70px" dir="ltr" inputmode="decimal" data-r="refHigh" /></td>
                     <td><input class="form-control form-control-sm form-control-solid hp-num w-70px" dir="ltr" inputmode="decimal" data-r="criticalLow" /></td>
                     <td><input class="form-control form-control-sm form-control-solid hp-num w-70px" dir="ltr" inputmode="decimal" data-r="criticalHigh" /></td>
-                    <td class="pe-4"><button type="button" class="btn btn-sm btn-icon btn-primary" data-rg-add title="@T["Add"]"><i class="ki-outline ki-plus fs-3"></i></button></td>
+                    <td class="pe-4"><button type="button" class="btn btn-sm btn-icon btn-primary" data-rg-add title="@T["Add"]"><i class="ki-outline ki-notepad-edit fs-3"></i></button></td>
                 </tr></tfoot>
             }
         </table></div>

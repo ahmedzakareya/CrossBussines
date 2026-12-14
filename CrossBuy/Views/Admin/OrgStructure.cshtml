@@ -49,7 +49,7 @@
                 <div class="org-node @cls" data-org-node="@n.Id" data-org-text="@(n.Name) @(n.NameEn)">
                     @if (Model.CanManage && n.Type != 4)
                     {
-                        <span class="org-add" data-org-add="@n.Id" data-org-add-name="@name" title="@L("إضافة وحدة تحتها", "Add a unit under it")"><i class="ki-outline ki-plus fs-6"></i></span>
+                        <span class="org-add" data-org-add="@n.Id" data-org-add-name="@name" title="@L("إضافة وحدة تحتها", "Add a unit under it")"><i class="ki-outline ki-notepad-edit fs-6"></i></span>
                     }
                     <i class="ki-outline @(n.Type == 1 ? "ki-bank" : n.Type == 2 ? "ki-geolocation" : n.Type == 4 ? "ki-briefcase" : "ki-abstract-26") fs-2 @(n.Type == 1 ? "text-white" : "text-primary")"></i>
                     <span class="org-name">@name</span>

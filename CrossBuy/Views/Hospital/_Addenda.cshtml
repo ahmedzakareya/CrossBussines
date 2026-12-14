@@ -18,7 +18,7 @@
         <div class="card-header pt-5">
             <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Addenda and corrections"]</span>
                 <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["A signed record is never edited: what is learned or found wrong afterwards is added here, dated and signed."]</span></h3>
-            @if (Model.CanAdd) { <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-add-open="@id"><i class="ki-outline ki-plus fs-4"></i>@T["Add an addendum or a correction"]</button></div> }
+            @if (Model.CanAdd) { <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-add-open="@id"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add an addendum or a correction"]</button></div> }
         </div>
         <div class="card-body pt-2">
             @if (Model.Rows.Count == 0) { <div class="text-muted fs-7 fw-semibold py-3">@T["No addendum yet."]</div> }

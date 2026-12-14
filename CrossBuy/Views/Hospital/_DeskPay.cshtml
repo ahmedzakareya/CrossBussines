@@ -86,7 +86,7 @@
         <div class="col-md-4"><label class="fw-semibold fs-6 mb-2">@T["Method"]</label><select class="form-select form-select-solid" data-hide-search="true" data-dep-method>@foreach (var m in HospitalPaymentMethods.All) { <option value="@m">@T["pm:" + m]</option> }</select></div>
         <div class="col-md-4"><label class="fw-semibold fs-6 mb-2">@T["For"]</label><select class="form-select form-select-solid" data-hide-search="true" data-dep-purpose>@foreach (var x in HospitalDepositPurpose.All) { <option value="@x">@T["deposit:" + x]</option> }</select></div>
         <div class="col-12"><input class="form-control form-control-solid" maxlength="300" placeholder="@T["Note (optional)"]" data-dep-note /></div>
-        <div class="col-12 d-flex justify-content-end"><button type="button" class="btn btn-primary" data-desk-deposit @(shift == null ? "disabled" : "")><i class="ki-outline ki-plus fs-4"></i>@T["Take the deposit"]</button></div>
+        <div class="col-12 d-flex justify-content-end"><button type="button" class="btn btn-primary" data-desk-deposit @(shift == null ? "disabled" : "")><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Take the deposit"]</button></div>
     </div>
 </div>
 @if (deposits.Count > 0)

@@ -54,7 +54,7 @@
                     <div class="card card-flush mb-5 mb-xl-8">
                         <div class="card-header pt-5">
                             <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Templates"]</span><span class="text-gray-500 mt-1 fw-semibold fs-7 hp-num">@Model.Templates.Count</span></h3>
-                            @if (canManage) {<div class="card-toolbar"><button type="button" class="btn btn-sm btn-icon btn-light-primary" data-modal="tplModal" title="@T["New template"]" data-bs-toggle="tooltip"><i class="ki-outline ki-plus fs-3"></i></button></div>}</div>
+                            @if (canManage) {<div class="card-toolbar"><button type="button" class="btn btn-sm btn-icon btn-light-primary" data-modal="tplModal" title="@T["New template"]" data-bs-toggle="tooltip"><i class="ki-outline ki-notepad-edit fs-3"></i></button></div>}</div>
                         <div class="card-body pt-2">
                             @if (Model.Templates.Count == 0) {<div class="text-center py-10"><i class="ki-outline ki-notepad-edit fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No template yet."]</div></div>}
                             @foreach (var c in Model.Templates)
@@ -84,7 +84,7 @@
                                     <span class="text-gray-500 mt-1 fw-semibold fs-7">@(editable ? T["Drag a field from the dictionary into a section"] : T["A published version cannot change: make a new version"])</span>
                                 </div>
                                 <div class="card-toolbar gap-2">
-                                    @if (editable) {<button type="button" class="btn btn-sm btn-light-primary" data-modal="addModal"><i class="ki-outline ki-plus fs-4"></i>@T["Add a field"]</button>}
+                                    @if (editable) {<button type="button" class="btn btn-sm btn-light-primary" data-modal="addModal"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add a field"]</button>}
                                     <button type="button" class="btn btn-sm btn-light-primary" data-modal="prevModal"><i class="ki-outline ki-eye fs-4"></i>@T["Preview"]</button>
                                 </div>
                             </div>

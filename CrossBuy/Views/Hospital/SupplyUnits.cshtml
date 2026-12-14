@@ -44,7 +44,7 @@
                 <li class="breadcrumb-item text-muted">@T["Units & who asks"]</li>
             </ul>
         </div>
-        <div class="d-flex align-items-center gap-2 gap-lg-3"><button type="button" class="btn btn-sm btn-primary" data-unit-new><i class="ki-outline ki-plus fs-4"></i>@T["Add a unit"]</button></div>
+        <div class="d-flex align-items-center gap-2 gap-lg-3"><button type="button" class="btn btn-sm btn-primary" data-unit-new><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add a unit"]</button></div>
     </div></div>
 
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
@@ -105,7 +105,7 @@
                                             <option></option>
                                             @foreach (var s in staff.Where(s => !mine.Any(m => m.EmployeeId == s.ID))) { <option value="@s.ID" data-photo="@s.Photo" data-initials="@HospitalUi.Initials(s.NameEn)">@DisplayName.Of(s.Name, s.NameEn)</option> }
                                         </select></div>
-                                        <button type="button" class="btn btn-sm btn-light-primary flex-shrink-0" data-person-add="@duty"><i class="ki-outline ki-plus fs-4"></i>@T["Add"]</button>
+                                        <button type="button" class="btn btn-sm btn-light-primary flex-shrink-0" data-person-add="@duty"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add"]</button>
                                     </div>
                                 </div></div>
                             }
@@ -138,7 +138,7 @@
                             <div class="d-flex flex-wrap align-items-center gap-3 mt-5 p-4 rounded bg-light">
                                 <div class="w-350px"><select class="form-select form-select-sm form-select-solid" data-item-pick data-placeholder="@T["Add an item..."]"></select></div>
                                 <input class="form-control form-control-sm form-control-solid hp-num w-100px" dir="ltr" type="number" min="0" step="any" placeholder="@T["Par"]" data-item-qty />
-                                <button type="button" class="btn btn-sm btn-light-primary" data-par-add><i class="ki-outline ki-plus fs-4"></i>@T["Add"]</button>
+                                <button type="button" class="btn btn-sm btn-light-primary" data-par-add><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add"]</button>
                             </div>
                         </div>
                     </div>

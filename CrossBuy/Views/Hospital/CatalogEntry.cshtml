@@ -182,7 +182,7 @@
                                         <td class="text-end pe-4">
                                             @if (canManage)
                                             {
-                                                if (x == null) { <button type="button" class="btn btn-sm btn-icon btn-light-primary" title="@T["Add"]" data-bs-toggle="tooltip" data-add-to="@v.List.ID"><i class="ki-outline ki-plus fs-3"></i></button> }
+                                                if (x == null) { <button type="button" class="btn btn-sm btn-icon btn-light-primary" title="@T["Add"]" data-bs-toggle="tooltip" data-add-to="@v.List.ID"><i class="ki-outline ki-notepad-edit fs-3"></i></button> }
                                                 else if (x.Stale) { <button type="button" class="btn btn-sm btn-icon btn-light-primary" title="@T["Approve"]" data-bs-toggle="tooltip" data-approve-in="@v.List.ID" data-line="@x.Line!.ID"><i class="ki-outline ki-check fs-3"></i></button> }
                                             }
                                         </td>

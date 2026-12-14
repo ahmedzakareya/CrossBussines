@@ -34,7 +34,7 @@
             <li class="nav-item"><a class="nav-link text-active-primary pb-4" data-bs-toggle="tab" href="#pp_past">@T["Past"] <span class="badge badge-light ms-1 pp-num">@past.Count</span></a></li>
             <li class="nav-item"><a class="nav-link text-active-primary pb-4" data-bs-toggle="tab" href="#pp_req">@T["My requests"] <span class="badge badge-light-info ms-1 pp-num">@requests.Count</span></a></li>
         </ul></div>
-        <div class="card-toolbar"><a href="@Url.Action("Book")" class="btn btn-sm btn-primary"><i class="ki-outline ki-plus fs-4"></i>@T["Book an appointment"]</a></div>
+        <div class="card-toolbar"><a href="@Url.Action("Book")" class="btn btn-sm btn-primary"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Book an appointment"]</a></div>
     </div>
     <div class="card-body pt-2"><div class="tab-content">
         @foreach (var (pane, list, active) in new[] { ("pp_up", upcoming, true), ("pp_past", past, false) })

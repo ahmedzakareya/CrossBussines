@@ -155,7 +155,7 @@
                     <button type="button" class="pay-main" id="btnPay" disabled><i class="ki-outline ki-check-circle fs-3"></i>@Localizer["Pay now"]</button>
                 }
                 <button type="button" class="pay-2" id="btnHold"><i class="ki-outline ki-time fs-4"></i>@Localizer["Hold"]</button>
-                <button type="button" class="pay-3" id="btnNew"><i class="ki-outline ki-plus fs-4"></i>@Localizer["New"]</button>
+                <button type="button" class="pay-3" id="btnNew"><i class="ki-outline ki-notepad-edit fs-4"></i>@Localizer["New"]</button>
             </div>
         </div>
 
@@ -205,7 +205,7 @@
                                 <div class="nm">@it.DisplayName</div>
                                 <div class="pi-row">
                                     <span class="pr">@(it.Price?.ToString("0.##") ?? "—")<small> @CUR</small></span>
-                                    <span class="pi-add"><i class="ki-outline ki-plus"></i></span>
+                                    <span class="pi-add"><i class="ki-outline ki-notepad-edit"></i></span>
                                 </div>
                             </div>
                         </div>
@@ -216,7 +216,7 @@
 
         <!-- right quick-action rail -->
         <div class="posx-rail posx-rail-right">
-            <button class="ri new" id="railNew"><i class="ki-outline ki-plus-square"></i>@Localizer["New"]</button>
+            <button class="ri new" id="railNew"><i class="ki-outline ki-notepad-edit"></i>@Localizer["New"]</button>
             <button class="ri" id="railHeld"><i class="ki-outline ki-notepad"></i>@Localizer["Invoices"]</button>
             <button class="ri" id="railCust2"><i class="ki-outline ki-profile-user"></i>@Localizer["Customers"]</button>
             <button class="ri" id="railNote"><i class="ki-outline ki-notepad-edit"></i>@Localizer["Notes"]</button>
@@ -259,7 +259,7 @@
                     </div>
                     <div id="tbvOrders" class="tbv-orders"></div>
                     <div class="p-3" style="border-top:1px solid #eef1f5">
-                        <button type="button" id="tbvNew" class="tbv-newbtn"><i class="ki-outline ki-plus fs-4"></i> @(isAr ? "طلب جديد" : "New order")</button>
+                        <button type="button" id="tbvNew" class="tbv-newbtn"><i class="ki-outline ki-notepad-edit fs-4"></i> @(isAr ? "طلب جديد" : "New order")</button>
                     </div>
                 </div>
 
@@ -286,7 +286,7 @@
                         <div id="floorZoom"><div id="floorPlan" class="position-relative mx-auto"></div></div>
                         <div id="tablesEmpty" class="text-center text-gray-500 py-20 d-none"><i class="ki-outline ki-information-5 fs-3x d-block mb-2"></i>@Localizer["No tables in this hall"]</div>
                         <div class="tbv-zoom">
-                            <button type="button" id="tbvZin" title="@(isAr ? "تكبير" : "Zoom in")"><i class="ki-outline ki-plus fs-4"></i></button>
+                            <button type="button" id="tbvZin" title="@(isAr ? "تكبير" : "Zoom in")"><i class="ki-outline ki-notepad-edit fs-4"></i></button>
                             <button type="button" id="tbvZout" title="@(isAr ? "تصغير" : "Zoom out")"><i class="ki-outline ki-minus fs-4"></i></button>
                             <button type="button" id="tbvZfit" title="@(isAr ? "ملاءمة" : "Fit")"><i class="ki-outline ki-maximize fs-5"></i></button>
                         </div>
@@ -362,7 +362,7 @@
                     <div class="col-7"><input id="ncName" class="form-control form-control-solid" placeholder="@Localizer["Customer name"]" /></div>
                     <div class="col-5"><input id="ncPhone" class="form-control form-control-solid" placeholder="@Localizer["Phone (optional)"]" /></div>
                 </div>
-                <button type="button" id="ncSave" class="btn btn-light-primary w-100 mt-3"><i class="ki-outline ki-plus fs-5"></i>@Localizer["Add & select"]</button>
+                <button type="button" id="ncSave" class="btn btn-light-primary w-100 mt-3"><i class="ki-outline ki-notepad-edit fs-5"></i>@Localizer["Add & select"]</button>
             </div>
         </div>
     </div>
@@ -435,7 +435,7 @@
                 <button type="button" class="btn btn-sm btn-light-primary w-100 mb-4 fw-bold" id="btnTenders"><i class="ki-outline ki-arrows-loop fs-4 me-1"></i>@(isAr ? "دفع بوسائل متعددة (تقسيم المبلغ)" : "Split across payment methods")</button>
                 <div id="tendersPanel" class="d-none border border-dashed border-gray-300 rounded-3 p-4 mb-4">
                     <div id="tenderRows" class="d-flex flex-column gap-2 mb-3"></div>
-                    <button type="button" class="btn btn-sm btn-light w-100 mb-3" id="btnAddTender"><i class="ki-outline ki-plus fs-4 me-1"></i>@(isAr ? "أضف وسيلة" : "Add tender")</button>
+                    <button type="button" class="btn btn-sm btn-light w-100 mb-3" id="btnAddTender"><i class="ki-outline ki-notepad-edit fs-4 me-1"></i>@(isAr ? "أضف وسيلة" : "Add tender")</button>
                     <div class="d-flex justify-content-between fw-bold"><span>@(isAr ? "المتبقّي" : "Remaining")</span><span id="tenderRemain" class="text-danger">0.00</span></div>
                 </div>
                 <div class="row g-4 mb-5">
@@ -458,7 +458,7 @@
                     <div class="d-flex align-items-center gap-2">
                         <button type="button" class="btn btn-icon btn-sm btn-light" id="splitMinus"><i class="ki-outline ki-minus fs-3"></i></button>
                         <span class="fw-bold fs-4 text-gray-900" id="splitParts" style="min-width:26px;text-align:center">1</span>
-                        <button type="button" class="btn btn-icon btn-sm btn-light" id="splitPlus"><i class="ki-outline ki-plus fs-3"></i></button>
+                        <button type="button" class="btn btn-icon btn-sm btn-light" id="splitPlus"><i class="ki-outline ki-notepad-edit fs-3"></i></button>
                         <span class="fs-8 fw-semibold text-primary ms-2" id="splitPer"></span>
                     </div>
                 </div>
@@ -503,7 +503,7 @@
                     <div class="d-flex align-items-center gap-2">
                         <button type="button" class="btn btn-icon btn-sm btn-light" id="siMinus"><i class="ki-outline ki-minus fs-3"></i></button>
                         <span class="fw-bold fs-3 text-gray-900" id="siBills" style="min-width:26px;text-align:center">2</span>
-                        <button type="button" class="btn btn-icon btn-sm btn-light" id="siPlus"><i class="ki-outline ki-plus fs-3"></i></button>
+                        <button type="button" class="btn btn-icon btn-sm btn-light" id="siPlus"><i class="ki-outline ki-notepad-edit fs-3"></i></button>
                     </div>
                 </div>
                 <div class="text-muted fs-8 mb-2">@(isAr ? "وزّع كمية كل صنف على الفواتير (لازم كل صنف يتوزّع بالكامل، وكل فاتورة فيها صنف على الأقل)." : "Distribute each item's units across the bills (every item fully allocated, every bill non-empty).")</div>

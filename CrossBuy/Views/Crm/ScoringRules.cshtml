@@ -18,7 +18,7 @@
         <div class="d-flex gap-2">
             <form asp-action="RecomputeScores" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Recompute scores for all leads?"]">@Html.AntiForgeryToken()
                 <button class="btn btn-sm btn-light-primary"><i class="ki-outline ki-arrows-circle fs-3"></i>@Localizer["Recompute scores"]</button></form>
-            <button type="button" class="btn btn-sm btn-primary" onclick="ruleNew()"><i class="ki-outline ki-plus fs-2"></i>@Localizer["New scoring rule"]</button>
+            <button type="button" class="btn btn-sm btn-primary" onclick="ruleNew()"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New scoring rule"]</button>
         </div>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">

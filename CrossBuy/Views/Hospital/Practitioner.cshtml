@@ -141,7 +141,7 @@
                             <span class="card-label fw-bold text-gray-800">@T["Fee rules"]</span>
                             <span class="text-gray-500 mt-1 fw-semibold fs-7">@(p.PayChannel == HospitalPayChannels.Vendor ? T["Basis: actually collected (cash when paid, insurance when the claim is accepted)"] : T["Basis: actually collected; added as a variable line in the payroll run"])</span>
                         </h3>
-                        @if (canManage) { <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-rule-open><i class="ki-outline ki-plus fs-4"></i>@T["Rule"]</button></div> }
+                        @if (canManage) { <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-rule-open><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Rule"]</button></div> }
                     </div>
                     <div class="card-body pt-2" data-fee-rules>
                         @if (feeRules.Count == 0)
@@ -239,7 +239,7 @@
                                         }
                                     }
                                 </div>
-                                @if (canManage && weekly) {<button type="button" class="btn btn-icon btn-sm btn-bg-light btn-active-color-primary flex-shrink-0" data-session-open="@((int)d)" title="@T["Add a session"]" data-bs-toggle="tooltip"><i class="ki-outline ki-plus fs-3"></i></button>}
+                                @if (canManage && weekly) {<button type="button" class="btn btn-icon btn-sm btn-bg-light btn-active-color-primary flex-shrink-0" data-session-open="@((int)d)" title="@T["Add a session"]" data-bs-toggle="tooltip"><i class="ki-outline ki-notepad-edit fs-3"></i></button>}
                             </div>
                             if (di < week.Length - 1) {<div class="separator separator-dashed my-3"></div>}
                         }
@@ -258,7 +258,7 @@
                             <span class="card-label fw-bold text-gray-800">@T["Leave"]</span>
                             <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["No booking is offered inside a leave, at the desk or on the portal"]</span>
                         </h3>
-                        @if (canManage && scheduleReady) { <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-leave-open><i class="ki-outline ki-plus fs-4"></i>@T["Add leave"]</button></div> }
+                        @if (canManage && scheduleReady) { <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-leave-open><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add leave"]</button></div> }
                     </div>
                     <div class="card-body pt-2">
                         @if (leaves.Count == 0)

@@ -163,7 +163,7 @@ window.CBQuickAdd=(function(){
         if(!el || el.getAttribute('data-cbqa')) return null;
         el.setAttribute('data-cbqa','1');
         var btn=document.createElement('button'); btn.type='button'; btn.className='btn btn-icon btn-light-primary flex-shrink-0'; btn.title=title||L.add;
-        btn.innerHTML='<i class="ki-outline ki-plus fs-3"></i>';
+        btn.innerHTML='<i class="ki-outline ki-notepad-edit fs-3"></i>';
         var s2 = (window.jQuery && jQuery(el).data('select2')) ? el.parentNode.querySelector(':scope > .select2-container') : null;
         var wrap=document.createElement('div'); wrap.className='input-group flex-nowrap cbqa-ig';
         if(s2){

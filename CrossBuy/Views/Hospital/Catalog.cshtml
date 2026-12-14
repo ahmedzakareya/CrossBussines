@@ -31,9 +31,9 @@
             <a href="@Url.Action("PriceLists")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-price-tag fs-4"></i>@T["Price lists"]</a>
             @if (canManage)
             {
-                <button type="button" class="btn btn-sm btn-primary" data-join><i class="ki-outline ki-plus fs-4"></i>@T["Add from the inventory"]</button>
+                <button type="button" class="btn btn-sm btn-primary" data-join><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add from the inventory"]</button>
                 <a href="@Url.Action("CreateItem", "Inventory")" class="btn btn-sm btn-light-primary" target="_blank"><i class="ki-outline ki-package fs-4"></i>@T["New item or consumable"]</a>
-                <a href="@Url.Action("Services")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-plus fs-4"></i>@T["New service"]</a>
+                <a href="@Url.Action("Services")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["New service"]</a>
                 @* H272: on the screen the menu opens (the owner looked for it here): adds only the standard services the list lacks *@
                 <button type="button" class="btn btn-sm btn-light-primary" data-seed-missing><i class="ki-outline ki-arrow-down fs-4"></i>@T["Add the missing standard services"]</button>
             }
@@ -132,7 +132,7 @@
                 <tbody data-inv-rows><tr><td colspan="5" class="text-center text-muted py-8">@T["Type at least two letters to search."]</td></tr></tbody>
             </table></div>
             <div class="mt-4"><span class="badge badge-light-primary fs-7 fw-bold"><span data-inv-count class="hp-num">0</span>&nbsp;@T["items selected"]</span></div>
-            <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-join-save><i class="ki-outline ki-plus fs-4"></i>@T["Add selected"]</button></div>
+            <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-join-save><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add selected"]</button></div>
         </div>
     </div></div></div>
 }

@@ -33,7 +33,7 @@
                         <select name="employeeIds" class="form-select form-select-solid" data-person-select multiple data-placeholder="@Localizer["Select employees…"]">
                             @foreach (var e in ViewBag.Employees) { <option value="@e.ID" data-photo="@CrossBuy.BL.Hr.PersonTile.Photo((string?)e.ProfileImage)" data-initials="@CrossBuy.BL.Hr.PersonTile.Initials((string?)e.FullName, (string?)e.FullNameEn)">@CrossBuy.BL.EmployeeNames.Of(e.FullName, e.FullNameEn)</option> }
                         </select></div>
-                    <button class="btn btn-primary"><i class="ki-outline ki-plus fs-3"></i>@Localizer["Enroll"]</button>
+                    <button class="btn btn-primary"><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["Enroll"]</button>
                 </form>
             </div>
         </div>

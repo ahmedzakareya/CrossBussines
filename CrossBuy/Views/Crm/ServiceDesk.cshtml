@@ -43,7 +43,7 @@
                     }
                 </div></div></div>
             <div class="col-xl-5"><div class="card h-100"><div class="card-header border-0 pt-6"><div class="card-title flex-column align-items-start m-0"><span class="fw-bold fs-4 text-gray-900">@T["Articles that answer most"]</span><span class="text-muted fs-7 mt-1">@T["Shared in replies and read on the portal"]</span></div>
-                <div class="card-toolbar"><a href="@Url.Action("KbEditor","Crm")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-plus fs-5"></i>@T["New article"]</a></div></div>
+                <div class="card-toolbar"><a href="@Url.Action("KbEditor","Crm")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-notepad-edit fs-5"></i>@T["New article"]</a></div></div>
                 <div class="card-body pt-2">
                     @if (m.TopArticles.Count == 0) { <div class="text-muted fs-7 py-6">@T["No published article yet."]</div> }
                     @foreach (var a in m.TopArticles)

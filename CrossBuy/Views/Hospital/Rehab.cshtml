@@ -23,7 +23,7 @@
         </div>
         <div class="d-flex gap-2 align-items-center">
             @await Html.PartialAsync("_UnitSettings", ViewBag.UnitSettings as HospitalUnitSettingsView)
-            @if (ready && canRefer) {<button type="button" class="btn btn-sm btn-primary" data-refer-new><i class="ki-outline ki-plus fs-4"></i>@T["Refer to physiotherapy"]</button>}
+            @if (ready && canRefer) {<button type="button" class="btn btn-sm btn-primary" data-refer-new><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Refer to physiotherapy"]</button>}
         </div>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">

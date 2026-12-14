@@ -13,7 +13,7 @@
         <div class="d-flex gap-2">
             <form asp-action="ActivateDefaultBrand" method="post" class="d-inline" data-cb-confirm data-cb-action="save" data-cb-text="@Localizer["Create a default brand and link unbranded branches to it?"]">@Html.AntiForgeryToken()
                 <button class="btn btn-light-primary"><i class="ki-outline ki-abstract-26 fs-2"></i>@Localizer["Activate default brand"]</button></form>
-            <a href="@Url.Action("BrandEditor","Brand")" class="btn btn-primary"><i class="ki-outline ki-plus fs-2"></i>@Localizer["New brand"]</a>
+            <a href="@Url.Action("BrandEditor","Brand")" class="btn btn-primary"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New brand"]</a>
         </div>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">

@@ -18,7 +18,7 @@
 }
 <div class="card" id="@sid">
     <div class="card-header"><div class="card-title fw-bold"><i class="ki-outline ki-time fs-3 me-2"></i>@Localizer["Activity timeline"]</div>
-        <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-bs-toggle="collapse" data-bs-target="#@(sid)_add"><i class="ki-outline ki-plus fs-3"></i>@Localizer["New activity"]</button></div></div>
+        <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-bs-toggle="collapse" data-bs-target="#@(sid)_add"><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["New activity"]</button></div></div>
     <div class="card-body">
         <div class="collapse" id="@(sid)_add">
             <form asp-action="SaveActivity" method="post" class="row g-3 align-items-end mb-6 bg-light-primary rounded p-4" data-cb-confirm data-cb-action="save" data-cb-text="@Localizer["Save activity?"]">@Html.AntiForgeryToken()

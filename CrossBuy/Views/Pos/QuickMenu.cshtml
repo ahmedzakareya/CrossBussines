@@ -55,7 +55,7 @@
                                         <option value="">@Localizer["Default (first kitchen)"]</option>
                                         @foreach (var s in stations) { <option value="@s.ID">@s.Name</option> }
                                     </select></div>
-                                <div class="col-12 d-flex align-items-end"><button class="btn btn-sm btn-primary w-100"><i class="ki-outline ki-plus fs-3"></i>@SR["Add"]</button></div>
+                                <div class="col-12 d-flex align-items-end"><button class="btn btn-sm btn-primary w-100"><i class="ki-outline ki-notepad-edit fs-3"></i>@SR["Add"]</button></div>
                             </form>
                         </div>
                     </div>
@@ -92,7 +92,7 @@
                                                     </select>
                                                 </form>
                                             }
-                                            <button type="button" class="btn btn-sm btn-light-primary pk-add-here" data-bs-toggle="modal" data-bs-target="#pickModal" data-group="@(gid?.ToString() ?? "")" data-gname="@gname"><i class="ki-outline ki-plus fs-4"></i>@Localizer["Add item"]</button>
+                                            <button type="button" class="btn btn-sm btn-light-primary pk-add-here" data-bs-toggle="modal" data-bs-target="#pickModal" data-group="@(gid?.ToString() ?? "")" data-gname="@gname"><i class="ki-outline ki-notepad-edit fs-4"></i>@Localizer["Add item"]</button>
                                             @if (gid != null) { <form asp-action="DeleteMenuGroup" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Delete tab? Its buttons stay ungrouped."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@gid" /><input type="hidden" name="branchId" value="@fB" /><button class="btn btn-icon btn-sm btn-light-danger"><i class="ki-outline ki-trash fs-5"></i></button></form> }
                                         </div>
                                     </div>

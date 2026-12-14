@@ -25,7 +25,7 @@
         <div class="d-flex gap-2">
             <a href="@Url.Action("ChemoRegimens")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-book fs-4"></i>@T["Regimens"]</a>
             @await Html.PartialAsync("_UnitSettings", ViewBag.UnitSettings as HospitalUnitSettingsView)
-            @if (ready && canTreat) {<button type="button" class="btn btn-sm btn-primary" data-course-new><i class="ki-outline ki-plus fs-4"></i>@T["Start a course"]</button>}
+            @if (ready && canTreat) {<button type="button" class="btn btn-sm btn-primary" data-course-new><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Start a course"]</button>}
         </div>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">

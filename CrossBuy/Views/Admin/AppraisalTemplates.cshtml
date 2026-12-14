@@ -9,7 +9,7 @@
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack">
         <h1 class="page-heading fw-bold fs-3 m-0">@Localizer["Appraisal templates"]</h1>
-        <a href="@Url.Action("AppraisalTemplateEditor","Admin")" class="btn btn-primary"><i class="ki-outline ki-plus fs-2"></i>@Localizer["New template"]</a>
+        <a href="@Url.Action("AppraisalTemplateEditor","Admin")" class="btn btn-primary"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New template"]</a>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         @if (TempData["HrMsg"] != null) { <div class="alert alert-primary">@TempData["HrMsg"]</div> }

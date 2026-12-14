@@ -280,7 +280,7 @@
         { id: "sign",    icon: "ki-pencil",            label: AR ? "توقيع"           : "Signature",      make: function () { return el(KIND.Image, { imageRole: 2, widthMm: 40, heightMm: 18 }); } },
         { id: "stamp",   icon: "ki-shield-tick",       label: AR ? "ختم"             : "Stamp",          make: function () { return el(KIND.Image, { imageRole: 3, widthMm: 30, heightMm: 30 }); } },
         { id: "image",   icon: "ki-picture",           label: AR ? "صورة"            : "Image",          make: function () { return el(KIND.Image, { imageRole: 0, widthMm: 35, heightMm: 25 }); } },
-        { id: "sum",     icon: "ki-plus-square",       label: AR ? "مجموع"           : "Sum",            make: function () { return el(KIND.Summary, { aggregate: AGG.Sum, widthMm: 35, heightMm: 6, style: { align: 2, bold: true } }); } },
+        { id: "sum",     icon: "ki-calculator",       label: AR ? "مجموع"           : "Sum",            make: function () { return el(KIND.Summary, { aggregate: AGG.Sum, widthMm: 35, heightMm: 6, style: { align: 2, bold: true } }); } },
         { id: "avg",     icon: "ki-chart-simple",      label: AR ? "متوسط"           : "Average",        make: function () { return el(KIND.Summary, { aggregate: AGG.Average, widthMm: 35, heightMm: 6, style: { align: 2 } }); } },
         { id: "min",     icon: "ki-down",              label: AR ? "أصغر قيمة"       : "Minimum",        make: function () { return el(KIND.Summary, { aggregate: AGG.Min, widthMm: 35, heightMm: 6, style: { align: 2 } }); } },
         { id: "max",     icon: "ki-up",                label: AR ? "أكبر قيمة"       : "Maximum",        make: function () { return el(KIND.Summary, { aggregate: AGG.Max, widthMm: 35, heightMm: 6, style: { align: 2 } }); } },
@@ -1788,7 +1788,7 @@
         return "<div class='fs-8 fw-bold text-gray-700 mb-2'>" + (AR ? "أعمدة الجدول" : "Table columns") + "</div>" +
                rows +
                "<button type='button' id='c-add' class='btn btn-sm btn-light-primary w-100 fs-8'>" +
-               "<i class='ki-outline ki-plus fs-5 me-1'></i>" + (AR ? "إضافة عمود" : "Add column") + "</button>";
+               "<i class='ki-outline ki-row-vertical fs-5 me-1'></i>" + (AR ? "إضافة عمود" : "Add column") + "</button>";
     }
 
     function wireProps(e, b) {

@@ -286,7 +286,7 @@
                                     <input class="form-control form-control-sm form-control-solid" maxlength="200" data-k="title" placeholder="@T["e.g. dressing change"]" /></div>
                                 <div class="col-md-2"><label class="form-label fs-7 fw-semibold text-gray-600 mb-1">@T["Time"]</label>
                                     <input type="text" class="form-control form-control-sm form-control-solid hp-num" dir="ltr" data-k="time" data-nurse-time value="@NowWard()" /></div>
-                                <div class="col-md-1"><button type="button" class="btn btn-sm btn-icon btn-primary" data-task-add title="@T["Add"]"><i class="ki-outline ki-plus fs-3"></i></button></div>
+                                <div class="col-md-1"><button type="button" class="btn btn-sm btn-icon btn-primary" data-task-add title="@T["Add"]"><i class="ki-outline ki-notepad-edit fs-3"></i></button></div>
                             </div>
                         }
                     </div>
@@ -495,7 +495,7 @@
                 <optgroup label="@T["Fluid out"]">@foreach (var k in HospitalFluidKind.Out) {<option value="@k">@T["fluid:" + k]</option>}</optgroup></select></div>
             <div class="col-md-2"><label class="form-label required fs-7">ml</label><input type="number" min="1" max="5000" step="1" class="form-control form-control-solid form-control-sm" dir="ltr" data-ff="volumeMl" /></div>
             <div class="col-md-3"><label class="form-label fs-7">@T["Time"]</label><input type="datetime-local" class="form-control form-control-solid form-control-sm" dir="ltr" data-ff="at" /></div>
-            <div class="col-md-3"><button type="button" class="btn btn-sm btn-primary w-100" data-fluid-save><i class="ki-outline ki-plus fs-5"></i>@T["Record"]</button></div>
+            <div class="col-md-3"><button type="button" class="btn btn-sm btn-primary w-100" data-fluid-save><i class="ki-outline ki-notepad-edit fs-5"></i>@T["Record"]</button></div>
             <div class="col-12"><input class="form-control form-control-solid form-control-sm" maxlength="200" data-ff="note" placeholder="@T["Note (optional) — e.g. normal saline 0.9%"]" /></div>
         </div>}
         <div data-fluid-body><div class="text-muted fs-7 py-8 text-center">@T["Loading…"]</div></div>

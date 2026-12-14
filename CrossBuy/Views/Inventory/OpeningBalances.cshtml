@@ -92,7 +92,7 @@
                                     <div class="col-md-6"><label class="fs-7 fw-semibold">@Localizer["Section"]</label><select class="form-select form-select-solid opSec"><option value="">—</option></select></div>
                                     <div class="col-md-6"><label class="fs-7 fw-semibold">@Localizer["Rack (optional)"]</label><select class="form-select form-select-solid opRack"><option value="">—</option></select></div>
                                     <input type="hidden" name="binLocationId" class="opBin" />
-                                    <div class="col-12 text-end"><button class="btn btn-primary @(locked ? "disabled" : "")" @(locked ? "disabled" : "")><i class="ki-outline ki-plus fs-3"></i>@Localizer["Add opening stock"]</button></div>
+                                    <div class="col-12 text-end"><button class="btn btn-primary @(locked ? "disabled" : "")" @(locked ? "disabled" : "")><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["Add opening stock"]</button></div>
                                 </form>
                             </div>
                             <!-- AR -->
@@ -100,7 +100,7 @@
                                 <form asp-action="OpAddAr" method="post" class="row g-3 oform">@Html.AntiForgeryToken()<input type="hidden" name="cutoff" class="cuf" />
                                     <div class="col-md-8"><label class="required fs-7 fw-semibold">@SR["Customer"]</label><select name="customerId" class="form-select form-select-solid" data-control="select2" required>@foreach (var c in custs) { <option value="@c.ID">@(isAr ? c.Name : (c.NameEn ?? c.Name))</option> }</select></div>
                                     <div class="col-md-4"><label class="required fs-7 fw-semibold">@Localizer["Open debit balance"]</label><input name="amount" type="number" step="0.01" min="0" class="form-control form-control-solid" required /></div>
-                                    <div class="col-12 text-end"><button class="btn btn-primary @(locked ? "disabled" : "")" @(locked ? "disabled" : "")><i class="ki-outline ki-plus fs-3"></i>@Localizer["Add customer balance"]</button></div>
+                                    <div class="col-12 text-end"><button class="btn btn-primary @(locked ? "disabled" : "")" @(locked ? "disabled" : "")><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["Add customer balance"]</button></div>
                                 </form>
                             </div>
                             <!-- AP -->
@@ -108,7 +108,7 @@
                                 <form asp-action="OpAddAp" method="post" class="row g-3 oform">@Html.AntiForgeryToken()<input type="hidden" name="cutoff" class="cuf" />
                                     <div class="col-md-8"><label class="required fs-7 fw-semibold">@SR["Vendor"]</label><select name="vendorId" class="form-select form-select-solid" data-control="select2" required>@foreach (var v in vends) { <option value="@v.ID">@(isAr ? v.Name : (v.NameEn ?? v.Name))</option> }</select></div>
                                     <div class="col-md-4"><label class="required fs-7 fw-semibold">@Localizer["Open credit balance"]</label><input name="amount" type="number" step="0.01" min="0" class="form-control form-control-solid" required /></div>
-                                    <div class="col-12 text-end"><button class="btn btn-primary @(locked ? "disabled" : "")" @(locked ? "disabled" : "")><i class="ki-outline ki-plus fs-3"></i>@Localizer["Add vendor balance"]</button></div>
+                                    <div class="col-12 text-end"><button class="btn btn-primary @(locked ? "disabled" : "")" @(locked ? "disabled" : "")><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["Add vendor balance"]</button></div>
                                 </form>
                             </div>
                             <!-- ASSET -->
@@ -121,7 +121,7 @@
                                     <div class="col-md-3"><label class="required fs-7 fw-semibold">@Localizer["Life (mo)"]</label><input name="usefulLifeMonths" type="number" min="1" value="60" class="form-control form-control-solid" required /></div>
                                     <div class="col-md-3"><label class="required fs-7 fw-semibold">@Localizer["Accum. dep @ cutoff"]</label><input name="openingAccumDep" type="number" step="0.01" min="0" value="0" class="form-control form-control-solid" required /></div>
                                     <div class="col-md-4"><label class="required fs-7 fw-semibold">@Localizer["Original acquisition"]</label><input name="acquisitionDate" type="date" class="form-control form-control-solid" data-control="flatpickr" required /></div>
-                                    <div class="col-12 text-end"><button class="btn btn-primary @(locked ? "disabled" : "")" @(locked ? "disabled" : "")><i class="ki-outline ki-plus fs-3"></i>@Localizer["Add opening asset"]</button></div>
+                                    <div class="col-12 text-end"><button class="btn btn-primary @(locked ? "disabled" : "")" @(locked ? "disabled" : "")><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["Add opening asset"]</button></div>
                                     <div class="col-12"><div class="text-muted fs-8">@Localizer["Entry: Dr cost / Cr accumulated depreciation / Cr opening equity (NBV). Future depreciation continues on remaining life."]</div></div>
                                 </form>
                             </div>
@@ -131,7 +131,7 @@
                                     <div class="text-muted fs-7 mb-2">@Localizer["Enter the remaining trial-balance accounts (cash/banks/loans/capital…). The system balances via the Opening Balance Equity account."]</div>
                                     <div class="table-responsive"><table class="table table-row-bordered align-middle"><thead><tr class="fw-bold fs-7 text-muted text-uppercase" style="border-bottom:2px solid #0E4A9E;"><th style="min-width:220px">@SR["Account"]</th><th style="width:140px" class="text-end">@SR["Debit"]</th><th style="width:140px" class="text-end">@SR["Credit"]</th><th style="width:40px"></th></tr></thead><tbody id="glRows"></tbody></table></div>
                                     <div class="d-flex justify-content-between">
-                                        <button type="button" id="glAdd" class="btn btn-sm btn-light-primary @(locked ? "disabled" : "")" @(locked ? "disabled" : "")><i class="ki-outline ki-plus fs-4"></i>@Localizer["Row"]</button>
+                                        <button type="button" id="glAdd" class="btn btn-sm btn-light-primary @(locked ? "disabled" : "")" @(locked ? "disabled" : "")><i class="ki-outline ki-notepad-edit fs-4"></i>@Localizer["Row"]</button>
                                         <button type="button" id="glSave" class="btn btn-primary @(locked ? "disabled" : "")" @(locked ? "disabled" : "")><i class="ki-outline ki-check fs-3"></i>@Localizer["Post balances"]</button>
                                     </div>
                                 </form>

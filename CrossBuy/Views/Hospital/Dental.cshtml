@@ -76,7 +76,7 @@
             <a href="@Url.Action("DentalChart")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-emoji-happy fs-4"></i>@T["Patient chart"]</a>
             @if (canManage) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-kits-open><i class="ki-outline ki-package fs-4"></i>@T["Consumables"]</button> }
             @if (canManage) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-chairs-open><i class="ki-outline ki-setting-2 fs-4"></i>@T["Chairs"]</button> }
-            @if (canBook && allChairs.Any(c => c.IsActive)) { <button type="button" class="btn btn-sm btn-primary" data-book-open><i class="ki-outline ki-plus fs-4"></i>@T["Chair booking"]</button> }
+            @if (canBook && allChairs.Any(c => c.IsActive)) { <button type="button" class="btn btn-sm btn-primary" data-book-open><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Chair booking"]</button> }
         </div>
     </div></div>
 

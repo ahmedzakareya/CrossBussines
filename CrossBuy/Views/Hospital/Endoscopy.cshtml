@@ -28,7 +28,7 @@
             <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0 d-flex align-items-center gap-3">@T["Endoscopy"]
                 <span class="badge badge-light-primary fs-7 fw-bold">@T["{0} scopes ready", scopes.Count(s => s.Ready)]</span></h1>
         </div>
-        @if (ready && canConsult) {<button type="button" class="btn btn-sm btn-primary" data-en-new><i class="ki-outline ki-plus fs-4"></i>@T["Start a procedure"]</button>}
+        @if (ready && canConsult) {<button type="button" class="btn btn-sm btn-primary" data-en-new><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Start a procedure"]</button>}
     </div></div>
 
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
@@ -105,7 +105,7 @@
                 <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Scopes and reprocessing"]</span><span class="text-gray-500 mt-1 fw-semibold fs-7">@T["A scope is used only after a passed cycle, and within 7 days of it"]</span></h3>
                 <div class="card-toolbar gap-2">
                     <div class="d-flex align-items-center position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i><input type="text" class="form-control form-control-solid w-200px ps-12" placeholder="@T["Serial or kind"]" data-sc-search /></div>
-                    @if (ready && canManage) {<button type="button" class="btn btn-sm btn-primary" data-sc-new><i class="ki-outline ki-plus fs-4"></i>@T["Add a scope"]</button>}
+                    @if (ready && canManage) {<button type="button" class="btn btn-sm btn-primary" data-sc-new><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add a scope"]</button>}
                 </div>
             </div>
             <div class="card-body pt-2">

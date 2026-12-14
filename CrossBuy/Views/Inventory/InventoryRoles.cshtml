@@ -38,7 +38,7 @@
                                 <select name="role" id="roleSel" class="form-select form-select-solid" data-control="select2" data-hide-search="true" required>@foreach (var r in roles) { <option value="@r.v">@(isAr ? r.ar : r.en)</option> }</select></div>
                             <div class="mb-4" id="scopeWrap"><label class="fw-semibold fs-6 mb-2">@Localizer["Branch scope (keeper)"]</label>
                                 <select name="scopeBranchId" class="form-select form-select-solid" data-control="select2"><option value="">@Localizer["All branches"]</option>@foreach (var b in branches) { <option value="@b.H_ID">@b.H_Name</option> }</select></div>
-                            <button type="submit" class="btn btn-primary w-100"><i class="ki-outline ki-plus fs-3"></i>@Localizer["Assign"]</button>
+                            <button type="submit" class="btn btn-primary w-100"><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["Assign"]</button>
                         </form>
                     </div>
                 </div>

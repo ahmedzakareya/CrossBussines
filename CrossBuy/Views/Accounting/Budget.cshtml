@@ -41,7 +41,7 @@
             {
                 <form asp-action="DeleteBudget" method="post" class="d-inline" data-cb-confirm data-cb-action="delete" data-cb-text="@SR["Delete this draft budget?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@b.Id" />
                     <button type="submit" class="btn btn-sm btn-light-danger"><i class="ki-outline ki-trash fs-3"></i>@SR["Delete draft"]</button></form>
-                <button type="button" class="btn btn-sm btn-light-primary" id="btnAddLine" data-bs-toggle="modal" data-bs-target="#mLine"><i class="ki-outline ki-plus fs-3"></i>@SR["Add line"]</button>
+                <button type="button" class="btn btn-sm btn-light-primary" id="btnAddLine" data-bs-toggle="modal" data-bs-target="#mLine"><i class="ki-outline ki-notepad-edit fs-3"></i>@SR["Add line"]</button>
                 <form asp-action="ApproveBudget" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Approve this budget? It becomes the active budget of its year and can no longer be edited."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@b.Id" />
                     <button type="submit" class="btn btn-sm btn-primary"><i class="ki-outline ki-check-circle fs-3"></i>@SR["Approve"]</button></form>
             }

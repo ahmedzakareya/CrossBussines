@@ -231,7 +231,7 @@
                             <div class="row g-2 mt-3">
                                 <div class="col-7"><select id="cmContact" class="form-select form-select-solid form-select-sm">@foreach (var c in Model.CanAdd) { <option value="@c.ContactId">@N(c.Name, c.NameEn)@(c.Title != null ? " — " + c.Title : "")</option> }</select></div>
                                 <div class="col-5"><select id="cmRole" class="form-select form-select-solid form-select-sm">@foreach (var r in CrossBuy.Models.Context.Crm.CrmDealVocabulary.Roles) { <option value="@r">@T["role:" + r]</option> }</select></div>
-                                <div class="col-12"><button type="button" class="btn btn-sm btn-light-primary w-100" id="cmAdd"><i class="ki-outline ki-plus fs-5"></i>@T["Add to the deal"]</button></div>
+                                <div class="col-12"><button type="button" class="btn btn-sm btn-light-primary w-100" id="cmAdd"><i class="ki-outline ki-notepad-edit fs-5"></i>@T["Add to the deal"]</button></div>
                             </div>
                         }
                         else if (d.AccountId == null) { <div class="text-muted fs-8 mt-2">@T["Link the deal to an account to choose its people."]</div> }
@@ -247,7 +247,7 @@
                         else
                         {
                             <div class="text-danger fw-semibold fs-7">@T["No next step — every open deal must have one."]</div>
-                            <a href="@Url.Action("Activities","Crm")" class="btn btn-sm btn-light-primary mt-3"><i class="ki-outline ki-plus fs-5"></i>@T["Plan an activity"]</a>
+                            <a href="@Url.Action("Activities","Crm")" class="btn btn-sm btn-light-primary mt-3"><i class="ki-outline ki-notepad-edit fs-5"></i>@T["Plan an activity"]</a>
                         }
                     </div></div>
             </div>

@@ -41,7 +41,7 @@
                 @* H272: always offered - it adds only what the list lacks (a clinic added later had no consultation service, so its
                    visit was billed as a general one); what is here, and its price, stays as it is *@
                 <button type="button" class="btn btn-sm btn-light-primary" data-seed @(all.Count == 0 ? "" : "data-ask") ><i class="ki-outline ki-arrow-down fs-4"></i>@(all.Count == 0 ? T["Load the standard services"] : T["Add the missing standard services"])</button>
-                <button type="button" class="btn btn-sm btn-primary" data-new><i class="ki-outline ki-plus fs-4"></i>@T["New service"]</button>
+                <button type="button" class="btn btn-sm btn-primary" data-new><i class="ki-outline ki-notepad-edit fs-4"></i>@T["New service"]</button>
             </div>
         }
     </div></div>

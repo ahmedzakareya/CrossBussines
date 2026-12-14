@@ -30,7 +30,7 @@
                                 <select name="employeeId" class="form-select form-select-solid" data-control="select2" required><option value="">@Localizer["Select"]</option>@foreach (var e in employees) { <option value="@e.ID">@CrossBuy.BL.EmployeeNames.Of(e.FullName, e.FullNameEn)</option> }</select></div>
                             <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Role"]</label>
                                 <select name="role" class="form-select form-select-solid" data-control="select2" data-hide-search="true" required>@foreach (var r in roles) { <option value="@r.v">@Localizer[r.en]</option> }</select></div>
-                            <button type="submit" class="btn btn-primary w-100"><i class="ki-outline ki-plus fs-3"></i>@Localizer["Assign"]</button>
+                            <button type="submit" class="btn btn-primary w-100"><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["Assign"]</button>
                         </form>
                     </div>
                 </div>

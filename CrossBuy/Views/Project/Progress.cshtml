@@ -39,7 +39,7 @@
             <span class="text-muted fs-7">@(prj == null ? "" : prj.Code + " — " + nm(prj.Name, prj.NameEn)) @(prj?.ContractValue != null ? "· " + Localizer["Contract value"].Value + ": " + prj!.ContractValue!.Value.ToString("N2") : "")</span></div>
         <div class="d-flex gap-2">
             <a asp-controller="Project" asp-action="Projects" asp-route-culture="@culture" asp-route-ui-culture="@uiCulture" class="btn btn-light"><i class="ki-outline ki-arrow-@(isAr ? "right" : "left") fs-2"></i>@Localizer["Projects"]</a>
-            <a asp-controller="Project" asp-action="Progress" asp-route-id="@prj?.ID" asp-route-culture="@culture" asp-route-ui-culture="@uiCulture" class="btn btn-light-primary"><i class="ki-outline ki-plus fs-2"></i>@Localizer["New measurement"]</a>
+            <a asp-controller="Project" asp-action="Progress" asp-route-id="@prj?.ID" asp-route-culture="@culture" asp-route-ui-culture="@uiCulture" class="btn btn-light-primary"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New measurement"]</a>
             @if (!locked) { <button type="button" class="btn btn-primary" id="save"><i class="ki-outline ki-check fs-2"></i>@SR["Save"]</button> }
         </div>
     </div></div>

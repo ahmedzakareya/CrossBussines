@@ -52,7 +52,7 @@
                                 <div class="col-4"><label class="fw-semibold fs-8 mb-1">@Localizer["Name (AR)"]</label><input name="name" class="form-control form-control-solid form-control-sm" required /></div>
                                 <div class="col-3"><label class="fw-semibold fs-8 mb-1">@Localizer["Name (EN)"]</label><input name="nameEn" class="form-control form-control-solid form-control-sm" /></div>
                                 <div class="col-2"><label class="fw-semibold fs-8 mb-1">@Localizer["Sort"]</label><input type="number" name="sort" value="0" class="form-control form-control-solid form-control-sm" /></div>
-                                <div class="col-1"><button class="btn btn-sm btn-primary w-100"><i class="ki-outline ki-plus fs-3"></i></button></div>
+                                <div class="col-1"><button class="btn btn-sm btn-primary w-100"><i class="ki-outline ki-notepad-edit fs-3"></i></button></div>
                             </form>
                             <table class="table table-row-dashed align-middle fs-7"><thead><tr class="text-start text-muted fw-bold text-uppercase fs-8 gs-0 cb-thead-rule"><th>@SR["Code"]</th><th>@SR["Name"]</th><th>EN</th><th></th></tr></thead>
                             <tbody>@foreach (var a in areas) {
@@ -72,7 +72,7 @@
                                 <div class="col-3"><label class="fw-semibold fs-8 mb-1">@Localizer["Name (AR)"]</label><input name="name" class="form-control form-control-solid form-control-sm" required /></div>
                                 <div class="col-3"><label class="fw-semibold fs-8 mb-1">@Localizer["Name (EN)"]</label><input name="nameEn" class="form-control form-control-solid form-control-sm" /></div>
                                 <div class="col-2"><label class="fw-semibold fs-8 mb-1">@SR["Type"]</label><select name="stationType" class="form-select form-select-solid form-select-sm">@foreach (var t in stTypes) { <option value="@t.Item1">@t.Item2</option> }</select></div>
-                                <div class="col-2"><button class="btn btn-sm btn-primary w-100"><i class="ki-outline ki-plus fs-3"></i></button></div>
+                                <div class="col-2"><button class="btn btn-sm btn-primary w-100"><i class="ki-outline ki-notepad-edit fs-3"></i></button></div>
                             </form>
                             <table class="table table-row-dashed align-middle fs-7"><thead><tr class="text-start text-muted fw-bold text-uppercase fs-8 gs-0 cb-thead-rule"><th>@SR["Code"]</th><th>@SR["Name"]</th><th>EN</th><th>@SR["Type"]</th><th></th></tr></thead>
                             <tbody>@foreach (var s in stations) {

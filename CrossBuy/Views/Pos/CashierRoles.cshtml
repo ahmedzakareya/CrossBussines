@@ -54,7 +54,7 @@
                                         <select name="employeeId" class="form-select form-select-solid form-select-sm" data-control="select2" required><option value="">@Localizer["Select employee"]</option>@foreach (var e in employees) { <option value="@e.Id">@e.Name</option> }</select></div>
                                     <div class="col-12"><label class="required fw-semibold fs-8 mb-1">@Localizer["Role"]</label>
                                         <select name="posRole" class="form-select form-select-solid form-select-sm" required>@foreach (var r in roleDefs) { <option value="@r.key">@(isAr ? r.ar : r.en)</option> }</select></div>
-                                    <div class="col-12"><button class="btn btn-sm btn-primary w-100"><i class="ki-outline ki-plus fs-3"></i>@Localizer["Assign"]</button></div>
+                                    <div class="col-12"><button class="btn btn-sm btn-primary w-100"><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["Assign"]</button></div>
                                     <div class="col-12 fs-8 text-muted">@Localizer["Waiter: open/add order. Kitchen: prep screen. Cashier: pay & close. Manager: all."]</div>
                                 </form>
                             }

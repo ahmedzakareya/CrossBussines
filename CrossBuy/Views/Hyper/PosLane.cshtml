@@ -157,7 +157,7 @@
                             <input type="text" name="barcode" autofocus class="form-control" placeholder="@(isAr ? "امسح الباركود أو اكتب الرمز…" : "Scan a barcode or type a code…")" />
                             <span class="lane-scan-hint">Enter</span>
                         </span>
-                        <button type="submit" class="btn btn-primary lane-scan-add"><i class="ki-outline ki-plus fs-2"></i>@(isAr ? "إضافة" : "Add")</button>
+                        <button type="submit" class="btn btn-primary lane-scan-add"><i class="ki-outline ki-notepad-edit fs-2"></i>@(isAr ? "إضافة" : "Add")</button>
                     </form>
 
                     @if (order == null || order.Lines.Count == 0)
@@ -473,7 +473,7 @@
                         }
                         else
                         {
-                            <a href="/hyper/pos/start" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-plus fs-5"></i>@(isAr ? "بدء وردية جديدة" : "Start a new shift")</a>
+                            <a href="/hyper/pos/start" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-notepad-edit fs-5"></i>@(isAr ? "بدء وردية جديدة" : "Start a new shift")</a>
                         }
                     </div>
                 </div>

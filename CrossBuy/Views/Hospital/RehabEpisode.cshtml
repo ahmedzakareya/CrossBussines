@@ -42,7 +42,7 @@
         @if (canTreat)
         {
             <div class="d-flex gap-2">
-                @if (active) {<button type="button" class="btn btn-sm btn-primary" data-modal="sesModal"><i class="ki-outline ki-plus fs-4"></i>@T["Record a session"]</button>
+                @if (active) {<button type="button" class="btn btn-sm btn-primary" data-modal="sesModal"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Record a session"]</button>
                     <button type="button" class="btn btn-sm btn-light" data-modal="endModal"><i class="ki-outline ki-exit-right fs-4"></i>@T["End physiotherapy"]</button>}
                 @if (referred) {<button type="button" class="btn btn-sm btn-light-danger" data-cancel><i class="ki-outline ki-cross-circle fs-4"></i>@T["Cancel the referral"]</button>}
             </div>
@@ -153,7 +153,7 @@
                 <div class="col-xl-4"><div class="card card-flush h-100">
                     <div class="card-header pt-5"><h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Goals"]</span>
                         <span class="text-gray-500 mt-1 fw-semibold fs-7 hp-num">@Model.Goals.Count</span></h3>
-                        @if (active && canTreat) {<div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-goal-new><i class="ki-outline ki-plus fs-4"></i>@T["Add a goal"]</button></div>}</div>
+                        @if (active && canTreat) {<div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-goal-new><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add a goal"]</button></div>}</div>
                     <div class="card-body pt-4">
                         @if (Model.Goals.Count == 0) { <div class="text-center py-10"><i class="ki-outline ki-flag fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No goal yet."]</div></div> }
                         @for (int gi = 0; gi < Model.Goals.Count; gi++)
@@ -179,7 +179,7 @@
                 <div class="col-xl-8"><div class="card card-flush h-100">
                     <div class="card-header pt-5"><h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Sessions"]</span>
                         <span class="text-gray-500 mt-1 fw-semibold fs-7 hp-num">@T["{0} of {1}", p.Attended, e.PlannedSessions]</span></h3>
-                        @if (active && canTreat) {<div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-modal="sesModal"><i class="ki-outline ki-plus fs-4"></i>@T["Record a session"]</button></div>}</div>
+                        @if (active && canTreat) {<div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" data-modal="sesModal"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Record a session"]</button></div>}</div>
                     <div class="card-body pt-2">
                         @if (Model.Sessions.Count == 0) { <div class="text-center py-10"><i class="ki-outline ki-calendar fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No session yet."]</div></div> }
                         else

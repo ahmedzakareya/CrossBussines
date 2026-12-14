@@ -66,7 +66,7 @@
                     @await Html.PartialAsync("_ReportPrintMenu", new CrossBuy.BL.Reporting.ReportPrintMenuModel { ScreenKey = CrossBuy.BL.Reporting.ReportScreenKeys.HospitalDentalPlan, ButtonLabel = T["Dental claim"].Value, DocumentId = lpPrint.ToString(), DocumentTitle = T["Treatment plan"].Value })
                 }
                 @if (m.LatestPlanId is int lp) { <a href="@Url.Action("DentalPlan", new { id = lp })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-document fs-4"></i>@T["Treatment plan"]</a> }
-                @if (canConsult) { <button type="button" class="btn btn-sm btn-primary" data-mark-open><i class="ki-outline ki-plus fs-4"></i>@T["Procedure on a tooth"]</button> }
+                @if (canConsult) { <button type="button" class="btn btn-sm btn-primary" data-mark-open><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Procedure on a tooth"]</button> }
                 @* H180: the chart as it stood on a past day (read-only) *@
                 <div class="d-flex align-items-center gap-2"><input class="form-control form-control-sm form-control-solid hp-num w-150px" data-asof data-fp readonly placeholder="@T["Chart as of…"]" value="@((ViewBag.AsOf as DateTime?)?.ToString("yyyy-MM-dd"))" />
                     @if (ViewBag.AsOf is DateTime) { <a class="btn btn-sm btn-light" href="@Url.Action("DentalChart", new { patientId = m.Patient.ID })">@T["Today"]</a> }</div>

@@ -65,7 +65,7 @@
                 <div class="card-header pt-5">
                     <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Continuous infusions"]</span>
                         <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Titrated within the protocol set at the start"]</span></h3>
-                    @if (canRecord) {<div class="card-toolbar d-print-none"><button type="button" class="btn btn-sm btn-light-primary" data-icc-open="icuInfModal"><i class="ki-outline ki-plus fs-4"></i>@T["Start"]</button></div>}
+                    @if (canRecord) {<div class="card-toolbar d-print-none"><button type="button" class="btn btn-sm btn-light-primary" data-icc-open="icuInfModal"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Start"]</button></div>}
                 </div>
                 <div class="card-body pt-2">
                     @if (Model.Infusions.Count == 0) {<div class="text-muted fs-7">@T["No infusion running."]</div>}
@@ -101,7 +101,7 @@
                 <div class="card-header pt-5">
                     <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Devices and bundles"]</span>
                         <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Each device's days and today's care bundle"]</span></h3>
-                    @if (canRecord) {<div class="card-toolbar d-print-none"><button type="button" class="btn btn-sm btn-light-primary" data-icc-open="icuDevModal"><i class="ki-outline ki-plus fs-4"></i>@T["Insert"]</button></div>}
+                    @if (canRecord) {<div class="card-toolbar d-print-none"><button type="button" class="btn btn-sm btn-light-primary" data-icc-open="icuDevModal"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Insert"]</button></div>}
                 </div>
                 <div class="card-body pt-2">
                     @if (Model.Devices.Count == 0) {<div class="text-muted fs-7">@T["No device in place."]</div>}

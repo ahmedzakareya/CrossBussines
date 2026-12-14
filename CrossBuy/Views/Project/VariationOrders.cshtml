@@ -29,7 +29,7 @@
             <span class="text-muted fs-7">@(prj == null ? "" : prj.Code + " — " + nm(prj.Name, prj.NameEn))</span></div>
         <div class="d-flex gap-2">
             <a href="@Url.Action("Projects","Project")" class="btn btn-light"><i class="ki-outline ki-arrow-@(isAr ? "right" : "left") fs-2"></i>@Localizer["Projects"]</a>
-            <a href="@Url.Action("VariationOrders","Project", new { id = prj?.ID })" class="btn btn-light-primary"><i class="ki-outline ki-plus fs-2"></i>@Localizer["New order"]</a>
+            <a href="@Url.Action("VariationOrders","Project", new { id = prj?.ID })" class="btn btn-light-primary"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New order"]</a>
             @if (editable) { <button type="button" class="btn btn-primary" id="save"><i class="ki-outline ki-check fs-2"></i>@SR["Save"]</button> }
         </div>
     </div></div>
@@ -80,7 +80,7 @@
         <div class="card"><div class="card-header">
             <h3 class="card-title fw-bold">@(edit == null ? Localizer["New order"] : Localizer["Order"] + " #" + edit.VoNo)
                 @if (edit != null && edit.Status != "Draft") { <span class="badge ms-2" style="background:#E7F0FF;color:#0E4A9E;">@Localizer["Approved"]</span> }</h3>
-            @if (editable) { <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" id="add"><i class="ki-outline ki-plus fs-3"></i>@Localizer["Add line"]</button></div> }
+            @if (editable) { <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" id="add"><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["Add line"]</button></div> }
         </div>
             <div class="card-body">
                 <div class="row g-4 mb-4">

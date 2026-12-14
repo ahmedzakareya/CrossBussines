@@ -54,7 +54,7 @@
                 if (!archived)
                 {
                     <button type="button" class="btn btn-sm btn-light-primary" data-pick-category><i class="ki-outline ki-category fs-4"></i>@T["Add a category"]</button>
-                    <button type="button" class="btn btn-sm btn-primary" data-pick><i class="ki-outline ki-plus fs-4"></i>@T["Add items"]</button>
+                    <button type="button" class="btn btn-sm btn-primary" data-pick><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add items"]</button>
                 }
                 if (draft)
                 {
@@ -89,7 +89,7 @@
                         <h4 class="text-gray-900 fw-bold mb-1">@T["New main-list items not added here:"] <span class="hp-num">@Model.Pending.Count</span></h4>
                         <div class="fs-6 text-gray-700">@string.Join(DisplayName.IsArabic ? "، " : ", ", Model.Pending.Take(8).Select(e => DisplayName.Of(e.Name, e.NameEn)))@(Model.Pending.Count > 8 ? "…" : "")</div>
                     </div>
-                    @if (canManage) { <button type="button" class="btn btn-sm btn-primary flex-shrink-0" data-add-all data-count="@Model.Pending.Count"><i class="ki-outline ki-plus fs-4"></i>@T["Add by the rule"]</button> }
+                    @if (canManage) { <button type="button" class="btn btn-sm btn-primary flex-shrink-0" data-add-all data-count="@Model.Pending.Count"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add by the rule"]</button> }
                 </div>
             </div>
         }

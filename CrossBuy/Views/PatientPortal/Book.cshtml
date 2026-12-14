@@ -18,7 +18,7 @@
     {
         "IM" => "ki-heart-circle", "CARD" => "ki-pulse", "PED" => "ki-sun", "ORTH" => "ki-abstract-26",
         "OBG" => "ki-people", "DENT" => "ki-emoji-happy", "DERM" => "ki-color-swatch", "SURG" => "ki-bandage",
-        "ENT" => "ki-notepad-edit", "ER" => "ki-shield-cross", _ => "ki-plus-squared",
+        "ENT" => "ki-notepad-edit", "ER" => "ki-shield-cross", _ => "ki-heart",
     };
     var doctors = (ViewBag.Doctors as IReadOnlyList<HospitalPortalDoctorRow>) ?? Array.Empty<HospitalPortalDoctorRow>();
     var s = (HospitalPortalSettings)ViewBag.Settings;
@@ -134,7 +134,7 @@
                     var d = doctorOf(id); if (!d) return ''; var on = B.doc === id;
                     return '<div class="col-md-6 col-xxl-4"><div class="card h-100 border border-dashed ' + (on ? 'border-primary bg-light-primary' : 'border-gray-300') + '"><div class="card-body d-flex flex-center flex-column py-9 px-5">' +
                         '<div class="mb-5">' + av(d, 75) + '</div><span class="fs-4 text-gray-900 fw-bold text-center">' + esc(d.name) + '</span><div class="fw-semibold text-gray-500 mb-6 text-center">' + esc(d.title) + '</div>' +
-                        '<button type="button" class="btn btn-sm ' + (on ? 'btn-primary' : 'btn-light-primary') + '" data-doc="' + id + '"><i class="ki-outline ' + (on ? 'ki-check' : 'ki-plus') + ' fs-3"></i>' + (on ? W.chosen : W.choose) + '</button></div></div></div>';
+                        '<button type="button" class="btn btn-sm ' + (on ? 'btn-primary' : 'btn-light-primary') + '" data-doc="' + id + '"><i class="ki-outline ' + (on ? 'ki-check' : 'ki-notepad-edit') + ' fs-3"></i>' + (on ? W.chosen : W.choose) + '</button></div></div></div>';
                 }).join('') + '</div>';
                 return h + nav(true, W.next, !!B.doc);
             }

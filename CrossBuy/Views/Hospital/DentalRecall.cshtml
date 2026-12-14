@@ -49,7 +49,7 @@
                 <li class="breadcrumb-item text-muted">@T["Recall & sterilisation"]</li>
             </ul>
         </div>
-        @if (canConsult) { <button type="button" class="btn btn-sm btn-primary" data-cycle-open><i class="ki-outline ki-plus fs-4"></i>@T["Sterilisation cycle"]</button> }
+        @if (canConsult) { <button type="button" class="btn btn-sm btn-primary" data-cycle-open><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Sterilisation cycle"]</button> }
     </div></div>
 
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
@@ -208,7 +208,7 @@
                                                 }</td>
                                         }
                                         <td class="text-nowrap"><span class="text-gray-900 fw-bold hp-num">@c.Used</span>
-                                            @if (canConsult && HospitalDentalPracticeRules.UseRefusal(c.Cycle) == null) { <button type="button" class="btn btn-icon btn-sm btn-light-primary w-25px h-25px ms-1" title="@T["A kit used on a patient"]" data-bs-toggle="tooltip" data-use="@c.Cycle.ID" data-what="@c.Cycle.CycleNo"><i class="ki-outline ki-plus fs-5"></i></button> }
+                                            @if (canConsult && HospitalDentalPracticeRules.UseRefusal(c.Cycle) == null) { <button type="button" class="btn btn-icon btn-sm btn-light-primary w-25px h-25px ms-1" title="@T["A kit used on a patient"]" data-bs-toggle="tooltip" data-use="@c.Cycle.ID" data-what="@c.Cycle.CycleNo"><i class="ki-outline ki-notepad-edit fs-5"></i></button> }
                                             <div class="mt-2">
                                                 @if (c.Cycle.RecalledAt != null) { <span class="badge badge-danger fs-8 fw-bold">@T["rel:Recalled"]</span> }
                                                 else if (c.Cycle.ReleasedAt != null) { <span class="badge badge-light-primary fs-8 fw-bold">@T["rel:Released"]</span>@if (c.ReleasedBy != null) { <div class="text-muted fs-8 mt-1">@c.ReleasedBy</div> } }

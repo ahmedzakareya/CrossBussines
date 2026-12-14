@@ -32,14 +32,14 @@ else
             @if (canWard && Model.Active)
             {
                 <div class="border border-dashed border-gray-300 rounded p-6 mb-6" data-cp-form>
-                    <div class="fw-bold text-gray-800 fs-6 mb-4"><i class="ki-outline ki-plus-square fs-4 text-primary me-1"></i>@T["Add to the plan"]</div>
+                    <div class="fw-bold text-gray-800 fs-6 mb-4"><i class="ki-outline ki-notepad-edit fs-4 text-primary me-1"></i>@T["Add to the plan"]</div>
                     <div class="row g-4">
                         <div class="col-md-5"><label class="fs-7 fw-semibold mb-2 required">@T["Nursing need"]</label><select class="form-select form-select-solid form-select-sm" data-cp="need">@foreach (var n in HospitalCareNeed.All) {<option value="@n" data-goal="@T["cpg:" + n]" data-iv="@T["cpi:" + n]">@T["need:" + n]</option>}</select></div>
                         <div class="col-md-4"><label class="fs-7 fw-semibold mb-2">@T["Need in your words"]</label><input class="form-control form-control-solid form-control-sm" maxlength="200" data-cp="needText" /></div>
                         <div class="col-md-3"><label class="fs-7 fw-semibold mb-2 required">@T["Review by"]</label><input type="date" class="form-control form-control-solid form-control-sm" dir="ltr" data-cp="reviewBy" value="@Model.Today.AddDays(2).ToString("yyyy-MM-dd")" min="@Model.Today.ToString("yyyy-MM-dd")" max="@Model.Today.AddDays(30).ToString("yyyy-MM-dd")" /></div>
                         <div class="col-12"><label class="fs-7 fw-semibold mb-2 required">@T["Goal"]</label><input class="form-control form-control-solid form-control-sm" maxlength="500" data-cp="goal" /></div>
                         <div class="col-12"><label class="fs-7 fw-semibold mb-2 required">@T["Interventions"]</label><textarea class="form-control form-control-solid form-control-sm" rows="3" maxlength="2000" data-cp="interventions"></textarea></div>
-                        <div class="col-12 text-end"><button type="button" class="btn btn-sm btn-primary" data-cp-save><i class="ki-outline ki-plus fs-5"></i>@T["Add to the plan"]</button></div>
+                        <div class="col-12 text-end"><button type="button" class="btn btn-sm btn-primary" data-cp-save><i class="ki-outline ki-notepad-edit fs-5"></i>@T["Add to the plan"]</button></div>
                     </div>
                 </div>
             }
@@ -75,14 +75,14 @@ else
             @if (canConsult)
             {
                 <div class="border border-dashed border-gray-300 rounded p-6 mb-6" data-pb-form>
-                    <div class="fw-bold text-gray-800 fs-6 mb-4"><i class="ki-outline ki-plus-square fs-4 text-primary me-1"></i>@T["Add to the list"]</div>
+                    <div class="fw-bold text-gray-800 fs-6 mb-4"><i class="ki-outline ki-notepad-edit fs-4 text-primary me-1"></i>@T["Add to the list"]</div>
                     <div class="row g-4">
                         <div class="col-12"><label class="fs-7 fw-semibold mb-2">@T["Diagnosis (ICD-10)"]</label><select class="form-select form-select-solid form-select-sm" data-pb="code" data-placeholder="@T["Search by code or name…"]"><option></option></select></div>
                         <div class="col-md-8"><label class="fs-7 fw-semibold mb-2">@T["Or write the problem"]</label><input class="form-control form-control-solid form-control-sm" maxlength="200" data-pb="name" /></div>
                         <div class="col-md-4"><label class="fs-7 fw-semibold mb-2 required">@T["Kind"]</label><select class="form-select form-select-solid form-select-sm" data-pb="kind">@foreach (var k in HospitalProblemKind.All) {<option value="@k">@T["pk:" + k]</option>}</select></div>
                         <div class="col-md-4"><label class="fs-7 fw-semibold mb-2">@T["Since"]</label><input type="date" class="form-control form-control-solid form-control-sm" dir="ltr" data-pb="onsetDate" max="@Model.Today.ToString("yyyy-MM-dd")" /></div>
                         <div class="col-md-8"><label class="fs-7 fw-semibold mb-2">@T["Notes"]</label><input class="form-control form-control-solid form-control-sm" maxlength="500" data-pb="note" /></div>
-                        <div class="col-12 text-end"><button type="button" class="btn btn-sm btn-primary" data-pb-save><i class="ki-outline ki-plus fs-5"></i>@T["Add to the list"]</button></div>
+                        <div class="col-12 text-end"><button type="button" class="btn btn-sm btn-primary" data-pb-save><i class="ki-outline ki-notepad-edit fs-5"></i>@T["Add to the list"]</button></div>
                     </div>
                 </div>
             }

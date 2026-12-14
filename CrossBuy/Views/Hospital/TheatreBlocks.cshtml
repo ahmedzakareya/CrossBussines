@@ -46,7 +46,7 @@
             <div class="card-header pt-5">
                 <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Block utilisation"] @if (Model.Overall is decimal ov) {<span class="badge badge-light-@Tone(ov) fs-6 ms-2 hp-num" dir="ltr">@ov.ToString("0", inv)%</span>}</span>
                     <span class="text-gray-500 mt-1 fw-semibold fs-7"><span class="hp-num" dir="ltr">@Model.From.ToString("dd/MM", inv) – @Model.To.ToString("dd/MM", inv)</span> · @T["The owner's case minutes inside the block; target 75 %, under 50 % suggests release"]</span></h3>
-                @if (canManage && Model.Ready && Model.Rooms.Count > 0) {<div class="card-toolbar"><button type="button" class="btn btn-sm btn-primary" data-blk="0"><i class="ki-outline ki-plus fs-4"></i>@T["New block"]</button></div>}
+                @if (canManage && Model.Ready && Model.Rooms.Count > 0) {<div class="card-toolbar"><button type="button" class="btn btn-sm btn-primary" data-blk="0"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["New block"]</button></div>}
             </div>
             <div class="card-body pt-2">
                 @if (Model.Blocks.Count == 0) {<div class="text-muted fs-7 py-4">@T["No block is set."]</div>}
@@ -86,7 +86,7 @@
                         <div class="position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute top-50 translate-middle-y ms-4"></i>
                             <input type="text" name="q" value="@q" class="form-control form-control-sm form-control-solid w-200px ps-12" placeholder="@T["Search a surgeon or procedure"]" /></div>
                         <button type="submit" class="btn btn-sm btn-light-primary">@T["Search"]</button></form>
-                    @if (canCard && Model.Ready) {<button type="button" class="btn btn-sm btn-primary" data-card="new"><i class="ki-outline ki-plus fs-4"></i>@T["New card"]</button>}
+                    @if (canCard && Model.Ready) {<button type="button" class="btn btn-sm btn-primary" data-card="new"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["New card"]</button>}
                 </div>
             </div>
             <div class="card-body pt-2">

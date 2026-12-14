@@ -35,7 +35,7 @@
             <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T["Immunization card"]</h1>
             <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item"><a href="@Url.Action("Vaccines")" class="text-muted text-hover-primary">@T["Immunizations"]</a></li></ul>
         </div>
-        @if (canGive && m.Ready) {<button type="button" class="btn btn-sm btn-light-primary" data-vx-give="" data-label="@T["A dose outside the schedule"]"><i class="ki-outline ki-plus fs-4"></i>@T["A dose outside the schedule"]</button>}
+        @if (canGive && m.Ready) {<button type="button" class="btn btn-sm btn-light-primary" data-vx-give="" data-label="@T["A dose outside the schedule"]"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["A dose outside the schedule"]</button>}
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         @* H128: the patient's header (demo39 account overview): the photo, the name over a muted line, the counts in dashed boxes *@

@@ -44,7 +44,7 @@
             <form asp-action="RunBankInstrumentFollowUp" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Run the expiry follow-up now? Each active letter expiring within 30 days gets one task, due on its expiry date; a letter already tracked is skipped."]">@Html.AntiForgeryToken()
                 <button type="submit" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-notification-on fs-3"></i>@SR["Run the expiry follow-up now"]</button>
             </form>
-            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#mNewLetter"><i class="ki-outline ki-plus fs-3"></i>@SR["Register a letter"]</button>
+            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#mNewLetter"><i class="ki-outline ki-notepad-edit fs-3"></i>@SR["Register a letter"]</button>
         </div>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">

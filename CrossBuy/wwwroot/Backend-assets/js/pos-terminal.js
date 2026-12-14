@@ -524,7 +524,7 @@
             var usedGuests = (orders || []).reduce(function (s, o) { return s + (o.guests || 0); }, 0);
             var freeSeats = Math.max(0, seats - usedGuests);
             var canNew = !closed && freeSeats > 0;
-            if (canNew) body += mi('ki-plus-square', occ ? (tr('إضافة عميل على نفس الطاولة', 'Add a customer to this table') + ' · ' + freeSeats + ' ' + tr('مقعد فارغ', 'free')) : tr('فتح طلب جديد', 'Open a new order'), '#1f9d5c', 'new');
+            if (canNew) body += mi('ki-notepad-edit', occ ? (tr('إضافة عميل على نفس الطاولة', 'Add a customer to this table') + ' · ' + freeSeats + ' ' + tr('مقعد فارغ', 'free')) : tr('فتح طلب جديد', 'Open a new order'), '#1f9d5c', 'new');
             if (occ) {
                 body += mi('ki-wallet', tr('تحصيل ودفع (آخر طلب)', 'Pay (latest order)'), '#0E4A9E', 'pay');
                 body += mi('ki-tablet-text', tr('إرسال للمطبخ', 'Send to kitchen'), '#f6a609', 'kitchen');

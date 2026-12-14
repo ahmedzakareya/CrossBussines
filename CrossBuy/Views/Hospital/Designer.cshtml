@@ -33,9 +33,9 @@
         </div>
         <div class="d-flex align-items-center gap-2 gap-lg-3 d-print-none">
             <a href="@Url.Action("Map")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-map fs-4"></i>@T["Preview on the map"]</a>
-            <button type="button" class="btn btn-sm btn-light-primary" data-open="floorModal"><i class="ki-outline ki-plus fs-4"></i>@T["Add floor"]</button>
-            <button type="button" class="btn btn-sm btn-light-primary" data-open="wardModal"><i class="ki-outline ki-plus fs-4"></i>@T["Add ward"]</button>
-            <button type="button" class="btn btn-sm btn-primary" data-open="roomModal"><i class="ki-outline ki-plus fs-4"></i>@T["Add room"]</button>
+            <button type="button" class="btn btn-sm btn-light-primary" data-open="floorModal"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add floor"]</button>
+            <button type="button" class="btn btn-sm btn-light-primary" data-open="wardModal"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add ward"]</button>
+            <button type="button" class="btn btn-sm btn-primary" data-open="roomModal"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add room"]</button>
         </div>
     </div></div>
 
@@ -80,7 +80,7 @@
     <form class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10" data-form="ward">
         <div class="mb-10 text-center"><h1 class="mb-3">@T["Add ward"]</h1><div class="text-muted fw-semibold fs-5">@T["The admin draws the building"]</div></div>
         <div class="row g-6">
-        <div class="col-12 d-none" data-empty="floors"><div class="notice d-flex align-items-center rounded border border-primary border-dashed bg-light-primary p-4 gap-3"><i class="ki-outline ki-information-5 fs-2x text-primary"></i><div class="flex-grow-1 fs-7 text-gray-800 fw-semibold">@T["No floors yet. Add the first floor to start drawing."]</div><button type="button" class="btn btn-sm btn-primary flex-shrink-0" data-switch="floorModal"><i class="ki-outline ki-plus fs-4"></i>@T["Add floor"]</button></div></div>
+        <div class="col-12 d-none" data-empty="floors"><div class="notice d-flex align-items-center rounded border border-primary border-dashed bg-light-primary p-4 gap-3"><i class="ki-outline ki-information-5 fs-2x text-primary"></i><div class="flex-grow-1 fs-7 text-gray-800 fw-semibold">@T["No floors yet. Add the first floor to start drawing."]</div><button type="button" class="btn btn-sm btn-primary flex-shrink-0" data-switch="floorModal"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add floor"]</button></div></div>
         <div class="col-md-6"><label class="fs-6 fw-semibold mb-2 required">@T["Floor"]</label><select name="floorId" class="form-select form-select-solid" data-hp-select2 data-placeholder="@T["Choose a floor"]" data-floors></select></div>
         <div class="col-md-6"><label class="fs-6 fw-semibold mb-2 required">@T["Code"]</label><input name="code" class="form-control form-control-solid" maxlength="40" dir="ltr" /></div>
         <div class="col-md-6"><label class="fs-6 fw-semibold mb-2 required">@T["Name (Arabic)"]</label><input name="name" class="form-control form-control-solid" dir="rtl" /></div>
@@ -99,7 +99,7 @@
     <form class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10" data-form="room">
         <div class="mb-10 text-center"><h1 class="mb-3">@T["Add room"]</h1><div class="text-muted fw-semibold fs-5">@T["The admin draws the building"]</div></div>
         <div class="row g-6">
-        <div class="col-12 d-none" data-empty="floors"><div class="notice d-flex align-items-center rounded border border-primary border-dashed bg-light-primary p-4 gap-3"><i class="ki-outline ki-information-5 fs-2x text-primary"></i><div class="flex-grow-1 fs-7 text-gray-800 fw-semibold">@T["No floors yet. Add the first floor to start drawing."]</div><button type="button" class="btn btn-sm btn-primary flex-shrink-0" data-switch="floorModal"><i class="ki-outline ki-plus fs-4"></i>@T["Add floor"]</button></div></div>
+        <div class="col-12 d-none" data-empty="floors"><div class="notice d-flex align-items-center rounded border border-primary border-dashed bg-light-primary p-4 gap-3"><i class="ki-outline ki-information-5 fs-2x text-primary"></i><div class="flex-grow-1 fs-7 text-gray-800 fw-semibold">@T["No floors yet. Add the first floor to start drawing."]</div><button type="button" class="btn btn-sm btn-primary flex-shrink-0" data-switch="floorModal"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add floor"]</button></div></div>
         <div class="col-12 d-none" data-empty="types"><div class="notice d-flex align-items-center rounded border border-primary border-dashed bg-light-primary p-4 gap-3"><i class="ki-outline ki-information-5 fs-2x text-primary"></i><div class="flex-grow-1 fs-7 text-gray-800 fw-semibold">@T["No room types yet. Load the standard types, then edit them from Room types."]</div><button type="button" class="btn btn-sm btn-primary flex-shrink-0" data-seed-types><i class="ki-outline ki-arrow-down fs-4"></i>@T["Load standard types"]</button></div></div>
         <div class="col-md-6"><label class="fs-6 fw-semibold mb-2 required">@T["Floor"]</label><select name="floorId" class="form-select form-select-solid" data-hp-select2 data-placeholder="@T["Choose a floor"]" data-floors></select></div>
         <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Ward"]</label><select name="wardId" class="form-select form-select-solid" data-hp-select2 data-placeholder="@T["Without a ward"]" data-allow-clear="true" data-wards></select></div>

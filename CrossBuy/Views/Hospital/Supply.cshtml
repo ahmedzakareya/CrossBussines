@@ -54,7 +54,7 @@
         </div>
         <div class="d-flex align-items-center gap-2 gap-lg-3 d-print-none">
             @if (canManage) { <a href="@Url.Action("SupplyUnits")" class="btn btn-sm btn-light btn-active-light-primary"><i class="ki-outline ki-setting-2 fs-4"></i>@T["Units & who asks"]</a> }
-            @if (ready && requestUnits.Count > 0) { <button type="button" class="btn btn-sm btn-primary" data-req-new><i class="ki-outline ki-plus fs-4"></i>@T["New requisition"]</button> }
+            @if (ready && requestUnits.Count > 0) { <button type="button" class="btn btn-sm btn-primary" data-req-new><i class="ki-outline ki-notepad-edit fs-4"></i>@T["New requisition"]</button> }
         </div>
     </div></div>
 
@@ -310,7 +310,7 @@
                         <div class="d-flex flex-wrap align-items-center gap-3 mt-5 p-4 rounded bg-light">
                             <div class="w-350px"><select class="form-select form-select-sm form-select-solid" data-item-pick data-placeholder="@T["Add an item..."]"></select></div>
                             <input class="form-control form-control-sm form-control-solid hp-num w-100px" dir="ltr" type="number" min="0" step="any" placeholder="@T["Qty"]" data-item-qty />
-                            <button type="button" class="btn btn-sm btn-light-primary" data-item-add><i class="ki-outline ki-plus fs-4"></i>@T["Add"]</button>
+                            <button type="button" class="btn btn-sm btn-light-primary" data-item-add><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add"]</button>
                         </div>
                     }
                     @if (sel.Row.Req.CancelReason != null) { <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-4 mt-5"><i class="ki-outline ki-information fs-2x text-danger me-3"></i><div class="fs-6 fw-semibold text-gray-700 align-self-center">@T["Cancelled"]: <span dir="auto">@sel.Row.Req.CancelReason</span></div></div> }
@@ -438,7 +438,7 @@
             </div>
             <div class="d-flex gap-2 mt-5 p-4 rounded bg-light">
                 <div class="flex-grow-1"><select class="form-select form-select-sm form-select-solid" data-cd-item-pick data-placeholder="@T["Add an item..."]"></select></div>
-                <button type="button" class="btn btn-sm btn-light-primary" data-cd-on><i class="ki-outline ki-plus fs-4"></i>@T["Add"]</button>
+                <button type="button" class="btn btn-sm btn-light-primary" data-cd-on><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Add"]</button>
             </div>
         </div>
     </div></div></div>

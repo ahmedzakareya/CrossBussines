@@ -15,7 +15,7 @@
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
         <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@Localizer["Routing"] — @item?.ItemCode @(isAr ? item?.Name : DisplayName.Or(item?.NameEn, item?.Name))</h1>
         <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="@Url.Action("WorkOrders","Inventory")" class="text-muted text-hover-primary">@SR["Manufacturing"]</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@Localizer["Routing"]</li></ul></div>
-        <button class="btn btn-primary" onclick="opEdit(0)"><i class="ki-outline ki-plus fs-2"></i>@Localizer["New operation"]</button>
+        <button class="btn btn-primary" onclick="opEdit(0)"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New operation"]</button>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         @if (TempData["InvMsg"] != null) { <div class="alert alert-success">@TempData["InvMsg"]</div> }
