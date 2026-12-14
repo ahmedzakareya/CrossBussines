@@ -226,4 +226,10 @@
   <data name="This entry will be reversed automatically on {0}" xml:space="preserve">
     <value>Cette écriture sera extournée automatiquement le {0}</value>
   </data>
+  <data name="PettyCash" xml:space="preserve">
+    <value>Petite caisse</value>
+  </data>
+  <data name="BankInstrument" xml:space="preserve">
+    <value>Garantie / lettre de crédit</value>
+  </data>
 </root>

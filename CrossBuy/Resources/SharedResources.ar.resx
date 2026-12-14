@@ -6943,4 +6943,292 @@
   <data name="Fund is open" xml:space="preserve">
     <value>مفتوحة</value>
   </data>
+  <data name="Guarantees and letters of credit" xml:space="preserve">
+    <value>خطابات الضمان والاعتمادات المستندية</value>
+  </data>
+  <data name="Run the expiry follow-up now? Each active letter expiring within 30 days gets one task, due on its expiry date; a letter already tracked is skipped." xml:space="preserve">
+    <value>تشغيل متابعة الانتهاء الآن؟ يُنشأ لكل خطاب ساري ينتهي خلال 30 يومًا مهمةٌ واحدة تستحق في تاريخ انتهائه، ويُتخطّى الخطاب الذي سبقت متابعته.</value>
+  </data>
+  <data name="Run the expiry follow-up now" xml:space="preserve">
+    <value>تشغيل متابعة الانتهاء الآن</value>
+  </data>
+  <data name="Register a letter" xml:space="preserve">
+    <value>تسجيل خطاب</value>
+  </data>
+  <data name="How bank letters are recorded" xml:space="preserve">
+    <value>كيف تُسجَّل الخطابات البنكية</value>
+  </data>
+  <data name="A letter of guarantee or credit is the bank&#x27;s promise to pay someone on your behalf. Its face amount is a commitment, not money that moved, so it is not posted: it is shown here as exposure. What moves money is posted: the cash margin the bank holds back, the bank&#x27;s charges, the margin coming back when the letter is released, and the payment when the beneficiary calls it. Thirty days before a letter expires, a follow-up task is raised." xml:space="preserve">
+    <value>خطاب الضمان أو الاعتماد المستندي تعهّدٌ من البنك بأن يدفع لطرفٍ ما نيابةً عنك. قيمته الاسمية التزامٌ محتمل لا مالٌ انتقل، فلا تُرحَّل، بل تظهر هنا تعرّضًا. أما ما يحرّك المال فيُرحَّل: التأمين النقدي الذي يحجزه البنك، وعمولاته، واسترداد التأمين عند الإفراج عن الخطاب، والمبلغ المدفوع إذا سيّله المستفيد. وقبل انتهاء الخطاب بثلاثين يومًا تُنشأ مهمة متابعة.</value>
+  </data>
+  <data name="Active letters" xml:space="preserve">
+    <value>الخطابات السارية</value>
+  </data>
+  <data name="Face amount" xml:space="preserve">
+    <value>القيمة الاسمية</value>
+  </data>
+  <data name="Cash margin held" xml:space="preserve">
+    <value>التأمين النقدي المحجوز</value>
+  </data>
+  <data name="Exposure" xml:space="preserve">
+    <value>التعرّض</value>
+  </data>
+  <data name="face amount less margin" xml:space="preserve">
+    <value>القيمة الاسمية مطروحًا منها التأمين</value>
+  </data>
+  <data name="Expiring within 30 days" xml:space="preserve">
+    <value>تنتهي خلال 30 يومًا</value>
+  </data>
+  <data name="Past expiry, still active" xml:space="preserve">
+    <value>انتهت ولا تزال سارية</value>
+  </data>
+  <data name="Search by reference, beneficiary or bank" xml:space="preserve">
+    <value>ابحث بالمرجع أو المستفيد أو البنك</value>
+  </data>
+  <data name="All kinds" xml:space="preserve">
+    <value>كل الأنواع</value>
+  </data>
+  <data name="Letter of guarantee" xml:space="preserve">
+    <value>خطاب ضمان</value>
+  </data>
+  <data name="Letter of credit" xml:space="preserve">
+    <value>اعتماد مستندي</value>
+  </data>
+  <data name="Include released and claimed" xml:space="preserve">
+    <value>إظهار المُفرَج عنها والمُسيَّلة</value>
+  </data>
+  <data name="{0} letters" xml:space="preserve">
+    <value>{0} خطاب</value>
+  </data>
+  <data name="Kind" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="Bank" xml:space="preserve">
+    <value>البنك</value>
+  </data>
+  <data name="Beneficiary" xml:space="preserve">
+    <value>المستفيد</value>
+  </data>
+  <data name="Expiry" xml:space="preserve">
+    <value>الانتهاء</value>
+  </data>
+  <data name="No letter yet" xml:space="preserve">
+    <value>لا يوجد خطاب بعد</value>
+  </data>
+  <data name="Expired {0} days ago" xml:space="preserve">
+    <value>انتهى منذ {0} يومًا</value>
+  </data>
+  <data name="{0} days left" xml:space="preserve">
+    <value>باقٍ {0} يومًا</value>
+  </data>
+  <data name="Letter is active" xml:space="preserve">
+    <value>ساري</value>
+  </data>
+  <data name="Letter released" xml:space="preserve">
+    <value>مُفرَج عنه</value>
+  </data>
+  <data name="Letter claimed" xml:space="preserve">
+    <value>مُسيَّل</value>
+  </data>
+  <data name="Register this letter? If it has a cash margin, the margin is posted from the bank account to the margin account on the issue date." xml:space="preserve">
+    <value>تسجيل هذا الخطاب؟ إن كان له تأمين نقدي رُحِّل التأمين من الحساب البنكي إلى حساب التأمين بتاريخ الإصدار.</value>
+  </data>
+  <data name="Bank reference" xml:space="preserve">
+    <value>مرجع البنك</value>
+  </data>
+  <data name="Issuing bank" xml:space="preserve">
+    <value>البنك المُصدِر</value>
+  </data>
+  <data name="Pick a bank account" xml:space="preserve">
+    <value>اختر حسابًا بنكيًا</value>
+  </data>
+  <data name="Purpose" xml:space="preserve">
+    <value>الغرض</value>
+  </data>
+  <data name="For example: performance bond for a tender, or an import shipment" xml:space="preserve">
+    <value>مثال: ضمان حسن تنفيذ لمناقصة، أو شحنة استيراد</value>
+  </data>
+  <data name="Issue date" xml:space="preserve">
+    <value>تاريخ الإصدار</value>
+  </data>
+  <data name="Expiry date" xml:space="preserve">
+    <value>تاريخ الانتهاء</value>
+  </data>
+  <data name="Cash margin" xml:space="preserve">
+    <value>التأمين النقدي</value>
+  </data>
+  <data name="What the bank holds back from your account as cover; leave empty if none." xml:space="preserve">
+    <value>ما يحجزه البنك من حسابك غطاءً للخطاب؛ اتركه فارغًا إن لم يوجد.</value>
+  </data>
+  <data name="Margin account (asset)" xml:space="preserve">
+    <value>حساب التأمين (أصل)</value>
+  </data>
+  <data name="A margin-deposit account — not the bank account itself and not a cash box." xml:space="preserve">
+    <value>حساب تأمينات نقدية — ليس الحساب البنكي نفسه ولا خزينة.</value>
+  </data>
+  <data name="Bank charges" xml:space="preserve">
+    <value>العمولات البنكية</value>
+  </data>
+  <data name="Extension" xml:space="preserve">
+    <value>تمديد</value>
+  </data>
+  <data name="Release" xml:space="preserve">
+    <value>إفراج</value>
+  </data>
+  <data name="Claim paid" xml:space="preserve">
+    <value>تسييل</value>
+  </data>
+  <data name="Extend" xml:space="preserve">
+    <value>تمديد</value>
+  </data>
+  <data name="Record a claim" xml:space="preserve">
+    <value>تسجيل تسييل</value>
+  </data>
+  <data name="History" xml:space="preserve">
+    <value>السجل</value>
+  </data>
+  <data name="{0} events" xml:space="preserve">
+    <value>{0} حدث</value>
+  </data>
+  <data name="Nothing recorded yet" xml:space="preserve">
+    <value>لم يُسجَّل شيء بعد</value>
+  </data>
+  <data name="Expiry moved from {0} to {1}" xml:space="preserve">
+    <value>نُقل الانتهاء من {0} إلى {1}</value>
+  </data>
+  <data name="Post these bank charges? The expense is debited and the bank account credited." xml:space="preserve">
+    <value>ترحيل هذه العمولات البنكية؟ يُجعل المصروف مدينًا والحساب البنكي دائنًا.</value>
+  </data>
+  <data name="Bank-charges expense account" xml:space="preserve">
+    <value>حساب مصروف العمولات البنكية</value>
+  </data>
+  <data name="Extend this letter to the new expiry date? A fee, if entered, is posted as bank charges." xml:space="preserve">
+    <value>تمديد هذا الخطاب إلى تاريخ الانتهاء الجديد؟ إن أُدخلت عمولة رُحِّلت عمولةً بنكية.</value>
+  </data>
+  <data name="New expiry date" xml:space="preserve">
+    <value>تاريخ الانتهاء الجديد</value>
+  </data>
+  <data name="Currently {0}" xml:space="preserve">
+    <value>حاليًا {0}</value>
+  </data>
+  <data name="Extension fee" xml:space="preserve">
+    <value>عمولة التمديد</value>
+  </data>
+  <data name="Release this letter? The margin of {0} goes back to the bank account and the letter is closed." xml:space="preserve">
+    <value>الإفراج عن هذا الخطاب؟ يعود التأمين ({0}) إلى الحساب البنكي ويُغلق الخطاب.</value>
+  </data>
+  <data name="Release this letter? It is closed; there is no margin to return." xml:space="preserve">
+    <value>الإفراج عن هذا الخطاب؟ يُغلق الخطاب، ولا يوجد تأمين يُسترد.</value>
+  </data>
+  <data name="The beneficiary returned the letter, or it lapsed without a claim. The bank stops being committed for it." xml:space="preserve">
+    <value>أعاد المستفيد الخطاب، أو انقضى دون تسييل، فينتهي التزام البنك به.</value>
+  </data>
+  <data name="Record this claim? The bank paid the beneficiary: the margin is used first, the rest comes out of the bank account, and the letter is closed." xml:space="preserve">
+    <value>تسجيل هذا التسييل؟ دفع البنك للمستفيد: يُستخدم التأمين أولًا، ويُخصم الباقي من الحساب البنكي، ويُغلق الخطاب.</value>
+  </data>
+  <data name="The beneficiary called the letter and the bank paid. The margin held ({0}) is used first; whatever it does not cover is taken from the bank account." xml:space="preserve">
+    <value>سيّل المستفيد الخطاب ودفع البنك. يُستخدم التأمين المحجوز ({0}) أولًا، وما لا يغطيه يُخصم من الحساب البنكي.</value>
+  </data>
+  <data name="Amount paid" xml:space="preserve">
+    <value>المبلغ المدفوع</value>
+  </data>
+  <data name="At most the face amount ({0})" xml:space="preserve">
+    <value>بحدٍّ أقصى القيمة الاسمية ({0})</value>
+  </data>
+  <data name="Charged to" xml:space="preserve">
+    <value>يُحمَّل على</value>
+  </data>
+  <data name="What the payment settles: the supplier you owed, a penalty expense, or a claim you will recover." xml:space="preserve">
+    <value>ما يسدّده المبلغ: المورّد الذي تدين له، أو مصروف غرامة، أو مطالبة ستستردها.</value>
+  </data>
+  <data name="The letter was registered" xml:space="preserve">
+    <value>سُجِّل الخطاب</value>
+  </data>
+  <data name="Follow-up ran: {0} task(s) created, {1} already tracked" xml:space="preserve">
+    <value>تمّت المتابعة — مهام جديدة: {0}، وخطابات متابَعة من قبل: {1}</value>
+  </data>
+  <data name="The bank charges were posted" xml:space="preserve">
+    <value>رُحِّلت العمولات البنكية</value>
+  </data>
+  <data name="The letter was extended" xml:space="preserve">
+    <value>مُدِّد الخطاب</value>
+  </data>
+  <data name="The letter was released" xml:space="preserve">
+    <value>أُفرج عن الخطاب</value>
+  </data>
+  <data name="The claim was posted" xml:space="preserve">
+    <value>رُحِّل التسييل</value>
+  </data>
+  <data name="Choose a letter of guarantee or a letter of credit" xml:space="preserve">
+    <value>اختر خطاب ضمان أو اعتمادًا مستنديًا</value>
+  </data>
+  <data name="The bank&#x27;s reference is required" xml:space="preserve">
+    <value>مرجع البنك مطلوب</value>
+  </data>
+  <data name="Pick the issuing bank" xml:space="preserve">
+    <value>اختر البنك المُصدِر</value>
+  </data>
+  <data name="The beneficiary is required" xml:space="preserve">
+    <value>المستفيد مطلوب</value>
+  </data>
+  <data name="The issue date is required" xml:space="preserve">
+    <value>تاريخ الإصدار مطلوب</value>
+  </data>
+  <data name="The expiry date is required" xml:space="preserve">
+    <value>تاريخ الانتهاء مطلوب</value>
+  </data>
+  <data name="The expiry date is before the issue date" xml:space="preserve">
+    <value>تاريخ الانتهاء قبل تاريخ الإصدار</value>
+  </data>
+  <data name="The margin cannot be negative" xml:space="preserve">
+    <value>لا يجوز أن يكون التأمين سالبًا</value>
+  </data>
+  <data name="The margin cannot be larger than the letter" xml:space="preserve">
+    <value>لا يجوز أن يزيد التأمين على قيمة الخطاب</value>
+  </data>
+  <data name="Pick the account the margin sits on" xml:space="preserve">
+    <value>اختر الحساب الذي يُسجَّل فيه التأمين</value>
+  </data>
+  <data name="A margin deposit sits on an asset account" xml:space="preserve">
+    <value>التأمين النقدي يُسجَّل في حساب أصل</value>
+  </data>
+  <data name="This account requires a cost centre or a project — choose another account" xml:space="preserve">
+    <value>هذا الحساب يتطلب مركز تكلفة أو مشروعًا — اختر حسابًا آخر</value>
+  </data>
+  <data name="The margin is cash the bank holds, not cash in a bank account or a cash box — pick a margin deposit account" xml:space="preserve">
+    <value>التأمين نقديةٌ يحتجزها البنك، لا نقديةٌ في حساب بنكي أو خزينة — اختر حساب تأمينات نقدية</value>
+  </data>
+  <data name="This bank reference is already registered" xml:space="preserve">
+    <value>مرجع البنك هذا مسجَّل من قبل</value>
+  </data>
+  <data name="Pick the bank-charges expense account" xml:space="preserve">
+    <value>اختر حساب مصروف العمولات البنكية</value>
+  </data>
+  <data name="Bank charges are an expense" xml:space="preserve">
+    <value>العمولات البنكية مصروف</value>
+  </data>
+  <data name="The letter was not found" xml:space="preserve">
+    <value>الخطاب غير موجود</value>
+  </data>
+  <data name="The new expiry date is required" xml:space="preserve">
+    <value>تاريخ الانتهاء الجديد مطلوب</value>
+  </data>
+  <data name="Only an active letter can be changed" xml:space="preserve">
+    <value>لا يُعدَّل إلا خطاب ساري</value>
+  </data>
+  <data name="The new expiry date must be after the current one ({0})" xml:space="preserve">
+    <value>يجب أن يكون تاريخ الانتهاء الجديد بعد الحالي ({0})</value>
+  </data>
+  <data name="The date is before the letter was issued" xml:space="preserve">
+    <value>التاريخ قبل إصدار الخطاب</value>
+  </data>
+  <data name="Pick what the payment is charged to" xml:space="preserve">
+    <value>اختر ما يُحمَّل عليه المبلغ</value>
+  </data>
+  <data name="A claim cannot be larger than the letter ({0})" xml:space="preserve">
+    <value>لا يجوز أن يزيد التسييل على قيمة الخطاب ({0})</value>
+  </data>
+  <data name="Charge the payment to what it settles, not to the bank or the margin account" xml:space="preserve">
+    <value>حمِّل المبلغ على ما يسدّده، لا على البنك ولا على حساب التأمين</value>
+  </data>
 </root>

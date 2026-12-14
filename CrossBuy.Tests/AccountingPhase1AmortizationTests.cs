@@ -156,6 +156,8 @@ namespace CrossBuy.Tests
 		[InlineData("accounting_phase1_petty_cash.sql", "PettyCashFunds")]
 		[InlineData("accounting_phase1_petty_cash.sql", "PettyCashMovements")]
 		[InlineData("accounting_phase1_petty_cash.sql", "PettyCashClaimLines")]
+		[InlineData("accounting_phase1_bank_instruments.sql", "BankInstruments")]
+		[InlineData("accounting_phase1_bank_instruments.sql", "BankInstrumentEvents")]
 		public void The_model_maps_exactly_the_columns_the_slice_creates(string slice, string table)
 		{
 			var sql = Src("deploy", "sql", slice);
@@ -174,7 +176,24 @@ namespace CrossBuy.Tests
 
 			Assert.Empty(modelCols.Except(sliceCols));   // a column EF reads that the database does not have
 			Assert.Empty(sliceCols.Except(modelCols));   // a column the database has that EF never fills
+
+			// And the TYPE, not only the name (TARGET, 2026-12-14): a `date` column mapped as datetime2(7), a
+			// decimal(18,3) as (18,2), an nvarchar(200) as nvarchar(max) all pass a name check and still make the
+			// model unequal to the database.
+			var sliceTypes = Regex.Matches(body, @"^\s+\[(\w+)\]\s+(\w+(?:\s*\([^)]*\))?)", RegexOptions.Multiline)
+				.ToDictionary(m => m.Groups[1].Value, m => Norm(m.Groups[2].Value), StringComparer.OrdinalIgnoreCase);
+			var wrong = entity.GetProperties()
+				.Select(p => (Col: p.GetColumnName(store)!, Model: Norm(p.GetColumnType(store))))
+				.Where(x => sliceTypes.TryGetValue(x.Col, out var t) && t != x.Model)
+				.Select(x => x.Col + ": model " + x.Model + ", slice " + sliceTypes[x.Col]).ToList();
+			Assert.Empty(wrong);
 		}
+
+		private static string Norm(string t) => Regex.Replace(t.ToLowerInvariant(), @"\s+", "") switch
+		{
+			"datetime2(7)" => "datetime2",   // the SQL default precision, written either way
+			var x => x,
+		};
 
 		private static string Src(params string[] parts) => File.ReadAllText(Path.Combine(new[] { Root(), "CrossBuy" }.Concat(parts).ToArray()));
 		private static string Root()

@@ -37,7 +37,7 @@
         "EmployeeLoan" => "سلفة موظف", "FinalSettlement" => "تسوية نهاية خدمة", "GratuityProvision" => "مخصص مكافأة نهاية الخدمة",
         "ChequeClearing" => "تحصيل شيك", "GiftCardIssue" => "إصدار بطاقة هدية", "LandedCost" => "تكاليف الاستيراد",
         "ProjectAdvance" => "دفعة مقدمة لمشروع", "ProjectLabor" => "عمالة مشروع",
-        "RecurringJournal" => "قيد متكرر", "AmortizationSchedule" => "جدول إطفاء", "PettyCash" => "عهدة نقدية",
+        "RecurringJournal" => "قيد متكرر", "AmortizationSchedule" => "جدول إطفاء", "PettyCash" => "عهدة نقدية", "BankInstrument" => "خطاب ضمان / اعتماد مستندي",
         _ => s,
     };
     string StatusBadge(string s) => s switch { "Posted" => "primary", "Reversed" => "dark", "Draft" => "secondary", _ => "info"   /* brand palette: no green, no amber */ };
@@ -152,6 +152,10 @@
                             if (Model.SourceType == CrossBuy.BL.AmortizationService.SourceType && Model.SourceId.HasValue)
                             {
                                 <a href="@Url.Action("Amortization", new { id = Model.SourceId })" class="badge badge-primary fs-7 fw-bold px-4 py-2 flex-shrink-0"><i class="ki-outline ki-abstract-26 fs-6 text-white me-1"></i>@Localizer["Source"]: @SourceName(Model.SourceType!) #@Model.SourceId</a>
+                            }
+                            else if (Model.SourceType == CrossBuy.BL.BankInstrumentService.SourceType && Model.SourceId.HasValue)
+                            {
+                                <a href="@Url.Action("BankInstrument", new { id = Model.SourceId })" class="badge badge-primary fs-7 fw-bold px-4 py-2 flex-shrink-0"><i class="ki-outline ki-security-check fs-6 text-white me-1"></i>@Localizer["Source"]: @SourceName(Model.SourceType!) #@Model.SourceId</a>
                             }
                             else if (Model.SourceType == CrossBuy.BL.PettyCashService.SourceType && Model.SourceId.HasValue)
                             {

@@ -102,6 +102,21 @@ namespace CrossBuy.BL.Documents
                             {
                                 _log.LogError(ex, "HR document expiry follow-up failed for company {CompanyId}", companyId);
                             }
+
+                            // Accounting Phase 1 item 12: expiring letters of guarantee and credit, by the same design.
+                            // Its own try, for the same reason as HR's.
+                            try
+                            {
+                                var bi = ActivatorUtilities.CreateInstance<CrossBuy.BL.BankInstrumentExpiryFollowUp>(scope.ServiceProvider);
+                                var biSummary = await bi.RunAsync(companyId, stoppingToken);
+                                if (biSummary.TasksCreated > 0)
+                                    _log.LogInformation("Bank letter expiry, company {CompanyId}: {Created} task(s) created of {Examined}",
+                                        companyId, biSummary.TasksCreated, biSummary.Examined);
+                            }
+                            catch (Exception ex) when (ex is not OperationCanceledException)
+                            {
+                                _log.LogError(ex, "Bank letter expiry follow-up failed for company {CompanyId}", companyId);
+                            }
                         },
                         stoppingToken);
                 }

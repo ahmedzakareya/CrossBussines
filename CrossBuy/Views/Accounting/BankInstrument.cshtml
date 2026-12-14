@@ -1,0 +1,228 @@
+@using CrossBuy.BL
+@using CrossBuy.Models.Context.Accounting
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model BankInstrumentDetail
+@* One letter of guarantee or credit (Phase 1 item 12): its terms, exposure, history and actions. Strings from SharedResources. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var r = Model.Row;
+    DateTime today = ViewBag.Today;
+    var left = r.DaysLeft(today);
+    var expenses = (List<AccountNode>)ViewBag.Expenses;
+    var allAccounts = (List<AccountNode>)ViewBag.AllAccounts;
+    var credit = r.Kind == BankInstrumentKinds.Credit;
+    var err = (TempData["BiErr"] as string)?.Split('|', 3);
+    bool Reopen(string form) => err != null && err[0] == form;
+    string? ErrFor(string form, string field) => err != null && err.Length == 3 && err[0] == form && string.Equals(err[1], field, StringComparison.OrdinalIgnoreCase) ? err[2] : null;
+    string? FormErr(string form) => err != null && err.Length == 3 && err[0] == form && err[1] == "" ? err[2] : null;
+    var typed = TempData["BiForm"] as string;
+    System.Text.Json.JsonElement? tf = typed == null ? null : System.Text.Json.JsonDocument.Parse(typed).RootElement;
+    System.Text.Json.JsonElement? T(string k) => tf != null && tf.Value.TryGetProperty(k, out var v) && v.ValueKind != System.Text.Json.JsonValueKind.Null ? v : null;
+    string? TStr(string form, string k) => Reopen(form) && T(k) is { ValueKind: System.Text.Json.JsonValueKind.String } v ? v.GetString() : null;
+    int? TInt(string form, string k) => Reopen(form) && T(k) is { ValueKind: System.Text.Json.JsonValueKind.Number } v ? v.GetInt32() : null;
+    string? TDec(string form, string k) => Reopen(form) && T(k) is { ValueKind: System.Text.Json.JsonValueKind.Number } v ? v.GetDecimal().ToString(inv) : null;
+    string? TDate(string form, string k) => TStr(form, k) is string s && DateTime.TryParse(s, inv, System.Globalization.DateTimeStyles.None, out var d) ? d.ToString("yyyy-MM-dd", inv) : null;
+    var todayIso = today.ToString("yyyy-MM-dd", inv);
+    string D(DateTime d) => d.ToString("yyyy/MM/dd", inv);
+    string Acc(AccountNode a) => a.Code + " — " + (isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name));
+    string KindLabel(string k) => k switch
+    {
+        BankInstrumentEventKinds.Margin => SR["Cash margin"].Value,
+        BankInstrumentEventKinds.Fee => SR["Bank charges"].Value,
+        BankInstrumentEventKinds.Extension => SR["Extension"].Value,
+        BankInstrumentEventKinds.Release => SR["Release"].Value,
+        _ => SR["Claim paid"].Value,
+    };
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@(credit ? SR["Letter of credit"] : SR["Letter of guarantee"]) <bdi dir="ltr">@r.Reference</bdi></h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("BankInstruments","Accounting")" class="text-muted">@SR["Guarantees and letters of credit"]</a></li>
+            </ul>
+        </div>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+            <button type="button" class="btn btn-sm btn-light-primary" data-bs-toggle="modal" data-bs-target="#mFee"><i class="ki-outline ki-bank fs-3"></i>@SR["Bank charges"]</button>
+            @if (r.IsActive)
+            {
+                <button type="button" class="btn btn-sm btn-light-primary" data-bs-toggle="modal" data-bs-target="#mExtend"><i class="ki-outline ki-calendar-add fs-3"></i>@SR["Extend"]</button>
+                <button type="button" class="btn btn-sm btn-light-danger" data-bs-toggle="modal" data-bs-target="#mClaim"><i class="ki-outline ki-flag fs-3"></i>@SR["Record a claim"]</button>
+                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#mRelease"><i class="ki-outline ki-check-circle fs-3"></i>@SR["Release"]</button>
+            }
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        <div class="card mb-5"><div class="card-body py-6" style="font-variant-numeric:tabular-nums;">
+            <div class="d-flex flex-wrap gap-10 align-items-start">
+                <div><div class="text-muted fs-7 mb-1">@SR["Beneficiary"]</div><div class="fw-bold fs-5 text-gray-900" style="unicode-bidi:plaintext;">@r.Beneficiary</div></div>
+                <div><div class="text-muted fs-7 mb-1">@SR["Face amount"]</div><div class="fw-bold fs-4">@r.Amount.ToString(Fmt.N)</div></div>
+                <div><div class="text-muted fs-7 mb-1">@SR["Cash margin"]</div><div class="fw-bold fs-4">@r.MarginAmount.ToString(Fmt.N)</div></div>
+                <div><div class="text-muted fs-7 mb-1">@SR["Exposure"]</div><div class="fw-bold fs-3" style="color:#0E4A9E;">@(r.IsActive ? r.Exposure.ToString(Fmt.N) : "—")</div><div class="text-muted fs-8">@SR["face amount less margin"]</div></div>
+                <div><div class="text-muted fs-7 mb-1">@SR["Issue date"]</div><div class="fw-bold fs-5"><bdi dir="ltr">@D(r.IssueDate)</bdi></div></div>
+                <div><div class="text-muted fs-7 mb-1">@SR["Expiry"]</div><div class="fw-bold fs-5"><bdi dir="ltr">@D(r.ExpiryDate)</bdi></div>
+                    @if (r.IsActive && left < 0) { <span class="badge badge-light-danger">@SR["Expired {0} days ago", -left]</span> }
+                    else if (r.IsActive && left <= BankInstrumentService.SoonDays) { <span class="badge badge-light-primary">@SR["{0} days left", left]</span> }</div>
+                <div><div class="text-muted fs-7 mb-1">@SR["Bank charges"]</div><div class="fw-bold fs-5">@r.Fees.ToString(Fmt.N)</div></div>
+                <div><div class="text-muted fs-7 mb-1">@SR["Status"]</div>@if (r.Status == BankInstrumentStatuses.Active) { <span class="badge badge-primary">@SR["Letter is active"]</span> }
+                    else if (r.Status == BankInstrumentStatuses.Released) { <span class="badge badge-light">@SR["Letter released"]</span> } else { <span class="badge badge-light-danger">@SR["Letter claimed"]</span> }</div>
+            </div>
+            <div class="separator separator-dashed my-5"></div>
+            <div class="d-flex flex-wrap gap-8 fs-7">
+                <div><span class="text-muted">@SR["Issuing bank"]:</span> <span class="fw-semibold text-gray-800 ms-1" style="unicode-bidi:plaintext;">@(isAr ? r.BankName : DisplayName.Or(r.BankNameEn, r.BankName))</span>
+                    @if (!string.IsNullOrWhiteSpace(Model.BankAccountNumber)) { <span class="text-muted ms-1"><bdi dir="ltr">@Model.BankAccountNumber</bdi></span> }
+                    @if (Model.BankGlCode != null) { <span class="text-muted ms-1">(<bdi dir="ltr">@Model.BankGlCode</bdi>)</span> }</div>
+                @if (Model.MarginAccountCode != null)
+                {
+                    <div><span class="text-muted">@SR["Margin account (asset)"]:</span> <span class="fw-semibold text-gray-800 ms-1"><bdi dir="ltr">@Model.MarginAccountCode</bdi> — @(isAr ? Model.MarginAccountName : DisplayName.Or(Model.MarginAccountNameEn, Model.MarginAccountName))</span></div>
+                }
+                @if (!string.IsNullOrWhiteSpace(Model.Purpose)) { <div><span class="text-muted">@SR["Purpose"]:</span> <span class="fw-semibold text-gray-800 ms-1" style="unicode-bidi:plaintext;">@Model.Purpose</span></div> }
+            </div>
+        </div></div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6"><div class="card-title fs-5 fw-bold">@SR["History"]</div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@SR["{0} events", Model.Events.Count]</span></div></div>
+            <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gy-3" style="font-variant-numeric:tabular-nums;">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4">@SR["Date"]</th><th>@SR["Type"]</th><th>@SR["Details"]</th><th class="text-end">@SR["Amount"]</th><th>@SR["Entry"]</th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Events.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-10">@SR["Nothing recorded yet"]</td></tr>
+                }
+                @foreach (var e in Model.Events)
+                {
+                    <tr style="border-bottom:1px dashed #eef1f6;">
+                        <td class="ps-4 text-nowrap"><bdi dir="ltr">@D(e.Date)</bdi></td>
+                        <td><span class="badge @(e.Kind == BankInstrumentEventKinds.Claim ? "badge-light-danger" : "badge-light-primary")">@KindLabel(e.Kind)</span></td>
+                        <td class="fs-7 text-gray-700">
+                            @if (e.Kind == BankInstrumentEventKinds.Extension && e.NewExpiry is DateTime ne) { <span>@SR["Expiry moved from {0} to {1}", D(e.PreviousExpiry ?? ne), D(ne)]</span> }
+                            @if (e.AccountCode != null) { <div><bdi dir="ltr">@e.AccountCode</bdi> — @(isAr ? e.AccountName : DisplayName.Or(e.AccountNameEn, e.AccountName))</div> }
+                            @if (!string.IsNullOrWhiteSpace(e.Note)) { <div style="unicode-bidi:plaintext;">@e.Note</div> }
+                        </td>
+                        <td class="text-end fw-semibold">@(e.Kind == BankInstrumentEventKinds.Extension ? "—" : e.Amount.ToString(Fmt.N))</td>
+                        <td class="text-nowrap">@if (e.JournalEntryId is int je)
+                            {
+                                <a href="@Url.Action("JournalEntry", new { id = je })" class="text-hover-primary fs-7"><bdi dir="ltr">@(e.EntryNo ?? ("#" + je))</bdi></a>
+                                if (e.EntryStatus == "Draft") { <span class="badge badge-light-info ms-1">@SR["Draft awaiting approval"]</span> }
+                                else if (e.EntryStatus == "Reversed") { <span class="badge badge-light-danger ms-1">@SR["Reversed"]</span> }
+                            }
+                            else { <span class="text-muted">—</span> }</td>
+                    </tr>
+                }
+                </tbody>
+            </table></div></div>
+        </div>
+    </div></div>
+</div>
+
+@* ---- bank charges ---- *@
+@{ var fe = (amt: ErrFor("fee", "amount"), acc: ErrFor("fee", "accountId"), date: ErrFor("fee", "date"), form: FormErr("fee")); }
+<div class="modal fade" id="mFee" tabindex="-1" data-reopen="@(Reopen("fee") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form asp-action="BankInstrumentFee" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Post these bank charges? The expense is debited and the bank account credited."]">@Html.AntiForgeryToken()<input type="hidden" name="Id" value="@r.Id" />
+        <div class="modal-header"><h3 class="modal-title">@SR["Bank charges"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            @if (fe.form != null) { <div class="text-danger fs-7 mb-4">@fe.form</div> }
+            <div class="row g-4 mb-4">
+                <div class="col-6"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input name="Date" type="date" value="@(TDate("fee", "Date") ?? todayIso)" class="form-control form-control-solid @(fe.date != null ? "is-invalid" : "")" />
+                    @if (fe.date != null) { <div class="invalid-feedback d-block">@fe.date</div> }</div>
+                <div class="col-6"><label class="required fw-semibold fs-6 mb-2">@SR["Amount"]</label><input name="Amount" type="number" min="0" step="@Fmt.Step" value="@TDec("fee", "Amount")" class="form-control form-control-solid @(fe.amt != null ? "is-invalid" : "")" dir="ltr" />
+                    @if (fe.amt != null) { <div class="invalid-feedback d-block">@fe.amt</div> }</div>
+            </div>
+            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Bank-charges expense account"]</label>
+                <select name="AccountId" class="form-select form-select-solid @(fe.acc != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mFee" data-placeholder="@SR["Pick an account"]">
+                    <option value=""></option>
+                    @foreach (var a in expenses) { <option value="@a.Id" selected="@(TInt("fee", "AccountId") == a.Id)">@Acc(a)</option> }
+                </select>
+                @if (fe.acc != null) { <div class="invalid-feedback d-block">@fe.acc</div> }</div>
+            <div><label class="fw-semibold fs-6 mb-2">@SR["Note"]</label><input name="Note" maxlength="400" value="@TStr("fee", "Note")" class="form-control form-control-solid" style="unicode-bidi:plaintext;" /></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Save"]</button></div>
+    </form>
+</div></div></div>
+
+@if (r.IsActive)
+{
+    var xe = (ne: ErrFor("extend", "newExpiry"), date: ErrFor("extend", "date"), amt: ErrFor("extend", "amount"), acc: ErrFor("extend", "accountId"), form: FormErr("extend"));
+    <div class="modal fade" id="mExtend" tabindex="-1" data-reopen="@(Reopen("extend") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form asp-action="BankInstrumentExtend" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Extend this letter to the new expiry date? A fee, if entered, is posted as bank charges."]">@Html.AntiForgeryToken()<input type="hidden" name="Id" value="@r.Id" />
+            <div class="modal-header"><h3 class="modal-title">@SR["Extend"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+            <div class="modal-body">
+                @if (xe.form != null) { <div class="text-danger fs-7 mb-4">@xe.form</div> }
+                <div class="row g-4 mb-4">
+                    <div class="col-6"><label class="required fw-semibold fs-6 mb-2">@SR["New expiry date"]</label><input name="NewExpiry" type="date" value="@TDate("extend", "NewExpiry")" class="form-control form-control-solid @(xe.ne != null ? "is-invalid" : "")" />
+                        <div class="text-muted fs-8 mt-1">@SR["Currently {0}", D(r.ExpiryDate)]</div>
+                        @if (xe.ne != null) { <div class="invalid-feedback d-block">@xe.ne</div> }</div>
+                    <div class="col-6"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input name="Date" type="date" value="@(TDate("extend", "Date") ?? todayIso)" class="form-control form-control-solid @(xe.date != null ? "is-invalid" : "")" />
+                        @if (xe.date != null) { <div class="invalid-feedback d-block">@xe.date</div> }</div>
+                </div>
+                <div class="row g-4 mb-4">
+                    <div class="col-5"><label class="fw-semibold fs-6 mb-2">@SR["Extension fee"]</label><input name="Amount" type="number" min="0" step="@Fmt.Step" value="@TDec("extend", "Amount")" class="form-control form-control-solid @(xe.amt != null ? "is-invalid" : "")" dir="ltr" />
+                        @if (xe.amt != null) { <div class="invalid-feedback d-block">@xe.amt</div> }</div>
+                    <div class="col-7"><label class="fw-semibold fs-6 mb-2">@SR["Bank-charges expense account"]</label>
+                        <select name="AccountId" class="form-select form-select-solid @(xe.acc != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mExtend" data-placeholder="@SR["Pick an account"]" data-allow-clear="true">
+                            <option value=""></option>
+                            @foreach (var a in expenses) { <option value="@a.Id" selected="@(TInt("extend", "AccountId") == a.Id)">@Acc(a)</option> }
+                        </select>
+                        @if (xe.acc != null) { <div class="invalid-feedback d-block">@xe.acc</div> }</div>
+                </div>
+                <div><label class="fw-semibold fs-6 mb-2">@SR["Note"]</label><input name="Note" maxlength="400" value="@TStr("extend", "Note")" class="form-control form-control-solid" style="unicode-bidi:plaintext;" /></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Save"]</button></div>
+        </form>
+    </div></div></div>
+
+    var re = (date: ErrFor("release", "date"), form: FormErr("release"));
+    <div class="modal fade" id="mRelease" tabindex="-1" data-reopen="@(Reopen("release") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form asp-action="BankInstrumentRelease" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@(r.MarginAmount > 0 ? SR["Release this letter? The margin of {0} goes back to the bank account and the letter is closed.", r.MarginAmount.ToString(Fmt.N)] : SR["Release this letter? It is closed; there is no margin to return."])">@Html.AntiForgeryToken()<input type="hidden" name="Id" value="@r.Id" />
+            <div class="modal-header"><h3 class="modal-title">@SR["Release"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+            <div class="modal-body">
+                @if (re.form != null) { <div class="text-danger fs-7 mb-4">@re.form</div> }
+                <div class="text-gray-700 fs-7 mb-4">@SR["The beneficiary returned the letter, or it lapsed without a claim. The bank stops being committed for it."]</div>
+                <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input name="Date" type="date" value="@(TDate("release", "Date") ?? todayIso)" class="form-control form-control-solid @(re.date != null ? "is-invalid" : "")" />
+                    @if (re.date != null) { <div class="invalid-feedback d-block">@re.date</div> }</div>
+                <div><label class="fw-semibold fs-6 mb-2">@SR["Note"]</label><input name="Note" maxlength="400" value="@TStr("release", "Note")" class="form-control form-control-solid" style="unicode-bidi:plaintext;" /></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Release"]</button></div>
+        </form>
+    </div></div></div>
+
+    var ce = (date: ErrFor("claim", "date"), amt: ErrFor("claim", "amount"), acc: ErrFor("claim", "accountId"), form: FormErr("claim"));
+    <div class="modal fade" id="mClaim" tabindex="-1" data-reopen="@(Reopen("claim") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form asp-action="BankInstrumentClaim" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@SR["Record this claim? The bank paid the beneficiary: the margin is used first, the rest comes out of the bank account, and the letter is closed."]">@Html.AntiForgeryToken()<input type="hidden" name="Id" value="@r.Id" />
+            <div class="modal-header"><h3 class="modal-title">@SR["Record a claim"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+            <div class="modal-body">
+                @if (ce.form != null) { <div class="text-danger fs-7 mb-4">@ce.form</div> }
+                <div class="text-gray-700 fs-7 mb-4">@SR["The beneficiary called the letter and the bank paid. The margin held ({0}) is used first; whatever it does not cover is taken from the bank account.", r.MarginAmount.ToString(Fmt.N)]</div>
+                <div class="row g-4 mb-4">
+                    <div class="col-6"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input name="Date" type="date" value="@(TDate("claim", "Date") ?? todayIso)" class="form-control form-control-solid @(ce.date != null ? "is-invalid" : "")" />
+                        @if (ce.date != null) { <div class="invalid-feedback d-block">@ce.date</div> }</div>
+                    <div class="col-6"><label class="required fw-semibold fs-6 mb-2">@SR["Amount paid"]</label><input name="Amount" type="number" min="0" step="@Fmt.Step" value="@(TDec("claim", "Amount") ?? r.Amount.ToString(inv))" class="form-control form-control-solid @(ce.amt != null ? "is-invalid" : "")" dir="ltr" />
+                        <div class="text-muted fs-8 mt-1">@SR["At most the face amount ({0})", r.Amount.ToString(Fmt.N)]</div>
+                        @if (ce.amt != null) { <div class="invalid-feedback d-block">@ce.amt</div> }</div>
+                </div>
+                <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Charged to"]</label>
+                    <select name="AccountId" class="form-select form-select-solid @(ce.acc != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mClaim" data-placeholder="@SR["Pick an account"]">
+                        <option value=""></option>
+                        @foreach (var a in allAccounts) { <option value="@a.Id" selected="@(TInt("claim", "AccountId") == a.Id)">@Acc(a)</option> }
+                    </select>
+                    <div class="text-muted fs-8 mt-1">@SR["What the payment settles: the supplier you owed, a penalty expense, or a claim you will recover."]</div>
+                    @if (ce.acc != null) { <div class="invalid-feedback d-block">@ce.acc</div> }</div>
+                <div><label class="fw-semibold fs-6 mb-2">@SR["Note"]</label><input name="Note" maxlength="400" value="@TStr("claim", "Note")" class="form-control form-control-solid" style="unicode-bidi:plaintext;" /></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-danger">@SR["Record a claim"]</button></div>
+        </form>
+    </div></div></div>
+}
+@section Scripts {
+<script>
+document.querySelectorAll('.modal[data-reopen="1"]').forEach(function (m) { new bootstrap.Modal(m).show(); });
+</script>
+}

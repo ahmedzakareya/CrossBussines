@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+using System.ComponentModel.DataAnnotations;
 namespace CrossBuy.Models.Context.Accounting
 {
 	// ACCOUNTING PHASE 1 (ACCOUNTING-GAPS-BRIEF item 7): GL budgets.
@@ -12,10 +14,10 @@ namespace CrossBuy.Models.Context.Accounting
 		public int ID { get; set; }
 		public int CompanyID { get; set; }
 		public int FiscalYearId { get; set; }
-		public string Name { get; set; } = "";
-		public string? NameEn { get; set; }
+		[MaxLength(200)] public string Name { get; set; } = "";
+		[MaxLength(200)] public string? NameEn { get; set; }
 		public int Version { get; set; }                         // 1, 2, 3 ... per fiscal year
-		public string Status { get; set; } = GlBudgetStatuses.Draft;
+		[MaxLength(20)] public string Status { get; set; } = GlBudgetStatuses.Draft;
 		/// The approved version in force for its year (at most one per year).
 		public bool IsActive { get; set; }
 		/// Show a notice on a posted entry that takes an expense account over its budget to date.

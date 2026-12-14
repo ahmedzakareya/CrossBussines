@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CrossBuy.Models.Context.Accounting
@@ -15,19 +16,19 @@ namespace CrossBuy.Models.Context.Accounting
 	{
 		public int ID { get; set; }
 		public int CompanyID { get; set; }
-		public string Kind { get; set; } = AmortizationKinds.Prepaid;
-		public string Name { get; set; } = "";
-		public string? NameEn { get; set; }
+		[MaxLength(20)] public string Kind { get; set; } = AmortizationKinds.Prepaid;
+		[MaxLength(200)] public string Name { get; set; } = "";
+		[MaxLength(200)] public string? NameEn { get; set; }
 		public decimal TotalAmount { get; set; }
 		public int Months { get; set; }
 		/// The first month released; each instalment is dated the LAST day of its month.
-		public DateTime StartDate { get; set; }
+		[Column(TypeName = "date")] public DateTime StartDate { get; set; }
 		/// The prepaid asset (Prepaid) or the deferred revenue liability (Deferred).
 		public int BalanceAccountId { get; set; }
 		/// The expense (Prepaid) or the revenue (Deferred) the amount is released to.
 		public int PlAccountId { get; set; }
 		public int? CostCenterId { get; set; }
-		public string Status { get; set; } = AmortizationStatuses.Active;
+		[MaxLength(20)] public string Status { get; set; } = AmortizationStatuses.Active;
 		public int? CreatedBy { get; set; }
 		public DateTime CreatedAt { get; set; }
 		public int? UpdatedBy { get; set; }
@@ -42,11 +43,11 @@ namespace CrossBuy.Models.Context.Accounting
 		public int ID { get; set; }
 		public int ScheduleId { get; set; }
 		public int No { get; set; }
-		public DateTime PostingDate { get; set; }
+		[Column(TypeName = "date")] public DateTime PostingDate { get; set; }
 		public decimal Amount { get; set; }
-		public string Status { get; set; } = AmortizationLineStatuses.Pending;
+		[MaxLength(20)] public string Status { get; set; } = AmortizationLineStatuses.Pending;
 		public int? JournalEntryId { get; set; }
-		public string? Error { get; set; }
+		[MaxLength(400)] public string? Error { get; set; }
 		public int? PostedBy { get; set; }
 		public DateTime? PostedAt { get; set; }
 

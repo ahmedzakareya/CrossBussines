@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace CrossBuy.Models.Context.Accounting
@@ -14,14 +15,14 @@ namespace CrossBuy.Models.Context.Accounting
 	{
 		public int ID { get; set; }
 		public int CompanyID { get; set; }
-		public string Name { get; set; } = "";
-		public string? NameEn { get; set; }
+		[MaxLength(200)] public string Name { get; set; } = "";
+		[MaxLength(200)] public string? NameEn { get; set; }
 		public int CustodianEmployeeId { get; set; }
 		/// The fund's own asset account; no other open fund, bank account or cash box may use it.
 		public int AccountId { get; set; }
 		/// The most the custodian may hold: a top-up may not take the balance above it.
 		public decimal FloatLimit { get; set; }
-		public string Status { get; set; } = PettyCashFundStatuses.Open;
+		[MaxLength(20)] public string Status { get; set; } = PettyCashFundStatuses.Open;
 		public int? CreatedBy { get; set; }
 		public DateTime CreatedAt { get; set; }
 		public int? UpdatedBy { get; set; }
@@ -36,15 +37,15 @@ namespace CrossBuy.Models.Context.Accounting
 	{
 		public int ID { get; set; }
 		public int FundId { get; set; }
-		public string Kind { get; set; } = PettyCashKinds.TopUp;
-		public DateTime MovementDate { get; set; }
+		[MaxLength(20)] public string Kind { get; set; } = PettyCashKinds.TopUp;
+		[Column(TypeName = "date")] public DateTime MovementDate { get; set; }
 		public decimal Amount { get; set; }
 		/// The bank or cash-box account on the other side of a top-up or a return; null for a claim.
 		public int? CashAccountId { get; set; }
-		public string? Description { get; set; }
-		public string Status { get; set; } = PettyCashMovementStatuses.Submitted;
+		[MaxLength(400)] public string? Description { get; set; }
+		[MaxLength(20)] public string Status { get; set; } = PettyCashMovementStatuses.Submitted;
 		public int? JournalEntryId { get; set; }
-		public string? RejectReason { get; set; }
+		[MaxLength(400)] public string? RejectReason { get; set; }
 		public int? CreatedBy { get; set; }
 		public DateTime CreatedAt { get; set; }
 		public int? DecidedBy { get; set; }
@@ -64,8 +65,8 @@ namespace CrossBuy.Models.Context.Accounting
 		public int AccountId { get; set; }
 		public decimal Amount { get; set; }
 		public int? CostCenterId { get; set; }
-		public string? Description { get; set; }
-		public string? ReceiptNo { get; set; }
+		[MaxLength(400)] public string? Description { get; set; }
+		[MaxLength(60)] public string? ReceiptNo { get; set; }
 
 		[ForeignKey(nameof(MovementId))]
 		public PettyCashMovement? Movement { get; set; }

@@ -514,7 +514,7 @@
       "slice": "accounting_phase1_amortization.sql",
       "tree": "CANONICAL",
       "owner": "Accounting",
-      "appliedStatus": "APPLIED to local CrossBuyDB2 2026-12-14 (run twice behind the production guard: idempotent; PARSEONLY clean; dry run on CrossBuyDev with the body twice inside a rolled-back transaction: 2 unique indexes, 5 FKs, nothing left). NOT APPLIED on live (sent to TARGET). sha256 90649964096cd78cb7dc9b6d8d3fba303f4a370e4f147073473d42d6dfb92749.",
+      "appliedStatus": "APPLIED to local CrossBuyDB2 2026-12-14 (run twice behind the production guard: idempotent; PARSEONLY clean; dry run on CrossBuyDev with the body twice inside a rolled-back transaction: 2 unique indexes, 5 FKs, nothing left). LIVE APPLIED 2026-12-14 by TARGET on the owner's word (PlatformSchemaHistory 2042; 5 FKs and 9 CHECKs trusted and enabled, filtered UX_AmortizationLines_Entry intact; re-run created nothing). sha256 90649964096cd78cb7dc9b6d8d3fba303f4a370e4f147073473d42d6dfb92749.",
       "gatesCorePath": "No",
       "note": "Phase 1 item 18 (prepaid expenses and deferred revenue): AmortizationSchedules (Kind Prepaid|Deferred, total > 0, 1-120 months, balance-sheet and P&L accounts, optional cost centre) and AmortizationLines (one per month, UNIQUE (ScheduleId, No); filtered UNIQUE JournalEntryId so an entry belongs to one month; CHECK a Posted/Draft month has its entry). No trigger; no existing table touched. Apply BEFORE the code (c-next): the screens read these tables."
     },
@@ -523,9 +523,27 @@
       "slice": "accounting_phase1_petty_cash.sql",
       "tree": "CANONICAL",
       "owner": "Accounting",
-      "appliedStatus": "APPLIED to local CrossBuyDB2 2026-12-14 (run twice behind the production guard: idempotent; PARSEONLY clean; dry run on CrossBuyDev with the body twice inside a rolled-back transaction: 2 unique indexes, 8 FKs, 9 CHECKs, nothing left; behaviour proved under rollback: second open fund on one account 2601, claim with a cash side 547, posted without entry 547, rejected without reason 547, a closed fund's account reusable). NOT APPLIED on live (sent to TARGET). sha256 02c96a307839babfd8853cb3c4e16fdbcf098bc236b61335df8d0981ed312214.",
+      "appliedStatus": "APPLIED to local CrossBuyDB2 2026-12-14 (run twice behind the production guard: idempotent; PARSEONLY clean; dry run on CrossBuyDev with the body twice inside a rolled-back transaction: 2 unique indexes, 8 FKs, 9 CHECKs, nothing left; behaviour proved under rollback: second open fund on one account 2601, claim with a cash side 547, posted without entry 547, rejected without reason 547, a closed fund's account reusable). LIVE APPLIED 2026-12-14 by TARGET on the owner's word (PlatformSchemaHistory 2044, after SQL-60; 8 FKs and 9 CHECKs trusted and enabled, both filtered unique indexes intact; re-run created nothing). sha256 02c96a307839babfd8853cb3c4e16fdbcf098bc236b61335df8d0981ed312214.",
       "gatesCorePath": "No",
       "note": "Phase 1 item 11 (petty cash and custody): PettyCashFunds (custodian -> dbo.Employee, own asset account, float > 0, Open|Closed; filtered UNIQUE one OPEN fund per account), PettyCashMovements (TopUp|Claim|Return, amount > 0, cash side only for top-up/return, filtered UNIQUE JournalEntryId, CHECK a Posted/Draft movement has its entry, CHECK a rejection has its reason) and PettyCashClaimLines (receipts: expense account, amount > 0, optional cost centre). No trigger; no existing table touched; the balance is never stored (ledger). Apply BEFORE the code: the screens read these tables."
+    },
+    {
+      "sliceId": "SQL-64",
+      "slice": "accounting_replay_reversed_timeline.sql",
+      "tree": "CANONICAL",
+      "owner": "Accounting",
+      "appliedStatus": "APPLIED to local CrossBuyDB2 2026-12-14 (PARSEONLY clean; dry run twice under a rolled-back transaction: 77 rows to Pending, second pass nothing; applied twice: 77 then nothing; the running dispatcher validated all 77 to Done within one pass - 236 Done, 0 Failed). NOT APPLIED on live (sent to TARGET). sha256 a48058c5707ccd8b047c380a1c20eab5a1942fac1bb709265d8ce7fe49966ec4.",
+      "gatesCorePath": "No",
+      "note": "Raised by TARGET 2026-12-14: 77 TimelineProjection dispatch rows for JournalEntry.Reversed (Aug-Sep 2026) dead at Attempts 5 with errors from before JournalEntry was registered / timeline-enabled / presented. NOT a data repair: that consumer only validates; the timeline screen reads BusinessEvents directly, so the reversals were always shown. Puts exactly those rows (3 known error texts) back to Pending/0 so the dispatcher re-validates them and the operator's failure list is clean. THROW 51771 unless a newer JournalEntry.Reversed already validated (proof the serving build presents it). Data-only, idempotent; independent of the code."
+    },
+    {
+      "sliceId": "SQL-65",
+      "slice": "accounting_phase1_bank_instruments.sql",
+      "tree": "CANONICAL",
+      "owner": "Accounting",
+      "appliedStatus": "APPLIED to local CrossBuyDB2 2026-12-14 (run twice behind the production guard: idempotent; PARSEONLY clean; dry run on CrossBuyDev with the body twice inside a rolled-back transaction: 2 unique indexes, 5 FKs, 11 CHECKs, nothing left; behaviour proved under rollback: margin without account 547, expiry before issue 547, margin over face 547, duplicate reference 2601, same reference other kind allowed, fee without entry 547, extension backwards 547, one entry on two events 2601, release without margin allowed). NOT APPLIED on live (sent to TARGET). sha256 be4d25fef244b91a2eacf5e72ba19acef33145c461f429901c1e35f8d081bd0e.",
+      "gatesCorePath": "No",
+      "note": "Phase 1 item 12 (letters of guarantee and letters of credit): BankInstruments (Guarantee|Credit, bank reference unique per company+kind+bank, issuing BankAccount, beneficiary, face amount > 0, date issue/expiry with expiry >= issue, cash margin 0..face with its asset account iff > 0, Active|Released|Claimed) and BankInstrumentEvents (Margin|Fee|Extension|Release|Claim; an extension records both dates and moves later; a margin/fee/claim has its entry; filtered UNIQUE JournalEntryId). No trigger; no existing table touched; the face amount is never posted. Apply BEFORE the code: the screens and the daily expiry follow-up read these tables."
     }
   ]
 }

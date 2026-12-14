@@ -374,6 +374,7 @@
 				new() { LabelAr = "الخزائن", LabelEn = "Cash boxes", Action = "CashBoxes", Controller = "Accounting" },
 				new() { LabelAr = "العهد النقدية", LabelEn = "Petty cash and custody", Action = "PettyCash", Controller = "Accounting" },   // accounting Phase 1 item 11
 				new() { LabelAr = "سلف الموظفين", LabelEn = "Employee advances", Action = "EmployeeAdvances", Controller = "Accounting" },
+				new() { LabelAr = "خطابات الضمان والاعتمادات", LabelEn = "Guarantees and letters of credit", Action = "BankInstruments", Controller = "Accounting" },   // accounting Phase 1 item 12
 				new() { LabelAr = "تحويل نقدي", LabelEn = "Cash transfer", Action = "Transfer", Controller = "Accounting" },
 				new() { LabelAr = "تسوية بنكية", LabelEn = "Bank reconcile", Action = "Reconcile", Controller = "Accounting" },
 			}},

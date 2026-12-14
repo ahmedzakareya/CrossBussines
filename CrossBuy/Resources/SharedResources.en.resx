@@ -3899,5 +3899,293 @@
   <data name="Fund is open" xml:space="preserve">
     <value>Open</value>
   </data>
+  <data name="Guarantees and letters of credit" xml:space="preserve">
+    <value>Guarantees and letters of credit</value>
+  </data>
+  <data name="Run the expiry follow-up now? Each active letter expiring within 30 days gets one task, due on its expiry date; a letter already tracked is skipped." xml:space="preserve">
+    <value>Run the expiry follow-up now? Each active letter expiring within 30 days gets one task, due on its expiry date; a letter already tracked is skipped.</value>
+  </data>
+  <data name="Run the expiry follow-up now" xml:space="preserve">
+    <value>Run the expiry follow-up now</value>
+  </data>
+  <data name="Register a letter" xml:space="preserve">
+    <value>Register a letter</value>
+  </data>
+  <data name="How bank letters are recorded" xml:space="preserve">
+    <value>How bank letters are recorded</value>
+  </data>
+  <data name="A letter of guarantee or credit is the bank&#x27;s promise to pay someone on your behalf. Its face amount is a commitment, not money that moved, so it is not posted: it is shown here as exposure. What moves money is posted: the cash margin the bank holds back, the bank&#x27;s charges, the margin coming back when the letter is released, and the payment when the beneficiary calls it. Thirty days before a letter expires, a follow-up task is raised." xml:space="preserve">
+    <value>A letter of guarantee or credit is the bank's promise to pay someone on your behalf. Its face amount is a commitment, not money that moved, so it is not posted: it is shown here as exposure. What moves money is posted: the cash margin the bank holds back, the bank's charges, the margin coming back when the letter is released, and the payment when the beneficiary calls it. Thirty days before a letter expires, a follow-up task is raised.</value>
+  </data>
+  <data name="Active letters" xml:space="preserve">
+    <value>Active letters</value>
+  </data>
+  <data name="Face amount" xml:space="preserve">
+    <value>Face amount</value>
+  </data>
+  <data name="Cash margin held" xml:space="preserve">
+    <value>Cash margin held</value>
+  </data>
+  <data name="Exposure" xml:space="preserve">
+    <value>Exposure</value>
+  </data>
+  <data name="face amount less margin" xml:space="preserve">
+    <value>face amount less margin</value>
+  </data>
+  <data name="Expiring within 30 days" xml:space="preserve">
+    <value>Expiring within 30 days</value>
+  </data>
+  <data name="Past expiry, still active" xml:space="preserve">
+    <value>Past expiry, still active</value>
+  </data>
+  <data name="Search by reference, beneficiary or bank" xml:space="preserve">
+    <value>Search by reference, beneficiary or bank</value>
+  </data>
+  <data name="All kinds" xml:space="preserve">
+    <value>All kinds</value>
+  </data>
+  <data name="Letter of guarantee" xml:space="preserve">
+    <value>Letter of guarantee</value>
+  </data>
+  <data name="Letter of credit" xml:space="preserve">
+    <value>Letter of credit</value>
+  </data>
+  <data name="Include released and claimed" xml:space="preserve">
+    <value>Include released and claimed</value>
+  </data>
+  <data name="{0} letters" xml:space="preserve">
+    <value>{0} letters</value>
+  </data>
+  <data name="Kind" xml:space="preserve">
+    <value>Kind</value>
+  </data>
+  <data name="Bank" xml:space="preserve">
+    <value>Bank</value>
+  </data>
+  <data name="Beneficiary" xml:space="preserve">
+    <value>Beneficiary</value>
+  </data>
+  <data name="Expiry" xml:space="preserve">
+    <value>Expiry</value>
+  </data>
+  <data name="No letter yet" xml:space="preserve">
+    <value>No letter yet</value>
+  </data>
+  <data name="Expired {0} days ago" xml:space="preserve">
+    <value>Expired {0} days ago</value>
+  </data>
+  <data name="{0} days left" xml:space="preserve">
+    <value>{0} days left</value>
+  </data>
+  <data name="Letter is active" xml:space="preserve">
+    <value>Letter is active</value>
+  </data>
+  <data name="Letter released" xml:space="preserve">
+    <value>Letter released</value>
+  </data>
+  <data name="Letter claimed" xml:space="preserve">
+    <value>Letter claimed</value>
+  </data>
+  <data name="Register this letter? If it has a cash margin, the margin is posted from the bank account to the margin account on the issue date." xml:space="preserve">
+    <value>Register this letter? If it has a cash margin, the margin is posted from the bank account to the margin account on the issue date.</value>
+  </data>
+  <data name="Bank reference" xml:space="preserve">
+    <value>Bank reference</value>
+  </data>
+  <data name="Issuing bank" xml:space="preserve">
+    <value>Issuing bank</value>
+  </data>
+  <data name="Pick a bank account" xml:space="preserve">
+    <value>Pick a bank account</value>
+  </data>
+  <data name="Purpose" xml:space="preserve">
+    <value>Purpose</value>
+  </data>
+  <data name="For example: performance bond for a tender, or an import shipment" xml:space="preserve">
+    <value>For example: performance bond for a tender, or an import shipment</value>
+  </data>
+  <data name="Issue date" xml:space="preserve">
+    <value>Issue date</value>
+  </data>
+  <data name="Expiry date" xml:space="preserve">
+    <value>Expiry date</value>
+  </data>
+  <data name="Cash margin" xml:space="preserve">
+    <value>Cash margin</value>
+  </data>
+  <data name="What the bank holds back from your account as cover; leave empty if none." xml:space="preserve">
+    <value>What the bank holds back from your account as cover; leave empty if none.</value>
+  </data>
+  <data name="Margin account (asset)" xml:space="preserve">
+    <value>Margin account (asset)</value>
+  </data>
+  <data name="A margin-deposit account — not the bank account itself and not a cash box." xml:space="preserve">
+    <value>A margin-deposit account — not the bank account itself and not a cash box.</value>
+  </data>
+  <data name="Bank charges" xml:space="preserve">
+    <value>Bank charges</value>
+  </data>
+  <data name="Extension" xml:space="preserve">
+    <value>Extension</value>
+  </data>
+  <data name="Release" xml:space="preserve">
+    <value>Release</value>
+  </data>
+  <data name="Claim paid" xml:space="preserve">
+    <value>Claim paid</value>
+  </data>
+  <data name="Extend" xml:space="preserve">
+    <value>Extend</value>
+  </data>
+  <data name="Record a claim" xml:space="preserve">
+    <value>Record a claim</value>
+  </data>
+  <data name="History" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="{0} events" xml:space="preserve">
+    <value>{0} events</value>
+  </data>
+  <data name="Nothing recorded yet" xml:space="preserve">
+    <value>Nothing recorded yet</value>
+  </data>
+  <data name="Expiry moved from {0} to {1}" xml:space="preserve">
+    <value>Expiry moved from {0} to {1}</value>
+  </data>
+  <data name="Post these bank charges? The expense is debited and the bank account credited." xml:space="preserve">
+    <value>Post these bank charges? The expense is debited and the bank account credited.</value>
+  </data>
+  <data name="Bank-charges expense account" xml:space="preserve">
+    <value>Bank-charges expense account</value>
+  </data>
+  <data name="Extend this letter to the new expiry date? A fee, if entered, is posted as bank charges." xml:space="preserve">
+    <value>Extend this letter to the new expiry date? A fee, if entered, is posted as bank charges.</value>
+  </data>
+  <data name="New expiry date" xml:space="preserve">
+    <value>New expiry date</value>
+  </data>
+  <data name="Currently {0}" xml:space="preserve">
+    <value>Currently {0}</value>
+  </data>
+  <data name="Extension fee" xml:space="preserve">
+    <value>Extension fee</value>
+  </data>
+  <data name="Release this letter? The margin of {0} goes back to the bank account and the letter is closed." xml:space="preserve">
+    <value>Release this letter? The margin of {0} goes back to the bank account and the letter is closed.</value>
+  </data>
+  <data name="Release this letter? It is closed; there is no margin to return." xml:space="preserve">
+    <value>Release this letter? It is closed; there is no margin to return.</value>
+  </data>
+  <data name="The beneficiary returned the letter, or it lapsed without a claim. The bank stops being committed for it." xml:space="preserve">
+    <value>The beneficiary returned the letter, or it lapsed without a claim. The bank stops being committed for it.</value>
+  </data>
+  <data name="Record this claim? The bank paid the beneficiary: the margin is used first, the rest comes out of the bank account, and the letter is closed." xml:space="preserve">
+    <value>Record this claim? The bank paid the beneficiary: the margin is used first, the rest comes out of the bank account, and the letter is closed.</value>
+  </data>
+  <data name="The beneficiary called the letter and the bank paid. The margin held ({0}) is used first; whatever it does not cover is taken from the bank account." xml:space="preserve">
+    <value>The beneficiary called the letter and the bank paid. The margin held ({0}) is used first; whatever it does not cover is taken from the bank account.</value>
+  </data>
+  <data name="Amount paid" xml:space="preserve">
+    <value>Amount paid</value>
+  </data>
+  <data name="At most the face amount ({0})" xml:space="preserve">
+    <value>At most the face amount ({0})</value>
+  </data>
+  <data name="Charged to" xml:space="preserve">
+    <value>Charged to</value>
+  </data>
+  <data name="What the payment settles: the supplier you owed, a penalty expense, or a claim you will recover." xml:space="preserve">
+    <value>What the payment settles: the supplier you owed, a penalty expense, or a claim you will recover.</value>
+  </data>
+  <data name="The letter was registered" xml:space="preserve">
+    <value>The letter was registered</value>
+  </data>
+  <data name="Follow-up ran: {0} task(s) created, {1} already tracked" xml:space="preserve">
+    <value>Follow-up ran: {0} task(s) created, {1} already tracked</value>
+  </data>
+  <data name="The bank charges were posted" xml:space="preserve">
+    <value>The bank charges were posted</value>
+  </data>
+  <data name="The letter was extended" xml:space="preserve">
+    <value>The letter was extended</value>
+  </data>
+  <data name="The letter was released" xml:space="preserve">
+    <value>The letter was released</value>
+  </data>
+  <data name="The claim was posted" xml:space="preserve">
+    <value>The claim was posted</value>
+  </data>
+  <data name="Choose a letter of guarantee or a letter of credit" xml:space="preserve">
+    <value>Choose a letter of guarantee or a letter of credit</value>
+  </data>
+  <data name="The bank&#x27;s reference is required" xml:space="preserve">
+    <value>The bank's reference is required</value>
+  </data>
+  <data name="Pick the issuing bank" xml:space="preserve">
+    <value>Pick the issuing bank</value>
+  </data>
+  <data name="The beneficiary is required" xml:space="preserve">
+    <value>The beneficiary is required</value>
+  </data>
+  <data name="The issue date is required" xml:space="preserve">
+    <value>The issue date is required</value>
+  </data>
+  <data name="The expiry date is required" xml:space="preserve">
+    <value>The expiry date is required</value>
+  </data>
+  <data name="The expiry date is before the issue date" xml:space="preserve">
+    <value>The expiry date is before the issue date</value>
+  </data>
+  <data name="The margin cannot be negative" xml:space="preserve">
+    <value>The margin cannot be negative</value>
+  </data>
+  <data name="The margin cannot be larger than the letter" xml:space="preserve">
+    <value>The margin cannot be larger than the letter</value>
+  </data>
+  <data name="Pick the account the margin sits on" xml:space="preserve">
+    <value>Pick the account the margin sits on</value>
+  </data>
+  <data name="A margin deposit sits on an asset account" xml:space="preserve">
+    <value>A margin deposit sits on an asset account</value>
+  </data>
+  <data name="This account requires a cost centre or a project — choose another account" xml:space="preserve">
+    <value>This account requires a cost centre or a project — choose another account</value>
+  </data>
+  <data name="The margin is cash the bank holds, not cash in a bank account or a cash box — pick a margin deposit account" xml:space="preserve">
+    <value>The margin is cash the bank holds, not cash in a bank account or a cash box — pick a margin deposit account</value>
+  </data>
+  <data name="This bank reference is already registered" xml:space="preserve">
+    <value>This bank reference is already registered</value>
+  </data>
+  <data name="Pick the bank-charges expense account" xml:space="preserve">
+    <value>Pick the bank-charges expense account</value>
+  </data>
+  <data name="Bank charges are an expense" xml:space="preserve">
+    <value>Bank charges are an expense</value>
+  </data>
+  <data name="The letter was not found" xml:space="preserve">
+    <value>The letter was not found</value>
+  </data>
+  <data name="The new expiry date is required" xml:space="preserve">
+    <value>The new expiry date is required</value>
+  </data>
+  <data name="Only an active letter can be changed" xml:space="preserve">
+    <value>Only an active letter can be changed</value>
+  </data>
+  <data name="The new expiry date must be after the current one ({0})" xml:space="preserve">
+    <value>The new expiry date must be after the current one ({0})</value>
+  </data>
+  <data name="The date is before the letter was issued" xml:space="preserve">
+    <value>The date is before the letter was issued</value>
+  </data>
+  <data name="Pick what the payment is charged to" xml:space="preserve">
+    <value>Pick what the payment is charged to</value>
+  </data>
+  <data name="A claim cannot be larger than the letter ({0})" xml:space="preserve">
+    <value>A claim cannot be larger than the letter ({0})</value>
+  </data>
+  <data name="Charge the payment to what it settles, not to the bank or the margin account" xml:space="preserve">
+    <value>Charge the payment to what it settles, not to the bank or the margin account</value>
+  </data>
 </root>
 
