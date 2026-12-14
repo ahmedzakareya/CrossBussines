@@ -43,6 +43,8 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed record HospitalDentistKpi(int? DentistId, string Name, string NameEn, string? Photo, decimal Production, int Procedures, int Patients, int Visits, int NoShows, int? NoShowPct, int Accepted, int Declined, int? AcceptancePct);
 	public sealed record HospitalChairKpi(int ChairId, string Name, string NameEn, decimal Production, int Visits, int BookedMinutes, int? UtilisationPct, int NoShows);
+	/// Dental phase 3i: one branch of a clinic chain (BranchId null = work on the facility's own chairs).
+	public sealed record HospitalBranchKpi(int? BranchId, string Name, string NameEn, int Chairs, decimal Production, int Visits, int BookedMinutes, int? UtilisationPct, int NoShows, int? NoShowPct);
 
 	public sealed record HospitalDentalKpis(
 		int Days, DateTime FromLocal, DateTime ToLocal,
@@ -51,7 +53,7 @@ namespace CrossBuy.BL.Hospital
 		int Due, int NoShows, int? NoShowPct,
 		int PreventiveDone, int? RecallBookedPct, int RecallOverdue,
 		int Accepted, int Declined, int? AcceptancePct, decimal AcceptedValue, decimal ProposedValue, int? AcceptedValuePct,
-		IReadOnlyList<HospitalDentistKpi> Dentists, IReadOnlyList<HospitalChairKpi> ChairRows);
+		IReadOnlyList<HospitalDentistKpi> Dentists, IReadOnlyList<HospitalChairKpi> ChairRows, IReadOnlyList<HospitalBranchKpi> Branches);
 
 	public sealed class HospitalDentalKpiService
 	{
@@ -74,8 +76,8 @@ namespace CrossBuy.BL.Hospital
 							  select new { l.ID, l.Fee, l.ListFee, l.BillLineId, Dentist = l.ProviderId ?? p.PractitionerId, p.PatientId }).ToListAsync(ct);
 			var workIds = work.Select(w => w.ID).ToList();
 			var chairOfLine = (await _db.Set<HospitalDentalVisit>().AsNoTracking().Where(v => v.CompanyId == cid && v.PlanLineId != null && workIds.Contains(v.PlanLineId.Value))
-				.Select(v => new { Line = v.PlanLineId!.Value, v.ChairId, v.ID }).ToListAsync(ct))
-				.GroupBy(x => x.Line).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.ID).First().ChairId);
+				.Select(v => new { Line = v.PlanLineId!.Value, v.ChairId, v.BranchId, v.ID }).ToListAsync(ct))
+				.GroupBy(x => x.Line).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.ID).First());
 
 			// ---- paid toward plans
 			decimal collected = await _db.Set<HospitalPatientDeposit>().AsNoTracking()
@@ -86,7 +88,7 @@ namespace CrossBuy.BL.Hospital
 			var visits = await (from v in _db.Set<HospitalDentalVisit>().AsNoTracking()
 								join a in _db.HospitalAppointments.AsNoTracking() on v.AppointmentId equals a.ID
 								where v.CompanyId == cid && a.AppointmentDate >= fromLocal && a.AppointmentDate <= today
-								select new { v.ChairId, v.ServiceId, a.PractitionerId, a.Status, a.DurationMinutes, a.AppointmentDate }).ToListAsync(ct);
+								select new { v.ChairId, v.BranchId, v.ServiceId, a.PractitionerId, a.Status, a.DurationMinutes, a.AppointmentDate }).ToListAsync(ct);
 			var usedChairs = visits.Select(v => v.ChairId).Distinct().ToList();
 			var chairs = await _db.Set<HospitalDentalChair>().AsNoTracking().Where(c => c.CompanyId == cid && (c.IsActive || usedChairs.Contains(c.ID)))
 				.OrderBy(c => c.SortOrder).ThenBy(c => c.Code).ToListAsync(ct);
@@ -137,9 +139,30 @@ namespace CrossBuy.BL.Hospital
 			{
 				var vs = visits.Where(v => v.ChairId == c.ID).ToList();
 				int mins = vs.Where(v => HospitalDentalKpiRules.UsedChair(v.Status)).Sum(v => v.DurationMinutes);
-				return new HospitalChairKpi(c.ID, c.Name, c.NameEn, work.Where(w => chairOfLine.GetValueOrDefault(w.ID) == c.ID).Sum(w => w.Fee), vs.Count(v => HospitalDentalKpiRules.UsedChair(v.Status)),
+				return new HospitalChairKpi(c.ID, c.Name, c.NameEn, work.Where(w => chairOfLine.TryGetValue(w.ID, out var cl) && cl.ChairId == c.ID).Sum(w => w.Fee), vs.Count(v => HospitalDentalKpiRules.UsedChair(v.Status)),
 					mins, HospitalDentalKpiRules.Utilisation(mins, 1, openDays), vs.Count(v => v.Status == HospitalAppointmentStatus.NoShow));
 			}).ToList();
+
+			// ---- dental phase 3i: per branch, once any chair stands in one (each visit in the branch it was booked in)
+			var branchRows = new List<HospitalBranchKpi>();
+			var branchIds = chairs.Where(c => c.BranchId != null).Select(c => c.BranchId).Concat(visits.Where(v => v.BranchId != null).Select(v => v.BranchId)).Distinct().ToList();
+			if (branchIds.Count > 0)
+			{
+				var names = (await HospitalDentalBranchRules.OptionsAsync(_db, cid, ct)).ToDictionary(b => b.Id);
+				foreach (var b in branchIds.Append(null))
+				{
+					var vs = visits.Where(v => v.BranchId == b).ToList();
+					var ws = work.Where(w => (chairOfLine.TryGetValue(w.ID, out var cl) ? cl.BranchId : null) == b).ToList();
+					int n = chairs.Count(c => c.IsActive && c.BranchId == b);
+					if (b == null && n == 0 && vs.Count == 0 && ws.Count == 0) continue;
+					int mins = vs.Where(v => HospitalDentalKpiRules.UsedChair(v.Status)).Sum(v => v.DurationMinutes);
+					int days1 = vs.Select(v => v.AppointmentDate.Date).Distinct().Count(), due1 = vs.Count(v => HospitalDentalKpiRules.FellDue(v.Status)), ns = vs.Count(v => v.Status == HospitalAppointmentStatus.NoShow);
+					var who = b is int id ? names.GetValueOrDefault(id) : null;
+					branchRows.Add(new HospitalBranchKpi(b, who?.Name ?? "", who?.NameEn ?? "", n, ws.Sum(w => w.Fee), vs.Count(v => HospitalDentalKpiRules.UsedChair(v.Status)), mins,
+						HospitalDentalKpiRules.Utilisation(mins, n, days1), ns, HospitalDentalKpiRules.Pct(ns, due1)));
+				}
+				branchRows = branchRows.OrderBy(r => r.BranchId == null).ThenByDescending(r => r.Production).ThenBy(r => r.NameEn).ToList();
+			}
 
 			return new HospitalDentalKpis(days, fromLocal, today,
 				work.Sum(w => w.Fee), work.Count, work.Select(w => w.PatientId).Distinct().Count(), work.Where(w => w.BillLineId != null).Sum(w => w.Fee),
@@ -148,7 +171,7 @@ namespace CrossBuy.BL.Hospital
 				due, noShows, HospitalDentalKpiRules.Pct(noShows, due),
 				preventiveDone, dueSoon.Count == 0 ? null : HospitalDentalKpiRules.Pct(dueSoon.Count(r => bookedAhead.Contains(r.PatientId)), dueSoon.Count), overdue,
 				accepted, declined, HospitalDentalKpiRules.Pct(accepted, accepted + declined), acceptedValue, proposedValue, HospitalDentalKpiRules.Pct(acceptedValue, proposedValue),
-				dentists, chairRows);
+				dentists, chairRows, branchRows);
 		}
 	}
 }

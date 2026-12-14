@@ -11068,4 +11068,11 @@
   <data name="Rated, or the time to rate it has passed. Thank you." xml:space="preserve"><value>Rated, or the time to rate it has passed. Thank you.</value></data>
   <data name="Send your rating of this visit?" xml:space="preserve"><value>Send your rating of this visit?</value></data>
   <data name="In the patient portal" xml:space="preserve"><value>In the patient portal</value></data>
+  <data name="Branch" xml:space="preserve"><value>Branch</value></data>
+  <data name="Every branch" xml:space="preserve"><value>Every branch</value></data>
+  <data name="A chair with no branch shows in every branch." xml:space="preserve"><value>A chair with no branch shows in every branch.</value></data>
+  <data name="By branch" xml:space="preserve"><value>By branch</value></data>
+  <data name="Each visit counts in the branch its chair stood in when it was booked." xml:space="preserve"><value>Each visit counts in the branch its chair stood in when it was booked.</value></data>
+  <data name="No branch" xml:space="preserve"><value>No branch</value></data>
+  <data name="Choose a branch of this company" xml:space="preserve"><value>Choose a branch of this company</value></data>
 </root>

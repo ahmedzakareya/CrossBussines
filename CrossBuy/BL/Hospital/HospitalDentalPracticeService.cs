@@ -28,6 +28,8 @@ namespace CrossBuy.BL.Hospital
 		public int? PractitionerId { get; set; }
 		public int SortOrder { get; set; }
 		public bool IsActive { get; set; } = true;
+		/// Dental phase 3i: the branch it stands in; null = the facility's own.
+		public int? BranchId { get; set; }
 	}
 
 	public sealed class HospitalChairBookingInput
@@ -154,19 +156,21 @@ namespace CrossBuy.BL.Hospital
 			if (code.Length is 0 or > 20) return HospitalResult.Fail("Enter a code of up to 20 characters");
 			if (string.IsNullOrWhiteSpace(input.Name) || string.IsNullOrWhiteSpace(input.NameEn)) return HospitalResult.Fail("Enter the name in both languages");
 			if (input.PractitionerId is int pid && !await _db.HospitalPractitioners.AnyAsync(d => d.ID == pid && d.CompanyId == ctx.CompanyId, ct)) return HospitalResult.Fail("not_found");
+			if (input.BranchId is int bid && !await _db.Branches.AnyAsync(b => b.ID == bid && b.CompanyID == ctx.CompanyId, ct)) return HospitalResult.Fail(HospitalDentalBranchRules.NotABranch);
 			int self = input.Id ?? 0;
 			if (await Chairs(ctx).AnyAsync(c => c.Code == code && c.ID != self, ct)) return HospitalResult.Fail("Another chair uses this code");
 			HospitalDentalChair? c;
 			if (input.Id is int id) { c = await Chairs(ctx).FirstOrDefaultAsync(x => x.ID == id, ct); if (c == null) return HospitalResult.Fail("not_found"); }
 			else { c = new HospitalDentalChair { CompanyId = ctx.CompanyId }; _db.Add(c); }
-			c.Code = code; c.Name = input.Name.Trim(); c.NameEn = input.NameEn.Trim(); c.PractitionerId = input.PractitionerId; c.SortOrder = input.SortOrder; c.IsActive = input.IsActive;
+			c.Code = code; c.Name = input.Name.Trim(); c.NameEn = input.NameEn.Trim(); c.PractitionerId = input.PractitionerId; c.SortOrder = input.SortOrder; c.IsActive = input.IsActive; c.BranchId = input.BranchId;
 			{ var saved = await SaveAsync(ct); return saved.Ok ? HospitalResult.Success(c.ID) : saved; }   // the id exists only after the save
 		}
 
-		public async Task<HospitalChairDay> DayAsync(BusinessContext ctx, DateTime day, DateTime nowLocal, CancellationToken ct = default)
+		/// Dental phase 3i: branchId = the branch whose board it is (its own chairs and the facility's); null = every chair.
+		public async Task<HospitalChairDay> DayAsync(BusinessContext ctx, DateTime day, DateTime nowLocal, CancellationToken ct = default, int? branchId = null)
 		{
 			day = day.Date;
-			var chairs = await ChairsAsync(ctx, true, ct);
+			var chairs = (await ChairsAsync(ctx, true, ct)).Where(c => HospitalDentalBranchRules.Shows(c.BranchId, branchId)).ToList();
 			var people = await _dental.DentistsAsync(ctx, ct);
 			var q = from v in Visits(ctx).AsNoTracking()
 					join a in Appts(ctx).AsNoTracking() on v.AppointmentId equals a.ID
@@ -183,7 +187,7 @@ namespace CrossBuy.BL.Hospital
 					r.LabStage != null && HospitalDentalPracticeRules.AtRisk(r.LabStage, r.a.AppointmentDate.AddMinutes(r.a.StartMinute), nowLocal))).ToList())).ToList();
 			int booked = rows.Where(r => chairs.Any(c => c.ID == r.v.ChairId)).Sum(r => r.a.DurationMinutes);
 			var risky = (await CasesAsync(ctx, nowLocal, ct)).Where(c => c.AtRisk).ToList();
-			return new HospitalChairDay(day, cols, rows.Count, HospitalDentalPracticeRules.Occupancy(booked, chairs.Count), risky);
+			return new HospitalChairDay(day, cols, cols.Sum(c => c.Slots.Count), HospitalDentalPracticeRules.Occupancy(booked, chairs.Count), risky);
 		}
 
 		/// A chair booking: the H4 appointment (every H4 rule), then its chair time and its dental visit.
@@ -216,7 +220,7 @@ namespace CrossBuy.BL.Hospital
 			var r = await _outpatient.BookAsync(ctx, new HospitalBookingInput { PatientId = input.PatientId, PractitionerId = input.PractitionerId, Date = day, StartMinute = input.StartMinute, VisitType = input.VisitType ?? HospitalVisitTypes.New, Note = Clip(input.Note, 400) }, employeeId, today, ct);
 			if (!r.Ok || r.Id is not int apptId) return r;
 			await Appts(ctx).Where(a => a.ID == apptId).ExecuteUpdateAsync(u => u.SetProperty(a => a.DurationMinutes, minutes), ct);
-			_db.Add(new HospitalDentalVisit { CompanyId = ctx.CompanyId, AppointmentId = apptId, ChairId = chair.ID, ServiceId = input.ServiceId, Tooth = input.Tooth, PlanLineId = input.PlanLineId, LabCaseId = input.LabCaseId });
+			_db.Add(new HospitalDentalVisit { CompanyId = ctx.CompanyId, AppointmentId = apptId, ChairId = chair.ID, ServiceId = input.ServiceId, Tooth = input.Tooth, PlanLineId = input.PlanLineId, LabCaseId = input.LabCaseId, BranchId = chair.BranchId });
 			r = await SaveAsync(ct, apptId);
 			if (r.Ok && tx != null) await tx.CommitAsync();
 			return r;
@@ -320,12 +324,15 @@ namespace CrossBuy.BL.Hospital
 			if (input.Cost < 0) return HospitalResult.Fail("A cost cannot be negative");
 			if (HospitalDentalLabQcRules.ImpressionRefusal(input.ImpressionKind) is string imp) return HospitalResult.Fail(imp);   // H187
 			if (input.FitAppointmentId is int fa && !await Appts(ctx).AnyAsync(a => a.ID == fa && a.PatientId == input.PatientId && a.Status != HospitalAppointmentStatus.Cancelled, ct)) return HospitalResult.Fail("not_found");
+			// dental phase 3i: the prescriber's branch, only when it is a real branch of this company
+			int? branch = ctx.BranchId is int cb && await _db.Branches.AnyAsync(b => b.ID == cb && b.CompanyID == ctx.CompanyId, ct) ? cb : null;
 			var nos = await Cases(ctx).Where(c => c.CaseNo.StartsWith("LC-")).Select(c => c.CaseNo).ToListAsync(ct);
 			var c = new HospitalDentalLabCase
 			{
 				CompanyId = ctx.CompanyId, CaseNo = HospitalDentalPracticeRules.NextNo(nos, "LC-", 4), PatientId = input.PatientId, PlanLineId = input.PlanLineId, Teeth = Clip(input.Teeth, 20),
 				CaseType = input.CaseType, Material = input.Material.Trim()[..Math.Min(60, input.Material.Trim().Length)], Shade = Clip(input.Shade, 10), LabId = input.LabId, DueDate = input.DueDate.Date,
 				FitAppointmentId = input.FitAppointmentId, Cost = input.Cost, CreatedAt = nowUtc, CreatedByEmployeeId = employeeId, ImpressionKind = input.ImpressionKind,
+				BranchId = branch,
 			};
 			_db.Add(c);
 			var r = await SaveAsync(ct, null);

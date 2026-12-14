@@ -11068,4 +11068,11 @@
   <data name="Rated, or the time to rate it has passed. Thank you." xml:space="preserve"><value>Évaluée, ou le délai d'évaluation est passé. Merci.</value></data>
   <data name="Send your rating of this visit?" xml:space="preserve"><value>Envoyer votre évaluation de cette visite ?</value></data>
   <data name="In the patient portal" xml:space="preserve"><value>Sur le portail patient</value></data>
+  <data name="Branch" xml:space="preserve"><value>Succursale</value></data>
+  <data name="Every branch" xml:space="preserve"><value>Toutes les succursales</value></data>
+  <data name="A chair with no branch shows in every branch." xml:space="preserve"><value>Un fauteuil sans succursale apparaît dans toutes les succursales.</value></data>
+  <data name="By branch" xml:space="preserve"><value>Par succursale</value></data>
+  <data name="Each visit counts in the branch its chair stood in when it was booked." xml:space="preserve"><value>Chaque visite compte dans la succursale où se trouvait son fauteuil lors de la réservation.</value></data>
+  <data name="No branch" xml:space="preserve"><value>Sans succursale</value></data>
+  <data name="Choose a branch of this company" xml:space="preserve"><value>Choisissez une succursale de cette société</value></data>
 </root>

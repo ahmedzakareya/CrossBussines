@@ -29,7 +29,7 @@ namespace CrossBuy.Controllers
 		/// The chair day: every chair's appointments for the day, at the length of their procedures.
 		[HttpGet("Dental")]
 		[HospitalPerm(HospitalActions.Read)]
-		public async Task<IActionResult> Dental(DateTime? day, CancellationToken ct = default)
+		public async Task<IActionResult> Dental(DateTime? day, int? branch, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return RedirectToAction("Index", "Home");
@@ -39,7 +39,14 @@ namespace CrossBuy.Controllers
 			ViewBag.AcceptedThisMonth = await AcceptedThisMonthAsync(ctx, ct);
 			ViewBag.Procedures = await DentalSvc.ProceduresAsync(ctx, ct);
 			ViewBag.Dentists = await DentalSvc.DentistsAsync(ctx, ct);
-			ViewBag.AllChairs = await PracticeSvc.ChairsAsync(ctx, false, ct);
+			var allChairs = await PracticeSvc.ChairsAsync(ctx, false, ct);
+			ViewBag.AllChairs = allChairs;
+			// dental phase 3i: the board of one branch (the user's own by default) once chairs stand in branches
+			var withChairs = allChairs.Where(c => c.IsActive && c.BranchId != null).Select(c => c.BranchId!.Value).Distinct().ToList();
+			int? board = HospitalDentalBranchRules.Board(branch, ctx.BranchId, withChairs);
+			ViewBag.Branches = await HospitalDentalBranchRules.OptionsAsync(_db, ctx.CompanyId, ct);
+			ViewBag.BranchesWithChairs = withChairs;
+			ViewBag.Board = board;
 			ViewBag.CanBook = await _access.CanAsync(ctx, HospitalActions.Book, null, ct);
 			ViewBag.CanManage = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
 			if (ViewBag.CanManage == true)   // dental phase 0b: the consumables card — the store and each procedure's kit
@@ -50,7 +57,7 @@ namespace CrossBuy.Controllers
 				ViewBag.Stores = await _db.Warehouses.AsNoTracking().Where(w => w.CompanyID == ctx.CompanyId && w.IsActive).OrderBy(w => w.Code)
 					.Select(w => new HospitalChoice(w.ID, w.Name, w.NameEn, w.Code)).ToListAsync(ct);
 			}
-			return View(await PracticeSvc.DayAsync(ctx, d, DateTime.Now, ct));
+			return View(await PracticeSvc.DayAsync(ctx, d, DateTime.Now, ct, board));
 		}
 
 		/// The value of the work patients accepted this month (the plans' own figure, for the chair day's tile).
@@ -74,7 +81,10 @@ namespace CrossBuy.Controllers
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
-			return Result(await PracticeSvc.SaveChairAsync(ctx, input, ct));
+			var r = await PracticeSvc.SaveChairAsync(ctx, input, ct);
+			// dental phase 3i: a refusal is shown under the control it is about
+			if (!r.Ok && HospitalDentalBranchRules.ChairField(r.Error) is { Length: > 0 } field) return Json(new { ok = false, error = _t[r.Error!].Value, field });
+			return Result(r);
 		}
 
 		[HttpPost("Dental/Book"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]

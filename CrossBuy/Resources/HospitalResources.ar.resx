@@ -11219,4 +11219,11 @@
   <data name="Rated, or the time to rate it has passed. Thank you." xml:space="preserve"><value>قُيّمت، أو انتهت مدة التقييم. شكرًا لك.</value></data>
   <data name="Send your rating of this visit?" xml:space="preserve"><value>هل تُرسل تقييمك لهذه الزيارة؟</value></data>
   <data name="In the patient portal" xml:space="preserve"><value>من بوابة المريض</value></data>
+  <data name="Branch" xml:space="preserve"><value>الفرع</value></data>
+  <data name="Every branch" xml:space="preserve"><value>كل الفروع</value></data>
+  <data name="A chair with no branch shows in every branch." xml:space="preserve"><value>الكرسي غير المرتبط بفرع يظهر في كل الفروع.</value></data>
+  <data name="By branch" xml:space="preserve"><value>حسب الفرع</value></data>
+  <data name="Each visit counts in the branch its chair stood in when it was booked." xml:space="preserve"><value>تُحتسب كل زيارة في الفرع الذي كان فيه كرسيها عند الحجز.</value></data>
+  <data name="No branch" xml:space="preserve"><value>بلا فرع</value></data>
+  <data name="Choose a branch of this company" xml:space="preserve"><value>اختر فرعًا تابعًا لهذه الشركة</value></data>
 </root>

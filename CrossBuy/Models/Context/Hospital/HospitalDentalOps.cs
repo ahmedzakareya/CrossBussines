@@ -30,6 +30,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? PractitionerId { get; set; }
 		public int SortOrder { get; set; }
 		public bool IsActive { get; set; } = true;
+		/// Dental phase 3i: the branch the chair stands in; null = the facility's own, shown in every branch.
+		public int? BranchId { get; set; }
 	}
 
 	/// The dental side of an H4 appointment.
@@ -43,6 +45,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? Tooth { get; set; }
 		public int? PlanLineId { get; set; }
 		public int? LabCaseId { get; set; }
+		/// Dental phase 3i: the branch its chair stood in when it was booked (kept if the chair moves later).
+		public int? BranchId { get; set; }
 	}
 
 	public static class HospitalLabCaseStage
@@ -113,6 +117,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public DateTime? DisinfectedAt { get; set; }
 		public DateTime? QcAt { get; set; }
 		public int? QcByEmployeeId { get; set; }
+		/// Dental phase 3i: the branch of whoever prescribed it.
+		public int? BranchId { get; set; }
 	}
 
 	public class HospitalDentalRecall

@@ -96,7 +96,7 @@ namespace CrossBuy.Tests
 
 		// ---------------- model and slice ----------------
 
-		private static string Slice() => HospitalSliceParity.Slice("hospital_h16_dental_practice.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h169_steril_release.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h187_lab_checks.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_dental_p0a_lab_billing.sql");   // H169 release columns and the recall table, H187 the lab checks, dental phase 0a the lab's bill
+		private static string Slice() => HospitalSliceParity.Slice("hospital_h16_dental_practice.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h169_steril_release.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h187_lab_checks.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_dental_p0a_lab_billing.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_dental_p3i_branches.sql");   // H169 release columns and the recall table, H187 the lab checks, dental phase 0a the lab's bill, phase 3i the branches
 		private static Microsoft.EntityFrameworkCore.Metadata.IModel Model() => HospitalSliceParity.Model(HospitalDentalOpsModel.Configure);
 
 		public static IEnumerable<object[]> Tables() => new[]

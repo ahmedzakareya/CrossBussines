@@ -10,6 +10,11 @@
     var procs = (ViewBag.Procedures as IReadOnlyList<HospitalDentalProcedureRow>) ?? Array.Empty<HospitalDentalProcedureRow>();
     var dentists = (ViewBag.Dentists as IReadOnlyList<HospitalDentist>) ?? Array.Empty<HospitalDentist>();
     var allChairs = (ViewBag.AllChairs as IReadOnlyList<HospitalDentalChair>) ?? Array.Empty<HospitalDentalChair>();
+    // dental phase 3i: the branches, the ones chairs stand in, and the branch whose board this is (null = every branch)
+    var branches = (ViewBag.Branches as IReadOnlyList<HospitalBranchOption>) ?? Array.Empty<HospitalBranchOption>();
+    var branchesWithChairs = (ViewBag.BranchesWithChairs as List<int>) ?? new();
+    int? board = ViewBag.Board as int?;
+    string BranchName(int? id) => id is int b && branches.FirstOrDefault(x => x.Id == b) is { } o ? DisplayName.Of(o.Name, o.NameEn) : "";
     // dental phase 0b: the consumables card — the dental store and each procedure's kit
     int? dentalStore = ViewBag.DentalStore as int?;
     var procKits = (ViewBag.ProcedureKits as IReadOnlyList<(int ServiceId, string Code, string Name, string NameEn, int? KitItemId)>) ?? Array.Empty<(int ServiceId, string Code, string Name, string NameEn, int? KitItemId)>();
@@ -60,7 +65,14 @@
             </ul>
         </div>
         <div class="d-flex flex-wrap gap-2 align-items-center">
-            <form method="get" class="d-print-none w-150px"><input type="date" name="day" class="form-control form-control-sm form-control-solid hp-num" value="@Model.Day.ToString("yyyy-MM-dd")" onchange="this.form.submit()" /></form>
+            <form method="get" class="d-print-none w-150px"><input type="date" name="day" class="form-control form-control-sm form-control-solid hp-num" value="@Model.Day.ToString("yyyy-MM-dd")" onchange="this.form.submit()" />@if (board != null) {<input type="hidden" name="branch" value="@board" />}</form>
+            @if (branchesWithChairs.Count > 0)
+            {
+                <div class="d-print-none w-200px"><select id="f_branch" class="form-select form-select-sm form-select-solid" data-control="select2" data-hide-search="true" aria-label="@T["Branch"]">
+                    <option value="0" selected="@(board == null)">@T["Every branch"]</option>
+                    @foreach (var b in branches.Where(b => branchesWithChairs.Contains(b.Id))) { <option value="@b.Id" selected="@(board == b.Id)">@DisplayName.Of(b.Name, b.NameEn)</option> }
+                </select></div>
+            }
             <a href="@Url.Action("DentalChart")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-emoji-happy fs-4"></i>@T["Patient chart"]</a>
             @if (canManage) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-kits-open><i class="ki-outline ki-package fs-4"></i>@T["Consumables"]</button> }
             @if (canManage) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-chairs-open><i class="ki-outline ki-setting-2 fs-4"></i>@T["Chairs"]</button> }
@@ -161,7 +173,7 @@
                 <div class="col-12"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Patient"]</label>
                     <select class="form-select form-select-solid" data-bk="patient" data-person-select data-person-ajax="@Url.Action("SearchDentalPatients")" data-searching="@T["Searching…"]" data-no-results="@T["No patient matches"]" data-placeholder="@T["Patient"]"><option value=""></option></select></div>
                 <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Chair"]</label>
-                    <select class="form-select form-select-solid" data-bk="chair">@foreach (var c in allChairs.Where(c => c.IsActive)) { <option value="@c.ID" data-person="@c.PractitionerId">@c.Code · @DisplayName.Of(c.Name, c.NameEn)</option> }</select></div>
+                    <select class="form-select form-select-solid" data-bk="chair">@foreach (var c in allChairs.Where(c => c.IsActive && HospitalDentalBranchRules.Shows(c.BranchId, board))) { <option value="@c.ID" data-person="@c.PractitionerId">@c.Code · @DisplayName.Of(c.Name, c.NameEn)</option> }</select></div>
                 <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Dentist"]</label>
                     <select class="form-select form-select-solid" data-bk="dentist" data-person-select data-placeholder="@T["Dentist"]"><option value=""></option>@foreach (var d in dentists) { <option value="@d.Id" data-photo="@d.Photo" data-initials="@HospitalUi.Initials(d.NameEn)">@DisplayName.Of(d.Name, d.NameEn)</option> }</select></div>
                 <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Date"]</label><input type="date" class="form-control form-control-solid hp-num" data-bk="date" value="@Model.Day.ToString("yyyy-MM-dd")" /></div>
@@ -183,28 +195,37 @@
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-8 text-center"><h1 class="mb-3">@T["Chairs"]</h1><div class="text-muted fw-semibold fs-5">@T["The chair is the room"]</div></div>
             <div class="table-responsive mb-8"><table class="table align-middle gs-0 gy-3 mb-0">
-                <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Name"]</th><th>@T["Usually"]</th><th></th><th class="pe-4 rounded-end"></th></tr></thead>
+                <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Name"]</th><th>@T["Usually"]</th><th>@T["Branch"]</th><th></th><th class="pe-4 rounded-end"></th></tr></thead>
                 <tbody>
                     @foreach (var c in allChairs)
                     {
                         var who = dentists.FirstOrDefault(d => d.Id == c.PractitionerId);
                         <tr><td class="ps-4"><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3"><span class="symbol-label bg-light-primary text-primary fw-bold fs-8 hp-num">@c.Code</span></div><span class="text-gray-900 fw-bold fs-6">@DisplayName.Of(c.Name, c.NameEn)</span></div></td>
                             <td>@if (who != null) {<div class="d-flex align-items-center gap-2">@Html.Raw(Av(who.Photo, who.NameEn, 30))<span class="text-gray-800 fw-semibold fs-7">@DisplayName.Of(who.Name, who.NameEn)</span></div>} else {<span class="text-muted">—</span>}</td>
+                            <td>@if (c.BranchId != null) {<span class="text-gray-800 fw-semibold fs-7">@BranchName(c.BranchId)</span>} else {<span class="text-muted fs-7">@T["Every branch"]</span>}</td>
                             <td>@if (!c.IsActive) {<span class="badge badge-light-secondary fs-8 fw-bold">@T["Inactive"]</span>}</td>
-                            <td class="text-end pe-4"><button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["Edit"]" data-chair-edit="@System.Text.Json.JsonSerializer.Serialize(new { id = c.ID, code = c.Code, name = c.Name, nameEn = c.NameEn, practitionerId = c.PractitionerId, sortOrder = c.SortOrder, isActive = c.IsActive })"><i class="ki-outline ki-pencil fs-3"></i></button></td></tr>
+                            <td class="text-end pe-4"><button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" title="@T["Edit"]" data-chair-edit="@System.Text.Json.JsonSerializer.Serialize(new { id = c.ID, code = c.Code, name = c.Name, nameEn = c.NameEn, practitionerId = c.PractitionerId, sortOrder = c.SortOrder, isActive = c.IsActive, branchId = c.BranchId })"><i class="ki-outline ki-pencil fs-3"></i></button></td></tr>
                     }
                 </tbody>
             </table></div>
             <div class="separator separator-dashed mb-8"></div>
             <div class="row g-6" data-ch-form>
-                <div class="col-md-3"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Code"]</label><input class="form-control form-control-solid hp-num" maxlength="20" data-ch="code" /></div>
-                <div class="col-md-4"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Name (Arabic)"]</label><input class="form-control form-control-solid" dir="rtl" maxlength="100" data-ch="name" /></div>
+                <div class="col-md-3"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Code"]</label><input class="form-control form-control-solid hp-num" maxlength="20" data-ch="code" /><div class="text-danger fs-7 fw-semibold mt-2 d-none" data-ch-err="code"></div></div>
+                <div class="col-md-4"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Name (Arabic)"]</label><input class="form-control form-control-solid" dir="rtl" maxlength="100" data-ch="name" /><div class="text-danger fs-7 fw-semibold mt-2 d-none" data-ch-err="name"></div></div>
                 <div class="col-md-5"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Name (English)"]</label><input class="form-control form-control-solid" dir="ltr" maxlength="100" data-ch="nameEn" /></div>
                 <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2">@T["Usually"]</label>
                     <select class="form-select form-select-solid" data-ch="practitionerId" data-person-select data-allow-clear data-placeholder="—"><option value=""></option>@foreach (var d in dentists) { <option value="@d.Id" data-photo="@d.Photo" data-initials="@HospitalUi.Initials(d.NameEn)">@DisplayName.Of(d.Name, d.NameEn)</option> }</select></div>
+                @if (branches.Count > 0)
+                {
+                    <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2">@T["Branch"]</label>
+                        <select class="form-select form-select-solid" data-ch="branchId" data-control="select2" data-hide-search="true" data-dropdown-parent="#chairsModal"><option value="">@T["Every branch"]</option>@foreach (var b in branches) { <option value="@b.Id">@DisplayName.Of(b.Name, b.NameEn)</option> }</select>
+                        <div class="text-muted fs-8 mt-1">@T["A chair with no branch shows in every branch."]</div>
+                        <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-ch-err="branchId"></div></div>
+                }
                 <div class="col-md-3"><label class="d-block fs-6 fw-semibold mb-2">@T["Order"]</label><input type="number" class="form-control form-control-solid hp-num" data-ch="sortOrder" value="0" /></div>
                 <div class="col-md-3 d-flex align-items-end"><label class="form-check form-switch form-check-custom form-check-solid mb-3"><input class="form-check-input" type="checkbox" data-ch="isActive" checked /><span class="form-check-label fw-semibold text-gray-700">@T["Active"]</span></label></div>
             </div>
+            <div class="text-danger fs-7 fw-semibold text-center mt-6 d-none" data-ch-err=""></div>
             <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-ch-save>@T["Save"]</button></div>
         </div>
     </div></div></div>
@@ -266,6 +287,16 @@
             }
             function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
             var bk = document.getElementById('bookModal'), ch = document.getElementById('chairsModal'), chairEditing = null;
+            function chErr(res) {
+                if (!ch) return;
+                ch.querySelectorAll('[data-ch-err]').forEach(function (e) { e.textContent = ''; e.classList.add('d-none'); });
+                if (!res) return;
+                var el = ch.querySelector('[data-ch-err="' + (res.field || '') + '"]') || ch.querySelector('[data-ch-err=""]');
+                el.textContent = res.error || W.failed; el.classList.remove('d-none');
+            }
+            // dental phase 3i: the board of another branch
+            var fb = document.getElementById('f_branch');
+            if (fb) CB.onSelectChange(fb, function () { location.href = root + '?branch=' + fb.value + '&day=' + @Json.Serialize(Model.Day.ToString("yyyy-MM-dd")); });
             // the booking's time: the theme's time picker (24 h, quarter hours); its value stays "HH:mm"
             if (bk && window.flatpickr) { var tEl = bk.querySelector('[data-bk=time]'); flatpickr(tEl, { enableTime: true, noCalendar: true, dateFormat: 'H:i', time_24hr: true, minuteIncrement: 15, static: true, disableMobile: true, defaultDate: tEl.value }); }
             // the chair's usual dentist is proposed when the chair is chosen
@@ -302,14 +333,16 @@
                     return;
                 }
                 if (t.hasAttribute('data-chairs-open') || t.hasAttribute('data-chair-edit')) {
-                    var d = t.hasAttribute('data-chair-edit') ? JSON.parse(t.getAttribute('data-chair-edit')) : { code: '', name: '', nameEn: '', practitionerId: null, sortOrder: 0, isActive: true };
-                    chairEditing = d.id || null;
+                    var d = t.hasAttribute('data-chair-edit') ? JSON.parse(t.getAttribute('data-chair-edit')) : { code: '', name: '', nameEn: '', practitionerId: null, sortOrder: 0, isActive: true, branchId: @Json.Serialize(board) };
+                    chairEditing = d.id || null; chErr(null);
                     ch.querySelectorAll('[data-ch]').forEach(function (i) { var k = i.getAttribute('data-ch'); if (i.type === 'checkbox') i.checked = d[k] !== false; else if ($(i).data('select2')) $(i).val(d[k] == null ? '' : d[k]).trigger('change'); else i.value = d[k] == null ? '' : d[k]; });
                     bootstrap.Modal.getOrCreateInstance(ch).show(); return;
                 }
                 var b = { id: chairEditing }; ch.querySelectorAll('[data-ch]').forEach(function (i) { var k = i.getAttribute('data-ch'); b[k] = i.type === 'checkbox' ? i.checked : i.value.trim(); });
-                b.practitionerId = b.practitionerId ? +b.practitionerId : null; b.sortOrder = +b.sortOrder || 0;
-                cbConfirm(W.chair).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/Chair', b).then(done(t, ch)); });
+                b.practitionerId = b.practitionerId ? +b.practitionerId : null; b.sortOrder = +b.sortOrder || 0; b.branchId = b.branchId ? +b.branchId : null;
+                chErr(null);
+                // dental phase 3i: a refusal goes under the control it is about, never a toast
+                cbConfirm(W.chair).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/Chair', b).then(function (res) { t.disabled = false; if (!res.ok) { chErr(res); return; } done(null, ch)(res); }); });
             });
         })();
     </script>
