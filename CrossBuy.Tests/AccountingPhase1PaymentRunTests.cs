@@ -242,6 +242,22 @@ namespace CrossBuy.Tests
 			Assert.Contains("var run = NewRun(companyId, f, functional, proposal.Sum(v => v.Total), actorId.Value);", Body(src, "public async Task<(PaymentRunRefusal? Refusal, int? Id)> CreateAsync("));
 		}
 
+		[Theory]
+		[InlineData(null)]
+		[InlineData(0)]
+		[InlineData(42)]
+		public void The_held_lines_query_parameterises_for_the_run_being_paid(int? exceptRunId)
+		{
+			// The browser test's Pay step (run 2 on :7183) failed with HTTP 500: "The binary operator NotEqual is not defined for
+			// the types 'System.Int32' and 'System.Nullable`1[System.Int32]'", thrown by EF while parameterising this query. Only
+			// Pay passes a run id (create and the proposal pass null), so the null case alone never showed it. ToQueryString runs
+			// that same parameterisation and translation without opening a connection.
+			using var db = NoDb();
+			var sql = PaymentRunService.HeldLines(db, 1, new List<int> { 6080, 6081 }, exceptRunId).ToQueryString();
+			Assert.Contains("[PaymentRunId] <> @", sql);   // the run being paid is excluded through a parameter
+			Assert.Contains("[IsOpen] = CAST(1 AS bit)", sql);
+		}
+
 		[Fact]
 		public void No_write_records_employee_zero()
 		{

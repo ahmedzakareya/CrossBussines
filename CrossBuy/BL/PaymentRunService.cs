@@ -168,6 +168,15 @@ namespace CrossBuy.BL
 			return rows.Select(b => (b.ID, (isAr ? b.BankName : DisplayName.Or(b.BankNameEn, b.BankName)) + (string.IsNullOrWhiteSpace(b.AccountNumber) ? "" : " — " + b.AccountNumber))).ToList();
 		}
 
+		/// The open lines of other runs that hold these invoices. The run being paid is excluded through a plain int resolved
+		/// HERE: written as (exceptRunId ?? 0) inside the lambda, EF 8 reduces the coalesce of a non-null captured nullable into
+		/// that nullable itself while parameterising, and int != int? has no operator (the Pay step's HTTP 500 on :7183).
+		public static IQueryable<PaymentRunLine> HeldLines(CrossDbContext db, int companyId, List<int> invoiceIds, int? exceptRunId)
+		{
+			var except = exceptRunId ?? 0;
+			return db.PaymentRunLines.AsNoTracking().Where(l => l.CompanyID == companyId && l.IsOpen && invoiceIds.Contains(l.PurchaseInvoiceId) && l.PaymentRunId != except);
+		}
+
 		/// The open invoices of the company's suppliers in the company currency, oldest first per supplier, with what is
 		/// left to pay (the same arithmetic as CreatePaymentAsync: total less what payment allocations settled).
 		private async Task<Dictionary<int, List<(PaymentRunInvoice Inv, bool Held, int? HeldBy)>>> OpenInvoicesAsync(int companyId, IReadOnlyCollection<int>? vendorIds, int? exceptRunId, CancellationToken ct)
@@ -180,7 +189,7 @@ namespace CrossBuy.BL
 			var ids = rows.Select(r => r.ID).ToList();
 			var settled = (await _db.PaymentAllocations.AsNoTracking().Where(a => a.CompanyID == companyId && ids.Contains(a.PurchaseInvoiceId))
 				.GroupBy(a => a.PurchaseInvoiceId).Select(g => new { g.Key, F = g.Sum(x => x.ForeignAmount) }).ToListAsync(ct)).ToDictionary(x => x.Key, x => x.F);
-			var held = (await _db.PaymentRunLines.AsNoTracking().Where(l => l.CompanyID == companyId && l.IsOpen && ids.Contains(l.PurchaseInvoiceId) && l.PaymentRunId != (exceptRunId ?? 0))
+			var held = (await HeldLines(_db, companyId, ids, exceptRunId)
 				.Select(l => new { l.PurchaseInvoiceId, l.PaymentRunId }).ToListAsync(ct)).ToDictionary(x => x.PurchaseInvoiceId, x => x.PaymentRunId);
 			var terms = (await _db.Vendors.AsNoTracking().Where(v => v.CompanyID == companyId).Select(v => new { v.ID, v.PaymentTermsDays }).ToListAsync(ct))
 				.ToDictionary(v => v.ID, v => v.PaymentTermsDays);
