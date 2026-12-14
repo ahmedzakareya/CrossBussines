@@ -140,8 +140,13 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			{
 				Answered = true,
 				Spoken = AskText.Of(
-					$"آخر 30 يومًا: إنتاج {M(k.Production)} من {A(k.Procedures, Procs)}، والغياب {P(k.NoShowPct)}، وانشغال الكراسي {P(k.UtilisationPct)}.",
-					$"Last 30 days: {M(k.Production)} produced from {N(k.Procedures)} procedures, no-show {P(k.NoShowPct)}, chair utilisation {P(k.UtilisationPct)}."),
+					// a missing figure is SAID, never a «—» inside a sentence (the tiles below keep their «—»).
+					$"آخر 30 يومًا: إنتاج {M(k.Production)} من {A(k.Procedures, Procs)}، "
+						+ (k.NoShowPct == null ? "ولا بيانات غياب بعد" : $"والغياب {P(k.NoShowPct)}") + "، "
+						+ (k.UtilisationPct == null ? "ولا حجوزات على الكراسي." : $"وانشغال الكراسي {P(k.UtilisationPct)}."),
+					$"Last 30 days: {M(k.Production)} produced from {N(k.Procedures)} procedures, "
+						+ (k.NoShowPct == null ? "no no-show data yet" : $"no-show {P(k.NoShowPct)}") + ", "
+						+ (k.UtilisationPct == null ? "and no chair bookings." : $"chair utilisation {P(k.UtilisationPct)}.")),
 				Figures = new List<PageFigure>
 				{
 					new("production", AskText.Of("الإنتاج", "Production"), M(k.Production)),
@@ -212,6 +217,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 						Notes = Defined(ar, "الزيارة المستحقة: حضر المريض أو دخل الكرسي أو انتهت أو غاب؛ الحجز المنتظر لا يُحسب.", "A visit due: the patient came, was in the chair, was done or missed it; a booking still waiting is not counted."),
 					};
 				case Topic.Chairs:
+					if (k.UtilisationPct == null)
+						return Say(AskText.Of($"لا حجوزات على كراسي الأسنان في {per.Ar}، فلا نسبة انشغال بعد. الكراسي النشطة: {A(k.Chairs, Chairs)}.",
+							$"No dental chair bookings in {per.En}, so there is no utilisation yet. Active chairs: {N(k.Chairs)}."));
 					return new PageAnswer
 					{
 						Answered = true,
@@ -224,6 +232,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 						Notes = Defined(ar, "الانشغال: الدقائق المحجوزة (بلا الغياب والإلغاء) من 8 ساعات لكل كرسي في كل يوم حُجز فيه أحد.", "Utilisation: minutes booked (no-shows and cancellations excluded) over 8 hours a chair on each day anyone was booked."),
 					};
 				case Topic.Acceptance:
+					if (k.AcceptancePct == null)
+						return Say(AskText.Of($"لا خطط علاج قُبلت أو رُفضت في {per.Ar}، فلا نسبة قبول بعد.", $"No treatment plan was accepted or declined in {per.En}, so there is no acceptance rate yet."));
 					return new PageAnswer
 					{
 						Answered = true,
@@ -235,6 +245,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 							: $"• {Dn(d)} — {P(d.AcceptancePct)} ({N(d.Accepted)} of {N(d.Accepted + d.Declined)})").ToList(),
 					};
 				case Topic.Recall:
+					if (k.RecallBookedPct == null)
+						return Say(AskText.Of($"لا استدعاءات مستحقة خلال شهر، والمتأخر بلا حجز {N(k.RecallOverdue)}. زيارات وقائية منجزة في {per.Ar}: {N(k.PreventiveDone)}.",
+							$"No recalls fall due within a month; {N(k.RecallOverdue)} are overdue with no booking. Preventive visits done in {per.En}: {N(k.PreventiveDone)}."));
 					return new PageAnswer
 					{
 						Answered = true,
