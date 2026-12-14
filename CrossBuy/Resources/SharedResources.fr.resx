@@ -7063,4 +7063,7 @@
   <data name="{0} suppliers, {1} invoices" xml:space="preserve">
     <value>{0} fournisseurs, {1} factures</value>
   </data>
+  <data name="Your sign-in could not be identified: sign in again" xml:space="preserve">
+    <value>Votre connexion n'a pas pu être identifiée : reconnectez-vous</value>
+  </data>
 </root>

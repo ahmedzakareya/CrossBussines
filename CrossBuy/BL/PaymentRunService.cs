@@ -92,6 +92,7 @@ namespace CrossBuy.BL
 		public const string MsgNotApproved = "Only an approved run can be paid";
 		public const string MsgNotOpen = "Only a draft or approved run can be cancelled";
 		public const string MsgMaker = "The person who made the run cannot approve it";
+		public const string MsgNoActor = "Your sign-in could not be identified: sign in again";
 		public const string MsgChief = "The run ({0}) reaches the approval threshold: a chief accountant must approve it";
 		public const string MsgBankDetails = "These suppliers have no valid bank account for the transfer: {0}";
 		public const string MsgChanged = "The invoices of {0} changed since the run was made: cancel it and make a new one";
@@ -286,8 +287,17 @@ namespace CrossBuy.BL
 			return (null, b.GlAccountId);
 		}
 
+		/// The draft a run starts as: it always names the person who made it.
+		public static PaymentRun NewRun(int companyId, PaymentRunForm f, int functional, decimal total, int actorId) => new()
+		{
+			CompanyID = companyId, BankAccountId = f.BankAccountId!.Value, CurrencyId = functional, PayDate = f.PayDate!.Value.Date, DueBy = f.DueBy!.Value.Date,
+			Status = PaymentRunStatuses.Draft, Total = total, Notes = Clip(f.Notes, 400), CreatedBy = actorId, CreatedAt = DateTime.UtcNow,
+		};
+
 		public async Task<(PaymentRunRefusal? Refusal, int? Id)> CreateAsync(int companyId, PaymentRunForm f, int? actorId, CancellationToken ct = default)
 		{
+			// every status names a real person: an unidentified actor is refused, never recorded as employee 0
+			if (actorId is not > 0) return (new(null, MsgNoActor), null);
 			var r = CheckForm(f);
 			if (r != null) return (r, null);
 			var (bankRefusal, _) = await UsableBankAsync(companyId, f.BankAccountId!.Value, ct);
@@ -300,11 +310,7 @@ namespace CrossBuy.BL
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			try
 			{
-				var run = new PaymentRun
-				{
-					CompanyID = companyId, BankAccountId = f.BankAccountId.Value, CurrencyId = functional, PayDate = f.PayDate!.Value.Date, DueBy = f.DueBy.Value.Date,
-					Status = PaymentRunStatuses.Draft, Total = proposal.Sum(v => v.Total), Notes = Clip(f.Notes, 400), CreatedBy = actorId ?? 0, CreatedAt = DateTime.UtcNow,
-				};
+				var run = NewRun(companyId, f, functional, proposal.Sum(v => v.Total), actorId.Value);
 				_db.PaymentRuns.Add(run);
 				await _db.SaveChangesAsync(ct);
 				run.RunNo = $"PR-{run.PayDate:yyyy}-{run.ID:D5}";
@@ -325,10 +331,11 @@ namespace CrossBuy.BL
 
 		public async Task<PaymentRunRefusal?> ApproveAsync(int companyId, int runId, int? actorId, CancellationToken ct = default)
 		{
+			if (actorId is not > 0) return new(null, MsgNoActor);
 			var run = await _db.PaymentRuns.AsNoTracking().FirstOrDefaultAsync(r => r.ID == runId && r.CompanyID == companyId, ct);
 			if (run == null) return new(null, MsgNotFound);
 			if (run.Status != PaymentRunStatuses.Draft) return new(null, MsgNotDraft);
-			if (actorId is not > 0 || actorId == run.CreatedBy) return new(null, MsgMaker);
+			if (actorId == run.CreatedBy) return new(null, MsgMaker);
 			var threshold = await AccountingApproval.ThresholdAsync(_db, companyId, ct);
 			if (AccountingApproval.NeedsChief(threshold, run.Total) && !await AccountingApproval.IsChiefAsync(_db, companyId, actorId, ct))
 				return new(null, MsgChief, run.Total);
@@ -343,6 +350,7 @@ namespace CrossBuy.BL
 
 		public async Task<PaymentRunRefusal?> PayAsync(int companyId, int runId, int? actorId, CancellationToken ct = default)
 		{
+			if (actorId is not > 0) return new(null, MsgNoActor);
 			var run = await _db.PaymentRuns.AsNoTracking().FirstOrDefaultAsync(r => r.ID == runId && r.CompanyID == companyId, ct);
 			if (run == null) return new(null, MsgNotFound);
 			if (run.Status != PaymentRunStatuses.Approved) return new(null, MsgNotApproved);
@@ -386,6 +394,7 @@ namespace CrossBuy.BL
 
 		public async Task<PaymentRunRefusal?> CancelAsync(int companyId, int runId, string? reason, int? actorId, CancellationToken ct = default)
 		{
+			if (actorId is not > 0) return new(null, MsgNoActor);
 			if (string.IsNullOrWhiteSpace(reason)) return new("reason", MsgCancelReason);
 			var why = Clip(reason, 400)!;
 			var run = await _db.PaymentRuns.AsNoTracking().FirstOrDefaultAsync(r => r.ID == runId && r.CompanyID == companyId, ct);

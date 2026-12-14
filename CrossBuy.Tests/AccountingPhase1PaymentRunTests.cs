@@ -162,13 +162,88 @@ namespace CrossBuy.Tests
 		public void Approval_is_by_another_person_by_a_chief_at_the_threshold_and_only_with_every_bank_account()
 		{
 			var s = Body(Src("BL", "PaymentRunService.cs"), "public async Task<PaymentRunRefusal?> ApproveAsync(");
-			Assert.Contains("if (actorId is not > 0 || actorId == run.CreatedBy) return new(null, MsgMaker);", s);
+			Assert.Contains("if (actorId is not > 0) return new(null, MsgNoActor);", s);
+			Assert.Contains("if (actorId == run.CreatedBy) return new(null, MsgMaker);", s);
 			Assert.Contains("AccountingApproval.NeedsChief(threshold, run.Total) && !await AccountingApproval.IsChiefAsync(_db, companyId, actorId, ct)", s);
 			Assert.Contains("if (missing.Count > 0) return new(null, MsgBankDetails,", s);
 			Assert.Contains("r.Status == PaymentRunStatuses.Draft)", s);
 			Assert.Contains("return moved == 1 ? null : new(null, MsgAlreadyChanged);", s);
 			// and the database refuses the same thing whatever the code does
 			Assert.Contains("CONSTRAINT CK_PaymentRuns_Maker CHECK ([ApprovedBy] IS NULL OR [ApprovedBy] <> [CreatedBy])", Src("deploy", "sql", "accounting_phase1_payment_runs.sql"));
+		}
+
+		// TARGET review of SQL-90: creation turned an unidentified actor into CreatedBy = 0 while approval refused the same
+		// case, and pay/cancel would have met CK_PaymentRuns_Paid / _Cancelled as a raw 547. Each of the four writes is CALLED
+		// here with no identifiable actor: it must answer MsgNoActor without ever opening the database, so no PaymentRuns row,
+		// no status change and no PaymentRunLines can have been written. A guard missing from any one method fails that
+		// method's case alone (the interceptor throws on the first open).
+		private sealed class NoOpenInterceptor : Microsoft.EntityFrameworkCore.Diagnostics.DbConnectionInterceptor
+		{
+			public int Opens;
+			public override Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult ConnectionOpening(System.Data.Common.DbConnection c,
+				Microsoft.EntityFrameworkCore.Diagnostics.ConnectionEventData e, Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult r)
+			{ Opens++; throw new InvalidOperationException("the database was reached"); }
+			public override System.Threading.Tasks.ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult> ConnectionOpeningAsync(System.Data.Common.DbConnection c,
+				Microsoft.EntityFrameworkCore.Diagnostics.ConnectionEventData e, Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult r, System.Threading.CancellationToken ct = default)
+			{ Opens++; throw new InvalidOperationException("the database was reached"); }
+		}
+
+		public static IEnumerable<object?[]> NoActorCases()
+		{
+			foreach (var m in new[] { "Create", "Approve", "Pay", "Cancel" })
+				foreach (var a in new int?[] { null, 0, -3 }) yield return new object?[] { m, a };
+		}
+
+		[Theory]
+		[MemberData(nameof(NoActorCases))]
+		public void An_unidentified_actor_is_refused_before_anything_is_read_or_written(string method, int? actorId)
+		{
+			var spy = new NoOpenInterceptor();
+			using var db = new CrossBuy.Models.Context.CrossDbContext(new DbContextOptionsBuilder<CrossBuy.Models.Context.CrossDbContext>()
+				.UseSqlServer("Server=none.invalid;Database=none;Integrated Security=true").AddInterceptors(spy).Options);
+			var svc = new PaymentRunService(db, null!, null!);
+			// a form that passes CheckForm, so a missing guard on creation goes on to the database rather than a form refusal
+			var form = new PaymentRunForm { BankAccountId = 3, PayDate = new DateTime(2026, 12, 20), DueBy = new DateTime(2026, 12, 31), VendorIds = new[] { 3014 } };
+			PaymentRunRefusal? refusal = method switch
+			{
+				"Create" => svc.CreateAsync(1, form, actorId).GetAwaiter().GetResult().Refusal,
+				"Approve" => svc.ApproveAsync(1, 42, actorId).GetAwaiter().GetResult(),
+				"Pay" => svc.PayAsync(1, 42, actorId).GetAwaiter().GetResult(),
+				"Cancel" => svc.CancelAsync(1, 42, "duplicate run", actorId).GetAwaiter().GetResult(),
+				_ => throw new ArgumentOutOfRangeException(nameof(method)),
+			};
+			Assert.NotNull(refusal);
+			Assert.Equal(PaymentRunService.MsgNoActor, refusal!.Message);
+			Assert.Null(refusal.Field);
+			Assert.Equal(0, spy.Opens);
+			Assert.Empty(db.ChangeTracker.Entries());
+		}
+
+		[Theory]
+		[InlineData(5)]
+		[InlineData(1042)]
+		public void An_identified_actor_is_the_one_recorded_as_making_the_run(int actorId)
+		{
+			// the other half of "names the real person": the refusals above prove nobody is recorded as employee 0; this proves
+			// the person who made the run is the one recorded. CreateAsync reads the bank account and the proposal before it
+			// builds the run, so the draft is built by NewRun, which it calls; the run is never built anywhere else.
+			var form = new PaymentRunForm { BankAccountId = 3, PayDate = new DateTime(2026, 12, 20, 15, 30, 0), DueBy = new DateTime(2026, 12, 31), Notes = "December run", VendorIds = new[] { 3014 } };
+			var run = PaymentRunService.NewRun(1, form, 5, 110.5m, actorId);
+			Assert.Equal(actorId, run.CreatedBy);
+			Assert.Null(run.ApprovedBy);
+			Assert.Equal(PaymentRunStatuses.Draft, run.Status);
+			Assert.Equal(new DateTime(2026, 12, 20), run.PayDate);
+			Assert.Equal(110.5m, run.Total);
+			var src = Src("BL", "PaymentRunService.cs");
+			Assert.Empty(Regex.Matches(src, @"\bnew PaymentRun\b"));   // only NewRun builds one (PaymentRunLine does not match)
+			Assert.Contains("var run = NewRun(companyId, f, functional, proposal.Sum(v => v.Total), actorId.Value);", Body(src, "public async Task<(PaymentRunRefusal? Refusal, int? Id)> CreateAsync("));
+		}
+
+		[Fact]
+		public void No_write_records_employee_zero()
+		{
+			// a tripwire only; the behaviour is pinned by the theory above
+			Assert.DoesNotContain("actorId ?? 0", Src("BL", "PaymentRunService.cs"));
 		}
 
 		[Fact]

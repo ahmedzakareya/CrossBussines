@@ -5915,5 +5915,8 @@
   <data name="{0} suppliers, {1} invoices" xml:space="preserve">
     <value>{0} suppliers, {1} invoices</value>
   </data>
+  <data name="Your sign-in could not be identified: sign in again" xml:space="preserve">
+    <value>Your sign-in could not be identified: sign in again</value>
+  </data>
 </root>
 
