@@ -1,0 +1,141 @@
+@using CrossBuy.BL
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model List<PaymentRunVendor>
+@* The proposal of a supplier payment run (Phase 1 item 13): what falls due, per supplier, ready to tick. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var banks = (List<(int Id, string Name)>)ViewBag.Banks;
+    var form = (PaymentRunForm)ViewBag.Form;
+    var err = (TempData["PrErr"] as string)?.Split('|', 3);
+    string? ErrFor(string field) => err != null && err.Length == 3 && err[0] == "new" && string.Equals(err[1], field, StringComparison.OrdinalIgnoreCase) ? err[2] : null;
+    var eBank = ErrFor("bankAccountId"); var ePay = ErrFor("payDate"); var eDue = ErrFor("dueBy"); var eVen = ErrFor("vendorIds");
+    var eForm = err != null && err.Length == 3 && err[0] == "new" && err[1] == "" ? err[2] : null;
+    var typed = TempData["PrForm"] as string;
+    System.Text.Json.JsonElement? tf = typed == null ? null : System.Text.Json.JsonDocument.Parse(typed).RootElement;
+    var typedIds = tf != null && tf.Value.TryGetProperty("VendorIds", out var vi) && vi.ValueKind == System.Text.Json.JsonValueKind.Array ? vi.EnumerateArray().Select(x => x.GetInt32()).ToHashSet() : null;
+    var typedNotes = tf != null && tf.Value.TryGetProperty("Notes", out var nt) && nt.ValueKind == System.Text.Json.JsonValueKind.String ? nt.GetString() : null;
+    string D(DateTime d) => d.ToString("yyyy/MM/dd", inv);
+    string Iso(DateTime? d) => d?.ToString("yyyy-MM-dd", inv) ?? "";
+    var payable = Model.Where(v => v.Invoices.Count > 0).ToList();
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["New payment run"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("PaymentRuns")" class="text-muted">@SR["Supplier payment runs"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["New payment run"]</li>
+            </ul>
+        </div>
+        <a href="@Url.Action("VendorBankAccounts", new { missing = true })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-bank fs-3"></i>@SR["Suppliers' bank accounts"]</a>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        <div class="card mb-5"><div class="card-body py-6">
+            <form method="get" class="row g-4 align-items-start" id="fPropose">
+                <div class="col-md-5"><label class="required fw-semibold fs-6 mb-2">@SR["Pay from the bank account"]</label>
+                    <select name="bankAccountId" class="form-select form-select-solid @(eBank != null ? "is-invalid" : "")" data-control="select2" data-placeholder="@SR["Pick a bank account"]">
+                        <option value=""></option>
+                        @foreach (var b in banks) { <option value="@b.Id" selected="@(form.BankAccountId == b.Id)">@b.Name</option> }
+                    </select>
+                    @if (eBank != null) { <div class="invalid-feedback d-block">@eBank</div> }</div>
+                <div class="col-md-2"><label class="required fw-semibold fs-6 mb-2">@SR["Payment date"]</label><input name="payDate" type="date" value="@Iso(form.PayDate)" class="form-control form-control-solid @(ePay != null ? "is-invalid" : "")" />
+                    @if (ePay != null) { <div class="invalid-feedback d-block">@ePay</div> }</div>
+                <div class="col-md-2"><label class="required fw-semibold fs-6 mb-2">@SR["Invoices due by"]</label><input name="dueBy" type="date" value="@Iso(form.DueBy)" class="form-control form-control-solid @(eDue != null ? "is-invalid" : "")" />
+                    @if (eDue != null) { <div class="invalid-feedback d-block">@eDue</div> }</div>
+                <div class="col-md-3 d-flex align-items-end" style="padding-top:1.9rem;"><button type="submit" class="btn btn-light-primary w-100"><i class="ki-outline ki-arrows-circle fs-3"></i>@SR["Show what is due"]</button></div>
+            </form>
+        </div></div>
+
+        @if (form.BankAccountId is > 0)
+        {
+        <form asp-action="CreatePaymentRun" method="post" novalidate id="fCreate" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Make this payment run? It is saved as a draft and its invoices are held for it; nothing is posted until someone else approves it and the payment is recorded."]">@Html.AntiForgeryToken()
+            <input type="hidden" name="BankAccountId" value="@form.BankAccountId" />
+            <input type="hidden" name="PayDate" value="@Iso(form.PayDate)" />
+            <input type="hidden" name="DueBy" value="@Iso(form.DueBy)" />
+            <div class="card">
+                <div class="card-header border-0 pt-6">
+                    <div class="card-title flex-column">
+                        <span class="fw-bold text-gray-900 fs-4">@SR["Due by {0}", "\u2066" + D(form.DueBy!.Value) + "\u2069"]</span>
+                        <span class="text-muted fs-7 mt-1">@SR["Each supplier's oldest invoices are paid first; a supplier's list stops at the first invoice that is not due yet."]</span>
+                    </div>
+                    <div class="card-toolbar gap-3">
+                        <span class="text-muted fs-7">@SR["Ticked total"]</span><span class="fs-3 fw-bold text-gray-900" id="prSum" style="font-variant-numeric:tabular-nums;">0</span>
+                    </div>
+                </div>
+                <div class="card-body pt-0">
+                    @if (eForm != null) { <div class="text-danger fs-7 mb-4" id="prFormErr">@eForm</div> }
+                    <div class="table-responsive"><table class="table align-middle gy-3" id="prPropose" style="font-variant-numeric:tabular-nums;">
+                        <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                            <th class="ps-4 w-40px"><input type="checkbox" class="form-check-input" id="prAll" title="@SR["Tick all"]" /></th>
+                            <th>@SR["Supplier"]</th><th>@SR["Invoices"]</th><th>@SR["Bank account for the transfer"]</th><th class="text-end pe-4">@SR["To pay"]</th>
+                        </tr></thead>
+                        <tbody>
+                        @if (Model.Count == 0)
+                        {
+                            <tr><td colspan="5" class="text-center text-muted py-15"><i class="ki-outline ki-wallet fs-3x text-muted mb-4 d-block"></i>@SR["Nothing falls due by this date"]</td></tr>
+                        }
+                        @foreach (var v in Model)
+                        {
+                            var on = v.Invoices.Count > 0 && (typedIds == null || typedIds.Contains(v.VendorId));
+                            <tr style="border-bottom:1px dashed #eef1f6;" data-vendor="@v.VendorId">
+                                <td class="ps-4">
+                                    @if (v.Invoices.Count > 0) { <input type="checkbox" class="form-check-input" name="VendorIds" value="@v.VendorId" data-amount="@v.Total.ToString(inv)" @(on ? "checked" : "") /> }
+                                </td>
+                                <td class="fw-semibold text-gray-900" style="unicode-bidi:plaintext;">@v.Name</td>
+                                <td class="fs-7">
+                                    @foreach (var i in v.Invoices)
+                                    {
+                                        <span class="badge badge-light me-1 mb-1" title="@SR["Due {0}", D(i.DueDate)]"><bdi dir="ltr">@(i.InvoiceNo ?? ("#" + i.InvoiceId))</bdi> · @i.Remaining.ToString(Fmt.N)</span>
+                                    }
+                                    @if (v.HeldBy != null) { <div class="text-muted fs-8 mt-1">@SR["Its next invoice is already in run {0}", "\u2066" + v.HeldBy + "\u2069"]</div> }
+                                </td>
+                                <td class="fs-7">
+                                    @if (v.BankProblem == null) { <bdi dir="ltr" class="text-gray-800">@v.Iban</bdi> }
+                                    else { <span class="badge badge-light-danger">@(v.BankProblem == PaymentRunService.ProblemNoIban ? SR["No IBAN"] : SR["The IBAN is not valid"])</span>
+                                           <a href="@Url.Action("VendorBankAccounts", new { q = v.Name })" class="fs-8 ms-1">@SR["Add it"]</a> }
+                                </td>
+                                <td class="text-end pe-4 fw-semibold">@v.Total.ToString(Fmt.N)</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table></div>
+                    @if (eVen != null) { <div class="text-danger fs-7 mt-2" id="eVendors">@eVen</div> }
+                    @if (payable.Any(v => v.BankProblem != null))
+                    {
+                        <div class="text-muted fs-8 mt-2">@SR["A supplier without a valid IBAN can be in the run, but the run cannot be approved until its bank account is added."]</div>
+                    }
+                    <div class="row g-4 mt-4">
+                        <div class="col-md-8"><label class="fw-semibold fs-6 mb-2">@SR["Notes"]</label><input name="Notes" maxlength="400" value="@typedNotes" class="form-control form-control-solid" style="unicode-bidi:plaintext;" /></div>
+                        <div class="col-md-4 d-flex align-items-end justify-content-end gap-2" style="padding-top:1.9rem;">
+                            <a href="@Url.Action("PaymentRuns")" class="btn btn-light">@SR["Cancel"]</a>
+                            <button type="submit" class="btn btn-primary" @(payable.Count == 0 ? "disabled" : "")>@SR["Make the run"]</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+        }
+    </div></div>
+</div>
+@section Scripts {
+<script>
+(function () {
+    var boxes = [].slice.call(document.querySelectorAll('#prPropose input[name="VendorIds"]')), sum = document.getElementById('prSum'), all = document.getElementById('prAll');
+    if (!sum) return;
+    var dp = @Fmt.Decimals;
+    function total() {
+        var t = boxes.filter(function (b) { return b.checked; }).reduce(function (s, b) { return s + parseFloat(b.getAttribute('data-amount')); }, 0);
+        sum.textContent = t.toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+        if (all) all.checked = boxes.length > 0 && boxes.every(function (b) { return b.checked; });
+    }
+    boxes.forEach(function (b) { b.addEventListener('change', total); });
+    if (all) all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); total(); });
+    total();
+})();
+</script>
+}

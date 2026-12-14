@@ -1,0 +1,133 @@
+@using CrossBuy.BL
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model List<VendorBankRow>
+@* Suppliers' bank accounts for the payment run's transfer file (Phase 1 item 13). *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    int total = ViewBag.Total, page = ViewBag.Page, size = ViewBag.PageSize;
+    var q = ViewBag.Q as string; bool missing = ViewBag.Missing, canPay = ViewBag.CanPay;
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+    var err = (TempData["PrErr"] as string)?.Split('|', 3);
+    bool mine = err != null && err.Length == 3 && err[0] == "bank";
+    string? ErrFor(string field) => mine && string.Equals(err![1], field, StringComparison.OrdinalIgnoreCase) ? err[2] : null;
+    var eVen = ErrFor("vendorId"); var eBen = ErrFor("beneficiaryName"); var eIban = ErrFor("iban"); var eSwift = ErrFor("swiftCode");
+    var eForm = mine && err![1] == "" ? err[2] : null;
+    var typed = mine ? TempData["PrForm"] as string : null;
+    System.Text.Json.JsonElement? tf = typed == null ? null : System.Text.Json.JsonDocument.Parse(typed).RootElement;
+    string? T(string k) => tf != null && tf.Value.TryGetProperty(k, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
+    int? TVen = tf != null && tf.Value.TryGetProperty("VendorId", out var vv) && vv.ValueKind == System.Text.Json.JsonValueKind.Number ? vv.GetInt32() : null;
+    var typedName = TVen != null ? Model.FirstOrDefault(r => r.VendorId == TVen)?.VendorName : null;
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Suppliers' bank accounts"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("PaymentRuns")" class="text-muted">@SR["Supplier payment runs"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["Suppliers' bank accounts"]</li>
+            </ul>
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <form method="get" class="d-flex flex-row align-items-center gap-4 flex-nowrap">
+                        <div class="position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 top-50 translate-middle-y"></i>
+                            <input type="text" name="q" value="@q" class="form-control form-control-solid w-250px ps-12" placeholder="@SR["Search by supplier, beneficiary or IBAN"]" autocomplete="off" /></div>
+                        <label class="form-check form-switch form-check-custom form-check-solid text-nowrap"><input class="form-check-input" type="checkbox" name="missing" value="true" @(missing ? "checked" : "") onchange="this.form.submit()" /><span class="form-check-label fw-semibold">@SR["Only suppliers without a bank account"]</span></label>
+                        <input type="hidden" name="missing" value="false" />
+                    </form>
+                </div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@SR["{0} suppliers", total]</span></div>
+            </div>
+            <div class="card-body pt-0">
+                @if (eForm != null) { <div class="text-danger fs-7 mb-4">@eForm</div> }
+                <div class="table-responsive"><table class="table align-middle gy-3" id="vbList">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4">@SR["Supplier"]</th><th>@SR["Beneficiary name"]</th><th>IBAN</th><th>@SR["Bank"]</th><th>SWIFT</th><th class="text-end pe-4"></th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="6" class="text-center text-muted py-15"><i class="ki-outline ki-bank fs-3x text-muted mb-4 d-block"></i>@SR["No supplier matches"]</td></tr>
+                }
+                @foreach (var r in Model)
+                {
+                    <tr style="border-bottom:1px dashed #eef1f6;" data-vendor="@r.VendorId">
+                        <td class="ps-4 fw-semibold text-gray-900" style="unicode-bidi:plaintext;">@r.VendorName</td>
+                        <td class="text-gray-800" style="unicode-bidi:plaintext;">@r.BeneficiaryName</td>
+                        <td>@if (r.Problem == null) { <bdi dir="ltr">@r.Iban</bdi> } else { <span class="badge badge-light-danger">@(r.Problem == PaymentRunService.ProblemNoIban ? SR["No IBAN"] : SR["The IBAN is not valid"])</span> }</td>
+                        <td class="text-gray-800" style="unicode-bidi:plaintext;">@r.BankName</td>
+                        <td><bdi dir="ltr">@r.SwiftCode</bdi></td>
+                        <td class="text-end pe-4">
+                            @if (canPay) { <button type="button" class="btn btn-sm btn-light-primary" data-vb-edit="@r.VendorId" data-vb-name="@r.VendorName" data-vb-ben="@r.BeneficiaryName" data-vb-iban="@r.Iban" data-vb-bank="@r.BankName" data-vb-swift="@r.SwiftCode">@(r.Iban == null ? SR["Add"] : SR["Edit"])</button> }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+            @if (pages > 1)
+            {
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@SR["Page {0} of {1}", page, pages]</div>
+                    <ul class="pagination">
+                        @for (var p = 1; p <= pages; p++)
+                        {
+                            <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="@Url.Action("VendorBankAccounts", new { q, missing, page = p })">@p</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+            </div>
+        </div>
+    </div></div>
+</div>
+
+@if (canPay)
+{
+<div class="modal fade" id="mVendorBank" tabindex="-1" data-reopen="@(mine && err![1] != "" ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form asp-action="SaveVendorBank" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save this bank account? Payment runs transfer this supplier's money to it from now on."]">@Html.AntiForgeryToken()
+        <input type="hidden" name="VendorId" value="@TVen" />
+        <input type="hidden" name="q" value="@q" /><input type="hidden" name="missing" value="@(missing ? "true" : "false")" /><input type="hidden" name="page" value="@(page)" />
+        <div class="modal-header"><h3 class="modal-title">@SR["Supplier's bank account"] — <span data-vb-title style="unicode-bidi:plaintext;">@typedName</span></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            @if (eVen != null) { <div class="text-danger fs-7 mb-4">@eVen</div> }
+            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Beneficiary name"]</label>
+                <input name="BeneficiaryName" maxlength="200" value="@T("BeneficiaryName")" class="form-control form-control-solid @(eBen != null ? "is-invalid" : "")" style="unicode-bidi:plaintext;" />
+                <div class="text-muted fs-8 mt-1">@SR["As the bank holds it: the transfer is checked against this name."]</div>
+                @if (eBen != null) { <div class="invalid-feedback d-block">@eBen</div> }</div>
+            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">IBAN</label>
+                <input name="Iban" maxlength="40" value="@T("Iban")" class="form-control form-control-solid @(eIban != null ? "is-invalid" : "")" dir="ltr" />
+                @if (eIban != null) { <div class="invalid-feedback d-block">@eIban</div> }</div>
+            <div class="row g-4">
+                <div class="col-md-7"><label class="fw-semibold fs-6 mb-2">@SR["Bank"]</label><input name="BankName" maxlength="120" value="@T("BankName")" class="form-control form-control-solid" style="unicode-bidi:plaintext;" /></div>
+                <div class="col-md-5"><label class="fw-semibold fs-6 mb-2">SWIFT</label><input name="SwiftCode" maxlength="11" value="@T("SwiftCode")" class="form-control form-control-solid @(eSwift != null ? "is-invalid" : "")" dir="ltr" />
+                    @if (eSwift != null) { <div class="invalid-feedback d-block">@eSwift</div> }</div>
+            </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Save"]</button></div>
+    </form>
+</div></div></div>
+}
+@section Scripts {
+<script>
+(function () {
+    var m = document.getElementById('mVendorBank'); if (!m) return;
+    function set(n, v) { var i = m.querySelector('[name="' + n + '"]'); i.value = v || ''; i.classList.remove('is-invalid'); }
+    document.querySelectorAll('[data-vb-edit]').forEach(function (b) {
+        b.addEventListener('click', function () {
+            set('VendorId', b.getAttribute('data-vb-edit')); set('BeneficiaryName', b.getAttribute('data-vb-ben') || b.getAttribute('data-vb-name'));
+            set('Iban', b.getAttribute('data-vb-iban')); set('BankName', b.getAttribute('data-vb-bank')); set('SwiftCode', b.getAttribute('data-vb-swift'));
+            m.querySelector('[data-vb-title]').textContent = b.getAttribute('data-vb-name');
+            m.querySelectorAll('.invalid-feedback, .modal-body > .text-danger').forEach(function (e) { e.remove(); });
+            new bootstrap.Modal(m).show();
+        });
+    });
+    if (m.getAttribute('data-reopen') === '1') new bootstrap.Modal(m).show();
+})();
+</script>
+}

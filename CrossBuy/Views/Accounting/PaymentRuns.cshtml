@@ -1,0 +1,138 @@
+@using CrossBuy.BL
+@using CrossBuy.Models.Context.Accounting
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model List<PaymentRunRow>
+@* Supplier payment runs (Phase 1 item 13). Strings from SharedResources. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    int total = ViewBag.Total, page = ViewBag.Page, size = ViewBag.PageSize;
+    var q = ViewBag.Q as string; var status = ViewBag.Status as string;
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+    var banks = (List<(int Id, string Name)>)ViewBag.Banks;
+    DateTime today = ViewBag.Today;
+    bool canPay = ViewBag.CanPay, canManage = ViewBag.CanManage;
+    string D(DateTime d) => d.ToString("yyyy/MM/dd", inv);
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Supplier payment runs"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["Supplier payment runs"]</li>
+            </ul>
+        </div>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+            <a href="@Url.Action("VendorBankAccounts")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-bank fs-3"></i>@SR["Suppliers' bank accounts"]</a>
+            <a href="@Url.Action("SupplierFileFormat")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-setting-2 fs-3"></i>@SR["Bank file format"]</a>
+            <a href="/Reports/Viewer?id=@(CrossBuy.BL.Reporting.PaymentRunDatasets.Code)&run=true" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-printer fs-3"></i>@SR["Print the runs"]</a>
+            @if (canPay) { <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#mNewRun"><i class="ki-outline ki-wallet fs-3"></i>@SR["New payment run"]</button> }
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+            <i class="ki-outline ki-information-5 fs-2tx me-4" style="color:#0E4A9E;"></i>
+            <div class="fw-semibold">
+                <div class="fs-6 fw-bold text-gray-900">@SR["How a payment run works"]</div>
+                <div class="fs-7 text-gray-700">@SR["A run gathers the supplier invoices that fall due by a date and pays them together from one bank account. Someone makes it, someone else approves it (a chief accountant at the approval threshold), the bank file is downloaded for the bank's portal, and recording the payment posts one payment voucher per supplier. Each supplier's oldest invoices are paid first. A run can be cancelled until it is paid; nothing is deleted."]</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <form method="get" class="d-flex flex-row align-items-center gap-3 flex-nowrap">
+                        <div class="position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 top-50 translate-middle-y"></i>
+                            <input type="text" name="q" value="@q" class="form-control form-control-solid w-250px ps-12" placeholder="@SR["Search by run number, supplier or notes"]" autocomplete="off" /></div>
+                        <div class="w-200px"><select name="status" class="form-select form-select-solid" data-control="select2" data-hide-search="true" onchange="this.form.submit()">
+                            <option value="" selected="@string.IsNullOrEmpty(status)">@SR["All runs"]</option>
+                            <option value="@PaymentRunStatuses.Draft" selected="@(status == PaymentRunStatuses.Draft)">@SR["Waiting for approval"]</option>
+                            <option value="@PaymentRunStatuses.Approved" selected="@(status == PaymentRunStatuses.Approved)">@SR["Approved, not paid yet"]</option>
+                            <option value="@PaymentRunStatuses.Paid" selected="@(status == PaymentRunStatuses.Paid)">@SR["Paid"]</option>
+                            <option value="@PaymentRunStatuses.Cancelled" selected="@(status == PaymentRunStatuses.Cancelled)">@SR["Cancelled"]</option>
+                        </select></div>
+                    </form>
+                </div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@SR["{0} runs", total]</span></div>
+            </div>
+            <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gy-3" id="prList" style="font-variant-numeric:tabular-nums;">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4">@SR["Run no."]</th><th>@SR["Bank account"]</th><th>@SR["Payment date"]</th><th>@SR["Due by"]</th><th class="text-center">@SR["Suppliers"]</th><th class="text-center">@SR["Invoices"]</th><th class="text-end">@SR["Total"]</th><th class="text-center">@SR["Status"]</th><th class="text-end pe-4"></th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-15"><i class="ki-outline ki-wallet fs-3x text-muted mb-4 d-block"></i>@SR["No payment run yet"]</td></tr>
+                }
+                @foreach (var r in Model)
+                {
+                    <tr style="border-bottom:1px dashed #eef1f6;" data-run="@r.Id">
+                        <td class="ps-4 text-nowrap fw-bold"><a href="@Url.Action("PaymentRun", new { id = r.Id })" class="text-gray-900 text-hover-primary"><bdi dir="ltr">@r.RunNo</bdi></a></td>
+                        <td class="text-gray-800" style="unicode-bidi:plaintext;">@r.BankName</td>
+                        <td class="text-nowrap"><bdi dir="ltr">@D(r.PayDate)</bdi></td>
+                        <td class="text-nowrap"><bdi dir="ltr">@D(r.DueBy)</bdi></td>
+                        <td class="text-center">@r.Suppliers</td>
+                        <td class="text-center">@r.Invoices</td>
+                        <td class="text-end fw-semibold">@r.Total.ToString(Fmt.N)</td>
+                        <td class="text-center"><partial name="_PaymentRunStatus" model="r.Status" /></td>
+                        <td class="text-end pe-4"><a href="@Url.Action("PaymentRun", new { id = r.Id })" class="btn btn-sm btn-light-primary">@SR["Open"]</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+            @if (pages > 1)
+            {
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@SR["Page {0} of {1}", page, pages]</div>
+                    <ul class="pagination">
+                        @for (var p = 1; p <= pages; p++)
+                        {
+                            <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="@Url.Action("PaymentRuns", new { q, status, page = p })">@p</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+            </div>
+        </div>
+    </div></div>
+</div>
+
+@if (canPay)
+{
+<div class="modal fade" id="mNewRun" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    @* only a GET to the proposal: nothing is saved until the suppliers are ticked there *@
+    <form asp-action="PaymentRunNew" method="get" novalidate id="fNewRun">
+        <div class="modal-header"><h3 class="modal-title">@SR["New payment run"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            <div class="mb-5"><label class="required fw-semibold fs-6 mb-2">@SR["Pay from the bank account"]</label>
+                <select name="bankAccountId" class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#mNewRun" data-placeholder="@SR["Pick a bank account"]">
+                    <option value=""></option>
+                    @foreach (var b in banks) { <option value="@b.Id">@b.Name</option> }
+                </select>
+                <div class="invalid-feedback" id="eNewBank">@SR["Pick the bank account the run pays from"]</div>
+                @if (banks.Count == 0) { <div class="text-muted fs-8 mt-1">@SR["Only a bank account in the company currency can be used for a payment run for now"]</div> }</div>
+            <div class="row g-4">
+                <div class="col-6"><label class="required fw-semibold fs-6 mb-2">@SR["Payment date"]</label><input name="payDate" type="date" value="@today.ToString("yyyy-MM-dd", inv)" class="form-control form-control-solid" /></div>
+                <div class="col-6"><label class="required fw-semibold fs-6 mb-2">@SR["Invoices due by"]</label><input name="dueBy" type="date" value="@today.ToString("yyyy-MM-dd", inv)" class="form-control form-control-solid" /></div>
+            </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Show what is due"]</button></div>
+    </form>
+</div></div></div>
+}
+@section Scripts {
+<script>
+(function () {
+    var f = document.getElementById('fNewRun'); if (!f) return;
+    f.addEventListener('submit', function (e) {
+        var sel = f.querySelector('select[name="bankAccountId"]'), bad = !sel.value;
+        sel.classList.toggle('is-invalid', bad);
+        document.getElementById('eNewBank').classList.toggle('d-block', bad);
+        if (bad) e.preventDefault();
+    });
+})();
+</script>
+}

@@ -31,7 +31,8 @@ description: How cheques the company writes are recorded (شيكات صادرة)
 
 ## When the bank pays it
 - Press **Paid by the bank** on the row and give the date.
-- That date cannot be before the date written on the cheque.
+- A cheque is payable when it is presented, so the bank may pay it before the date written on it.
+  If so, write why (for example: the payee presented it early); the reason goes into the entry's description.
 - The entry posted is Dr cheques payable / Cr the bank account.
 
 ## Voiding a cheque

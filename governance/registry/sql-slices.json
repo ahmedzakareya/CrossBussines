@@ -805,6 +805,15 @@
       "appliedStatus": "NOT on live: to be held at TARGET (waits for the owner's word). Applied twice on local CrossBuyDB2 (-S .); PARSEONLY clean; CrossBuyDev refused with 51861; refusals 51862 (plan line) and 51863 (claim line) proven in rolled-back transactions; the guard proven to FAIL: Tooth 200/19/56 refused with 547, 85 and 48 accepted. sha256 657311e0101162ae977a2b9a6a215dfd20dea9756c4bec7c0380553a041c8b52.",
       "gatesCorePath": "No",
       "note": "Dental phase 3k: CK_HospitalDentalPlanLines_Tooth and CK_HospitalClaimLines_Tooth, the FDI rule of hospital_h15_dental.sql (11-48 unit 1-8, 51-85 unit 1-5, or NULL). Pre-counted, read back on the Tooth column via parent_column_id. SET LOCK_TIMEOUT 60000. THROW 51861/51862/51863/51864. No column, no data change."
+    },
+    {
+      "sliceId": "SQL-90",
+      "slice": "accounting_phase1_payment_runs.sql",
+      "tree": "CANONICAL",
+      "owner": "Accounting",
+      "appliedStatus": "NOT on live: to be held at TARGET (waits for the owner's word). APPLIED to local CrossBuyDB2 on DESKTOP-K8SA5SV 2026-12-14 (behind the production guard, run twice: idempotent, 22 objects and 8 indexes, second run changed nothing; PARSEONLY clean; CrossBuyDev: body twice inside a rolled-back transaction clean, 3 tables inside and 0 after; behaviour proved under rollback, 20 of 20: run number twice 2601, zero total 547, unknown status 547, approved without who/when 547, approved by its maker 547, paid without who/when 547, zero line 547, one invoice in two open runs 2601, open line naming a payment 547, released line frees the invoice, cancelled without reason 547, second bank account for a supplier 2601, IBAN too short 547; a pre-existing PaymentRuns of another shape refused by the read-back with THROW 51763 and rolled back whole, impostor included; a VendorBankAccounts whose vendor FK points at PurchaseInvoices refused with 51763 naming FK_VendorBankAccounts_Vendor). sha256 (LF) c9701ed15eb742eb50605a19837cb08b59caf84127706e9f94fa0b588ee9939c.",
+      "gatesCorePath": "No",
+      "note": "Accounting Phase 1 item 13, the supplier payment run: three NEW tables (PaymentRuns, PaymentRunLines, VendorBankAccounts); nothing existing is altered, no data written, no trigger, no DROP. Seven FKs pinned through sys.foreign_key_columns (parent table and column, referenced table and column, one column, trusted, enabled); nine CHECKs (each status carries its proof; the maker never approves: ApprovedBy <> CreatedBy); five indexes created through EXEC only when their columns exist, so a table of another shape reaches the read-back (is_unique and has_filter pinned; UX_PaymentRunLines_OpenInvoice keeps one invoice in at most one open run); four named DEFAULTs. SET LOCK_TIMEOUT 60000 before BEGIN TRANSACTION; read-back COUNT over @miss, THROW 51763. Blast radius: no hosted service reads these tables (only the payment-run screens, the suppliers' bank accounts screen and the Accounting.PaymentRuns report); apply BEFORE the code, which reads them on those screens."
     }
   ]
 }

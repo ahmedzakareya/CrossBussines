@@ -6487,8 +6487,8 @@
   <data name="How a cheque we write is recorded" xml:space="preserve">
     <value>Comment un chèque émis est enregistré</value>
   </data>
-  <data name="Writing a cheque settles the supplier (or the expense) on the day it is written, and the amount waits in the cheques-payable account. The bank's balance drops only on the day the bank pays the cheque, which cannot be before the date written on it. A cheque dated later than the day it was written is post-dated; on its date it moves to the due list by itself, and a follow-up task is raised a few days before. A cheque the bank has not paid can be voided: its entry is reversed, nothing is deleted." xml:space="preserve">
-    <value>L'émission d'un chèque règle le fournisseur (ou la dépense) le jour même, et le montant attend sur le compte des chèques à payer. Le solde bancaire ne baisse que le jour où la banque paie le chèque, jamais avant la date qui y figure. Un chèque daté après le jour de son émission est postdaté ; à sa date, il passe seul dans la liste des échéances, et une tâche de suivi est créée quelques jours avant. Un chèque que la banque n'a pas payé peut être annulé : son écriture est contrepassée, rien n'est supprimé.</value>
+  <data name="Writing a cheque settles the supplier (or the expense) on the day it is written, and the amount waits in the cheques-payable account. The bank's balance drops only on the day the bank pays the cheque. A cheque is payable when it is presented, so the bank may pay it before the date written on it; the reason is then recorded with the entry. A cheque dated later than the day it was written is post-dated; on its date it moves to the due list by itself, and a follow-up task is raised a few days before. A cheque the bank has not paid can be voided: its entry is reversed, nothing is deleted." xml:space="preserve">
+    <value>L'émission d'un chèque règle le fournisseur (ou la dépense) le jour même, et le montant attend sur le compte des chèques à payer. Le solde bancaire ne baisse que le jour où la banque paie le chèque. Un chèque est payable à vue : la banque peut donc le payer avant la date qui y figure, et le motif est alors enregistré avec l'écriture. Un chèque daté après le jour de son émission est postdaté ; à sa date, il passe seul dans la liste des échéances, et une tâche de suivi est créée quelques jours avant. Un chèque que la banque n'a pas payé peut être annulé : son écriture est contrepassée, rien n'est supprimé.</value>
   </data>
   <data name="Outstanding cheques" xml:space="preserve">
     <value>Chèques en circulation</value>
@@ -6693,5 +6693,374 @@
   </data>
   <data name="For example: the payee presented it early" xml:space="preserve">
     <value>Par exemple : le bénéficiaire l'a présenté plus tôt</value>
+  </data>
+  <data name="A SWIFT code has 8 or 11 letters and digits" xml:space="preserve">
+    <value>Un code SWIFT compte 8 ou 11 lettres et chiffres</value>
+  </data>
+  <data name="A run gathers the supplier invoices that fall due by a date and pays them together from one bank account. Someone makes it, someone else approves it (a chief accountant at the approval threshold), the bank file is downloaded for the bank's portal, and recording the payment posts one payment voucher per supplier. Each supplier's oldest invoices are paid first. A run can be cancelled until it is paid; nothing is deleted." xml:space="preserve">
+    <value>Un lot regroupe les factures fournisseurs échues à une date et les paie ensemble depuis un compte bancaire. Une personne le prépare, une autre l'approuve (un chef comptable au seuil d'approbation), le fichier bancaire est téléchargé pour le portail de la banque, et l'enregistrement du paiement passe un bon de paiement par fournisseur. Les factures les plus anciennes de chaque fournisseur sont payées en premier. Un lot peut être annulé tant qu'il n'est pas payé ; rien n'est supprimé.</value>
+  </data>
+  <data name="A run pays at most {0} suppliers" xml:space="preserve">
+    <value>Un lot paie au plus {0} fournisseurs</value>
+  </data>
+  <data name="A supplier without a valid IBAN can be in the run, but the run cannot be approved until its bank account is added." xml:space="preserve">
+    <value>Un fournisseur sans IBAN valide peut figurer dans le lot, mais le lot ne peut être approuvé qu'une fois son compte bancaire ajouté.</value>
+  </data>
+  <data name="Add column" xml:space="preserve">
+    <value>Ajouter une colonne</value>
+  </data>
+  <data name="Add it" xml:space="preserve">
+    <value>L'ajouter</value>
+  </data>
+  <data name="Add their bank accounts" xml:space="preserve">
+    <value>Ajouter leurs comptes bancaires</value>
+  </data>
+  <data name="All runs" xml:space="preserve">
+    <value>Tous les lots</value>
+  </data>
+  <data name="An invoice of this supplier is already in another open run" xml:space="preserve">
+    <value>Une facture de ce fournisseur figure déjà dans un autre lot ouvert</value>
+  </data>
+  <data name="Approve the run" xml:space="preserve">
+    <value>Approuver le lot</value>
+  </data>
+  <data name="Approve this payment run? Once approved, its bank file can be downloaded and its payment recorded. Nothing is posted yet." xml:space="preserve">
+    <value>Approuver ce lot de paiement ? Une fois approuvé, son fichier bancaire peut être téléchargé et son paiement enregistré. Rien n'est encore comptabilisé.</value>
+  </data>
+  <data name="Approved by" xml:space="preserve">
+    <value>Approuvé par</value>
+  </data>
+  <data name="Approved, not paid yet" xml:space="preserve">
+    <value>Approuvé, pas encore payé</value>
+  </data>
+  <data name="As the bank holds it: the transfer is checked against this name." xml:space="preserve">
+    <value>Tel que la banque l'enregistre : le virement est vérifié par rapport à ce nom.</value>
+  </data>
+  <data name="Bank account for the transfer" xml:space="preserve">
+    <value>Compte bancaire du virement</value>
+  </data>
+  <data name="Bank file downloaded" xml:space="preserve">
+    <value>Fichier bancaire téléchargé</value>
+  </data>
+  <data name="Bank file format" xml:space="preserve">
+    <value>Format du fichier bancaire</value>
+  </data>
+  <data name="Beneficiary name" xml:space="preserve">
+    <value>Nom du bénéficiaire</value>
+  </data>
+  <data name="Cancel the run" xml:space="preserve">
+    <value>Annuler le lot</value>
+  </data>
+  <data name="Cancel this payment run? Its invoices are released for another run. Nothing was posted, and nothing is deleted." xml:space="preserve">
+    <value>Annuler ce lot de paiement ? Ses factures sont libérées pour un autre lot. Rien n'a été comptabilisé et rien n'est supprimé.</value>
+  </data>
+  <data name="Cancelled" xml:space="preserve">
+    <value>Annulé</value>
+  </data>
+  <data name="Cancelled by" xml:space="preserve">
+    <value>Annulé par</value>
+  </data>
+  <data name="Changing the file format is for an accounting manager." xml:space="preserve">
+    <value>La modification du format est réservée à un responsable comptable.</value>
+  </data>
+  <data name="Column header in the file" xml:space="preserve">
+    <value>En-tête de colonne dans le fichier</value>
+  </data>
+  <data name="Columns, in order" xml:space="preserve">
+    <value>Colonnes, dans l'ordre</value>
+  </data>
+  <data name="Comma" xml:space="preserve">
+    <value>Virgule</value>
+  </data>
+  <data name="Company account / IBAN" xml:space="preserve">
+    <value>Compte de la société / IBAN</value>
+  </data>
+  <data name="Count and total" xml:space="preserve">
+    <value>Nombre et total</value>
+  </data>
+  <data name="Date format" xml:space="preserve">
+    <value>Format de date</value>
+  </data>
+  <data name="Decimals" xml:space="preserve">
+    <value>Décimales</value>
+  </data>
+  <data name="Default, not saved yet" xml:space="preserve">
+    <value>Par défaut, pas encore enregistré</value>
+  </data>
+  <data name="Delimiter" xml:space="preserve">
+    <value>Séparateur</value>
+  </data>
+  <data name="Down" xml:space="preserve">
+    <value>Descendre</value>
+  </data>
+  <data name="Download the bank file" xml:space="preserve">
+    <value>Télécharger le fichier bancaire</value>
+  </data>
+  <data name="Due by" xml:space="preserve">
+    <value>Échues au</value>
+  </data>
+  <data name="Due by {0}" xml:space="preserve">
+    <value>Échu au {0}</value>
+  </data>
+  <data name="Due {0}" xml:space="preserve">
+    <value>Échéance {0}</value>
+  </data>
+  <data name="Each supplier's oldest invoices are paid first; a supplier's list stops at the first invoice that is not due yet." xml:space="preserve">
+    <value>Les factures les plus anciennes de chaque fournisseur sont payées en premier ; la liste d'un fournisseur s'arrête à la première facture non échue.</value>
+  </data>
+  <data name="Enter a valid IBAN (its check digits do not match)" xml:space="preserve">
+    <value>Saisissez un IBAN valide (ses chiffres de contrôle ne correspondent pas)</value>
+  </data>
+  <data name="Enter the beneficiary name as the bank holds it" xml:space="preserve">
+    <value>Saisissez le nom du bénéficiaire tel que la banque l'enregistre</value>
+  </data>
+  <data name="Enter the date invoices must fall due by" xml:space="preserve">
+    <value>Saisissez la date à laquelle les factures doivent être échues</value>
+  </data>
+  <data name="Enter the payment date" xml:space="preserve">
+    <value>Saisissez la date de paiement</value>
+  </data>
+  <data name="Field" xml:space="preserve">
+    <value>Champ</value>
+  </data>
+  <data name="File name" xml:space="preserve">
+    <value>Nom du fichier</value>
+  </data>
+  <data name="Fixed text" xml:space="preserve">
+    <value>Texte fixe</value>
+  </data>
+  <data name="Header row" xml:space="preserve">
+    <value>Ligne d'en-tête</value>
+  </data>
+  <data name="How a payment run works" xml:space="preserve">
+    <value>Fonctionnement d'un lot de paiement</value>
+  </data>
+  <data name="Invoice date" xml:space="preserve">
+    <value>Date de facture</value>
+  </data>
+  <data name="Invoices" xml:space="preserve">
+    <value>Factures</value>
+  </data>
+  <data name="Invoices due by" xml:space="preserve">
+    <value>Factures échues au</value>
+  </data>
+  <data name="Its next invoice is already in run {0}" xml:space="preserve">
+    <value>Sa facture suivante figure déjà dans le lot {0}</value>
+  </data>
+  <data name="Made by" xml:space="preserve">
+    <value>Préparé par</value>
+  </data>
+  <data name="Make the run" xml:space="preserve">
+    <value>Créer le lot</value>
+  </data>
+  <data name="Make this payment run? It is saved as a draft and its invoices are held for it; nothing is posted until someone else approves it and the payment is recorded." xml:space="preserve">
+    <value>Créer ce lot de paiement ? Il est enregistré en brouillon et ses factures lui sont réservées ; rien n'est comptabilisé avant qu'une autre personne l'approuve et que le paiement soit enregistré.</value>
+  </data>
+  <data name="New payment run" xml:space="preserve">
+    <value>Nouveau lot de paiement</value>
+  </data>
+  <data name="No IBAN" xml:space="preserve">
+    <value>Pas d'IBAN</value>
+  </data>
+  <data name="No payment run yet" xml:space="preserve">
+    <value>Aucun lot de paiement pour l'instant</value>
+  </data>
+  <data name="No supplier matches" xml:space="preserve">
+    <value>Aucun fournisseur ne correspond</value>
+  </data>
+  <data name="Nothing falls due by this date" xml:space="preserve">
+    <value>Rien n'est échu à cette date</value>
+  </data>
+  <data name="Nothing is due for the suppliers ticked" xml:space="preserve">
+    <value>Rien n'est dû pour les fournisseurs cochés</value>
+  </data>
+  <data name="One line per supplier; the value date is the run's payment date." xml:space="preserve">
+    <value>Une ligne par fournisseur ; la date de valeur est la date de paiement du lot.</value>
+  </data>
+  <data name="Only a bank account in the company currency can be used for a payment run for now" xml:space="preserve">
+    <value>Seul un compte bancaire dans la devise de la société peut servir à un lot pour l'instant</value>
+  </data>
+  <data name="Only a draft or approved run can be cancelled" xml:space="preserve">
+    <value>Seul un lot en brouillon ou approuvé peut être annulé</value>
+  </data>
+  <data name="Only a draft run can be approved" xml:space="preserve">
+    <value>Seul un lot en brouillon peut être approuvé</value>
+  </data>
+  <data name="Only an approved run can be paid" xml:space="preserve">
+    <value>Seul un lot approuvé peut être payé</value>
+  </data>
+  <data name="Only suppliers without a bank account" xml:space="preserve">
+    <value>Seulement les fournisseurs sans compte bancaire</value>
+  </data>
+  <data name="Pay from the bank account" xml:space="preserve">
+    <value>Payer depuis le compte bancaire</value>
+  </data>
+  <data name="Payment date" xml:space="preserve">
+    <value>Date de paiement</value>
+  </data>
+  <data name="Payment recorded by" xml:space="preserve">
+    <value>Paiement enregistré par</value>
+  </data>
+  <data name="Payment run" xml:space="preserve">
+    <value>Lot de paiement</value>
+  </data>
+  <data name="Payment voucher" xml:space="preserve">
+    <value>Bon de paiement</value>
+  </data>
+  <data name="Pick the bank account the run pays from" xml:space="preserve">
+    <value>Choisissez le compte bancaire qui paie le lot</value>
+  </data>
+  <data name="Preview of the file's first lines" xml:space="preserve">
+    <value>Aperçu des premières lignes du fichier</value>
+  </data>
+  <data name="Print the run" xml:space="preserve">
+    <value>Imprimer le lot</value>
+  </data>
+  <data name="Print the runs" xml:space="preserve">
+    <value>Imprimer les lots</value>
+  </data>
+  <data name="Record that the bank paid this run? One payment voucher per supplier is posted now, on the run's payment date: each supplier is debited and the bank account credited." xml:space="preserve">
+    <value>Enregistrer que la banque a payé ce lot ? Un bon de paiement par fournisseur est comptabilisé maintenant, à la date de paiement du lot : chaque fournisseur est débité et le compte bancaire crédité.</value>
+  </data>
+  <data name="Record the payment" xml:space="preserve">
+    <value>Enregistrer le paiement</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>Retirer</value>
+  </data>
+  <data name="Run no." xml:space="preserve">
+    <value>N° de lot</value>
+  </data>
+  <data name="Save format" xml:space="preserve">
+    <value>Enregistrer le format</value>
+  </data>
+  <data name="Save this bank account? Payment runs transfer this supplier's money to it from now on." xml:space="preserve">
+    <value>Enregistrer ce compte bancaire ? Les lots de paiement y virent désormais l'argent de ce fournisseur.</value>
+  </data>
+  <data name="Save this file format? Bank files made from now on use it; files already downloaded do not change." xml:space="preserve">
+    <value>Enregistrer ce format ? Les fichiers bancaires créés désormais l'utilisent ; les fichiers déjà téléchargés ne changent pas.</value>
+  </data>
+  <data name="Search by run number, supplier or notes" xml:space="preserve">
+    <value>Rechercher par n° de lot, fournisseur ou notes</value>
+  </data>
+  <data name="Search by supplier, beneficiary or IBAN" xml:space="preserve">
+    <value>Rechercher par fournisseur, bénéficiaire ou IBAN</value>
+  </data>
+  <data name="Semicolon" xml:space="preserve">
+    <value>Point-virgule</value>
+  </data>
+  <data name="Show what is due" xml:space="preserve">
+    <value>Afficher les échéances</value>
+  </data>
+  <data name="Someone else changed this run meanwhile; nothing was saved" xml:space="preserve">
+    <value>Quelqu'un d'autre a modifié ce lot entre-temps ; rien n'a été enregistré</value>
+  </data>
+  <data name="Supplier payment runs" xml:space="preserve">
+    <value>Lots de paiement fournisseurs</value>
+  </data>
+  <data name="Supplier's bank account" xml:space="preserve">
+    <value>Compte bancaire du fournisseur</value>
+  </data>
+  <data name="Supplier's invoice no." xml:space="preserve">
+    <value>N° de facture du fournisseur</value>
+  </data>
+  <data name="Suppliers and invoices" xml:space="preserve">
+    <value>Fournisseurs et factures</value>
+  </data>
+  <data name="Suppliers' bank accounts" xml:space="preserve">
+    <value>Comptes bancaires des fournisseurs</value>
+  </data>
+  <data name="The IBAN is not valid" xml:space="preserve">
+    <value>L'IBAN n'est pas valide</value>
+  </data>
+  <data name="The bank account has no usable ledger account" xml:space="preserve">
+    <value>Le compte bancaire n'a pas de compte général utilisable</value>
+  </data>
+  <data name="The bank file cannot pay these suppliers yet" xml:space="preserve">
+    <value>Le fichier bancaire ne peut pas encore payer ces fournisseurs</value>
+  </data>
+  <data name="The bank file is made from an approved or paid run" xml:space="preserve">
+    <value>Le fichier bancaire est créé à partir d'un lot approuvé ou payé</value>
+  </data>
+  <data name="The invoices of {0} changed since the run was made: cancel it and make a new one" xml:space="preserve">
+    <value>Les factures de {0} ont changé depuis la création du lot : annulez-le et créez-en un nouveau</value>
+  </data>
+  <data name="The payment run was approved: download the bank file, then record the payment" xml:space="preserve">
+    <value>Le lot a été approuvé : téléchargez le fichier bancaire, puis enregistrez le paiement</value>
+  </data>
+  <data name="The payment run was cancelled and its invoices released" xml:space="preserve">
+    <value>Le lot a été annulé et ses factures libérées</value>
+  </data>
+  <data name="The payment run was made as a draft: someone else must approve it before it is paid" xml:space="preserve">
+    <value>Le lot a été créé en brouillon : une autre personne doit l'approuver avant son paiement</value>
+  </data>
+  <data name="The payment run was not found" xml:space="preserve">
+    <value>Le lot de paiement est introuvable</value>
+  </data>
+  <data name="The payment run was paid: one payment voucher per supplier was posted" xml:space="preserve">
+    <value>Le lot a été payé : un bon de paiement par fournisseur a été comptabilisé</value>
+  </data>
+  <data name="The payment voucher of {0} did not settle exactly the run's invoices; nothing was paid" xml:space="preserve">
+    <value>Le bon de paiement de {0} n'a pas réglé exactement les factures du lot ; rien n'a été payé</value>
+  </data>
+  <data name="The person who made the run cannot approve it" xml:space="preserve">
+    <value>La personne qui a créé le lot ne peut pas l'approuver</value>
+  </data>
+  <data name="The run ({0}) reaches the approval threshold: a chief accountant must approve it" xml:space="preserve">
+    <value>Le lot ({0}) atteint le seuil d'approbation : un chef comptable doit l'approuver</value>
+  </data>
+  <data name="The supplier file format was saved" xml:space="preserve">
+    <value>Le format du fichier fournisseurs a été enregistré</value>
+  </data>
+  <data name="The supplier transfer file" xml:space="preserve">
+    <value>Le fichier de virements fournisseurs</value>
+  </data>
+  <data name="The supplier's bank account was saved" xml:space="preserve">
+    <value>Le compte bancaire du fournisseur a été enregistré</value>
+  </data>
+  <data name="These suppliers have no valid bank account for the transfer: {0}" xml:space="preserve">
+    <value>Ces fournisseurs n'ont pas de compte bancaire valide pour le virement : {0}</value>
+  </data>
+  <data name="Tick all" xml:space="preserve">
+    <value>Tout cocher</value>
+  </data>
+  <data name="Tick at least one supplier" xml:space="preserve">
+    <value>Cochez au moins un fournisseur</value>
+  </data>
+  <data name="Ticked total" xml:space="preserve">
+    <value>Total coché</value>
+  </data>
+  <data name="To pay" xml:space="preserve">
+    <value>À payer</value>
+  </data>
+  <data name="Total for {0}" xml:space="preserve">
+    <value>Total pour {0}</value>
+  </data>
+  <data name="Total row" xml:space="preserve">
+    <value>Ligne de total</value>
+  </data>
+  <data name="Up" xml:space="preserve">
+    <value>Monter</value>
+  </data>
+  <data name="Waiting for approval" xml:space="preserve">
+    <value>En attente d'approbation</value>
+  </data>
+  <data name="Why is it cancelled?" xml:space="preserve">
+    <value>Pourquoi est-il annulé ?</value>
+  </data>
+  <data name="Write why the run is cancelled" xml:space="preserve">
+    <value>Indiquez pourquoi le lot est annulé</value>
+  </data>
+  <data name="You made this run, so someone else must approve it." xml:space="preserve">
+    <value>Vous avez créé ce lot ; une autre personne doit donc l'approuver.</value>
+  </data>
+  <data name="{0} runs" xml:space="preserve">
+    <value>{0} lots</value>
+  </data>
+  <data name="{0} suppliers" xml:space="preserve">
+    <value>{0} fournisseurs</value>
+  </data>
+  <data name="{0} suppliers, {1} invoices" xml:space="preserve">
+    <value>{0} fournisseurs, {1} factures</value>
   </data>
 </root>

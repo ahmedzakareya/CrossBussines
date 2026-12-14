@@ -172,6 +172,9 @@ namespace CrossBuy.BL.Reporting
             services.AddSingleton<IReportDefinitionProvider, IssuedChequeReportDefinitionProvider>();
             services.AddScoped<IReportDataSource, IssuedChequeDataSource>();
             services.AddScoped<IReportDatasetDefinition>(_ => IssuedChequeDatasets.Register());
+            services.AddSingleton<IReportDefinitionProvider, PaymentRunReportDefinitionProvider>();
+            services.AddScoped<IReportDataSource, PaymentRunDataSource>();
+            services.AddScoped<IReportDatasetDefinition>(_ => PaymentRunDatasets.Register());
 
             // The trade documents. One source per table, one shape out — the field keys are identical
             // across all three, which is what lets a single house layout print an invoice and a

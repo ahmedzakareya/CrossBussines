@@ -1,0 +1,11 @@
+@using CrossBuy.Models.Context.Accounting
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model string
+@* A payment run's status badge (Phase 1 item 13): brand palette only. *@
+@switch (Model)
+{
+    case PaymentRunStatuses.Draft: <span class="badge badge-light-primary">@SR["Waiting for approval"]</span> break;
+    case PaymentRunStatuses.Approved: <span class="badge badge-primary">@SR["Approved, not paid yet"]</span> break;
+    case PaymentRunStatuses.Paid: <span class="badge badge-light">@SR["Paid"]</span> break;
+    default: <span class="badge badge-light-danger">@SR["Cancelled"]</span> break;
+}

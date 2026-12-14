@@ -365,6 +365,8 @@
 				new() { LabelAr = "الموردون", LabelEn = "Vendors", Action = "Vendors", Controller = "Accounting" },
 				new() { LabelAr = "فواتير المشتريات", LabelEn = "Purchase invoices", Action = "PurchaseInvoices", Controller = "Accounting" },
 				new() { LabelAr = "سندات الدفع", LabelEn = "Payments", Action = "Payments", Controller = "Accounting" },
+				new() { LabelAr = "دفعات الموردين المجمّعة", LabelEn = "Supplier payment runs", Action = "PaymentRuns", Controller = "Accounting" },   // accounting Phase 1 item 13
+				new() { LabelAr = "حسابات بنوك الموردين", LabelEn = "Suppliers' bank accounts", Action = "VendorBankAccounts", Controller = "Accounting" },
 				new() { LabelAr = "مرتجعات الشراء (إشعار مدين)", LabelEn = "Purchase returns", Action = "PurchaseReturns", Controller = "Accounting" },
 				new() { LabelAr = "كشف حساب مورد", LabelEn = "Vendor statement", Action = "VendorStatement", Controller = "Accounting" },
 				new() { LabelAr = "أعمار ديون الموردين", LabelEn = "AP aging", Action = "ApAging", Controller = "Accounting" },
