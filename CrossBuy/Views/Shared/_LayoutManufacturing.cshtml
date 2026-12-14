@@ -122,7 +122,7 @@ License: For each use you must have a valid license purchased only from above li
 							</div>
 							<!--end::Sidebar mobile toggle-->
 							<!--begin::Logo-->
-							<a href="index.html" class="app-sidebar-logo">
+							<a href="@Url.Action("Index", "Home")" class="app-sidebar-logo">
 								<img alt="Logo" src="@CrossBuy.BL.Platform.ProductIdentity.Assets.LogoOnLight" class="h-28px theme-light-show" asp-append-version="true" />
 <img alt="Logo" src="@CrossBuy.BL.Platform.ProductIdentity.Assets.LogoOnDark" class="h-28px theme-dark-show" asp-append-version="true" />
 							</a>
@@ -136,75 +136,6 @@ License: For each use you must have a valid license purchased only from above li
 							<!--begin::Notifications (Communication Hub)-->
 							@await Html.PartialAsync("_NotificationBell")
 							<!--end::Notifications-->
-							<!--begin::Quick links-->
-							<div class="app-navbar-item ms-2 ms-lg-6">
-								<!--begin::Menu- wrapper-->
-								<div class="btn btn-icon btn-custom btn-color-gray-600 btn-active-color-primary w-35px h-35px w-md-40px h-md-40px" data-kt-menu-trigger="{default: 'click', lg: 'hover'}" data-kt-menu-attach="parent" data-kt-menu-placement="bottom-end">
-									<i class="ki-outline ki-abstract-26 fs-1"></i>
-								</div>
-								<!--begin::Menu-->
-								<div class="menu menu-sub menu-sub-dropdown menu-column w-250px w-lg-325px" data-kt-menu="true">
-									<!--begin::Heading-->
-									<div class="d-flex flex-column flex-center bgi-no-repeat rounded-top px-9 py-10" style="background-image:url('~/Backend-assets/media/misc/menu-header-bg.jpg')">
-										<!--begin::Title-->
-										<h3 class="text-white fw-semibold mb-3">@Localizer["Quick Links"]</h3>
-										<!--end::Title-->
-										<!--begin::Status-->
-										<span class="badge bg-primary text-inverse-primary py-2 px-3">25 pending tasks</span>
-										<!--end::Status-->
-									</div>
-									<!--end::Heading-->
-									<!--begin:Nav-->
-									<div class="row g-0">
-										<!--begin:Item-->
-										<div class="col-6">
-											<a href="apps/projects/budget.html" class="d-flex flex-column flex-center h-100 p-6 bg-hover-light border-end border-bottom">
-												<i class="ki-outline ki-dollar fs-3x text-primary mb-2"></i>
-												<span class="fs-5 fw-semibold text-gray-800 mb-0">@SR["Accounting"]</span>
-												<span class="fs-7 text-gray-500">eCommerce</span>
-											</a>
-										</div>
-										<!--end:Item-->
-										<!--begin:Item-->
-										<div class="col-6">
-											<a href="apps/projects/settings.html" class="d-flex flex-column flex-center h-100 p-6 bg-hover-light border-bottom">
-												<i class="ki-outline ki-sms fs-3x text-primary mb-2"></i>
-												<span class="fs-5 fw-semibold text-gray-800 mb-0">@Localizer["Administration"]</span>
-												<span class="fs-7 text-gray-500">Console</span>
-											</a>
-										</div>
-										<!--end:Item-->
-										<!--begin:Item-->
-										<div class="col-6">
-											<a href="apps/projects/list.html" class="d-flex flex-column flex-center h-100 p-6 bg-hover-light border-end">
-												<i class="ki-outline ki-abstract-41 fs-3x text-primary mb-2"></i>
-												<span class="fs-5 fw-semibold text-gray-800 mb-0">@Localizer["Projects"]</span>
-												<span class="fs-7 text-gray-500">Pending Tasks</span>
-											</a>
-										</div>
-										<!--end:Item-->
-										<!--begin:Item-->
-										<div class="col-6">
-											<a href="apps/projects/users.html" class="d-flex flex-column flex-center h-100 p-6 bg-hover-light">
-												<i class="ki-outline ki-briefcase fs-3x text-primary mb-2"></i>
-												<span class="fs-5 fw-semibold text-gray-800 mb-0">@SR["Customers"]</span>
-												<span class="fs-7 text-gray-500">Latest cases</span>
-											</a>
-										</div>
-										<!--end:Item-->
-									</div>
-									<!--end:Nav-->
-									<!--begin::View more-->
-									<div class="py-2 text-center border-top">
-										<a href="pages/user-profile/activity.html" class="btn btn-color-gray-600 btn-active-color-primary">@Localizer["View All"]
-										<i class="ki-outline ki-arrow-right fs-5"></i></a>
-									</div>
-									<!--end::View more-->
-								</div>
-								<!--end::Menu-->
-								<!--end::Menu wrapper-->
-							</div>
-							<!--end::Quick links-->
 							<!--begin::Chat-->
 							<div class="app-navbar-item ms-2 ms-lg-6">
 								<!--begin::Menu wrapper-->
@@ -260,9 +191,6 @@ License: For each use you must have a valid license purchased only from above li
 									<div class="menu-item px-5">
 										<a href="@Url.Action("Projects","Project")" class="menu-link px-5">
 											<span class="menu-text">@Localizer["My Projects"]</span>
-											<span class="menu-badge">
-												<span class="badge badge-light-danger badge-circle fw-bold fs-7">3</span>
-											</span>
 										</a>
 									</div>
 									<!--end::Menu item-->
@@ -271,46 +199,6 @@ License: For each use you must have a valid license purchased only from above li
 										<a href="@Url.Action("Subscription","Account")" class="menu-link px-5">
 											<span class="menu-title">@Localizer["My Subscription"]</span>
 										</a>
-										<!--begin::Menu sub-->
-										<div class="menu-sub menu-sub-dropdown w-175px py-4">
-											<!--begin::Menu item-->
-											<div class="menu-item px-3">
-												<a href="account/referrals.html" class="menu-link px-5">@Localizer["Referrals"]</a>
-											</div>
-											<!--end::Menu item-->
-											<!--begin::Menu item-->
-											<div class="menu-item px-3">
-												<a href="account/billing.html" class="menu-link px-5">@Localizer["Billing"]</a>
-											</div>
-											<!--end::Menu item-->
-											<!--begin::Menu item-->
-											<div class="menu-item px-3">
-												<a href="account/statements.html" class="menu-link px-5">@Localizer["Payments"]</a>
-											</div>
-											<!--end::Menu item-->
-											<!--begin::Menu item-->
-											<div class="menu-item px-3">
-												<a href="account/statements.html" class="menu-link d-flex flex-stack px-5">@Localizer["Statements"]
-												<span class="ms-2 lh-0" data-bs-toggle="tooltip" title="@Localizer["View your statements"]">
-													<i class="ki-outline ki-information-5 fs-5"></i>
-												</span></a>
-											</div>
-											<!--end::Menu item-->
-											<!--begin::Menu separator-->
-											<div class="separator my-2"></div>
-											<!--end::Menu separator-->
-											<!--begin::Menu item-->
-											<div class="menu-item px-3">
-												<div class="menu-content px-3">
-													<label class="form-check form-switch form-check-custom form-check-solid">
-														<input class="form-check-input w-30px h-20px" type="checkbox" value="1" checked="checked" name="notifications" />
-														<span class="form-check-label text-muted fs-7">@SR["Notifications"]</span>
-													</label>
-												</div>
-											</div>
-											<!--end::Menu item-->
-										</div>
-										<!--end::Menu sub-->
 									</div>
 									<!--end::Menu item-->
 									<!--begin::Menu item-->
@@ -512,14 +400,8 @@ License: For each use you must have a valid license purchased only from above li
 							<a href="@Url.Action("Index","Calendar")" class="btn btn-icon btn-color-primary bg-hover-body h-45px w-45px flex-shrink-0" data-bs-toggle="tooltip" title="@Localizer["Calendar"]" data-bs-custom-class="tooltip-inverse">
 								<i class="ki-outline ki-calendar fs-2x"></i>
 							</a>
-							<a href="account/overview.html" class="btn btn-icon btn-color-warning bg-hover-body h-45px w-45px flex-shrink-0" data-bs-toggle="tooltip" title="@SR["Profile"]" data-bs-custom-class="tooltip-inverse">
+							<a href="@Url.Action("Profile", "Account")" class="btn btn-icon btn-color-warning bg-hover-body h-45px w-45px flex-shrink-0" data-bs-toggle="tooltip" title="@SR["Profile"]" data-bs-custom-class="tooltip-inverse">
 								<i class="ki-outline ki-address-book fs-2x"></i>
-							</a>
-							<a href="apps/ecommerce/catalog/products.html" class="btn btn-icon btn-color-primary bg-hover-body h-45px w-45px flex-shrink-0" data-bs-toggle="tooltip" title="@Localizer["Messages"]" data-bs-custom-class="tooltip-inverse">
-								<i class="ki-outline ki-tablet-ok fs-2x"></i>
-							</a>
-							<a href="apps/inbox/listing.html" class="btn btn-icon btn-color-dark bg-hover-body h-45px w-45px flex-shrink-0" data-bs-toggle="tooltip" title="@Localizer["Products"]" data-bs-custom-class="tooltip-inverse">
-								<i class="ki-outline ki-calendar-add fs-2x"></i>
 							</a>
 						</div>
 						<!--end::Wrapper-->
