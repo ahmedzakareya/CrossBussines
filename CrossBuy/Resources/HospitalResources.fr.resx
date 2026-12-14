@@ -11075,4 +11075,19 @@
   <data name="Each visit counts in the branch its chair stood in when it was booked." xml:space="preserve"><value>Chaque visite compte dans la succursale où se trouvait son fauteuil lors de la réservation.</value></data>
   <data name="No branch" xml:space="preserve"><value>Sans succursale</value></data>
   <data name="Choose a branch of this company" xml:space="preserve"><value>Choisissez une succursale de cette société</value></data>
+  <data name="Your treatment plans" xml:space="preserve"><value>Vos plans de traitement</value></data>
+  <data name="My treatment plans" xml:space="preserve"><value>Mes plans de traitement</value></data>
+  <data name="You have no treatment plan." xml:space="preserve"><value>Vous n'avez aucun plan de traitement.</value></data>
+  <data name="{0} — plan {1}: your share {2}, paid {3}, left {4}" xml:space="preserve"><value>{0} — plan {1} : votre part {2}, payé {3}, reste {4}</value></data>
+  <data name="{0} — plan {1}" xml:space="preserve"><value>{0} — plan {1}</value></data>
+  <data name="{0} phase(s) wait for your decision: you accept them yourself on the plans page." xml:space="preserve"><value>{0} phase(s) attendent votre décision : vous les acceptez vous-même sur la page des plans.</value></data>
+  <data name="Next instalment: {0} on {1}" xml:space="preserve"><value>Prochaine échéance : {0} le {1}</value></data>
+  <data name="The deposit to pay now: {0}" xml:space="preserve"><value>L'acompte à payer maintenant : {0}</value></data>
+  <data name="Behind on instalments: {0}" xml:space="preserve"><value>Échéances en retard : {0}</value></data>
+  <data name="Your care instructions" xml:space="preserve"><value>Vos consignes après le soin</value></data>
+  <data name="No care instructions from a recent treatment." xml:space="preserve"><value>Aucune consigne d'un soin récent.</value></data>
+  <data name="{0} — {1} with {2}: {3}" xml:space="preserve"><value>{0} — {1} avec {2} : {3}</value></data>
+  <data name="{0} — {1}: {2}" xml:space="preserve"><value>{0} — {1} : {2}</value></data>
+  <data name="You can rate this visit on the plans page." xml:space="preserve"><value>Vous pouvez évaluer cette visite sur la page des plans.</value></data>
+  <data name="I can tell you your next appointment, your released results, what you owe, your medicines, your treatment plan and your care instructions. For anything else, message the clinic." xml:space="preserve"><value>Je peux vous indiquer votre prochain rendez-vous, vos résultats publiés, ce que vous devez, vos médicaments, votre plan de traitement et vos consignes après le soin. Pour toute autre question, écrivez à la clinique.</value></data>
 </root>

@@ -21,8 +21,17 @@ namespace CrossBuy.Controllers
 			IReadOnlyList<HospitalPortalResult> results = intent == HospitalPortalAssistantIntent.Results ? await Records.ResultsAsync(me.Ctx, me.Account.ID, ct) : Array.Empty<HospitalPortalResult>();
 			IReadOnlyList<HospitalPortalBill> bills = intent == HospitalPortalAssistantIntent.Bills ? await Records.BillsAsync(me.Ctx, me.Account.ID, DateTime.UtcNow, ct) : Array.Empty<HospitalPortalBill>();
 			IReadOnlyList<HospitalPortalMedicine> meds = intent == HospitalPortalAssistantIntent.Medicines ? await Records.MedicinesAsync(me.Ctx, me.Account.ID, NowLocal, ct) : Array.Empty<HospitalPortalMedicine>();
+			// dental phase 3: the plans and the after-care, through the same services (and the same people) as the plans page
+			IReadOnlyList<HospitalPortalDentalPlan> plans = intent == HospitalPortalAssistantIntent.TreatmentPlan ? await PortalDental.PlansAsync(me.Ctx, me.Account.ID, DateTime.UtcNow, NowLocal.Date, ct) : Array.Empty<HospitalPortalDentalPlan>();
+			IReadOnlyList<HospitalPortalAfterCare> care = Array.Empty<HospitalPortalAfterCare>();
+			if (intent == HospitalPortalAssistantIntent.AfterCare)
+			{
+				var people = await Booking.ClinicalPeopleAsync(me.Ctx, me.Account.ID, ct);
+				var rateable = await Surveys.DentalRateableAsync(me.Ctx, people.Select(p => p.PatientId).ToHashSet(), DateTime.UtcNow, ct);
+				care = await AfterCare.ForPeopleAsync(me.Ctx, people, rateable, DateTime.UtcNow, ct);
+			}
 			bool ar = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-			var a = HospitalPortalAssistantRules.Answer(intent, visits, results, bills, meds, ar, NowLocal);
+			var a = HospitalPortalAssistantRules.Answer(intent, visits, results, bills, meds, ar, NowLocal, plans, care);
 			return base.Json(new
 			{
 				ok = true, intent = a.Intent, title = _t[a.TitleKey].Value,

@@ -11226,4 +11226,19 @@
   <data name="Each visit counts in the branch its chair stood in when it was booked." xml:space="preserve"><value>تُحتسب كل زيارة في الفرع الذي كان فيه كرسيها عند الحجز.</value></data>
   <data name="No branch" xml:space="preserve"><value>بلا فرع</value></data>
   <data name="Choose a branch of this company" xml:space="preserve"><value>اختر فرعًا تابعًا لهذه الشركة</value></data>
+  <data name="Your treatment plans" xml:space="preserve"><value>خطط علاجك</value></data>
+  <data name="My treatment plans" xml:space="preserve"><value>خطط علاجي</value></data>
+  <data name="You have no treatment plan." xml:space="preserve"><value>لا توجد لديك خطة علاج.</value></data>
+  <data name="{0} — plan {1}: your share {2}, paid {3}, left {4}" xml:space="preserve"><value>{0} — الخطة {1}: نصيبك {2}، المدفوع {3}، المتبقي {4}</value></data>
+  <data name="{0} — plan {1}" xml:space="preserve"><value>{0} — الخطة {1}</value></data>
+  <data name="{0} phase(s) wait for your decision: you accept them yourself on the plans page." xml:space="preserve"><value>{0} مرحلة تنتظر قرارك: توافق عليها بنفسك في صفحة الخطط.</value></data>
+  <data name="Next instalment: {0} on {1}" xml:space="preserve"><value>القسط القادم: {0} في {1}</value></data>
+  <data name="The deposit to pay now: {0}" xml:space="preserve"><value>الدفعة المقدمة المطلوبة الآن: {0}</value></data>
+  <data name="Behind on instalments: {0}" xml:space="preserve"><value>أقساط متأخرة: {0}</value></data>
+  <data name="Your care instructions" xml:space="preserve"><value>تعليمات العناية بعد العلاج</value></data>
+  <data name="No care instructions from a recent treatment." xml:space="preserve"><value>لا توجد تعليمات عناية من علاج حديث.</value></data>
+  <data name="{0} — {1} with {2}: {3}" xml:space="preserve"><value>{0} — {1} مع {2}: {3}</value></data>
+  <data name="{0} — {1}: {2}" xml:space="preserve"><value>{0} — {1}: {2}</value></data>
+  <data name="You can rate this visit on the plans page." xml:space="preserve"><value>يمكنك تقييم هذه الزيارة في صفحة الخطط.</value></data>
+  <data name="I can tell you your next appointment, your released results, what you owe, your medicines, your treatment plan and your care instructions. For anything else, message the clinic." xml:space="preserve"><value>يمكنني إخبارك بموعدك القادم، ونتائجك المنشورة، والمبالغ المستحقة عليك، وأدويتك، وخطة علاجك، وتعليمات العناية بعد العلاج. ولأي أمر آخر راسل العيادة.</value></data>
 </root>

@@ -11073,4 +11073,19 @@
   <data name="Each visit counts in the branch its chair stood in when it was booked." xml:space="preserve"><value>Each visit counts in the branch its chair stood in when it was booked.</value></data>
   <data name="No branch" xml:space="preserve"><value>No branch</value></data>
   <data name="Choose a branch of this company" xml:space="preserve"><value>Choose a branch of this company</value></data>
+  <data name="Your treatment plans" xml:space="preserve"><value>Your treatment plans</value></data>
+  <data name="My treatment plans" xml:space="preserve"><value>My treatment plans</value></data>
+  <data name="You have no treatment plan." xml:space="preserve"><value>You have no treatment plan.</value></data>
+  <data name="{0} — plan {1}: your share {2}, paid {3}, left {4}" xml:space="preserve"><value>{0} — plan {1}: your share {2}, paid {3}, left {4}</value></data>
+  <data name="{0} — plan {1}" xml:space="preserve"><value>{0} — plan {1}</value></data>
+  <data name="{0} phase(s) wait for your decision: you accept them yourself on the plans page." xml:space="preserve"><value>{0} phase(s) wait for your decision: you accept them yourself on the plans page.</value></data>
+  <data name="Next instalment: {0} on {1}" xml:space="preserve"><value>Next instalment: {0} on {1}</value></data>
+  <data name="The deposit to pay now: {0}" xml:space="preserve"><value>The deposit to pay now: {0}</value></data>
+  <data name="Behind on instalments: {0}" xml:space="preserve"><value>Behind on instalments: {0}</value></data>
+  <data name="Your care instructions" xml:space="preserve"><value>Your care instructions</value></data>
+  <data name="No care instructions from a recent treatment." xml:space="preserve"><value>No care instructions from a recent treatment.</value></data>
+  <data name="{0} — {1} with {2}: {3}" xml:space="preserve"><value>{0} — {1} with {2}: {3}</value></data>
+  <data name="{0} — {1}: {2}" xml:space="preserve"><value>{0} — {1}: {2}</value></data>
+  <data name="You can rate this visit on the plans page." xml:space="preserve"><value>You can rate this visit on the plans page.</value></data>
+  <data name="I can tell you your next appointment, your released results, what you owe, your medicines, your treatment plan and your care instructions. For anything else, message the clinic." xml:space="preserve"><value>I can tell you your next appointment, your released results, what you owe, your medicines, your treatment plan and your care instructions. For anything else, message the clinic.</value></data>
 </root>

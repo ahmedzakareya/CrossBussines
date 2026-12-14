@@ -88,6 +88,13 @@ namespace CrossBuy.Tests
 			Assert.StartsWith("https://pay.example/c?r=TP-P-1&a=50", p.PayLink);
 			Assert.Empty(await svc.PlansAsync(Portal("p2"), stranger.ID, Now, Today));   // another patient's plan is not shown
 
+			// the portal assistant answers from the same list: the plan, the phase waiting for her, the deposit; it accepts nothing
+			var said = HospitalPortalAssistantRules.Answer(HospitalPortalAssistantIntent.TreatmentPlan, [], [], [], [], false, Now, list);
+			Assert.Equal(("TreatmentPlans", "Your treatment plans"), (said.Link, said.TitleKey));
+			Assert.Contains(said.Lines, l => l.Key.StartsWith("{0} — plan {1}") && (string)l.Args[1] == "TP-P-1");
+			Assert.Contains(said.Lines, l => l.Key.StartsWith("{0} phase(s) wait for your decision") && (int)l.Args[0] == 1);
+			Assert.Contains(said.Lines, l => l.Key == "The deposit to pay now: {0}" && ((string)l.Args[0]).StartsWith("50"));
+
 			// another account cannot sign it; without a name or the agreement it is not signed
 			Assert.Equal("not_found", (await svc.AcceptAsync(Portal("p2"), stranger.ID, phase.ID, "Sami Ali", true, "10.0.0.2", Now)).Error);
 			Assert.Equal(HospitalPortalDentalRules.SignYourName, (await svc.AcceptAsync(Portal("p1"), me.ID, phase.ID, " ", true, "10.0.0.1", Now)).Error);

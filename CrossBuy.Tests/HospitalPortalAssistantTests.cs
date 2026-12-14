@@ -30,12 +30,33 @@ namespace CrossBuy.Tests
 		[InlineData("أدويتي", HospitalPortalAssistantIntent.Medicines)]
 		[InlineData("I need a refill", HospitalPortalAssistantIntent.Medicines)]
 		[InlineData("أريد أن أحجز موعد جديد", HospitalPortalAssistantIntent.Book)]
+		[InlineData("خطة علاجي", HospitalPortalAssistantIntent.TreatmentPlan)]
+		[InlineData("كم باقي علي؟", HospitalPortalAssistantIntent.TreatmentPlan)]
+		[InlineData("إيه المطلوب أوافق عليه", HospitalPortalAssistantIntent.TreatmentPlan)]
+		[InlineData("my treatment plan", HospitalPortalAssistantIntent.TreatmentPlan)]
+		[InlineData("تعليمات بعد العلاج", HospitalPortalAssistantIntent.AfterCare)]
+		[InlineData("أقيّم الزيارة", HospitalPortalAssistantIntent.AfterCare)]
+		[InlineData("aftercare instructions", HospitalPortalAssistantIntent.AfterCare)]
 		[InlineData("ما هو الطقس اليوم", HospitalPortalAssistantIntent.Unknown)]
 		[InlineData("", HospitalPortalAssistantIntent.Unknown)]
 		public void Each_question_goes_to_one_intent(string q, string intent) => Assert.Equal(intent, I(q));
 
 		private static readonly HospitalPortalPerson Me = new(25, "سامي", "Sami", "MRN-25", null, "Self");
 		private static readonly DateTime Now = new(2026, 11, 23, 9, 0, 0);
+
+		[Fact]
+		public void After_care_gives_the_latest_instructions_and_says_when_a_visit_can_be_rated()
+		{
+			var older = new HospitalPortalAfterCare(1, "DS-1", Me, Now.AddDays(-9), "د. هدى", "Dr Huda", [], [], "Old advice", false);
+			var newer = new HospitalPortalAfterCare(2, "DS-2", Me, Now.AddDays(-1), null, null, [], [], "Avoid hot drinks today.", true);
+			var a = HospitalPortalAssistantRules.Answer(HospitalPortalAssistantIntent.AfterCare, [], [], [], [], false, Now, null, [older, newer]);
+			Assert.Equal(("{0} — {1}: {2}", "Avoid hot drinks today."), (a.Lines[0].Key, (string)a.Lines[0].Args[2]));   // the newest first; no dentist named
+			Assert.Equal("You can rate this visit on the plans page.", a.Lines[1].Key);
+			Assert.Equal(("{0} — {1} with {2}: {3}", "Dr Huda"), (a.Lines[2].Key, (string)a.Lines[2].Args[2]));
+			Assert.Equal("TreatmentPlans", a.Link);
+			Assert.Equal("No care instructions from a recent treatment.", HospitalPortalAssistantRules.Answer(HospitalPortalAssistantIntent.AfterCare, [], [], [], [], false, Now).Lines.Single().Key);
+			Assert.Equal("You have no treatment plan.", HospitalPortalAssistantRules.Answer(HospitalPortalAssistantIntent.TreatmentPlan, [], [], [], [], false, Now).Lines.Single().Key);
+		}
 
 		[Fact]
 		public void An_emergency_gives_the_number_and_nothing_else()
