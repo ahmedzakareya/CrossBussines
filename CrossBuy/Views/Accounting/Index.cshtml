@@ -8,7 +8,7 @@
     var monthsAr = new[] { "", "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر" };
     var monthsEn = new[] { "", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
     string Money(decimal v) => v.ToString(Fmt.N);
-    string StatusBadge(string s) => s switch { "Posted" => "success", "Reversed" => "dark", _ => "secondary" };
+    string StatusBadge(string s) => s switch { "Posted" => "primary", "Reversed" => "dark", _ => "secondary" };
     var vatPayable = Model.VatNetDue >= 0;
     var depPct = Model.AssetCost > 0 ? (int)Math.Min(100, Math.Round(Model.AssetAccumDep / Model.AssetCost * 100)) : 0;
 }
@@ -26,7 +26,7 @@
                 </ul>
             </div>
             <div class="d-flex align-items-center gap-2 gap-lg-3">
-                <span class="badge badge-light-@(Model.FiscalYearStatus == "Closed" ? "danger" : "success") fs-7 py-2 px-3">
+                <span class="badge badge-light-@(Model.FiscalYearStatus == "Closed" ? "danger" : "primary") fs-7 py-2 px-3">
                     <i class="ki-outline ki-calendar fs-6 me-1"></i>@Localizer["FY"] @Model.FiscalYearName · @(Model.FiscalYearStatus == "Closed" ? Localizer["Closed"] : Localizer["Open"])
                 </span>
                 <a href="@Url.Action("BalanceSheet","Accounting")" class="btn btn-sm btn-flex btn-light fw-bold">@Localizer["Balance Sheet"]</a>
@@ -56,7 +56,7 @@
                         <div class="card-body pt-0 px-3 pb-3">
                             <div id="acc_trend_chart" class="min-h-auto" style="height:330px"></div>
                             <div class="d-flex align-items-center justify-content-center gap-8 pb-2">
-                                <div class="d-flex align-items-center"><span class="rounded-1 bg-success me-2 h-10px w-10px"></span><span class="fw-semibold fs-7 text-gray-600">@Localizer["Revenue"]</span></div>
+                                <div class="d-flex align-items-center"><span class="rounded-1 bg-primary me-2 h-10px w-10px"></span><span class="fw-semibold fs-7 text-gray-600">@Localizer["Revenue"]</span></div>
                                 <div class="d-flex align-items-center"><span class="rounded-1 bg-danger me-2 h-10px w-10px"></span><span class="fw-semibold fs-7 text-gray-600">@Localizer["Expense"]</span></div>
                             </div>
                         </div>
@@ -69,7 +69,7 @@
                         <div class="card-header pt-5">
                             <h3 class="card-title">
                                 <span class="text-white fs-3 fw-bold me-2">@Localizer["Financial Position"]</span>
-                                <span class="badge badge-@(Model.IsBalanced ? "success" : "light-danger")">@(Model.IsBalanced ? Localizer["Balanced"] : Localizer["Unbalanced"])</span>
+                                <span class="badge badge-@(Model.IsBalanced ? "light" : "light-danger")">@(Model.IsBalanced ? Localizer["Balanced"] : Localizer["Unbalanced"])</span>
                             </h3>
                             <div class="card-toolbar">
                                 <a href="@Url.Action("BalanceSheet","Accounting")" class="btn btn-icon bg-white bg-opacity-10 btn-color-white w-25px h-25px"><i class="ki-outline ki-black-right fs-5"></i></a>
@@ -110,11 +110,11 @@
                 @{
                     var stats = new (string label, string value, string icon, string color, string href, string badge, string badgeColor)[] {
                         (Localizer["Cash & Banks"].Value, Money(Model.Cash), "ki-wallet", "primary", Url.Action("BankAccounts","Accounting"), Localizer["Liquid"].Value, "primary"),
-                        (Localizer["Receivables"].Value, Money(Model.Receivables), "ki-people", "success", Url.Action("ArAging","Accounting"), Localizer["AR"].Value, "success"),
+                        (Localizer["Receivables"].Value, Money(Model.Receivables), "ki-people", "primary", Url.Action("ArAging","Accounting"), Localizer["AR"].Value, "primary"),
                         (Localizer["Payables"].Value, Money(Model.Payables), "ki-handcart", "danger", Url.Action("ApAging","Accounting"), Localizer["AP"].Value, "danger"),
-                        (Localizer["Net Income {0}", Model.Year].Value, Money(Model.NetIncome), "ki-chart-line-up", Model.NetIncome >= 0 ? "info" : "warning", Url.Action("IncomeStatement","Accounting"), Model.NetIncome >= 0 ? Localizer["Profit"].Value : Localizer["Loss"].Value, Model.NetIncome >= 0 ? "success" : "danger"),
+                        (Localizer.GetString("Net Income {0}", Model.Year).Value, Money(Model.NetIncome), "ki-chart-line-up", Model.NetIncome >= 0 ? "primary" : "danger", Url.Action("IncomeStatement","Accounting"), Model.NetIncome >= 0 ? Localizer["Profit"].Value : Localizer["Loss"].Value, Model.NetIncome >= 0 ? "primary" : "danger"),
                         (Localizer["Fixed Assets NBV"].Value, Money(Model.AssetNbv), "ki-delivery-3", "dark", Url.Action("FixedAssets","Accounting"), $"{Model.AssetCount}", "dark"),
-                        (vatPayable ? Localizer["VAT Payable"].Value : Localizer["VAT Credit"].Value, Money(Math.Abs(Model.VatNetDue)), "ki-percentage", vatPayable ? "warning" : "success", Url.Action("VatReturns","Accounting"), vatPayable ? Localizer["Due"].Value : SR["Credit"].Value, vatPayable ? "warning" : "success"),
+                        (vatPayable ? Localizer["VAT Payable"].Value : Localizer["VAT Credit"].Value, Money(Math.Abs(Model.VatNetDue)), "ki-percentage", vatPayable ? "danger" : "primary", Url.Action("VatReturns","Accounting"), vatPayable ? Localizer["Due"].Value : SR["Credit"].Value, vatPayable ? "danger" : "primary"),
                     };
                 }
                 @foreach (var s in stats)
@@ -201,7 +201,7 @@
                                 }
                                 else
                                 {
-                                    var barColors = new[] { "success", "primary", "warning", "danger", "info" };
+                                    var barColors = new[] { "primary" };
                                     var idx = 0;
                                     foreach (var e in Model.TopExpenses)
                                     {
@@ -240,10 +240,10 @@
                         <div class="card-body pt-2">
                             <div class="d-flex flex-stack py-2"><span class="text-gray-600 fw-semibold">@Localizer["Cost"]</span><span class="fw-bold text-gray-900">@Money(Model.AssetCost)</span></div>
                             <div class="separator separator-dashed my-1"></div>
-                            <div class="d-flex flex-stack py-2"><span class="text-gray-600 fw-semibold">@Localizer["Accum. dep."]</span><span class="fw-bold text-warning">(@Money(Model.AssetAccumDep))</span></div>
+                            <div class="d-flex flex-stack py-2"><span class="text-gray-600 fw-semibold">@Localizer["Accum. dep."]</span><span class="fw-bold text-gray-700">(@Money(Model.AssetAccumDep))</span></div>
                             <div class="separator separator-dashed my-1"></div>
                             <div class="d-flex flex-stack py-2"><span class="text-gray-800 fw-bold">@Localizer["Net book value"]</span><span class="fw-bold fs-4 text-primary">@Money(Model.AssetNbv)</span></div>
-                            <div class="progress h-6px mt-3"><div class="progress-bar bg-warning" style="width:@depPct%"></div></div>
+                            <div class="progress h-6px mt-3"><div class="progress-bar bg-primary" style="width:@depPct%"></div></div>
                             <div class="text-muted fs-8 mt-1">@Localizer["Depreciated"] @depPct%</div>
                         </div>
                     </div>
@@ -264,7 +264,7 @@
                             <div class="separator separator-dashed my-1"></div>
                             <div class="d-flex flex-stack py-2"><span class="text-gray-600 fw-semibold">@Localizer["Input VAT"]</span><span class="fw-bold text-gray-900">(@Money(Model.VatInput))</span></div>
                             <div class="separator separator-dashed my-1"></div>
-                            <div class="d-flex flex-stack py-2"><span class="text-gray-800 fw-bold">@(vatPayable ? Localizer["Net payable"] : Localizer["Credit balance"])</span><span class="fw-bold fs-4 text-@(vatPayable ? "danger" : "success")">@Money(Math.Abs(Model.VatNetDue))</span></div>
+                            <div class="d-flex flex-stack py-2"><span class="text-gray-800 fw-bold">@(vatPayable ? Localizer["Net payable"] : Localizer["Credit balance"])</span><span class="fw-bold fs-4 text-@(vatPayable ? "danger" : "primary")">@Money(Math.Abs(Model.VatNetDue))</span></div>
                         </div>
                     </div>
                 </div>
@@ -278,13 +278,13 @@
                                 @{
                                     var links = new (string action, string label, string icon, string color)[] {
                                         ("ChartOfAccounts", Localizer["Accounts"].Value, "ki-chart-pie-simple", "primary"),
-                                        ("Journals", Localizer["Journals"].Value, "ki-book", "info"),
+                                        ("Journals", Localizer["Journals"].Value, "ki-book", "primary"),
                                         ("FixedAssets", Localizer["Fixed Assets"].Value, "ki-delivery-3", "dark"),
-                                        ("TaxCodes", Localizer["Taxes"].Value, "ki-percentage", "danger"),
+                                        ("TaxCodes", Localizer["Taxes"].Value, "ki-percentage", "primary"),
                                         ("BalanceSheet", Localizer["Balance Sheet"].Value, "ki-chart-pie-3", "primary"),
-                                        ("CashFlow", Localizer["Cash Flow"].Value, "ki-dollar", "success"),
-                                        ("CostCenters", Localizer["Cost Centers"].Value, "ki-abstract-26", "warning"),
-                                        ("Payroll", Localizer["Payroll"].Value, "ki-wallet", "info"),
+                                        ("CashFlow", Localizer["Cash Flow"].Value, "ki-dollar", "primary"),
+                                        ("CostCenters", Localizer["Cost Centers"].Value, "ki-abstract-26", "primary"),
+                                        ("Payroll", Localizer["Payroll"].Value, "ki-wallet", "primary"),
                                         ("YearEndClose", Localizer["Year-end Close"].Value, "ki-lock-2", "dark"),
                                     };
                                 }
@@ -324,7 +324,7 @@
                     { name: '@Localizer["Revenue"]', data: revenue },
                     { name: '@Localizer["Expense"]', data: expense }
                 ],
-                colors: ['#2f9e6e', '#F8285A'],
+                colors: ['#0E4A9E', '#F8285A'],
                 xaxis: { categories: months, labels: { style: { colors: '#99A1B7' } } },
                 yaxis: { labels: { style: { colors: '#99A1B7' }, formatter: function (v) { return v.toLocaleString(); } } },
                 stroke: { curve: 'smooth', width: 3 },

@@ -51,8 +51,8 @@
                                 <span class="text-gray-500 pt-2 fw-semibold fs-6">@Localizer["Last 6 months"]</span>
                             </h3>
                             <div class="card-toolbar">
-                                <span class="badge badge-light-@(momUp ? "success" : "danger") fs-7 fw-bold">
-                                    <i class="ki-outline ki-arrow-@(momUp ? "up" : "down") fs-7 me-1 text-@(momUp ? "success" : "danger")"></i>@Pct(Model.RevenueMoMPct) @Localizer["MoM"]
+                                <span class="badge badge-light-@(momUp ? "primary" : "danger") fs-7 fw-bold">
+                                    <i class="ki-outline ki-arrow-@(momUp ? "up" : "down") fs-7 me-1 text-@(momUp ? "primary" : "danger")"></i>@Pct(Model.RevenueMoMPct) @Localizer["MoM"]
                                 </span>
                             </div>
                         </div>
@@ -130,12 +130,12 @@
             <div class="row g-5 g-xl-10 mb-5 mb-xl-10">
                 @{
                     var stats = new (string label, string value, string icon, string color, string href, string badge)[] {
-                        (Localizer["Revenue {0}", Model.Year].Value, Money(Model.Revenue), "ki-chart-line-up", "success", Url.Action("IncomeStatement","Accounting"), Localizer["Rev"].Value),
-                        (Localizer["Net Income {0}", Model.Year].Value, Money(Model.NetIncome), "ki-dollar", Model.NetIncome >= 0 ? "primary" : "warning", Url.Action("IncomeStatement","Accounting"), Model.NetIncome >= 0 ? Localizer["Profit"].Value : Localizer["Loss"].Value),
-                        (Localizer["Cash & Banks"].Value, Money(Model.Cash), "ki-wallet", "info", Url.Action("BankAccounts","Accounting"), Localizer["Liquid"].Value),
-                        (Localizer["Receivables"].Value, Money(Model.Receivables), "ki-people", "success", Url.Action("ArAging","Accounting"), Localizer["AR"].Value),
+                        (Localizer.GetString("Revenue {0}", Model.Year).Value, Money(Model.Revenue), "ki-chart-line-up", "primary", Url.Action("IncomeStatement","Accounting"), Localizer["Rev"].Value),
+                        (Localizer.GetString("Net Income {0}", Model.Year).Value, Money(Model.NetIncome), "ki-dollar", Model.NetIncome >= 0 ? "primary" : "danger", Url.Action("IncomeStatement","Accounting"), Model.NetIncome >= 0 ? Localizer["Profit"].Value : Localizer["Loss"].Value),
+                        (Localizer["Cash & Banks"].Value, Money(Model.Cash), "ki-wallet", "primary", Url.Action("BankAccounts","Accounting"), Localizer["Liquid"].Value),
+                        (Localizer["Receivables"].Value, Money(Model.Receivables), "ki-people", "primary", Url.Action("ArAging","Accounting"), Localizer["AR"].Value),
                         (Localizer["Payables"].Value, Money(Model.Payables), "ki-handcart", "danger", Url.Action("ApAging","Accounting"), Localizer["AP"].Value),
-                        (Localizer["Inventory Value"].Value, Money(Model.InventoryValue), "ki-handcart", "warning", Url.Action("ValuationReport","Inventory"), Localizer["Stock"].Value),
+                        (Localizer["Inventory Value"].Value, Money(Model.InventoryValue), "ki-handcart", "primary", Url.Action("ValuationReport","Inventory"), Localizer["Stock"].Value),
                     };
                 }
                 @foreach (var s in stats)
@@ -213,7 +213,7 @@
                                             <td class="fw-bold text-gray-900">@c.Name</td>
                                             <td class="text-end fw-bold text-gray-800">@Money(c.Revenue)</td>
                                             <td class="text-end fw-semibold text-primary">@Money(c.Margin)</td>
-                                            <td class="text-center"><span class="badge badge-light-@(c.MarginPct >= 0 ? "success" : "danger")">@Pct(c.MarginPct)</span></td>
+                                            <td class="text-center"><span class="badge badge-light-@(c.MarginPct >= 0 ? "primary" : "danger")">@Pct(c.MarginPct)</span></td>
                                             <td class="text-end fw-semibold @(c.Outstanding > 0 ? "text-danger" : "text-muted")">@Money(c.Outstanding)</td>
                                         </tr>
                                     }
@@ -228,8 +228,8 @@
                         @{
                             var ops = new (string label, string value, string icon, string color, string href)[] {
                                 (Localizer["Headcount"].Value, Model.Headcount.ToString("N0"), "ki-people", "primary", Url.Action("EmployeesList","Admin")),
-                                (Localizer["Open Leads"].Value, Model.OpenLeads.ToString("N0"), "ki-abstract-26", "info", Url.Action("Leads","Crm")),
-                                (Localizer["Won Value"].Value, Money(Model.WonValue), "ki-medal-star", "success", Url.Action("Opportunities","Crm")),
+                                (Localizer["Open Leads"].Value, Model.OpenLeads.ToString("N0"), "ki-abstract-26", "primary", Url.Action("Leads","Crm")),
+                                (Localizer["Won Value"].Value, Money(Model.WonValue), "ki-medal-star", "primary", Url.Action("Opportunities","Crm")),
                                 (Localizer["Fixed Assets NBV"].Value, Money(Model.AssetNbv), "ki-delivery-3", "dark", Url.Action("FixedAssets","Accounting")),
                             };
                         }
@@ -239,7 +239,7 @@
                                 <a href="@o.href" class="card h-100 text-decoration-none">
                                     <div class="card-body d-flex flex-column p-5">
                                         <div class="symbol symbol-40px mb-3"><span class="symbol-label bg-light-@o.color"><i class="ki-outline @o.icon fs-2x text-@o.color"></i></span></div>
-                                        <span class="fw-bold fs-2 text-gray-900 lh-1">@o.value</span>
+                                        <span class="fw-bold fs-3 text-gray-900 lh-1 text-nowrap">@o.value</span>
                                         <span class="fw-semibold fs-8 text-gray-500 mt-2">@o.label</span>
                                     </div>
                                 </a>
