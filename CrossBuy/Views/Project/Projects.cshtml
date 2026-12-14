@@ -2,9 +2,11 @@
 @using CrossBuy.BL
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@inject CrossBuy.BL.MoneyFormat Money
 @model List<Project>
 @{
     Layout = "~/Views/Shared/_LayoutBackend.cshtml";
+    await Money.LoadAsync(); // amounts in the company currency's own decimals (KWD 3), never a fixed N2
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     string d(DateTime? x) => x?.ToString("yyyy-MM-dd") ?? "";
     string inv2(decimal? v) => v?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
@@ -15,7 +17,7 @@
     var custName = customers.ToDictionary(c => c.ID, c => nm(c.Name, c.NameEn));
     var actName = activityTypes.ToDictionary(a => a.ID, a => nm(a.Name, a.NameEn));
     var statuses = new[] { "Draft", "Active", "OnHold", "Completed", "Cancelled" };
-    string statusBadge(string? s) => s switch { "Active" => "success", "Completed" => "primary", "OnHold" => "warning", "Cancelled" => "danger", _ => "secondary" };
+    string statusBadge(string? s) => s switch { "Active" => "primary", "Completed" => "info", "OnHold" => "dark", "Cancelled" => "danger", _ => "secondary" }; // brand palette: no green, no amber
     var constructionDestination = ViewBag.ConstructionDestination as string;
     var constructionTitleKey = constructionDestination switch { "structure" => "Construction.Structure.Title", "budget" => "Construction.Budget.Title", "exceptions" => "Construction.Exception.Title", "purchase" => "Construction.Editor.DraftTitle", "actual-cost" => "Construction.ActualUi.Title", "rebase" => "Construction.Rebase.Title", "consumption" => "Construction.ConsumptionUi.Title", "transfer-preview" => "Construction.TransferUi.Title", "cost-forecast" => "Construction.ForecastUi.Title", "daily-report" => "Construction.Dsr.Title", _ => "" };
 }
@@ -53,8 +55,8 @@
                     <td>@nm(p.Name, p.NameEn)</td>
                     <td class="text-muted fs-7">@(p.CustomerId.HasValue && custName.ContainsKey(p.CustomerId.Value) ? custName[p.CustomerId.Value] : "—")</td>
                     <td class="text-muted fs-7">@(p.ActivityTypeId.HasValue && actName.ContainsKey(p.ActivityTypeId.Value) ? actName[p.ActivityTypeId.Value] : "—")</td>
-                    <td class="text-muted fs-7">@(d(p.StartDate) == "" ? "—" : d(p.StartDate)) → @(d(p.EndDate) == "" ? "∞" : d(p.EndDate))</td>
-                    <td class="text-end">@(p.ContractValue.HasValue ? p.ContractValue.Value.ToString("N2") : "—")</td>
+                    <td class="text-muted fs-7">@if (d(p.StartDate) == "" && d(p.EndDate) == "") { <span>—</span> } else { <bdi dir="ltr" class="text-nowrap">@(d(p.StartDate) == "" ? "—" : d(p.StartDate)) → @(d(p.EndDate) == "" ? "∞" : d(p.EndDate))</bdi> }</td>
+                    <td class="text-end">@if (p.ContractValue.HasValue) { <bdi dir="ltr">@p.ContractValue.Value.ToString(Money.N)</bdi> } else { <span>—</span> }</td>
                     <td class="text-center"><span class="badge badge-light-@statusBadge(p.Status)">@(string.IsNullOrEmpty(p.Status) ? "—" : Localizer[p.Status].Value)</span></td>
                     <td class="text-center text-nowrap">
                         @if (constructionDestination == "purchase")

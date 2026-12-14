@@ -159,7 +159,7 @@ namespace CrossBuy.BL.Workspace
                 actions.Add(new WorkspaceQuickAction
                 {
                     LabelAr = "مهمة جديدة", LabelEn = "New task",
-                    Icon = "ki-outline ki-plus-square", Url = "/Tasks/Index",
+                    Icon = "ki-outline ki-notepad-edit", Url = "/Tasks/Index",
                 });
 
             actions.Add(new WorkspaceQuickAction
