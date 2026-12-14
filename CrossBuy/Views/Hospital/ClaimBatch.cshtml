@@ -272,6 +272,7 @@
                                         <div class="d-flex flex-column">
                                             <span class="text-gray-900 fw-bold fs-6">@what</span>
                                             <span class="text-muted fw-semibold d-block fs-7"><bdi class="hp-num" dir="ltr">@l.Code</bdi>
+                                                @if (l.Tooth is int lt) {<span class="badge badge-light-primary fs-8 fw-bold ms-1">@T["Tooth"] <bdi class="hp-num ms-1" dir="ltr">@lt@(l.Surfaces != null ? " " + l.Surfaces : "")</bdi></span>}
                                                 @if (l.MissingPreauth) {<span class="badge badge-light-danger fs-8 fw-bold ms-1">@T["No approval"]</span>}
                                                 @if (l.ResubmitsLineId != null) {<span class="badge badge-light-info fs-8 fw-bold ms-1">@T["Resubmitted"]</span>}</span>
                                             @if (l.Justification != null) {<span class="text-gray-600 fw-semibold d-block fs-7"><bdi>@l.Justification</bdi></span>}

@@ -147,6 +147,10 @@ namespace CrossBuy.Models.Context.Hospital
 		public int CompanyId { get; set; }
 		public int ClaimId { get; set; }
 		public int? BillLineId { get; set; }
+		/// Dental phase 3h: the tooth (FDI) and surfaces of a dental line, frozen from its treatment-plan line when the
+		/// claim is built (null on any other line) — payers ask them to judge dental work.
+		public int? Tooth { get; set; }
+		public string? Surfaces { get; set; }
 		public string Code { get; set; } = "";
 		public string Description { get; set; } = "";
 		public string DescriptionEn { get; set; } = "";
@@ -227,6 +231,8 @@ namespace CrossBuy.Models.Context.Hospital
 				foreach (var p in new[] { nameof(HospitalClaimLine.Amount), nameof(HospitalClaimLine.InsurerAmount), nameof(HospitalClaimLine.AcceptedAmount) }) e.Property(p).HasPrecision(18, 4);
 				e.Property(x => x.RecoupedAmount).HasPrecision(18, 4);   // H82
 				e.Property(x => x.RecoupReason).HasMaxLength(300);
+				e.Property(x => x.Tooth).HasColumnType("tinyint").HasConversion<byte?>();   // dental phase 3h
+				e.Property(x => x.Surfaces).HasMaxLength(5).IsUnicode(false);
 				e.HasOne<HospitalClaim>().WithMany().HasForeignKey(x => x.ClaimId).OnDelete(DeleteBehavior.NoAction);
 				e.HasIndex(x => new { x.CompanyId, x.ClaimId });
 				// a rejected line is resubmitted once

@@ -127,6 +127,23 @@ namespace CrossBuy.Tests
 				{ Columns = new() { new("ClaimNo", "A"), new("ClaimNo", "B") }, Delimiter = ",", DateFormat = "yyyy-MM-dd" }));
 		}
 
+		/// Dental phase 3h: the tooth and its surfaces are columns a payer can ask for; a line with no tooth leaves both
+		/// empty, and surfaces never appear without a tooth.
+		[Fact]
+		public void A_dental_line_fills_the_tooth_and_surfaces_columns()
+		{
+			var claim = Claim("سارة", "Sara", ("D2391", 20m, 16m), ("85025", 12.5m, 10m));
+			claim.Lines[0].Tooth = 36; claim.Lines[0].Surfaces = "MOD";
+			claim.Lines[1].Surfaces = "M";   // no tooth: never shown
+			var setup = new HospitalClaimSheetSetup(new[] { new HospitalClaimSheetColumn("ServiceCode", "CPT"), new HospitalClaimSheetColumn("Tooth", "Tooth No"), new HospitalClaimSheetColumn("Surfaces", "Surface") }, ",", "yyyy-MM-dd", true);
+			var rows = HospitalClaimSheets.Values(setup, "CB-1", new[] { claim }, "KWD").ToList();
+			Assert.Equal(new[] { "D2391", "36", "MOD" }, rows[0]);
+			Assert.Equal(new string?[] { "85025", null, null }, rows[1]);
+			Assert.Equal(("Tooth", "Surfaces", "Tooth"), (HospitalClaimSheets.Guess("Tooth No"), HospitalClaimSheets.Guess("Surface"), HospitalClaimSheets.Guess("رقم السن")));
+			Assert.Equal("Fixed", HospitalClaimSheets.Guess("السن"));   // alone it means the age, not a tooth
+			Assert.Contains(HospitalClaimSheets.Standard().Columns, c => c.Key == "Tooth");
+		}
+
 		[Fact]
 		public void A_payers_headings_are_matched_to_the_fields_they_mean()
 		{

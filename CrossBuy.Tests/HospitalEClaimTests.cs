@@ -54,6 +54,24 @@ namespace CrossBuy.Tests
 			Assert.Equal(("Bundle", "collection", "Claim/claim-41"), (bundle["resourceType"]!.GetValue<string>(), bundle["type"]!.GetValue<string>(), bundle["entry"]![0]!["fullUrl"]!.GetValue<string>()));
 		}
 
+		/// Dental phase 3h: a line done on a tooth names it (FDI, bodySite) and each surface (subSite); a claim with a
+		/// tooth is an oral claim. A line without a tooth carries neither.
+		[Fact]
+		public void A_dental_line_names_its_tooth_and_surfaces_and_the_claim_is_oral()
+		{
+			var d = Data();
+			d.Lines[0].Tooth = 16; d.Lines[0].Surfaces = "MO";
+			var c = HospitalFhirClaims.Claim(d, new HospitalPayer { Code = "MOH", Name = "وزارة", NameEn = "Ministry" }, "KWD", 1);
+			Assert.Equal("oral", c["type"]!["coding"]![0]!["code"]!.GetValue<string>());
+			var item = c["item"]![0]!;
+			Assert.Equal((HospitalFhirClaims.ToothSystem, "16"), (item["bodySite"]!["coding"]![0]!["system"]!.GetValue<string>(), item["bodySite"]!["coding"]![0]!["code"]!.GetValue<string>()));
+			Assert.Equal(new[] { "M", "O" }, item["subSite"]!.AsArray().Select(x => x!["coding"]![0]!["code"]!.GetValue<string>()));
+			Assert.Null(c["item"]![1]!["bodySite"]);
+			Assert.Null(c["item"]![1]!["subSite"]);
+			// a stay stays institutional even with a tooth
+			Assert.Equal("institutional", HospitalFhirClaims.ClaimType(d with { Stay = true }));
+		}
+
 		private const string Answer = """
 		{ "resourceType": "Bundle", "type": "collection", "entry": [ { "resource": {
 		  "resourceType": "ClaimResponse", "outcome": "complete", "request": { "reference": "Claim/claim-41" },

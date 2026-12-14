@@ -13419,6 +13419,36 @@
                         "excludedReason":  null
                     },
                     {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3h_claim_teeth.sql",
+                        "name":  "hospital_dental_p3h_claim_teeth.sql",
+                        "bytes":  2918,
+                        "rawBytes":  2918,
+                        "encoding":  "utf-8",
+                        "sha256":  "ecb70c61e88c848e7aaf84a038c10428b1ec92ab2d968bc0a5b0214bbdc1f84f",
+                        "rawSha256":  "ecb70c61e88c848e7aaf84a038c10428b1ec92ab2d968bc0a5b0214bbdc1f84f",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3h_claim_teeth.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
                         "path":  "CrossBuy/deploy/sql/hospital_gap01_rad_images_dicom.sql",
                         "name":  "hospital_gap01_rad_images_dicom.sql",
                         "bytes":  1445,

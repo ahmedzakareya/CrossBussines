@@ -58,6 +58,13 @@ namespace CrossBuy.BL.Hospital
 		private static string En(string? en, string ar) => string.IsNullOrWhiteSpace(en) ? ar : en;
 
 		/// The claim's id inside the files: "claim-{id}". The payer's answer names it back in ClaimResponse.request.
+		/// Dental phase 3h: FHIR R4's tooth (FDI) and tooth-surface code systems.
+		public const string ToothSystem = "http://terminology.hl7.org/CodeSystem/ex-tooth";
+		public const string SurfaceSystem = "http://terminology.hl7.org/CodeSystem/FDI-surface";
+
+		/// A stay is institutional; an outpatient claim with any tooth on it is oral (dental); any other, professional.
+		public static string ClaimType(HospitalEClaimClaimData d) => d.Stay ? "institutional" : d.Lines.Any(l => l.Tooth != null) ? "oral" : "professional";
+
 		public static string ClaimRef(int claimId) => "claim-" + claimId.ToString(CultureInfo.InvariantCulture);
 
 		public static int? ClaimIdOf(string? request)
@@ -113,7 +120,7 @@ namespace CrossBuy.BL.Hospital
 					new JsonObject { ["url"] = Sys + "claim-line", ["valueInteger"] = l.ID },
 					new JsonObject { ["url"] = Sys + "gross", ["valueMoney"] = Money(l.Amount, currency) });
 				if (!string.IsNullOrWhiteSpace(l.Justification)) ext.Add(new JsonObject { ["url"] = Sys + "justification", ["valueString"] = l.Justification });
-				items.Add(new JsonObject
+				var item = new JsonObject
 				{
 					["sequence"] = ++seq,
 					["extension"] = ext,
@@ -121,7 +128,15 @@ namespace CrossBuy.BL.Hospital
 					["productOrService"] = Concept(Sys + "service", l.Code, En(l.DescriptionEn, l.Description)),
 					["servicedDate"] = Day(d.BillDay),
 					["net"] = Money(l.InsurerAmount, currency),
-				});
+				};
+				// dental phase 3h: the tooth (FDI number) and each surface, in FHIR R4's oral terminologies
+				if (l.Tooth is int tooth)
+				{
+					item["bodySite"] = Concept(ToothSystem, tooth.ToString(CultureInfo.InvariantCulture));
+					if (!string.IsNullOrWhiteSpace(l.Surfaces))
+						item["subSite"] = new JsonArray(l.Surfaces.Select(c => (JsonNode)Concept(SurfaceSystem, c.ToString())).ToArray());
+				}
+				items.Add(item);
 			}
 
 			var claim = new JsonObject
@@ -130,7 +145,7 @@ namespace CrossBuy.BL.Hospital
 				["contained"] = new JsonArray(patient, coverage),
 				["identifier"] = new JsonArray(new JsonObject { ["system"] = Sys + "bill", ["value"] = d.BillNo }),
 				["status"] = "active",
-				["type"] = Concept("http://terminology.hl7.org/CodeSystem/claim-type", d.Stay ? "institutional" : "professional"),
+				["type"] = Concept("http://terminology.hl7.org/CodeSystem/claim-type", ClaimType(d)),
 				["use"] = "claim",
 				["patient"] = new JsonObject { ["reference"] = "#patient" },
 				["created"] = Day(d.BillDay),
