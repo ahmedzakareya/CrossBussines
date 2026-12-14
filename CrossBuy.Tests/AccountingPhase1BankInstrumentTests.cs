@@ -117,6 +117,31 @@ namespace CrossBuy.Tests
 			Assert.Contains("BankInstrumentEvents", sql);   // the fees, summed in SQL
 		}
 
+		// Tenancy (TARGET, 2026-12-14): BankInstrumentEvents carries no CompanyID, so a letter's history is company-safe
+		// only through its parent. The gate is Rows(companyId): its SQL must filter the company, GetAsync must go through
+		// it and return before any event is read, and the re-read of the letter must filter the company on its own.
+		// A real wrong-company call needs a database, which is not opened here (owner policy); each assertion below fails
+		// if its leg of the gate is removed.
+		[Fact]
+		public void A_letters_history_is_read_only_after_its_company_gate()
+		{
+			using var db = new CrossBuy.Models.Context.CrossDbContext(new DbContextOptionsBuilder<CrossBuy.Models.Context.CrossDbContext>()
+				.UseSqlServer("Server=none.invalid;Database=none;Integrated Security=true").Options);
+			var svc = new BankInstrumentService(db, null!);
+			var m = typeof(BankInstrumentService).GetMethod("Rows", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!;
+			var sql = ((IQueryable<BankInstrumentRow>)m.Invoke(svc, new object[] { 7 })!).Where(x => x.Id == 1).ToQueryString();
+			Assert.Matches(@"WHERE \[b\]\.\[CompanyID\] = @", sql);
+
+			var s = Src("BL", "BankInstrumentService.cs");
+			var a = s.IndexOf("public async Task<BankInstrumentDetail?> GetAsync(int companyId, int id)", StringComparison.Ordinal);
+			var body = s.Substring(a, s.IndexOf("return new BankInstrumentDetail", a, StringComparison.Ordinal) - a);
+			var gate = body.IndexOf("await Rows(companyId).FirstOrDefaultAsync(x => x.Id == id);", StringComparison.Ordinal);
+			var stop = body.IndexOf("if (row == null) return null;", StringComparison.Ordinal);
+			var events = body.IndexOf("_db.BankInstrumentEvents", StringComparison.Ordinal);
+			Assert.True(gate >= 0 && stop > gate && events > stop);
+			Assert.Contains("FirstAsync(x => x.ID == id && x.CompanyID == companyId)", body);
+		}
+
 		// --- expiry follow-up
 
 		[Fact]

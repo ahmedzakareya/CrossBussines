@@ -439,7 +439,8 @@ namespace CrossBuy.BL
 		{
 			var row = await Rows(companyId).FirstOrDefaultAsync(x => x.Id == id);
 			if (row == null) return null;
-			var ins = await _db.BankInstruments.AsNoTracking().FirstAsync(x => x.ID == id);
+			// Company-filtered on its own as well: correct even if the gate above is ever moved (TARGET, 2026-12-14).
+			var ins = await _db.BankInstruments.AsNoTracking().FirstAsync(x => x.ID == id && x.CompanyID == companyId);
 			var bank = await _db.BankAccounts.AsNoTracking().Where(b => b.ID == ins.BankAccountId)
 				.Select(b => new { b.AccountNumber, Gl = _db.Accounts.Where(a => a.ID == b.GlAccountId).Select(a => a.Code).FirstOrDefault() }).FirstAsync();
 			var margin = ins.MarginAccountId == null ? null : await _db.Accounts.AsNoTracking().Where(a => a.ID == ins.MarginAccountId)
