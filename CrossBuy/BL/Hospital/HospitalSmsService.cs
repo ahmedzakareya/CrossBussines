@@ -50,6 +50,8 @@ namespace CrossBuy.BL.Hospital
 				"{patient}, you missed your appointment with {doctor} on {date}. Call us to book a new one. {hospital}"),
 			HospitalSmsKind.LabReady => ("{patient}، نتائج تحاليلك ({test}) جاهزة. {hospital}",
 				"{patient}, your lab results ({test}) are ready. {hospital}"),
+			HospitalSmsKind.Recall => ("{patient}، حان موعد فحص أسنانك الدوري ({date}). اتصل بنا لحجز موعدك. {hospital}",
+				"{patient}, your dental check-up is due ({date}). Call us to book your visit. {hospital}"),
 			_ => ("", ""),
 		};
 

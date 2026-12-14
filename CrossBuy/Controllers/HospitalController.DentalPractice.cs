@@ -192,6 +192,28 @@ namespace CrossBuy.Controllers
 			return Result(await PracticeSvc.RecallContactAsync(ctx, id, DateTime.UtcNow, ct));
 		}
 
+		// dental phase 3: the recall message (one patient, or every recall due for it)
+		private HospitalDentalRecallSmsService? _recallSms;
+		private HospitalDentalRecallSmsService RecallSmsSvc => _recallSms ??= ActivatorUtilities.CreateInstance<HospitalDentalRecallSmsService>(HttpContext.RequestServices);
+
+		[HttpPost("Dental/Recall/{id:int}/Message"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		public async Task<IActionResult> DentalRecallMessage(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await RecallSmsSvc.SendAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, DateTime.Now.Date, ct));
+		}
+
+		[HttpPost("Dental/Recall/Messages"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		public async Task<IActionResult> DentalRecallMessages(CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			var run = await RecallSmsSvc.SendAllAsync(ctx, ctx.EmployeeId, DateTime.UtcNow, DateTime.Now.Date, ct);
+			if (run == null) return StatusCode(403, new { ok = false, code = "forbidden" });
+			return Json(new { ok = true, queued = run.Queued, skipped = run.Skipped, already = run.Already, off = run.Off });
+		}
+
 		[HttpPost("Dental/Steril"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
 		public async Task<IActionResult> DentalCreateCycle([FromBody] HospitalSterilCycleInput input, CancellationToken ct = default)
 		{

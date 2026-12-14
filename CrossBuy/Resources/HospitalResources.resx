@@ -11015,4 +11015,13 @@
   <data name="How the figures are counted: production is the plan work completed in the period, after any plan discount. A missed or cancelled visit does not count as chair time. No-show counts only the visits that fell due. Case acceptance counts the phases the patients decided in the period. Recall booked is the share of recalls due within a month that already have a booking." xml:space="preserve"><value>How the figures are counted: production is the plan work completed in the period, after any plan discount. A missed or cancelled visit does not count as chair time. No-show counts only the visits that fell due. Case acceptance counts the phases the patients decided in the period. Recall booked is the share of recalls due within a month that already have a booking.</value></data>
   <data name="Missed visits" xml:space="preserve"><value>Missed visits</value></data>
   <data name="from {0} to {1}" xml:space="preserve"><value>from {0} to {1}</value></data>
+  <data name="smk:Recall" xml:space="preserve"><value>Dental recall</value></data>
+  <data name="Send the recall message" xml:space="preserve"><value>Send the recall message</value></data>
+  <data name="Send the recall message to {0}?" xml:space="preserve"><value>Send the recall message to {0}?</value></data>
+  <data name="Send the recall message to every patient who is due and not booked?" xml:space="preserve"><value>Send the recall message to every patient who is due and not booked?</value></data>
+  <data name="{0} queued · {1} skipped · {2} already sent" xml:space="preserve"><value>{0} queued · {1} skipped · {2} already sent</value></data>
+  <data name="Queued: it goes out when the SMS provider sends the queue." xml:space="preserve"><value>Queued: it goes out when the SMS provider sends the queue.</value></data>
+  <data name="The recall message for this due date was already written" xml:space="preserve"><value>The recall message for this due date was already written</value></data>
+  <data name="The recall message is turned off on the SMS screen" xml:space="preserve"><value>The recall message is turned off on the SMS screen</value></data>
+  <data name="This recall is booked or not due yet" xml:space="preserve"><value>This recall is booked or not due yet</value></data>
 </root>

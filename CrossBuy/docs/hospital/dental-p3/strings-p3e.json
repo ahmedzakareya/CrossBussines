@@ -1,0 +1,11 @@
+{"unit":"dental-p3e","strings":{
+"smk:Recall":{"ar": "استدعاء الأسنان", "en": "Dental recall", "fr": "Rappel dentaire"},
+"Send the recall message":{"ar": "إرسال رسالة الاستدعاء", "en": "Send the recall message", "fr": "Envoyer le message de rappel"},
+"Send the recall message to {0}?":{"ar": "هل تُرسَل رسالة الاستدعاء إلى {0}؟", "en": "Send the recall message to {0}?", "fr": "Envoyer le message de rappel à {0} ?"},
+"Send the recall message to every patient who is due and not booked?":{"ar": "هل تُرسَل رسالة الاستدعاء إلى كل مريض حلّ موعده ولم يُحجز له؟", "en": "Send the recall message to every patient who is due and not booked?", "fr": "Envoyer le message de rappel à chaque patient échu sans rendez-vous ?"},
+"{0} queued · {1} skipped · {2} already sent":{"ar": "{0} في قائمة الإرسال · {1} لم تُرسَل · {2} أُرسلت سابقًا", "en": "{0} queued · {1} skipped · {2} already sent", "fr": "{0} en file · {1} ignorés · {2} déjà envoyés"},
+"Queued: it goes out when the SMS provider sends the queue.":{"ar": "في قائمة الإرسال: تخرج عندما يرسل مزوّد الرسائل القائمة.", "en": "Queued: it goes out when the SMS provider sends the queue.", "fr": "En file : il part quand le fournisseur SMS envoie la file."},
+"The recall message for this due date was already written":{"ar": "كُتبت رسالة الاستدعاء لهذا الموعد من قبل", "en": "The recall message for this due date was already written", "fr": "Le message de rappel pour cette échéance existe déjà"},
+"The recall message is turned off on the SMS screen":{"ar": "رسالة الاستدعاء متوقفة في شاشة الرسائل القصيرة", "en": "The recall message is turned off on the SMS screen", "fr": "Le message de rappel est désactivé sur l'écran SMS"},
+"This recall is booked or not due yet":{"ar": "هذا الاستدعاء محجوز أو لم يحن موعده بعد", "en": "This recall is booked or not due yet", "fr": "Ce rappel est réservé ou pas encore dû"}
+}}

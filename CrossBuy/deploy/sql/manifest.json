@@ -13331,6 +13331,35 @@
                         "excludedReason":  null
                     },
                     {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3e_recall_sms.sql",
+                        "name":  "hospital_dental_p3e_recall_sms.sql",
+                        "bytes":  2727,
+                        "rawBytes":  2727,
+                        "encoding":  "utf-8",
+                        "sha256":  "c4f3f2f93b69f39573547280c9e61d0efe0633b9276520101fba687cc9244ff6",
+                        "rawSha256":  "c4f3f2f93b69f39573547280c9e61d0efe0633b9276520101fba687cc9244ff6",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-drop"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3e_recall_sms.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
                         "path":  "CrossBuy/deploy/sql/hospital_gap01_rad_images_dicom.sql",
                         "name":  "hospital_gap01_rad_images_dicom.sql",
                         "bytes":  1445,

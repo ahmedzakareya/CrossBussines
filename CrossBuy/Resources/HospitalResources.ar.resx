@@ -11168,4 +11168,13 @@
   <data name="How the figures are counted: production is the plan work completed in the period, after any plan discount. A missed or cancelled visit does not count as chair time. No-show counts only the visits that fell due. Case acceptance counts the phases the patients decided in the period. Recall booked is the share of recalls due within a month that already have a booking." xml:space="preserve"><value>طريقة الحساب: الإنتاج هو عمل الخطط المنجز في الفترة بعد أي خصم على الخطة. الزيارة الفائتة أو الملغاة لا تُحتسب من وقت الكرسي. نسبة الغياب تُحسب من الزيارات التي حلّ موعدها فقط. قبول الخطط يحتسب المراحل التي قرّرها المرضى في الفترة. المستدعَون المحجوزون هم نسبة من يحلّ موعد استدعائهم خلال شهر ولديهم حجز بالفعل.</value></data>
   <data name="Missed visits" xml:space="preserve"><value>زيارات فائتة</value></data>
   <data name="from {0} to {1}" xml:space="preserve"><value>من {0} إلى {1}</value></data>
+  <data name="smk:Recall" xml:space="preserve"><value>استدعاء الأسنان</value></data>
+  <data name="Send the recall message" xml:space="preserve"><value>إرسال رسالة الاستدعاء</value></data>
+  <data name="Send the recall message to {0}?" xml:space="preserve"><value>هل تُرسَل رسالة الاستدعاء إلى {0}؟</value></data>
+  <data name="Send the recall message to every patient who is due and not booked?" xml:space="preserve"><value>هل تُرسَل رسالة الاستدعاء إلى كل مريض حلّ موعده ولم يُحجز له؟</value></data>
+  <data name="{0} queued · {1} skipped · {2} already sent" xml:space="preserve"><value>{0} في قائمة الإرسال · {1} لم تُرسَل · {2} أُرسلت سابقًا</value></data>
+  <data name="Queued: it goes out when the SMS provider sends the queue." xml:space="preserve"><value>في قائمة الإرسال: تخرج عندما يرسل مزوّد الرسائل القائمة.</value></data>
+  <data name="The recall message for this due date was already written" xml:space="preserve"><value>كُتبت رسالة الاستدعاء لهذا الموعد من قبل</value></data>
+  <data name="The recall message is turned off on the SMS screen" xml:space="preserve"><value>رسالة الاستدعاء متوقفة في شاشة الرسائل القصيرة</value></data>
+  <data name="This recall is booked or not due yet" xml:space="preserve"><value>هذا الاستدعاء محجوز أو لم يحن موعده بعد</value></data>
 </root>
