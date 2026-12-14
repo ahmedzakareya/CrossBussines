@@ -141,7 +141,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Answered = true,
 				Spoken = AskText.Of(
 					// a missing figure is SAID, never a «—» inside a sentence (the tiles below keep their «—»).
-					$"آخر 30 يومًا: إنتاج {M(k.Production)} من {A(k.Procedures, Procs)}، "
+					$"آخر 30 يومًا: إنتاج {M(k.Production)}، وعدد الإجراءات {N(k.Procedures)}، "
 						+ (k.NoShowPct == null ? "ولا بيانات غياب بعد" : $"والغياب {P(k.NoShowPct)}") + "، "
 						+ (k.UtilisationPct == null ? "ولا حجوزات على الكراسي." : $"وانشغال الكراسي {P(k.UtilisationPct)}."),
 					$"Last 30 days: {M(k.Production)} produced from {N(k.Procedures)} procedures, "
@@ -194,7 +194,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					{
 						Answered = true,
 						Spoken = AskText.Of(
-							$"الأعلى إنتاجًا في {per.Ar}: {Dn(top)} بـ{M(top.Production)} من {A(top.Procedures, Procs)}، وعدد المرضى {N(top.Patients)}.",
+							$"الأعلى إنتاجًا في {per.Ar}: {Dn(top)} بـ{M(top.Production)}، وعدد الإجراءات {N(top.Procedures)}، وعدد المرضى {N(top.Patients)}.",
 							$"Top producer in {per.En}: {Dn(top)} with {M(top.Production)} from {N(top.Procedures)} procedures for {N(top.Patients)} patients."),
 						Facts = ds.Take(15).Select(d => ar
 							? $"• {Dn(d)} — {M(d.Production)} — {A(d.Procedures, Procs)} — المرضى {N(d.Patients)} — الغياب {P(d.NoShowPct)} — القبول {P(d.AcceptancePct)}"
@@ -261,7 +261,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					{
 						Answered = true,
 						Spoken = AskText.Of(
-							$"في {per.Ar}: إنتاج {M(k.Production)} من {A(k.Procedures, Procs)}، وعدد المرضى {N(k.Patients)}؛ فُوتر منه {M(k.Billed)}، والخصومات {M(k.DiscountGiven)}، والمدفوع للخطط {M(k.Collected)}.",
+							$"في {per.Ar}: إنتاج {M(k.Production)}، وعدد الإجراءات {N(k.Procedures)}، وعدد المرضى {N(k.Patients)}؛ فُوتر منه {M(k.Billed)}، والخصومات {M(k.DiscountGiven)}، والمدفوع للخطط {M(k.Collected)}.",
 							$"In {per.En}: {M(k.Production)} produced from {N(k.Procedures)} procedures for {N(k.Patients)} patients; {M(k.Billed)} of it billed, {M(k.DiscountGiven)} given in discounts, {M(k.Collected)} paid toward plans."),
 						Notes = Defined(ar, "المدفوع للخطط: الدفعات المقدمة والأقساط على خطط الأسنان ناقص المرتجع.", "Paid toward plans: deposits and instalments against dental plans, less refunds."),
 					};
