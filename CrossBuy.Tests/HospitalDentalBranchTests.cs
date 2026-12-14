@@ -66,6 +66,17 @@ namespace CrossBuy.Tests
 		private static HospitalChairInput Chair(string code, int? branch) => new() { Code = code, Name = "ك " + code, NameEn = "Chair " + code, BranchId = branch };
 
 		[Fact]
+		public async Task A_chair_name_typed_with_Arabic_Indic_digits_is_saved_with_the_digits_the_board_shows()
+		{
+			// «كرسي ٥» rendered as «كرسي 0» on the chair board (the ٥ glyph is a ring): the chair keeps Western digits
+			using var host = new PlatformTestHost(); var w = await Make(host);
+			var input = new HospitalChairInput { Code = "c٥", Name = "كرسي ٥", NameEn = "Chair ٥" };
+			int id = (await w.Practice.SaveChairAsync(Ctx(), input)).Id!.Value;
+			var c = await host.Db.Set<HospitalDentalChair>().AsNoTracking().SingleAsync(x => x.ID == id);
+			Assert.Equal(("C5", "كرسي 5", "Chair 5"), (c.Code, c.Name, c.NameEn));
+		}
+
+		[Fact]
 		public async Task A_chair_stands_in_a_branch_of_its_own_company_and_a_visit_keeps_the_branch_it_was_booked_in()
 		{
 			using var host = new PlatformTestHost(); var w = await Make(host);

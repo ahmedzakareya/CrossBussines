@@ -152,7 +152,7 @@ namespace CrossBuy.BL.Hospital
 		public async Task<HospitalResult> SaveChairAsync(BusinessContext ctx, HospitalChairInput input, CancellationToken ct = default)
 		{
 			if (!await Can(ctx, HospitalActions.Manage, ct)) return HospitalResult.Fail("forbidden");
-			var code = (input.Code ?? "").Trim().ToUpperInvariant();
+			var code = HospitalDrugSafetyRules.NormalizeDigits(input.Code).Trim().ToUpperInvariant();
 			if (code.Length is 0 or > 20) return HospitalResult.Fail("Enter a code of up to 20 characters");
 			if (string.IsNullOrWhiteSpace(input.Name) || string.IsNullOrWhiteSpace(input.NameEn)) return HospitalResult.Fail("Enter the name in both languages");
 			if (input.PractitionerId is int pid && !await _db.HospitalPractitioners.AnyAsync(d => d.ID == pid && d.CompanyId == ctx.CompanyId, ct)) return HospitalResult.Fail("not_found");
@@ -162,7 +162,7 @@ namespace CrossBuy.BL.Hospital
 			HospitalDentalChair? c;
 			if (input.Id is int id) { c = await Chairs(ctx).FirstOrDefaultAsync(x => x.ID == id, ct); if (c == null) return HospitalResult.Fail("not_found"); }
 			else { c = new HospitalDentalChair { CompanyId = ctx.CompanyId }; _db.Add(c); }
-			c.Code = code; c.Name = input.Name.Trim(); c.NameEn = input.NameEn.Trim(); c.PractitionerId = input.PractitionerId; c.SortOrder = input.SortOrder; c.IsActive = input.IsActive; c.BranchId = input.BranchId;
+			c.Code = code; c.Name = HospitalDrugSafetyRules.NormalizeDigits(input.Name).Trim(); c.NameEn = HospitalDrugSafetyRules.NormalizeDigits(input.NameEn).Trim(); c.PractitionerId = input.PractitionerId; c.SortOrder = input.SortOrder; c.IsActive = input.IsActive; c.BranchId = input.BranchId;   // names keep Western digits: «كرسي ٥» showed as «كرسي 0» on the board
 			{ var saved = await SaveAsync(ct); return saved.Ok ? HospitalResult.Success(c.ID) : saved; }   // the id exists only after the save
 		}
 

@@ -11097,4 +11097,11 @@
   <data name="Run this facility as a dental clinic? The menu will show the dental clinic's screens." xml:space="preserve"><value>Run this facility as a dental clinic? The menu will show the dental clinic's screens.</value></data>
   <data name="Run this facility as a hospital? The menu will show every department." xml:space="preserve"><value>Run this facility as a hospital? The menu will show every department.</value></data>
   <data name="Choose whether this is a hospital or a dental clinic" xml:space="preserve"><value>Choose whether this is a hospital or a dental clinic</value></data>
+  <data name="of the open chair hours" xml:space="preserve"><value>of the open chair hours</value></data>
+  <data name="Save billing settings" xml:space="preserve"><value>Save billing settings</value></data>
+  <data name="Save facility type" xml:space="preserve"><value>Save facility type</value></data>
+  <data name="Save insurance accounts" xml:space="preserve"><value>Save insurance accounts</value></data>
+  <data name="Save the insurance accounts?" xml:space="preserve"><value>Save the insurance accounts?</value></data>
+  <data name="Change this payer's receivable account?" xml:space="preserve"><value>Change this payer's receivable account?</value></data>
+  <data name="No chair was booked in this period, so there is no working day to measure." xml:space="preserve"><value>No chair was booked in this period, so there is no working day to measure.</value></data>
 </root>

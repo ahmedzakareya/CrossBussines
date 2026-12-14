@@ -11248,4 +11248,11 @@
   <data name="Run this facility as a dental clinic? The menu will show the dental clinic's screens." xml:space="preserve"><value>هل تريد تشغيل المنشأة كعيادة أسنان؟ ستعرض القائمة شاشات عيادة الأسنان.</value></data>
   <data name="Run this facility as a hospital? The menu will show every department." xml:space="preserve"><value>هل تريد تشغيل المنشأة كمستشفى؟ ستعرض القائمة كل الأقسام.</value></data>
   <data name="Choose whether this is a hospital or a dental clinic" xml:space="preserve"><value>اختر هل المنشأة مستشفى أم عيادة أسنان</value></data>
+  <data name="of the open chair hours" xml:space="preserve"><value>من ساعات العمل المتاحة</value></data>
+  <data name="Save billing settings" xml:space="preserve"><value>حفظ إعدادات الفوترة</value></data>
+  <data name="Save facility type" xml:space="preserve"><value>حفظ نوع المنشأة</value></data>
+  <data name="Save insurance accounts" xml:space="preserve"><value>حفظ حسابات التأمين</value></data>
+  <data name="Save the insurance accounts?" xml:space="preserve"><value>حفظ حسابات التأمين؟</value></data>
+  <data name="Change this payer's receivable account?" xml:space="preserve"><value>تغيير حساب الذمم المدينة لهذه الجهة الدافعة؟</value></data>
+  <data name="No chair was booked in this period, so there is no working day to measure." xml:space="preserve"><value>لم يُحجز أي كرسي في هذه المدة، فلا يوجد يوم عمل يُقاس عليه.</value></data>
 </root>

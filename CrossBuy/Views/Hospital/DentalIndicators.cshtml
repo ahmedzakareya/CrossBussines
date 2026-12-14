@@ -21,7 +21,7 @@
         (T["Production"].Value, M(Model.Production), string.Format(T["{0} procedures for {1} patients"].Value, Model.Procedures, Model.Patients), "ki-chart-line-up", false),
         (T["Billed of it"].Value, M(Model.Billed), Model.DiscountGiven > 0 ? string.Format(T["discounts given {0}"].Value, M(Model.DiscountGiven)) : T["no discount given"].Value, "ki-bill", false),
         (T["Paid toward plans"].Value, M(Model.Collected), T["deposits and instalments, less refunds"].Value, "ki-wallet", false),
-        (T["Chair utilisation"].Value, P(Model.UtilisationPct), string.Format(T["{0} booked on {1} chairs over {2} days"].Value, Hours(Model.BookedMinutes), Model.Chairs, Model.OpenDays), "ki-time", Model.UtilisationPct is < 50),
+        (T["Chair utilisation"].Value, P(Model.UtilisationPct), (Model.OpenDays == 0 ? T["No chair was booked in this period, so there is no working day to measure."].Value : string.Format(T["{0} booked on {1} chairs over {2} days"].Value, Hours(Model.BookedMinutes), Model.Chairs, Model.OpenDays)), "ki-time", Model.UtilisationPct is < 50),
         (T["No-show"].Value, P(Model.NoShowPct), string.Format(T["{0} missed of {1} visits due"].Value, Model.NoShows, Model.Due), "ki-user-tick", Model.NoShowPct is > 15),
         (T["Case acceptance"].Value, P(Model.AcceptancePct), string.Format(T["{0} accepted · {1} declined"].Value, Model.Accepted, Model.Declined), "ki-check-circle", false),
         (T["Accepted value"].Value, P(Model.AcceptedValuePct), string.Format(T["{0} of {1} proposed"].Value, M(Model.AcceptedValue), M(Model.ProposedValue)), "ki-price-tag", false),
