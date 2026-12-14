@@ -265,4 +265,7 @@
   <data name="Secured Payment Gateways" xml:space="preserve">
     <value>بوابات دفع آمنة</value>
   </data>
+  <data name="View product" xml:space="preserve">
+    <value>عرض المنتج</value>
+  </data>
 </root>

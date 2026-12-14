@@ -1,0 +1,194 @@
+/* Store (Nest theme) recoloured to the CrossBusiness brand palette - navy #1F2D4D, blue #3A5795.
+   GENERATED from assets/css/main.css and assets-en/css/main.css: every declaration that used the template green is
+   re-declared here with the brand colour; loaded after main.css so equal specificity wins.
+   No green on any customer-facing page (owner rule). */
+a { color: #3A5795; }
+::-moz-selection { background: #3A5795; }
+::selection { background: #3A5795; }
+.text-brand { color: #3A5795 !important; }
+.text-success { color: #3A5795 !important; }
+.bg-brand { background-color: #3A5795 !important; }
+.bg-success { background-color: #3A5795 !important; }
+.bg-2 { background-color: #C9D3EA !important; }
+.border-brand { border-color: #3A5795 !important; }
+.section-title a.show-all:hover { color: #3A5795; }
+.section-title.style-1::after { background-color: #C9D3EA; }
+.section-title span { color: #3A5795; }
+.text-new { color: #3A5795; }
+.btn-default { background-color: #3A5795; }
+.btn-shadow-brand:hover { border: 1px solid #3A5795; }
+.btn-brand { background-color: #3A5795; border-color: #3A5795; }
+button.submit, button[type=submit] { background-color: #3A5795; border: 1px solid #1F2D4D; }
+button.submit:hover, button[type=submit]:hover { background-color: #1F2D4D !important; }
+.btn-brand:hover { background-color: #1F2D4D !important; }
+.btn, .button { background-color: #3A5795; }
+.btn.btn-brush, .button.btn-brush { color: #3A5795; }
+input:focus { border: 1px solid #C9D3EA; }
+textarea:focus { border: 1px solid #C9D3EA; }
+.select2-dropdown .select2-search--dropdown .select2-search__field { border: 1px solid #C9D3EA; }
+.contact-from-area .contact-form-style button:hover { background-color: #3A5795 !important; }
+.form-group input:focus { border-color: #C9D3EA; }
+.security-code { background: #C9D3EA; }
+.custome-checkbox input[type=checkbox]:checked + .form-check-label::before { background-color: #3A5795; border-color: #3A5795; }
+.comment-form textarea:focus { border-color: #C9D3EA; }
+.button-contactForm { background: #3A5795; border-color: #3A5795; }
+.dot-style-1 ul li button:hover { background: #C9D3EA; }
+.dot-style-1 ul li.slick-active button { background: #3A5795; border-color: #3A5795; }
+.slider-arrow .slider-btn:hover { background-color: #3A5795; border-color: #3A5795; }
+.carausel-8-columns-cover .product-img { border: 1px solid #C9D3EA; }
+.bg-grey-10 { background-color: #EEF2FA; }
+.carausel-3-columns-cover .slider-btn { color: #3A5795; }
+.carausel-3-columns-cover .slider-btn:hover { background: #3A5795; }
+.card-1:hover { border: 1px solid #C9D3EA; }
+.card-1:hover a { color: #3A5795; }
+.card-2:hover { border: 1px solid #C9D3EA; }
+.card-2:hover a { color: #3A5795; }
+.hero-card:hover { border: 1px solid #3A5795; }
+.nav-tabs .nav-link.active { color: #3A5795; }
+.nav-tabs .nav-link:hover { color: #3A5795; }
+.nav-tabs.links .nav-link:hover, .nav-tabs.links .nav-link.active { color: #3A5795; }
+.dashboard-menu ul li a.active { background-color: #3A5795; }
+.tab-header .view-more { border-bottom: 2px solid #C9D3EA; }
+.deals-countdown .countdown-section .countdown-amount { color: #3A5795; }
+.bar::before, .bar::after { background: #3A5795; }
+.social-icons.social-icons-colored .social-evernote a, .social-icons.social-icons-colored-hover .social-evernote a:hover { background-color: #3A5795; }
+.social-icons.social-icons-colored .social-forrst a, .social-icons.social-icons-colored-hover .social-forrst a:hover { background-color: #3A5795; }
+.social-icons.social-icons-colored .social-deviantart a, .social-icons.social-icons-colored-hover .social-deviantart a:hover { background-color: #5E6278; }
+.bg-green { background-color: #C9D3EA; }
+.custom-modal .modal-dialog .modal-content { border: 1px solid #C9D3EA; }
+.banner-big .btn { background: #3A5795 !important; }
+.deal .btn { background: #3A5795; }
+.deal .deal-bottom .deals-countdown .countdown-section { border: 2px solid #3A5795; }
+.banner-features h4 { color: #3A5795; }
+.about-count::after { background: #3F4254; }
+.product-cart-wrap:hover { border: 1px solid #C9D3EA; }
+.product-cart-wrap .product-img-action-wrap .product-action-1 { border: 1px solid #C9D3EA; }
+.product-cart-wrap .product-action-1 button, .product-cart-wrap .product-action-1 a.action-btn { border-right: 1px solid #C9D3EA; }
+.product-cart-wrap .product-action-1 button:after, .product-cart-wrap .product-action-1 a.action-btn:after { background-color: #3A5795; }
+.product-cart-wrap .product-action-1 button:before, .product-cart-wrap .product-action-1 a.action-btn:before { border-top-color: #3A5795; }
+.product-cart-wrap .product-badges span.new { background-color: #3A5795; }
+.product-cart-wrap .product-content-wrap .product-category a:hover { color: #3A5795; }
+.product-cart-wrap .product-content-wrap h2 a:hover { color: #3A5795; }
+.product-cart-wrap .product-content-wrap .product-price span { color: #3A5795; }
+.product-cart-wrap .product-content-wrap .product-price span.new-price { color: #3A5795; }
+.product-cart-wrap .product-content-wrap .add-to-cart:hover { background-color: #3A5795; }
+.product-cart-wrap .product-card-bottom .add-cart .add { background-color: #EEF2FA; }
+.product-cart-wrap .product-card-bottom .add-cart .add:hover { background-color: #3A5795; }
+.product-cart-wrap .product-stock .status-bar .sold-bar { background-image: linear-gradient(235deg, #3A5795 0%, #77ccfd 100%); }
+.product-list-small h6 a:hover { color: #3A5795; }
+.product-list-small .product-price { color: #3A5795; }
+.range #slider-range { background: #3A5795; color: #3A5795; }
+.range .ui-slider-handle.ui-state-default.ui-corner-all { background: #3A5795; }
+.sort-by-dropdown ul li a.active::before { color: #3A5795; }
+.sort-by-dropdown ul li a:hover { background-color: #3A5795; }
+.product-list .product-cart-wrap .product-content-wrap .product-action-1 a.action-btn { background-color: #3A5795; }
+.slider-nav-thumbnails .slick-slide.slick-current img { border: 2px solid #C9D3EA; }
+.slider-nav-thumbnails button.slick-arrow:hover { background-color: #3A5795; }
+.color-filter.list-filter li.active a::before { background: #3A5795; }
+.size-filter.list-filter li a:hover, .size-filter.list-filter li.active a { background-color: #3A5795; border-color: #3A5795; }
+.detail-qty > a { color: #3A5795; }
+.detail-qty > a:hover { color: #1F2D4D; }
+.detail-extralink .detail-qty { border: 2px solid #3A5795 !important; color: #3A5795; }
+.stock-status.in-stock { background: #EEF2FA; color: #3A5795; }
+.product-extra-link2 a:hover { background-color: #3A5795; }
+.tab-style3 .nav-tabs .nav-item a.active, .tab-style3 .nav-tabs .nav-item a:hover { color: #3A5795; }
+.product-color-green { background: #3A5795; }
+.progress-bar { background-color: #3A5795; }
+.shop-product-fillter-header .categor-list li a:hover { color: #3A5795; }
+.custome-radio input[type=radio]:checked + .form-check-label::after { background-color: #3A5795; }
+.apply-coupon button:hover { background-color: #3A5795; }
+.entry-meta.meta-0 span::before { border: 1px solid #3A5795; }
+.post-title a:hover { color: #3A5795; }
+.entry-meta a.read-more { border: 1px solid #C9D3EA; color: #C9D3EA; }
+.invoice-content .btn-download { background: #3A5795; }
+.invoice-content .btn-download:after { background: #1F2D4D; }
+.invoice-content .mobile-social-icon a { background: #3A5795; }
+.invoice .social-list a { color: #3A5795; }
+.invoice-3 .invoice-table thead { background-color: #3A5795; }
+.invoice-6 .invoice-info { border: 1px solid #C9D3EA; }
+.invoice-6 .hr { background-color: #3A5795; }
+.invoice-icon { background-color: #3A5795; }
+.vendor-wrap:hover { border: 1px solid #C9D3EA; }
+.vendor-wrap .vendor-content-wrap h4 a:hover { color: #3A5795; }
+.vendor-wrap .vendor-content-wrap .total-product { background-color: #EEF2FA; color: #3A5795; }
+.vendor-wrap .product-badges.product-badges-position span { background-color: #3A5795; }
+.vendor-wrap .product-badges.product-badges-position span.new { background-color: #3A5795; }
+.vendor-wrap.style-2 .vendor-img-action-wrap .total-product { background-color: #EEF2FA; color: #3A5795; }
+.header-info > ul > li > ul li a:hover { color: #3A5795; }
+.search-style-1 form input:focus { border: 1px solid #3A5795; }
+.search-style-1 form button { color: #3A5795; }
+.header-action .header-action-icon > a span.pro-count.blue { background-color: #3A5795; }
+.header-action .header-action-icon:hover > a { color: #3A5795; }
+.header-action-2 .header-action-icon-2 > a span.pro-count.blue { background-color: #3A5795; }
+.header-action-2 .header-action-icon-2:hover > a { color: #3A5795; fill: #3A5795; }
+.cart-dropdown-wrap.account-dropdown a:hover { color: #3A5795; }
+.cart-dropdown-wrap ul li .shopping-cart-title h4 a { color: #3A5795; }
+.cart-dropdown-wrap ul li .shopping-cart-title h3 { color: #3A5795; }
+.cart-dropdown-wrap .shopping-cart-footer .shopping-cart-total h4 span { color: #3A5795; }
+.cart-dropdown-wrap .shopping-cart-footer .shopping-cart-button a { background-color: #3A5795; border: 2px solid #3A5795; }
+.cart-dropdown-wrap .shopping-cart-footer .shopping-cart-button a.outline { border: 2px solid #3A5795; color: #3A5795; }
+.search-style-2 form button { color: #3A5795; }
+.header-bottom .header-action-right a span.pro-count { background-color: #3A5795; }
+.search-style-3 form input:focus { border: 1px solid #C9D3EA; }
+.search-style-3 form button:hover { color: #3A5795; }
+.search-popup-wrap .search-popup-content form input { border-bottom: 3px solid #3A5795; }
+.close-style-wrap .close-style { background-color: #EEF2FA; }
+.mobile-header-wrapper-style .mobile-header-wrapper-inner .mobile-header-content-area .mobile-menu-wrap nav .mobile-menu li:hover > a { color: #3A5795; }
+.mobile-header-wrapper-style .mobile-header-wrapper-inner .mobile-header-content-area .mobile-header-info-wrap .single-mobile-header-info a:hover { color: #3A5795; }
+.mobile-header-wrapper-style .mobile-header-wrapper-inner .mobile-header-content-area .mobile-header-info-wrap .single-mobile-header-info a i { color: #3A5795; }
+.mobile-header-wrapper-style .mobile-header-wrapper-inner .mobile-header-content-area .mobile-header-info-wrap .single-mobile-header-info .lang-curr-dropdown ul li a:hover { color: #3A5795; }
+.mobile-social-icon a { background: #3A5795; }
+.hotline p { color: #3A5795; }
+.header-style-1 .search-location .select2-container--default .select2-selection--single .select2-selection__rendered { color: #3A5795; }
+.header-style-1 .search-style-2 form { border: 2px solid #C9D3EA; }
+.header-style-1 .main-categori-wrap > a { background: #3A5795; }
+.header-style-1 .main-categori-wrap > a:hover { background-color: #1F2D4D; }
+.header-style-1 .hotline p { color: #3A5795 !important; }
+.header-style-1.header-style-5 .header-bottom-bg-color { background-color: #3A5795 !important; }
+.main-menu > nav > ul > li > a.active { color: #3A5795; }
+.main-menu > nav > ul > li ul.mega-menu li ul li a:hover { color: #3A5795; }
+.main-menu > nav > ul > li ul.mega-menu li .menu-banner-wrap .menu-banner-content .menu-banner-btn a { background-color: #3A5795; }
+.main-menu > nav > ul > li:hover > a { color: #3A5795; }
+.main-menu.hover-boder > nav > ul > li > a::after { background: #3A5795; }
+.main-menu > nav > ul > li ul.sub-menu li a:hover { color: #3A5795; }
+.categories-dropdown-active-large { border: 1px solid #C9D3EA; }
+.categories-dropdown-wrap ul li:hover { border: 1px solid #C9D3EA; }
+.categories-dropdown-wrap ul li:hover a { color: #3A5795; }
+.categories-dropdown-wrap ul li a:hover { color: #3A5795; }
+.categories-dropdown-wrap ul li.has-children .dropdown-menu .submenu-title { color: #3A5795; }
+.categories-dropdown-wrap .more_categories { color: #3A5795; }
+.categories-dropdown-wrap .more_categories span.icon::before { background-color: #3A5795; }
+.categories-dropdown-wrap .more_categories span.icon::after { background-color: #3A5795; }
+.categories-dropdown-wrap.style-2 { border: 1px solid #C9D3EA; }
+.pagination-area .page-item.active .page-link, .pagination-area .page-item:hover .page-link { background: #3A5795; }
+.widget-category ul > li a:hover { color: #3A5795; }
+.widget-category-2 ul li:hover { border: 1px solid #C9D3EA; }
+.widget-category-2 ul li:hover a { color: #3A5795; }
+.widget-category-2 ul li a:hover { color: #3A5795; }
+.widget-category-2 ul li.has-children .dropdown-menu .submenu-title { color: #3A5795; }
+.widget-category-2 .count { background-color: #C9D3EA; }
+.footer-list li a:hover { color: #3A5795; }
+.footer-bottom { border-top: 1px solid #C9D3EA; }
+@media only screen and (max-width: 768px) {
+  .hero-slider-content-2 .btn-default { background-color: #3A5795; }
+  .banner-big .btn { background-color: #3A5795; }
+  .header-style-3 .header-bottom-bg-color { border-bottom: 2px solid #3A5795; }
+  .header-style-3 .sticky-bar.stick.sticky-blue-bg { background-color: #3A5795; }
+  .header-style-4 .sticky-bar.stick.sticky-blue-bg { background-color: #3A5795; }
+}
+@media only screen and (min-width: 768px) and (max-width: 992px) {
+  .mobile-promotion { background: #3A5795; }
+}
+@media only screen and (min-width: 768px) and (max-width: 991px) {
+  .header-height-2 { border-bottom: 2px solid #3A5795; }
+}
+@media only screen and (max-width: 480px) {
+  .mobile-promotion { background: #3A5795; }
+}
+
+/* Store home brand banner (replaces the template hero slider and its newsletter box). */
+.cb-store-hero { background: linear-gradient(135deg, #1F2D4D 0%, #3A5795 100%); border-radius: 20px; padding: 56px 48px; color: #fff; }
+.cb-store-hero h1 { color: #fff; font-size: 40px; margin-bottom: 12px; }
+.cb-store-hero p { color: rgba(255,255,255,.85); font-size: 17px; margin: 0; }
+.cb-store-lang { font-size: 14px; font-weight: 600; color: #3A5795; white-space: nowrap; }
+@media (max-width: 767px) { .cb-store-hero { padding: 32px 24px; } .cb-store-hero h1 { font-size: 28px; } }
