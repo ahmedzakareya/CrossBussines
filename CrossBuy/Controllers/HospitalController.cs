@@ -60,7 +60,7 @@ namespace CrossBuy.Controllers
 			: r.Error == "not_found" ? NotFound(new { ok = false, code = "not_found" })
 			: Json(new { ok = false, error = _t[r.Error!, r.Args ?? Array.Empty<object>()].Value, key = r.Error });   // service refusals translate from the module's own resx; H271: the untranslated key lets a form put the message under the field it is about
 
-		private void Chrome() => ViewBag.SidebarMenu = MainMenu.Hospital();
+		private void Chrome() { ViewBag.SidebarMenu = HospitalPracticeModeRules.Menu(_practiceMode, MainMenu.Hospital()); ViewBag.PracticeMode = _practiceMode; }   // dental phase 3j: a dental clinic sees its own menu
 
 		// ====================================================================================
 		// SCREENS

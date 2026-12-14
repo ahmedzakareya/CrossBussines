@@ -11090,4 +11090,11 @@
   <data name="{0} — {1}: {2}" xml:space="preserve"><value>{0} — {1}: {2}</value></data>
   <data name="You can rate this visit on the plans page." xml:space="preserve"><value>You can rate this visit on the plans page.</value></data>
   <data name="I can tell you your next appointment, your released results, what you owe, your medicines, your treatment plan and your care instructions. For anything else, message the clinic." xml:space="preserve"><value>I can tell you your next appointment, your released results, what you owe, your medicines, your treatment plan and your care instructions. For anything else, message the clinic.</value></data>
+  <data name="Facility type" xml:space="preserve"><value>Facility type</value></data>
+  <data name="A dental clinic uses the same records with a dental clinic's menu; you can change it back at any time." xml:space="preserve"><value>A dental clinic uses the same records with a dental clinic's menu; you can change it back at any time.</value></data>
+  <data name="Every department: inpatient, emergency, diagnostics, pharmacy and the clinics, with dentistry as one of them." xml:space="preserve"><value>Every department: inpatient, emergency, diagnostics, pharmacy and the clinics, with dentistry as one of them.</value></data>
+  <data name="Dentistry first: chairs, charts, treatment plans and labs, with the front desk, imaging, billing, insurance and the portal. The rest of the hospital is hidden." xml:space="preserve"><value>Dentistry first: chairs, charts, treatment plans and labs, with the front desk, imaging, billing, insurance and the portal. The rest of the hospital is hidden.</value></data>
+  <data name="Run this facility as a dental clinic? The menu will show the dental clinic's screens." xml:space="preserve"><value>Run this facility as a dental clinic? The menu will show the dental clinic's screens.</value></data>
+  <data name="Run this facility as a hospital? The menu will show every department." xml:space="preserve"><value>Run this facility as a hospital? The menu will show every department.</value></data>
+  <data name="Choose whether this is a hospital or a dental clinic" xml:space="preserve"><value>Choose whether this is a hospital or a dental clinic</value></data>
 </root>

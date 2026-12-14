@@ -15,9 +15,9 @@
                      "different content, so \"apply \u003cname\u003e.sql\" is ambiguous."
                  ],
     "generatedFrom":  "repository scan",
-    "totalScripts":  520,
+    "totalScripts":  521,
     "counts":  {
-                   "guarded":  489,
+                   "guarded":  490,
                    "guardedByPredicate":  19,
                    "review":  0,
                    "notDeployable":  1,
@@ -13474,6 +13474,36 @@
                         "reviewVerdict":  null,
                         "reviewEvidence":  null,
                         "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3i_branches.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3j_practice_mode.sql",
+                        "name":  "hospital_dental_p3j_practice_mode.sql",
+                        "bytes":  3031,
+                        "rawBytes":  3031,
+                        "encoding":  "utf-8",
+                        "sha256":  "4872b8374966bdd647d24beef4063ab47f56014c2a4cf7c3b05a888f361ebbc6",
+                        "rawSha256":  "4872b8374966bdd647d24beef4063ab47f56014c2a4cf7c3b05a888f361ebbc6",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3j_practice_mode.sql",
                         "isGeneratedPackageCopy":  false,
                         "excludedFromDeploy":  false,
                         "excludedReason":  null
