@@ -769,6 +769,15 @@
       "appliedStatus": "NOT on live: queued at TARGET (live refuses DDL until the owner restarts it, then waits for the owner's word). Applied twice on local CrossBuyDB2 (-S .); PARSEONLY clean; refusal THROWs proven in rolled-back transactions. sha256 185ae43d29a468fa3a5fb1554a4a6348a96abefc5fc7de7af1b31e98993cf822. Not yet pre-flighted on live by design (a read would queue behind the stuck schema lock).",
       "gatesCorePath": "No",
       "note": "Dental phase 3i: BranchId + FK to Branches on HospitalDentalChairs, HospitalDentalVisits, HospitalDentalLabCases; SET LOCK_TIMEOUT 60000 (commit fd1242ae). THROW 51841/51842/51843."
+    },
+    {
+      "sliceId": "SQL-85",
+      "slice": "hospital_dental_p3j_practice_mode.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "NOT on live: queued at TARGET after SQL-84 (live refuses DDL until the owner restarts it, then waits for the owner's word). Applied twice on local CrossBuyDB2 (-S .); PARSEONLY clean; refusal THROW 51852 proven in a rolled-back transaction. sha256 4872b8374966bdd647d24beef4063ab47f56014c2a4cf7c3b05a888f361ebbc6.",
+      "gatesCorePath": "No",
+      "note": "Dental phase 3j: HospitalBillingSettings.PracticeMode varchar(20) NULL + CHECK (NULL, 'Hospital', 'DentalClinic'); SET LOCK_TIMEOUT 60000 (commit 19eb7354). THROW 51851/51852/51853."
     }
   ]
 }
