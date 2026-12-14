@@ -28,11 +28,11 @@
     var gallery = ViewBag.ItemImages as List<ItemImage> ?? new();   // storefront extra images
     var compDisplay = Model.IsComposite ? "" : "display:none";
     var formAction = isEdit ? "EditItem" : "CreateItem";
-    // confirm ONLY on edit (an existing id). A brand-new item saves directly with no prompt.
-    // data-cb-confirm-if="#f_item_id" makes the bridge skip the dialog when the id field is 0/empty (add).
+    // an edit asks with this text; a brand-new item asks «Add “name”?» (data-cb-add-name, owner rule: every save asks).
+    // data-cb-confirm-if="#f_item_id" tells the bridge which path it is: 0/empty id = add.
     var cbText = Localizer["Save these changes?"].Value;
 }
-<form id="kt_item_form" class="d-flex flex-column flex-column-fluid" method="post" enctype="multipart/form-data" asp-action="@formAction" data-cb-confirm data-cb-action="edit" data-cb-text="@cbText" data-cb-confirm-if="#f_item_id">
+<form id="kt_item_form" class="d-flex flex-column flex-column-fluid" method="post" enctype="multipart/form-data" asp-action="@formAction" data-cb-confirm data-cb-action="edit" data-cb-text="@cbText" data-cb-confirm-if="#f_item_id" data-cb-add-name="[name='Name']">
     @Html.AntiForgeryToken()
     <input type="hidden" name="id" id="f_item_id" value="@(isEdit ? Model.ID : 0)" />
     @if (isEdit) { <input type="hidden" name="ImagePath" value="@Model.ImagePath" /> }

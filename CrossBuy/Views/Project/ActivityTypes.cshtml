@@ -42,7 +42,7 @@
 
 <!--begin::Activity-type modal-->
 <div class="modal fade" id="mAt" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-    <form asp-action="SaveActivityType" method="post" data-cb-confirm data-cb-action="edit" data-cb-confirm-if="#at_id" data-cb-text="@Localizer["Save changes?"]">@Html.AntiForgeryToken()
+    <form asp-action="SaveActivityType" method="post" data-cb-confirm data-cb-action="edit" data-cb-confirm-if="#at_id" data-cb-add-name="#at_name" data-cb-text="@Localizer["Save changes?"]">@Html.AntiForgeryToken()
         <input type="hidden" name="id" id="at_id" value="0" />
         <div class="modal-header"><h2 class="fw-bold" id="atTitle">@Localizer["New activity type"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
         <div class="modal-body py-6 px-8"><div class="row">

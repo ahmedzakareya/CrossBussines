@@ -228,7 +228,7 @@
             if (a.name.indexOf('data-cb-') === 0) {
                 var key = a.name.slice('data-cb-'.length);
                 if (['confirm', 'action', 'title', 'text', 'html', 'confirm-text',
-                     'url', 'method', 'reload', 'success', 'error', 'confirm-if', 'confirm-unless'].indexOf(key) === -1) {
+                     'url', 'method', 'reload', 'success', 'error', 'confirm-if', 'confirm-unless', 'add-name'].indexOf(key) === -1) {
                     data[key] = a.value;
                 }
             }
@@ -257,14 +257,38 @@
         return true;
     }
 
+    // data-cb-add-name="<selector>": on the ADD path of a data-cb-confirm-if form, confirm with the
+    // record's own name read from that field: «Add “name”?». Empty name -> a plain «save this new record».
+    function addConfirmOpts(el) {
+        var sel = el.getAttribute('data-cb-add-name');
+        if (!sel) return null;
+        var scope = (el.closest && el.closest('form')) || document;
+        var t = scope.querySelector(sel) || document.querySelector(sel);
+        var name = t ? (t.tagName === 'SELECT' && t.selectedIndex >= 0 ? t.options[t.selectedIndex].text : String(t.value || '')).trim() : '';
+        // isolate it, in the sentence's own direction: in Arabic a Latin-led name («ZZ ...») still reads as typed
+        if (name) name = L('\u2067', '\u2068') + name + '\u2069';
+        return {
+            type: 'save',
+            title: L('تأكيد الإضافة', 'Confirm add'),
+            text: name ? L('هل تريد إضافة «' + name + '»؟', 'Add “' + name + '”?') : L('هل تريد حفظ هذا السجل الجديد؟', 'Save this new record?'),
+            confirmText: L('إضافة', 'Add')
+        };
+    }
+
     function handleSubmit(e) {
         var form = e.target;
         if (!form.matches || !form.matches('form[data-cb-confirm]')) return;
         if (form._cbConfirmed) { form._cbConfirmed = false; return; } // allow the real submit through
-        if (!shouldConfirm(form)) return; // conditional gate (e.g. add vs edit) -> submit without confirm
+        var addOpts = null;
+        if (!shouldConfirm(form)) {
+            // The gate says "a new record". A form that names its record (data-cb-add-name) still asks
+            // first - owner rule: every save asks, saying what it saves - and only the copy changes.
+            addOpts = addConfirmOpts(form);
+            if (!addOpts) return; // no add copy declared -> submit without confirm (old behaviour)
+        }
         e.preventDefault();
         e.stopImmediatePropagation();
-        CB.submitForm(form, optsFromEl(form));
+        CB.submitForm(form, addOpts || optsFromEl(form));
     }
 
     function handleClick(e) {

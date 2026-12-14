@@ -30,7 +30,7 @@
         <a href="@Url.Action("PriceLists","Inventory")" class="btn btn-light"><i class="ki-outline ki-arrow-left fs-2"></i>@SR["Back"]</a>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
-        <form asp-action="SavePriceList" method="post" id="plForm" data-cb-confirm data-cb-action="edit" data-cb-confirm-if="[name='id']" data-cb-text="@Localizer["Save changes?"]">
+        <form asp-action="SavePriceList" method="post" id="plForm" data-cb-confirm data-cb-action="edit" data-cb-confirm-if="[name='id']" data-cb-add-name="[name='name']" data-cb-text="@Localizer["Save changes?"]">
             @Html.AntiForgeryToken()
             <input type="hidden" name="id" value="@Model.ID" />
             <input type="hidden" name="linesJson" id="linesJson" />
