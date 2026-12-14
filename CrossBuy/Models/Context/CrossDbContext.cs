@@ -947,6 +947,9 @@ namespace CrossBuy.Models.Context
         public DbSet<Accounting.BankInstrumentEvent> BankInstrumentEvents { get; set; }
         public DbSet<Accounting.BankStatement> BankStatements { get; set; }                // accounting_phase1_bank_statements.sql
         public DbSet<Accounting.BankStatementLine> BankStatementLines { get; set; }
+        public DbSet<Accounting.KwLevySetting> KwLevySettings { get; set; }                // accounting_phase1_kw_levies.sql
+        public DbSet<Accounting.KwLevyRule> KwLevyRules { get; set; }
+        public DbSet<Accounting.KwLevyComputation> KwLevyComputations { get; set; }
         public DbSet<Accounting.NumberSequence> NumberSequences { get; set; }
         public DbSet<Accounting.CostCenter> CostCenters { get; set; }
         public DbSet<Accounting.Project> Projects { get; set; }

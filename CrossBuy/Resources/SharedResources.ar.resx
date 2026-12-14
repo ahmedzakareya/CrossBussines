@@ -7957,4 +7957,325 @@
   <data name="Statement lines" xml:space="preserve">
     <value>أسطر الكشف</value>
   </data>
+  <data name="Choose the levy" xml:space="preserve">
+    <value>اختر الرسم</value>
+  </data>
+  <data name="Choose the fiscal year" xml:space="preserve">
+    <value>اختر السنة المالية</value>
+  </data>
+  <data name="The fiscal year was not found" xml:space="preserve">
+    <value>لم يُعثر على السنة المالية</value>
+  </data>
+  <data name="This levy is switched off in the levy settings" xml:space="preserve">
+    <value>هذا الرسم غير مفعّل في إعدادات الرسوم</value>
+  </data>
+  <data name="Set the expense and payable accounts of this levy in the levy settings first" xml:space="preserve">
+    <value>حدّد أولًا حساب المصروف وحساب الاستحقاق لهذا الرسم في إعدادات الرسوم</value>
+  </data>
+  <data name="The levy expense account must be an expense account" xml:space="preserve">
+    <value>يجب أن يكون حساب مصروف الرسم حساب مصروفات</value>
+  </data>
+  <data name="The levy payable account must be a liability account" xml:space="preserve">
+    <value>يجب أن يكون حساب الرسم المستحق حساب التزامات</value>
+  </data>
+  <data name="The board remuneration account must be an expense account" xml:space="preserve">
+    <value>يجب أن يكون حساب مكافأة مجلس الإدارة حساب مصروفات</value>
+  </data>
+  <data name="The expense and payable accounts must be different" xml:space="preserve">
+    <value>يجب أن يختلف حساب المصروف عن حساب الاستحقاق</value>
+  </data>
+  <data name="The rate must be between 0 and 100" xml:space="preserve">
+    <value>يجب أن تكون النسبة بين 0 و100</value>
+  </data>
+  <data name="The rate has more than {0} decimal places" xml:space="preserve">
+    <value>في النسبة أكثر من {0} منازل عشرية</value>
+  </data>
+  <data name="The statutory reserve rate must be between 0 and 100" xml:space="preserve">
+    <value>يجب أن تكون نسبة الاحتياطي الإجباري بين 0 و100</value>
+  </data>
+  <data name="The months after year end must be between 0 and 24" xml:space="preserve">
+    <value>يجب أن يكون عدد الأشهر بعد نهاية السنة بين 0 و24</value>
+  </data>
+  <data name="The day of the month must be between 1 and 31" xml:space="preserve">
+    <value>يجب أن يكون يوم الشهر بين 1 و31</value>
+  </data>
+  <data name="The sources text is longer than {0} characters" xml:space="preserve">
+    <value>نص المصادر أطول من {0} حرفًا</value>
+  </data>
+  <data name="Enter the name of the accountant who reviewed the rules" xml:space="preserve">
+    <value>أدخل اسم المحاسب الذي راجع القواعد</value>
+  </data>
+  <data name="The name is longer than {0} characters" xml:space="preserve">
+    <value>الاسم أطول من {0} حرفًا</value>
+  </data>
+  <data name="Enter zero or more" xml:space="preserve">
+    <value>أدخل صفرًا أو أكثر</value>
+  </data>
+  <data name="The amount has more than {0} decimal places" xml:space="preserve">
+    <value>في المبلغ أكثر من {0} منازل عشرية</value>
+  </data>
+  <data name="The note is longer than {0} characters" xml:space="preserve">
+    <value>الملاحظة أطول من {0} حرفًا</value>
+  </data>
+  <data name="This levy was already computed for this year: reverse that computation first" xml:space="preserve">
+    <value>حُسب هذا الرسم لهذه السنة من قبل: اعكس ذلك الحساب أولًا</value>
+  </data>
+  <data name="The computation was not found" xml:space="preserve">
+    <value>لم يُعثر على الحساب</value>
+  </data>
+  <data name="This computation is already reversed" xml:space="preserve">
+    <value>هذا الحساب معكوس من قبل</value>
+  </data>
+  <data name="Its journal is a draft awaiting approval: approve or cancel it on the journal screen first" xml:space="preserve">
+    <value>قيده مسودة بانتظار الاعتماد: اعتمده أو ألغه من شاشة القيود أولًا</value>
+  </data>
+  <data name="The journal could not be reversed: {0}" xml:space="preserve">
+    <value>تعذّر عكس القيد: {0}</value>
+  </data>
+  <data name="{0} for the fiscal year {1}" xml:space="preserve">
+    <value>{0} عن السنة المالية {1}</value>
+  </data>
+  <data name="Levy computation reversed" xml:space="preserve">
+    <value>عُكس حساب الرسم</value>
+  </data>
+  <data name="Zakat" xml:space="preserve">
+    <value>الزكاة</value>
+  </data>
+  <data name="National Labour Support Tax" xml:space="preserve">
+    <value>ضريبة دعم العمالة الوطنية</value>
+  </data>
+  <data name="KFAS contribution" xml:space="preserve">
+    <value>حصة مؤسسة الكويت للتقدم العلمي</value>
+  </data>
+  <data name="Levy settings: Zakat, NLST and KFAS" xml:space="preserve">
+    <value>إعدادات الرسوم: الزكاة ودعم العمالة الوطنية ومؤسسة الكويت للتقدم العلمي</value>
+  </data>
+  <data name="Zakat, NLST and KFAS" xml:space="preserve">
+    <value>الزكاة ودعم العمالة الوطنية ومؤسسة الكويت للتقدم العلمي</value>
+  </data>
+  <data name="Levy settings" xml:space="preserve">
+    <value>إعدادات الرسوم</value>
+  </data>
+  <data name="Compute a levy" xml:space="preserve">
+    <value>احسب رسمًا</value>
+  </data>
+  <data name="Built from published sources; not reviewed by an accountant" xml:space="preserve">
+    <value>مبنية على المصادر المنشورة، ولم يراجعها محاسب</value>
+  </data>
+  <data name="The rates, bases and due dates below were taken from the published laws and from the guides of audit firms, with the source written beside each levy. No accountant has reviewed them. Have your accountant check each levy, then record the reviewer's name at the bottom of this page." xml:space="preserve">
+    <value>أُخذت النسب والأوعية ومواعيد الاستحقاق أدناه من القوانين المنشورة ومن أدلة مكاتب التدقيق، والمصدر مكتوب بجانب كل رسم. لم يراجعها أي محاسب. اطلب من محاسبك مراجعة كل رسم، ثم سجّل اسم المراجع في أسفل هذه الصفحة.</value>
+  </data>
+  <data name="Reviewed by {0} on {1}" xml:space="preserve">
+    <value>راجعها {0} في {1}</value>
+  </data>
+  <data name="Changing any rule clears this review, and the rules show again as not reviewed until the reviewer confirms them." xml:space="preserve">
+    <value>أي تعديل على قاعدة يُلغي هذه المراجعة، فتظهر القواعد مرة أخرى على أنها غير مراجعة حتى يؤكدها المراجع.</value>
+  </data>
+  <data name="Save the levy settings? Computations already made keep the figures they were made with." xml:space="preserve">
+    <value>هل تحفظ إعدادات الرسوم؟ الحسابات التي تمت من قبل تحتفظ بالأرقام التي حُسبت بها.</value>
+  </data>
+  <data name="The profit every levy starts from" xml:space="preserve">
+    <value>الربح الذي يبدأ منه كل رسم</value>
+  </data>
+  <data name="Each levy starts from the fiscal year's profit as the ledger shows it: revenue less expense, without the year-end closing entry and without the levy expense accounts. Every base is measured before the board's remuneration, so choose its account to keep it out too." xml:space="preserve">
+    <value>يبدأ كل رسم من ربح السنة المالية كما يظهر في الدفاتر: الإيرادات ناقص المصروفات، دون قيد إقفال نهاية السنة ودون حسابات مصروف الرسوم. ويُحسب كل وعاء قبل مكافأة مجلس الإدارة، فاختر حسابها ليُستبعد أيضًا.</value>
+  </data>
+  <data name="Board remuneration account" xml:space="preserve">
+    <value>حساب مكافأة مجلس الإدارة</value>
+  </data>
+  <data name="Not saved yet: defaults from the sources" xml:space="preserve">
+    <value>لم تُحفظ بعد: قيم افتراضية من المصادر</value>
+  </data>
+  <data name="The company is subject to this levy" xml:space="preserve">
+    <value>الشركة خاضعة لهذا الرسم</value>
+  </data>
+  <data name="Rate %" xml:space="preserve">
+    <value>النسبة ٪</value>
+  </data>
+  <data name="Levy expense account" xml:space="preserve">
+    <value>حساب مصروف الرسم</value>
+  </data>
+  <data name="Choose an expense account" xml:space="preserve">
+    <value>اختر حساب مصروفات</value>
+  </data>
+  <data name="Levy payable account" xml:space="preserve">
+    <value>حساب الرسم المستحق</value>
+  </data>
+  <data name="Choose a liability account" xml:space="preserve">
+    <value>اختر حساب التزامات</value>
+  </data>
+  <data name="Deduct the statutory reserve transfer from the base" xml:space="preserve">
+    <value>اخصم المحوَّل إلى الاحتياطي الإجباري من الوعاء</value>
+  </data>
+  <data name="Statutory reserve %" xml:space="preserve">
+    <value>الاحتياطي الإجباري ٪</value>
+  </data>
+  <data name="Deduct losses brought forward from the base" xml:space="preserve">
+    <value>اخصم الخسائر المرحّلة من الوعاء</value>
+  </data>
+  <data name="Due: months after year end" xml:space="preserve">
+    <value>الاستحقاق: عدد الأشهر بعد نهاية السنة</value>
+  </data>
+  <data name="Due: day of that month" xml:space="preserve">
+    <value>الاستحقاق: اليوم من ذلك الشهر</value>
+  </data>
+  <data name="Sources of this rule" xml:space="preserve">
+    <value>مصادر هذه القاعدة</value>
+  </data>
+  <data name="Accountant's review" xml:space="preserve">
+    <value>مراجعة المحاسب</value>
+  </data>
+  <data name="Name of the reviewing accountant" xml:space="preserve">
+    <value>اسم المحاسب المراجع</value>
+  </data>
+  <data name="This accountant has reviewed every levy above as it now stands" xml:space="preserve">
+    <value>راجع هذا المحاسب كل رسم أعلاه بصورته الحالية</value>
+  </data>
+  <data name="Save the levy settings" xml:space="preserve">
+    <value>احفظ إعدادات الرسوم</value>
+  </data>
+  <data name="Check the rates and bases with your accountant before relying on these figures. The rules and their sources are on the levy settings page." xml:space="preserve">
+    <value>راجع النسب والأوعية مع محاسبك قبل الاعتماد على هذه الأرقام. القواعد ومصادرها في صفحة إعدادات الرسوم.</value>
+  </data>
+  <data name="Compute a levy for a fiscal year" xml:space="preserve">
+    <value>احسب رسمًا عن سنة مالية</value>
+  </data>
+  <data name="No levy is switched on yet. Open the levy settings, switch on each levy the company is subject to and choose its accounts." xml:space="preserve">
+    <value>لم يُفعَّل أي رسم بعد. افتح إعدادات الرسوم، وفعّل كل رسم تخضع له الشركة، واختر حساباته.</value>
+  </data>
+  <data name="Levy" xml:space="preserve">
+    <value>الرسم</value>
+  </data>
+  <data name="The profit comes from the ledger. Enter only the deductions that apply to the levy chosen; leave the others empty." xml:space="preserve">
+    <value>يأتي الربح من الدفاتر. أدخل فقط الخصومات التي تنطبق على الرسم المختار، واترك الباقي فارغًا.</value>
+  </data>
+  <data name="Show the working" xml:space="preserve">
+    <value>اعرض طريقة الحساب</value>
+  </data>
+  <data name="Compute this levy and post its accrual journal (levy expense against levy payable) dated the last day of the year?" xml:space="preserve">
+    <value>هل تحسب هذا الرسم وترحّل قيد استحقاقه (مصروف الرسم مقابل الرسم المستحق) بتاريخ آخر يوم في السنة؟</value>
+  </data>
+  <data name="Compute and post" xml:space="preserve">
+    <value>احسب ورحّل</value>
+  </data>
+  <data name="The working: {0} for {1}" xml:space="preserve">
+    <value>طريقة الحساب: {0} عن {1}</value>
+  </data>
+  <data name="Profit of the year before the levies (from the ledger)" xml:space="preserve">
+    <value>ربح السنة قبل الرسوم (من الدفاتر)</value>
+  </data>
+  <data name="Less: statutory reserve transfer" xml:space="preserve">
+    <value>ناقص: المحوَّل إلى الاحتياطي الإجباري</value>
+  </data>
+  <data name="Less: losses brought forward" xml:space="preserve">
+    <value>ناقص: الخسائر المرحّلة</value>
+  </data>
+  <data name="Less: other deductions entered" xml:space="preserve">
+    <value>ناقص: الخصومات الأخرى المُدخلة</value>
+  </data>
+  <data name="Base (not below zero)" xml:space="preserve">
+    <value>الوعاء (لا يقل عن صفر)</value>
+  </data>
+  <data name="Times the rate" xml:space="preserve">
+    <value>مضروبًا في النسبة</value>
+  </data>
+  <data name="Levy before credits" xml:space="preserve">
+    <value>الرسم قبل المقاصة</value>
+  </data>
+  <data name="Less: levy paid by consolidated subsidiaries" xml:space="preserve">
+    <value>ناقص: الرسم الذي دفعته الشركات التابعة الموحّدة</value>
+  </data>
+  <data name="Levy to accrue" xml:space="preserve">
+    <value>الرسم المستحق تسجيله</value>
+  </data>
+  <data name="Due date" xml:space="preserve">
+    <value>تاريخ الاستحقاق</value>
+  </data>
+  <data name="All fiscal years" xml:space="preserve">
+    <value>كل السنوات المالية</value>
+  </data>
+  <data name="All levies" xml:space="preserve">
+    <value>كل الرسوم</value>
+  </data>
+  <data name="{0} computations" xml:space="preserve">
+    <value>{0} حسابات</value>
+  </data>
+  <data name="Profit before levies" xml:space="preserve">
+    <value>الربح قبل الرسوم</value>
+  </data>
+  <data name="Deductions" xml:space="preserve">
+    <value>الخصومات</value>
+  </data>
+  <data name="Base" xml:space="preserve">
+    <value>الوعاء</value>
+  </data>
+  <data name="No levy computed yet" xml:space="preserve">
+    <value>لم يُحسب أي رسم بعد</value>
+  </data>
+  <data name="Reverse this computation? Its accrual journal is reversed by a mirror entry dated today; nothing is deleted, and the levy can then be computed again." xml:space="preserve">
+    <value>هل تعكس هذا الحساب؟ يُعكس قيد استحقاقه بقيد معاكس بتاريخ اليوم، ولا يُحذف شيء، ويمكن بعدها حساب الرسم من جديد.</value>
+  </data>
+  <data name="Reverse" xml:space="preserve">
+    <value>اعكس</value>
+  </data>
+  <data name="Dividends received from companies already subject to this levy" xml:space="preserve">
+    <value>توزيعات أرباح مستلمة من شركات تخضع لهذا الرسم</value>
+  </data>
+  <data name="Zakat and NLST: cash dividends from companies that pay the same levy" xml:space="preserve">
+    <value>الزكاة ودعم العمالة: التوزيعات النقدية من شركات تدفع الرسم نفسه</value>
+  </data>
+  <data name="Share of profit of associates already subject to this levy" xml:space="preserve">
+    <value>الحصة من أرباح الشركات الزميلة الخاضعة لهذا الرسم</value>
+  </data>
+  <data name="Zakat and NLST: direct associates and unconsolidated subsidiaries that pay the same levy" xml:space="preserve">
+    <value>الزكاة ودعم العمالة: الشركات الزميلة المباشرة والتابعة غير الموحّدة التي تدفع الرسم نفسه</value>
+  </data>
+  <data name="Profit attributable to foreign corporate shareholders" xml:space="preserve">
+    <value>الربح العائد إلى المساهمين من الشركات الأجنبية</value>
+  </data>
+  <data name="NLST only" xml:space="preserve">
+    <value>لضريبة دعم العمالة فقط</value>
+  </data>
+  <data name="Losses brought forward" xml:space="preserve">
+    <value>الخسائر المرحّلة</value>
+  </data>
+  <data name="KFAS only, when its rule deducts losses" xml:space="preserve">
+    <value>لمؤسسة التقدم العلمي فقط، إذا كانت قاعدتها تخصم الخسائر</value>
+  </data>
+  <data name="Statutory reserve transfer (leave empty to compute it)" xml:space="preserve">
+    <value>المحوَّل إلى الاحتياطي الإجباري (اتركه فارغًا ليُحسب)</value>
+  </data>
+  <data name="KFAS only, when its rule deducts the reserve: enter 0 once the reserve passed half the capital and transfers stopped" xml:space="preserve">
+    <value>لمؤسسة التقدم العلمي فقط، إذا كانت قاعدتها تخصم الاحتياطي: أدخل 0 إذا تجاوز الاحتياطي نصف رأس المال وتوقف التحويل</value>
+  </data>
+  <data name="Other deductions" xml:space="preserve">
+    <value>خصومات أخرى</value>
+  </data>
+  <data name="Anything else your accountant deducts; explain it in the note" xml:space="preserve">
+    <value>أي خصم آخر يقرّه محاسبك، واشرحه في الملاحظة</value>
+  </data>
+  <data name="Levy paid by consolidated subsidiaries (credit)" xml:space="preserve">
+    <value>الرسم الذي دفعته الشركات التابعة الموحّدة (مقاصة)</value>
+  </data>
+  <data name="Zakat and NLST: the subsidiaries' levy times the ownership share, deducted from the amount" xml:space="preserve">
+    <value>الزكاة ودعم العمالة: رسم الشركات التابعة مضروبًا في نسبة الملكية، ويُخصم من المبلغ</value>
+  </data>
+  <data name="The levy was computed: the amount is zero, so no journal was needed" xml:space="preserve">
+    <value>حُسب الرسم: المبلغ صفر، فلم يلزم قيد</value>
+  </data>
+  <data name="The levy was computed and its accrual journal posted" xml:space="preserve">
+    <value>حُسب الرسم ورُحّل قيد استحقاقه</value>
+  </data>
+  <data name="The levy was computed; its journal was saved as a draft because it exceeds the approval threshold" xml:space="preserve">
+    <value>حُسب الرسم، وحُفظ قيده مسودةً لأنه يتجاوز حد الاعتماد</value>
+  </data>
+  <data name="The computation and its journal were reversed; you can compute the levy again" xml:space="preserve">
+    <value>عُكس الحساب وقيده، ويمكنك حساب الرسم من جديد</value>
+  </data>
+  <data name="The levy settings were saved. A rule changed, so the earlier review was cleared: the rules show again as not reviewed by an accountant" xml:space="preserve">
+    <value>حُفظت إعدادات الرسوم. تغيّرت قاعدة، فأُلغيت المراجعة السابقة: تظهر القواعد مرة أخرى على أنها لم يراجعها محاسب</value>
+  </data>
+  <data name="The levy settings were saved" xml:space="preserve">
+    <value>حُفظت إعدادات الرسوم</value>
+  </data>
 </root>

@@ -807,6 +807,7 @@ builder.Services.AddScoped<CrossBuy.BL.IPettyCashService, CrossBuy.BL.PettyCashS
 builder.Services.AddScoped<CrossBuy.BL.IBankInstrumentService, CrossBuy.BL.BankInstrumentService>();   // letters of guarantee and credit (accounting Phase 1 item 12)
 builder.Services.AddScoped<CrossBuy.BL.ILedgerImportService, CrossBuy.BL.LedgerImportService>();   // Excel import of accounts, opening balances and journals (accounting Phase 1 item 5)
 builder.Services.AddScoped<CrossBuy.BL.IBankStatementService, CrossBuy.BL.BankStatementService>();   // bank statement import and matching (accounting Phase 1 item 9)
+builder.Services.AddScoped<CrossBuy.BL.IKwLevyService, CrossBuy.BL.KwLevyService>();   // Kuwait levies: Zakat, NLST, KFAS (accounting Phase 1 item 2)
 builder.Services.AddScoped<IItemService, ItemService>();
 builder.Services.AddScoped<IWarehouseService, WarehouseService>();
 // The canonical bill-of-materials explosion. One registration, one implementation: POS RecipeAtSale,

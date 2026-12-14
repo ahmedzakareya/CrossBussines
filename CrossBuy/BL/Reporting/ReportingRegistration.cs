@@ -164,6 +164,10 @@ namespace CrossBuy.BL.Reporting
 
             // The voucher: one entry as a document, which is what the journal screen prints.
             services.AddScoped<IReportDataSource, JournalVoucherDataSource>();
+            // Accounting Phase 1 item 2: the Kuwait levy computations (Zakat, NLST, KFAS).
+            services.AddSingleton<IReportDefinitionProvider, KwLevyReportDefinitionProvider>();
+            services.AddScoped<IReportDataSource, KwLevyDataSource>();
+            services.AddScoped<IReportDatasetDefinition>(_ => KwLevyDatasets.Computations());
 
             // The trade documents. One source per table, one shape out — the field keys are identical
             // across all three, which is what lets a single house layout print an invoice and a

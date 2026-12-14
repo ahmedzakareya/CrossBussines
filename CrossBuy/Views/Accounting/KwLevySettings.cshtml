@@ -1,0 +1,188 @@
+@using CrossBuy.BL
+@using CrossBuy.Models.Context.Accounting
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model CrossBuy.Controllers.AccountingController.KwLevySettingsView
+@* Kuwaiti levy rules (Phase 1 item 2): every rate, switch, account and due date is edited here. Strings from SharedResources. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var page = Model.Page;
+    var typed = Model.Typed;
+    var expenseAccounts = Model.Accounts.Where(a => a.TypeCode == "EXP" && a.IsActive).ToList();
+    var liabilityAccounts = Model.Accounts.Where(a => a.TypeCode == "LIAB" && a.IsActive).ToList();
+    string AccName(AccountNode a) => a.Code + " · " + (isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name));
+    List<string> Errs(string field) => Model.Refusals.Where(r => r.Field == field).Select(r => SR[r.Message, r.Args].Value).ToList();
+    var formErrs = Errs(null!);
+    var boardId = typed != null ? typed.BoardRemunerationAccountId : page.Setting.BoardRemunerationAccountId;
+    var reviewer = typed != null ? typed.ReviewedByName : page.Setting.ReviewedByName;
+    bool canManage = Model.CanManage;
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Levy settings: Zakat, NLST and KFAS"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("KwLevies")" class="text-muted">@SR["Zakat, NLST and KFAS"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["Levy settings"]</li>
+            </ul>
+        </div>
+        <a href="@Url.Action("KwLevies")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-calculator fs-3"></i>@SR["Compute a levy"]</a>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        @if (!page.Reviewed)
+        {
+            <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#FFEEF3;border-color:#F8285A !important;" id="kwNotReviewed">
+                <i class="ki-outline ki-shield-cross fs-2tx me-4" style="color:#F8285A;"></i>
+                <div class="fw-semibold">
+                    <div class="fs-5 fw-bold text-gray-900">@SR["Built from published sources; not reviewed by an accountant"]</div>
+                    <div class="fs-7 text-gray-700">@SR["The rates, bases and due dates below were taken from the published laws and from the guides of audit firms, with the source written beside each levy. No accountant has reviewed them. Have your accountant check each levy, then record the reviewer's name at the bottom of this page."]</div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+                <i class="ki-outline ki-shield-tick fs-2tx me-4" style="color:#0E4A9E;"></i>
+                <div class="fw-semibold">
+                    <div class="fs-6 fw-bold text-gray-900">@SR["Reviewed by {0} on {1}", page.Setting.ReviewedByName ?? "", page.Setting.ReviewedAt!.Value.ToString("yyyy/MM/dd", inv)]</div>
+                    <div class="fs-7 text-gray-700">@SR["Changing any rule clears this review, and the rules show again as not reviewed until the reviewer confirms them."]</div>
+                </div>
+            </div>
+        }
+
+        <form asp-action="KwLevySettingsSave" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save the levy settings? Computations already made keep the figures they were made with."]">
+            @foreach (var e in formErrs) { <div class="text-danger fs-7 fw-semibold mb-4">@e</div> }
+
+            <div class="card mb-5">
+                <div class="card-header"><div class="card-title fs-5 fw-bold">@SR["The profit every levy starts from"]</div></div>
+                <div class="card-body">
+                    <div class="fs-7 text-gray-700 mb-5">@SR["Each levy starts from the fiscal year's profit as the ledger shows it: revenue less expense, without the year-end closing entry and without the levy expense accounts. Every base is measured before the board's remuneration, so choose its account to keep it out too."]</div>
+                    <div class="row"><div class="col-md-6">
+                        <label class="form-label fw-semibold">@SR["Board remuneration account"]</label>
+                        <select name="boardRemunerationAccountId" class="form-select form-select-solid" data-control="select2" data-allow-clear="true" data-placeholder="@SR["None"]" disabled="@(!canManage)">
+                            <option value=""></option>
+                            @foreach (var a in expenseAccounts) { <option value="@a.Id" selected="@(a.Id == boardId)">@AccName(a)</option> }
+                        </select>
+                        @foreach (var e in Errs("boardRemunerationAccountId")) { <div class="text-danger fs-7 mt-1">@e</div> }
+                    </div></div>
+                </div>
+            </div>
+
+            @foreach (var rv in page.Rules)
+            {
+                var code = rv.Rule.LevyCode;
+                var t = typed?.Rules.FirstOrDefault(x => x.LevyCode == code);
+                bool applicable = t?.IsApplicable ?? rv.Rule.IsApplicable;
+                string rate = t != null ? (t.RatePct?.ToString(inv) ?? "") : rv.Rule.RatePct.ToString("0.####", inv);
+                int? expenseId = t != null ? t.ExpenseAccountId : rv.Rule.ExpenseAccountId;
+                int? payableId = t != null ? t.PayableAccountId : rv.Rule.PayableAccountId;
+                bool reserve = t?.DeductStatutoryReserve ?? rv.Rule.DeductStatutoryReserve;
+                string reservePct = t != null ? (t.StatutoryReservePct?.ToString(inv) ?? "") : rv.Rule.StatutoryReservePct.ToString("0.####", inv);
+                bool losses = t?.OffsetLossesBroughtForward ?? rv.Rule.OffsetLossesBroughtForward;
+                string dueMonths = t != null ? (t.DueMonths?.ToString(inv) ?? "") : rv.Rule.DueMonths.ToString(inv);
+                string dueDay = t != null ? (t.DueDay?.ToString(inv) ?? "") : rv.Rule.DueDay.ToString(inv);
+                string? sources = t != null ? t.Sources : rv.Rule.Sources;
+                <div class="card mb-5" id="kwRule-@code">
+                    <div class="card-header">
+                        <div class="card-title d-flex align-items-center gap-3">
+                            <span class="fs-5 fw-bold">@SR[KwLevyService.LevyName(code)]</span>
+                            @if (!rv.Saved) { <span class="badge badge-light-primary">@SR["Not saved yet: defaults from the sources"]</span> }
+                        </div>
+                        <div class="card-toolbar">
+                            <div class="form-check form-switch form-check-custom form-check-solid">
+                                <input class="form-check-input" type="checkbox" name="@(code).isApplicable" value="true" id="kwApp-@code" checked="@applicable" disabled="@(!canManage)" />
+                                <label class="form-check-label fw-semibold" for="kwApp-@code">@SR["The company is subject to this levy"]</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-5">
+                            <div class="col-md-2">
+                                <label class="form-label fw-semibold required">@SR["Rate %"]</label>
+                                <input type="number" step="0.0001" min="0" max="100" name="@(code).ratePct" value="@rate" class="form-control form-control-solid" dir="ltr" disabled="@(!canManage)" />
+                                @foreach (var e in Errs(code + ".ratePct")) { <div class="text-danger fs-7 mt-1">@e</div> }
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold">@SR["Levy expense account"]</label>
+                                <select name="@(code).expenseAccountId" class="form-select form-select-solid" data-control="select2" data-allow-clear="true" data-placeholder="@SR["Choose an expense account"]" disabled="@(!canManage)">
+                                    <option value=""></option>
+                                    @foreach (var a in expenseAccounts) { <option value="@a.Id" selected="@(a.Id == expenseId)">@AccName(a)</option> }
+                                </select>
+                                @foreach (var e in Errs(code + ".expenseAccountId")) { <div class="text-danger fs-7 mt-1">@e</div> }
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label fw-semibold">@SR["Levy payable account"]</label>
+                                <select name="@(code).payableAccountId" class="form-select form-select-solid" data-control="select2" data-allow-clear="true" data-placeholder="@SR["Choose a liability account"]" disabled="@(!canManage)">
+                                    <option value=""></option>
+                                    @foreach (var a in liabilityAccounts) { <option value="@a.Id" selected="@(a.Id == payableId)">@AccName(a)</option> }
+                                </select>
+                                @foreach (var e in Errs(code + ".payableAccountId")) { <div class="text-danger fs-7 mt-1">@e</div> }
+                            </div>
+                            <div class="col-md-4">
+                                <div class="form-check form-switch form-check-custom form-check-solid mt-md-9">
+                                    <input class="form-check-input" type="checkbox" name="@(code).deductStatutoryReserve" value="true" id="kwRes-@code" checked="@reserve" disabled="@(!canManage)" />
+                                    <label class="form-check-label fw-semibold" for="kwRes-@code">@SR["Deduct the statutory reserve transfer from the base"]</label>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-semibold required">@SR["Statutory reserve %"]</label>
+                                <input type="number" step="0.0001" min="0" max="100" name="@(code).statutoryReservePct" value="@reservePct" class="form-control form-control-solid" dir="ltr" disabled="@(!canManage)" />
+                                @foreach (var e in Errs(code + ".statutoryReservePct")) { <div class="text-danger fs-7 mt-1">@e</div> }
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-check form-switch form-check-custom form-check-solid mt-md-9">
+                                    <input class="form-check-input" type="checkbox" name="@(code).offsetLossesBroughtForward" value="true" id="kwLoss-@code" checked="@losses" disabled="@(!canManage)" />
+                                    <label class="form-check-label fw-semibold" for="kwLoss-@code">@SR["Deduct losses brought forward from the base"]</label>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold required">@SR["Due: months after year end"]</label>
+                                <input type="number" step="1" min="0" max="24" name="@(code).dueMonths" value="@dueMonths" class="form-control form-control-solid" dir="ltr" disabled="@(!canManage)" />
+                                @foreach (var e in Errs(code + ".dueMonths")) { <div class="text-danger fs-7 mt-1">@e</div> }
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold required">@SR["Due: day of that month"]</label>
+                                <input type="number" step="1" min="1" max="31" name="@(code).dueDay" value="@dueDay" class="form-control form-control-solid" dir="ltr" disabled="@(!canManage)" />
+                                @foreach (var e in Errs(code + ".dueDay")) { <div class="text-danger fs-7 mt-1">@e</div> }
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">@SR["Sources of this rule"]</label>
+                                <textarea name="@(code).sources" rows="4" maxlength="@KwLevyService.SourcesMax" class="form-control form-control-solid fs-7" dir="auto" disabled="@(!canManage)">@sources</textarea>
+                                @foreach (var e in Errs(code + ".sources")) { <div class="text-danger fs-7 mt-1">@e</div> }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <div class="card mb-5">
+                <div class="card-header"><div class="card-title fs-5 fw-bold">@SR["Accountant's review"]</div></div>
+                <div class="card-body">
+                    <div class="row g-5 align-items-end">
+                        <div class="col-md-5">
+                            <label class="form-label fw-semibold">@SR["Name of the reviewing accountant"]</label>
+                            <input type="text" name="reviewedByName" value="@reviewer" maxlength="@KwLevyService.ReviewerMax" class="form-control form-control-solid" dir="auto" disabled="@(!canManage)" />
+                            @foreach (var e in Errs("reviewedByName")) { <div class="text-danger fs-7 mt-1">@e</div> }
+                        </div>
+                        <div class="col-md-7">
+                            <div class="form-check form-check-custom form-check-solid">
+                                <input class="form-check-input" type="checkbox" name="confirmReview" value="true" id="kwConfirm" disabled="@(!canManage)" />
+                                <label class="form-check-label fw-semibold" for="kwConfirm">@SR["This accountant has reviewed every levy above as it now stands"]</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            @if (canManage)
+            {
+                <div class="d-flex justify-content-end mb-10"><button type="submit" class="btn btn-primary"><i class="ki-outline ki-check fs-3"></i>@SR["Save the levy settings"]</button></div>
+            }
+        </form>
+    </div></div>
+</div>

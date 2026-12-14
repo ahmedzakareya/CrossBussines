@@ -392,6 +392,7 @@
 				new() { LabelAr = "أكواد الضريبة", LabelEn = "Tax codes", Action = "TaxCodes", Controller = "Accounting" },
 				new() { LabelAr = "إقرارات القيمة المضافة", LabelEn = "VAT returns", Action = "VatReturns", Controller = "Accounting" },
 				new() { LabelAr = "حالة الفاتورة الإلكترونية", LabelEn = "ETA status", Action = "EtaStatus", Controller = "Accounting" },
+				new() { LabelAr = "الزكاة ودعم العمالة الوطنية ومؤسسة الكويت للتقدم العلمي", LabelEn = "Zakat, NLST and KFAS", Action = "KwLevies", Controller = "Accounting" },   // accounting Phase 1 item 2
 			}},
 			new() { LabelAr = "الأصول الثابتة", LabelEn = "Fixed assets", Icon = "ki-outline ki-some-files", Items = new()
 			{

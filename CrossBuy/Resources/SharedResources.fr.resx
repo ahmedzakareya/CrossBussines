@@ -6064,4 +6064,325 @@
   <data name="Statement lines" xml:space="preserve">
     <value>Lignes du relevé</value>
   </data>
+  <data name="Choose the levy" xml:space="preserve">
+    <value>Choisissez la contribution</value>
+  </data>
+  <data name="Choose the fiscal year" xml:space="preserve">
+    <value>Choisissez l'exercice</value>
+  </data>
+  <data name="The fiscal year was not found" xml:space="preserve">
+    <value>L'exercice est introuvable</value>
+  </data>
+  <data name="This levy is switched off in the levy settings" xml:space="preserve">
+    <value>Cette contribution est désactivée dans les paramètres des contributions</value>
+  </data>
+  <data name="Set the expense and payable accounts of this levy in the levy settings first" xml:space="preserve">
+    <value>Définissez d'abord les comptes de charge et de dette de cette contribution dans les paramètres</value>
+  </data>
+  <data name="The levy expense account must be an expense account" xml:space="preserve">
+    <value>Le compte de charge de la contribution doit être un compte de charges</value>
+  </data>
+  <data name="The levy payable account must be a liability account" xml:space="preserve">
+    <value>Le compte de dette de la contribution doit être un compte de passif</value>
+  </data>
+  <data name="The board remuneration account must be an expense account" xml:space="preserve">
+    <value>Le compte de rémunération du conseil doit être un compte de charges</value>
+  </data>
+  <data name="The expense and payable accounts must be different" xml:space="preserve">
+    <value>Les comptes de charge et de dette doivent être différents</value>
+  </data>
+  <data name="The rate must be between 0 and 100" xml:space="preserve">
+    <value>Le taux doit être compris entre 0 et 100</value>
+  </data>
+  <data name="The rate has more than {0} decimal places" xml:space="preserve">
+    <value>Le taux a plus de {0} décimales</value>
+  </data>
+  <data name="The statutory reserve rate must be between 0 and 100" xml:space="preserve">
+    <value>Le taux de la réserve légale doit être compris entre 0 et 100</value>
+  </data>
+  <data name="The months after year end must be between 0 and 24" xml:space="preserve">
+    <value>Le nombre de mois après la clôture doit être compris entre 0 et 24</value>
+  </data>
+  <data name="The day of the month must be between 1 and 31" xml:space="preserve">
+    <value>Le jour du mois doit être compris entre 1 et 31</value>
+  </data>
+  <data name="The sources text is longer than {0} characters" xml:space="preserve">
+    <value>Le texte des sources dépasse {0} caractères</value>
+  </data>
+  <data name="Enter the name of the accountant who reviewed the rules" xml:space="preserve">
+    <value>Saisissez le nom du comptable qui a revu les règles</value>
+  </data>
+  <data name="The name is longer than {0} characters" xml:space="preserve">
+    <value>Le nom dépasse {0} caractères</value>
+  </data>
+  <data name="Enter zero or more" xml:space="preserve">
+    <value>Saisissez zéro ou plus</value>
+  </data>
+  <data name="The amount has more than {0} decimal places" xml:space="preserve">
+    <value>Le montant a plus de {0} décimales</value>
+  </data>
+  <data name="The note is longer than {0} characters" xml:space="preserve">
+    <value>La note dépasse {0} caractères</value>
+  </data>
+  <data name="This levy was already computed for this year: reverse that computation first" xml:space="preserve">
+    <value>Cette contribution a déjà été calculée pour cet exercice : contre-passez d'abord ce calcul</value>
+  </data>
+  <data name="The computation was not found" xml:space="preserve">
+    <value>Le calcul est introuvable</value>
+  </data>
+  <data name="This computation is already reversed" xml:space="preserve">
+    <value>Ce calcul est déjà contre-passé</value>
+  </data>
+  <data name="Its journal is a draft awaiting approval: approve or cancel it on the journal screen first" xml:space="preserve">
+    <value>Son écriture est un brouillon en attente d'approbation : approuvez-la ou annulez-la d'abord dans l'écran des écritures</value>
+  </data>
+  <data name="The journal could not be reversed: {0}" xml:space="preserve">
+    <value>L'écriture n'a pas pu être contre-passée : {0}</value>
+  </data>
+  <data name="{0} for the fiscal year {1}" xml:space="preserve">
+    <value>{0} pour l'exercice {1}</value>
+  </data>
+  <data name="Levy computation reversed" xml:space="preserve">
+    <value>Calcul de la contribution contre-passé</value>
+  </data>
+  <data name="Zakat" xml:space="preserve">
+    <value>Zakat</value>
+  </data>
+  <data name="National Labour Support Tax" xml:space="preserve">
+    <value>Taxe de soutien à l'emploi national (NLST)</value>
+  </data>
+  <data name="KFAS contribution" xml:space="preserve">
+    <value>Contribution à la KFAS</value>
+  </data>
+  <data name="Levy settings: Zakat, NLST and KFAS" xml:space="preserve">
+    <value>Paramètres des contributions : Zakat, NLST et KFAS</value>
+  </data>
+  <data name="Zakat, NLST and KFAS" xml:space="preserve">
+    <value>Zakat, NLST et KFAS</value>
+  </data>
+  <data name="Levy settings" xml:space="preserve">
+    <value>Paramètres des contributions</value>
+  </data>
+  <data name="Compute a levy" xml:space="preserve">
+    <value>Calculer une contribution</value>
+  </data>
+  <data name="Built from published sources; not reviewed by an accountant" xml:space="preserve">
+    <value>Établies à partir des sources publiées ; non revues par un comptable</value>
+  </data>
+  <data name="The rates, bases and due dates below were taken from the published laws and from the guides of audit firms, with the source written beside each levy. No accountant has reviewed them. Have your accountant check each levy, then record the reviewer's name at the bottom of this page." xml:space="preserve">
+    <value>Les taux, assiettes et échéances ci-dessous proviennent des lois publiées et des guides de cabinets d'audit, avec la source indiquée pour chaque contribution. Aucun comptable ne les a revus. Faites vérifier chaque contribution par votre comptable, puis enregistrez le nom du réviseur en bas de cette page.</value>
+  </data>
+  <data name="Reviewed by {0} on {1}" xml:space="preserve">
+    <value>Revues par {0} le {1}</value>
+  </data>
+  <data name="Changing any rule clears this review, and the rules show again as not reviewed until the reviewer confirms them." xml:space="preserve">
+    <value>Toute modification d'une règle annule cette revue : les règles réapparaissent comme non revues jusqu'à la confirmation du réviseur.</value>
+  </data>
+  <data name="Save the levy settings? Computations already made keep the figures they were made with." xml:space="preserve">
+    <value>Enregistrer les paramètres des contributions ? Les calculs déjà faits gardent les chiffres avec lesquels ils ont été faits.</value>
+  </data>
+  <data name="The profit every levy starts from" xml:space="preserve">
+    <value>Le bénéfice dont part chaque contribution</value>
+  </data>
+  <data name="Each levy starts from the fiscal year's profit as the ledger shows it: revenue less expense, without the year-end closing entry and without the levy expense accounts. Every base is measured before the board's remuneration, so choose its account to keep it out too." xml:space="preserve">
+    <value>Chaque contribution part du bénéfice de l'exercice tel que le grand livre le montre : produits moins charges, sans l'écriture de clôture et sans les comptes de charge des contributions. Chaque assiette se mesure avant la rémunération du conseil : choisissez son compte pour l'exclure aussi.</value>
+  </data>
+  <data name="Board remuneration account" xml:space="preserve">
+    <value>Compte de rémunération du conseil</value>
+  </data>
+  <data name="Not saved yet: defaults from the sources" xml:space="preserve">
+    <value>Pas encore enregistré : valeurs par défaut tirées des sources</value>
+  </data>
+  <data name="The company is subject to this levy" xml:space="preserve">
+    <value>La société est assujettie à cette contribution</value>
+  </data>
+  <data name="Rate %" xml:space="preserve">
+    <value>Taux %</value>
+  </data>
+  <data name="Levy expense account" xml:space="preserve">
+    <value>Compte de charge de la contribution</value>
+  </data>
+  <data name="Choose an expense account" xml:space="preserve">
+    <value>Choisissez un compte de charges</value>
+  </data>
+  <data name="Levy payable account" xml:space="preserve">
+    <value>Compte de dette de la contribution</value>
+  </data>
+  <data name="Choose a liability account" xml:space="preserve">
+    <value>Choisissez un compte de passif</value>
+  </data>
+  <data name="Deduct the statutory reserve transfer from the base" xml:space="preserve">
+    <value>Déduire de l'assiette la dotation à la réserve légale</value>
+  </data>
+  <data name="Statutory reserve %" xml:space="preserve">
+    <value>Réserve légale %</value>
+  </data>
+  <data name="Deduct losses brought forward from the base" xml:space="preserve">
+    <value>Déduire de l'assiette les pertes reportées</value>
+  </data>
+  <data name="Due: months after year end" xml:space="preserve">
+    <value>Échéance : mois après la clôture</value>
+  </data>
+  <data name="Due: day of that month" xml:space="preserve">
+    <value>Échéance : jour de ce mois</value>
+  </data>
+  <data name="Sources of this rule" xml:space="preserve">
+    <value>Sources de cette règle</value>
+  </data>
+  <data name="Accountant's review" xml:space="preserve">
+    <value>Revue du comptable</value>
+  </data>
+  <data name="Name of the reviewing accountant" xml:space="preserve">
+    <value>Nom du comptable réviseur</value>
+  </data>
+  <data name="This accountant has reviewed every levy above as it now stands" xml:space="preserve">
+    <value>Ce comptable a revu chaque contribution ci-dessus telle qu'elle est maintenant</value>
+  </data>
+  <data name="Save the levy settings" xml:space="preserve">
+    <value>Enregistrer les paramètres des contributions</value>
+  </data>
+  <data name="Check the rates and bases with your accountant before relying on these figures. The rules and their sources are on the levy settings page." xml:space="preserve">
+    <value>Vérifiez les taux et assiettes avec votre comptable avant de vous fier à ces chiffres. Les règles et leurs sources sont sur la page des paramètres.</value>
+  </data>
+  <data name="Compute a levy for a fiscal year" xml:space="preserve">
+    <value>Calculer une contribution pour un exercice</value>
+  </data>
+  <data name="No levy is switched on yet. Open the levy settings, switch on each levy the company is subject to and choose its accounts." xml:space="preserve">
+    <value>Aucune contribution n'est encore activée. Ouvrez les paramètres, activez chaque contribution à laquelle la société est assujettie et choisissez ses comptes.</value>
+  </data>
+  <data name="Levy" xml:space="preserve">
+    <value>Contribution</value>
+  </data>
+  <data name="The profit comes from the ledger. Enter only the deductions that apply to the levy chosen; leave the others empty." xml:space="preserve">
+    <value>Le bénéfice vient du grand livre. Saisissez seulement les déductions qui s'appliquent à la contribution choisie ; laissez les autres vides.</value>
+  </data>
+  <data name="Show the working" xml:space="preserve">
+    <value>Afficher le calcul</value>
+  </data>
+  <data name="Compute this levy and post its accrual journal (levy expense against levy payable) dated the last day of the year?" xml:space="preserve">
+    <value>Calculer cette contribution et comptabiliser son écriture de provision (charge contre dette) au dernier jour de l'exercice ?</value>
+  </data>
+  <data name="Compute and post" xml:space="preserve">
+    <value>Calculer et comptabiliser</value>
+  </data>
+  <data name="The working: {0} for {1}" xml:space="preserve">
+    <value>Le calcul : {0} pour {1}</value>
+  </data>
+  <data name="Profit of the year before the levies (from the ledger)" xml:space="preserve">
+    <value>Bénéfice de l'exercice avant contributions (grand livre)</value>
+  </data>
+  <data name="Less: statutory reserve transfer" xml:space="preserve">
+    <value>Moins : dotation à la réserve légale</value>
+  </data>
+  <data name="Less: losses brought forward" xml:space="preserve">
+    <value>Moins : pertes reportées</value>
+  </data>
+  <data name="Less: other deductions entered" xml:space="preserve">
+    <value>Moins : autres déductions saisies</value>
+  </data>
+  <data name="Base (not below zero)" xml:space="preserve">
+    <value>Assiette (jamais négative)</value>
+  </data>
+  <data name="Times the rate" xml:space="preserve">
+    <value>Multipliée par le taux</value>
+  </data>
+  <data name="Levy before credits" xml:space="preserve">
+    <value>Contribution avant imputations</value>
+  </data>
+  <data name="Less: levy paid by consolidated subsidiaries" xml:space="preserve">
+    <value>Moins : contribution payée par les filiales consolidées</value>
+  </data>
+  <data name="Levy to accrue" xml:space="preserve">
+    <value>Contribution à provisionner</value>
+  </data>
+  <data name="Due date" xml:space="preserve">
+    <value>Date d'échéance</value>
+  </data>
+  <data name="All fiscal years" xml:space="preserve">
+    <value>Tous les exercices</value>
+  </data>
+  <data name="All levies" xml:space="preserve">
+    <value>Toutes les contributions</value>
+  </data>
+  <data name="{0} computations" xml:space="preserve">
+    <value>{0} calculs</value>
+  </data>
+  <data name="Profit before levies" xml:space="preserve">
+    <value>Bénéfice avant contributions</value>
+  </data>
+  <data name="Deductions" xml:space="preserve">
+    <value>Déductions</value>
+  </data>
+  <data name="Base" xml:space="preserve">
+    <value>Assiette</value>
+  </data>
+  <data name="No levy computed yet" xml:space="preserve">
+    <value>Aucune contribution calculée</value>
+  </data>
+  <data name="Reverse this computation? Its accrual journal is reversed by a mirror entry dated today; nothing is deleted, and the levy can then be computed again." xml:space="preserve">
+    <value>Contre-passer ce calcul ? Son écriture est contre-passée par une écriture miroir datée d'aujourd'hui ; rien n'est supprimé et la contribution peut ensuite être recalculée.</value>
+  </data>
+  <data name="Reverse" xml:space="preserve">
+    <value>Contre-passer</value>
+  </data>
+  <data name="Dividends received from companies already subject to this levy" xml:space="preserve">
+    <value>Dividendes reçus de sociétés déjà assujetties à cette contribution</value>
+  </data>
+  <data name="Zakat and NLST: cash dividends from companies that pay the same levy" xml:space="preserve">
+    <value>Zakat et NLST : dividendes en espèces de sociétés qui paient la même contribution</value>
+  </data>
+  <data name="Share of profit of associates already subject to this levy" xml:space="preserve">
+    <value>Quote-part du bénéfice des entreprises associées déjà assujetties</value>
+  </data>
+  <data name="Zakat and NLST: direct associates and unconsolidated subsidiaries that pay the same levy" xml:space="preserve">
+    <value>Zakat et NLST : entreprises associées directes et filiales non consolidées qui paient la même contribution</value>
+  </data>
+  <data name="Profit attributable to foreign corporate shareholders" xml:space="preserve">
+    <value>Bénéfice attribuable aux actionnaires sociétés étrangères</value>
+  </data>
+  <data name="NLST only" xml:space="preserve">
+    <value>NLST uniquement</value>
+  </data>
+  <data name="Losses brought forward" xml:space="preserve">
+    <value>Pertes reportées</value>
+  </data>
+  <data name="KFAS only, when its rule deducts losses" xml:space="preserve">
+    <value>KFAS uniquement, si sa règle déduit les pertes</value>
+  </data>
+  <data name="Statutory reserve transfer (leave empty to compute it)" xml:space="preserve">
+    <value>Dotation à la réserve légale (laisser vide pour la calculer)</value>
+  </data>
+  <data name="KFAS only, when its rule deducts the reserve: enter 0 once the reserve passed half the capital and transfers stopped" xml:space="preserve">
+    <value>KFAS uniquement, si sa règle déduit la réserve : saisissez 0 si la réserve dépasse la moitié du capital et que les dotations ont cessé</value>
+  </data>
+  <data name="Other deductions" xml:space="preserve">
+    <value>Autres déductions</value>
+  </data>
+  <data name="Anything else your accountant deducts; explain it in the note" xml:space="preserve">
+    <value>Toute autre déduction retenue par votre comptable ; expliquez-la dans la note</value>
+  </data>
+  <data name="Levy paid by consolidated subsidiaries (credit)" xml:space="preserve">
+    <value>Contribution payée par les filiales consolidées (imputation)</value>
+  </data>
+  <data name="Zakat and NLST: the subsidiaries' levy times the ownership share, deducted from the amount" xml:space="preserve">
+    <value>Zakat et NLST : la contribution des filiales multipliée par le pourcentage de détention, déduite du montant</value>
+  </data>
+  <data name="The levy was computed: the amount is zero, so no journal was needed" xml:space="preserve">
+    <value>La contribution a été calculée : le montant est nul, aucune écriture n'était nécessaire</value>
+  </data>
+  <data name="The levy was computed and its accrual journal posted" xml:space="preserve">
+    <value>La contribution a été calculée et son écriture de provision comptabilisée</value>
+  </data>
+  <data name="The levy was computed; its journal was saved as a draft because it exceeds the approval threshold" xml:space="preserve">
+    <value>La contribution a été calculée ; son écriture a été enregistrée en brouillon car elle dépasse le seuil d'approbation</value>
+  </data>
+  <data name="The computation and its journal were reversed; you can compute the levy again" xml:space="preserve">
+    <value>Le calcul et son écriture ont été contre-passés ; vous pouvez recalculer la contribution</value>
+  </data>
+  <data name="The levy settings were saved. A rule changed, so the earlier review was cleared: the rules show again as not reviewed by an accountant" xml:space="preserve">
+    <value>Les paramètres ont été enregistrés. Une règle a changé, la revue précédente est donc annulée : les règles apparaissent de nouveau comme non revues par un comptable</value>
+  </data>
+  <data name="The levy settings were saved" xml:space="preserve">
+    <value>Les paramètres des contributions ont été enregistrés</value>
+  </data>
 </root>
