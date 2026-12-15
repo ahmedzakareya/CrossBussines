@@ -44,18 +44,35 @@ namespace CrossBuy.BL.Platform
         public override InterceptionResult<int> SavingChanges(
             DbContextEventData eventData, InterceptionResult<int> result)
         {
-            Guard(eventData.Context);
+            Enforce(eventData.Context);
             return base.SavingChanges(eventData, result);
         }
 
         public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
             DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
         {
-            Guard(eventData.Context);
+            Enforce(eventData.Context);
             return base.SavingChangesAsync(eventData, result, cancellationToken);
         }
 
-        private void Guard(DbContext? context)
+        // THE DISPATCH RIGHT COVERS TWO ENTITIES, NOT THE WHOLE SAVE (2026-12-15).
+        //
+        // PlatformDispatch exists so a notification can land in its RECIPIENT's company and the outbox worker can complete
+        // an event in the EVENT's company - neither has a single company of its own to compare against. It used to open
+        // the guard for EVERYTHING in the save. NotificationService.NotifyAsync takes it whenever no bypass is active and
+        // then saves the request's SHARED context, so any other guarded entity pending there was flushed with no company
+        // check at all. The right is now exactly what it is for: these two entities may land in any company, and every
+        // other guarded entity in the same save is checked against the scope as usual. (BusinessEventDispatch, the queue,
+        // has no query filter, so it is never guarded and needs no entry here.)
+        public static readonly IReadOnlyCollection<Type> DispatchEntities = new[]
+        {
+            typeof(CrossBuy.Models.Context.Admin.Notification),
+            typeof(CrossBuy.Models.Context.Platform.BusinessEvent),
+        };
+
+        /// <summary>The whole check for one save. Public so it can be proved without a database: the tests build a
+        /// context that never connects, track entries, and call this directly.</summary>
+        public void Enforce(DbContext? context)
         {
             if (context is not CrossBuy.Models.Context.CrossDbContext db) return;
 
@@ -67,9 +84,11 @@ namespace CrossBuy.BL.Platform
             // projection legitimately writes a Notification for a recipient in the EVENT's company, and the
             // dispatcher's scope has no company of its own to compare against.
             var bypass = scope.ActiveBypass;
+            bool dispatch = bypass?.Kind == CompanyBypassKind.PlatformDispatch;
             bool mayWriteAnyCompany = bypass != null
                                    && bypass.Kind.AllowsCrossCompany()
-                                   && !bypass.Kind.IsReadOnly();
+                                   && !bypass.Kind.IsReadOnly()
+                                   && !dispatch;
 
             if (bypass != null && bypass.Kind.IsReadOnly() && HasPilotWrite(db))
                 throw new CompanyWriteDeniedException(
@@ -78,12 +97,29 @@ namespace CrossBuy.BL.Platform
 
             if (mayWriteAnyCompany) return;
 
+            if (dispatch)
+            {
+                // Said BEFORE any refusal below, so a caller that relied on the old unchecked flush is findable in the log
+                // even when the save then succeeds because the rider happened to be the scope's own company.
+                var riders = db.ChangeTracker.Entries()
+                    .Where(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
+                             && CompanyQueryFilters.IsGuarded(e.Metadata)
+                             && !DispatchEntities.Contains(e.Metadata.ClrType))
+                    .Select(e => e.Metadata.ClrType.Name).Distinct().ToList();
+                if (riders.Count > 0)
+                    _log.LogWarning(
+                        "A dispatch save (notification / outbox) also carries {Entities}. The dispatch right covers only " +
+                        "Notification and BusinessEvent; these are checked against the scope's company like any other write.",
+                        string.Join(", ", riders));
+            }
+
             foreach (var entry in db.ChangeTracker.Entries())
             {
                 if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted)) continue;
 
                 var entityName = entry.Metadata.ClrType.Name;
                 if (!CompanyQueryFilters.IsGuarded(entry.Metadata)) continue;
+                if (dispatch && DispatchEntities.Contains(entry.Metadata.ClrType)) continue;   // the dispatch right, exactly
 
                 var property = entry.Properties.FirstOrDefault(p => p.Metadata.Name == "CompanyID");
                 if (property == null) continue;   // a pilot entity always has one; defensive, not expected
