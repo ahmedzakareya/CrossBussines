@@ -191,7 +191,7 @@ namespace CrossBuy.BL
 			// acquisition journal: Dr asset cost / Cr funding (cash/bank/payable)
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
-				CompanyID = companyId, EntryDate = asset.AcquisitionDate, JournalType = "Auto", SourceType = "FixedAsset", SourceId = asset.ID,
+				CompanyID = companyId, EntryDate = asset.AcquisitionDate, JournalType = "Auto", SourceType = "FixedAsset", SourceId = asset.ID, BranchId = asset.BranchId,
 				Description = $"اقتناء أصل ثابت {asset.AssetNo} - {asset.Name}", DescriptionEn = $"Acquisition {asset.AssetNo}",
 				Lines = new List<JournalLineInput>
 				{
@@ -258,7 +258,7 @@ namespace CrossBuy.BL
 			if (nbv > 0) lines.Add(new() { AccountId = obe.Value, Debit = 0, Credit = nbv, Description = "رصيد افتتاحي - أصل" });
 
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
-			{ CompanyID = companyId, EntryDate = cutoff, JournalType = "Opening", SourceType = "OpeningAsset", SourceId = asset.ID, Description = $"أصل ثابت افتتاحي {asset.AssetNo}", DescriptionEn = $"Opening asset {asset.AssetNo}", Lines = lines }, userId);
+			{ CompanyID = companyId, EntryDate = cutoff, JournalType = "Opening", SourceType = "OpeningAsset", SourceId = asset.ID, BranchId = asset.BranchId, Description = $"أصل ثابت افتتاحي {asset.AssetNo}", DescriptionEn = $"Opening asset {asset.AssetNo}", Lines = lines }, userId);
 			if (!ok) { _context.FixedAssets.Remove(asset); await _context.SaveChangesAsync(); return (false, err, null); }
 			asset.AcquisitionJournalEntryId = entry!.ID;
 			await _context.SaveChangesAsync();
@@ -339,8 +339,8 @@ namespace CrossBuy.BL
 
 				var what = months == 1 ? "" : $" ({months} months, catching up missed months)";
 				run.Lines.Add(new DepreciationLine { FixedAssetId = a.ID, Amount = amount, AccumulatedAfter = a.AccumulatedDepreciation, NetBookValueAfter = R(carrying) });
-				jlines.Add(new JournalLineInput { AccountId = a.DepExpenseAccountId, Debit = amount, Credit = 0, CostCenterId = a.CostCenterId, Description = $"Depreciation of {a.AssetNo}{what}" });
-				jlines.Add(new JournalLineInput { AccountId = a.AccumDepAccountId, Debit = 0, Credit = amount, Description = $"Accumulated depreciation of {a.AssetNo}{what}" });
+				jlines.Add(new JournalLineInput { AccountId = a.DepExpenseAccountId, Debit = amount, Credit = 0, CostCenterId = a.CostCenterId, BranchId = a.BranchId, Description = $"Depreciation of {a.AssetNo}{what}" });
+				jlines.Add(new JournalLineInput { AccountId = a.AccumDepAccountId, Debit = 0, Credit = amount, BranchId = a.BranchId, Description = $"Accumulated depreciation of {a.AssetNo}{what}" });
 				total += amount; count++;
 			}
 
@@ -459,7 +459,7 @@ namespace CrossBuy.BL
 
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
-				CompanyID = companyId, EntryDate = date.Date, JournalType = "Auto", SourceType = "FixedAssetDisposal", SourceId = a.ID,
+				CompanyID = companyId, EntryDate = date.Date, JournalType = "Auto", SourceType = "FixedAssetDisposal", SourceId = a.ID, BranchId = a.BranchId,
 				Description = $"استبعاد أصل {a.AssetNo} - {a.Name}", DescriptionEn = $"Disposal {a.AssetNo}", Lines = jlines,
 			}, userId);
 			if (!ok) { await tx.RollbackAsync(); return (false, err); }
@@ -645,7 +645,7 @@ namespace CrossBuy.BL
 			if (plan.CarryingAfter == plan.CarryingBefore) return (new("fairValue", MsgFairSame, plan.CarryingBefore), null);
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
-				CompanyID = companyId, EntryDate = date.Date, JournalType = "Auto", SourceType = "FixedAssetRevaluation", SourceId = a.ID,
+				CompanyID = companyId, EntryDate = date.Date, JournalType = "Auto", SourceType = "FixedAssetRevaluation", SourceId = a.ID, BranchId = a.BranchId,
 				Description = $"إعادة تقييم أصل {a.AssetNo} - {a.Name}", DescriptionEn = $"Revaluation {a.AssetNo}", Lines = plan.Lines,
 			}, actorId);
 			if (!ok) { await tx.RollbackAsync(); return (new("", err ?? MsgNotFound), null); }
@@ -686,7 +686,7 @@ namespace CrossBuy.BL
 			var plan = DepreciationSchedule.Impairment(a, cat!, recoverable, _dp);
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
-				CompanyID = companyId, EntryDate = date.Date, JournalType = "Auto", SourceType = "FixedAssetImpairment", SourceId = a.ID,
+				CompanyID = companyId, EntryDate = date.Date, JournalType = "Auto", SourceType = "FixedAssetImpairment", SourceId = a.ID, BranchId = a.BranchId,
 				Description = $"هبوط في قيمة أصل {a.AssetNo} - {a.Name}", DescriptionEn = $"Impairment {a.AssetNo}", Lines = plan.Lines,
 			}, actorId);
 			if (!ok) { await tx.RollbackAsync(); return (new("", err ?? MsgNotFound), null); }

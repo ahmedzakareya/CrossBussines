@@ -74,6 +74,10 @@ namespace CrossBuy.BL
 		Task<Customer> CreateCustomerAsync(int companyId, string name, string? nameEn, string? taxNo, decimal? creditLimit);
 		Task<(bool ok, string? error)> SaveCustomerAsync(int companyId, Customer dto);
 		Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(int companyId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null, string? channel = null);
+		// Item 17: the same, naming the selling branch (POS). The default body lets test doubles keep compiling; the
+		// real service tags the invoice's entry and its stock issue with the branch.
+		Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(int companyId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate, int? projectId, string? channel, int? branchId)
+			=> CreateSalesInvoiceAsync(companyId, customerId, date, lines, notes, userId, currencyId, exchangeRate, projectId, channel);
 		// P3: edit a POSTED sales invoice = reverse the original GL + stock effects, then re-post the new values, keeping the same invoice number.
 		Task<(bool ok, string? error, SalesInvoice? inv)> EditSalesInvoiceAsync(int companyId, int invoiceId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null);
 		Task<(bool ok, string? error)> CreateReceiptAsync(int companyId, int customerId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null, string? channel = null);
@@ -306,9 +310,14 @@ namespace CrossBuy.BL
 			return await _rounding.RoundAsync(companyId, inv - rcpt - ret, null);   // HM-2 Batch 5: functional-currency round via the central helper (no static R)
 		}
 
-		public async Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(
+		public Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(
 			int companyId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null,
 			string? channel = null)
+			=> CreateSalesInvoiceAsync(companyId, customerId, date, lines, notes, userId, currencyId, exchangeRate, projectId, channel, null);
+
+		public async Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(
+			int companyId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate, int? projectId,
+			string? channel, int? branchId)
 		{
 			var cust = await _context.Customers.FirstOrDefaultAsync(c => c.ID == customerId && c.CompanyID == companyId);
 			if (cust == null) return (false, "Customer not found", null);
@@ -398,6 +407,7 @@ namespace CrossBuy.BL
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
 				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "SalesInvoice", SourceId = inv.ID, CurrencyId = cur,
+				BranchId = branchId,   // item 17: the selling branch when the caller knows it (POS); null otherwise
 				Description = $"فاتورة بيع {inv.InvoiceNo} - {cust.Name}", DescriptionEn = $"Sales invoice {inv.InvoiceNo}", Lines = jlines,
 			}, userId);
 			if (!ok) return (false, err, null);   // not committed → ambient tx rolls the invoice back
@@ -416,7 +426,7 @@ namespace CrossBuy.BL
 				{
 					Date = date, ItemId = l.ItemId!.Value, WarehouseId = l.WarehouseId!.Value, Direction = -1,
 					Qty = l.Qty, UoMId = l.UoMId, SourceType = "SalesInvoice", SourceId = inv.ID, SourceLineId = l.ID,
-					PostToGl = true, ProjectId = inv.ProjectId, Notes = $"Issue for sales invoice {inv.InvoiceNo}"
+					PostToGl = true, ProjectId = inv.ProjectId, BranchId = branchId, Notes = $"Issue for sales invoice {inv.InvoiceNo}"
 				}, userId?.ToString());
 				if (!sok) return (false, serr ?? "Could not issue the stock", null);
 			}

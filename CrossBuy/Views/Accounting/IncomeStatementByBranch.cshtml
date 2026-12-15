@@ -1,0 +1,131 @@
+@using CrossBuy.BL
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model BranchIncomeStatement
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var statementNet = (decimal)ViewBag.StatementNet;
+    var diff = Model.NetTotal - statementNet;
+    var cols = Model.Columns;
+    string Name(BranchPnlColumn c) => isAr ? c.NameAr : c.NameEn;
+    string Acc(BranchPnlRow r) => isAr ? r.NameAr : (string.IsNullOrWhiteSpace(r.NameEn) ? r.NameAr : r.NameEn);
+    string M(decimal v) => v == 0 ? "—" : v.ToString(Fmt.N);
+    var printUrl = $"/Reports/Viewer?id={CrossBuy.BL.Reporting.BranchIncomeStatementDatasets.Code}&run=true&From={Model.From:yyyy-MM-dd}&To={Model.To:yyyy-MM-dd}";
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Income statement by branch"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted text-hover-primary">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["Income statement by branch"]</li>
+            </ul>
+        </div>
+        <div class="d-flex align-items-center gap-2 gap-lg-3">
+            <form method="get" class="d-flex flex-wrap align-items-end gap-2">
+                <div>
+                    <label class="form-label fs-8 text-gray-600 mb-1">@SR["From"]</label>
+                    <input type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control form-control-solid form-control-sm w-150px" />
+                </div>
+                <div>
+                    <label class="form-label fs-8 text-gray-600 mb-1">@SR["To"]</label>
+                    <input type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control form-control-solid form-control-sm w-150px" />
+                </div>
+                <button class="btn btn-sm btn-primary">@SR["Show"]</button>
+            </form>
+            <a href="@printUrl" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-printer fs-4"></i>@SR["Print"]</a>
+        </div>
+    </div></div>
+
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title flex-column">
+                    <h3 class="fw-bold m-0">@SR["Income statement by branch"]</h3>
+                    <span class="fs-7 text-gray-600 mt-1">@Model.From.ToString("yyyy/MM/dd") &mdash; @Model.To.ToString("yyyy/MM/dd")</span>
+                </div>
+            </div>
+            <div class="card-body pt-4">
+                @if (Model.Revenue.Count == 0 && Model.Expenses.Count == 0)
+                {
+                    <div class="notice d-flex rounded border border-dashed p-6" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+                        <i class="ki-outline ki-information-5 fs-2tx me-4" style="color:#0E4A9E;"></i>
+                        <div class="fs-6 text-gray-700">@SR["No revenue or expense in this period"]</div>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-row-dashed align-middle fs-6 gy-3 mb-0" id="cb_branch_pnl">
+                            <thead>
+                                <tr class="text-start text-gray-500 fw-bold fs-7 text-uppercase gs-0 text-nowrap">
+                                    <th class="min-w-200px">@SR["Account"]</th>
+                                    @foreach (var c in cols)
+                                    {
+                                        <th class="text-end min-w-125px">@Name(c)</th>
+                                    }
+                                    <th class="text-end min-w-125px">@SR["Total"]</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-gray-800">
+                                @foreach (var sec in new[] { (Rows: Model.Revenue, Title: SR["Revenue"].Value, Rev: true), (Rows: Model.Expenses, Title: SR["Expenses"].Value, Rev: false) })
+                                {
+                                    if (sec.Rows.Count == 0) { continue; }
+                                    <tr class="bg-light"><td colspan="@(cols.Count + 2)" class="fw-bold ps-3">@sec.Title</td></tr>
+                                    @foreach (var r in sec.Rows)
+                                    {
+                                        <tr>
+                                            <td><span class="text-gray-500 me-2">@r.Code</span>@Acc(r)</td>
+                                            @foreach (var c in cols)
+                                            {
+                                                <td class="text-end"><bdi dir="ltr">@M(r.Of(c.BranchId))</bdi></td>
+                                            }
+                                            <td class="text-end fw-semibold"><bdi dir="ltr">@M(r.Total)</bdi></td>
+                                        </tr>
+                                    }
+                                    <tr class="fw-bold border-top">
+                                        <td>@SR["Total"] @sec.Title</td>
+                                        @foreach (var c in cols)
+                                        {
+                                            <td class="text-end"><bdi dir="ltr">@M(sec.Rev ? Model.RevenueOf(c.BranchId) : Model.ExpensesOf(c.BranchId))</bdi></td>
+                                        }
+                                        <td class="text-end"><bdi dir="ltr">@M(sec.Rev ? Model.RevenueTotal : Model.ExpensesTotal)</bdi></td>
+                                    </tr>
+                                }
+                                <tr class="fw-bolder fs-5" style="border-top:2px solid #0E4A9E;">
+                                    <td>@SR["Net profit or loss"]</td>
+                                    @foreach (var c in cols)
+                                    {
+                                        var n = Model.NetOf(c.BranchId);
+                                        <td class="text-end @(n < 0 ? "text-danger" : "")"><bdi dir="ltr">@Fmt.Money(n)</bdi></td>
+                                    }
+                                    <td class="text-end @(Model.NetTotal < 0 ? "text-danger" : "")"><bdi dir="ltr">@Fmt.Money(Model.NetTotal)</bdi></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    @if (diff == 0)
+                    {
+                        <div class="notice d-flex rounded border border-dashed p-5 mt-6" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+                            <i class="ki-outline ki-check-circle fs-2tx me-4" style="color:#0E4A9E;"></i>
+                            <div class="fs-6 text-gray-700">@SR["The branches add up to the income statement"]: <bdi dir="ltr" class="fw-bold">@Fmt.Money(statementNet)</bdi></div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-5 mt-6">
+                            <i class="ki-outline ki-information-5 fs-2tx text-danger me-4"></i>
+                            <div class="fs-6 text-gray-700">@SR["Differs from the income statement by {0}", Fmt.Money(diff)]</div>
+                        </div>
+                    }
+                    @if (cols.Any(c => c.BranchId == null))
+                    {
+                        <div class="fs-7 text-gray-600 mt-3">@SR["Entries without a branch are shown under «No branch»: older entries and documents that do not carry a branch yet."]</div>
+                    }
+                }
+            </div>
+        </div>
+    </div></div>
+</div>

@@ -8347,4 +8347,22 @@
   <data name="The entry names no company, so it cannot be recorded." xml:space="preserve">
     <value>L'écriture ne désigne aucune société ; elle ne peut pas être enregistrée.</value>
   </data>
+  <data name="Income statement by branch" xml:space="preserve">
+    <value>Compte de résultat par succursale</value>
+  </data>
+  <data name="Net profit or loss" xml:space="preserve">
+    <value>Résultat net</value>
+  </data>
+  <data name="The branches add up to the income statement" xml:space="preserve">
+    <value>Le total des succursales est égal au compte de résultat</value>
+  </data>
+  <data name="Differs from the income statement by {0}" xml:space="preserve">
+    <value>Diffère du compte de résultat de {0}</value>
+  </data>
+  <data name="Entries without a branch are shown under «No branch»: older entries and documents that do not carry a branch yet." xml:space="preserve">
+    <value>Les écritures sans succursale figurent sous «Sans succursale» : les écritures anciennes et les documents qui ne portent pas encore de succursale.</value>
+  </data>
+  <data name="No revenue or expense in this period" xml:space="preserve">
+    <value>Aucun produit ni charge sur cette période</value>
+  </data>
 </root>

@@ -328,7 +328,7 @@ namespace CrossBuy.BL
 				var (jok, jerr, _) = await _journals.CreateAndPostNoTxAsync(new JournalEntryInput
 				{
 					CompanyID = companyId, EntryDate = DateTime.Today, JournalType = "Auto",
-					SourceType = "PosWaste", SourceId = orderId, CurrencyId = 0,
+					SourceType = "PosWaste", SourceId = orderId, BranchId = order.BranchId, CurrencyId = 0,
 					Description = $"Preparation waste — cashier order #{orderId}" + (string.IsNullOrWhiteSpace(reason) ? "" : $" — {reason}"),
 					Lines = new List<JournalLineInput>
 					{

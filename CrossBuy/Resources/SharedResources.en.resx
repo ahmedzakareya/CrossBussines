@@ -7202,5 +7202,23 @@
   <data name="The entry names no company, so it cannot be recorded." xml:space="preserve">
     <value>The entry names no company, so it cannot be recorded.</value>
   </data>
+  <data name="Income statement by branch" xml:space="preserve">
+    <value>Income statement by branch</value>
+  </data>
+  <data name="Net profit or loss" xml:space="preserve">
+    <value>Net profit or loss</value>
+  </data>
+  <data name="The branches add up to the income statement" xml:space="preserve">
+    <value>The branches add up to the income statement</value>
+  </data>
+  <data name="Differs from the income statement by {0}" xml:space="preserve">
+    <value>Differs from the income statement by {0}</value>
+  </data>
+  <data name="Entries without a branch are shown under «No branch»: older entries and documents that do not carry a branch yet." xml:space="preserve">
+    <value>Entries without a branch are shown under «No branch»: older entries and documents that do not carry a branch yet.</value>
+  </data>
+  <data name="No revenue or expense in this period" xml:space="preserve">
+    <value>No revenue or expense in this period</value>
+  </data>
 </root>
 

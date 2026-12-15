@@ -1436,6 +1436,7 @@ namespace CrossBuy.BL
 			int? shiftBranchCo = await _db.PosTerminals.Where(t => t.ID == terminalId)
 				.Join(_db.Branches, t => t.BranchId, b => b.ID, (t, b) => (int?)b.CompanyID).FirstOrDefaultAsync();
 			if (shiftBranchCo != companyId) return (false, L["This terminal belongs to another company — cross-company operations are blocked."].Value, null);
+			int? shiftBranchId = await _db.PosTerminals.Where(t => t.ID == terminalId).Select(t => (int?)t.BranchId).FirstOrDefaultAsync();   // item 17
 
 			int drawer = await DrawerAccountAsync(companyId, terminalId);
 			if (drawer == 0) return (false, "The drawer cash account does not exist.", null);
@@ -1465,7 +1466,7 @@ namespace CrossBuy.BL
 			var (jok, jerr, je) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
 				CompanyID = companyId, EntryDate = date.Date, JournalType = "Auto",
-				SourceType = "PosShiftCashMovement", SourceId = shiftId,
+				SourceType = "PosShiftCashMovement", SourceId = shiftId, BranchId = shiftBranchId,
 				Description = $"Shift #{shiftId} — " + desc, Lines = lines
 			}, userId);
 			if (!jok) return (false, "Could not post the cash movement: " + jerr, null);
@@ -1781,6 +1782,7 @@ namespace CrossBuy.BL
 			// so a terminal whose branch belongs to another company is a real cross-company shift-close JE — reject.
 			int? shiftBranchCo = await _db.PosTerminals.Where(t => t.ID == terminalId).Join(_db.Branches, t => t.BranchId, b => b.ID, (t, b) => (int?)b.CompanyID).FirstOrDefaultAsync();
 			if (shiftBranchCo != companyId) return (false, L["This terminal belongs to another company — cross-company operations are blocked."]);
+			int? shiftBranchId = await _db.PosTerminals.Where(t => t.ID == terminalId).Select(t => (int?)t.BranchId).FirstOrDefaultAsync();   // item 17
 			if (closingFloat < 0) closingFloat = 0;
 
 			// HM-2 (4-ب): counted cash / expected / variance are in the DOCUMENT currency (Rd); the JE posts the SINGLE variance
@@ -1810,7 +1812,7 @@ namespace CrossBuy.BL
 					new JournalLineInput { AccountId = over.Value, Debit = variance < 0 ? amt : 0, Credit = variance > 0 ? amt : 0, Description = variance > 0 ? "زيادة نقدية درج" : "عجز نقدية درج" },
 				};
 				var (jok, jerr, je) = await _journals.CreateAndPostAsync(new JournalEntryInput
-				{ CompanyID = companyId, EntryDate = date.Date, JournalType = "Auto", SourceType = "PosShiftClose", SourceId = s.ID, Description = $"Shift close #{s.ID} — drawer difference", Lines = lines }, null);
+				{ CompanyID = companyId, EntryDate = date.Date, JournalType = "Auto", SourceType = "PosShiftClose", SourceId = s.ID, BranchId = shiftBranchId, Description = $"Shift close #{s.ID} — drawer difference", Lines = lines }, null);
 				if (!jok) { await tx.RollbackAsync(); return (false, "Could not post the drawer-difference entry: " + jerr); }
 				s.VarianceJournalEntryId = je!.ID;
 			}

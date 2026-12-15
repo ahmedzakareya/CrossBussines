@@ -10,6 +10,7 @@ namespace CrossBuy.BL
 		public string Name { get; set; } = "";
 		public string NameEn { get; set; } = "";
 		public int? CostCenterId { get; set; }
+		public int? BranchId { get; set; }   // item 17: the employee's branch → the expense lines' branch
 		public string? CostCenterName { get; set; }
 		public decimal BaseSalary { get; set; }
 		public decimal Allowances { get; set; }
@@ -280,7 +281,7 @@ namespace CrossBuy.BL
 				p.Employees.Add(new PayrollEmployeeLine
 				{
 					EmployeeId = e.ID, Name = e.FullName, NameEn = e.FullNameEn ?? e.FullName,
-					CostCenterId = ccId, CostCenterName = ccId.HasValue ? costCenters.FirstOrDefault(c => c.ID == ccId)?.Name : null,
+					CostCenterId = ccId, BranchId = e.BranchID, CostCenterName = ccId.HasValue ? costCenters.FirstOrDefault(c => c.ID == ccId)?.Name : null,
 					BaseSalary = R(pay.Basic), Allowances = allowances, Gross = gross,
 					LateMinutes = lateMin, OvertimeMinutes = otMin, AbsentDays = absDays,
 					OvertimePay = otPay, LatePenalty = latePen, AbsencePenalty = absPen, SickLeaveDeduction = sickDed,
@@ -328,18 +329,18 @@ namespace CrossBuy.BL
 
 			var lines = new List<JournalLineInput>();
 
-			// Dr salaries expense (earnings + overtime − late/absence penalties), grouped by cost center
-			foreach (var g in pre.Employees.GroupBy(x => x.CostCenterId))
+			// Dr salaries expense (earnings + overtime − late/absence penalties), grouped by cost center and branch (item 17)
+			foreach (var g in pre.Employees.GroupBy(x => new { x.CostCenterId, x.BranchId }))
 			{
 				var amt = R(g.Sum(x => x.EarningExpense));
-				if (amt > 0) lines.Add(new JournalLineInput { AccountId = salaryAcc.Value, Debit = amt, Credit = 0, CostCenterId = g.Key, Description = "Salaries and wages (including overtime and attendance deductions)" });
+				if (amt > 0) lines.Add(new JournalLineInput { AccountId = salaryAcc.Value, Debit = amt, Credit = 0, CostCenterId = g.Key.CostCenterId, BranchId = g.Key.BranchId, Description = "Salaries and wages (including overtime and attendance deductions)" });
 			}
 			// Dr employer social insurance, grouped by cost center
 			if (pre.TotalSiCompany > 0 && siExpAcc != null)
-				foreach (var g in pre.Employees.GroupBy(x => x.CostCenterId))
+				foreach (var g in pre.Employees.GroupBy(x => new { x.CostCenterId, x.BranchId }))
 				{
 					var amt = R(g.Sum(x => x.SiCompany));
-					if (amt > 0) lines.Add(new JournalLineInput { AccountId = siExpAcc.Value, Debit = amt, Credit = 0, CostCenterId = g.Key, Description = "Social insurance - employer share" });
+					if (amt > 0) lines.Add(new JournalLineInput { AccountId = siExpAcc.Value, Debit = amt, Credit = 0, CostCenterId = g.Key.CostCenterId, BranchId = g.Key.BranchId, Description = "Social insurance - employer share" });
 				}
 
 			// Credits

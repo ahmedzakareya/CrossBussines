@@ -25,6 +25,7 @@ namespace CrossBuy.BL
 		public bool PostToGl { get; set; } = true;
 		public bool AllowExpired { get; set; } = false;   // true = bypass expired-batch block (e.g. inter-branch transfer move)
 		public int? ProjectId { get; set; }               // analytic dimension → flows to the COGS/issue JE lines
+		public int? BranchId { get; set; }                // item 17 (owner «نعم»): the source document's branch → the movement's JE (null = «بدون فرع»)
 		public int? CounterAccountOverride { get; set; }   // optional: force the counter (debit for OUT) to this account instead of the category default (e.g. project execution cost 510104); inventory side is UNCHANGED so stock_gl stays intact. null = default behaviour.
 		public string? Notes { get; set; }
 	}
@@ -1990,7 +1991,7 @@ namespace CrossBuy.BL
 			var (ok, err, entry) = await _journals.CreateAndPostNoTxAsync(new JournalEntryInput
 			{
 				CompanyID = companyId, EntryDate = req.Date, JournalType = "Auto",
-				SourceType = "Inventory", SourceId = mv.ID, CurrencyId = 0,
+				SourceType = "Inventory", SourceId = mv.ID, CurrencyId = 0, BranchId = req.BranchId,
 				Description = desc, DescriptionEn = descEn, Lines = lines
 			}, null);
 			if (!ok) return (false, "تعذّر ترحيل القيد: " + err, null);
@@ -2023,7 +2024,7 @@ namespace CrossBuy.BL
 			Qty = qtyBase, UoMId = baseUoMId, BatchNo = batchNo,
 			SourceType = req.SourceType, SourceId = req.SourceId, SourceLineId = req.SourceLineId,
 			BinLocationId = req.BinLocationId, PostToGl = req.PostToGl,
-			CounterAccountOverride = req.CounterAccountOverride, ProjectId = req.ProjectId,
+			CounterAccountOverride = req.CounterAccountOverride, ProjectId = req.ProjectId, BranchId = req.BranchId,
 			Notes = (req.Notes ?? "") + $" [FEFO {batchNo}]"
 		};
 

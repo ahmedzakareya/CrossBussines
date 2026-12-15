@@ -105,6 +105,115 @@ namespace CrossBuy.Tests
 			Assert.True(refusal < draft.IndexOf("ResolveCurrencyAsync", StringComparison.Ordinal), "the refusal must come before the first read");
 		}
 
+		// ---- 17a: the documents that know their branch pass it ----
+
+		// The owner's «نعم» (StockService, minimal): a movement carries its document's branch into its entry, and a
+		// FEFO split keeps it on every batch share.
+		[Fact]
+		public void A_stock_movement_carries_its_branch_into_its_entry_and_through_a_FEFO_split()
+		{
+			var share = StockService.FefoShare(new MovementRequest { WarehouseId = 1, Direction = -1, SourceType = "SalesInvoice", BranchId = 5 }, 9, 1, 2m, "B1");
+			Assert.Equal(5, share.BranchId);
+			var gl = Method(Src("BL", "StockService.cs"), "private async Task<(bool ok, string? error, int? jeId)> PostGlAsync(");
+			Assert.Contains("BranchId = req.BranchId,", gl);
+		}
+
+		[Fact]
+		public void A_POS_sale_tags_its_invoice_entry_and_its_cost_of_goods_with_the_order_branch()
+		{
+			var ar = Src("BL", "ReceivableService.cs");
+			var create = Method(ar, "public async Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(");
+			Assert.Contains("BranchId = branchId,   // item 17", create);
+			Assert.Contains("PostToGl = true, ProjectId = inv.ProjectId, BranchId = branchId,", create);
+			// the old signature still exists and means «no branch»
+			Assert.Contains("=> CreateSalesInvoiceAsync(companyId, customerId, date, lines, notes, userId, currencyId, exchangeRate, projectId, channel, null);", ar);
+			var pos = Src("BL", "PosOrderService.cs");
+			Assert.Equal(3, Regex.Matches(pos, @"_receivables\.CreateSalesInvoiceAsync\([^;]*ChannelPos, o\.BranchId\);").Count);
+			Assert.Equal(0, Regex.Matches(pos, @"_receivables\.CreateSalesInvoiceAsync\((?![^;]*o\.BranchId)[^;]*;").Count);
+			foreach (var src in new[] { "\"PosTip\", SourceId = o.ID, BranchId = o.BranchId", "\"PosLoyaltyDeferral\", SourceId = o.InvoiceId ?? o.ID, BranchId = o.BranchId", "\"PosRefund\", SourceId = ret.ID, BranchId = o.BranchId" })
+				Assert.Contains(src, pos);
+			Assert.Contains("\"PosWaste\", SourceId = orderId, BranchId = order.BranchId", Src("BL", "PosPreparationService.cs"));
+			var setup = Src("BL", "PosSetupService.cs");
+			Assert.Contains("SourceType = \"PosShiftCashMovement\", SourceId = shiftId, BranchId = shiftBranchId,", setup);
+			Assert.Contains("SourceType = \"PosShiftClose\", SourceId = s.ID, BranchId = shiftBranchId,", setup);
+		}
+
+		[Fact]
+		public void Fixed_asset_entries_carry_the_assets_branch_and_depreciation_carries_it_per_line()
+		{
+			var fa = Src("BL", "FixedAssetService.cs");
+			foreach (var t in new[] { "\"FixedAsset\", SourceId = asset.ID, BranchId = asset.BranchId", "\"OpeningAsset\", SourceId = asset.ID, BranchId = asset.BranchId",
+				"\"FixedAssetDisposal\", SourceId = a.ID, BranchId = a.BranchId", "\"FixedAssetRevaluation\", SourceId = a.ID, BranchId = a.BranchId",
+				"\"FixedAssetImpairment\", SourceId = a.ID, BranchId = a.BranchId" })
+				Assert.Contains(t, fa);
+			Assert.Equal(2, Regex.Matches(fa, @"AccountId = a\.(DepExpenseAccountId|AccumDepAccountId), [^}]*BranchId = a\.BranchId").Count);
+		}
+
+		[Fact]
+		public void Payroll_splits_its_expense_lines_by_the_employees_branch()
+		{
+			var pay = Method(Src("BL", "AccountingPostingService.cs"), "public async Task<(bool ok, string? error, int? entryId)> PostPayrollRunAsync(");
+			Assert.Equal(2, Regex.Matches(pay, @"GroupBy\(x => new \{ x\.CostCenterId, x\.BranchId \}\)").Count);
+			Assert.Equal(2, Regex.Matches(pay, @"CostCenterId = g\.Key\.CostCenterId, BranchId = g\.Key\.BranchId").Count);
+			Assert.DoesNotContain("GroupBy(x => x.CostCenterId)", pay);
+			Assert.Contains("BranchId = e.BranchID", Src("BL", "AccountingPostingService.cs"));
+		}
+
+		// ---- the income statement by branch ----
+
+		private static readonly Dictionary<int, BranchPnlAccount> Accs = new()
+		{
+			[1] = new(1, "4101", "مبيعات", "Sales", "REV"),
+			[2] = new(2, "5101", "رواتب", "Salaries", "EXP"),
+			[3] = new(3, "1101", "صندوق", "Cash", "ASSET"),
+		};
+		private static readonly Dictionary<int, BranchPnlBranch> Brs = new() { [7] = new(7, "الفرع ب", "Branch B"), [5] = new(5, "الفرع أ", "Branch A") };
+
+		[Fact]
+		public void Each_account_is_split_by_branch_and_the_branches_add_up_to_the_account_and_the_net()
+		{
+			var lines = new[]
+			{
+				new BranchPnlLine(1, 5, 0, 100.125m), new BranchPnlLine(1, 7, 0, 40m), new BranchPnlLine(1, null, 0, 9.5m),
+				new BranchPnlLine(1, 5, 10m, 0),                                   // a refund in branch A
+				new BranchPnlLine(2, 7, 30m, 0), new BranchPnlLine(2, null, 5m, 0),
+				new BranchPnlLine(3, 5, 999m, 0),                                  // balance sheet: not on the statement
+			};
+			var st = BranchPnl.Build(lines, Accs, Brs, new DateTime(2026, 1, 1), new DateTime(2026, 12, 31), 3);
+
+			var sales = Assert.Single(st.Revenue);
+			Assert.Equal(90.125m, sales.Of(5)); Assert.Equal(40m, sales.Of(7)); Assert.Equal(9.5m, sales.Of(null));
+			Assert.Equal(139.625m, sales.Total);   // = credits − debits over every line of the account
+			var sal = Assert.Single(st.Expenses);
+			Assert.Equal(30m, sal.Of(7)); Assert.Equal(5m, sal.Of(null)); Assert.Equal(0m, sal.Of(5));
+			Assert.Equal(104.625m, st.NetTotal);
+			Assert.Equal(st.NetTotal, st.Columns.Sum(c => st.NetOf(c.BranchId)));
+			// branch columns by name, «بدون فرع» last
+			Assert.Equal(new int?[] { 5, 7, null }, st.Columns.Select(c => c.BranchId));
+			Assert.Equal("بدون فرع", st.Columns[^1].NameAr);
+		}
+
+		[Fact]
+		public void Without_any_unbranched_line_there_is_no_No_branch_column()
+		{
+			var st = BranchPnl.Build(new[] { new BranchPnlLine(1, 5, 0, 10m) }, Accs, Brs, DateTime.Today, DateTime.Today, 2);
+			Assert.Equal(new int?[] { 5 }, st.Columns.Select(c => c.BranchId));
+		}
+
+		[Fact]
+		public void The_branch_statement_reads_the_same_lines_as_the_income_statement_and_prints_only_through_Report_Studio()
+		{
+			var load = Method(Src("BL", "BranchIncomeStatement.cs"), "public static async Task<BranchIncomeStatement> LoadAsync(");
+			Assert.Contains("e.CompanyID == companyId && (e.Status == \"Posted\" || e.Status == \"Reversed\")", load);
+			Assert.Contains("e.EntryDate >= f && e.EntryDate <= t", load);
+			var view = Src("Views", "Accounting", "IncomeStatementByBranch.cshtml");
+			Assert.DoesNotContain("window.print", view);
+			Assert.DoesNotContain("@media print", view);
+			Assert.Contains("/Reports/Viewer?id={CrossBuy.BL.Reporting.BranchIncomeStatementDatasets.Code}", view);
+			Assert.Contains("services.AddScoped<IReportDataSource, BranchIncomeStatementDataSource>();", Src("BL", "Reporting", "ReportingRegistration.cs"));
+			Assert.Contains("[AccPerm(\"read\")]", Src("Controllers", "AccountingController.BranchPnl.cs"));
+		}
+
 		private static string Method(string src, string signature)
 		{
 			var at = src.IndexOf(signature, StringComparison.Ordinal);

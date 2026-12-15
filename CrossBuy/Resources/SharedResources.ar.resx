@@ -10231,4 +10231,22 @@
   <data name="The entry names no company, so it cannot be recorded." xml:space="preserve">
     <value>القيد لا يحدد شركة، فلا يمكن تسجيله.</value>
   </data>
+  <data name="Income statement by branch" xml:space="preserve">
+    <value>قائمة الدخل حسب الفرع</value>
+  </data>
+  <data name="Net profit or loss" xml:space="preserve">
+    <value>صافي الربح أو الخسارة</value>
+  </data>
+  <data name="The branches add up to the income statement" xml:space="preserve">
+    <value>مجموع الفروع يساوي قائمة الدخل</value>
+  </data>
+  <data name="Differs from the income statement by {0}" xml:space="preserve">
+    <value>يختلف عن قائمة الدخل بمقدار {0}</value>
+  </data>
+  <data name="Entries without a branch are shown under «No branch»: older entries and documents that do not carry a branch yet." xml:space="preserve">
+    <value>القيود التي لا تحمل فرعًا تظهر تحت «بدون فرع»: القيود القديمة والمستندات التي لا تحمل فرعًا بعد.</value>
+  </data>
+  <data name="No revenue or expense in this period" xml:space="preserve">
+    <value>لا توجد إيرادات ولا مصروفات في هذه الفترة</value>
+  </data>
 </root>

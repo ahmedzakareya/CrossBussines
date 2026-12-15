@@ -422,7 +422,7 @@ namespace CrossBuy.BL
 			decimal amt = R(tipAmount);
 			var (jok, jerr, je) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
-				CompanyID = companyId, EntryDate = DateTime.Today, JournalType = "Auto", SourceType = "PosTip", SourceId = o.ID,
+				CompanyID = companyId, EntryDate = DateTime.Today, JournalType = "Auto", SourceType = "PosTip", SourceId = o.ID, BranchId = o.BranchId,
 				Description = $"Tip — cashier order #{o.ID}",
 				Lines = new List<JournalLineInput>
 				{
@@ -485,7 +485,7 @@ namespace CrossBuy.BL
 			var (jok, jerr, _je) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
 				CompanyID = companyId, EntryDate = DateTime.Today, JournalType = "Auto",
-				SourceType = "PosLoyaltyDeferral", SourceId = o.InvoiceId ?? o.ID,
+				SourceType = "PosLoyaltyDeferral", SourceId = o.InvoiceId ?? o.ID, BranchId = o.BranchId,
 				Description = $"Loyalty points deferred — invoice #{o.InvoiceId} ({pointsEarned} pts)",
 				Lines = new List<JournalLineInput>
 				{
@@ -1413,7 +1413,7 @@ namespace CrossBuy.BL
 			// so a cashier sale is all-or-nothing. own-or-join: the inner services (CreateSalesInvoiceAsync / CreateReceiptAsync
 			// / PostTip → CreateAndPost/PostMovement) JOIN this transaction instead of opening their own.
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
-			var (iok, ierr, inv) = await _receivables.CreateSalesInvoiceAsync(companyId, cust.ID, DateTime.Today, invLines, $"Cashier order #{o.ID}", userId, currencyId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
+			var (iok, ierr, inv) = await _receivables.CreateSalesInvoiceAsync(companyId, cust.ID, DateTime.Today, invLines, $"Cashier order #{o.ID}", userId, currencyId, null, null, CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos, o.BranchId);
 			if (!iok || inv == null) return (false, ierr ?? "Failed to create the invoice", null);
 
 			// settle the full invoice to cash (document currency, so AR nets to zero).
@@ -1548,7 +1548,7 @@ namespace CrossBuy.BL
 
 			// HM-1-أ ب-3: ONE ambient transaction wraps the whole multi-tender settlement (invoice + COGS + receipts + tip).
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
-			var (iok, ierr, inv) = await _receivables.CreateSalesInvoiceAsync(companyId, cust.ID, DateTime.Today, invLines, $"Cashier order #{o.ID}", userId, currencyId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
+			var (iok, ierr, inv) = await _receivables.CreateSalesInvoiceAsync(companyId, cust.ID, DateTime.Today, invLines, $"Cashier order #{o.ID}", userId, currencyId, null, null, CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos, o.BranchId);
 			if (!iok || inv == null) return (false, ierr ?? "Failed to create the invoice", null);
 
 			// tenders must cover the grand total; the LARGEST tender absorbs the rounding/change so Σ receipts == grand EXACTLY.
@@ -1709,7 +1709,7 @@ namespace CrossBuy.BL
 				if (bi == 0 && o.DeliveryFee > 0) invLines.Add(new SalesLineInput { ItemDescription = "Delivery fee", Qty = 1, UnitPrice = o.DeliveryFee, DiscountAmount = 0, TaxRate = delTax, RevenueAccountId = delAcct, ItemId = null, WarehouseId = null });
 					if (bi == bigBill && residual != 0m) invLines.Add(new SalesLineInput { ItemDescription = "Rounding adjustment", Qty = 1, UnitPrice = residual, DiscountAmount = 0, TaxRate = 0, RevenueAccountId = revenue, ItemId = null, WarehouseId = null });
 
-				var (iok, ierr, inv) = await _receivables.CreateSalesInvoiceAsync(companyId, cust.ID, DateTime.Today, invLines, $"Cashier order #{o.ID} — split {bi + 1}/{bills.Count}", userId, currencyId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
+				var (iok, ierr, inv) = await _receivables.CreateSalesInvoiceAsync(companyId, cust.ID, DateTime.Today, invLines, $"Cashier order #{o.ID} — split {bi + 1}/{bills.Count}", userId, currencyId, null, null, CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos, o.BranchId);
 				if (!iok || inv == null) return (false, ierr ?? "Failed to create the split invoice", new());
 				var (rok, rerr) = await _receivables.CreateReceiptAsync(companyId, cust.ID, DateTime.Today, inv.GrandTotal, "Cash", cash, $"Split collection {bi + 1}/{bills.Count} — order #{o.ID}", userId, inv.CurrencyId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
 				if (!rok) return (false, rerr ?? "Split collection failed", new());
@@ -1941,7 +1941,7 @@ namespace CrossBuy.BL
 					else refund.Add(new JournalLineInput { AccountId = fxAcc.Value, Debit = 0, Credit = -fxNet, Description = "Realised exchange gain — return" });
 				}
 				var (jok, jerr, jentry) = await _journals.CreateAndPostAsync(new JournalEntryInput
-				{ CompanyID = companyId, EntryDate = DateTime.Today, JournalType = "Auto", SourceType = "PosRefund", SourceId = ret.ID, CurrencyId = ordCur, Description = $"Cash refund for return {ret.ReturnNo} — order #{o.ID}", Lines = refund }, userId);
+				{ CompanyID = companyId, EntryDate = DateTime.Today, JournalType = "Auto", SourceType = "PosRefund", SourceId = ret.ID, BranchId = o.BranchId, CurrencyId = ordCur, Description = $"Cash refund for return {ret.ReturnNo} — order #{o.ID}", Lines = refund }, userId);
 				if (!jok) return (false, "Could not post the cash-refund entry: " + jerr, null);
 				var refundReceipt = new CrossBuy.Models.Context.Accounting.Receipt
 				{

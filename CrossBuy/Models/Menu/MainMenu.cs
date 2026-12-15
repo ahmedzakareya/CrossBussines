@@ -413,6 +413,7 @@
 				new() { LabelAr = "ميزان المراجعة", LabelEn = "Trial balance", Action = "TrialBalance", Controller = "Accounting" },
 				new() { LabelAr = "الميزانية العمومية", LabelEn = "Balance sheet", Action = "BalanceSheet", Controller = "Accounting" },
 				new() { LabelAr = "قائمة الدخل", LabelEn = "Income statement", Action = "IncomeStatement", Controller = "Accounting" },
+				new() { LabelAr = "قائمة الدخل حسب الفرع", LabelEn = "Income statement by branch", Action = "IncomeStatementByBranch", Controller = "Accounting" },   // accounting item 17
 				new() { LabelAr = "التدفقات النقدية", LabelEn = "Cash flow", Action = "CashFlow", Controller = "Accounting" },
 				new() { LabelAr = "الموازنة مقابل الفعلي", LabelEn = "Budget vs actual", Action = "BudgetVsActual", Controller = "Accounting" },
 			}},
