@@ -564,12 +564,14 @@ namespace CrossBuy.Models.Context
 			// database; IDs from a sequence in blocks of 50 (HiLo), so an insert reads nothing back. The increment here and
 			// in the slice must stay equal: a smaller one in the database would give two rows the same ID. RecordedAt is a
 			// database-only column and deliberately not mapped.
-			builder.HasSequence<long>("AccountingFieldAuditIds").StartsAt(1).IncrementsBy(50);
+			// SQL Server only: SQLite has no sequences (the test hosts build their schema from this model)
+			if (Database.IsSqlServer()) builder.HasSequence<long>("AccountingFieldAuditIds").StartsAt(1).IncrementsBy(50);
 			builder.Entity<CrossBuy.Models.Context.Accounting.AccountingFieldAudit>(e =>
 			{
 				e.ToTable("AccountingFieldAudits", t => { t.HasTrigger("TR_AccountingFieldAudits_AppendOnly"); t.HasTrigger("TR_AccountingFieldAudits_RecordedByServer"); });
 				e.HasKey(x => x.ID);
-				e.Property(x => x.ID).ValueGeneratedOnAdd().UseHiLo("AccountingFieldAuditIds");
+				if (Database.IsSqlServer()) e.Property(x => x.ID).ValueGeneratedOnAdd().UseHiLo("AccountingFieldAuditIds");
+				else e.Property(x => x.ID).ValueGeneratedOnAdd();
 				e.Property(x => x.EntityType).HasMaxLength(80).IsRequired();
 				e.Property(x => x.EntityId).HasMaxLength(40).IsRequired();
 				e.Property(x => x.Property).HasMaxLength(80).IsRequired();

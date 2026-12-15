@@ -13,11 +13,22 @@ namespace CrossBuy.Tests
 	// "Reversed", keyed on file::method, each with a verdict and the reason. A new one fails until someone classifies it;
 	// a stale one fails until it is removed. The scan is coarse on purpose (any "Posted" in the method), so some entries
 	// are document statuses, not journal filters: they are named as such rather than silently skipped.
+	//
+	// Two scans, unioned. Per method: a "Posted" anywhere in the method. Per statement (split on ';'): a statement that
+	// touches JournalEntryLines/JournalEntries and says "Posted" without "Reversed". The method scan alone missed a method
+	// holding one right query and one wrong one (TARGET); the statement scan alone misses a status filter kept in a
+	// separate statement. Together they found AiInsightsService.ForecastCashflowAsync, which the method scan had hidden (fixed by the AI tab, 83f7c719).
+	//
+	// The tree is shared by several tabs and this reads the files on disk. An entry whose verdict is "same bug, not this
+	// tab's" may therefore be ABSENT while another tab's fix is in flight; every other entry must match exactly.
 	public class AccountingLedgerStatusTests
 	{
 		private static readonly Dictionary<string, string> KnownPostedOnly = new(StringComparer.Ordinal)
 		{
 			["BL/AccountingPostingService.cs::AccruedAsync"] = "per document: asks whether one payroll period's own entry is posted, not a balance",
+			["BL/AccountingDashboardService.cs::BuildAsync"] = "by design: the posted-entries tile counts entries in status Posted; a count, not a balance",
+			["BL/Construction/ConstructionFinancialSourceService.cs::GetAsync"] = "per document: finds each purchase invoice's own posted entry, not a balance",
+			["Controllers/Api/AccountingApiController.cs::Summary"] = "by design: the recent-entries list shows Posted entries; a list, not a balance",
 			["BL/AiInsightsService.cs::ScanJournalAnomaliesAsync"] = "by design: a duplicate-posting detector keyed on lines, where a reversal differs from its original; changing it changes the detector",
 			["BL/BankStatementService.cs::AvailableLedgerQuery"] = "by design: the lines still open for bank matching, a list not a balance; it excludes originals that were reversed",
 			["BL/Construction/ConstructionConsumptionWorkspace.cs::ReadAsync"] = "per document: proves one stock movement's own entry is posted, not a balance",
@@ -80,7 +91,7 @@ namespace CrossBuy.Tests
 			Assert.True(found.Count > 0);   // the scan reached the tree
 			var added = found.Where(k => !KnownPostedOnly.ContainsKey(k)).ToList();
 			Assert.True(added.Count == 0, "Classify (or use LedgerStatus.IsEffective): " + string.Join(", ", added));
-			var stale = KnownPostedOnly.Keys.Where(k => !found.Contains(k)).ToList();
+			var stale = KnownPostedOnly.Where(k => !found.Contains(k.Key) && !k.Value.StartsWith("same bug, not this tab's:", StringComparison.Ordinal)).Select(k => k.Key).ToList();
 			Assert.True(stale.Count == 0, "No longer Posted-only, remove: " + string.Join(", ", stale));
 			Assert.All(KnownPostedOnly.Values, v => Assert.Matches(@"^(per document|by design|not a journal filter|same bug, not this tab's|other bug, reported): \S.{10,}", v));
 		}
@@ -106,13 +117,19 @@ namespace CrossBuy.Tests
 					if (d == null) continue;
 					var next = decls.FirstOrDefault(x => x.Index > use.Index);
 					var body = src[d.Index..(next?.Index ?? src.Length)];
-					bool effective = body.Contains("LedgerStatus.IsEffective", StringComparison.Ordinal)
-						|| (body.Contains("\"Posted\"", StringComparison.Ordinal) && body.Contains("\"Reversed\"", StringComparison.Ordinal));
+					bool effective = IsEffective(body);
 					if (!effective && body.Contains("\"Posted\"", StringComparison.Ordinal)) found.Add(rel + "::" + d.Groups[1].Value);
+					foreach (var st in body.Split(';'))
+						if ((st.Contains("JournalEntryLines", StringComparison.Ordinal) || st.Contains("JournalEntries", StringComparison.Ordinal))
+							&& st.Contains("\"Posted\"", StringComparison.Ordinal) && !IsEffective(st))
+							found.Add(rel + "::" + d.Groups[1].Value);
 				}
 			}
 			return found;
 		}
+
+		private static bool IsEffective(string text) => text.Contains("LedgerStatus.IsEffective", StringComparison.Ordinal)
+			|| (text.Contains("\"Posted\"", StringComparison.Ordinal) && text.Contains("\"Reversed\"", StringComparison.Ordinal));
 
 		private static string Body(string file, string method)
 		{
