@@ -60,16 +60,21 @@
                 }
                 else
                 {
-                    <div class="table-responsive">
-                        <table class="table table-row-dashed align-middle fs-6 gy-3 mb-0" id="cb_branch_pnl">
+                    @* more branches than the card is wide: the table scrolls inside its card and the account column stays put *@
+                    <style>
+                        .cb-pnl-scroll th:first-child, .cb-pnl-scroll td:first-child:not([colspan]) { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--bs-card-bg, #fff); }
+                        .cb-pnl-scroll td:first-child:not([colspan]) { white-space: normal; min-width: 150px; }
+                    </style>
+                    <div class="table-responsive cb-pnl-scroll">
+                        <table class="table table-row-dashed align-middle fs-6 gy-3 gx-2 mb-0" id="cb_branch_pnl">
                             <thead>
-                                <tr class="text-start text-gray-500 fw-bold fs-7 text-uppercase gs-0 text-nowrap">
-                                    <th class="min-w-200px">@SR["Account"]</th>
+                                <tr class="text-start text-gray-500 fw-bold fs-7 text-uppercase gs-0">
+                                    <th class="min-w-150px">@SR["Account"]</th>
                                     @foreach (var c in cols)
                                     {
-                                        <th class="text-end min-w-125px">@Name(c)</th>
+                                        <th class="text-end min-w-100px">@Name(c)</th>
                                     }
-                                    <th class="text-end min-w-125px">@SR["Total"]</th>
+                                    <th class="text-end min-w-100px">@SR["Total"]</th>
                                 </tr>
                             </thead>
                             <tbody class="text-gray-800">
@@ -83,18 +88,18 @@
                                             <td><span class="text-gray-500 me-2">@r.Code</span>@Acc(r)</td>
                                             @foreach (var c in cols)
                                             {
-                                                <td class="text-end"><bdi dir="ltr">@M(r.Of(c.BranchId))</bdi></td>
+                                                <td class="text-end text-nowrap"><bdi dir="ltr">@M(r.Of(c.BranchId))</bdi></td>
                                             }
-                                            <td class="text-end fw-semibold"><bdi dir="ltr">@M(r.Total)</bdi></td>
+                                            <td class="text-end text-nowrap fw-semibold"><bdi dir="ltr">@M(r.Total)</bdi></td>
                                         </tr>
                                     }
                                     <tr class="fw-bold border-top">
                                         <td>@SR["Total"] @sec.Title</td>
                                         @foreach (var c in cols)
                                         {
-                                            <td class="text-end"><bdi dir="ltr">@M(sec.Rev ? Model.RevenueOf(c.BranchId) : Model.ExpensesOf(c.BranchId))</bdi></td>
+                                            <td class="text-end text-nowrap"><bdi dir="ltr">@M(sec.Rev ? Model.RevenueOf(c.BranchId) : Model.ExpensesOf(c.BranchId))</bdi></td>
                                         }
-                                        <td class="text-end"><bdi dir="ltr">@M(sec.Rev ? Model.RevenueTotal : Model.ExpensesTotal)</bdi></td>
+                                        <td class="text-end text-nowrap"><bdi dir="ltr">@M(sec.Rev ? Model.RevenueTotal : Model.ExpensesTotal)</bdi></td>
                                     </tr>
                                 }
                                 <tr class="fw-bolder fs-5" style="border-top:2px solid #0E4A9E;">
@@ -102,9 +107,9 @@
                                     @foreach (var c in cols)
                                     {
                                         var n = Model.NetOf(c.BranchId);
-                                        <td class="text-end @(n < 0 ? "text-danger" : "")"><bdi dir="ltr">@Fmt.Money(n)</bdi></td>
+                                        <td class="text-end text-nowrap @(n < 0 ? "text-danger" : "")"><bdi dir="ltr">@Fmt.Money(n)</bdi></td>
                                     }
-                                    <td class="text-end @(Model.NetTotal < 0 ? "text-danger" : "")"><bdi dir="ltr">@Fmt.Money(Model.NetTotal)</bdi></td>
+                                    <td class="text-end text-nowrap @(Model.NetTotal < 0 ? "text-danger" : "")"><bdi dir="ltr">@Fmt.Money(Model.NetTotal)</bdi></td>
                                 </tr>
                             </tbody>
                         </table>
