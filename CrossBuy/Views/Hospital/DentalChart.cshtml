@@ -251,7 +251,7 @@
             // dental p1d: the root canal record's words (codes → labels; the service's refusals arrive translated with their key)
             W.rcOpen = canConsultW ? @Json.Serialize(T["Root canal record"].Value) : null;
             W.rc = {
-                title: @Json.Serialize(T["Root canal treatment of tooth {0}"].Value), none: @Json.Serialize(T["No root canal treatment on this tooth yet"].Value),
+                title: @Json.Serialize(T["Root canal treatment of tooth {0}"].Value), none: @Json.Serialize(T["No open root canal treatment on this tooth"].Value),
                 pulp: @Json.Serialize(T["Pulp diagnosis"].Value), peri: @Json.Serialize(T["Periapical diagnosis"].Value), note: @Json.Serialize(T["Note"].Value), choose: @Json.Serialize(T["— choose —"].Value),
                 open: @Json.Serialize(T["Open the treatment"].Value), openQ: @Json.Serialize(T["Open a root canal treatment on tooth {0}?"].Value),
                 canal: @Json.Serialize(T["Canal"].Value), wl: @Json.Serialize(T["Working length (mm)"].Value), refPoint: @Json.Serialize(T["Reference point"].Value), lengthBy: @Json.Serialize(T["Length found by"].Value),

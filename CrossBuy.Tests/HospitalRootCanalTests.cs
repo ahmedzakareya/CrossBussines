@@ -64,6 +64,15 @@ namespace CrossBuy.Tests
 			Assert.NotNull(HospitalRootCanalRules.ObturationRefusal(new[] { done, new HospitalRootCanalLine { Canal = "P", FileSize = 30 } }));
 		}
 
+		/// Filling marks the tooth "root canal, done here" — unless its plan line marks it (with the bill) or it already shows one.
+		[Theory]
+		[InlineData(null, false, true)]
+		[InlineData(12, false, false)]
+		[InlineData(null, true, false)]
+		[InlineData(12, true, false)]
+		public void Filling_marks_the_chart_once_and_only_when_no_plan_line_carries_it(int? planLineId, bool alreadyShown, bool marks) =>
+			Assert.Equal(marks, HospitalRootCanalRules.MarksTheChartWhenFilled(planLineId, alreadyShown));
+
 		[Theory]
 		[InlineData(25, 6, "25/.06")]
 		[InlineData(40, 10, "40/.10")]

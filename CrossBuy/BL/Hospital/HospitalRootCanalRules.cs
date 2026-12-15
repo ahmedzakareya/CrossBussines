@@ -37,6 +37,10 @@ namespace CrossBuy.BL.Hospital
 			return null;
 		}
 
+		/// Filling the canals marks the tooth "root canal, done here" on the chart, unless a plan line carries the
+		/// treatment (completing that line marks it, with its bill) or the tooth already shows a root canal.
+		public static bool MarksTheChartWhenFilled(int? planLineId, bool toothAlreadyShowsRootCanal) => planLineId == null && !toothAlreadyShowsRootCanal;
+
 		/// "25/.06" — the master apical file as dentists write it.
 		public static string? File(int? size, int? taper) => size is int s ? s + (taper is int t ? "/." + t.ToString("00", System.Globalization.CultureInfo.InvariantCulture) : "") : null;
 	}

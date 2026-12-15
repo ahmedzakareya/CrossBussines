@@ -137,6 +137,15 @@ namespace CrossBuy.BL.Hospital
 			var canals = await RcLines(ctx).Where(x => x.RecordId == recordId).ToListAsync(ct);
 			if (HospitalRootCanalRules.ObturationRefusal(canals) is string why) return HospitalResult.Fail(why);
 			foreach (var c in canals) c.Obturated = true;
+			// the chart shows the tooth's root canal as done here (the same save: the record and the mark land together)
+			var shown = await _db.Set<HospitalDentalFinding>().AnyAsync(f => f.CompanyId == ctx.CompanyId && f.PatientId == rec.PatientId && f.Tooth == rec.Tooth
+				&& f.Work == HospitalToothWork.RootCanal && f.VoidedAt == null && (f.Status == HospitalDentalMark.Completed || f.Status == HospitalDentalMark.Existing), ct);
+			if (HospitalRootCanalRules.MarksTheChartWhenFilled(rec.PlanLineId, shown))
+				_db.Add(new HospitalDentalFinding
+				{
+					CompanyId = ctx.CompanyId, PatientId = rec.PatientId, Tooth = rec.Tooth, Work = HospitalToothWork.RootCanal, Status = HospitalDentalMark.Completed,
+					PractitionerId = rec.PractitionerId, RecordedAt = nowUtc, RecordedByEmployeeId = employeeId, CompletedAt = nowUtc,
+				});
 			rec.Status = HospitalRootCanalStatus.Obturated; rec.ObturationMethod = input.Method; rec.Sealer = Clip(input.Sealer, 60); rec.ObturatedAt = nowUtc;
 			if (Clip(input.Note, 1000) is string note) rec.Note = note;
 			rec.UpdatedAt = nowUtc; rec.UpdatedByEmployeeId = employeeId;

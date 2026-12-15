@@ -11317,7 +11317,7 @@
   <data name="Root canal record" xml:space="preserve"><value>سجلّ علاج قناة الجذر</value></data>
   <data name="Root canal treatment of tooth {0}" xml:space="preserve"><value>علاج قناة الجذر للسنّ {0}</value></data>
   <data name="The pulp and apex diagnosis, each canal's working length and master file, and how the canals were filled" xml:space="preserve"><value>تشخيص اللبّ والذروة، وطول العمل والمبرد الرئيسي لكل قناة، وطريقة حشو القنوات</value></data>
-  <data name="No root canal treatment on this tooth yet" xml:space="preserve"><value>لا يوجد علاج لقناة الجذر على هذه السنّ بعد</value></data>
+  <data name="No open root canal treatment on this tooth" xml:space="preserve"><value>لا يوجد علاج مفتوح لقناة الجذر على هذه السنّ</value></data>
   <data name="Pulp diagnosis" xml:space="preserve"><value>تشخيص اللبّ</value></data>
   <data name="Periapical diagnosis" xml:space="preserve"><value>تشخيص ما حول الذروة</value></data>
   <data name="Open the treatment" xml:space="preserve"><value>فتح العلاج</value></data>

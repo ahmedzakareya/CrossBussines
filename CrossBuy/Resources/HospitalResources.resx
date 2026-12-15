@@ -11164,7 +11164,7 @@
   <data name="Root canal record" xml:space="preserve"><value>Root canal record</value></data>
   <data name="Root canal treatment of tooth {0}" xml:space="preserve"><value>Root canal treatment of tooth {0}</value></data>
   <data name="The pulp and apex diagnosis, each canal's working length and master file, and how the canals were filled" xml:space="preserve"><value>The pulp and apex diagnosis, each canal's working length and master file, and how the canals were filled</value></data>
-  <data name="No root canal treatment on this tooth yet" xml:space="preserve"><value>No root canal treatment on this tooth yet</value></data>
+  <data name="No open root canal treatment on this tooth" xml:space="preserve"><value>No open root canal treatment on this tooth</value></data>
   <data name="Pulp diagnosis" xml:space="preserve"><value>Pulp diagnosis</value></data>
   <data name="Periapical diagnosis" xml:space="preserve"><value>Periapical diagnosis</value></data>
   <data name="Open the treatment" xml:space="preserve"><value>Open the treatment</value></data>
