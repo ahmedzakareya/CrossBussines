@@ -6681,6 +6681,14 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 				}
 				finally
 				{
+					// The invoice's OWN entry (Dr inventory / Cr AP) is not on any stock movement, so collecting entry ids
+					// from movements alone missed it: the invoice row was deleted below and its entry stayed Posted with no
+					// document (JE 16172, ap_sub +50 since 2026-10-14). Reverse it too, before the row goes.
+					if (invId > 0)
+					{
+						var invJe = await _db.PurchaseInvoices.AsNoTracking().Where(i => i.ID == invId).Select(i => i.JournalEntryId).FirstOrDefaultAsync();
+						if (invJe is int ij && !jeIds.Contains(ij)) jeIds.Add(ij);
+					}
 					foreach (var je in jeIds) { try { await _je.ReverseAsync(je, null, "purchase-default-location-test cleanup"); } catch { } }
 					if (whId > 0)
 					{
