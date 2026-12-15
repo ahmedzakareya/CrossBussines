@@ -74,6 +74,57 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					AskText.Of("في بطاقة «ترقيم الأسنان» اختر: FDI (الدولي، الافتراضي) أو Universal (الأمريكي) أو Palmer.", "On the «Tooth numbering» card choose FDI (international, the default), Universal (American) or Palmer."),
 					AskText.Of("احفظ البطاقة وأكّد الحفظ. المطالبات وما يُرسل إلى الدافع تبقى بترقيم FDI.", "Save the card and confirm. Claims and what goes to the payer stay in FDI."),
 				}),
+
+			// The two other screens on this chart (the hospital tab's dental p1d 086cb1c2/205472ff and p1 5604a0d3).
+			// Done by hand, each save through its own confirmation; the assistant only says where and how.
+			new PageTask(
+				Key: "hospital.dental.root-canal",
+				Title: AskText.Of("تسجيل علاج قناة الجذر لسن", "Record a root canal treatment on a tooth"),
+				Where: Me.Where,
+				Url: Me.Url,
+				Module: EntityRegistry.ScopeHospital,
+				Action: HospitalActions.Consult,
+				Keywords: new[]
+				{
+					"علاج قناه الجذر", "علاج العصب", "سجل علاج قناه الجذر", "قناه الجذر", "طول العمل", "حشو القنوات", "حشو العصب",
+					"root canal", "root canal record", "endodontic", "working length", "obturation",
+				},
+				Steps: new[]
+				{
+					AskText.Of("افتح " + Me.Where.Ar + "، واختر المريض، ثم اضغط السن وفي لوحته اختر «سجلّ علاج قناة الجذر».",
+						"Open " + Me.Where.En + ", choose the patient, click the tooth and on its panel choose «Root canal record»."),
+					AskText.Of("افتح العلاج بتشخيص اللبّ وتشخيص ما حول الذروة (مصطلحات AAE). للسن علاج مفتوح واحد فقط في كل مرة.",
+						"Open the treatment with a pulp diagnosis and a periapical diagnosis (AAE terms). A tooth has one open treatment at a time."),
+					AskText.Of("سجّل كل قناة: اسمها (MB وMB2 وDB وP وM وML وD وDL وB وL وC)، وطول العمل من 5 إلى 35 ملم بدقة 0.1، ونقطة المرجع، وكيف عُرف الطول (جهاز تحديد الذروة أو الأشعة أو كلاهما)، والمبرد الرئيسي ISO مع الاستدقاق، مثل 25/.06.",
+						"Record each canal: its name (MB, MB2, DB, P, M, ML, D, DL, B, L, C), working length 5-35 mm to 0.1, reference point, how the length was found (apex locator, radiograph or both), and the ISO master file with taper, e.g. 25/.06."),
+					AskText.Of("احشُ القنوات بطريقة الحشو والمادة المانعة للتسرّب، ولا يُقبل الحشو حتى تُقاس كل القناة. أو أوقف العلاج مع ذكر السبب. العلاج المُغلق لا يُعدَّل بعدها.",
+						"Fill with a method and a sealer; a fill is refused until every canal is measured. Or stop the treatment with a reason. A closed treatment is no longer edited."),
+					AskText.Of("الحشو يعلّم السن في المخطط «علاج قناة جذر – مكتمل»، إلا إذا كان في خطة العلاج سطر لهذا السن، فيعلّمه إكمالُ ذلك السطر. كل حفظ يطلب التأكيد، وأي رفض يظهر بالأحمر تحت الحقل.",
+						"Filling marks the chart «root canal – completed», unless a treatment plan line carries the tooth; then completing that line marks it. Every save asks for confirmation, and a refusal shows in red under the field."),
+				}),
+			new PageTask(
+				Key: "hospital.dental.perio-compare",
+				Title: AskText.Of("مقارنة فحصين للثة", "Compare two periodontal exams"),
+				Where: Me.Where,
+				Url: Me.Url,
+				Module: EntityRegistry.ScopeHospital,
+				Action: HospitalActions.Read,
+				Keywords: new[]
+				{
+					"مقارنه فحوص اللثه", "مقارنه فحص اللثه", "قارن فحص اللثه", "تحسن اللثه", "عمق الجيوب", "فقد الارتباط", "نزف اللثه",
+					"compare perio exams", "perio compare", "periodontal comparison", "pocket depth", "attachment loss",
+				},
+				Steps: new[]
+				{
+					AskText.Of("افتح " + Me.Where.Ar + "، واختر المريض، ثم تبويب «مخطط اللثة» وبطاقة «مقارنة فحوص اللثة». تظهر للموظفين فقط، لا في بوابة المريض.",
+						"Open " + Me.Where.En + ", choose the patient, then the «Periodontal chart» tab and the «Compare perio exams» card. Staff only; the patient portal does not show it."),
+					AskText.Of("دون اختيار تُقارن آخر فحص بالذي قبله. لاختيار غيرهما اختر فحصين مختلفين لهذا المريض، الأقدم أولًا.",
+						"With no choice it compares the latest exam with the one before. To choose, pick two different exams of this patient, the earlier one first."),
+					AskText.Of("لكل فحص: متوسط عمق الجيب، ومتوسط فقد الارتباط (العمق مع انحسار اللثة)، ونسبة النزف، والجيوب 5 ملم فأكثر، والأسنان المتحركة.",
+						"For each exam: mean pocket depth, mean attachment loss (depth plus recession), bleeding %, pockets of 5 mm or more, and mobile teeth."),
+					AskText.Of("ثم المواضع التي تغيّر عمقها أو فقد ارتباطها 2 ملم أو أكثر (إذا ارتفع مقياس وانخفض الآخر يُحسب الأسوأ)، والأسنان التي فُحصت في أحد الفحصين فقط. الشاشة للقراءة فقط.",
+						"Then the sites whose depth or attachment loss moved 2 mm or more (when one rose and the other fell, the worse counts), and teeth probed in only one exam. The screen is read-only."),
+				}),
 		};
 
 		/// The notation's name as staff say it.

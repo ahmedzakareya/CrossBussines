@@ -47,7 +47,7 @@ namespace CrossBuy.Tests
         public void The_dental_page_declares_the_switch_and_it_is_named_by_the_same_sentence()
         {
             var page = PageAiInstances.All<IPageAi>().OfType<HospitalToothNotationPage>().Single();
-            var task = Assert.Single(page.Tasks);
+            var task = page.Tasks.Single(t => t.Key == "hospital.tooth-numbering.switch");
             var said = HowToMatch.Said(DentalSwitch);
             var (_, accounted) = HowToMatch.Measure(said, HowToMatch.HowWords(), task.Keywords.Concat(new[] { task.Title.Ar, task.Title.En }));
             Assert.True(accounted.Count >= 2, "the page's own task must meet the threshold: " + string.Join(", ", accounted));
@@ -55,6 +55,25 @@ namespace CrossBuy.Tests
             Assert.Equal(CrossBuy.BL.HospitalActions.Manage, task.Action);   // a manager's setting
             Assert.Contains("Settings/Billing", task.Url, StringComparison.OrdinalIgnoreCase);
             Assert.Equal(3, task.Steps.Count);
+        }
+
+        // The hospital tab's root canal record (p1d) and perio compare (p1): each question meets its own task,
+        // and not the other one or the notation switch.
+        [Theory]
+        [InlineData("كيف أسجّل علاج قناة الجذر لسن؟", "hospital.dental.root-canal")]
+        [InlineData("how do I record a root canal and its working length?", "hospital.dental.root-canal")]
+        [InlineData("كيف أقارن فحوص اللثة لمريض؟", "hospital.dental.perio-compare")]
+        [InlineData("how do I compare perio exams?", "hospital.dental.perio-compare")]
+        public void Each_dental_screen_question_meets_its_own_task_best(string q, string key)
+        {
+            var page = PageAiInstances.All<IPageAi>().OfType<HospitalToothNotationPage>().Single();
+            var said = HowToMatch.Said(q);
+            var how = HowToMatch.HowWords();
+            int Count(PageTask t) => HowToMatch.Measure(said, how, t.Keywords.Concat(new[] { t.Title.Ar, t.Title.En })).Item2.Count;
+            var best = page.Tasks.OrderByDescending(Count).ToList();
+            Assert.Equal(key, best[0].Key);
+            Assert.True(Count(best[0]) >= 2, string.Join(" | ", page.Tasks.Select(t => t.Key + "=" + Count(t))));
+            Assert.True(Count(best[0]) > Count(best[1]));
         }
     }
 }
