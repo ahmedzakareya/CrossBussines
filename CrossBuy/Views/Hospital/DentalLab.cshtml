@@ -185,7 +185,7 @@
                 <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Type of work"]</label><select class="form-select form-select-solid" data-lc="type">@foreach (var t in HospitalLabCaseType.All) { <option value="@t">@T["ltype:" + t]</option> }</select></div>
                 <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Impression"]</label><select class="form-select form-select-solid" data-lc="impression" data-placeholder="@T["Choose"]"><option></option>@foreach (var k in HospitalLabImpression.All) { <option value="@k">@T["imp:" + k]</option> }</select></div>
                 <div class="col-md-6 d-flex align-items-end"><div class="text-muted fs-7">@T["A conventional impression leaves for the lab only disinfected; the disinfectant is recorded when it is sent."]</div></div>
-                <div class="col-md-4"><label class="d-block fs-6 fw-semibold mb-2">@T["Tooth"]</label><input class="form-control form-control-solid hp-num" dir="ltr" maxlength="20" data-lc="teeth" placeholder="26 · 11–21" /></div>
+                <div class="col-md-4"><label class="d-block fs-6 fw-semibold mb-2">@T["Tooth"]</label><input class="form-control form-control-solid hp-num" dir="ltr" maxlength="40" data-lc="teeth" placeholder="@string.Join(", ", new[] { 16, 21 }.Select(n => HospitalToothNotation.Label(n, ViewBag.ToothNotation as string)))" /></div>
                 <div class="col-md-4"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Material"]</label><input class="form-control form-control-solid" dir="ltr" maxlength="60" data-lc="material" placeholder="Zirconia" /></div>
                 <div class="col-md-4"><label class="d-block fs-6 fw-semibold mb-2">@T["Shade"]</label><input class="form-control form-control-solid hp-num" dir="ltr" maxlength="10" data-lc="shade" placeholder="A2" /></div>
                 <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Due"]</label><input type="date" class="form-control form-control-solid hp-num" data-lc="due" min="@DateTime.Now.ToString("yyyy-MM-dd")" /></div>
@@ -269,6 +269,16 @@
                     if (opts && cm) cm.querySelector('[data-lc=lab]').innerHTML = opts.innerHTML;
                 });
             }
+            // a refusal on the new case stands in red under the field it is about (the key is the service's own text)
+            var LC_FIELD = { 'Choose the lab': 'lab', 'Choose the type of work': 'type', 'Enter the material': 'material', 'The due date cannot be in the past': 'due', 'A cost cannot be negative': 'cost',
+                'A lab case lists up to 7 teeth': 'teeth', 'Write the teeth as FDI numbers, e.g. 16, 17': 'teeth', 'Write the teeth as Universal numbers, e.g. 3, 14': 'teeth', 'Write the teeth in Palmer, e.g. 6┘, └6': 'teeth' };
+            function lcErr(res) {
+                cm.querySelectorAll('[data-lc-err]').forEach(function (x) { x.remove(); });
+                if (!res) return;
+                var f = LC_FIELD[res.key], el = f ? cm.querySelector('[data-lc=' + f + ']') : null;
+                var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-lc-err', ''); d.textContent = res.error;
+                if (el) el.closest('[class*="col-md"]').appendChild(d); else cm.querySelector('.modal-body').appendChild(d);
+            }
             function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
             // the fit appointment list follows the chosen patient
             if (cm && window.$) $(cm.querySelector('[data-lc=patient]')).on('select2:select', function (e) {
@@ -320,7 +330,7 @@
                     var g = function (k) { return cm.querySelector('[data-lc=' + k + ']').value.trim(); };
                     var body = { patientId: +g('patient') || 0, labId: +g('lab') || 0, caseType: g('type'), teeth: g('teeth') || null, material: g('material'), shade: g('shade') || null,
                         dueDate: g('due') || null, cost: +g('cost') || 0, fitAppointmentId: g('fit') ? +g('fit') : null, impressionKind: g('impression') || null };
-                    cbConfirm(W.send).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/LabCase', body).then(done(t, cm)); });
+                    cbConfirm(W.send).then(function (ok) { if (!ok) return; t.disabled = true; lcErr(null); post(root + '/LabCase', body).then(function (res) { if (res && !res.ok && res.error) { t.disabled = false; lcErr(res); return; } done(t, cm)(res); }); });
                     return;
                 }
                 if (t.hasAttribute('data-labs-open') || t.hasAttribute('data-lab-edit')) {

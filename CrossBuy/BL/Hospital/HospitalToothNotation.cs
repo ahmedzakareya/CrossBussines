@@ -17,12 +17,19 @@ namespace CrossBuy.BL.Hospital
 		public static readonly IReadOnlyList<string> All = new[] { Fdi, Universal, Palmer };
 		public const string UnknownNotation = "Choose how teeth are numbered";
 
-		/// The notation a facility uses: null or anything unknown reads as FDI.
-		public static string Of(string? stored) => stored == Universal ? Universal : stored == Palmer ? Palmer : Fdi;
+		/// The notation a facility uses: null or anything unknown reads as FDI. Letter case is ignored, as the column's CHECK
+		/// (case-insensitive collation) ignores it: a hand-written 'universal' must not pass the database and then read as FDI.
+		public static string Of(string? stored) =>
+			string.Equals(stored, Universal, StringComparison.OrdinalIgnoreCase) ? Universal
+			: string.Equals(stored, Palmer, StringComparison.OrdinalIgnoreCase) ? Palmer : Fdi;
 
 		// the Universal order: the upper arch from the patient's right to left, then the lower arch from left to right
 		private static readonly int[] PermanentOrder = { 18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28, 38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 48 };
 		private static readonly int[] PrimaryOrder = { 55, 54, 53, 52, 51, 61, 62, 63, 64, 65, 75, 74, 73, 72, 71, 81, 82, 83, 84, 85 };
+
+		/// Every permanent / primary tooth as FDI, in the Universal reading order (round the mouth): the order a tooth picker lists.
+		public static IReadOnlyList<int> PermanentTeeth => PermanentOrder;
+		public static IReadOnlyList<int> PrimaryTeeth => PrimaryOrder;
 
 		/// Palmer's corner per FDI quadrant, and which side of the number it stands on.
 		private static (string Mark, bool After) Corner(int quadrant) => quadrant switch

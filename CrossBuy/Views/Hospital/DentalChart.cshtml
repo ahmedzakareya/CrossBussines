@@ -336,7 +336,7 @@
                     mk.querySelectorAll('[data-mk-for]').forEach(function (el) { el.classList.toggle('d-none', el.getAttribute('data-mk-for').split(' ').indexOf(k) === -1); });
                     // the tooth list follows the drawn dentition; a plan's procedure may be done on no tooth (a scaling)
                     var set = HD.SETS[dentition] || HD.SETS.Permanent, cur = q('tooth').value;
-                    var opts = (k === 'plan' ? '<option value="">' + W.noTooth + '</option>' : '') + set[0].concat(set[1]).map(function (n) { return '<option value="' + n + '">' + n + '</option>'; }).join('');
+                    var opts = (k === 'plan' ? '<option value="">' + W.noTooth + '</option>' : '') + set[0].concat(set[1]).map(function (n) { return '<option value="' + n + '">' + HD.label(n) + '</option>'; }).join('');
                     q('tooth').innerHTML = opts; if (cur && q('tooth').querySelector('[value="' + cur + '"]')) q('tooth').value = cur;
                     toothSelect();
                     drawPick();
@@ -346,7 +346,7 @@
                     if (!o.id) return o.text;
                     var n = +o.id;
                     return $('<span class="d-flex align-items-center gap-3"><span class="d-inline-flex" style="width:20px;justify-content:center">' + HD.toothIcon(n, teeth[n], h || 50) + '</span>' +
-                        '<span class="hp-num fw-bold fs-6 text-gray-900">' + n + '</span><span class="text-muted fs-8">' + W.kind[HD.kind(n)] + (HD.isPrimary(n) ? W.primary : '') + '</span></span>');
+                        '<bdi class="hp-num fw-bold fs-6 text-gray-900" dir="ltr">' + HD.label(n) + '</bdi><span class="text-muted fs-8">' + W.kind[HD.kind(n)] + (HD.isPrimary(n) ? W.primary : '') + '</span></span>');
                 }
                 function toothSelect() {
                     var s = q('tooth'); if (!window.$ || !$.fn.select2) return;
@@ -426,7 +426,7 @@
                         var labels = '<div class="pe-labels ' + (rtl ? 'pe-end' : 'pe-start') + '"><table><thead><tr class="pe-h"><th></th></tr></thead><tbody>' +
                             rows.map(function (r) { return '<tr class="' + r.h + '"><td class="pe-lbl fw-semibold text-gray-700" dir="' + (rtl ? 'rtl' : 'ltr') + '" style="text-align:' + (rtl ? 'right' : 'left') + '">' + r.label + '</td></tr>'; }).join('') + '</tbody></table></div>';
                         var teeth = '<div class="pe-scroll" data-pe-scroll><table class="pe-table"><thead><tr class="pe-h">' +
-                            list.map(function (n) { return '<th class="text-center hp-num fs-7 fw-bold">' + n + '</th>'; }).join('') + '</tr></thead><tbody>' +
+                            list.map(function (n) { return '<th class="text-center hp-num fs-7 fw-bold" dir="ltr">' + HD.label(n) + '</th>'; }).join('') + '</tr></thead><tbody>' +
                             rows.map(function (r) { return '<tr class="' + r.h + '">' + r.cells + '</tr>'; }).join('') + '</tbody></table></div>';
                         return '<div class="fw-bold text-gray-900 fs-6 mb-2">' + title + '</div><div class="pe-wrap mb-6" dir="ltr">' + (rtl ? teeth + labels : labels + teeth) + '</div>';
                     }

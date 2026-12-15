@@ -11269,4 +11269,5 @@
   <data name="The teeth this image shows" xml:space="preserve"><value>الأسنان التي تظهرها هذه الصورة</value></data>
   <data name="Write the teeth as Universal numbers, e.g. 3, 14" xml:space="preserve"><value>اكتب الأسنان بأرقام الترقيم العالمي، مثل 3، 14</value></data>
   <data name="Write the teeth in Palmer, e.g. 6┘, └6" xml:space="preserve"><value>اكتب الأسنان بترقيم بالمر، مثل 6┘، └6</value></data>
+  <data name="A lab case lists up to 7 teeth" xml:space="preserve"><value>تشمل حالة المختبر سبعة أسنان على الأكثر</value></data>
 </root>

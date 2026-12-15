@@ -107,7 +107,7 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
 			var rows = await CasesSvc.TraceLotAsync(ctx, q, ct);
-			return Json(new { ok = true, rows = rows.Select(r => new { r.ImplantNo, patient = DisplayName.Of(r.PatientName, r.PatientNameEn), r.Mrn, r.Phone, r.Tooth, what = _t["lotw:" + r.What].Value, r.Lot,
+			return Json(new { ok = true, rows = rows.Select(r => new { r.ImplantNo, patient = DisplayName.Of(r.PatientName, r.PatientNameEn), r.Mrn, r.Phone, tooth = HospitalToothNotation.Shown(r.Tooth, ViewBag.ToothNotation as string), what = _t["lotw:" + r.What].Value, r.Lot,
 				placed = r.PlacedOn?.ToString("yyyy-MM-dd"), stage = _t["impl:" + r.Stage].Value, chart = Url.Action("DentalChart", new { patientId = r.PatientId }) }) });
 		}
 

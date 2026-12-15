@@ -323,13 +323,17 @@ namespace CrossBuy.BL.Hospital
 			if (input.DueDate.Date < nowUtc.Date) return HospitalResult.Fail("The due date cannot be in the past");
 			if (input.Cost < 0) return HospitalResult.Fail("A cost cannot be negative");
 			if (HospitalDentalLabQcRules.ImpressionRefusal(input.ImpressionKind) is string imp) return HospitalResult.Fail(imp);   // H187
+			// dental phase 1a: the teeth are typed in the facility's notation and kept as FDI (the lab and the payer read FDI)
+			var (teeth, teethWhy) = HospitalDentalRules.ParseTeeth(input.Teeth, await HospitalToothNotation.NotationAsync(_db, ctx.CompanyId, ct));
+			if (teethWhy != null) return HospitalResult.Fail(teethWhy);
+			if (teeth?.Length > 20) return HospitalResult.Fail("A lab case lists up to 7 teeth");
 			if (input.FitAppointmentId is int fa && !await Appts(ctx).AnyAsync(a => a.ID == fa && a.PatientId == input.PatientId && a.Status != HospitalAppointmentStatus.Cancelled, ct)) return HospitalResult.Fail("not_found");
 			// dental phase 3i: the prescriber's branch, only when it is a real branch of this company
 			int? branch = ctx.BranchId is int cb && await _db.Branches.AnyAsync(b => b.ID == cb && b.CompanyID == ctx.CompanyId, ct) ? cb : null;
 			var nos = await Cases(ctx).Where(c => c.CaseNo.StartsWith("LC-")).Select(c => c.CaseNo).ToListAsync(ct);
 			var c = new HospitalDentalLabCase
 			{
-				CompanyId = ctx.CompanyId, CaseNo = HospitalDentalPracticeRules.NextNo(nos, "LC-", 4), PatientId = input.PatientId, PlanLineId = input.PlanLineId, Teeth = Clip(input.Teeth, 20),
+				CompanyId = ctx.CompanyId, CaseNo = HospitalDentalPracticeRules.NextNo(nos, "LC-", 4), PatientId = input.PatientId, PlanLineId = input.PlanLineId, Teeth = teeth,
 				CaseType = input.CaseType, Material = input.Material.Trim()[..Math.Min(60, input.Material.Trim().Length)], Shade = Clip(input.Shade, 10), LabId = input.LabId, DueDate = input.DueDate.Date,
 				FitAppointmentId = input.FitAppointmentId, Cost = input.Cost, CreatedAt = nowUtc, CreatedByEmployeeId = employeeId, ImpressionKind = input.ImpressionKind,
 				BranchId = branch,

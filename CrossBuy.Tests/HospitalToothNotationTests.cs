@@ -76,5 +76,46 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void A_number_that_is_not_a_tooth_is_written_as_it_is() =>
 			Assert.Equal("99", HospitalToothNotation.Label(99, HospitalToothNotation.Universal));
+
+		// the column's CHECK compares under a case-insensitive collation, so the code must read the stored value the same way
+		[Theory]
+		[InlineData("universal", "Universal")]
+		[InlineData("PALMER", "Palmer")]
+		[InlineData("fdi", "FDI")]
+		[InlineData("Klingon", "FDI")]
+		[InlineData(null, "FDI")]
+		public void The_stored_notation_is_read_whatever_its_letter_case(string? stored, string notation) =>
+			Assert.Equal(notation, HospitalToothNotation.Of(stored));
+
+		[Fact]
+		public void A_tooth_picker_lists_every_tooth_once()
+		{
+			Assert.Equal(32, HospitalToothNotation.PermanentTeeth.Distinct().Count());
+			Assert.All(HospitalToothNotation.PermanentTeeth, n => Assert.True(HospitalDentalRules.IsTooth(n) && !HospitalDentalRules.IsPrimary(n)));
+			Assert.Equal(20, HospitalToothNotation.PrimaryTeeth.Distinct().Count());
+			Assert.All(HospitalToothNotation.PrimaryTeeth, n => Assert.True(HospitalDentalRules.IsPrimary(n)));
+		}
+
+		// TARGET's review of p1a: the screens wrote the notation but some inputs still took a typed FDI number, so a
+		// Universal "32" was stored as FDI 32, another tooth that every guard accepts. A dental screen picks a tooth from a
+		// labelled list (value FDI) or types it as text the service parses; never a bare number box.
+		[Fact]
+		public void No_dental_screen_takes_a_tooth_as_a_typed_number()
+		{
+			var dir = Path.Combine(Root(), "CrossBuy", "Views", "Hospital");
+			var bare = new System.Text.RegularExpressions.Regex(@"<input[^>]*type=""number""[^>]*data-\w+=""(tooth|teeth)""|<input[^>]*data-\w+=""(tooth|teeth)""[^>]*type=""number""");
+			var hits = Directory.GetFiles(dir, "*Dental*.cshtml").Where(f => bare.IsMatch(File.ReadAllText(f))).Select(Path.GetFileName).ToList();
+			Assert.Empty(hits);
+			// and the chart's pickers write the label, not the number
+			var chart = File.ReadAllText(Path.Combine(dir, "DentalChart.cshtml"));
+			Assert.DoesNotContain("'\">' + n + '</option>'", chart);
+		}
+
+		private static string Root()
+		{
+			var d = new DirectoryInfo(AppContext.BaseDirectory);
+			while (d != null && !Directory.Exists(Path.Combine(d.FullName, "CrossBuy", "deploy"))) d = d.Parent;
+			return d!.FullName;
+		}
 	}
 }
