@@ -16,6 +16,9 @@ namespace CrossBuy.BL
 		public int? CostCenterId { get; set; }
 		public int? ProjectId { get; set; }
 		public int? EmployeeId { get; set; }
+		// Item 17: this line's branch when it differs from the entry's (payroll: each employee's branch).
+		// Left null, the line takes the entry's BranchId.
+		public int? BranchId { get; set; }
 		public string? Description { get; set; }
 		public string? DescriptionEn { get; set; }
 	}
@@ -30,6 +33,8 @@ namespace CrossBuy.BL
 		public int CurrencyId { get; set; }
 		public string? SourceType { get; set; }
 		public int? SourceId { get; set; }
+		// Item 17: the entry's branch (dbo.Branches of the same company). Null = «بدون فرع».
+		public int? BranchId { get; set; }
 		public List<JournalLineInput> Lines { get; set; } = new();
 	}
 
@@ -122,6 +127,7 @@ namespace CrossBuy.BL
 				Description = input.Description,
 				DescriptionEn = input.DescriptionEn,
 				Status = status,
+				BranchId = input.BranchId,
 				CreatedBy = userId,
 				CreatedAt = DateTime.UtcNow,
 			};
@@ -132,6 +138,7 @@ namespace CrossBuy.BL
 					LineNo = i++, AccountId = l.AccountId,
 					Debit = l.Debit, Credit = l.Credit,   // HM-2: raw (functional) — rounded to functional dp in ApplyCurrencyRoundingAsync
 					CostCenterId = l.CostCenterId, ProjectId = l.ProjectId, EmployeeId = l.EmployeeId,
+					BranchId = JournalPostingRule.LineBranch(l.BranchId, input.BranchId),
 					CurrencyId = currencyId, Description = l.Description, DescriptionEn = l.DescriptionEn,
 				});
 			return e;
@@ -236,6 +243,7 @@ namespace CrossBuy.BL
 			entry.FunctionalCurrencyDecimals = rebuilt.FunctionalCurrencyDecimals;
 			entry.Description = rebuilt.Description;
 			entry.DescriptionEn = rebuilt.DescriptionEn;
+			entry.BranchId = rebuilt.BranchId;
 			// EntryNo stays NULL. A draft never holds a number and an edit must not reserve one — the filtered
 			// unique index depends on drafts staying NULL.
 			entry.ModifiedBy = userId;
@@ -405,7 +413,22 @@ namespace CrossBuy.BL
 			{
 				if (!byId.TryGetValue(id, out var a)) return (false, $"Account {id} does not exist in this company");
 				if (!a.IsActive) return (false, $"Account {a.Code} is not active");
-				if (!a.IsPostable && !isSystem) return (false, $"Account {a.Code} ({a.Name}) is a group/control account — it cannot be posted to directly");
+				if (!JournalPostingRule.AcceptsLine(a.IsPostable, a.IsControl, isSystem))
+					return (false, isSystem
+						? $"Account {a.Code} ({a.Name}) is a heading account — no entry may post to it; choose an account under it"
+						: $"Account {a.Code} ({a.Name}) is a group/control account — it cannot be posted to directly");
+			}
+			// Item 17: every branch named on the entry or a line must belong to the entry's company. SQL-96 refuses the
+			// same in the database (composite key, trigger 52176); this answers in words before it gets that far.
+			var branchIds = lines.Where(l => l.BranchId != null).Select(l => l.BranchId!.Value).ToList();
+			if (entry.BranchId != null) branchIds.Add(entry.BranchId.Value);
+			branchIds = branchIds.Distinct().ToList();
+			if (branchIds.Count > 0)
+			{
+				var own = await _context.Branches.AsNoTracking()
+					.Where(b => b.CompanyID == entry.CompanyID && branchIds.Contains(b.ID)).Select(b => b.ID).ToListAsync();
+				var stray = branchIds.Except(own).ToList();
+				if (stray.Count > 0) return (false, $"Branch {stray[0]} does not belong to this company");
 			}
 			// A FILED VAT period is closed to VAT. Once a return has declared a period's output and input tax,
 			// an entry dated inside it that touches a VAT account would change a figure already reported to the
@@ -553,6 +576,9 @@ UPDATE dbo.NumberSequences SET NextNumber = NextNumber + 1 OUTPUT deleted.NextNu
 				Description = $"عكس القيد {entry.EntryNo}" + (string.IsNullOrWhiteSpace(reason) ? "" : $" — {reason}"),
 				DescriptionEn = $"Reversal of {entry.EntryNo}",
 				Status = "Draft",
+				// Item 17 (owner-approved, the one ReverseAsync change): the reversal sits in the original's branch,
+				// header and lines, or a branch report would show the original without what cancels it.
+				BranchId = entry.BranchId,
 				CreatedBy = userId,
 				CreatedAt = DateTime.UtcNow,
 			};
@@ -563,6 +589,7 @@ UPDATE dbo.NumberSequences SET NextNumber = NextNumber + 1 OUTPUT deleted.NextNu
 					LineNo = i++, AccountId = l.AccountId,
 					Debit = l.Credit, Credit = l.Debit,           // swap
 					CostCenterId = l.CostCenterId, ProjectId = l.ProjectId, EmployeeId = l.EmployeeId,
+					BranchId = l.BranchId,
 					CurrencyId = l.CurrencyId, Description = l.Description, DescriptionEn = l.DescriptionEn,
 				});
 			_context.JournalEntries.Add(reversal);

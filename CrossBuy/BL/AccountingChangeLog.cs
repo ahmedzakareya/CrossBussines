@@ -200,7 +200,7 @@ namespace CrossBuy.BL
 			["ForeignBalance"] = "Foreign balance", ["FunctionalCurrencyDecimals"] = "Functional currency decimals",
 			["FunctionalCurrencyId"] = "Functional currency", ["GlAccountId"] = "Ledger account", ["IBAN"] = "IBAN",
 			["ImpairmentLossAccountId"] = "Impairment loss account", ["IsActive"] = "Active", ["IsApplicable"] = "Applicable",
-			["IsDefault"] = "Default", ["IsPostable"] = "Postable", ["IssuedPayableAccountId"] = "Issued cheques payable account",
+			["IsControl"] = "Control account", ["IsDefault"] = "Default", ["IsPostable"] = "Postable", ["IssuedPayableAccountId"] = "Issued cheques payable account",
 			["JournalEntry"] = "Journal entry", ["JournalEntryId"] = "Journal entry", ["JournalType"] = "Journal type", ["Kind"] = "Kind",
 			["LastDepreciationDate"] = "Last depreciation date", ["LevyCode"] = "Levy code", ["LineNo"] = "Line number",
 			["Name"] = "Name", ["NameEn"] = "Name (English)", ["NormalBalance"] = "Normal balance", ["Notes"] = "Notes",

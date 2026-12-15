@@ -7196,5 +7196,8 @@
   <data name="Account {0} is a heading account and takes no entries; choose an account under it" xml:space="preserve">
     <value>Account {0} is a heading account and takes no entries; choose an account under it</value>
   </data>
+  <data name="Control account" xml:space="preserve">
+    <value>Control account</value>
+  </data>
 </root>
 

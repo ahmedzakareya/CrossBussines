@@ -40,6 +40,8 @@ namespace CrossBuy.Models.Context.Accounting
 		public DateTime? CreatedAt { get; set; }
 		public int? ModifiedBy { get; set; }
 		public DateTime? ModifiedAt { get; set; }
+		// Item 17: the branch the entry belongs to (dbo.Branches, same company: SQL-96's composite key). NULL = «بدون فرع».
+		public int? BranchId { get; set; }
 
 		public ICollection<JournalEntryLine> Lines { get; set; } = new List<JournalEntryLine>();
 	}
@@ -56,6 +58,8 @@ namespace CrossBuy.Models.Context.Accounting
 		public int? CostCenterId { get; set; }
 		public int? ProjectId { get; set; }
 		public int? EmployeeId { get; set; }
+		// Item 17: the line's branch; the writer fills it from the entry's when the caller names none.
+		public int? BranchId { get; set; }
 		public int? CurrencyId { get; set; }
 		public decimal? ForeignAmount { get; set; }
 		public decimal? ExchangeRate { get; set; }

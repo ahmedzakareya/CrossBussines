@@ -8341,4 +8341,7 @@
   <data name="Account {0} is a heading account and takes no entries; choose an account under it" xml:space="preserve">
     <value>Le compte {0} est un compte de regroupement qui ne reçoit pas d'écritures ; choisissez un compte en dessous</value>
   </data>
+  <data name="Control account" xml:space="preserve">
+    <value>Compte collectif</value>
+  </data>
 </root>

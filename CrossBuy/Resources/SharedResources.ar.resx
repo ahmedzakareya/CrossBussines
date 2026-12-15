@@ -10225,4 +10225,7 @@
   <data name="Account {0} is a heading account and takes no entries; choose an account under it" xml:space="preserve">
     <value>الحساب {0} حساب رئيسي لا يقبل القيود؛ اختر حسابًا فرعيًا تحته</value>
   </data>
+  <data name="Control account" xml:space="preserve">
+    <value>حساب مراقبة</value>
+  </data>
 </root>

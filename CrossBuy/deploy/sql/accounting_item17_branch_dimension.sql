@@ -31,11 +31,12 @@
 -- EXISTING ENTRIES: every BranchId stays NULL («بدون فرع»). No backfill; history is not assigned to a branch after the fact.
 -- No index on the new columns: at today's size a scan is cheap, and a filtered index would impose SET-option demands on
 --    every connection that writes the ledger.
--- Additive and idempotent. No DROP. Data written: Accounts.IsControl on the two seeded codes only (an UPDATE outside the
+-- Additive. Idempotent in these words: it re-runs cleanly UNLESS a person has changed something since (a hand-cleared
+-- IsControl on an account system lines still post to makes a re-run refuse 52174). No DROP. Data written: Accounts.IsControl on the two seeded codes only (an UPDATE outside the
 -- application, so no AccountingFieldAudits row: it initialises a new column, it changes no existing value).
 -- RUN with sqlcmd -I -b on ONE connection. Read-back THROWS 52175 if anything is missing or of the wrong shape.
--- It also REPORTS (never refuses) every DISABLED trigger on the three ledger tables, so a guard switched off and never
--- switched back on is seen by whoever runs this.
+-- It also REPORTS (never refuses) every DISABLED trigger on JournalEntries, JournalEntryLines, Accounts and Branches,
+-- before any THROW, so a guard switched off and never switched back on is seen by whoever runs this, failed runs included.
 -- DEPLOY ORDER: this slice BEFORE item 17's code: the model maps all three columns, so EF selects them on every
 -- journal entry, journal line and account read.
 SET XACT_ABORT ON;
@@ -62,6 +63,20 @@ IF EXISTS (SELECT 1 FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.us
    OR EXISTS (SELECT 1 FROM sys.columns c JOIN sys.types t ON t.user_type_id = c.user_type_id
            WHERE c.object_id = OBJECT_ID('dbo.Accounts') AND c.name = N'IsControl' AND (t.name <> N'bit' OR c.is_nullable = 1))
  THROW 52172,'A BranchId or IsControl column already exists with another type or nullability. Stop and look.',1;
+
+-- report, never refuse: a disabled guard on a table this slice touches. FIRST, before any THROW, so it prints on the
+-- runs that fail too (a THROW ends the batch).
+DECLARE @t sysname, @p sysname;
+DECLARE dis CURSOR LOCAL FAST_FORWARD FOR
+ SELECT OBJECT_NAME(parent_id), name FROM sys.triggers
+ WHERE is_disabled = 1 AND parent_id IN (OBJECT_ID('dbo.JournalEntries'), OBJECT_ID('dbo.JournalEntryLines'), OBJECT_ID('dbo.Accounts'), OBJECT_ID('dbo.Branches'));
+OPEN dis; FETCH NEXT FROM dis INTO @p, @t;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+  PRINT CONCAT(N'NOTE: trigger ', @t, N' on dbo.', @p, N' is DISABLED. This slice does not change it; report it.');
+  FETCH NEXT FROM dis INTO @p, @t;
+END
+CLOSE dis; DEALLOCATE dis;
 
 -- 1. the composite key's target, then the entry's branch
 IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE parent_object_id = OBJECT_ID('dbo.Branches') AND name = N'UQ_Branches_Company_ID')
@@ -132,19 +147,6 @@ SELECT @ok =
  + (SELECT COUNT(*) FROM sys.triggers WHERE name = N'TR_JournalEntryLines_BranchCompany' AND parent_id = OBJECT_ID('dbo.JournalEntryLines') AND is_disabled = 0);
 IF @ok <> 7
  THROW 52175,'Item 17 read-back failed: a BranchId column, IsControl, UQ_Branches_Company_ID, a branch key or TR_JournalEntryLines_BranchCompany is missing, disabled or of the wrong shape. Stop and look.',1;
-
--- report, never refuse: a disabled guard on a ledger table
-DECLARE @t sysname, @p sysname;
-DECLARE dis CURSOR LOCAL FAST_FORWARD FOR
- SELECT OBJECT_NAME(parent_id), name FROM sys.triggers
- WHERE is_disabled = 1 AND parent_id IN (OBJECT_ID('dbo.JournalEntries'), OBJECT_ID('dbo.JournalEntryLines'), OBJECT_ID('dbo.Accounts'));
-OPEN dis; FETCH NEXT FROM dis INTO @p, @t;
-WHILE @@FETCH_STATUS = 0
-BEGIN
-  PRINT CONCAT(N'NOTE: trigger ', @t, N' on dbo.', @p, N' is DISABLED. This slice does not change it; report it.');
-  FETCH NEXT FROM dis INTO @p, @t;
-END
-CLOSE dis; DEALLOCATE dis;
 
 COMMIT TRANSACTION;
 PRINT 'accounting_item17_branch_dimension: BranchId on entries and lines, Accounts.IsControl, keys and guard in place.';

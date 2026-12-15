@@ -28,6 +28,9 @@ namespace CrossBuy.Models.Context.Accounting
 		public int AccountTypeId { get; set; }
 		public int? ParentId { get; set; }
 		public bool IsPostable { get; set; }              // leaf accounts only accept entries
+		// Item 17: a NON-postable account that system entries post to through a sub-ledger (receivables 1102,
+		// payables 2101). A non-postable account that is not control is a heading: nothing posts to it.
+		public bool IsControl { get; set; }
 		public bool IsActive { get; set; } = true;
 		public int? CurrencyId { get; set; }
 		public bool RequireCostCenter { get; set; }
