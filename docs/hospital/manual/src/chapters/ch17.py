@@ -1,0 +1,85 @@
+ID = 'ch17'
+AR_NUM, EN_NUM, EN_NUM_TOC = 'الفصل السابع عشر', 'CHAPTER SEVENTEEN', 'Chapter 17'
+AR_TITLE, EN_TITLE = 'عيادة الأسنان: الترقيم والرموز وقناة الجذر واللثة', 'The dental clinic: numbering, codes, root canals and gums'
+AR_TOC, EN_TOC = 'عيادة الأسنان: الترقيم والرموز وقناة الجذر واللثة', 'The dental clinic: numbering, codes, root canals and gums'
+AR_RUN, EN_RUN = 'الفصل السابع عشر · عيادة الأسنان', 'Chapter 17 · The dental clinic'
+AR_PATH = 'الطريق: <b>الأسنان ← مخطط الأسنان واللثة</b>، و<b>المالية والتأمين ← إعدادات الفوترة</b> و<b>الخدمات والأصناف</b>'
+EN_PATH = 'The way: <b>Dentistry › Dental &amp; perio chart</b>, and <b>Finance &amp; insurance › Billing settings</b> and <b>Services &amp; items</b>'
+AR = '''
+  <p class="open"><span class="w">تعمل</span> عيادة الأسنان على مخطط الأسنان: صورة لكل سنّ برقمها، يُسجَّل عليها ما وُجد فيها وما خُطِّط لها وما عُمل. ويعرض هذا الفصل ثلاثة أمور تُضبط مرة ثم تُستعمل كل يوم: طريقة ترقيم الأسنان، ورمز كل إجراء عند جمعية أطباء الأسنان الأمريكية، والدليل القياسي للإجراءات الذي تبدأ به العيادة الجديدة؛ ثم أمرين من عمل الطبيب: سجلّ علاج قناة الجذر لسنّ واحدة من فتحه إلى حشو قنواتها، ومقارنة فحصين للثة لمعرفة ما تحسّن وما ساء.</p>
+  <h3>ترقيم الأسنان</h3>
+  <p>يكتب النظام رقم السنّ بالترقيم الدولي (<span class="ltr">FDI</span>) ما لم تختر العيادة غيره: فالرحى الأولى العلوية اليمنى هي <span class="ltr">16</span>. ومن <b>المالية والتأمين ← إعدادات الفوترة</b> تختار العيادة في بطاقة <b>ترقيم الأسنان</b> الترقيم الأمريكي، فتصير السنّ نفسها <span class="ltr">3</span>، أو ترقيم بالمر. وبعد الحفظ يتبع الاختيارَ كلُّ ما يعرض رقم سنّ: المخطط، وقوائم اختيار السنّ، وفحص اللثة، وحالات المعمل. أمّا المطالبة المرسلة إلى شركة التأمين فتبقى بالترقيم الدولي دائمًا، لأنه ما تقرؤه الجهة الدافعة.</p>
+  <figure><img src="img/24-dental-tooth-numbering.png" alt=""><figcaption><span class="fn">الشكل 23</span>بطاقة ترقيم الأسنان في إعدادات الفوترة: الدولي، والأمريكي، وبالمر، مع مثال لكل منها.</figcaption></figure>
+  <h3>رمز CDT لكل إجراء</h3>
+  <p>لكل إجراء أسنان في قائمة الخدمات رمزه الداخلي، ويُضاف إليه رمز <span class="ltr">CDT</span> الذي تطلبه شركات التأمين. يُفتح الإجراء من <b>المالية والتأمين ← الخدمات والأصناف</b>، ويُكتب الرمز في بطاقة <b>إجراء أسنان</b>: الحرف <span class="ltr">D</span> وأربعة أرقام. ويقبل النظام الحرف الصغير ويحفظه كبيرًا. فإن كُتب رمز على غير هذا الشكل رُفض الحفظ، وظهر السبب بالأحمر تحت الخانة. وتحمل المطالبة هذا الرمز إلى جانب رمز الخدمة.</p>
+  <aside class="values"><h4>ما يُكتب</h4><dl>
+    <dt>الإجراء</dt><dd><span class="ltr">DEN-301</span> — حشوة مركّبة، سطح واحد</dd>
+    <dt>رمز CDT</dt><dd><span class="ltr">d2391</span>، ويُحفظ <span class="ltr">D2391</span></dd>
+    <dt>رمز مرفوض</dt><dd><span class="ltr">x12</span>: «رمز CDT هو الحرف D وأربعة أرقام، مثل D2391»</dd>
+  </dl></aside>
+  <figure><img src="img/25-dental-cdt-code.png" alt=""><figcaption><span class="fn">الشكل 24</span>بطاقة إجراء الأسنان لحشوة مركّبة من سطح واحد، ورمزها <span class="ltr">D2391</span> تحت المدة على الكرسي.</figcaption></figure>
+  <h3>الإجراءات القياسية</h3>
+  <p>لا تبدأ العيادة الجديدة من قائمة فارغة. ففي <b>الأسنان ← جدول الكراسي</b> زرّ <b>الإجراءات القياسية</b>، يفتح دليلًا من واحد وخمسين إجراءً مرتّبة في أبوابها: التشخيص، والوقاية، والترميم، وعلاج العصب، واللثة، والتعويضات، والجراحة. ولكل إجراء رمزه ومدته على الكرسي وطريقة تنفيذه. تختار العيادة ما تقدّمه، وتكتب لكل إجراء سعره، ثم تضيفها معًا. والإجراء الموجود في القائمة من قبل يظهر معلَّمًا ولا يُختار مرة أخرى، والإجراء المختار بلا سعر يُرفض ويُقال ذلك تحت سطره.</p>
+  <figure><img src="img/26-dental-standard-procedures.png" alt=""><figcaption><span class="fn">الشكل 25</span>نافذة الإجراءات القياسية: الفحص الدوري (<span class="ltr">D0120</span>) موجود في القائمة من قبل، وما بعده ينتظر سعره.</figcaption></figure>
+  <h3>سجلّ علاج قناة الجذر</h3>
+  <p>يُفتح مخطط المريض من <b>الأسنان ← مخطط الأسنان واللثة</b>، ثم يُضغط على السنّ، فتظهر لوحتها وفيها زرّ <b>سجلّ علاج قناة الجذر</b>. يبدأ العلاج بتشخيصين: تشخيص اللبّ وتشخيص ما حول الذروة، بمصطلحات الجمعية الأمريكية لعلاج الجذور. وعند فتحه يضع النظام القنوات المعتادة لتلك السنّ؛ فللرحى السفلية ثلاث: الأنسية الدهليزية (<span class="ltr">MB</span>)، والأنسية اللسانية (<span class="ltr">ML</span>)، والوحشية (<span class="ltr">D</span>). وتضيف الطبيبة ما تجده زائدًا، كقناة أنسية دهليزية ثانية، أو تحذف ما ليس في السنّ.</p>
+  <p>ثم تُقاس كل قناة في الزيارات: طول العمل بالمليمتر بدقة العُشر، والنقطة المرجعية، وكيف عُرف الطول (بمحدِّد الذروة أو بالأشعة أو بهما)، والمبرد الرئيسي بمقاسه واستدقاقه، ويُكتب كما يكتبه الأطباء: <span class="ltr">25/.06</span>. ويُحفظ كل سطر وحده، ويسأل النظام قبل كل حفظ. فإن جاوز الطول ما بين خمسة وخمسة وثلاثين مليمترًا، رُفض وقيل السبب تحت سطر القناة نفسها.</p>
+  <aside class="values"><h4>القيم المستعملة</h4><dl>
+    <dt>المريض</dt><dd>محمود سعيد عثمان (بيانات اختبار) · <span class="ltr">MRN-100023</span></dd>
+    <dt>التشخيص</dt><dd>التهاب لبّ غير قابل للتراجع مصحوب بأعراض · التهاب ذروي مصحوب بأعراض</dd>
+    <dt>السنّان <span class="ltr">46</span> و<span class="ltr">37</span></dt><dd><span class="ltr">MB 21.5 mm · 25/.06 | ML 21 mm · 25/.04 | D 22.5 mm · 30/.06</span></dd>
+    <dt>الحشو</dt><dd>التكثيف العمودي الدافئ · <span class="ltr">AH Plus</span></dd>
+  </dl></aside>
+  <figure><img src="img/27-dental-root-canal-open.png" alt=""><figcaption><span class="fn">الشكل 26</span>علاج قناة الجذر للسنّ <span class="ltr">37</span> أثناء العمل: قيست القنوات الثلاث، والعلاج مفتوح ينتظر الحشو.</figcaption></figure>
+  <p>ولا تُحشى القنوات إلا إذا كان لكل قناة طول عملها ومبردها الرئيسي؛ وإلا رُفض الحشو وقيل ذلك تحت خانة طريقة الحشو. وعند الحشو تُختار الطريقة وتُكتب مادة الإحكام، فيُغلق العلاج ولا يُعدَّل بعد ذلك، وينتقل إلى <b>علاجات سابقة</b>. وتظهر السنّ على المخطط معالَجةَ العصب داخل الجذر، إلا إذا كان العلاج جزءًا من خطة علاج، فيعلّمها إتمامُ سطر الخطة مع فاتورته. وإن توقّف العلاج قبل الحشو، لإحالة أو خلع، كُتب سببه وأُغلق كذلك.</p>
+  <figure><img src="img/28-dental-root-canal-on-the-chart.png" alt=""><figcaption><span class="fn">الشكل 27</span>السنّ <span class="ltr">46</span> بعد حشو قنواتها: لوحتها تذكر علاج العصب منجزًا هنا.</figcaption></figure>
+  <figure><img src="img/29-dental-root-canal-filled.png" alt=""><figcaption><span class="fn">الشكل 28</span>العلاج المحشوّ في «علاجات سابقة»: القنوات الثلاث بأطوالها ومبارده، وطريقة الحشو ومادة الإحكام.</figcaption></figure>
+  <h3>مقارنة فحوص اللثة</h3>
+  <p>يُسجَّل فحص اللثة من تبويب <b>مخطط اللثة</b> في مخطط المريض: ستة مواضع لكل سنّ، فيها عمق الجيب والانحسار والنزف، ويحسب النظام فقد الارتباط بجمعهما. وتحت الفكّ السفلي بطاقة <b>مقارنة فحوص اللثة</b>، تضع فحصين جنبًا إلى جنب: آخر فحص والذي قبله، ويمكن اختيار أي فحصين آخرين. وتعرض لكل فحص متوسط عمق الجيب، ومتوسط فقد الارتباط، ونسبة النزف عند السبر، وعدد الجيوب بعمق خمسة مليمترات فأكثر، والأسنان المتحرّكة، ومعها الفرق: الزيادة بالأحمر لأنها سوء، والنقص بالأزرق.</p>
+  <p>ثم تسرد المواضع التي تغيّر فيها عمق الجيب أو فقد الارتباط بمليمترين أو أكثر، وهو الحدّ الذي يتجاوز خطأ السبر المعتاد: ما ساء أولًا، ثم ما تحسّن. فإن زاد أحد المقياسين ونقص الآخر عُدّ الموضع ساء. والسنّ التي سُبرت في فحص واحد فقط تُذكر تحت الجدول ولا تُقارن. والمقارنة قراءة فقط، لا تحفظ شيئًا. وإن اختير الفحص نفسه في الجهتين رُفضت المقارنة، وظهر السبب بالأحمر تحت الخانة.</p>
+  <aside class="values"><h4>القيم المستعملة</h4><dl>
+    <dt>الفحصان</dt><dd><span class="ltr">2026-09-15</span> و<span class="ltr">2026-12-10</span>، ستّ أسنان في كل منهما</dd>
+    <dt>النتيجة</dt><dd>متوسط عمق الجيب من <span class="ltr">3.8</span> إلى <span class="ltr">3.1</span> مم، والنزف من <span class="ltr">39%</span> إلى <span class="ltr">8%</span>، والجيوب العميقة من <span class="ltr">9</span> إلى <span class="ltr">1</span></dd>
+    <dt>المواضع</dt><dd>موضع واحد ساء: السنّ <span class="ltr">36</span> الدهليزي، وتسعة تحسّنت</dd>
+  </dl></aside>
+  <figure><img src="img/30-dental-perio-compare.png" alt=""><figcaption><span class="fn">الشكل 29</span>مقارنة فحصين للثة: الأرقام قبل وبعد مع الفرق، ثم الموضع الذي ساء والمواضع التي تحسّنت.</figcaption></figure>
+'''
+EN = '''
+  <p class="open"><span class="w">The</span> dental clinic works on the tooth chart: a picture of every tooth by its number, on which what was found, what is planned and what was done are recorded. This chapter shows three things that are set once and then used every day: how the teeth are numbered, each procedure's code from the American Dental Association, and the standard catalogue a new clinic starts from; then two parts of the dentist's own work: the root canal record of one tooth, from opening it to filling its canals, and the comparison of two perio exams, to see what improved and what got worse.</p>
+  <h3>Tooth numbering</h3>
+  <p>The system writes a tooth's number in the international notation (FDI) unless the clinic chooses another: the upper right first molar is 16. Under <b>Finance &amp; insurance › Billing settings</b>, the <b>Tooth numbering</b> card lets the clinic choose the American (Universal) numbering, in which the same tooth is 3, or Palmer notation. Once saved, everything that shows a tooth number follows the choice: the chart, the tooth pickers, the perio exam, the lab cases. A claim sent to the insurer stays in FDI, always, because that is what the payer reads.</p>
+  <figure><img src="img/en/24-dental-tooth-numbering.png" alt=""><figcaption><span class="fn">Figure 23.</span>The tooth numbering card in the billing settings: FDI, Universal and Palmer, each with an example.</figcaption></figure>
+  <h3>A CDT code on each procedure</h3>
+  <p>Each dental procedure in the service list has the hospital's own code, and beside it the CDT code that insurers ask for. The procedure is opened from <b>Finance &amp; insurance › Services &amp; items</b>, and the code is typed on its <b>Dental procedure</b> card: the letter D and four digits. A lower-case letter is accepted and saved in capitals. A code of any other shape is refused, and the reason shows in red under the field. The claim carries this code beside the service code.</p>
+  <aside class="values"><h4>What is typed</h4><dl>
+    <dt>The procedure</dt><dd>DEN-301 — composite filling, one surface</dd>
+    <dt>CDT code</dt><dd>d2391, saved as D2391</dd>
+    <dt>A refused code</dt><dd>x12: “A CDT code is the letter D and four digits, e.g. D2391”</dd>
+  </dl></aside>
+  <figure><img src="img/en/25-dental-cdt-code.png" alt=""><figcaption><span class="fn">Figure 24.</span>The dental procedure card of a one-surface composite filling, its code D2391 under the chair time.</figcaption></figure>
+  <h3>The standard procedures</h3>
+  <p>A new clinic does not start from an empty list. Under <b>Dentistry › Chair schedule</b>, the <b>Standard procedures</b> button opens a catalogue of fifty-one procedures in their sections: diagnostic, preventive, restorative, endodontic, periodontal, prosthetic and surgical. Each comes with its code, its chair time and how it is done. The clinic ticks what it offers, gives each its price, and adds them together. A procedure already in the list is marked and cannot be ticked again, and a ticked procedure with no price is refused under its own row.</p>
+  <figure><img src="img/en/26-dental-standard-procedures.png" alt=""><figcaption><span class="fn">Figure 25.</span>The standard procedures window: the periodic evaluation (D0120) is already in the catalogue, the rest wait for their price.</figcaption></figure>
+  <h3>The root canal record</h3>
+  <p>The patient's chart opens from <b>Dentistry › Dental &amp; perio chart</b>; a tap on a tooth shows its panel, with the <b>Root canal record</b> button. The treatment opens with two diagnoses: the pulp's, and the tissues' round the root tip, in the American Association of Endodontists' terms. On opening, the system lays out the canals that tooth usually has; a lower molar has three: mesio-buccal (MB), mesio-lingual (ML) and distal (D). The dentist adds what they find beyond them, such as a second mesio-buccal canal, or removes one the tooth does not have.</p>
+  <p>Each canal is then measured over the visits: the working length in millimetres to a tenth, the reference point, how the length was found (apex locator, radiograph, or both), and the master file with its size and taper, written as dentists write it: 25/.06. Each row is saved on its own, and the system asks before every save. A length outside five to thirty-five millimetres is refused, with the reason under that canal's own row.</p>
+  <aside class="values"><h4>The values used</h4><dl>
+    <dt>The patient</dt><dd>Mahmoud Saeed Osman (test data) · MRN-100023</dd>
+    <dt>Diagnosis</dt><dd>Symptomatic irreversible pulpitis · symptomatic apical periodontitis</dd>
+    <dt>Teeth 46 and 37</dt><dd>MB 21.5 mm · 25/.06 | ML 21 mm · 25/.04 | D 22.5 mm · 30/.06</dd>
+    <dt>Filling</dt><dd>Warm vertical compaction · AH Plus</dd>
+  </dl></aside>
+  <figure><img src="img/en/27-dental-root-canal-open.png" alt=""><figcaption><span class="fn">Figure 26.</span>The root canal treatment of tooth 37 under way: the three canals measured, the treatment still open, waiting to be filled.</figcaption></figure>
+  <p>The canals are filled only once every canal has its working length and master file; otherwise the filling is refused, with the reason under the method. To fill, the method is chosen and the sealer written; the treatment then closes, is no longer edited, and moves to <b>Earlier treatments</b>. The tooth shows on the chart as root-canal treated, unless the treatment belongs to a treatment plan, in which case completing the plan's line marks it, together with its bill. A treatment stopped before filling, for a referral or an extraction, records why and closes the same way.</p>
+  <figure><img src="img/en/28-dental-root-canal-on-the-chart.png" alt=""><figcaption><span class="fn">Figure 27.</span>Tooth 46 after its canals were filled: its panel shows the root canal as done here.</figcaption></figure>
+  <figure><img src="img/en/29-dental-root-canal-filled.png" alt=""><figcaption><span class="fn">Figure 28.</span>The filled treatment under “Earlier treatments”: the three canals with their lengths and files, the method and the sealer.</figcaption></figure>
+  <h3>Comparing perio exams</h3>
+  <p>A perio exam is recorded from the <b>Periodontal chart</b> tab of the patient's chart: six sites per tooth, each with its pocket depth, recession and bleeding, and the system adds the first two to give the attachment loss. Under the lower arch, the <b>Compare perio exams</b> card sets two exams side by side: the latest and the one before it, or any other two. For each exam it shows the mean pocket depth, the mean attachment loss, bleeding on probing, the pockets of five millimetres or more and the mobile teeth, with the change between them: a rise in red, because a rise is worse, a fall in blue.</p>
+  <p>It then lists the sites whose pocket or attachment loss moved by two millimetres or more, the threshold beyond ordinary probing error: the sites that got worse first, then those that improved. When one measure rose and the other fell, the site counts as worse. A tooth probed in only one of the two exams is named under the table, not compared. The comparison only reads; it saves nothing. Choosing the same exam on both sides is refused, with the reason in red under the field.</p>
+  <aside class="values"><h4>The values used</h4><dl>
+    <dt>The two exams</dt><dd>2026-09-15 and 2026-12-10, six teeth each</dd>
+    <dt>The result</dt><dd>mean pocket depth 3.8 → 3.1 mm, bleeding 39% → 8%, deep pockets 9 → 1</dd>
+    <dt>The sites</dt><dd>one worse, tooth 36 buccal; nine better</dd>
+  </dl></aside>
+  <figure><img src="img/en/30-dental-perio-compare.png" alt=""><figcaption><span class="fn">Figure 29.</span>Two perio exams compared: the figures before and after with the change, then the site that got worse and those that improved.</figcaption></figure>
+'''
