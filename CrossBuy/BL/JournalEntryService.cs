@@ -25,7 +25,8 @@ namespace CrossBuy.BL
 
 	public class JournalEntryInput
 	{
-		public int CompanyID { get; set; } = 1;
+		// No default: the writer refuses an entry that names no company (a hardcoded company 1 used to stand in).
+		public int CompanyID { get; set; }
 		public DateTime EntryDate { get; set; }
 		public string JournalType { get; set; } = "Manual";
 		public string? Description { get; set; }
@@ -148,6 +149,8 @@ namespace CrossBuy.BL
 		{
 			if (input == null || input.Lines == null || input.Lines.Count == 0)
 				return (false, "The entry must contain at least one line", null);
+			if (input.CompanyID <= 0)
+				return (false, L["The entry names no company, so it cannot be recorded."], null);
 
 			var curId = await ResolveCurrencyAsync(input.CurrencyId, input.CompanyID);
 			var period = await _periods.ResolveAsync(input.CompanyID, input.EntryDate);

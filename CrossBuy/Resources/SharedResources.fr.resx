@@ -8344,4 +8344,7 @@
   <data name="Control account" xml:space="preserve">
     <value>Compte collectif</value>
   </data>
+  <data name="The entry names no company, so it cannot be recorded." xml:space="preserve">
+    <value>L'écriture ne désigne aucune société ; elle ne peut pas être enregistrée.</value>
+  </data>
 </root>

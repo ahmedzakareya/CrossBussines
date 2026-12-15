@@ -10228,4 +10228,7 @@
   <data name="Control account" xml:space="preserve">
     <value>حساب مراقبة</value>
   </data>
+  <data name="The entry names no company, so it cannot be recorded." xml:space="preserve">
+    <value>القيد لا يحدد شركة، فلا يمكن تسجيله.</value>
+  </data>
 </root>

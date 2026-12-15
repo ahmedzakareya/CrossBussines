@@ -92,6 +92,19 @@ namespace CrossBuy.Tests
 			Assert.Single(Regex.Matches(code, @"(?i)UPDATE dbo\.Accounts"));
 		}
 
+		// The hardcoded company default is gone: an entry that names no company is refused before anything is read.
+		[Fact]
+		public void An_entry_that_names_no_company_is_refused_and_no_company_is_assumed()
+		{
+			Assert.Equal(0, new JournalEntryInput().CompanyID);
+			var src = Src("BL", "JournalEntryService.cs");
+			Assert.DoesNotMatch(@"public int CompanyID \{ get; set; \} = \d", src);
+			var draft = Method(src, "public async Task<(bool ok, string? error, JournalEntry? entry)> CreateDraftAsync(JournalEntryInput input");
+			var refusal = draft.IndexOf("if (input.CompanyID <= 0)", StringComparison.Ordinal);
+			Assert.True(refusal > 0, "CreateDraftAsync does not refuse a missing company");
+			Assert.True(refusal < draft.IndexOf("ResolveCurrencyAsync", StringComparison.Ordinal), "the refusal must come before the first read");
+		}
+
 		private static string Method(string src, string signature)
 		{
 			var at = src.IndexOf(signature, StringComparison.Ordinal);

@@ -7199,5 +7199,8 @@
   <data name="Control account" xml:space="preserve">
     <value>Control account</value>
   </data>
+  <data name="The entry names no company, so it cannot be recorded." xml:space="preserve">
+    <value>The entry names no company, so it cannot be recorded.</value>
+  </data>
 </root>
 
