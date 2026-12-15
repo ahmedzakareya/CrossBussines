@@ -11232,4 +11232,12 @@
   <data name="pcs:DL" xml:space="preserve"><value>Disto-lingual</value></data>
   <data name="pcs:L" xml:space="preserve"><value>Lingual</value></data>
   <data name="pcs:ML" xml:space="preserve"><value>Mesio-lingual</value></data>
+  <data name="What changed on the chart from {0} to today" xml:space="preserve"><value>What changed on the chart from {0} to today</value></data>
+  <data name="Each mark's state on that day against its state today" xml:space="preserve"><value>Each mark's state on that day against its state today</value></data>
+  <data name="Nothing changed on the chart since that day" xml:space="preserve"><value>Nothing changed on the chart since that day</value></data>
+  <data name="Mark" xml:space="preserve"><value>Mark</value></data>
+  <data name="On that day" xml:space="preserve"><value>On that day</value></data>
+  <data name="Added" xml:space="preserve"><value>Added</value></data>
+  <data name="Taken off the chart" xml:space="preserve"><value>Taken off the chart</value></data>
+  <data name="State changed" xml:space="preserve"><value>State changed</value></data>
 </root>

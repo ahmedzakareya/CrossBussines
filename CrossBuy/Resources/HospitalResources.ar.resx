@@ -11383,4 +11383,12 @@
   <data name="pcs:DL" xml:space="preserve"><value>لساني وحشي</value></data>
   <data name="pcs:L" xml:space="preserve"><value>لساني</value></data>
   <data name="pcs:ML" xml:space="preserve"><value>لساني إنسي</value></data>
+  <data name="What changed on the chart from {0} to today" xml:space="preserve"><value>ما تغيّر في المخطط من {0} إلى اليوم</value></data>
+  <data name="Each mark's state on that day against its state today" xml:space="preserve"><value>حال كل علامة في ذلك اليوم مقابل حالها اليوم</value></data>
+  <data name="Nothing changed on the chart since that day" xml:space="preserve"><value>لم يتغيّر شيء في المخطط منذ ذلك اليوم</value></data>
+  <data name="Mark" xml:space="preserve"><value>العلامة</value></data>
+  <data name="On that day" xml:space="preserve"><value>في ذلك اليوم</value></data>
+  <data name="Added" xml:space="preserve"><value>أُضيفت</value></data>
+  <data name="Taken off the chart" xml:space="preserve"><value>أُزيلت من المخطط</value></data>
+  <data name="State changed" xml:space="preserve"><value>تغيّرت حالها</value></data>
 </root>

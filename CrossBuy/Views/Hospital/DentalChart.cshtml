@@ -82,6 +82,36 @@
             <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5 mb-5"><i class="ki-outline ki-time fs-2tx text-primary me-4"></i>
                 <div class="fw-semibold"><h4 class="text-gray-900 fw-bold mb-1">@T["The chart as it stood on {0}", asOfDay.ToString("yyyy-MM-dd")]</h4>
                     <div class="fs-6 text-gray-700">@T["Read-only: the marks recorded by the end of that day, each in the state it had then."]</div></div></div>
+            @* dental phase 1 — chart compare: every mark whose state differs between that day's chart and today's *@
+            var changes = ViewBag.ChartChanges as IReadOnlyList<HospitalChartChange> ?? Array.Empty<HospitalChartChange>();
+            <div class="card mb-5" id="dn_chart_cmp">
+                <div class="card-header border-0 pt-6"><div class="card-title align-items-start flex-column m-0">
+                    <span class="card-label fw-bold text-gray-900 fs-4">@T["What changed on the chart from {0} to today", asOfDay.ToString("yyyy-MM-dd")]</span>
+                    <span class="text-muted mt-1 fw-semibold fs-7">@T["Each mark's state on that day against its state today"]</span></div></div>
+                <div class="card-body pt-2">
+                    @if (changes.Count == 0) { <div class="text-center text-muted py-6">@T["Nothing changed on the chart since that day"]</div> }
+                    else
+                    {
+                        <div class="table-responsive"><table class="table align-middle table-row-dashed fs-6 gy-2 mb-0">
+                            <thead><tr class="text-start text-muted fw-bold fs-7 gs-0"><th class="w-80px">@T["Tooth"]</th><th>@T["Mark"]</th><th>@T["On that day"]</th><th>@T["Today"]</th><th>@T["Change"]</th><th class="w-125px">@T["Date"]</th></tr></thead>
+                            <tbody class="fw-semibold text-gray-700">
+                                @foreach (var c in changes)
+                                {
+                                    var what = c.Work != null ? T["work:" + c.Work].Value : T["Surfaces"].Value + " " + c.Surfaces;
+                                    <tr>
+                                        <td><span class="hp-num fw-bold text-gray-900">@HospitalToothNotation.Shown(c.Tooth, ViewBag.ToothNotation as string)</span></td>
+                                        <td>@what</td>
+                                        <td>@(c.Before == null ? "—" : T["mark:" + c.Before].Value)</td>
+                                        <td>@(c.After == null ? "—" : T["mark:" + c.After].Value)</td>
+                                        <td>@if (c.Before == null) { <span class="badge badge-light-primary">@T["Added"]</span> } else if (c.After == null) { <span class="badge badge-light-danger">@T["Taken off the chart"]</span> } else { <span class="badge badge-light-info">@T["State changed"]</span> }</td>
+                                        <td><span class="hp-num">@c.At.ToLocalTime().ToString("yyyy-MM-dd")</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table></div>
+                    }
+                </div>
+            </div>
         }
         @if (m == null)
         {

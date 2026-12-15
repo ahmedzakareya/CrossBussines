@@ -48,6 +48,8 @@ namespace CrossBuy.Controllers
 			if (asOfUtc != null) { ViewBag.AsOf = asOf!.Value.Date; ViewBag.CanConsult = false; }
 			var view = await DentalSvc.ChartAsync(ctx, id, DateTime.UtcNow, ct, asOfUtc);
 			if (view == null) return NotFound();
+			// dental phase 1 — chart compare: on a past day, what changed on the chart from then to now
+			if (asOfUtc is DateTime fromUtc) ViewBag.ChartChanges = await CasesSvc.ChartChangesAsync(ctx, id, fromUtc, DateTime.UtcNow, ct);
 			ViewBag.Procedures = await DentalSvc.ProceduresAsync(ctx, ct);
 			ViewBag.Dentists = await DentalSvc.DentistsAsync(ctx, ct);
 			// H31: the pictures of the patient's imaging orders (the "X-rays & photos" tab)
