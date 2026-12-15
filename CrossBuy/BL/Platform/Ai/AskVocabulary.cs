@@ -138,6 +138,8 @@ namespace CrossBuy.BL.Platform.Ai
 
 		/// The hospital's central kitchen month: the cost pool and its sources, the allocation, a consumer's share.
 		public const string KitchenCost = "hospital.kitchen-cost";
+		/// How the facility numbers teeth (FDI / Universal / Palmer) and what a tooth is called in each.
+		public const string ToothNumbering = "hospital.tooth-numbering";
 
 		/// The care instructions after a dental session and the SMS that tells the patient they wait in the portal (dental 3g).
 		public const string DentalAfterCare = "dental.aftercare";
@@ -445,6 +447,11 @@ namespace CrossBuy.BL.Platform.Ai
 			{
 				"ايام التحصيل", "ايام السداد", "متوسط ايام التحصيل", "متوسط ايام السداد", "dso", "dpo",
 				"days sales outstanding", "days payables outstanding",
+			}),
+			new(ToothNumbering, new[]
+			{
+				"ترقيم الاسنان", "ترقيم السن", "ترقيم الضروس", "نظام الترقيم", "الترقيم الدولي", "الترقيم الامريكي", "ترقيم بالمر", "بالمر",
+				"tooth numbering", "tooth notation", "numbering system", "fdi", "universal numbering", "palmer",
 			}),
 			new(KitchenCost, new[]
 			{

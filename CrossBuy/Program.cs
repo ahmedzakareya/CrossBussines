@@ -1030,6 +1030,8 @@ builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Plat
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.DentalIndicatorsPage>();
 // The central kitchen's month: the pool by source, whether it is allocated, a ward's share (HospitalKitchenService.MonthAsync). Read-only. See HospitalKitchenPage.
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.HospitalKitchenPage>();
+// How this facility numbers teeth (FDI / Universal / Palmer) and one tooth in all three (HospitalToothNotation). Read-only. See HospitalToothNotationPage.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.HospitalToothNotationPage>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.DentalRecallPage>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.DentalRecallMessageAction>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.FormularyPage>();

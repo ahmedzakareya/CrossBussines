@@ -6,6 +6,8 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Dental & perio chart"].Value;
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.HospitalToothNotationPage.PageKey;   // the screen's assistant: tooth numbering
+    ViewData["PageAiTitle"] = T["Dental & perio chart"].Value;
     bool canConsult = ViewBag.CanConsult == true;
     var procs = (ViewBag.Procedures as IReadOnlyList<HospitalDentalProcedureRow>) ?? Array.Empty<HospitalDentalProcedureRow>();
     var dentists = (ViewBag.Dentists as IReadOnlyList<HospitalDentist>) ?? Array.Empty<HospitalDentist>();

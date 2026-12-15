@@ -1,0 +1,211 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using CrossBuy.BL.Hospital;
+using CrossBuy.Models.Context;
+using CrossBuy.Models.Platform;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CrossBuy.BL.Platform.Ai.Pages
+{
+	// =================================================================================================
+	// HOW THIS FACILITY NUMBERS TEETH, read aloud (dental phase 1a, the hospital tab's 75c5afea / 14c65f07).
+	//
+	//   · «ما نظام ترقيم الأسنان عندنا؟»                 → the facility's notation, with a tooth as an example
+	//   · «ما رقم السن 16 في الترقيم الأمريكي؟»          → that tooth in all three notations, saying how it was read
+	//   · «كيف أحوّل المخطط إلى الترقيم الأمريكي؟»        → the menu path; the setting is a manager's screen
+	//   · «لماذا تُظهر المطالبة 16 والمخطط يقول 3؟»        → claims and the payer always get FDI, by design
+	//
+	// EVERY LABEL IS HospitalToothNotation's: Label for writing a tooth, Parse for reading one, NotationAsync
+	// for the facility's choice. Nothing here converts teeth by its own table. Read-only: the setting itself is
+	// changed on Billing settings, with its own save and confirmation, and never from the assistant.
+	//
+	// ANCHORED ON THE DENTAL CHART, not on Billing settings. The people who ask are the chairside staff who
+	// read the chart (hospital `read`); Billing settings is `manage`, and a page anchored there would refuse
+	// the question to everyone it is for. The setting's own screen is named in the answer instead.
+	// =================================================================================================
+	public sealed class HospitalToothNotationPage : IPageAi
+	{
+		public const string PageKey = "hospital.tooth-numbering";
+		private readonly IServiceProvider _sp;
+		private readonly IBusinessContextAccessor _context;
+
+		public HospitalToothNotationPage(IServiceProvider sp, IBusinessContextAccessor context)
+		{
+			_sp = sp ?? throw new ArgumentNullException(nameof(sp));
+			_context = context ?? throw new ArgumentNullException(nameof(context));
+		}
+
+		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.ToothNumbering };
+		public string Page => PageKey;
+		public string Module => EntityRegistry.ScopeHospital;
+		/// Hospital `read`, the [HospitalPerm(HospitalActions.Read)] on the dental chart.
+		public string Action => HospitalActions.Read;
+		public AskText Title => AskText.Of("ترقيم الأسنان", "Tooth numbering");
+		private static readonly Screen Me = Screen.At("Hospital", "DentalChart");
+		private static readonly Screen Settings = Screen.At("Hospital", "BillingSettings");
+		public AskText Where => Me.Where;
+		public string Url => Me.Url;
+
+		/// The notation's name as staff say it.
+		public static AskText NameOf(string notation) => HospitalToothNotation.Of(notation) switch
+		{
+			HospitalToothNotation.Universal => AskText.Of("الترقيم الأمريكي (Universal)", "Universal (American)"),
+			HospitalToothNotation.Palmer => AskText.Of("ترقيم بالمر (Palmer)", "Palmer"),
+			_ => AskText.Of("الترقيم الدولي (FDI)", "FDI (international)"),
+		};
+
+		/// The notations a sentence names, in the order it names them. Exposed for the tests.
+		public static List<string> NotationsSaid(string? question)
+		{
+			var folded = ArabicText.Fold(question ?? "").ToLowerInvariant();
+			var at = new List<(int Pos, string Notation)>();
+			void Find(string notation, params string[] words)
+			{
+				foreach (var w in words)
+				{
+					var m = Regex.Match(folded, @"(?<![\p{L}])" + Regex.Escape(ArabicText.Fold(w).ToLowerInvariant()));
+					if (m.Success) { at.Add((m.Index, notation)); return; }
+				}
+			}
+			Find(HospitalToothNotation.Fdi, "fdi", "الدولي", "دولي", "international", "iso");
+			Find(HospitalToothNotation.Universal, "universal", "الامريكي", "امريكي", "الأمريكي", "american", "يونيفرسال");
+			Find(HospitalToothNotation.Palmer, "palmer", "بالمر");
+			return at.OrderBy(x => x.Pos).Select(x => x.Notation).ToList();
+		}
+
+		/// The tooth a sentence writes: a Palmer mark with its place («6┘»), else a one- or two-digit number, else a
+		/// lone letter A–T after «سن» / "tooth" (a Universal primary tooth). Exposed for the tests.
+		public static string? ToothSaid(string? question)
+		{
+			var q = HospitalDrugSafetyRules.NormalizeDigits(question ?? "");
+			var palmer = Regex.Match(q, @"[┘└┐┌]\s*[1-8A-Ea-e]|[1-8A-Ea-e]\s*[┘└┐┌]");
+			if (palmer.Success) return palmer.Value.Replace(" ", "");
+			var num = Regex.Match(q, @"(?<!\d)\d{1,2}(?!\d)");
+			if (num.Success) return num.Value;
+			var letter = Regex.Match(q, @"(?:سن|السن|ضرس|tooth)\s+([A-Ta-t])\b");
+			return letter.Success ? letter.Groups[1].Value.ToUpperInvariant() : null;
+		}
+
+		/// Which notation a typed tooth is read in, and which one is asked for.
+		/// Two notations named: the first is what was typed, the second what is wanted («FDI 16 in Universal»).
+		/// One named: that is what is wanted, and the typed number is the facility's own — unless the facility
+		/// already uses it, when the number is read as FDI (or as Universal, when FDI is both). Exposed for the tests.
+		public static (string From, string? To) Reading(IReadOnlyList<string> said, string facility)
+		{
+			facility = HospitalToothNotation.Of(facility);
+			if (said.Count >= 2) return (said[0], said[1]);
+			if (said.Count == 1)
+			{
+				var to = said[0];
+				if (to != facility) return (facility, to);
+				return (to == HospitalToothNotation.Fdi ? HospitalToothNotation.Universal : HospitalToothNotation.Fdi, to);
+			}
+			return (facility, null);
+		}
+
+		private static bool Has(IReadOnlyList<string> words, params string[] stems)
+			=> words.Any(w => stems.Any(s => w.Contains(s, StringComparison.Ordinal)));
+		public static bool AsksToSwitch(string? q)
+		{
+			var w = ArabicText.Words(q);
+			return Has(w, "احول", "تحويل", "اغير", "تغيير", "اغيير", "اخلي", "اجعل", "اضبط", "switch", "change");
+		}
+		public static bool AsksAboutClaims(string? q)
+		{
+			var w = ArabicText.Words(q);
+			return Has(w, "مطالب", "التامين", "تامين", "الدافع", "claim", "payer", "insurer", "insurance");
+		}
+
+		private async Task<string?> FacilityAsync(CancellationToken ct)
+		{
+			var ctx = await _context.TryGetCurrentAsync(ct);
+			if (ctx == null) return null;
+			return await HospitalToothNotation.NotationAsync(_sp.GetRequiredService<CrossDbContext>(), ctx.CompanyId, ct);
+		}
+
+		/// One tooth in all three notations: «FDI 16 = 3 Universal = 6┘ Palmer».
+		private static AskText AllThree(int fdi)
+		{
+			string L(string n) => HospitalToothNotation.Shown(fdi, n);
+			return AskText.Of($"FDI {L(HospitalToothNotation.Fdi)} = الأمريكي {L(HospitalToothNotation.Universal)} = بالمر {L(HospitalToothNotation.Palmer)}",
+				$"FDI {L(HospitalToothNotation.Fdi)} = Universal {L(HospitalToothNotation.Universal)} = Palmer {L(HospitalToothNotation.Palmer)}");
+		}
+
+		private static readonly AskText ClaimsStayFdi = AskText.Of(
+			"المطالبات وما يُرسل إلى الدافع تبقى بترقيم FDI دائمًا، وكل سن يُحفظ برقمه في FDI؛ الإعداد يغيّر طريقة العرض والكتابة فقط (المخطط، الخطة، كرسي العلاج، الزراعة، المعمل، صور الأسنان، وقوائم اختيار السن).",
+			"Claims and everything sent to the payer always use FDI, and every tooth is stored by its FDI number; the setting only changes how teeth are shown and typed (the chart, the plan, chairside, implants, the lab, image teeth and the tooth pickers).");
+
+		public async Task<PageReport> ReportAsync(AskScope scope, CancellationToken ct = default)
+		{
+			var facility = await FacilityAsync(ct);
+			if (facility == null) return new PageReport { Answered = false };
+			var name = NameOf(facility);
+			return new PageReport
+			{
+				Answered = true,
+				Spoken = AskText.Of($"ترقيم الأسنان في المنشأة: {name.Ar}. مثال: {AllThree(16).Ar}.", $"This facility numbers teeth in {name.En}. Example: {AllThree(16).En}."),
+				Figures = new List<PageFigure> { new("notation", AskText.Of("الترقيم", "Notation"), AskSay(name)) },
+				Findings = new List<PageFinding> { new(ClaimsStayFdi) },
+			};
+		}
+
+		private static string AskSay(AskText t) => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? t.Ar : t.En;
+
+		public async Task<PageAnswer?> AnswerAsync(string question, AskScope scope, CancellationToken ct = default)
+		{
+			var facility = await FacilityAsync(ct);
+			if (facility == null) return null;
+			var mine = NameOf(facility);
+			var said = NotationsSaid(question);
+			var tooth = ToothSaid(question);
+
+			// HOW TO SWITCH: the path, and who may. Never changed from here.
+			if (AsksToSwitch(question))
+			{
+				var target = said.Count > 0 ? NameOf(said[^1]) : null;
+				return AccSay.Say(AskText.Of(
+					$"يُغيَّر الترقيم من {Settings.Where.Ar}، بطاقة «ترقيم الأسنان»{(target != null ? $"، باختيار {target.Ar}" : "")}، ثم حفظ البطاقة وتأكيده. يحتاج صلاحية الإدارة في المستشفى، ولا يُغيَّر من المساعد. الترقيم الحالي: {mine.Ar}. {ClaimsStayFdi.Ar}",
+					$"The notation is changed on {Settings.Where.En}, the «Tooth numbering» card{(target != null ? $", choosing {target.En}" : "")}, then saving that card and confirming. It needs hospital manage permission, and it is not changed from the assistant. Current notation: {mine.En}. {ClaimsStayFdi.En}"));
+			}
+
+			int? fdi = null;
+			(string From, string? To) reading = (facility, null);
+			if (tooth != null)
+			{
+				reading = Reading(said, facility);
+				fdi = HospitalToothNotation.Parse(tooth, reading.From);
+			}
+
+			// WHY THE CLAIM DIFFERS FROM THE CHART.
+			if (AsksAboutClaims(question))
+			{
+				// The number a claim shows is FDI by definition, whatever the facility uses.
+				int? onClaim = tooth != null ? HospitalToothNotation.Parse(tooth, HospitalToothNotation.Fdi) : null;
+				var tail = onClaim is int f ? AskText.Of($" السن المذكور: {AllThree(f).Ar}.", $" The tooth named: {AllThree(f).En}.") : AskText.Of("", "");
+				return AccSay.Say(AskText.Of($"هذا مقصود: المنشأة تعرض الأسنان بـ{mine.Ar}، أما المطالبات فبترقيم FDI. {ClaimsStayFdi.Ar}{tail.Ar}",
+					$"That is by design: this facility shows teeth in {mine.En}, while claims use FDI. {ClaimsStayFdi.En}{tail.En}"));
+			}
+
+			// ONE TOOTH, IN ALL THREE NOTATIONS, saying how the typed number was read.
+			if (tooth != null)
+			{
+				var from = NameOf(reading.From);
+				if (fdi is not int t)
+					return AccSay.Say(AskText.Of($"«{tooth}» ليس سنًّا في {from.Ar}. اكتب الرقم كما في المخطط، أو سمِّ الترقيم الذي كتبته به (مثل «FDI 16»).",
+						$"«{tooth}» is not a tooth in {from.En}. Write it as the chart does, or name the notation you wrote it in (e.g. “FDI 16”)."));
+				var asked = reading.To is string to ? NameOf(to) : null;
+				return AccSay.Say(AskText.Of(
+					$"{(asked != null ? $"السن {HospitalToothNotation.Shown(t, reading.From)} في {asked.Ar} هو {HospitalToothNotation.Shown(t, reading.To!)}. " : "")}{AllThree(t).Ar}. قرأتُ «{tooth}» بـ{from.Ar}{(reading.From == HospitalToothNotation.Of(facility) ? "، ترقيم المنشأة" : "")}.",
+					$"{(asked != null ? $"Tooth {HospitalToothNotation.Label(t, reading.From)} in {asked.En} is {HospitalToothNotation.Label(t, reading.To!)}. " : "")}{AllThree(t).En}. I read «{tooth}» in {from.En}{(reading.From == HospitalToothNotation.Of(facility) ? ", the facility's notation" : "")}."));
+			}
+
+			// WHAT WE USE.
+			return AccSay.Say(AskText.Of($"المنشأة ترقّم الأسنان بـ{mine.Ar}. مثال: {AllThree(16).Ar}. {ClaimsStayFdi.Ar}",
+				$"This facility numbers teeth in {mine.En}. Example: {AllThree(16).En}. {ClaimsStayFdi.En}"));
+		}
+	}
+}
