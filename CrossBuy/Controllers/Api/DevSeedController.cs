@@ -4455,7 +4455,7 @@ UPDATE dbo.NumberSequences SET NextNumber=NextNumber+1 OUTPUT deleted.NextNumber
 		// cost path at 3dp was never exercised. Create a ZZ company whose FUNCTIONAL currency is KWD (3dp) and prove the stock cost path
 		// rounds to 3dp (functional), not the old hardcoded 2dp. Rolled-back tx (zero persistence).
 		[HttpGet("hm2-kwd-functional-company")]
-		public async Task<IActionResult> Hm2KwdFunctionalCompany(string key, [FromServices] CrossBuy.BL.ICurrencyRounding rounding)
+		public async Task<IActionResult> Hm2KwdFunctionalCompany(string key, [FromServices] CrossBuy.BL.ICurrencyRounding rounding, [FromServices] CrossBuy.BL.Platform.IBusinessContextFactory ctx = null!)
 		{
 			if (key != "seed123") return Unauthorized(new { message = "bad key" });
 			int uom = await _db.UnitsOfMeasure.AsNoTracking().Select(u => u.ID).FirstAsync();
@@ -4465,6 +4465,9 @@ UPDATE dbo.NumberSequences SET NextNumber=NextNumber+1 OUTPUT deleted.NextNumber
 			if (co == null) { co = new CrossBuy.Models.Context.Admin.Companies { CompanyName = "ZZ-KWD-FUNC-CO", Address = "t", PhoneNumber = "", Email = "", CountryID = 32, CompanyTypeId = 1, DefaultCurrencyId = 5 }; _db.Companies.Add(co); await _db.SaveChangesAsync(); }
 			else { co.DefaultCurrencyId = 5; await _db.SaveChangesAsync(); }
 			int company = co.CompanyID;
+			// THE WRITE GUARD (eedb6e39): the warehouse, item and stock below are THIS company's, not the request's. Pin the
+			// scope to it, as the other self-tests do; the whole probe runs in it and rolls back.
+			ctx?.ForWorker(company);
 			int fdp = await rounding.DecimalsAsync(company, null);   // functional dp — MUST be 3 (KWD)
 			// open fiscal period covering today (PostMovement's PeriodGuard requires one)
 			if (!await _db.FiscalYears.AnyAsync(y => y.CompanyID == company))
@@ -8315,7 +8318,7 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 		// Builds a Company with two Branches; each branch has a manager (branch head) + an employee,
 		// with photos, correct hierarchy seating, leave policy (balance + work days), and logins.
 		[HttpGet("seed-test-org")]
-		public async Task<IActionResult> SeedTestOrg(string key)
+		public async Task<IActionResult> SeedTestOrg(string key, [FromServices] CrossBuy.BL.Platform.IBusinessContextFactory ctx = null!)
 		{
 			if (key != "seed123") return Unauthorized(new { message = "bad key" });
 
@@ -8351,6 +8354,9 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 			};
 			_db.Companies.Add(company);
 			await _db.SaveChangesAsync();
+			// THE WRITE GUARD (eedb6e39): everything below is the new company's. Without the pin its tree nodes were stamped
+			// with the REQUEST's company (1) - filed under the wrong company - and its lookups missed them.
+			ctx?.ForWorker(company.CompanyID);
 
 			// 2) Branches
 			Branch MakeBranch(string ar, string en, string city) => new Branch
@@ -8397,7 +8403,7 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 			// helper: add a hierarchy node and return it (saved, so its H_ID is available)
 			async Task<Hierarchical> Node(int type, int objId, int? parent, string ar, string en)
 			{
-				var n = new Hierarchical { H_Type = type, H_ObjectID = objId, H_Parent = parent, H_Name = ar, H_NameEn = en, IsActive = true, CreatedAt = DateTime.UtcNow };
+				var n = new Hierarchical { CompanyID = company.CompanyID, H_Type = type, H_ObjectID = objId, H_Parent = parent, H_Name = ar, H_NameEn = en, IsActive = true, CreatedAt = DateTime.UtcNow };
 				_db.Hierarchicals.Add(n);
 				await _db.SaveChangesAsync();
 				return n;
@@ -8436,7 +8442,7 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 		// Inserts a "Department Head" tier between each branch manager and the staff employee,
 		// so the chain becomes: Employee → Department Head → Branch Manager (two approval levels).
 		[HttpGet("seed-dept-heads")]
-		public async Task<IActionResult> SeedDeptHeads(string key)
+		public async Task<IActionResult> SeedDeptHeads(string key, [FromServices] CrossBuy.BL.Platform.IBusinessContextFactory ctx = null!)
 		{
 			if (key != "seed123") return Unauthorized(new { message = "bad key" });
 
@@ -8453,11 +8459,17 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 				return Ok(new { success = true, message = "Department heads already seeded (passwords re-ensured)", password = pass });
 			}
 
+			// THE WRITE GUARD (eedb6e39): the test org's tree and job title live in the test org's company (the company of its
+			// branch 15), not the request's. Its tree lookups would otherwise miss the nodes seed-test-org filed there.
+			var orgCompany = await _db.Branches.AsNoTracking().Where(b => b.ID == 15).Select(b => (int?)b.CompanyID).FirstOrDefaultAsync();
+			if (orgCompany == null) return BadRequest(new { message = "Run seed-test-org first: branch 15 does not exist." });
+			ctx?.ForWorker(orgCompany.Value);
+
 			// ensure a "Department Head" job title
 			var jt = await _db.JobTitles.FirstOrDefaultAsync(j => j.TitleAr == "رئيس قسم");
 			if (jt == null)
 			{
-				jt = new JobTitle { Title = "Department Head", TitleAr = "رئيس قسم", Description = "-" };
+				jt = new JobTitle { CompanyID = orgCompany.Value, Title = "Department Head", TitleAr = "رئيس قسم", Description = "-" };
 				_db.JobTitles.Add(jt);
 				await _db.SaveChangesAsync();
 			}
@@ -8489,10 +8501,10 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 
 				// node: position (under the branch manager's employee node) → dept-head employee node
 				var mgrNode = await _db.Hierarchicals.FirstOrDefaultAsync(h => h.H_Type == 5 && h.H_ObjectID == mgrEmpId);
-				var deptPos = new Hierarchical { H_Type = 4, H_ObjectID = deptJt, H_Parent = mgrNode!.H_ID, H_Name = "رئيس قسم", H_NameEn = "Department Head", IsActive = true, CreatedAt = DateTime.UtcNow };
+				var deptPos = new Hierarchical { CompanyID = orgCompany.Value, H_Type = 4, H_ObjectID = deptJt, H_Parent = mgrNode!.H_ID, H_Name = "رئيس قسم", H_NameEn = "Department Head", IsActive = true, CreatedAt = DateTime.UtcNow };
 				_db.Hierarchicals.Add(deptPos);
 				await _db.SaveChangesAsync();
-				var deptNode = new Hierarchical { H_Type = 5, H_ObjectID = emp.ID, H_Parent = deptPos.H_ID, H_Name = ar, H_NameEn = en, IsActive = true, CreatedAt = DateTime.UtcNow };
+				var deptNode = new Hierarchical { CompanyID = orgCompany.Value, H_Type = 5, H_ObjectID = emp.ID, H_Parent = deptPos.H_ID, H_Name = ar, H_NameEn = en, IsActive = true, CreatedAt = DateTime.UtcNow };
 				_db.Hierarchicals.Add(deptNode);
 				await _db.SaveChangesAsync();
 
