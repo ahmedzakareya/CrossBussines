@@ -100,11 +100,14 @@ namespace CrossBuy.Tests
 		// Universal "32" was stored as FDI 32, another tooth that every guard accepts. A dental screen picks a tooth from a
 		// labelled list (value FDI) or types it as text the service parses; never a bare number box.
 		[Fact]
-		public void No_dental_screen_takes_a_tooth_as_a_typed_number()
+		public void No_hospital_screen_takes_a_tooth_as_a_typed_number()
 		{
 			var dir = Path.Combine(Root(), "CrossBuy", "Views", "Hospital");
 			var bare = new System.Text.RegularExpressions.Regex(@"<input[^>]*type=""number""[^>]*data-\w+=""(tooth|teeth)""|<input[^>]*data-\w+=""(tooth|teeth)""[^>]*type=""number""");
-			var hits = Directory.GetFiles(dir, "*Dental*.cshtml").Where(f => bare.IsMatch(File.ReadAllText(f))).Select(Path.GetFileName).ToList();
+			// every hospital view and the shared hospital partials, not only the dental ones: a claim is where a wrong tooth costs money
+			var files = Directory.GetFiles(dir, "*.cshtml").Concat(Directory.GetFiles(Path.Combine(Root(), "CrossBuy", "Views", "Shared"), "_Hospital*.cshtml")).ToList();
+			Assert.True(files.Count > 50, "the scan found the hospital views");
+			var hits = files.Where(f => bare.IsMatch(File.ReadAllText(f))).Select(Path.GetFileName).ToList();
 			Assert.Empty(hits);
 			// and the chart's pickers write the label, not the number
 			var chart = File.ReadAllText(Path.Combine(dir, "DentalChart.cshtml"));

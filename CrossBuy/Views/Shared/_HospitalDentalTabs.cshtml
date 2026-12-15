@@ -35,16 +35,17 @@
         <div class="col-xl-9"><div class="card mb-5">
             <div class="card-header border-0 pt-6">
                 <div class="card-title align-items-start flex-column m-0">
-                    <span class="card-label fw-bold text-gray-900 fs-4">@T["Anatomical odontogram — FDI numbering (ISO 3950)"]</span>
+                    @{ var dnHow = HospitalToothNotation.Of(ViewBag.ToothNotation as string); }
+                    <span class="card-label fw-bold text-gray-900 fs-4">@T[dnHow == HospitalToothNotation.Universal ? "Anatomical odontogram — Universal numbering" : dnHow == HospitalToothNotation.Palmer ? "Anatomical odontogram — Palmer notation" : "Anatomical odontogram — FDI numbering (ISO 3950)"]</span>
                     <span class="text-muted mt-1 fw-semibold fs-7">@T["A side view with crown and roots over the five-surface view; from the dentist's side"]</span>
                 </div>
                 @if (Model.Staff)
                 {
                     <div class="card-toolbar" style="width:190px">
                         <select id="dn_dent" class="form-select form-select-sm form-select-solid" data-control="select2" data-hide-search="true">
-                            <option value="Permanent" selected="@(m.Dentition == HospitalDentition.Permanent)">@T["Permanent (11–48)"]</option>
+                            <option value="Permanent" selected="@(m.Dentition == HospitalDentition.Permanent)">@T["Permanent ({0})", dnHow == HospitalToothNotation.Universal ? "1–32" : dnHow == HospitalToothNotation.Palmer ? "1–8" : "11–48"]</option>
                             <option value="Mixed" selected="@(m.Dentition == HospitalDentition.Mixed)">@T["Mixed"]</option>
-                            <option value="Primary" selected="@(m.Dentition == HospitalDentition.Primary)">@T["Primary (51–85)"]</option>
+                            <option value="Primary" selected="@(m.Dentition == HospitalDentition.Primary)">@T["Primary ({0})", dnHow == HospitalToothNotation.Universal ? "A–T" : dnHow == HospitalToothNotation.Palmer ? "A–E" : "51–85"]</option>
                         </select>
                     </div>
                 }

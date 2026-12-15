@@ -11119,4 +11119,8 @@
   <data name="Write the teeth as Universal numbers, e.g. 3, 14" xml:space="preserve"><value>Écrivez les dents en numérotation universelle, ex. 3, 14</value></data>
   <data name="Write the teeth in Palmer, e.g. 6┘, └6" xml:space="preserve"><value>Écrivez les dents en Palmer, ex. 6┘, └6</value></data>
   <data name="A lab case lists up to 7 teeth" xml:space="preserve"><value>Un cas de laboratoire comprend au plus 7 dents</value></data>
+  <data name="Anatomical odontogram — Universal numbering" xml:space="preserve"><value>Odontogramme anatomique — numérotation universelle</value></data>
+  <data name="Anatomical odontogram — Palmer notation" xml:space="preserve"><value>Odontogramme anatomique — notation de Palmer</value></data>
+  <data name="Permanent ({0})" xml:space="preserve"><value>Permanente ({0})</value></data>
+  <data name="Primary ({0})" xml:space="preserve"><value>Temporaire ({0})</value></data>
 </root>
