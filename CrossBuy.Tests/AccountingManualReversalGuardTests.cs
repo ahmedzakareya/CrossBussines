@@ -72,31 +72,61 @@ namespace CrossBuy.Tests
 			Assert.Contains("x.SourceType, x.SourceId", run);
 		}
 
-		// Every way into ReverseAsync, so a new door fails here until someone decides whether a person can reach it.
-		// Document services reverse their OWN entries (allowed by design); the person-facing doors carry the guard.
+		// Every way into ReverseAsync, keyed on FILE + METHOD, so a new caller fails here until someone decides whether a
+		// person can choose the entry through it. Per file was not enough: a second method in a listed file inherited the
+		// first one's verdict (RecurringJournalService was "a template service" until its auto-reversal schedule was read).
+		// Dev seed stays per file: it is [DevOnly] test plumbing.
+		// The value is the verdict AND where the reversed entry's id comes from. That phrase is what tells the two kinds
+		// apart: a document's own path passes the document's own field; a door a person uses passes an id the caller chose.
+		// A test cannot check a verdict; a reader can check the phrase in seconds. Write it for every new pair.
+		private static readonly Dictionary<string, string> KnownReverseCallers = new(StringComparer.Ordinal)
+		{
+			["Controllers/AccountingController.cs::ReverseJournal"] = "guarded: id from the request, a person picks the entry",
+			["Controllers/Api/AccountingApiController.cs::Reverse"] = "guarded: id from the route, a caller picks the entry",
+			["BL/RecurringJournalService.cs::RunReversalsAsync"] = "guarded: r.JournalEntryId, from a schedule a person set on any posted entry",
+			["BL/ChequeService.cs::BounceAsync"] = "document: c.ClearingEntryID and rc.JournalEntryId, the bounced cheque's clearing entry and its receipt's entry",
+			["BL/ClosingService.cs::ReopenYearAsync"] = "document: closing.JournalEntryId, the fiscal year's own closing entry",
+			["BL/IssuedChequeService.cs::VoidAsync"] = "document: c.IssueEntryId, the voided cheque's own issue entry",
+			["BL/KwLevyService.cs::ReverseAsync"] = "document: row.JournalEntryId, the levy computation's own entry",
+			["BL/PayableService.cs::EditPurchaseInvoiceAsync"] = "document: inv.JournalEntryId, the edited invoice's own entry",
+			["BL/PayableService.cs::EditPurchaseReturnAsync"] = "document: m.JournalEntryId and ret.JournalEntryId, the edited return's own stock and credit entries",
+			["BL/PosOrderService.cs::VoidPaidOrderAsync"] = "document: inv/rc/o.TipJournalEntryId and loyalty entries sourced to the order, all the voided order's own",
+			["BL/ReceivableService.cs::EditSalesInvoiceAsync"] = "document: inv.JournalEntryId, the edited invoice's own entry",
+			["BL/ReceivableService.cs::EditSalesReturnAsync"] = "document: m.JournalEntryId and ret.JournalEntryId, the edited return's own stock and credit entries",
+			["Controllers/AccountingController.KwLevies.cs::KwLevyReverse"] = "document: id is a LEVY id, passed to KwLevyService.ReverseAsync, which reverses that levy's own entry",
+		};
+
+		private static readonly Regex MethodDecl = new(@"\b(?:public|private|internal|protected)\s+(?:static\s+)?(?:async\s+)?(?:override\s+)?[\w<>\[\],\s\(\)?.]+?\s(\w+)\s*\(", RegexOptions.Compiled);
+
 		[Fact]
 		public void Every_caller_of_reverse_is_accounted_for()
 		{
-			var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-			{
-				// guarded: a person chooses the entry
-				"Controllers/AccountingController.cs", "Controllers/Api/AccountingApiController.cs", "BL/RecurringJournalService.cs",
-				// a document's own cancel or edit path reversing that document's entry
-				"BL/ChequeService.cs", "BL/ClosingService.cs", "BL/IssuedChequeService.cs", "BL/KwLevyService.cs", "BL/PayableService.cs",
-				"BL/PosOrderService.cs", "BL/ReceivableService.cs", "Controllers/AccountingController.KwLevies.cs",
-				// dev only
-				"Controllers/Api/DevSeedController.cs",
-			};
 			var root = Path.Combine(Root(), "CrossBuy");
-			var callers = Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
-				.Where(f => !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
-				.Where(f => Regex.IsMatch(File.ReadAllText(f), @"\.ReverseAsync\("))
-				.Select(f => Path.GetRelativePath(root, f).Replace('\\', '/'))
-				.Where(f => f != "BL/JournalEntryService.cs")
-				.ToList();
-			Assert.Empty(callers.Where(c => !known.Contains(c)));
-			foreach (var guarded in new[] { "Controllers/AccountingController.cs", "Controllers/Api/AccountingApiController.cs", "BL/RecurringJournalService.cs" })
-				Assert.Contains("ManualReversalGuard.IsDocumentOwned", Src(guarded.Split('/')));
+			var found = new SortedSet<string>(StringComparer.Ordinal);
+			foreach (var f in Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+				.Where(f => !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar)))
+			{
+				var rel = Path.GetRelativePath(root, f).Replace('\\', '/');
+				if (rel is "BL/JournalEntryService.cs" or "Controllers/Api/DevSeedController.cs") continue;
+				var src = File.ReadAllText(f);
+				foreach (Match call in Regex.Matches(src, @"\.ReverseAsync\("))
+				{
+					var decl = MethodDecl.Matches(src[..call.Index]).LastOrDefault();
+					found.Add(rel + "::" + (decl?.Groups[1].Value ?? "?"));
+				}
+			}
+			Assert.Empty(found.Where(c => !KnownReverseCallers.ContainsKey(c)));      // a new door: classify it
+			Assert.Empty(KnownReverseCallers.Keys.Where(k => !found.Contains(k)));    // a stale entry: remove it
+			Assert.All(KnownReverseCallers.Values, v => Assert.Matches(@"^(guarded|document): \S.{10,}", v));   // a verdict AND where the id comes from
+			foreach (var g in KnownReverseCallers.Where(k => k.Value.StartsWith("guarded:", StringComparison.Ordinal)))
+			{
+				var parts = g.Key.Split("::");
+				var src = Src(parts[0].Split('/'));
+				var body = src[MethodDecl.Matches(src).First(m => m.Groups[1].Value == parts[1]).Index..];
+				body = body[..body.IndexOf("\n\t\t}", StringComparison.Ordinal)];
+				Assert.True(body.IndexOf("ManualReversalGuard.IsDocumentOwned", StringComparison.Ordinal) is var i && i > 0
+					&& i < body.IndexOf("ReverseAsync(", StringComparison.Ordinal), g.Key + " reverses before the guard");
+			}
 		}
 
 		[Fact]
