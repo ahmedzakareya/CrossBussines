@@ -90,6 +90,10 @@ namespace CrossBuy.Models.Context.Hospital
 		public int RecordedByEmployeeId { get; set; }
 	}
 
+	/// No navigation between a treatment and its canals, on purpose: the database's key is composite
+	/// (CompanyId, RecordId) -> (CompanyId, ID), so a canal is always of its treatment's company. A navigation on RecordId
+	/// alone would make EF model a one-column key to the primary key that knows nothing of CompanyId; add one only with
+	/// HasPrincipalKey(x => new { x.CompanyId, x.ID }) and HasForeignKey(x => new { x.CompanyId, x.RecordId }) together.
 	public static class HospitalRootCanalModel
 	{
 		public static void Configure(ModelBuilder b)

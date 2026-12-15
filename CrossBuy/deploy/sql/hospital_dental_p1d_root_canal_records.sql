@@ -127,7 +127,8 @@ IF OBJECT_ID(N'dbo.HospitalDentalEndoRecords', N'U') IS NULL OR OBJECT_ID(N'dbo.
    OR NOT EXISTS (SELECT 1 FROM sys.foreign_keys fk WHERE fk.name = N'FK_HospitalDentalEndoCanals_Record' AND fk.parent_object_id = OBJECT_ID(N'dbo.HospitalDentalEndoCanals')
                     AND fk.referenced_object_id = OBJECT_ID(N'dbo.HospitalDentalEndoRecords') AND fk.is_not_trusted = 0 AND fk.is_disabled = 0
                     AND (SELECT COUNT(*) FROM sys.foreign_key_columns c WHERE c.constraint_object_id = fk.object_id) = 2
-                    AND EXISTS (SELECT 1 FROM sys.foreign_key_columns c WHERE c.constraint_object_id = fk.object_id AND COL_NAME(c.parent_object_id, c.parent_column_id) = N'CompanyId' AND COL_NAME(c.referenced_object_id, c.referenced_column_id) = N'CompanyId'))
+                    AND EXISTS (SELECT 1 FROM sys.foreign_key_columns c WHERE c.constraint_object_id = fk.object_id AND COL_NAME(c.parent_object_id, c.parent_column_id) = N'CompanyId' AND COL_NAME(c.referenced_object_id, c.referenced_column_id) = N'CompanyId')
+                    AND EXISTS (SELECT 1 FROM sys.foreign_key_columns c WHERE c.constraint_object_id = fk.object_id AND COL_NAME(c.parent_object_id, c.parent_column_id) = N'RecordId' AND COL_NAME(c.referenced_object_id, c.referenced_column_id) = N'ID'))
    OR NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name = N'FK_HospitalDentalEndoRecords_Practitioner' AND parent_object_id = OBJECT_ID(N'dbo.HospitalDentalEndoRecords') AND is_not_trusted = 0 AND is_disabled = 0)
     THROW 51892, 'Dental phase 1d did not land whole (a table, a CHECK, an index or a key is missing, untrusted, disabled or on the wrong columns); everything was rolled back.', 1;
 
