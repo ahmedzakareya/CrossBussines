@@ -870,7 +870,7 @@
       "note": "Dental phase 1a: HospitalBillingSettings.ToothNotation varchar(10) NULL + CK_HospitalBillingSettings_ToothNotation (NULL, 'FDI', 'Universal', 'Palmer'); read back on the column via parent_column_id. SET LOCK_TIMEOUT 60000. THROW 51871/51872/51873. Code at/after this commit reads the column on every Hospital request: apply BEFORE such a build goes live."
     },
     {
-      "sliceId": "SQL-96",
+      "sliceId": "SQL-97",
       "slice": "hospital_dental_p1b_cdt_codes.sql",
       "tree": "CANONICAL",
       "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
