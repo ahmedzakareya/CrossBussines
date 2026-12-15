@@ -11289,4 +11289,5 @@
   <data name="Add {0} procedures to the catalogue at the prices given?" xml:space="preserve"><value>هل تريد إضافة {0} من الإجراءات إلى الدليل بالأسعار المحددة؟</value></data>
   <data name="{0} procedures were added to the catalogue" xml:space="preserve"><value>أُضيف {0} من الإجراءات إلى الدليل</value></data>
   <data name="Chair time" xml:space="preserve"><value>مدة الكرسي</value></data>
+  <data name="Not a dental service" xml:space="preserve"><value>ليست خدمة أسنان</value></data>
 </root>
