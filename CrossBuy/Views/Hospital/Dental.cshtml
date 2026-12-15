@@ -20,6 +20,7 @@
     var procKits = (ViewBag.ProcedureKits as IReadOnlyList<(int ServiceId, string Code, string Name, string NameEn, int? KitItemId)>) ?? Array.Empty<(int ServiceId, string Code, string Name, string NameEn, int? KitItemId)>();
     var kitItems = (ViewBag.KitItems as IReadOnlyList<(int Id, string Code, string Name, string NameEn)>) ?? Array.Empty<(int Id, string Code, string Name, string NameEn)>();
     var stores = (ViewBag.Stores as List<CrossBuy.Controllers.HospitalController.HospitalChoice>) ?? new();
+    var stdPresent = (ViewBag.StandardPresent as HashSet<string>) ?? new();   // dental phase 1c
     var acc = ((decimal Accepted, decimal Presented, string? Currency, int Decimals))ViewBag.AcceptedThisMonth;
     string N(decimal v, int d) => v.ToString("N" + d, System.Globalization.CultureInfo.InvariantCulture);
     bool today = Model.Day == DateTime.Now.Date;
@@ -74,6 +75,7 @@
                 </select></div>
             }
             <a href="@Url.Action("DentalChart")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-emoji-happy fs-4"></i>@T["Patient chart"]</a>
+            @if (canManage) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-std-open><i class="ki-outline ki-book-open fs-4"></i>@T["Standard procedures"]</button> }
             @if (canManage) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-kits-open><i class="ki-outline ki-package fs-4"></i>@T["Consumables"]</button> }
             @if (canManage) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-chairs-open><i class="ki-outline ki-setting-2 fs-4"></i>@T["Chairs"]</button> }
             @if (canBook && allChairs.Any(c => c.IsActive)) { <button type="button" class="btn btn-sm btn-primary" data-book-open><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Chair booking"]</button> }
@@ -259,6 +261,38 @@
             <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-kits-save>@T["Save"]</button></div>
         </div>
     </div></div></div>
+
+    @* dental phase 1c: the standard dental catalogue, ticked and priced by the clinic *@
+    <div class="modal fade" id="stdModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-900px"><div class="modal-content rounded">
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
+            <div class="mb-8 text-center"><h1 class="mb-3">@T["Standard procedures"]</h1><div class="text-muted fw-semibold fs-5">@T["The standard dental catalogue: tick what the clinic offers and give each its price"]</div>
+                <div class="text-muted fs-7 mt-2">@T["Each comes with its CDT code, its chair time and how it is done; you can change any of it later in the catalogue"]</div></div>
+            <div class="table-responsive mh-450px scroll-y"><table class="table align-middle gs-0 gy-2 mb-0">
+                <thead><tr class="fw-bold text-muted bg-light fs-7"><th class="ps-4 rounded-start w-40px"></th><th>@T["Procedure"]</th><th>@T["CDT code"]</th><th>@T["Chair time"]</th><th class="pe-4 rounded-end w-150px">@T["Price"]</th></tr></thead>
+                <tbody>
+                    @foreach (var grp in HospitalDentalCatalogue.All.GroupBy(x => x.Category))
+                    {
+                        <tr><td colspan="5" class="ps-4 pt-5 pb-1"><span class="badge badge-light-primary fs-8 fw-bold">@T["dcat:" + grp.Key]</span></td></tr>
+                        foreach (var p in grp)
+                        {
+                            bool have = stdPresent.Contains(p.Cdt);
+                            <tr data-std-row="@p.Cdt">
+                                <td class="ps-4"><div class="form-check form-check-sm form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-std-pick="@p.Cdt" @(have ? "disabled" : "checked") /></div></td>
+                                <td><span class="text-gray-900 fw-bold fs-7 d-block">@DisplayName.Of(p.Ar, p.En)</span>@if (have) {<span class="text-muted fs-8">@T["Already in the catalogue"]</span>}</td>
+                                <td><bdi class="hp-num fs-7 fw-semibold" dir="ltr">@p.Cdt</bdi></td>
+                                <td class="text-nowrap"><span class="hp-num fs-7">@p.Minutes</span> <span class="text-muted fs-8">@T["min"]</span></td>
+                                <td class="pe-4">@if (!have) {<input type="number" min="0" step="0.001" class="form-control form-control-sm form-control-solid hp-num" dir="ltr" data-std-price="@p.Cdt" />
+                                    <div class="text-danger fs-8 fw-semibold mt-1 d-none" data-std-err="@p.Cdt">@T["Enter a price for each procedure you tick"]</div>}</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table></div>
+            <div class="text-danger fs-7 fw-semibold mt-4 d-none text-center" data-std-none>@T["Tick at least one procedure"]</div>
+            <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-std-save>@T["Add the ticked procedures"]</button></div>
+        </div>
+    </div></div></div>
 }
 
 @section Scripts {
@@ -268,7 +302,8 @@
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Dental"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 move: @Json.Serialize(T["{1}: {0}?"].Value), book: @Json.Serialize(T["Book this chair appointment?"].Value), chair: @Json.Serialize(T["Save this chair?"].Value),
-                kits: @Json.Serialize(T["Save the dental store and the procedures' kits?"].Value) };
+                kits: @Json.Serialize(T["Save the dental store and the procedures' kits?"].Value),
+                std: @Json.Serialize(T["Add {0} procedures to the catalogue at the prices given?"].Value), stdDone: @Json.Serialize(T["{0} procedures were added to the catalogue"].Value) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) {
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
@@ -303,7 +338,30 @@
             // the chair's usual dentist is proposed when the chair is chosen
             if (bk) bk.querySelector('[data-bk=chair]').addEventListener('change', function (e) { var p = e.target.selectedOptions[0].getAttribute('data-person'); if (p) $(bk.querySelector('[data-bk=dentist]')).val(p).trigger('change'); });
             document.addEventListener('click', function (e) {
-                var t = e.target.closest('[data-move],[data-book-open],[data-bk-save],[data-chairs-open],[data-chair-edit],[data-ch-save],[data-kits-open],[data-kits-save]'); if (!t) return;
+                var t = e.target.closest('[data-move],[data-book-open],[data-bk-save],[data-chairs-open],[data-chair-edit],[data-ch-save],[data-kits-open],[data-kits-save],[data-std-open],[data-std-save]'); if (!t) return;
+                // dental phase 1c: the standard catalogue, each ticked row with its price (the rule under the row)
+                var sm = document.getElementById('stdModal');
+                if (t.hasAttribute('data-std-open')) { bootstrap.Modal.getOrCreateInstance(sm).show(); return; }
+                if (t.hasAttribute('data-std-save')) {
+                    var picks = [], bad = false;
+                    sm.querySelectorAll('[data-std-pick]').forEach(function (c) {
+                        var cdt = c.getAttribute('data-std-pick'), pr = sm.querySelector('[data-std-price="' + cdt + '"]'), er = sm.querySelector('[data-std-err="' + cdt + '"]');
+                        var v = pr ? parseFloat(pr.value) : NaN, need = c.checked && !c.disabled && !(v > 0);
+                        if (er) er.classList.toggle('d-none', !need); if (need) bad = true;
+                        if (c.checked && !c.disabled && v > 0) picks.push({ cdt: cdt, price: v });
+                    });
+                    sm.querySelector('[data-std-none]').classList.toggle('d-none', bad || picks.length > 0);
+                    if (bad || !picks.length) return;
+                    cbConfirm(W.std.replace('{0}', picks.length)).then(function (ok) {
+                        if (!ok) return; t.disabled = true;
+                        post(root + '/StandardProcedures', picks).then(function (r) {
+                            t.disabled = false;
+                            if (!r.ok) { var n = sm.querySelector('[data-std-none]'); n.textContent = r.error || W.failed; n.classList.remove('d-none'); return; }
+                            toast('success', W.stdDone.replace('{0}', r.id)); bootstrap.Modal.getOrCreateInstance(sm).hide(); swap();
+                        });
+                    });
+                    return;
+                }
                 // dental phase 0b: the consumables card
                 var km = document.getElementById('kitsModal');
                 if (t.hasAttribute('data-kits-open')) { bootstrap.Modal.getOrCreateInstance(km).show(); return; }

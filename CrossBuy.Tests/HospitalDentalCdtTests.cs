@@ -52,5 +52,33 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void A_procedure_code_heading_still_means_the_hospital_service_code() =>
 			Assert.Equal("ServiceCode", HospitalClaimSheets.Guess("Procedure code"));
+
+		// dental phase 1c: every standard procedure is one the dental card itself would accept
+		[Fact]
+		public void Every_standard_procedure_passes_the_rules_of_the_dental_card()
+		{
+			var all = HospitalDentalCatalogue.All;
+			Assert.True(all.Count >= 40);
+			Assert.Equal(all.Count, all.Select(p => p.Cdt).Distinct().Count());
+			Assert.Equal(all.Count, all.Select(p => p.Code).Distinct().Count());
+			Assert.All(all, p =>
+			{
+				Assert.Equal((p.Cdt, (string?)null), HospitalDentalCdt.Normalize(p.Cdt));
+				Assert.Contains(p.Category, HospitalDentalCategory.All);
+				Assert.InRange(p.Minutes, 5, 480);
+				Assert.True(p.Surfaces is null or (>= 1 and <= 5), p.Cdt);
+				Assert.True(p.Work == null || HospitalToothWork.Procedures.Contains(p.Work), p.Cdt);
+				Assert.False(p.Surfaces != null && p.Work != null, p.Cdt);
+				Assert.Equal("DEN-" + p.Cdt[1..], p.Code);   // fits the service code's 40 characters, apart from a clinic's DEN-100 style
+				Assert.False(string.IsNullOrWhiteSpace(p.En), p.Cdt);
+				Assert.Contains(p.Ar, c => c is >= '\u0600' and <= '\u06FF');   // the Arabic name is Arabic
+			});
+			// every dental category has something to offer a new clinic
+			Assert.All(HospitalDentalCategory.All, c => Assert.Contains(all, p => p.Category == c));
+		}
+
+		[Fact]
+		public void A_standard_procedure_s_service_code_is_DEN_and_its_CDT_digits() =>
+			Assert.Equal("DEN-2391", HospitalDentalCatalogue.Of("D2391")!.Code);
 	}
 }

@@ -11128,4 +11128,14 @@
   <data name="A CDT code is the letter D and four digits, e.g. D2391" xml:space="preserve"><value>A CDT code is the letter D and four digits, e.g. D2391</value></data>
   <data name="Save this service's dental procedure settings?" xml:space="preserve"><value>Save this service's dental procedure settings?</value></data>
   <data name="Stop treating this service as a dental procedure? The service and its price stay." xml:space="preserve"><value>Stop treating this service as a dental procedure? The service and its price stay.</value></data>
+  <data name="Standard procedures" xml:space="preserve"><value>Standard procedures</value></data>
+  <data name="The standard dental catalogue: tick what the clinic offers and give each its price" xml:space="preserve"><value>The standard dental catalogue: tick what the clinic offers and give each its price</value></data>
+  <data name="Each comes with its CDT code, its chair time and how it is done; you can change any of it later in the catalogue" xml:space="preserve"><value>Each comes with its CDT code, its chair time and how it is done; you can change any of it later in the catalogue</value></data>
+  <data name="Already in the catalogue" xml:space="preserve"><value>Already in the catalogue</value></data>
+  <data name="Enter a price for each procedure you tick" xml:space="preserve"><value>Enter a price for each procedure you tick</value></data>
+  <data name="Tick at least one procedure" xml:space="preserve"><value>Tick at least one procedure</value></data>
+  <data name="Add the ticked procedures" xml:space="preserve"><value>Add the ticked procedures</value></data>
+  <data name="Add {0} procedures to the catalogue at the prices given?" xml:space="preserve"><value>Add {0} procedures to the catalogue at the prices given?</value></data>
+  <data name="{0} procedures were added to the catalogue" xml:space="preserve"><value>{0} procedures were added to the catalogue</value></data>
+  <data name="Chair time" xml:space="preserve"><value>Chair time</value></data>
 </root>

@@ -38,6 +38,7 @@ namespace CrossBuy.Controllers
 			ViewBag.PlanStats = (await DentalSvc.PlansAsync(ctx, DateTime.UtcNow, ct)).Stats;
 			ViewBag.AcceptedThisMonth = await AcceptedThisMonthAsync(ctx, ct);
 			ViewBag.Procedures = await DentalSvc.ProceduresAsync(ctx, ct);
+			ViewBag.StandardPresent = await DentalSvc.StandardPresentAsync(ctx, ct);   // dental phase 1c
 			ViewBag.Dentists = await DentalSvc.DentistsAsync(ctx, ct);
 			var allChairs = await PracticeSvc.ChairsAsync(ctx, false, ct);
 			ViewBag.AllChairs = allChairs;
@@ -74,6 +75,15 @@ namespace CrossBuy.Controllers
 				accepted += v?.Phases.Where(p => p.Phase.Decision == HospitalDentalDecision.Accepted).SelectMany(p => p.Lines).Sum(l => l.Line.Fee) ?? 0;
 			}
 			return (accepted, presented, stats.Currency, stats.Decimals);
+		}
+
+		/// Dental phase 1c: load the ticked procedures of the standard dental catalogue, each at the clinic's price.
+		[HttpPost("Dental/StandardProcedures"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		public async Task<IActionResult> DentalLoadStandard([FromBody] List<HospitalStandardDentalPick>? picks, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await DentalSvc.LoadStandardProceduresAsync(ctx, picks, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
 		[HttpPost("Dental/Chair"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]

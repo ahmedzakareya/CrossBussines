@@ -11279,4 +11279,14 @@
   <data name="A CDT code is the letter D and four digits, e.g. D2391" xml:space="preserve"><value>رمز CDT هو الحرف D وأربعة أرقام، مثل D2391</value></data>
   <data name="Save this service's dental procedure settings?" xml:space="preserve"><value>هل تريد حفظ إعدادات الإجراء السني لهذه الخدمة؟</value></data>
   <data name="Stop treating this service as a dental procedure? The service and its price stay." xml:space="preserve"><value>هل تريد إيقاف اعتبار هذه الخدمة إجراءً سنيًا؟ تبقى الخدمة وسعرها كما هما.</value></data>
+  <data name="Standard procedures" xml:space="preserve"><value>الإجراءات القياسية</value></data>
+  <data name="The standard dental catalogue: tick what the clinic offers and give each its price" xml:space="preserve"><value>الدليل القياسي لإجراءات الأسنان: اختر ما تقدّمه العيادة وحدّد سعر كل إجراء</value></data>
+  <data name="Each comes with its CDT code, its chair time and how it is done; you can change any of it later in the catalogue" xml:space="preserve"><value>يأتي كل إجراء برمز CDT ومدة الكرسي وطريقة تنفيذه، ويمكنك تعديل أيٍّ منها لاحقًا في دليل الخدمات</value></data>
+  <data name="Already in the catalogue" xml:space="preserve"><value>موجود في الدليل</value></data>
+  <data name="Enter a price for each procedure you tick" xml:space="preserve"><value>أدخل سعرًا لكل إجراء تختاره</value></data>
+  <data name="Tick at least one procedure" xml:space="preserve"><value>اختر إجراءً واحدًا على الأقل</value></data>
+  <data name="Add the ticked procedures" xml:space="preserve"><value>إضافة الإجراءات المختارة</value></data>
+  <data name="Add {0} procedures to the catalogue at the prices given?" xml:space="preserve"><value>هل تريد إضافة {0} من الإجراءات إلى الدليل بالأسعار المحددة؟</value></data>
+  <data name="{0} procedures were added to the catalogue" xml:space="preserve"><value>أُضيف {0} من الإجراءات إلى الدليل</value></data>
+  <data name="Chair time" xml:space="preserve"><value>مدة الكرسي</value></data>
 </root>

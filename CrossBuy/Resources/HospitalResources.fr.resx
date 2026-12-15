@@ -11128,4 +11128,14 @@
   <data name="A CDT code is the letter D and four digits, e.g. D2391" xml:space="preserve"><value>Un code CDT est la lettre D suivie de quatre chiffres, par ex. D2391</value></data>
   <data name="Save this service's dental procedure settings?" xml:space="preserve"><value>Enregistrer les réglages de procédure dentaire de ce service ?</value></data>
   <data name="Stop treating this service as a dental procedure? The service and its price stay." xml:space="preserve"><value>Ne plus traiter ce service comme une procédure dentaire ? Le service et son prix restent.</value></data>
+  <data name="Standard procedures" xml:space="preserve"><value>Actes standard</value></data>
+  <data name="The standard dental catalogue: tick what the clinic offers and give each its price" xml:space="preserve"><value>Le catalogue dentaire standard : cochez ce que la clinique propose et donnez un prix à chacun</value></data>
+  <data name="Each comes with its CDT code, its chair time and how it is done; you can change any of it later in the catalogue" xml:space="preserve"><value>Chaque acte a son code CDT, sa durée au fauteuil et sa façon d'être fait ; tout reste modifiable ensuite dans le catalogue</value></data>
+  <data name="Already in the catalogue" xml:space="preserve"><value>Déjà au catalogue</value></data>
+  <data name="Enter a price for each procedure you tick" xml:space="preserve"><value>Saisissez un prix pour chaque acte coché</value></data>
+  <data name="Tick at least one procedure" xml:space="preserve"><value>Cochez au moins un acte</value></data>
+  <data name="Add the ticked procedures" xml:space="preserve"><value>Ajouter les actes cochés</value></data>
+  <data name="Add {0} procedures to the catalogue at the prices given?" xml:space="preserve"><value>Ajouter {0} actes au catalogue aux prix indiqués ?</value></data>
+  <data name="{0} procedures were added to the catalogue" xml:space="preserve"><value>{0} actes ont été ajoutés au catalogue</value></data>
+  <data name="Chair time" xml:space="preserve"><value>Durée au fauteuil</value></data>
 </root>

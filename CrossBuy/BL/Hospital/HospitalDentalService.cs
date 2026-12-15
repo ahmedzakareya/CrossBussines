@@ -82,6 +82,13 @@ namespace CrossBuy.BL.Hospital
 		public string? CdtCode { get; set; }
 	}
 
+	/// Dental phase 1c: one ticked row of the standard catalogue, with the clinic's price.
+	public sealed class HospitalStandardDentalPick
+	{
+		public string Cdt { get; set; } = "";
+		public decimal? Price { get; set; }
+	}
+
 	public sealed class HospitalDentalBenefitInput
 	{
 		public int PayerId { get; set; }
@@ -211,6 +218,54 @@ namespace CrossBuy.BL.Hospital
 			p.Category = input.Category; p.Surfaces = input.Surfaces; p.ToothWork = input.ToothWork; p.NeedsTooth = input.NeedsTooth || input.Surfaces != null || input.ToothWork != null;
 			p.NeedsPreauth = input.NeedsPreauth; p.NeedsLab = input.NeedsLab; p.NotCovered = input.NotCovered; p.Minutes = input.Minutes; p.CdtCode = cdt;
 			{ var saved = await SaveAsync(ct); return saved.Ok ? HospitalResult.Success(p.ID) : saved; }   // the id exists only after the save
+		}
+
+		/// Dental phase 1c: the standard procedures this clinic already has, by CDT code or by the catalogue's service code.
+		public async Task<HashSet<string>> StandardPresentAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			var cdts = await Procedures(ctx).AsNoTracking().Where(p => p.CdtCode != null).Select(p => p.CdtCode!).ToListAsync(ct);
+			var codes = HospitalDentalCatalogue.All.Select(p => p.Code).ToList();
+			var have = await _db.HospitalServices.AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId && codes.Contains(s.Code)).Select(s => s.Code).ToListAsync(ct);
+			return HospitalDentalCatalogue.All.Where(p => cdts.Contains(p.Cdt) || have.Contains(p.Code)).Select(p => p.Cdt).ToHashSet();
+		}
+
+		/// Dental phase 1c: load the ticked standard procedures, each as a catalogue service (the clinic's price) with its
+		/// dental profile and CDT code, in one transaction. One the clinic already has is skipped, never loaded twice.
+		public async Task<HospitalResult> LoadStandardProceduresAsync(BusinessContext ctx, IReadOnlyList<HospitalStandardDentalPick>? picks, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await Can(ctx, HospitalActions.Manage, ct)) return HospitalResult.Fail("forbidden");
+			if (picks == null || picks.Count == 0) return HospitalResult.Fail("Tick at least one procedure");
+			var chosen = new List<(HospitalStandardDentalProcedure P, decimal Price)>();
+			foreach (var pick in picks)
+			{
+				if (HospitalDentalCatalogue.Of(pick.Cdt) is not HospitalStandardDentalProcedure p) return HospitalResult.Fail("not_found");
+				if (pick.Price is not decimal price || price <= 0) return HospitalResult.Fail("Enter a price for each procedure you tick");
+				if (chosen.All(c => c.P.Cdt != p.Cdt)) chosen.Add((p, Math.Round(price, 4)));
+			}
+			var present = await StandardPresentAsync(ctx, ct);
+			chosen.RemoveAll(c => present.Contains(c.P.Cdt));
+			if (chosen.Count == 0) return HospitalResult.Success(0);
+			int? dept = await _db.HospitalDepartments.Where(d => d.CompanyId == ctx.CompanyId && d.Code == "DENT").Select(d => (int?)d.ID).FirstOrDefaultAsync(ct);
+			await using var tx = _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync(ct) : null;
+			var rows = chosen.Select(c => (c.P, Service: new HospitalService
+			{
+				CompanyId = ctx.CompanyId, Code = c.P.Code, Name = c.P.Ar, NameEn = c.P.En, Category = HospitalServiceCategories.Procedure, DepartmentId = dept,
+				Price = c.Price, IsActive = true, CreatedAt = nowUtc, CreatedByEmployeeId = employeeId,
+			})).ToList();
+			_db.HospitalServices.AddRange(rows.Select(r => r.Service));
+			var r1 = await SaveAsync(ct);
+			if (!r1.Ok) return r1;
+			foreach (var (p, svc) in rows)
+				_db.Add(new HospitalDentalProcedure
+				{
+					CompanyId = ctx.CompanyId, ServiceId = svc.ID, Category = p.Category, Surfaces = p.Surfaces, ToothWork = p.Work,
+					NeedsTooth = p.Tooth || p.Surfaces != null || p.Work != null, NeedsLab = p.Lab, NeedsPreauth = p.Preauth, NotCovered = p.NotCovered,
+					Minutes = p.Minutes, CdtCode = p.Cdt,
+				});
+			var r2 = await SaveAsync(ct);
+			if (!r2.Ok) return r2;
+			if (tx != null) await tx.CommitAsync(ct);
+			return HospitalResult.Success(rows.Count);
 		}
 
 		public async Task<HospitalDentalBenefit?> BenefitOfAsync(BusinessContext ctx, int payerId, CancellationToken ct = default) =>
