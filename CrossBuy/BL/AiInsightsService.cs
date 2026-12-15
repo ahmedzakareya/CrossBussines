@@ -182,18 +182,19 @@ namespace CrossBuy.BL
 			RequireCompany(companyId);
 			var today = DateTime.Today;
 
-			// OPENING CASH: POSTED ONLY.
+			// OPENING CASH: THE LEDGER'S SET, Posted AND Reversed (LedgerStatus.IsEffective).
 			//
-			// `Status == "Reversed"` was included alongside "Posted". But a reversal in this ledger is
-			// a SEPARATE Posted entry that negates the original (SourceType "Reversal", 324 of them),
-			// and the original is then marked Reversed. Counting both counts the money twice: the
-			// screen showed an opening balance of 1,874,703.09 where the posted ledger says
-			// 1,859,200.35 — overstated by 15,502.74 on this installation alone.
+			// A reversed entry stays in the ledger beside the separate Posted entry that reverses it, and the two
+			// net to zero (JV-2026-000219: +51,000 and its reversal -51,000). An earlier note here took the
+			// opposite view, that counting both "counts the money twice", and kept Posted only. That was wrong:
+			// Posted alone keeps every reversal and drops the original it cancels, so cash read the negative of
+			// everything ever reversed (-412,953.598 on this installation, against 738,073.782 in the ledger).
+			// Same set as the trial balance and the general ledger; found by the accounting tab, 2026-12-15.
 			var cashIds = await _context.Accounts.AsNoTracking()
 				.Where(a => a.CompanyID == companyId && a.CashFlowCategory == FinancialStatementService.CashCategory).Select(a => a.ID).ToListAsync(ct);   // marked as cash, not a 1101 prefix
 			var openingCash = await (from l in _context.JournalEntryLines.AsNoTracking()
-									 join e in _context.JournalEntries.AsNoTracking() on l.JournalEntryId equals e.ID
-									 where e.CompanyID == companyId && e.Status == "Posted" && cashIds.Contains(l.AccountId)
+									 join e in _context.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals e.ID
+									 where e.CompanyID == companyId && cashIds.Contains(l.AccountId)
 									 select (decimal?)(l.Debit - l.Credit)).SumAsync(ct) ?? 0m;
 
 			var customers = await _context.Customers.AsNoTracking().Where(c => c.CompanyID == companyId).ToListAsync(ct);
