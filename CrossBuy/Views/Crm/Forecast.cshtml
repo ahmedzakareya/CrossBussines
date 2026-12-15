@@ -52,7 +52,7 @@
                     (T["fc:Won"].Value, Money(tot.Won), tot.Attainment is int a ? a + "% " + T["of target"].Value : null, "ki-cup", "#1F2D4D"),
                     (T["Forecast (won + commit)"].Value, Money(tot.Forecast), tot.ForecastPercent is int f ? f + "% " + T["of target"].Value : null, "ki-check-square", "#3A5795"),
                     (T["Upside (+ best case)"].Value, Money(tot.Upside), null, "ki-chart-line-up", "#0F766E"),
-                    (T["Pipeline coverage"].Value, tot.Coverage is decimal c ? c.ToString("0.0") + "×" : "—", tot.Gap > 0 ? T["of what is still missing"].Value + " " + Money(tot.Gap) : T["Target reached"].Value, "ki-chart-simple", "#7239EA"),
+                    (T["Pipeline coverage"].Value, tot.Coverage is decimal c ? c.ToString("0.0") + " " + T["fc:times"].Value : "—", tot.Gap > 0 ? T["of what is still missing"].Value + " " + Money(tot.Gap) : T["Target reached"].Value, "ki-chart-simple", "#7239EA"),
                 };
             }
             @foreach (var k in kpis)
@@ -77,7 +77,7 @@
             <span class="text-muted fs-7 mt-1">@T["Each person places their deals and submits; their manager signs off — and may adjust the number without changing theirs."]</span></div>
             <div class="card-toolbar gap-3 fs-8 fw-semibold">
                 <span><span class="crm-fc-dot" style="--c:#1F2D4D"></span>@T["fc:Won"]</span><span><span class="crm-fc-dot" style="--c:#3A5795"></span>@T["fc:Commit"]</span>
-                <span><span class="crm-fc-dot" style="--c:#5EEAD4"></span>@T["fc:BestCase"]</span></div></div>
+                <span><span class="crm-fc-dot" style="--c:#9FB1D9"></span>@T["fc:BestCase"]</span></div></div>
             <div class="card-body pt-2"><div class="table-responsive"><table class="table align-middle gy-3 mb-0 crm-table">
                 <thead><tr class="fw-bold fs-8 text-uppercase text-muted"><th class="ps-4" style="min-width:200px">@T["Person"]</th><th class="text-end">@T["Target"]</th><th class="text-end">@T["fc:Won"]</th><th class="text-end">@T["fc:Commit"]</th><th class="text-end">@T["fc:BestCase"]</th><th class="text-end">@T["fc:Pipeline"]</th><th style="min-width:170px">@T["Against target"]</th><th>@T["Submission"]</th><th class="text-end pe-4"></th></tr></thead>
                 <tbody class="fs-6">
@@ -94,7 +94,7 @@
                         <td class="text-end num text-muted">@Money(r.R.Pipeline)</td>
                         <td>
                             <div class="crm-fc-bar" title="@(r.R.Attainment?.ToString() ?? "—")% / @(r.R.ForecastPercent?.ToString() ?? "—")%">
-                                <span style="--c:#1F2D4D;width:@((r.R.Won * 100 / scale).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span><span style="--c:#3A5795;width:@((r.R.Commit * 100 / scale).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span><span style="--c:#5EEAD4;width:@((r.R.BestCase * 100 / scale).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span>
+                                <span style="--c:#1F2D4D;width:@((r.R.Won * 100 / scale).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span><span style="--c:#3A5795;width:@((r.R.Commit * 100 / scale).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span><span style="--c:#9FB1D9;width:@((r.R.BestCase * 100 / scale).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span>
                                 @if (q > 0 && scale > q) { <i class="crm-fc-mark" style="inset-inline-start:@((q * 100 / scale).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></i> }
                             </div>
                             <div class="fs-8 text-muted mt-1 num">@(r.R.ForecastPercent is int fp ? fp + "% " + T["pct:forecast"].Value : T["No target set"].Value)</div>

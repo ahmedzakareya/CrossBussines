@@ -1076,4 +1076,5 @@
   <data name="yes" xml:space="preserve"><value>نعم</value></data>
   <data name="Search your day…" xml:space="preserve"><value>ابحث في مهام يومك…</value></data>
   <data name="Nothing matches the search." xml:space="preserve"><value>لا شيء يطابق البحث.</value></data>
+  <data name="fc:times" xml:space="preserve"><value>مرة</value></data>
 </root>

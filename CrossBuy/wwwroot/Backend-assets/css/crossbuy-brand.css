@@ -384,7 +384,7 @@
    ------------------------------------------------------------ */
 :root:not([data-bs-theme="dark"]),
 [data-bs-theme="light"] {
-    --bs-text-success: #14532D;
+    --bs-text-success: #1F2D4D;   /* navy: owner, no green (was #14532D) */
     --bs-text-warning: #92400E;
     --bs-text-danger: #991B1B;
 }
@@ -650,14 +650,16 @@
    ============================================================ */
 :root:not([data-bs-theme="dark"]),
 [data-bs-theme="light"] {
-    --bs-success: #16A34A;
-    --bs-success-rgb: 22, 163, 74;
-    --bs-success-active: #22C55E;
-    --bs-success-light: #DCFCE7;
+    /* SUCCESS IS THE BRAND'S NAVY, never green (owner's standing rule, 2026-12-15). Primary stays #3A5795, so
+       success is the darker, quieter family next to it; danger keeps its red. */
+    --bs-success: #1F2D4D;
+    --bs-success-rgb: 31, 45, 77;
+    --bs-success-active: #2B3D66;
+    --bs-success-light: #E8ECF5;
     --bs-success-inverse: #ffffff;   /* icons follow the label; success is white-labelled */
-    --bs-success-text-emphasis: #14532D;
-    --bs-success-bg-subtle: #DCFCE7;
-    --bs-success-border-subtle: #86EFAC;
+    --bs-success-text-emphasis: #1F2D4D;
+    --bs-success-bg-subtle: #E8ECF5;
+    --bs-success-border-subtle: #B8C4DE;
 
     --bs-warning: #F59E0B;
     --bs-warning-rgb: 245, 158, 11;
@@ -706,8 +708,8 @@
     --cb-warning-strong: #B45309;
     /* the steps of success and info that can carry a small WHITE label, chosen the same
        way --cb-danger-strong was: one step down the family ramp until white passes AA. */
-    --cb-success-strong: #15803D;    /* white 5.02 */
-    --cb-success-stronger: #166534;  /* white 7.13, hover */
+    --cb-success-strong: #1F2D4D;    /* white 13.9, navy: owner, no green */
+    --cb-success-stronger: #141E36;  /* white 16.6, hover */
     --cb-info-strong: #2563EB;       /* white 5.17 */
     --cb-info-stronger: #1D4ED8;     /* white 6.70, hover */
     /* A non-semantic accent for categories that must not read as a status. Red, amber
