@@ -129,6 +129,9 @@ namespace CrossBuy.BL.Hospital
 					["servicedDate"] = Day(d.BillDay),
 					["net"] = Money(l.InsurerAmount, currency),
 				};
+				// dental phase 1b: a dental line also names its CDT code, a second coding of the same product
+				if (!string.IsNullOrWhiteSpace(l.CdtCode))
+					((JsonArray)((JsonObject)item["productOrService"]!)["coding"]!).Add(Coding(HospitalDentalCdt.System, l.CdtCode));
 				// dental phase 3h: the tooth (FDI number) and each surface, in FHIR R4's oral terminologies
 				if (l.Tooth is int tooth)
 				{

@@ -11123,4 +11123,9 @@
   <data name="Anatomical odontogram — Palmer notation" xml:space="preserve"><value>Odontogramme anatomique — notation de Palmer</value></data>
   <data name="Permanent ({0})" xml:space="preserve"><value>Permanente ({0})</value></data>
   <data name="Primary ({0})" xml:space="preserve"><value>Temporaire ({0})</value></data>
+  <data name="CDT code" xml:space="preserve"><value>Code CDT</value></data>
+  <data name="The ADA's dental procedure code the payer asks for; optional" xml:space="preserve"><value>Le code de procédure dentaire de l'ADA demandé par l'assureur ; facultatif</value></data>
+  <data name="A CDT code is the letter D and four digits, e.g. D2391" xml:space="preserve"><value>Un code CDT est la lettre D suivie de quatre chiffres, par ex. D2391</value></data>
+  <data name="Save this service's dental procedure settings?" xml:space="preserve"><value>Enregistrer les réglages de procédure dentaire de ce service ?</value></data>
+  <data name="Stop treating this service as a dental procedure? The service and its price stay." xml:space="preserve"><value>Ne plus traiter ce service comme une procédure dentaire ? Le service et son prix restent.</value></data>
 </root>

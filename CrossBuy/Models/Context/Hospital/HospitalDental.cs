@@ -102,6 +102,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public bool NotCovered { get; set; }
 		/// The chair time it books.
 		public int Minutes { get; set; } = 30;
+		/// Dental phase 1b: the procedure's CDT code (the ADA's dental procedure code, "D" and four digits, e.g. D2391), optional
+		/// beside the hospital's own service code; a dental claim line carries it to the payer.
+		public string? CdtCode { get; set; }
 	}
 
 	/// A payer's dental benefit: the cover per category (percent of the fee) and the yearly dental limit.
@@ -304,6 +307,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.ToTable("HospitalDentalProcedures");
 				e.Property(x => x.Surfaces).HasColumnType("tinyint").HasConversion<byte?>();
 				e.Property(x => x.Minutes).HasColumnType("smallint").HasConversion<short>();
+				e.Property(x => x.CdtCode).HasMaxLength(5).IsUnicode(false);   // dental phase 1b
 				e.HasIndex(x => new { x.CompanyId, x.ServiceId }).IsUnique();
 			});
 			b.Entity<HospitalDentalBenefit>(e =>

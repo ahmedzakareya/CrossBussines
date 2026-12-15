@@ -151,6 +151,8 @@ namespace CrossBuy.Models.Context.Hospital
 		/// claim is built (null on any other line) — payers ask them to judge dental work.
 		public int? Tooth { get; set; }
 		public string? Surfaces { get; set; }
+		/// Dental phase 1b: the CDT code of a dental line, frozen from its procedure when the claim is built.
+		public string? CdtCode { get; set; }
 		public string Code { get; set; } = "";
 		public string Description { get; set; } = "";
 		public string DescriptionEn { get; set; } = "";
@@ -233,6 +235,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.RecoupReason).HasMaxLength(300);
 				e.Property(x => x.Tooth).HasColumnType("tinyint").HasConversion<byte?>();   // dental phase 3h
 				e.Property(x => x.Surfaces).HasMaxLength(5).IsUnicode(false);
+				e.Property(x => x.CdtCode).HasMaxLength(5).IsUnicode(false);   // dental phase 1b
 				e.HasOne<HospitalClaim>().WithMany().HasForeignKey(x => x.ClaimId).OnDelete(DeleteBehavior.NoAction);
 				e.HasIndex(x => new { x.CompanyId, x.ClaimId });
 				// a rejected line is resubmitted once

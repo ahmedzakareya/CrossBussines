@@ -53,6 +53,7 @@ namespace CrossBuy.BL.Hospital
 			new("LineNo", "رقم البند", "Line no.", true),
 			new("ServiceCode", "رمز الخدمة", "Service code", false),
 			new("ServiceName", "الخدمة", "Service", false),
+			new("CdtCode", "رمز CDT", "CDT code", false),     // dental phase 1b
 			new("Tooth", "رقم السن", "Tooth", false),         // dental phase 3h (FDI)
 			new("Surfaces", "أسطح السن", "Surfaces", false),
 			new("Category", "الفئة", "Category", false),
@@ -123,6 +124,7 @@ namespace CrossBuy.BL.Hospital
 			("LineNo", new[] { "line", "line no", "item no", "seq", "serial", "s no", "م" }),
 			("ServiceCode", new[] { "cpt", "service code", "item code", "activity code", "procedure code", "code", "رمز الخدمة" }),
 			("ServiceName", new[] { "service", "service description", "description", "item", "activity", "procedure", "الخدمة" }),
+			("CdtCode", new[] { "cdt", "cdt code", "ada code", "dental code", "dental procedure code", "رمز cdt" }),
 			("Tooth", new[] { "tooth", "tooth no", "tooth number", "tooth code", "رقم السن" }),
 			("Surfaces", new[] { "surface", "surfaces", "tooth surface", "أسطح السن", "السطح" }),
 			("Category", new[] { "category", "service type", "benefit", "الفئة" }),
@@ -277,6 +279,7 @@ namespace CrossBuy.BL.Hospital
 						"ServiceCode" => l.Code,
 						"ServiceName" => string.IsNullOrWhiteSpace(l.DescriptionEn) ? l.Description : l.DescriptionEn,
 						"Category" => l.Category,
+						"CdtCode" => l.CdtCode,
 						"Tooth" => l.Tooth?.ToString(inv),
 						"Surfaces" => l.Tooth == null ? null : l.Surfaces,
 						"Gross" => l.Amount.ToString(money, inv),

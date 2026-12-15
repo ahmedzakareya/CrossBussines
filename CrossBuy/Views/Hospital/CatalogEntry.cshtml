@@ -106,6 +106,8 @@
                                     <div class="col-6" data-dp-for="work"><label class="fs-6 fw-semibold mb-2">@T["Work on the tooth"]</label>
                                         <select class="form-select form-select-solid form-select-sm" data-control="select2" data-dp="work">@foreach (var w in HospitalToothWork.Procedures) { <option value="@w" selected="@(dental?.ToothWork == w)">@T["work:" + w]</option> }</select></div>
                                     <div class="col-6"><label class="fs-6 fw-semibold mb-2">@T["Chair time (minutes)"]</label><input type="number" min="5" max="480" class="form-control form-control-solid form-control-sm hp-num" dir="ltr" data-dp="minutes" value="@(dental?.Minutes ?? 30)" /></div>
+                                    <div class="col-6"><label class="fs-6 fw-semibold mb-2">@T["CDT code"]</label><input class="form-control form-control-solid form-control-sm hp-num" dir="ltr" maxlength="5" data-dp="cdt" value="@dental?.CdtCode" placeholder="D2391" />
+                                        <div class="text-muted fs-8 mt-1">@T["The ADA's dental procedure code the payer asks for; optional"]</div></div>
                                     <div class="col-12 d-flex flex-wrap gap-5 pt-2">
                                         <label class="form-check form-check-sm form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-dp="preauth" @(dental?.NeedsPreauth == true ? "checked" : "") /><span class="form-check-label fs-7">@T["Needs pre-authorisation"]</span></label>
                                         <label class="form-check form-check-sm form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-dp="lab" @(dental?.NeedsLab == true ? "checked" : "") /><span class="form-check-label fs-7">@T["Lab work"]</span></label>
@@ -119,7 +121,7 @@
                             }
                             else
                             {
-                                <div class="fs-7 text-gray-700">@T["Done on"]: @T["dscope:" + scope]@if (dental!.Surfaces != null) {<text> · </text><span class="hp-num">@dental.Surfaces</span>} · <span class="hp-num">@dental.Minutes</span> @T["min"]</div>
+                                <div class="fs-7 text-gray-700">@T["Done on"]: @T["dscope:" + scope]@if (dental!.Surfaces != null) {<text> · </text><span class="hp-num">@dental.Surfaces</span>} · <span class="hp-num">@dental.Minutes</span> @T["min"]@if (dental.CdtCode != null) {<text> · </text>@T["CDT code"]<text>&nbsp;</text><bdi class="hp-num fw-bold" dir="ltr">@dental.CdtCode</bdi>}</div>
                             }
                         </div>
                     </div>
@@ -215,7 +217,18 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), mainUpdated: @Json.Serialize(T["The main list is updated"].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), mainUpdated: @Json.Serialize(T["The main list is updated"].Value),
+                dpSave: @Json.Serialize(T["Save this service's dental procedure settings?"].Value), dpRemove: @Json.Serialize(T["Stop treating this service as a dental procedure? The service and its price stay."].Value) };
+            // a refusal on the dental card stands in red under the field it is about (the key is the service's own text)
+            var DP_FIELD = { 'A CDT code is the letter D and four digits, e.g. D2391': 'cdt', 'The chair time is 5 to 480 minutes': 'minutes', 'A surface code bills 1 to 5 surfaces': 'surfaces', 'Choose the dental category': 'category', 'Choose the work it does on the tooth': 'work' };
+            function dpErr(res) {
+                var c = document.querySelector('[data-dental]'); if (!c) return;
+                c.querySelectorAll('[data-dp-err]').forEach(function (x) { x.remove(); });
+                if (!res) return;
+                var f = DP_FIELD[res.key], el = f ? c.querySelector('[data-dp=' + f + ']') : null;
+                var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-dp-err', ''); d.textContent = res.error;
+                if (el) el.closest('[class*="col-"]').appendChild(d); else c.querySelector('[data-dp-save]').parentNode.after(d);
+            }
             var key = @Json.Serialize(e.Key);
             var urls = { price: @Json.Serialize(isService ? Url.Action("SaveServicePrice", new { id = e.ServiceId }) : null), pub: @Json.Serialize(e.ItemId != null ? Url.Action("SavePublicPrice", new { id = e.ItemId }) : null),
                 list: @Json.Serialize(Url.Action("PriceList", new { id = 0 })), dental: @Json.Serialize(Url.Action("DentalSaveProcedure")) };
@@ -252,8 +265,12 @@
                 else if ((t = ev.target.closest('[data-dp-save],[data-dp-remove]'))) {
                     var c = document.querySelector('[data-dental]'), g = function (k) { return c.querySelector('[data-dp=' + k + ']'); }, sc = g('scope').value;
                     var profile = { serviceId: @(e.ServiceId ?? 0), category: g('category').value, surfaces: sc === 'surfaces' ? +g('surfaces').value : null, toothWork: sc === 'work' ? g('work').value : null,
-                        needsTooth: sc !== 'mouth', needsPreauth: g('preauth').checked, needsLab: g('lab').checked, notCovered: g('notCovered').checked, minutes: +g('minutes').value };
-                    t.disabled = true; post(urls.dental, { profile: profile, remove: t.hasAttribute('data-dp-remove') }).then(function (r) { t.disabled = false; done(r); });
+                        needsTooth: sc !== 'mouth', needsPreauth: g('preauth').checked, needsLab: g('lab').checked, notCovered: g('notCovered').checked, minutes: +g('minutes').value, cdtCode: g('cdt') ? (g('cdt').value.trim() || null) : null };
+                    var removing = t.hasAttribute('data-dp-remove');
+                    cbConfirm(removing ? W.dpRemove : W.dpSave).then(function (ok) {
+                        if (!ok) return; t.disabled = true; dpErr(null);
+                        post(urls.dental, { profile: profile, remove: removing }).then(function (r) { t.disabled = false; if (r && !r.ok && r.error) { dpErr(r); return; } done(r); });
+                    });
                 }
                 else if ((t = ev.target.closest('[data-approve-in]'))) { t.disabled = true; post(urls.list.replace(/0$/, t.getAttribute('data-approve-in')) + '/ApproveLines', { ids: [+t.getAttribute('data-line')] }).then(function (r) { t.disabled = false; done(r); }); }
             });

@@ -871,6 +871,15 @@
     },
     {
       "sliceId": "SQL-96",
+      "slice": "hospital_dental_p1b_cdt_codes.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (industry pack) - dental, tab «قسم المستشفى في البزنس الحالي»",
+      "appliedStatus": "NOT on live: to be held at TARGET (waits for the owner's word). Applied twice on local CrossBuyDB2 (-S .); PARSEONLY clean; CrossBuyDev refused with 51881; refusal 51882 proven in a rolled-back transaction (a procedure set to lower-case 'd2391': named with its ID, @@TRANCOUNT 0, column absent after); the guards proven to FAIL: 'd2391', 'X1234', 'D23A1', 'D239' refused with 547 on the procedure, 'd0120' on the claim line; 'D2391' and 'D0120' accepted (all rolled back). sha256 74baaed5b5195207b2b4b6cec4e105a86413b5c546d266ad443029aa83967a69.",
+      "gatesCorePath": "Yes for the hospital: the EF model maps HospitalDentalProcedures.CdtCode and HospitalClaimLines.CdtCode, so every read of a dental procedure or a claim line fails without these columns; apply BEFORE any build at or after this commit goes live",
+      "note": "Dental phase 1b: CdtCode varchar(5) NULL on HospitalDentalProcedures and HospitalClaimLines + CK_*_CdtCode (NULL or 'D' and four digits, compared under Latin1_General_BIN so lower case is refused despite the CI collation); read back on each column via parent_column_id with max_length and nullability. SET LOCK_TIMEOUT 60000. THROW 51881/51882/51883. No data written, no backfill."
+    },
+    {
+      "sliceId": "SQL-96",
       "slice": "accounting_item17_branch_dimension.sql",
       "tree": "CANONICAL",
       "owner": "Accounting",

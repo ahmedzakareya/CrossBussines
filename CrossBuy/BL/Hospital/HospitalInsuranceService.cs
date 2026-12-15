@@ -393,6 +393,10 @@ namespace CrossBuy.BL.Hospital
 				var blIds = billLines.Select(x => (int?)x.ID).ToList();
 				var teeth = (await _db.Set<HospitalDentalPlanLine>().AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.BillLineId != null && blIds.Contains(x.BillLineId))
 					.Select(x => new { x.BillLineId, x.Tooth, x.Surfaces }).ToListAsync(ct)).GroupBy(x => x.BillLineId!.Value).ToDictionary(g => g.Key, g => g.First());
+				// dental phase 1b: a dental procedure's CDT code goes with its line, frozen as it is today
+				var svcIds = billLines.Where(x => x.ServiceId != null).Select(x => x.ServiceId!.Value).Distinct().ToList();
+				var cdts = await _db.Set<HospitalDentalProcedure>().AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.CdtCode != null && svcIds.Contains(p.ServiceId))
+					.ToDictionaryAsync(p => p.ServiceId, p => p.CdtCode!, ct);
 				for (int i = 0; i < billLines.Count; i++)
 				{
 					var bl = billLines[i];
@@ -403,6 +407,7 @@ namespace CrossBuy.BL.Hospital
 						CompanyId = ctx.CompanyId, ClaimId = claim.ID, BillLineId = bl.ID, Code = bl.Code, Description = bl.Description, DescriptionEn = bl.DescriptionEn, Category = bl.Category,
 						Amount = claimable[i].Amount, InsurerAmount = split.InsurerPerLine[i], PreauthId = pre?.ID, MissingPreauth = preauthCats.Contains(bl.Category) && pre == null,
 						Tooth = teeth.TryGetValue(bl.ID, out var th) ? th.Tooth : null, Surfaces = teeth.TryGetValue(bl.ID, out var ts) && ts.Tooth != null ? ts.Surfaces : null,
+						CdtCode = bl.ServiceId is int sid && cdts.TryGetValue(sid, out var cdt) ? cdt : null,
 					});
 				}
 				await _db.SaveChangesAsync(ct);
@@ -518,6 +523,7 @@ namespace CrossBuy.BL.Hospital
 				CompanyId = ctx.CompanyId, ClaimId = claim.ID, BillLineId = l.BillLineId, Code = l.Code, Description = l.Description, DescriptionEn = l.DescriptionEn, Category = l.Category,
 				Amount = l.Amount, InsurerAmount = l.InsurerAmount, PreauthId = l.PreauthId, MissingPreauth = l.MissingPreauth, Justification = Clip(justification, 500), ResubmitsLineId = l.ID,
 				Tooth = l.Tooth, Surfaces = l.Surfaces,   // dental phase 3h
+				CdtCode = l.CdtCode,   // dental phase 1b
 			});
 			await _db.SaveChangesAsync(ct);
 			await tx.CommitAsync();

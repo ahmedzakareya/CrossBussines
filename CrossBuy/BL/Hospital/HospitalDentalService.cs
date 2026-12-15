@@ -79,6 +79,7 @@ namespace CrossBuy.BL.Hospital
 		public bool NeedsLab { get; set; }
 		public bool NotCovered { get; set; }
 		public int Minutes { get; set; } = 30;
+		public string? CdtCode { get; set; }
 	}
 
 	public sealed class HospitalDentalBenefitInput
@@ -204,9 +205,11 @@ namespace CrossBuy.BL.Hospital
 			if (input.ToothWork != null && !HospitalToothWork.Procedures.Contains(input.ToothWork)) return HospitalResult.Fail("Choose the work it does on the tooth");
 			if (input.Surfaces != null && input.ToothWork != null) return HospitalResult.Fail("A procedure works on surfaces or on the whole tooth, not both");
 			if (input.Minutes is < 5 or > 480) return HospitalResult.Fail("The chair time is 5 to 480 minutes");
+			var (cdt, cdtWhy) = HospitalDentalCdt.Normalize(input.CdtCode);   // dental phase 1b
+			if (cdtWhy != null) return HospitalResult.Fail(cdtWhy);
 			if (p == null) { p = new HospitalDentalProcedure { CompanyId = ctx.CompanyId, ServiceId = input.ServiceId }; _db.Add(p); }
 			p.Category = input.Category; p.Surfaces = input.Surfaces; p.ToothWork = input.ToothWork; p.NeedsTooth = input.NeedsTooth || input.Surfaces != null || input.ToothWork != null;
-			p.NeedsPreauth = input.NeedsPreauth; p.NeedsLab = input.NeedsLab; p.NotCovered = input.NotCovered; p.Minutes = input.Minutes;
+			p.NeedsPreauth = input.NeedsPreauth; p.NeedsLab = input.NeedsLab; p.NotCovered = input.NotCovered; p.Minutes = input.Minutes; p.CdtCode = cdt;
 			{ var saved = await SaveAsync(ct); return saved.Ok ? HospitalResult.Success(p.ID) : saved; }   // the id exists only after the save
 		}
 
