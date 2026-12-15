@@ -219,6 +219,8 @@ namespace CrossBuy.BL
 			if (e == null) return new(null, "Journal entry not found");
 			if (e.Status != "Posted") return new(null, "An entry that is not posted cannot be reversed");
 			if (e.ReversedByEntryId != null) return new(null, "This entry already has a reversal attached");
+			// a document's entry is cancelled from the document, never reversed on a schedule (ManualReversalGuard)
+			if (ManualReversalGuard.IsDocumentOwned(e.SourceType, e.SourceId)) return new(null, ManualReversalGuard.RefusalKey);
 			if (reverseOn.Date <= e.EntryDate.Date) return new("reverseOn", "The automatic reversal must fall after the entry's date");
 			var row = await _db.JournalAutoReversals.FirstOrDefaultAsync(x => x.JournalEntryId == entryId && x.CompanyID == companyId);
 			if (row != null && row.Status == JournalAutoReversalStatuses.Done) return new(null, "This entry already has a reversal attached");
@@ -364,12 +366,14 @@ namespace CrossBuy.BL
 			foreach (var r in due)
 			{
 				var e = await _db.JournalEntries.AsNoTracking().Where(x => x.ID == r.JournalEntryId && x.CompanyID == companyId)
-					.Select(x => new { x.EntryNo, x.Status, x.ReversedByEntryId }).FirstOrDefaultAsync();
+					.Select(x => new { x.EntryNo, x.Status, x.ReversedByEntryId, x.SourceType, x.SourceId }).FirstOrDefaultAsync();
 				var what = e?.EntryNo ?? ("#" + r.JournalEntryId);
 				string? error = null; int? reversalId = null; decimal amount = 0m;
 				if (e == null) error = "Journal entry not found";
 				else if (e.ReversedByEntryId != null) reversalId = e.ReversedByEntryId;   // reversed by hand meanwhile: done
 				else if (e.Status != "Posted") error = "An entry that is not posted cannot be reversed";
+				// a schedule made before the guard, on a document's entry: refused, stays visible as pending with the reason
+				else if (ManualReversalGuard.IsDocumentOwned(e.SourceType, e.SourceId)) error = ManualReversalGuard.RefusalKey;
 				else
 				{
 					var decision = await AccountingApproval.DecideForEntryAsync(_db, companyId, r.JournalEntryId, AccountingApproval.JournalAct.Reverse, userId);

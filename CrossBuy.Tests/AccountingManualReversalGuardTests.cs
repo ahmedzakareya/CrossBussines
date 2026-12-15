@@ -51,6 +51,55 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void Automatic_reversal_refuses_at_schedule()
+		{
+			var src = Src("BL", "RecurringJournalService.cs");
+			var schedule = Method(src, "ScheduleReversalAsync", "public async Task<RecurringRefusal?> ");
+			var g = schedule.IndexOf("ManualReversalGuard.IsDocumentOwned(e.SourceType, e.SourceId)", StringComparison.Ordinal);
+			Assert.True(g > 0, "scheduling an automatic reversal does not call the guard");
+			Assert.True(g < schedule.IndexOf("_db.JournalAutoReversals.Add", StringComparison.Ordinal));
+			Assert.True(g < schedule.IndexOf("SaveChangesAsync", StringComparison.Ordinal));
+		}
+
+		[Fact]
+		public void Automatic_reversal_refuses_at_run()
+		{
+			var src = Src("BL", "RecurringJournalService.cs");
+			var run = Method(src, "RunReversalsAsync", "private async Task ");
+			var r = run.IndexOf("ManualReversalGuard.IsDocumentOwned(e.SourceType, e.SourceId)", StringComparison.Ordinal);
+			Assert.True(r > 0, "running a due automatic reversal does not call the guard");
+			Assert.True(r < run.IndexOf("_journals.ReverseAsync(", StringComparison.Ordinal));
+			Assert.Contains("x.SourceType, x.SourceId", run);
+		}
+
+		// Every way into ReverseAsync, so a new door fails here until someone decides whether a person can reach it.
+		// Document services reverse their OWN entries (allowed by design); the person-facing doors carry the guard.
+		[Fact]
+		public void Every_caller_of_reverse_is_accounted_for()
+		{
+			var known = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+			{
+				// guarded: a person chooses the entry
+				"Controllers/AccountingController.cs", "Controllers/Api/AccountingApiController.cs", "BL/RecurringJournalService.cs",
+				// a document's own cancel or edit path reversing that document's entry
+				"BL/ChequeService.cs", "BL/ClosingService.cs", "BL/IssuedChequeService.cs", "BL/KwLevyService.cs", "BL/PayableService.cs",
+				"BL/PosOrderService.cs", "BL/ReceivableService.cs", "Controllers/AccountingController.KwLevies.cs",
+				// dev only
+				"Controllers/Api/DevSeedController.cs",
+			};
+			var root = Path.Combine(Root(), "CrossBuy");
+			var callers = Directory.EnumerateFiles(root, "*.cs", SearchOption.AllDirectories)
+				.Where(f => !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
+				.Where(f => Regex.IsMatch(File.ReadAllText(f), @"\.ReverseAsync\("))
+				.Select(f => Path.GetRelativePath(root, f).Replace('\\', '/'))
+				.Where(f => f != "BL/JournalEntryService.cs")
+				.ToList();
+			Assert.Empty(callers.Where(c => !known.Contains(c)));
+			foreach (var guarded in new[] { "Controllers/AccountingController.cs", "Controllers/Api/AccountingApiController.cs", "BL/RecurringJournalService.cs" })
+				Assert.Contains("ManualReversalGuard.IsDocumentOwned", Src(guarded.Split('/')));
+		}
+
+		[Fact]
 		public void Service_stays_untouched()
 			=> Assert.DoesNotContain("ManualReversalGuard", Src("BL", "JournalEntryService.cs"));
 
@@ -59,6 +108,7 @@ namespace CrossBuy.Tests
 		{
 			var v = Src("Views", "Accounting", "JournalEntry.cshtml");
 			Assert.Contains("ManualReversalGuard.IsDocumentOwned(Model.SourceType, Model.SourceId)", v);
+			Assert.Contains("var canAutoRev = Model.Status == \"Posted\" && Model.ReversedByEntryId == null && !docOwned;", v);   // no «عكس تلقائي» either
 			Assert.Contains("@if (Model.Status == \"Posted\" && !docOwned)\n            {\n                <button type=\"button\" class=\"btn btn-sm btn-light-danger\" data-bs-toggle=\"modal\" data-bs-target=\"#mReverse\"", v.Replace("\r\n", "\n"));
 			Assert.Matches(@"class=""[^""]*text-danger[^""]*"" id=""revRefusal"">@\(revErr \?\? SR\[CrossBuy\.BL\.ManualReversalGuard\.RefusalKey\]", v);
 			Assert.Contains("@if (Model.Status == \"Posted\" && !docOwned)\n{\n<div class=\"modal fade\" id=\"mReverse\"", v.Replace("\r\n", "\n"));
@@ -83,14 +133,14 @@ namespace CrossBuy.Tests
 		{
 			var hits = Directory.EnumerateFiles(Path.Combine(Root(), "CrossBuy"), "*.cs", SearchOption.AllDirectories)
 				.Where(f => !f.Contains(Path.DirectorySeparatorChar + "bin" + Path.DirectorySeparatorChar) && !f.Contains(Path.DirectorySeparatorChar + "obj" + Path.DirectorySeparatorChar))
-				.Where(f => { var t = File.ReadAllText(f); return t.Contains("IPageAction") && (t.Contains("ReverseAsync(") || t.Contains("ReverseJournal") || t.Contains("/reverse")); })
+				.Where(f => { var t = File.ReadAllText(f); return t.Contains("IPageAction") && (t.Contains("ReverseAsync(") || t.Contains("ScheduleReversalAsync") || t.Contains("ReverseJournal") || t.Contains("/reverse")); })
 				.ToList();
 			Assert.Empty(hits);
 		}
 
-		private static string Method(string src, string name)
+		private static string Method(string src, string name, string prefix = "public async Task<IActionResult> ")
 		{
-			var m = Regex.Match(src, @"public async Task<IActionResult> " + name + @"\(");
+			var m = Regex.Match(src, Regex.Escape(prefix) + name + @"\(");
 			Assert.True(m.Success, name + " not found");
 			var end = src.IndexOf("\n\t\t}", m.Index, StringComparison.Ordinal);
 			return src.Substring(m.Index, end - m.Index);

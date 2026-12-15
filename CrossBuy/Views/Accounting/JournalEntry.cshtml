@@ -14,9 +14,9 @@
     // Recurring + automatic reversal (accounting Phase 1). A posted MANUAL entry may become a template; any
     // posted entry not yet reversed may be scheduled for an automatic reversal (an accrual).
     var canRecur = Model.Status == "Posted" && Model.JournalType == "Manual" && string.IsNullOrWhiteSpace(Model.SourceType);
-    var canAutoRev = Model.Status == "Posted" && Model.ReversedByEntryId == null;
-    // A document-owned entry is cancelled from its document, never reversed here (ManualReversalGuard).
+    // A document-owned entry is cancelled from its document, never reversed here, by hand or on a schedule (ManualReversalGuard).
     var docOwned = CrossBuy.BL.ManualReversalGuard.IsDocumentOwned(Model.SourceType, Model.SourceId);
+    var canAutoRev = Model.Status == "Posted" && Model.ReversedByEntryId == null && !docOwned;
     var revErr = TempData["RevErr"] as string;
     var autoRev = await Rec.ReversalForEntryAsync(Model.CompanyID, Model.ID, DateTime.Today);
     // Over-budget notice (accounting Phase 1 item 7): expense accounts this posted entry leaves over their budget to date.
