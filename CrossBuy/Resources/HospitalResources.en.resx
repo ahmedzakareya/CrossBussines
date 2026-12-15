@@ -11204,4 +11204,32 @@
   <data name="Every canal needs its working length and master file before it is filled" xml:space="preserve"><value>Every canal needs its working length and master file before it is filled</value></data>
   <data name="Choose how the canals were filled" xml:space="preserve"><value>Choose how the canals were filled</value></data>
   <data name="Say why the treatment stops" xml:space="preserve"><value>Say why the treatment stops</value></data>
+  <data name="Compare perio exams" xml:space="preserve"><value>Compare perio exams</value></data>
+  <data name="A site counts as changed when its pocket or attachment loss moved by 2 mm or more" xml:space="preserve"><value>A site counts as changed when its pocket or attachment loss moved by 2 mm or more</value></data>
+  <data name="Earlier exam" xml:space="preserve"><value>Earlier exam</value></data>
+  <data name="Later exam" xml:space="preserve"><value>Later exam</value></data>
+  <data name="Mean pocket depth (mm)" xml:space="preserve"><value>Mean pocket depth (mm)</value></data>
+  <data name="Mean attachment loss (mm)" xml:space="preserve"><value>Mean attachment loss (mm)</value></data>
+  <data name="Bleeding on probing (%)" xml:space="preserve"><value>Bleeding on probing (%)</value></data>
+  <data name="{0} sites compared on the teeth both exams probed" xml:space="preserve"><value>{0} sites compared on the teeth both exams probed</value></data>
+  <data name="Sites worse by 2 mm or more" xml:space="preserve"><value>Sites worse by 2 mm or more</value></data>
+  <data name="Sites better by 2 mm or more" xml:space="preserve"><value>Sites better by 2 mm or more</value></data>
+  <data name="No site worsened by 2 mm or more" xml:space="preserve"><value>No site worsened by 2 mm or more</value></data>
+  <data name="No site improved by 2 mm or more" xml:space="preserve"><value>No site improved by 2 mm or more</value></data>
+  <data name="Pocket (mm)" xml:space="preserve"><value>Pocket (mm)</value></data>
+  <data name="Attachment loss (mm)" xml:space="preserve"><value>Attachment loss (mm)</value></data>
+  <data name="Probed only in the earlier exam: {0}" xml:space="preserve"><value>Probed only in the earlier exam: {0}</value></data>
+  <data name="Probed only in the later exam: {0}" xml:space="preserve"><value>Probed only in the later exam: {0}</value></data>
+  <data name="Comparing needs two perio exams; this patient has {0}." xml:space="preserve"><value>Comparing needs two perio exams; this patient has {0}.</value></data>
+  <data name="{0} teeth" xml:space="preserve"><value>{0} teeth</value></data>
+  <data name="The comparison could not be loaded" xml:space="preserve"><value>The comparison could not be loaded</value></data>
+  <data name="Choose two perio exams of this patient" xml:space="preserve"><value>Choose two perio exams of this patient</value></data>
+  <data name="Choose two different perio exams" xml:space="preserve"><value>Choose two different perio exams</value></data>
+  <data name="The earlier exam must come before the later one" xml:space="preserve"><value>The earlier exam must come before the later one</value></data>
+  <data name="pcs:DB" xml:space="preserve"><value>Disto-buccal</value></data>
+  <data name="pcs:B" xml:space="preserve"><value>Buccal</value></data>
+  <data name="pcs:MB" xml:space="preserve"><value>Mesio-buccal</value></data>
+  <data name="pcs:DL" xml:space="preserve"><value>Disto-lingual</value></data>
+  <data name="pcs:L" xml:space="preserve"><value>Lingual</value></data>
+  <data name="pcs:ML" xml:space="preserve"><value>Mesio-lingual</value></data>
 </root>

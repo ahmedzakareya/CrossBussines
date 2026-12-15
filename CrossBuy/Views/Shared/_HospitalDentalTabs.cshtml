@@ -94,6 +94,19 @@
             <div class="card-header border-0 pt-6"><div class="card-title m-0"><span class="card-label fw-bold text-gray-900 fs-4">@T["Periodontal chart — lower arch"]</span></div></div>
             <div class="card-body pt-2" id="dn_perio_lo"></div>
         </div>
+        @if (Model.Staff)
+        {
+            @* dental phase 1: perio compare — two saved exams side by side (the chart's script fills it; a read only) *@
+            <div class="card mb-5" id="dn_perio_cmp">
+                <div class="card-header border-0 pt-6">
+                    <div class="card-title align-items-start flex-column m-0">
+                        <span class="card-label fw-bold text-gray-900 fs-4">@T["Compare perio exams"]</span>
+                        <span class="text-muted mt-1 fw-semibold fs-7">@T["A site counts as changed when its pocket or attachment loss moved by 2 mm or more"]</span>
+                    </div>
+                </div>
+                <div class="card-body pt-2" data-pc-body><div class="text-center text-muted py-6">@T["Loading…"]</div></div>
+            </div>
+        }
     </div>
 
     <div class="tab-pane fade" id="dch_h"><div class="card mb-5"><div class="card-body pt-6">

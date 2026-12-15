@@ -268,6 +268,20 @@
                 status: @Json.Serialize(new[] { HospitalRootCanalStatus.Open, HospitalRootCanalStatus.Obturated, HospitalRootCanalStatus.Abandoned }.ToDictionary(x => x, x => T["rcs:" + x].Value)),
                 canals: @Json.Serialize(HospitalRootCanalNames.All), sizes: @Json.Serialize(HospitalRootCanalNames.FileSizes), tapers: @Json.Serialize(HospitalRootCanalNames.Tapers)
             };
+            // dental phase 1: perio compare's words (two saved exams side by side; a read only)
+            W.pc = {
+                earlier: @Json.Serialize(T["Earlier exam"].Value), later: @Json.Serialize(T["Later exam"].Value), measure: @Json.Serialize(T["Measure"].Value), change: @Json.Serialize(T["Change"].Value),
+                meanDepth: @Json.Serialize(T["Mean pocket depth (mm)"].Value), meanLoss: @Json.Serialize(T["Mean attachment loss (mm)"].Value), bop: @Json.Serialize(T["Bleeding on probing (%)"].Value),
+                deep: @Json.Serialize(T["Pockets 5 mm or more"].Value), mobile: @Json.Serialize(T["Mobile teeth"].Value), compared: @Json.Serialize(T["{0} sites compared on the teeth both exams probed"].Value),
+                worse: @Json.Serialize(T["Sites worse by 2 mm or more"].Value), better: @Json.Serialize(T["Sites better by 2 mm or more"].Value),
+                noneWorse: @Json.Serialize(T["No site worsened by 2 mm or more"].Value), noneBetter: @Json.Serialize(T["No site improved by 2 mm or more"].Value),
+                tooth: @Json.Serialize(T["Tooth"].Value), site: @Json.Serialize(T["Site"].Value), pocket: @Json.Serialize(T["Pocket (mm)"].Value), loss: @Json.Serialize(T["Attachment loss (mm)"].Value), bleed: @Json.Serialize(T["Bleeding"].Value),
+                yes: @Json.Serialize(T["Yes"].Value), no: @Json.Serialize(T["No"].Value),
+                onlyBefore: @Json.Serialize(T["Probed only in the earlier exam: {0}"].Value), onlyAfter: @Json.Serialize(T["Probed only in the later exam: {0}"].Value),
+                need: @Json.Serialize(T["Comparing needs two perio exams; this patient has {0}."].Value), teeth: @Json.Serialize(T["{0} teeth"].Value),
+                failed: @Json.Serialize(T["The comparison could not be loaded"].Value),
+                sites: @Json.Serialize(HospitalPerioCompareRules.SiteNames.ToDictionary(x => x, x => T["pcs:" + x].Value))
+            };
             function toast(k, msg) { if (window.toastr) toastr[k](msg); }
             function post(url, body) {
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
@@ -329,6 +343,72 @@
                 document.querySelectorAll('#dn_perio_up .table-responsive, #dn_perio_lo .table-responsive').forEach(function (e) { e.scrollLeft = e.scrollWidth; });
             }
             document.addEventListener('shown.bs.tab', function (e) { if (e.target.getAttribute('href') === '#dch_p') perioToLabels(); });
+            // ---------------- dental phase 1: perio compare (GET Dental/PerioCompare; loaded when the periodontal tab opens) ----------------
+            function pcBox() { return document.querySelector('#dn_perio_cmp [data-pc-body]'); }
+            function pcArrow(a, b) { return '<span class="hp-num">' + esc(a) + '</span> <i class="ki-outline ki-arrow-' + (document.documentElement.dir === 'rtl' ? 'left' : 'right') + ' fs-8 text-muted mx-1"></i> <span class="hp-num">' + esc(b) + '</span>'; }
+            function pcDelta(v, dec) {   // every measure here is worse when it rises
+                var t = dec ? Math.abs(v).toFixed(1) : String(Math.abs(v));
+                if (v > 0) return '<span class="badge badge-light-danger hp-num">+' + t + '</span>';
+                if (v < 0) return '<span class="badge badge-light-primary hp-num">−' + t + '</span>';
+                return '<span class="text-muted hp-num">0</span>';
+            }
+            function pcSites(list, title, none, kind) {
+                var h = '<div class="fw-bold text-gray-900 fs-5 mt-8 mb-3">' + esc(title) + ' <span class="badge badge-light-' + kind + ' hp-num ms-1">' + list.length + '</span></div>';
+                if (!list.length) return h + '<div class="text-muted fs-7">' + esc(none) + '</div>';
+                h += '<div class="table-responsive"><table class="table align-middle table-row-dashed fs-6 gy-2 mb-0"><thead><tr class="text-start text-muted fw-bold fs-7 gs-0">' +
+                    '<th>' + esc(W.pc.tooth) + '</th><th>' + esc(W.pc.site) + '</th><th>' + esc(W.pc.pocket) + '</th><th>' + esc(W.pc.loss) + '</th><th>' + esc(W.pc.bleed) + '</th></tr></thead><tbody>';
+                list.forEach(function (c) {
+                    h += '<tr><td class="fw-bold hp-num">' + esc(HD.label(c.tooth)) + '</td><td>' + esc(W.pc.sites[c.site] || c.site) + '</td>' +
+                        '<td>' + pcArrow(c.d0, c.d1) + ' ' + pcDelta(c.dd) + '</td><td>' + pcArrow(c.l0, c.l1) + ' ' + pcDelta(c.dl) + '</td>' +
+                        '<td>' + pcArrow(c.b0 ? W.pc.yes : W.pc.no, c.b1 ? W.pc.yes : W.pc.no) + '</td></tr>';
+                });
+                return h + '</tbody></table></div>';
+            }
+            function pcDraw(d) {
+                if (!d.exams || d.exams.length < 2)
+                    return '<div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-6"><i class="ki-outline ki-information-5 fs-2tx text-primary me-4"></i>' +
+                        '<div class="fw-semibold fs-6 text-gray-700 align-self-center">' + esc(W.pc.need.replace('{0}', d.exams ? d.exams.length : 0)) + '</div></div>';
+                function opts(sel) {
+                    return d.exams.map(function (e) {
+                        return '<option value="' + e.id + '"' + (e.id === sel ? ' selected' : '') + '>' + esc(e.date + (e.by ? ' · ' + e.by : '') + ' · ' + W.pc.teeth.replace('{0}', e.teeth)) + '</option>';
+                    }).join('');
+                }
+                var h = '<div class="row g-5 mb-2"><div class="col-md-6"><label class="form-label fw-semibold fs-7">' + esc(W.pc.earlier) + '</label>' +
+                    '<select class="form-select form-select-solid form-select-sm" data-pc="before">' + opts(d.before) + '</select>' +
+                    (d.error ? '<div class="text-danger fs-7 mt-2" data-pc-err>' + esc(d.error) + '</div>' : '') + '</div>' +
+                    '<div class="col-md-6"><label class="form-label fw-semibold fs-7">' + esc(W.pc.later) + '</label>' +
+                    '<select class="form-select form-select-solid form-select-sm" data-pc="after">' + opts(d.after) + '</select></div></div>';
+                var r = d.result; if (!r) return h;
+                var rows = [[W.pc.meanDepth, r.before.depth, r.after.depth, true], [W.pc.meanLoss, r.before.loss, r.after.loss, true], [W.pc.bop, r.before.bleeding, r.after.bleeding],
+                    [W.pc.deep, r.before.deep, r.after.deep], [W.pc.mobile, r.before.mobile, r.after.mobile]];
+                h += '<div class="table-responsive mt-6"><table class="table align-middle table-row-dashed fs-6 gy-2 mb-0"><thead><tr class="text-start text-muted fw-bold fs-7 gs-0">' +
+                    '<th>' + esc(W.pc.measure) + '</th><th>' + esc(W.pc.earlier) + '</th><th>' + esc(W.pc.later) + '</th><th>' + esc(W.pc.change) + '</th></tr></thead><tbody>';
+                rows.forEach(function (x) {
+                    var f = function (v) { return x[3] ? Number(v).toFixed(1) : String(v); };
+                    h += '<tr><td class="fw-semibold text-gray-800">' + esc(x[0]) + '</td><td class="hp-num">' + f(x[1]) + '</td><td class="hp-num">' + f(x[2]) + '</td><td>' + pcDelta(Math.round((x[2] - x[1]) * 10) / 10, x[3]) + '</td></tr>';
+                });
+                h += '</tbody></table></div><div class="text-muted fs-7 mt-3">' + esc(W.pc.compared.replace('{0}', r.compared)) + '</div>';
+                h += pcSites(r.worse, W.pc.worse, W.pc.noneWorse, 'danger') + pcSites(r.better, W.pc.better, W.pc.noneBetter, 'primary');
+                var only = function (list, text) { return list.length ? '<div class="text-muted fs-7 mt-4">' + esc(text.replace('{0}', list.map(HD.label).join('، '))) + '</div>' : ''; };
+                return h + only(r.onlyBefore, W.pc.onlyBefore) + only(r.onlyAfter, W.pc.onlyAfter);
+            }
+            function pcLoad(before, after) {
+                var box = pcBox(); if (!box) return;
+                box.setAttribute('data-loaded', '1');
+                var q = '?patientId=' + patientId + (before ? '&before=' + before : '') + (after ? '&after=' + after : '');
+                fetch(root + '/PerioCompare' + q, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (r) { if (!r.ok) throw r; return r.json(); })
+                    .then(function (d) {
+                        box.innerHTML = pcDraw(d);
+                        box.querySelectorAll('[data-pc]').forEach(function (s) {
+                            var change = function () { pcLoad(box.querySelector('[data-pc=before]').value, box.querySelector('[data-pc=after]').value); };
+                            if (window.$ && $.fn.select2) $(s).select2({ minimumResultsForSearch: -1, width: '100%' });
+                            if (window.CB && CB.onSelectChange) CB.onSelectChange(s, change); else s.addEventListener('change', change);
+                        });
+                    })
+                    .catch(function () { box.innerHTML = '<div class="text-danger fs-7">' + esc(W.pc.failed) + '</div>'; });
+            }
+            document.addEventListener('shown.bs.tab', function (e) { if (e.target.getAttribute('href') === '#dch_p') { var b = pcBox(); if (b && !b.getAttribute('data-loaded')) pcLoad(); } });
             function wire() {
                 drawChart(); drawPerio();
                 var sel = document.getElementById('dn_dent');

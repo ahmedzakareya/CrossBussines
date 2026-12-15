@@ -11204,4 +11204,32 @@
   <data name="Every canal needs its working length and master file before it is filled" xml:space="preserve"><value>Chaque canal doit avoir sa longueur de travail et sa lime maîtresse avant l'obturation</value></data>
   <data name="Choose how the canals were filled" xml:space="preserve"><value>Choisissez la technique d'obturation</value></data>
   <data name="Say why the treatment stops" xml:space="preserve"><value>Indiquez pourquoi le traitement s'arrête</value></data>
+  <data name="Compare perio exams" xml:space="preserve"><value>Comparer les examens parodontaux</value></data>
+  <data name="A site counts as changed when its pocket or attachment loss moved by 2 mm or more" xml:space="preserve"><value>Un site est compté comme modifié lorsque sa poche ou sa perte d'attache a varié de 2 mm ou plus</value></data>
+  <data name="Earlier exam" xml:space="preserve"><value>Examen antérieur</value></data>
+  <data name="Later exam" xml:space="preserve"><value>Examen ultérieur</value></data>
+  <data name="Mean pocket depth (mm)" xml:space="preserve"><value>Profondeur de poche moyenne (mm)</value></data>
+  <data name="Mean attachment loss (mm)" xml:space="preserve"><value>Perte d'attache moyenne (mm)</value></data>
+  <data name="Bleeding on probing (%)" xml:space="preserve"><value>Saignement au sondage (%)</value></data>
+  <data name="{0} sites compared on the teeth both exams probed" xml:space="preserve"><value>{0} sites comparés sur les dents sondées lors des deux examens</value></data>
+  <data name="Sites worse by 2 mm or more" xml:space="preserve"><value>Sites aggravés de 2 mm ou plus</value></data>
+  <data name="Sites better by 2 mm or more" xml:space="preserve"><value>Sites améliorés de 2 mm ou plus</value></data>
+  <data name="No site worsened by 2 mm or more" xml:space="preserve"><value>Aucun site aggravé de 2 mm ou plus</value></data>
+  <data name="No site improved by 2 mm or more" xml:space="preserve"><value>Aucun site amélioré de 2 mm ou plus</value></data>
+  <data name="Pocket (mm)" xml:space="preserve"><value>Poche (mm)</value></data>
+  <data name="Attachment loss (mm)" xml:space="preserve"><value>Perte d'attache (mm)</value></data>
+  <data name="Probed only in the earlier exam: {0}" xml:space="preserve"><value>Sondées uniquement lors de l'examen antérieur : {0}</value></data>
+  <data name="Probed only in the later exam: {0}" xml:space="preserve"><value>Sondées uniquement lors de l'examen ultérieur : {0}</value></data>
+  <data name="Comparing needs two perio exams; this patient has {0}." xml:space="preserve"><value>La comparaison demande deux examens parodontaux ; ce patient en a {0}.</value></data>
+  <data name="{0} teeth" xml:space="preserve"><value>{0} dents</value></data>
+  <data name="The comparison could not be loaded" xml:space="preserve"><value>La comparaison n'a pas pu être chargée</value></data>
+  <data name="Choose two perio exams of this patient" xml:space="preserve"><value>Choisissez deux examens parodontaux de ce patient</value></data>
+  <data name="Choose two different perio exams" xml:space="preserve"><value>Choisissez deux examens parodontaux différents</value></data>
+  <data name="The earlier exam must come before the later one" xml:space="preserve"><value>L'examen antérieur doit précéder l'examen ultérieur</value></data>
+  <data name="pcs:DB" xml:space="preserve"><value>Disto-vestibulaire</value></data>
+  <data name="pcs:B" xml:space="preserve"><value>Vestibulaire</value></data>
+  <data name="pcs:MB" xml:space="preserve"><value>Mésio-vestibulaire</value></data>
+  <data name="pcs:DL" xml:space="preserve"><value>Disto-lingual</value></data>
+  <data name="pcs:L" xml:space="preserve"><value>Lingual</value></data>
+  <data name="pcs:ML" xml:space="preserve"><value>Mésio-lingual</value></data>
 </root>

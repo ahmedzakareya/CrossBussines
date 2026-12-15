@@ -11355,4 +11355,32 @@
   <data name="Every canal needs its working length and master file before it is filled" xml:space="preserve"><value>تحتاج كل قناة إلى طول العمل والمبرد الرئيسي قبل حشوها</value></data>
   <data name="Choose how the canals were filled" xml:space="preserve"><value>اختر طريقة حشو القنوات</value></data>
   <data name="Say why the treatment stops" xml:space="preserve"><value>اذكر سبب إيقاف العلاج</value></data>
+  <data name="Compare perio exams" xml:space="preserve"><value>مقارنة فحوص اللثة</value></data>
+  <data name="A site counts as changed when its pocket or attachment loss moved by 2 mm or more" xml:space="preserve"><value>يُعدّ الموضع متغيّرًا إذا تغيّر عمق جيبه أو فقد الارتباط فيه بمقدار 2 مم أو أكثر</value></data>
+  <data name="Earlier exam" xml:space="preserve"><value>الفحص الأقدم</value></data>
+  <data name="Later exam" xml:space="preserve"><value>الفحص الأحدث</value></data>
+  <data name="Mean pocket depth (mm)" xml:space="preserve"><value>متوسط عمق الجيب (مم)</value></data>
+  <data name="Mean attachment loss (mm)" xml:space="preserve"><value>متوسط فقد الارتباط (مم)</value></data>
+  <data name="Bleeding on probing (%)" xml:space="preserve"><value>النزف عند السبر (%)</value></data>
+  <data name="{0} sites compared on the teeth both exams probed" xml:space="preserve"><value>قورن {0} موضعًا على الأسنان التي سُبرت في الفحصين كليهما</value></data>
+  <data name="Sites worse by 2 mm or more" xml:space="preserve"><value>مواضع ساءت بمقدار 2 مم أو أكثر</value></data>
+  <data name="Sites better by 2 mm or more" xml:space="preserve"><value>مواضع تحسّنت بمقدار 2 مم أو أكثر</value></data>
+  <data name="No site worsened by 2 mm or more" xml:space="preserve"><value>لم يسؤ أي موضع بمقدار 2 مم أو أكثر</value></data>
+  <data name="No site improved by 2 mm or more" xml:space="preserve"><value>لم يتحسّن أي موضع بمقدار 2 مم أو أكثر</value></data>
+  <data name="Pocket (mm)" xml:space="preserve"><value>الجيب (مم)</value></data>
+  <data name="Attachment loss (mm)" xml:space="preserve"><value>فقد الارتباط (مم)</value></data>
+  <data name="Probed only in the earlier exam: {0}" xml:space="preserve"><value>سُبرت في الفحص الأقدم فقط: {0}</value></data>
+  <data name="Probed only in the later exam: {0}" xml:space="preserve"><value>سُبرت في الفحص الأحدث فقط: {0}</value></data>
+  <data name="Comparing needs two perio exams; this patient has {0}." xml:space="preserve"><value>تتطلّب المقارنة فحصين للثة، ولدى هذا المريض {0}.</value></data>
+  <data name="{0} teeth" xml:space="preserve"><value>{0} سنًّا</value></data>
+  <data name="The comparison could not be loaded" xml:space="preserve"><value>تعذّر تحميل المقارنة</value></data>
+  <data name="Choose two perio exams of this patient" xml:space="preserve"><value>اختر فحصين للثة من فحوص هذا المريض</value></data>
+  <data name="Choose two different perio exams" xml:space="preserve"><value>اختر فحصين مختلفين للثة</value></data>
+  <data name="The earlier exam must come before the later one" xml:space="preserve"><value>يجب أن يسبق الفحص الأقدم الفحص الأحدث</value></data>
+  <data name="pcs:DB" xml:space="preserve"><value>دهليزي وحشي</value></data>
+  <data name="pcs:B" xml:space="preserve"><value>دهليزي</value></data>
+  <data name="pcs:MB" xml:space="preserve"><value>دهليزي إنسي</value></data>
+  <data name="pcs:DL" xml:space="preserve"><value>لساني وحشي</value></data>
+  <data name="pcs:L" xml:space="preserve"><value>لساني</value></data>
+  <data name="pcs:ML" xml:space="preserve"><value>لساني إنسي</value></data>
 </root>
