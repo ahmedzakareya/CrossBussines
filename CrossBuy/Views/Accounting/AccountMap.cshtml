@@ -60,7 +60,7 @@
                                     else { <span class="badge badge-light fw-bold">@SR["Default"] <bdi dir="ltr" class="ms-1">@r.Info.DefaultCode</bdi></span> }
                                 </div>
                             </td>
-                            <td class="text-end fs-7 fw-semibold @(r.Balance != 0 ? "text-gray-900" : "text-gray-500")"><bdi dir="ltr">@r.Balance.ToString(Fmt.N)</bdi></td>
+                            <td class="text-end fs-7 fw-semibold @(r.Balance != 0 ? "text-gray-900" : "text-gray-500")"><bdi dir="ltr">@Fmt.Money(r.Balance)</bdi></td>
                             <td>
                                 <form asp-action="SaveAccountMap" method="post" class="d-flex flex-wrap align-items-start gap-2" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save this account mapping?"]">
                                     @Html.AntiForgeryToken()<input type="hidden" name="role" value="@key" />

@@ -81,6 +81,33 @@ namespace CrossBuy.Tests
 			Assert.Contains("(a.IsPostable || a.Code == r.Info.DefaultCode)", Src("Views", "Accounting", "AccountMap.cshtml"));
 		}
 
+		// Primary, 2026-12-15: the balance read «18,742.179-». The Arabic culture's minus is U+061C + "-", and a bare "-"
+		// before digits in Arabic text also lands on the wrong side; MoneyFormat.Signed puts it in front inside an LTR isolate.
+		[Fact]
+		public void A_signed_amount_keeps_its_minus_in_front_on_an_Arabic_page()
+		{
+			Assert.Contains("@Fmt.Money(r.Balance)", Src("Views", "Accounting", "AccountMap.cshtml"));
+			Assert.DoesNotContain("r.Balance.ToString(", Src("Views", "Accounting", "AccountMap.cshtml"));
+			Assert.Contains("a is decimal d ? CrossBuy.BL.MoneyFormat.Signed(d, \"#,##0.###\")", Src("Controllers", "AccountingController.AccountMap.cs"));
+			Assert.Contains("(numeric ? \"ltr\" : \"auto\")", Src("Views", "Accounting", "_ChangeLogRows.cshtml"));
+			Assert.Equal("\u2066-18,742.179\u2069", CrossBuy.BL.MoneyFormat.Signed(-18742.179m, "#,##0.###"));
+		}
+
+		// Primary, 2026-12-15: a role's FIRST mapping never reached the change log, because the audit records changes and
+		// deletes, not inserts (and SQL-93's CHECK allows only 'U' and 'D'). So the row is never deleted, a first mapping is
+		// an empty row then an audited change, and an empty account means "no mapping".
+		[Fact]
+		public void Every_remap_is_an_audited_change_never_a_bare_insert_or_a_delete()
+		{
+			var src = Src("BL", "AccountMap.cs");
+			Assert.DoesNotContain("PostingRules.Remove(", src);
+			Assert.Contains("ComponentCode = key, DebitAccountId = null, CreatedAt = DateTime.UtcNow }", src);
+			Assert.Contains("if (row != null) row.DebitAccountId = accountId;", src);
+			Assert.Contains("bool hasMapping = rule?.DebitAccountId != null;", src);
+			// an emptied row resolves to the default, exactly like no row
+			Assert.Equal(6, AccountMapRule.Resolve(Ar, 1, false, null, 6).AccountId);
+		}
+
 		[Fact]
 		public void The_catalogue_is_the_narrowed_20a_scope()
 		{

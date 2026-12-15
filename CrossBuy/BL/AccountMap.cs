@@ -101,10 +101,12 @@ namespace CrossBuy.BL
 				.OrderBy(r => r.ID).Select(r => new { r.DebitAccountId }).FirstOrDefaultAsync(ct);
 			AccountCandidate? mapped = null;
 			if (rule?.DebitAccountId is int mid) mapped = await CandidateAsync(mid, ct);
-			int? byDefault = rule == null
+			// a row whose account is null is "no mapping": the row is kept so every remap is an audited change (see SaveAsync)
+			bool hasMapping = rule?.DebitAccountId != null;
+			int? byDefault = !hasMapping
 				? await _db.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && a.Code == info.DefaultCode).Select(a => (int?)a.ID).FirstOrDefaultAsync(ct)
 				: null;
-			var res = AccountMapRule.Resolve(info, companyId, rule != null, mapped, byDefault);
+			var res = AccountMapRule.Resolve(info, companyId, hasMapping, mapped, byDefault);
 			_cache[(companyId, role)] = res;
 			return res;
 		}
@@ -181,16 +183,18 @@ namespace CrossBuy.BL
 			var key = AccountRoles.Key(role);
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			var row = await _db.PostingRules.OrderBy(r => r.ID).FirstOrDefaultAsync(r => r.CompanyID == companyId && r.SourceType == AccountRoles.SourceType && r.ComponentCode == key, ct);
-			if (accountId == null)
-			{
-				if (row != null) _db.PostingRules.Remove(row);   // back to the default code; the audit log keeps the old value
-			}
-			else if (row == null)
-				_db.PostingRules.Add(new PostingRule { CompanyID = companyId, SourceType = AccountRoles.SourceType, ComponentCode = key, DebitAccountId = accountId, CreatedAt = DateTime.UtcNow });
-			else
-				row.DebitAccountId = accountId;
+			// The change log audits changes and deletes, not inserts (AccountingAuditInterceptor). So a mapping row is never
+			// deleted and a first mapping is never a bare insert: the row is created empty, then given its account, and that
+			// second save is an audited change from nothing to the account. Back to the default = the account set to null.
 			try
 			{
+				if (row == null && accountId != null)
+				{
+					row = new PostingRule { CompanyID = companyId, SourceType = AccountRoles.SourceType, ComponentCode = key, DebitAccountId = null, CreatedAt = DateTime.UtcNow };
+					_db.PostingRules.Add(row);
+					await _db.SaveChangesAsync(ct);
+				}
+				if (row != null) row.DebitAccountId = accountId;
 				await _db.SaveChangesAsync(ct);
 				await tx.CommitAsync();
 			}

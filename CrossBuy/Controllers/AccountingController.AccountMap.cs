@@ -31,7 +31,8 @@ namespace CrossBuy.Controllers
 			if (refusal != null)
 			{
 				// shown in red under that role's picker
-				var args = refusal.Args.Select(a => a is decimal d ? d.ToString("#,##0.###", System.Globalization.CultureInfo.InvariantCulture) : a).ToArray();
+				// the minus stays in front on an Arabic page (MoneyFormat.Signed)
+				var args = refusal.Args.Select(a => a is decimal d ? CrossBuy.BL.MoneyFormat.Signed(d, "#,##0.###") : a).ToArray();
 				TempData["AmErr"] = AccountRoles.Key(r.Value) + "|" + L[refusal.Text, args].Value;
 				return RedirectToAction(nameof(AccountMap));
 			}

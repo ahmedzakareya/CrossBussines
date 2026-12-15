@@ -19,8 +19,10 @@
         if (v == null) return new Microsoft.AspNetCore.Html.HtmlString("<span class=\"text-gray-400\">—</span>");
         var enc = System.Text.Encodings.Web.HtmlEncoder.Default;
         var name = AccountingChangeLog.ValueName(Model, r, v, isAr);
+        // a stored number is invariant text ("-125.5"): left-to-right, so its minus stays in front on an Arabic page
+        var numeric = decimal.TryParse(v, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out _);
         return new Microsoft.AspNetCore.Html.HtmlString(name == null
-            ? "<bdi dir=\"auto\">" + enc.Encode(v) + "</bdi>"
+            ? "<bdi dir=\"" + (numeric ? "ltr" : "auto") + "\">" + enc.Encode(v) + "</bdi>"
             : "<bdi dir=\"auto\">" + enc.Encode(name) + "</bdi> <bdi class=\"text-muted fs-8\" dir=\"ltr\">#" + enc.Encode(v) + "</bdi>");
     }
 }
