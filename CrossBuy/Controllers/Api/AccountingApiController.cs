@@ -322,6 +322,9 @@ namespace CrossBuy.Controllers.Api
 			var auth = await _guard.AuthorizeAsync(PermPost, null, cancellationToken);
 			if (!auth.Ok) return auth.Error!;
 
+			var src = await _context.JournalEntries.AsNoTracking().Where(e => e.ID == id && e.CompanyID == auth.CompanyId).Select(e => new { e.SourceType, e.SourceId }).FirstOrDefaultAsync(cancellationToken);
+			if (src != null && ManualReversalGuard.IsDocumentOwned(src.SourceType, src.SourceId))
+				return Conflict(new { success = false, message = ManualReversalGuard.RefusalKey, sourceType = src.SourceType, sourceId = src.SourceId });
 			var decision = await AccountingApproval.DecideForEntryAsync(_context, auth.CompanyId, id, AccountingApproval.JournalAct.Reverse, auth.EmployeeId, cancellationToken);
 			if (decision == null) return NotFoundSafe();
 			if (!decision.Allowed) return StatusCode(403, new { success = false, message = string.Format(decision.Refusal!, decision.Total) });

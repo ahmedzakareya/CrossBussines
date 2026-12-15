@@ -15,6 +15,9 @@
     // posted entry not yet reversed may be scheduled for an automatic reversal (an accrual).
     var canRecur = Model.Status == "Posted" && Model.JournalType == "Manual" && string.IsNullOrWhiteSpace(Model.SourceType);
     var canAutoRev = Model.Status == "Posted" && Model.ReversedByEntryId == null;
+    // A document-owned entry is cancelled from its document, never reversed here (ManualReversalGuard).
+    var docOwned = CrossBuy.BL.ManualReversalGuard.IsDocumentOwned(Model.SourceType, Model.SourceId);
+    var revErr = TempData["RevErr"] as string;
     var autoRev = await Rec.ReversalForEntryAsync(Model.CompanyID, Model.ID, DateTime.Today);
     // Over-budget notice (accounting Phase 1 item 7): expense accounts this posted entry leaves over their budget to date.
     var overBudget = Model.Status == "Posted" ? await Bud.OverBudgetForEntryAsync(Model.CompanyID, Model.ID) : new List<CrossBuy.BL.OverBudgetRow>();
@@ -90,11 +93,15 @@
             {
                 <button type="button" class="btn btn-sm btn-light-primary" data-bs-toggle="modal" data-bs-target="#mAutoRev"><i class="ki-outline ki-calendar-tick fs-5"></i>@Localizer["Automatic reversal"]</button>
             }
-            @if (Model.Status == "Posted")
+            @if (Model.Status == "Posted" && !docOwned)
             {
                 <button type="button" class="btn btn-sm btn-light-danger" data-bs-toggle="modal" data-bs-target="#mReverse"><i class="ki-outline ki-arrows-circle fs-5"></i>@Localizer["Reverse"]</button>
             }
         </div>
+        @if (Model.Status == "Posted" && (docOwned || revErr != null))
+        {
+            <div class="w-100 text-danger fs-7 fw-semibold mt-2" id="revRefusal">@(revErr ?? SR[CrossBuy.BL.ManualReversalGuard.RefusalKey].Value)</div>
+        }
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
 
@@ -338,7 +345,7 @@
     </form>
 </div></div></div>
 }
-@if (Model.Status == "Posted")
+@if (Model.Status == "Posted" && !docOwned)
 {
 <div class="modal fade" id="mReverse" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="ReverseJournal" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Reverse?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />

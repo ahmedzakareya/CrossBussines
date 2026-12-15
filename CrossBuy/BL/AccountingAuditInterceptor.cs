@@ -15,8 +15,9 @@ namespace CrossBuy.BL
 	// ACCOUNTING-GAPS-BRIEF item 21 — the field-level change log. Who changed which field of accounting master data or a
 	// journal, from what, to what, and when.
 	//
-	// WHY AN INTERCEPTOR: the watched records are written from dozens of services, controllers, AI acts and hosted
-	// services. A call in each one is a list somebody forgets to extend; watching the save itself cannot miss an EF writer.
+	// WHY AN INTERCEPTOR: the watched records are written from many services, controllers and AI acts. As of item 21 no
+	// hosted service writes one; a background writer added later is caught here too, but check it like any new writer.
+	// A call in each writer is a list somebody forgets to extend; watching the save itself cannot miss an EF writer.
 	//
 	// SAME BATCH, SAME FATE: the audit rows are added to the SAME SaveChanges, so they commit or roll back with the change.
 	// A refused or rolled-back save leaves no audit row; a committed change always has one.

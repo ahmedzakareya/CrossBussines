@@ -1399,6 +1399,10 @@ namespace CrossBuy.Controllers
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 			var empId = _access.CurrentEmployeeId();
+			// An entry owned by a source document is cancelled from that document, never reversed here (ManualReversalGuard).
+			var src = await _context.JournalEntries.AsNoTracking().Where(e => e.ID == id && e.CompanyID == co).Select(e => new { e.SourceType, e.SourceId }).FirstOrDefaultAsync();
+			if (src != null && ManualReversalGuard.IsDocumentOwned(src.SourceType, src.SourceId))
+			{ TempData["RevErr"] = L[ManualReversalGuard.RefusalKey].Value; return RedirectToAction(nameof(JournalEntry), new { id }); }
 			var decision = await AccountingApproval.DecideForEntryAsync(_context, co, id, AccountingApproval.JournalAct.Reverse, empId);
 			if (decision == null) { TempData["AccErr"] = L["Journal entry not found"].Value; return RedirectToAction(nameof(Journals)); }
 			if (!decision.Allowed) { TempData["AccErr"] = L[decision.Refusal!, decision.Total].Value; return RedirectToAction(nameof(Journals)); }

@@ -10117,4 +10117,7 @@
   <data name="Every change to accounting settings and journals: who, when, from what, to what." xml:space="preserve">
     <value>كل تغيير في إعدادات المحاسبة والقيود: من غيره، ومتى، ومن أي قيمة إلى أي قيمة.</value>
   </data>
+  <data name="This entry was made by a source document. Cancel it from that document's own screen: that reverses this entry and closes the document together. Reversing it here would leave the document open." xml:space="preserve">
+    <value>هذا القيد أنشأه مستند مصدر. ألغِه من شاشة المستند نفسه، فذلك يعكس القيد ويغلق المستند معًا. أما عكسه من هنا فيترك المستند مفتوحًا.</value>
+  </data>
 </root>

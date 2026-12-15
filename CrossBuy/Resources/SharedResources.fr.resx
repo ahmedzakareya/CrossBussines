@@ -8233,4 +8233,7 @@
   <data name="Every change to accounting settings and journals: who, when, from what, to what." xml:space="preserve">
     <value>Chaque modification des paramètres comptables et des écritures : qui, quand, de quoi, vers quoi.</value>
   </data>
+  <data name="This entry was made by a source document. Cancel it from that document's own screen: that reverses this entry and closes the document together. Reversing it here would leave the document open." xml:space="preserve">
+    <value>Cette écriture a été créée par un document source. Annulez-la depuis l'écran de ce document : cela contrepasse l'écriture et clôt le document en même temps. La contrepasser ici laisserait le document ouvert.</value>
+  </data>
 </root>
