@@ -8248,4 +8248,94 @@
   <data name="{0} fields" xml:space="preserve">
     <value>Champs : {0}</value>
   </data>
+  <data name="Account mapping" xml:space="preserve">
+    <value>Mappage des comptes</value>
+  </data>
+  <data name="Receivables control account" xml:space="preserve">
+    <value>Compte collectif clients</value>
+  </data>
+  <data name="New customers are opened on this account." xml:space="preserve">
+    <value>Chaque nouveau client est ouvert sur ce compte.</value>
+  </data>
+  <data name="Payables control account" xml:space="preserve">
+    <value>Compte collectif fournisseurs</value>
+  </data>
+  <data name="New suppliers are opened on this account." xml:space="preserve">
+    <value>Chaque nouveau fournisseur est ouvert sur ce compte.</value>
+  </data>
+  <data name="VAT payable to the authority" xml:space="preserve">
+    <value>TVA due à l'administration</value>
+  </data>
+  <data name="A VAT return that ends with tax to pay credits this account." xml:space="preserve">
+    <value>Une déclaration de TVA qui se solde par un montant à payer crédite ce compte.</value>
+  </data>
+  <data name="VAT credit carried forward" xml:space="preserve">
+    <value>Crédit de TVA reporté</value>
+  </data>
+  <data name="A VAT return that ends in credit debits this account; the next return uses it." xml:space="preserve">
+    <value>Une déclaration qui se solde par un crédit débite ce compte ; la déclaration suivante l'utilise.</value>
+  </data>
+  <data name="Retained earnings" xml:space="preserve">
+    <value>Résultats reportés</value>
+  </data>
+  <data name="Year-end closing moves the year's profit or loss here." xml:space="preserve">
+    <value>La clôture de l'exercice y transfère le résultat de l'année.</value>
+  </data>
+  <data name="Each role uses its default account unless you map another account of the same class. Control roles cannot move while their account carries a balance." xml:space="preserve">
+    <value>Chaque rôle utilise son compte par défaut, sauf si vous lui associez un autre compte de la même classe. Un rôle collectif ne peut pas changer tant que son compte porte un solde.</value>
+  </data>
+  <data name="Role" xml:space="preserve">
+    <value>Rôle</value>
+  </data>
+  <data name="Account in use" xml:space="preserve">
+    <value>Compte utilisé</value>
+  </data>
+  <data name="Map to" xml:space="preserve">
+    <value>Associer à</value>
+  </data>
+  <data name="Asset" xml:space="preserve">
+    <value>Actif</value>
+  </data>
+  <data name="Liability" xml:space="preserve">
+    <value>Passif</value>
+  </data>
+  <data name="Equity" xml:space="preserve">
+    <value>Capitaux propres</value>
+  </data>
+  <data name="Expense" xml:space="preserve">
+    <value>Charges</value>
+  </data>
+  <data name="Control role" xml:space="preserve">
+    <value>Rôle collectif</value>
+  </data>
+  <data name="No account: default code {0} is missing" xml:space="preserve">
+    <value>Aucun compte : le code par défaut {0} est absent</value>
+  </data>
+  <data name="Mapped" xml:space="preserve">
+    <value>Associé</value>
+  </data>
+  <data name="Save this account mapping?" xml:space="preserve">
+    <value>Enregistrer ce mappage de compte ?</value>
+  </data>
+  <data name="Use the default account" xml:space="preserve">
+    <value>Utiliser le compte par défaut</value>
+  </data>
+  <data name="The account mapping was saved" xml:space="preserve">
+    <value>Le mappage du compte a été enregistré</value>
+  </data>
+  <data name="Choose an account from this company's chart" xml:space="preserve">
+    <value>Choisissez un compte du plan de cette société</value>
+  </data>
+  <data name="Account {0} is not active" xml:space="preserve">
+    <value>Le compte {0} n'est pas actif</value>
+  </data>
+  <data name="Account {0} is not of the class this role needs" xml:space="preserve">
+    <value>Le compte {0} n'est pas de la classe requise par ce rôle</value>
+  </data>
+  <data name="This control role cannot move while account {0} carries a balance of {1}. Clear the balance first, or the subledger stops matching the ledger." xml:space="preserve">
+    <value>Ce rôle collectif ne peut pas changer tant que le compte {0} porte un solde de {1}. Soldez-le d'abord, sinon le sous-livre ne concorde plus avec le grand livre.</value>
+  </data>
+  <data name="Someone else changed this mapping at the same moment. Reload the page and check it again." xml:space="preserve">
+    <value>Quelqu'un d'autre a modifié ce mappage au même moment. Rechargez la page et vérifiez-le à nouveau.</value>
+  </data>
 </root>

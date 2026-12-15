@@ -54,4 +54,5 @@ A new record is not listed here: its own «created by» and «created at» say w
 - Nobody can edit or delete a row of the log. The database refuses it. The only exception is a retention job, which
   may remove rows recorded more than ten years ago.
 - Bulk changes made directly in the database, outside the application, are not seen.
-- Values are shown as stored: an account appears by its number (ID), not by its name.
+- Accounts, branches, currencies, cost centres, projects and employees are shown by name, with the stored number
+  (ID) beside them; any other number is shown as stored. A deleted record is one row that opens to show its fields.

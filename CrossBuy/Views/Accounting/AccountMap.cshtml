@@ -1,0 +1,77 @@
+@using CrossBuy.BL
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model List<CrossBuy.BL.AccountMap.RoleRow>
+@* Item 20: Settings › Account mapping. One row per role: the account it uses today, the default code, and a picker.
+   A control role cannot move while its account carries a balance; the refusal shows in red under that picker. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var accounts = ViewBag.Accounts as List<AccountNode> ?? new();
+    var err = (TempData["AmErr"] as string)?.Split('|', 2);
+    var msg = TempData["AccMsg"] as string;
+    string Acc(AccountCandidate a) => a.Code + " — " + (isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name));
+    string TypeKey(string t) => t switch { "ASSET" => "Asset", "LIAB" => "Liability", "EQUITY" => "Equity", "REV" => "Revenue", "EXP" => "Expense", _ => t };
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Account mapping"]</h1>
+        <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@SR["Account mapping"]</li></ul></div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        @if (msg != null) { <div class="alert fs-7 mb-5" style="background:#E7F0FF;color:#145DBF;" id="amMsg">@msg</div> }
+        <div class="card">
+            <div class="card-header border-0 pt-6 flex-column align-items-stretch gap-2">
+                <div class="fs-7 text-muted">@SR["Each role uses its default account unless you map another account of the same class. Control roles cannot move while their account carries a balance."]</div>
+            </div>
+            <div class="card-body pt-2 pb-4">
+                <div class="table-responsive"><table class="table table-row-dashed align-middle gy-4 mb-0" style="font-variant-numeric:tabular-nums;">
+                    <thead class="fs-8 fw-bold text-uppercase text-muted"><tr style="border-bottom:2px solid #0E4A9E;">
+                        <th class="min-w-225px">@SR["Role"]</th><th class="min-w-200px">@SR["Account in use"]</th><th class="text-end min-w-125px">@SR["Balance"]</th><th class="min-w-350px">@SR["Map to"]</th>
+                    </tr></thead>
+                    <tbody>
+                    @foreach (var r in Model)
+                    {
+                        var key = AccountRoles.Key(r.Info.Role);
+                        var rowErr = err != null && err[0] == key ? err[1] : null;
+                        var inUse = r.Resolved.AccountId is int uid ? (r.Mapped?.Id == uid ? r.Mapped : r.Default) : null;
+                        var choices = accounts.Where(a => a.IsActive && a.TypeCode == r.Info.TypeCode).OrderBy(a => a.Code).ToList();
+                        <tr data-am-role="@key">
+                            <td>
+                                <div class="fw-bold text-gray-900 fs-6">@SR[r.Info.LabelKey]</div>
+                                <div class="fs-8 text-muted mt-1">@SR[r.Info.HintKey]</div>
+                                <div class="d-flex flex-wrap gap-2 mt-2">
+                                    <span class="badge badge-light fw-bold">@SR[TypeKey(r.Info.TypeCode)]</span>
+                                    @if (r.Info.IsControl) { <span class="badge badge-light-primary fw-bold">@SR["Control role"]</span> }
+                                </div>
+                            </td>
+                            <td class="fs-7">
+                                @if (r.Resolved.Refusal != null) { <span class="text-danger fw-semibold">@r.Resolved.Refusal</span> }
+                                else if (inUse != null) { <span class="text-gray-900 fw-semibold"><bdi>@Acc(inUse)</bdi></span> }
+                                else { <span class="text-danger fw-semibold">@SR["No account: default code {0} is missing", r.Info.DefaultCode]</span> }
+                                <div class="mt-1">
+                                    @if (r.Resolved.Mapped) { <span class="badge badge-light-primary fw-bold">@SR["Mapped"]</span> }
+                                    else { <span class="badge badge-light fw-bold">@SR["Default"] <bdi dir="ltr" class="ms-1">@r.Info.DefaultCode</bdi></span> }
+                                </div>
+                            </td>
+                            <td class="text-end fs-7 fw-semibold @(r.Balance != 0 ? "text-gray-900" : "text-gray-500")"><bdi dir="ltr">@r.Balance.ToString(Fmt.N)</bdi></td>
+                            <td>
+                                <form asp-action="SaveAccountMap" method="post" class="d-flex flex-wrap align-items-start gap-2" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save this account mapping?"]">
+                                    @Html.AntiForgeryToken()<input type="hidden" name="role" value="@key" />
+                                    <div class="flex-grow-1 min-w-250px">
+                                        <select name="accountId" class="form-select form-select-solid @(rowErr != null ? "is-invalid" : "")" data-control="select2" data-placeholder="@SR["Use the default account"]" data-allow-clear="true">
+                                            <option value=""></option>
+                                            @foreach (var a in choices) { <option value="@a.Id" selected="@(r.Mapped?.Id == a.Id)">@a.Code — @(isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name))</option> }
+                                        </select>
+                                        @if (rowErr != null) { <div class="text-danger fs-7 fw-semibold mt-2" data-am-error>@rowErr</div> }
+                                    </div>
+                                    <button type="submit" class="btn btn-sm btn-light-primary">@SR["Save"]</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table></div>
+            </div>
+        </div>
+    </div></div>
+</div>

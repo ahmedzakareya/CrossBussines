@@ -10132,4 +10132,94 @@
   <data name="{0} fields" xml:space="preserve">
     <value>الحقول: {0}</value>
   </data>
+  <data name="Account mapping" xml:space="preserve">
+    <value>ربط الحسابات</value>
+  </data>
+  <data name="Receivables control account" xml:space="preserve">
+    <value>حساب مراقبة العملاء</value>
+  </data>
+  <data name="New customers are opened on this account." xml:space="preserve">
+    <value>يُفتح كل عميل جديد على هذا الحساب.</value>
+  </data>
+  <data name="Payables control account" xml:space="preserve">
+    <value>حساب مراقبة الموردين</value>
+  </data>
+  <data name="New suppliers are opened on this account." xml:space="preserve">
+    <value>يُفتح كل مورد جديد على هذا الحساب.</value>
+  </data>
+  <data name="VAT payable to the authority" xml:space="preserve">
+    <value>ضريبة القيمة المضافة المستحقة للمصلحة</value>
+  </data>
+  <data name="A VAT return that ends with tax to pay credits this account." xml:space="preserve">
+    <value>الإقرار الضريبي الذي ينتهي بضريبة واجبة السداد يُقيَّد دائنًا في هذا الحساب.</value>
+  </data>
+  <data name="VAT credit carried forward" xml:space="preserve">
+    <value>رصيد ضريبة القيمة المضافة المرحَّل</value>
+  </data>
+  <data name="A VAT return that ends in credit debits this account; the next return uses it." xml:space="preserve">
+    <value>الإقرار الذي ينتهي برصيد دائن يُقيَّد مدينًا في هذا الحساب، ويستخدمه الإقرار التالي.</value>
+  </data>
+  <data name="Retained earnings" xml:space="preserve">
+    <value>الأرباح المحتجزة</value>
+  </data>
+  <data name="Year-end closing moves the year's profit or loss here." xml:space="preserve">
+    <value>ينقل إقفال السنة ربح السنة أو خسارتها إلى هذا الحساب.</value>
+  </data>
+  <data name="Each role uses its default account unless you map another account of the same class. Control roles cannot move while their account carries a balance." xml:space="preserve">
+    <value>يستخدم كل دور حسابه الافتراضي ما لم تربطه بحساب آخر من الفئة نفسها. ولا يُنقل دور المراقبة ما دام حسابه يحمل رصيدًا.</value>
+  </data>
+  <data name="Role" xml:space="preserve">
+    <value>الدور</value>
+  </data>
+  <data name="Account in use" xml:space="preserve">
+    <value>الحساب المستخدم</value>
+  </data>
+  <data name="Map to" xml:space="preserve">
+    <value>اربط بحساب</value>
+  </data>
+  <data name="Asset" xml:space="preserve">
+    <value>أصول</value>
+  </data>
+  <data name="Liability" xml:space="preserve">
+    <value>خصوم</value>
+  </data>
+  <data name="Equity" xml:space="preserve">
+    <value>حقوق ملكية</value>
+  </data>
+  <data name="Expense" xml:space="preserve">
+    <value>مصروفات</value>
+  </data>
+  <data name="Control role" xml:space="preserve">
+    <value>دور مراقبة</value>
+  </data>
+  <data name="No account: default code {0} is missing" xml:space="preserve">
+    <value>لا يوجد حساب: الرمز الافتراضي {0} غير موجود في الدليل</value>
+  </data>
+  <data name="Mapped" xml:space="preserve">
+    <value>مربوط</value>
+  </data>
+  <data name="Save this account mapping?" xml:space="preserve">
+    <value>حفظ ربط الحساب هذا؟</value>
+  </data>
+  <data name="Use the default account" xml:space="preserve">
+    <value>استخدم الحساب الافتراضي</value>
+  </data>
+  <data name="The account mapping was saved" xml:space="preserve">
+    <value>حُفظ ربط الحساب</value>
+  </data>
+  <data name="Choose an account from this company's chart" xml:space="preserve">
+    <value>اختر حسابًا من دليل حسابات هذه الشركة</value>
+  </data>
+  <data name="Account {0} is not active" xml:space="preserve">
+    <value>الحساب {0} غير نشط</value>
+  </data>
+  <data name="Account {0} is not of the class this role needs" xml:space="preserve">
+    <value>الحساب {0} ليس من الفئة التي يتطلبها هذا الدور</value>
+  </data>
+  <data name="This control role cannot move while account {0} carries a balance of {1}. Clear the balance first, or the subledger stops matching the ledger." xml:space="preserve">
+    <value>لا يُنقل دور المراقبة هذا ما دام الحساب {0} يحمل رصيدًا قدره {1}. صفِّ الرصيد أولًا، وإلا انفصل الدفتر المساعد عن الأستاذ العام.</value>
+  </data>
+  <data name="Someone else changed this mapping at the same moment. Reload the page and check it again." xml:space="preserve">
+    <value>غيّر شخص آخر هذا الربط في اللحظة نفسها. أعد تحميل الصفحة وراجعه من جديد.</value>
+  </data>
 </root>

@@ -424,6 +424,7 @@
 			{
 				new() { LabelAr = "أدوار المحاسبة", LabelEn = "Accounting roles", Action = "AccountingRoles", Controller = "Accounting", Perm = "acc-manage" },
 				new() { LabelAr = "سجل التغييرات", LabelEn = "Change log", Action = "ChangeLog", Controller = "Accounting" },   // accounting Phase 1 item 21
+				new() { LabelAr = "ربط الحسابات", LabelEn = "Account mapping", Action = "AccountMap", Controller = "Accounting" },   // accounting item 20
 			}},
 		};
 

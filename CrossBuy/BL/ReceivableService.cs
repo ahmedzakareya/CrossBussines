@@ -108,6 +108,11 @@ namespace CrossBuy.BL
 			$"The {what} control account ({code}) does not exist in this company's chart of accounts, " +
 			$"so this record cannot be given one. Add account {code} first - without it no document can be posted.";
 
+		// item 20: roles a company may map (AR control) resolve through the account map, not a code
+		private AccountMap? _accountMap;
+		private AccountMap Map => _accountMap ??= new AccountMap(_context);
+		private static readonly string ArDefault = AccountRoles.Info(AccountRole.ArControl).DefaultCode;
+
 		private async Task<int?> AccIdAsync(int companyId, string code) =>
 			await _context.Accounts.Where(a => a.CompanyID == companyId && a.Code == code).Select(a => (int?)a.ID).FirstOrDefaultAsync();
 
@@ -156,8 +161,8 @@ namespace CrossBuy.BL
 			// NO SILENT ZERO. Without a receivables account the customer could be created, listed and
 			// edited, and would fail only at its first invoice. This method has no error channel, so it
 			// throws - which surfaces the real cause at the moment of the mistake rather than months later.
-			var control = await AccIdAsync(companyId, "1102")
-				?? throw new InvalidOperationException(ControlAccountMissing(companyId, "1102", "receivables"));
+			var control = await Map.IdAsync(companyId, AccountRole.ArControl)
+				?? throw new InvalidOperationException(ControlAccountMissing(companyId, ArDefault, "receivables"));
 			var c = new Customer { CompanyID = companyId, Name = name, NameEn = nameEn, TaxRegNo = taxNo, ControlAccountId = control, CreditLimit = creditLimit, IsActive = true, CreatedAt = DateTime.UtcNow };
 
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
@@ -205,9 +210,11 @@ namespace CrossBuy.BL
 
 			// Checked BEFORE the transaction opens: there is nothing to roll back, and a refusal that
 			// costs a transaction is a refusal that will be skipped the next time someone is in a hurry.
-			int? arControl = c == null ? await AccIdAsync(companyId, "1102") : null;
+			AccountResolution? ar = c == null ? await Map.ResolveAsync(companyId, AccountRole.ArControl) : null;
+			if (ar?.Refusal != null) return (false, ar.Refusal);
+			int? arControl = ar?.AccountId;
 			if (c == null && arControl == null)
-				return (false, ControlAccountMissing(companyId, "1102", "receivables"));
+				return (false, ControlAccountMissing(companyId, ArDefault, "receivables"));
 
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
 			if (c == null)

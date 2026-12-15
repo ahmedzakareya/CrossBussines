@@ -101,6 +101,11 @@ namespace CrossBuy.BL
 				.OrderBy(x => x.ItemId).ThenBy(x => x.WarehouseId)
 				.ToList();
 		}
+		// item 20: roles a company may map (AP control) resolve through the account map, not a code
+		private AccountMap? _accountMap;
+		private AccountMap Map => _accountMap ??= new AccountMap(_context);
+		private static readonly string ApDefault = AccountRoles.Info(AccountRole.ApControl).DefaultCode;
+
 		private async Task<int?> AccIdAsync(int companyId, string code) =>
 			await _context.Accounts.Where(a => a.CompanyID == companyId && a.Code == code).Select(a => (int?)a.ID).FirstOrDefaultAsync();
 
@@ -144,9 +149,9 @@ namespace CrossBuy.BL
 		{
 			// NO SILENT ZERO - same reason as the customer path. A supplier with no payables account
 			// saves, lists and edits, then fails at its first purchase invoice.
-			var control = await AccIdAsync(companyId, "2101")
+			var control = await Map.IdAsync(companyId, AccountRole.ApControl)
 				?? throw new InvalidOperationException(
-					CrossBuy.BL.ReceivableService.ControlAccountMissing(companyId, "2101", "payables"));
+					CrossBuy.BL.ReceivableService.ControlAccountMissing(companyId, ApDefault, "payables"));
 			var v = new Vendor { CompanyID = companyId, Name = name, NameEn = nameEn, TaxRegNo = taxNo, ControlAccountId = control, IsActive = true, CreatedAt = DateTime.UtcNow };
 			_context.Vendors.Add(v);
 			await _context.SaveChangesAsync();
@@ -159,9 +164,11 @@ namespace CrossBuy.BL
 			var v = dto.ID > 0 ? await _context.Vendors.FirstOrDefaultAsync(x => x.ID == dto.ID && x.CompanyID == companyId) : null;
 			if (v == null)
 			{
-				var apControl = await AccIdAsync(companyId, "2101");
+				var ap = await Map.ResolveAsync(companyId, AccountRole.ApControl);
+				if (ap.Refusal != null) return (false, ap.Refusal);
+				var apControl = ap.AccountId;
 				if (apControl == null)
-					return (false, CrossBuy.BL.ReceivableService.ControlAccountMissing(companyId, "2101", "payables"));
+					return (false, CrossBuy.BL.ReceivableService.ControlAccountMissing(companyId, ApDefault, "payables"));
 				v = new Vendor { CompanyID = companyId, ControlAccountId = apControl.Value, IsActive = true, CreatedAt = DateTime.UtcNow };
 				_context.Vendors.Add(v);
 			}

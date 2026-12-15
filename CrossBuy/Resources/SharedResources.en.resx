@@ -7103,5 +7103,95 @@
   <data name="{0} fields" xml:space="preserve">
     <value>{0} fields</value>
   </data>
+  <data name="Account mapping" xml:space="preserve">
+    <value>Account mapping</value>
+  </data>
+  <data name="Receivables control account" xml:space="preserve">
+    <value>Receivables control account</value>
+  </data>
+  <data name="New customers are opened on this account." xml:space="preserve">
+    <value>New customers are opened on this account.</value>
+  </data>
+  <data name="Payables control account" xml:space="preserve">
+    <value>Payables control account</value>
+  </data>
+  <data name="New suppliers are opened on this account." xml:space="preserve">
+    <value>New suppliers are opened on this account.</value>
+  </data>
+  <data name="VAT payable to the authority" xml:space="preserve">
+    <value>VAT payable to the authority</value>
+  </data>
+  <data name="A VAT return that ends with tax to pay credits this account." xml:space="preserve">
+    <value>A VAT return that ends with tax to pay credits this account.</value>
+  </data>
+  <data name="VAT credit carried forward" xml:space="preserve">
+    <value>VAT credit carried forward</value>
+  </data>
+  <data name="A VAT return that ends in credit debits this account; the next return uses it." xml:space="preserve">
+    <value>A VAT return that ends in credit debits this account; the next return uses it.</value>
+  </data>
+  <data name="Retained earnings" xml:space="preserve">
+    <value>Retained earnings</value>
+  </data>
+  <data name="Year-end closing moves the year's profit or loss here." xml:space="preserve">
+    <value>Year-end closing moves the year's profit or loss here.</value>
+  </data>
+  <data name="Each role uses its default account unless you map another account of the same class. Control roles cannot move while their account carries a balance." xml:space="preserve">
+    <value>Each role uses its default account unless you map another account of the same class. Control roles cannot move while their account carries a balance.</value>
+  </data>
+  <data name="Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="Account in use" xml:space="preserve">
+    <value>Account in use</value>
+  </data>
+  <data name="Map to" xml:space="preserve">
+    <value>Map to</value>
+  </data>
+  <data name="Asset" xml:space="preserve">
+    <value>Asset</value>
+  </data>
+  <data name="Liability" xml:space="preserve">
+    <value>Liability</value>
+  </data>
+  <data name="Equity" xml:space="preserve">
+    <value>Equity</value>
+  </data>
+  <data name="Expense" xml:space="preserve">
+    <value>Expense</value>
+  </data>
+  <data name="Control role" xml:space="preserve">
+    <value>Control role</value>
+  </data>
+  <data name="No account: default code {0} is missing" xml:space="preserve">
+    <value>No account: default code {0} is missing</value>
+  </data>
+  <data name="Mapped" xml:space="preserve">
+    <value>Mapped</value>
+  </data>
+  <data name="Save this account mapping?" xml:space="preserve">
+    <value>Save this account mapping?</value>
+  </data>
+  <data name="Use the default account" xml:space="preserve">
+    <value>Use the default account</value>
+  </data>
+  <data name="The account mapping was saved" xml:space="preserve">
+    <value>The account mapping was saved</value>
+  </data>
+  <data name="Choose an account from this company's chart" xml:space="preserve">
+    <value>Choose an account from this company's chart</value>
+  </data>
+  <data name="Account {0} is not active" xml:space="preserve">
+    <value>Account {0} is not active</value>
+  </data>
+  <data name="Account {0} is not of the class this role needs" xml:space="preserve">
+    <value>Account {0} is not of the class this role needs</value>
+  </data>
+  <data name="This control role cannot move while account {0} carries a balance of {1}. Clear the balance first, or the subledger stops matching the ledger." xml:space="preserve">
+    <value>This control role cannot move while account {0} carries a balance of {1}. Clear the balance first, or the subledger stops matching the ledger.</value>
+  </data>
+  <data name="Someone else changed this mapping at the same moment. Reload the page and check it again." xml:space="preserve">
+    <value>Someone else changed this mapping at the same moment. Reload the page and check it again.</value>
+  </data>
 </root>
 

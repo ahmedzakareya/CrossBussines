@@ -73,7 +73,14 @@ namespace CrossBuy.BL
 		// are named once here. (Phase 1 replaces hardcoded codes with a per-company account mapping.)
 		public const string OutputVatCode = "210201";
 		public const string InputVatCode = "110401";
-		public const string CarryForwardCode = "110402";
+		// item 20: the carry-forward and the settlement payable are mapped roles (AccountMap); this is the default code
+		public static readonly string CarryForwardCode = AccountRoles.Info(AccountRole.VatCarryForward).DefaultCode;
+		private AccountMap? _accountMap;
+		private AccountMap Map => _accountMap ??= new AccountMap(_context);
+
+		// A mapped role's account, else the default code's account, created on first use as before.
+		private async Task<int> RoleAccAsync(int companyId, AccountRole role, string ar, string en, string typeCode, string parentCode)
+			=> await Map.IdAsync(companyId, role) ?? await EnsureAccAsync(companyId, AccountRoles.Info(role).DefaultCode, ar, en, typeCode, parentCode);
 
 		// Precision is the company's functional currency (KWD = 3), resolved once per company per call.
 		private int _dp = 2; private int _dpCompany;
@@ -183,7 +190,7 @@ namespace CrossBuy.BL
 		public async Task<decimal> CarryForwardAvailableAsync(int companyId)
 		{
 			await UseCompanyAsync(companyId);
-			var carry = await AccIdAsync(companyId, CarryForwardCode);
+			var carry = await Map.IdAsync(companyId, AccountRole.VatCarryForward);
 			if (carry == null) return 0m;
 			var balance = await (from l in _context.JournalEntryLines.AsNoTracking()
 								 join e in _context.JournalEntries.AsNoTracking() on l.JournalEntryId equals e.ID
@@ -284,18 +291,18 @@ namespace CrossBuy.BL
 			// The carry-forward this return used is released from 110402 now.
 			if (ret.CarryForwardApplied > 0)
 			{
-				var carryUsed = await EnsureAccAsync(companyId, CarryForwardCode, "رصيد ض.ق.م مُرحَّل", "VAT Credit Carryforward", "ASSET", "1104");
+				var carryUsed = await RoleAccAsync(companyId, AccountRole.VatCarryForward, "رصيد ض.ق.م مُرحَّل", "VAT Credit Carryforward", "ASSET", "1104");
 				jlines.Add(new() { AccountId = carryUsed, Debit = 0, Credit = ret.CarryForwardApplied, Description = "Carried-forward VAT credit used" });
 			}
 			var net = R(ret.OutputVat - ret.InputVat - ret.CarryForwardApplied);
 			if (net > 0)
 			{
-				var payable = await EnsureAccAsync(companyId, "210205", "ض.ق.م مستحقة السداد للمصلحة", "VAT Payable to Authority", "LIAB", "2102");
+				var payable = await RoleAccAsync(companyId, AccountRole.VatSettlementPayable, "ض.ق.م مستحقة السداد للمصلحة", "VAT Payable to Authority", "LIAB", "2102");
 				jlines.Add(new() { AccountId = payable, Debit = 0, Credit = net, Description = "Net VAT payable" });
 			}
 			else if (net < 0)
 			{
-				var carry = await EnsureAccAsync(companyId, CarryForwardCode, "رصيد ض.ق.م مُرحَّل", "VAT Credit Carryforward", "ASSET", "1104");
+				var carry = await RoleAccAsync(companyId, AccountRole.VatCarryForward, "رصيد ض.ق.م مُرحَّل", "VAT Credit Carryforward", "ASSET", "1104");
 				jlines.Add(new() { AccountId = carry, Debit = -net, Credit = 0, Description = "Tax credit carried forward" });
 			}
 			if (jlines.Count < 2) return (false, "There is no tax activity in this period to settle");

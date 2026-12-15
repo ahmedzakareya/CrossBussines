@@ -157,8 +157,11 @@ namespace CrossBuy.BL
 			if (await _context.YearEndClosings.AnyAsync(c => c.CompanyID == companyId && c.FiscalYearId == fiscalYearId && c.Status == "Closed"))
 				return (false, "This year has already been closed");
 
-			var retained = await _context.Accounts.Where(a => a.CompanyID == companyId && a.Code == "3201").Select(a => (int?)a.ID).FirstOrDefaultAsync();
-			if (retained == null) return (false, "The retained-earnings account (3201) does not exist");
+			// item 20: retained earnings is a mapped role (AccountMap); 3201 is its default code
+			var retainedRes = await new AccountMap(_context).ResolveAsync(companyId, AccountRole.RetainedEarnings);
+			if (retainedRes.Refusal != null) return (false, retainedRes.Refusal);
+			var retained = retainedRes.AccountId;
+			if (retained == null) return (false, $"The retained-earnings account ({AccountRoles.Info(AccountRole.RetainedEarnings).DefaultCode}) does not exist");
 
 			int dp = await FunctionalDecimalsAsync(companyId);
 			var move = await PnlMovementAsync(companyId, year.EndDate, dp);

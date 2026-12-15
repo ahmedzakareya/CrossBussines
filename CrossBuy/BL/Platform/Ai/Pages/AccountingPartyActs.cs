@@ -92,7 +92,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		}
 
 		private protected abstract AskText Noun { get; }
-		private protected abstract string ControlCode { get; }
+		private protected abstract AccountRole ControlRole { get; }   // item 20: the mapped control role, not a code
 		private protected abstract string ScreenUrl { get; }
 		private protected abstract Task<List<(int Id, string Name, string? NameEn)>> ActiveAsync(CrossDbContext db, int companyId, CancellationToken ct);
 		private protected abstract Task<int> CreateAsync(int companyId, string name, string? nameEn);
@@ -168,18 +168,26 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					$"An active {Noun.En.ToLowerInvariant()} already has this name: “{DisplayName.Or(same.NameEn, same.Name)}”. A second one is not created."),
 					new PagePlanField("name", FName, name));
 
-			var accounts = await Sp.GetRequiredService<IChartOfAccountsService>().GetFlatAsync(scope.CompanyId);
-			if (!accounts.Any(a => a.Code == ControlCode))
-				return Blocked(AskText.Of($"لا يوجد حساب الرقابة {ControlCode} في دليل الحسابات — يلزم قبل إنشاء {Noun.Ar}.",
-					$"The control account {ControlCode} is missing from the chart of accounts — it is needed before a {Noun.En.ToLowerInvariant()} can be created."),
+			// the same resolution the service will use: a mapped account, else the default code; a broken mapping is named
+			var map = new AccountMap(db);
+			var control = await map.ResolveAsync(scope.CompanyId, ControlRole, ct);
+			var controlCode = control.AccountId is int cid ? (await map.CandidateAsync(cid, ct))?.Code : null;
+			if (control.Refusal != null)
+				return Blocked(AskText.Of("حساب الرقابة المربوط بهذا الدور لا يصلح الآن؛ صحّح الربط من الإعدادات والصلاحيات › ربط الحسابات.", control.Refusal), new PagePlanField("name", FName, name));
+			if (controlCode == null)
+			{
+				var def = AccountRoles.Info(ControlRole).DefaultCode;
+				return Blocked(AskText.Of($"لا يوجد حساب الرقابة {def} في دليل الحسابات ولا حساب مربوط — يلزم قبل إنشاء {Noun.Ar}.",
+					$"The control account {def} is missing from the chart of accounts and no account is mapped — one is needed before a {Noun.En.ToLowerInvariant()} can be created."),
 					new PagePlanField("name", FName, name));
+			}
 
 			var nameEn = Latin(name) ? name : null;
 			return new PagePlan
 			{
 				Page = Page,
-				Summary = AskText.Of($"سيُنشأ {Noun.Ar} جديد باسم «{name}» على حساب الرقابة {ControlCode}.",
-					$"A new {Noun.En.ToLowerInvariant()} “{name}” will be created on control account {ControlCode}."),
+				Summary = AskText.Of($"سيُنشأ {Noun.Ar} جديد باسم «{name}» على حساب الرقابة {controlCode}.",
+					$"A new {Noun.En.ToLowerInvariant()} “{name}” will be created on control account {controlCode}."),
 				Fields = new List<PagePlanField> { new("name", FName, name) },
 				Parameters = new Dictionary<string, string?> { ["name"] = name, ["nameEn"] = nameEn },
 			};
@@ -225,7 +233,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		};
 		private protected override AskText Noun => AskText.Of("عميل", "Customer");
 		private protected override string[] NounWords => new[] { "عميل", "عميلا", "customer", "client" };
-		private protected override string ControlCode => "1102";
+		private protected override AccountRole ControlRole => AccountRole.ArControl;
 		private protected override string ScreenUrl => "/Accounting/Customers";
 		private protected override async Task<List<(int Id, string Name, string? NameEn)>> ActiveAsync(CrossDbContext db, int companyId, CancellationToken ct)
 			=> (await db.Customers.AsNoTracking().Where(c => c.CompanyID == companyId && c.IsActive)
@@ -251,7 +259,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		};
 		private protected override AskText Noun => AskText.Of("مورد", "Supplier");
 		private protected override string[] NounWords => new[] { "مورد", "موردا", "supplier", "vendor" };
-		private protected override string ControlCode => "2101";
+		private protected override AccountRole ControlRole => AccountRole.ApControl;
 		private protected override string ScreenUrl => "/Accounting/Vendors";
 		private protected override async Task<List<(int Id, string Name, string? NameEn)>> ActiveAsync(CrossDbContext db, int companyId, CancellationToken ct)
 			=> (await db.Vendors.AsNoTracking().Where(v => v.CompanyID == companyId && v.IsActive)
