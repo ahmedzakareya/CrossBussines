@@ -1142,6 +1142,10 @@ builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Plat
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AccJournalsPage>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.AccJournalAction>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AccPeriodsPage>();
+// Change log, account mapping, executive dashboard: read aloud and asked about (who changed X; which account is AR; why DSO is «—»). Read-only. See AccountingSettingsPages.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AccChangeLogPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AccAccountMapPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AccExecutivePage>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.AccPeriodCloseAction>();
 // HR (People › Leaves) — self-service: asked of HR about the CALLER (PageAuthority.Self); deciding asks the row's gate.
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.HrLeavesPage>();

@@ -92,6 +92,88 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				}).ToList(),
 			};
 		}
+
+		// ---- «ليه مش قادر أعكس القيد JV-2026-004056» --------------------------------------------------------
+		// The journal screen refuses a manual reversal of an entry a source document made (ManualReversalGuard):
+		// cancelling the DOCUMENT reverses the entry and closes the document together. The answer applies that same
+		// rule to the entry named, and points at the document's own screen. Read-only: nothing is reversed here.
+		public static readonly IReadOnlyDictionary<string, (string Controller, string Action, string Ar, string En)> DocScreens = new Dictionary<string, (string Controller, string Action, string Ar, string En)>(StringComparer.Ordinal)
+		{
+			["Receipt"] = ("Accounting", "Receipts", "سند القبض", "receipt"),
+			["Payment"] = ("Accounting", "Payments", "سند الدفع", "payment"),
+			["SalesInvoice"] = ("Accounting", "SalesInvoices", "فاتورة المبيعات", "sales invoice"),
+			["PurchaseInvoice"] = ("Accounting", "PurchaseInvoices", "فاتورة المشتريات", "purchase invoice"),
+			["SalesReturn"] = ("Accounting", "SalesReturns", "مرتجع المبيعات", "sales return"),
+			["PurchaseReturn"] = ("Accounting", "PurchaseReturns", "مرتجع المشتريات", "purchase return"),
+		};
+
+		public async Task<PageAnswer?> AnswerAsync(string question, AskScope scope, CancellationToken ct = default)
+		{
+			var words = ArabicText.Words(question);
+			if (!AccSay.Has(words, "عكس", "اعكس", "يعكس", "العكس", "reverse", "revers")) return null;
+			var db = _sp.GetRequiredService<CrossDbContext>();
+			bool ar = IsAr;
+
+			// the entry named by its number, matched as a printed code (JV-2026-004056 = jv 2026 004056 = JV2026004056)
+			var named = new List<(int ID, string No, string Status, string? SourceType, int? SourceId, int? ReversedBy)>();
+			foreach (var t in question.Split(new[] { ' ', '،', ',', '؟', '?', '«', '»' }, StringSplitOptions.RemoveEmptyEntries).Where(t => t.Any(char.IsDigit)))
+			{
+				var code = ArabicText.Code(t);
+				var tail = new string(t.Reverse().TakeWhile(char.IsDigit).Reverse().ToArray());
+				if (tail.Length == 0) continue;
+				var hits = (await db.JournalEntries.AsNoTracking()
+						.Where(j => j.CompanyID == scope.CompanyId && j.EntryNo != null && j.EntryNo.EndsWith(tail))
+						.Select(j => new { j.ID, j.EntryNo, j.Status, j.SourceType, j.SourceId, j.ReversedByEntryId }).Take(50).ToListAsync(ct))
+					.Where(j => ArabicText.Code(j.EntryNo) == code).ToList();
+				if (hits.Count == 1) { var h = hits[0]; named.Add((h.ID, h.EntryNo!, h.Status, h.SourceType, h.SourceId, h.ReversedByEntryId)); break; }
+			}
+
+			var rule = AccSay.Res(_sp, ManualReversalGuard.RefusalKey);
+			if (named.Count == 0)
+				return new PageAnswer
+				{
+					Answered = true,
+					Spoken = AskText.Of("زر عكس القيد هنا للقيود اليدوية فقط. القيد الذي أنشأه مستند (سند قبض أو دفع، فاتورة، مرتجع، حركة مخزون…) يُلغى من شاشة المستند نفسه: الإلغاء هناك يعكس القيد ويغلق المستند معًا. اذكر رقم القيد لأقول لك أي مستند أنشأه.",
+						"The Reverse button here is for hand-written entries only. An entry a document made (a receipt or payment, an invoice, a return, a stock movement…) is cancelled from that document's own screen: the cancel there reverses the entry and closes the document together. Name the entry number and I will say which document made it."),
+					Notes = rule,
+				};
+
+			var e = named[0];
+			if (e.Status == "Reversed")
+			{
+				var by = e.ReversedBy is int rid ? await db.JournalEntries.AsNoTracking().Where(j => j.ID == rid).Select(j => j.EntryNo).FirstOrDefaultAsync(ct) : null;
+				return AccSay.Say(AskText.Of($"القيد ⁦{e.No}⁩ معكوس بالفعل{(by != null ? $" بالقيد ⁦{by}⁩" : "")}، والقيد لا يُعكس مرتين.",
+					$"Entry {e.No} is already reversed{(by != null ? $" by {by}" : "")}; an entry is not reversed twice."));
+			}
+			if (e.Status != "Posted")
+				return AccSay.Say(AskText.Of($"القيد ⁦{e.No}⁩ ليس مُرحَّلًا (حالته: {e.Status})، والعكس للقيود المرحّلة فقط. المسودة تُعدَّل أو تُحذف بدل أن تُعكس.",
+					$"Entry {e.No} is not posted (status: {e.Status}); only a posted entry is reversed. A draft is edited or deleted instead."));
+			if (!ManualReversalGuard.IsDocumentOwned(e.SourceType, e.SourceId))
+				return AccSay.Say(AskText.Of($"القيد ⁦{e.No}⁩ قيد يدوي، فيُعكس من هنا بزر «عكس القيد». إن رُفض فالسبب صلاحية الترحيل أو حد الاعتماد، والرسالة تظهر أعلى الشاشة.",
+					$"Entry {e.No} is a hand-written entry, so it is reversed here with the Reverse button. If that is refused, the reason is the posting right or the approval threshold, shown at the top of the screen."));
+
+			if (e.SourceType == "Reversal")
+				return AccSay.Say(AskText.Of($"القيد ⁦{e.No}⁩ هو نفسه قيد عكس لقيد آخر، ولا يُعكس من هنا.", $"Entry {e.No} is itself the reversal of another entry, and is not reversed from here."));
+
+			if (e.SourceType != null && DocScreens.TryGetValue(e.SourceType, out var doc))
+			{
+				var where = Screen.At(doc.Controller, doc.Action).Where;
+				return new PageAnswer
+				{
+					Answered = true,
+					Spoken = AskText.Of($"القيد ⁦{e.No}⁩ أنشأه {doc.Ar} رقم ⁦{e.SourceId}⁩، فلا يُعكس من هنا. ألغِ {doc.Ar} من شاشته ({where.Ar}): الإلغاء يعكس القيد ويغلق المستند معًا، ولو عُكس القيد وحده لبقي المستند مفتوحًا.",
+						$"Entry {e.No} was made by {doc.En} #{e.SourceId}, so it is not reversed here. Cancel the {doc.En} from its own screen ({where.En}): that reverses the entry and closes the document together; reversing the entry alone would leave the document open."),
+					Notes = rule,
+				};
+			}
+			return new PageAnswer
+			{
+				Answered = true,
+				Spoken = AskText.Of($"القيد ⁦{e.No}⁩ أنشأه مستند من نوع «{e.SourceType}»، فلا يُعكس من هنا. ألغِ المستند من شاشته: الإلغاء يعكس القيد ويغلق المستند معًا.",
+					$"Entry {e.No} was made by a «{e.SourceType}» document, so it is not reversed here. Cancel that document from its own screen: that reverses the entry and closes the document together."),
+				Notes = rule,
+			};
+		}
 	}
 
 	// «اعمل قيد يومية بـ 500 من الصندوق للبنك»
