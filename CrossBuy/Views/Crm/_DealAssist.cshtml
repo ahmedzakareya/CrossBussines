@@ -1,7 +1,7 @@
 @model CrossBuy.BL.CrmIdentity.DealAssist
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.CrmResources> T
 @{
-    var tone = new Dictionary<string, string> { ["ok"] = "#15803D", ["warn"] = "#3A5795", ["bad"] = "#DC2626", ["info"] = "#6B7280" };
+    var tone = new Dictionary<string, string> { ["ok"] = "#1F2D4D", ["warn"] = "#3A5795", ["bad"] = "#DC2626", ["info"] = "#6B7280" };
     string Val(CrossBuy.BL.CrmIdentity.SummaryFact f) => f.Code switch
     {
         "lastTouch" => f.Value == "0" ? T["today"].Value : f.Value + " " + T["days ago"].Value,

@@ -47,10 +47,10 @@
             @foreach (var (label, value, sub, ic, fg) in new[] {
                 (T["Entered"].Value, C("Entered").ToString(), (string?)null, "ki-entrance-left", "#3A5795"),
                 (T["On it now"].Value, C("Active").ToString(), null, "ki-route", "#3A5795"),
-                (T["Finished"].Value, C("Finished").ToString(), null, "ki-flag", "#15803D"),
+                (T["Finished"].Value, C("Finished").ToString(), null, "ki-flag", "#1F2D4D"),
                 (T["Left"].Value, (C("OptOut") + C("LeftSegment") + C("Removed") + C("Manual")).ToString(), C("OptOut") > 0 ? C("OptOut") + " " + T["withdrew consent"].Value : null, "ki-exit-right", "#6B7280"),
                 (T["Not sent: no consent"].Value, Model.ConsentSkips.ToString(), T["no message was sent to them"].Value, "ki-shield-tick", "#7239EA"),
-                (T["Sales within 30 days of entering"].Value, Model.AttributedSales.ToString("N0"), Model.Buyers + " " + T["accounts bought"].Value, "ki-basket", "#15803D") })
+                (T["Sales within 30 days of entering"].Value, Model.AttributedSales.ToString("N0"), Model.Buyers + " " + T["accounts bought"].Value, "ki-basket", "#1F2D4D") })
             {
                 <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body p-5"><div class="d-flex align-items-center gap-2 mb-2"><i class="ki-outline @ic fs-2" style="color:@fg"></i><span class="text-muted fw-semibold fs-8">@label</span></div>
                     <div class="fw-bold fs-2 num lh-1">@value</div>@if (sub != null) { <div class="text-muted fs-9 mt-2">@sub</div> }</div></div></div>

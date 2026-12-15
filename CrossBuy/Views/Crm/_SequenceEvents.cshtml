@@ -1,7 +1,7 @@
 @model List<CrossBuy.Models.Context.Crm.CrmSequenceEvent>
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.CrmResources> T
 @{
-    var dot = new Dictionary<string, string> { ["Queued"] = "#3A5795", ["Sent"] = "#15803D", ["Task"] = "#0F766E", ["Skipped"] = "#6B7280", ["Failed"] = "#DC2626", ["Stopped"] = "#7239EA", ["Enrolled"] = "#3A5795", ["Completed"] = "#6B7280" };
+    var dot = new Dictionary<string, string> { ["Queued"] = "#3A5795", ["Sent"] = "#1F2D4D", ["Task"] = "#0F766E", ["Skipped"] = "#6B7280", ["Failed"] = "#DC2626", ["Stopped"] = "#7239EA", ["Enrolled"] = "#3A5795", ["Completed"] = "#6B7280" };
 }
 @if (Model.Count == 0) { <div class="text-muted">—</div> }
 <div class="timeline-label">

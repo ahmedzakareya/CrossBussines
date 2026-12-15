@@ -21,7 +21,7 @@
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         @Html.AntiForgeryToken()
         <div class="row g-4 mb-5">
-            @foreach (var (k, label, ic, fg) in new[] { ("Active", T["Running now"].Value, "ki-time", "#3A5795"), ("Replied", T["stop:Replied"].Value, "ki-message-text-2", "#15803D"), ("Booked", T["stop:Booked"].Value, "ki-calendar-tick", "#15803D"), ("Converted", T["stop:Converted"].Value, "ki-briefcase", "#0F766E"), ("Completed", T["Finished with no answer"].Value, "ki-flag", "#6B7280"), ("OptOut", T["stop:OptOut"].Value, "ki-shield-cross", "#DC2626") })
+            @foreach (var (k, label, ic, fg) in new[] { ("Active", T["Running now"].Value, "ki-time", "#3A5795"), ("Replied", T["stop:Replied"].Value, "ki-message-text-2", "#1F2D4D"), ("Booked", T["stop:Booked"].Value, "ki-calendar-tick", "#1F2D4D"), ("Converted", T["stop:Converted"].Value, "ki-briefcase", "#0F766E"), ("Completed", T["Finished with no answer"].Value, "ki-flag", "#6B7280"), ("OptOut", T["stop:OptOut"].Value, "ki-shield-cross", "#DC2626") })
             {
                 <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body p-5"><div class="d-flex align-items-center gap-2 mb-2"><i class="ki-outline @ic fs-2" style="color:@fg"></i><span class="text-muted fw-semibold fs-8">@label</span></div><div class="fw-bold fs-2x num lh-1">@C(k)</div></div></div></div>
             }

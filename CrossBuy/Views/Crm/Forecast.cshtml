@@ -49,7 +49,7 @@
             @{
                 var kpis = new (string label, string value, string? sub, string icon, string fg)[] {
                     (T["Target"].Value, Money(tot.Quota), tot.Quota == 0 ? T["No target set"].Value : null, "ki-flag", "#3A5795"),
-                    (T["fc:Won"].Value, Money(tot.Won), tot.Attainment is int a ? a + "% " + T["of target"].Value : null, "ki-cup", "#15803D"),
+                    (T["fc:Won"].Value, Money(tot.Won), tot.Attainment is int a ? a + "% " + T["of target"].Value : null, "ki-cup", "#1F2D4D"),
                     (T["Forecast (won + commit)"].Value, Money(tot.Forecast), tot.ForecastPercent is int f ? f + "% " + T["of target"].Value : null, "ki-check-square", "#3A5795"),
                     (T["Upside (+ best case)"].Value, Money(tot.Upside), null, "ki-chart-line-up", "#0F766E"),
                     (T["Pipeline coverage"].Value, tot.Coverage is decimal c ? c.ToString("0.0") + "×" : "—", tot.Gap > 0 ? T["of what is still missing"].Value + " " + Money(tot.Gap) : T["Target reached"].Value, "ki-chart-simple", "#7239EA"),
@@ -76,7 +76,7 @@
             <span class="fw-bold fs-4 text-gray-900">@T["Forecast by person"]</span>
             <span class="text-muted fs-7 mt-1">@T["Each person places their deals and submits; their manager signs off — and may adjust the number without changing theirs."]</span></div>
             <div class="card-toolbar gap-3 fs-8 fw-semibold">
-                <span><span class="crm-fc-dot" style="--c:#15803D"></span>@T["fc:Won"]</span><span><span class="crm-fc-dot" style="--c:#3A5795"></span>@T["fc:Commit"]</span>
+                <span><span class="crm-fc-dot" style="--c:#1F2D4D"></span>@T["fc:Won"]</span><span><span class="crm-fc-dot" style="--c:#3A5795"></span>@T["fc:Commit"]</span>
                 <span><span class="crm-fc-dot" style="--c:#5EEAD4"></span>@T["fc:BestCase"]</span></div></div>
             <div class="card-body pt-2"><div class="table-responsive"><table class="table align-middle gy-3 mb-0 crm-table">
                 <thead><tr class="fw-bold fs-8 text-uppercase text-muted"><th class="ps-4" style="min-width:200px">@T["Person"]</th><th class="text-end">@T["Target"]</th><th class="text-end">@T["fc:Won"]</th><th class="text-end">@T["fc:Commit"]</th><th class="text-end">@T["fc:BestCase"]</th><th class="text-end">@T["fc:Pipeline"]</th><th style="min-width:170px">@T["Against target"]</th><th>@T["Submission"]</th><th class="text-end pe-4"></th></tr></thead>
@@ -88,13 +88,13 @@
                     <tr class="@(r.Person.EmployeeId == Model.Focus ? "bg-light-primary" : "")">
                         <td class="ps-4"><a href="?period=@p.Key&person=@r.Person.EmployeeId#deals" class="d-flex align-items-center gap-3 text-hover-primary">@Html.Raw(Face(r.Person))<span><span class="fw-bold text-gray-900 d-block">@r.Person.Name</span><span class="text-muted fs-8">@(r.Role != null ? T["crmrole:" + r.Role].Value : "")</span></span></a></td>
                         <td class="text-end num">@(q > 0 ? Money(q) : "—")</td>
-                        <td class="text-end num fw-semibold" style="color:#15803D">@Money(r.R.Won)</td>
+                        <td class="text-end num fw-semibold" style="color:#1F2D4D">@Money(r.R.Won)</td>
                         <td class="text-end num fw-semibold">@Money(r.R.Commit)</td>
                         <td class="text-end num">@Money(r.R.BestCase)</td>
                         <td class="text-end num text-muted">@Money(r.R.Pipeline)</td>
                         <td>
                             <div class="crm-fc-bar" title="@(r.R.Attainment?.ToString() ?? "—")% / @(r.R.ForecastPercent?.ToString() ?? "—")%">
-                                <span style="--c:#15803D;width:@((r.R.Won * 100 / scale).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span><span style="--c:#3A5795;width:@((r.R.Commit * 100 / scale).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span><span style="--c:#5EEAD4;width:@((r.R.BestCase * 100 / scale).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span>
+                                <span style="--c:#1F2D4D;width:@((r.R.Won * 100 / scale).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span><span style="--c:#3A5795;width:@((r.R.Commit * 100 / scale).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span><span style="--c:#5EEAD4;width:@((r.R.BestCase * 100 / scale).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></span>
                                 @if (q > 0 && scale > q) { <i class="crm-fc-mark" style="inset-inline-start:@((q * 100 / scale).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%"></i> }
                             </div>
                             <div class="fs-8 text-muted mt-1 num">@(r.R.ForecastPercent is int fp ? fp + "% " + T["pct:forecast"].Value : T["No target set"].Value)</div>
@@ -120,7 +120,7 @@
                 </tbody>
                 @if (Model.People.Count > 1)
                 {
-                    <tfoot><tr class="fw-bold border-top border-gray-300"><td class="ps-4">@T["Total"]</td><td class="text-end num">@Money(tot.Quota)</td><td class="text-end num" style="color:#15803D">@Money(tot.Won)</td><td class="text-end num">@Money(tot.Commit)</td><td class="text-end num">@Money(tot.BestCase)</td><td class="text-end num">@Money(tot.Pipeline)</td><td colspan="3"></td></tr></tfoot>
+                    <tfoot><tr class="fw-bold border-top border-gray-300"><td class="ps-4">@T["Total"]</td><td class="text-end num">@Money(tot.Quota)</td><td class="text-end num" style="color:#1F2D4D">@Money(tot.Won)</td><td class="text-end num">@Money(tot.Commit)</td><td class="text-end num">@Money(tot.BestCase)</td><td class="text-end num">@Money(tot.Pipeline)</td><td colspan="3"></td></tr></tfoot>
                 }
             </table></div>
             @if (Model.Unowned > 0) { <div class="fs-8 text-muted mt-3"><i class="ki-outline ki-information-2 fs-7"></i> <span class="num">@Model.Unowned</span> @T["deals in this period have no owner, so they are in nobody's forecast."]</div> }
@@ -192,7 +192,7 @@
                     var mp = CrossBuy.BL.CrmIdentity.CrmForecastRules.Parse(m.Key)!;
                     var inP = p.MonthKeys.Contains(m.Key);
                     <tr class="@(inP ? "bg-light-primary fw-semibold" : "")"><td class="ps-4"><a href="?period=@m.Key" class="text-gray-900 text-hover-primary">@mp.Start.ToString("MMMM yyyy", ci)</a></td>
-                        <td class="text-end num">@(m.R.Quota > 0 ? Money(m.R.Quota) : "—")</td><td class="text-end num" style="color:#15803D">@Money(m.R.Won)</td><td class="text-end num">@Money(m.R.Commit)</td>
+                        <td class="text-end num">@(m.R.Quota > 0 ? Money(m.R.Quota) : "—")</td><td class="text-end num" style="color:#1F2D4D">@Money(m.R.Won)</td><td class="text-end num">@Money(m.R.Commit)</td>
                         <td class="text-end num">@Money(m.R.BestCase)</td><td class="text-end num text-muted">@Money(m.R.Pipeline)</td>
                         <td class="text-end pe-4 num fw-bold">@Money(m.R.Forecast)@if (m.R.ForecastPercent is int fp) { <span class="text-muted fw-semibold fs-8"> · @fp%</span> }</td></tr>
                 }
