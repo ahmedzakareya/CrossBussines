@@ -40,7 +40,7 @@ namespace CrossBuy.BL
 		public static AccountRole? Parse(string? key) => All.Where(r => r.Role.ToString() == key).Select(r => (AccountRole?)r.Role).FirstOrDefault();
 	}
 
-	public sealed record AccountCandidate(int Id, int CompanyId, string Code, string Name, string NameEn, string TypeCode, bool IsActive);
+	public sealed record AccountCandidate(int Id, int CompanyId, string Code, string Name, string NameEn, string TypeCode, bool IsActive, bool IsPostable);
 
 	public sealed record AccountResolution(int? AccountId, string? Refusal, bool Mapped);
 
@@ -63,8 +63,16 @@ namespace CrossBuy.BL
 			if (!a.IsActive) return $"Account {a.Code}, mapped to «{role.LabelKey}», is not active.";
 			if (!string.Equals(a.TypeCode, role.TypeCode, StringComparison.Ordinal))
 				return $"Account {a.Code} is not a {TypeWord(role.TypeCode)} account, so it cannot serve as «{role.LabelKey}».";
+			if (!AcceptsEntries(role, a))
+				return $"Account {a.Code} is a heading account that takes no entries, so it cannot serve as «{role.LabelKey}».";
 			return null;
 		}
+
+		// A heading (non-postable) account never serves a role, except the role's own default code: 1102 and 2101 are
+		// non-postable yet the system has always posted to them, and that is what an unmapped role uses today. Found when
+		// the screen let retained earnings be mapped onto «3», the equity heading (2026-12-15).
+		public static bool AcceptsEntries(AccountRoleInfo role, AccountCandidate a)
+			=> a.IsPostable || string.Equals(a.Code, role.DefaultCode, StringComparison.Ordinal);
 
 		public static string TypeWord(string typeCode) => typeCode switch
 		{
@@ -114,12 +122,12 @@ namespace CrossBuy.BL
 			=> await (from a in _db.Accounts.AsNoTracking()
 					  join t in _db.AccountTypes.AsNoTracking() on a.AccountTypeId equals t.ID
 					  where a.ID == accountId
-					  select new AccountCandidate(a.ID, a.CompanyID, a.Code, a.Name, a.NameEn, t.Code, a.IsActive)).FirstOrDefaultAsync(ct);
+					  select new AccountCandidate(a.ID, a.CompanyID, a.Code, a.Name, a.NameEn, t.Code, a.IsActive, a.IsPostable)).FirstOrDefaultAsync(ct);
 
 		public async Task<decimal> BalanceAsync(int companyId, int accountId, CancellationToken ct = default)
 			=> await (from l in _db.JournalEntryLines.AsNoTracking()
-					  join e in _db.JournalEntries.AsNoTracking() on l.JournalEntryId equals e.ID
-					  where e.CompanyID == companyId && e.Status == "Posted" && l.AccountId == accountId
+					  join e in _db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals e.ID   // Posted + Reversed, as the ledger
+					  where e.CompanyID == companyId && l.AccountId == accountId
 					  select l.Debit - l.Credit).SumAsync(ct);
 
 		public sealed record RoleRow(AccountRoleInfo Info, AccountCandidate? Mapped, AccountCandidate? Default, AccountResolution Resolved, decimal Balance);
@@ -156,6 +164,7 @@ namespace CrossBuy.BL
 				if (a == null || a.CompanyId != companyId) return new SaveRefusal("Choose an account from this company's chart", Array.Empty<object>());
 				if (!a.IsActive) return new SaveRefusal("Account {0} is not active", new object[] { a.Code });
 				if (a.TypeCode != info.TypeCode) return new SaveRefusal("Account {0} is not of the class this role needs", new object[] { a.Code });
+				if (!AccountMapRule.AcceptsEntries(info, a)) return new SaveRefusal("Account {0} is a heading account and takes no entries; choose an account under it", new object[] { a.Code });
 			}
 			var current = await ResolveAsync(companyId, role, ct);
 			var newId = accountId ?? await _db.Accounts.AsNoTracking().Where(x => x.CompanyID == companyId && x.Code == info.DefaultCode).Select(x => (int?)x.ID).FirstOrDefaultAsync(ct);

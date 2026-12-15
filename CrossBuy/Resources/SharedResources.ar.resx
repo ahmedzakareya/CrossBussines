@@ -10222,4 +10222,7 @@
   <data name="Someone else changed this mapping at the same moment. Reload the page and check it again." xml:space="preserve">
     <value>غيّر شخص آخر هذا الربط في اللحظة نفسها. أعد تحميل الصفحة وراجعه من جديد.</value>
   </data>
+  <data name="Account {0} is a heading account and takes no entries; choose an account under it" xml:space="preserve">
+    <value>الحساب {0} حساب رئيسي لا يقبل القيود؛ اختر حسابًا فرعيًا تحته</value>
+  </data>
 </root>

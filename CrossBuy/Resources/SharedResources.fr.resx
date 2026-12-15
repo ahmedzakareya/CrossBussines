@@ -8338,4 +8338,7 @@
   <data name="Someone else changed this mapping at the same moment. Reload the page and check it again." xml:space="preserve">
     <value>Quelqu'un d'autre a modifié ce mappage au même moment. Rechargez la page et vérifiez-le à nouveau.</value>
   </data>
+  <data name="Account {0} is a heading account and takes no entries; choose an account under it" xml:space="preserve">
+    <value>Le compte {0} est un compte de regroupement qui ne reçoit pas d'écritures ; choisissez un compte en dessous</value>
+  </data>
 </root>

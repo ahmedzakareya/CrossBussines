@@ -9,6 +9,7 @@ namespace CrossBuy.Controllers
 	public partial class AccountingController
 	{
 		[SessionValidation][HttpGet]
+		[AccPerm("read")]
 		public async Task<IActionResult> AccountMap()
 		{
 			var co = await CompanyIdAsync();

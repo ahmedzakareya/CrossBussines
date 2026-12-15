@@ -76,8 +76,8 @@ namespace CrossBuy.BL
 			var costAccId = await _db.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && a.Code == ProjectMaterialIssueService.ProjectCostAccountCode).Select(a => (int?)a.ID).FirstOrDefaultAsync();
 			if (costAccId != null)
 				rep.TotalActual = R(await (from l in _db.JournalEntryLines.AsNoTracking()
-										   join e in _db.JournalEntries.AsNoTracking() on l.JournalEntryId equals e.ID
-										   where e.CompanyID == companyId && e.Status == "Posted" && l.AccountId == costAccId.Value && l.ProjectId == projectId
+										   join e in _db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals e.ID   // Posted + Reversed, as the ledger
+										   where e.CompanyID == companyId && l.AccountId == costAccId.Value && l.ProjectId == projectId
 										   select (decimal?)(l.Debit - l.Credit)).SumAsync() ?? 0m);
 			return rep;
 		}

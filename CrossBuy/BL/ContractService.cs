@@ -50,8 +50,8 @@ namespace CrossBuy.BL
 			var advAcc = await AccountIdByCodeAsync(companyId, AdvanceAccountCode);
 			var retAcc = await AccountIdByCodeAsync(companyId, RetentionAccountCode);
 			var lines = await (from l in _db.JournalEntryLines.AsNoTracking()
-							   join en in _db.JournalEntries.AsNoTracking() on l.JournalEntryId equals en.ID
-							   where en.CompanyID == companyId && l.ProjectId == projectId && en.Status == "Posted"
+							   join en in _db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals en.ID   // Posted + Reversed, as the ledger
+							   where en.CompanyID == companyId && l.ProjectId == projectId
 									 && (l.AccountId == advAcc || l.AccountId == retAcc)
 							   select new { l.AccountId, l.Debit, l.Credit }).ToListAsync();
 			s.AdvanceBalance = Math.Round(lines.Where(x => x.AccountId == advAcc).Sum(x => x.Credit - x.Debit), 2);   // liability = credit-normal
@@ -125,8 +125,8 @@ namespace CrossBuy.BL
 		{
 			var acc = await AccountIdByCodeAsync(companyId, SubRetentionAccountCode);
 			var lines = await (from l in _db.JournalEntryLines.AsNoTracking()
-							   join en in _db.JournalEntries.AsNoTracking() on l.JournalEntryId equals en.ID
-							   where en.CompanyID == companyId && l.ProjectId == projectId && en.Status == "Posted" && l.AccountId == acc
+							   join en in _db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals en.ID   // Posted + Reversed, as the ledger
+							   where en.CompanyID == companyId && l.ProjectId == projectId && l.AccountId == acc
 							   select new { l.Debit, l.Credit }).ToListAsync();
 			return Math.Round(lines.Sum(x => x.Credit - x.Debit), 2);   // liability = credit-normal
 		}

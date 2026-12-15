@@ -145,12 +145,12 @@ namespace CrossBuy.BL
 			pv.TotalDays = totalDays;
 			pv.TargetAmount = R(totalAmount);
 
-			// current balance of the provision liability (210206): credits − debits over posted lines
+			// current balance of the provision liability (210206): credits − debits over ledger-effective lines (LedgerStatus)
 			var liab = await AccIdAsync(companyId, "210206");
 			if (liab != null)
 			{
 				var agg = await _context.JournalEntryLines.AsNoTracking()
-					.Join(_context.JournalEntries.AsNoTracking().Where(e => e.CompanyID == companyId && e.Status == "Posted" && e.EntryDate <= asOf.Date),
+					.Join(_context.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective).Where(e => e.CompanyID == companyId && e.EntryDate <= asOf.Date),   // Posted + Reversed, as the ledger
 						l => l.JournalEntryId, e => e.ID, (l, e) => l)
 					.Where(l => l.AccountId == liab.Value)
 					.GroupBy(l => 1).Select(g => new { cr = g.Sum(x => x.Credit), dr = g.Sum(x => x.Debit) }).FirstOrDefaultAsync();

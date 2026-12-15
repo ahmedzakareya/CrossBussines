@@ -34,7 +34,7 @@
                         var key = AccountRoles.Key(r.Info.Role);
                         var rowErr = err != null && err[0] == key ? err[1] : null;
                         var inUse = r.Resolved.AccountId is int uid ? (r.Mapped?.Id == uid ? r.Mapped : r.Default) : null;
-                        var choices = accounts.Where(a => a.IsActive && a.TypeCode == r.Info.TypeCode).OrderBy(a => a.Code).ToList();
+                        var choices = accounts.Where(a => a.IsActive && a.TypeCode == r.Info.TypeCode && (a.IsPostable || a.Code == r.Info.DefaultCode)).OrderBy(a => a.Code).ToList();
                         <tr data-am-role="@key">
                             <td>
                                 <div class="fw-bold text-gray-900 fs-6">@SR[r.Info.LabelKey]</div>

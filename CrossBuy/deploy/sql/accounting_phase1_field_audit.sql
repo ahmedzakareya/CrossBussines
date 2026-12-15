@@ -28,8 +28,10 @@
 --                        The model declares the trigger with HasTrigger.
 -- WHAT THE TRIGGERS DO NOT STOP: TRUNCATE TABLE, DROP TABLE and DISABLE TRIGGER fire no trigger, and BULK INSERT / bcp
 -- fire none unless FIRE_TRIGGERS is asked for (so a bulk load could bring its own RecordedAt). The guarantee is that no
--- row can be changed or removed one at a time through DML; a login with ALTER on the table can still wipe it. Whether the
--- APPLICATION'S login can is a property of that login's roles, which the live pre-flight lists.
+-- row can be changed or removed one at a time through DML; a login with ALTER on the table can still wipe it.
+-- MEASURED ON LIVE (TARGET's pre-flight, 2026-12-15): the application's own login is db_owner there. So the append-only
+-- guarantee holds against the application's DML; it does NOT hold against the login the application uses, which can
+-- disable these triggers or drop the table. Read this table as evidence with that in mind.
 -- SIZE: values are capped at 4000 characters, the largest nvarchar kept in-row, so no LOB page is ever allocated. A value
 -- that was cut is marked in its own column, ValueTruncated, never by a marker inside the text.
 -- Blast radius: nothing reads or writes this table today. After the code ships, every SaveChanges that touches a watched

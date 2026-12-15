@@ -56,7 +56,7 @@ namespace CrossBuy.BL.Hr
 			if (prov != null)
 			{
 				var agg = await _db.JournalEntryLines.AsNoTracking()
-					.Join(_db.JournalEntries.AsNoTracking().Where(j => j.CompanyID == companyId && j.Status == "Posted" && j.EntryDate <= day),
+					.Join(_db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective).Where(j => j.CompanyID == companyId && j.EntryDate <= day),   // Posted + Reversed, as the ledger
 						l => l.JournalEntryId, j => j.ID, (l, j) => l)
 					.Where(l => l.AccountId == prov.Value)
 					.GroupBy(l => 1).Select(g => new { cr = g.Sum(x => x.Credit), dr = g.Sum(x => x.Debit) }).FirstOrDefaultAsync(ct);

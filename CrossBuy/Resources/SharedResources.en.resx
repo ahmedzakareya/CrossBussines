@@ -7193,5 +7193,8 @@
   <data name="Someone else changed this mapping at the same moment. Reload the page and check it again." xml:space="preserve">
     <value>Someone else changed this mapping at the same moment. Reload the page and check it again.</value>
   </data>
+  <data name="Account {0} is a heading account and takes no entries; choose an account under it" xml:space="preserve">
+    <value>Account {0} is a heading account and takes no entries; choose an account under it</value>
+  </data>
 </root>
 

@@ -127,7 +127,11 @@ namespace CrossBuy.BL
 			foreach (var b in banks)
 			{
 				decimal foreign = b.ForeignBalance!.Value;
-				decimal bookBase = R(await _db.JournalEntryLines.AsNoTracking().Where(l => l.AccountId == b.GlAccountId).SumAsync(l => (decimal?)(l.Debit - l.Credit)) ?? 0m);
+				// the GL carrying value: ledger-effective entries only (Posted + Reversed); a draft never counts
+				decimal bookBase = R(await (from l in _db.JournalEntryLines.AsNoTracking()
+											join e in _db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals e.ID
+											where l.AccountId == b.GlAccountId
+											select (decimal?)(l.Debit - l.Credit)).SumAsync() ?? 0m);
 				var cr = await ClosingRate(b.CurrencyId!.Value);
 				var reval = R(foreign * cr); var diff = R(reval - bookBase);
 				p.Lines.Add(new FxRevalLine { PartyType = "Bank", Party = b.BankName, CurrencyCode = curByCode.GetValueOrDefault(b.CurrencyId!.Value, "?"), ControlAccountId = b.GlAccountId, ForeignOutstanding = foreign, BookBase = bookBase, ClosingRate = cr, RevaluedBase = reval, Diff = diff });

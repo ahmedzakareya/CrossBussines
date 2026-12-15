@@ -10,6 +10,7 @@ namespace CrossBuy.Controllers
 	public partial class AccountingController
 	{
 		[SessionValidation][HttpGet]
+		[AccPerm("read")]
 		public async Task<IActionResult> ChangeLog(string? q, string? entity, int? actor, string? source, DateTime? from, DateTime? to, int page = 1)
 		{
 			var co = await CompanyIdAsync();

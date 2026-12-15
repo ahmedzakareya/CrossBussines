@@ -8,8 +8,8 @@ namespace CrossBuy.Tests
 	// reader of PostingRules are read from the source.
 	public class AccountingItem20AccountMapTests
 	{
-		private static AccountCandidate Acc(int id, string type, int co = 1, bool active = true, string code = "9999")
-			=> new(id, co, code, "حساب", "Account", type, active);
+		private static AccountCandidate Acc(int id, string type, int co = 1, bool active = true, string code = "9999", bool postable = true)
+			=> new(id, co, code, "حساب", "Account", type, active, postable);
 
 		private static readonly AccountRoleInfo Ar = AccountRoles.Info(AccountRole.ArControl);
 		private static readonly AccountRoleInfo Re = AccountRoles.Info(AccountRole.RetainedEarnings);
@@ -34,6 +34,7 @@ namespace CrossBuy.Tests
 		[InlineData("other-company")]
 		[InlineData("inactive")]
 		[InlineData("wrong-class")]
+		[InlineData("heading")]
 		public void A_broken_mapping_refuses_and_never_falls_back_to_the_default(string why)
 		{
 			AccountCandidate? a = why switch
@@ -41,6 +42,7 @@ namespace CrossBuy.Tests
 				"gone" => null,
 				"other-company" => Acc(40, "ASSET", co: 2),
 				"inactive" => Acc(40, "ASSET", active: false),
+				"heading" => Acc(1, "ASSET", code: "1", postable: false),
 				_ => Acc(40, "LIAB"),
 			};
 			var r = AccountMapRule.Resolve(Ar, 1, true, a, defaultAccountId: 6);
@@ -60,6 +62,23 @@ namespace CrossBuy.Tests
 		{
 			var role = control ? Ar : Re;
 			Assert.Equal(blocked, AccountMapRule.BlocksRemap(role, current, next, (decimal)balance));
+		}
+
+		// A heading account never serves a role, except the role's own default code (1102/2101 are non-postable yet
+		// always posted to). Found on screen: retained earnings could be mapped onto «3», the equity heading.
+		[Fact]
+		public void A_heading_account_serves_only_as_its_roles_own_default()
+		{
+			Assert.True(AccountMapRule.AcceptsEntries(Ar, Acc(6, "ASSET", code: "1102", postable: false)));
+			Assert.False(AccountMapRule.AcceptsEntries(Ar, Acc(1, "ASSET", code: "1", postable: false)));
+			Assert.False(AccountMapRule.AcceptsEntries(Re, Acc(18, "EQUITY", code: "3", postable: false)));
+			Assert.True(AccountMapRule.AcceptsEntries(Re, Acc(19, "EQUITY", code: "3101")));
+			Assert.Null(AccountMapRule.Resolve(Re, 1, true, Acc(18, "EQUITY", code: "3", postable: false), 20).AccountId);
+
+			var save = Src("BL", "AccountMap.cs");
+			Assert.Contains("if (!AccountMapRule.AcceptsEntries(info, a)) return new SaveRefusal(", save);
+			Assert.Contains("a.IsActive, a.IsPostable)", save);           // the candidate read carries the flag
+			Assert.Contains("(a.IsPostable || a.Code == r.Info.DefaultCode)", Src("Views", "Accounting", "AccountMap.cshtml"));
 		}
 
 		[Fact]
@@ -118,7 +137,11 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void The_map_is_never_a_singleton()
 		{
-			Assert.DoesNotContain("AccountMap", Src("Program.cs"));
+			// the class itself is never registered (a page assistant such as AccAccountMapPage may be): one per service instance
+			var program = Src("Program.cs");
+			Assert.DoesNotMatch(@"[<,]\s*(?:[\w.]+\.)?AccountMap\s*>", program);   // AddX<AccountMap> or AddX<IFoo, AccountMap>
+			Assert.DoesNotContain("new AccountMap(", program);
+			Assert.DoesNotContain("new CrossBuy.BL.AccountMap(", program);
 			Assert.Contains("private readonly Dictionary<(int, AccountRole), AccountResolution> _cache", Src("BL", "AccountMap.cs"));
 		}
 
@@ -155,7 +178,7 @@ namespace CrossBuy.Tests
 			var v = Src("Views", "Accounting", "AccountMap.cshtml").Replace("\r\n", "\n");
 			Assert.Contains("data-cb-confirm", v);
 			Assert.Contains("data-control=\"select2\"", v);
-			Assert.Contains("accounts.Where(a => a.IsActive && a.TypeCode == r.Info.TypeCode)", v);
+			Assert.Contains("accounts.Where(a => a.IsActive && a.TypeCode == r.Info.TypeCode && (a.IsPostable || a.Code == r.Info.DefaultCode))", v);
 			var select = v.IndexOf("<select name=\"accountId\"", StringComparison.Ordinal);
 			var error = v.IndexOf("data-am-error", StringComparison.Ordinal);
 			Assert.True(select > 0 && error > select && error < v.IndexOf("</form>", select, StringComparison.Ordinal), "the refusal sits under the picker, inside its form");

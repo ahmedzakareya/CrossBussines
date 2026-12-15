@@ -654,8 +654,8 @@ namespace CrossBuy.Controllers
 				.OrderBy(a => a.Code).ToListAsync();
 			var advAcc = await _db.Accounts.Where(a => a.CompanyID == gate.CompanyId && a.Code == ContractService.AdvanceAccountCode).Select(a => a.ID).FirstOrDefaultAsync();
 			var bals = await (from l in _db.JournalEntryLines.AsNoTracking()
-							  join en in _db.JournalEntries.AsNoTracking() on l.JournalEntryId equals en.ID
-							  where en.CompanyID == gate.CompanyId && en.Status == "Posted" && l.AccountId == advAcc && l.ProjectId != null
+							  join en in _db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals en.ID   // Posted + Reversed, as the ledger
+							  where en.CompanyID == gate.CompanyId && l.AccountId == advAcc && l.ProjectId != null
 							  group l by l.ProjectId!.Value into g
 							  select new { pid = g.Key, bal = g.Sum(x => x.Credit - x.Debit) }).ToListAsync();
 			ViewBag.AdvBalances = bals.ToDictionary(x => x.pid, x => Math.Round(x.bal, 2));
@@ -689,8 +689,8 @@ namespace CrossBuy.Controllers
 				.OrderBy(a => a.Code).ToListAsync();
 			var retAcc = await _db.Accounts.Where(a => a.CompanyID == gate.CompanyId && a.Code == ContractService.RetentionAccountCode).Select(a => a.ID).FirstOrDefaultAsync();
 			var bals = await (from l in _db.JournalEntryLines.AsNoTracking()
-							  join en in _db.JournalEntries.AsNoTracking() on l.JournalEntryId equals en.ID
-							  where en.CompanyID == gate.CompanyId && en.Status == "Posted" && l.AccountId == retAcc && l.ProjectId != null
+							  join en in _db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals en.ID   // Posted + Reversed, as the ledger
+							  where en.CompanyID == gate.CompanyId && l.AccountId == retAcc && l.ProjectId != null
 							  group l by l.ProjectId!.Value into g
 							  select new { pid = g.Key, bal = g.Sum(x => x.Debit - x.Credit) }).ToListAsync();   // asset = debit-normal
 			ViewBag.RetBalances = bals.ToDictionary(x => x.pid, x => Math.Round(x.bal, 2));
@@ -722,8 +722,8 @@ namespace CrossBuy.Controllers
 				.OrderBy(a => a.Code).ToListAsync();
 			var retAcc = await _db.Accounts.Where(a => a.CompanyID == gate.CompanyId && a.Code == ContractService.SubRetentionAccountCode).Select(a => a.ID).FirstOrDefaultAsync();
 			var bals = await (from l in _db.JournalEntryLines.AsNoTracking()
-							  join en in _db.JournalEntries.AsNoTracking() on l.JournalEntryId equals en.ID
-							  where en.CompanyID == gate.CompanyId && en.Status == "Posted" && l.AccountId == retAcc && l.ProjectId != null
+							  join en in _db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals en.ID   // Posted + Reversed, as the ledger
+							  where en.CompanyID == gate.CompanyId && l.AccountId == retAcc && l.ProjectId != null
 							  group l by l.ProjectId!.Value into g
 							  select new { pid = g.Key, bal = g.Sum(x => x.Credit - x.Debit) }).ToListAsync();   // liability = credit-normal
 			ViewBag.RetBalances = bals.ToDictionary(x => x.pid, x => Math.Round(x.bal, 2));
