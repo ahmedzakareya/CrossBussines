@@ -87,6 +87,34 @@ namespace CrossBuy.Tests
             Assert.Contains("لا يمكن ترتيب الفروع", a);
         }
 
+        // Live 2026-12-16: «ما ربح كل فرع؟» with no branched line said «موزّعًا على 0 فرعًا», and a credit-balance
+        // expense total (depreciation reversed) was said «مصروف -1,014.073».
+        [Fact]
+        public void With_no_branch_the_plain_question_says_so_and_a_credit_expense_is_not_negative()
+        {
+            var st = new BranchIncomeStatement { From = new DateTime(2026, 1, 1), To = new DateTime(2026, 12, 16), Decimals = 3 };
+            st.Columns.Add(new BranchPnlColumn(null, "بدون فرع", "No branch"));
+            var rev = new BranchPnlRow { AccountId = 41 }; rev.ByBranch[0] = 100m; st.Revenue.Add(rev);
+            var exp = new BranchPnlRow { AccountId = 51 }; exp.ByBranch[0] = -20m; st.Expenses.Add(exp);
+            var a = Ar(st, "ما ربح كل فرع؟");
+            Assert.Contains("لا فرع يحمل حركة", a);
+            Assert.DoesNotContain("0 فرع", a);
+            Assert.DoesNotContain("ترتيب", a);        // nobody asked to rank
+            Assert.Contains("صافيه دائن ⁦20.000⁩", a);
+            Assert.DoesNotContain("-20", a);
+        }
+
+        [Fact]
+        public void A_company_loss_is_said_as_a_loss()
+        {
+            var st = Statement(withUnbranched: false);
+            st.Expenses[0].ByBranch[1] = 9000m;       // Salmiya now loses 4,000; company 6,000 − 10,500
+            var a = Ar(st, "ما ربح كل فرع؟");
+            Assert.Contains("صافي خسارة ⁦4,500.000⁩", a);
+            Assert.DoesNotContain("-4,500", a);
+            Assert.Contains("صافي خسارة", string.Join(" ", AccBranchPnlPage.Say(st, "ما ربح كل فرع؟").Facts.Select(f => f.Ar)));
+        }
+
         [Theory]
         [InlineData("ما صافي ربح هذا الشهر حسب الفرع؟", AccBranchPnlPage.Window.Month)]
         [InlineData("أي فرع ربح أكثر العام الماضي؟", AccBranchPnlPage.Window.LastYear)]

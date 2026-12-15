@@ -92,15 +92,27 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		private static AskText Span(BranchIncomeStatement st) => AskText.Of(
 			$"من ⁦{st.From:yyyy-MM-dd}⁩ إلى ⁦{st.To:yyyy-MM-dd}⁩", $"from {st.From:yyyy-MM-dd} to {st.To:yyyy-MM-dd}");
 
+		/// <summary>An expense total in words. A credit balance (a reversal or a credit in an expense account exceeds
+		/// the debits) is said as a net credit, never as a "-1,014" expense.</summary>
+		public static AskText Expense(decimal exp, int dp) => exp < 0
+			? AskText.Of($"مصروف صافيه دائن {M(-exp, dp)}", $"expenses with a net credit of {M(-exp, dp)}")
+			: AskText.Of($"مصروف {M(exp, dp)}", $"expenses {M(exp, dp)}");
+
+		/// <summary>A net figure in words: profit, or a loss said as a positive amount.</summary>
+		public static AskText Net(decimal net, int dp) => net < 0
+			? AskText.Of($"صافي خسارة {M(-net, dp)}", $"net loss {M(-net, dp)}")
+			: AskText.Of($"صافي ربح {M(net, dp)}", $"net profit {M(net, dp)}");
+
 		/// <summary>What carries no branch, as one sentence — or null when everything carries one.</summary>
 		public static AskText? Unbranched(BranchIncomeStatement st)
 		{
 			decimal rev = st.RevenueOf(null), exp = st.ExpensesOf(null);
 			if (rev == 0 && exp == 0) return null;
 			int dp = st.Decimals;
+			AskText e = Expense(exp, dp), n = Net(st.NetOf(null), dp);
 			return AskText.Of(
-				$"منها بدون فرع: إيراد {M(rev, dp)} ({Pct(rev, st.RevenueTotal)} من الإيراد) ومصروف {M(exp, dp)}، صافيها {M(st.NetOf(null), dp)}. القيود المسجّلة قبل أن تحمل سطور القيد فرعًا تظهر هنا، فلا يدل هذا العمود على فرع بعينه.",
-				$"Of this, with no branch: revenue {M(rev, dp)} ({Pct(rev, st.RevenueTotal)} of revenue) and expenses {M(exp, dp)}, net {M(st.NetOf(null), dp)}. Entries written before journal lines carried a branch show here, so this column is no particular branch.");
+				$"بدون فرع: إيراد {M(rev, dp)} ({Pct(rev, st.RevenueTotal)} من الإيراد) و{e.Ar}، و{n.Ar}. القيود المسجّلة قبل أن تحمل سطور القيد فرعًا تظهر هنا، فلا يدل هذا العمود على فرع بعينه.",
+				$"With no branch: revenue {M(rev, dp)} ({Pct(rev, st.RevenueTotal)} of revenue) and {e.En}, {n.En}. Entries written before journal lines carried a branch show here, so this column is no particular branch.");
 		}
 
 		/// <summary>The answer to a question, from the statement alone. Pure: exposed for the tests.</summary>
@@ -122,21 +134,26 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			{
 				var n = Name(one);
 				decimal rev = st.RevenueOf(one.BranchId), exp = st.ExpensesOf(one.BranchId), net = st.NetOf(one.BranchId);
+				AskText e = Expense(exp, dp), nt = Net(net, dp);
 				return (AskText.Of(
-					$"{n.Ar} {Span(st).Ar}: إيراد {M(rev, dp)}، ومصروف {M(exp, dp)}، وصافي {(net < 0 ? "خسارة" : "ربح")} {M(Math.Abs(net), dp)} — {Pct(rev, st.RevenueTotal)} من إيراد الشركة.{Tail(none, true)}",
-					$"{n.En} {Span(st).En}: revenue {M(rev, dp)}, expenses {M(exp, dp)}, net {(net < 0 ? "loss" : "profit")} {M(Math.Abs(net), dp)} — {Pct(rev, st.RevenueTotal)} of the company's revenue.{Tail(none, false)}"), facts);
+					$"{n.Ar} {Span(st).Ar}: إيراد {M(rev, dp)}، و{e.Ar}، و{nt.Ar} — {Pct(rev, st.RevenueTotal)} من إيراد الشركة.{Tail(none, true)}",
+					$"{n.En} {Span(st).En}: revenue {M(rev, dp)}, {e.En}, {nt.En} — {Pct(rev, st.RevenueTotal)} of the company's revenue.{Tail(none, false)}"), facts);
 			}
 
 			foreach (var c in branches.OrderByDescending(c => st.NetOf(c.BranchId)))
 			{
 				var n = Name(c);
-				facts.Add(AskText.Of($"• {n.Ar}: صافي {M(st.NetOf(c.BranchId), dp)} (إيراد {M(st.RevenueOf(c.BranchId), dp)})",
-					$"• {n.En}: net {M(st.NetOf(c.BranchId), dp)} (revenue {M(st.RevenueOf(c.BranchId), dp)})"));
+				var nt = Net(st.NetOf(c.BranchId), dp);
+				facts.Add(AskText.Of($"• {n.Ar}: {nt.Ar} (إيراد {M(st.RevenueOf(c.BranchId), dp)})",
+					$"• {n.En}: {nt.En} (revenue {M(st.RevenueOf(c.BranchId), dp)})"));
 			}
 
-			if ((AsksBest(question) || AsksWorst(question)) && branches.Count == 0)
-				return (AskText.Of($"لا فرع يحمل حركة {Span(st).Ar}؛ كل الإيراد والمصروف بدون فرع، فلا يمكن ترتيب الفروع.{Tail(none, true)}",
-					$"No branch carries activity {Span(st).En}; all revenue and expense has no branch, so branches cannot be ranked.{Tail(none, false)}"), facts);
+			if (branches.Count == 0)
+			{
+				bool rank = AsksBest(question) || AsksWorst(question);
+				return (AskText.Of($"لا فرع يحمل حركة {Span(st).Ar}؛ كل الإيراد والمصروف بدون فرع{(rank ? "، فلا يمكن ترتيب الفروع" : "")}.{Tail(none, true)}",
+					$"No branch carries activity {Span(st).En}; all revenue and expense has no branch{(rank ? ", so branches cannot be ranked" : "")}.{Tail(none, false)}"), facts);
+			}
 
 			if (AsksWorst(question) && branches.Count > 0)
 			{
@@ -148,12 +165,13 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			if (AsksBest(question) && branches.Count > 0)
 			{
 				var b = branches.OrderByDescending(c => st.NetOf(c.BranchId)).First();
-				return (AskText.Of($"أعلى فرع ربحًا {Span(st).Ar}: {Name(b).Ar}، صافي {M(st.NetOf(b.BranchId), dp)} من إيراد {M(st.RevenueOf(b.BranchId), dp)}.{Tail(none, true)}",
-					$"The most profitable branch {Span(st).En}: {Name(b).En}, net {M(st.NetOf(b.BranchId), dp)} on revenue of {M(st.RevenueOf(b.BranchId), dp)}.{Tail(none, false)}"), facts);
+				return (AskText.Of($"أعلى فرع ربحًا {Span(st).Ar}: {Name(b).Ar}، {Net(st.NetOf(b.BranchId), dp).Ar} من إيراد {M(st.RevenueOf(b.BranchId), dp)}.{Tail(none, true)}",
+					$"The most profitable branch {Span(st).En}: {Name(b).En}, {Net(st.NetOf(b.BranchId), dp).En} on revenue of {M(st.RevenueOf(b.BranchId), dp)}.{Tail(none, false)}"), facts);
 			}
 
-			return (AskText.Of($"صافي ربح الشركة {Span(st).Ar}: {M(st.NetTotal, dp)} على إيراد {M(st.RevenueTotal, dp)}، موزّعًا على {AccSay.N(branches.Count)} فرعًا.{Tail(none, true)}",
-				$"The company's net profit {Span(st).En}: {M(st.NetTotal, dp)} on revenue of {M(st.RevenueTotal, dp)}, across {branches.Count} branches.{Tail(none, false)}"), facts);
+			var total = Net(st.NetTotal, dp);
+			return (AskText.Of($"الشركة {Span(st).Ar}: {total.Ar} على إيراد {M(st.RevenueTotal, dp)}. عدد الفروع التي تحمل حركة: {AccSay.N(branches.Count)}، وترتيبها في الأرقام أدناه.{Tail(none, true)}",
+				$"The company {Span(st).En}: {total.En} on revenue of {M(st.RevenueTotal, dp)}. Branches with activity: {branches.Count}, ranked in the figures below.{Tail(none, false)}"), facts);
 		}
 
 		private async Task<BranchIncomeStatement?> LoadAsync(string? question, CancellationToken ct)
