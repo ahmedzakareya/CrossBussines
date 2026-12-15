@@ -63,6 +63,23 @@ namespace CrossBuy.Tests
 		public void A_pool_line_is_labelled_by_what_booked_it(string? source, string label) => Assert.Equal(label, HospitalKitchenRules.SourceOf(source));
 
 		[Fact]
+		public void The_pool_counts_a_reversed_entry_and_its_reversal_under_the_source_they_belong_to()
+		{
+			// a month's ledger rows on the pool account, Posted and Reversed: (SourceType, the reversed entry's SourceType, Debit-Credit)
+			// an inventory issue of 100 reversed in the same month: the original (Reversed) and its reversal (Posted) cancel
+			var sameMonth = HospitalKitchenRules.Pool(new (string?, string?, decimal)[] { ("Inventory", null, 100m), ("Reversal", "Inventory", -100m), ("PayrollRun", null, 40m) });
+			Assert.Equal(new[] { new HospitalKitchenPoolSource("Payroll", 40m) }, sameMonth);
+
+			// reversed next month: this month keeps the 100 (Posted-only counting dropped it); next month shows the -100 under Inventory, not Expenses
+			Assert.Equal(new[] { new HospitalKitchenPoolSource("Inventory", 100m) }, HospitalKitchenRules.Pool(new (string?, string?, decimal)[] { ("Inventory", null, 100m) }));
+			Assert.Equal(new[] { new HospitalKitchenPoolSource("Inventory", -100m) }, HospitalKitchenRules.Pool(new (string?, string?, decimal)[] { ("Reversal", "Inventory", -100m) }));
+
+			// the allocation's own credit, and the reversal of an allocation, are not pool
+			var alloc = HospitalKitchenRules.Pool(new (string?, string?, decimal)[] { ("Manual", null, 50m), (HospitalKitchenRules.AllocationSource, null, -50m), ("Reversal", HospitalKitchenRules.AllocationSource, 50m) });
+			Assert.Equal(new[] { new HospitalKitchenPoolSource("Expenses", 50m) }, alloc);
+		}
+
+		[Fact]
 		public void A_month_is_allocated_once_with_its_accounts_a_pool_and_costed_meals()
 		{
 			DateTime nov = new(2026, 11, 1), today = new(2026, 11, 5);

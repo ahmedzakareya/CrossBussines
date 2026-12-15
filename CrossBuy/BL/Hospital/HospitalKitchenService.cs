@@ -48,6 +48,18 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// The journal's source label for a pool line: where that cost was booked from.
+		/// The journal's own source for a reversing entry (JournalEntryService.ReverseAsync): SourceId is the reversed entry.
+		public const string ReversalSource = "Reversal";
+
+		/// The month's pool by source, from the pool account's ledger activity (Posted and Reversed entries) grouped by
+		/// source and, for a reversing entry, the source of the entry it reverses. A reversal counts under the source it
+		/// cancels; the allocation's own entries, and reversals of them, are not pool.
+		public static List<HospitalKitchenPoolSource> Pool(IEnumerable<(string? SourceType, string? Original, decimal Amount)> rows) =>
+			rows.Select(r => (Source: r.SourceType == ReversalSource && r.Original != null ? r.Original : r.SourceType, r.Amount))
+				.Where(r => r.Source != AllocationSource)
+				.GroupBy(r => SourceOf(r.Source)).Select(g => new HospitalKitchenPoolSource(g.Key, g.Sum(x => x.Amount)))
+				.Where(p => p.Amount != 0).OrderByDescending(p => p.Amount).ToList();
+
 		public static string SourceOf(string? sourceType) => sourceType switch
 		{
 			"Inventory" => "Inventory",
@@ -162,12 +174,16 @@ namespace CrossBuy.BL.Hospital
 			var pool = new List<HospitalKitchenPoolSource>();
 			if (s?.PoolAccountId is int pa)
 			{
+				// a ledger figure counts Posted AND Reversed: a reversed entry stays in its own month and its reversal (Posted)
+				// cancels it in the reversal's month; Posted alone keeps the cancelling half and drops the half it cancels
 				var rows = await (from l in _db.JournalEntryLines.AsNoTracking()
 								  join e in _db.JournalEntries.AsNoTracking() on l.JournalEntryId equals e.ID
-								  where e.CompanyID == ctx.CompanyId && e.Status == "Posted" && l.AccountId == pa && e.EntryDate >= month && e.EntryDate < next && e.SourceType != HospitalKitchenRules.AllocationSource
-								  group l by e.SourceType into g
-								  select new { Source = g.Key, Amount = g.Sum(x => x.Debit - x.Credit) }).ToListAsync(ct);
-				pool = rows.GroupBy(r => HospitalKitchenRules.SourceOf(r.Source)).Select(g => new HospitalKitchenPoolSource(g.Key, g.Sum(x => x.Amount))).Where(p => p.Amount != 0).OrderByDescending(p => p.Amount).ToList();
+								  join o in _db.JournalEntries.AsNoTracking() on e.SourceId equals (int?)o.ID into og
+								  from o in og.DefaultIfEmpty()
+								  where e.CompanyID == ctx.CompanyId && (e.Status == "Posted" || e.Status == "Reversed") && l.AccountId == pa && e.EntryDate >= month && e.EntryDate < next
+								  group l by new { e.SourceType, Original = e.SourceType == HospitalKitchenRules.ReversalSource && o != null ? o.SourceType : null } into g
+								  select new { g.Key.SourceType, g.Key.Original, Amount = g.Sum(x => x.Debit - x.Credit) }).ToListAsync(ct);
+				pool = HospitalKitchenRules.Pool(rows.Select(r => (r.SourceType, r.Original, r.Amount)));
 			}
 			decimal poolTotal = posted?.PoolTotal ?? pool.Sum(p => p.Amount);
 
