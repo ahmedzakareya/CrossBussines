@@ -64,6 +64,8 @@ namespace CrossBuy.Tests
         [InlineData("how do I record a root canal and its working length?", "hospital.dental.root-canal")]
         [InlineData("كيف أقارن فحوص اللثة لمريض؟", "hospital.dental.perio-compare")]
         [InlineData("how do I compare perio exams?", "hospital.dental.perio-compare")]
+        [InlineData("كيف أعرف ما تغيّر في المخطط منذ تاريخ سابق؟", "hospital.dental.chart-compare")]
+        [InlineData("how do I see the chart as of a past day?", "hospital.dental.chart-compare")]
         public void Each_dental_screen_question_meets_its_own_task_best(string q, string key)
         {
             var page = PageAiInstances.All<IPageAi>().OfType<HospitalToothNotationPage>().Single();

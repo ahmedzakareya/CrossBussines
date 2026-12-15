@@ -125,6 +125,30 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					AskText.Of("ثم المواضع التي تغيّر عمقها أو فقد ارتباطها 2 ملم أو أكثر (إذا ارتفع مقياس وانخفض الآخر يُحسب الأسوأ)، والأسنان التي فُحصت في أحد الفحصين فقط. الشاشة للقراءة فقط.",
 						"Then the sites whose depth or attachment loss moved 2 mm or more (when one rose and the other fell, the worse counts), and teeth probed in only one exam. The screen is read-only."),
 				}),
+			// The hospital tab's chart compare (e8d626be): the chart as of a past day and what changed since. Read-only.
+			new PageTask(
+				Key: "hospital.dental.chart-compare",
+				Title: AskText.Of("ما تغيّر في مخطط الأسنان منذ تاريخ سابق", "What changed on the dental chart since a past day"),
+				Where: Me.Where,
+				Url: Me.Url,
+				Module: EntityRegistry.ScopeHospital,
+				Action: HospitalActions.Read,
+				Keywords: new[]
+				{
+					"ما تغير في المخطط", "المخطط في تاريخ", "المخطط كما كان", "مخطط الاسنان في تاريخ سابق", "تغييرات المخطط", "تاريخ المخطط",
+					"what changed on the chart", "chart as of", "chart history", "chart on a past day",
+				},
+				Steps: new[]
+				{
+					AskText.Of("افتح " + Me.Where.Ar + "، واختر المريض، ثم في حقل «المخطط في تاريخ» أعلى الشاشة اختر يومًا سابقًا. يُرسم المخطط كما كان في نهاية ذلك اليوم، للقراءة فقط.",
+						"Open " + Me.Where.En + ", choose the patient, and in the «Chart as of…» field at the top pick a past day. The chart draws as it stood at the end of that day, read-only."),
+					AskText.Of("تحت الشريط بطاقة «ما تغيّر في المخطط من ذلك اليوم إلى اليوم»: لكل سن العلامة (العمل مثل علاج العصب أو التاج، أو الأسطح)، وحالها في ذلك اليوم، وحالها اليوم، والتغيير، وتاريخه.",
+						"Under the banner the card «What changed on the chart from that day to today» lists, tooth by tooth, the mark (the work such as a root canal or crown, or the surfaces), its state then, its state today, the change and its date."),
+					AskText.Of("التغيير واحد من ثلاثة: «أُضيفت» (سُجّلت بعد ذلك اليوم)، أو «تغيّرت حالها» (مثل مخطّطة أو مكتشفة ثم مكتملة)، أو «أُزيلت من المخطط» (أُلغيت لأنها سُجّلت خطأً).",
+						"The change is one of three: «Added» (recorded after that day), «State changed» (e.g. planned or found → completed), or «Taken off the chart» (voided as recorded in error)."),
+					AskText.Of("الطرفان يُبنيان بالطريقة نفسها التي يُرسم بها المخطط، فلا يختلفان. العلامة التي سُجّلت ثم أُزيلت بين اليومين لا تظهر. لا يُحفظ شيء في هذه الشاشة.",
+						"Both sides are rebuilt the same way the chart is drawn, so they cannot disagree. A mark recorded and taken off between the two days is not listed. Nothing is saved on this screen."),
+				}),
 		};
 
 		/// The notation's name as staff say it.
