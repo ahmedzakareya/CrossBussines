@@ -85,7 +85,16 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		}
 
 		private static string M(decimal v, int dp) => "⁦" + v.ToString("#,0." + new string('0', Math.Max(0, dp)), CultureInfo.InvariantCulture).TrimEnd('.') + "⁩";
-		private static string Pct(decimal part, decimal whole) => whole == 0 ? "—" : "⁦" + Math.Round(part * 100m / whole, 1, MidpointRounding.AwayFromZero).ToString("0.#", CultureInfo.InvariantCulture) + "%⁩";
+		/// A share in percent, to 0.1. A part that is not the whole never rounds to 100% (nor a non-zero part to 0%):
+		/// live, 130,071.107 of 130,107.032 said «100%» beside two branches that had revenue.
+		public static string Pct(decimal part, decimal whole)
+		{
+			if (whole == 0) return "—";
+			decimal r = Math.Round(part * 100m / whole, 1, MidpointRounding.AwayFromZero);
+			if (part != whole && r == 100m) r = 99.9m;
+			if (part != 0 && r == 0m) r = part * whole > 0 ? 0.1m : -0.1m;
+			return "⁦" + r.ToString("0.#", CultureInfo.InvariantCulture) + "%⁩";
+		}
 		private static AskText Name(BranchPnlColumn c) => c.BranchId == null
 			? AskText.Of("بدون فرع", "No branch")
 			: AskText.Of(c.NameAr, DisplayName.Or(c.NameEn, c.NameAr));

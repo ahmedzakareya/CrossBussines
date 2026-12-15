@@ -104,6 +104,17 @@ namespace CrossBuy.Tests
             Assert.DoesNotContain("-20", a);
         }
 
+        [Theory]
+        [InlineData(130071.107, 130107.032, "99.9%")]   // live 2026-12-16: it said «100%» beside two branches
+        [InlineData(100, 100, "100%")]
+        [InlineData(0.01, 100000, "0.1%")]
+        [InlineData(0, 100, "0%")]
+        [InlineData(14000, 20000, "70%")]
+        public void A_share_that_is_not_the_whole_never_reads_100_percent(double part, double whole, string said)
+        {
+            Assert.Equal("⁦" + said + "⁩", AccBranchPnlPage.Pct((decimal)part, (decimal)whole));
+        }
+
         [Fact]
         public void A_company_loss_is_said_as_a_loss()
         {
