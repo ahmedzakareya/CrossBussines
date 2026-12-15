@@ -31,11 +31,16 @@ a.hp-bed:hover, .hp-bed.clickable:hover { transform: translateY(-1px); box-shado
 .hp-bed .state { font-size: .62rem; font-weight: 700; color: var(--bs-gray-700); }
 .hp-bed.short { flex-direction: row; gap: .4rem; }
 .hp-bed.short .code, .hp-bed.short .state { margin-top: 6px; }
-.hp-bed.Vacant { border-color: var(--bs-success); background: var(--bs-light-success); }
-.hp-bed.Vacant .code { color: var(--bs-text-success, #14532D); }
-.hp-bed.Cleaning { border-color: var(--bs-info); background: var(--bs-light-info); }
-.hp-bed.Reserved { border-color: #7239EA; background: #F8F5FF; }
-.hp-bed.Blocked { border-color: var(--bs-gray-500); background: var(--bs-gray-200); }
+/* The bed-state key (crossbuy-brand.css --cb-bed-*): fill and pattern tell the state, not hue alone. */
+.hp-bed.Vacant { border-color: var(--cb-bed-free-line, #1F2D4D); background: var(--cb-bed-free-bg, #fff); }
+.hp-bed.Vacant .code { color: var(--cb-bed-free-ink, #1F2D4D); }
+.hp-bed.Cleaning { border-color: var(--cb-bed-clean-line, #637BAD); background-color: var(--cb-bed-clean-bg, #E3EAF7);
+    background-image: repeating-linear-gradient(45deg, var(--cb-bed-clean-hatch, rgba(58,87,149,.22)) 0 3px, transparent 3px 8px); }
+.hp-bed.Cleaning .code { color: var(--cb-bed-clean-ink, #1F2D4D); }
+.hp-bed.Reserved { border-color: var(--cb-bed-held-line, #7239EA); background: var(--cb-bed-held-bg, #F8F5FF); }
+.hp-bed.Reserved .code { color: var(--cb-bed-held-ink, #5014D0); }
+.hp-bed.Blocked { border-color: var(--cb-bed-shut-line, #A1A5B7); background: var(--cb-bed-shut-bg, #E4E6EF); }
+.hp-bed.Blocked .code { color: var(--cb-bed-shut-ink, #4B5675); }
 .hp-legend { display: inline-block; width: 18px; height: 12px; border-radius: 3px; border: 2px solid; position: static !important; }
 
 /* ---- designer ---- */
@@ -81,7 +86,10 @@ a.hp-bed:hover, .hp-bed.clickable:hover { transform: translateY(-1px); box-shado
 .hp-similar { border: 1px solid #DCE7FA; border-radius: .6rem; }
 
 /* ---- the person in the bed (H3), as the prototype draws them ---- */
-.hp-bed.Occupied { border-color: var(--cb-brand, #3A5795); background: var(--cb-blue-50, #E7F0FF); }
+.hp-bed.Occupied { border-color: var(--cb-bed-busy-line, #3A5795); background: var(--cb-bed-busy-bg, #3A5795); }
+.hp-bed.Occupied .code, .hp-bed.Occupied .nm, .hp-bed.Occupied .state { color: var(--cb-bed-busy-ink, #fff); }
+.hp-bed.Occupied .pillow { background: rgba(255, 255, 255, .35); border-color: rgba(255, 255, 255, .5); }
+.hp-bed.Occupied .av.ini { background: var(--cb-bed-free-line, #1F2D4D); }
 .hp-bed .who { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; max-width: 100%; }
 .hp-bed.short .who { flex-direction: row; margin-top: 6px; gap: .3rem; }
 .hp-bed .av { border-radius: 50%; object-fit: cover; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(58, 87, 149, .3); flex-shrink: 0; }

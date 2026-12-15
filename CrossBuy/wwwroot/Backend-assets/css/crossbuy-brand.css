@@ -1167,11 +1167,21 @@
 :root {
     --cb-room-1-bg: #DBEAFE; --cb-room-1-line: #3B82F6; --cb-room-1-ink: #1D4ED8;
     --cb-room-2-bg: #FEE2E2; --cb-room-2-line: #EF4444; --cb-room-2-ink: #B91C1C;
-    --cb-room-3-bg: #DCFCE7; --cb-room-3-line: #22C55E; --cb-room-3-ink: #15803D;
-    --cb-room-4-bg: #FEF3C7; --cb-room-4-line: #F59E0B; --cb-room-4-ink: #B45309;
+    /* rooms 3 and 4 were green and amber, both banned (owner); they take the bed-state key's navy and grey */
+    --cb-room-3-bg: #FFFFFF; --cb-room-3-line: #1F2D4D; --cb-room-3-ink: #1F2D4D;
+    --cb-room-4-bg: #EEF0F4; --cb-room-4-line: #78829D; --cb-room-4-ink: #4B5675;
     --cb-room-5-bg: #EDE9FE; --cb-room-5-line: #8B5CF6; --cb-room-5-ink: #6D28D9;
     --cb-room-6-bg: #CFFAFE; --cb-room-6-line: #06B6D4; --cb-room-6-ink: #0E7490;
     --cb-wall: #2B3445;
+
+    /* THE BED-STATE KEY. A bed board is read at a glance, so a state is told by FILL and PATTERN, not by
+       hue alone: success and primary are both blue now, and three blue outlines read as one. */
+    --cb-bed-free-bg: #FFFFFF;    --cb-bed-free-line: #1F2D4D;  --cb-bed-free-ink: #1F2D4D;   /* available: white, navy outline */
+    --cb-bed-busy-bg: #3A5795;    --cb-bed-busy-line: #3A5795;  --cb-bed-busy-ink: #FFFFFF;   /* occupied: solid blue, white label */
+    --cb-bed-clean-bg: #E3EAF7;   --cb-bed-clean-line: #637BAD; --cb-bed-clean-ink: #1F2D4D;  /* cleaning: light blue + hatch */
+    --cb-bed-clean-hatch: rgba(58, 87, 149, .22);
+    --cb-bed-held-bg: #F8F5FF;    --cb-bed-held-line: #7239EA;  --cb-bed-held-ink: #5014D0;   /* reserved: purple outline */
+    --cb-bed-shut-bg: #E4E6EF;    --cb-bed-shut-line: #A1A5B7;  --cb-bed-shut-ink: #4B5675;   /* blocked: grey fill */
 }
 
 /* THE SHELL. Thick walls, a pale concrete floor, and a faint grid so the rooms read as sitting
