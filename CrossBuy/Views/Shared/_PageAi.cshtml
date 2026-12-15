@@ -195,9 +195,12 @@
     .cb-pai-chips:empty{display:none}
     .cb-pai-chips .btn{white-space:nowrap;flex:0 0 auto;border-radius:999px}
     [dir=rtl] .cb-pai-flip{transform:scaleX(-1)}
-    /* While it is open the people-chat button steps aside (it sat on Send), and a wide screen makes
-       room for the panel instead of hiding the board under it - the same rule as the Studio's assistant. */
-    body:has(.cb-pai.offcanvas.show) .cm-fab{margin-inline-end:min(520px,96vw);transition:margin .25s ease}
+    /* While it is open, the floating people-chat button and its pop-up step out of the way: on the
+       panel it sat on Send, and moved beside the panel it covered the board's numbers (a fixed button
+       covers rows mid-scroll whatever the padding). The header's chat icon, which carries the same
+       unread badge, stays, so chat is still one click away. A wide screen makes room for the panel
+       instead of hiding the board under it - the same rule as the Studio's assistant. */
+    body:has(.cb-pai.offcanvas.show) .cm-fab, body:has(.cb-pai.offcanvas.show) .cm-fpanel{display:none !important}
     @@media (min-width:1400px){
         body:has(.cb-pai.offcanvas.show) #kt_app_wrapper{margin-inline-end:min(520px,96vw)}
         #kt_app_wrapper{transition:margin .25s ease}
