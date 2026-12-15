@@ -198,6 +198,15 @@
             <div class="text-center pt-6"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-pe-save>@T["Save the exam"]</button></div>
         </div>
     </div></div></div>
+
+    @* dental p1d: the tooth's root canal record — the body is drawn from Dental/RootCanal *@
+    <div class="modal fade" id="rcModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-900px"><div class="modal-content rounded">
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
+            <div class="mb-8 text-center"><h1 class="mb-3" data-rc-title></h1><div class="text-muted fw-semibold fs-6 mb-1">@T["The pulp and apex diagnosis, each canal's working length and master file, and how the canals were filled"]</div><div class="text-muted fw-semibold fs-5"><bdi>@DisplayName.Of(m.Patient.Name, m.Patient.NameEn)</bdi> · <bdi class="hp-num">@m.Patient.Mrn</bdi></div></div>
+            <div data-rc-body></div>
+        </div>
+    </div></div></div>
 }
 
 @if (m != null) { @await Html.PartialAsync("_ReportPreviewModal", (object)(T["Dental chart"].Value)) }
@@ -232,13 +241,33 @@
     <partial name="_HospitalDentalText" />
     <script>
         (function () {
-            var HD = window.HospitalDental, tokenEl = document.querySelector('input[name="__RequestVerificationToken"]'), token = tokenEl ? tokenEl.value : '';
+            var canConsultW = @(canConsult ? "true" : "false"), HD = window.HospitalDental, tokenEl = document.querySelector('input[name="__RequestVerificationToken"]'), token = tokenEl ? tokenEl.value : '';
             // the renderer's words are the shared ones (the patient's dental report uses the same); these are the dentist's own
             var W = Object.assign({}, window.HospitalDentalText, { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 add: @Json.Serialize(T["Add a procedure to this tooth"].Value),
                 voidQ: @Json.Serialize(T["Take this mark off the chart? It stays in the record as made in error."].Value), noTooth: @Json.Serialize(T["— no tooth —"].Value),
                 need: @Json.Serialize(T["this code bills {0} surfaces"].Value), recordQ: @Json.Serialize(T["Record this on tooth {0}?"].Value), planQ: @Json.Serialize(T["Add {0} to the plan?"].Value),
                 openQ: @Json.Serialize(T["Open a treatment plan for this patient?"].Value), searching: @Json.Serialize(T["Searching…"].Value), noResults: @Json.Serialize(T["No patient matches"].Value), perioQ: @Json.Serialize(T["Save the perio exam of {0} teeth?"].Value), dentQ: @Json.Serialize(T["Draw the chart in this dentition from now on?"].Value) });
+            // dental p1d: the root canal record's words (codes → labels; the service's refusals arrive translated with their key)
+            W.rcOpen = canConsultW ? @Json.Serialize(T["Root canal record"].Value) : null;
+            W.rc = {
+                title: @Json.Serialize(T["Root canal treatment of tooth {0}"].Value), none: @Json.Serialize(T["No root canal treatment on this tooth yet"].Value),
+                pulp: @Json.Serialize(T["Pulp diagnosis"].Value), peri: @Json.Serialize(T["Periapical diagnosis"].Value), note: @Json.Serialize(T["Note"].Value), choose: @Json.Serialize(T["— choose —"].Value),
+                open: @Json.Serialize(T["Open the treatment"].Value), openQ: @Json.Serialize(T["Open a root canal treatment on tooth {0}?"].Value),
+                canal: @Json.Serialize(T["Canal"].Value), wl: @Json.Serialize(T["Working length (mm)"].Value), refPoint: @Json.Serialize(T["Reference point"].Value), lengthBy: @Json.Serialize(T["Length found by"].Value),
+                file: @Json.Serialize(T["Master file"].Value), taper: @Json.Serialize(T["Taper"].Value), save: @Json.Serialize(T["Save"].Value),
+                saveQ: @Json.Serialize(T["Save canal {0}?"].Value), removeQ: @Json.Serialize(T["Take canal {0} off this treatment?"].Value), add: @Json.Serialize(T["Add a canal"].Value),
+                fill: @Json.Serialize(T["Fill the canals"].Value), method: @Json.Serialize(T["How the canals were filled"].Value), sealer: @Json.Serialize(T["Sealer"].Value),
+                fillQ: @Json.Serialize(T["Record the canals of tooth {0} as filled? The treatment closes and is no longer edited."].Value),
+                stop: @Json.Serialize(T["Stop the treatment"].Value), reason: @Json.Serialize(T["Why the treatment stops"].Value), stopQ: @Json.Serialize(T["Stop this treatment? It closes and is no longer edited."].Value),
+                earlier: @Json.Serialize(T["Earlier treatments"].Value), opened: @Json.Serialize(T["Opened {0}"].Value), filled: @Json.Serialize(T["Filled {0}"].Value),
+                pulps: @Json.Serialize(HospitalRootCanalPulp.All.ToDictionary(x => x, x => T["rcp:" + x].Value)),
+                peris: @Json.Serialize(HospitalRootCanalPeriapical.All.ToDictionary(x => x, x => T["rca:" + x].Value)),
+                methods: @Json.Serialize(HospitalRootCanalObturation.All.ToDictionary(x => x, x => T["rco:" + x].Value)),
+                bys: @Json.Serialize(HospitalRootCanalLengthBy.All.ToDictionary(x => x, x => T["rcl:" + x].Value)),
+                status: @Json.Serialize(new[] { HospitalRootCanalStatus.Open, HospitalRootCanalStatus.Obturated, HospitalRootCanalStatus.Abandoned }.ToDictionary(x => x, x => T["rcs:" + x].Value)),
+                canals: @Json.Serialize(HospitalRootCanalNames.All), sizes: @Json.Serialize(HospitalRootCanalNames.FileSizes), tapers: @Json.Serialize(HospitalRootCanalNames.Tapers)
+            };
             function toast(k, msg) { if (window.toastr) toastr[k](msg); }
             function post(url, body) {
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
@@ -452,13 +481,143 @@
                     cbConfirm(W.perioQ.replace('{0}', list.length)).then(function (ok) { if (!ok) return; btn.disabled = true; post(root + '/Perio', body).then(done(btn, peM)); });
                 });
 
+                // ---------------- the root canal record (dental p1d) ----------------
+                // One treatment per tooth at a time: opened with its diagnosis, each canal measured over the visits, then
+                // filled or stopped — closed, it is no longer edited. Every refusal is the service's, under its field.
+                var rcM = document.getElementById('rcModal'), rcTooth = null, R = W.rc;
+                var RCF = { "Choose the pulp's diagnosis": 'pulp', 'Choose the periapical diagnosis': 'peri', 'Choose how the canals were filled': 'method', 'Record the canals first': 'method',
+                    'Every canal needs its working length and master file before it is filled': 'method', 'Say why the treatment stops': 'reason', 'Choose the canal': 'add' };
+                function options(map, val, blank) {
+                    var keys = Array.isArray(map) ? map : Object.keys(map);
+                    return (blank ? '<option value="">' + esc(R.choose) + '</option>' : '') + keys.map(function (k) { return '<option value="' + esc(k) + '"' + (String(val) === String(k) ? ' selected' : '') + '>' + esc(Array.isArray(map) ? k : map[k]) + '</option>'; }).join('');
+                }
+                function field(label, inner, key, cls) { return '<div class="' + (cls || 'col-md-6') + '"><label class="d-block fs-6 fw-semibold mb-2">' + esc(label) + '</label>' + inner + '<div class="text-danger fs-7 mt-1 d-none" data-rc-err="' + key + '"></div></div>'; }
+                function statusBadge(st) { var c = st === 'Open' ? 'badge-light-primary' : st === 'Abandoned' ? 'badge-light-danger' : ''; return '<span class="badge fs-8 ' + c + '"' + (c ? '' : ' style="background:#071437;color:#fff"') + '>' + esc(R.status[st]) + '</span>'; }
+                function rcClear() { rcM.querySelectorAll('[data-rc-err]').forEach(function (x) { x.classList.add('d-none'); x.textContent = ''; }); rcM.querySelectorAll('[data-rc-err-row]').forEach(function (x) { x.classList.add('d-none'); }); }
+                function rcShow(key, msg) {
+                    var el = rcM.querySelector('[data-rc-err="' + key + '"]') || rcM.querySelector('[data-rc-err="general"]');
+                    el.textContent = msg; el.classList.remove('d-none');
+                    var row = el.closest('[data-rc-err-row]'); if (row) row.classList.remove('d-none');
+                }
+                function rcDraw(d) {
+                    var open = d.records.filter(function (r) { return r.status === 'Open'; })[0], past = d.records.filter(function (r) { return r.status !== 'Open'; }), h = '';
+                    h += '<div class="text-danger fs-7 mb-4 d-none" data-rc-err="general"></div>';
+                    if (!open) {
+                        h += '<div class="notice d-flex bg-light rounded border-gray-300 border border-dashed p-5 mb-6"><i class="ki-outline ki-information-5 fs-2tx text-gray-600 me-4"></i><div class="fs-6 text-gray-700 align-self-center">' + esc(R.none) + '</div></div>' +
+                            '<div class="row g-6">' + field(R.pulp, '<select class="form-select form-select-solid" data-rc="pulp">' + options(R.pulps, '', true) + '</select>', 'pulp') +
+                            field(R.peri, '<select class="form-select form-select-solid" data-rc="peri">' + options(R.peris, '', true) + '</select>', 'peri') +
+                            field(R.note, '<input class="form-control form-control-solid" maxlength="1000" dir="auto" data-rc="note" />', 'note', 'col-12') + '</div>' +
+                            '<div class="text-center pt-8"><button type="button" class="btn btn-primary" data-rc-act="open">' + esc(R.open) + '</button></div>';
+                    } else {
+                        h += '<div class="d-flex flex-wrap align-items-center gap-2 mb-5">' + statusBadge(open.status) + '<span class="badge badge-light fs-8">' + esc(R.pulps[open.pulp]) + '</span><span class="badge badge-light fs-8">' + esc(R.peris[open.peri]) + '</span>' +
+                            '<span class="text-muted fs-8 ms-auto">' + esc(R.opened.replace('{0}', open.opened)) + (open.by ? ' · ' + esc(open.by) : '') + '</span></div>';
+                        if (open.note) h += '<div class="text-gray-700 fs-7 mb-5">' + esc(open.note) + '</div>';
+                        h += '<div class="table-responsive"><table class="table align-middle table-row-dashed fs-7 gy-3 mb-2"><thead><tr class="text-start text-gray-500 fw-bold fs-8 text-uppercase gs-0">' +
+                            '<th>' + esc(R.canal) + '</th><th class="min-w-100px">' + esc(R.wl) + '</th><th class="min-w-100px">' + esc(R.refPoint) + '</th><th class="min-w-125px">' + esc(R.lengthBy) + '</th><th class="min-w-90px">' + esc(R.file) + '</th><th class="min-w-80px">' + esc(R.taper) + '</th><th class="text-end"></th></tr></thead><tbody>';
+                        open.canals.forEach(function (c) {
+                            var k = esc(c.canal);
+                            h += '<tr data-rc-row="' + k + '"><td class="fw-bold text-gray-900 hp-num" dir="ltr">' + k + '</td>' +
+                                '<td><input type="number" step="0.1" min="5" max="35" class="form-control form-control-sm form-control-solid hp-num" data-rc-c="wl" value="' + (c.wl == null ? '' : c.wl) + '" /></td>' +
+                                '<td><input class="form-control form-control-sm form-control-solid" maxlength="30" dir="auto" data-rc-c="refPoint" value="' + esc(c.refPoint) + '" /></td>' +
+                                '<td><select class="form-select form-select-sm form-select-solid" data-rc-c="lengthBy">' + options(R.bys, c.lengthBy || '', true) + '</select></td>' +
+                                '<td><select class="form-select form-select-sm form-select-solid hp-num" data-rc-c="file">' + options(R.sizes, c.file == null ? '' : c.file, true) + '</select></td>' +
+                                '<td><select class="form-select form-select-sm form-select-solid hp-num" data-rc-c="taper">' + options(R.tapers.reduce(function (o, t) { o[t] = '.' + (t < 10 ? '0' : '') + t; return o; }, {}), c.taper == null ? '' : c.taper, true) + '</select></td>' +
+                                '<td class="text-end text-nowrap"><button type="button" class="btn btn-sm btn-primary me-1" data-rc-act="canal" data-canal="' + k + '">' + esc(R.save) + '</button>' +
+                                '<button type="button" class="btn btn-sm btn-icon btn-light-danger" data-rc-act="remove" data-canal="' + k + '" title="' + esc(R.removeQ.replace('{0}', c.canal)) + '"><i class="ki-outline ki-trash fs-5"></i></button></td></tr>' +
+                                '<tr class="d-none" data-rc-err-row><td colspan="7" class="pt-0 border-0"><div class="text-danger fs-7" data-rc-err="canal:' + k + '"></div></td></tr>';
+                        });
+                        var missing = R.canals.filter(function (c) { return !open.canals.some(function (x) { return x.canal === c; }); });
+                        h += '</tbody></table></div>' +
+                            '<div class="d-flex align-items-start gap-2 mb-8"><div><select class="form-select form-select-sm form-select-solid w-125px hp-num" data-rc="add">' + options(missing, '', true) + '</select><div class="text-danger fs-7 mt-1 d-none" data-rc-err="add"></div></div>' +
+                            '<button type="button" class="btn btn-sm btn-light" data-rc-act="add">' + esc(R.add) + '</button></div>' +
+                            '<div class="separator separator-dashed mb-6"></div><div class="row g-6">' +
+                            field(R.method, '<select class="form-select form-select-solid" data-rc="method">' + options(R.methods, '', true) + '</select>', 'method') +
+                            field(R.sealer, '<input class="form-control form-control-solid" maxlength="60" dir="auto" data-rc="sealer" />', 'sealer') + '</div>' +
+                            '<div class="text-end pt-5"><button type="button" class="btn btn-primary" data-rc-act="fill">' + esc(R.fill) + '</button></div>' +
+                            '<div class="separator separator-dashed my-6"></div><div class="row g-6 align-items-end">' +
+                            field(R.reason, '<input class="form-control form-control-solid" maxlength="300" dir="auto" data-rc="reason" />', 'reason', 'col-md-8') +
+                            '<div class="col-md-4 text-end"><button type="button" class="btn btn-light-danger" data-rc-act="stop">' + esc(R.stop) + '</button></div></div>';
+                    }
+                    if (past.length) {
+                        h += '<div class="separator separator-dashed my-6"></div><div class="fw-bold text-gray-900 fs-6 mb-3">' + esc(R.earlier) + '</div>' + past.map(function (r) {
+                            return '<div class="border border-gray-300 border-dashed rounded p-4 mb-3"><div class="d-flex flex-wrap align-items-center gap-2 mb-2">' + statusBadge(r.status) +
+                                '<span class="text-gray-800 fs-7">' + esc(R.pulps[r.pulp]) + ' · ' + esc(R.peris[r.peri]) + '</span><span class="text-muted fs-8 ms-auto">' + esc(R.opened.replace('{0}', r.opened)) + (r.filled ? ' · ' + esc(R.filled.replace('{0}', r.filled)) : '') + '</span></div>' +
+                                '<div class="fs-7 text-gray-700 hp-num" dir="ltr">' + r.canals.map(function (c) { return esc(c.canal) + (c.wl != null ? ' ' + c.wl + ' mm' : '') + (c.master ? ' · ' + esc(c.master) : ''); }).join(' &nbsp;|&nbsp; ') + '</div>' +
+                                (r.method ? '<div class="text-muted fs-8 mt-1">' + esc(R.methods[r.method]) + (r.sealer ? ' · ' + esc(r.sealer) : '') + '</div>' : '') +
+                                (r.reason ? '<div class="text-muted fs-8 mt-1">' + esc(r.reason) + '</div>' : '') + '</div>';
+                        }).join('');
+                    }
+                    rcM.querySelector('[data-rc-body]').innerHTML = h;
+                    rcM.setAttribute('data-rc-record', open ? open.id : '');
+                }
+                // a row's save redraws the record: what is being typed in the other rows (not yet saved) is kept
+                rcM.addEventListener('input', function (e) { var r = e.target.closest('[data-rc-row]'); if (r) r.setAttribute('data-dirty', '1'); });
+                rcM.addEventListener('change', function (e) { var r = e.target.closest('[data-rc-row]'); if (r) r.setAttribute('data-dirty', '1'); });
+                function rcTyped(except) {
+                    var kept = {};
+                    rcM.querySelectorAll('[data-rc-row][data-dirty]').forEach(function (r) {
+                        var c = r.getAttribute('data-rc-row'); if (c === except) return;
+                        kept[c] = {}; r.querySelectorAll('[data-rc-c]').forEach(function (i) { kept[c][i.getAttribute('data-rc-c')] = i.value; });
+                    });
+                    return kept;
+                }
+                function rcRestore(kept) {
+                    Object.keys(kept).forEach(function (c) {
+                        var r = rcM.querySelector('[data-rc-row="' + c + '"]'); if (!r) return;
+                        r.setAttribute('data-dirty', '1');
+                        Object.keys(kept[c]).forEach(function (k) { var i = r.querySelector('[data-rc-c="' + k + '"]'); if (i) i.value = kept[c][k]; });
+                    });
+                }
+                function rcLoad(n, savedCanal) {
+                    var kept = n === rcTooth ? rcTyped(savedCanal) : {};
+                    rcTooth = n; rcM.querySelector('[data-rc-title]').textContent = R.title.replace('{0}', HD.label(n));
+                    return fetch(root + '/RootCanal?patientId=' + patientId + '&tooth=' + n, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+                        .then(function (d) { if (!d.ok) { toast('error', W.failed); return; } rcDraw(d); rcRestore(kept); });
+                }
+                // a refusal goes under the field it is about (a canal's, under its own row); anything else above the form
+                function rcDone(btn, rowKey) {
+                    return function (res) {
+                        if (btn) btn.disabled = false;
+                        if (!res.ok) { rcShow(rowKey && !RCF[res.key] ? rowKey : (RCF[res.key] || rowKey || 'general'), res.error || W.failed); return; }
+                        toast('success', W.saved); rcLoad(rcTooth, rowKey && rowKey.indexOf('canal:') === 0 ? rowKey.slice(6) : null);
+                    };
+                }
+                rcM.addEventListener('click', function (e) {
+                    var b = e.target.closest('[data-rc-act]'); if (!b) return;
+                    var act = b.getAttribute('data-rc-act'), id = rcM.getAttribute('data-rc-record'), v = function (k) { var el = rcM.querySelector('[data-rc="' + k + '"]'); return el ? el.value.trim() : ''; };
+                    rcClear();
+                    if (act === 'open') {
+                        var body = { patientId: patientId, tooth: rcTooth, pulpDiagnosis: v('pulp'), periapicalDiagnosis: v('peri'), note: v('note') || null };
+                        cbConfirm(R.openQ.replace('{0}', HD.label(rcTooth))).then(function (ok) { if (!ok) return; b.disabled = true; post(root + '/RootCanal', body).then(rcDone(b)); });
+                    } else if (act === 'canal') {
+                        var c = b.getAttribute('data-canal'), row = rcM.querySelector('[data-rc-row="' + c + '"]'), g = function (k) { return row.querySelector('[data-rc-c="' + k + '"]').value.trim(); };
+                        var cb = { canal: c, workingLength: g('wl') === '' ? null : +g('wl'), referencePoint: g('refPoint') || null, lengthBy: g('lengthBy') || null, fileSize: g('file') === '' ? null : +g('file'), taper: g('taper') === '' ? null : +g('taper') };
+                        cbConfirm(R.saveQ.replace('{0}', c)).then(function (ok) { if (!ok) return; b.disabled = true; post(root + '/RootCanal/' + id + '/Canal', cb).then(rcDone(b, 'canal:' + c)); });
+                    } else if (act === 'remove') {
+                        var rc = b.getAttribute('data-canal');
+                        cbConfirm(R.removeQ.replace('{0}', rc), { kind: 'danger' }).then(function (ok) { if (!ok) return; b.disabled = true; post(root + '/RootCanal/' + id + '/Canal/Remove', { canal: rc }).then(rcDone(b, 'canal:' + rc)); });
+                    } else if (act === 'add') {
+                        var nc = v('add');
+                        if (!nc) { rcShow('add', R.choose); return; }
+                        cbConfirm(R.saveQ.replace('{0}', nc)).then(function (ok) { if (!ok) return; b.disabled = true; post(root + '/RootCanal/' + id + '/Canal', { canal: nc }).then(rcDone(b, 'add')); });
+                    } else if (act === 'fill') {
+                        var fb = { method: v('method') || null, sealer: v('sealer') || null };
+                        cbConfirm(R.fillQ.replace('{0}', HD.label(rcTooth))).then(function (ok) { if (!ok) return; b.disabled = true; post(root + '/RootCanal/' + id + '/Fill', fb).then(rcDone(b)); });
+                    } else if (act === 'stop') {
+                        var sb = { reason: v('reason') || null };
+                        cbConfirm(R.stopQ, { kind: 'danger' }).then(function (ok) { if (!ok) return; b.disabled = true; post(root + '/RootCanal/' + id + '/Stop', sb).then(rcDone(b)); });
+                    }
+                });
+
                 document.addEventListener('click', function (e) {
-                    var t = e.target.closest('[data-mark-open],[data-void],[data-perio-open]'); if (!t) return;
+                    var t = e.target.closest('[data-mark-open],[data-void],[data-perio-open],[data-rc-open]'); if (!t) return;
                     if (t.hasAttribute('data-void')) {
                         cbConfirm(W.voidQ, { kind: 'danger' }).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/Finding/' + t.getAttribute('data-void') + '/Void').then(done(t)); });
                         return;
                     }
                     if (t.hasAttribute('data-perio-open')) { peGrid(); bootstrap.Modal.getOrCreateInstance(peM).show(); return; }
+                    if (t.hasAttribute('data-rc-open')) { rcLoad(+t.getAttribute('data-rc-open')).then(function () { bootstrap.Modal.getOrCreateInstance(rcM).show(); }); return; }
                     openMark(t.getAttribute('data-mark-open') ? +t.getAttribute('data-mark-open') : null);
                 });
             }

@@ -123,7 +123,7 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed record HospitalImplantStats(int ThisYear, int Healing, decimal? SurvivalRate, int Lots);
 
-	public sealed class HospitalDentalCasesService
+	public sealed partial class HospitalDentalCasesService
 	{
 		private readonly CrossDbContext _db;
 		private readonly IHospitalAccessService _access;

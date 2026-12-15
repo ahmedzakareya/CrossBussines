@@ -186,7 +186,9 @@
 			(work || states ? '<div class="fw-semibold fs-7 text-gray-700 mb-1">' + W.whole + '</div><div class="mb-3">' + work + states + '</div>' : '') +
 			(notes ? '<div class="mb-3">' + notes + '</div>' : '') +
 			'<div class="fw-semibold fs-7 text-gray-700 mb-1">' + W.inPlan + '</div>' + plan +
-			(opts.edit ? '<button type="button" class="btn btn-sm btn-light-primary w-100 mt-4" data-mark-open="' + n + '">' + W.add + '</button>' : '');
+			(opts.edit ? '<button type="button" class="btn btn-sm btn-light-primary w-100 mt-4" data-mark-open="' + n + '">' + W.add + '</button>' : '') +
+			// dental p1d: the tooth's root canal record (the dentist's chart only — the screen gives the word)
+			(opts.edit && W.rcOpen ? '<button type="button" class="btn btn-sm btn-light w-100 mt-2" data-rc-open="' + n + '"><i class="ki-outline ki-pulse fs-5"></i>' + W.rcOpen + '</button>' : '');
 	}
 
 	window.HospitalDental = {

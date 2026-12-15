@@ -11137,4 +11137,69 @@
   <data name="{0} procedures were added to the catalogue" xml:space="preserve"><value>{0} procedures were added to the catalogue</value></data>
   <data name="Chair time" xml:space="preserve"><value>Chair time</value></data>
   <data name="Not a dental service" xml:space="preserve"><value>Not a dental service</value></data>
+  <data name="rcp:Normal" xml:space="preserve"><value>Normal pulp</value></data>
+  <data name="rcp:ReversiblePulpitis" xml:space="preserve"><value>Reversible pulpitis</value></data>
+  <data name="rcp:SymptomaticIrreversible" xml:space="preserve"><value>Symptomatic irreversible pulpitis</value></data>
+  <data name="rcp:AsymptomaticIrreversible" xml:space="preserve"><value>Asymptomatic irreversible pulpitis</value></data>
+  <data name="rcp:Necrosis" xml:space="preserve"><value>Pulp necrosis</value></data>
+  <data name="rcp:PreviouslyTreated" xml:space="preserve"><value>Previously treated</value></data>
+  <data name="rcp:PreviouslyInitiated" xml:space="preserve"><value>Previously initiated therapy</value></data>
+  <data name="rca:Normal" xml:space="preserve"><value>Normal apical tissues</value></data>
+  <data name="rca:SymptomaticApicalPeriodontitis" xml:space="preserve"><value>Symptomatic apical periodontitis</value></data>
+  <data name="rca:AsymptomaticApicalPeriodontitis" xml:space="preserve"><value>Asymptomatic apical periodontitis</value></data>
+  <data name="rca:ChronicApicalAbscess" xml:space="preserve"><value>Chronic apical abscess</value></data>
+  <data name="rca:AcuteApicalAbscess" xml:space="preserve"><value>Acute apical abscess</value></data>
+  <data name="rca:CondensingOsteitis" xml:space="preserve"><value>Condensing osteitis</value></data>
+  <data name="rco:LateralCondensation" xml:space="preserve"><value>Lateral condensation</value></data>
+  <data name="rco:WarmVertical" xml:space="preserve"><value>Warm vertical compaction</value></data>
+  <data name="rco:SingleCone" xml:space="preserve"><value>Single cone</value></data>
+  <data name="rco:CarrierBased" xml:space="preserve"><value>Carrier-based</value></data>
+  <data name="rco:ContinuousWave" xml:space="preserve"><value>Continuous wave</value></data>
+  <data name="rcl:ApexLocator" xml:space="preserve"><value>Apex locator</value></data>
+  <data name="rcl:Radiograph" xml:space="preserve"><value>Radiograph</value></data>
+  <data name="rcl:Both" xml:space="preserve"><value>Both</value></data>
+  <data name="rcs:Open" xml:space="preserve"><value>In progress</value></data>
+  <data name="rcs:Obturated" xml:space="preserve"><value>Canals filled</value></data>
+  <data name="rcs:Abandoned" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Root canal record" xml:space="preserve"><value>Root canal record</value></data>
+  <data name="Root canal treatment of tooth {0}" xml:space="preserve"><value>Root canal treatment of tooth {0}</value></data>
+  <data name="The pulp and apex diagnosis, each canal's working length and master file, and how the canals were filled" xml:space="preserve"><value>The pulp and apex diagnosis, each canal's working length and master file, and how the canals were filled</value></data>
+  <data name="No root canal treatment on this tooth yet" xml:space="preserve"><value>No root canal treatment on this tooth yet</value></data>
+  <data name="Pulp diagnosis" xml:space="preserve"><value>Pulp diagnosis</value></data>
+  <data name="Periapical diagnosis" xml:space="preserve"><value>Periapical diagnosis</value></data>
+  <data name="Open the treatment" xml:space="preserve"><value>Open the treatment</value></data>
+  <data name="Open a root canal treatment on tooth {0}?" xml:space="preserve"><value>Open a root canal treatment on tooth {0}?</value></data>
+  <data name="Canal" xml:space="preserve"><value>Canal</value></data>
+  <data name="Working length (mm)" xml:space="preserve"><value>Working length (mm)</value></data>
+  <data name="Reference point" xml:space="preserve"><value>Reference point</value></data>
+  <data name="Length found by" xml:space="preserve"><value>Length found by</value></data>
+  <data name="Master file" xml:space="preserve"><value>Master file</value></data>
+  <data name="Taper" xml:space="preserve"><value>Taper</value></data>
+  <data name="Save canal {0}?" xml:space="preserve"><value>Save canal {0}?</value></data>
+  <data name="Take canal {0} off this treatment?" xml:space="preserve"><value>Take canal {0} off this treatment?</value></data>
+  <data name="Add a canal" xml:space="preserve"><value>Add a canal</value></data>
+  <data name="Fill the canals" xml:space="preserve"><value>Fill the canals</value></data>
+  <data name="How the canals were filled" xml:space="preserve"><value>How the canals were filled</value></data>
+  <data name="Sealer" xml:space="preserve"><value>Sealer</value></data>
+  <data name="Record the canals of tooth {0} as filled? The treatment closes and is no longer edited." xml:space="preserve"><value>Record the canals of tooth {0} as filled? The treatment closes and is no longer edited.</value></data>
+  <data name="Stop the treatment" xml:space="preserve"><value>Stop the treatment</value></data>
+  <data name="Why the treatment stops" xml:space="preserve"><value>Why the treatment stops</value></data>
+  <data name="Stop this treatment? It closes and is no longer edited." xml:space="preserve"><value>Stop this treatment? It closes and is no longer edited.</value></data>
+  <data name="Earlier treatments" xml:space="preserve"><value>Earlier treatments</value></data>
+  <data name="Opened {0}" xml:space="preserve"><value>Opened {0}</value></data>
+  <data name="Filled {0}" xml:space="preserve"><value>Filled {0}</value></data>
+  <data name="— choose —" xml:space="preserve"><value>— choose —</value></data>
+  <data name="Choose the pulp's diagnosis" xml:space="preserve"><value>Choose the pulp's diagnosis</value></data>
+  <data name="Choose the periapical diagnosis" xml:space="preserve"><value>Choose the periapical diagnosis</value></data>
+  <data name="This tooth already has a root canal treatment open" xml:space="preserve"><value>This tooth already has a root canal treatment open</value></data>
+  <data name="This root canal treatment is closed" xml:space="preserve"><value>This root canal treatment is closed</value></data>
+  <data name="Choose the canal" xml:space="preserve"><value>Choose the canal</value></data>
+  <data name="The working length is 5 to 35 mm, to a tenth" xml:space="preserve"><value>The working length is 5 to 35 mm, to a tenth</value></data>
+  <data name="Choose how the length was found" xml:space="preserve"><value>Choose how the length was found</value></data>
+  <data name="Choose an ISO file size" xml:space="preserve"><value>Choose an ISO file size</value></data>
+  <data name="Choose the taper" xml:space="preserve"><value>Choose the taper</value></data>
+  <data name="Record the canals first" xml:space="preserve"><value>Record the canals first</value></data>
+  <data name="Every canal needs its working length and master file before it is filled" xml:space="preserve"><value>Every canal needs its working length and master file before it is filled</value></data>
+  <data name="Choose how the canals were filled" xml:space="preserve"><value>Choose how the canals were filled</value></data>
+  <data name="Say why the treatment stops" xml:space="preserve"><value>Say why the treatment stops</value></data>
 </root>

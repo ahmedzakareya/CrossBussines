@@ -11290,4 +11290,69 @@
   <data name="{0} procedures were added to the catalogue" xml:space="preserve"><value>أُضيف {0} من الإجراءات إلى الدليل</value></data>
   <data name="Chair time" xml:space="preserve"><value>مدة الكرسي</value></data>
   <data name="Not a dental service" xml:space="preserve"><value>ليست خدمة أسنان</value></data>
+  <data name="rcp:Normal" xml:space="preserve"><value>لبّ سليم</value></data>
+  <data name="rcp:ReversiblePulpitis" xml:space="preserve"><value>التهاب لبّ قابل للتراجع</value></data>
+  <data name="rcp:SymptomaticIrreversible" xml:space="preserve"><value>التهاب لبّ غير قابل للتراجع مصحوب بأعراض</value></data>
+  <data name="rcp:AsymptomaticIrreversible" xml:space="preserve"><value>التهاب لبّ غير قابل للتراجع دون أعراض</value></data>
+  <data name="rcp:Necrosis" xml:space="preserve"><value>تموّت اللبّ</value></data>
+  <data name="rcp:PreviouslyTreated" xml:space="preserve"><value>سنّ سبقت معالجتها</value></data>
+  <data name="rcp:PreviouslyInitiated" xml:space="preserve"><value>معالجة سبق البدء بها</value></data>
+  <data name="rca:Normal" xml:space="preserve"><value>أنسجة ذروية سليمة</value></data>
+  <data name="rca:SymptomaticApicalPeriodontitis" xml:space="preserve"><value>التهاب ذروي مصحوب بأعراض</value></data>
+  <data name="rca:AsymptomaticApicalPeriodontitis" xml:space="preserve"><value>التهاب ذروي دون أعراض</value></data>
+  <data name="rca:ChronicApicalAbscess" xml:space="preserve"><value>خراج ذروي مزمن</value></data>
+  <data name="rca:AcuteApicalAbscess" xml:space="preserve"><value>خراج ذروي حادّ</value></data>
+  <data name="rca:CondensingOsteitis" xml:space="preserve"><value>التهاب عظم مكثِّف</value></data>
+  <data name="rco:LateralCondensation" xml:space="preserve"><value>التكثيف الجانبي</value></data>
+  <data name="rco:WarmVertical" xml:space="preserve"><value>التكثيف العمودي الدافئ</value></data>
+  <data name="rco:SingleCone" xml:space="preserve"><value>المخروط الواحد</value></data>
+  <data name="rco:CarrierBased" xml:space="preserve"><value>الحشو بالحامل</value></data>
+  <data name="rco:ContinuousWave" xml:space="preserve"><value>الموجة المستمرة</value></data>
+  <data name="rcl:ApexLocator" xml:space="preserve"><value>محدِّد الذروة</value></data>
+  <data name="rcl:Radiograph" xml:space="preserve"><value>صورة شعاعية</value></data>
+  <data name="rcl:Both" xml:space="preserve"><value>كلاهما</value></data>
+  <data name="rcs:Open" xml:space="preserve"><value>قيد العلاج</value></data>
+  <data name="rcs:Obturated" xml:space="preserve"><value>حُشيت القنوات</value></data>
+  <data name="rcs:Abandoned" xml:space="preserve"><value>أُوقف</value></data>
+  <data name="Root canal record" xml:space="preserve"><value>سجلّ علاج قناة الجذر</value></data>
+  <data name="Root canal treatment of tooth {0}" xml:space="preserve"><value>علاج قناة الجذر للسنّ {0}</value></data>
+  <data name="The pulp and apex diagnosis, each canal's working length and master file, and how the canals were filled" xml:space="preserve"><value>تشخيص اللبّ والذروة، وطول العمل والمبرد الرئيسي لكل قناة، وطريقة حشو القنوات</value></data>
+  <data name="No root canal treatment on this tooth yet" xml:space="preserve"><value>لا يوجد علاج لقناة الجذر على هذه السنّ بعد</value></data>
+  <data name="Pulp diagnosis" xml:space="preserve"><value>تشخيص اللبّ</value></data>
+  <data name="Periapical diagnosis" xml:space="preserve"><value>تشخيص ما حول الذروة</value></data>
+  <data name="Open the treatment" xml:space="preserve"><value>فتح العلاج</value></data>
+  <data name="Open a root canal treatment on tooth {0}?" xml:space="preserve"><value>هل تفتح علاجًا لقناة الجذر على السنّ {0}؟</value></data>
+  <data name="Canal" xml:space="preserve"><value>القناة</value></data>
+  <data name="Working length (mm)" xml:space="preserve"><value>طول العمل (مم)</value></data>
+  <data name="Reference point" xml:space="preserve"><value>النقطة المرجعية</value></data>
+  <data name="Length found by" xml:space="preserve"><value>طريقة تحديد الطول</value></data>
+  <data name="Master file" xml:space="preserve"><value>المبرد الرئيسي</value></data>
+  <data name="Taper" xml:space="preserve"><value>الاستدقاق</value></data>
+  <data name="Save canal {0}?" xml:space="preserve"><value>هل تحفظ قياسات القناة {0}؟</value></data>
+  <data name="Take canal {0} off this treatment?" xml:space="preserve"><value>هل تحذف القناة {0} من هذا العلاج؟</value></data>
+  <data name="Add a canal" xml:space="preserve"><value>إضافة قناة</value></data>
+  <data name="Fill the canals" xml:space="preserve"><value>حشو القنوات</value></data>
+  <data name="How the canals were filled" xml:space="preserve"><value>طريقة حشو القنوات</value></data>
+  <data name="Sealer" xml:space="preserve"><value>مادة الإحكام</value></data>
+  <data name="Record the canals of tooth {0} as filled? The treatment closes and is no longer edited." xml:space="preserve"><value>هل تسجّل حشو قنوات السنّ {0}؟ يُغلق العلاج ولا يُعدَّل بعد ذلك.</value></data>
+  <data name="Stop the treatment" xml:space="preserve"><value>إيقاف العلاج</value></data>
+  <data name="Why the treatment stops" xml:space="preserve"><value>سبب إيقاف العلاج</value></data>
+  <data name="Stop this treatment? It closes and is no longer edited." xml:space="preserve"><value>هل توقف هذا العلاج؟ يُغلق ولا يُعدَّل بعد ذلك.</value></data>
+  <data name="Earlier treatments" xml:space="preserve"><value>علاجات سابقة</value></data>
+  <data name="Opened {0}" xml:space="preserve"><value>فُتح في {0}</value></data>
+  <data name="Filled {0}" xml:space="preserve"><value>حُشي في {0}</value></data>
+  <data name="— choose —" xml:space="preserve"><value>— اختر —</value></data>
+  <data name="Choose the pulp's diagnosis" xml:space="preserve"><value>اختر تشخيص اللبّ</value></data>
+  <data name="Choose the periapical diagnosis" xml:space="preserve"><value>اختر تشخيص ما حول الذروة</value></data>
+  <data name="This tooth already has a root canal treatment open" xml:space="preserve"><value>لهذه السنّ علاج لقناة الجذر مفتوح بالفعل</value></data>
+  <data name="This root canal treatment is closed" xml:space="preserve"><value>هذا العلاج مغلق</value></data>
+  <data name="Choose the canal" xml:space="preserve"><value>اختر القناة</value></data>
+  <data name="The working length is 5 to 35 mm, to a tenth" xml:space="preserve"><value>طول العمل من 5 إلى 35 مم، بدقة عُشر المليمتر</value></data>
+  <data name="Choose how the length was found" xml:space="preserve"><value>اختر طريقة تحديد الطول</value></data>
+  <data name="Choose an ISO file size" xml:space="preserve"><value>اختر مقاس مبرد وفق معيار ISO</value></data>
+  <data name="Choose the taper" xml:space="preserve"><value>اختر الاستدقاق</value></data>
+  <data name="Record the canals first" xml:space="preserve"><value>سجّل القنوات أولًا</value></data>
+  <data name="Every canal needs its working length and master file before it is filled" xml:space="preserve"><value>تحتاج كل قناة إلى طول العمل والمبرد الرئيسي قبل حشوها</value></data>
+  <data name="Choose how the canals were filled" xml:space="preserve"><value>اختر طريقة حشو القنوات</value></data>
+  <data name="Say why the treatment stops" xml:space="preserve"><value>اذكر سبب إيقاف العلاج</value></data>
 </root>

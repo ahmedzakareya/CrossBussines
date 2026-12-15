@@ -15,9 +15,9 @@
                      "different content, so \"apply \u003cname\u003e.sql\" is ambiguous."
                  ],
     "generatedFrom":  "repository scan",
-    "totalScripts":  524,
+    "totalScripts":  525,
     "counts":  {
-                   "guarded":  493,
+                   "guarded":  494,
                    "guardedByPredicate":  19,
                    "review":  0,
                    "notDeployable":  1,
@@ -13592,6 +13592,35 @@
                         "reviewVerdict":  null,
                         "reviewEvidence":  null,
                         "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1b_cdt_codes.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1d_root_canal_records.sql",
+                        "name":  "hospital_dental_p1d_root_canal_records.sql",
+                        "bytes":  9023,
+                        "rawBytes":  9023,
+                        "encoding":  "utf-8",
+                        "sha256":  "475b79b376d7fdf2fd1eadcfefb1bb4e4b061f7a3e392b481a0ecec612d5d329",
+                        "rawSha256":  "475b79b376d7fdf2fd1eadcfefb1bb4e4b061f7a3e392b481a0ecec612d5d329",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1d_root_canal_records.sql",
                         "isGeneratedPackageCopy":  false,
                         "excludedFromDeploy":  false,
                         "excludedReason":  null

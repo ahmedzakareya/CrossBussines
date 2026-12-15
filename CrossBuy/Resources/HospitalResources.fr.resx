@@ -11139,4 +11139,69 @@
   <data name="{0} procedures were added to the catalogue" xml:space="preserve"><value>{0} actes ont été ajoutés au catalogue</value></data>
   <data name="Chair time" xml:space="preserve"><value>Durée au fauteuil</value></data>
   <data name="Not a dental service" xml:space="preserve"><value>Pas un acte dentaire</value></data>
+  <data name="rcp:Normal" xml:space="preserve"><value>Pulpe normale</value></data>
+  <data name="rcp:ReversiblePulpitis" xml:space="preserve"><value>Pulpite réversible</value></data>
+  <data name="rcp:SymptomaticIrreversible" xml:space="preserve"><value>Pulpite irréversible symptomatique</value></data>
+  <data name="rcp:AsymptomaticIrreversible" xml:space="preserve"><value>Pulpite irréversible asymptomatique</value></data>
+  <data name="rcp:Necrosis" xml:space="preserve"><value>Nécrose pulpaire</value></data>
+  <data name="rcp:PreviouslyTreated" xml:space="preserve"><value>Dent déjà traitée</value></data>
+  <data name="rcp:PreviouslyInitiated" xml:space="preserve"><value>Traitement déjà initié</value></data>
+  <data name="rca:Normal" xml:space="preserve"><value>Tissus périapicaux normaux</value></data>
+  <data name="rca:SymptomaticApicalPeriodontitis" xml:space="preserve"><value>Parodontite apicale symptomatique</value></data>
+  <data name="rca:AsymptomaticApicalPeriodontitis" xml:space="preserve"><value>Parodontite apicale asymptomatique</value></data>
+  <data name="rca:ChronicApicalAbscess" xml:space="preserve"><value>Abcès apical chronique</value></data>
+  <data name="rca:AcuteApicalAbscess" xml:space="preserve"><value>Abcès apical aigu</value></data>
+  <data name="rca:CondensingOsteitis" xml:space="preserve"><value>Ostéite condensante</value></data>
+  <data name="rco:LateralCondensation" xml:space="preserve"><value>Condensation latérale</value></data>
+  <data name="rco:WarmVertical" xml:space="preserve"><value>Compactage vertical à chaud</value></data>
+  <data name="rco:SingleCone" xml:space="preserve"><value>Cône unique</value></data>
+  <data name="rco:CarrierBased" xml:space="preserve"><value>Obturation sur tuteur</value></data>
+  <data name="rco:ContinuousWave" xml:space="preserve"><value>Onde continue</value></data>
+  <data name="rcl:ApexLocator" xml:space="preserve"><value>Localisateur d'apex</value></data>
+  <data name="rcl:Radiograph" xml:space="preserve"><value>Radiographie</value></data>
+  <data name="rcl:Both" xml:space="preserve"><value>Les deux</value></data>
+  <data name="rcs:Open" xml:space="preserve"><value>En cours</value></data>
+  <data name="rcs:Obturated" xml:space="preserve"><value>Canaux obturés</value></data>
+  <data name="rcs:Abandoned" xml:space="preserve"><value>Arrêté</value></data>
+  <data name="Root canal record" xml:space="preserve"><value>Dossier endodontique</value></data>
+  <data name="Root canal treatment of tooth {0}" xml:space="preserve"><value>Traitement endodontique de la dent {0}</value></data>
+  <data name="The pulp and apex diagnosis, each canal's working length and master file, and how the canals were filled" xml:space="preserve"><value>Le diagnostic pulpaire et apical, la longueur de travail et la lime maîtresse de chaque canal, et la technique d'obturation</value></data>
+  <data name="No root canal treatment on this tooth yet" xml:space="preserve"><value>Aucun traitement endodontique sur cette dent pour l'instant</value></data>
+  <data name="Pulp diagnosis" xml:space="preserve"><value>Diagnostic pulpaire</value></data>
+  <data name="Periapical diagnosis" xml:space="preserve"><value>Diagnostic périapical</value></data>
+  <data name="Open the treatment" xml:space="preserve"><value>Ouvrir le traitement</value></data>
+  <data name="Open a root canal treatment on tooth {0}?" xml:space="preserve"><value>Ouvrir un traitement endodontique sur la dent {0} ?</value></data>
+  <data name="Canal" xml:space="preserve"><value>Canal</value></data>
+  <data name="Working length (mm)" xml:space="preserve"><value>Longueur de travail (mm)</value></data>
+  <data name="Reference point" xml:space="preserve"><value>Point de référence</value></data>
+  <data name="Length found by" xml:space="preserve"><value>Longueur mesurée par</value></data>
+  <data name="Master file" xml:space="preserve"><value>Lime maîtresse</value></data>
+  <data name="Taper" xml:space="preserve"><value>Conicité</value></data>
+  <data name="Save canal {0}?" xml:space="preserve"><value>Enregistrer le canal {0} ?</value></data>
+  <data name="Take canal {0} off this treatment?" xml:space="preserve"><value>Retirer le canal {0} de ce traitement ?</value></data>
+  <data name="Add a canal" xml:space="preserve"><value>Ajouter un canal</value></data>
+  <data name="Fill the canals" xml:space="preserve"><value>Obturer les canaux</value></data>
+  <data name="How the canals were filled" xml:space="preserve"><value>Technique d'obturation</value></data>
+  <data name="Sealer" xml:space="preserve"><value>Ciment de scellement</value></data>
+  <data name="Record the canals of tooth {0} as filled? The treatment closes and is no longer edited." xml:space="preserve"><value>Enregistrer l'obturation des canaux de la dent {0} ? Le traitement est clôturé et n'est plus modifiable.</value></data>
+  <data name="Stop the treatment" xml:space="preserve"><value>Arrêter le traitement</value></data>
+  <data name="Why the treatment stops" xml:space="preserve"><value>Motif de l'arrêt</value></data>
+  <data name="Stop this treatment? It closes and is no longer edited." xml:space="preserve"><value>Arrêter ce traitement ? Il est clôturé et n'est plus modifiable.</value></data>
+  <data name="Earlier treatments" xml:space="preserve"><value>Traitements antérieurs</value></data>
+  <data name="Opened {0}" xml:space="preserve"><value>Ouvert le {0}</value></data>
+  <data name="Filled {0}" xml:space="preserve"><value>Obturé le {0}</value></data>
+  <data name="— choose —" xml:space="preserve"><value>— choisir —</value></data>
+  <data name="Choose the pulp's diagnosis" xml:space="preserve"><value>Choisissez le diagnostic pulpaire</value></data>
+  <data name="Choose the periapical diagnosis" xml:space="preserve"><value>Choisissez le diagnostic périapical</value></data>
+  <data name="This tooth already has a root canal treatment open" xml:space="preserve"><value>Cette dent a déjà un traitement endodontique en cours</value></data>
+  <data name="This root canal treatment is closed" xml:space="preserve"><value>Ce traitement endodontique est clôturé</value></data>
+  <data name="Choose the canal" xml:space="preserve"><value>Choisissez le canal</value></data>
+  <data name="The working length is 5 to 35 mm, to a tenth" xml:space="preserve"><value>La longueur de travail va de 5 à 35 mm, au dixième</value></data>
+  <data name="Choose how the length was found" xml:space="preserve"><value>Choisissez comment la longueur a été mesurée</value></data>
+  <data name="Choose an ISO file size" xml:space="preserve"><value>Choisissez une taille de lime ISO</value></data>
+  <data name="Choose the taper" xml:space="preserve"><value>Choisissez la conicité</value></data>
+  <data name="Record the canals first" xml:space="preserve"><value>Enregistrez d'abord les canaux</value></data>
+  <data name="Every canal needs its working length and master file before it is filled" xml:space="preserve"><value>Chaque canal doit avoir sa longueur de travail et sa lime maîtresse avant l'obturation</value></data>
+  <data name="Choose how the canals were filled" xml:space="preserve"><value>Choisissez la technique d'obturation</value></data>
+  <data name="Say why the treatment stops" xml:space="preserve"><value>Indiquez pourquoi le traitement s'arrête</value></data>
 </root>
