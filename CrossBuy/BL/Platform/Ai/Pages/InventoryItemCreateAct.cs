@@ -69,6 +69,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		/// <summary>EVERY PHRASE CARRIES THE NOUN AND A NAME MARKER — «صنف … اسمه», "item called".</summary>
 		/// <remarks>The customer/supplier acts learned it on the evaluation set: «صنف جديد» alone is met by
 		/// a purchase order or a transfer that mentions an item. A new item is always given a name.</remarks>
+		/// The new item's name, for a sentence with no «اسمه» / "called" before it. Used only when NameIn found none.
+		public IReadOnlyList<PageField> Reads => PageSubject.ItemOnly;
+
 		public IReadOnlyCollection<string> Keywords
 		{
 			get
@@ -277,7 +280,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var co = scope.CompanyId;
 
 			// ---- THE NAME ----
-			var name = NameIn(q);
+			var name = NameIn(q) ?? PageSubject.Words((reading ?? PageReading.Nothing).Said(PageSubject.ItemKey));
 			if (name == null)
 				return Blocked(FName, AskText.Of("ما اسم الصنف الجديد؟ اذكره في الجملة، مثل: «اسمه …».",
 					"What is the new item called? Say it in the sentence, e.g. “called …”."));

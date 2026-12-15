@@ -63,6 +63,18 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		/// order, a task or a search for an existing customer does not need in that combination with a
 		/// creating verb. So the phrases are the verbs × the nouns × the markers, plus «new …» with a marker.
 		/// </remarks>
+		/// The new card's name. Used only when NameIn found none — the marker, when there is one, wins.
+		public IReadOnlyList<PageField> Reads => new[] { NewName };
+		public const string NewNameKey = "name";
+		private static readonly PageField NewName = new(
+			NewNameKey,
+			AskText.Of("الاسم", "Name"),
+			AskText.Of(
+				"اسم البطاقة الجديدة كما كتبه الشخص بالضبط. ليست كلمة «عميل» ولا «مورد» ولا «جديد»، ولا رقم هاتف ولا مبلغ.",
+				"The new card's OWN name, exactly as written. Not the word customer, supplier or new, not a phone number, "
+				+ "not an amount. Example: in «add a supplier called Nile Paper» it is «Nile Paper»; in «سجل مؤسسة الأمل عميل جديد» "
+				+ "it is «مؤسسة الأمل»."));
+
 		public IReadOnlyCollection<string> Keywords
 		{
 			get
@@ -155,7 +167,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				return Blocked(AskText.Of("هذا عميل محتمل، ومكانه إدارة علاقات العملاء (العملاء المحتملون)، لا بطاقة عميل في الحسابات.",
 					"That is a lead: it belongs in CRM (Leads), not as an accounting customer card."));
 
-			var name = NameIn(question);
+			var name = NameIn(question) ?? PageSubject.Words((reading ?? PageReading.Nothing).Said(NewNameKey));
 			if (name == null)
 				return Blocked(AskText.Of($"ما اسم {Noun.Ar} الجديد؟ اذكره في الجملة، مثل: «باسم …».",
 					$"What is the new {Noun.En.ToLowerInvariant()} called? Say it in the sentence, e.g. “called …”."));

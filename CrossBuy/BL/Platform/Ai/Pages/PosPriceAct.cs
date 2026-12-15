@@ -114,6 +114,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		/// <summary>EVERY PHRASE CARRIES THE WORD «سعر» / "price" WITH A VERB OF SETTING IT.</summary>
 		/// <remarks>«كم سعر البن؟» is a question (refused by the instruction test); «زوّد سعر» is an increase,
 		/// which is the screen's Amount mode and stays there — so no increase verb is a keyword.</remarks>
+		public IReadOnlyList<PageField> Reads => PageSubject.ItemOnly;
+
 		public IReadOnlyCollection<string> Keywords => new[]
 		{
 			"عدل سعر", "غير سعر", "خلي سعر", "اجعل سعر", "ثبت سعر", "سعر جديد", "حدث سعر",
@@ -235,7 +237,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			{
 				var words = ItemWords(q);
 				var said = string.Join(' ', words);
-				var hits = Matching(words, items);
+				// The reading may only turn none or several into one — PageSubject.Narrow's rule.
+				var hits = PageSubject.Narrow(Matching(words, items), (reading ?? PageReading.Nothing).Said(PageSubject.ItemKey),
+					f => f, f => Matching(ItemWords(f), items));
 				if (hits.Count == 0)
 					return Blocked(FItem, words.Count == 0
 						? AskText.Of("أي صنف؟ اذكر اسمه أو كوده في الجملة.", "Which item? Name it, or give its code, in the sentence.")

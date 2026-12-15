@@ -158,6 +158,21 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		/// is nothing to narrow there, so the only rule is the one the reading layer already applied:
 		/// these are the person's own words or they are nothing.
 		/// </remarks>
+		/// <summary>Every word of a typed name is a word of the row's name, in either language.</summary>
+		/// <remarks>For the acts that find their row by a printed number and had no name reader of their own:
+		/// it is the match a named value is held to in <see cref="Narrow{T}"/>, so «سالم» finds «سالم أحمد»
+		/// and «أحمد سالم» but never «سالمة».</remarks>
+		public static bool NameIs(string? typed, string? name, string? nameEn)
+		{
+			var want = ArabicText.Fold(typed ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries)
+				.Select(ArabicLexicon.NameSafeStem).Where(w => w.Length > 0).ToList();
+			if (want.Count == 0) return false;
+			var have = (ArabicText.Fold(name ?? "") + " " + ArabicText.Fold(nameEn ?? "").ToLowerInvariant())
+				.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+				.Select(ArabicLexicon.NameSafeStem).ToHashSet(StringComparer.Ordinal);
+			return want.All(w => have.Contains(w) || have.Contains(w.ToLowerInvariant()));
+		}
+
 		public static string? Words(string? said, int least = 2)
 		{
 			var v = (said ?? "").Trim();

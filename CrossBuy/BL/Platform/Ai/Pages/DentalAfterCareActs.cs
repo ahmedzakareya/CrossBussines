@@ -141,6 +141,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public AskText Example => AskText.Of("أبلغ المريض بتعليمات الجلسة DS-000002", "Text the patient the care instructions for session DS-000002");
 
 		/// <summary>EVERY PHRASE SAYS A VERB OF TELLING WITH «التعليمات» OR "instructions".</summary>
+		/// The patient, for a sentence that names them instead of the session or file number. Narrow's rule.
+		public IReadOnlyList<PageField> Reads => PageSubject.PatientOnly;
+
 		public IReadOnlyCollection<string> Keywords => new[]
 		{
 			"ابلغ المريض بالتعليمات", "ابلغ المريض بتعليمات", "ارسل رساله التعليمات", "ارسل التعليمات", "ابعت رساله التعليمات", "ابعت التعليمات", "ابعتله التعليمات",
@@ -192,7 +195,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			if (Pressed(q) is int id) one = all.FirstOrDefault(s => s.Id == id);
 			else
 			{
-				var named = DentalAfterCare.Named(q, all);
+				var named = PageSubject.Narrow(DentalAfterCare.Named(q, all).ToList(), (reading ?? PageReading.Nothing).Said(PageSubject.PatientKey),
+					f => f, f => all.Where(s => PageSubject.NameIs(f, s.Patient, s.PatientEn)).ToList());
 				if (named.Count == 1) one = named[0];
 				else if (named.Count > 1) offer = named;
 			}

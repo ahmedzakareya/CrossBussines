@@ -104,6 +104,25 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 		/// <summary>EVERY PHRASE CARRIES «اجتماع» / "meeting".</summary>
 		/// <remarks>«احجز موعد» is a clinic appointment, and «مع» alone is every second sentence.</remarks>
+		/// Who and what, for a sentence without «مع» / "with" or «بخصوص» / "about". Used only when the act's own
+		/// WhoIn / TopicIn found none; the names still go through the same matching as typed ones.
+		public IReadOnlyList<PageField> Reads => new[] { Attendees, Topic };
+		public const string AttendeesKey = "attendees";
+		public const string TopicKey = "topic";
+		private static readonly PageField Attendees = new(
+			AttendeesKey,
+			AskText.Of("المدعوون", "Attendees"),
+			AskText.Of(
+				"أسماء الأشخاص أو الفريق المدعوين كما كتبها الشخص. ليس اليوم ولا الساعة ولا موضوع الاجتماع.",
+				"The people or the team invited, exactly as written. Not the day, not the hour, not the subject. "
+				+ "Example: in «اجتماع لمنى وكريم بكرة الساعة 10» it is «منى وكريم»."));
+		private static readonly PageField Topic = new(
+			TopicKey,
+			AskText.Of("الموضوع", "Subject"),
+			AskText.Of(
+				"موضوع الاجتماع بكلمات الشخص. ليس أسماء المدعوين ولا الوقت. إن لم يُذكر موضوع فاترك الحقل فارغًا.",
+				"What the meeting is about, in the person's own words. Not the names, not the time. If no subject is said, answer null."));
+
 		public IReadOnlyCollection<string> Keywords => new[]
 		{
 			"احجز اجتماع", "اعمل اجتماع", "حدد اجتماع", "رتب اجتماع", "نظم اجتماع", "سجل اجتماع", "اجتماع مع", "موعد اجتماع",
@@ -232,7 +251,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			// ---- WHO. A team by its name, else people by theirs. ----
 			var attendees = new List<(int Id, string Name)>();
 			string? whoShown = null;
-			var who = WhoIn(q);
+			var who = WhoIn(q) ?? PageSubject.Words((reading ?? PageReading.Nothing).Said(AttendeesKey));
 			var pressed = PressedRx.Matches(q).Select(m => int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture)).ToHashSet();
 			if (who != null)
 			{
@@ -289,7 +308,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Detail: attendees.Count == 0 ? null : (IsAr ? $"{N(attendees.Count)} مدعوّ — يصل كلًّا تنبيه ودعوة بالبريد" : $"{N(attendees.Count)} invited — each gets a notification and an e-mail invitation")));
 
 			// ---- WHAT ----
-			var topic = TopicIn(q);
+			var topic = TopicIn(q) ?? PageSubject.Words((reading ?? PageReading.Nothing).Said(TopicKey));
 			var titleAr = topic ?? (whoShown == null ? "اجتماع" : $"اجتماع مع {whoShown}");
 			var titleEn = topic ?? (whoShown == null ? "Meeting" : $"Meeting with {whoShown}");
 			keep.Insert(0, new PagePlanField("title", FTitle, IsAr ? titleAr : titleEn));

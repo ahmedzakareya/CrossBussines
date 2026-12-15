@@ -102,5 +102,18 @@ namespace CrossBuy.Tests
                 Assert.Contains($"CrossBuy.BL.Platform.Ai.Pages.{type}.PageKey",
                     File.ReadAllText(Path.Combine(root.FullName, "CrossBuy", "Views", "Accounting", view)));
         }
+
+        // A liability's balance is said on its side, never with a minus: «رصيد دائن 638,631.486».
+        [Theory]
+        [InlineData(-638631.486, "رصيد دائن", "credit")]
+        [InlineData(18742.179, "رصيد مدين", "debit")]
+        [InlineData(0, "رصيد صفري", "zero")]
+        public void A_balance_is_said_on_its_side_without_a_minus(double balance, string ar, string en)
+        {
+            var said = CrossBuy.BL.Platform.Ai.Pages.AccSay.Balance((decimal)balance);
+            Assert.StartsWith(ar, said.Ar);
+            Assert.Contains(en, said.En);
+            Assert.DoesNotContain("-", said.Ar);
+        }
     }
 }

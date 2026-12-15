@@ -319,6 +319,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public AskText Example => AskText.Of("أرسل رسائل الاستدعاء للمستحقين", "Send the recall messages to the patients due");
 
 		/// <summary>EVERY PHRASE SAYS A VERB OF SENDING WITH «الاستدعاء» OR «recall».</summary>
+		/// The patient, for a name PatientsNamed's two-word rule did not catch («ذكّر سارة»). Narrow's rule.
+		public IReadOnlyList<PageField> Reads => PageSubject.PatientOnly;
+
 		public IReadOnlyCollection<string> Keywords => new[]
 		{
 			"ارسل رساله الاستدعاء", "ارسل رسائل الاستدعاء", "ابعت رساله الاستدعاء", "ابعت رسائل الاستدعاء", "ابعتلهم رساله الاستدعاء",
@@ -379,7 +382,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			else if (pressed is int id) one = b.Due.FirstOrDefault(d => d.RecallId == id);
 			else
 			{
-				var named = DentalRecallPage.PatientsNamed(q, b.Due);
+				var named = PageSubject.Narrow(DentalRecallPage.PatientsNamed(q, b.Due).ToList(), (reading ?? PageReading.Nothing).Said(PageSubject.PatientKey),
+					f => f, f => b.Due.Where(d => PageSubject.NameIs(f, d.Name, d.NameEn)).ToList());
 				if (named.Count == 1) one = named[0];
 				else if (named.Count == 0 && SaysAll(q)) all = true;
 				else if (named.Count == 0 && b.Due.Count == 1) one = b.Due[0];

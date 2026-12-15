@@ -175,6 +175,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		private readonly IServiceProvider _sp;
 		private readonly IBusinessContextAccessor _context;
 
+		/// The patient, for a sentence that names them instead of the plan number. Narrow's rule.
+		public virtual IReadOnlyList<PageField> Reads => PageSubject.PatientOnly;
+
 		protected DentalDiscountDecideBase(IServiceProvider sp, IBusinessContextAccessor context)
 		{
 			_sp = sp ?? throw new ArgumentNullException(nameof(sp));
@@ -238,6 +241,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				if (w == null)
 					return Blocked(FReq, AskText.Of($"لا طلب خصم ينتظر الموافقة على الخطة ⁦{p.PlanNo}⁩.", $"No discount is waiting for approval on plan {p.PlanNo}."));
 			}
+			if (w == null && Pressed(q) == null)
+				w = PageSubject.Narrow(new List<DentalDiscounts.Waiting>(), (reading ?? PageReading.Nothing).Said(PageSubject.PatientKey),
+					f => f, f => waiting.Where(x => PageSubject.NameIs(f, x.Plan.Patient, x.Plan.PatientEn)).ToList()).SingleOrDefault();
 			if (w == null)
 			{
 				if (waiting.Count == 0)
@@ -264,7 +270,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				return Blocked(FReq, AskText.Of("لا موظف مرتبط بحسابك، والبت في الخصم يُسجَّل باسم موظف.", "Your account has no employee, and a decision is recorded under an employee."), null, keep.ToArray());
 			if (w.RequestedBy == me)
 				return Blocked(FReq, AskText.Of(DentalDiscounts.Refusal(HospitalResult.Fail(HospitalDentalDiscountRules.SameApprover)).Ar + ".", DentalDiscounts.Refusal(HospitalResult.Fail(HospitalDentalDiscountRules.SameApprover)).En + "."), null, keep.ToArray());
-			var why = Approve ? null : DentalDiscounts.ReasonGiven(q);
+			var why = Approve ? null : DentalDiscounts.ReasonGiven(q) ?? PageSubject.Words((reading ?? PageReading.Nothing).Said(PageSubject.ReasonKey), 3);
 			if (!Approve && why == null)
 				return Blocked(AskText.Of("سبب الرفض", "Reason for refusing"), AskText.Of(DentalDiscounts.Refusal(HospitalResult.Fail("Say why the discount is refused")).Ar + ".", DentalDiscounts.Refusal(HospitalResult.Fail("Say why the discount is refused")).En + "."), null, keep.ToArray());
 			if (why?.Length > 300)
@@ -352,6 +358,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public DentalDiscountRejectAction(IServiceProvider sp, IBusinessContextAccessor context) : base(sp, context) { }
 		protected override bool Approve => false;
 		public override string Key => "dental.discount.reject";
+		/// The reason too: the service refuses a refusal without one, and «لأن» is not the only way to give it.
+		public override IReadOnlyList<PageField> Reads => PageSubject.PatientAndReason;
 		/// A refusal stands; the desk may ask a new discount after it.
 		public override PageUndo Undo => PageUndo.Final;
 		public override AskText Title => AskText.Of("رفض خصم خطة علاج", "Refuse a plan discount");

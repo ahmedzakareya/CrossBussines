@@ -163,7 +163,6 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					Answered = true,
 					Spoken = AskText.Of($"القيد ⁦{e.No}⁩ أنشأه {doc.Ar} رقم ⁦{e.SourceId}⁩، فلا يُعكس من هنا. ألغِ {doc.Ar} من شاشته ({where.Ar}): الإلغاء يعكس القيد ويغلق المستند معًا، ولو عُكس القيد وحده لبقي المستند مفتوحًا.",
 						$"Entry {e.No} was made by {doc.En} #{e.SourceId}, so it is not reversed here. Cancel the {doc.En} from its own screen ({where.En}): that reverses the entry and closes the document together; reversing the entry alone would leave the document open."),
-					Notes = rule,
 				};
 			}
 			return new PageAnswer
@@ -171,7 +170,6 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Answered = true,
 				Spoken = AskText.Of($"القيد ⁦{e.No}⁩ أنشأه مستند من نوع «{e.SourceType}»، فلا يُعكس من هنا. ألغِ المستند من شاشته: الإلغاء يعكس القيد ويغلق المستند معًا.",
 					$"Entry {e.No} was made by a «{e.SourceType}» document, so it is not reversed here. Cancel that document from its own screen: that reverses the entry and closes the document together."),
-				Notes = rule,
 			};
 		}
 	}
@@ -205,6 +203,26 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		/// stock transfer between warehouses. The matcher weighs words as a set, so only a phrase that
 		/// carries the word for a journal entry is safe.
 		/// </remarks>
+		/// The two accounts, for when «من» / «إلى» did not pin them. PageSubject.Narrow's rule: the reading only
+		/// turns none or several matches into one, and is matched exactly like the words the act read itself.
+		public IReadOnlyList<PageField> Reads => new[] { FromAccount, ToAccount };
+		public const string FromKey = "from_account";
+		public const string ToKey = "to_account";
+		private static readonly PageField FromAccount = new(
+			FromKey,
+			AskText.Of("من حساب", "From account"),
+			AskText.Of(
+				"الحساب الدائن: الذي يخرج منه المبلغ، باسمه أو برقمه كما كتبه الشخص. ليس المبلغ ولا الحساب الآخر.",
+				"The account the money comes FROM (credited), by name or code exactly as written. Not the amount, not the other "
+				+ "account. Example: in «قيد 500 من الصندوق إلى مصروف الكهرباء» it is «الصندوق»."));
+		private static readonly PageField ToAccount = new(
+			ToKey,
+			AskText.Of("إلى حساب", "To account"),
+			AskText.Of(
+				"الحساب المدين: الذي يذهب إليه المبلغ، باسمه أو برقمه كما كتبه الشخص. ليس المبلغ ولا الحساب الآخر.",
+				"The account the money goes TO (debited), by name or code exactly as written. Not the amount, not the other "
+				+ "account. Example: in «قيد 500 من الصندوق إلى مصروف الكهرباء» it is «مصروف الكهرباء»."));
+
 		public IReadOnlyCollection<string> Keywords => new[]
 		{
 			"قيد يومية", "قيد يوميه", "قيد محاسبي", "قيد تسوية", "قيد تسويه", "اعمل قيد", "سجل قيد", "رحل قيد", "قيد من",
@@ -374,12 +392,15 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			async Task<(AccountNode? pick, PagePlan? stop)> ResolveAsync(bool to, List<string> words, AskText label)
 			{
 				if (Pressed(q, to) is int id && accounts.FirstOrDefault(a => a.Id == id) is AccountNode pressed) return (pressed, null);
+				var named = (reading ?? PageReading.Nothing).Said(to ? ToKey : FromKey);
+				List<string> WordsOf(string f) => Naming(TokenRx.Replace(ArabicText.Fold(f).ToLowerInvariant(), " ").Split(' ', StringSplitOptions.RemoveEmptyEntries));
+				if (words.Count == 0 && PageSubject.Words(named) is string only) words = WordsOf(only);
 				if (words.Count == 0)
 					return (null, Blocked(label, to
 						? AskText.Of("إلى أي حساب؟ اذكره بعد «إلى» أو «لـ»، بالاسم أو بالرقم.", "To which account? Name it after “to”, by name or code.")
 						: AskText.Of("من أي حساب؟ اذكره بعد «من»، بالاسم أو بالرقم.", "From which account? Name it after “from”, by name or code."),
 						null, keep.ToArray()));
-				var hits = Matching(words, accounts);
+				var hits = PageSubject.Narrow(Matching(words, accounts), named, f => f, f => Matching(WordsOf(f), accounts));
 				var said = string.Join(' ', words);
 				if (hits.Count == 0)
 					return (null, Blocked(label, AskText.Of($"لا يوجد حساب قابل للترحيل يطابق «{said}».", $"No postable account matches “{said}”."), null, keep.ToArray()));

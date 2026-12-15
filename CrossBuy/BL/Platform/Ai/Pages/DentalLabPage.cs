@@ -328,6 +328,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 		/// <summary>EVERY PHRASE NAMES THE LAB OR ITS CASE.</summary>
 		/// <remarks>«فوتر» alone is a patient's bill on the billing screen; only the verb WITH the lab is this act.</remarks>
+		/// The patient, for a sentence that names them instead of the case number. Narrow's rule.
+		public IReadOnlyList<PageField> Reads => PageSubject.PatientOnly;
+
 		public IReadOnlyCollection<string> Keywords => new[]
 		{
 			"فوتر حاله المعمل", "فوتر المعمل", "فوتره المعمل", "فاتوره المعمل", "فاتوره معمل", "فوتر حاله معمل",
@@ -373,6 +376,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var l = await DentalLabPage.LedgerAsync(_sp, ctx, ct);
 
 			var c = Pressed(q) is int id ? l.Cases.FirstOrDefault(r => r.Case.ID == id) : DentalLabPage.CaseNamed(q, l.Cases);
+			// No case number: the patient's one unbilled case, when the sentence named the patient — Narrow's rule.
+			if (c == null && Pressed(q) == null)
+				c = PageSubject.Narrow(new List<HospitalLabCaseRow>(), (reading ?? PageReading.Nothing).Said(PageSubject.PatientKey),
+					f => f, f => l.Unbilled.Where(r => PageSubject.NameIs(f, r.PatientName, r.PatientNameEn)).ToList()).SingleOrDefault();
 			if (c == null)
 			{
 				var unbilled = l.Unbilled;

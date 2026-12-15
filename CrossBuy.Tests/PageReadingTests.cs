@@ -449,6 +449,11 @@ namespace CrossBuy.Tests
 		{
 			// A handover note IS the sentence, taken letter for letter. See WardHandoverAction.
 			"ward.handover",
+			// A month is twelve words and «الماضي», all read by MonthIn. The only field shape that could add
+			// anything is a Choice, and a Choice is the one shape NOT held to the sentence's characters: a
+			// model that picked a month the person never said would replace the act's deliberate default —
+			// the oldest month still open — on a write that closes a month. See AccountingPeriodCloseAct.
+			"acc.period.close",
 		};
 
 		[Fact]

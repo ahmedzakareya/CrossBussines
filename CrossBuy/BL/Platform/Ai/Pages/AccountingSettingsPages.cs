@@ -30,6 +30,12 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 	{
 		public static bool IsAr => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
 		public static string N(int v) => v.ToString(CultureInfo.InvariantCulture);
+		/// <summary>A balance on its side: «رصيد دائن 638,631.486» rather than a minus sign. Positive is debit, as the ledger stores it.</summary>
+		public static AskText Balance(decimal balance) => balance < 0
+			? AskText.Of($"رصيد دائن ⁦{Money(-balance)}⁩", $"a credit balance of {Money(-balance)}")
+			: balance > 0 ? AskText.Of($"رصيد مدين ⁦{Money(balance)}⁩", $"a debit balance of {Money(balance)}")
+			: AskText.Of("رصيد صفري", "a zero balance");
+
 		public static string Money(decimal v) => v.ToString("#,0.###", CultureInfo.InvariantCulture);
 		public static PageAnswer Say(AskText t) => new() { Answered = true, Spoken = t };
 
@@ -310,7 +316,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					Spoken = AskText.Of(
 						"حساب الرقابة (العملاء، الموردون، ضريبة القيمة المضافة) لا يُنقل ما دام حسابه الحالي يحمل رصيدًا، وإلا توقف الدفتر المساعد عن مطابقة الأستاذ العام. والحساب الجديد يجب أن يكون من دليل هذه الشركة، نشطًا، ومن صنف الدور نفسه، وألا يكون حسابًا رئيسيًا لا يقبل القيود.",
 						"A control role (receivables, payables, VAT) cannot move while its current account carries a balance, or the subledger stops matching the ledger. The new account must be this company's, active, of the role's own class, and not a heading account that takes no entries."),
-					Facts = blocked.Select(r => { var l = Label(r.Info); var v = Resolved(r); return ar ? $"• {l.Ar}: مقفل الآن — {v.Ar}، رصيده ⁦{AccSay.Money(r.Balance)}⁩" : $"• {l.En}: locked now — {v.En}, balance {AccSay.Money(r.Balance)}"; }).ToList(),
+					Facts = blocked.Select(r => { var l = Label(r.Info); var v = Resolved(r); return ar ? $"• {l.Ar}: مقفل الآن — {v.Ar}، عليه {AccSay.Balance(r.Balance).Ar}" : $"• {l.En}: locked now — {v.En}, carrying {AccSay.Balance(r.Balance).En}"; }).ToList(),
 				};
 			}
 
@@ -331,8 +337,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			bool locked = AccountMapRule.BlocksRemap(row.Info, row.Resolved.AccountId, -1, row.Balance);
 			var code = (row.Resolved.Mapped ? row.Mapped : row.Default)?.Code ?? row.Info.DefaultCode;
 			return AccSay.Say(locked
-				? AskText.Of($"لأن {lab.Ar} حساب رقابة، وحسابه الحالي ⁦{code}⁩ يحمل رصيدًا قدره ⁦{AccSay.Money(row.Balance)}⁩. نقل الدور الآن يجعل أرصدة الدفتر المساعد لا تطابق الأستاذ العام؛ صفِّر الرصيد أولًا ثم أعد الربط.",
-					$"Because {lab.En} is a control role and its current account {code} carries a balance of {AccSay.Money(row.Balance)}. Moving the role now would leave the subledger out of step with the ledger; clear the balance first, then remap.")
+				? AskText.Of($"لأن {lab.Ar} حساب رقابة، وحسابه الحالي ⁦{code}⁩ عليه {AccSay.Balance(row.Balance).Ar}. نقل الدور الآن يجعل أرصدة الدفتر المساعد لا تطابق الأستاذ العام؛ صفِّر الرصيد أولًا ثم أعد الربط.",
+					$"Because {lab.En} is a control role and its current account {code} carries {AccSay.Balance(row.Balance).En}. Moving the role now would leave the subledger out of step with the ledger; clear the balance first, then remap.")
 				: AskText.Of($"{lab.Ar} غير مقفل الآن (حسابه ⁦{code}⁩ بلا رصيد{(row.Info.IsControl ? "" : "، وهو ليس حساب رقابة")}). إن رُفض الحفظ فالسبب في الحساب المختار: يجب أن يكون من دليل هذه الشركة، نشطًا، من صنف {AccountMapRule.TypeWord(row.Info.TypeCode)}، وليس حسابًا رئيسيًا لا يقبل القيود — والرسالة تظهر تحت الحقل.",
 					$"{lab.En} is not locked now (its account {code} carries no balance{(row.Info.IsControl ? "" : ", and it is not a control role")}). If the save is refused, the reason is the account chosen: it must be this company's, active, of the {AccountMapRule.TypeWord(row.Info.TypeCode)} class, and not a heading account that takes no entries — the message shows under the field."));
 		}
