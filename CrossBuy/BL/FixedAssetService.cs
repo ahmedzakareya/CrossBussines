@@ -289,6 +289,9 @@ namespace CrossBuy.BL
 			await UseCompanyAsync(companyId);
 			var period = MonthEnd(periodDate);
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
+			// item 21: every change this run saves (the assets' accumulated depreciation, their journal) is logged as the
+			// run's, not as a person's edit — the change log keeps them, tagged, so a reader can filter them out.
+			using var auditSource = AccountingAuditSource.Use(_context, "depreciation-run");
 
 			var exists = await _context.DepreciationRuns.AnyAsync(r => r.CompanyID == companyId && r.PeriodDate == period && r.Status == "Posted");
 			if (exists) return (false, $"Depreciation for this period ({period:yyyy/MM}) has already been calculated", null);

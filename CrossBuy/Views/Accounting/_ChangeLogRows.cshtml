@@ -1,0 +1,63 @@
+@using CrossBuy.BL
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model AccountingChangeLog.Page
+@* Item 21: the change-log rows, shared by Settings › Change log and the «سجل التغييرات» panel of a fixed asset and of a
+   journal entry. ViewData["ShowRecord"] adds the record column (the full screen); a panel already is the record. *@
+@{
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var showRecord = ViewData["ShowRecord"] as bool? ?? false;
+    string Name(AccountingChangeLog.Person p) => isAr ? p.Name : CrossBuy.BL.DisplayName.Or(p.NameEn, p.Name);
+}
+@if (Model.Rows.Count == 0)
+{
+    <div class="text-center text-muted fs-6 py-10">@SR["No changes recorded yet"]</div>
+}
+else
+{
+<div class="table-responsive"><table class="table table-row-dashed align-middle gy-3 mb-0" style="font-variant-numeric:tabular-nums;">
+    <thead class="fs-8 fw-bold text-uppercase text-muted"><tr style="border-bottom:2px solid #0E4A9E;">
+        <th class="min-w-150px">@SR["When"]</th><th class="min-w-175px">@SR["Who"]</th>
+        @if (showRecord) { <th>@SR["Record"]</th> }
+        <th>@SR["Field"]</th><th>@SR["Before"]</th><th>@SR["After"]</th><th>@SR["Source"]</th>
+    </tr></thead>
+    <tbody>
+    @foreach (var r in Model.Rows)
+    {
+        var deleted = r.Operation == CrossBuy.Models.Context.Accounting.AccountingFieldAudit.Deleted;
+        <tr>
+            <td class="text-gray-700 fs-7 text-nowrap"><bdi dir="ltr">@r.OccurredAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi></td>
+            <td>
+                @if (r.ActorEmployeeId is int aid && Model.People.TryGetValue(aid, out var p))
+                {
+                    var photo = CrossBuy.BL.Hr.PersonTile.Photo(p.Photo);
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="symbol symbol-30px symbol-circle flex-shrink-0">
+                            @if (!string.IsNullOrEmpty(photo)) { <img src="@photo" alt="" style="object-fit:cover;" /> }
+                            else { <span class="symbol-label fw-bold fs-8" style="background:#E7F0FF;color:#145DBF;">@CrossBuy.BL.Hr.PersonTile.Initials(p.Name, p.NameEn)</span> }
+                        </span>
+                        <span class="fw-semibold text-gray-900 fs-7">@Name(p)</span>
+                    </div>
+                }
+                else
+                {
+                    <div class="d-flex align-items-center gap-3">
+                        <span class="symbol symbol-30px symbol-circle flex-shrink-0"><span class="symbol-label bg-light"><i class="ki-outline ki-setting-2 fs-5 text-gray-600"></i></span></span>
+                        <span class="text-gray-700 fs-7">@SR["System"]</span>
+                    </div>
+                }
+            </td>
+            @if (showRecord)
+            {
+                <td class="fs-7"><span class="text-gray-900 fw-semibold">@SR[AccountingChangeLog.EntityKey(r.EntityType)]</span> <bdi class="text-muted" dir="ltr">#@r.EntityId</bdi></td>
+            }
+            <td class="fs-7 text-gray-800">@SR[AccountingChangeLog.FieldKey(r.Property)]
+                @if (deleted) { <span class="badge badge-light-danger fw-bold ms-1">@SR["Deleted"]</span> }</td>
+            <td class="fs-7 text-gray-600" style="max-width:280px;word-break:break-word;">@if (r.OldValue == null) { <span class="text-gray-400">—</span> } else { <bdi dir="auto">@r.OldValue</bdi> }</td>
+            <td class="fs-7 text-gray-900 fw-semibold" style="max-width:280px;word-break:break-word;">@if (r.NewValue == null) { <span class="text-gray-400">—</span> } else { <bdi dir="auto">@r.NewValue</bdi> }
+                @if (r.ValueTruncated) { <div class="fs-8 text-muted mt-1">@SR["The value was too long and was cut"]</div> }</td>
+            <td class="fs-8"><span class="badge badge-light fw-bold">@SR[AccountingChangeLog.SourceKey(r.Source)]</span></td>
+        </tr>
+    }
+    </tbody>
+</table></div>
+}

@@ -423,6 +423,7 @@
 			new() { LabelAr = "الإعدادات والصلاحيات", LabelEn = "Setup & roles", Icon = "ki-outline ki-shield-tick", Items = new()
 			{
 				new() { LabelAr = "أدوار المحاسبة", LabelEn = "Accounting roles", Action = "AccountingRoles", Controller = "Accounting", Perm = "acc-manage" },
+				new() { LabelAr = "سجل التغييرات", LabelEn = "Change log", Action = "ChangeLog", Controller = "Accounting" },   // accounting Phase 1 item 21
 			}},
 		};
 

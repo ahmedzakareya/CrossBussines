@@ -9763,4 +9763,358 @@
   <data name="factor" xml:space="preserve">
     <value>المعامل</value>
   </data>
+  <data name="Account number" xml:space="preserve">
+    <value>رقم الحساب</value>
+  </data>
+  <data name="Accounting settings" xml:space="preserve">
+    <value>إعدادات المحاسبة</value>
+  </data>
+  <data name="Accumulated depreciation" xml:space="preserve">
+    <value>مجمع الإهلاك</value>
+  </data>
+  <data name="Accumulated depreciation account" xml:space="preserve">
+    <value>حساب مجمع الإهلاك</value>
+  </data>
+  <data name="Accumulated impairment account" xml:space="preserve">
+    <value>حساب مجمع خسائر الانخفاض</value>
+  </data>
+  <data name="Acquisition date" xml:space="preserve">
+    <value>تاريخ الاقتناء</value>
+  </data>
+  <data name="Acquisition entry" xml:space="preserve">
+    <value>قيد الاقتناء</value>
+  </data>
+  <data name="After" xml:space="preserve">
+    <value>بعد</value>
+  </data>
+  <data name="All records" xml:space="preserve">
+    <value>كل السجلات</value>
+  </data>
+  <data name="All sources" xml:space="preserve">
+    <value>كل المصادر</value>
+  </data>
+  <data name="Applicable" xml:space="preserve">
+    <value>مطبق</value>
+  </data>
+  <data name="Approval threshold" xml:space="preserve">
+    <value>حد الاعتماد</value>
+  </data>
+  <data name="Asset category" xml:space="preserve">
+    <value>فئة الأصل</value>
+  </data>
+  <data name="Asset number" xml:space="preserve">
+    <value>رقم الأصل</value>
+  </data>
+  <data name="Bank name" xml:space="preserve">
+    <value>اسم البنك</value>
+  </data>
+  <data name="Bank name (English)" xml:space="preserve">
+    <value>اسم البنك (بالإنجليزية)</value>
+  </data>
+  <data name="Before" xml:space="preserve">
+    <value>قبل</value>
+  </data>
+  <data name="Cash box" xml:space="preserve">
+    <value>الخزينة</value>
+  </data>
+  <data name="Cash flow category" xml:space="preserve">
+    <value>فئة التدفق النقدي</value>
+  </data>
+  <data name="Change log" xml:space="preserve">
+    <value>سجل التغييرات</value>
+  </data>
+  <data name="Changed" xml:space="preserve">
+    <value>تعديل</value>
+  </data>
+  <data name="Charged losses" xml:space="preserve">
+    <value>الخسائر المحملة</value>
+  </data>
+  <data name="Closed at" xml:space="preserve">
+    <value>تاريخ الإقفال</value>
+  </data>
+  <data name="Closed by" xml:space="preserve">
+    <value>أقفله</value>
+  </data>
+  <data name="Component code" xml:space="preserve">
+    <value>رمز المكون</value>
+  </data>
+  <data name="Cost account" xml:space="preserve">
+    <value>حساب التكلفة</value>
+  </data>
+  <data name="Cost center source" xml:space="preserve">
+    <value>مصدر مركز التكلفة</value>
+  </data>
+  <data name="Credit account" xml:space="preserve">
+    <value>الحساب الدائن</value>
+  </data>
+  <data name="Days overdue" xml:space="preserve">
+    <value>أيام التأخير</value>
+  </data>
+  <data name="Debit account" xml:space="preserve">
+    <value>الحساب المدين</value>
+  </data>
+  <data name="Decimal places" xml:space="preserve">
+    <value>المنازل العشرية</value>
+  </data>
+  <data name="Deduct statutory reserve" xml:space="preserve">
+    <value>خصم الاحتياطي القانوني</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>افتراضي</value>
+  </data>
+  <data name="Default useful life (months)" xml:space="preserve">
+    <value>العمر الإنتاجي الافتراضي (بالأشهر)</value>
+  </data>
+  <data name="Depreciation expense account" xml:space="preserve">
+    <value>حساب مصروف الإهلاك</value>
+  </data>
+  <data name="Depreciation run" xml:space="preserve">
+    <value>تشغيل الإهلاك</value>
+  </data>
+  <data name="Description (English)" xml:space="preserve">
+    <value>الوصف (بالإنجليزية)</value>
+  </data>
+  <data name="Disposal date" xml:space="preserve">
+    <value>تاريخ الاستبعاد</value>
+  </data>
+  <data name="Disposal entry" xml:space="preserve">
+    <value>قيد الاستبعاد</value>
+  </data>
+  <data name="Disposal proceeds" xml:space="preserve">
+    <value>متحصلات الاستبعاد</value>
+  </data>
+  <data name="Due day" xml:space="preserve">
+    <value>يوم الاستحقاق</value>
+  </data>
+  <data name="Due months" xml:space="preserve">
+    <value>أشهر الاستحقاق</value>
+  </data>
+  <data name="Dunning level" xml:space="preserve">
+    <value>مستوى المطالبة</value>
+  </data>
+  <data name="End date" xml:space="preserve">
+    <value>تاريخ الانتهاء</value>
+  </data>
+  <data name="Entry date" xml:space="preserve">
+    <value>تاريخ القيد</value>
+  </data>
+  <data name="Entry number" xml:space="preserve">
+    <value>رقم القيد</value>
+  </data>
+  <data name="Everyone" xml:space="preserve">
+    <value>الجميع</value>
+  </data>
+  <data name="Fiscal period" xml:space="preserve">
+    <value>الفترة المالية</value>
+  </data>
+  <data name="Fixed asset" xml:space="preserve">
+    <value>أصل ثابت</value>
+  </data>
+  <data name="Foreign amount" xml:space="preserve">
+    <value>المبلغ بالعملة الأجنبية</value>
+  </data>
+  <data name="Foreign balance" xml:space="preserve">
+    <value>الرصيد بالعملة الأجنبية</value>
+  </data>
+  <data name="Functional currency" xml:space="preserve">
+    <value>العملة الوظيفية</value>
+  </data>
+  <data name="Functional currency decimals" xml:space="preserve">
+    <value>منازل العملة الوظيفية العشرية</value>
+  </data>
+  <data name="IBAN" xml:space="preserve">
+    <value>رقم الحساب الدولي (IBAN)</value>
+  </data>
+  <data name="Impairment loss account" xml:space="preserve">
+    <value>حساب خسارة الانخفاض</value>
+  </data>
+  <data name="Issued cheques payable account" xml:space="preserve">
+    <value>حساب الشيكات الصادرة المستحقة</value>
+  </data>
+  <data name="Journal line" xml:space="preserve">
+    <value>سطر القيد</value>
+  </data>
+  <data name="Journal type" xml:space="preserve">
+    <value>نوع القيد</value>
+  </data>
+  <data name="Last depreciation date" xml:space="preserve">
+    <value>تاريخ آخر إهلاك</value>
+  </data>
+  <data name="Ledger account" xml:space="preserve">
+    <value>حساب الأستاذ</value>
+  </data>
+  <data name="Levy code" xml:space="preserve">
+    <value>رمز الاستقطاع</value>
+  </data>
+  <data name="Levy rule" xml:space="preserve">
+    <value>قاعدة الاستقطاع</value>
+  </data>
+  <data name="Line number" xml:space="preserve">
+    <value>رقم السطر</value>
+  </data>
+  <data name="Message body (Arabic)" xml:space="preserve">
+    <value>نص الرسالة (بالعربية)</value>
+  </data>
+  <data name="Message body (English)" xml:space="preserve">
+    <value>نص الرسالة (بالإنجليزية)</value>
+  </data>
+  <data name="No changes recorded yet" xml:space="preserve">
+    <value>لا توجد تغييرات مسجلة بعد</value>
+  </data>
+  <data name="Normal balance" xml:space="preserve">
+    <value>الرصيد الطبيعي</value>
+  </data>
+  <data name="Number length" xml:space="preserve">
+    <value>طول الرقم</value>
+  </data>
+  <data name="Number sequence" xml:space="preserve">
+    <value>تسلسل الترقيم</value>
+  </data>
+  <data name="Offset losses brought forward" xml:space="preserve">
+    <value>مقاصة الخسائر المرحلة</value>
+  </data>
+  <data name="Parent account" xml:space="preserve">
+    <value>الحساب الرئيسي</value>
+  </data>
+  <data name="Payable account" xml:space="preserve">
+    <value>حساب الدائنين</value>
+  </data>
+  <data name="Period number" xml:space="preserve">
+    <value>رقم الفترة</value>
+  </data>
+  <data name="Posted at" xml:space="preserve">
+    <value>تاريخ الترحيل</value>
+  </data>
+  <data name="Posted by" xml:space="preserve">
+    <value>رحله</value>
+  </data>
+  <data name="Posting rule" xml:space="preserve">
+    <value>قاعدة الترحيل</value>
+  </data>
+  <data name="Prefix" xml:space="preserve">
+    <value>البادئة</value>
+  </data>
+  <data name="Proration basis" xml:space="preserve">
+    <value>أساس التوزيع النسبي</value>
+  </data>
+  <data name="Rate" xml:space="preserve">
+    <value>السعر</value>
+  </data>
+  <data name="Rate date" xml:space="preserve">
+    <value>تاريخ السعر</value>
+  </data>
+  <data name="Rate maximum age (days)" xml:space="preserve">
+    <value>أقصى عمر للسعر (بالأيام)</value>
+  </data>
+  <data name="Rate type" xml:space="preserve">
+    <value>نوع السعر</value>
+  </data>
+  <data name="Remeasured at" xml:space="preserve">
+    <value>تاريخ إعادة القياس</value>
+  </data>
+  <data name="Reminder days" xml:space="preserve">
+    <value>أيام التذكير</value>
+  </data>
+  <data name="Reopen reason" xml:space="preserve">
+    <value>سبب إعادة الفتح</value>
+  </data>
+  <data name="Reopened at" xml:space="preserve">
+    <value>تاريخ إعادة الفتح</value>
+  </data>
+  <data name="Reopened by" xml:space="preserve">
+    <value>أعاد فتحه</value>
+  </data>
+  <data name="Requires a cost center" xml:space="preserve">
+    <value>يتطلب مركز تكلفة</value>
+  </data>
+  <data name="Requires a project" xml:space="preserve">
+    <value>يتطلب مشروعا</value>
+  </data>
+  <data name="Revaluation surplus account" xml:space="preserve">
+    <value>حساب فائض إعادة التقييم</value>
+  </data>
+  <data name="Reversed by entry" xml:space="preserve">
+    <value>عكسه القيد</value>
+  </data>
+  <data name="SMS text (Arabic)" xml:space="preserve">
+    <value>نص الرسالة القصيرة (بالعربية)</value>
+  </data>
+  <data name="SMS text (English)" xml:space="preserve">
+    <value>نص الرسالة القصيرة (بالإنجليزية)</value>
+  </data>
+  <data name="Salvage value" xml:space="preserve">
+    <value>القيمة التخريدية</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>الشاشة</value>
+  </data>
+  <data name="Send SMS" xml:space="preserve">
+    <value>إرسال رسالة قصيرة</value>
+  </data>
+  <data name="Send email" xml:space="preserve">
+    <value>إرسال بريد إلكتروني</value>
+  </data>
+  <data name="Sequence" xml:space="preserve">
+    <value>التسلسل</value>
+  </data>
+  <data name="Source" xml:space="preserve">
+    <value>المصدر</value>
+  </data>
+  <data name="Source document" xml:space="preserve">
+    <value>المستند المصدر</value>
+  </data>
+  <data name="Source type" xml:space="preserve">
+    <value>نوع المصدر</value>
+  </data>
+  <data name="Source unit" xml:space="preserve">
+    <value>الوحدة المصدر</value>
+  </data>
+  <data name="Sources" xml:space="preserve">
+    <value>المصادر</value>
+  </data>
+  <data name="Start date" xml:space="preserve">
+    <value>تاريخ البدء</value>
+  </data>
+  <data name="Statement type" xml:space="preserve">
+    <value>نوع القائمة</value>
+  </data>
+  <data name="Subject (Arabic)" xml:space="preserve">
+    <value>الموضوع (بالعربية)</value>
+  </data>
+  <data name="Subject (English)" xml:space="preserve">
+    <value>الموضوع (بالإنجليزية)</value>
+  </data>
+  <data name="Symbol" xml:space="preserve">
+    <value>الرمز</value>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>النظام</value>
+  </data>
+  <data name="Tax code" xml:space="preserve">
+    <value>رمز الضريبة</value>
+  </data>
+  <data name="Total units" xml:space="preserve">
+    <value>إجمالي الوحدات</value>
+  </data>
+  <data name="Useful life (months)" xml:space="preserve">
+    <value>العمر الإنتاجي (بالأشهر)</value>
+  </data>
+  <data name="When the rate is stale" xml:space="preserve">
+    <value>عند تقادم السعر</value>
+  </data>
+  <data name="Who" xml:space="preserve">
+    <value>من</value>
+  </data>
+  <data name="The value was too long and was cut" xml:space="preserve">
+    <value>كانت القيمة أطول من الحد فاقتطعت</value>
+  </data>
+  <data name="The latest {0} of {1} changes" xml:space="preserve">
+    <value>أحدث {0} من أصل {1} تغيير</value>
+  </data>
+  <data name="Open the full change log" xml:space="preserve">
+    <value>فتح سجل التغييرات كاملا</value>
+  </data>
+  <data name="Every change to accounting settings and journals: who, when, from what, to what." xml:space="preserve">
+    <value>كل تغيير في إعدادات المحاسبة والقيود: من غيره، ومتى، ومن أي قيمة إلى أي قيمة.</value>
+  </data>
 </root>

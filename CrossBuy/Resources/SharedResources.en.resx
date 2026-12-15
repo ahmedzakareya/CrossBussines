@@ -6731,5 +6731,362 @@
   <data name="factor" xml:space="preserve">
     <value>factor</value>
   </data>
+  <data name="Account number" xml:space="preserve">
+    <value>Account number</value>
+  </data>
+  <data name="Accounting settings" xml:space="preserve">
+    <value>Accounting settings</value>
+  </data>
+  <data name="Accumulated depreciation" xml:space="preserve">
+    <value>Accumulated depreciation</value>
+  </data>
+  <data name="Accumulated depreciation account" xml:space="preserve">
+    <value>Accumulated depreciation account</value>
+  </data>
+  <data name="Accumulated impairment account" xml:space="preserve">
+    <value>Accumulated impairment account</value>
+  </data>
+  <data name="Acquisition date" xml:space="preserve">
+    <value>Acquisition date</value>
+  </data>
+  <data name="Acquisition entry" xml:space="preserve">
+    <value>Acquisition entry</value>
+  </data>
+  <data name="After" xml:space="preserve">
+    <value>After</value>
+  </data>
+  <data name="All records" xml:space="preserve">
+    <value>All records</value>
+  </data>
+  <data name="All sources" xml:space="preserve">
+    <value>All sources</value>
+  </data>
+  <data name="Applicable" xml:space="preserve">
+    <value>Applicable</value>
+  </data>
+  <data name="Approval threshold" xml:space="preserve">
+    <value>Approval threshold</value>
+  </data>
+  <data name="Asset category" xml:space="preserve">
+    <value>Asset category</value>
+  </data>
+  <data name="Asset number" xml:space="preserve">
+    <value>Asset number</value>
+  </data>
+  <data name="Bank name" xml:space="preserve">
+    <value>Bank name</value>
+  </data>
+  <data name="Bank name (English)" xml:space="preserve">
+    <value>Bank name (English)</value>
+  </data>
+  <data name="Before" xml:space="preserve">
+    <value>Before</value>
+  </data>
+  <data name="Cash box" xml:space="preserve">
+    <value>Cash box</value>
+  </data>
+  <data name="Cash flow category" xml:space="preserve">
+    <value>Cash flow category</value>
+  </data>
+  <data name="Change log" xml:space="preserve">
+    <value>Change log</value>
+  </data>
+  <data name="Changed" xml:space="preserve">
+    <value>Changed</value>
+  </data>
+  <data name="Charged losses" xml:space="preserve">
+    <value>Charged losses</value>
+  </data>
+  <data name="Closed at" xml:space="preserve">
+    <value>Closed at</value>
+  </data>
+  <data name="Closed by" xml:space="preserve">
+    <value>Closed by</value>
+  </data>
+  <data name="Component code" xml:space="preserve">
+    <value>Component code</value>
+  </data>
+  <data name="Cost account" xml:space="preserve">
+    <value>Cost account</value>
+  </data>
+  <data name="Cost center source" xml:space="preserve">
+    <value>Cost center source</value>
+  </data>
+  <data name="Credit account" xml:space="preserve">
+    <value>Credit account</value>
+  </data>
+  <data name="Days overdue" xml:space="preserve">
+    <value>Days overdue</value>
+  </data>
+  <data name="Debit account" xml:space="preserve">
+    <value>Debit account</value>
+  </data>
+  <data name="Decimal places" xml:space="preserve">
+    <value>Decimal places</value>
+  </data>
+  <data name="Deduct statutory reserve" xml:space="preserve">
+    <value>Deduct statutory reserve</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Default useful life (months)" xml:space="preserve">
+    <value>Default useful life (months)</value>
+  </data>
+  <data name="Depreciation expense account" xml:space="preserve">
+    <value>Depreciation expense account</value>
+  </data>
+  <data name="Depreciation run" xml:space="preserve">
+    <value>Depreciation run</value>
+  </data>
+  <data name="Description (English)" xml:space="preserve">
+    <value>Description (English)</value>
+  </data>
+  <data name="Disposal date" xml:space="preserve">
+    <value>Disposal date</value>
+  </data>
+  <data name="Disposal entry" xml:space="preserve">
+    <value>Disposal entry</value>
+  </data>
+  <data name="Disposal proceeds" xml:space="preserve">
+    <value>Disposal proceeds</value>
+  </data>
+  <data name="Due day" xml:space="preserve">
+    <value>Due day</value>
+  </data>
+  <data name="Due months" xml:space="preserve">
+    <value>Due months</value>
+  </data>
+  <data name="Dunning level" xml:space="preserve">
+    <value>Dunning level</value>
+  </data>
+  <data name="End date" xml:space="preserve">
+    <value>End date</value>
+  </data>
+  <data name="Entry date" xml:space="preserve">
+    <value>Entry date</value>
+  </data>
+  <data name="Entry number" xml:space="preserve">
+    <value>Entry number</value>
+  </data>
+  <data name="Everyone" xml:space="preserve">
+    <value>Everyone</value>
+  </data>
+  <data name="Fiscal period" xml:space="preserve">
+    <value>Fiscal period</value>
+  </data>
+  <data name="Fixed asset" xml:space="preserve">
+    <value>Fixed asset</value>
+  </data>
+  <data name="Foreign amount" xml:space="preserve">
+    <value>Foreign amount</value>
+  </data>
+  <data name="Foreign balance" xml:space="preserve">
+    <value>Foreign balance</value>
+  </data>
+  <data name="Functional currency" xml:space="preserve">
+    <value>Functional currency</value>
+  </data>
+  <data name="Functional currency decimals" xml:space="preserve">
+    <value>Functional currency decimals</value>
+  </data>
+  <data name="IBAN" xml:space="preserve">
+    <value>IBAN</value>
+  </data>
+  <data name="Impairment loss account" xml:space="preserve">
+    <value>Impairment loss account</value>
+  </data>
+  <data name="Issued cheques payable account" xml:space="preserve">
+    <value>Issued cheques payable account</value>
+  </data>
+  <data name="Journal line" xml:space="preserve">
+    <value>Journal line</value>
+  </data>
+  <data name="Journal type" xml:space="preserve">
+    <value>Journal type</value>
+  </data>
+  <data name="Last depreciation date" xml:space="preserve">
+    <value>Last depreciation date</value>
+  </data>
+  <data name="Ledger account" xml:space="preserve">
+    <value>Ledger account</value>
+  </data>
+  <data name="Levy code" xml:space="preserve">
+    <value>Levy code</value>
+  </data>
+  <data name="Levy rule" xml:space="preserve">
+    <value>Levy rule</value>
+  </data>
+  <data name="Line number" xml:space="preserve">
+    <value>Line number</value>
+  </data>
+  <data name="Message body (Arabic)" xml:space="preserve">
+    <value>Message body (Arabic)</value>
+  </data>
+  <data name="Message body (English)" xml:space="preserve">
+    <value>Message body (English)</value>
+  </data>
+  <data name="No changes recorded yet" xml:space="preserve">
+    <value>No changes recorded yet</value>
+  </data>
+  <data name="Normal balance" xml:space="preserve">
+    <value>Normal balance</value>
+  </data>
+  <data name="Number length" xml:space="preserve">
+    <value>Number length</value>
+  </data>
+  <data name="Number sequence" xml:space="preserve">
+    <value>Number sequence</value>
+  </data>
+  <data name="Offset losses brought forward" xml:space="preserve">
+    <value>Offset losses brought forward</value>
+  </data>
+  <data name="Parent account" xml:space="preserve">
+    <value>Parent account</value>
+  </data>
+  <data name="Payable account" xml:space="preserve">
+    <value>Payable account</value>
+  </data>
+  <data name="Period number" xml:space="preserve">
+    <value>Period number</value>
+  </data>
+  <data name="Posted at" xml:space="preserve">
+    <value>Posted at</value>
+  </data>
+  <data name="Posted by" xml:space="preserve">
+    <value>Posted by</value>
+  </data>
+  <data name="Posting rule" xml:space="preserve">
+    <value>Posting rule</value>
+  </data>
+  <data name="Prefix" xml:space="preserve">
+    <value>Prefix</value>
+  </data>
+  <data name="Proration basis" xml:space="preserve">
+    <value>Proration basis</value>
+  </data>
+  <data name="Rate" xml:space="preserve">
+    <value>Rate</value>
+  </data>
+  <data name="Rate date" xml:space="preserve">
+    <value>Rate date</value>
+  </data>
+  <data name="Rate maximum age (days)" xml:space="preserve">
+    <value>Rate maximum age (days)</value>
+  </data>
+  <data name="Rate type" xml:space="preserve">
+    <value>Rate type</value>
+  </data>
+  <data name="Remeasured at" xml:space="preserve">
+    <value>Remeasured at</value>
+  </data>
+  <data name="Reminder days" xml:space="preserve">
+    <value>Reminder days</value>
+  </data>
+  <data name="Reopen reason" xml:space="preserve">
+    <value>Reopen reason</value>
+  </data>
+  <data name="Reopened at" xml:space="preserve">
+    <value>Reopened at</value>
+  </data>
+  <data name="Reopened by" xml:space="preserve">
+    <value>Reopened by</value>
+  </data>
+  <data name="Requires a cost center" xml:space="preserve">
+    <value>Requires a cost center</value>
+  </data>
+  <data name="Requires a project" xml:space="preserve">
+    <value>Requires a project</value>
+  </data>
+  <data name="Revaluation surplus account" xml:space="preserve">
+    <value>Revaluation surplus account</value>
+  </data>
+  <data name="Reversed by entry" xml:space="preserve">
+    <value>Reversed by entry</value>
+  </data>
+  <data name="SMS text (Arabic)" xml:space="preserve">
+    <value>SMS text (Arabic)</value>
+  </data>
+  <data name="SMS text (English)" xml:space="preserve">
+    <value>SMS text (English)</value>
+  </data>
+  <data name="Salvage value" xml:space="preserve">
+    <value>Salvage value</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Screen</value>
+  </data>
+  <data name="Send SMS" xml:space="preserve">
+    <value>Send SMS</value>
+  </data>
+  <data name="Send email" xml:space="preserve">
+    <value>Send email</value>
+  </data>
+  <data name="Sequence" xml:space="preserve">
+    <value>Sequence</value>
+  </data>
+  <data name="Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Source document" xml:space="preserve">
+    <value>Source document</value>
+  </data>
+  <data name="Source type" xml:space="preserve">
+    <value>Source type</value>
+  </data>
+  <data name="Source unit" xml:space="preserve">
+    <value>Source unit</value>
+  </data>
+  <data name="Sources" xml:space="preserve">
+    <value>Sources</value>
+  </data>
+  <data name="Start date" xml:space="preserve">
+    <value>Start date</value>
+  </data>
+  <data name="Statement type" xml:space="preserve">
+    <value>Statement type</value>
+  </data>
+  <data name="Subject (Arabic)" xml:space="preserve">
+    <value>Subject (Arabic)</value>
+  </data>
+  <data name="Subject (English)" xml:space="preserve">
+    <value>Subject (English)</value>
+  </data>
+  <data name="Symbol" xml:space="preserve">
+    <value>Symbol</value>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Tax code" xml:space="preserve">
+    <value>Tax code</value>
+  </data>
+  <data name="Total units" xml:space="preserve">
+    <value>Total units</value>
+  </data>
+  <data name="Useful life (months)" xml:space="preserve">
+    <value>Useful life (months)</value>
+  </data>
+  <data name="When the rate is stale" xml:space="preserve">
+    <value>When the rate is stale</value>
+  </data>
+  <data name="Who" xml:space="preserve">
+    <value>Who</value>
+  </data>
+  <data name="When" xml:space="preserve">
+    <value>When</value>
+  </data>
+  <data name="The value was too long and was cut" xml:space="preserve">
+    <value>The value was too long and was cut</value>
+  </data>
+  <data name="The latest {0} of {1} changes" xml:space="preserve">
+    <value>The latest {0} of {1} changes</value>
+  </data>
+  <data name="Open the full change log" xml:space="preserve">
+    <value>Open the full change log</value>
+  </data>
+  <data name="Every change to accounting settings and journals: who, when, from what, to what." xml:space="preserve">
+    <value>Every change to accounting settings and journals: who, when, from what, to what.</value>
+  </data>
 </root>
 

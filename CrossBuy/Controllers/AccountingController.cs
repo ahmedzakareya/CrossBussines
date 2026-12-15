@@ -298,6 +298,8 @@ namespace CrossBuy.Controllers
 			ViewBag.Accounts = await _context.Accounts.AsNoTracking().Where(a => accIds.Contains(a.ID)).ToDictionaryAsync(a => a.ID, a => new[] { a.Code, a.Name, a.NameEn });
 			var ccIds = e.Lines.Where(l => l.CostCenterId.HasValue).Select(l => l.CostCenterId!.Value).Distinct().ToList();
 			ViewBag.CostCenters = await _context.CostCenters.AsNoTracking().Where(c => ccIds.Contains(c.ID)).ToDictionaryAsync(c => c.ID, c => c.Name);
+			// item 21: the entry's change log, its lines' included
+			ViewBag.ChangeLog = await AccountingChangeLog.ForRecordAsync(_context, co, nameof(CrossBuy.Models.Context.Accounting.JournalEntry), id, e.Lines.Select(l => l.ID));
 			return View(e);
 		}
 
@@ -3065,6 +3067,7 @@ namespace CrossBuy.Controllers
 			ViewBag.CanPost = await _access.CanAsync("post");
 			ViewBag.MaintSchedules = await MntSvc.GetSchedulesAsync(co, id);   // asset maintenance
 			ViewBag.MaintRecords = await MntSvc.GetRecordsAsync(co, id);
+			ViewBag.ChangeLog = await AccountingChangeLog.ForRecordAsync(_context, co, nameof(CrossBuy.Models.Context.Accounting.FixedAsset), id);   // item 21
 			ViewBag.Projects = await PrjSvc.ForPickAsync(co);
 			return View(asset);
 		}

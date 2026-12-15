@@ -67,6 +67,8 @@ namespace CrossBuy.BL.Platform
             nameof(SalesRepRoute), nameof(SalesRepRouteStop), nameof(SalesRepVisit),
             // cheques under collection (2026-11-19)
             nameof(CrossBuy.Models.Context.Accounting.ReceiptCheque),
+            // item 21: the accounting change log (2026-12-15) — each company sees only its own history
+            nameof(CrossBuy.Models.Context.Accounting.AccountingFieldAudit),
             // R7: company financial policy is protected on both read and write paths.
             nameof(ConstructionBudgetPolicy),
             nameof(ConstructionBudgetVersion), nameof(ConstructionBudgetLine),
@@ -205,6 +207,9 @@ namespace CrossBuy.BL.Platform
                 || e.CompanyID == db.CompanyScope.FilterCompanyId);
             // A customer's cheque under collection (2026-11-19).
             builder.Entity<CrossBuy.Models.Context.Accounting.ReceiptCheque>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            // The accounting change log (item 21): a company's history is its own.
+            builder.Entity<CrossBuy.Models.Context.Accounting.AccountingFieldAudit>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyID == db.CompanyScope.FilterCompanyId);
 
             // Quotation holds ZERO rows live, so it is the one pilot entity where the filter cannot change any

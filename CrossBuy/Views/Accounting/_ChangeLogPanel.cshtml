@@ -1,0 +1,20 @@
+@using CrossBuy.BL
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model AccountingChangeLog.Page
+@* Item 21: «سجل التغييرات» on a record's own page (a fixed asset, a journal entry). The latest changes, and a way to the
+   full screen filtered to this kind of record. *@
+@{
+    var entity = ViewData["ChangeLogEntity"] as string;
+}
+<div class="card mb-5">
+    <div class="card-header border-0 pt-6">
+        <div class="card-title flex-column">
+            <h3 class="fw-bold mb-1">@SR["Change log"]</h3>
+            @if (Model.Total > Model.Rows.Count) { <div class="fs-7 text-muted">@SR.GetString("The latest {0} of {1} changes", Model.Rows.Count, Model.Total)</div> }
+        </div>
+        <div class="card-toolbar"><a class="btn btn-sm btn-light-primary" href="@Url.Action("ChangeLog", "Accounting", new { entity, q = ViewData["ChangeLogId"] })"><i class="ki-outline ki-time fs-4"></i>@SR["Open the full change log"]</a></div>
+    </div>
+    <div class="card-body pt-0 pb-4">
+        @await Html.PartialAsync("_ChangeLogRows", Model, new Microsoft.AspNetCore.Mvc.ViewFeatures.ViewDataDictionary(ViewData) { ["ShowRecord"] = entity == nameof(CrossBuy.Models.Context.Accounting.JournalEntry) })
+    </div>
+</div>

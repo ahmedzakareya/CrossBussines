@@ -560,6 +560,24 @@ namespace CrossBuy.Models.Context
 			// these every journal line insert fails ("target table has database triggers").
 			builder.Entity<CrossBuy.Models.Context.Accounting.JournalEntry>().ToTable("JournalEntries", t => { t.HasTrigger("TR_JournalEntries_FunctionalEvidenceImmutable"); t.HasTrigger("TR_JournalEntries_PostedNoDelete"); });
 			builder.Entity<CrossBuy.Models.Context.Accounting.JournalEntryLine>().ToTable("JournalEntryLines", t => t.HasTrigger("TR_JournalEntryLines_PostedImmutable"));
+			// Item 21 (deploy/sql/accounting_phase1_field_audit.sql, SQL-93): the accounting change log. Append-only in the
+			// database; IDs from a sequence in blocks of 50 (HiLo), so an insert reads nothing back. The increment here and
+			// in the slice must stay equal: a smaller one in the database would give two rows the same ID. RecordedAt is a
+			// database-only column and deliberately not mapped.
+			builder.HasSequence<long>("AccountingFieldAuditIds").StartsAt(1).IncrementsBy(50);
+			builder.Entity<CrossBuy.Models.Context.Accounting.AccountingFieldAudit>(e =>
+			{
+				e.ToTable("AccountingFieldAudits", t => { t.HasTrigger("TR_AccountingFieldAudits_AppendOnly"); t.HasTrigger("TR_AccountingFieldAudits_RecordedByServer"); });
+				e.HasKey(x => x.ID);
+				e.Property(x => x.ID).ValueGeneratedOnAdd().UseHiLo("AccountingFieldAuditIds");
+				e.Property(x => x.EntityType).HasMaxLength(80).IsRequired();
+				e.Property(x => x.EntityId).HasMaxLength(40).IsRequired();
+				e.Property(x => x.Property).HasMaxLength(80).IsRequired();
+				e.Property(x => x.OldValue).HasMaxLength(CrossBuy.Models.Context.Accounting.AccountingFieldAudit.MaxValueLength);
+				e.Property(x => x.NewValue).HasMaxLength(CrossBuy.Models.Context.Accounting.AccountingFieldAudit.MaxValueLength);
+				e.Property(x => x.Operation).HasColumnType("char(1)").HasMaxLength(1).IsFixedLength().IsUnicode(false).IsRequired();
+				e.Property(x => x.Source).HasMaxLength(40).IsRequired();
+			});
             CrossBuy.Models.Context.Construction.ConstructionPartialInvoiceModel.Configure(builder, this, Database.IsSqlServer());
             CrossBuy.Models.Context.Construction.ConstructionReservationRebaseRequestModel.Configure(builder, this, Database.IsSqlServer());
             CrossBuy.Models.Context.Construction.ConstructionReservationExposureRebaseModel.Configure(builder, this, Database.IsSqlServer());
@@ -1047,6 +1065,7 @@ namespace CrossBuy.Models.Context
         public DbSet<Accounting.BankReconciliationLine> BankReconciliationLines { get; set; }
         public DbSet<Accounting.AssetCategory> AssetCategories { get; set; }
         public DbSet<Accounting.FixedAsset> FixedAssets { get; set; }
+        public DbSet<Accounting.AccountingFieldAudit> AccountingFieldAudits { get; set; }   // item 21: append-only
         public DbSet<Accounting.DepreciationRun> DepreciationRuns { get; set; }
         public DbSet<Accounting.DepreciationLine> DepreciationLines { get; set; }
         public DbSet<Accounting.FixedAssetAdjustment> FixedAssetAdjustments { get; set; }   // item 16 (SQL-92)

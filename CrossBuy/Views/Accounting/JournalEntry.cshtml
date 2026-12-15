@@ -234,6 +234,12 @@
         </div>
         <!--end::Lines-->
 
+        @if (ViewBag.ChangeLog is CrossBuy.BL.AccountingChangeLog.Page changeLog)
+        {
+            ViewData["ChangeLogEntity"] = nameof(JournalEntry); ViewData["ChangeLogId"] = Model.ID.ToString();
+            @await Html.PartialAsync("_ChangeLogPanel", changeLog)
+        }
+
         @* THE ENTRY'S OWN HISTORY AND ITS CONVERSATION.
            Both key off the same canonical registry code, the way every other document screen does.
            The entry is where the posting actually lives, so a reversal and the argument about why it

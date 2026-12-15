@@ -7879,4 +7879,358 @@
   <data name="factor" xml:space="preserve">
     <value>coefficient</value>
   </data>
+  <data name="Account number" xml:space="preserve">
+    <value>Numéro de compte</value>
+  </data>
+  <data name="Accounting settings" xml:space="preserve">
+    <value>Paramètres comptables</value>
+  </data>
+  <data name="Accumulated depreciation" xml:space="preserve">
+    <value>Amortissements cumulés</value>
+  </data>
+  <data name="Accumulated depreciation account" xml:space="preserve">
+    <value>Compte d'amortissements cumulés</value>
+  </data>
+  <data name="Accumulated impairment account" xml:space="preserve">
+    <value>Compte de dépréciations cumulées</value>
+  </data>
+  <data name="Acquisition date" xml:space="preserve">
+    <value>Date d'acquisition</value>
+  </data>
+  <data name="Acquisition entry" xml:space="preserve">
+    <value>Écriture d'acquisition</value>
+  </data>
+  <data name="After" xml:space="preserve">
+    <value>Après</value>
+  </data>
+  <data name="All records" xml:space="preserve">
+    <value>Tous les enregistrements</value>
+  </data>
+  <data name="All sources" xml:space="preserve">
+    <value>Toutes les sources</value>
+  </data>
+  <data name="Applicable" xml:space="preserve">
+    <value>Applicable</value>
+  </data>
+  <data name="Approval threshold" xml:space="preserve">
+    <value>Seuil d'approbation</value>
+  </data>
+  <data name="Asset category" xml:space="preserve">
+    <value>Catégorie d'immobilisation</value>
+  </data>
+  <data name="Asset number" xml:space="preserve">
+    <value>Numéro d'immobilisation</value>
+  </data>
+  <data name="Bank name" xml:space="preserve">
+    <value>Nom de la banque</value>
+  </data>
+  <data name="Bank name (English)" xml:space="preserve">
+    <value>Nom de la banque (anglais)</value>
+  </data>
+  <data name="Before" xml:space="preserve">
+    <value>Avant</value>
+  </data>
+  <data name="Cash box" xml:space="preserve">
+    <value>Caisse</value>
+  </data>
+  <data name="Cash flow category" xml:space="preserve">
+    <value>Catégorie de flux de trésorerie</value>
+  </data>
+  <data name="Change log" xml:space="preserve">
+    <value>Journal des modifications</value>
+  </data>
+  <data name="Changed" xml:space="preserve">
+    <value>Modification</value>
+  </data>
+  <data name="Charged losses" xml:space="preserve">
+    <value>Pertes imputées</value>
+  </data>
+  <data name="Closed at" xml:space="preserve">
+    <value>Clôturé le</value>
+  </data>
+  <data name="Closed by" xml:space="preserve">
+    <value>Clôturé par</value>
+  </data>
+  <data name="Component code" xml:space="preserve">
+    <value>Code du composant</value>
+  </data>
+  <data name="Cost account" xml:space="preserve">
+    <value>Compte de coût</value>
+  </data>
+  <data name="Cost center source" xml:space="preserve">
+    <value>Source du centre de coûts</value>
+  </data>
+  <data name="Credit account" xml:space="preserve">
+    <value>Compte crédité</value>
+  </data>
+  <data name="Days overdue" xml:space="preserve">
+    <value>Jours de retard</value>
+  </data>
+  <data name="Debit account" xml:space="preserve">
+    <value>Compte débité</value>
+  </data>
+  <data name="Decimal places" xml:space="preserve">
+    <value>Décimales</value>
+  </data>
+  <data name="Deduct statutory reserve" xml:space="preserve">
+    <value>Déduire la réserve légale</value>
+  </data>
+  <data name="Default" xml:space="preserve">
+    <value>Par défaut</value>
+  </data>
+  <data name="Default useful life (months)" xml:space="preserve">
+    <value>Durée d'utilité par défaut (mois)</value>
+  </data>
+  <data name="Depreciation expense account" xml:space="preserve">
+    <value>Compte de dotation aux amortissements</value>
+  </data>
+  <data name="Depreciation run" xml:space="preserve">
+    <value>Calcul des amortissements</value>
+  </data>
+  <data name="Description (English)" xml:space="preserve">
+    <value>Description (anglais)</value>
+  </data>
+  <data name="Disposal date" xml:space="preserve">
+    <value>Date de cession</value>
+  </data>
+  <data name="Disposal entry" xml:space="preserve">
+    <value>Écriture de cession</value>
+  </data>
+  <data name="Disposal proceeds" xml:space="preserve">
+    <value>Produit de cession</value>
+  </data>
+  <data name="Due day" xml:space="preserve">
+    <value>Jour d'échéance</value>
+  </data>
+  <data name="Due months" xml:space="preserve">
+    <value>Mois d'échéance</value>
+  </data>
+  <data name="Dunning level" xml:space="preserve">
+    <value>Niveau de relance</value>
+  </data>
+  <data name="End date" xml:space="preserve">
+    <value>Date de fin</value>
+  </data>
+  <data name="Entry date" xml:space="preserve">
+    <value>Date de l'écriture</value>
+  </data>
+  <data name="Entry number" xml:space="preserve">
+    <value>Numéro d'écriture</value>
+  </data>
+  <data name="Everyone" xml:space="preserve">
+    <value>Tout le monde</value>
+  </data>
+  <data name="Fiscal period" xml:space="preserve">
+    <value>Période comptable</value>
+  </data>
+  <data name="Fixed asset" xml:space="preserve">
+    <value>Immobilisation</value>
+  </data>
+  <data name="Foreign amount" xml:space="preserve">
+    <value>Montant en devise</value>
+  </data>
+  <data name="Foreign balance" xml:space="preserve">
+    <value>Solde en devise</value>
+  </data>
+  <data name="Functional currency" xml:space="preserve">
+    <value>Monnaie fonctionnelle</value>
+  </data>
+  <data name="Functional currency decimals" xml:space="preserve">
+    <value>Décimales de la monnaie fonctionnelle</value>
+  </data>
+  <data name="IBAN" xml:space="preserve">
+    <value>IBAN</value>
+  </data>
+  <data name="Impairment loss account" xml:space="preserve">
+    <value>Compte de perte de valeur</value>
+  </data>
+  <data name="Issued cheques payable account" xml:space="preserve">
+    <value>Compte des chèques émis à payer</value>
+  </data>
+  <data name="Journal line" xml:space="preserve">
+    <value>Ligne d'écriture</value>
+  </data>
+  <data name="Journal type" xml:space="preserve">
+    <value>Type d'écriture</value>
+  </data>
+  <data name="Last depreciation date" xml:space="preserve">
+    <value>Date du dernier amortissement</value>
+  </data>
+  <data name="Ledger account" xml:space="preserve">
+    <value>Compte du grand livre</value>
+  </data>
+  <data name="Levy code" xml:space="preserve">
+    <value>Code du prélèvement</value>
+  </data>
+  <data name="Levy rule" xml:space="preserve">
+    <value>Règle de prélèvement</value>
+  </data>
+  <data name="Line number" xml:space="preserve">
+    <value>Numéro de ligne</value>
+  </data>
+  <data name="Message body (Arabic)" xml:space="preserve">
+    <value>Corps du message (arabe)</value>
+  </data>
+  <data name="Message body (English)" xml:space="preserve">
+    <value>Corps du message (anglais)</value>
+  </data>
+  <data name="No changes recorded yet" xml:space="preserve">
+    <value>Aucune modification enregistrée pour l'instant</value>
+  </data>
+  <data name="Normal balance" xml:space="preserve">
+    <value>Solde normal</value>
+  </data>
+  <data name="Number length" xml:space="preserve">
+    <value>Longueur du numéro</value>
+  </data>
+  <data name="Number sequence" xml:space="preserve">
+    <value>Séquence de numérotation</value>
+  </data>
+  <data name="Offset losses brought forward" xml:space="preserve">
+    <value>Imputer les pertes reportées</value>
+  </data>
+  <data name="Parent account" xml:space="preserve">
+    <value>Compte parent</value>
+  </data>
+  <data name="Payable account" xml:space="preserve">
+    <value>Compte fournisseur</value>
+  </data>
+  <data name="Period number" xml:space="preserve">
+    <value>Numéro de période</value>
+  </data>
+  <data name="Posted at" xml:space="preserve">
+    <value>Comptabilisé le</value>
+  </data>
+  <data name="Posted by" xml:space="preserve">
+    <value>Comptabilisé par</value>
+  </data>
+  <data name="Posting rule" xml:space="preserve">
+    <value>Règle de comptabilisation</value>
+  </data>
+  <data name="Prefix" xml:space="preserve">
+    <value>Préfixe</value>
+  </data>
+  <data name="Proration basis" xml:space="preserve">
+    <value>Base de prorata</value>
+  </data>
+  <data name="Rate" xml:space="preserve">
+    <value>Taux</value>
+  </data>
+  <data name="Rate date" xml:space="preserve">
+    <value>Date du taux</value>
+  </data>
+  <data name="Rate maximum age (days)" xml:space="preserve">
+    <value>Ancienneté maximale du taux (jours)</value>
+  </data>
+  <data name="Rate type" xml:space="preserve">
+    <value>Type de taux</value>
+  </data>
+  <data name="Remeasured at" xml:space="preserve">
+    <value>Réévalué le</value>
+  </data>
+  <data name="Reminder days" xml:space="preserve">
+    <value>Jours de rappel</value>
+  </data>
+  <data name="Reopen reason" xml:space="preserve">
+    <value>Motif de réouverture</value>
+  </data>
+  <data name="Reopened at" xml:space="preserve">
+    <value>Rouvert le</value>
+  </data>
+  <data name="Reopened by" xml:space="preserve">
+    <value>Rouvert par</value>
+  </data>
+  <data name="Requires a cost center" xml:space="preserve">
+    <value>Exige un centre de coûts</value>
+  </data>
+  <data name="Requires a project" xml:space="preserve">
+    <value>Exige un projet</value>
+  </data>
+  <data name="Revaluation surplus account" xml:space="preserve">
+    <value>Compte d'écart de réévaluation</value>
+  </data>
+  <data name="Reversed by entry" xml:space="preserve">
+    <value>Contrepassé par l'écriture</value>
+  </data>
+  <data name="SMS text (Arabic)" xml:space="preserve">
+    <value>Texte SMS (arabe)</value>
+  </data>
+  <data name="SMS text (English)" xml:space="preserve">
+    <value>Texte SMS (anglais)</value>
+  </data>
+  <data name="Salvage value" xml:space="preserve">
+    <value>Valeur résiduelle</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Écran</value>
+  </data>
+  <data name="Send SMS" xml:space="preserve">
+    <value>Envoyer un SMS</value>
+  </data>
+  <data name="Send email" xml:space="preserve">
+    <value>Envoyer un e-mail</value>
+  </data>
+  <data name="Sequence" xml:space="preserve">
+    <value>Séquence</value>
+  </data>
+  <data name="Source" xml:space="preserve">
+    <value>Source</value>
+  </data>
+  <data name="Source document" xml:space="preserve">
+    <value>Document source</value>
+  </data>
+  <data name="Source type" xml:space="preserve">
+    <value>Type de source</value>
+  </data>
+  <data name="Source unit" xml:space="preserve">
+    <value>Unité source</value>
+  </data>
+  <data name="Sources" xml:space="preserve">
+    <value>Sources</value>
+  </data>
+  <data name="Start date" xml:space="preserve">
+    <value>Date de début</value>
+  </data>
+  <data name="Statement type" xml:space="preserve">
+    <value>Type d'état</value>
+  </data>
+  <data name="Subject (Arabic)" xml:space="preserve">
+    <value>Objet (arabe)</value>
+  </data>
+  <data name="Subject (English)" xml:space="preserve">
+    <value>Objet (anglais)</value>
+  </data>
+  <data name="Symbol" xml:space="preserve">
+    <value>Symbole</value>
+  </data>
+  <data name="System" xml:space="preserve">
+    <value>Système</value>
+  </data>
+  <data name="Tax code" xml:space="preserve">
+    <value>Code de taxe</value>
+  </data>
+  <data name="Total units" xml:space="preserve">
+    <value>Unités totales</value>
+  </data>
+  <data name="Useful life (months)" xml:space="preserve">
+    <value>Durée d'utilité (mois)</value>
+  </data>
+  <data name="When the rate is stale" xml:space="preserve">
+    <value>Quand le taux est périmé</value>
+  </data>
+  <data name="Who" xml:space="preserve">
+    <value>Qui</value>
+  </data>
+  <data name="The value was too long and was cut" xml:space="preserve">
+    <value>La valeur était trop longue et a été tronquée</value>
+  </data>
+  <data name="The latest {0} of {1} changes" xml:space="preserve">
+    <value>Les {0} dernières modifications sur {1}</value>
+  </data>
+  <data name="Open the full change log" xml:space="preserve">
+    <value>Ouvrir le journal complet</value>
+  </data>
+  <data name="Every change to accounting settings and journals: who, when, from what, to what." xml:space="preserve">
+    <value>Chaque modification des paramètres comptables et des écritures : qui, quand, de quoi, vers quoi.</value>
+  </data>
 </root>

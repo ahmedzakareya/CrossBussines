@@ -98,11 +98,15 @@ CultureInfo.DefaultThreadCurrentUICulture = enCulture;
 builder.Services.AddSingleton<CrossBuy.BL.Platform.CompanyWriteGuardInterceptor>();
 // H83: the waiting-room display is pushed over SignalR when an appointment's status is saved (see the interceptor).
 builder.Services.AddSingleton<CrossBuy.BL.Hospital.HospitalQueueSignalInterceptor>();
+// Accounting item 21: the field-level change log (BL/AccountingAuditInterceptor.cs). LAST in AddInterceptors: a write the
+// guard refuses throws before an audit row is staged. Needs deploy/sql/accounting_phase1_field_audit.sql (SQL-93) first.
+builder.Services.AddSingleton<CrossBuy.BL.AccountingAuditInterceptor>();
 builder.Services.AddDbContext<CrossDbContext>((sp, options) =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
            .AddInterceptors(
                sp.GetRequiredService<CrossBuy.BL.Platform.CompanyWriteGuardInterceptor>(),     // 1: company write guard
-               sp.GetRequiredService<CrossBuy.BL.Hospital.HospitalQueueSignalInterceptor>()), // 2: H83 queue signal
+               sp.GetRequiredService<CrossBuy.BL.Hospital.HospitalQueueSignalInterceptor>(),  // 2: H83 queue signal
+               sp.GetRequiredService<CrossBuy.BL.AccountingAuditInterceptor>()),              // 3: accounting change log (last)
 	ServiceLifetime.Scoped
 );
 

@@ -170,6 +170,11 @@
         </table></div></div></div>
 
         @{ var mSch = ViewBag.MaintSchedules as List<MaintenanceSchedule> ?? new(); var mRec = ViewBag.MaintRecords as List<MaintenanceRecord> ?? new(); var mProjects = ViewBag.Projects as List<(int id, string text)> ?? new(); var mTypes = new[] { "Preventive", "Inspection", "Calibration", "Repair" }; }
+        @if (ViewBag.ChangeLog is CrossBuy.BL.AccountingChangeLog.Page changeLog)
+        {
+            ViewData["ChangeLogEntity"] = nameof(FixedAsset); ViewData["ChangeLogId"] = Model.ID.ToString();
+            @await Html.PartialAsync("_ChangeLogPanel", changeLog)
+        }
         <div class="card mb-5"><div class="card-header"><div class="card-title fw-bold">@Localizer["Scheduled maintenance"]</div></div>
             <div class="card-body">
                 <form asp-action="SaveMaintenanceSchedule" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save this maintenance schedule?"]" class="row g-2 align-items-end mb-4 rounded p-3" style="background:#E7F0FF;">@Html.AntiForgeryToken()<input type="hidden" name="assetId" value="@Model.ID" /><input type="hidden" name="isActive" value="true" />
