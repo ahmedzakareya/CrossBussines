@@ -91,12 +91,19 @@ CultureInfo.DefaultThreadCurrentCulture   = enCulture;
 CultureInfo.DefaultThreadCurrentUICulture = enCulture;
 
 
+// Stage 1 B4: the company WRITE guard. It refuses a save that inserts into, modifies or deletes a row of another
+// company than the scope's (every entity with a company query filter). Until 2026-12-15 it was wired only in the
+// test hosts, so the running app enforced company isolation on READS alone. It goes FIRST in AddInterceptors:
+// a refused write must throw before any other interceptor stages a signal or an audit row for it.
+builder.Services.AddSingleton<CrossBuy.BL.Platform.CompanyWriteGuardInterceptor>();
 // H83: the waiting-room display is pushed over SignalR when an appointment's status is saved (see the interceptor).
 builder.Services.AddSingleton<CrossBuy.BL.Hospital.HospitalQueueSignalInterceptor>();
 builder.Services.AddDbContext<CrossDbContext>((sp, options) =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"))
-           .AddInterceptors(sp.GetRequiredService<CrossBuy.BL.Hospital.HospitalQueueSignalInterceptor>()),
-	ServiceLifetime.Scoped 
+           .AddInterceptors(
+               sp.GetRequiredService<CrossBuy.BL.Platform.CompanyWriteGuardInterceptor>(),     // 1: company write guard
+               sp.GetRequiredService<CrossBuy.BL.Hospital.HospitalQueueSignalInterceptor>()), // 2: H83 queue signal
+	ServiceLifetime.Scoped
 );
 
 
