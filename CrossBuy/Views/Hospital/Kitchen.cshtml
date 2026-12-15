@@ -12,6 +12,8 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Central kitchen & cafeteria"].Value;
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.HospitalKitchenPage.PageKey;   // the screen's assistant
+    ViewData["PageAiTitle"] = T["Central kitchen & cafeteria"].Value;
     bool ready = ViewBag.Ready == true, canWork = ViewBag.CanWork == true, canManage = ViewBag.CanManage == true;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     string Money(decimal v) => v.ToString("N3", inv);

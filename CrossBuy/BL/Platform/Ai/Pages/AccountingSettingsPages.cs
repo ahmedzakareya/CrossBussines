@@ -34,9 +34,12 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public static PageAnswer Say(AskText t) => new() { Answered = true, Spoken = t };
 
 		/// A SharedResources key said in both languages (the screen's own wording).
-		public static AskText Res(IServiceProvider sp, string key)
+		public static AskText Res(IServiceProvider sp, string key) => Res<CrossBuy.SharedResources>(sp, key);
+
+		/// A key of the screen's own resource file (SharedResources, HospitalResources…) said in both languages.
+		public static AskText Res<TResource>(IServiceProvider sp, string key)
 		{
-			var l = sp.GetService<IStringLocalizer<CrossBuy.SharedResources>>();
+			var l = sp.GetService<IStringLocalizer<TResource>>();
 			if (l == null) return AskText.Of(key, key);
 			var was = CultureInfo.CurrentUICulture;
 			try

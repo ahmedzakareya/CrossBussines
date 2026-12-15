@@ -217,9 +217,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 						Notes = Defined(ar, "الزيارة المستحقة: حضر المريض أو دخل الكرسي أو انتهت أو غاب؛ الحجز المنتظر لا يُحسب.", "A visit due: the patient came, was in the chair, was done or missed it; a booking still waiting is not counted."),
 					};
 				case Topic.Chairs:
-					if (k.UtilisationPct == null)
-						return Say(AskText.Of($"لا حجوزات على كراسي الأسنان في {per.Ar}، فلا نسبة انشغال بعد. الكراسي النشطة: {A(k.Chairs, Chairs)}.",
-							$"No dental chair bookings in {per.En}, so there is no utilisation yet. Active chairs: {N(k.Chairs)}."));
+					// no working day to measure against: the hospital tab's wording (62f51e46), never «خلال 0 أيام»
+					if (k.UtilisationPct == null || k.OpenDays == 0)
+						return Say(AskText.Of($"لم يُحجز أي كرسي في {per.Ar}، فلا يوجد يوم عمل يُقاس عليه. الكراسي النشطة: {A(k.Chairs, Chairs)}.",
+							$"No chair was booked in {per.En}, so there is no working day to measure against. Active chairs: {N(k.Chairs)}."));
 					return new PageAnswer
 					{
 						Answered = true,

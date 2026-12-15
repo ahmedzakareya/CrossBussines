@@ -88,7 +88,7 @@ namespace CrossBuy.Tests
 
         [Theory]
         [InlineData("AccChangeLogPage", "ChangeLog.cshtml")]
-        [InlineData("AccAccountMapPage", null)]
+        [InlineData("AccAccountMapPage", "AccountMap.cshtml")]
         [InlineData("AccExecutivePage", "Executive.cshtml")]
         public void The_page_is_registered_and_its_panel_names_its_key(string type, string? view)
         {
