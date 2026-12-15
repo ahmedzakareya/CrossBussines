@@ -84,6 +84,9 @@ namespace CrossBuy.Models.Context.Hospital
 		/// Dental phase 3j: what the facility is - "Hospital" (null) or "DentalClinic", which runs dental on its own with a
 		/// dental clinic's menu over the same tables (HospitalPracticeMode).
 		public string? PracticeMode { get; set; }
+		/// Dental phase 1a: how the facility writes teeth - FDI (null), "Universal" or "Palmer". Teeth are stored in FDI
+		/// whatever this says (HospitalToothNotation).
+		public string? ToothNotation { get; set; }
 		public DateTime? UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
 	}
@@ -203,7 +206,7 @@ namespace CrossBuy.Models.Context.Hospital
 	{
 		public static void Configure(ModelBuilder b)
 		{
-			b.Entity<HospitalBillingSettings>(e => { e.Property(x => x.VatRatePercent).HasPrecision(5, 2); e.Property(x => x.DentalDiscountLimitPct).HasPrecision(5, 2); e.Property(x => x.PracticeMode).HasMaxLength(20).IsUnicode(false); e.HasIndex(x => x.CompanyId).IsUnique(); });
+			b.Entity<HospitalBillingSettings>(e => { e.Property(x => x.VatRatePercent).HasPrecision(5, 2); e.Property(x => x.DentalDiscountLimitPct).HasPrecision(5, 2); e.Property(x => x.PracticeMode).HasMaxLength(20).IsUnicode(false); e.Property(x => x.ToothNotation).HasMaxLength(10).IsUnicode(false); e.HasIndex(x => x.CompanyId).IsUnique(); });
 			b.Entity<HospitalService>(e => { e.Property(x => x.Price).HasPrecision(18, 4); e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique(); });
 			b.Entity<HospitalEncounterOrder>(e =>
 			{

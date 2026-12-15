@@ -70,5 +70,32 @@ namespace CrossBuy.Tests
 			foreach (var m in HospitalPracticeMode.All) Assert.Contains($"''{m}''", sql);
 			Assert.Contains("SET LOCK_TIMEOUT 60000;", sql);
 		}
+
+		[Fact]
+		public async Task The_tooth_numbering_is_a_managers_choice_of_three_and_FDI_is_stored_as_none()
+		{
+			using var host = new PlatformTestHost();
+			var db = host.Db;
+			var access = new HospitalAccessService(new PlatformRoleDirectory(db, NullLogger<PlatformRoleDirectory>.Instance), NullLogger<HospitalAccessService>.Instance);
+			Assert.Equal(HospitalToothNotation.Fdi, await HospitalToothNotation.NotationAsync(db, 1));   // no settings row yet: FDI
+			Assert.Equal(HospitalToothNotation.UnknownNotation, (await HospitalToothNotation.SetAsync(db, access, Ctx(), "Roman", 7)).Error);
+			Assert.True((await HospitalToothNotation.SetAsync(db, access, Ctx(), HospitalToothNotation.Palmer, 7)).Ok);   // the row is made
+			Assert.Equal(HospitalToothNotation.Palmer, await HospitalToothNotation.NotationAsync(db, 1));
+			Assert.Equal(HospitalToothNotation.Fdi, await HospitalToothNotation.NotationAsync(db, 2));   // another company is not touched
+			Assert.True((await HospitalToothNotation.SetAsync(db, access, Ctx(), HospitalToothNotation.Fdi, 7)).Ok);
+			Assert.Null(await db.Set<HospitalBillingSettings>().Where(s => s.CompanyId == 1).Select(s => s.ToothNotation).SingleAsync());
+			Assert.Equal(1, await db.Set<HospitalBillingSettings>().CountAsync());
+		}
+
+		[Fact]
+		public void The_notation_slice_adds_the_column_the_model_reads_and_allows_exactly_the_three()
+		{
+			var sql = HospitalSliceParity.Slice("hospital_dental_p1a_tooth_notation.sql");
+			Assert.Contains("ALTER TABLE dbo.HospitalBillingSettings ADD ToothNotation varchar(10) NULL;", sql);
+			var p = HospitalSliceParity.Model(HospitalBillingModel.Configure).FindEntityType(typeof(HospitalBillingSettings))!.FindProperty(nameof(HospitalBillingSettings.ToothNotation))!;
+			Assert.Equal((10, false), (p.GetMaxLength(), p.IsUnicode()));
+			foreach (var n in HospitalToothNotation.All) Assert.Contains($"''{n}''", sql);
+			Assert.Contains("SET LOCK_TIMEOUT 60000;", sql);
+		}
 	}
 }

@@ -108,7 +108,7 @@
                             : h.What == "" ? T["Filling"].Value : DisplayName.Of(h.What, h.WhatEn);
                         <tr>
                             <td><span class="hp-num">@h.At.ToLocalTime().ToString("yyyy-MM-dd")</span></td>
-                            <td>@if (h.Tooth != null) {<span class="hp-num fw-bold">@h.Tooth</span>} else {<text>—</text>}</td>
+                            <td>@if (h.Tooth != null) {<span class="hp-num fw-bold">@HospitalToothNotation.Shown(h.Tooth.Value, ViewBag.ToothNotation as string)</span>} else {<text>—</text>}</td>
                             <td>@what@if (h.Surfaces != null) {<text> </text><span class="hp-num">(@h.Surfaces)</span>}@if (h.Elsewhere) {<text> — </text>@T["another clinic"]}@if (h.Note != null) {<div class="text-muted fs-8">@h.Note</div>}</td>
                             <td>@if (h.By != null)
                                 {
@@ -129,7 +129,7 @@
         {
             var allTeeth = orders.Where(o => o.Teeth != null).SelectMany(o => o.Teeth!.Split(',')).Distinct().OrderBy(x => int.Parse(x)).ToList();
             <div class="d-flex align-items-center gap-3 mb-6 mw-300px"><label class="fs-7 fw-semibold text-gray-700 text-nowrap">@T["Tooth"]</label>
-                <select class="form-select form-select-sm form-select-solid" data-control="select2" data-hide-search="true" data-img-filter><option value="">@T["All teeth"]</option>@foreach (var t in allTeeth) {<option value="@t">@t</option>}</select></div>
+                <select class="form-select form-select-sm form-select-solid" data-control="select2" data-hide-search="true" data-img-filter><option value="">@T["All teeth"]</option>@foreach (var t in allTeeth) {<option value="@t">@HospitalToothNotation.Shown(int.Parse(t), ViewBag.ToothNotation as string)</option>}</select></div>
         }
         @foreach (var x in orders)
         {
@@ -142,8 +142,8 @@
                     <div class="d-flex align-items-center gap-2">
                         @if (Model.Staff)
                         {
-                            if (x.Teeth != null) { foreach (var t in x.Teeth.Split(',')) {<span class="badge badge-light-primary fs-8 fw-bold hp-num">@t</span>} }
-                            if (Model.Edit) { <button type="button" class="btn btn-sm btn-icon btn-light-primary w-25px h-25px" title="@T["The teeth it shows"]" data-bs-toggle="tooltip" data-img-teeth="@x.Id" data-teeth="@x.Teeth"><i class="ki-outline ki-tag fs-5"></i></button> }
+                            if (x.Teeth != null) { foreach (var t in x.Teeth.Split(',')) {<span class="badge badge-light-primary fs-8 fw-bold hp-num">@HospitalToothNotation.Shown(int.Parse(t), ViewBag.ToothNotation as string)</span>} }
+                            if (Model.Edit) { <button type="button" class="btn btn-sm btn-icon btn-light-primary w-25px h-25px" title="@T["The teeth it shows"]" data-bs-toggle="tooltip" data-img-teeth="@x.Id" data-teeth="@string.Join(", ", x.Teeth?.Split(',').Select(t => HospitalToothNotation.Label(int.Parse(t), ViewBag.ToothNotation as string)) ?? Array.Empty<string>())"><i class="ki-outline ki-tag fs-5"></i></button> }
                         }
                         <span class="badge badge-light fs-8"><span class="hp-num me-1">@pics.Count</span>@T["attached images"]</span>
                     </div>

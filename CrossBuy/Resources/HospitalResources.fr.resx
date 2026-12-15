@@ -11104,4 +11104,18 @@
   <data name="Save the insurance accounts?" xml:space="preserve"><value>Enregistrer les comptes d'assurance ?</value></data>
   <data name="Change this payer's receivable account?" xml:space="preserve"><value>Changer le compte client de ce payeur ?</value></data>
   <data name="No chair was booked in this period, so there is no working day to measure." xml:space="preserve"><value>Aucun fauteuil n'a été réservé sur cette période : aucun jour travaillé à mesurer.</value></data>
+  <data name="Tooth numbering" xml:space="preserve"><value>Numérotation dentaire</value></data>
+  <data name="How the chart, plans and visits write a tooth. Records and insurance claims keep the international FDI number." xml:space="preserve"><value>Comment le schéma, les plans et les visites écrivent une dent. Les dossiers et les demandes d'assurance gardent le numéro international FDI.</value></data>
+  <data name="Save tooth numbering" xml:space="preserve"><value>Enregistrer la numérotation dentaire</value></data>
+  <data name="FDI (international)" xml:space="preserve"><value>FDI (international)</value></data>
+  <data name="Quadrant then tooth: the upper right first molar is 16." xml:space="preserve"><value>Quadrant puis dent : la première molaire supérieure droite est 16.</value></data>
+  <data name="Universal (American)" xml:space="preserve"><value>Universel (américain)</value></data>
+  <data name="1 to 32 round the mouth, primary teeth A to T: the upper right first molar is 3." xml:space="preserve"><value>De 1 à 32 autour de la bouche, dents temporaires de A à T : la première molaire supérieure droite est 3.</value></data>
+  <data name="Palmer" xml:space="preserve"><value>Palmer</value></data>
+  <data name="The tooth's place inside its quadrant's corner: the upper right first molar is 6┘." xml:space="preserve"><value>La place de la dent dans l'angle de son quadrant : la première molaire supérieure droite est 6┘.</value></data>
+  <data name="Write teeth in this numbering across the dental screens?" xml:space="preserve"><value>Écrire les dents avec cette numérotation dans les écrans dentaires ?</value></data>
+  <data name="Choose how teeth are numbered" xml:space="preserve"><value>Choisissez la numérotation des dents</value></data>
+  <data name="The teeth this image shows" xml:space="preserve"><value>Les dents que montre cette image</value></data>
+  <data name="Write the teeth as Universal numbers, e.g. 3, 14" xml:space="preserve"><value>Écrivez les dents en numérotation universelle, ex. 3, 14</value></data>
+  <data name="Write the teeth in Palmer, e.g. 6┘, └6" xml:space="preserve"><value>Écrivez les dents en Palmer, ex. 6┘, └6</value></data>
 </root>

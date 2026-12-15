@@ -582,7 +582,7 @@ namespace CrossBuy.BL.Hospital
 		public async Task<HospitalResult> SetImageTeethAsync(BusinessContext ctx, int orderId, string? teeth, CancellationToken ct = default)
 		{
 			if (!await Can(ctx, HospitalActions.Consult, ct)) return HospitalResult.Fail("forbidden");
-			var (value, why) = HospitalDentalRules.ParseTeeth(teeth);
+			var (value, why) = HospitalDentalRules.ParseTeeth(teeth, await HospitalToothNotation.NotationAsync(_db, ctx.CompanyId, ct));
 			if (why != null) return HospitalResult.Fail(why);
 			int n = await _db.HospitalRadOrders.Where(o => o.ID == orderId && o.CompanyId == ctx.CompanyId).ExecuteUpdateAsync(u => u.SetProperty(o => o.Teeth, value), ct);
 			return n == 1 ? HospitalResult.Success(orderId) : HospitalResult.Fail("not_found");

@@ -15,9 +15,9 @@
                      "different content, so \"apply \u003cname\u003e.sql\" is ambiguous."
                  ],
     "generatedFrom":  "repository scan",
-    "totalScripts":  522,
+    "totalScripts":  523,
     "counts":  {
-                   "guarded":  491,
+                   "guarded":  492,
                    "guardedByPredicate":  19,
                    "review":  0,
                    "notDeployable":  1,
@@ -13532,6 +13532,36 @@
                         "reviewVerdict":  null,
                         "reviewEvidence":  null,
                         "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3k_tooth_range.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1a_tooth_notation.sql",
+                        "name":  "hospital_dental_p1a_tooth_notation.sql",
+                        "bytes":  3205,
+                        "rawBytes":  3205,
+                        "encoding":  "utf-8",
+                        "sha256":  "afae60d8eb0a432c19d19fb77a80b5b7db129de9c79653ad511e3993d6bddee8",
+                        "rawSha256":  "afae60d8eb0a432c19d19fb77a80b5b7db129de9c79653ad511e3993d6bddee8",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1a_tooth_notation.sql",
                         "isGeneratedPackageCopy":  false,
                         "excludedFromDeploy":  false,
                         "excludedReason":  null

@@ -11255,4 +11255,18 @@
   <data name="Save the insurance accounts?" xml:space="preserve"><value>حفظ حسابات التأمين؟</value></data>
   <data name="Change this payer's receivable account?" xml:space="preserve"><value>تغيير حساب الذمم المدينة لهذه الجهة الدافعة؟</value></data>
   <data name="No chair was booked in this period, so there is no working day to measure." xml:space="preserve"><value>لم يُحجز أي كرسي في هذه المدة، فلا يوجد يوم عمل يُقاس عليه.</value></data>
+  <data name="Tooth numbering" xml:space="preserve"><value>ترقيم الأسنان</value></data>
+  <data name="How the chart, plans and visits write a tooth. Records and insurance claims keep the international FDI number." xml:space="preserve"><value>كيف يُكتب رقم السن في المخطط والخطط والزيارات. تبقى السجلات ومطالبات التأمين بالرقم الدولي FDI.</value></data>
+  <data name="Save tooth numbering" xml:space="preserve"><value>حفظ ترقيم الأسنان</value></data>
+  <data name="FDI (international)" xml:space="preserve"><value>FDI (الدولي)</value></data>
+  <data name="Quadrant then tooth: the upper right first molar is 16." xml:space="preserve"><value>الربع ثم السن: الرحى الأولى العلوية اليمنى هي 16.</value></data>
+  <data name="Universal (American)" xml:space="preserve"><value>العالمي (الأمريكي)</value></data>
+  <data name="1 to 32 round the mouth, primary teeth A to T: the upper right first molar is 3." xml:space="preserve"><value>من 1 إلى 32 حول الفم، والأسنان اللبنية من A إلى T: الرحى الأولى العلوية اليمنى هي 3.</value></data>
+  <data name="Palmer" xml:space="preserve"><value>بالمر</value></data>
+  <data name="The tooth's place inside its quadrant's corner: the upper right first molar is 6┘." xml:space="preserve"><value>موضع السن داخل زاوية ربعه: الرحى الأولى العلوية اليمنى هي 6┘.</value></data>
+  <data name="Write teeth in this numbering across the dental screens?" xml:space="preserve"><value>كتابة الأسنان بهذا الترقيم في شاشات الأسنان؟</value></data>
+  <data name="Choose how teeth are numbered" xml:space="preserve"><value>اختر طريقة ترقيم الأسنان</value></data>
+  <data name="The teeth this image shows" xml:space="preserve"><value>الأسنان التي تظهرها هذه الصورة</value></data>
+  <data name="Write the teeth as Universal numbers, e.g. 3, 14" xml:space="preserve"><value>اكتب الأسنان بأرقام الترقيم العالمي، مثل 3، 14</value></data>
+  <data name="Write the teeth in Palmer, e.g. 6┘, └6" xml:space="preserve"><value>اكتب الأسنان بترقيم بالمر، مثل 6┘، └6</value></data>
 </root>

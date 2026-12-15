@@ -21,6 +21,19 @@
 	function kind(n) { var u = n % 10; if (isPrimary(n)) return u <= 2 ? 'inc' : u === 3 ? 'can' : 'mol'; return u <= 2 ? 'inc' : u === 3 ? 'can' : u <= 5 ? 'pre' : 'mol'; }
 	function front(n) { var k = kind(n); return k === 'inc' || k === 'can'; }
 	function roots(n) { var k = kind(n), u = n % 10; if (k === 'mol') return isUpper(n) ? 3 : 2; if (k === 'pre' && isUpper(n) && u === 4) return 2; return 1; }
+	// Dental phase 1a: a tooth is stored in FDI and written in the facility's notation (HospitalToothNotation, the same
+	// mapping): Universal 1-32 / A-T round the mouth from the upper right; Palmer the place inside its quadrant's corner.
+	var UNI_P = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28, 38, 37, 36, 35, 34, 33, 32, 31, 41, 42, 43, 44, 45, 46, 47, 48];
+	var UNI_D = [55, 54, 53, 52, 51, 61, 62, 63, 64, 65, 75, 74, 73, 72, 71, 81, 82, 83, 84, 85];
+	function label(n) {
+		var how = (window.HospitalDentalText || {}).notation;
+		if (how === 'Universal') return isPrimary(n) ? String.fromCharCode(65 + UNI_D.indexOf(n)) : String(UNI_P.indexOf(n) + 1);
+		if (how === 'Palmer') {
+			var q = quadrant(n), u = n % 10, place = isPrimary(n) ? String.fromCharCode(64 + u) : String(u);
+			return q === 1 || q === 5 ? place + '\u2518' : q === 2 || q === 6 ? '\u2514' + place : q === 4 || q === 8 ? place + '\u2510' : '\u250C' + place;
+		}
+		return String(n);
+	}
 	function tx(t, k) { return (t.tx || []).filter(function (x) { return x.k === k; })[0]; }
 
 	// The side (buccal) view of one tooth, drawn crown-up as a lower tooth and flipped for the upper arch, so the
@@ -88,7 +101,7 @@
 
 	function toothCell(n, t) {
 		t = t || {};
-		var num = '<div class="dn-num hp-num">' + n + '</div>';
+		var num = '<div class="dn-num hp-num" dir="ltr">' + label(n) + '</div>';
 		var body = isUpper(n) ? sideView(n, t) + topView(n, t) + num : num + topView(n, t) + sideView(n, t);
 		return '<div class="dn-tooth' + (t.missing ? ' dn-missing' : '') + '" data-tooth="' + n + '" title="' + n + '">' + body + '</div>';
 	}
@@ -136,7 +149,7 @@
 		var sideA = upper ? 'b' : 'l', sideB = upper ? 'l' : 'b';
 		var nameA = upper ? text.buccal : text.lingual, nameB = upper ? text.palatal : text.buccal;
 		var roman = function (v) { return ['', 'I', 'II', 'III'][v] || v; };
-		return '<div class="table-responsive" dir="ltr"><table class="table table-sm mb-0 align-middle"><thead><tr>' + (rtl ? '' : '<th></th>') + teeth.map(function (n) { return '<th class="text-center hp-num fs-8">' + n + '</th>'; }).join('') + (rtl ? '<th></th>' : '') + '</tr></thead><tbody>' +
+		return '<div class="table-responsive" dir="ltr"><table class="table table-sm mb-0 align-middle"><thead><tr>' + (rtl ? '' : '<th></th>') + teeth.map(function (n) { return '<th class="text-center hp-num fs-8" dir="ltr">' + label(n) + '</th>'; }).join('') + (rtl ? '<th></th>' : '') + '</tr></thead><tbody>' +
 			perTooth(text.mobility, mob, function (v) { return v >= 2; }, function (v) { return v; }) + perTooth(text.furcation, furc, function (v) { return v > 1; }, roman) +
 			row(nameA + ' — ' + text.pd, sideA, 0) + row(text.recession, sideA, 1) + row(text.cal, sideA, 0, true) + row(text.bleeding, sideA, 2) +
 			'<tr><td colspan="' + (teeth.length + 1) + '" class="border-0 py-1"></td></tr>' +
@@ -167,7 +180,7 @@
 			return '<div class="d-flex flex-stack py-2 border-bottom border-gray-200"><span class="fs-7 text-gray-800">' + esc(pr ? pr.name : bits[0]) + '</span><span class="fs-8 hp-num">' + esc(bits[0]) + '</span></div>';
 		}).join('') || '<div class="text-muted fs-7">' + W.nothing + '</div>';
 		var kindT = W.kind[kind(n)] + (isPrimary(n) ? W.primary : '') + ' · ' + W.roots + ' <span class="hp-num">' + roots(n) + '</span>';
-		return '<div class="d-flex align-items-center gap-3 mb-4"><span class="fs-2hx fw-bold hp-num text-gray-900">' + n + '</span><div><div class="fw-bold text-gray-900">' + state + '</div><div class="text-muted fs-8">' + kindT + '</div></div></div>' +
+		return '<div class="d-flex align-items-center gap-3 mb-4"><span class="fs-2hx fw-bold hp-num text-gray-900" dir="ltr">' + label(n) + '</span><div><div class="fw-bold text-gray-900">' + state + '</div><div class="text-muted fs-8">' + kindT + '</div></div></div>' +
 			'<div class="fw-semibold fs-7 text-gray-700 mb-1">' + W.surfaces + '</div><div class="mb-3">' + surf + '</div>' +
 			(work || states ? '<div class="fw-semibold fs-7 text-gray-700 mb-1">' + W.whole + '</div><div class="mb-3">' + work + states + '</div>' : '') +
 			(notes ? '<div class="mb-3">' + notes + '</div>' : '') +
@@ -177,7 +190,7 @@
 
 	window.HospitalDental = {
 		UPPER: UPPER, LOWER: LOWER, SETS: SETS, MARK_SOLID: MARK_SOLID, DEFS: DEFS,
-		isUpper: isUpper, isPrimary: isPrimary, patientRight: patientRight, kind: kind, front: front, roots: roots,
+		label: label, isUpper: isUpper, isPrimary: isPrimary, patientRight: patientRight, kind: kind, front: front, roots: roots,
 		sideView: sideView, topView: topView, toothIcon: toothIcon, chart: chart, perioArch: perioArch, toothPanel: toothPanel
 	};
 })();

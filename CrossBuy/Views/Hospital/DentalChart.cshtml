@@ -212,7 +212,7 @@
                 var loc = (document.documentElement.lang || '').indexOf('ar') === 0 && flatpickr.l10ns && flatpickr.l10ns.ar ? flatpickr.l10ns.ar : 'default';
                 flatpickr(a, { dateFormat: 'Y-m-d', maxDate: new Date(Date.now() - 864e5), locale: loc, onChange: function (d, s) { if (s) location.href = @Json.Serialize(Url.Action("DentalChart", new { patientId = m?.Patient.ID })) + '?asOf=' + s; } });
             }
-            var W = { ask: @Json.Serialize(T["The teeth this image shows (FDI numbers, e.g. 16, 17)"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) };
+            var W = { ask: @Json.Serialize(T["The teeth this image shows"].Value + " — " + T[HospitalDentalRules.TeethHint(ViewBag.ToothNotation as string)].Value), failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) };
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-img-teeth]'); if (!t) return;
                 cbPrompt(W.ask, { value: t.getAttribute('data-teeth') || '' }).then(function (v) {

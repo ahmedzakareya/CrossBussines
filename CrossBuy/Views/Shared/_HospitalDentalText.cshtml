@@ -5,6 +5,7 @@
 *@
 <script>
     window.HospitalDentalText = {
+        notation: @Json.Serialize(CrossBuy.BL.Hospital.HospitalToothNotation.Of(ViewBag.ToothNotation as string)),   // dental phase 1a: how the chart writes a tooth
         right: @Json.Serialize(T["Patient's right"].Value), left: @Json.Serialize(T["Patient's left"].Value), upper: @Json.Serialize(T["Upper arch"].Value), lower: @Json.Serialize(T["Lower arch"].Value),
         noArch: @Json.Serialize(T["No periodontal exam for this arch"].Value), buccal: @Json.Serialize(T["Buccal"].Value), lingual: @Json.Serialize(T["Lingual"].Value), palatal: @Json.Serialize(T["Palatal"].Value),
         pd: @Json.Serialize(T["PD"].Value), recession: @Json.Serialize(T["Recession"].Value), cal: @Json.Serialize(T["CAL"].Value), bleeding: @Json.Serialize(T["Bleeding"].Value),

@@ -11104,4 +11104,18 @@
   <data name="Save the insurance accounts?" xml:space="preserve"><value>Save the insurance accounts?</value></data>
   <data name="Change this payer's receivable account?" xml:space="preserve"><value>Change this payer's receivable account?</value></data>
   <data name="No chair was booked in this period, so there is no working day to measure." xml:space="preserve"><value>No chair was booked in this period, so there is no working day to measure.</value></data>
+  <data name="Tooth numbering" xml:space="preserve"><value>Tooth numbering</value></data>
+  <data name="How the chart, plans and visits write a tooth. Records and insurance claims keep the international FDI number." xml:space="preserve"><value>How the chart, plans and visits write a tooth. Records and insurance claims keep the international FDI number.</value></data>
+  <data name="Save tooth numbering" xml:space="preserve"><value>Save tooth numbering</value></data>
+  <data name="FDI (international)" xml:space="preserve"><value>FDI (international)</value></data>
+  <data name="Quadrant then tooth: the upper right first molar is 16." xml:space="preserve"><value>Quadrant then tooth: the upper right first molar is 16.</value></data>
+  <data name="Universal (American)" xml:space="preserve"><value>Universal (American)</value></data>
+  <data name="1 to 32 round the mouth, primary teeth A to T: the upper right first molar is 3." xml:space="preserve"><value>1 to 32 round the mouth, primary teeth A to T: the upper right first molar is 3.</value></data>
+  <data name="Palmer" xml:space="preserve"><value>Palmer</value></data>
+  <data name="The tooth's place inside its quadrant's corner: the upper right first molar is 6┘." xml:space="preserve"><value>The tooth's place inside its quadrant's corner: the upper right first molar is 6┘.</value></data>
+  <data name="Write teeth in this numbering across the dental screens?" xml:space="preserve"><value>Write teeth in this numbering across the dental screens?</value></data>
+  <data name="Choose how teeth are numbered" xml:space="preserve"><value>Choose how teeth are numbered</value></data>
+  <data name="The teeth this image shows" xml:space="preserve"><value>The teeth this image shows</value></data>
+  <data name="Write the teeth as Universal numbers, e.g. 3, 14" xml:space="preserve"><value>Write the teeth as Universal numbers, e.g. 3, 14</value></data>
+  <data name="Write the teeth in Palmer, e.g. 6┘, └6" xml:space="preserve"><value>Write the teeth in Palmer, e.g. 6┘, └6</value></data>
 </root>

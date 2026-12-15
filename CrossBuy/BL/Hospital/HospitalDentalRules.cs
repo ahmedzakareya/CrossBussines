@@ -46,19 +46,28 @@ namespace CrossBuy.BL.Hospital
 					ProviderId = l.ProviderId, Fee = l.Fee, Status = HospitalDentalLineStatus.Planned, CreatedAt = l.CreatedAt }
 				: l).ToList();
 
-		/// "16, 17,26" → "16,17,26": FDI numbers only, each once, in order; null for none; an unknown number refuses.
-		public static (string? Teeth, string? Error) ParseTeeth(string? text)
+		/// "16, 17,26" → "16,17,26": typed in the facility's notation (FDI unless it says otherwise, dental phase 1a), stored
+		/// as FDI numbers, each once, in order; null for none; a tooth the notation does not know refuses.
+		public static (string? Teeth, string? Error) ParseTeeth(string? text, string? notation = null)
 		{
 			if (string.IsNullOrWhiteSpace(text)) return (null, null);
 			var list = new List<int>();
 			foreach (var part in text.Split(new[] { ',', '،', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries))
 			{
-				if (!int.TryParse(part, out var n) || !IsTooth(n)) return (null, "Write the teeth as FDI numbers, e.g. 16, 17");
+				if (HospitalToothNotation.Parse(part, notation) is not int n) return (null, TeethHint(notation));
 				if (!list.Contains(n)) list.Add(n);
 			}
 			if (list.Count > 16) return (null, "An image shows up to 16 teeth");
 			return (string.Join(",", list.OrderBy(x => x)), null);
 		}
+
+		/// How to write a list of teeth in the notation (the refusal and the question say the same).
+		public static string TeethHint(string? notation) => HospitalToothNotation.Of(notation) switch
+		{
+			HospitalToothNotation.Universal => "Write the teeth as Universal numbers, e.g. 3, 14",
+			HospitalToothNotation.Palmer => "Write the teeth in Palmer, e.g. 6┘, └6",
+			_ => "Write the teeth as FDI numbers, e.g. 16, 17",
+		};
 
 		public static readonly IReadOnlyList<int> Upper = new[] { 18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28 };
 		public static readonly IReadOnlyList<int> Lower = new[] { 48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38 };
