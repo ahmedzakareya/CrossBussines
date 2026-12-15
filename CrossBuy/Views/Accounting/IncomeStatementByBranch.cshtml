@@ -35,6 +35,11 @@
                 <button class="btn btn-sm btn-primary">@SR["Show"]</button>
             </form>
             <a href="@printUrl" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-printer fs-4"></i>@SR["Print"]</a>
+@await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+    CrossBuy.BL.Platform.Ai.Pages.AccBranchPnlPage.PageKey,
+    SR["Income statement by branch"].Value,
+    Url.Action("AiReport", "Accounting")!, Url.Action("AiActions", "Accounting")!, Url.Action("AiPlan", "Accounting")!,
+    Url.Action("AiRun", "Accounting")!, Url.Action("AiChat", "Accounting")!))
         </div>
     </div></div>
 

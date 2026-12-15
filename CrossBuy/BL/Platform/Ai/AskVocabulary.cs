@@ -138,6 +138,8 @@ namespace CrossBuy.BL.Platform.Ai
 
 		/// The hospital's central kitchen month: the cost pool and its sources, the allocation, a consumer's share.
 		public const string KitchenCost = "hospital.kitchen-cost";
+		/// Profit by branch: which branch earns most, one branch's net, what carries no branch.
+		public const string BranchProfit = "acc.branch-profit";
 		/// How the facility numbers teeth (FDI / Universal / Palmer) and what a tooth is called in each.
 		public const string ToothNumbering = "hospital.tooth-numbering";
 
@@ -452,6 +454,12 @@ namespace CrossBuy.BL.Platform.Ai
 			{
 				"ترقيم الاسنان", "ترقيم السن", "ترقيم الضروس", "نظام الترقيم", "الترقيم الدولي", "الترقيم الامريكي", "ترقيم بالمر", "بالمر",
 				"tooth numbering", "tooth notation", "numbering system", "fdi", "universal numbering", "palmer",
+			}),
+			new(BranchProfit, new[]
+			{
+				"ربح الفرع", "ارباح الفروع", "صافي ربح الفرع", "قائمه الدخل حسب الفرع", "اي فرع حقق", "افضل فرع", "اعلي فرع ربحا", "اضعف فرع",
+				"بدون فرع", "بلا فرع", "ايراد الفرع", "مصروفات الفرع",
+				"branch profit", "profit by branch", "income statement by branch", "most profitable branch", "without a branch", "branch revenue",
 			}),
 			new(KitchenCost, new[]
 			{
