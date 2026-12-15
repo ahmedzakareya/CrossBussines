@@ -13,8 +13,15 @@
 --    (JournalEntryService) used to let any system entry post to any non-postable account; from the code that ships with
 --    this slice, a system entry may post to a non-postable account only when it is IsControl.
 --    SEED: the two sub-ledger control codes, 1102 (receivables) and 2101 (payables) — the default codes of the account
---    map's ArControl and ApControl roles. Measured on local CrossBuyDB2 2026-12-15: system lines on non-postable accounts
---    sit on exactly these two (1102: 1378 lines, 2101: 221), and on no other account.
+--    map's ArControl and ApControl roles — and only where they are NON-postable (a postable 1102 needs no flag).
+--    System lines on non-postable accounts sit on exactly these two and on no other account, measured 2026-12-15:
+--    on local CrossBuyDB2 1102 holds 1378 such lines and 2101 holds 221; on the live server (measured by TARGET,
+--    read-only) 1102 holds 1173 and 2101 holds 201, all company 1.
+--    THE SEED RUNS ONLY IN THE RUN THAT CREATES THE COLUMN. A re-run never sets the flag again, so a person who later
+--    clears it on purpose is not overruled (if system lines still sit on that account, the re-run then refuses 52174
+--    instead: proved under rollback), and a company whose chart arrives later is flagged by a decision, not by a re-run. It is not company-scoped: the codes are the platform's default chart codes in every company.
+--    Pre-flight proxy: before this slice, «IsControl = 0» and «Code not 1102/2101» are the same set (a brand-new
+--    column defaulting to 0, seeded on exactly those codes). They stop agreeing once any account is flagged by hand.
 --    The account map's per-ROLE IsControl (C#) is a different question: «moving this role needs a zero balance». The
 --    per-ACCOUNT flag answers «may a system entry post here». The receivables and payables roles accept only an IsControl
 --    account or their default code; the VAT and retained-earnings roles take ordinary postable accounts.
@@ -27,6 +34,8 @@
 -- Additive and idempotent. No DROP. Data written: Accounts.IsControl on the two seeded codes only (an UPDATE outside the
 -- application, so no AccountingFieldAudits row: it initialises a new column, it changes no existing value).
 -- RUN with sqlcmd -I -b on ONE connection. Read-back THROWS 52175 if anything is missing or of the wrong shape.
+-- It also REPORTS (never refuses) every DISABLED trigger on the three ledger tables, so a guard switched off and never
+-- switched back on is seen by whoever runs this.
 -- DEPLOY ORDER: this slice BEFORE item 17's code: the model maps all three columns, so EF selects them on every
 -- journal entry, journal line and account read.
 SET XACT_ABORT ON;
@@ -80,8 +89,10 @@ END');
 
 -- 3. the control flag, its seed, and the loud check
 IF COL_LENGTH('dbo.Accounts','IsControl') IS NULL
+BEGIN
  ALTER TABLE dbo.Accounts ADD IsControl bit NOT NULL CONSTRAINT DF_Accounts_IsControl DEFAULT (0);
-EXEC(N'UPDATE dbo.Accounts SET IsControl = 1 WHERE Code IN (N''1102'', N''2101'') AND IsControl = 0;');
+ EXEC(N'UPDATE dbo.Accounts SET IsControl = 1 WHERE Code IN (N''1102'', N''2101'') AND IsPostable = 0;');
+END
 
 DECLARE @bad int, @firstCo int, @firstCode nvarchar(40), @msg nvarchar(400);
 EXEC sp_executesql N'
@@ -121,6 +132,19 @@ SELECT @ok =
  + (SELECT COUNT(*) FROM sys.triggers WHERE name = N'TR_JournalEntryLines_BranchCompany' AND parent_id = OBJECT_ID('dbo.JournalEntryLines') AND is_disabled = 0);
 IF @ok <> 7
  THROW 52175,'Item 17 read-back failed: a BranchId column, IsControl, UQ_Branches_Company_ID, a branch key or TR_JournalEntryLines_BranchCompany is missing, disabled or of the wrong shape. Stop and look.',1;
+
+-- report, never refuse: a disabled guard on a ledger table
+DECLARE @t sysname, @p sysname;
+DECLARE dis CURSOR LOCAL FAST_FORWARD FOR
+ SELECT OBJECT_NAME(parent_id), name FROM sys.triggers
+ WHERE is_disabled = 1 AND parent_id IN (OBJECT_ID('dbo.JournalEntries'), OBJECT_ID('dbo.JournalEntryLines'), OBJECT_ID('dbo.Accounts'));
+OPEN dis; FETCH NEXT FROM dis INTO @p, @t;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+  PRINT CONCAT(N'NOTE: trigger ', @t, N' on dbo.', @p, N' is DISABLED. This slice does not change it; report it.');
+  FETCH NEXT FROM dis INTO @p, @t;
+END
+CLOSE dis; DEALLOCATE dis;
 
 COMMIT TRANSACTION;
 PRINT 'accounting_item17_branch_dimension: BranchId on entries and lines, Accounts.IsControl, keys and guard in place.';
