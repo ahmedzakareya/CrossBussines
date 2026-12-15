@@ -204,7 +204,7 @@
                                             <td><span class="badge badge-light-@Ind(v) fs-8 fw-bold">@T["ind:" + kind + ":" + v]</span>
                                                 @if (canConsult && v == HospitalIndicator.Pending)
                                                 {
-                                                    <div class="d-flex gap-1 mt-2"><button type="button" class="btn btn-icon btn-sm btn-light-primary w-25px h-25px" title="@T["Pass"]" data-bs-toggle="tooltip" data-ind="@c.Cycle.ID" data-kind="@kind" data-result="Pass" data-what="@c.Cycle.CycleNo"><i class="ki-outline ki-check fs-5"></i></button><button type="button" class="btn btn-icon btn-sm btn-light-danger w-25px h-25px" title="@T["Fail"]" data-bs-toggle="tooltip" data-ind="@c.Cycle.ID" data-kind="@kind" data-result="Fail" data-what="@c.Cycle.CycleNo"><i class="ki-outline ki-cross fs-5"></i></button></div>
+                                                    <div class="d-flex gap-1 mt-2"><button type="button" class="btn btn-icon btn-sm btn-light-primary w-25px h-25px" title="@T["Pass"]" data-bs-toggle="tooltip" data-ind="@c.Cycle.ID" data-kind="@kind" data-result="Pass" data-what="@c.Cycle.CycleNo"><i class="ki-outline ki-check fs-5"></i></button><button type="button" class="btn btn-icon btn-sm btn-light-danger w-25px h-25px" title="@T["Fail"]" data-bs-toggle="tooltip" data-ind="@c.Cycle.ID" data-kind="@kind" data-result="Fail" data-what="@c.Cycle.CycleNo"><i class="ki-outline ki-dislike fs-5"></i></button></div>
                                                 }</td>
                                         }
                                         <td class="text-nowrap"><span class="text-gray-900 fw-bold hp-num">@c.Used</span>

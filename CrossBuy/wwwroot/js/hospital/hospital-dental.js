@@ -169,7 +169,7 @@
 		var t = teeth[n] || {}, s = t.s || {}, mine = (marks || []).filter(function (x) { return x.tooth === n; });
 		var state = t.missing ? W.missing : t.impacted ? W.impacted : (t.tx || []).length || Object.keys(s).length ? W.hasWork : W.sound;
 		// each mark recorded by hand can be taken off (made in error); a plan's mark changes on its plan
-		var off = function (x) { return opts.edit && x && !x.fromPlan ? ' <button type="button" class="btn btn-icon btn-sm btn-active-light-danger w-20px h-20px" data-void="' + x.id + '"><i class="ki-outline ki-cross fs-6"></i></button>' : ''; };
+		var off = function (x) { return opts.edit && x && !x.fromPlan ? ' <button type="button" class="btn btn-icon btn-sm btn-active-light-danger w-20px h-20px" data-void="' + x.id + '"><i class="ki-outline ki-trash fs-6"></i></button>' : ''; };
 		var surfMark = function (k) { return mine.filter(function (x) { return x.surfaces && x.surfaces.indexOf(k) !== -1; }).pop(); };
 		var workMark = function (k) { var w = { crown: 'Crown', rct: 'RootCanal', implant: 'Implant', extract: 'Extraction' }[k]; return mine.filter(function (x) { return x.work === w; }).pop(); };
 		var surf = Object.keys(s).map(function (k) { return '<div class="d-flex flex-stack py-1"><span class="fs-7 text-gray-800">' + W.surf[k] + ' <span class="text-muted hp-num">' + k + '</span></span><span>' + badge(s[k]) + off(surfMark(k)) + '</span></div>'; }).join('') || '<span class="text-muted fs-7">—</span>';

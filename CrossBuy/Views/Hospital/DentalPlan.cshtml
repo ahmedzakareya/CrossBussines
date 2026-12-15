@@ -175,7 +175,7 @@
                                                         if (kitCells.TryGetValue(l.Line.ID, out var kc) && kc.IssuedAt != null) {<div class="mt-1"><span class="badge badge-light-primary fs-8 fw-bold" title="@kc.IssuedAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")" data-bs-toggle="tooltip"><i class="ki-outline ki-package fs-7 text-primary me-1"></i>@T["Kit issued"]</span></div>}
                                                         else if (kc != null && kc.HasKit) {<div class="mt-1"><span class="badge badge-light-danger fs-8 fw-bold">@T["Kit not issued"]</span>@if (canConsult) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-3 ms-1 fs-8" data-line-kit="@l.Line.ID" data-what="@DisplayName.Of(l.Procedure.Name, l.Procedure.NameEn)">@T["Issue the kit"]</button>}</div>} }
                                                     else if (canConsult && dec == HospitalDentalDecision.Accepted) { <button type="button" class="btn btn-sm btn-light-primary" data-line-done="@l.Line.ID" data-what="@DisplayName.Of(l.Procedure.Name, l.Procedure.NameEn)"><i class="ki-outline ki-check fs-4"></i>@T["Mark done"]</button> }
-                                                    else if (canConsult && dec == HospitalDentalDecision.Pending) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["Take out of the plan"]" data-bs-toggle="tooltip" data-line-cancel="@l.Line.ID" data-what="@DisplayName.Of(l.Procedure.Name, l.Procedure.NameEn)"><i class="ki-outline ki-cross fs-3"></i></button> }
+                                                    else if (canConsult && dec == HospitalDentalDecision.Pending) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["Take out of the plan"]" data-bs-toggle="tooltip" data-line-cancel="@l.Line.ID" data-what="@DisplayName.Of(l.Procedure.Name, l.Procedure.NameEn)"><i class="ki-outline ki-trash fs-3"></i></button> }
                                                 </td>
                                             </tr>
                                         }
@@ -292,7 +292,7 @@
                                     {
                                         <div class="d-flex gap-2 mt-3">
                                             <button type="button" class="btn btn-sm btn-primary py-1 px-3 fs-8" data-disc-decide="@pd.ID" data-approve="1"><i class="ki-outline ki-check fs-6"></i>@T["Approve"]</button>
-                                            <button type="button" class="btn btn-sm btn-light btn-active-light-danger py-1 px-3 fs-8" data-disc-decide="@pd.ID" data-approve="0"><i class="ki-outline ki-cross fs-6"></i>@T["Refuse"]</button>
+                                            <button type="button" class="btn btn-sm btn-light btn-active-light-danger py-1 px-3 fs-8" data-disc-decide="@pd.ID" data-approve="0"><i class="ki-outline ki-dislike fs-6"></i>@T["Refuse"]</button>
                                         </div>
                                     }
                                     else { <div class="fs-8 text-muted mt-2">@T["A manager other than the one who asked approves it."]</div> }
