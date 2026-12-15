@@ -14,6 +14,9 @@ namespace CrossBuy.BL
 
 		// Entries a person writes by hand: no source at all, the "Manual" code, or a run of the person's own recurring
 		// template (its SourceId points to the template, not to a document with a cancel path).
+		// Every other SourceType is refused ON PURPOSE (about eighty exist; an allow-list of documents would be the list
+		// somebody forgets to extend). The cost: a NEW kind of hand-written entry that carries a SourceType cannot be
+		// reversed from the journal screen until its code is added to the allow arm below.
 		public static bool IsDocumentOwned(string? sourceType, int? sourceId)
 		{
 			if (string.IsNullOrWhiteSpace(sourceType)) return sourceId != null;

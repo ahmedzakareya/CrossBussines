@@ -8236,4 +8236,16 @@
   <data name="This entry was made by a source document. Cancel it from that document's own screen: that reverses this entry and closes the document together. Reversing it here would leave the document open." xml:space="preserve">
     <value>Cette écriture a été créée par un document source. Annulez-la depuis l'écran de ce document : cela contrepasse l'écriture et clôt le document en même temps. La contrepasser ici laisserait le document ouvert.</value>
   </data>
+  <data name="From date" xml:space="preserve">
+    <value>Du</value>
+  </data>
+  <data name="To date" xml:space="preserve">
+    <value>Au</value>
+  </data>
+  <data name="Showing {0}–{1} of {2}" xml:space="preserve">
+    <value>Affichage de {0} à {1} sur {2}</value>
+  </data>
+  <data name="{0} fields" xml:space="preserve">
+    <value>Champs : {0}</value>
+  </data>
 </root>

@@ -7091,5 +7091,17 @@
   <data name="This entry was made by a source document. Cancel it from that document's own screen: that reverses this entry and closes the document together. Reversing it here would leave the document open." xml:space="preserve">
     <value>This entry was made by a source document. Cancel it from that document's own screen: that reverses this entry and closes the document together. Reversing it here would leave the document open.</value>
   </data>
+  <data name="From date" xml:space="preserve">
+    <value>From date</value>
+  </data>
+  <data name="To date" xml:space="preserve">
+    <value>To date</value>
+  </data>
+  <data name="Showing {0}–{1} of {2}" xml:space="preserve">
+    <value>Showing {0}–{1} of {2}</value>
+  </data>
+  <data name="{0} fields" xml:space="preserve">
+    <value>{0} fields</value>
+  </data>
 </root>
 

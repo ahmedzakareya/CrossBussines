@@ -39,17 +39,24 @@
                         <option value=""></option>
                         @foreach (var s in AccountingChangeLog.SourceLabels) { <option value="@s.Key" selected="@(f.Source == s.Key)">@SR[s.Value]</option> }
                     </select></div>
-                    <input type="date" name="from" value="@f.From?.ToString("yyyy-MM-dd")" class="form-control form-control-solid w-160px" title="@SR["From"]" />
-                    <input type="date" name="to" value="@f.To?.ToString("yyyy-MM-dd")" class="form-control form-control-solid w-160px" title="@SR["To"]" />
+                    <div class="d-flex align-items-center gap-2"><label for="clFrom" class="fs-7 fw-semibold text-gray-700 text-nowrap">@SR["From date"]</label>
+                        <input id="clFrom" type="date" name="from" value="@f.From?.ToString("yyyy-MM-dd")" class="form-control form-control-solid w-160px" /></div>
+                    <div class="d-flex align-items-center gap-2"><label for="clTo" class="fs-7 fw-semibold text-gray-700 text-nowrap">@SR["To date"]</label>
+                        <input id="clTo" type="date" name="to" value="@f.To?.ToString("yyyy-MM-dd")" class="form-control form-control-solid w-160px" /></div>
                     <button type="submit" class="btn btn-sm btn-light-primary">@SR["Search"]</button>
                 </form>
             </div>
             <div class="card-body pt-2 pb-4">
                 @await Html.PartialAsync("_ChangeLogRows", Model, ViewData)
-                @if (pages > 1)
+                @if (Model.Total > 0)
                 {
-                    <div class="d-flex flex-stack flex-wrap pt-5">
-                        <div class="fs-7 text-muted">@SR.GetString("Page {0} of {1}", Model.PageNo, pages)</div>
+                    // «عرض 1–16 من 16» always; the page buttons only when there is more than one page
+                    var first = (Model.PageNo - 1) * AccountingChangeLog.PageSize + 1;
+                    var last = Math.Min(Model.Total, Model.PageNo * AccountingChangeLog.PageSize);
+                    <div class="d-flex flex-stack flex-wrap pt-5" id="clPaging">
+                        <div class="fs-7 text-muted">@SR.GetString("Showing {0}–{1} of {2}", first, last, Model.Total)</div>
+                        @if (pages > 1)
+                        {
                         <ul class="pagination">
                             @if (Model.PageNo > 1) { <li class="page-item previous"><a class="page-link" href="@Url.Action("ChangeLog", Route(Model.PageNo - 1))"><i class="previous"></i></a></li> }
                             @for (var p = Math.Max(1, Model.PageNo - 3); p <= Math.Min(pages, Model.PageNo + 3); p++)
@@ -58,6 +65,7 @@
                             }
                             @if (Model.PageNo < pages) { <li class="page-item next"><a class="page-link" href="@Url.Action("ChangeLog", Route(Model.PageNo + 1))"><i class="next"></i></a></li> }
                         </ul>
+                        }
                     </div>
                 }
             </div>

@@ -2,11 +2,27 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @model AccountingChangeLog.Page
 @* Item 21: the change-log rows, shared by Settings › Change log and the «سجل التغييرات» panel of a fixed asset and of a
-   journal entry. ViewData["ShowRecord"] adds the record column (the full screen); a panel already is the record. *@
+   journal entry. ViewData["ShowRecord"] adds the record column (the full screen); a panel already is the record.
+   A deleted record is ONE row that opens to show its fields (AccountingChangeLog.Group); an id is shown as its name. *@
 @{
     var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     var showRecord = ViewData["ShowRecord"] as bool? ?? false;
+    var cols = showRecord ? 7 : 6;
+    var uid = "cl" + Guid.NewGuid().ToString("N")[..6];
     string Name(AccountingChangeLog.Person p) => isAr ? p.Name : CrossBuy.BL.DisplayName.Or(p.NameEn, p.Name);
+    var groups = AccountingChangeLog.Group(Model.Rows);
+}
+@functions {
+    // A value cell: the name behind an id when there is one (the id stays visible, muted), else the value as recorded.
+    Microsoft.AspNetCore.Html.IHtmlContent Value(CrossBuy.Models.Context.Accounting.AccountingFieldAudit r, string? v, bool isAr)
+    {
+        if (v == null) return new Microsoft.AspNetCore.Html.HtmlString("<span class=\"text-gray-400\">—</span>");
+        var enc = System.Text.Encodings.Web.HtmlEncoder.Default;
+        var name = AccountingChangeLog.ValueName(Model, r, v, isAr);
+        return new Microsoft.AspNetCore.Html.HtmlString(name == null
+            ? "<bdi dir=\"auto\">" + enc.Encode(v) + "</bdi>"
+            : "<bdi dir=\"auto\">" + enc.Encode(name) + "</bdi> <bdi class=\"text-muted fs-8\" dir=\"ltr\">#" + enc.Encode(v) + "</bdi>");
+    }
 }
 @if (Model.Rows.Count == 0)
 {
@@ -21,9 +37,14 @@ else
         <th>@SR["Field"]</th><th>@SR["Before"]</th><th>@SR["After"]</th><th>@SR["Source"]</th>
     </tr></thead>
     <tbody>
-    @foreach (var r in Model.Rows)
+    @for (var gi = 0; gi < groups.Count; gi++)
     {
+        var g = groups[gi];
+        var r = g.Head;
         var deleted = r.Operation == CrossBuy.Models.Context.Accounting.AccountingFieldAudit.Deleted;
+        var gid = uid + "g" + gi;
+        // rows written before blank fields were skipped hold an empty value; they say nothing, so they are not shown
+        var shown = g.Fields.Where(f => !string.IsNullOrEmpty(f.OldValue)).ToList();
         <tr>
             <td class="text-gray-700 fs-7 text-nowrap"><bdi dir="ltr">@r.OccurredAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi></td>
             <td>
@@ -50,13 +71,37 @@ else
             {
                 <td class="fs-7"><span class="text-gray-900 fw-semibold">@SR[AccountingChangeLog.EntityKey(r.EntityType)]</span> <bdi class="text-muted" dir="ltr">#@r.EntityId</bdi></td>
             }
-            <td class="fs-7 text-gray-800">@SR[AccountingChangeLog.FieldKey(r.Property)]
-                @if (deleted) { <span class="badge badge-light-danger fw-bold ms-1">@SR["Deleted"]</span> }</td>
-            <td class="fs-7 text-gray-600" style="max-width:280px;word-break:break-word;">@if (r.OldValue == null) { <span class="text-gray-400">—</span> } else { <bdi dir="auto">@r.OldValue</bdi> }</td>
-            <td class="fs-7 text-gray-900 fw-semibold" style="max-width:280px;word-break:break-word;">@if (r.NewValue == null) { <span class="text-gray-400">—</span> } else { <bdi dir="auto">@r.NewValue</bdi> }
-                @if (r.ValueTruncated) { <div class="fs-8 text-muted mt-1">@SR["The value was too long and was cut"]</div> }</td>
+            @if (g.IsDeletion)
+            {
+                <td class="fs-7 text-gray-800" colspan="3">
+                    <span class="badge badge-light-danger fw-bold me-2">@SR["Deleted"]</span>
+                    @if (!showRecord) { <span class="text-gray-900 fw-semibold">@SR[AccountingChangeLog.EntityKey(r.EntityType)]</span> <bdi class="text-muted me-2" dir="ltr">#@r.EntityId</bdi> }
+                    <a class="fw-semibold collapsed" data-bs-toggle="collapse" href="#@gid" role="button" aria-expanded="false" aria-controls="@gid" data-cl-group>@SR.GetString("{0} fields", shown.Count) <i class="ki-outline ki-down fs-7 ms-1"></i></a>
+                </td>
+            }
+            else
+            {
+                <td class="fs-7 text-gray-800">@SR[AccountingChangeLog.FieldKey(r.Property)]
+                    @if (deleted) { <span class="badge badge-light-danger fw-bold ms-1">@SR["Deleted"]</span> }</td>
+                <td class="fs-7 text-gray-600" style="max-width:280px;word-break:break-word;">@Value(r, r.OldValue, isAr)</td>
+                <td class="fs-7 text-gray-900 fw-semibold" style="max-width:280px;word-break:break-word;">@Value(r, r.NewValue, isAr)
+                    @if (r.ValueTruncated) { <div class="fs-8 text-muted mt-1">@SR["The value was too long and was cut"]</div> }</td>
+            }
             <td class="fs-8"><span class="badge badge-light fw-bold">@SR[AccountingChangeLog.SourceKey(r.Source)]</span></td>
         </tr>
+        @if (g.IsDeletion)
+        {
+            <tr class="collapse" id="@gid"><td colspan="@cols" class="bg-light py-3 px-6">
+                <table class="table table-sm align-middle mb-0 fs-7"><tbody>
+                @foreach (var f in shown)
+                {
+                    <tr><td class="text-gray-700 w-25">@SR[AccountingChangeLog.FieldKey(f.Property)]</td>
+                        <td class="text-gray-900" style="word-break:break-word;">@Value(f, f.OldValue, isAr)
+                            @if (f.ValueTruncated) { <div class="fs-8 text-muted mt-1">@SR["The value was too long and was cut"]</div> }</td></tr>
+                }
+                </tbody></table>
+            </td></tr>
+        }
     }
     </tbody>
 </table></div>

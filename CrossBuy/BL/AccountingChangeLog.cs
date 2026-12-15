@@ -15,7 +15,108 @@ namespace CrossBuy.BL
 
 		public sealed record Person(int Id, string Name, string? NameEn, string? Photo);
 
-		public sealed record Page(List<AccountingFieldAudit> Rows, int Total, int PageNo, Dictionary<int, Person> People);
+		// Values: the name behind a stored id ("Account:12" → code — name), so a reader sees a branch, an account or a
+		// currency instead of a number. Display only; the log itself keeps the id it recorded.
+		public sealed record Page(List<AccountingFieldAudit> Rows, int Total, int PageNo, Dictionary<int, Person> People,
+			Dictionary<string, (string Ar, string En)>? Values = null);
+
+		// ---- ids shown as names -------------------------------------------------------------------------------
+		public enum RefKind { Account, Branch, Currency, CostCenter, Project, Employee }
+
+		// Which record a field's value points at, or null for a plain value. ParentId means the parent of the record's
+		// own kind; any other id (a journal entry, a period, a source document) stays a number.
+		public static RefKind? RefOf(string entityType, string property)
+		{
+			if (property == "ParentId")
+				return entityType == nameof(Account) ? RefKind.Account : entityType == nameof(CostCenter) ? RefKind.CostCenter : null;
+			if (property.EndsWith("AccountId", StringComparison.Ordinal) && property != "BankAccountId") return RefKind.Account;
+			return property switch
+			{
+				"BranchId" => RefKind.Branch,
+				"CurrencyId" or "FunctionalCurrencyId" => RefKind.Currency,
+				"CostCenterId" => RefKind.CostCenter,
+				"ProjectId" => RefKind.Project,
+				"EmployeeId" or "CustodianEmployeeId" => RefKind.Employee,
+				_ => null,
+			};
+		}
+
+		// The name to show for one stored value, or null to show the value as recorded.
+		public static string? ValueName(Page page, AccountingFieldAudit row, string? value, bool isAr)
+		{
+			if (page.Values == null || string.IsNullOrEmpty(value) || RefOf(row.EntityType, row.Property) is not RefKind kind) return null;
+			return page.Values.TryGetValue(kind + ":" + value, out var n) ? (isAr ? n.Ar : DisplayName.Or(n.En, n.Ar)) : null;
+		}
+
+		private static async Task<Dictionary<string, (string Ar, string En)>> ValuesAsync(CrossDbContext db, int companyId, List<AccountingFieldAudit> rows)
+		{
+			var want = new Dictionary<RefKind, HashSet<int>>();
+			foreach (var r in rows)
+			{
+				if (RefOf(r.EntityType, r.Property) is not RefKind kind) continue;
+				foreach (var v in new[] { r.OldValue, r.NewValue })
+					if (int.TryParse(v, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var id))
+						(want.TryGetValue(kind, out var set) ? set : want[kind] = new HashSet<int>()).Add(id);
+			}
+			var map = new Dictionary<string, (string Ar, string En)>(StringComparer.Ordinal);
+			void Put(RefKind k, int id, string ar, string? en) => map[k + ":" + id] = (ar, en ?? "");
+			static string Coded(string code, string name) => string.IsNullOrWhiteSpace(code) ? name : code + " — " + name;
+			foreach (var (kind, set) in want)
+			{
+				var ids = set.ToList();
+				switch (kind)
+				{
+					case RefKind.Account:
+						foreach (var a in await db.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && ids.Contains(a.ID)).Select(a => new { a.ID, a.Code, a.Name, a.NameEn }).ToListAsync())
+							Put(kind, a.ID, Coded(a.Code, a.Name), Coded(a.Code, DisplayName.Or(a.NameEn, a.Name)));
+						break;
+					case RefKind.CostCenter:
+						foreach (var c in await db.CostCenters.AsNoTracking().Where(c => c.CompanyID == companyId && ids.Contains(c.ID)).Select(c => new { c.ID, c.Code, c.Name, c.NameEn }).ToListAsync())
+							Put(kind, c.ID, Coded(c.Code, c.Name), Coded(c.Code, DisplayName.Or(c.NameEn, c.Name)));
+						break;
+					case RefKind.Project:
+						foreach (var p in await db.Projects.AsNoTracking().Where(p => p.CompanyID == companyId && ids.Contains(p.ID)).Select(p => new { p.ID, p.Code, p.Name, p.NameEn }).ToListAsync())
+							Put(kind, p.ID, Coded(p.Code, p.Name), Coded(p.Code, DisplayName.Or(p.NameEn, p.Name)));
+						break;
+					case RefKind.Branch:   // Branch is inverted: Name = English, NameAr = Arabic
+						foreach (var b in await db.Branches.AsNoTracking().Where(b => b.CompanyID == companyId && ids.Contains(b.ID)).Select(b => new { b.ID, b.Name, b.NameAr }).ToListAsync())
+							Put(kind, b.ID, DisplayName.Or(b.NameAr, b.Name), b.Name);
+						break;
+					case RefKind.Currency:   // currencies are shared by every company
+						foreach (var c in await db.Currencies.AsNoTracking().Where(c => ids.Contains(c.ID)).Select(c => new { c.ID, c.Code, c.Name, c.NameEn }).ToListAsync())
+							Put(kind, c.ID, Coded(c.Code, c.Name), Coded(c.Code, DisplayName.Or(c.NameEn, c.Name)));
+						break;
+					case RefKind.Employee:
+						foreach (var e in await db.Employee.AsNoTracking().Where(e => e.EmpCompanyID == companyId && ids.Contains(e.ID)).Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToListAsync())
+							Put(kind, e.ID, e.FullName, DisplayName.Or(e.FullNameEn, e.FullName));
+						break;
+				}
+			}
+			return map;
+		}
+
+		// ---- a deleted record shown as ONE row -------------------------------------------------------------------
+		// Deleting a record writes one row per non-empty field. The screen folds the rows of one deleted record from one
+		// save into a single row that opens to show them. Display only: paging still counts stored rows.
+		public sealed record RowGroup(AccountingFieldAudit Head, List<AccountingFieldAudit> Fields)
+		{
+			public bool IsDeletion => Head.Operation == AccountingFieldAudit.Deleted && Fields.Count > 1;
+		}
+
+		public static List<RowGroup> Group(IReadOnlyList<AccountingFieldAudit> rows)
+		{
+			var groups = new List<RowGroup>();
+			foreach (var r in rows)
+			{
+				var last = groups.Count > 0 ? groups[^1] : null;
+				if (last != null && r.Operation == AccountingFieldAudit.Deleted && last.Head.Operation == AccountingFieldAudit.Deleted
+					&& last.Head.CorrelationId == r.CorrelationId && last.Head.EntityType == r.EntityType && last.Head.EntityId == r.EntityId)
+					last.Fields.Add(r);
+				else
+					groups.Add(new RowGroup(r, new List<AccountingFieldAudit> { r }));
+			}
+			return groups;
+		}
 
 		public static async Task<Page> PageAsync(CrossDbContext db, int companyId, Filter f)
 		{
@@ -35,7 +136,7 @@ namespace CrossBuy.BL
 			var page = Math.Max(1, f.Page);
 			var rows = await q.OrderByDescending(a => a.OccurredAt).ThenByDescending(a => a.ID)
 				.Skip((page - 1) * PageSize).Take(PageSize).ToListAsync();
-			return new Page(rows, total, page, await PeopleAsync(db, rows));
+			return new Page(rows, total, page, await PeopleAsync(db, rows), await ValuesAsync(db, companyId, rows));
 		}
 
 		// One record's history; for a journal entry its lines' too.
@@ -48,7 +149,7 @@ namespace CrossBuy.BL
 					|| (lines.Count > 0 && a.EntityType == nameof(JournalEntryLine) && lines.Contains(a.EntityId))));
 			var total = await q.CountAsync();
 			var rows = await q.OrderByDescending(a => a.OccurredAt).ThenByDescending(a => a.ID).Take(take).ToListAsync();
-			return new Page(rows, total, 1, await PeopleAsync(db, rows));
+			return new Page(rows, total, 1, await PeopleAsync(db, rows), await ValuesAsync(db, companyId, rows));
 		}
 
 		private static async Task<Dictionary<int, Person>> PeopleAsync(CrossDbContext db, List<AccountingFieldAudit> rows)
