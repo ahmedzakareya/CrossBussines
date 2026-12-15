@@ -239,4 +239,79 @@ namespace CrossBuy.BL.Platform.Ai
 			"خطوات المهارة مكتوبة في ملفها، أمّا الشاشة والصلاحية فيقرؤهما النظام بنفسه. وكل جملة «قل» تمرّ بالخطة والتأكيد قبل أن يُنفَّذ شيء.",
 			"A skill's steps are written in its file; the screen and the permission are read by the system itself. Every “say” sentence still goes through the plan and your confirmation before anything is done.");
 	}
+
+	/// <summary>HOW A "HOW DO I…" SENTENCE IS MATCHED TO A JOB. Pure, so the rule is tested without a database.</summary>
+	/// <remarks>
+	/// PageAssistant.HowToAsync scores every act, screen task and skill with this. It was a local function there;
+	/// it moved here unchanged except for one rule, ObjectNamed, added after «كيف أحوّل المخطط إلى الترقيم
+	/// الأمريكي» on the dental chart was answered with the stock transfer act's steps. That act accounted for
+	/// two words of the sentence — «حول» and «تحويل», two forms of ONE verb — and two words is the threshold.
+	/// Nothing in the sentence was a warehouse, a stock item or anything the act moves.
+	/// </remarks>
+	public static class HowToMatch
+	{
+		/// The sentence in both stemmings — see the comment in HowToAsync on why both are needed.
+		public static HashSet<string> Said(string? question)
+		{
+			var said = ArabicLexicon.SaidOrAsked(question ?? "");
+			foreach (var w in ArabicLexicon.NameSafeStems(question ?? "")) said.Add(w);
+			return said;
+		}
+
+		/// The how-to words themselves, which say nothing about WHICH job is meant.
+		public static HashSet<string> HowWords()
+		{
+			var how = new HashSet<string>(StringComparer.Ordinal);
+			foreach (var form in AskVocabulary.Of(AskVocabulary.HowTo))
+				foreach (var w in ArabicLexicon.NameSafeStems(form)) how.Add(w);
+			return how;
+		}
+
+		/// The best single phrase weight, and every word of the job's vocabulary the sentence contains.
+		public static (int Best, HashSet<string> Accounted) Measure(HashSet<string> said, HashSet<string> howWords, IEnumerable<string> vocabulary)
+		{
+			int best = 0;
+			var accounted = new HashSet<string>(StringComparer.Ordinal);
+			foreach (var k in vocabulary)
+			{
+				var stems = ArabicLexicon.NameSafeStems(k);
+				if (stems.Length == 0) continue;
+				if (stems.All(howWords.Contains)) continue;
+				best = Math.Max(best, ArabicLexicon.Weigh(said, k));
+				foreach (var w in stems)
+					if (!howWords.Contains(w) && said.Contains(w)) accounted.Add(w);
+			}
+			return (best, accounted);
+		}
+
+		/// Words in a title that join rather than name: «تحويل بين المخازن» names its object with «المخازن», not «بين».
+		private static readonly HashSet<string> Joiners = new(new[]
+		{
+			"بين", "من", "الى", "إلى", "الي", "في", "على", "علي", "عن", "مع", "او", "أو", "و", "لـ", "ل",
+			"between", "from", "to", "into", "in", "on", "of", "for", "with", "the", "a", "an", "and", "or", "by",
+		}.SelectMany(w => ArabicLexicon.NameSafeStems(ArabicText.Fold(w))), StringComparer.Ordinal);
+
+		/// <summary>THE JOB'S OBJECT IS IN THE SENTENCE: a word of its title after the first (the verb).</summary>
+		/// <remarks>
+		/// Asked of a job from ANOTHER module than the page it is asked on. On its own page a verb is enough — on
+		/// the stock screen «كيف أحوّل؟» means a transfer. Elsewhere the verb belongs to everybody: a chart is
+		/// «converted», a patient «transferred», a call «forwarded». A title with nothing after its verb has no
+		/// object to look for, and is held to one more distinct word instead.
+		/// </remarks>
+		public static bool ObjectNamed(HashSet<string> said, HashSet<string> howWords, AskText title, int accounted)
+		{
+			var objects = new HashSet<string>(StringComparer.Ordinal);
+			foreach (var t in new[] { title.Ar, title.En })
+			{
+				var words = (t ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+				// Both stemmings: «المخازن» in a title must meet «مخزن» in a sentence, and only Stems maps a
+				// broken plural to its singular (NameSafeStems leaves it, because names share that shape).
+				foreach (var w in words.Skip(1))
+					foreach (var st in ArabicLexicon.NameSafeStems(w).Concat(ArabicLexicon.Stems(w)))
+						if (!Joiners.Contains(st) && !howWords.Contains(st)) objects.Add(st);
+			}
+			if (objects.Count == 0) return accounted > 2;
+			return objects.Any(said.Contains);
+		}
+	}
 }

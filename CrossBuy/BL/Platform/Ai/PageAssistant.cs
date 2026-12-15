@@ -977,25 +977,23 @@ namespace CrossBuy.BL.Platform.Ai
 			// this is the authority you need, these are the steps".
 			int Score(IEnumerable<string> vocabulary, out int accountedCount)
 			{
-				int best = 0;
-				var accounted = new HashSet<string>(StringComparer.Ordinal);
-				foreach (var k in vocabulary)
-				{
-					var stems = ArabicLexicon.NameSafeStems(k);
-					if (stems.Length == 0) continue;
-					// A phrase made only of how-to words says nothing about WHICH job is meant.
-					if (stems.All(howWords.Contains)) continue;
-					best = Math.Max(best, ArabicLexicon.Weigh(said, k));
-					// Every word of this job's vocabulary the sentence actually contains, pooled
-					// across its keywords and its title. See HowToWordsNeeded.
-					foreach (var w in stems)
-						if (!howWords.Contains(w) && said.Contains(w)) accounted.Add(w);
-				}
+				// Pooled across the job's keywords and its title; a phrase made only of how-to words is
+				// skipped. See HowToWordsNeeded, and HowToMatch, where this now lives so it can be tested.
+				var (best, accounted) = HowToMatch.Measure(said, howWords, vocabulary);
 				accountedCount = accounted.Count;
 				return best;
 			}
 
+			// A JOB FROM ANOTHER MODULE MUST NAME ITS OBJECT. On the dental chart «كيف أحوّل المخطط إلى
+			// الترقيم الأمريكي» was given the stock transfer steps: «حول» and «تحويل» are two words, the
+			// threshold, and both are the verb. See HowToMatch.ObjectNamed. Asked on its own module's page,
+			// the verb is still enough, exactly as before.
+			var here = _pages.FirstOrDefault(p => string.Equals(p.Page, page, StringComparison.OrdinalIgnoreCase))?.Module;
+			bool Foreign(string module) => here != null && !string.Equals(module, here, StringComparison.OrdinalIgnoreCase);
+			bool Stray(string module, AskText title, int accounted) => Foreign(module) && !HowToMatch.ObjectNamed(said, howWords, title, accounted);
+
 			var scored = new List<(PageProcedure Way, int Weight)>();
+			var foreignKeys = new HashSet<string>(StringComparer.Ordinal);
 			var allowed = new List<AskText>();
 
 			foreach (var a in _actions)
@@ -1004,6 +1002,8 @@ namespace CrossBuy.BL.Platform.Ai
 				allowed.Add(a.Title);
 				int best = Score(a.Keywords.Concat(new[] { a.Title.Ar, a.Title.En }), out int accounted);
 				if (!Named(best, accounted)) continue;
+				if (Stray(a.Module, a.Title, accounted)) continue;
+				if (Foreign(a.Module)) foreignKeys.Add(a.Key);
 				var on = _pages.FirstOrDefault(p => string.Equals(p.Page, a.Page, StringComparison.OrdinalIgnoreCase));
 				scored.Add((new PageProcedure(
 					ActKey: a.Key,
@@ -1028,6 +1028,8 @@ namespace CrossBuy.BL.Platform.Ai
 					allowed.Add(t.Title);
 					int best = Score(t.Keywords.Concat(new[] { t.Title.Ar, t.Title.En }), out int accounted);
 					if (!Named(best, accounted)) continue;
+					if (Stray(t.Module, t.Title, accounted)) continue;
+					if (Foreign(t.Module)) foreignKeys.Add(t.Key);
 					scored.Add((new PageProcedure(
 						ActKey: t.Key,
 						Page: on.Page,
@@ -1071,6 +1073,8 @@ namespace CrossBuy.BL.Platform.Ai
 					allowed.Add(s.Title);
 					int best = Score(s.Keywords.Concat(new[] { s.Title.Ar, s.Title.En }), out int accounted);
 					if (!Named(best, accounted)) continue;
+					if (Stray(s.Module, s.Title, accounted)) continue;
+					if (Foreign(s.Module)) foreignKeys.Add("skill:" + s.Name);
 
 					var steps = new List<AskText>();
 					AskText? first = null;
@@ -1121,7 +1125,12 @@ namespace CrossBuy.BL.Platform.Ai
 			// The strongest, and anything tied with it: two genuinely equal readings are two ways,
 			// and showing both is more honest than picking one by registration order.
 			int top = scored.Max(x => x.Weight);
-			var ways = scored.Where(x => x.Weight == top)
+			var tied = scored.Where(x => x.Weight == top).ToList();
+			// A TIE IS SETTLED FOR THE PAGE YOU ARE ON: equal evidence for this module's job and another's is
+			// this module's job. Only a tie of foreign jobs alone is shown as several ways.
+			if (tied.Any(x => !foreignKeys.Contains(x.Way.ActKey)))
+				tied = tied.Where(x => !foreignKeys.Contains(x.Way.ActKey)).ToList();
+			var ways = tied
 				.Select(x => x.Way)
 				.OrderBy(w => w.ActKey, StringComparer.Ordinal)
 				.ToList();

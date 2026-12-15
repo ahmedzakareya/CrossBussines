@@ -50,6 +50,32 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public AskText Where => Me.Where;
 		public string Url => Me.Url;
 
+		/// SWITCHING THE NOTATION IS DONE BY HAND, on Billing settings, by a manager — so the how-to layer is told
+		/// so here. Without it «كيف أحوّل المخطط إلى الترقيم الأمريكي» was taken by the stock transfer act on
+		/// the one word «تحويل», and a dentist was walked through moving coffee between warehouses.
+		public IReadOnlyList<PageTask> Tasks => new[]
+		{
+			new PageTask(
+				Key: "hospital.tooth-numbering.switch",
+				Title: AskText.Of("تغيير ترقيم الأسنان", "Change the tooth numbering"),
+				Where: Settings.Where,
+				Url: Settings.Url,
+				Module: EntityRegistry.ScopeHospital,
+				Action: HospitalActions.Manage,
+				Keywords: new[]
+				{
+					"تغيير ترقيم الاسنان", "احول ترقيم الاسنان", "احول المخطط الى الترقيم الامريكي", "تحويل المخطط الى ترقيم بالمر",
+					"الترقيم الامريكي للمخطط", "ترقيم بالمر للمخطط", "change tooth numbering", "switch the chart to universal numbering",
+					"switch the chart to american numbering", "switch the chart to palmer",
+				},
+				Steps: new[]
+				{
+					AskText.Of("افتح " + Settings.Where.Ar + ".", "Open " + Settings.Where.En + "."),
+					AskText.Of("في بطاقة «ترقيم الأسنان» اختر: FDI (الدولي، الافتراضي) أو Universal (الأمريكي) أو Palmer.", "On the «Tooth numbering» card choose FDI (international, the default), Universal (American) or Palmer."),
+					AskText.Of("احفظ البطاقة وأكّد الحفظ. المطالبات وما يُرسل إلى الدافع تبقى بترقيم FDI.", "Save the card and confirm. Claims and what goes to the payer stay in FDI."),
+				}),
+		};
+
 		/// The notation's name as staff say it.
 		public static AskText NameOf(string notation) => HospitalToothNotation.Of(notation) switch
 		{
@@ -186,6 +212,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				// The number a claim shows is FDI by definition, whatever the facility uses.
 				int? onClaim = tooth != null ? HospitalToothNotation.Parse(tooth, HospitalToothNotation.Fdi) : null;
 				var tail = onClaim is int f ? AskText.Of($" السن المذكور: {AllThree(f).Ar}.", $" The tooth named: {AllThree(f).En}.") : AskText.Of("", "");
+				if (HospitalToothNotation.Of(facility) == HospitalToothNotation.Fdi)
+					return AccSay.Say(AskText.Of($"المنشأة تعرض الأسنان الآن بترقيم FDI نفسه الذي تستعمله المطالبات، فالرقمان يتطابقان. يختلفان فقط حين يُضبط العرض على الأمريكي أو بالمر: عندها يظهر في المخطط رقم آخر للسن نفسه، وتبقى المطالبة بـFDI. {ClaimsStayFdi.Ar}{tail.Ar}",
+						$"This facility shows teeth in FDI, the same notation claims use, so the numbers match. They differ only when the display is set to Universal or Palmer: the chart then shows another label for the same tooth, while the claim stays in FDI. {ClaimsStayFdi.En}{tail.En}"));
 				return AccSay.Say(AskText.Of($"هذا مقصود: المنشأة تعرض الأسنان بـ{mine.Ar}، أما المطالبات فبترقيم FDI. {ClaimsStayFdi.Ar}{tail.Ar}",
 					$"That is by design: this facility shows teeth in {mine.En}, while claims use FDI. {ClaimsStayFdi.En}{tail.En}"));
 			}
