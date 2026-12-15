@@ -155,14 +155,20 @@ else if (Model.Count == 0)
             @foreach (var h in v.Phases.Where(h => h.Lines.Count > 0))
             {
                 var ph = h.Phase;
+                // dental phase 1 — plan alternatives: an option of a choice, and an option set aside when another was chosen
+                var planPhases = v.Phases.Select(x => x.Phase).ToList();
+                var optLetter = HospitalDentalOptionRules.Letter(ph, planPhases);
+                bool setAside = HospitalDentalOptionRules.SetAside(ph, planPhases);
                 bool open = ph.Decision == HospitalDentalDecision.Pending && h.Lines.Any(l => l.Line.Status == HospitalDentalLineStatus.Planned);
                 <div class="border rounded p-5 mb-5" data-phase="@ph.ID">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                        <div class="fw-bold fs-5 text-gray-900">@T["Phase"] <span class="pp-num">@ph.Seq</span> · @DisplayName.Of(ph.Title, ph.TitleEn)</div>
+                        <div class="fw-bold fs-5 text-gray-900">@T["Phase"] <span class="pp-num">@ph.Seq</span> · @DisplayName.Of(ph.Title, ph.TitleEn)@if (optLetter != null) {<span class="badge badge-light-info fs-7 fw-bold ms-2">@T["Option {0}", optLetter]</span>}</div>
                         @if (ph.Decision == HospitalDentalDecision.Accepted) {<span class="badge badge-light-primary">@T["Accepted"]</span>}
+                        else if (setAside) {<span class="badge badge-light-secondary">@T["Set aside: another option was chosen"]</span>}
                         else if (ph.Decision == HospitalDentalDecision.Declined) {<span class="badge badge-light-danger">@T["Declined"]</span>}
                         else {<span class="badge badge-light-info">@T["Waiting for your decision"]</span>}
                     </div>
+                    @if (optLetter != null && open) { <div class="text-gray-600 fs-7 mb-3">@T["Your dentist offers more than one way to do this work. Accepting this option sets the others aside."]</div> }
                     <div class="table-responsive"><table class="table align-middle table-row-dashed fs-6 gy-3 mb-0">
                         <thead><tr class="text-start text-gray-500 fw-bold fs-7 gs-0">
                             <th>@Up(T["Tooth"].Value)</th><th>@Up(T["Treatment"].Value)</th><th class="text-end">@Up(T["Fee"].Value)</th><th class="text-end">@Up(T["Insurer"].Value)</th><th class="text-end">@Up(T["Your share"].Value)</th><th class="text-end"></th>

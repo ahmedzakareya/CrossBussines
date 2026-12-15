@@ -250,6 +250,15 @@ namespace CrossBuy.Controllers
 			return Result(await DentalSvc.AddPhaseAsync(ctx, id, input.Title, input.TitleEn, ct));
 		}
 
+		/// Dental phase 1 — plan alternatives: a new phase offered as an alternative to phase {id}.
+		[HttpPost("Dental/Phase/{id:int}/Alternative"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> DentalAddAlternative(int id, [FromBody] HospitalDentalPhaseInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await DentalSvc.AddAlternativeAsync(ctx, id, input.Title, input.TitleEn, ct));
+		}
+
 		[HttpPost("Dental/Line"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
 		public async Task<IActionResult> DentalAddLine([FromBody] HospitalDentalLineInput input, CancellationToken ct = default)
 		{

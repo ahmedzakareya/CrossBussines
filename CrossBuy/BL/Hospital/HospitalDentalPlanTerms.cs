@@ -121,9 +121,12 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// The patient's share of the plan's work that is neither declined nor cancelled.
-		public static decimal PlanShare(HospitalDentalPlanView v) =>
-			v.Phases.Where(p => p.Phase.Decision != HospitalDentalDecision.Declined).SelectMany(p => p.Lines)
+		public static decimal PlanShare(HospitalDentalPlanView v)
+		{
+			var counted = HospitalDentalOptionRules.Counted(v.Phases.Select(p => p.Phase));   // plan alternatives: one option per choice
+			return v.Phases.Where(p => counted.Contains(p.Phase.ID)).SelectMany(p => p.Lines)
 				.Sum(l => l.Quote == null ? l.Line.Fee : Math.Max(0, l.Quote.Fee - l.Quote.PayerShare));
+		}
 
 		public async Task<HospitalDentalPlanTermsView?> TermsAsync(BusinessContext ctx, int planId, DateTime nowUtc, DateTime today, CancellationToken ct = default)
 		{

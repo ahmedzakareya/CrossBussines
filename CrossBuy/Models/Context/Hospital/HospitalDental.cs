@@ -239,6 +239,9 @@ namespace CrossBuy.Models.Context.Hospital
 		/// Dental phase 3f: accepted online in the patient portal — the account that signed and where from (null = at the desk).
 		public int? SignedPortalAccountId { get; set; }
 		public string? SignedFromIp { get; set; }
+		/// Dental phase 1 — plan alternatives: the phase this one is an alternative to (always the group's first option;
+		/// null for an ordinary phase or for the first option itself). The patient chooses one option of a group.
+		public int? OptionOf { get; set; }
 	}
 
 	public class HospitalDentalPlanLine

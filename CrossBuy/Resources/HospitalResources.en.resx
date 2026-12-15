@@ -11240,4 +11240,14 @@
   <data name="Added" xml:space="preserve"><value>Added</value></data>
   <data name="Taken off the chart" xml:space="preserve"><value>Taken off the chart</value></data>
   <data name="State changed" xml:space="preserve"><value>State changed</value></data>
+  <data name="Option {0}" xml:space="preserve"><value>Option {0}</value></data>
+  <data name="The recommended option: it counts in the totals until the patient chooses" xml:space="preserve"><value>The recommended option: it counts in the totals until the patient chooses</value></data>
+  <data name="An alternative: it counts in the totals only if the patient chooses it" xml:space="preserve"><value>An alternative: it counts in the totals only if the patient chooses it</value></data>
+  <data name="Set aside: another option was chosen" xml:space="preserve"><value>Set aside: another option was chosen</value></data>
+  <data name="Offer an alternative" xml:space="preserve"><value>Offer an alternative</value></data>
+  <data name="An alternative to &quot;{0}&quot;: its name in Arabic" xml:space="preserve"><value>An alternative to "{0}": its name in Arabic</value></data>
+  <data name="Your dentist offers more than one way to do this work. Accepting this option sets the others aside." xml:space="preserve"><value>Your dentist offers more than one way to do this work. Accepting this option sets the others aside.</value></data>
+  <data name="The patient has already chosen another option" xml:space="preserve"><value>The patient has already chosen another option</value></data>
+  <data name="The patient has decided this phase; an alternative is offered before the choice" xml:space="preserve"><value>The patient has decided this phase; an alternative is offered before the choice</value></data>
+  <data name="A choice has at most 4 options" xml:space="preserve"><value>A choice has at most 4 options</value></data>
 </root>

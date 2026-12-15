@@ -333,10 +333,11 @@ namespace CrossBuy.BL.Hospital
 			var phases = await Phases(ctx).AsNoTracking().Where(p => planIds.Contains(p.PlanId)).ToListAsync(ct);
 			var lines = await Lines(ctx).AsNoTracking().Where(l => planIds.Contains(l.PlanId)).ToListAsync(ct);
 			if (asOfUtc is DateTime asOf2) lines = HospitalDentalRules.LinesAsOf(lines, asOf2);
-			var declined = phases.Where(p => p.Decision == HospitalDentalDecision.Declined).Select(p => p.ID).ToHashSet();
+			// dental phase 1 — plan alternatives: only the work that counts is planned on the chart (one option of a choice)
+			var counted = HospitalDentalOptionRules.Counted(phases);
 			string CodeOf(int serviceId) => procs.FirstOrDefault(p => p.Procedure.ServiceId == serviceId)?.Code ?? "";
 			// a tooth's planned work, as "code|line id" (the page links each to its line)
-			var planned = lines.Where(l => l.Tooth != null && l.Status == HospitalDentalLineStatus.Planned && !declined.Contains(l.PhaseId)).Select(l => (l.Tooth!.Value, CodeOf(l.ServiceId) + "|" + l.ID)).ToList();
+			var planned = lines.Where(l => l.Tooth != null && l.Status == HospitalDentalLineStatus.Planned && counted.Contains(l.PhaseId)).Select(l => (l.Tooth!.Value, CodeOf(l.ServiceId) + "|" + l.ID)).ToList();
 			var teeth = HospitalDentalRules.Chart(marks, planned);
 			var dentists = await DentistsAsync(ctx, ct);
 			HospitalDentist? Who(int? id) => id is int i ? dentists.FirstOrDefault(d => d.Id == i) : null;
@@ -499,6 +500,22 @@ namespace CrossBuy.BL.Hospital
 			return await SaveAsync(ct, planId);
 		}
 
+		/// Dental phase 1 — plan alternatives: a new phase offered as an alternative to a pending phase (the same gap closed
+		/// another way). It joins that phase's choice, keyed by the choice's first option; its work is added as to any phase.
+		public async Task<HospitalResult> AddAlternativeAsync(BusinessContext ctx, int phaseId, string title, string titleEn, CancellationToken ct = default)
+		{
+			if (!await Can(ctx, HospitalActions.Consult, ct)) return HospitalResult.Fail("forbidden");
+			var to = await Phases(ctx).AsNoTracking().FirstOrDefaultAsync(p => p.ID == phaseId, ct);
+			if (to == null) return HospitalResult.Fail("not_found");
+			if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(titleEn)) return HospitalResult.Fail("Name the phase in both languages");
+			var planPhases = await Phases(ctx).AsNoTracking().Where(p => p.PlanId == to.PlanId).ToListAsync(ct);
+			if (HospitalDentalOptionRules.AddRefusal(to, planPhases) is string why) return HospitalResult.Fail(why);
+			int seq = planPhases.Max(p => p.Seq) + 1;
+			if (seq > 20) return HospitalResult.Fail("A plan has at most 20 phases");
+			_db.Add(new HospitalDentalPlanPhase { CompanyId = ctx.CompanyId, PlanId = to.PlanId, Seq = seq, Title = title.Trim(), TitleEn = titleEn.Trim(), OptionOf = HospitalDentalOptionRules.Group(to) });
+			return await SaveAsync(ct, to.PlanId);
+		}
+
 		/// A procedure on a tooth into a phase the patient has not decided yet, at today's fee from the patient's list.
 		public async Task<HospitalResult> AddLineAsync(BusinessContext ctx, HospitalDentalLineInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
@@ -570,10 +587,24 @@ namespace CrossBuy.BL.Hospital
 			if (who == null) return HospitalResult.Fail("Enter who signed for the patient");
 			var lines = await Lines(ctx).AsNoTracking().Where(l => l.PhaseId == phaseId && l.Status == HospitalDentalLineStatus.Planned).ToListAsync(ct);
 			if (accept && lines.Count == 0) return HospitalResult.Fail("This phase has no work to accept");
+			// dental phase 1 — plan alternatives: one option of a choice; accepting it sets the other pending options aside
+			var planPhases = await Phases(ctx).AsNoTracking().Where(p => p.PlanId == phase.PlanId).ToListAsync(ct);
+			if (accept && HospitalDentalOptionRules.AcceptRefusal(phase, planPhases) is string chosen) return HospitalResult.Fail(chosen);
+			var aside = accept ? HospitalDentalOptionRules.ToSetAside(phase, planPhases).Select(p => p.ID).ToList() : new List<int>();
+			await using var optionTx = aside.Count > 0 && _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync(ct) : null;
 			string decision = accept ? HospitalDentalDecision.Accepted : HospitalDentalDecision.Declined;
 			int n = await Phases(ctx).Where(p => p.ID == phaseId && p.Decision == HospitalDentalDecision.Pending).ExecuteUpdateAsync(u => u
 				.SetProperty(p => p.Decision, decision).SetProperty(p => p.Signatory, who).SetProperty(p => p.DecidedAt, nowUtc).SetProperty(p => p.DecidedByEmployeeId, employeeId), ct);
 			if (n != 1) return HospitalResult.Fail(ConcurrentChange);
+			if (aside.Count > 0)
+			{
+				await Phases(ctx).Where(p => aside.Contains(p.ID) && p.Decision == HospitalDentalDecision.Pending).ExecuteUpdateAsync(u => u
+					.SetProperty(p => p.Decision, HospitalDentalDecision.Declined).SetProperty(p => p.Signatory, who).SetProperty(p => p.DecidedAt, nowUtc).SetProperty(p => p.DecidedByEmployeeId, employeeId), ct);
+				var asideLines = await Lines(ctx).Where(l => aside.Contains(l.PhaseId)).Select(l => l.ID).ToListAsync(ct);
+				await Findings(ctx).Where(f => f.PlanLineId != null && asideLines.Contains(f.PlanLineId.Value) && f.VoidedAt == null)
+					.ExecuteUpdateAsync(u => u.SetProperty(f => f.VoidedAt, nowUtc).SetProperty(f => f.VoidedByEmployeeId, employeeId), ct);
+				if (optionTx != null) await optionTx.CommitAsync(ct);
+			}
 			var ids = lines.Select(l => l.ID).ToList();
 			if (!accept)
 			{
@@ -699,7 +730,9 @@ namespace CrossBuy.BL.Hospital
 				var spentLines = allLines.Where(l => l.PatientId == plan.PatientId && l.PlanId != plan.ID && l.CompletedAt?.Year == nowUtc.Year)
 					.Select(l => { var pr = P(l.ServiceId); return new HospitalDentalRules.QuoteInput(l.ID, l.Fee, pr?.Category ?? "", pr?.NotCovered ?? true, false, false); });
 				decimal used = HospitalDentalRules.Quote(spentLines, el.Benefit, 0, dec).PayerShare;
-				var declined = d.Phases.Where(h => h.PlanId == plan.ID && h.Decision == HospitalDentalDecision.Declined).Select(h => h.ID).ToHashSet();
+				// declined, or an option not counted (plan alternatives): left out of the quote
+				var counted = HospitalDentalOptionRules.Counted(d.Phases.Where(h => h.PlanId == plan.ID));
+				var declined = d.Phases.Where(h => h.PlanId == plan.ID && !counted.Contains(h.ID)).Select(h => h.ID).ToHashSet();
 				var mine = d.Lines.Where(l => l.PlanId == plan.ID && l.Status != HospitalDentalLineStatus.Cancelled).Select(l =>
 				{
 					var pr = P(l.ServiceId);
@@ -727,7 +760,7 @@ namespace CrossBuy.BL.Hospital
 				var pa = patients.First(x => x.ID == p.PatientId);
 				var q = quotes[p.ID];
 				return new HospitalDentalPlanRow(p, pa.Name, pa.NameEn, pa.Mrn, pa.PhotoPath, dentists.FirstOrDefault(x => x.Id == p.PractitionerId),
-					d.Phases.Count(h => h.PlanId == p.ID), HospitalDentalRules.PlanState(d.Phases.Where(h => h.PlanId == p.ID).Select(h => h.Decision)), q.Quote, q.Currency, q.Decimals);
+					d.Phases.Count(h => h.PlanId == p.ID), HospitalDentalOptionRules.PlanState(d.Phases.Where(h => h.PlanId == p.ID)), q.Quote, q.Currency, q.Decimals);
 			}).ToList();
 		}
 
@@ -748,7 +781,8 @@ namespace CrossBuy.BL.Hospital
 			var monthStart = new DateTime(nowUtc.Year, nowUtc.Month, 1);
 			var month = rows.Where(r => r.Plan.CreatedAt >= monthStart).ToList();
 			// acceptance by value over this month's plans: accepted phases' work against all the work presented
-			decimal presented = d.Lines.Where(l => month.Any(m => m.Plan.ID == l.PlanId) && l.Status != HospitalDentalLineStatus.Cancelled).Sum(l => l.Fee);
+			var presentedPhases = HospitalDentalOptionRules.Presented(d.Phases);   // one option per choice
+			decimal presented = d.Lines.Where(l => month.Any(m => m.Plan.ID == l.PlanId) && l.Status != HospitalDentalLineStatus.Cancelled && presentedPhases.Contains(l.PhaseId)).Sum(l => l.Fee);
 			var accepted = d.Phases.Where(h => h.Decision == HospitalDentalDecision.Accepted).Select(h => h.ID).ToHashSet();
 			decimal acceptedValue = d.Lines.Where(l => month.Any(m => m.Plan.ID == l.PlanId) && l.Status != HospitalDentalLineStatus.Cancelled && accepted.Contains(l.PhaseId)).Sum(l => l.Fee);
 			decimal notDone = d.Lines.Where(l => accepted.Contains(l.PhaseId) && l.Status == HospitalDentalLineStatus.Planned).Sum(l => l.Fee);

@@ -104,6 +104,10 @@ namespace CrossBuy.BL.Hospital
 			var people = await _booking.ClinicalPeopleAsync(ctx, accountId, ct);
 			if (plan == null || people.All(x => x.PatientId != plan.PatientId)) return HospitalResult.Fail("not_found");
 			if (phase.Decision != HospitalDentalDecision.Pending) return HospitalResult.Fail(HospitalPortalDentalRules.AlreadyDecided);
+			// dental phase 1 — plan alternatives: one option of a choice; accepting it sets the other pending options aside
+			var planPhases = await _db.Set<HospitalDentalPlanPhase>().AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.PlanId == phase.PlanId).ToListAsync(ct);
+			if (HospitalDentalOptionRules.AcceptRefusal(phase, planPhases) is string chosen) return HospitalResult.Fail(chosen);
+			var aside = HospitalDentalOptionRules.ToSetAside(phase, planPhases).Select(p => p.ID).ToList();
 			var who = HospitalPortalDentalRules.Signature(signature);
 			if (who == null) return HospitalResult.Fail(HospitalPortalDentalRules.SignYourName);
 			if (!agreed) return HospitalResult.Fail(HospitalPortalDentalRules.TickAgree);
@@ -120,11 +124,24 @@ namespace CrossBuy.BL.Hospital
 				if (lines.Any(l => l.PreauthId == null && needs.Contains(l.ServiceId))) return HospitalResult.Fail(HospitalPortalDentalRules.NeedsApproval);
 			}
 			var addr = HospitalPortalDentalRules.Ip(ip);
+			await using var tx = aside.Count > 0 && _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync(ct) : null;
 			int n = await _db.Set<HospitalDentalPlanPhase>().Where(p => p.ID == phaseId && p.CompanyId == ctx.CompanyId && p.Decision == HospitalDentalDecision.Pending)
 				.ExecuteUpdateAsync(u => u.SetProperty(p => p.Decision, HospitalDentalDecision.Accepted).SetProperty(p => p.Signatory, who)
 					.SetProperty(p => p.DecidedAt, nowUtc).SetProperty(p => p.DecidedByEmployeeId, (int?)null)
 					.SetProperty(p => p.SignedPortalAccountId, (int?)accountId).SetProperty(p => p.SignedFromIp, addr), ct);
-			return n == 1 ? HospitalResult.Success(plan.ID) : HospitalResult.Fail(HospitalPortalDentalRules.AlreadyDecided);
+			if (n != 1) return HospitalResult.Fail(HospitalPortalDentalRules.AlreadyDecided);
+			if (aside.Count > 0)
+			{
+				await _db.Set<HospitalDentalPlanPhase>().Where(p => p.CompanyId == ctx.CompanyId && aside.Contains(p.ID) && p.Decision == HospitalDentalDecision.Pending)
+					.ExecuteUpdateAsync(u => u.SetProperty(p => p.Decision, HospitalDentalDecision.Declined).SetProperty(p => p.Signatory, who)
+						.SetProperty(p => p.DecidedAt, nowUtc).SetProperty(p => p.DecidedByEmployeeId, (int?)null)
+						.SetProperty(p => p.SignedPortalAccountId, (int?)accountId).SetProperty(p => p.SignedFromIp, addr), ct);
+				var asideLines = await _db.Set<HospitalDentalPlanLine>().Where(l => l.CompanyId == ctx.CompanyId && aside.Contains(l.PhaseId)).Select(l => l.ID).ToListAsync(ct);
+				await _db.Set<HospitalDentalFinding>().Where(f => f.CompanyId == ctx.CompanyId && f.PlanLineId != null && asideLines.Contains(f.PlanLineId.Value) && f.VoidedAt == null)
+					.ExecuteUpdateAsync(u => u.SetProperty(f => f.VoidedAt, nowUtc), ct);
+				if (tx != null) await tx.CommitAsync(ct);
+			}
+			return HospitalResult.Success(plan.ID);
 		}
 	}
 }

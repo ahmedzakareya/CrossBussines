@@ -113,7 +113,13 @@ namespace CrossBuy.BL.Hospital
 								 join p in _db.Set<HospitalDentalPlan>().AsNoTracking() on ph.PlanId equals p.ID
 								 where ph.CompanyId == cid && ph.DecidedAt >= fromUtc && ph.DecidedAt <= nowUtc
 									&& (ph.Decision == HospitalDentalDecision.Accepted || ph.Decision == HospitalDentalDecision.Declined)
-								 select new { ph.ID, ph.Decision, p.PractitionerId }).ToListAsync(ct);
+								 select new { ph.ID, ph.PlanId, ph.Decision, p.PractitionerId }).ToListAsync(ct);
+			// dental phase 1 — plan alternatives: an option declined because another option of its choice was accepted was set
+			// aside, not refused; it is neither an acceptance nor a refusal
+			var choicePlans = decided.Where(d => d.Decision == HospitalDentalDecision.Declined).Select(d => d.PlanId).Distinct().ToList();
+			var choicePhases = choicePlans.Count == 0 ? new List<HospitalDentalPlanPhase>() : await _db.Set<HospitalDentalPlanPhase>().AsNoTracking().Where(x => x.CompanyId == cid && choicePlans.Contains(x.PlanId)).ToListAsync(ct);
+			var setAside = choicePhases.Where(x => HospitalDentalOptionRules.SetAside(x, choicePhases)).Select(x => x.ID).ToHashSet();
+			decided = decided.Where(d => !setAside.Contains(d.ID)).ToList();
 			var phaseIds = decided.Select(d => d.ID).ToList();
 			var phaseValue = (await _db.Set<HospitalDentalPlanLine>().AsNoTracking().Where(l => l.CompanyId == cid && phaseIds.Contains(l.PhaseId))
 				.Select(l => new { l.PhaseId, V = l.ListFee ?? l.Fee }).ToListAsync(ct)).GroupBy(x => x.PhaseId).ToDictionary(g => g.Key, g => g.Sum(x => x.V));
