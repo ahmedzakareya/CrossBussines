@@ -9,7 +9,8 @@
     var cols = Model.Columns;
     string Name(BranchPnlColumn c) => isAr ? c.NameAr : c.NameEn;
     string Acc(BranchPnlRow r) => isAr ? r.NameAr : (string.IsNullOrWhiteSpace(r.NameEn) ? r.NameAr : r.NameEn);
-    string M(decimal v) => v == 0 ? "—" : v.ToString(Fmt.N);
+    // signed amounts through Fmt.Money: the minus stays in front on an Arabic page
+    string M(decimal v) => v == 0 ? "—" : Fmt.Money(v);
     var printUrl = $"/Reports/Viewer?id={CrossBuy.BL.Reporting.BranchIncomeStatementDatasets.Code}&run=true&From={Model.From:yyyy-MM-dd}&To={Model.To:yyyy-MM-dd}";
 }
 <div class="d-flex flex-column flex-column-fluid">
@@ -25,11 +26,9 @@
         <div class="d-flex align-items-center gap-2 gap-lg-3">
             <form method="get" class="d-flex flex-wrap align-items-end gap-2">
                 <div>
-                    <label class="form-label fs-8 text-gray-600 mb-1">@SR["From"]</label>
                     <input type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control form-control-solid form-control-sm w-150px" />
                 </div>
                 <div>
-                    <label class="form-label fs-8 text-gray-600 mb-1">@SR["To"]</label>
                     <input type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control form-control-solid form-control-sm w-150px" />
                 </div>
                 <button class="btn btn-sm btn-primary">@SR["Show"]</button>
