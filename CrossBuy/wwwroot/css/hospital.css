@@ -134,7 +134,7 @@ a.hp-bed:hover, .hp-bed.clickable:hover { transform: translateY(-1px); box-shado
 .hp-k-Icu { --k: #D9214E; --kb: #FFF5F8; }
 .hp-k-Emergency { --k: #EF4444; --kb: #FEF2F2; }
 .hp-k-Imaging { --k: #7239EA; --kb: #F8F5FF; }
-.hp-k-Laboratory { --k: #16A34A; --kb: #F0FDF4; }
+.hp-k-Laboratory { --k: #0E4A9E; --kb: #EAF1FB; }   /* brand blue: no green in the hospital UI */
 .hp-k-Pharmacy { --k: #3B82F6; --kb: #EFF6FF; }
 .hp-k-Theatre { --k: var(--cb-brand-ink, #1F2D4D); --kb: #E7F0FF; }
 .hp-k-Service { --k: #99A1B7; --kb: #F9F9F9; }

@@ -3,7 +3,7 @@
    patient's right on the chart's left). Each tooth is an ANATOMICAL side view — crown and its roots by tooth
    kind (upper molars 3, lower molars 2, the upper first premolar 2) — over the five-surface top view, which is
    also where surfaces are picked. The charting convention of the commercial systems: red = a condition or
-   treatment still to do (planned = red hatch), blue = completed here, green = existing work done elsewhere.
+   treatment still to do (planned = red hatch), blue = completed here, brand ink navy = existing work done elsewhere (no green: house palette).
    No amber/yellow (house rule).
    A tooth's data: { s: { M|O|I|D|B|L: cond|plan|done|exist }, tx: [{ k: crown|rct|implant|extract, s }], missing, impacted }. */
 (function () {
@@ -12,8 +12,8 @@
 	var PRI_U = [55, 54, 53, 52, 51, 61, 62, 63, 64, 65], PRI_L = [85, 84, 83, 82, 81, 71, 72, 73, 74, 75];
 	var MIX_U = [16, 55, 54, 53, 12, 11, 21, 22, 63, 64, 65, 26], MIX_L = [46, 85, 84, 83, 42, 41, 31, 32, 73, 74, 75, 36];
 	var SETS = { Permanent: [UPPER, LOWER], Primary: [PRI_U, PRI_L], Mixed: [MIX_U, MIX_L] };
-	var MARK = { cond: '#DC2626', plan: 'url(#dnHatch)', done: '#1D4ED8', exist: '#15803D' };
-	var MARK_SOLID = { cond: '#DC2626', plan: '#DC2626', done: '#1D4ED8', exist: '#15803D' };
+	var MARK = { cond: '#DC2626', plan: 'url(#dnHatch)', done: '#1D4ED8', exist: '#071437' };
+	var MARK_SOLID = { cond: '#DC2626', plan: '#DC2626', done: '#1D4ED8', exist: '#071437' };
 	function quadrant(n) { return Math.floor(n / 10); }
 	function isUpper(n) { return [1, 2, 5, 6].indexOf(quadrant(n)) !== -1; }
 	function isPrimary(n) { return quadrant(n) >= 5; }
@@ -74,7 +74,8 @@
 			var occ = s.O || s.I;
 			if (occ) g += '<rect x="' + (x1 + W * 0.22) + '" y="' + (top + 1) + '" width="' + (W * 0.56) + '" height="' + (cH * 0.26) + '" rx="2" fill="' + MARK[occ] + '" stroke="' + MARK_SOLID[occ] + '"/>';
 		}
-		if (ext) g += '<line x1="' + (x1 - 2) + '" y1="' + (top - 2) + '" x2="' + (x2 + 2) + '" y2="' + (base + rootL) + '" stroke="#DC2626" stroke-width="2.4"/><line x1="' + (x2 + 2) + '" y1="' + (top - 2) + '" x2="' + (x1 - 2) + '" y2="' + (base + rootL) + '" stroke="#DC2626" stroke-width="2.4"/>';
+		// a planned extraction: ONE red diagonal stroke through the tooth (a cross shape is banned in the UI)
+		if (ext) g += '<line x1="' + (x2 + 2) + '" y1="' + (top - 2) + '" x2="' + (x1 - 2) + '" y2="' + (base + rootL) + '" stroke="#DC2626" stroke-width="2.6" stroke-linecap="round"/>';
 		var tilt = t.impacted ? ' rotate(' + (patientRight(n) ? 24 : -24) + ' 22 ' + (base + 10) + ')' : '';
 		var flip = isUpper(n) ? 'translate(0,112) scale(1,-1)' : '';
 		return '<svg width="44" height="112" viewBox="0 0 44 112" class="dn-side' + (t.impacted ? ' dn-impacted' : '') + '"><g transform="' + flip + tilt + '">' + g + '</g></svg>';
