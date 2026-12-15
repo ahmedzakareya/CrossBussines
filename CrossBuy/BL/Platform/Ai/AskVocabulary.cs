@@ -124,6 +124,20 @@ namespace CrossBuy.BL.Platform.Ai
 
 		/// What a medicine is: the active ingredient behind a brand name, and other products with it (Hospital GAP-2).
 		public const string DrugIdentity = "drug.identity";
+		/// Accounting › Settings › Account mapping: which account a role (receivables, payables, VAT…) resolves to, and why a
+		/// role cannot be remapped. Ties «حساب» with BillsOpen ON PURPOSE so the mapping screen keeps first refusal on its own
+		/// screen; the page answers only when a role or a mapping word is said.
+		public const string AccountMapping = "acc.mapping";
+
+		/// Accounting › Settings › Change log: who changed which accounting record, and what it was before.
+		public const string ChangeLog = "acc.changelog";
+
+		/// The executive dashboard's DSO / DPO: why the figure is «—» or «> 365». «التحصيل» alone is the bills' word, so only
+		/// «أيام التحصيل» / DSO / DPO are listed.
+		public const string DaysOutstanding = "acc.days-outstanding";
+
+		/// The hospital's central kitchen month: the cost pool and its sources, the allocation, a consumer's share.
+		public const string KitchenCost = "hospital.kitchen-cost";
 
 		/// The care instructions after a dental session and the SMS that tells the patient they wait in the portal (dental 3g).
 		public const string DentalAfterCare = "dental.aftercare";
@@ -415,6 +429,27 @@ namespace CrossBuy.BL.Platform.Ai
 			{
 				"تعليمات ما بعد العلاج", "تعليمات بعد العلاج", "تعليمات الجلسه", "تعليمات الرعايه", "رساله التعليمات", "ارشادات ما بعد العلاج",
 				"aftercare", "after care", "care instructions", "post-op instructions", "instructions message",
+			}),
+			new(AccountMapping, new[]
+			{
+				"ربط الحسابات", "ربط الحساب", "ربط حساب", "مربوط علي", "مربوطه علي", "حساب الرقابه", "حساب رقابه", "حسابات الرقابه", "اغير الربط", "تغيير الربط",
+				"حساب", "الحساب",
+				"account mapping", "control account", "mapped to", "remap", "receivables account", "payables account", "retained earnings account",
+			}),
+			new(ChangeLog, new[]
+			{
+				"سجل التغييرات", "مين غير", "مين عدل", "من عدل", "من قام بالتعديل", "ايه اللي اتغير", "ما الذي تغير", "التغييرات التي حدثت", "تاريخ التعديل",
+				"change log", "changelog", "who changed", "what changed", "changes this week", "audit log",
+			}),
+			new(DaysOutstanding, new[]
+			{
+				"ايام التحصيل", "ايام السداد", "متوسط ايام التحصيل", "متوسط ايام السداد", "dso", "dpo",
+				"days sales outstanding", "days payables outstanding",
+			}),
+			new(KitchenCost, new[]
+			{
+				"تكلفه المطبخ", "تكاليف المطبخ", "المطبخ المركزي", "تكلفه الوجبات", "تكلفه الوجبه", "توزيع تكلفه المطبخ", "نصيب الجناح", "حصه الجناح",
+				"kitchen cost", "central kitchen", "meal cost", "kitchen allocation",
 			}),
 			new(DrugIdentity, new[]
 			{

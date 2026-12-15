@@ -36,6 +36,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			_context = context ?? throw new ArgumentNullException(nameof(context));
 		}
 
+		/// The words this screen answers about (AskVocabulary), so it keeps first refusal on its own screen.
+		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.KitchenCost };
 		public string Page => PageKey;
 		public string Module => EntityRegistry.ScopeHospital;
 		/// Hospital `read`, the [HospitalPerm(HospitalActions.Read)] on the screen.

@@ -71,6 +71,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		private readonly IServiceProvider _sp;
 		public AccChangeLogPage(IServiceProvider sp) => _sp = sp ?? throw new ArgumentNullException(nameof(sp));
 
+		/// The words this screen answers about (AskVocabulary), so it keeps first refusal on its own screen.
+		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.ChangeLog };
 		public string Page => PageKey;
 		public string Module => EntityRegistry.ScopeAccounting;
 		/// Accounting `read`, the [AccPerm("read")] on the screen.
@@ -219,6 +221,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		private readonly IServiceProvider _sp;
 		public AccAccountMapPage(IServiceProvider sp) => _sp = sp ?? throw new ArgumentNullException(nameof(sp));
 
+		/// The words this screen answers about (AskVocabulary), so it keeps first refusal on its own screen.
+		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.AccountMapping };
 		public string Page => PageKey;
 		public string Module => EntityRegistry.ScopeAccounting;
 		/// Accounting `read`: reading the mapping. Changing it stays on the screen (its own `manage` guard).
@@ -283,12 +287,20 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var words = ArabicText.Words(question);
 			var role = RoleSaid(words);
 			bool whyNot = AccSay.AsksWhyNot(words, ArabicText.Fold(question));
-			bool aboutMapping = AccSay.Has(words, "ربط", "مربوط", "الربط", "حساب", "الحساب", "map", "account", "role", "دور", "تغيير", "اغير", "غير", "remap", "change");
-			if (role == null && !(whyNot && aboutMapping)) return null;
+			// a MAPPING word is required: «حساب العميل» on the bills screen names a customer's account, not the AR role
+			bool aboutMapping = AccSay.Has(words, "ربط", "مربوط", "الربط", "رقاب", "الرقاب", "map", "remap", "control", "role", "دور");
+			if (!aboutMapping) return null;
 
 			var rows = await RowsAsync(scope.CompanyId, ct);
 			bool ar = AccSay.IsAr;
 
+			if (role == null && !whyNot)   // "show me the mapping": every role and what it resolves to today
+				return new PageAnswer
+				{
+					Answered = true,
+					Spoken = AskText.Of("ربط الحسابات الحالي لكل دور:", "The account each role resolves to today:"),
+					Facts = rows.Select(r => { var l = Label(r.Info); var v = Resolved(r); return ar ? $"• {l.Ar}: {v.Ar}" : $"• {l.En}: {v.En}"; }).ToList(),
+				};
 			if (role == null)   // "why can't I remap" with no role named: the rules, then the roles that are blocked now
 			{
 				var blocked = rows.Where(r => AccountMapRule.BlocksRemap(r.Info, r.Resolved.AccountId, -1, r.Balance)).ToList();
@@ -335,6 +347,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		private readonly IServiceProvider _sp;
 		public AccExecutivePage(IServiceProvider sp) => _sp = sp ?? throw new ArgumentNullException(nameof(sp));
 
+		/// The words this screen answers about (AskVocabulary), so it keeps first refusal on its own screen.
+		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.DaysOutstanding };
 		public string Page => PageKey;
 		public string Module => EntityRegistry.ScopeAccounting;
 		public string Action => "read";
@@ -368,7 +382,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public async Task<PageAnswer?> AnswerAsync(string question, AskScope scope, CancellationToken ct = default)
 		{
 			var words = ArabicText.Words(question);
-			bool dso = AccSay.Has(words, "dso", "تحصيل", "التحصيل"), dpo = AccSay.Has(words, "dpo", "سداد", "السداد");
+			// «التحصيل» alone is the bills' collections; only DSO/DPO or «أيام التحصيل/السداد» mean the dashboard's figure
+			var folded = ArabicText.Fold(question);
+			bool dso = AccSay.Has(words, "dso") || folded.Contains("ايام التحصيل") || folded.Contains("days sales");
+			bool dpo = AccSay.Has(words, "dpo") || folded.Contains("ايام السداد") || folded.Contains("days payable");
 			if (!dso && !dpo) return null;
 			var d = await _sp.GetRequiredService<IExecutiveDashboardService>().BuildAsync(scope.CompanyId);
 			bool ar = AccSay.IsAr;
