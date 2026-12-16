@@ -6,6 +6,7 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Dental clinic"].Value;
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.DentalChairsPage.PageKey;   // the screen's assistant
     bool canBook = ViewBag.CanBook == true, canManage = ViewBag.CanManage == true, canConsult = ViewBag.CanConsult == true;
     int notePackMissing = ViewBag.NotePackMissing as int? ?? 0;   // dental phase 1: note templates
     var procs = (ViewBag.Procedures as IReadOnlyList<HospitalDentalProcedureRow>) ?? Array.Empty<HospitalDentalProcedureRow>();
