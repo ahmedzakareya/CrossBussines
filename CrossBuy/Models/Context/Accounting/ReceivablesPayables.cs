@@ -64,6 +64,7 @@ namespace CrossBuy.Models.Context.Accounting
 		public decimal? GrandTotalBase { get; set; }
 		public string Status { get; set; } = "Draft";   // Draft/Posted/Cancelled
 		public int? ProjectId { get; set; }              // analytic dimension (flows to JE lines incl. COGS)
+		public int? BranchId { get; set; }               // item 17b (SQL-103): the branch, one of the company's own; null = none
 		public int? JournalEntryId { get; set; }
 		public string? EtaUuid { get; set; }
 		public string? EtaStatus { get; set; }
@@ -167,6 +168,7 @@ namespace CrossBuy.Models.Context.Accounting
 		public decimal? GrandTotalBase { get; set; }
 		public string Status { get; set; } = "Draft";
 		public int? ProjectId { get; set; }              // analytic dimension (flows to JE lines)
+		public int? BranchId { get; set; }               // item 17b (SQL-103): the branch, one of the company's own; null = none
 		public int? JournalEntryId { get; set; }
 		public string? Notes { get; set; }
 		public DateTime? CreatedAt { get; set; }
@@ -253,6 +255,7 @@ namespace CrossBuy.Models.Context.Accounting
 		public decimal? AmountBase { get; set; }
 		public string Method { get; set; } = "Cash";
 		public int CashAccountId { get; set; }
+		public int? BranchId { get; set; }               // item 17b (SQL-103): the branch, one of the company's own; null = none
 		public string Status { get; set; } = "Posted";
 		public int? JournalEntryId { get; set; }
 		public string? Notes { get; set; }
@@ -273,6 +276,7 @@ namespace CrossBuy.Models.Context.Accounting
 		public decimal? AmountBase { get; set; }
 		public string Method { get; set; } = "Cash";
 		public int CashAccountId { get; set; }
+		public int? BranchId { get; set; }               // item 17b (SQL-103): the branch, one of the company's own; null = none
 		public string Status { get; set; } = "Posted";
 		public int? JournalEntryId { get; set; }
 		public string? Notes { get; set; }

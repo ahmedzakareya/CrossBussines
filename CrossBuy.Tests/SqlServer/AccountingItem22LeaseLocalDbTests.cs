@@ -32,10 +32,10 @@ public sealed class AccountingItem22LeaseLocalDbTests
 
         await using var conn = new SqlConnection(cs);
         await conn.OpenAsync();
-        var server = (string)(await Scalar(conn, null, "SELECT CAST(SERVERPROPERTY('MachineName') AS nvarchar(256))"))!;
+        var server = (string)(await LocalDb2.Scalar(conn, null, "SELECT CAST(SERVERPROPERTY('MachineName') AS nvarchar(256))"))!;
         Assert.StartsWith(Environment.MachineName, server, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal("CrossBuyDB2", (string)(await Scalar(conn, null, "SELECT DB_NAME()"))!);
-        Assert.NotNull(await Scalar(conn, null, "SELECT OBJECT_ID('dbo.LeaseScheduleLines','U')"));
+        Assert.Equal("CrossBuyDB2", (string)(await LocalDb2.Scalar(conn, null, "SELECT DB_NAME()"))!);
+        Assert.NotNull(await LocalDb2.Scalar(conn, null, "SELECT OBJECT_ID('dbo.LeaseScheduleLines','U')"));
 
         // what company 1 offers: three asset, one liability and two expense accounts that need no project/cost centre,
         // a branch of its own, one of another company, and an open period for January and for the first month end
@@ -47,13 +47,13 @@ public sealed class AccountingItem22LeaseLocalDbTests
         var liab = await Ids(conn, "LIAB", 1);
         var exp = await Ids(conn, "EXP", 2);
         Skip.If(assets.Count < 3 || liab.Count < 1 || exp.Count < 2, "company 1 lacks plain postable accounts");
-        var branch = await Scalar(conn, null, $"SELECT TOP 1 ID FROM dbo.Branches WHERE CompanyID = {Company} ORDER BY ID");
-        var foreignBranch = await Scalar(conn, null, $"SELECT TOP 1 ID FROM dbo.Branches WHERE CompanyID <> {Company} ORDER BY ID");
+        var branch = await LocalDb2.Scalar(conn, null, $"SELECT TOP 1 ID FROM dbo.Branches WHERE CompanyID = {Company} ORDER BY ID");
+        var foreignBranch = await LocalDb2.Scalar(conn, null, $"SELECT TOP 1 ID FROM dbo.Branches WHERE CompanyID <> {Company} ORDER BY ID");
         Skip.If(branch is null or DBNull, "company 1 has no branch");
-        var periods = await PeriodIdsAsync(conn);
+        var periods = await LocalDb2.PeriodIdsAsync(conn, Company);
         Skip.If(periods.Count == 0, "no open fiscal period covers January 2026 for company 1");
         var leaseNo = "T22-" + Guid.NewGuid().ToString("N")[..8];
-        var before = (int)(await Scalar(conn, null, $"SELECT COUNT(*) FROM dbo.Leases WHERE LeaseNo = N'{leaseNo}'"))!;
+        var before = (int)(await LocalDb2.Scalar(conn, null, $"SELECT COUNT(*) FROM dbo.Leases WHERE LeaseNo = N'{leaseNo}'"))!;
 
         LeaseForm Form() => new()
         {
@@ -67,7 +67,7 @@ public sealed class AccountingItem22LeaseLocalDbTests
         await using (var outer = (SqlTransaction)await conn.BeginTransactionAsync())
         {
             await using (var cmd = new SqlCommand("SET LOCK_TIMEOUT 10000;", conn, outer)) await cmd.ExecuteNonQueryAsync();
-            await using var db = Ctx(conn, outer, Company);
+            await using var db = LocalDb2.Ctx(conn, outer, Company);
             var journals = new LedgerRows(db, periods);
             var svc = new LeaseService(db, journals);
 
@@ -155,7 +155,7 @@ public sealed class AccountingItem22LeaseLocalDbTests
         // FRESH CONNECTION: nothing survived
         await using var fresh = new SqlConnection(cs);
         await fresh.OpenAsync();
-        Assert.Equal(before, (int)(await Scalar(fresh, null, $"SELECT COUNT(*) FROM dbo.Leases WHERE LeaseNo = N'{leaseNo}'"))!);
+        Assert.Equal(before, (int)(await LocalDb2.Scalar(fresh, null, $"SELECT COUNT(*) FROM dbo.Leases WHERE LeaseNo = N'{leaseNo}'"))!);
     }
 
     // Settings › Account mapping: the right-of-use asset and its depreciation roles refuse a cash or bank account, the same
@@ -168,9 +168,9 @@ public sealed class AccountingItem22LeaseLocalDbTests
 
         await using var conn = new SqlConnection(cs);
         await conn.OpenAsync();
-        var server = (string)(await Scalar(conn, null, "SELECT CAST(SERVERPROPERTY('MachineName') AS nvarchar(256))"))!;
+        var server = (string)(await LocalDb2.Scalar(conn, null, "SELECT CAST(SERVERPROPERTY('MachineName') AS nvarchar(256))"))!;
         Assert.StartsWith(Environment.MachineName, server, StringComparison.OrdinalIgnoreCase);
-        Assert.Equal("CrossBuyDB2", (string)(await Scalar(conn, null, "SELECT DB_NAME()"))!);
+        Assert.Equal("CrossBuyDB2", (string)(await LocalDb2.Scalar(conn, null, "SELECT DB_NAME()"))!);
 
         var cashSql = $"(SELECT ID FROM dbo.Accounts WHERE CompanyID = {Company} AND CashFlowCategory = N'Cash' UNION SELECT GlAccountId FROM dbo.BankAccounts WHERE CompanyID = {Company} UNION SELECT GlAccountId FROM dbo.CashBoxes WHERE CompanyID = {Company})";
         var cashAcc = await Ids(conn, "ASSET", 1, $"AND a.ID IN {cashSql}");
@@ -179,7 +179,7 @@ public sealed class AccountingItem22LeaseLocalDbTests
 
         await using var outer = (SqlTransaction)await conn.BeginTransactionAsync();
         await using (var cmd = new SqlCommand("SET LOCK_TIMEOUT 10000;", conn, outer)) await cmd.ExecuteNonQueryAsync();
-        await using var db = Ctx(conn, outer, Company);
+        await using var db = LocalDb2.Ctx(conn, outer, Company);
         var map = new AccountMap(db);
         foreach (var role in new[] { AccountRole.RightOfUseAsset, AccountRole.LeaseAccumDepreciation })
         {
@@ -191,46 +191,6 @@ public sealed class AccountingItem22LeaseLocalDbTests
         await outer.RollbackAsync();
     }
 
-    /// Writes the entry it is handed as real rows on the test's transaction (a draft, then posted when asked), the header branch on
-    /// every line that carries none, as JournalEntryService does. Nothing else of the writer is needed here.
-    private sealed class LedgerRows : IJournalEntryService
-    {
-        private readonly CrossDbContext _db; private readonly IReadOnlyDictionary<(int, int), int> _periods;
-        public LedgerRows(CrossDbContext db, IReadOnlyDictionary<(int, int), int> periods) { _db = db; _periods = periods; }
-
-        private async Task<(bool ok, string? error, JournalEntry? entry)> WriteAsync(JournalEntryInput i, string status)
-        {
-            if (!_periods.TryGetValue((i.EntryDate.Year, i.EntryDate.Month), out var period)) return (false, "no open period", null);
-            var currency = await _db.JournalEntries.AsNoTracking().Where(e => e.CompanyID == i.CompanyID).OrderByDescending(e => e.ID).Select(e => e.CurrencyId).FirstAsync();
-            var e = new JournalEntry
-            {
-                CompanyID = i.CompanyID, EntryDate = i.EntryDate, FiscalPeriodId = period, JournalType = i.JournalType, CurrencyId = currency,
-                SourceType = i.SourceType, SourceId = i.SourceId, Description = i.Description, DescriptionEn = i.DescriptionEn,
-                BranchId = i.BranchId, Status = "Draft",
-            };
-            var n = 1;
-            foreach (var l in i.Lines)
-                e.Lines.Add(new JournalEntryLine { LineNo = n++, AccountId = l.AccountId, Debit = l.Debit, Credit = l.Credit, CostCenterId = l.CostCenterId, BranchId = l.BranchId ?? i.BranchId });
-            _db.JournalEntries.Add(e);
-            await _db.SaveChangesAsync();
-            // posted afterwards, as the real writer does: TR_JournalEntryLines_PostedImmutable refuses a line on a posted entry
-            if (status == "Posted")
-            {
-                e.Status = "Posted"; e.EntryNo = "T22-" + Guid.NewGuid().ToString("N")[..10]; e.PostedAt = DateTime.UtcNow;
-                await _db.SaveChangesAsync();
-            }
-            return (true, null, e);
-        }
-
-        public Task<(bool ok, string? error, JournalEntry? entry)> CreateDraftAsync(JournalEntryInput input, int? userId) => WriteAsync(input, "Draft");
-        public Task<(bool ok, string? error, JournalEntry? entry)> CreateAndPostAsync(JournalEntryInput input, int? userId) => WriteAsync(input, "Posted");
-        public Task<(bool ok, string? error, JournalEntry? entry)> CreateAndPostNoTxAsync(JournalEntryInput input, int? userId) => WriteAsync(input, "Posted");
-        public Task<(bool ok, string? error)> PostAsync(int entryId, int? userId) => throw new InvalidOperationException("not used by item 22");
-        public Task<(bool ok, string? error, int? reversalId)> ReverseAsync(int entryId, int? userId, string? reason) => throw new InvalidOperationException("not used here");
-        public Task<(bool ok, string? error)> UpdateDraftAsync(int entryId, int companyId, JournalEntryInput input, int? userId) => throw new InvalidOperationException("not used by item 22");
-        public Task<(bool ok, string? error)> DeleteDraftAsync(int entryId, int companyId, int? userId) => throw new InvalidOperationException("not used here");
-    }
-
     private static async Task<List<int>> Ids(SqlConnection c, string type, int n, string extra = "")
     {
         var list = new List<int>();
@@ -240,34 +200,5 @@ public sealed class AccountingItem22LeaseLocalDbTests
         await using var r = await cmd.ExecuteReaderAsync();
         while (await r.ReadAsync()) list.Add(r.GetInt32(0));
         return list;
-    }
-
-    /// (year, month) -> an open period of company 1, for every month of 2026.
-    private static async Task<Dictionary<(int, int), int>> PeriodIdsAsync(SqlConnection c)
-    {
-        var map = new Dictionary<(int, int), int>();
-        await using var cmd = new SqlCommand($@"SELECT p.ID, p.StartDate FROM dbo.FiscalPeriods p JOIN dbo.FiscalYears y ON y.ID = p.FiscalYearId
-            WHERE y.CompanyID = {Company} AND p.Status = N'Open' AND p.StartDate >= '2026-01-01' AND p.StartDate < '2027-01-01'", c);
-        await using var r = await cmd.ExecuteReaderAsync();
-        while (await r.ReadAsync()) map[(r.GetDateTime(1).Year, r.GetDateTime(1).Month)] = r.GetInt32(0);
-        return map;
-    }
-
-    private static CrossDbContext Ctx(DbConnection conn, DbTransaction tx, int company)
-    {
-        var holder = new CrossBuy.BL.Platform.CompanyScopeHolder();
-        holder.Set(company, null);
-        var db = new CrossDbContext(new DbContextOptionsBuilder<CrossDbContext>()
-            .UseSqlServer(conn)
-            .AddInterceptors(new AccountingAuditInterceptor(new HttpContextAccessor()))
-            .Options, holder);
-        db.Database.UseTransaction(tx);
-        return db;
-    }
-
-    private static async Task<object?> Scalar(SqlConnection c, SqlTransaction? t, string sql)
-    {
-        await using var cmd = new SqlCommand(sql, c, t);
-        return await cmd.ExecuteScalarAsync();
     }
 }

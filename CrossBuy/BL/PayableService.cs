@@ -36,6 +36,15 @@ namespace CrossBuy.BL
 		// HM-16: match a POSTED goods receipt to a NEW purchase invoice that clears its GRNI (Dr GRNI / Cr AP, no re-receipt). 1:1 minimal.
 		Task<(bool ok, string? error, PurchaseInvoice? inv)> MatchGoodsReceiptToInvoiceAsync(int companyId, int goodsReceiptId, DateTime invoiceDate, decimal invoiceAmount, int? userId);
 		Task<(bool ok, string? error)> CreatePaymentAsync(int companyId, int vendorId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, decimal whtRate = 0, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null);
+		// Item 17b: the same, naming the document's branch (one of the company's own, or null). The default bodies let test
+		// doubles keep compiling; the real service stores the branch on the document and tags its entries with it. The edit
+		// without a branch keeps the branch the invoice already has.
+		Task<(bool ok, string? error, PurchaseInvoice? inv)> CreatePurchaseInvoiceAsync(int companyId, int vendorId, DateTime date, List<PurchaseLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate, int? projectId, int? branchId)
+			=> CreatePurchaseInvoiceAsync(companyId, vendorId, date, lines, notes, userId, currencyId, exchangeRate, projectId);
+		Task<(bool ok, string? error, PurchaseInvoice? inv)> EditPurchaseInvoiceAsync(int companyId, int invoiceId, int vendorId, DateTime date, List<PurchaseLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate, int? projectId, int? branchId)
+			=> EditPurchaseInvoiceAsync(companyId, invoiceId, vendorId, date, lines, notes, userId, currencyId, exchangeRate, projectId);
+		Task<(bool ok, string? error)> CreatePaymentAsync(int companyId, int vendorId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, decimal whtRate, int? currencyId, decimal? exchangeRate, int? projectId, int? branchId)
+			=> CreatePaymentAsync(companyId, vendorId, date, amount, method, cashAccountId, notes, userId, whtRate, currencyId, exchangeRate, projectId);
 		Task<List<PurchaseInvoice>> GetInvoicesAsync(int companyId);
 		Task<List<AgingRow>> AgingAsync(int companyId, DateTime asOf);
 		// P3-3b: purchase returns / debit notes
@@ -182,12 +191,20 @@ namespace CrossBuy.BL
 		public async Task<List<PurchaseInvoice>> GetInvoicesAsync(int companyId) =>
 			await _context.PurchaseInvoices.AsNoTracking().Where(i => i.CompanyID == companyId).OrderByDescending(i => i.ID).ToListAsync();
 
-		public async Task<(bool ok, string? error, PurchaseInvoice? inv)> CreatePurchaseInvoiceAsync(
+		private async Task<int?> InvoiceBranchAsync(int companyId, int? invoiceId) => invoiceId is not int id ? null
+			: await _context.PurchaseInvoices.AsNoTracking().Where(i => i.ID == id && i.CompanyID == companyId).Select(i => i.BranchId).FirstOrDefaultAsync();
+
+		public Task<(bool ok, string? error, PurchaseInvoice? inv)> CreatePurchaseInvoiceAsync(
 			int companyId, int vendorId, DateTime date, List<PurchaseLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null)
+			=> CreatePurchaseInvoiceAsync(companyId, vendorId, date, lines, notes, userId, currencyId, exchangeRate, projectId, null);
+
+		public async Task<(bool ok, string? error, PurchaseInvoice? inv)> CreatePurchaseInvoiceAsync(
+			int companyId, int vendorId, DateTime date, List<PurchaseLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate, int? projectId, int? branchId)
 		{
 			var ven = await _context.Vendors.FirstOrDefaultAsync(v => v.ID == vendorId && v.CompanyID == companyId);
 			if (ven == null) return (false, "Supplier not found", null);
 			if (lines == null || lines.Count == 0) return (false, "The invoice must contain at least one line", null);
+			if (await DocumentBranch.RefusalAsync(_context, companyId, branchId) is string branchRefusal) return (false, branchRefusal, null);
 
 			// A STOCKABLE LINE WITHOUT A WAREHOUSE WOULD POST TO THE LEDGER AND NOT TO THE STOCK.
 			// The GL posting below is filtered by neither ItemId nor WarehouseId; the stock loop is
@@ -252,7 +269,7 @@ namespace CrossBuy.BL
 			decimal Rf(decimal v) => Math.Round(v, __fdp, MidpointRounding.AwayFromZero);
 			decimal ToBase(decimal foreignAmt) => Rf(foreignAmt * rate);   // functional base per component
 
-			var inv = new PurchaseInvoice { CompanyID = companyId, VendorId = vendorId, InvoiceDate = date.Date, Status = "Posted", Notes = notes, CreatedAt = DateTime.UtcNow, CurrencyId = cur, ExchangeRate = rate, ProjectId = projectId };
+			var inv = new PurchaseInvoice { CompanyID = companyId, VendorId = vendorId, InvoiceDate = date.Date, Status = "Posted", Notes = notes, CreatedAt = DateTime.UtcNow, CurrencyId = cur, ExchangeRate = rate, ProjectId = projectId, BranchId = branchId };
 			var ln = 1; decimal sub = 0, tax = 0;
 			foreach (var l in lines)
 			{
@@ -312,7 +329,7 @@ namespace CrossBuy.BL
 
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
-				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "PurchaseInvoice", SourceId = inv.ID, CurrencyId = cur,
+				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "PurchaseInvoice", SourceId = inv.ID, CurrencyId = cur, BranchId = inv.BranchId,
 				Description = $"فاتورة شراء {inv.InvoiceNo} - {ven.Name}", DescriptionEn = $"Purchase invoice {inv.InvoiceNo}", Lines = jlines,
 			}, userId);
 			if (!ok) return (false, err, null);
@@ -438,8 +455,17 @@ namespace CrossBuy.BL
 		}
 
 		// P3: EDIT a posted purchase invoice — reverse the original postings (stock at the EXACT received cost), then re-post on the same row/number.
-		public async Task<(bool ok, string? error, PurchaseInvoice? inv)> EditPurchaseInvoiceAsync(
+		public Task<(bool ok, string? error, PurchaseInvoice? inv)> EditPurchaseInvoiceAsync(
 			int companyId, int invoiceId, int vendorId, DateTime date, List<PurchaseLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null)
+			=> EditPurchaseInvoiceCoreAsync(companyId, invoiceId, vendorId, date, lines, notes, userId, currencyId, exchangeRate, projectId, null, setBranch: false);
+
+		public Task<(bool ok, string? error, PurchaseInvoice? inv)> EditPurchaseInvoiceAsync(
+			int companyId, int invoiceId, int vendorId, DateTime date, List<PurchaseLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate, int? projectId, int? branchId)
+			=> EditPurchaseInvoiceCoreAsync(companyId, invoiceId, vendorId, date, lines, notes, userId, currencyId, exchangeRate, projectId, branchId, setBranch: true);
+
+		private async Task<(bool ok, string? error, PurchaseInvoice? inv)> EditPurchaseInvoiceCoreAsync(
+			int companyId, int invoiceId, int vendorId, DateTime date, List<PurchaseLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate, int? projectId,
+			int? branchId, bool setBranch)
 		{
 			var inv = await _context.PurchaseInvoices.Include(i => i.Lines).FirstOrDefaultAsync(i => i.ID == invoiceId && i.CompanyID == companyId);
 			if (inv == null) return (false, "Invoice not found", null);
@@ -452,6 +478,7 @@ namespace CrossBuy.BL
 			var ven = await _context.Vendors.FirstOrDefaultAsync(v => v.ID == vendorId && v.CompanyID == companyId);
 			if (ven == null) return (false, "Supplier not found", null);
 			if (lines == null || lines.Count == 0) return (false, "The invoice must contain at least one line", null);
+			if (setBranch && await DocumentBranch.RefusalAsync(_context, companyId, branchId) is string branchRefusal) return (false, branchRefusal, null);
 
 			// A STOCKABLE LINE WITHOUT A WAREHOUSE WOULD POST TO THE LEDGER AND NOT TO THE STOCK.
 			// The GL posting below is filtered by neither ItemId nor WarehouseId; the stock loop is
@@ -602,6 +629,7 @@ namespace CrossBuy.BL
 			decimal subBase = inv.Lines.Sum(l => ToBase(l.LineTotal));
 			decimal taxBase = inv.Lines.Sum(l => ToBase(Rd(l.LineTotal * l.TaxRate / 100m)));
 			inv.VendorId = vendorId; inv.InvoiceDate = date.Date; inv.Notes = notes; inv.CurrencyId = cur; inv.ExchangeRate = rate; inv.ProjectId = projectId;
+			if (setBranch) inv.BranchId = branchId;
 			inv.SubTotal = Rd(sub); inv.TaxTotal = Rd(tax); inv.GrandTotal = Rd(sub + tax);   // document totals
 			inv.SubTotalBase = subBase; inv.TaxTotalBase = taxBase; inv.GrandTotalBase = subBase + taxBase;   // Σ Dr = 2101 by construction
 			await _context.SaveChangesAsync();
@@ -615,7 +643,7 @@ namespace CrossBuy.BL
 			jlines.Add(new JournalLineInput { AccountId = ven.ControlAccountId, Debit = 0, Credit = inv.GrandTotalBase.Value, ProjectId = projectId, Description = $"Purchase invoice {inv.InvoiceNo} (edited)" });
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
-				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "PurchaseInvoice", SourceId = inv.ID, CurrencyId = cur,
+				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "PurchaseInvoice", SourceId = inv.ID, CurrencyId = cur, BranchId = inv.BranchId,
 				Description = $"فاتورة شراء {inv.InvoiceNo} (معدّلة) - {ven.Name}", DescriptionEn = $"Purchase invoice {inv.InvoiceNo} (edited)", Lines = jlines,
 			}, userId);
 			if (!ok) return (false, err, null);
@@ -699,6 +727,7 @@ namespace CrossBuy.BL
 			if (ven == null) return (false, "Supplier not found", null);
 			var itemLines = (lines ?? new()).Where(l => l.ItemId != null && l.WarehouseId != null && l.Qty > 0).ToList();
 			if (itemLines.Count == 0) return (false, "The return must contain at least one item line (with a warehouse)", null);
+			var returnBranchId = await InvoiceBranchAsync(companyId, originalInvoiceId);   // item 17b: a return carries its invoice's branch
 			var grniAcc = await AccIdAsync(companyId, "210203");
 			var vatIn = await AccIdAsync(companyId, "110401");
 			if (grniAcc == null) return (false, "The invoices-not-received account (210203) does not exist", null);
@@ -719,7 +748,7 @@ namespace CrossBuy.BL
 				var (sok, serr, mv) = await _stock.PostMovementAsync(companyId, new MovementRequest
 				{
 					Date = date, ItemId = l.ItemId!.Value, WarehouseId = l.WarehouseId!.Value, Direction = -1,
-					Qty = l.Qty, SourceType = "PurchaseReturn", SourceId = ret.ID, PostToGl = true, Notes = $"Purchase return {ret.ReturnNo}"
+					Qty = l.Qty, SourceType = "PurchaseReturn", SourceId = ret.ID, PostToGl = true, BranchId = returnBranchId, Notes = $"Purchase return {ret.ReturnNo}"
 				}, userId?.ToString());
 				if (!sok || mv == null)
 				{
@@ -746,7 +775,7 @@ namespace CrossBuy.BL
 
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
-				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "PurchaseReturn", SourceId = ret.ID,
+				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "PurchaseReturn", SourceId = ret.ID, BranchId = returnBranchId,
 				Description = $"إشعار مدين {ret.ReturnNo} - {ven.Name}", DescriptionEn = $"Debit note {ret.ReturnNo}", Lines = jlines,
 			}, userId);
 			if (!ok) return (false, err, null);   // stock already out; JE failed → report (caller can void)
@@ -786,6 +815,7 @@ namespace CrossBuy.BL
 			if (ven == null) return (false, "Supplier not found", null);
 			var itemLines = (lines ?? new()).Where(l => l.ItemId != null && l.WarehouseId != null && l.Qty > 0).ToList();
 			if (itemLines.Count == 0) return (false, "The return must contain at least one item line (with a warehouse)", null);
+			var returnBranchId = await InvoiceBranchAsync(companyId, originalInvoiceId);   // item 17b: a return carries its invoice's branch
 			var grniAcc = await AccIdAsync(companyId, "210203");
 			var vatIn = await AccIdAsync(companyId, "110401");
 			if (grniAcc == null) return (false, "The invoices-not-received account (210203) does not exist", null);
@@ -823,7 +853,7 @@ namespace CrossBuy.BL
 				var (sok, serr, mv) = await _stock.PostMovementAsync(companyId, new MovementRequest
 				{
 					Date = date, ItemId = l.ItemId!.Value, WarehouseId = l.WarehouseId!.Value, Direction = -1,
-					Qty = l.Qty, SourceType = "PurchaseReturn", SourceId = ret.ID, PostToGl = true, Notes = $"Purchase return {ret.ReturnNo} (edited)"
+					Qty = l.Qty, SourceType = "PurchaseReturn", SourceId = ret.ID, PostToGl = true, BranchId = returnBranchId, Notes = $"Purchase return {ret.ReturnNo} (edited)"
 				}, userId?.ToString());
 				if (!sok || mv == null) return (false, serr ?? "Could not issue the goods out of stock", null);
 				var lineCost = Rf(mv.TotalCost); var lineVat = Rf(lineCost * l.TaxRate / 100m);
@@ -843,7 +873,7 @@ namespace CrossBuy.BL
 			else if (vatTotal > 0) { jlines[0].Debit = Rf(costTotal); ret.TaxTotal = 0; ret.GrandTotal = Rf(costTotal); ret.GrandTotalBase = ret.GrandTotal; await _context.SaveChangesAsync(); }
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
-				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "PurchaseReturn", SourceId = ret.ID,
+				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "PurchaseReturn", SourceId = ret.ID, BranchId = returnBranchId,
 				Description = $"إشعار مدين {ret.ReturnNo} (معدّل) - {ven.Name}", DescriptionEn = $"Debit note {ret.ReturnNo} (edited)", Lines = jlines,
 			}, userId);
 			if (!ok) return (false, err, null);
@@ -874,10 +904,14 @@ namespace CrossBuy.BL
 
 		// projectId (optional, P6-ج): tags the payment's JE lines — used by subcontractor retention (cashAccountId=2105) to route
 		// the withheld amount as a ProjectId-tagged settlement (Dr AP / Cr 2105). null = default behaviour.
-		public async Task<(bool ok, string? error)> CreatePaymentAsync(int companyId, int vendorId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, decimal whtRate = 0, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null)
+		public Task<(bool ok, string? error)> CreatePaymentAsync(int companyId, int vendorId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, decimal whtRate = 0, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null)
+			=> CreatePaymentAsync(companyId, vendorId, date, amount, method, cashAccountId, notes, userId, whtRate, currencyId, exchangeRate, projectId, null);
+
+		public async Task<(bool ok, string? error)> CreatePaymentAsync(int companyId, int vendorId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, decimal whtRate, int? currencyId, decimal? exchangeRate, int? projectId, int? branchId)
 		{
 			var ven = await _context.Vendors.FirstOrDefaultAsync(v => v.ID == vendorId && v.CompanyID == companyId);
 			if (ven == null) return (false, "Supplier not found");
+			if (await DocumentBranch.RefusalAsync(_context, companyId, branchId) is string branchRefusal) return (false, branchRefusal);
 			if (amount <= 0) return (false, "The amount must be greater than zero");
 			if (whtRate < 0 || whtRate > 100) return (false, "Invalid withholding and collection rate");
 			// HM-1-أ (هـ): payment row + its JE + the JournalEntryId back-ref must be ATOMIC (own-or-join) — closes the standalone 2-commit gap.
@@ -904,7 +938,7 @@ namespace CrossBuy.BL
 			var whtAcc = whtForeign > 0 ? await AccIdAsync(companyId, "210202") : null;   // Withholding Tax Payable
 			if (whtForeign > 0 && whtAcc == null) return (false, "The withholding and collection tax account (210202) does not exist");
 
-			var pay = new Payment { CompanyID = companyId, VendorId = vendorId, PaymentDate = date.Date, Amount = Rd(amount), Method = method, CashAccountId = cashAccountId, Status = "Posted", Notes = notes, CreatedAt = DateTime.UtcNow, CurrencyId = cur, ExchangeRate = rate };
+			var pay = new Payment { CompanyID = companyId, VendorId = vendorId, PaymentDate = date.Date, Amount = Rd(amount), Method = method, CashAccountId = cashAccountId, Status = "Posted", Notes = notes, CreatedAt = DateTime.UtcNow, CurrencyId = cur, ExchangeRate = rate, BranchId = branchId };
 			_context.Payments.Add(pay);
 			await _context.SaveChangesAsync();
 			pay.PaymentNo = $"PY-{date:yyyy}-{pay.ID:D5}";
@@ -954,7 +988,7 @@ namespace CrossBuy.BL
 
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
-				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "Payment", SourceId = pay.ID, CurrencyId = cur,
+				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "Payment", SourceId = pay.ID, CurrencyId = cur, BranchId = pay.BranchId,
 				Description = $"سند دفع {pay.PaymentNo} - {ven.Name}", DescriptionEn = $"Payment {pay.PaymentNo}", Lines = lines,
 			}, userId);
 			if (!ok) { if (_context.Database.CurrentTransaction == null) { _context.Payments.Remove(pay); await _context.SaveChangesAsync(); } return (false,err); }

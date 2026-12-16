@@ -1430,7 +1430,7 @@ namespace CrossBuy.BL
 			var note = parts > 1 ? $"Cash collection (split {parts}) — cashier order #{o.ID}" : $"Cash collection — cashier order #{o.ID}";
 			foreach (var p in portions)
 			{
-				var (rok, rerr) = await _receivables.CreateReceiptAsync(companyId, cust.ID, DateTime.Today, p, "Cash", cash, note, userId, inv.CurrencyId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
+				var (rok, rerr) = await _receivables.CreateReceiptAsync(companyId, cust.ID, DateTime.Today, p, "Cash", cash, note, userId, inv.CurrencyId, null, null, CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos, inv.BranchId);   // item 17b: the collection carries the invoice's branch
 				if (!rok) return (false, rerr ?? "Cash collection failed", null);
 				var rid = await _db.Receipts.Where(r => r.CompanyID == companyId && r.CustomerId == cust.ID).OrderByDescending(r => r.ID).Select(r => (int?)r.ID).FirstOrDefaultAsync();
 				_db.PosPayments.Add(new PosPayment { OrderId = o.ID, PaymentMethod = "Cash", Amount = p, TargetAccountId = cash, ReceiptId = rid, CreatedAt = DateTime.UtcNow });   // RC-6c link
@@ -1569,7 +1569,7 @@ namespace CrossBuy.BL
 			}
 			foreach (var (method, amt) in recv)
 			{
-				var (rok, rerr) = await _receivables.CreateReceiptAsync(companyId, cust.ID, DateTime.Today, amt, method, acctFor[method], $"{method} collection — cashier order #{o.ID}", userId, inv.CurrencyId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
+				var (rok, rerr) = await _receivables.CreateReceiptAsync(companyId, cust.ID, DateTime.Today, amt, method, acctFor[method], $"{method} collection — cashier order #{o.ID}", userId, inv.CurrencyId, null, null, CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos, inv.BranchId);   // item 17b: the collection carries the invoice's branch
 				if (!rok) return (false, rerr ?? "Collection failed", null);
 				var rid = await _db.Receipts.Where(r => r.CompanyID == companyId && r.CustomerId == cust.ID).OrderByDescending(r => r.ID).Select(r => (int?)r.ID).FirstOrDefaultAsync();
 				_db.PosPayments.Add(new PosPayment { OrderId = o.ID, PaymentMethod = method, Amount = amt, TargetAccountId = acctFor[method], ReceiptId = rid, CreatedAt = DateTime.UtcNow });   // RC-6c link
@@ -1711,7 +1711,7 @@ namespace CrossBuy.BL
 
 				var (iok, ierr, inv) = await _receivables.CreateSalesInvoiceAsync(companyId, cust.ID, DateTime.Today, invLines, $"Cashier order #{o.ID} — split {bi + 1}/{bills.Count}", userId, currencyId, null, null, CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos, o.BranchId);
 				if (!iok || inv == null) return (false, ierr ?? "Failed to create the split invoice", new());
-				var (rok, rerr) = await _receivables.CreateReceiptAsync(companyId, cust.ID, DateTime.Today, inv.GrandTotal, "Cash", cash, $"Split collection {bi + 1}/{bills.Count} — order #{o.ID}", userId, inv.CurrencyId, channel: CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos);
+				var (rok, rerr) = await _receivables.CreateReceiptAsync(companyId, cust.ID, DateTime.Today, inv.GrandTotal, "Cash", cash, $"Split collection {bi + 1}/{bills.Count} — order #{o.ID}", userId, inv.CurrencyId, null, null, CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos, inv.BranchId);   // item 17b: the collection carries the invoice's branch
 				if (!rok) return (false, rerr ?? "Split collection failed", new());
 				var rid = await _db.Receipts.Where(r => r.CompanyID == companyId && r.CustomerId == cust.ID).OrderByDescending(r => r.ID).Select(r => (int?)r.ID).FirstOrDefaultAsync();
 				_db.PosPayments.Add(new PosPayment { OrderId = o.ID, PaymentMethod = "Cash", Amount = inv.GrandTotal, TargetAccountId = cash, ReceiptId = rid, CreatedAt = DateTime.UtcNow });   // RC-6c link

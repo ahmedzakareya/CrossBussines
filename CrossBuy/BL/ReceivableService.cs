@@ -81,6 +81,13 @@ namespace CrossBuy.BL
 		// P3: edit a POSTED sales invoice = reverse the original GL + stock effects, then re-post the new values, keeping the same invoice number.
 		Task<(bool ok, string? error, SalesInvoice? inv)> EditSalesInvoiceAsync(int companyId, int invoiceId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null);
 		Task<(bool ok, string? error)> CreateReceiptAsync(int companyId, int customerId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null, string? channel = null);
+		// Item 17b: the same, naming the document's branch (one of the company's own, or null). The default bodies let test
+		// doubles keep compiling; the real service stores the branch on the document and tags its entries with it. The edit
+		// without a branch keeps the branch the invoice already has.
+		Task<(bool ok, string? error, SalesInvoice? inv)> EditSalesInvoiceAsync(int companyId, int invoiceId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate, int? projectId, int? branchId)
+			=> EditSalesInvoiceAsync(companyId, invoiceId, customerId, date, lines, notes, userId, currencyId, exchangeRate, projectId);
+		Task<(bool ok, string? error)> CreateReceiptAsync(int companyId, int customerId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, int? currencyId, decimal? exchangeRate, int? projectId, string? channel, int? branchId)
+			=> CreateReceiptAsync(companyId, customerId, date, amount, method, cashAccountId, notes, userId, currencyId, exchangeRate, projectId, channel);
 		Task<List<SalesInvoice>> GetInvoicesAsync(int companyId);
 		Task<decimal> CustomerOutstandingAsync(int companyId, int customerId);
 		Task<List<AgingRow>> AgingAsync(int companyId, DateTime asOf);
@@ -310,6 +317,9 @@ namespace CrossBuy.BL
 			return await _rounding.RoundAsync(companyId, inv - rcpt - ret, null);   // HM-2 Batch 5: functional-currency round via the central helper (no static R)
 		}
 
+		private async Task<int?> InvoiceBranchAsync(int companyId, int? invoiceId) => invoiceId is not int id ? null
+			: await _context.SalesInvoices.AsNoTracking().Where(i => i.ID == id && i.CompanyID == companyId).Select(i => i.BranchId).FirstOrDefaultAsync();
+
 		public Task<(bool ok, string? error, SalesInvoice? inv)> CreateSalesInvoiceAsync(
 			int companyId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null,
 			string? channel = null)
@@ -322,6 +332,7 @@ namespace CrossBuy.BL
 			var cust = await _context.Customers.FirstOrDefaultAsync(c => c.ID == customerId && c.CompanyID == companyId);
 			if (cust == null) return (false, "Customer not found", null);
 			if (lines == null || lines.Count == 0) return (false, "The invoice must contain at least one line", null);
+			if (await DocumentBranch.RefusalAsync(_context, companyId, branchId) is string branchRefusal) return (false, branchRefusal, null);
 
 			var vatOut = await AccIdAsync(companyId, "210201");
 
@@ -353,7 +364,7 @@ namespace CrossBuy.BL
 			decimal Rf(decimal v) => Math.Round(v, __fdp, MidpointRounding.AwayFromZero);
 			decimal ToBase(decimal foreignAmt) => foreignAmt * rate;   // RAW (unrounded)
 
-			var inv = new SalesInvoice { CompanyID = companyId, CustomerId = customerId, InvoiceDate = date.Date, Status = "Posted", Notes = notes, CreatedAt = DateTime.UtcNow, CurrencyId = cur, ExchangeRate = rate, ProjectId = projectId };
+			var inv = new SalesInvoice { CompanyID = companyId, CustomerId = customerId, InvoiceDate = date.Date, Status = "Posted", Notes = notes, CreatedAt = DateTime.UtcNow, CurrencyId = cur, ExchangeRate = rate, ProjectId = projectId, BranchId = branchId };
 			var ln = 1; decimal sub = 0, tax = 0;
 			foreach (var l in lines)
 			{
@@ -464,8 +475,17 @@ namespace CrossBuy.BL
 		}
 
 		// P3: EDIT a posted sales invoice — reverse the original postings, then re-post the new values on the SAME invoice row/number.
-		public async Task<(bool ok, string? error, SalesInvoice? inv)> EditSalesInvoiceAsync(
+		public Task<(bool ok, string? error, SalesInvoice? inv)> EditSalesInvoiceAsync(
 			int companyId, int invoiceId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null)
+			=> EditSalesInvoiceCoreAsync(companyId, invoiceId, customerId, date, lines, notes, userId, currencyId, exchangeRate, projectId, null, setBranch: false);
+
+		public Task<(bool ok, string? error, SalesInvoice? inv)> EditSalesInvoiceAsync(
+			int companyId, int invoiceId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate, int? projectId, int? branchId)
+			=> EditSalesInvoiceCoreAsync(companyId, invoiceId, customerId, date, lines, notes, userId, currencyId, exchangeRate, projectId, branchId, setBranch: true);
+
+		private async Task<(bool ok, string? error, SalesInvoice? inv)> EditSalesInvoiceCoreAsync(
+			int companyId, int invoiceId, int customerId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate, int? projectId,
+			int? branchId, bool setBranch)
 		{
 			var inv = await _context.SalesInvoices.Include(i => i.Lines).FirstOrDefaultAsync(i => i.ID == invoiceId && i.CompanyID == companyId);
 			if (inv == null) return (false, "Invoice not found", null);
@@ -476,6 +496,8 @@ namespace CrossBuy.BL
 			var cust = await _context.Customers.FirstOrDefaultAsync(c => c.ID == customerId && c.CompanyID == companyId);
 			if (cust == null) return (false, "Customer not found", null);
 			if (lines == null || lines.Count == 0) return (false, "The invoice must contain at least one line", null);
+			if (setBranch && await DocumentBranch.RefusalAsync(_context, companyId, branchId) is string branchRefusal) return (false, branchRefusal, null);
+			var oldBranchId = inv.BranchId;   // the stock it issued is put back under the branch it was issued with
 
 			// Platform Kernel: snapshot the header values BEFORE any mutation so the event can carry a
 			// change SUMMARY (field names + total delta) instead of the whole entity graph.
@@ -516,7 +538,7 @@ namespace CrossBuy.BL
 					Date = date, ItemId = m.ItemId, WarehouseId = m.WarehouseId, Direction = 1,
 					Qty = m.QtyBase, UoMId = null, UnitCostInBase = m.UnitCost,
 					SourceType = "SalesInvoiceEdit", SourceId = invoiceId, PostToGl = true,
-					ProjectId = inv.ProjectId, Notes = $"Reversal of the issue for the edit of invoice {inv.InvoiceNo}"
+					ProjectId = inv.ProjectId, BranchId = oldBranchId, Notes = $"Reversal of the issue for the edit of invoice {inv.InvoiceNo}"
 				}, userId?.ToString());
 				if (!rok) return (false, rerr ?? "Could not reverse the stock issue", null);
 			}
@@ -543,6 +565,7 @@ namespace CrossBuy.BL
 			var revGroups = inv.Lines.GroupBy(l => l.RevenueAccountId).Select(g => new { Acc = g.Key, Base = ToBase(g.Sum(x => x.LineTotal)) }).ToList();
 			decimal revBase = revGroups.Sum(g => g.Base), vatBase = ToBase(Rd(tax)), grandBase = revBase + vatBase;   // single raw grandBase
 			inv.CustomerId = customerId; inv.InvoiceDate = date.Date; inv.Notes = notes; inv.CurrencyId = cur; inv.ExchangeRate = rate; inv.ProjectId = projectId;
+			if (setBranch) inv.BranchId = branchId;
 			inv.SubTotal = Rd(sub); inv.TaxTotal = Rd(tax); inv.GrandTotal = Rd(sub + tax);
 			inv.SubTotalBase = Rf(revBase); inv.TaxTotalBase = Rf(vatBase); inv.GrandTotalBase = Rf(grandBase);
 			await _context.SaveChangesAsync();
@@ -553,7 +576,7 @@ namespace CrossBuy.BL
 			if (vatBase > 0 && vatOut != null) jlines.Add(new JournalLineInput { AccountId = vatOut.Value, Debit = 0, Credit = vatBase, Description = "Output VAT", ProjectId = projectId });
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
-				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "SalesInvoice", SourceId = inv.ID, CurrencyId = cur,
+				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "SalesInvoice", SourceId = inv.ID, CurrencyId = cur, BranchId = inv.BranchId,
 				Description = $"فاتورة بيع {inv.InvoiceNo} (معدّلة) - {cust.Name}", DescriptionEn = $"Sales invoice {inv.InvoiceNo} (edited)", Lines = jlines,
 			}, userId);
 			if (!ok) return (false, err, null);
@@ -570,7 +593,7 @@ namespace CrossBuy.BL
 				{
 					Date = date, ItemId = l.ItemId!.Value, WarehouseId = l.WarehouseId!.Value, Direction = -1,
 					Qty = l.Qty, UoMId = l.UoMId, SourceType = "SalesInvoice", SourceId = inv.ID, SourceLineId = l.ID,
-					PostToGl = true, ProjectId = inv.ProjectId, Notes = $"Issue for sales invoice {inv.InvoiceNo} (edited)"
+					PostToGl = true, ProjectId = inv.ProjectId, BranchId = inv.BranchId, Notes = $"Issue for sales invoice {inv.InvoiceNo} (edited)"
 				}, userId?.ToString());
 				if (!sok) return (false, serr ?? "Could not issue the stock", null);
 			}
@@ -630,6 +653,7 @@ namespace CrossBuy.BL
 			var cust = await _context.Customers.FirstOrDefaultAsync(c => c.ID == customerId && c.CompanyID == companyId);
 			if (cust == null) return (false, "Customer not found", null);
 			if (lines == null || lines.Count == 0) return (false, "The return must contain at least one line", null);
+			var returnBranchId = await InvoiceBranchAsync(companyId, originalInvoiceId);   // item 17b: a return carries its invoice's branch
 			var vatOut = await AccIdAsync(companyId, "210201");
 			// HM-2 (3-ج-0): currency-aware. The AR is reversed at the ORIGINAL INVOICE's rate (so ar_sub nets to 0 against it);
 			// with NO original invoice there is no reference rate ⇒ book at the return-day rate (no FX). All JE lines are functional (base).
@@ -681,7 +705,7 @@ namespace CrossBuy.BL
 
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
-				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "SalesReturn", SourceId = ret.ID, CurrencyId = cur,
+				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "SalesReturn", SourceId = ret.ID, CurrencyId = cur, BranchId = returnBranchId,
 				Description = $"إشعار دائن {ret.ReturnNo} - {cust.Name}", DescriptionEn = $"Credit note {ret.ReturnNo}", Lines = jlines,
 			}, userId);
 			if (!ok) return (false, err, null);
@@ -698,7 +722,7 @@ namespace CrossBuy.BL
 				{
 					Date = date, ItemId = l.ItemId!.Value, WarehouseId = l.WarehouseId!.Value, Direction = 1,
 					Qty = l.Qty, SourceType = "SalesReturn", SourceId = ret.ID, SourceLineId = l.ID,
-					PostToGl = true, Notes = $"Sales return {ret.ReturnNo}"
+					PostToGl = true, BranchId = returnBranchId, Notes = $"Sales return {ret.ReturnNo}"
 				}, userId?.ToString());
 				if (!sok) return (false, serr ?? "Could not return the stock", null);
 			}
@@ -732,6 +756,8 @@ namespace CrossBuy.BL
 			var cust = await _context.Customers.FirstOrDefaultAsync(c => c.ID == customerId && c.CompanyID == companyId);
 			if (cust == null) return (false, "Customer not found", null);
 			if (lines == null || lines.Count == 0) return (false, "The return must contain at least one line", null);
+			var returnBranchId = await InvoiceBranchAsync(companyId, originalInvoiceId);   // item 17b: a return carries its invoice's branch
+			var oldReturnBranchId = await InvoiceBranchAsync(companyId, ret.OriginalInvoiceId);   // the stock it returned comes back out under the branch it went in with
 			var vatOut = await AccIdAsync(companyId, "210201");
 			// HM-2 (3-ج-0): same currency rule as CreateSalesReturnAsync — settle at the ORIGINAL INVOICE rate (else return-day). All JE lines base.
 			var functional = await _currency.GetFunctionalCurrencyIdAsync(companyId, null);
@@ -762,7 +788,7 @@ namespace CrossBuy.BL
 				var (rok, rerr, _) = await _stock.PostMovementAsync(companyId, new MovementRequest {
 					Date = date, ItemId = m.ItemId, WarehouseId = m.WarehouseId, Direction = -1,
 					Qty = m.QtyBase, OutCostOverride = m.UnitCost, PostToGl = false,
-					SourceType = "SalesReturnEdit", SourceId = returnId, Notes = $"Reversal of return {ret.ReturnNo}"
+					SourceType = "SalesReturnEdit", SourceId = returnId, BranchId = oldReturnBranchId, Notes = $"Reversal of return {ret.ReturnNo}"
 				}, userId?.ToString());
 				if (!rok) return (false, rerr ?? "Could not reverse the return's stock", null);
 				if (m.JournalEntryId.HasValue) { var (jr, je, _) = await _journals.ReverseAsync(m.JournalEntryId.Value, userId, $"Edit of return {ret.ReturnNo}"); if (!jr) return (false, je ?? "Could not reverse the inventory entry", null); }
@@ -796,7 +822,7 @@ namespace CrossBuy.BL
 			jlines.Add(new JournalLineInput { AccountId = cust.ControlAccountId, Debit = 0, Credit = grandBase, Description = $"Credit note {ret.ReturnNo} (edited)" });
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
-				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "SalesReturn", SourceId = ret.ID,
+				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "SalesReturn", SourceId = ret.ID, BranchId = returnBranchId,
 				Description = $"إشعار دائن {ret.ReturnNo} (معدّل) - {cust.Name}", DescriptionEn = $"Credit note {ret.ReturnNo} (edited)", Lines = jlines,
 			}, userId);
 			if (!ok) return (false, err, null);
@@ -813,7 +839,7 @@ namespace CrossBuy.BL
 				{
 					Date = date, ItemId = l.ItemId!.Value, WarehouseId = l.WarehouseId!.Value, Direction = 1,
 					Qty = l.Qty, SourceType = "SalesReturn", SourceId = ret.ID, SourceLineId = l.ID,
-					PostToGl = true, Notes = $"Sales return {ret.ReturnNo} (edited)"
+					PostToGl = true, BranchId = returnBranchId, Notes = $"Sales return {ret.ReturnNo} (edited)"
 				}, userId?.ToString());
 				if (!sok) return (false, serr ?? "Could not return the stock", null);
 			}
@@ -840,10 +866,14 @@ namespace CrossBuy.BL
 
 		// projectId (optional, P4): tags the receipt's JE lines with the project dimension — used by progress billing to
 		// route retention (cashAccountId=1104) / advance recovery (cashAccountId=2104) as ProjectId-tagged settlements.
-		public async Task<(bool ok, string? error)> CreateReceiptAsync(int companyId, int customerId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null, string? channel = null)
+		public Task<(bool ok, string? error)> CreateReceiptAsync(int companyId, int customerId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, int? projectId = null, string? channel = null)
+			=> CreateReceiptAsync(companyId, customerId, date, amount, method, cashAccountId, notes, userId, currencyId, exchangeRate, projectId, channel, null);
+
+		public async Task<(bool ok, string? error)> CreateReceiptAsync(int companyId, int customerId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, int? currencyId, decimal? exchangeRate, int? projectId, string? channel, int? branchId)
 		{
 			var cust = await _context.Customers.FirstOrDefaultAsync(c => c.ID == customerId && c.CompanyID == companyId);
 			if (cust == null) return (false, "Customer not found");
+			if (await DocumentBranch.RefusalAsync(_context, companyId, branchId) is string branchRefusal) return (false, branchRefusal);
 			if (amount <= 0) return (false, "The amount must be greater than zero");
 			// HM-1-أ (هـ): receipt row + its JE + the JournalEntryId back-ref must be ATOMIC (own-or-join). Called from PayAsync
 			// it joins that transaction; standalone it opens its own — closing the old 2-commit gap (JE posted, back-ref unsaved).
@@ -866,7 +896,7 @@ namespace CrossBuy.BL
 			decimal Rd(decimal v) => Math.Round(v, __ddp, MidpointRounding.AwayFromZero);
 			decimal Rf(decimal v) => Math.Round(v, __fdp, MidpointRounding.AwayFromZero);
 
-			var rc = new Receipt { CompanyID = companyId, CustomerId = customerId, ReceiptDate = date.Date, Amount = Rd(amount), Method = method, CashAccountId = cashAccountId, Status = "Posted", CreatedAt = DateTime.UtcNow, CurrencyId = cur, ExchangeRate = rate };
+			var rc = new Receipt { CompanyID = companyId, CustomerId = customerId, ReceiptDate = date.Date, Amount = Rd(amount), Method = method, CashAccountId = cashAccountId, Status = "Posted", CreatedAt = DateTime.UtcNow, CurrencyId = cur, ExchangeRate = rate, BranchId = branchId };
 			_context.Receipts.Add(rc);
 			await _context.SaveChangesAsync();
 			rc.ReceiptNo = $"RC-{date:yyyy}-{rc.ID:D5}";
@@ -918,7 +948,7 @@ namespace CrossBuy.BL
 
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
-				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "Receipt", SourceId = rc.ID, CurrencyId = cur,
+				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "Receipt", SourceId = rc.ID, CurrencyId = cur, BranchId = rc.BranchId,
 				Description = $"سند قبض {rc.ReceiptNo} - {cust.Name}", DescriptionEn = $"Receipt {rc.ReceiptNo}", Lines = lines,
 			}, userId);
 			if (!ok) { if (_context.Database.CurrentTransaction == null) { _context.Receipts.Remove(rc); await _context.SaveChangesAsync(); } return (false,err); }
