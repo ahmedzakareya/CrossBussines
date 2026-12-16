@@ -31,7 +31,7 @@
                 <li class="breadcrumb-item text-muted">@T["Cephalometric tracing"]</li>
             </ul>
         </div>
-        @if (canConsult && Model.Pictures.Count > 0) { <button type="button" class="btn btn-sm btn-primary" data-ceph-new><i class="ki-outline ki-scan fs-4"></i>@T["New tracing"]</button> }
+        @if (canConsult && Model.Pictures.Count > 0) { <button type="button" class="btn btn-sm btn-primary" data-ceph-new><i class="ki-outline ki-picture fs-4"></i>@T["New tracing"]</button> }
     </div></div>
 
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
@@ -39,7 +39,7 @@
             <div class="symbol symbol-45px"><span class="symbol-label bg-light-primary fw-bold text-primary">@(Nm(Model.Patient.Name, Model.Patient.NameEn).Trim().FirstOrDefault())</span></div>
             <div class="flex-grow-1"><div class="fw-bold text-gray-900 fs-5">@Nm(Model.Patient.Name, Model.Patient.NameEn)</div>
                 <div class="text-muted fs-7 hp-num">@Model.Patient.Mrn · @c.CaseNo · @T["ortho:" + c.Status]</div></div>
-            @if (c.AngleClass != null) { <span class="badge badge-light-primary fs-7">@T["Angle class"] <span class="hp-num ms-1">@c.AngleClass</span></span> }
+            @if (c.AngleClass != null) { <span class="badge badge-light-primary fs-7">@T["angle:" + c.AngleClass]</span> }
         </div></div>
 
         @if (Model.Pictures.Count == 0)
@@ -201,6 +201,8 @@
             var card = document.querySelector('[data-ceph]'), img = document.querySelector('[data-ceph-img]'), svg = document.querySelector('[data-ceph-svg]');
             var pts = card ? JSON.parse(card.getAttribute('data-points') || '{}') : {}, order = @Json.Serialize(HospitalCephRules.Landmarks), active = null;
             var editable = !!document.querySelector('[data-ceph-save]');
+            // the lower jaw's landmarks are labelled under their dot, so U1T and L1T (often a few pixels apart) never overlap
+            var below = { B: 1, Me: 1, Go: 1, L1T: 1, L1A: 1 };
             var lines = [['S', 'N'], ['N', 'A'], ['N', 'B'], ['Po', 'Or'], ['Go', 'Me'], ['U1A', 'U1T'], ['L1A', 'L1T']];
             function pick(k) {
                 active = k;
@@ -219,7 +221,7 @@
                 Object.keys(pts).forEach(function (k) {
                     var p = pts[k];
                     s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + r + '" fill="' + (k === active ? '#F1416C' : '#FFFFFF') + '" stroke="#1B84FF" stroke-width="' + (r / 3) + '" />' +
-                        '<text x="' + (p[0] + r * 1.6) + '" y="' + (p[1] - r * 1.2) + '" fill="#FFFFFF" font-size="' + (r * 3) + '" font-family="Inter, sans-serif" font-weight="700">' + k + '</text>';
+                        '<text x="' + (p[0] + r * 1.6) + '" y="' + (below[k] ? p[1] + r * 4.2 : p[1] - r * 1.2) + '" fill="#FFFFFF" font-size="' + (r * 3) + '" font-family="Inter, sans-serif" font-weight="700">' + k + '</text>';
                 });
                 svg.innerHTML = s;
             }

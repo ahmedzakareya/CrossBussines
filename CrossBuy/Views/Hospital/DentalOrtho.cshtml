@@ -102,7 +102,7 @@
                                         @if (r.Due > 0) {<div class="text-danger fw-semibold fs-8">@T["Due"] <span class="hp-num">@fac.Format(r.Due)</span></div>}</td>
                                     <td class="text-end pe-4 text-nowrap">
                                         @if (canConsult && HospitalOrthoStatus.Open(c.Status)) { <button type="button" class="btn btn-sm btn-light-primary" data-visit="@System.Text.Json.JsonSerializer.Serialize(new { id = c.ID, no = c.CaseNo, stages = c.Stages, stage = c.CurrentStage, status = c.Status })"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Adjustment"]</button> }
-                                        <a href="@Url.Action("DentalCeph", new { id = c.ID })" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary ms-1" title="@T["Cephalometric tracing"]" data-bs-toggle="tooltip" data-ceph-link="@c.ID"><i class="ki-outline ki-scan fs-3"></i></a>   @* dental p1: ortho ceph *@
+                                        <a href="@Url.Action("DentalCeph", new { id = c.ID })" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary ms-1" title="@T["Cephalometric tracing"]" data-bs-toggle="tooltip" data-ceph-link="@c.ID"><i class="ki-outline ki-picture fs-3"></i></a>   @* dental p1: ortho ceph *@
                                         @if (canPay && r.Paid < c.ContractTotal) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary ms-1" title="@T["Payment"]" data-bs-toggle="tooltip" data-pay="@c.ID" data-what="@c.CaseNo" data-due="@(r.Due > 0 ? r.Due : c.MonthlyInstalment)"><i class="ki-outline ki-wallet fs-3"></i></button> }
                                     </td>
                                 </tr>
