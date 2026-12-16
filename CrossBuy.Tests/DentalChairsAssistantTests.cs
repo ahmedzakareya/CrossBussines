@@ -27,8 +27,38 @@ namespace CrossBuy.Tests
         {
             var (spoken, facts) = DentalChairsPage.SayTemplate(HospitalDentalCategory.Diagnostic, null, null, null);
             Assert.Contains("لا يفتح قالب", spoken.Ar);
-            Assert.Empty(facts);
+            var child = Assert.Single(facts);              // only the child's answer, which differs
+            Assert.Contains("DENT-PEDO", child.Ar);
         }
+
+        // e2a3a379: ForVisit is age-aware. A child gets the procedure note plus the paediatric one; a child's preventive
+        // visit the paediatric note alone; an adult perio visit the periodontal diagnosis first.
+        [Theory]
+        [InlineData(HospitalDentalCategory.Restorative, null, 8, "DENT-REST", "DENT-PEDO")]
+        [InlineData(HospitalDentalCategory.Preventive, null, 8, "DENT-PEDO", null)]
+        [InlineData(HospitalDentalCategory.Preventive, "D4341", 40, "DENT-PDX", "DENT-PERIO")]
+        public void The_age_said_picks_the_visit_notes(string cat, string? cdt, int age, string first, string? second)
+        {
+            var s = DentalChairsPage.SayTemplate(cat, cdt, null, null, age).Spoken.Ar;
+            Assert.Contains("⁦" + first + "⁩", s);
+            if (second != null) Assert.True(s.IndexOf(first, StringComparison.Ordinal) < s.IndexOf(second, StringComparison.Ordinal));
+            Assert.Contains("عمره ⁦" + age + "⁩", s);
+        }
+
+        [Fact]
+        public void With_no_age_the_child_answer_is_said_beside_the_adult_one()
+        {
+            var (spoken, facts) = DentalChairsPage.SayTemplate(HospitalDentalCategory.Restorative, null, null, null);
+            Assert.DoesNotContain("DENT-PEDO", spoken.Ar);
+            Assert.Contains(facts, f => f.Ar.Contains("لطفل دون ⁦".TrimEnd('⁦')) && f.Ar.Contains("DENT-PEDO"));
+        }
+
+        [Theory]
+        [InlineData("أي ملاحظة يفتحها علاج العصب لطفل عمره 8؟", 8)]
+        [InlineData("ملاحظة الحشوة لمريض ٩ سنوات", 9)]
+        [InlineData("which note for a filling, patient aged 40?", 40)]
+        [InlineData("أي ملاحظة يفتحها الإجراء D4341؟", null)]
+        public void The_age_is_read(string q, int? age) => Assert.Equal(age == null ? null : (decimal?)age, DentalChairsPage.AgeSaid(q));
 
         [Fact]
         public void The_restoration_fields_are_named_and_required_ones_marked()

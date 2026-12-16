@@ -39,7 +39,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			_context = context ?? throw new ArgumentNullException(nameof(context));
 		}
 
-		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.ToothNumbering };
+		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.ToothNumbering, AskVocabulary.PerioStage };
 		public string Page => PageKey;
 		public string Module => EntityRegistry.ScopeHospital;
 		/// Hospital `read`, the [HospitalPerm(HospitalActions.Read)] on the dental chart.
@@ -258,6 +258,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 		public async Task<PageAnswer?> AnswerAsync(string question, AskScope scope, CancellationToken ct = default)
 		{
+			// The suggested periodontitis stage (the hospital tab's e2a3a379), from the patient's latest perio exam.
+			if (await _context.TryGetCurrentAsync(ct) is CrossBuy.Models.Platform.BusinessContext ctx0
+				&& await DentalPerioStage.AnswerAsync(_sp, ctx0, question, ct) is PageAnswer stage) return stage;
 			var facility = await FacilityAsync(ct);
 			if (facility == null) return null;
 			var mine = NameOf(facility);

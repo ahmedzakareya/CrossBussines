@@ -120,16 +120,58 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					$"• {g.Key.SectionEn}: " + string.Join(", ", g.Select(f => Name(f).En + (f.Required ? " (required)" : ""))))).ToList();
 		}
 
-		/// <summary>The template a procedure opens, in words, from its category and CDT code. Pure: exposed for the tests.</summary>
-		public static (AskText Spoken, List<AskText> Facts) SayTemplate(string? category, string? cdt, string? procedureAr, string? procedureEn)
+		/// <summary>The age a sentence gives («عمره 8», «8 سنوات», "aged 8", "8 years"), or null. Exposed for the tests.</summary>
+		public static decimal? AgeSaid(string? q)
+		{
+			var t = HospitalDrugSafetyRules.NormalizeDigits(q ?? "");
+			var m = System.Text.RegularExpressions.Regex.Match(t, @"(?:عمره|عمرها|عمر|aged|age)\s*(\d{1,2})(?!\d)|(?<!\d)(\d{1,2})\s*(?:سنه|سنة|سنوات|سنين|عام|اعوام|أعوام|years?|yrs?|-year)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+			if (!m.Success) return null;
+			return decimal.Parse(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value, CultureInfo.InvariantCulture);
+		}
+
+		/// <summary>Is the patient said to be a child, with no age? Exposed for the tests.</summary>
+		public static bool ChildSaid(string? q)
+			=> ArabicText.Words(q).Any(w => w.Contains("طفل", StringComparison.Ordinal) || w.Contains("اطفال", StringComparison.Ordinal) || w is "child" or "kid" or "children" or "paediatric" or "pediatric");
+
+		private static string Names(IReadOnlyList<string> codes, bool ar) => string.Join(ar ? " ثم " : " then ", codes.Select(c =>
+		{
+			var t = HospitalDentalNotePack.Templates.First(x => x.Code == c);
+			return ar ? $"«{t.Ar}» (⁦{t.Code}⁩)" : $"“{t.En}” ({t.Code})";
+		}));
+
+		/// <summary>The notes a visit for this procedure opens, in words: HospitalDentalNotePack.ForVisit's, age-aware.
+		/// With no age said, the adult answer, and the child's beside it when it differs. Pure: exposed for the tests.</summary>
+		public static (AskText Spoken, List<AskText> Facts) SayTemplate(string? category, string? cdt, string? procedureAr, string? procedureEn, decimal? age = null)
 		{
 			string pAr = procedureAr ?? "هذا الإجراء", pEn = procedureEn ?? "this procedure";
-			var code = HospitalDentalNotePack.ForProcedure(category, cdt);
-			if (code == null)
-				return (AskText.Of($"{pAr} لا يفتح قالب ملاحظة خاصًا: الفحص هو الكشف نفسه، فتُكتب ملاحظة الكشف العادية.",
-					$"{pEn} opens no note template of its own: an examination is the consultation itself, written in the ordinary consultation note."), new List<AskText>());
-			var t = HospitalDentalNotePack.Templates.First(x => x.Code == code);
-			return (AskText.Of($"{pAr} يفتح «{t.Ar}» (⁦{t.Code}⁩). حقوله:", $"{pEn} opens “{t.En}” ({t.Code}). Its fields:"), Fields(t));
+			var codes = HospitalDentalNotePack.ForVisit(category, cdt, age);
+			int under = HospitalDentalNotePack.ChildUnderYears;
+			string forAr = age is decimal a ? $" لمريض عمره ⁦{a.ToString("0.#", CultureInfo.InvariantCulture)}⁩" : "";
+			string forEn = age is decimal a2 ? $" for a patient aged {a2.ToString("0.#", CultureInfo.InvariantCulture)}" : "";
+			var facts = new List<AskText>();
+			AskText spoken;
+			if (codes.Count == 0)
+				spoken = AskText.Of($"{pAr}{forAr} لا يفتح قالب ملاحظة خاصًا: الفحص هو الكشف نفسه، فتُكتب ملاحظة الكشف العادية.",
+					$"{pEn}{forEn} opens no note template of its own: an examination is the consultation itself, written in the ordinary consultation note.");
+			else
+			{
+				spoken = AskText.Of($"{pAr}{forAr} يفتح {Names(codes, true)}.", $"{pEn}{forEn} opens {Names(codes, false)}.");
+				foreach (var c in codes)
+				{
+					var t = HospitalDentalNotePack.Templates.First(x => x.Code == c);
+					if (codes.Count > 1) facts.Add(AskText.Of($"«{t.Ar}»:", $"“{t.En}”:"));
+					facts.AddRange(Fields(t));
+				}
+			}
+			if (age == null)
+			{
+				var child = HospitalDentalNotePack.ForVisit(category, cdt, under - 1);
+				if (!child.SequenceEqual(codes))
+					facts.Add(child.Count == 0
+						? AskText.Of($"لطفل دون {under} سنة: لا قالب خاص.", $"For a child under {under}: no template of its own.")
+						: AskText.Of($"لطفل دون {under} سنة: يفتح {Names(child, true)}.", $"For a child under {under}: it opens {Names(child, false)}."));
+			}
+			return (spoken, facts);
 		}
 
 		public async Task<PageReport> ReportAsync(AskScope scope, CancellationToken ct = default)
@@ -212,13 +254,15 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { procs = new(); cards = new(); }
 
 			var named = DentalPlansPage.ProceduresNamed(question, procs);
+			// The patient's age, when the sentence gives it; a child named with no age is read as under ChildUnderYears.
+			decimal? age = AgeSaid(question) ?? (ChildSaid(question) ? HospitalDentalNotePack.ChildUnderYears - 1 : null);
 			(AskText Spoken, List<AskText> Facts) said;
 			if (named.Count == 1 && cards.TryGetValue(named[0].ServiceId, out var card))
-				said = SayTemplate(card.Category, card.Cdt, $"الإجراء ⁦{named[0].Code}⁩ «{named[0].Name}»", $"Procedure {named[0].Code} “{DisplayName.Or(named[0].NameEn, named[0].Name)}”");
+				said = SayTemplate(card.Category, card.Cdt, $"الإجراء ⁦{named[0].Code}⁩ «{named[0].Name}»", $"Procedure {named[0].Code} “{DisplayName.Or(named[0].NameEn, named[0].Name)}”", age);
 			else if (PerioSaid(question))
-				said = SayTemplate(HospitalDentalCategory.Preventive, "D4341", "التقليح وتسوية الجذور", "Scaling and root planing");
+				said = SayTemplate(HospitalDentalCategory.Preventive, "D4341", "التقليح وتسوية الجذور", "Scaling and root planing", age);
 			else if (CategorySaid(question) is string cat)
-				said = SayTemplate(cat, null, null, null);
+				said = SayTemplate(cat, null, null, null, age);
 			else
 			{
 				var list = HospitalDentalNotePack.Templates.Select(t => AskText.Of($"• ⁦{t.Code}⁩ «{t.Ar}»" + (have.Contains(t.Code) ? "" : " — غير منشأ"), $"• {t.Code} “{t.En}”" + (have.Contains(t.Code) ? "" : " — not laid in"))).ToList();
