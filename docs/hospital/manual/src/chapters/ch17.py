@@ -3,8 +3,8 @@ AR_NUM, EN_NUM, EN_NUM_TOC = 'الفصل السابع عشر', 'CHAPTER SEVENTEE
 AR_TITLE, EN_TITLE = 'عيادة الأسنان: الترقيم والرموز وقناة الجذر واللثة', 'The dental clinic: numbering, codes, root canals and gums'
 AR_TOC, EN_TOC = 'عيادة الأسنان: الترقيم والرموز وقناة الجذر واللثة', 'The dental clinic: numbering, codes, root canals and gums'
 AR_RUN, EN_RUN = 'الفصل السابع عشر · عيادة الأسنان', 'Chapter 17 · The dental clinic'
-AR_PATH = 'الطريق: <b>الأسنان ← مخطط الأسنان واللثة</b>، و<b>الأسنان ← خطط العلاج</b>، و<b>المالية والتأمين ← إعدادات الفوترة</b> و<b>الخدمات والأصناف</b>'
-EN_PATH = 'The way: <b>Dentistry › Dental &amp; perio chart</b>, <b>Dentistry › Treatment plans</b>, and <b>Finance &amp; insurance › Billing settings</b> and <b>Services &amp; items</b>'
+AR_PATH = 'الطريق: <b>الأسنان ← جدول الكراسي</b>، و<b>الأسنان ← مخطط الأسنان واللثة</b>، و<b>الأسنان ← خطط العلاج</b>، و<b>المالية والتأمين ← إعدادات الفوترة</b> و<b>الخدمات والأصناف</b>'
+EN_PATH = 'The way: <b>Dentistry › Chair schedule</b>, <b>Dentistry › Dental &amp; perio chart</b>, <b>Dentistry › Treatment plans</b>, and <b>Finance &amp; insurance › Billing settings</b> and <b>Services &amp; items</b>'
 AR = '''
   <p class="open"><span class="w">تعمل</span> عيادة الأسنان على مخطط الأسنان: صورة لكل سنّ برقمها، يُسجَّل عليها ما وُجد فيها وما خُطِّط لها وما عُمل. ويعرض هذا الفصل ثلاثة أمور تُضبط مرة ثم تُستعمل كل يوم: طريقة ترقيم الأسنان، ورمز كل إجراء عند جمعية أطباء الأسنان الأمريكية، والدليل القياسي للإجراءات الذي تبدأ به العيادة الجديدة؛ ثم ثلاثة من عمل الطبيب: سجلّ علاج قناة الجذر لسنّ واحدة من فتحه إلى حشو قنواتها، ومقارنة فحصين للثة لمعرفة ما تحسّن وما ساء، ثم مقارنة المخطط بيوم مضى.</p>
   <h3>ترقيم الأسنان</h3>
@@ -57,6 +57,16 @@ AR = '''
   </dl></aside>
   <figure><img src="img/32-dental-plan-options.png" alt=""><figcaption><span class="fn">الشكل 31</span>اختيار مفتوح للضرس <span class="ltr">36</span>: علاج العصب هو الخيار <span class="ltr">A</span> الموصى به، والخلع بديل <span class="ltr">B</span> لا يدخل في المجاميع إلا إذا اختاره المريض.</figcaption></figure>
   <figure><img src="img/33-dental-plan-option-chosen.png" alt=""><figcaption><span class="fn">الشكل 32</span>اختيار تمّ للضرس <span class="ltr">25</span>: قبل المريض التاج (الخيار <span class="ltr">B</span>)، فاستُبعدت الحشوة (الخيار <span class="ltr">A</span>).</figcaption></figure>
+  <h3>ملاحظة الزيارة حسب الإجراء</h3>
+  <p>لكل عمل في عيادة الأسنان ملاحظته: الحشوة، وعلاج العصب، والجراحة، واللثة، والتركيبات، والزراعة، والوقاية. تُضاف القوالب السبعة مرة واحدة من <b>الأسنان ← جدول الكراسي</b> بزر <b>قوالب ملاحظات الأسنان</b>، ويظهر الزر للمدير ما دامت القوالب غير موجودة. فإذا وصل المريض أو جلس على الكرسي، ظهر على موعده زر <b>ملاحظة الزيارة</b>، فيسأل النظام قبل أن يفتح الزيارة، ثم يفتحها على قالب الإجراء المحجوز وحده: حشوة السنّ تفتح ملاحظة الحشوة، وما سواها من القوالب يبقى في قائمة <b>إضافة نموذج</b> لمن احتاجه.</p>
+  <p>والحقول المطلوبة في كل قالب عليها نجمة حمراء، ويُرفض حفظ الملاحظة من دونها، ويظهر السبب تحت الحقل نفسه. ولا يظهر الزر على موعد لم يصل صاحبه بعد، ولا على زيارة انتهت.</p>
+  <aside class="values"><h4>القيم المستعملة</h4><dl>
+    <dt>الموعد</dt><dd>محمود سعيد عثمان (بيانات اختبار) · الكرسي <span class="ltr">1</span> · د. أحمد زكريا · <span class="ltr">2026-12-16 21:30</span></dd>
+    <dt>الإجراء</dt><dd>حشوة تجميلية من سطحين للسنّ <span class="ltr">24</span></dd>
+    <dt>الملاحظة</dt><dd>ملاحظة الحشوة: التخدير الموضعي، والعزل، وعمق التسوس، ومادة الحشو، وفحص الإطباق</dd>
+  </dl></aside>
+  <figure><img src="img/34-dental-visit-note-button.png" alt=""><figcaption><span class="fn">الشكل 33</span>موعد المريض على الكرسي <span class="ltr">1</span> بعد وصوله، وعليه زر «ملاحظة الزيارة».</figcaption></figure>
+  <figure><img src="img/35-dental-restoration-note.png" alt=""><figcaption><span class="fn">الشكل 34</span>الزيارة مفتوحة على ملاحظة الحشوة، والحقول المطلوبة عليها نجمة حمراء.</figcaption></figure>
 '''
 EN = '''
   <p class="open"><span class="w">The</span> dental clinic works on the tooth chart: a picture of every tooth by its number, on which what was found, what is planned and what was done are recorded. This chapter shows three things that are set once and then used every day: how the teeth are numbered, each procedure's code from the American Dental Association, and the standard catalogue a new clinic starts from; then three parts of the dentist's own work: the root canal record of one tooth, from opening it to filling its canals, the comparison of two perio exams, to see what improved and what got worse, and the chart compared with a past day.</p>
@@ -110,4 +120,14 @@ EN = '''
   </dl></aside>
   <figure><img src="img/en/32-dental-plan-options.png" alt=""><figcaption><span class="fn">Figure 31.</span>An open choice for tooth 36: the root canal is the recommended option A; the extraction is alternative B, counted only if the patient chooses it.</figcaption></figure>
   <figure><img src="img/en/33-dental-plan-option-chosen.png" alt=""><figcaption><span class="fn">Figure 32.</span>A choice made for tooth 25: the patient accepted the crown (option B), so the filling (option A) was set aside.</figcaption></figure>
+  <h3>A visit note for each procedure</h3>
+  <p>Each kind of dental work has its own note: restoration, root canal, oral surgery, periodontal, prosthetic, implant and preventive. The seven templates are added once, under <b>Dentistry › Chair schedule</b>, with the <b>Dental note templates</b> button, which a manager sees only while the templates are missing. Once the patient has arrived or is in the chair, their appointment shows a <b>Visit note</b> button. The system asks before opening the visit, then opens it on the booked procedure's template alone: a filling opens the restoration note, and the other templates stay in the <b>Add a template</b> list for whoever needs them.</p>
+  <p>Required fields carry a red star; the note is not saved without them, and the reason shows under the field itself. The button does not show on an appointment whose patient has not arrived, nor on a finished visit.</p>
+  <aside class="values"><h4>The values used</h4><dl>
+    <dt>The appointment</dt><dd>Mahmoud Saeed Osman (test data) · chair 1 · Dr Ahmed Zakarya · 2026-12-16 21:30</dd>
+    <dt>The procedure</dt><dd>two-surface composite filling, tooth 24</dd>
+    <dt>The note</dt><dd>Restoration note: local anaesthesia, isolation, caries depth, filling material, occlusion checked</dd>
+  </dl></aside>
+  <figure><img src="img/en/34-dental-visit-note-button.png" alt=""><figcaption><span class="fn">Figure 33.</span>The patient's appointment on chair 1 after arrival, with its “Visit note” button.</figcaption></figure>
+  <figure><img src="img/en/35-dental-restoration-note.png" alt=""><figcaption><span class="fn">Figure 34.</span>The visit opened on the restoration note; required fields carry a red star.</figcaption></figure>
 '''
