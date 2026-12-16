@@ -106,7 +106,7 @@
                 {
                     <tr style="border-bottom:1px dashed #eef1f6;">
                         <td class="ps-4"><a href="@Url.Action("Amortization", new { id = r.Id })" class="fw-bold text-gray-900 text-hover-primary" style="unicode-bidi:plaintext;">@Nm(r)</a></td>
-                        <td>@if (r.Kind == AmortizationKinds.Prepaid) { <span class="badge badge-light-primary">@SR["Prepaid expense"]</span> } else { <span class="badge badge-light-info">@SR["Deferred revenue"]</span> }</td>
+                        <td>@if (r.Kind == AmortizationKinds.Prepaid) { <span class="badge badge-light-primary">@SR["Prepaid expense"]</span> } else { <span class="badge badge-primary">@SR["Deferred revenue"]</span> }</td>
                         <td class="text-gray-700 fs-7 text-nowrap"><bdi dir="ltr">@r.BalanceCode → @r.PlCode</bdi></td>
                         <td class="text-end fw-bold">@r.TotalAmount.ToString(Fmt.N)</td>
                         <td class="text-center"><bdi dir="ltr">@r.PostedCount / @r.Months</bdi></td>

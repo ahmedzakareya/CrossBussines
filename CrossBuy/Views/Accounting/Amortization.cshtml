@@ -59,7 +59,7 @@
 
         <div class="card mb-5"><div class="card-body py-6">
             <div class="d-flex flex-wrap gap-10">
-                <div><div class="text-muted fs-7 mb-1">@SR["Type"]</div>@if (prepaid) { <span class="badge badge-light-primary fs-7">@SR["Prepaid expense"]</span> } else { <span class="badge badge-light-info fs-7">@SR["Deferred revenue"]</span> }</div>
+                <div><div class="text-muted fs-7 mb-1">@SR["Type"]</div>@if (prepaid) { <span class="badge badge-light-primary fs-7">@SR["Prepaid expense"]</span> } else { <span class="badge badge-primary fs-7">@SR["Deferred revenue"]</span> }</div>
                 <div><div class="text-muted fs-7 mb-1">@SR["Total amount"]</div><div class="fw-bold fs-4">@s.TotalAmount.ToString(Fmt.N)</div></div>
                 <div><div class="text-muted fs-7 mb-1">@SR["Released"]</div><div class="fw-bold fs-4" style="color:#0E4A9E;">@s.Released.ToString(Fmt.N)</div></div>
                 <div><div class="text-muted fs-7 mb-1">@SR["Remaining"]</div><div class="fw-bold fs-4">@s.Remaining.ToString(Fmt.N)</div></div>
@@ -98,7 +98,7 @@
                         <td class="text-center">
                             @if (l.EntryReversed) { <span class="badge badge-light-dark">@SR["Reversed"]</span> }
                             else if (l.Status == AmortizationLineStatuses.Posted) { <span class="badge badge-light-primary">@SR["Posted"]</span> }
-                            else if (l.Status == AmortizationLineStatuses.Draft) { <span class="badge badge-light-info">@SR["Draft for approval"]</span> }
+                            else if (l.Status == AmortizationLineStatuses.Draft) { <span class="badge badge-primary">@SR["Draft for approval"]</span> }
                             else if (l.Status == AmortizationLineStatuses.Cancelled) { <span class="badge badge-light">@SR["Not released"]</span> }
                             else if (l.Status == AmortizationLineStatuses.Failed) { <span class="badge badge-light-danger">@SR["Failed"]</span> }
                             else if (l.IsDue) { <span class="badge badge-light-danger">@SR["Due"]</span> }
