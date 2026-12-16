@@ -3,8 +3,8 @@ AR_NUM, EN_NUM, EN_NUM_TOC = 'الفصل السابع عشر', 'CHAPTER SEVENTEE
 AR_TITLE, EN_TITLE = 'عيادة الأسنان: الترقيم والرموز وقناة الجذر واللثة', 'The dental clinic: numbering, codes, root canals and gums'
 AR_TOC, EN_TOC = 'عيادة الأسنان: الترقيم والرموز وقناة الجذر واللثة', 'The dental clinic: numbering, codes, root canals and gums'
 AR_RUN, EN_RUN = 'الفصل السابع عشر · عيادة الأسنان', 'Chapter 17 · The dental clinic'
-AR_PATH = 'الطريق: <b>الأسنان ← مخطط الأسنان واللثة</b>، و<b>المالية والتأمين ← إعدادات الفوترة</b> و<b>الخدمات والأصناف</b>'
-EN_PATH = 'The way: <b>Dentistry › Dental &amp; perio chart</b>, and <b>Finance &amp; insurance › Billing settings</b> and <b>Services &amp; items</b>'
+AR_PATH = 'الطريق: <b>الأسنان ← مخطط الأسنان واللثة</b>، و<b>الأسنان ← خطط العلاج</b>، و<b>المالية والتأمين ← إعدادات الفوترة</b> و<b>الخدمات والأصناف</b>'
+EN_PATH = 'The way: <b>Dentistry › Dental &amp; perio chart</b>, <b>Dentistry › Treatment plans</b>, and <b>Finance &amp; insurance › Billing settings</b> and <b>Services &amp; items</b>'
 AR = '''
   <p class="open"><span class="w">تعمل</span> عيادة الأسنان على مخطط الأسنان: صورة لكل سنّ برقمها، يُسجَّل عليها ما وُجد فيها وما خُطِّط لها وما عُمل. ويعرض هذا الفصل ثلاثة أمور تُضبط مرة ثم تُستعمل كل يوم: طريقة ترقيم الأسنان، ورمز كل إجراء عند جمعية أطباء الأسنان الأمريكية، والدليل القياسي للإجراءات الذي تبدأ به العيادة الجديدة؛ ثم ثلاثة من عمل الطبيب: سجلّ علاج قناة الجذر لسنّ واحدة من فتحه إلى حشو قنواتها، ومقارنة فحصين للثة لمعرفة ما تحسّن وما ساء، ثم مقارنة المخطط بيوم مضى.</p>
   <h3>ترقيم الأسنان</h3>
@@ -46,6 +46,17 @@ AR = '''
   <h3>مقارنة المخطط بيوم مضى</h3>
   <p>في أعلى مخطط المريض خانة <b>المخطط في تاريخ</b>. يُختار فيها يوم مضى، فيُرسم المخطط كما كان في نهاية ذلك اليوم، للقراءة فقط: العلامات المسجّلة حتى ذلك اليوم، كلٌّ بالحال التي كانت عليها حينئذ. وتحت ذلك بطاقة <b>ما تغيّر في المخطط من ذلك اليوم إلى اليوم</b>، فيها كل علامة اختلف حالها بين اليومين، سنًّا سنًّا: علامة أُضيفت بعده، أو علامة تغيّرت حالها، كعمل كان مخطّطًا فنُفّذ، أو علامة أُزيلت من المخطط لأنها سُجّلت خطأً. ولكل منها حالها في ذلك اليوم وحالها اليوم وتاريخ التغيّر. أمّا العلامة التي سُجّلت ثم أُزيلت بين اليومين فلا تظهر، لأنها لم تغيّر شيئًا بين المخططين.</p>
   <figure><img src="img/31-dental-chart-compare.png" alt=""><figcaption><span class="fn">الشكل 30</span>المخطط كما كان في <span class="ltr">2026-12-15</span>، وما تغيّر بعده: علاج العصب في السنّين <span class="ltr">46</span> و<span class="ltr">47</span> أُضيف في <span class="ltr">2026-12-16</span>.</figcaption></figure>
+  <h3>البدائل في خطة العلاج</h3>
+  <p>قد يكون للعمل الواحد أكثر من طريق: علاج عصب الضرس أو خلعه، حشوة أو تاج. تُفتح الخطة من <b>الأسنان ← خطط العلاج</b>، وفي كل مرحلة تنتظر قرار المريض زر <b>اقتراح بديل</b>. يطلب الزر اسم البديل بالعربية ثم بالإنجليزية، فتظهر مرحلة جديدة عليها علامة «الخيار <span class="ltr">B</span>»، وتُضاف إليها أعمالها كما تُضاف إلى أي مرحلة. وللاختيار الواحد أربعة خيارات على الأكثر.</p>
+  <p>الخيار الأول هو الموصى به: يدخل في المجاميع حتى يختار المريض، أما البديل فلا يدخل فيها إلا إذا اختاره. فإذا قبل المريض خيارًا، عند الاستقبال بتوقيعه أو من بوابة المرضى، استُبعدت الخيارات الأخرى في الحفظ نفسه، وظهرت عليها علامة «استُبعد: اختير خيار آخر»، وأُزيلت علاماتها من مخطط الأسنان. والاستبعاد ليس رفضًا للعلاج، فلا يُنقص نسبة قبول الخطط.</p>
+  <p>وإذا حاول أحدٌ قبول خيار بعد أن اختار المريض غيره، رُفض الحفظ وظهر السبب بالأحمر تحت أزرار المرحلة: «اختار المريض خيارًا آخر من قبل». ويرى المريض في البوابة الخيارات نفسها بعلاماتها، مع سطر يشرح أن قبول خيار يستبعد غيره. أما استمارة المطالبة المطبوعة فلا تذكر إلا خيارًا واحدًا لكل اختيار، فتتفق أسطرها مع إجماليها.</p>
+  <aside class="values"><h4>القيم المستعملة</h4><dl>
+    <dt>الخطة</dt><dd><span class="ltr">TP-2026-0005</span> · محمود سعيد عثمان (بيانات اختبار)</dd>
+    <dt>الضرس <span class="ltr">36</span></dt><dd>علاج عصب (الخيار <span class="ltr">A</span>، <span class="ltr">152.000</span>) أو خلع (الخيار <span class="ltr">B</span>، <span class="ltr">23.750</span>): لم يُختر بعد</dd>
+    <dt>الضرس <span class="ltr">25</span></dt><dd>حشوة مركّبة <span class="ltr">MO</span> (الخيار <span class="ltr">A</span>، استُبعد) أو تاج زركونيا (الخيار <span class="ltr">B</span>، قُبل، <span class="ltr">209.000</span>)</dd>
+  </dl></aside>
+  <figure><img src="img/32-dental-plan-options.png" alt=""><figcaption><span class="fn">الشكل 31</span>اختيار مفتوح للضرس <span class="ltr">36</span>: علاج العصب هو الخيار <span class="ltr">A</span> الموصى به، والخلع بديل <span class="ltr">B</span> لا يدخل في المجاميع إلا إذا اختاره المريض.</figcaption></figure>
+  <figure><img src="img/33-dental-plan-option-chosen.png" alt=""><figcaption><span class="fn">الشكل 32</span>اختيار تمّ للضرس <span class="ltr">25</span>: قبل المريض التاج (الخيار <span class="ltr">B</span>)، فاستُبعدت الحشوة (الخيار <span class="ltr">A</span>).</figcaption></figure>
 '''
 EN = '''
   <p class="open"><span class="w">The</span> dental clinic works on the tooth chart: a picture of every tooth by its number, on which what was found, what is planned and what was done are recorded. This chapter shows three things that are set once and then used every day: how the teeth are numbered, each procedure's code from the American Dental Association, and the standard catalogue a new clinic starts from; then three parts of the dentist's own work: the root canal record of one tooth, from opening it to filling its canals, the comparison of two perio exams, to see what improved and what got worse, and the chart compared with a past day.</p>
@@ -88,4 +99,15 @@ EN = '''
   <h3>The chart against a past day</h3>
   <p>At the top of the patient's chart is the <b>Chart as of…</b> field. Choosing a past day draws the chart as it stood at the end of that day, read-only: the marks recorded by then, each in the state it had then. Under it, the card <b>What changed on the chart from that day to today</b> lists every mark whose state differs between the two days, tooth by tooth: a mark added since, a mark whose state moved, such as planned work now done, or a mark taken off the chart because it was recorded in error. Each shows its state on that day, its state today and the date of the change. A mark recorded and taken off between the two days is not listed, because it changed nothing between the two charts.</p>
   <figure><img src="img/en/31-dental-chart-compare.png" alt=""><figcaption><span class="fn">Figure 30.</span>The chart as it stood on 2026-12-15, and what changed since: the root canals of teeth 46 and 47, added on 2026-12-16.</figcaption></figure>
+  <h3>Alternatives in a treatment plan</h3>
+  <p>One piece of work can often be done more than one way: a root canal or an extraction, a filling or a crown. The plan opens from <b>Dentistry › Treatment plans</b>, and each phase still waiting for the patient's decision has an <b>Offer an alternative</b> button. It asks for the alternative's name in Arabic, then in English, and a new phase appears marked “Option B”; its work is added as for any phase. One choice has at most four options.</p>
+  <p>The first option is the recommended one: it counts in the totals until the patient chooses. An alternative counts only if the patient chooses it. Once the patient accepts an option, at the desk with a signature or in the patient portal, the other options are set aside in the same save: they are marked “Set aside: another option was chosen”, and their marks leave the dental chart. Setting an option aside is not a refusal of treatment, so it does not lower the case acceptance rate.</p>
+  <p>If someone tries to accept an option after the patient has chosen another, the save is refused and the reason shows in red under the phase's buttons: “The patient has already chosen another option”. In the portal the patient sees the same options with their letters, with a line explaining that accepting one sets the others aside. The printed claim form names one option per choice, so its lines always add up to its total.</p>
+  <aside class="values"><h4>The values used</h4><dl>
+    <dt>The plan</dt><dd>TP-2026-0005 · Mahmoud Saeed Osman (test data)</dd>
+    <dt>Tooth 36</dt><dd>root canal (option A, 152.000) or extraction (option B, 23.750): not chosen yet</dd>
+    <dt>Tooth 25</dt><dd>composite MO (option A, set aside) or zirconia crown (option B, accepted, 209.000)</dd>
+  </dl></aside>
+  <figure><img src="img/en/32-dental-plan-options.png" alt=""><figcaption><span class="fn">Figure 31.</span>An open choice for tooth 36: the root canal is the recommended option A; the extraction is alternative B, counted only if the patient chooses it.</figcaption></figure>
+  <figure><img src="img/en/33-dental-plan-option-chosen.png" alt=""><figcaption><span class="fn">Figure 32.</span>A choice made for tooth 25: the patient accepted the crown (option B), so the filling (option A) was set aside.</figcaption></figure>
 '''
