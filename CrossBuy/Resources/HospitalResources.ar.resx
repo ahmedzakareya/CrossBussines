@@ -11481,4 +11481,10 @@
   <data name="This tracing was voided" xml:space="preserve"><value>أُلغي هذا التتبع</value></data>
   <data name="The landmarks could not be read: place them again" xml:space="preserve"><value>تعذّرت قراءة النقاط المرجعية، فضعها من جديد</value></data>
   <data name="Write why the tracing is voided" xml:space="preserve"><value>اكتب سبب إلغاء التتبع</value></data>
+  <data name="Angle class (dental): {0}" xml:space="preserve"><value>صنف أنجل (الأسنان): {0}</value></data>
+  <data name="angs:I" xml:space="preserve"><value>الأول</value></data>
+  <data name="angs:II1" xml:space="preserve"><value>الثاني/1</value></data>
+  <data name="angs:II2" xml:space="preserve"><value>الثاني/2</value></data>
+  <data name="angs:III" xml:space="preserve"><value>الثالث</value></data>
+  <data name="The skeletal class differs from the Angle class recorded for the case" xml:space="preserve"><value>الصنف الهيكلي يختلف عن صنف أنجل المسجل للحالة</value></data>
 </root>

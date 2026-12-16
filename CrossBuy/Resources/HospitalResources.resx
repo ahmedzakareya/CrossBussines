@@ -11328,4 +11328,10 @@
   <data name="This tracing was voided" xml:space="preserve"><value>This tracing was voided</value></data>
   <data name="The landmarks could not be read: place them again" xml:space="preserve"><value>The landmarks could not be read: place them again</value></data>
   <data name="Write why the tracing is voided" xml:space="preserve"><value>Write why the tracing is voided</value></data>
+  <data name="Angle class (dental): {0}" xml:space="preserve"><value>Angle class (dental): {0}</value></data>
+  <data name="angs:I" xml:space="preserve"><value>I</value></data>
+  <data name="angs:II1" xml:space="preserve"><value>II/1</value></data>
+  <data name="angs:II2" xml:space="preserve"><value>II/2</value></data>
+  <data name="angs:III" xml:space="preserve"><value>III</value></data>
+  <data name="The skeletal class differs from the Angle class recorded for the case" xml:space="preserve"><value>The skeletal class differs from the Angle class recorded for the case</value></data>
 </root>
