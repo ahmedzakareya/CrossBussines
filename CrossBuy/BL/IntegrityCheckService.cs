@@ -65,13 +65,13 @@ namespace CrossBuy.BL
 			var invAccIds = await _db.ItemCategories.AsNoTracking().Where(c => c.CompanyID == companyId && c.InventoryAccountId != null).Select(c => c.InventoryAccountId!.Value).Distinct().ToListAsync();
 			decimal stockVal = await _db.StockBalances.AsNoTracking().Where(b => b.CompanyID == companyId).SumAsync(b => (decimal?)b.TotalValue) ?? 0m;
 			decimal invGl = await GlNetAsync(companyId, invAccIds);
-			res.Add(new IntegrityCheck { Key = "stock_gl", NameAr = "قيمة المخزون == حساب المخزون", NameEn = "Stock value == inventory GL", Expected = R(invGl), Actual = R(stockVal), Ok = R(stockVal) == R(invGl), Detail = "/Inventory/StockBalances" });
+			res.Add(new IntegrityCheck { Key = "stock_gl", NameAr = "قيمة المخزون تساوي رصيد حساب المخزون في الدفاتر العامة", NameEn = "Stock value equals the inventory account in the general ledger", Expected = R(invGl), Actual = R(stockVal), Ok = R(stockVal) == R(invGl), Detail = "/Inventory/StockBalances" });
 
 			// ---- 2) FIFO cost layers == on-hand qty (FIFO items) ----
 			var fifoItems = await _db.Items.AsNoTracking().Where(i => i.CompanyID == companyId && i.CostingMethod == "FIFO").Select(i => i.ID).ToListAsync();
 			decimal layerQty = await _db.StockCostLayers.AsNoTracking().Where(l => l.CompanyID == companyId && fifoItems.Contains(l.ItemId)).SumAsync(l => (decimal?)l.QtyRemaining) ?? 0m;
 			decimal fifoOnHand = await _db.StockBalances.AsNoTracking().Where(b => b.CompanyID == companyId && fifoItems.Contains(b.ItemId)).SumAsync(b => (decimal?)b.QtyOnHand) ?? 0m;
-			res.Add(new IntegrityCheck { Key = "fifo_layers", NameAr = "طبقات FIFO == رصيد أصناف FIFO", NameEn = "FIFO layers == FIFO on-hand", Expected = R(fifoOnHand), Actual = R(layerQty), Ok = R(layerQty) == R(fifoOnHand), Detail = "/Inventory/Batches" });
+			res.Add(new IntegrityCheck { Key = "fifo_layers", NameAr = "طبقات تكلفة الأصناف المسعرة بالوارد أولا تساوي رصيد هذه الأصناف", NameEn = "FIFO cost layers add up to the quantity on hand of FIFO items", Expected = R(fifoOnHand), Actual = R(layerQty), Ok = R(layerQty) == R(fifoOnHand), Detail = "/Inventory/Batches" });
 
 			// ---- 2b) rack balances == warehouse balance, FOR LOCATED ITEMS ONLY ----
 			//
@@ -105,8 +105,8 @@ namespace CrossBuy.BL
 			res.Add(new IntegrityCheck
 			{
 				Key = "bin_vs_warehouse",
-				NameAr = "أرصدة الرفوف == رصيد المخزن (للأصناف المتموضعة)",
-				NameEn = "Rack balances == warehouse balance (located items)",
+				NameAr = "أرصدة الرفوف تساوي رصيد المستودع للأصناف المحددة المواقع",
+				NameEn = "Shelf balances add up to the warehouse balance for items kept on shelves",
 				Expected = R(locatedWhQty), Actual = R(locatedBinQty), Ok = R(locatedBinQty) == R(locatedWhQty),
 				Note = $"located pairs={located.Count} · holding stock with no location={unlocated}",
 				Detail = "/Inventory/RackBalances"
@@ -119,7 +119,7 @@ namespace CrossBuy.BL
 			decimal arSub = (await _db.SalesInvoices.AsNoTracking().Where(i => i.CompanyID == companyId && i.Status == "Posted").SumAsync(i => (decimal?)(i.GrandTotalBase ?? i.GrandTotal)) ?? 0m)
 						  - (await _db.Receipts.AsNoTracking().Where(r => r.CompanyID == companyId && r.Status == "Posted").SumAsync(r => (decimal?)(r.AmountBase ?? r.Amount)) ?? 0m)
 						  - (await _db.SalesReturns.AsNoTracking().Where(s => s.CompanyID == companyId && s.Status == "Posted").SumAsync(s => (decimal?)(s.GrandTotalBase ?? s.GrandTotal)) ?? 0m);   // credit notes reduce AR
-			res.Add(new IntegrityCheck { Key = "ar_sub", NameAr = "حساب العملاء == دفتر العملاء المساعد", NameEn = "AR control == customer subledger", Expected = R(arSub), Actual = R(arGl), Ok = R(arGl) == R(arSub), Detail = "/Accounting/Journals" });
+			res.Add(new IntegrityCheck { Key = "ar_sub", NameAr = "رصيد دفتر العملاء يساوي حساب العملاء في الدفاتر العامة", NameEn = "The customer ledger equals the receivables account in the general ledger", Expected = R(arSub), Actual = R(arGl), Ok = R(arGl) == R(arSub), Detail = "/Accounting/Journals" });
 
 			// ---- 4) AP control == vendor subledger (credit-normal) ----
 			var apIds = await _db.Vendors.AsNoTracking().Where(v => v.CompanyID == companyId).Select(v => v.ControlAccountId).Distinct().ToListAsync();
@@ -127,18 +127,18 @@ namespace CrossBuy.BL
 			decimal apSub = (await _db.PurchaseInvoices.AsNoTracking().Where(i => i.CompanyID == companyId && i.Status == "Posted").SumAsync(i => (decimal?)(i.GrandTotalBase ?? i.GrandTotal)) ?? 0m)
 						  - (await _db.Payments.AsNoTracking().Where(p => p.CompanyID == companyId && p.Status == "Posted").SumAsync(p => (decimal?)(p.AmountBase ?? p.Amount)) ?? 0m)
 						  - (await _db.PurchaseReturns.AsNoTracking().Where(r => r.CompanyID == companyId && r.Status == "Posted").SumAsync(r => (decimal?)(r.GrandTotalBase ?? r.GrandTotal)) ?? 0m);   // debit notes reduce AP
-			res.Add(new IntegrityCheck { Key = "ap_sub", NameAr = "حساب الموردين == دفتر الموردين المساعد", NameEn = "AP control == vendor subledger", Expected = R(apSub), Actual = R(apGl), Ok = R(apGl) == R(apSub), Detail = "/Accounting/Journals" });
+			res.Add(new IntegrityCheck { Key = "ap_sub", NameAr = "رصيد دفتر الموردين يساوي حساب الموردين في الدفاتر العامة", NameEn = "The supplier ledger equals the payables account in the general ledger", Expected = R(apSub), Actual = R(apGl), Ok = R(apGl) == R(apSub), Detail = "/Accounting/Journals" });
 
 			// ---- 5) goods-in-transit (110302) == 0 (completed transfers net to zero) ----
 			var transitIds = await AccByCodeAsync(companyId, "110302");
 			decimal transit = await GlNetAsync(companyId, transitIds);
-			res.Add(new IntegrityCheck { Key = "transit_zero", NameAr = "مخزون العبور == صفر", NameEn = "Goods-in-transit == 0", Expected = 0m, Actual = R(transit), Ok = R(transit) == 0m, Detail = "/Inventory/StockTransfers" });
+			res.Add(new IntegrityCheck { Key = "transit_zero", NameAr = "لا بضاعة عالقة في الطريق بين المستودعات", NameEn = "No goods left in transit between warehouses", Expected = 0m, Actual = R(transit), Ok = R(transit) == 0m, Detail = "/Inventory/StockTransfers" });
 
 			// ---- 6) GRNI == value of received-but-unbilled goods ----
 			var grniIds = await _db.ItemCategories.AsNoTracking().Where(c => c.CompanyID == companyId && c.GrniAccountId != null).Select(c => c.GrniAccountId!.Value).Distinct().ToListAsync();
 			decimal grniGl = -await GlNetAsync(companyId, grniIds);     // GRNI is a credit-normal liability
 			decimal unbilled = await _db.GoodsReceipts.AsNoTracking().Where(g => g.CompanyID == companyId && g.Status == "Posted" && g.InvoiceId == null).SumAsync(g => (decimal?)g.TotalCost) ?? 0m;
-			res.Add(new IntegrityCheck { Key = "grni", NameAr = "GRNI == قيمة الاستلامات غير المفوترة", NameEn = "GRNI == unbilled receipts", Expected = R(unbilled), Actual = R(grniGl), Ok = R(grniGl) == R(unbilled), Detail = "/Inventory/GoodsReceipts" });
+			res.Add(new IntegrityCheck { Key = "grni", NameAr = "حساب البضاعة المستلمة غير المفوترة يساوي قيمة الاستلامات التي لم تصل فواتيرها", NameEn = "The received-not-invoiced account equals the value of receipts still awaiting an invoice", Expected = R(unbilled), Actual = R(grniGl), Ok = R(grniGl) == R(unbilled), Detail = "/Inventory/GoodsReceipts" });
 
 			// ---- 7) WIP control (1105) == Σ WipBalance of open work orders ----
 			// With staged work orders, materials are issued to WIP at Release and cleared at completion, so WIP
@@ -151,12 +151,12 @@ namespace CrossBuy.BL
 			decimal openWip = await _db.ManufWorkOrders.AsNoTracking()
 				.Where(w => w.CompanyID == companyId && w.Status != "Completed" && w.Status != "Cancelled" && w.Status != "Closed")
 				.SumAsync(w => (decimal?)w.WipBalance) ?? 0m;
-			res.Add(new IntegrityCheck { Key = "wip_gl", NameAr = "حساب الإنتاج تحت التشغيل == WIP الأوامر الجارية", NameEn = "WIP control (1105) == open work-order WIP", Expected = R(openWip), Actual = R(wipGl), Ok = R(wipGl) == R(openWip), Detail = "/Inventory/WorkOrders" });
+			res.Add(new IntegrityCheck { Key = "wip_gl", NameAr = "حساب الإنتاج تحت التشغيل يساوي تكلفة أوامر العمل المفتوحة", NameEn = "The work-in-progress account equals the cost of open work orders", Expected = R(openWip), Actual = R(wipGl), Ok = R(wipGl) == R(openWip), Detail = "/Inventory/WorkOrders" });
 
 			// ---- 8) trial balance balanced (ΣDr == ΣCr) ----
 			decimal td = await _db.JournalEntryLines.AsNoTracking().SumAsync(l => (decimal?)l.Debit) ?? 0m;
 			decimal tc = await _db.JournalEntryLines.AsNoTracking().SumAsync(l => (decimal?)l.Credit) ?? 0m;
-			res.Add(new IntegrityCheck { Key = "tb_balanced", NameAr = "ميزان المراجعة متوازن (Σمدين == Σدائن)", NameEn = "Trial balance balanced", Expected = R(td), Actual = R(tc), Ok = R(td) == R(tc), Detail = "/Accounting/Journals" });
+			res.Add(new IntegrityCheck { Key = "tb_balanced", NameAr = "ميزان المراجعة متوازن: مجموع المدين يساوي مجموع الدائن", NameEn = "The trial balance balances: total debits equal total credits", Expected = R(td), Actual = R(tc), Ok = R(td) == R(tc), Detail = "/Accounting/Journals" });
 
 			// ============================================================================================
 			// HM-1-أ ب-3 — three permanent checks. Baselines FROZEN at fix-apply (see deploy/AUDIT-DEVIATIONS.md).
@@ -198,7 +198,7 @@ namespace CrossBuy.BL
 				}
 				else if (mv.JournalEntryId == null) zeroCostCounted++;   // class: zero-cost movement (no COGS) — default Allow, counted
 			}
-			res.Add(new IntegrityCheck { Key = "cogs_impact", NameAr = "كل سطر بيع لصنف مخزني له حركة بأثر COGS", NameEn = "Stockable sale lines have a COGS-effective movement",
+			res.Add(new IntegrityCheck { Key = "cogs_impact", NameAr = "كل بيع لصنف مخزني سجل تكلفة البضاعة المبيعة", NameEn = "Every sale of a stocked item recorded its cost of goods sold",
 				Expected = 0, Actual = newNoCogs, Ok = newNoCogs == 0,
 				Note = $"new(fail)={newNoCogs} · legacy(no-COGS)={legacyNoCogs} · zero-cost(counted)={zeroCostCounted} · non-stock-with-wh(anomaly)={anomalyNonStock}", Detail = "/Accounting/Journals" });
 
@@ -218,7 +218,7 @@ namespace CrossBuy.BL
 			// investigate stock availability / account config / period status, NOT the ledger, which stays perfect), and only
 			// once the sample is meaningful (≥50 new numbers) so a single early rollback doesn't trip a false alarm.
 			bool rateWarn = newIssued >= 50 && gapRate > 0.10;
-			res.Add(new IntegrityCheck { Key = "entryno_dup", NameAr = "لا تكرار في أرقام القيود (الفجوات مقبولة)", NameEn = "No duplicate entry numbers (gaps allowed)",
+			res.Add(new IntegrityCheck { Key = "entryno_dup", NameAr = "لا يتكرر رقم أي قيد (الأرقام المتخطاة مقبولة)", NameEn = "No journal entry number is used twice (skipped numbers are fine)",
 				Expected = 0, Actual = jvDup, Ok = jvDup == 0,
 				Note = $"dup(fail)={jvDup} · gaps total={jvGaps} (legacy≤{JvBaselineMaxNo}, new>{JvBaselineMaxNo}={newGaps})" + (rateWarn ? $" · WARN new-period rollback rate {gapRate:P0} (>10%)" : ""), Detail = "/Accounting/Journals" });
 
@@ -232,7 +232,7 @@ namespace CrossBuy.BL
 			var dev2026_008 = new HashSet<string> { "1004|T1-OFF001", "1004|T1-OFF002", "1004|T1-9E01" };
 			int legacyRecDup = dupGroups.Count(g => g.Max(o => o.ID) <= PosOrderBaselineMaxId || dev2026_008.Contains($"{g.Key.TerminalId}|{g.Key.ReceiptNo}"));
 			int newRecDup = dupGroups.Count(g => g.Max(o => o.ID) > PosOrderBaselineMaxId && !dev2026_008.Contains($"{g.Key.TerminalId}|{g.Key.ReceiptNo}"));
-			res.Add(new IntegrityCheck { Key = "receiptno_dup", NameAr = "لا تكرار لرقم الإيصال داخل الترمينال", NameEn = "No duplicate receipt no within a terminal",
+			res.Add(new IntegrityCheck { Key = "receiptno_dup", NameAr = "لا يتكرر رقم إيصال في نقطة البيع الواحدة", NameEn = "No receipt number is used twice at the same till",
 				Expected = 0, Actual = newRecDup, Ok = newRecDup == 0,
 				Note = $"new(fail)={newRecDup} · legacy(baseline)={legacyRecDup}", Detail = "/Pos/Terminals" });
 
@@ -251,7 +251,7 @@ namespace CrossBuy.BL
 				if (o.ID <= PosOrderBaselineMaxId) legacyOoS++; else newOoS++;
 				if (oosSample.Count < 6) oosSample.Add($"#{o.ID} {o.ReceiptNo}→term{o.TerminalId}({pfx})");
 			}
-			res.Add(new IntegrityCheck { Key = "receiptno_out_of_series", NameAr = "إيصالات خارج سلسلة ترمينالها (معدودة)", NameEn = "Receipts out of their terminal's series (counted)",
+			res.Add(new IntegrityCheck { Key = "receiptno_out_of_series", NameAr = "عدد الإيصالات الخارجة عن تسلسل نقطة البيع التي أصدرتها", NameEn = "Number of receipts outside their till's numbering",
 				Expected = 0, Actual = newOoS, Ok = true,   // COUNTED — legacy AND new both counted, never fails
 				Note = $"legacy(≤{PosOrderBaselineMaxId})={legacyOoS} · new={newOoS}" + (oosSample.Count > 0 ? " · " + string.Join(", ", oosSample) : ""), Detail = "/Pos/Terminals" });
 
@@ -262,7 +262,7 @@ namespace CrossBuy.BL
 			int openTotal = conflictRows.Where(x => x.Status == "Open").Sum(x => x.N);
 			int ackTotal = conflictRows.Where(x => x.Status == "Acknowledged").Sum(x => x.N);
 			string byType = conflictRows.Count == 0 ? "لا تعارضات" : string.Join(" · ", conflictRows.Select(x => $"{x.ConflictType}[{x.Status}]={x.N}"));
-			res.Add(new IntegrityCheck { Key = "sync_conflicts", NameAr = "تعارضات مزامنة نقاط البيع (معدودة)", NameEn = "POS sync conflicts (counted)",
+			res.Add(new IntegrityCheck { Key = "sync_conflicts", NameAr = "عدد تعارضات المزامنة في نقاط البيع", NameEn = "Number of till synchronisation conflicts",
 				Expected = 0, Actual = openTotal, Ok = true,   // COUNTED — Actual = still-OPEN count; Acknowledged shown in Note; never raises failedCount
 				Note = $"مفتوح={openTotal} · مُقَرّ به={ackTotal} · {byType}", Detail = "/Pos/SyncConflicts" });
 
@@ -285,7 +285,7 @@ namespace CrossBuy.BL
 				}
 			}
 			// (a) QTY: balance == net movements — a QUANTITY diff is a REAL failure (raises failedCount). "الرقم الحرج".
-			res.Add(new IntegrityCheck { Key = "bal_qty_vs_moves", NameAr = "لكل صنف: الرصيد = صافي حركاته (الكمية)", NameEn = "Per-item: balance qty == net movements",
+			res.Add(new IntegrityCheck { Key = "bal_qty_vs_moves", NameAr = "رصيد كل صنف يساوي صافي حركاته", NameEn = "Each item's balance equals the net of its movements",
 				Expected = 0, Actual = qtyFail, Ok = qtyFail == 0,
 				Note = qtyFail == 0 ? "متطابق" : string.Join(" · ", qtyBad), Detail = "/Inventory/StockBalances" });
 			// (b) FIFO layers per item == on-hand (FIFO items only; Average items have no layers) — REAL failure.
@@ -295,7 +295,7 @@ namespace CrossBuy.BL
 			int layerFail = 0; var layerBad = new List<string>();
 			foreach (var b in balRows.Where(b => fifoSet.Contains(b.ItemId)))
 			{ layerByItem.TryGetValue((b.ItemId, b.WarehouseId), out var lq); if (Math.Abs(b.QtyOnHand - lq) > 0.001m) { layerFail++; if (layerBad.Count < 8) layerBad.Add($"{codeById.GetValueOrDefault(b.ItemId, b.ItemId.ToString())}: bal {b.QtyOnHand:0.##}≠layers {lq:0.##}"); } }
-			res.Add(new IntegrityCheck { Key = "fifo_layers_per_item", NameAr = "لكل صنف FIFO: الرصيد = مجموع طبقاته", NameEn = "Per-item FIFO: balance == Σ layers",
+			res.Add(new IntegrityCheck { Key = "fifo_layers_per_item", NameAr = "رصيد كل صنف مسعر بالوارد أولا يساوي مجموع طبقات تكلفته", NameEn = "Each FIFO item's balance equals the sum of its cost layers",
 				Expected = 0, Actual = layerFail, Ok = layerFail == 0, Note = layerFail == 0 ? "متطابق" : string.Join(" · ", layerBad), Detail = "/Inventory/Batches" });
 			// (b2) BATCH-tracked items: StockBatches has NO quantity column (it is a BatchNo/Expiry DEFINITION table), so the
 			// per-batch quantity lives in the movements' BatchId. The batch-integrity invariant is therefore "no batch's net
@@ -307,16 +307,16 @@ namespace CrossBuy.BL
 			int negBatch = 0; var negBatchBad = new List<string>();
 			foreach (var g in batchMoves.GroupBy(m => (m.ItemId, m.WarehouseId, m.BatchId)))
 			{ var net = g.Sum(x => x.Direction * x.QtyBase); if (net < -0.001m) { negBatch++; if (negBatchBad.Count < 8) negBatchBad.Add($"{codeById.GetValueOrDefault(g.Key.ItemId, g.Key.ItemId.ToString())} batch#{g.Key.BatchId}: {net:0.##}"); } }
-			res.Add(new IntegrityCheck { Key = "batch_no_negative", NameAr = "لا دفعة سالبة (أصناف الدفعات/الصلاحية)", NameEn = "No negative batch (batch/expiry items)",
+			res.Add(new IntegrityCheck { Key = "batch_no_negative", NameAr = "لا رصيد سالب لأي دفعة من الأصناف المتتبعة بالدفعة أو الصلاحية", NameEn = "No batch of a batch- or expiry-tracked item is below zero",
 				Expected = 0, Actual = negBatch, Ok = negBatch == 0, Note = negBatch == 0 ? "لا دفعة سالبة" : string.Join(" · ", negBatchBad), Detail = "/Inventory/Batches" });
 			// (c) VALUE diff — COUNTED (never raises failedCount). Frozen baseline = {ITM-0001, MFGT-FIN}. "new" is an
 			// UNATTRIBUTED value diff: we do NOT name a cause (e.g. "HM-D7") until one is proven — same discipline as the
 			// stock_gl label correction. A candidate cause (the landed-cost lost update) exists but is not yet attributed.
-			res.Add(new IntegrityCheck { Key = "bal_value_diff", NameAr = "فروق قيمة الرصيد (معدودة)", NameEn = "Balance value diffs (counted)",
+			res.Add(new IntegrityCheck { Key = "bal_value_diff", NameAr = "عدد الأرصدة التي تختلف قيمتها عن قيمة حركاتها", NameEn = "Number of balances whose value differs from their movements",
 				Expected = 0, Actual = valNew, Ok = true,
 				Note = $"baseline(ITM-0001/MFGT-FIN)={valBaseline} · new={valNew} [new = unattributed value diff — cause not yet proven]" + (valNewList.Count > 0 ? " · " + string.Join(" · ", valNewList) : ""), Detail = "/Inventory/StockBalances" });
 			// (d) locked-read guard trips — COUNTED tripwire (process-lifetime); must stay 0 in prod.
-			res.Add(new IntegrityCheck { Key = "stock_guard_trips", NameAr = "إطلاق حارس القراءة المقفولة (معدود)", NameEn = "Locked-read guard trips (counted)",
+			res.Add(new IntegrityCheck { Key = "stock_guard_trips", NameAr = "عدد مرات تدخل الحماية عند قراءة رصيد مقفل", NameEn = "Number of times the locked-stock safeguard stepped in",
 				Expected = 0, Actual = StockService.LockReadGuardTrips, Ok = true,
 				Note = StockService.LockReadGuardTrips == 0 ? "لم يُطلَق (سليم)" : "أُطلِق — راجع السجلّ التطبيقي", Detail = "/Inventory/StockBalances" });
 			// (g) inv-reconcile / inv-resync-item usage — COUNTED (a derived-cache repair leaves a permanent row; repeated use
@@ -324,12 +324,12 @@ namespace CrossBuy.BL
 			int reconTotal = await _db.InventoryReconcileLogs.CountAsync(r => r.CompanyID == companyId);
 			var reconSince = DateTime.UtcNow.AddDays(-30);
 			int recon30 = await _db.InventoryReconcileLogs.CountAsync(r => r.CompanyID == companyId && r.RanAt >= reconSince);
-			res.Add(new IntegrityCheck { Key = "reconcile_log", NameAr = "سجلّ تسويات المخزون (معدود)", NameEn = "Inventory reconcile-log usage (counted)",
+			res.Add(new IntegrityCheck { Key = "reconcile_log", NameAr = "عدد تسويات المخزون المسجلة", NameEn = "Number of recorded stock reconciliations",
 				Expected = 0, Actual = reconTotal, Ok = true,
 				Note = $"إجمالي={reconTotal} · آخر 30 يومًا={recon30}", Detail = "/Inventory/StockBalances" });
 
 			// HM-D23: sales that PROCEEDED at a stale exchange rate (Warn behavior). COUNTED — visible, never raises failedCount.
-			res.Add(new IntegrityCheck { Key = "stale_rate_sales", NameAr = "بيوع مرّت بسعر صرف بائت (معدودة، HM-D23)", NameEn = "Sales posted at a stale exchange rate (counted)",
+			res.Add(new IntegrityCheck { Key = "stale_rate_sales", NameAr = "عدد المبيعات المسجلة بسعر صرف قديم", NameEn = "Number of sales posted at an out-of-date exchange rate",
 				Expected = 0, Actual = CurrencyService.StaleRateSales, Ok = true,
 				Note = $"count={CurrencyService.StaleRateSales} (منذ الإقلاع)", Detail = "/Currency/ExchangeRates" });
 
@@ -343,7 +343,7 @@ namespace CrossBuy.BL
 				.Join(_db.Accounts.AsNoTracking(), x => x.CashAccountId, a => a.ID, (x, a) => new { x.bco, aco = a.CompanyID }).CountAsync(x => x.bco != x.aco);
 			int xEmps = await _db.BranchUserRoles.AsNoTracking().Join(_db.Branches.AsNoTracking(), r => r.BranchId, b => b.ID, (r, b) => new { r.EmployeeId, bco = b.CompanyID })
 				.Join(_db.Employee.AsNoTracking(), x => x.EmployeeId, e => e.ID, (x, e) => new { x.bco, eco = e.EmpCompanyID }).CountAsync(x => x.bco != x.eco);
-			res.Add(new IntegrityCheck { Key = "branch_company_mismatch", NameAr = "مراجع عابرة للشركات: فرع/ترمينال/موظّف ≠ الشركة (معدودة، HM-D33)", NameEn = "Cross-company refs (branch/terminal/employee, counted)",
+			res.Add(new IntegrityCheck { Key = "branch_company_mismatch", NameAr = "عدد السجلات التي تشير إلى فرع أو نقطة بيع أو موظف من شركة أخرى", NameEn = "Number of records pointing to a branch, till or employee of another company",
 				Expected = 0, Actual = xOrders + xTerms + xEmps, Ok = true,
 				Note = $"orders={xOrders} · terminals={xTerms} · employees={xEmps}", Detail = "/Pos/Terminals" });
 
@@ -363,7 +363,7 @@ namespace CrossBuy.BL
 							JOIN Items i2 ON b.ItemId = i2.ID WHERE i2.CompanyID = {0}
 					) a GROUP BY bc HAVING COUNT(DISTINCT itm) > 1
 				) d", companyId).FirstAsync();
-			res.Add(new IntegrityCheck { Key = "barcode_cross_table_dup", NameAr = "باركود مكرّر على أكثر من صنف عبر الجدولين (معدودة، HM-2)", NameEn = "Barcode registered on >1 item across tables (counted)",
+			res.Add(new IntegrityCheck { Key = "barcode_cross_table_dup", NameAr = "عدد الباركودات المسجلة على أكثر من صنف", NameEn = "Number of barcodes registered on more than one item",
 				Expected = 0, Actual = barcodeDup, Ok = true, Note = $"count={barcodeDup}", Detail = "/Inventory/Items" });
 
 			// HM-2 COUNTED: a non-base unit used with NO defined conversion — on a stock movement OR a POS order line. Would
@@ -374,7 +374,7 @@ namespace CrossBuy.BL
 			int lineNoConv = await _db.PosOrderLines.AsNoTracking().Join(_db.Items.AsNoTracking(), l => l.ItemId, i => i.ID, (l, i) => new { l.UoMId, i.ID, i.BaseUoMId })
 				.Where(x => x.UoMId != null && x.UoMId != x.BaseUoMId
 					&& !_db.UoMConversions.Any(cv => cv.ItemId == x.ID && cv.FromUoMId == x.UoMId && cv.ToUoMId == x.BaseUoMId)).CountAsync();
-			res.Add(new IntegrityCheck { Key = "unit_no_conversion", NameAr = "وحدة غير أساس بلا تحويل: حركات/أسطر (معدودة، HM-2)", NameEn = "Non-base unit with no conversion: movements/lines (counted)",
+			res.Add(new IntegrityCheck { Key = "unit_no_conversion", NameAr = "عدد الحركات والأسطر بوحدة فرعية ليس لها معامل تحويل", NameEn = "Number of movements and lines in a secondary unit with no conversion factor",
 				Expected = 0, Actual = moveNoConv + lineNoConv, Ok = true, Note = $"movements={moveNoConv} · orderLines={lineNoConv}", Detail = "/Inventory/Units" });
 
 			// HM-3 COUNTED: FIXED product barcodes that fall inside a configured scale-barcode prefix (GS1 reserves that range).
@@ -388,7 +388,7 @@ namespace CrossBuy.BL
 						SELECT 1 FROM BranchPosSettings s JOIN Branches br ON s.BranchId=br.ID
 						WHERE br.CompanyID={companyId} AND s.ScaleBarcodePrefix IS NOT NULL AND s.ScaleBarcodePrefix<>'' AND a.bc LIKE s.ScaleBarcodePrefix + '%')
 				) d").FirstAsync();
-			res.Add(new IntegrityCheck { Key = "fixed_barcode_in_scale_range", NameAr = "باركود ثابت داخل نطاق الميزان المحجوز (معدودة، HM-D42)", NameEn = "Fixed barcode inside the reserved scale range (counted)",
+			res.Add(new IntegrityCheck { Key = "fixed_barcode_in_scale_range", NameAr = "عدد الباركودات الثابتة داخل النطاق المحجوز لباركودات الميزان", NameEn = "Number of fixed barcodes inside the range reserved for scale barcodes",
 				Expected = 0, Actual = fixedInScaleRange, Ok = true, Note = $"count={fixedInScaleRange}", Detail = "/Inventory/Items" });
 
 			// ---- HM-D45: every table our WRITER/CORRECTION paths depend on must EXIST in the DB (FAILS if any missing). ----
@@ -408,7 +408,7 @@ namespace CrossBuy.BL
 			var missingCritical = criticalTables.Where(t => !presentTables.Contains(t)).OrderBy(t => t).ToList();
 			var missingOther = _db.Model.GetEntityTypes().Select(e => e.GetTableName()).Where(t => !string.IsNullOrEmpty(t)).Distinct()
 				.Where(t => !presentTables.Contains(t!) && !criticalTables.Contains(t!)).OrderBy(t => t).ToList();
-			res.Add(new IntegrityCheck { Key = "dbset_tables_exist", NameAr = "جداول مسارات الكاتبين موجودة في القاعدة (HM-D45)", NameEn = "Writer-path tables exist in DB (HM-D45)",
+			res.Add(new IntegrityCheck { Key = "dbset_tables_exist", NameAr = "جداول تسجيل حركات المخزون والقيود موجودة في قاعدة البيانات", NameEn = "The tables that record stock movements and journal entries exist in the database",
 				Expected = 0, Actual = missingCritical.Count, Ok = missingCritical.Count == 0,
 				Note = (missingCritical.Count == 0 ? $"{criticalTables.Count} critical tables present" : "MISSING CRITICAL: " + string.Join(", ", missingCritical))
 					+ $" · other mapped-not-deployed (info): {missingOther.Count}" + (missingOther.Count > 0 ? " [" + string.Join(", ", missingOther.Take(12)) + "]" : ""),
@@ -431,7 +431,7 @@ namespace CrossBuy.BL
 				foreach (var p in ctor.GetParameters())
 					if (!allowSet.Contains(p.ParameterType.Name)) newCouplings.Add($"{svc.Name}:{p.ParameterType.Name}");
 			}
-			res.Add(new IntegrityCheck { Key = "writer_coupling", NameAr = "ارتباط جديد على الكاتبين (انعكاس المُنشئ، معدود، HM-D53)", NameEn = "New coupling on the two writers (ctor reflection, counted, HM-D53)",
+			res.Add(new IntegrityCheck { Key = "writer_coupling", NameAr = "عدد الارتباطات الجديدة على خدمتي تسجيل المخزون والقيود", NameEn = "Number of new dependencies on the two posting services",
 				Expected = 0, Actual = newCouplings.Count, Ok = true,
 				Note = newCouplings.Count == 0 ? "no dependency outside the allow-list" : string.Join(" · ", newCouplings) + " — constructor-injection only (not call-sites / static locator)",
 				Detail = null });
@@ -448,7 +448,7 @@ namespace CrossBuy.BL
 				.Where(v => v.CompanyID == companyId && v.ControlAccountId == 0)
 				.Select(v => v.ID).ToListAsync();
 			int noControl = custNoControl.Count + venNoControl.Count;
-			res.Add(new IntegrityCheck { Key = "no_control_account", NameAr = "عميل أو مورّد بلا حساب ذمم (معدود)", NameEn = "Customer or supplier with no control account (counted)",
+			res.Add(new IntegrityCheck { Key = "no_control_account", NameAr = "عدد العملاء والموردين الذين ليس لهم حساب ذمم", NameEn = "Number of customers and suppliers with no receivable or payable account",
 				Expected = 0, Actual = noControl, Ok = true,
 				Note = noControl == 0
 					? "every customer and supplier points at a control account"
@@ -462,7 +462,7 @@ namespace CrossBuy.BL
 										  join i in _db.Items.AsNoTracking() on m.ItemId equals i.ID
 										  where i.CompanyID == companyId && i.TrackExpiry && m.Direction == 1 && m.BatchId == null
 										  select m.ItemId).ToListAsync();
-			res.Add(new IntegrityCheck { Key = "unbatched_inbound_tracked", NameAr = "وارد بلا دفعة لصنف مُتتبَّع بالصلاحية (معدود، HM-D8)", NameEn = "Unbatched inbound for an expiry-tracked item (counted, HM-D8)",
+			res.Add(new IntegrityCheck { Key = "unbatched_inbound_tracked", NameAr = "عدد الواردات بلا رقم دفعة لأصناف تتبع الصلاحية", NameEn = "Number of receipts with no batch number for expiry-tracked items",
 				Expected = 0, Actual = unbatchedInbound.Count, Ok = true,
 				Note = $"movements={unbatchedInbound.Count} · items={unbatchedInbound.Distinct().Count()} (legacy — invisible to FEFO; the HM-D8 input guard blocks new ones)", Detail = "/Inventory/StockMovements" });
 
@@ -475,7 +475,7 @@ namespace CrossBuy.BL
 			int legacyOpenGrn = openGrn.Count(g => g.ReceiptDate < PurchaseModelCutoffUtc);
 			int newOpenGrn = openGrn.Count(g => g.ReceiptDate >= PurchaseModelCutoffUtc);
 			decimal openGrnVal = openGrn.Sum(g => g.TotalCost);
-			res.Add(new IntegrityCheck { Key = "open_grni_receipts", NameAr = "إيصالات استلام مفتوحة (GRNI غير مُفوتَر) — معدود، HM-16", NameEn = "Open GRNI receipts (posted, not yet invoiced) — counted, HM-16",
+			res.Add(new IntegrityCheck { Key = "open_grni_receipts", NameAr = "عدد الاستلامات المرحلة التي لم تصل فواتيرها بعد", NameEn = "Number of posted receipts still awaiting an invoice",
 				Expected = 0, Actual = openGrn.Count, Ok = true,
 				Note = $"open={openGrn.Count} (legacy≤{PurchaseModelCutoffUtc:yyyy-MM-dd}={legacyOpenGrn} · new={newOpenGrn}) · GRNI value={openGrnVal:N2} — set-once guard blocks double-invoicing", Detail = "/Accounting/MatchReceipts" });
 
@@ -499,7 +499,7 @@ namespace CrossBuy.BL
 			void Take(string type, IEnumerable<dynamic> rows) { var bad = rows.Where(r => Bad((string)r.ds, (string)r.js)).ToList(); perType[type] = bad.Count; foreach (var b in bad) docMis.Add((type, (int)b.ID, (decimal)b.amt)); }
 			Take("SalesInvoice", siRows); Take("SalesReturn", srRows); Take("Receipt", rcRows); Take("PurchaseInvoice", piRows); Take("PurchaseReturn", prRows); Take("Payment", payRows);
 			var docNew = docMis.Where(m => !docJeLegacy.Contains($"{m.type}:{m.id}")).ToList();
-			res.Add(new IntegrityCheck { Key = "doc_je_status_mismatch", NameAr = "حالة المستند توافق حالة قيده (لكل مستند بالمعرّف)", NameEn = "Document status matches its JE status (per-document, by id)",
+			res.Add(new IntegrityCheck { Key = "doc_je_status_mismatch", NameAr = "حالة كل مستند توافق حالة قيده المحاسبي", NameEn = "Each document's status matches the status of its journal entry",
 				Expected = 0, Actual = docNew.Count, Ok = docNew.Count == 0,
 				Note = $"SI={perType["SalesInvoice"]} SR={perType["SalesReturn"]} RCPT={perType["Receipt"]} PI={perType["PurchaseInvoice"]} PR={perType["PurchaseReturn"]} PAY={perType["Payment"]} · legacy(frozen)={docJeLegacy.Count} · new(fail)={docNew.Count}" + (docNew.Count > 0 ? " → " + string.Join(", ", docNew.Select(m => $"{m.type}#{m.id}={m.amt:N2}")) : ""), Detail = "/Accounting/Journals" });
 
@@ -509,7 +509,7 @@ namespace CrossBuy.BL
 			var createdInCount = await _db.StockCountLines.AsNoTracking()
 				.Where(l => l.BatchCreatedInCount && _db.StockCounts.Any(c => c.ID == l.StockCountId && c.CompanyID == companyId))
 				.Select(l => new { l.ItemId, l.BatchNo, l.CountedQty }).ToListAsync();
-			res.Add(new IntegrityCheck { Key = "batches_created_in_count", NameAr = "دفعات أُنشئت أثناء الجرد (معدود، HM-7)", NameEn = "Batches created during a count (counted, HM-7)",
+			res.Add(new IntegrityCheck { Key = "batches_created_in_count", NameAr = "عدد الدفعات المنشأة أثناء الجرد", NameEn = "Number of batches created during a stock count",
 				Expected = 0, Actual = createdInCount.Count, Ok = true,
 				Note = $"created={createdInCount.Count} · qty={createdInCount.Sum(x => x.CountedQty):N3}" + (createdInCount.Count > 0 ? " · " + string.Join(", ", createdInCount.Take(8).Select(x => $"item#{x.ItemId}/{x.BatchNo}={x.CountedQty:N2}")) : "") + " — creation during a count is stock-in without a source; watch the trend", Detail = "/Inventory/StockCounts" });
 

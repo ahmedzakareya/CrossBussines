@@ -1789,6 +1789,12 @@ app.MapControllerRoute(name: "business-event-monitor-home", pattern: "BusinessEv
 app.MapControllerRoute(name: "tasks-home", pattern: "Tasks",
     defaults: new { controller = "Tasks", action = "Index" });
 
+// The notifications inbox: /Notifications returned an empty 404 (the default route's action is Login, which this
+// controller does not have) while /Notifications/Index - what the bell's "View all" emits - worked. Same one line
+// as Comm, Chat and Tasks above.
+app.MapControllerRoute(name: "notifications-home", pattern: "Notifications",
+    defaults: new { controller = "Notifications", action = "Index" });
+
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Account}/{action=Login}/{id?}");
