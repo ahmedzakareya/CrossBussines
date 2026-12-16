@@ -121,6 +121,8 @@ namespace CrossBuy.BL.Platform.Ai
 		/// Treatment-plan payment terms (dental phase 3b): deposit, instalments, what is left and who is behind. Specific
 		/// phrases: «الأقساط» alone is also an employee loan and an orthodontic contract.
 		public const string DentalTerms = "dental.terms";
+		/// Treatment-plan alternatives: which plans wait on the patient's choice, what the patient chose (dental p1).
+		public const string DentalOptions = "dental.options";
 
 		/// What a medicine is: the active ingredient behind a brand name, and other products with it (Hospital GAP-2).
 		public const string DrugIdentity = "drug.identity";
@@ -471,6 +473,12 @@ namespace CrossBuy.BL.Platform.Ai
 				"الماده الفعاله", "ماده فعاله", "المواد الفعاله", "الاسم العلمي", "اسمه العلمي", "الاسم العلمي للدواء", "تركيب الدواء", "مكونات الدواء",
 				"بديل الدواء", "بدائل الدواء", "بديل له", "دواء بديل", "دليل الادويه", "سجل الدواء",
 				"active ingredient", "generic name", "generic of", "drug alternative", "same ingredient", "drug formulary", "formulary",
+			}),
+			new(DentalOptions, new[]
+			{
+				"خيارات الخطه", "خيارات خطه العلاج", "الخيارات البديله", "خيار بديل", "علاج بديل", "ينتظر اختيار المريض", "تنتظر اختيار المريض",
+				"ماذا اختار المريض", "اختار المريض", "الخيار المختار", "استبعد اختير خيار اخر",
+				"plan options", "plan alternatives", "treatment alternatives", "waiting on a choice", "what did the patient choose", "option chosen",
 			}),
 			new(DentalTerms, new[]
 			{

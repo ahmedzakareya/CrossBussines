@@ -54,7 +54,35 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public AskText Where => Me.Where;
 		public string Url => Me.Url;
 
-		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.DentalKits, AskVocabulary.DentalDiscounts, AskVocabulary.DentalTerms, AskVocabulary.DentalAfterCare };
+		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.DentalKits, AskVocabulary.DentalDiscounts, AskVocabulary.DentalTerms, AskVocabulary.DentalAfterCare, AskVocabulary.DentalOptions };
+
+		/// OFFERING AN ALTERNATIVE IS DONE BY HAND on the plan (dental p1, 9efd7d5c): the assistant says where and how.
+		public IReadOnlyList<PageTask> Tasks => new[]
+		{
+			new PageTask(
+				Key: "hospital.dental.plan-alternative",
+				Title: AskText.Of("اقتراح خيار بديل في خطة العلاج", "Offer an alternative in a treatment plan"),
+				Where: Me.Where,
+				Url: Me.Url,
+				Module: EntityRegistry.ScopeHospital,
+				Action: HospitalActions.Consult,
+				Keywords: new[]
+				{
+					"اقتراح بديل", "خيار بديل", "علاج بديل", "بديل في الخطه", "خيارات العلاج", "اضيف بديل للمرحله",
+					"offer an alternative", "treatment alternative", "plan alternative", "treatment options",
+				},
+				Steps: new[]
+				{
+					AskText.Of("افتح " + Me.Where.Ar + " ثم الخطة. على مرحلة لم يقرر فيها المريض بعد اضغط «اقتراح بديل».",
+						"Open " + Me.Where.En + ", then the plan. On a phase the patient has not decided yet press «Offer an alternative»."),
+					AskText.Of("اكتب اسم الخيار بالعربية ثم بالإنجليزية، مثل «خلع السن 26 بدلًا من علاج العصب». هو طريقة أخرى للخطوة نفسها، وأضف أعماله إليه.",
+						"Give the option's name in Arabic, then in English, e.g. «Extract tooth 26 instead of the root canal». It is another way of doing the same step; add its work to it."),
+					AskText.Of("للاختيار أربعة خيارات على الأكثر (A–D). الأول هو المقترح ويُحسب في المجموع حتى يختار المريض، والبقية بدائل لا تُحسب إلا إذا اختيرت.",
+						"A choice has at most 4 options (A–D). The first is the recommended one and counts in the totals until the patient chooses; the others count only if chosen."),
+					AskText.Of("يقبل المريض خيارًا واحدًا في الاستقبال (قبول مع اسم الموقّع) أو من بوابة المريض، فتُستبعد بقية الخيارات في الحفظ نفسه وتُلغى علاماتها في المخطط. الاستبعاد ليس رفضًا للعلاج، فلا يخفض نسبة القبول.",
+						"The patient accepts one option at the desk (Accept, with a signatory) or in the patient portal; the other options are set aside in the same save and their chart marks voided. Setting aside is not a refusal, so case acceptance does not drop."),
+				}),
+		};
 
 		/// Built the way HospitalController builds it (ActivatorUtilities) — the service is not registered in DI.
 		internal static HospitalDentalKitService KitSvc(IServiceProvider sp) => ActivatorUtilities.CreateInstance<HospitalDentalKitService>(sp);
@@ -261,6 +289,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			if (await DentalDiscounts.AnswerAsync(_sp, ctx, question, ar, ct) is PageAnswer discount) return discount;
 			if (await DentalTerms.AnswerAsync(_sp, ctx, question, ar, ct) is PageAnswer terms) return terms;   // dental phase 3b: instalments
 			if (await DentalAfterCare.AnswerAsync(_sp, ctx, question, ar, ct) is PageAnswer care) return care;   // dental phase 3g: care instructions
+			if (await DentalOptions.AnswerAsync(_sp, ctx, question, ar, ct) is PageAnswer options) return options;   // dental p1: plan alternatives
 			bool kit = AsksKit(question), uses = AsksUses(question);
 			if (!kit && !uses) return null;
 			var k = await KitsAsync(_sp, ctx, ct);
