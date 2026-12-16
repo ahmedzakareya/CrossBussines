@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using Microsoft.EntityFrameworkCore;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -28,7 +29,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 	// posts the journal entry and links the deliveries. The plan mirrors its refusals so they are
 	// read BEFORE the confirmation, never instead of it.
 	// =================================================================================================
-	public sealed class SellingInvoiceAction : IPageAction
+	public sealed class SellingInvoiceAction : IPageAction, IPageMoneyAct
 	{
 		private readonly IServiceProvider _sp;
 		public SellingInvoiceAction(IServiceProvider sp) => _sp = sp ?? throw new ArgumentNullException(nameof(sp));
@@ -202,6 +203,20 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					["customer"] = IsAr ? row.Customer : row.CustomerEn,
 				},
 			};
+		}
+
+		/// AI-4: the order's grand total, re-read now. A foreign-currency order is converted at the rate the order
+		/// carries — the rate the invoice conversion itself passes on — and without one it cannot be compared. No approval
+		/// workflow exists for invoicing an order, so above the assistant's limit it is refused and done on its screen.
+		public async Task<MoneyAmount?> AmountAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
+		{
+			if (!int.TryParse(plan.Parameters.GetValueOrDefault("soId"), out var id)) return null;
+			var company = scope.CompanyId;
+			var o = await _sp.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>().SalesOrders.AsNoTracking()
+				.Where(x => x.ID == id && x.CompanyID == company)
+				.Select(x => new { x.GrandTotal, x.CurrencyId, x.ExchangeRate }).FirstOrDefaultAsync(ct);
+			if (o == null) return null;
+			return new MoneyAmount(o.GrandTotal, o.CurrencyId, o.ExchangeRate is decimal r && r > 0 ? o.GrandTotal * r : null);
 		}
 
 		public async Task<PageDone> ExecuteAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)

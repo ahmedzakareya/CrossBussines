@@ -78,6 +78,9 @@
 				// NO Perm, for the same reason: everybody sees their own runs, and the rows widen with authority.
 				new() { LabelAr = "سجل أعمال المساعد", LabelEn = "Assistant act record",
 					Action = "Index", Controller = "AiActRuns" },
+				// NO Perm: everybody may read the limits that apply to them; changing them asks the administration roles.
+				new() { LabelAr = "ضوابط المساعد", LabelEn = "Assistant controls",
+					Action = "Index", Controller = "AiActPolicies" },
 			}},
 
 			// ===== Reporting =====

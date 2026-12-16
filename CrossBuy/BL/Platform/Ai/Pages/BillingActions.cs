@@ -319,7 +319,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 	// -------------------------------------------------------------------------------------------------
 	// 1. "حصّل ٢٠ كاش من سالم" — money across the counter.
 	// -------------------------------------------------------------------------------------------------
-	public sealed class BillingCollectAction : BillingActionBase
+	public sealed class BillingCollectAction : BillingActionBase, IPageMoneyAct
 	{
 		public BillingCollectAction(IServiceProvider sp, IBusinessContextAccessor context) : base(sp, context) { }
 
@@ -418,6 +418,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					["billId"] = row.Id.ToString(CultureInfo.InvariantCulture),
 					["billNo"] = row.BillNo,
 					["amount"] = amount.ToString(CultureInfo.InvariantCulture),
+					["currencyId"] = row.Currency?.Id?.ToString(CultureInfo.InvariantCulture),
 					["method"] = method,
 				},
 			};
@@ -431,6 +432,17 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			HospitalPaymentMethods.Wallet => AskText.Of("بالمحفظة", "by wallet"),
 			_ => AskText.Of(m, m),
 		};
+
+		/// AI-4: the amount collected, in the bill's currency. A collection is not converted by this act, so a bill in a
+		/// currency other than the functional one has no rate to compare with the assistant's limit and is refused under
+		/// one. No approval workflow exists for a collection: above the limit it is done at the billing desk.
+		public Task<MoneyAmount?> AmountAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
+		{
+			if (!decimal.TryParse(plan.Parameters.GetValueOrDefault("amount"), NumberStyles.Number, CultureInfo.InvariantCulture, out var a) || a <= 0)
+				return Task.FromResult<MoneyAmount?>(null);
+			int? currency = int.TryParse(plan.Parameters.GetValueOrDefault("currencyId"), NumberStyles.None, CultureInfo.InvariantCulture, out var c) ? c : null;
+			return Task.FromResult<MoneyAmount?>(new MoneyAmount(a, currency));
+		}
 
 		public override async Task<PageDone> ExecuteAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
 		{

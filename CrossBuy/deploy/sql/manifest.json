@@ -15,9 +15,9 @@
                      "different content, so \"apply \u003cname\u003e.sql\" is ambiguous."
                  ],
     "generatedFrom":  "repository scan",
-    "totalScripts":  529,
+    "totalScripts":  530,
     "counts":  {
-                   "guarded":  498,
+                   "guarded":  499,
                    "guardedByPredicate":  19,
                    "review":  0,
                    "notDeployable":  1,
@@ -13987,6 +13987,36 @@
                         "reviewVerdict":  null,
                         "reviewEvidence":  null,
                         "authoredSourcePath":  "CrossBuy/deploy/sql/library.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/platform_ai_act_policies.sql",
+                        "name":  "platform_ai_act_policies.sql",
+                        "bytes":  7752,
+                        "rawBytes":  7752,
+                        "encoding":  "utf-8",
+                        "sha256":  "9d76e11cc239a8e400aa2391b605591e847ae3ab7f780dd467413414f18623e0",
+                        "rawSha256":  "9d76e11cc239a8e400aa2391b605591e847ae3ab7f780dd467413414f18623e0",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/platform_ai_act_policies.sql",
                         "isGeneratedPackageCopy":  false,
                         "excludedFromDeploy":  false,
                         "excludedReason":  null

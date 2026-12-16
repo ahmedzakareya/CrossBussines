@@ -37,7 +37,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public string Shown(bool ar) => ar || string.IsNullOrWhiteSpace(NameEn) ? Name : NameEn!;
 	}
 
-	public abstract class AccountingMoneyActBase : IPageAction
+	public abstract class AccountingMoneyActBase : IPageAction, IPageMoneyAct
 	{
 		protected readonly IServiceProvider Sp;
 		protected readonly IBusinessContextAccessor Context;
@@ -233,6 +233,11 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				},
 			};
 		}
+
+		/// AI-4: the voucher's amount, in the functional currency (the act chooses none, so the service uses it). No
+		/// approval workflow exists for a voucher, so above the assistant's limit it is refused and done on its screen.
+		public Task<MoneyAmount?> AmountAsync(PagePlan plan, AskScope scope, CancellationToken ct = default) =>
+			Task.FromResult(decimal.TryParse(plan.Parameters.GetValueOrDefault("amount"), NumberStyles.Number, CultureInfo.InvariantCulture, out var a) && a > 0 ? new MoneyAmount(a) : null);
 
 		public async Task<PageDone> ExecuteAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
 		{

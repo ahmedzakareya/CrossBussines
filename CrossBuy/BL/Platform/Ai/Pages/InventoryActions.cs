@@ -32,7 +32,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 	// THE AUTHORITY IS "doc", the same InvPerm the form's POST carries — never "read". Somebody who
 	// may look at the store may not move it.
 	// =================================================================================================
-	public sealed class InventoryTransferAction : IPageAction
+	public sealed class InventoryTransferAction : IPageAction, IPageMoneyAct
 	{
 		private readonly IServiceProvider _sp;
 
@@ -237,7 +237,31 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 		// ---- the run -------------------------------------------------------------------------------
 
-		public async Task<PageDone> ExecuteAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
+		public Task<PageDone> ExecuteAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
+			=> RunAsync(plan, scope, forceApproval: false);
+
+		// ---- AI-4: the money it moves, and the approval it files into ----------------------------------
+
+		/// The transfer's worth at the CURRENT average cost of the source warehouse — the same figure the act
+		/// compares with the inventory approval limit — in the functional currency stock is valued in.
+		public async Task<MoneyAmount?> AmountAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
+		{
+			if (!int.TryParse(plan.Parameters.GetValueOrDefault("itemId"), out var itemId)
+				|| !int.TryParse(plan.Parameters.GetValueOrDefault("from"), out var fromId)
+				|| !decimal.TryParse(plan.Parameters.GetValueOrDefault("qty"), NumberStyles.Any, CultureInfo.InvariantCulture, out var qty))
+				return null;
+			var (_, _, avg) = await _sp.GetRequiredService<IStockService>().GetBalanceAsync(scope.CompanyId, itemId, fromId);
+			return new MoneyAmount(qty * avg);
+		}
+
+		/// Above the assistant's limit the transfer is SUBMITTED to inventory approval — the workflow this act
+		/// already uses above the inventory threshold.
+		public bool Files => true;
+
+		public Task<PageDone> FileAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
+			=> RunAsync(plan, scope, forceApproval: true);
+
+		private async Task<PageDone> RunAsync(PagePlan plan, AskScope scope, bool forceApproval)
 		{
 			if (!int.TryParse(plan.Parameters.GetValueOrDefault("itemId"), out var itemId)
 				|| !int.TryParse(plan.Parameters.GetValueOrDefault("from"), out var fromId)
@@ -262,7 +286,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var (_, _, avg) = await stock.GetBalanceAsync(scope.CompanyId, itemId, fromId);
 			decimal value = qty * avg;
 
-			if (await approvals.RequiresApprovalAsync(value))
+			if (forceApproval || await approvals.RequiresApprovalAsync(value))
 			{
 				var payload = new TransferApprovalPayload
 				{
@@ -274,10 +298,14 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				};
 				var requestedBy = _sp.GetRequiredService<IInventoryAccessService>().CurrentEmployeeId();
 				var id = await approvals.SubmitAsync("StockTransfer", value, payload, requestedBy);
-				return new PageDone(true, AskText.Of(
-					$"تجاوز التحويل حدّ الاعتماد، فأُرسل للاعتماد: {Q(qty)} من {label} من {fromName} إلى {toName}.",
-					$"Over the approval limit, so it was sent for approval: {Q(qty)} {label} from {fromName} to {toName}."),
-					"pending_approval", id, "/Inventory/Approvals");
+				return new PageDone(true, forceApproval
+					? AskText.Of(
+						$"التحويل فوق حدّ المساعد، فأُرسل للاعتماد: {Q(qty)} من {label} من {fromName} إلى {toName}.",
+						$"Above the assistant's limit, so it was sent for approval: {Q(qty)} {label} from {fromName} to {toName}.")
+					: AskText.Of(
+						$"تجاوز التحويل حدّ الاعتماد، فأُرسل للاعتماد: {Q(qty)} من {label} من {fromName} إلى {toName}.",
+						$"Over the approval limit, so it was sent for approval: {Q(qty)} {label} from {fromName} to {toName}."),
+					forceApproval ? "filed_for_approval" : "pending_approval", id, "/Inventory/Approvals");
 			}
 
 			var (ok, err, tr) = await stock.TransferAsync(scope.CompanyId, fromId, toId, today,

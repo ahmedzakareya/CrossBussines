@@ -88,7 +88,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 	}
 
 	// «عدّل سعر البن لـ 4 دينار»
-	public sealed class PosItemPriceAction : IPageAction
+	public sealed class PosItemPriceAction : IPageAction, IPageMoneyAct
 	{
 		private readonly IServiceProvider _sp;
 		private readonly IBusinessContextAccessor _context;
@@ -297,6 +297,12 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				},
 			};
 		}
+
+		/// AI-4: the price being set, in the company's currency (the company-level price list). No approval workflow
+		/// exists for a price, so above the assistant's limit it is refused and done on the pricing screen.
+		public Task<MoneyAmount?> AmountAsync(PagePlan plan, AskScope scope, CancellationToken ct = default) =>
+			Task.FromResult(decimal.TryParse(plan.Parameters.GetValueOrDefault("value"), NumberStyles.Number, CultureInfo.InvariantCulture, out var a) && a >= 0
+				? new MoneyAmount(a) : null);
 
 		public async Task<PageDone> ExecuteAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
 		{

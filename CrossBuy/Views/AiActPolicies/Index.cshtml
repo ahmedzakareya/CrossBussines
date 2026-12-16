@@ -1,0 +1,432 @@
+@using CrossBuy.BL.Platform.Ai
+@using CrossBuy.Models.Context.Platform
+@model CrossBuy.Controllers.AiActPoliciesVm
+@{
+    Layout = "~/Views/Shared/_LayoutBackend.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    string L(string ar, string en) => isAr ? ar : en;
+    string S(AskText? t) => t == null ? "" : (isAr ? t.Ar : t.En);
+    ViewData["Title"] = L("ضوابط المساعد", "Assistant controls");
+    var f = Model.Form;
+    string Err(string field) => f != null && f.Errors.TryGetValue(field, out var e) ? S(e) : "";
+    string Amount(decimal? v) => v is decimal d ? d.ToString("#,0.####", System.Globalization.CultureInfo.InvariantCulture) : "";
+    string ChangeLabel(string c) => c switch
+    {
+        AiActPolicyChangeKind.Add => L("أُضيفت", "Added"),
+        AiActPolicyChangeKind.Edit => L("عُدّلت", "Edited"),
+        _ => L("أُزيلت", "Removed"),
+    };
+    string Describe(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json)) return "—";
+        try
+        {
+            using var d = System.Text.Json.JsonDocument.Parse(json);
+            var r = d.RootElement;
+            string? Str(string n) => r.TryGetProperty(n, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() : null;
+            var act = Str("act");
+            var actTitle = act == AiActPolicy.EveryAct ? L("كل الإجراءات", "every act") : S(Model.Acts.FirstOrDefault(a => a.Key == act)?.Title) is { Length: > 0 } t ? t : act ?? "";
+            var on = r.TryGetProperty("enabled", out var en) && en.ValueKind == System.Text.Json.JsonValueKind.True;
+            var role = Str("role");
+            var max = Str("max");
+            return actTitle + " · " + (role ?? L("الجميع", "everyone")) + " · " + (on ? L("مفعّل", "on") : L("موقوف", "off"))
+                + (max != null ? " · " + L("الحد ", "limit ") + "⁦" + max + " " + Model.Currency + "⁩" : "");
+        }
+        catch (System.Text.Json.JsonException) { return "—"; }
+    }
+    var actsJson = System.Text.Json.JsonSerializer.Serialize(Model.Acts.ToDictionary(a => a.Key, a => new { money = a.MovesMoney, roles = a.Roles }));
+}
+
+<style>
+    .ap-note { border:1px dashed #B9C6E0; border-radius:12px; background:#F3F7FF; color:#2A3F6B; }
+    .ap-stop { border:1px solid #E2E8F3; border-radius:14px; }
+    .ap-stop.on { border-color:#F1B8B2; background:#FFF7F6; }
+    .ap-path { color:#5B6784; font-size:.82rem; }
+    .ap-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-inline-end:.4rem; vertical-align:middle; }
+    .ap-err { color:#B42318; font-size:.82rem; margin-top:.3rem; }
+</style>
+
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+
+        @if (TempData["AiPolicySaved"] != null)
+        {
+            <div class="alert alert-primary d-flex align-items-center p-4 mb-5">
+                <i class="ki-outline ki-check-circle fs-2 me-3 text-primary"></i>
+                <div>@L("حُفظ التغيير، وسُجِّل في سجل التغييرات أدناه.", "The change was saved and recorded in the change history below.")</div>
+            </div>
+        }
+
+        <!--begin::the company-wide stop-->
+        <div class="ap-stop @(Model.Stopped ? "on" : "") bg-white p-5 mb-6 d-flex flex-wrap align-items-center justify-content-between gap-4">
+            <div>
+                <div class="fs-5 fw-bold text-gray-900">
+                    @if (Model.Stopped) { <span class="ap-dot bg-danger"></span>@L("المساعد موقوف عن تنفيذ أي إجراء في الشركة", "The assistant is stopped from running any act in the company") }
+                    else { <span class="ap-dot bg-primary"></span>@L("المساعد يعمل وفق القواعد أدناه", "The assistant runs under the rules below") }
+                </div>
+                <div class="ap-path mt-1">@L("الإيقاف لا يمسّ أي شاشة: يبقى كل عمل ممكنًا من شاشته، ويظل المساعد يجيب عن الأسئلة.", "Stopping touches no screen: every job can still be done on its own screen, and the assistant still answers questions.")</div>
+            </div>
+            @if (Model.Writer)
+            {
+                <button type="button" class="btn btn-sm @(Model.Stopped ? "btn-primary" : "btn-danger") ap-ask"
+                        data-action="@Url.Action("Stop")" data-stop="@(Model.Stopped ? "false" : "true")"
+                        data-title="@(Model.Stopped ? L("إعادة تشغيل المساعد", "Start the assistant again") : L("إيقاف المساعد", "Stop the assistant"))"
+                        data-body="@(Model.Stopped ? L("سيعود المساعد إلى تنفيذ الإجراءات وفق القواعد أدناه.", "The assistant will run acts again under the rules below.") : L("لن ينفّذ المساعد أي إجراء لأي موظف في الشركة حتى تعيد تشغيله. كل شاشة تعمل كالمعتاد.", "The assistant will run no act for anybody in the company until you start it again. Every screen keeps working."))"
+                        data-go="@(Model.Stopped ? L("أعِد التشغيل", "Start again") : L("أوقِف المساعد", "Stop the assistant"))">
+                    @(Model.Stopped ? L("إعادة التشغيل", "Start again") : L("إيقاف المساعد", "Stop the assistant"))
+                </button>
+            }
+        </div>
+
+        <!--begin::the rules-->
+        <div class="card mb-6">
+            <div class="card-header border-0 pt-6 flex-wrap gap-3">
+                <div class="card-title flex-column align-items-start">
+                    <h2 class="fw-bold text-gray-900 fs-4 mb-1">@L("ضوابط المساعد", "Assistant controls")</h2>
+                    <div class="text-muted fs-7">@L("ما يُسمح للمساعد بتنفيذه، ولمن، وحتى أي مبلغ.", "What the assistant may run, for whom, and up to what amount.")</div>
+                </div>
+                <div class="card-toolbar">
+                    <form method="get" class="d-flex flex-nowrap align-items-center gap-2">
+                        <input type="text" name="q" value="@Model.Query" class="form-control form-control-solid w-225px" placeholder="@L("ابحث بالإجراء أو الدور", "Search by act or role")" />
+                        <button type="submit" class="btn btn-sm btn-primary">@L("بحث", "Search")</button>
+                        @if (Model.Query.Length > 0) { <a href="@Url.Action("Index")" class="btn btn-sm btn-light">@L("مسح", "Clear")</a> }
+                        @if (Model.Writer)
+                        {
+                            <button type="button" class="btn btn-sm btn-primary ap-new"><i class="ki-outline ki-setting-2 fs-5"></i>@L("قاعدة جديدة", "New rule")</button>
+                        }
+                        <span class="badge badge-light-primary fs-7 ms-1">@Model.Total</span>
+                    </form>
+                </div>
+            </div>
+            <div class="card-body pt-0">
+                <div class="ap-note p-4 mb-5">
+                    @L("لا توجد قاعدة تعني لا حدود: كل إجراء مفعّل، ولا سقف لمبالغه غير حدود اعتماد وحدته.",
+                       "No rule means no limits: every act is enabled, with no ceiling on its amounts beyond its own module's approval limits.")
+                    @if (!string.IsNullOrEmpty(Model.Currency))
+                    {
+                        <span>@L("الحدود بالعملة الأساسية للشركة", "Limits are in the company's functional currency") (<span dir="ltr" style="unicode-bidi:isolate">@Model.Currency</span>).</span>
+                    }
+                </div>
+
+                @if (Model.Rows.Count == 0)
+                {
+                    <div class="text-center text-gray-600 py-6">
+                        @(Model.Query.Length > 0 ? L("لا قاعدة تطابق هذا البحث.", "No rule matches that search.") : L("لا قواعد بعد.", "No rules yet."))
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle gs-0 gy-4">
+                            <thead>
+                                <tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule">
+                                    <th class="min-w-200px text-nowrap">@L("الإجراء", "Act")</th>
+                                    <th class="min-w-125px text-nowrap">@L("الدور", "Role")</th>
+                                    <th class="min-w-100px text-nowrap">@L("الحالة", "State")</th>
+                                    <th class="min-w-125px text-nowrap">@L("حدّ المبلغ", "Amount limit")</th>
+                                    <th class="min-w-175px text-nowrap">@L("آخر تغيير", "Last change")</th>
+                                    @if (Model.Writer) { <th class="min-w-100px text-nowrap text-end"></th> }
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var r in Model.Rows)
+                            {
+                                var byId = r.Rule.UpdatedByEmployeeId ?? r.Rule.CreatedByEmployeeId;
+                                Model.People.TryGetValue(byId ?? 0, out var by);
+                                var at = (r.Rule.UpdatedAtUtc ?? r.Rule.CreatedAtUtc).ToLocalTime();
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold text-gray-800">@S(r.Title)</div>
+                                        <div class="ap-path" dir="ltr" style="unicode-bidi:isolate;text-align:start">@r.Rule.ActKey</div>
+                                    </td>
+                                    <td>@(r.Rule.Role == null ? L("الجميع", "Everyone") : r.Rule.Role)</td>
+                                    <td>
+                                        @if (r.Rule.Enabled) { <span class="badge badge-light-primary"><span class="ap-dot bg-primary"></span>@L("مفعّل", "On")</span> }
+                                        else { <span class="badge badge-light-danger"><span class="ap-dot bg-danger"></span>@L("موقوف", "Off")</span> }
+                                    </td>
+                                    <td class="cb-tabular">@(r.Rule.MaxAmount is decimal m ? Amount(m) + " " + Model.Currency : "—")</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="symbol symbol-30px symbol-circle me-2 flex-shrink-0">
+                                                @if (by?.Photo != null) { <img src="@by.Photo" alt="" style="object-fit:cover" /> }
+                                                else { <span class="symbol-label fw-bold fs-9 bg-light-primary text-primary">@(by?.Initials ?? "—")</span> }
+                                            </div>
+                                            <div>
+                                                <div class="fw-semibold text-gray-800 fs-7">@(by?.Name ?? "—")</div>
+                                                <div class="ap-path"><span dir="ltr" style="unicode-bidi:isolate">@at.ToString("yyyy-MM-dd HH:mm")</span></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    @if (Model.Writer)
+                                    {
+                                        <td class="text-end text-nowrap">
+                                            <button type="button" class="btn btn-sm btn-icon btn-light-primary ap-edit" title="@L("تعديل", "Edit")" aria-label="@L("تعديل", "Edit")"
+                                                    data-id="@r.Rule.Id" data-act="@r.Rule.ActKey" data-role="@r.Rule.Role" data-enabled="@(r.Rule.Enabled ? "true" : "false")"
+                                                    data-max="@(r.Rule.MaxAmount?.ToString(System.Globalization.CultureInfo.InvariantCulture))">
+                                                <i class="ki-outline ki-pencil fs-4"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-sm btn-icon btn-light-danger ap-ask ms-1" title="@L("إزالة", "Remove")" aria-label="@L("إزالة", "Remove")"
+                                                    data-action="@Url.Action("Remove")" data-id="@r.Rule.Id"
+                                                    data-title="@L("إزالة قاعدة", "Remove a rule")" data-body="@(S(r.Title) + " · " + (r.Rule.Role ?? L("الجميع", "everyone")))"
+                                                    data-go="@L("أزِلها", "Remove it")">
+                                                <i class="ki-outline ki-trash fs-4"></i>
+                                            </button>
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (Model.Pages > 1)
+                    {
+                        <ul class="pagination justify-content-end pt-3">
+                            @for (var i = 1; i <= Model.Pages; i++)
+                            {
+                                <li class="page-item @(i == Model.Page ? "active" : "")"><a class="page-link" href="@Url.Action("Index", new { q = Model.Query, p = i })">@i</a></li>
+                            }
+                        </ul>
+                    }
+                }
+                @if (!Model.Writer)
+                {
+                    <div class="ap-path mt-3">@L("تغيير القواعد لإدارة الشركة وحدها.", "Only the company's administration can change the rules.")</div>
+                }
+            </div>
+        </div>
+
+        <!--begin::what changed-->
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title flex-column align-items-start">
+                    <h2 class="fw-bold text-gray-900 fs-4 mb-1">@L("سجل التغييرات", "Change history")</h2>
+                    <div class="text-muted fs-7">@L("كل إضافة وتعديل وإزالة، ومن قام بها ومتى، وما كانت القاعدة وما صارت.", "Every addition, edit and removal: who, when, what the rule was and what it became.")</div>
+                </div>
+                <div class="card-toolbar"><span class="badge badge-light-primary fs-7">@Model.HistoryTotal</span></div>
+            </div>
+            <div class="card-body pt-0">
+                @if (Model.History.Count == 0)
+                {
+                    <div class="text-center text-gray-600 py-6">@L("لم يتغيّر شيء بعد.", "Nothing has changed yet.")</div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle gs-0 gy-4">
+                            <thead>
+                                <tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule">
+                                    <th class="min-w-175px text-nowrap">@L("من", "Who")</th>
+                                    <th class="min-w-125px text-nowrap">@L("متى", "When")</th>
+                                    <th class="min-w-90px text-nowrap">@L("التغيير", "Change")</th>
+                                    <th class="min-w-200px text-nowrap">@L("كانت", "Was")</th>
+                                    <th class="min-w-200px text-nowrap">@L("صارت", "Became")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var h in Model.History)
+                            {
+                                Model.People.TryGetValue(h.ByEmployeeId ?? 0, out var who);
+                                <tr>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="symbol symbol-30px symbol-circle me-2 flex-shrink-0">
+                                                @if (who?.Photo != null) { <img src="@who.Photo" alt="" style="object-fit:cover" /> }
+                                                else { <span class="symbol-label fw-bold fs-9 bg-light-primary text-primary">@(who?.Initials ?? "—")</span> }
+                                            </div>
+                                            <span class="fw-semibold text-gray-800">@(who?.Name ?? "—")</span>
+                                        </div>
+                                    </td>
+                                    <td class="cb-tabular"><span dir="ltr" style="unicode-bidi:isolate">@h.AtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></td>
+                                    <td><span class="badge badge-light">@ChangeLabel(h.Change)</span></td>
+                                    <td class="text-gray-700">@Describe(h.OldJson)</td>
+                                    <td class="text-gray-800">@Describe(h.NewJson)</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (Model.HistoryPages > 1)
+                    {
+                        <ul class="pagination justify-content-end pt-3">
+                            @for (var i = 1; i <= Model.HistoryPages; i++)
+                            {
+                                <li class="page-item @(i == Model.HistoryPage ? "active" : "")"><a class="page-link" href="@Url.Action("Index", new { q = Model.Query, p = Model.Page, hp = i })">@i</a></li>
+                            }
+                        </ul>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.Writer)
+{
+<!--begin::the rule form-->
+<div class="modal fade" id="apForm" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" action="@Url.Action("Save")" id="apFormEl" novalidate>
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="Id" id="apId" value="@f?.Id" />
+                <input type="hidden" name="q" value="@Model.Query" />
+                <input type="hidden" name="p" value="@Model.Page" />
+                <div class="modal-header">
+                    <h3 class="modal-title fs-5" id="apFormTitle">@(f?.Id != null ? L("تعديل قاعدة", "Edit a rule") : L("قاعدة جديدة", "New rule"))</h3>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-5">
+                        <label class="form-label required">@L("الإجراء", "Act")</label>
+                        <select name="ActKey" id="apAct" class="form-select form-select-solid">
+                            <option value="">@L("اختر", "Choose")</option>
+                            <option value="*" selected="@(f?.ActKey == "*")">@L("كل الإجراءات", "Every act")</option>
+                            @foreach (var a in Model.Acts)
+                            {
+                                <option value="@a.Key" selected="@(f?.ActKey == a.Key)">@S(a.Title) · @a.Key</option>
+                            }
+                        </select>
+                        <div class="ap-err" data-err="ActKey">@Err("ActKey")</div>
+                    </div>
+                    <div class="mb-5">
+                        <label class="form-label">@L("الدور", "Role")</label>
+                        <select name="Role" id="apRole" class="form-select form-select-solid" data-current="@f?.Role">
+                            <option value="">@L("الجميع", "Everyone")</option>
+                        </select>
+                        <div class="ap-err" data-err="Role">@Err("Role")</div>
+                    </div>
+                    <div class="mb-5">
+                        <div class="form-check form-switch form-check-custom form-check-solid">
+                            <input class="form-check-input" type="checkbox" name="Enabled" id="apEnabled" value="true" checked="@(f == null || f.Enabled)" />
+                            <input type="hidden" name="Enabled" value="false" />
+                            <label class="form-check-label" for="apEnabled">@L("يُسمح للمساعد بتنفيذه", "The assistant may run it")</label>
+                        </div>
+                        <div class="ap-err" data-err="Enabled">@Err("Enabled")</div>
+                    </div>
+                    <div class="mb-2" id="apMaxWrap">
+                        <label class="form-label">@L("أقصى مبلغ في الإجراء الواحد", "Most money in one act") <span class="text-muted" dir="ltr" style="unicode-bidi:isolate">(@Model.Currency)</span></label>
+                        <input type="text" name="MaxAmount" id="apMax" class="form-control form-control-solid" inputmode="decimal" dir="ltr" value="@f?.MaxAmount"
+                               placeholder="@L("فارغ = بلا حد", "empty = no limit")" />
+                        <div class="ap-path mt-1">@L("فوقه يُرفع القيد والتحويل للاعتماد، ويُرفض غيرهما ليُتمّ من شاشته.", "Above it a journal entry or a transfer is filed for approval; any other act is refused, to be done on its screen.")</div>
+                        <div class="ap-err" data-err="MaxAmount">@Err("MaxAmount")</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">@L("رجوع", "Back")</button>
+                    <button type="button" class="btn btn-primary" id="apReview">@L("حفظ", "Save")</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!--begin::the confirmation, named, never a browser dialog-->
+<div class="modal fade" id="apConfirm" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header"><h3 class="modal-title fs-5" id="apcTitle"></h3></div>
+            <form method="post" id="apcForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" id="apcId" />
+                <input type="hidden" name="stop" id="apcStop" />
+                <div class="modal-body"><div class="ap-note p-4" id="apcBody"></div></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">@L("رجوع", "Back")</button>
+                    <button type="submit" class="btn btn-primary" id="apcGo"></button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+}
+
+@section Scripts {
+@if (Model.Writer)
+{
+<script>
+(function () {
+    var acts = @Html.Raw(actsJson);
+    var formModal = new bootstrap.Modal(document.getElementById('apForm'));
+    var confirmModal = new bootstrap.Modal(document.getElementById('apConfirm'));
+    var act = document.getElementById('apAct'), role = document.getElementById('apRole'), max = document.getElementById('apMax');
+    var say = {
+        everyone: '@L("الجميع", "Everyone")',
+        chooseAct: '@L("اختر الإجراء.", "Choose the act.")',
+        number: '@L("اكتب رقمًا، مثل 500 أو 1250.5.", "Write a number, such as 500 or 1250.5.")',
+        negative: '@L("الحد لا يكون سالبًا.", "The limit cannot be negative.")',
+        noMoney: '@L("الحد المالي يخص إجراءً ينقل مالًا فقط.", "A money limit applies only to an act that moves money.")',
+        saveTitle: '@L("حفظ قاعدة", "Save a rule")',
+        saveGo: '@L("احفظ", "Save")',
+        on: '@L("مفعّل", "on")', off: '@L("موقوف", "off")', limit: '@L("الحد", "limit")', none: '@L("بلا حد", "no limit")',
+        newTitle: '@L("قاعدة جديدة", "New rule")', editTitle: '@L("تعديل قاعدة", "Edit a rule")'
+    };
+    function fillRoles() {
+        var cur = role.getAttribute('data-current') || role.value || '';
+        role.innerHTML = '';
+        var o = document.createElement('option'); o.value = ''; o.textContent = say.everyone; role.appendChild(o);
+        var list = act.value === '*' ? [].concat.apply([], Object.keys(acts).map(function (k) { return acts[k].roles; })) : ((acts[act.value] || {}).roles || []);
+        list.filter(function (v, i, a) { return a.indexOf(v) === i; }).forEach(function (r) {
+            var x = document.createElement('option'); x.value = r; x.textContent = r; if (r === cur) x.selected = true; role.appendChild(x);
+        });
+        var money = act.value !== '*' && acts[act.value] && acts[act.value].money;
+        document.getElementById('apMaxWrap').style.display = money ? '' : 'none';
+        if (!money) max.value = '';
+    }
+    function err(field, text) { var e = document.querySelector('[data-err="' + field + '"]'); if (e) e.textContent = text || ''; }
+    act.addEventListener('change', function () { role.setAttribute('data-current', ''); err('ActKey'); err('MaxAmount'); fillRoles(); });
+    fillRoles();
+
+    document.querySelectorAll('.ap-new').forEach(function (b) { b.addEventListener('click', function () {
+        document.getElementById('apId').value = ''; act.value = ''; role.setAttribute('data-current', ''); max.value = '';
+        document.getElementById('apEnabled').checked = true; ['ActKey', 'Role', 'Enabled', 'MaxAmount'].forEach(function (k) { err(k); });
+        document.getElementById('apFormTitle').textContent = say.newTitle; fillRoles(); formModal.show();
+    }); });
+    document.querySelectorAll('.ap-edit').forEach(function (b) { b.addEventListener('click', function () {
+        document.getElementById('apId').value = b.getAttribute('data-id'); act.value = b.getAttribute('data-act');
+        role.setAttribute('data-current', b.getAttribute('data-role') || ''); max.value = b.getAttribute('data-max') || '';
+        document.getElementById('apEnabled').checked = b.getAttribute('data-enabled') === 'true';
+        ['ActKey', 'Role', 'Enabled', 'MaxAmount'].forEach(function (k) { err(k); });
+        document.getElementById('apFormTitle').textContent = say.editTitle; fillRoles(); formModal.show();
+    }); });
+
+    // CHECKED UNDER EACH FIELD FIRST, THEN CONFIRMED ON A NAMED CARD, THEN SENT. The server checks everything again.
+    document.getElementById('apReview').addEventListener('click', function () {
+        var ok = true; ['ActKey', 'MaxAmount'].forEach(function (k) { err(k); });
+        if (!act.value) { err('ActKey', say.chooseAct); ok = false; }
+        var v = max.value.trim();
+        if (v) {
+            if (!/^-?\d+(\.\d+)?$/.test(v)) { err('MaxAmount', say.number); ok = false; }
+            else if (parseFloat(v) < 0) { err('MaxAmount', say.negative); ok = false; }
+            else if (act.value === '*' || !(acts[act.value] || {}).money) { err('MaxAmount', say.noMoney); ok = false; }
+        }
+        if (!ok) return;
+        var label = act.options[act.selectedIndex].textContent + ' · ' + (role.value || say.everyone) + ' · '
+            + (document.getElementById('apEnabled').checked ? say.on : say.off) + ' · ' + say.limit + ' ' + (v ? '⁦' + v + ' @Model.Currency⁩' : say.none);
+        document.getElementById('apcTitle').textContent = say.saveTitle;
+        document.getElementById('apcBody').textContent = label;
+        var go = document.getElementById('apcGo'); go.textContent = say.saveGo; go.className = 'btn btn-primary';
+        var form = document.getElementById('apcForm');
+        form.onsubmit = function (e) { e.preventDefault(); confirmModal.hide(); document.getElementById('apFormEl').submit(); };
+        formModal.hide(); confirmModal.show();
+    });
+
+    document.querySelectorAll('.ap-ask').forEach(function (b) { b.addEventListener('click', function () {
+        var form = document.getElementById('apcForm');
+        form.onsubmit = null;
+        form.setAttribute('action', b.getAttribute('data-action'));
+        document.getElementById('apcId').value = b.getAttribute('data-id') || '';
+        document.getElementById('apcStop').value = b.getAttribute('data-stop') || '';
+        document.getElementById('apcTitle').textContent = b.getAttribute('data-title');
+        document.getElementById('apcBody').textContent = b.getAttribute('data-body');
+        var go = document.getElementById('apcGo'); go.textContent = b.getAttribute('data-go');
+        go.className = b.classList.contains('btn-danger') || b.classList.contains('btn-light-danger') ? 'btn btn-danger' : 'btn btn-primary';
+        confirmModal.show();
+    }); });
+
+    @if (f != null && f.Errors.Count > 0)
+    {
+        <text>formModal.show();</text>
+    }
+})();
+</script>
+}
+}

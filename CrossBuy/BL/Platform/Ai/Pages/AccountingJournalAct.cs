@@ -175,7 +175,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 	}
 
 	// «اعمل قيد يومية بـ 500 من الصندوق للبنك»
-	public sealed class AccJournalAction : IPageAction
+	public sealed class AccJournalAction : IPageAction, IPageMoneyAct
 	{
 		private readonly IServiceProvider _sp;
 		private readonly IBusinessContextAccessor _context;
@@ -467,7 +467,24 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 		// ---- the run -----------------------------------------------------------------------------------
 
-		public async Task<PageDone> ExecuteAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
+		public Task<PageDone> ExecuteAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
+			=> RunAsync(plan, scope, forceDraft: false, ct);
+
+		// ---- AI-4: the money it moves, and the approval it files into ----------------------------------
+
+		/// The entry's amount, in the functional currency (the act chooses none, so the service uses it).
+		public Task<MoneyAmount?> AmountAsync(PagePlan plan, AskScope scope, CancellationToken ct = default) =>
+			Task.FromResult(decimal.TryParse(plan.Parameters.GetValueOrDefault("amount"), NumberStyles.Number, CultureInfo.InvariantCulture, out var a) && a > 0
+				? new MoneyAmount(a) : null);
+
+		/// Above the assistant's limit the entry is saved as a DRAFT for the chief accountant — the accounting
+		/// materiality workflow this act already uses above the company's own threshold.
+		public bool Files => true;
+
+		public Task<PageDone> FileAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
+			=> RunAsync(plan, scope, forceDraft: true, ct);
+
+		private async Task<PageDone> RunAsync(PagePlan plan, AskScope scope, bool forceDraft, CancellationToken ct)
 		{
 			var p = plan.Parameters;
 			if (!decimal.TryParse(p.GetValueOrDefault("amount"), NumberStyles.Number, CultureInfo.InvariantCulture, out var amount) || amount <= 0
@@ -485,7 +502,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				if (a == null) return new PageDone(false, AskText.Of("أحد الحسابين لم يعد قابلًا للترحيل.", "One of the two accounts is no longer postable."), "account_gone");
 				if (Unfit(a, control) is AskText why) return new PageDone(false, why, "account_unfit");
 			}
-			var draft = await NeedsChiefAsync(scope.CompanyId, amount, ct);
+			var draft = forceDraft || await NeedsChiefAsync(scope.CompanyId, amount, ct);
 
 			var input = new JournalEntryInput
 			{
@@ -505,10 +522,13 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			if (!ok) return new PageDone(false, AskText.Of($"لم يُسجَّل القيد: {err}", $"The entry was not recorded: {err}"), err);
 
 			var no = entry?.EntryNo ?? "";
-			return new PageDone(true, draft
+			return new PageDone(true, forceDraft
+				? AskText.Of($"المبلغ فوق حدّ المساعد، فحُفظ القيد بمبلغ {Money(amount)} مسودةً بانتظار اعتماد رئيس الحسابات.",
+					$"The amount is above the assistant's limit, so the entry of {Money(amount)} is saved as a draft awaiting the chief accountant.")
+				: draft
 				? AskText.Of($"حُفظ القيد بمبلغ {Money(amount)} مسودةً بانتظار اعتماد رئيس الحسابات.", $"The entry of {Money(amount)} is saved as a draft awaiting the chief accountant.")
 				: AskText.Of($"رُحِّل القيد ⁦{no}⁩ بمبلغ {Money(amount)}.", $"Entry {no} of {Money(amount)} is posted."),
-				null, null, "/Accounting/Journals");
+				forceDraft ? "filed_for_approval" : null, entry?.ID, "/Accounting/Journals");
 		}
 	}
 }

@@ -1002,6 +1002,9 @@ builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IActBudget, CrossBuy.BL.Pl
 // AI-2: THE DURABLE RECORD of every act. A SINGLETON so it can never be handed the request's context: each write
 // opens its own scope, so an act's rollback cannot erase it and an act's SaveChanges cannot carry it.
 builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IAiActRunLog, CrossBuy.BL.Platform.Ai.SqlAiActRunLog>();
+// AI-3 + AI-4: the administrator's controls over the assistant (on/off, money ceilings), asked on every plan and run.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IAiActPolicyGate, CrossBuy.BL.Platform.Ai.AiActPolicyGate>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IAiActPolicyStore, CrossBuy.BL.Platform.Ai.AiActPolicyStore>();
 // SKILLS, in the open Agent Skills format (a folder holding SKILL.md). The product's own ship in
 // AiSkills/ and load first; a customer's go in App_Data/ai-skills and may add, never replace. Read
 // again whenever a SKILL.md changes, so installing one needs no restart. A skill is text only: a

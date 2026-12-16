@@ -39,6 +39,7 @@ namespace CrossBuy.BL.Platform.Ai
 		private readonly IAiSkills? _skills;
 		private readonly IActCheck? _check;
 		private readonly IAiActRunLog? _runs;
+		private readonly IAiActPolicyGate? _policy;
 		private readonly ILogger<PageAssistant> _log;
 
 		public PageAssistant(
@@ -72,7 +73,10 @@ namespace CrossBuy.BL.Platform.Ai
 			IActCheck? check = null,
 			// THE DURABLE RECORD (AI-2). Optional in a hand-built test host only; the product registers it, and a
 			// test pins that registration, because without it no act is recorded and none is refused for that.
-			IAiActRunLog? runs = null)
+			IAiActRunLog? runs = null,
+			// THE ADMINISTRATOR'S CONTROLS (AI-3 + AI-4): on/off per company, act and role, and money ceilings. Optional
+			// in a hand-built test host only; the product registers it, and a test pins that registration.
+			IAiActPolicyGate? policy = null)
 		{
 			_company = company ?? throw new ArgumentNullException(nameof(company));
 			_context = context ?? throw new ArgumentNullException(nameof(context));
@@ -87,6 +91,7 @@ namespace CrossBuy.BL.Platform.Ai
 			_skills = skills;
 			_check = check;
 			_runs = runs;
+			_policy = policy;
 			_log = log;
 		}
 
@@ -662,6 +667,31 @@ namespace CrossBuy.BL.Platform.Ai
 				: await _reader.ReadAsync(sentence, chosen.Reads, ct);
 
 			var plan = await chosen.PlanAsync(sentence, reading, scope, ct);
+
+			// THE SAME CONTROLS AT PLAN TIME, so the person knows before confirming. Re-asked at run time regardless.
+			if (plan.Ready && _policy != null)
+			{
+				var verdict = await _policy.CheckAsync(chosen, plan, scope, ct);
+				if (verdict.Refuses)
+					return PagePlan.Refuse(chosen.Page, AskRefusal.NotPermitted, verdict.Said) with
+					{
+						ActionKey = chosen.Key,
+						ActionTitle = chosen.Title,
+						Undo = chosen.Undo,
+					};
+				if (verdict.Kind == AiPolicyKind.AboveCeilingFile)
+				{
+					// On the amount field when the act has one, else on a line of its own.
+					var hasAmount = plan.Fields.Any(f => f.Key == "amount");
+					plan = plan with
+					{
+						Fields = hasAmount
+							? plan.Fields.Select(f => f.Key == "amount" ? f with { Warning = AiPolicyVerdict.WillFile } : f).ToList()
+							: plan.Fields.Append(new PagePlanField("ai-limit", AskText.Of("حدّ المساعد", "Assistant limit"), null,
+								Warning: AiPolicyVerdict.WillFile)).ToList(),
+					};
+				}
+			}
 
 			// Only a runnable plan is kept. Keeping a broken one would let a browser confirm it.
 			if (plan.Ready)
@@ -1292,6 +1322,10 @@ namespace CrossBuy.BL.Platform.Ai
 		private static readonly HashSet<string> Defences =
 			new(StringComparer.Ordinal) { "not_permitted", "stopped", "ceiling", "repeat" };
 
+		/// <summary>The screen an act belongs to, for a refusal that sends the person there.</summary>
+		private string? ScreenUrl(string page) =>
+			_pages.FirstOrDefault(p => string.Equals(p.Page, page, StringComparison.OrdinalIgnoreCase))?.Url;
+
 		public async Task<PageDone> RunAsync(string planId, CancellationToken ct = default)
 		{
 			// ONE LINE PER ATTEMPT, WHATEVER BECOMES OF IT.
@@ -1384,6 +1418,15 @@ namespace CrossBuy.BL.Platform.Ai
 			if (_budget?.Refuse(act.Key, plan.Parameters) is { } stop)
 				return await Audit(act.Key, act.Page, new PageDone(false, stop.Said, stop.Code), planned: plan);
 
+			// THE ADMINISTRATOR'S CONTROLS, asked now and never carried in the plan: a rule changed between the plan and
+			// the press applies. A rule that cannot be read refuses. Above the ceiling an act with a real approval
+			// workflow files into it below; one without is refused here and pointed at its own screen.
+			var policy = _policy == null ? null : await _policy.CheckAsync(act, plan, scope, ct);
+			if (policy is { Refuses: true }) return await Audit(act.Key, act.Page, new PageDone(false, policy.Said, policy.Code, null, ScreenUrl(act.Page)), planned: plan);
+			// fail closed: "file it" for an act with no approval workflow is refused, never run as if within the limit
+			if (policy?.Kind == AiPolicyKind.AboveCeilingFile && act is not IPageMoneyAct { Files: true })
+				return await Audit(act.Key, act.Page, new PageDone(false, new AiPolicyVerdict(AiPolicyKind.AboveCeilingRefuse).Said, "above_ceiling", null, ScreenUrl(act.Page)), planned: plan);
+
 			// NO RECORD, NO ACT. The «Running» row is written, in a scope of its own, before anything is touched; if it
 			// cannot be written the act does not run. See SqlAiActRunLog for why this is not the act's transaction.
 			long? run = null;
@@ -1396,7 +1439,9 @@ namespace CrossBuy.BL.Platform.Ai
 			PageDone done;
 			try
 			{
-				done = await act.ExecuteAsync(plan, scope, ct);
+				done = policy?.Kind == AiPolicyKind.AboveCeilingFile && act is IPageMoneyAct filer && filer.Files
+					? await filer.FileAsync(plan, scope, ct)
+					: await act.ExecuteAsync(plan, scope, ct);
 			}
 			catch (Exception) when (run is long started)
 			{

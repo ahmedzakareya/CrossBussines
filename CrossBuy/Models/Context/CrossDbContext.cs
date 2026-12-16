@@ -409,6 +409,8 @@ namespace CrossBuy.Models.Context
 			});
 			// AI-2: AiActRuns, the durable record of every assistant act (deploy/sql/platform_ai_act_runs.sql), with its company filter.
 			Platform.AiActRunModel.Configure(builder, this);
+			// AI-3 + AI-4: AiActPolicies and their change record (deploy/sql/platform_ai_act_policies.sql), with company filters.
+			Platform.AiActPolicyModel.Configure(builder, this);
 
 			// ---- Communication Platform (ADR-030 §5) — the platform's ENTIRE EF mapping, in ONE line ----
 			// Fourteen tables, their keys, lengths and indexes all live in

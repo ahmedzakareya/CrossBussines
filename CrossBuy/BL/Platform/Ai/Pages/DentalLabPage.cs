@@ -305,7 +305,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 	}
 
 	// «فوتر حالة المعمل LC-0006»
-	public sealed class DentalLabBillAction : IPageAction
+	public sealed class DentalLabBillAction : IPageAction, IPageMoneyAct
 	{
 		private readonly IServiceProvider _sp;
 		private readonly IBusinessContextAccessor _context;
@@ -424,6 +424,18 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					["caseNo"] = c.Case.CaseNo,
 				},
 			};
+		}
+
+		/// AI-4: the case's cost, re-read now, in the facility currency (the company's default currency). No approval
+		/// workflow exists for a lab bill, so above the assistant's limit it is refused and done on the lab screen.
+		public async Task<MoneyAmount?> AmountAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
+		{
+			if (!int.TryParse(plan.Parameters.GetValueOrDefault("case"), NumberStyles.None, CultureInfo.InvariantCulture, out var id)) return null;
+			var ctx = await _context.TryGetCurrentAsync(ct);
+			if (ctx == null) return null;
+			var l = await DentalLabPage.LedgerAsync(_sp, ctx, ct);
+			var c = l.Cases.FirstOrDefault(x => x.Case.ID == id);
+			return c == null ? null : new MoneyAmount(c.Case.Cost, l.Currency?.Id);
 		}
 
 		public async Task<PageDone> ExecuteAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
