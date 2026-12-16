@@ -544,7 +544,7 @@ aside.values dd { margin: 0; color: var(--text); }
   </dl></aside>
   <figure><img src="img/en/37-dental-paediatric-note.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 36.</span>The child's visit, opened on the restoration note with the paediatric dental visit note under it.</figcaption></figure>
   <h3>Cephalometric tracing in orthodontics</h3>
-  <p>A lateral head X-ray measures how the jaws and teeth relate, through well-known angles. First the picture is attached to the patient's imaging order, as a JPEG or PNG. Then the case opens from <b>Dentistry › Orthodontics</b> with the picture icon on its row, and the <b>Cephalometric tracing</b> page appears.</p>
+  <p>A lateral head X-ray measures how the jaws and teeth relate, through well-known angles. First the picture is attached to the patient's imaging order, as a JPEG or PNG. Then the case opens from <b>Dentistry › Orthodontics</b> with the compass icon on its row, and the <b>Cephalometric tracing</b> page appears.</p>
   <p>A tracing starts with <b>New tracing</b>: choose the X-ray, the stage of the case (before, during or after treatment) and the day it was taken; the system asks before creating it. Then the twelve landmarks are placed on the picture: choose a landmark from its button and click its place, and the next missing one is chosen for you. The lines the angles are measured on are drawn between the points. When the landmarks are saved, after a confirmation, the angles are worked out again.</p>
   <p>The <b>Analysis</b> card shows eight angles, each with its value and the usual norm; a value outside the norm is coloured. From them come the skeletal class (from ANB) and the vertical growth pattern (from SN–MP). The skeletal class is not the Angle class recorded on the case: the first comes from the bones, the second from how the teeth meet. That is why the case badge reads “Angle class (dental)”, and when the two differ a line under the analysis says so. When a case has more than one tracing, the first is compared with the latest. A tracing is never deleted; it is voided with a reason.</p>
   <aside class="values"><h4>The values used</h4><dl>
@@ -552,10 +552,23 @@ aside.values dd { margin: 0; color: var(--text); }
     <dt>The X-ray</dt><dd>a drawn test lateral ceph, attached to order RAD-000010</dd>
     <dt>The result</dt><dd>SNA 82.0, SNB 79.9, ANB 2.1: skeletal class I; SN–MP 12.6: low angle; interincisal angle 159.2, above the norm</dd>
   </dl></aside>
-  <figure><img src="img/en/38-dental-ceph-list.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 37.</span>The orthodontic cases; each has a picture icon that opens its cephalometric tracing.</figcaption></figure>
+  <figure><img src="img/en/38-dental-ceph-list.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 37.</span>The orthodontic cases; each has two icons: the compass opens its cephalometric tracing, the picture its progress photos.</figcaption></figure>
   <figure><img src="img/en/39-dental-ceph-new.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 38.</span>A new tracing: the X-ray, the stage of the case and the day it was taken.</figcaption></figure>
   <figure><img src="img/en/40-dental-ceph-analysis.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 39.</span>The tracing after its landmarks were saved: the eight angles against their norms, the skeletal class, and a line noting it differs from the case's Angle class.</figcaption></figure>
   <figure><img src="img/en/41-dental-ceph-landmarks.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 40.</span>The landmarks on the picture and the lines the angles are measured on.</figcaption></figure>
+  <h3>Orthodontic progress photos</h3>
+  <p>At each stage an orthodontic patient is photographed in a fixed set of eight: three of the face (front, smiling, profile), three of the teeth (front, right, left) and two of the arches (upper and lower). The <b>Orthodontic progress photos</b> page opens from <b>Dentistry › Orthodontics</b> with the picture icon on the case's row; a button at its top opens the same case's cephalometric tracing.</p>
+  <p>A photo is added with <b>Add a photo</b>: choose the file, which photo of the set it is, the stage of the case and the day it was taken, with an optional short caption; the system asks before saving. Only ordinary pictures are accepted (JPEG, PNG and WebP) up to 15 MB; X-rays belong on the imaging order. A day in the future is refused, and the reason shows in red under that field. The photos are kept in the File Manager, attached to the orthodontic case.</p>
+  <p>Photos are grouped in sessions: a session is the day taken together with the stage. Each session has a place for each of the eight photos, and a missing one reads “Not taken”. The <b>Before and after</b> card shows the same photo from two sessions side by side; the first session is compared with the latest unless two others are chosen. A photo is never deleted; it is voided with a reason and moves to the list of voided photos. Only the clinical staff see the photos: reception and the cashier cannot open them, and only a doctor adds or voids them.</p>
+  <aside class="values"><h4>The values used</h4><dl>
+    <dt>The case</dt><dd>OR-0004 · Sami Ibrahim Haddad (test data)</dd>
+    <dt>The sessions</dt><dd>before treatment on 2026-05-18 and during treatment on 2026-12-16: 15 drawn test photos</dd>
+    <dt>The void</dt><dd>the front face photo of the second session, reason “duplicate test photo”</dd>
+  </dl></aside>
+  <figure><img src="img/en/42-dental-ortho-photos-add.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 41.</span>The Add a photo window: the file, which photo of the set it is, the stage and the day taken.</figcaption></figure>
+  <figure><img src="img/en/43-dental-ortho-photos-refused.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 42.</span>A day in the future is refused, with the reason in red under the field.</figcaption></figure>
+  <figure><img src="img/en/44-dental-ortho-photos-compare.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 43.</span>Before and after: the same photo from the session before treatment and the session during it, side by side.</figcaption></figure>
+  <figure><img src="img/en/45-dental-ortho-photos-session.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 44.</span>A session during treatment: seven photos of eight; the voided photo's place reads “Not taken”.</figcaption></figure>
 </section>
 </div>
 </body>
