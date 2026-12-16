@@ -84,3 +84,12 @@
         </div>
     </div></div>
 </div>
+@section Styles {
+<style>
+    /* the clear button sits inside the picker; keep the account name clear of it (long names ran under it) */
+    #kt_app_content .select2-selection--clearable .select2-selection__rendered { padding-inline-end: 1.75rem; }
+    /* the picker takes its column, not the width of the name it holds, so Save stays beside it */
+    #kt_app_content form[data-cb-confirm] > .flex-grow-1 { flex-basis: 0; }
+    #kt_app_content form[data-cb-confirm] > .flex-grow-1 > .select2-container { width: 100% !important; }
+</style>
+}
