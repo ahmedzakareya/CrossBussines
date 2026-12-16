@@ -41,7 +41,8 @@
                 @* ---- step 2: reading ---- *@
                 <div id="cbriWait" class="d-none text-center py-10">
                     <span class="spinner-border text-primary mb-5" role="status"></span>
-                    <div class="fs-5 fw-bold text-gray-800">@Localizer["Reading the invoice… this can take half a minute"]</div>
+                    <div class="fs-5 fw-bold text-gray-800">@Localizer["Reading… this can take a minute or more"]</div>
+                    <div id="cbriSecs" class="text-muted fs-7 mt-2" aria-live="off"></div>
                 </div>
 
                 @* ---- step 3: what was read ---- *@
@@ -170,6 +171,8 @@
         notImage:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["This file is not a picture"].Value)),
         tooLarge:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The picture is too large"].Value)),
         down:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The reading service is not available now"].Value)),
+        slow:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Reading is slow right now: the memory is full. Try again in a moment"].Value)),
+        secs:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["{0} seconds so far"].Value)),
         unread:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Nothing readable was found on this picture. Try a clearer, straighter photo"].Value)),
         forbidden: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["You do not have permission to record a purchase invoice"].Value)),
         noVendor:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Not in your vendor list: choose or add it after filling"].Value)),
@@ -299,7 +302,18 @@
     // a figure as the page printed it: three decimals for the currencies that count fils (KWD, BHD, OMR, JOD)
     function fig(v) { var n = parseFloat(v) || 0, f = /^(KWD|BHD|OMR|JOD)$/.test((read && read.currency) || '') ? 3 : 2;
         return '<bdi>' + n.toFixed(f) + '</bdi>'; }
+    // THE WAIT COUNTS ITS SECONDS: a read on a busy machine takes a minute or two, and a still spinner looks frozen.
+    var waitTimer = null;
     function step(n) {
+        clearInterval(waitTimer); waitTimer = null;
+        var secs = document.getElementById('cbriSecs'); secs.textContent = '';
+        if (n === 2) {
+            var t0 = Date.now();
+            waitTimer = setInterval(function () {
+                var s = Math.floor((Date.now() - t0) / 1000);
+                if (s >= 5) secs.textContent = T.secs.replace('{0}', s);
+            }, 1000);
+        }
         document.getElementById('cbriPick').classList.toggle('d-none', n !== 1);
         document.getElementById('cbriWait').classList.toggle('d-none', n !== 2);
         document.getElementById('cbriDone').classList.toggle('d-none', n !== 3);
@@ -389,7 +403,7 @@
         if (!d || !d.ok) {
             var c = d && d.code;
             fail(c === 'forbidden' ? T.forbidden : c === 'too_large' ? T.tooLarge : c === 'not_image' ? T.notImage
-               : c === 'not_einvoice' ? T.notEinv : c === 'unreadable' ? T.unread : T.down);
+               : c === 'not_einvoice' ? T.notEinv : c === 'unreadable' ? T.unread : c === 'slow' ? T.slow : T.down);
             return;
         }
         read = d;

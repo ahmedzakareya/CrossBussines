@@ -16,8 +16,14 @@
   <data name="PNG or JPEG. Nothing is saved until you review and record the invoice." xml:space="preserve">
     <value>صورة PNG أو JPEG. لا يُحفظ شيء حتى تراجع البيانات وتسجّل الفاتورة بنفسك.</value>
   </data>
-  <data name="Reading the invoice… this can take half a minute" xml:space="preserve">
-    <value>جارٍ قراءة الفاتورة… قد يستغرق ذلك نصف دقيقة</value>
+  <data name="Reading… this can take a minute or more" xml:space="preserve">
+    <value>جارٍ القراءة — قد تستغرق دقيقة أو أكثر</value>
+  </data>
+  <data name="Reading is slow right now: the memory is full. Try again in a moment" xml:space="preserve">
+    <value>القراءة بطيئة الآن — الذاكرة ممتلئة. أعد المحاولة بعد قليل</value>
+  </data>
+  <data name="{0} seconds so far" xml:space="preserve">
+    <value>مضت {0} ثانية</value>
   </data>
   <data name="Supplier as read" xml:space="preserve">
     <value>المورد كما قُرئ</value>

@@ -3,6 +3,8 @@
 No AI capability yet. This step only proves the service runs, /health is
 open, and protected routes reject calls without the shared secret.
 """
+import asyncio
+
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -62,6 +64,51 @@ async def warm_tail_engine() -> None:
 async def health() -> dict[str, str]:
     """Open, unauthenticated liveness probe."""
     return {"status": "ok", "service": "crossbuy-ai"}
+
+
+def _free_mb() -> int | None:
+    """Free physical memory in MB (Windows), or None where it cannot be read."""
+    try:
+        import ctypes
+
+        class _Mem(ctypes.Structure):
+            _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
+                        ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                        ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                        ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                        ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
+        m = _Mem()
+        m.dwLength = ctypes.sizeof(_Mem)
+        if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
+            return None
+        return int(m.ullAvailPhys // (1024 * 1024))
+    except Exception:
+        return None
+
+
+# The reading model (Qari-OCR, about 2.2 GB) runs on the integrated GPU, which shares system memory: below this much
+# free memory its weights are paged out and one invoice takes close to the app's 120-second limit (108 s measured on
+# 2026-12-16 with ~400 MB free).
+VISION_NEEDS_MB = 3000
+
+
+@app.get("/ready", tags=["system"])
+async def ready() -> dict[str, object]:
+    """Open readiness probe for invoice reading, unlike /health which only says the process is alive.
+
+    vision: "answering" (the reading model is loaded and its server answers), "cold" (not loaded yet: the first read
+    loads it, which takes longer) or "off" (not installed or switched off). slow: free memory is below what the model
+    needs to stay in memory, so a read may run past the app's time limit. Cheap: never starts the model.
+    """
+    from app.ml import qari
+
+    if not qari.available():
+        vision = "off"
+    else:
+        vision = "answering" if await asyncio.to_thread(qari.answering) else "cold"
+    free = _free_mb()
+    return {"vision": vision, "freeMb": free, "visionNeedsMb": VISION_NEEDS_MB,
+            "slow": free is not None and free < VISION_NEEDS_MB}
 
 
 @app.get("/ping", tags=["system"], dependencies=[Depends(require_secret)])

@@ -11,7 +11,8 @@ namespace CrossBuy.BL.Communication
 	public static class CommAi
 	{
 		public static async Task<AiProxyResult?> PostAsync(IAiService ai, IAiEgressPolicy egress, IAiProviderAuthority providers, IConfiguration config, ILogger log,
-			AiEgressPurpose purpose, AiDataClassification cls, int companyId, string path, object payload, CancellationToken ct)
+			AiEgressPurpose purpose, AiDataClassification cls, int companyId, string path, object payload, CancellationToken ct,
+			Action? timedOut = null)
 		{
 			var scope = OpenAiOptions.FromConfiguration(config).Scope;
 			var decision = await egress.EvaluateAsync(new AiEgressRequest
@@ -32,6 +33,8 @@ namespace CrossBuy.BL.Communication
 			catch (Exception e) when (e is HttpRequestException or TaskCanceledException)
 			{
 				log.LogWarning("Communication AI step {Path}: the AI service did not answer ({Kind}).", path, e.GetType().Name);
+				// the HTTP client's own time limit, not the caller giving up: the service is alive but slow
+				if (e is TaskCanceledException && !ct.IsCancellationRequested) timedOut?.Invoke();
 				return null;
 			}
 		}

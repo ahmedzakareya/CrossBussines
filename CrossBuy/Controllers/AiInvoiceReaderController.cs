@@ -172,9 +172,10 @@ namespace CrossBuy.Controllers
 			else
 			{
 				var payload = new { imageBase64 = Convert.ToBase64String(bytes), suffix };
+				var slow = false;   // the service answered nothing within the time limit: say "slow", not "not available"
 				var r = await CommAi.PostAsync(ai, egress, providers, config, log, AiEgressPurpose.DocumentReading,
-					AiDataClassification.FreeTextBusinessContent, co, "/vision/invoice", payload, ct);
-				if (r == null || r.Status != 200) return Json(new { ok = false, code = "not_available" });
+					AiDataClassification.FreeTextBusinessContent, co, "/vision/invoice", payload, ct, () => slow = true);
+				if (r == null || r.Status != 200) return Json(new { ok = false, code = slow ? "slow" : "not_available" });
 				json = r.Json;
 			}
 

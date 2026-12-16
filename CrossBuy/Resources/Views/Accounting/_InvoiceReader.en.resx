@@ -16,8 +16,14 @@
   <data name="PNG or JPEG. Nothing is saved until you review and record the invoice." xml:space="preserve">
     <value>PNG or JPEG. Nothing is saved until you review and record the invoice.</value>
   </data>
-  <data name="Reading the invoice… this can take half a minute" xml:space="preserve">
-    <value>Reading the invoice… this can take half a minute</value>
+  <data name="Reading… this can take a minute or more" xml:space="preserve">
+    <value>Reading… this can take a minute or more</value>
+  </data>
+  <data name="Reading is slow right now: the memory is full. Try again in a moment" xml:space="preserve">
+    <value>Reading is slow right now: the memory is full. Try again in a moment</value>
+  </data>
+  <data name="{0} seconds so far" xml:space="preserve">
+    <value>{0} seconds so far</value>
   </data>
   <data name="Supplier as read" xml:space="preserve">
     <value>Supplier as read</value>

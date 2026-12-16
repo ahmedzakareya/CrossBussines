@@ -47,6 +47,11 @@ def available() -> bool:
         and MODEL.is_file() and PROJ.is_file() and gpu_llm._exe() is not None
 
 
+def answering() -> bool:
+    """True when the reading model is loaded and its server answers. Never starts it."""
+    return _health()
+
+
 def _health() -> bool:
     try:
         with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=3) as r:

@@ -61,7 +61,7 @@
                     </div>
                 </div>
                 <div class="card-toolbar">
-                    <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+                    <form method="get" class="d-flex flex-nowrap align-items-center gap-2">
                         <input type="text" name="q" value="@Model.Query" class="form-control form-control-solid w-225px"
                                placeholder="@L("ابحث بالإجراء أو الموظف", "Search by act or employee")" />
                         <select name="state" class="form-select form-select-solid w-150px" data-control="select2" data-hide-search="true">
@@ -184,7 +184,11 @@
                                         <td></td>
                                         <td colspan="5">
                                             <div class="ar-plan p-4">
-                                                @if (r.Summary != null && S(r.Summary).Length > 0)
+                                                @if (r.Shown == AiActRunShown.Ran)
+                                                {
+                                                    <div class="fw-semibold text-gray-900 mb-3 ar-say">@L("نُفِّذ كما أُكِّد:", "Ran as confirmed:")</div>
+                                                }
+                                                else if (r.Summary != null && S(r.Summary).Length > 0)
                                                 {
                                                     <div class="fw-semibold text-gray-900 mb-3 ar-say">@S(r.Summary)</div>
                                                 }
