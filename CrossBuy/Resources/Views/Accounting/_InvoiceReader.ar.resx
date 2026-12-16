@@ -22,8 +22,8 @@
   <data name="Reading is slow right now: the memory is full. Try again in a moment" xml:space="preserve">
     <value>القراءة بطيئة الآن — الذاكرة ممتلئة. أعد المحاولة بعد قليل</value>
   </data>
-  <data name="{0} seconds so far" xml:space="preserve">
-    <value>مضت {0} ثانية</value>
+  <data name="Time so far: {0}" xml:space="preserve">
+    <value>الوقت المنقضي: {0}</value>
   </data>
   <data name="Supplier as read" xml:space="preserve">
     <value>المورد كما قُرئ</value>

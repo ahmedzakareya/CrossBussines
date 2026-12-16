@@ -172,7 +172,7 @@
         tooLarge:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The picture is too large"].Value)),
         down:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The reading service is not available now"].Value)),
         slow:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Reading is slow right now: the memory is full. Try again in a moment"].Value)),
-        secs:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["{0} seconds so far"].Value)),
+        secs:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Time so far: {0}"].Value)),
         unread:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Nothing readable was found on this picture. Try a clearer, straighter photo"].Value)),
         forbidden: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["You do not have permission to record a purchase invoice"].Value)),
         noVendor:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Not in your vendor list: choose or add it after filling"].Value)),
@@ -311,7 +311,8 @@
             var t0 = Date.now();
             waitTimer = setInterval(function () {
                 var s = Math.floor((Date.now() - t0) / 1000);
-                if (s >= 5) secs.textContent = T.secs.replace('{0}', s);
+                // a duration (m:ss), not "N seconds": no number agreement to get wrong in any language
+                if (s >= 5) secs.textContent = T.secs.replace('{0}', '\u2066' + Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2) + '\u2069');
             }, 1000);
         }
         document.getElementById('cbriPick').classList.toggle('d-none', n !== 1);

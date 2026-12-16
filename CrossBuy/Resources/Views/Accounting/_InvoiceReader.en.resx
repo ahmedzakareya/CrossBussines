@@ -22,8 +22,8 @@
   <data name="Reading is slow right now: the memory is full. Try again in a moment" xml:space="preserve">
     <value>Reading is slow right now: the memory is full. Try again in a moment</value>
   </data>
-  <data name="{0} seconds so far" xml:space="preserve">
-    <value>{0} seconds so far</value>
+  <data name="Time so far: {0}" xml:space="preserve">
+    <value>Time so far: {0}</value>
   </data>
   <data name="Supplier as read" xml:space="preserve">
     <value>Supplier as read</value>
