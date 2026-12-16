@@ -5,11 +5,45 @@
     var nbIsFr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr";
 }
 <style>
-    .cbnb-toast { position: relative; background-image: none !important; padding-inline-start: 64px !important; }
+    /* THE NOTIFICATION TOAST IS A SMALL CARD IN THE CORNER, not a coloured slab over the page (owner 2026-12-16).
+       The integrity alert arrived as a translucent red block centred on the dental chair schedule, over its
+       toolbar buttons and its KPI cards, carrying all nine lines of its body. Now:
+         - white card, 340px, brand navy text; the LEVEL is a 4px edge and the icon tile, so red is a
+           stripe on a true error (Critical) and never a wall;
+         - it sits in the end corner BELOW the page toolbar (placed in toastFor), not on it;
+         - the body stops at three lines; "View all" reaches the rest (the item itself, or the inbox).
+       Selectors carry the container id so they outrank the plugin's and crossbuy-brand.css's level colours. */
+    :is(#toast-container, #toastr-container) > .cbnb-toast.cbnb-toast {
+        position: relative; width: 340px; max-width: calc(100vw - 32px);
+        background: #fff !important; background-image: none !important; color: #1F2D4D !important;
+        opacity: 1 !important; border: 1px solid #E6ECF7 !important; border-inline-start: 4px solid #3A5795 !important;
+        border-radius: .65rem; box-shadow: 0 8px 24px rgba(31, 45, 77, .16) !important;
+        padding: 12px 34px 12px 12px !important; padding-inline-start: 58px !important;
+    }
+    [dir="rtl"] :is(#toast-container, #toastr-container) > .cbnb-toast.cbnb-toast { padding: 12px 12px 12px 34px !important; padding-inline-start: 58px !important; }
+    :is(#toast-container, #toastr-container) > .cbnb-toast.cbnb-toast:hover { box-shadow: 0 10px 28px rgba(31, 45, 77, .22) !important; }
+    :is(#toast-container, #toastr-container) > .cbnb-toast.cbnb-critical { border-inline-start-color: #DC2626 !important; }
     .cbnb-toast::before, .cbnb-toast::after { display: none !important; }
-    .cbnb-toast > .cbnb-toast-av, .cbnb-toast > .cbnb-toast-ic { position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
-    .cbnb-toast > .cbnb-toast-ic { background: rgba(255,255,255,.25); display: flex; align-items: center; justify-content: center; }
-    .cbnb-toast > .cbnb-toast-ic i { font-size: 20px; color: #fff; }
+    .cbnb-toast > .cbnb-toast-av, .cbnb-toast > .cbnb-toast-ic { position: absolute; inset-inline-start: 12px; top: 14px; width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+    .cbnb-toast > .cbnb-toast-ic { background: #EEF2FA; display: flex; align-items: center; justify-content: center; }
+    .cbnb-toast > .cbnb-toast-ic i { font-size: 18px; color: #3A5795; }
+    .cbnb-toast.cbnb-critical > .cbnb-toast-ic { background: #FDECEC; }
+    .cbnb-toast.cbnb-critical > .cbnb-toast-ic i { color: #DC2626; }
+    .cbnb-toast :is(.toast-title, .toastr-title) { color: #1F2D4D; font-weight: 700; font-size: 13.5px; line-height: 1.4; margin-bottom: 2px; }
+    .cbnb-toast :is(.toast-message, .toastr-message) { color: #4B5675; font-size: 12.5px; line-height: 1.55; }
+    .cbnb-toast-body { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+    .cbnb-toast-more { display: inline-block; margin-top: 4px; font-weight: 600; color: #3A5795 !important; text-decoration: none; }
+    .cbnb-toast-more:hover { color: #1F2D4D !important; text-decoration: underline; }
+    .cbnb-toast :is(.toast-close-button, .toastr-close-button) { position: absolute; top: 8px; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #5B79B8 !important; opacity: 1 !important; text-shadow: none; font-family: Arial, sans-serif; font-size: 20px; font-weight: 400; line-height: 24px; text-align: center; }
+    .cbnb-toast :is(.toast-progress, .toastr-progress) { height: 3px; background: #3A5795 !important; opacity: .35 !important; }
+    .cbnb-toast.cbnb-critical :is(.toast-progress, .toastr-progress) { background: #DC2626 !important; }
+    [dir="ltr"] .cbnb-toast :is(.toast-close-button, .toastr-close-button), html:not([dir="rtl"]) .cbnb-toast :is(.toast-close-button, .toastr-close-button) { right: 10px; left: auto; }
+    [dir="rtl"] .cbnb-toast :is(.toast-close-button, .toastr-close-button) { left: 10px; right: auto; }
+    .cbnb-toast :is(.toast-close-button, .toastr-close-button):hover { background: #EEF2FA; color: #1F2D4D !important; }
+    /* The bell's corner stack: the page-wide centring rule in crossbuy-brand.css is for save messages. */
+    :is(#toast-container, #toastr-container).cbnb-stack { transform: none !important; }
+    :is(#toast-container, #toastr-container).cbnb-stack[class*="-top-right"] { right: 24px !important; left: auto !important; }
+    :is(#toast-container, #toastr-container).cbnb-stack[class*="-top-left"] { left: 24px !important; right: auto !important; }
     /* The notification BODY wraps to two lines and clips only past that.
        It used to be a single truncated line, but the body is the line that tells two
        alerts of the same TYPE apart ("2 integrity checks failed" under six identical
@@ -104,6 +138,8 @@
     if (window.__cbnbInit) return; window.__cbnbInit = true;
     var isAr = @(nbIsAr ? "true" : "false");
     var isFr = @(nbIsFr ? "true" : "false");
+    var nbViewAll = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["View all"].Value));
+    var nbInboxUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Index", "Notifications")));
 
     function boot() {
         var badge = document.getElementById('cbnb_badge');
@@ -432,6 +468,10 @@
                 ? (split.lead ? '<span class="cbnb-toast-lead">' + esc(split.lead) + '</span>' : '') +
                   '<span class="cbnb-quote fw-bold">' + esc(split.quote) + '</span>'
                 : esc(body));
+            @* THREE LINES, THEN A WAY TO THE REST. The body is clamped by .cbnb-toast-body; "View all" goes to the
+               item when it has a page, otherwise to the inbox, and is shown only when the clamp actually cut. *@
+            html = '<div class="cbnb-toast-body">' + html + '</div>' +
+                   '<a class="cbnb-toast-more d-none" href="' + esc(n.url || nbInboxUrl) + '">' + nbViewAll + '</a>';
             var opts = { timeOut: 6000, closeButton: true, escapeHtml: false, positionClass: pos };
 
             if (n.url) {
@@ -458,9 +498,25 @@
                     if (n.actorAvatar) { media = document.createElement('img'); media.className = 'cbnb-toast-av'; media.src = n.actorAvatar; media.alt = ''; }
                     else { media = document.createElement('span'); media.className = 'cbnb-toast-ic'; media.innerHTML = '<i class="ki-outline ' + (n.icon || 'ki-notification-status') + '"></i>'; }
                     el.insertBefore(media, el.firstChild);
+                    if (lvl === 'error') { el.classList.add('cbnb-critical'); }
+                    var bodyEl = el.querySelector('.cbnb-toast-body'), more = el.querySelector('.cbnb-toast-more');
+                    if (bodyEl && more && bodyEl.scrollHeight > bodyEl.clientHeight + 1) { more.classList.remove('d-none'); }
+                    placeStack(el.parentElement);
                 }
             } catch (e) { }
         }
+        @* BELOW THE PAGE'S OWN TOOLBAR. The header is fixed and the toolbar scrolls with the page, so the top is
+           measured when the toast appears: under whichever of the two is lower, but never past a third of the
+           screen (a tall toolbar would otherwise push the card out of sight). Phones keep bottom-centre. *@
+        function placeStack(c) {
+            if (!c || window.innerWidth < 768) return;
+            c.classList.add('cbnb-stack');
+            var hd = document.getElementById('kt_app_header'), tb = document.getElementById('kt_app_toolbar');
+            var top = hd ? hd.getBoundingClientRect().bottom : 70;
+            if (tb) { var b = tb.getBoundingClientRect().bottom; if (b > top && b < window.innerHeight / 3) top = b; }
+            c.style.setProperty('top', Math.round(Math.max(top, 0) + 12) + 'px', 'important');
+        }
+        window.cbNotifyToast = toastFor;
         // The id alone no longer identifies a notification - the mailbox has to come with it.
         var seen = { k: 0, c: 0 };
         function box(n) { return (n && n.src === "c") ? "c" : "k"; }
