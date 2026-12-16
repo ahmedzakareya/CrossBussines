@@ -38,8 +38,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 		public string Page => PageKey;
 		public string Module => EntityRegistry.ScopeHospital;
-		/// Hospital `read`: HospitalController.DentalCeph's gate, and the one CephPageAsync checks again.
-		public string Action => HospitalActions.Read;
+		/// Hospital `clinical-read`: HospitalController.DentalCeph's gate and CephPageAsync's (1142847f): an X-ray and its angles are
+		/// clinical content, never the reception desk's.
+		public string Action => HospitalActions.ClinicalRead;
 		public AskText Title => AskText.Of("التتبع السيفالومتري لتقويم الأسنان", "Orthodontic cephalometric tracings");
 		/// The tracing screen has a case in its address, so the menu leads to the orthodontic cases, whose picture icon opens it.
 		private static readonly Screen Me = Screen.At("Hospital", "DentalOrtho");
@@ -292,6 +293,21 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 		private static readonly AskText NotYet = AskText.Of("جدول التتبع السيفالومتري غير منشأ في قاعدة البيانات بعد.", "The ceph tracing table is not in the database yet.");
 
+		/// <summary>The screen in one sentence: a class count only when it is not zero. Pure: exposed for the tests.</summary>
+		public static AskText Summary(int traced, int classII, int classIII, int untraced)
+		{
+			if (traced == 0)
+				return AskText.Of($"لا حالة تقويم متتبَّعة بعد. حالات نشطة بلا تتبع: ⁦{N(untraced)}⁩.", $"No orthodontic case is traced yet. Active cases with no tracing: {untraced}.");
+			var parts = new List<AskText>();
+			if (classII > 0) parts.Add(AskText.Of($"الصنف الهيكلي ⁦II⁩: ⁦{N(classII)}⁩", $"skeletal class II: {classII}"));
+			if (classIII > 0) parts.Add(AskText.Of($"الصنف الهيكلي ⁦III⁩: ⁦{N(classIII)}⁩", $"skeletal class III: {classIII}"));
+			var classes = parts.Count == 0
+				? AskText.Of("لا صنف ⁦II⁩ ولا ⁦III⁩ في آخر تتبع", "no class II or III on the latest tracing")
+				: AskText.Of(string.Join("، ", parts.Select(x => x.Ar)) + " في آخر تتبع", string.Join(", ", parts.Select(x => x.En)) + " on the latest tracing");
+			var rest = untraced == 0 ? AskText.Of("", "") : AskText.Of($" حالات نشطة بلا تتبع: ⁦{N(untraced)}⁩.", $" Active cases with no tracing: {untraced}.");
+			return AskText.Of($"حالات التقويم المتتبَّعة: ⁦{N(traced)}⁩ ({classes.Ar}).{rest.Ar}", $"Traced orthodontic cases: {traced} ({classes.En}).{rest.En}");
+		}
+
 		public async Task<PageReport> ReportAsync(AskScope scope, CancellationToken ct = default)
 		{
 			var ctx = await _context.TryGetCurrentAsync(ct);
@@ -305,9 +321,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			return new PageReport
 			{
 				Answered = true,
-				Spoken = AskText.Of(
-					$"حالات التقويم المتتبَّعة: ⁦{N(traced.Count)}⁩ (منها الصنف الهيكلي ⁦II⁩ في ⁦{N(classII)}⁩ و⁦III⁩ في ⁦{N(classIII)}⁩ في آخر تتبع). حالات نشطة بلا تتبع: ⁦{N(untraced)}⁩.",
-					$"Traced orthodontic cases: {traced.Count} (skeletal class II in {classII}, III in {classIII} on the latest tracing). Active cases with no tracing: {untraced}."),
+				Spoken = Summary(traced.Count, classII, classIII, untraced),
 				Figures = new List<PageFigure>
 				{
 					new("cephTraced", AskText.Of("حالات متتبَّعة", "Traced cases"), N(traced.Count)),
@@ -319,7 +333,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				{
 					CompanyId = scope.CompanyId,
 					Sources = new[] { "HospitalOrthoCases", "HospitalOrthoCephs" },
-					Authority = EntityRegistry.ScopeHospital + ":" + HospitalActions.Read,
+					Authority = EntityRegistry.ScopeHospital + ":" + HospitalActions.ClinicalRead,
 				},
 			};
 		}
@@ -354,7 +368,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Answered = true,
 				Spoken = spoken,
 				Facts = facts.Select(f => ar ? f.Ar : f.En).ToList(),
-				Notes = AskText.Of("المعدلات هي القيم المرجعية الشائعة (Steiner وTweed وDowns)، ويؤكدها الطبيب. الزوايا كاملة في شاشة «التتبع السيفالومتري».",
+				Notes = AskText.Of("المعدلات هي القيم المرجعية الشائعة (⁦Steiner⁩ و⁦Tweed⁩ و⁦Downs⁩)، ويؤكدها الطبيب. الزوايا كاملة في شاشة «التتبع السيفالومتري».",
 					"The norms are the usual textbook values (Steiner, Tweed, Downs); the clinician confirms them. Every angle is on the «Cephalometric tracing» screen."),
 			};
 		}

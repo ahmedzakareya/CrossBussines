@@ -177,6 +177,21 @@ namespace CrossBuy.Tests
         }
 
         [Fact]
+        public void The_summary_says_no_zero_counts()
+        {
+            var s = DentalCephPage.Summary(1, 0, 0, 2);
+            Assert.DoesNotContain("⁦0⁩", s.Ar);
+            Assert.Contains("لا صنف ⁦II⁩ ولا ⁦III⁩", s.Ar);
+            Assert.Contains("بلا تتبع: ⁦2⁩", s.Ar);
+            Assert.Contains("الصنف الهيكلي ⁦II⁩: ⁦3⁩", DentalCephPage.Summary(4, 3, 0, 0).Ar);
+            Assert.DoesNotContain("III", DentalCephPage.Summary(4, 3, 0, 0).Ar);
+        }
+
+        [Fact]
+        public void The_page_reads_under_clinical_read_like_the_screen()
+            => Assert.Equal(HospitalActions.ClinicalRead, PageAiInstances.All<IPageAi>().Single(p => p.Page == DentalCephPage.PageKey).Action);
+
+        [Fact]
         public void The_tracing_view_carries_the_assistant()
         {
             var root = AppContext.BaseDirectory;

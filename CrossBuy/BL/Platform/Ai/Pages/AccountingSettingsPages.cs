@@ -249,6 +249,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			if (r.Resolved.Refusal != null)
 				return AskText.Of("الربط معطّل: الحساب المربوط لم يعد يصلح لهذا الدور (محذوف، أو من شركة أخرى، أو غير نشط، أو من صنف آخر، أو حساب رئيسي)", $"broken mapping: {r.Resolved.Refusal}");
 			var a = r.Resolved.Mapped ? r.Mapped : r.Default;
+			// A role with no default (the lease roles, 0e93a0c7) resolves to nothing until mapped: that is its design, not a missing code.
+			if (a == null && !r.Info.HasDefault)
+				return AskText.Of("لم تُربط بعد: لا حساب افتراضي لهذا الدور، فيبدأ الحقل فارغًا حتى تختار حسابًا", "not mapped yet: this role has no default account, so the field starts empty until you choose one");
 			if (a == null) return AskText.Of($"لا حساب — الرمز الافتراضي ⁦{r.Info.DefaultCode}⁩ غير موجود في الدليل", $"no account — the default code {r.Info.DefaultCode} is not in the chart");
 			return r.Resolved.Mapped
 				? AskText.Of($"⁦{a.Code}⁩ — {a.Name} (مربوط)", $"{a.Code} — {DisplayName.Or(a.NameEn, a.Name)} (mapped)")
@@ -336,11 +339,16 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				return AccSay.Say(AskText.Of($"{lab.Ar}: {now.Ar}. صحّح الربط باختيار حساب صالح لهذا الدور.", $"{lab.En}: {now.En}. Fix it by choosing an account that fits this role."));
 			bool locked = AccountMapRule.BlocksRemap(row.Info, row.Resolved.AccountId, -1, row.Balance);
 			var code = (row.Resolved.Mapped ? row.Mapped : row.Default)?.Code ?? row.Info.DefaultCode;
+			// no account yet (a role with no default, never mapped): nothing to say about its balance
+			var heldAr = string.IsNullOrEmpty(code) ? "لا حساب له بعد" : $"حسابه ⁦{code}⁩ بلا رصيد";
+			var heldEn = string.IsNullOrEmpty(code) ? "it has no account yet" : $"its account {code} carries no balance";
+			var cashAr = row.Info.NoCash ? "، وليس حساب نقدية أو بنك" : "";
+			var cashEn = row.Info.NoCash ? ", not a cash or bank account" : "";
 			return AccSay.Say(locked
 				? AskText.Of($"لأن {lab.Ar} حساب رقابة، وحسابه الحالي ⁦{code}⁩ عليه {AccSay.Balance(row.Balance).Ar}. نقل الدور الآن يجعل أرصدة الدفتر المساعد لا تطابق الأستاذ العام؛ صفِّر الرصيد أولًا ثم أعد الربط.",
 					$"Because {lab.En} is a control role and its current account {code} carries {AccSay.Balance(row.Balance).En}. Moving the role now would leave the subledger out of step with the ledger; clear the balance first, then remap.")
-				: AskText.Of($"{lab.Ar} غير مقفل الآن (حسابه ⁦{code}⁩ بلا رصيد{(row.Info.IsControl ? "" : "، وهو ليس حساب رقابة")}). إن رُفض الحفظ فالسبب في الحساب المختار: يجب أن يكون من دليل هذه الشركة، نشطًا، من صنف {AccountMapRule.TypeWord(row.Info.TypeCode)}، وليس حسابًا رئيسيًا لا يقبل القيود — والرسالة تظهر تحت الحقل.",
-					$"{lab.En} is not locked now (its account {code} carries no balance{(row.Info.IsControl ? "" : ", and it is not a control role")}). If the save is refused, the reason is the account chosen: it must be this company's, active, of the {AccountMapRule.TypeWord(row.Info.TypeCode)} class, and not a heading account that takes no entries — the message shows under the field."));
+				: AskText.Of($"{lab.Ar} غير مقفل الآن ({heldAr}{(row.Info.IsControl ? "" : "، وهو ليس حساب رقابة")}). إن رُفض الحفظ فالسبب في الحساب المختار: يجب أن يكون من دليل هذه الشركة، نشطًا، من صنف {AccountMapRule.TypeWord(row.Info.TypeCode)}، وليس حسابًا رئيسيًا لا يقبل القيود{cashAr} — والرسالة تظهر تحت الحقل.",
+					$"{lab.En} is not locked now ({heldEn}{(row.Info.IsControl ? "" : ", and it is not a control role")}). If the save is refused, the reason is the account chosen: it must be this company's, active, of the {AccountMapRule.TypeWord(row.Info.TypeCode)} class, and not a heading account that takes no entries{cashEn} — the message shows under the field."));
 		}
 	}
 
