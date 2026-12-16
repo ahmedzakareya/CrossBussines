@@ -12,6 +12,7 @@
 -- against HospitalOrthoCases (CompanyId, ID) and (CompanyId, RadImageId) against HospitalRadImages (CompanyId, ID).
 -- Those two parents gain UNIQUE (CompanyId, ID) for it: ID is already their primary key, so no existing row can break
 -- the new key (it is checked before it is added: THROW 52261 when duplicates exist, which would mean a damaged table).
+-- Points must be a valid JSON object (ISJSON(Points, OBJECT) = 1, v2; v1 only checked the outer braces and is upgraded).
 -- Codes are compared under Latin1_General_BIN (a lower-case stage is refused though the collation is case-insensitive).
 -- A missing parent table THROWs 52260 before anything; everything is read back at the end (THROW 52262 rolls the whole
 -- change back). LOCK_TIMEOUT: a schema lock not granted within 60 s raises 1222 and XACT_ABORT rolls everything back.
@@ -67,12 +68,22 @@ BEGIN
         CONSTRAINT FK_HospitalOrthoCephs_Case FOREIGN KEY (CompanyId, CaseId) REFERENCES dbo.HospitalOrthoCases (CompanyId, ID),
         CONSTRAINT FK_HospitalOrthoCephs_Image FOREIGN KEY (CompanyId, RadImageId) REFERENCES dbo.HospitalRadImages (CompanyId, ID),
         CONSTRAINT CK_HospitalOrthoCephs_Stage CHECK (Stage COLLATE Latin1_General_BIN IN ('Initial', 'Progress', 'Final')),
-        -- the landmarks are a JSON object (the application writes them; this only refuses what is not even an object)
-        CONSTRAINT CK_HospitalOrthoCephs_Points CHECK (LEFT(Points, 1) = N'{' AND RIGHT(Points, 1) = N'}'),
+        -- the landmarks are a valid JSON object (ISJSON with OBJECT needs SQL Server 2022+; live and local both qualify)
+        CONSTRAINT CK_HospitalOrthoCephs_Points CHECK (ISJSON(Points, OBJECT) = 1),
         -- a voided tracing says when, by whom and why; a live one says none of it
         CONSTRAINT CK_HospitalOrthoCephs_Void CHECK ((VoidedAt IS NULL AND VoidedByEmployeeId IS NULL AND VoidReason IS NULL)
                                                   OR (VoidedAt IS NOT NULL AND VoidedByEmployeeId IS NOT NULL AND VoidReason IS NOT NULL))
     );
+END;
+
+-- v2: the Points CHECK is a real JSON-object test (ISJSON(..., OBJECT), SQL Server 2022+), not a brace shape that
+-- accepted N'{not json}'. A table created by v1 has its brace CHECK replaced; WITH CHECK validates every existing row,
+-- so a bad row refuses loudly (547) and everything rolls back.
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_HospitalOrthoCephs_Points'
+             AND parent_object_id = OBJECT_ID(N'dbo.HospitalOrthoCephs') AND definition NOT LIKE N'%isjson%')
+BEGIN
+    ALTER TABLE dbo.HospitalOrthoCephs DROP CONSTRAINT CK_HospitalOrthoCephs_Points;
+    ALTER TABLE dbo.HospitalOrthoCephs WITH CHECK ADD CONSTRAINT CK_HospitalOrthoCephs_Points CHECK (ISJSON(Points, OBJECT) = 1);
 END;
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_HospitalOrthoCephs_Case' AND object_id = OBJECT_ID(N'dbo.HospitalOrthoCephs'))
@@ -85,6 +96,8 @@ IF NOT EXISTS (SELECT 1 FROM sys.key_constraints WHERE name = N'UQ_HospitalOrtho
    OR OBJECT_ID(N'dbo.HospitalOrthoCephs', N'U') IS NULL
    OR (SELECT COUNT(*) FROM sys.check_constraints WHERE parent_object_id = OBJECT_ID(N'dbo.HospitalOrthoCephs')
           AND name LIKE N'CK_HospitalOrthoCephs_%' AND is_not_trusted = 0 AND is_disabled = 0) <> 3
+   OR NOT EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = N'CK_HospitalOrthoCephs_Points'
+          AND parent_object_id = OBJECT_ID(N'dbo.HospitalOrthoCephs') AND definition LIKE N'%isjson%')
    OR NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_HospitalOrthoCephs_Case' AND object_id = OBJECT_ID(N'dbo.HospitalOrthoCephs'))
    OR (SELECT COUNT(*) FROM sys.foreign_keys fk
         WHERE fk.parent_object_id = OBJECT_ID(N'dbo.HospitalOrthoCephs') AND fk.is_not_trusted = 0 AND fk.is_disabled = 0

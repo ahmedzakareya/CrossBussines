@@ -13628,20 +13628,22 @@
                     {
                         "path":  "CrossBuy/deploy/sql/hospital_dental_p1_ortho_ceph.sql",
                         "name":  "hospital_dental_p1_ortho_ceph.sql",
-                        "bytes":  8076,
-                        "rawBytes":  8076,
+                        "bytes":  9107,
+                        "rawBytes":  9107,
                         "encoding":  "utf-8",
-                        "sha256":  "312a17581e9fb1338205a08ee12977c9679c85c577e9b18f61241553a51941d0",
-                        "rawSha256":  "312a17581e9fb1338205a08ee12977c9679c85c577e9b18f61241553a51941d0",
+                        "sha256":  "e0b9f01a04bf51ac7489d88484f203dd97ad8574937072ed9292a89086ea9909",
+                        "rawSha256":  "e0b9f01a04bf51ac7489d88484f203dd97ad8574937072ed9292a89086ea9909",
                         "rank":  40,
                         "guards":  [
                                        "object-null",
                                        "if-not-exists",
+                                       "if-exists",
                                        "sys-catalog"
                                    ],
                         "mutations":  [
                                           "create-table",
                                           "alter-add",
+                                          "alter-drop",
                                           "create-index"
                                       ],
                         "unguardedBatches":  [
