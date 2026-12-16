@@ -49,6 +49,12 @@ namespace CrossBuy.BL.Platform
         // today would blank the org chart, i.e. break a certified screen to fix a lower-severity residual.
         // Splitting logos from documents is the file-platform redesign, and it has its own owner.
         RequireCompanyMatch,
+
+        // Never served by the static pipeline, to anyone, signed in or not: 404. For a store whose every legitimate
+        // reader goes through an authorizing service that reads the bytes itself, so a URL to the file is never a
+        // product door. A company match here would be WEAKER than that service, not equal to it: it would let a
+        // colleague in the same company open a document the report's own permission refuses them.
+        NeverServedStatically,
     }
 
     public static class PrivateFileGate
@@ -90,6 +96,15 @@ namespace CrossBuy.BL.Platform
             // was rejected, because one boolean answering for two audiences is how the original
             // defect happened.
             ("/uploads/portal",     PrivateFilePolicy.RequireAuthenticated),  // legacy/portal photos (PII)
+
+            // REPORT ARCHIVE (SYSTEM-GAPS §4 PHASE 0 item 2, 2026-12-16). Report Studio keeps every archived artifact
+            // (payslips, invoices, hospital documents) at wwwroot/uploads/reports/{company}/{xx}/{hash}.{ext}, and the
+            // prefix had no rule, so it classified as Public: an anonymous GET returned another company's PDF.
+            // Nothing in the product links to this folder. Every reader takes the bytes from IReportArchiveStore
+            // through ReportArchiveService.RetrieveAsync -> LoadPermittedAsync (company + the report's own permission):
+            // /Reports archive download, the Reports Center API, hospital downtime packs; mail carries the bytes as an
+            // attachment. So the URL answers 404 for everyone and that service stays the only door.
+            ("/uploads/reports",    PrivateFilePolicy.NeverServedStatically),
         };
 
         // Classification is a pure function of the path so it can be tested without a host, a request or a
@@ -141,6 +156,15 @@ namespace CrossBuy.BL.Platform
             if (policy == PrivateFilePolicy.Public)
             {
                 await _next(context);
+                return;
+            }
+
+            if (policy == PrivateFilePolicy.NeverServedStatically)
+            {
+                // Same answer for a signed-in caller as for an anonymous one, and for a real file as for a missing one.
+                _log?.LogWarning("Static request for {Path} refused: this store is read only through its service.",
+                    context.Request.Path.Value);
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
                 return;
             }
 
