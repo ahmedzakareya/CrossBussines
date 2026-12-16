@@ -414,7 +414,7 @@
                 if (!st.stage) return h + '<div class="fs-6 text-gray-700">' + esc(W.ps.none) + '</div></div></div>';
                 var why = (st.reasons || []).map(function (r) { var k = r.split(':'); return W.ps[k[0]] ? W.ps[k[0]].replace('{0}', k[1]) : r; });
                 why.push(W.ps.involved.replace('{0}', st.involved).replace('{1}', st.probed));
-                h += '<ul class="fs-6 text-gray-700 mb-2 ps-5">' + why.map(function (x) { return '<li class="hp-num">' + esc(x) + '</li>'; }).join('') + '</ul>';
+                h += '<div class="mb-3">' + why.map(function (x) { return '<div class="d-flex align-items-center fs-6 text-gray-700 mb-1"><span class="bullet bullet-dot bg-primary me-3"></span><span class="hp-num">' + esc(x) + '</span></div>'; }).join('') + '</div>';
                 return h + '<div class="text-muted fs-7">' + esc(W.ps.hint) + '</div></div></div>';
             }
             function pcDraw(d) {
