@@ -534,6 +534,21 @@ namespace CrossBuy.BL
 			["receiptno_dup"] = 5m,  // 5 pre-existing duplicate receipt numbers
 		};
 		// count of failing checks ABOVE the documented baseline (a new failing check, or a pinned-count check that rose)
+		/// <summary>The alert a failed run sends, in plain Fusha with the counted noun agreeing with the number
+		/// (1 فرقًا واحدًا, 2 فرقين, 3-10 فروق, 11-99 فرقًا, a round hundred فرق), and in English.</summary>
+		public static (string TitleAr, string TitleEn, string BodyAr, string BodyEn) AlertText(int n)
+		{
+			var r = n % 100;
+			var countAr = n == 1 ? "فرقًا واحدًا"
+				: n == 2 ? "فرقين"
+				: r >= 3 && r <= 10 ? n + " فروق"
+				: r >= 11 ? n + " فرقًا"
+				: n + " فرق";
+			return ("تنبيه في مطابقة الحسابات", "Account reconciliation alert",
+				"وجد الفحص الدوري " + countAr + " بين الدفاتر الفرعية والحسابات العامة. افتح شاشة فحص السلامة لمعرفة التفاصيل.",
+				"The scheduled check found " + n + (n == 1 ? " difference" : " differences") + " between the sub-ledgers and the general ledger. Open the integrity screen for details.");
+		}
+
 		public static int BaselineExcess(IEnumerable<IntegrityCheck> checks)
 		{
 			int excess = 0;
@@ -562,10 +577,10 @@ namespace CrossBuy.BL
 			{
 				// notify inventory managers (the financial governance role)
 				var managers = await _db.InventoryUserRoles.AsNoTracking().Where(r => r.CompanyID == companyId && r.Role == "InventoryManager").Select(r => r.EmployeeId).Distinct().ToListAsync();
-				var names = string.Join("، ", checks.Where(c => !c.Ok).Select(c => c.NameAr));
+				// plain words for the person who reads it; the check names stay on the integrity screen
+				var (titleAr, titleEn, bodyAr, bodyEn) = AlertText(failed);
 				foreach (var m in managers)
-					await _notify.NotifyAsync(m, "تنبيه سلامة بيانات", "Integrity alert",
-						$"فحص السلامة وجد {failed} انحرافًا: {names}", $"{failed} integrity check(s) failed", "Integrity", run.ID);
+					await _notify.NotifyAsync(m, titleAr, titleEn, bodyAr, bodyEn, "Integrity", run.ID);
 			}
 			return (run, checks);
 		}
