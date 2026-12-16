@@ -999,6 +999,9 @@ builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IPagePlanStore, CrossBuy.B
 // ceiling it enforces is per person across their requests, not inside any one of them.
 builder.Services.AddSingleton(new CrossBuy.BL.Platform.Ai.ActBudgetOptions());
 builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IActBudget, CrossBuy.BL.Platform.Ai.ActBudget>();
+// AI-2: THE DURABLE RECORD of every act. A SINGLETON so it can never be handed the request's context: each write
+// opens its own scope, so an act's rollback cannot erase it and an act's SaveChanges cannot carry it.
+builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IAiActRunLog, CrossBuy.BL.Platform.Ai.SqlAiActRunLog>();
 // SKILLS, in the open Agent Skills format (a folder holding SKILL.md). The product's own ship in
 // AiSkills/ and load first; a customer's go in App_Data/ai-skills and may add, never replace. Read
 // again whenever a SKILL.md changes, so installing one needs no restart. A skill is text only: a

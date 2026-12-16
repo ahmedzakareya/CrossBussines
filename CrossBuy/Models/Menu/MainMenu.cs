@@ -75,6 +75,9 @@
 				// the assistant learns at all.
 				new() { LabelAr = "ما تعلّمه المساعد", LabelEn = "What the assistant learned",
 					Action = "Index", Controller = "AiLearning" },
+				// NO Perm, for the same reason: everybody sees their own runs, and the rows widen with authority.
+				new() { LabelAr = "سجل أعمال المساعد", LabelEn = "Assistant act record",
+					Action = "Index", Controller = "AiActRuns" },
 			}},
 
 			// ===== Reporting =====

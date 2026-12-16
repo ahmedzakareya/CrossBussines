@@ -38,6 +38,7 @@ namespace CrossBuy.BL.Platform.Ai
 		private readonly IActBudget? _budget;
 		private readonly IAiSkills? _skills;
 		private readonly IActCheck? _check;
+		private readonly IAiActRunLog? _runs;
 		private readonly ILogger<PageAssistant> _log;
 
 		public PageAssistant(
@@ -68,7 +69,10 @@ namespace CrossBuy.BL.Platform.Ai
 			IAiSkills? skills = null,
 			// THE SECOND READER, optional like the rest: it may only say NO to an act the matcher
 			// chose, and without it nothing is checked, exactly as before. See ActCheck.
-			IActCheck? check = null)
+			IActCheck? check = null,
+			// THE DURABLE RECORD (AI-2). Optional in a hand-built test host only; the product registers it, and a
+			// test pins that registration, because without it no act is recorded and none is refused for that.
+			IAiActRunLog? runs = null)
 		{
 			_company = company ?? throw new ArgumentNullException(nameof(company));
 			_context = context ?? throw new ArgumentNullException(nameof(context));
@@ -82,6 +86,7 @@ namespace CrossBuy.BL.Platform.Ai
 			_budget = budget;
 			_skills = skills;
 			_check = check;
+			_runs = runs;
 			_log = log;
 		}
 
@@ -101,6 +106,10 @@ namespace CrossBuy.BL.Platform.Ai
 		private static readonly AskText PlanGone = AskText.Of(
 			"انتهت صلاحية هذه الخطة. أعد الطلب لتُبنى من جديد على حالة الشاشة الآن.",
 			"This plan has expired. Ask again so it is rebuilt against the screen as it stands now.");
+
+		private static readonly AskText NoRecord = AskText.Of(
+			"تعذّر تسجيل هذا الإجراء في سجل أعمال المساعد، فلم يُنفَّذ شيء. يمكن إتمامه من شاشته.",
+			"This act could not be written to the assistant's record, so nothing was done. It can be done on its own screen.");
 
 		private static readonly AskText NotReady = AskText.Of(
 			"الخطة غير مكتملة. صحّح ما تحته خط أحمر ثم أعد الطلب.",
@@ -1302,21 +1311,29 @@ namespace CrossBuy.BL.Platform.Ai
 			// what. It is the employee's id and the request's correlation id, not their name and
 			// not the sentence they typed — enough to follow one incident through the log, and not
 			// a transcript of anybody's day.
-			async Task<PageDone> Audit(string? actKey, string? page, PageDone done)
+			int? company = null, employee = null;
+			Guid? trail = null;
+			try
 			{
-				int? company = null, employee = null;
-				Guid? trail = null;
-				try
-				{
-					var who = await _context.TryGetCurrentAsync(ct);
-					if (who != null) { company = who.CompanyId; employee = who.EmployeeId; trail = who.CorrelationId; }
-				}
-				catch (Exception)
-				{
-					// An audit line that can fail the act it audits is worse than no audit line.
-					// The act still runs; the line is simply thinner.
-				}
+				var who = await _context.TryGetCurrentAsync(ct);
+				if (who != null) { company = who.CompanyId; employee = who.EmployeeId; trail = who.CorrelationId; }
+			}
+			catch (Exception)
+			{
+				// An audit line that can fail the act it audits is worse than no audit line. The line is simply
+				// thinner — and the durable record below, which needs a company, refuses the act instead.
+			}
 
+			AiActRunStart Start(string? actKey, string? page, PagePlan? planned) =>
+				new(company ?? 0, employee, actKey ?? "", page ?? "", trail, AiActRunPlan.Json(planned));
+
+			// `run` is the «Running» row written before the act, when there is one: then this exit FINISHES it.
+			// Without one, an exit that names an act leaves a single finished row of its own. `record: false` only
+			// when the record itself is what failed — writing a second row about a database that just refused the
+			// first is not evidence, it is a retry.
+			async Task<PageDone> Audit(string? actKey, string? page, PageDone done,
+				long? run = null, PagePlan? planned = null, bool record = true)
+			{
 				var outcome = done.Ok ? "ran" : (done.Code ?? "refused");
 				const string shape = "Page assistant act {Outcome}: {Act} on {Page} for employee {Employee}"
 					+ " of company {Company} (trail {Trail}).";
@@ -1325,6 +1342,15 @@ namespace CrossBuy.BL.Platform.Ai
 				else
 					_log?.LogInformation(shape, outcome, actKey, page, employee, company, trail);
 
+				if (_runs != null && record)
+				{
+					var durable = done.Ok ? CrossBuy.Models.Context.Platform.AiActRunOutcome.Ran : CrossBuy.Models.Context.Platform.AiActRunOutcome.Refused;
+					if (run is long id)
+						await _runs.FinishAsync(id, durable, done.Code, done.Id, done.Url);
+					else
+						await _runs.RecordAsync(Start(actKey, page, planned), durable, done.Code);
+				}
+
 				return done;
 			}
 
@@ -1332,19 +1358,19 @@ namespace CrossBuy.BL.Platform.Ai
 			if (plan == null) return await Audit(null, null, new PageDone(false, PlanGone, "plan_expired"));
 
 			// A plan that is not runnable never reaches an act, whatever the browser sends.
-			if (!plan.Ready) return await Audit(plan.ActionKey, plan.Page, new PageDone(false, NotReady, "not_ready"));
+			if (!plan.Ready) return await Audit(plan.ActionKey, plan.Page, new PageDone(false, NotReady, "not_ready"), planned: plan);
 
 			var act = _actions.FirstOrDefault(a =>
 				string.Equals(a.Key, plan.ActionKey, StringComparison.OrdinalIgnoreCase)
 				&& (string.Equals(a.Page, plan.Page, StringComparison.OrdinalIgnoreCase)
 					|| a.AlsoOn.Contains(plan.Page, StringComparer.OrdinalIgnoreCase)));
-			if (act == null) return await Audit(plan.ActionKey, plan.Page, new PageDone(false, NotUnderstood, "unknown_action"));
+			if (act == null) return await Audit(plan.ActionKey, plan.Page, new PageDone(false, NotUnderstood, "unknown_action"), planned: plan);
 
 			// RE-DERIVED, NOT REMEMBERED. The plan carries no authority; this is a fresh company
 			// resolution and a fresh question to the module's access service. A permission withdrawn
 			// between seeing the plan and confirming it stops the act here.
 			var scope = await ScopeAsync(act.Module, act.Action, ct);
-			if (scope == null) return await Audit(act.Key, act.Page, new PageDone(false, NotPermitted, "not_permitted"));
+			if (scope == null) return await Audit(act.Key, act.Page, new PageDone(false, NotPermitted, "not_permitted"), planned: plan);
 
 			// HOW FAR A WRONG IDEA MAY TRAVEL — ASKED AFTER AUTHORITY AND BEFORE THE ACT.
 			//
@@ -1356,9 +1382,29 @@ namespace CrossBuy.BL.Platform.Ai
 			//
 			// This is the control the confirm card cannot be: it counts, and nobody has to read it.
 			if (_budget?.Refuse(act.Key, plan.Parameters) is { } stop)
-				return await Audit(act.Key, act.Page, new PageDone(false, stop.Said, stop.Code));
+				return await Audit(act.Key, act.Page, new PageDone(false, stop.Said, stop.Code), planned: plan);
 
-			var done = await act.ExecuteAsync(plan, scope, ct);
+			// NO RECORD, NO ACT. The «Running» row is written, in a scope of its own, before anything is touched; if it
+			// cannot be written the act does not run. See SqlAiActRunLog for why this is not the act's transaction.
+			long? run = null;
+			if (_runs != null)
+			{
+				run = await _runs.StartAsync(Start(act.Key, act.Page, plan), ct);
+				if (run == null) return await Audit(act.Key, act.Page, new PageDone(false, NoRecord, "audit_unavailable"), record: false);
+			}
+
+			PageDone done;
+			try
+			{
+				done = await act.ExecuteAsync(plan, scope, ct);
+			}
+			catch (Exception) when (run is long started)
+			{
+				// Whether the act's own transaction committed before it threw is not known here, so the row says
+				// Error — shown as not confirmed, never as done — and the exception goes on to the caller unchanged.
+				await _runs!.FinishAsync(started, CrossBuy.Models.Context.Platform.AiActRunOutcome.Error, "exception", null, null);
+				throw;
+			}
 
 			// THE JOB GOT DONE. If this visit was refused a few minutes ago, the wording that
 			// failed was a way of asking for THIS act, and that pair is written down.
@@ -1379,7 +1425,7 @@ namespace CrossBuy.BL.Platform.Ai
 			// directory onto one name.
 			if (done.Ok) _budget?.Did(act.Key, plan.Parameters);
 
-			return await Audit(act.Key, act.Page, done);
+			return await Audit(act.Key, act.Page, done, run);
 		}
 	}
 

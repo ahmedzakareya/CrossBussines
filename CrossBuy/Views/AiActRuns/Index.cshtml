@@ -1,0 +1,237 @@
+@using CrossBuy.BL.Platform.Ai
+@model CrossBuy.Controllers.AiActRunsVm
+@{
+    Layout = "~/Views/Shared/_LayoutBackend.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    string L(string ar, string en) => isAr ? ar : en;
+    string S(AskText? t) => t == null ? "" : (isAr ? t.Ar : t.En);
+    ViewData["Title"] = L("سجل أعمال المساعد", "Assistant act record");
+
+    Func<AiActRunShown, string> badge = s => s switch
+    {
+        AiActRunShown.Ran         => "badge badge-light-primary",
+        AiActRunShown.Refused     => "badge badge-light",
+        AiActRunShown.Running     => "badge badge-light-info",
+        _                         => "badge badge-light-danger",
+    };
+    Func<AiActRunShown, string> dot = s => s switch
+    {
+        AiActRunShown.Ran         => "bg-primary",
+        AiActRunShown.Refused     => "bg-gray-500",
+        AiActRunShown.Running     => "bg-info",
+        _                         => "bg-danger",
+    };
+    var states = new (string Key, string Label)[]
+    {
+        ("", L("كل الحالات", "Every state")),
+        ("done", L("نُفِّذ", "Done")),
+        ("refused", L("رُفِض", "Refused")),
+        ("unconfirmed", L("غير مؤكد", "Not confirmed")),
+        ("running", L("قيد التنفيذ", "Running")),
+    };
+    var n = (Model.Page - 1) * CrossBuy.Controllers.AiActRunsController.PageSize;
+}
+
+<style>
+    .ar-say { unicode-bidi: plaintext; text-align: start; }
+    .ar-path { color:#5B6784; font-size:.82rem; }
+    .ar-note { border:1px dashed #B9C6E0; border-radius:12px; background:#F3F7FF; }
+    .ar-dot { display:inline-block; width:7px; height:7px; border-radius:50%; margin-inline-end:.4rem; vertical-align:middle; }
+    .ar-plan { background:#F8FAFE; border:1px solid #E2E8F3; border-radius:10px; }
+    .ar-plan dt { color:#5B6784; font-weight:600; font-size:.8rem; }
+    .ar-plan dd { margin-bottom:.4rem; color:#1F2D4D; unicode-bidi: plaintext; }
+</style>
+
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+
+        <div class="card">
+            <div class="card-header border-0 pt-6 flex-wrap gap-3">
+                <div class="card-title flex-column align-items-start">
+                    <h2 class="fw-bold text-gray-900 fs-4 mb-1">@L("سجل أعمال المساعد", "Assistant act record")</h2>
+                    <div class="text-muted fs-7">
+                        @if (Model.CompanyAdmin)
+                        {
+                            @L("كل إجراء طُلب من المساعد في الشركة، وكيف انتهى.", "Every act the assistant was asked to run in the company, and how it ended.")
+                        }
+                        else
+                        {
+                            @L("ما طلبتَه أنت من المساعد، وما نفّذه في الأعمال التي تملك صلاحيتها.", "What you asked the assistant to do, and what it ran in the work you hold the authority for.")
+                        }
+                    </div>
+                </div>
+                <div class="card-toolbar">
+                    <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+                        <input type="text" name="q" value="@Model.Query" class="form-control form-control-solid w-225px"
+                               placeholder="@L("ابحث بالإجراء أو الموظف", "Search by act or employee")" />
+                        <select name="state" class="form-select form-select-solid w-150px" data-control="select2" data-hide-search="true">
+                            @foreach (var s in states)
+                            {
+                                <option value="@s.Key" selected="@(Model.State == s.Key)">@s.Label</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-primary">@L("بحث", "Search")</button>
+                        @if (Model.Query.Length > 0 || Model.State.Length > 0)
+                        {
+                            <a href="@Url.Action("Index")" class="btn btn-sm btn-light">@L("مسح", "Clear")</a>
+                        }
+                        <span class="badge badge-light-primary fs-7 ms-1">@Model.Total</span>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card-body pt-0">
+                @if (Model.Rows.Count == 0)
+                {
+                    <div class="ar-note p-5 text-center text-gray-700">
+                        @if (Model.Query.Length > 0 || Model.State.Length > 0)
+                        {
+                            @L("لا إجراء يطابق هذا البحث.", "No act matches that search.")
+                        }
+                        else
+                        {
+                            @L("لم يُطلب من المساعد أيّ إجراء بعد. يُسجَّل هنا كل إجراء تؤكّده من بطاقة المساعد، نُفّذ أو رُفض.",
+                               "The assistant has not been asked to run anything yet. Every act confirmed on the assistant's card is recorded here, run or refused.")
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle gs-0 gy-4">
+                            <thead>
+                                <tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule">
+                                    <th class="w-40px text-nowrap">#</th>
+                                    <th class="min-w-200px text-nowrap">@L("الموظف", "Employee")</th>
+                                    <th class="min-w-200px text-nowrap">@L("الإجراء", "Act")</th>
+                                    <th class="min-w-125px text-nowrap">@L("الوقت", "Time")</th>
+                                    <th class="min-w-175px text-nowrap">@L("النتيجة", "Outcome")</th>
+                                    <th class="min-w-100px text-nowrap text-end">@L("السجل", "Record")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var r in Model.Rows)
+                            {
+                                n++;
+                                var rid = "arp" + r.Run.Id;
+                                <tr>
+                                    <td class="text-muted fw-light cb-tabular">@n.ToString("00")</td>
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="symbol symbol-45px symbol-circle me-3 flex-shrink-0">
+                                                @if (r.PersonPhoto != null)
+                                                {
+                                                    <img src="@r.PersonPhoto" alt="" style="object-fit:cover" />
+                                                }
+                                                else
+                                                {
+                                                    <span class="symbol-label fw-bold fs-7 bg-light-primary text-primary">@(r.PersonInitials.Length > 0 ? r.PersonInitials : "—")</span>
+                                                }
+                                            </div>
+                                            <div>
+                                                <div class="fw-bold text-gray-900">@(r.PersonName ?? "—")</div>
+                                                <div class="ar-path">@(r.Run.EmployeeId == null ? "—" : L("موظف رقم ", "Employee no. ") + r.Run.EmployeeId)</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div class="fw-semibold text-gray-800">@S(r.Title)</div>
+                                        @if (!string.IsNullOrWhiteSpace(S(r.Where)))
+                                        {
+                                            <div class="ar-path mt-1">
+                                                @if (!string.IsNullOrWhiteSpace(r.ScreenUrl))
+                                                {
+                                                    <a href="@r.ScreenUrl" class="text-gray-600">@S(r.Where)</a>
+                                                }
+                                                else
+                                                {
+                                                    @S(r.Where)
+                                                }
+                                            </div>
+                                        }
+                                    </td>
+                                    <td class="cb-tabular text-gray-700"><span dir="ltr" style="unicode-bidi: isolate">@r.Run.StartedUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></td>
+                                    <td>
+                                        <span class="@badge(r.Shown)"><span class="ar-dot @dot(r.Shown)"></span>@S(AiActRunState.Said(r.Shown))</span>
+                                        @if (r.Shown == AiActRunShown.Refused && !string.IsNullOrEmpty(r.Run.Code))
+                                        {
+                                            <div class="ar-path mt-1 ar-say">@S(AiActRunState.Reason(r.Run.Code))</div>
+                                        }
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        @if (!string.IsNullOrWhiteSpace(r.Run.EntityUrl))
+                                        {
+                                            <a href="@r.Run.EntityUrl" class="btn btn-sm btn-primary">
+                                                <i class="ki-outline ki-exit-right-corner fs-5"></i>@L("فتح", "Open")
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted">—</span>
+                                        }
+                                        @if (r.Details)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-icon btn-light-primary ms-1" data-bs-toggle="collapse" data-bs-target="#@rid"
+                                                    title="@L("ما أُكِّد", "What was confirmed")" aria-label="@L("ما أُكِّد", "What was confirmed")">
+                                                <i class="ki-outline ki-eye fs-4"></i>
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                                @if (r.Details)
+                                {
+                                    <tr class="collapse" id="@rid">
+                                        <td></td>
+                                        <td colspan="5">
+                                            <div class="ar-plan p-4">
+                                                @if (r.Summary != null && S(r.Summary).Length > 0)
+                                                {
+                                                    <div class="fw-semibold text-gray-900 mb-3 ar-say">@S(r.Summary)</div>
+                                                }
+                                                @if (r.Fields.Count > 0)
+                                                {
+                                                    <dl class="row mb-0">
+                                                        @foreach (var f in r.Fields)
+                                                        {
+                                                            <dt class="col-sm-3">@S(f.Label)</dt>
+                                                            <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(f.Value) ? "—" : f.Value)</dd>
+                                                        }
+                                                    </dl>
+                                                }
+                                                else if (r.Summary == null)
+                                                {
+                                                    <div class="text-muted">@L("لم تُحفظ تفاصيل لهذا الطلب.", "No details were kept for this request.")</div>
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="ar-path mt-2">
+                        @L("تفاصيل ما أُكِّد لا تظهر إلا لمن يملك صلاحية قراءة شاشة الإجراء نفسها. ويظهر الإجراء الذي بقي قيد التنفيذ أكثر من عشر دقائق «غير مؤكد».",
+                           "What was confirmed is shown only to a viewer who may read the act's own screen. An act still running after ten minutes is shown as not confirmed.")
+                    </div>
+
+                    @if (Model.Pages > 1)
+                    {
+                        <div class="d-flex flex-stack flex-wrap pt-4">
+                            <div></div>
+                            <ul class="pagination">
+                                @for (var i = 1; i <= Model.Pages; i++)
+                                {
+                                    <li class="page-item @(i == Model.Page ? "active" : "")">
+                                        <a class="page-link" href="@Url.Action("Index", new { q = Model.Query, state = Model.State, p = i })">@i</a>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>

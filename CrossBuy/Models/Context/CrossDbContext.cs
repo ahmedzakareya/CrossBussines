@@ -407,6 +407,8 @@ namespace CrossBuy.Models.Context
 				// "Show me every refusal." Filtered, so a healthy database keeps the security question cheap.
 				e.HasIndex(x => x.OccurredAtUtc).HasFilter("[Success] = 0").HasDatabaseName("IX_AiEgressAudits_Failed");
 			});
+			// AI-2: AiActRuns, the durable record of every assistant act (deploy/sql/platform_ai_act_runs.sql), with its company filter.
+			Platform.AiActRunModel.Configure(builder, this);
 
 			// ---- Communication Platform (ADR-030 §5) — the platform's ENTIRE EF mapping, in ONE line ----
 			// Fourteen tables, their keys, lengths and indexes all live in
