@@ -195,6 +195,10 @@ function fillRow(l){ addRow(); var tr=document.querySelector('#rows tr:last-chil
   calc(); }
 if(EDIT_LINES && EDIT_LINES.length){ window.__editFill=true; EDIT_LINES.forEach(fillRow); setTimeout(function(){ window.__editFill=false; },600); }
 else { addRow(); }
+// a refused post comes back with what was typed (_DocumentBranchField): the lines replace the ones on the screen
+window.cbRefillLines=function(lines,names){ document.querySelectorAll('#rows tr').forEach(function(r){ r.remove(); }); window.__editFill=true;
+  lines.forEach(function(l){ fillRow({itemId:l.itemId, name:(names||{})[l.itemId]||'', wh:l.warehouseId, d:l.itemDescription, q:l.qty, p:l.unitPrice, disc:l.discountAmount, tax:l.taxRate, acc:l.revenueAccountId}); });
+  if(!lines.length) addRow(); setTimeout(function(){ window.__editFill=false; },600); calc(); };
 window.onItemScanned=function(p){ addRow(); var tr=document.querySelector('#rows tr:last-child'); if(!tr)return;
   cbItemSelectSet(tr.querySelector('.it'), {id:p.id, code:p.code, name:p.name, nameEn:p.nameEn, price:p.salesPrice, baseUom:p.baseUom});
   // The item's own base unit is the sensible default the moment it is chosen; the seller changes it

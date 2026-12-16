@@ -1919,6 +1919,7 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("post")]
+		[KeepFormOnRefusal]
 		public async Task<IActionResult> CreateSalesInvoice(int customerId, DateTime invoiceDate, string? notes, string? linesJson, int? currencyId, decimal? exchangeRate, int? projectId, int? branchId = null)
 		{
 			var co = await CompanyIdAsync();
@@ -1988,6 +1989,7 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 		[CrossBuy.Models.AccPerm("post")]
+		[KeepFormOnRefusal]
 		public async Task<IActionResult> UpdateSalesInvoice(int id, int customerId, DateTime invoiceDate, string? notes, string? linesJson, int? currencyId, decimal? exchangeRate, int? projectId, int? branchId = null)
 		{
 			var co = await CompanyIdAsync();
@@ -2178,6 +2180,7 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("pay")]
+		[KeepFormOnRefusal]
 		public async Task<IActionResult> CreateReceipt(int customerId, DateTime receiptDate, decimal amount, string method, int cashAccountId, string? notes, int? currencyId, decimal? exchangeRate, int? branchId = null)
 		{
 			var co = await CompanyIdAsync();
@@ -2607,6 +2610,7 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("post")]
+		[KeepFormOnRefusal]
 		public async Task<IActionResult> CreatePurchaseInvoice(int vendorId, DateTime invoiceDate, string? notes, string? linesJson, int? currencyId, decimal? exchangeRate, int? projectId,
 			string? vendorInvoiceNo = null, string? aiPictureToken = null, string? aiLinesJson = null, int? branchId = null)
 		{
@@ -2743,6 +2747,7 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 		[CrossBuy.Models.AccPerm("post")]
+		[KeepFormOnRefusal]
 		public async Task<IActionResult> UpdatePurchaseInvoice(int id, int vendorId, DateTime invoiceDate, string? notes, string? linesJson, int? currencyId, decimal? exchangeRate, int? projectId, int? branchId = null)
 		{
 			var co = await CompanyIdAsync();
@@ -2874,6 +2879,7 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("pay")]
+		[KeepFormOnRefusal]
 		public async Task<IActionResult> CreatePayment(int vendorId, DateTime paymentDate, decimal amount, string method, int cashAccountId, string? notes, decimal whtRate = 0, int? currencyId = null, decimal? exchangeRate = null, int? branchId = null)
 		{
 			var co = await CompanyIdAsync();

@@ -282,6 +282,10 @@ function fillRow(l){ addRow(); var tr=document.querySelector('#rows tr:last-chil
   var cc=tr.querySelector('.cc'); if(cc && l.cc) cc.value=String(l.cc);
   calc(); }
 if(EDIT_LINES && EDIT_LINES.length){ EDIT_LINES.forEach(fillRow); } else { addRow(); }
+// a refused post comes back with what was typed (_DocumentBranchField): the lines replace the ones on the screen
+window.cbRefillLines=function(lines,names){ document.querySelectorAll('#rows tr').forEach(function(r){ r.remove(); });
+  lines.forEach(function(l){ fillRow({itemId:l.itemId, name:(names||{})[l.itemId]||'', wh:l.warehouseId, bin:l.binLocationId, d:l.itemDescription, q:l.qty, p:l.unitPrice, disc:l.discountAmount, tax:l.taxRate, acc:l.expenseAccountId, cc:l.costCenterId}); });
+  if(!lines.length) addRow(); calc(); };
 window.onItemScanned=function(p){ addRow(); var tr=document.querySelector('#rows tr:last-child'); if(!tr)return;
   cbItemSelectSet(tr.querySelector('.it'), {id:p.id, code:p.code, name:p.name, nameEn:p.nameEn, price:p.salesPrice, cost:p.cost, baseUom:p.baseUom});
   tr.querySelector('.q').value=(p.qty*(p.factor||1));

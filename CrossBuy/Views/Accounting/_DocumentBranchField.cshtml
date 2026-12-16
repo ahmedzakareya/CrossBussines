@@ -1,12 +1,16 @@
 @* ACCOUNTING item 17b (stage B): the document's branch, one field shared by the sales invoice, purchase invoice,
    receipt and payment screens. The list holds only this company's branches (ViewBag.Branches); empty = no branch.
    A refusal from the server (TempData "BranchErr") is said in red under the field; a dialog holding the field
-   reopens to show it, and the message clears when the branch is changed. *@
+   reopens to show it, and the message clears when the branch is changed.
+   ANY refusal of the four posts keeps what was typed: the post sends its form back (TempData "CbKeptForm", see
+   the controller's KeepFormOnRefusal filter) and the script below puts it back into the fields of this form;
+   invoice lines go through the screen's own window.cbRefillLines(lines, itemNames). *@
 @model (int? Selected, string Col, bool Select2)
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @{
     var branches = ViewBag.Branches as List<(int id, string text)> ?? new();
     var branchErr = TempData["BranchErr"] as string;   // = AccountingController.BranchErrKey (internal: a runtime-compiled view cannot see it)
+    var keptForm = TempData["CbKeptForm"] as string;   // = the controller's KeptFormKey: JSON text written by System.Text.Json (HTML-safe escaping)
 }
 <div class="@Model.Col" data-cb-branch-field>
     <label class="fw-semibold fs-6 mb-2">@SR["Branch"]</label>
@@ -17,15 +21,31 @@
     </select>
     @if (branchErr != null) { <div class="invalid-feedback d-block" data-cb-branch-err>@branchErr</div> }
 </div>
-@if (branchErr != null)
+@if (branchErr != null || keptForm != null)
 {
     <script>
         window.addEventListener('load', function () {
-            var err = document.querySelector('[data-cb-branch-err]');
-            if (!err) return;
-            var field = err.closest('[data-cb-branch-field]'), sel = field.querySelector('select');
-            var modal = field.closest('.modal');
+            var field = document.querySelector('[data-cb-branch-field]');
+            if (!field) return;
+            var sel = field.querySelector('select'), err = field.querySelector('[data-cb-branch-err]');
+            var form = field.closest('form'), modal = field.closest('.modal');
+            var kept = @Html.Raw(keptForm ?? "null");
+            if (kept && form) {
+                Object.keys(kept).forEach(function (name) {
+                    if (name === 'linesJson' || name === '__itemNames') return;
+                    if (name === 'branchId' && err) return;   // the refused branch is not in this company's list
+                    var el = form.querySelector('[name="' + CSS.escape(name) + '"]');
+                    if (!el || el.type === 'hidden' || el.type === 'file') return;
+                    if (el.type === 'checkbox' || el.type === 'radio') el.checked = kept[name] !== '' && kept[name] !== 'false';
+                    else el.value = kept[name];
+                    el.dispatchEvent(new Event('change', { bubbles: true }));
+                });
+                if (kept.linesJson && typeof window.cbRefillLines === 'function') {
+                    try { window.cbRefillLines(JSON.parse(kept.linesJson) || [], JSON.parse(kept.__itemNames || '{}')); } catch (e) { }
+                }
+            }
             if (modal && window.bootstrap) bootstrap.Modal.getOrCreateInstance(modal).show();
+            if (!err) return;
             field.scrollIntoView({ block: 'center' });
             var clear = function () { sel.classList.remove('is-invalid'); err.remove(); };
             if (window.jQuery) jQuery(sel).one('change', clear); else sel.addEventListener('change', clear, { once: true });

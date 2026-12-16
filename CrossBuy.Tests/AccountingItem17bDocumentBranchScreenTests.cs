@@ -32,6 +32,35 @@ namespace CrossBuy.Tests
 			Assert.EndsWith("branchId)", args.TrimEnd());
 		}
 
+		[Theory, MemberData(nameof(Posts))]
+		public void Each_post_sends_back_what_was_typed_when_it_refuses(string action, string _)
+		{
+			var src = Src("Controllers", "AccountingController.cs");
+			Assert.Contains("\t\t[KeepFormOnRefusal]\n\t\tpublic async Task<IActionResult> " + action + "(", src.Replace("\r\n", "\n"));
+		}
+
+		[Fact]
+		public void The_kept_form_is_written_only_on_a_refusal_without_the_token_and_with_this_companys_item_names()
+		{
+			var src = Src("Controllers", "AccountingController.DocumentBranch.cs");
+			Assert.Contains("done.Result is not RedirectToActionResult", src);
+			Assert.Contains("!c.TempData.ContainsKey(\"AccErr\") && !c.TempData.ContainsKey(BranchErrKey)", src);
+			Assert.Contains(".Where(f => f.Key != \"__RequestVerificationToken\")", src);
+			Assert.Contains("i.CompanyID == co && ids.Contains(i.ID)", src);
+		}
+
+		[Fact]
+		public void The_screens_put_the_kept_form_back()
+		{
+			var v = Src("Views", "Accounting", "_DocumentBranchField.cshtml");
+			Assert.Contains("var keptForm = TempData[\"CbKeptForm\"] as string;", v);
+			Assert.Contains("@if (branchErr != null || keptForm != null)", v);
+			Assert.Contains("window.cbRefillLines(JSON.parse(kept.linesJson)", v);
+			Assert.Contains("if (name === 'branchId' && err) return;", v);
+			Assert.Contains("window.cbRefillLines=function(lines,names)", Src("Views", "Accounting", "NewSalesInvoice.cshtml"));
+			Assert.Contains("window.cbRefillLines=function(lines,names)", Src("Views", "Accounting", "NewPurchaseInvoice.cshtml"));
+		}
+
 		[Theory]
 		[InlineData("NewSalesInvoice")] [InlineData("EditSalesInvoice")] [InlineData("Receipts")]
 		[InlineData("NewPurchaseInvoice")] [InlineData("EditPurchaseInvoice")] [InlineData("Payments")]
