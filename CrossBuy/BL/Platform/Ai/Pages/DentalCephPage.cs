@@ -375,7 +375,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Answered = true,
 				Spoken = spoken,
 				Facts = facts.Select(f => ar ? f.Ar : f.En).ToList(),
-				Notes = AskText.Of("المعدلات هي القيم المرجعية الشائعة (⁦Steiner⁩ و⁦Tweed⁩ و⁦Downs⁩)، ويؤكدها الطبيب. الزوايا كاملة في شاشة «التتبع السيفالومتري».",
+				Notes = AskText.Of("المعدلات هي القيم المرجعية الشائعة (⁦Steiner, Tweed, Downs⁩)، ويؤكدها الطبيب. الزوايا كاملة في شاشة «التتبع السيفالومتري».",
 					"The norms are the usual textbook values (Steiner, Tweed, Downs); the clinician confirms them. Every angle is on the «Cephalometric tracing» screen."),
 			};
 		}

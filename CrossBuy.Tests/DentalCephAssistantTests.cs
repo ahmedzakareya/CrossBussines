@@ -192,6 +192,18 @@ namespace CrossBuy.Tests
             => Assert.Equal(HospitalActions.ClinicalRead, PageAiInstances.All<IPageAi>().Single(p => p.Page == DentalCephPage.PageKey).Action);
 
         [Fact]
+        public void No_answer_joins_waw_onto_an_isolated_latin_word()
+        {
+            // Live 2026-12-16: «(⁦Steiner⁩ و⁦Tweed⁩ و⁦Downs⁩)» rendered «(Downsg Tweedg Steiner)»: the «و» glued onto each name. A Latin
+            // list is one isolated run, «(⁦Steiner, Tweed, Downs⁩)».
+            var d = new DirectoryInfo(AppContext.BaseDirectory);
+            while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "Program.cs"))) d = d.Parent;
+            var glued = Directory.GetFiles(Path.Combine(d!.FullName, "CrossBuy", "BL", "Platform", "Ai", "Pages"), "*.cs")
+                .Where(f => File.ReadAllText(f).Contains("و\u2066")).Select(Path.GetFileName).ToList();
+            Assert.True(glued.Count == 0, "«و» right before an isolated Latin run in: " + string.Join(", ", glued));
+        }
+
+        [Fact]
         public void The_tracing_view_carries_the_assistant()
         {
             var root = AppContext.BaseDirectory;
