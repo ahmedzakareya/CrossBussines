@@ -39,7 +39,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			_context = context ?? throw new ArgumentNullException(nameof(context));
 		}
 
-		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.ToothNumbering, AskVocabulary.PerioStage };
+		public IReadOnlyCollection<string> Subjects => new[] { AskVocabulary.ToothNumbering, AskVocabulary.PerioStage, AskVocabulary.ToothImages };
 		public string Page => PageKey;
 		public string Module => EntityRegistry.ScopeHospital;
 		/// Hospital `read`, the [HospitalPerm(HospitalActions.Read)] on the dental chart.
@@ -262,6 +262,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			// The suggested periodontitis stage (the hospital tab's e2a3a379), from the patient's latest perio exam.
 			if (await _context.TryGetCurrentAsync(ct) is CrossBuy.Models.Platform.BusinessContext ctx0
 				&& await DentalPerioStage.AnswerAsync(_sp, ctx0, question, ct) is PageAnswer stage) return stage;
+			// A tooth's images (the hospital tab's b73d5cbf): every imaging order of the patient tagged with that tooth.
+			if (await _context.TryGetCurrentAsync(ct) is CrossBuy.Models.Platform.BusinessContext ctx1
+				&& await DentalToothImages.AnswerAsync(_sp, ctx1, question, ct) is PageAnswer images) return images;
 			var facility = await FacilityAsync(ct);
 			if (facility == null) return null;
 			var mine = NameOf(facility);

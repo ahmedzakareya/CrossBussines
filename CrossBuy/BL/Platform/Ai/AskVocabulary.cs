@@ -127,6 +127,8 @@ namespace CrossBuy.BL.Platform.Ai
 		public const string DentalNotes = "dental.notes";
 		/// The suggested periodontitis stage (2017 AAP/EFP) from a patient's latest perio exam (dental p1, e2a3a379).
 		public const string PerioStage = "dental.perio-stage";
+		/// A tooth's images: the imaging orders of a patient tagged with that tooth, on the dental chart (dental P2b, b73d5cbf).
+		public const string ToothImages = "dental.tooth-images";
 		/// Orthodontic ceph tracings: the skeletal class, the angles out of norm, the change since the first tracing (dental p1, 985f7df7).
 		public const string Ceph = "dental.ceph";
 		/// Orthodontic progress photos: how many, which views the last session lacks, the first session against the latest (6cd3d48b).
@@ -492,6 +494,11 @@ namespace CrossBuy.BL.Platform.Ai
 				"الماده الفعاله", "ماده فعاله", "المواد الفعاله", "الاسم العلمي", "اسمه العلمي", "الاسم العلمي للدواء", "تركيب الدواء", "مكونات الدواء",
 				"بديل الدواء", "بدائل الدواء", "بديل له", "دواء بديل", "دليل الادويه", "سجل الدواء",
 				"active ingredient", "generic name", "generic of", "drug alternative", "same ingredient", "drug formulary", "formulary",
+			}),
+			new(ToothImages, new[]
+			{
+				"صور السن", "صور هذه السن", "اشعه السن", "صور الاشعه للسن", "اي صور الاشعه تظهر السن", "الاشعه التي تظهر السن",
+				"images of tooth", "images of this tooth", "x-rays of tooth", "which x-rays show tooth", "tooth images",
 			}),
 			new(PerioStage, new[]
 			{
