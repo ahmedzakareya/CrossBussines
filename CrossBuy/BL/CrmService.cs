@@ -1721,14 +1721,27 @@ namespace CrossBuy.BL
 
 		public async Task<CrmTicket?> GetTicketAsync(int companyId, int id)
 		{
-			var e = await _context.CrmTickets.AsNoTracking().FirstOrDefaultAsync(t => t.CompanyID == companyId && t.ID == id);
-			if (e == null) return null;
-			// The SAME rule as the list. A row the list shows and the id-read refuses (or the reverse)
-			// is the hole this service already closed once for owners; the unit arm has to close it
-			// too, or the notification still lands on a "not found".
-			if (await OwnerVisibleAsync(e.OwnerEmployeeId)) return e;
-			if (e.DepartmentId is > 0 && (await MyUnitIdsAsync(companyId)).Contains(e.DepartmentId.Value)) return e;
-			return null;
+			// The SAME rule as the list (CrmVisibility.Ticket). A row the list shows and the id-read refuses (or the
+			// reverse) is the hole this service already closed once for owners; the unit arm has to close it too, or
+			// the notification still lands on a "not found". Every staff door that takes a ticket id asks THIS
+			// method first and answers a null with NotFound, so a hidden ticket and a missing one look the same.
+			var q = _context.CrmTickets.AsNoTracking().Where(t => t.CompanyID == companyId && t.ID == id);
+			var scope = await ScopeAsync();
+			if (scope != null) q = q.Where(Crm.CrmVisibility.Ticket(scope, await MyUnitIdsAsync(companyId)));
+			return await q.FirstOrDefaultAsync();
+		}
+
+		// CALLS FOLLOW THE TICKET RULE. The log and the number lookup were company wide: a SalesRep saw every call in
+		// the company and, through the lookup, the subjects of the tickets they were about. A call is visible when
+		// its agent is in my scope (or it has none), it was routed to one of my units, or it is on a ticket I can see.
+		private async Task<IQueryable<CrmCall>> VisibleCallsAsync(int companyId)
+		{
+			var q = _context.CrmCalls.AsNoTracking().Where(c => c.CompanyID == companyId);
+			var scope = await ScopeAsync();
+			if (scope == null) return q;
+			var units = await MyUnitIdsAsync(companyId);
+			var tickets = _context.CrmTickets.AsNoTracking().Where(t => t.CompanyID == companyId).Where(Crm.CrmVisibility.Ticket(scope, units));
+			return q.Where(Crm.CrmVisibility.Call(scope, units, tickets));
 		}
 
 		public async Task<(bool ok, string? error, int id)> SaveTicketAsync(int companyId, CrmTicket dto, string? userId)
@@ -1804,7 +1817,7 @@ namespace CrossBuy.BL
 
 		public async Task<List<CrmCall>> GetCallsAsync(int companyId, int take = 50, int? ticketId = null)
 		{
-			var q = _context.CrmCalls.AsNoTracking().Where(c => c.CompanyID == companyId);
+			var q = await VisibleCallsAsync(companyId);
 			if (ticketId is > 0) q = q.Where(c => c.TicketId == ticketId);
 			return await q.OrderByDescending(c => c.StartedAt).Take(Math.Clamp(take, 1, 500)).ToListAsync();
 		}
@@ -2247,8 +2260,8 @@ namespace CrossBuy.BL
 		{
 			var p = (phone ?? "").Trim();
 			if (p.Length < 3) return new();   // too short to identify anybody
-			return await _context.CrmCalls.AsNoTracking()
-				.Where(c => c.CompanyID == companyId && c.PhoneNumber != null && c.PhoneNumber.Contains(p))
+			return await (await VisibleCallsAsync(companyId))
+				.Where(c => c.PhoneNumber != null && c.PhoneNumber.Contains(p))
 				.OrderByDescending(c => c.StartedAt).Take(Math.Clamp(take, 1, 50)).ToListAsync();
 		}
 

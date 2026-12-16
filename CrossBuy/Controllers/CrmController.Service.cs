@@ -63,7 +63,8 @@ namespace CrossBuy.Controllers
 		{
 			var (ok, cid, deny) = await ResolveCompanyAsync();
 			if (!ok) return deny;
-			var t = await _context.CrmTickets.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyID == cid && x.ID == id);
+			// through the ticket visibility rule (owner or unit), not company + id: a hidden ticket is NotFound
+			var t = await _crm.GetTicketAsync(cid, id);
 			if (t == null) return NotFound();
 			ViewBag.Ticket = t;
 			ViewBag.Thread = await DeskSvc.ThreadAsync(cid, id);
@@ -78,6 +79,7 @@ namespace CrossBuy.Controllers
 		{
 			var (ok, cid, _) = await ResolveCompanyAsync();
 			if (!ok) return Refused();
+			if (await TicketHiddenAsync(cid, id)) return NotFound();
 			var (d, e) = await DeskSvc.ReplyAsync(cid, _access.CurrentEmployeeId(), id, body ?? "", articleId, Origin);
 			return Done(d, e);
 		}

@@ -130,6 +130,9 @@ namespace CrossBuy.BL.CrmIdentity
 		{
 			if (me is not int by) return (false, "Your login is not linked to an employee");
 			body = (body ?? "").Trim();
+			// The ticket must be one this person may SEE (owner or unit, CrmService.GetTicketAsync). It used to be
+			// loaded by company + id only, so anyone with edit rights could answer any ticket by its number.
+			if (await _crm.GetTicketAsync(cid, ticketId) == null) return (false, "Record not found");
 			var t = await _db.CrmTickets.FirstOrDefaultAsync(x => x.CompanyID == cid && x.ID == ticketId);
 			if (t == null) return (false, "Record not found");
 			if (body.Length == 0 && articleId == null) return (false, "Write a reply");

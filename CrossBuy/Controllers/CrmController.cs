@@ -693,10 +693,12 @@ public partial class CrmController : Controller
 		{
 			// The calls on this ticket. A support record whose history of phone calls lives
 			// somewhere else is a record nobody can read in one place.
-			if (id is > 0) ViewBag.TicketCalls = await _crm.GetCallsAsync(
-				(await _company.ResolveAsync()).CompanyId, 50, id);
 			var (okCo, cid, denyCo) = await ResolveCompanyAsync();
 			if (!okCo) return denyCo;
+			// Only for a ticket this person may see: the calls used to load for ANY id before the ticket itself was
+			// checked, so a hidden ticket's calls showed under an empty editor.
+			if (id is > 0 && await _crm.GetTicketAsync(cid, id.Value) != null)
+				ViewBag.TicketCalls = await _crm.GetCallsAsync(cid, 50, id);
 			var model = (id.HasValue && id.Value > 0)
 				? await _crm.GetTicketAsync(cid, id.Value) ?? new Models.Context.Crm.CrmTicket()
 				: new Models.Context.Crm.CrmTicket();
@@ -730,6 +732,7 @@ public partial class CrmController : Controller
 		{
 			var (okCo, cid, denyCo) = await ResolveCompanyAsync();
 			if (!okCo) return denyCo;
+			if (await TicketHiddenAsync(cid, id)) return NotFound();
 			var (ok, err, newId) = await _crm.SaveTicketAsync(cid, new Models.Context.Crm.CrmTicket {
 				ID = id, Subject = subject ?? "", SubjectEn = subjectEn, Description = description, DescriptionEn = descriptionEn, AccountId = accountId, Category = category, CategoryEn = categoryEn, Priority = priority, OwnerEmployeeId = ownerEmployeeId, Channel = channel, CallerPhone = callerPhone, DepartmentId = departmentId, SourceType = sourceType, SourceId = sourceId }, User?.Identity?.Name);
 			this.ToastResult(ok, ok ? (id > 0 ? L["Ticket updated"].Value : L["Ticket created"].Value) : Say(err));
@@ -741,6 +744,7 @@ public partial class CrmController : Controller
 		{
 			var (okCo, cid, denyCo) = await ResolveCompanyAsync();
 			if (!okCo) return denyCo;
+			if (await TicketHiddenAsync(cid, id)) return NotFound();
 			await _crm.UpdateTicketStatusAsync(cid, id, status);
 			// CRM C8: a resolved request gets its one satisfaction survey now, while the request knows the site's address
 			if (status is "Resolved" or "Closed") await DeskSvc.SurveyForAsync(cid, id, Origin);
@@ -754,6 +758,11 @@ public partial class CrmController : Controller
 		// Actions on the EXISTING CRM controller, not a new one: the controller count is frozen, and
 		// a call belongs to the same bounded context as the ticket it is about anyway.
 		// ============================================================================================
+
+		/// TRUE when a ticket id names a ticket this person may not see (or none at all). Every staff door that takes a
+		/// ticket id asks this first and answers NotFound, never 403, so the id cannot be probed for existence.
+		/// Pinned by CrmTicketDoorsTests: a new door that loads a ticket by id fails the test until it is classified.
+		private async Task<bool> TicketHiddenAsync(int cid, int id) => id > 0 && await _crm.GetTicketAsync(cid, id) == null;
 
 		[HttpGet] public async Task<IActionResult> Calls(string? q, int? ticketId)
 		{
@@ -834,16 +843,17 @@ public partial class CrmController : Controller
 		{
 			var (okCo, cid, denyCo) = await ResolveCompanyAsync();
 			if (!okCo) return denyCo;
+			// Both halves are scoped: the calls (HistoryForNumberAsync applies the call rule) and the tickets they name,
+			// each read through GetTicketAsync. A visible call on a hidden ticket keeps no ticket number either.
 			var calls = await _crm.HistoryForNumberAsync(cid, phone ?? "");
-			var ticketIds = calls.Where(c => c.TicketId != null).Select(c => c.TicketId!.Value).Distinct().ToList();
-			var subjects = await _context.CrmTickets.AsNoTracking()
-				.Where(t => t.CompanyID == cid && ticketIds.Contains(t.ID))
-				.Select(t => new { t.ID, t.Subject, t.Status }).ToListAsync();
+			var visible = new Dictionary<int, Models.Context.Crm.CrmTicket>();
+			foreach (var tid in calls.Where(c => c.TicketId != null).Select(c => c.TicketId!.Value).Distinct())
+				if (await _crm.GetTicketAsync(cid, tid) is { } vt) visible[tid] = vt;
 			return Json(new
 			{
 				count = calls.Count,
-				calls = calls.Select(c => new { c.ID, c.Direction, c.Outcome, c.StartedAt, c.DurationSeconds, c.TicketId }),
-				tickets = subjects,
+				calls = calls.Select(c => new { c.ID, c.Direction, c.Outcome, c.StartedAt, c.DurationSeconds, TicketId = c.TicketId is int x && visible.ContainsKey(x) ? c.TicketId : null }),
+				tickets = visible.Values.Select(t => new { t.ID, t.Subject, t.Status }),
 			});
 		}
 
@@ -855,6 +865,8 @@ public partial class CrmController : Controller
 		{
 			var (okCo, cid, denyCo) = await ResolveCompanyAsync();
 			if (!okCo) return denyCo;
+			// a call is filed against a ticket only if this person may see that ticket
+			if (ticketId is > 0 && await TicketHiddenAsync(cid, ticketId.Value)) return NotFound();
 			var res = await _crm.LogCallAsync(cid, new Models.Context.Crm.CrmCall
 			{
 				Direction = direction, PhoneNumber = phoneNumber, TicketId = ticketId, AccountId = accountId,
@@ -906,6 +918,7 @@ public partial class CrmController : Controller
 		{
 			var (okCo, cid, denyCo) = await ResolveCompanyAsync();
 			if (!okCo) return denyCo;
+			if (await TicketHiddenAsync(cid, id)) return NotFound();
 			var (ok, err, toName, notified) = await _crm.EscalateTicketAsync(cid, id, reason, User?.Identity?.Name);
 			if (!ok) this.ToastError(Say(err));
 			else if (notified > 0) this.ToastSuccess(L["Escalated to {0}; {1} notified", toName ?? "", notified].Value);
