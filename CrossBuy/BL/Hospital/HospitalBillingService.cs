@@ -300,6 +300,16 @@ namespace CrossBuy.BL.Hospital
 		public async Task<HospitalPriceQuote?> QuoteItemForBillAsync(BusinessContext ctx, int? listId, int itemId, CancellationToken ct = default)
 			=> _pricing == null ? null : await _pricing.QuoteItemAsync(ctx, listId, itemId, ct);
 
+		/// The patient's part of priced pharmacy items on an open bill, under the patient's cover today, as the bill will
+		/// split them (contract discount, copay). Null = not covered: the patient pays the full price.
+		public async Task<decimal?> PatientPartOfItemsAsync(BusinessContext ctx, HospitalBill bill, IReadOnlyList<(string Code, decimal Quantity, decimal UnitPrice, bool OutsideList)> items, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (bill.Status != HospitalBillStatus.Open || items.Count == 0) return null;
+			var split = await HospitalCoverage.SplitAsync(_db, _pricing, ctx, bill.PatientId, bill.PriceListId, bill.CurrencyId,
+				items.Select(i => new HospitalSplitLine(null, i.Code, HospitalServiceCategories.Pharmacy, i.Quantity, i.UnitPrice, i.OutsideList)).ToList(), nowUtc, null, ct);
+			return split?.Split.PatientShare;
+		}
+
 		/// The label of a bill's currency (the facility's when the bill is null or in it).
 		public async Task<string?> CurrencyLabelAsync(BusinessContext ctx, HospitalBill? bill, CancellationToken ct = default)
 			=> _pricing == null ? null : (await _pricing.CurrencyOfAsync(ctx, bill?.CurrencyId, ct)).Label(DisplayName.IsArabic);

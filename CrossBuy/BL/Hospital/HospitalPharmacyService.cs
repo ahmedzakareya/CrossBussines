@@ -62,7 +62,7 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 	}
 
 	public sealed record HospitalRxView(HospitalDispense Dispense, HospitalPatient Patient, IReadOnlyList<HospitalRxLineView> Lines, IReadOnlyDictionary<int, string> People,
-		string? WarehouseName, string? PriceListName, string? CurrencyLabel, decimal Total, string? BillNo = null, bool OnStay = false);
+		string? WarehouseName, string? PriceListName, string? CurrencyLabel, decimal Total, string? BillNo = null, bool OnStay = false, decimal? PatientPart = null);
 
 	/// H136: Late = waiting for the review past its priority's target; the month's interventions and how many the prescribers accepted.
 	public sealed record HospitalPharmacyStats(int Waiting, int? AvgDispenseMinutes, int NearExpiry, int BelowReorder, int NearExpiryDays,
@@ -249,6 +249,7 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 				where o.CompanyId == ctx.CompanyId && o.PatientId == d.PatientId && o.Status == HospitalMedOrderStatus.Active && a.Status == HospitalAdmissionStatus.Active
 				select o.Drug).ToListAsync(ct);
 			var views = new List<HospitalRxLineView>();
+			var outside = new HashSet<int>();   // lines priced off the payer's list: the cover does not take them
 			foreach (var l in lines)
 			{
 				var w = new List<string>();
@@ -271,7 +272,7 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 					if (d.Status != HospitalDispenseStatus.Dispensed && onHand < l.Quantity) w.Add(WarnShort);
 					var exp = d.Status == HospitalDispenseStatus.Dispensed ? l.NearestExpiry : nextExpiry;
 					if (exp != null && exp <= near) w.Add(WarnNearExpiry);
-					price ??= (await _billing.QuoteItemForBillAsync(ctx, listId, iid, ct))?.Price;
+					if (price == null) { var q = await _billing.QuoteItemForBillAsync(ctx, listId, iid, ct); price = q?.Price; if (q?.OutsideList == true) outside.Add(l.ID); }
 				}
 				var pl = l.PrescriptionLineId is int plid ? written.GetValueOrDefault(plid) : null;
 				views.Add(new HospitalRxLineView(l, l.ItemId is int i2 && items.TryGetValue(i2, out var it) ? it.ItemCode : null, onHand, nextBatch, nextExpiry, price, w, m, words, pl?.DrugEn, pl?.InstructionsEn));
@@ -281,7 +282,10 @@ public sealed record HospitalRxLineView(HospitalDispenseLine Line, string? ItemC
 			var whName = wh == null ? null : await _db.Warehouses.AsNoTracking().Where(x => x.ID == wh && x.CompanyID == ctx.CompanyId).Select(x => x.Code + " · " + (DisplayName.IsArabic ? x.Name : x.NameEn ?? x.Name)).FirstOrDefaultAsync(ct);
 			var listName = listId == null ? null : await _db.HospitalPriceLists.AsNoTracking().Where(x => x.ID == listId && x.CompanyId == ctx.CompanyId).Select(x => DisplayName.IsArabic ? x.Name : x.NameEn).FirstOrDefaultAsync(ct);
 			var total = views.Where(v => v.Line.ItemId != null).Sum(v => (v.Price ?? 0) * (v.Line.DispensedQty ?? v.Line.Quantity));
-			return new HospitalRxView(d, p, views, people, whName, listName, await _billing.CurrencyLabelAsync(ctx, bill, ct), total, bill?.BillNo, bill?.AdmissionId != null);
+			// an insured patient pays only their share of the medicines: the same split the bill makes (contract discount, copay)
+			var priced = views.Where(v => v.Line.ItemId != null && v.Price != null).Select(v => (v.ItemCode ?? "", v.Line.DispensedQty ?? v.Line.Quantity, v.Price!.Value, outside.Contains(v.Line.ID))).ToList();
+			var part = bill == null ? null : await _billing.PatientPartOfItemsAsync(ctx, bill, priced, nowUtc, ct);
+			return new HospitalRxView(d, p, views, people, whName, listName, await _billing.CurrencyLabelAsync(ctx, bill, ct), total, bill?.BillNo, bill?.AdmissionId != null, part);
 		}
 
 		public async Task<HospitalPharmacyStats> StatsAsync(BusinessContext ctx, DateTime dayStartUtc, DateTime nowUtc, CancellationToken ct = default)

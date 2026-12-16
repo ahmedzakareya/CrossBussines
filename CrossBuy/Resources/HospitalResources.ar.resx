@@ -11539,4 +11539,6 @@
   <data name="2 days" xml:space="preserve"><value>يومان</value></data>
   <data name="3 days" xml:space="preserve"><value>3 أيام</value></data>
   <data name="Qty (packs)" xml:space="preserve"><value>الكمية (عبوات)</value></data>
+  <data name="Price of the medicines" xml:space="preserve"><value>ثمن الأدوية</value></data>
+  <data name="the insurer pays the rest on the bill" xml:space="preserve"><value>ويتحمل التأمين الباقي على الفاتورة</value></data>
 </root>

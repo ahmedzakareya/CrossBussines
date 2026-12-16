@@ -455,7 +455,15 @@
                             <span class="badge badge-circle @(giving ? "badge-primary" : done ? "badge-primary" : "badge-light") fs-7">3</span>
                             <div class="flex-grow-1">
                                 <div class="text-gray-600 fs-7 fw-semibold">@T["Patient pays"] @if (sel.CurrencyLabel != null) {<span class="text-muted">(@sel.CurrencyLabel)</span>}</div>
-                                <div class="fs-2x fw-bold text-primary hp-num">@Money(sel.Total - returnRows.Sum(x => x.Return.Credited))</div>
+                                @if (sel.PatientPart is decimal part && returnRows.Count == 0)
+                                {
+                                    <div class="fs-2x fw-bold text-primary hp-num">@Money(part)</div>
+                                    <div class="text-gray-700 fs-7 fw-semibold">@T["Price of the medicines"] <span class="hp-num">@Money(sel.Total)</span> · @T["the insurer pays the rest on the bill"]</div>
+                                }
+                                else
+                                {
+                                    <div class="fs-2x fw-bold text-primary hp-num">@Money(sel.Total - returnRows.Sum(x => x.Return.Credited))</div>
+                                }
                                 <div class="text-muted fs-8"><i class="ki-outline ki-information-5 fs-8 me-1"></i>@T["The stock leaves the pharmacy store (nearest expiry first) and a line goes on the bill"]@if (sel.WarehouseName != null) {<text> · </text><bdi>@sel.WarehouseName</bdi>}</div>
                             </div>
                             @if (giving)

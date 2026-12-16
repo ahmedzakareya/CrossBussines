@@ -11389,4 +11389,6 @@
   <data name="2 days" xml:space="preserve"><value>2 jours</value></data>
   <data name="3 days" xml:space="preserve"><value>3 jours</value></data>
   <data name="Qty (packs)" xml:space="preserve"><value>Qté (boîtes)</value></data>
+  <data name="Price of the medicines" xml:space="preserve"><value>Prix des médicaments</value></data>
+  <data name="the insurer pays the rest on the bill" xml:space="preserve"><value>l'assureur paie le reste sur la facture</value></data>
 </root>
