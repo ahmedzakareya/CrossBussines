@@ -64,7 +64,7 @@
                 <div><div class="text-muted fs-7">@SR["Status"]</div><div>
                     @if (b.IsActive) { <span class="badge badge-primary">@SR["Active"]</span> }
                     else if (!draft) { <span class="badge badge-light">@SR["Approved — superseded"]</span> }
-                    else { <span class="badge badge-light-info">@SR["Draft"]</span> }</div></div>
+                    else { <span class="badge badge-primary">@SR["Draft"]</span> }</div></div>
                 <div><div class="text-muted fs-7">@SR["Number of lines"]</div><div class="fw-bold fs-5">@Model.Lines.Count</div></div>
                 <div><div class="text-muted fs-7">@SR["Annual total"]</div><div class="fw-bold fs-5">@Model.Lines.Sum(l => l.Total).ToString(Fmt.N)</div></div>
                 <div><div class="text-muted fs-7">@SR["Over-budget notice"]</div><div class="fw-semibold">@(b.WarnOnPosting ? SR["On"] : SR["Off"])</div></div>

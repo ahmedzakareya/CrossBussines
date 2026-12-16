@@ -111,7 +111,7 @@
                         <td class="text-nowrap">@if (e.JournalEntryId is int je)
                             {
                                 <a href="@Url.Action("JournalEntry", new { id = je })" class="text-hover-primary fs-7"><bdi dir="ltr">@(e.EntryNo ?? ("#" + je))</bdi></a>
-                                if (e.EntryStatus == "Draft") { <span class="badge badge-light-info ms-1">@SR["Draft awaiting approval"]</span> }
+                                if (e.EntryStatus == "Draft") { <span class="badge badge-primary ms-1">@SR["Draft awaiting approval"]</span> }
                                 else if (e.EntryStatus == "Reversed") { <span class="badge badge-light-danger ms-1">@SR["Reversed"]</span> }
                             }
                             else { <span class="text-muted">—</span> }</td>

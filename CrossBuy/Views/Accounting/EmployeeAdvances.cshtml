@@ -77,7 +77,7 @@
                         <td class="ps-4"><div class="d-flex align-items-center gap-2">
                             <div class="symbol symbol-30px symbol-circle"><span class="symbol-label fw-bold fs-8" style="background:#E7F0FF;color:#0E4A9E;">@(who.Length > 0 ? who.Substring(0, 1) : "?")</span></div>
                             <span class="fw-semibold text-gray-800" style="unicode-bidi:plaintext;">@who</span></div></td>
-                        <td>@if (r.Kind == "Advance") { <span class="badge badge-light-primary">@SR["Salary advance"]</span> } else { <span class="badge badge-light-info">@SR["Loan"]</span> }</td>
+                        <td>@if (r.Kind == "Advance") { <span class="badge badge-light-primary">@SR["Salary advance"]</span> } else { <span class="badge badge-primary">@SR["Loan"]</span> }</td>
                         <td class="text-center text-nowrap">
                             @if (r.DisbursementEntryId is int je) { <a href="@Url.Action("JournalEntry", new { id = je })" class="text-hover-primary"><bdi dir="ltr">@r.DisbursedOn.ToString("yyyy/MM/dd", inv)</bdi></a> }
                             else { <bdi dir="ltr">@r.DisbursedOn.ToString("yyyy/MM/dd", inv)</bdi> }</td>

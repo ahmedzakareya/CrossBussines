@@ -98,7 +98,7 @@
                             <div class="fw-bold text-gray-900" style="unicode-bidi:plaintext;">@Nm(r)</div>
                             <div class="d-flex gap-1 mt-1">
                                 @if (r.AutoPost) { <span class="badge badge-light-primary fs-8">@Localizer["Posted automatically"]</span> } else { <span class="badge badge-light fs-8">@Localizer["Saved as draft"]</span> }
-                                @if (r.ReverseNextPeriod) { <span class="badge badge-light-info fs-8">@Localizer["Accrual — reversed next month"]</span> }
+                                @if (r.ReverseNextPeriod) { <span class="badge badge-primary fs-8">@Localizer["Accrual — reversed next month"]</span> }
                             </div>
                         </td>
                         <td class="text-gray-700">@Freq(r.Frequency) · @Localizer["day"] @Day(r.DayOfMonth)</td>
@@ -163,7 +163,7 @@
                             @if (v.Status == JournalAutoReversalStatuses.Done) { <span class="badge badge-light-primary">@Localizer["Reversed"]</span> }
                             else if (v.Status == JournalAutoReversalStatuses.Cancelled) { <span class="badge badge-light">@Localizer["Cancelled"]</span> }
                             else if (v.IsDue) { <span class="badge badge-light-danger">@Localizer["Due"]</span> }
-                            else { <span class="badge badge-light-info">@Localizer["Scheduled"]</span> }
+                            else { <span class="badge badge-primary">@Localizer["Scheduled"]</span> }
                         </td>
                         <td>@if (v.ReversalEntryId != null) { <a href="@Url.Action("JournalEntry", new { id = v.ReversalEntryId })" class="text-hover-primary" dir="ltr">@(v.ReversalNo ?? "#" + v.ReversalEntryId)</a> } else { <span class="text-muted">—</span> }</td>
                         <td class="text-end pe-4">

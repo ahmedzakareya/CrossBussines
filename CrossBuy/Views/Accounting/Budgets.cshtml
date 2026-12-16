@@ -73,7 +73,7 @@
                         <td class="text-center">
                             @if (r.IsActive) { <span class="badge badge-primary">@SR["Active"]</span> }
                             else if (r.Status == CrossBuy.Models.Context.Accounting.GlBudgetStatuses.Approved) { <span class="badge badge-light">@SR["Approved — superseded"]</span> }
-                            else { <span class="badge badge-light-info">@SR["Draft"]</span> }
+                            else { <span class="badge badge-primary">@SR["Draft"]</span> }
                         </td>
                         <td class="text-center">@r.Lines</td>
                         <td class="text-end fw-bold">@r.Total.ToString(Fmt.N)</td>

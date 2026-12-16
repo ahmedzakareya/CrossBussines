@@ -93,7 +93,7 @@
                         <td class="ps-4 text-nowrap"><bdi dir="ltr">@m.Date.ToString("yyyy/MM/dd", inv)</bdi></td>
                         <td>
                             @if (m.Kind == PettyCashKinds.TopUp) { <span class="badge badge-light-primary">@SR["Top-up"]</span> }
-                            else if (m.Kind == PettyCashKinds.Claim) { <span class="badge badge-light-info">@SR["Expense claim"]</span> }
+                            else if (m.Kind == PettyCashKinds.Claim) { <span class="badge badge-primary">@SR["Expense claim"]</span> }
                             else { <span class="badge badge-light">@SR["Cash returned"]</span> }
                         </td>
                         <td class="fs-7">
@@ -119,7 +119,7 @@
                         <td class="text-center text-nowrap">
                             @if (m.EntryReversed || (m.Status == PettyCashMovementStatuses.Draft && m.EntryStatus == "Reversed")) { <span class="badge badge-light-danger">@SR["Reversed"]</span> }
                             else if (posted) { <span class="badge badge-primary">@SR["Posted"]</span> }
-                            else if (m.Status == PettyCashMovementStatuses.Draft) { <span class="badge badge-light-info">@SR["Draft awaiting approval"]</span> }
+                            else if (m.Status == PettyCashMovementStatuses.Draft) { <span class="badge badge-primary">@SR["Draft awaiting approval"]</span> }
                             else if (m.Status == PettyCashMovementStatuses.Submitted) { <span class="badge badge-light-danger">@SR["Waiting for review"]</span> }
                             else { <span class="badge badge-light">@SR["Rejected"]</span> }
                         </td>
