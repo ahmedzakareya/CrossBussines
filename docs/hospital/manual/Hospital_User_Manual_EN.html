@@ -175,6 +175,7 @@ aside.values dd { margin: 0; color: var(--text); }
     <li><span class="n">Chapter 16</span><span class="t">Case two: collecting the samples</span><span class="dots"></span><span class="p"><a href="#ch16"></a></span></li>
     <li><span class="n">Chapter 17</span><span class="t">The dental clinic: numbering, codes, root canals and gums</span><span class="dots"></span><span class="p"><a href="#ch17"></a></span></li>
     <li><span class="n">Chapter 18</span><span class="t">Case two: the chest X-ray</span><span class="dots"></span><span class="p"><a href="#ch18"></a></span></li>
+    <li><span class="n">Chapter 19</span><span class="t">Case two: the results review</span><span class="dots"></span><span class="p"><a href="#ch19"></a></span></li>
   </ol>
   <p class="toc-note">The rest of case two, then the other clinics' cases, join the book once their steps pass on the system.</p>
 </section>
@@ -588,6 +589,26 @@ aside.values dd { margin: 0; color: var(--text); }
   <figure><img src="img/en/47-case2-xray-signed.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 46.</span>The report once signed: the abnormal result, the findings and impression, who signed it, the image locked with it, and the exam log step by step.</figcaption></figure>
   <figure><img src="img/en/48-case2-xray-viewer.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 47.</span>The chest X-ray in the built-in image viewer, with its window/level, move, zoom and measure tools.</figcaption></figure>
   <p>Once signed, the patient's journey moves on to the results review with the doctor: every laboratory and radiology result is now in.</p>
+</section>
+
+<section class="chapter" id="ch19">
+  <div class="opener" data-running="Chapter 19 · The results review"><div class="num">CHAPTER NINETEEN</div><svg class="rule" viewBox="0 0 60 12" aria-hidden="true"><polyline points="0,6 20,6 24,1 29,11 33,4 36,6 60,6" fill="none" stroke="#3A5795" stroke-width="1.4"/></svg><h2>Case two: the doctor reviews the results and decides</h2>
+    <div class="path">The way: <b>Diagnostics › Result follow-up</b>; then <b>Patients &amp; front desk › Patient registry</b>, the patient file, and its <b>Visits</b> tab</div></div>
+  <p class="open"><span class="w">Case</span> two's results are all in: the complete blood count and the C-reactive protein from the laboratory, and the signed chest X-ray. Every result stays with the doctor who ordered it until that doctor records what was done about it, so no result is lost between departments. The doctor finds them on the <b>Result follow-up</b> screen. It has three tabs: <b>My results to review</b>, <b>My orders awaiting a result</b>, and, for the head of department, <b>Overdue — every owner</b>.</p>
+  <p>Each row shows the patient, the result with what came out of range, its grade (normal, abnormal or critical), and the time by which it must be reviewed: a critical result within 24 hours, an abnormal one within 72 hours, a normal one within 7 days. Past that time the row is marked <b>Overdue</b>. All of this case's results are abnormal, and the review of the two tests is past its time, so they carry the mark.</p>
+  <p>The doctor presses <b>Reviewed</b> on the result's row and chooses <b>What was done</b>: no action needed, patient informed, treatment changed, follow-up booked, or test repeated. A note is required unless the choice is “no action needed”, and “no action needed” is refused for a critical result. Then <b>Record the review</b>; the system asks before saving, and the result leaves the list. A result that belongs to someone else is passed on with <b>Hand over</b>, to another doctor, with the reason.</p>
+  <p>The doctor then records the decision on the visit itself. A signed visit is never edited, so the decision is added to it: from the <b>Patient registry</b>, open the patient file, then the <b>Visits</b> tab, then the visit. At its foot, the <b>Addenda and corrections</b> card has the <b>Add an addendum or a correction</b> button. The doctor chooses the kind (addendum or correction) and the part of the record, and writes the text. Then <b>Sign and add</b>; the system asks before saving. The addendum stays under the visit with its author's name and time, and is never edited or deleted.</p>
+  <aside class="values"><h4>The values used</h4><dl>
+    <dt>Blood count</dt><dd>white cells 15.8, neutrophils 84% · treatment changed</dd>
+    <dt>C-reactive protein</dt><dd>96 mg/L · treatment changed</dd>
+    <dt>Chest X-ray</dt><dd>right lower lobe pneumonia · treatment changed</dd>
+    <dt>The addendum</dt><dd>part: results and readings · diagnosis: community-acquired pneumonia, mild (CURB-65 = 0) · decision: an oral antibiotic for seven days at a follow-up visit today, with an antipyretic, and a review in 48 hours</dd>
+  </dl></aside>
+  <figure><img src="img/en/49-case2-results-inbox.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 48.</span>Result follow-up in English: the results waiting for the doctor, each with its grade, its review-by time and, past that time, the “Overdue” mark. (Case two's three results were reviewed from the Arabic screen, so they have already left this list.)</figcaption></figure>
+  <figure><img src="img/en/50-case2-result-review.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 49.</span>The review window, opened on a waiting result: what was done, and the note. (Shown, then cancelled.)</figcaption></figure>
+  <figure><img src="img/en/51-case2-results-addendum.png" width="1600" height="950" alt=""><figcaption><span class="fn">Figure 50.</span>The signed visit with the doctor's addendum beneath it: the results, the diagnosis and the decision, under the doctor's name and time (the doctor wrote it in Arabic). Above it, the prescription card is empty: no medicine was prescribed at the visit.</figcaption></figure>
+  <p class="note">The patient's journey bar shows the “results review with the doctor” step for two days after the visit is signed. After that, the results stay in <b>Result follow-up</b> until they are reviewed.</p>
+  <p>The first visit was signed with no prescription, and the pharmacy dispenses only from a signed visit's prescription. So the patient is called back to a follow-up visit where the antibiotic is prescribed: the next chapter.</p>
 </section>
 </div>
 </body>
