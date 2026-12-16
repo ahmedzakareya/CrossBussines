@@ -140,7 +140,7 @@
     <value>Observations to watch</value>
   </data>
   <data name="invariants hold" xml:space="preserve">
-    <value>invariants hold</value>
+    <value>Invariants hold</value>
   </data>
   <data name="Last runs" xml:space="preserve">
     <value>Last runs</value>
@@ -149,7 +149,7 @@
     <value>deviations</value>
   </data>
   <data name="consecutive clean runs" xml:space="preserve">
-    <value>consecutive clean runs</value>
+    <value>Consecutive clean runs</value>
   </data>
   <data name="clean since the last deviation" xml:space="preserve">
     <value>clean since the last deviation</value>
@@ -180,5 +180,8 @@
   </data>
   <data name="never fails" xml:space="preserve">
     <value>never fails</value>
+  </data>
+  <data name="Difference" xml:space="preserve">
+    <value>Difference</value>
   </data>
 </root>

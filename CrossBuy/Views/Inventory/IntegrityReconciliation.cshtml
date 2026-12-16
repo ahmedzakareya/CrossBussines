@@ -2,6 +2,7 @@
 @using CrossBuy.BL
 @inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@inject CrossBuy.BL.MoneyFormat Fmt
 @{
     Layout = "~/Views/Shared/_LayoutInventory.cshtml";
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
@@ -11,6 +12,18 @@
     Func<IntegrityCheck, string> nameOf = c => isAr
         ? c.NameAr
         : (string.IsNullOrEmpty(c.NameEn) ? c.NameAr : c.NameEn);
+
+    @* EACH FIGURE IN ITS OWN UNIT. Every cell used to print two fixed decimals: a KWD ledger shown with two
+       decimals, a count shown as «25.00», and a negative drawn as «18,742.18-» because the Arabic culture's minus
+       carries a right-to-left mark. Money now goes through Fmt.Money (the company currency's decimals, a leading
+       minus), quantities keep up to three decimals, and every other check counts things, so it is a whole number. *@
+    await Fmt.LoadAsync();
+    var moneyKeys = new HashSet<string> { "stock_gl", "ar_sub", "ap_sub", "transit_zero", "grni", "wip_gl", "tb_balanced" };
+    var qtyKeys = new HashSet<string> { "fifo_layers", "bin_vs_warehouse" };
+    Func<IntegrityCheck, decimal, string> num = (c, v) =>
+        moneyKeys.Contains(c.Key) ? Fmt.Money(v)
+        : qtyKeys.Contains(c.Key) ? MoneyFormat.Signed(v, "#,0.###", 3)
+        : MoneyFormat.Signed(v, "N0", 0);
 
     @* THREE STATES, because IntegrityCheckService has three. Fifteen of its checks carry
        Ok = true with a non-zero Actual on purpose - "COUNTED ... never fails" - so a non-zero
@@ -96,7 +109,7 @@
                         @if (worst != null)
                         {
                             <div class="fs-8 fw-semibold text-danger cb-tabular">@Localizer["Largest deviation"]:
-                                <span dir="ltr" style="unicode-bidi:isolate">@worst.Diff.ToString("N2")</span></div>
+                                <span dir="ltr" style="unicode-bidi:isolate">@num(worst, worst.Diff)</span></div>
                         }
                         else
                         {
@@ -159,7 +172,7 @@
                             @if (worst != null)
                             {
                                 @Localizer["Largest deviation"]<text>: </text>@nameOf(worst)
-                                <span class="fw-bold text-danger cb-tabular" dir="ltr" style="unicode-bidi:isolate">@worst.Diff.ToString("N2")</span>
+                                <span class="fw-bold text-danger cb-tabular" dir="ltr" style="unicode-bidi:isolate">@num(worst, worst.Diff)</span>
                             }
                             else
                             {
@@ -177,7 +190,8 @@
                             <thead><tr class="fs-7 fw-bold border-0 text-gray-500 cb-thead-rule">
                                 <th class="min-w-250px">@Localizer["Check"]</th>
                                 <th class="min-w-150px text-end">@Localizer["Expected"]</th>
-                                <th class="min-w-200px text-end pe-0">@Localizer["Actual"]</th>
+                                <th class="min-w-150px text-end">@Localizer["Actual"]</th>
+                                <th class="min-w-125px text-end pe-0">@Localizer["Difference"]</th>
                             </tr></thead>
                             <tbody>
                                 @foreach (var c in breaches.OrderBy(c => aboveKeys.Contains(c.Key) ? 0 : 1))   @* above the baseline first; OrderBy is stable *@
@@ -198,15 +212,15 @@
                                             }
                                         </td>
                                         <td class="text-end">
-                                            <span class="text-gray-600 fw-semibold fs-6" dir="ltr" style="unicode-bidi:isolate">@c.Expected.ToString("N2")</span>
+                                            <span class="text-gray-600 fw-semibold fs-6" dir="ltr" style="unicode-bidi:isolate">@num(c, c.Expected)</span>
                                         </td>
-                                        <td class="pe-0">
-                                            @* THE FIGURE AND ITS DIFFERENCE IN ONE CELL. The difference only
-                                               means anything next to the number it came from. *@
-                                            <div class="d-flex justify-content-end">
-                                                <span class="text-gray-900 fw-bold fs-6 me-3" dir="ltr" style="unicode-bidi:isolate">@c.Actual.ToString("N2")</span>
-                                                <span class="text-danger min-w-100px d-block text-end fw-bold fs-6" dir="ltr" style="unicode-bidi:isolate">@c.Diff.ToString("N2")</span>
-                                            </div>
+                                        @* The figure and its difference sit side by side, each under its own header: the
+                                           difference used to share the «Actual» cell, so its column had no name. *@
+                                        <td class="text-end">
+                                            <span class="text-gray-900 fw-bold fs-6" dir="ltr" style="unicode-bidi:isolate">@num(c, c.Actual)</span>
+                                        </td>
+                                        <td class="text-end pe-0">
+                                            <span class="text-danger fw-bold fs-6" dir="ltr" style="unicode-bidi:isolate">@num(c, c.Diff)</span>
                                         </td>
                                     </tr>
                                 }
@@ -278,7 +292,7 @@
                                                     @* NOT DANGER. These never fail, so the figure keeps the
                                                        neutral ink - the alarm colour is reserved for a breach. *@
                                                     <div class="d-flex justify-content-end">
-                                                        <span class="text-gray-900 fw-bold fs-6" dir="ltr" style="unicode-bidi:isolate">@c.Actual.ToString("N2")</span>
+                                                        <span class="text-gray-900 fw-bold fs-6" dir="ltr" style="unicode-bidi:isolate">@num(c, c.Actual)</span>
                                                     </div>
                                                 </td>
                                             </tr>
@@ -313,9 +327,9 @@
                                                 }
                                             </td>
                                             <td class="text-end">
-                                                <span class="text-gray-600 fw-semibold fs-6" dir="ltr" style="unicode-bidi:isolate">@c.Expected.ToString("N2")</span></td>
+                                                <span class="text-gray-600 fw-semibold fs-6" dir="ltr" style="unicode-bidi:isolate">@num(c, c.Expected)</span></td>
                                             <td class="text-end pe-0">
-                                                <span class="text-gray-900 fw-bold fs-6" dir="ltr" style="unicode-bidi:isolate">@c.Actual.ToString("N2")</span></td>
+                                                <span class="text-gray-900 fw-bold fs-6" dir="ltr" style="unicode-bidi:isolate">@num(c, c.Actual)</span></td>
                                             <td class="text-center">
                                                 <span class="badge badge-light-success d-inline-flex align-items-center">
                                                     <span class="cb-glyph me-2"></span>@Localizer["Match"]</span></td>

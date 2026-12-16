@@ -181,4 +181,7 @@
   <data name="never fails" xml:space="preserve">
     <value>n'échoue jamais</value>
   </data>
+  <data name="Difference" xml:space="preserve">
+    <value>Écart</value>
+  </data>
 </root>
