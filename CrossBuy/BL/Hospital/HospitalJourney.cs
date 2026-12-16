@@ -7,7 +7,9 @@ namespace CrossBuy.BL.Hospital
 {
 	/// One step of a patient's way through the hospital: what it is, which department does it, the permission it needs,
 	/// the screen that does it, and whether it is the step now.
-	public sealed record HospitalJourneyStep(string Key, string Action, string Where, string Url, bool Now);
+	/// `Subject`: what the step works on when the title alone is ambiguous - the bill a close-and-post step closes, since a
+	/// patient with two open bills sees the step again after the first one closes.
+	public sealed record HospitalJourneyStep(string Key, string Action, string Where, string Url, bool Now, string? Subject = null);
 
 	/// <summary>
 	/// HOSPITAL H272 — the patient's journey, read from where the patient actually stands. The owner (2026-11-26): "why are
@@ -139,7 +141,7 @@ namespace CrossBuy.BL.Hospital
 
 			// 5. the money last only where it could not come first: a stay's own bills; a bill paid in full is closed
 			if (owed && stay != null) Add(Collect, HospitalActions.Bill, "desk", $"{root}/FrontDesk?patient={patientId}");
-			else if (!owed && bills.FirstOrDefault(b => b.Total > 0) is { } paid) Add(CloseBill, HospitalActions.Bill, "cashier", $"{root}/Bill/{paid.Id}");
+			else if (!owed && bills.FirstOrDefault(b => b.Total > 0) is { } paid) steps.Add(new(CloseBill, HospitalActions.Bill, "cashier", $"{root}/Bill/{paid.Id}", steps.Count == 0, paid.BillNo));
 			return steps;
 		}
 	}

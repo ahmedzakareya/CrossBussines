@@ -29,7 +29,7 @@ namespace CrossBuy.Controllers
 				rows.Add(new
 				{
 					key = s.Key, now = s.Now, url = s.Url,
-					title = _t["Journey step: " + s.Key].Value, where = _t["Journey place: " + s.Where].Value,
+					title = s.Subject == null ? _t["Journey step: " + s.Key].Value : string.Format(_t["Journey step: " + s.Key + " {0}"].Value, s.Subject), where = _t["Journey place: " + s.Where].Value,
 					allowed = await _access.CanAsync(ctx, s.Action, null, ct),
 				});
 			return Json(new

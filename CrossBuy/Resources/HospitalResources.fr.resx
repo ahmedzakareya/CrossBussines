@@ -11391,4 +11391,5 @@
   <data name="Qty (packs)" xml:space="preserve"><value>Qté (boîtes)</value></data>
   <data name="Price of the medicines" xml:space="preserve"><value>Prix des médicaments</value></data>
   <data name="the insurer pays the rest on the bill" xml:space="preserve"><value>l'assureur paie le reste sur la facture</value></data>
+  <data name="Journey step: close-bill {0}" xml:space="preserve"><value>Clôturer la visite et comptabiliser la facture {0}</value></data>
 </root>
