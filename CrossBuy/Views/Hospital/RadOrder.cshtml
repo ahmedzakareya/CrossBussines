@@ -19,7 +19,8 @@
     string? pacsLink = ViewBag.PacsLink as string;   // H199
     var age = HospitalPatientService.AgeOn(p.BirthDate, DateTime.UtcNow);
     string Who(int? id) => id != null && Model.People.TryGetValue(id.Value, out var n) ? n : "—";
-    string Clock(DateTime? t) => t?.ToLocalTime().ToString("HH:mm") ?? "—";
+    // the exam trail spans days (ordered on one, scanned and reported on others): a step not done today shows its day too
+    string Clock(DateTime? t) { if (t is not DateTime v) return "—"; var l = v.ToLocalTime(); return l.Date == DateTime.Now.Date ? l.ToString("HH:mm") : l.ToString("yyyy-MM-dd HH:mm"); }
     string CatClass(string? c) => c == HospitalRadImpression.Critical ? "badge-danger" : c == HospitalRadImpression.Abnormal ? "badge-light-danger" : "badge-light-primary";
     var trail = new (string Label, DateTime? At, int? By, string Icon)[] {
         (T["Ordered"].Value, o.OrderedAt, o.OrderedByEmployeeId, "ki-document"),
