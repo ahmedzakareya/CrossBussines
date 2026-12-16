@@ -50,6 +50,12 @@ namespace CrossBuy.Controllers
 			ViewBag.Board = board;
 			ViewBag.CanBook = await _access.CanAsync(ctx, HospitalActions.Book, null, ct);
 			ViewBag.CanManage = await _access.CanAsync(ctx, HospitalActions.Manage, null, ct);
+			ViewBag.CanConsult = await _access.CanAsync(ctx, HospitalActions.Consult, null, ct);   // dental phase 1: the visit note
+			if (ViewBag.CanManage == true)   // dental phase 1: how many of the dental note templates are not laid in yet
+			{
+				var noteCodes = HospitalDentalNotePack.Templates.Select(t => t.Code).ToList();
+				ViewBag.NotePackMissing = noteCodes.Count - await _db.Set<HospitalClinicalTemplate>().AsNoTracking().CountAsync(t => t.CompanyId == ctx.CompanyId && noteCodes.Contains(t.Code), ct);
+			}
 			if (ViewBag.CanManage == true)   // dental phase 0b: the consumables card — the store and each procedure's kit
 			{
 				ViewBag.DentalStore = await DentalKitSvc.StoreAsync(ctx, ct);

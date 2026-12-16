@@ -112,8 +112,21 @@ namespace CrossBuy.BL.Hospital
 		private HospitalClinicalContentService Content => new(_db, _access);
 		private HospitalCanvasService Canvas => new(_db, _access);   // H99: the visit's drawings share its signature
 
+		/// The clinic whose templates the visit uses: the dental clinic for a dental chair visit (whichever department the
+		/// dentist belongs to), else the doctor's.
 		private async Task<int?> ClinicOfAsync(BusinessContext ctx, HospitalEncounter e, CancellationToken ct) =>
-			await Q<HospitalPractitioner>(ctx).Where(p => p.ID == e.PractitionerId).Select(p => p.DepartmentId).FirstOrDefaultAsync(ct);
+			(await DentalOfAsync(ctx, e, ct)).Dental is int dent ? dent
+				: await Q<HospitalPractitioner>(ctx).Where(p => p.ID == e.PractitionerId).Select(p => p.DepartmentId).FirstOrDefaultAsync(ct);
+
+		/// Dental phase 1 — note templates: a visit booked on a dental chair is dental; its procedure names its note template.
+		private async Task<(int? Dental, string? Template)> DentalOfAsync(BusinessContext ctx, HospitalEncounter e, CancellationToken ct)
+		{
+			var visit = await Q<HospitalDentalVisit>(ctx).AsNoTracking().Where(v => v.AppointmentId == e.AppointmentId).Select(v => new { v.ServiceId }).FirstOrDefaultAsync(ct);
+			if (visit == null) return (null, null);
+			var dept = await Q<HospitalDepartment>(ctx).AsNoTracking().Where(d => d.Code == HospitalDentalNotePack.Dept && d.IsActive).Select(d => (int?)d.ID).FirstOrDefaultAsync(ct);
+			var proc = visit.ServiceId is int sid ? await Q<HospitalDentalProcedure>(ctx).AsNoTracking().Where(p => p.ServiceId == sid).Select(p => new { p.Category, p.CdtCode }).FirstOrDefaultAsync(ct) : null;
+			return (dept, proc == null ? null : HospitalDentalNotePack.ForProcedure(proc.Category, proc.CdtCode));
+		}
 
 		/// The published templates this visit can use: the clinic's and every clinic's.
 		private async Task<List<(HospitalClinicalTemplate T, HospitalClinicalTemplateVersion V)>> UsableAsync(BusinessContext ctx, int? clinic, CancellationToken ct) =>
@@ -130,13 +143,22 @@ namespace CrossBuy.BL.Hospital
 			var e = visit.Encounter;
 			var patient = await Q<HospitalPatient>(ctx).AsNoTracking().FirstAsync(p => p.ID == e.PatientId, ct);
 			var doctor = await Q<HospitalPractitioner>(ctx).AsNoTracking().FirstOrDefaultAsync(p => p.ID == e.PractitionerId, ct);
-			var clinic = doctor?.DepartmentId is int d ? await Q<HospitalDepartment>(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == d, ct) : null;
+			var dental = await DentalOfAsync(ctx, e, ct);
+			int? clinicId = dental.Dental ?? doctor?.DepartmentId;
+			var clinic = clinicId is int d ? await Q<HospitalDepartment>(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == d, ct) : null;
 			bool canEdit = e.Status == HospitalEncounterStatus.Draft && await _access.CanAsync(ctx, HospitalActions.Consult, null, ct);
 			var usable = await UsableAsync(ctx, clinic?.ID, ct);
 
 			// A follow-up starts with the templates the patient was seen on before (their current published version).
 			var forms = await Q<HospitalClinicalForm>(ctx).Where(f => f.EncounterId == e.ID).OrderBy(f => f.ID).ToListAsync(ct);
-			if (forms.Count == 0 && canEdit)
+			if (forms.Count == 0 && canEdit && dental.Dental != null)
+			{
+				// a dental visit opens with its procedure's note only: an extraction note does not belong on a filling visit
+				foreach (var (t, v) in usable.Where(u => u.T.Code == dental.Template))
+					await Forms.SaveAsync(ctx, e.ID, v.ID, new Dictionary<string, string>(), employeeId, nowUtc, ct);
+				forms = await Q<HospitalClinicalForm>(ctx).Where(f => f.EncounterId == e.ID).OrderBy(f => f.ID).ToListAsync(ct);
+			}
+			else if (forms.Count == 0 && canEdit)
 			{
 				var before = await Q<HospitalClinicalForm>(ctx).Where(f => f.PatientId == e.PatientId && f.Status == HospitalFormStatus.Signed && f.EncounterId != e.ID)
 					.Join(Q<HospitalClinicalTemplateVersion>(ctx), f => f.TemplateVersionId, v => v.ID, (f, v) => v.TemplateId).Distinct().ToListAsync(ct);

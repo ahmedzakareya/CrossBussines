@@ -10,6 +10,9 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalPackField(string Concept, string SectionAr, string SectionEn, bool Required = false, string? Source = null, int? Lookback = null,
 		decimal? AlertAbove = null, decimal? AlertBelow = null, string? AlertAr = null, string? AlertEn = null);
 	public sealed record HospitalPackTemplate(string Code, string Dept, string Ar, string En, IReadOnlyList<HospitalPackField> Fields);
+	/// A pack laid in as one: the clinics it creates, its concepts, its templates, and the note its templates are published with.
+	public sealed record HospitalTemplatePack(IReadOnlyList<(string Code, string Ar, string En)> Departments, IReadOnlyList<HospitalPackConcept> Concepts,
+		IReadOnlyList<HospitalPackTemplate> Templates, string PublishNote, string PublishNoteEn);
 
 	// ==========================================================================================
 	// HOSPITAL H268 — THE SPECIALTY PACK: the clinics that had no structured form get one, built on the template engine
@@ -156,6 +159,8 @@ namespace CrossBuy.BL.Hospital
 				F("LOCAL-DRAIN", "المصرف", "Drain"), F("LOCAL-CLAVIEN", "المضاعفات", "Complications", true),
 			}),
 		};
+
+		public static readonly HospitalTemplatePack Pack = new(Departments, Concepts, Templates, "الحزمة القياسية للتخصصات", "Standard specialty pack");
 	}
 
 	public sealed record HospitalPackResult(int Departments, int Concepts, int Templates, int Skipped);
@@ -167,13 +172,17 @@ namespace CrossBuy.BL.Hospital
 		private readonly HospitalClinicalContentService _content;
 		public HospitalSpecialtyPackService(CrossDbContext db, HospitalClinicalContentService content) { _db = db; _content = content; }
 
-		public async Task<(HospitalResult Result, HospitalPackResult? Done)> SeedAsync(BusinessContext ctx, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		public Task<(HospitalResult Result, HospitalPackResult? Done)> SeedAsync(BusinessContext ctx, int? employeeId, DateTime nowUtc, CancellationToken ct = default) =>
+			SeedAsync(ctx, HospitalSpecialtyPack.Pack, employeeId, nowUtc, ct);
+
+		/// Any pack (the specialty pack, the dental note pack): the same path for all.
+		public async Task<(HospitalResult Result, HospitalPackResult? Done)> SeedAsync(BusinessContext ctx, HospitalTemplatePack pack, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
 			if (!await _content.CanManageAsync(ctx, ct)) return (HospitalResult.Fail("forbidden"), null);
 			int deps = 0, concepts = 0, templates = 0, skipped = 0;
 			var have = await _db.HospitalDepartments.Where(d => d.CompanyId == ctx.CompanyId).Select(d => d.Code).ToListAsync(ct);
 			int order = await _db.HospitalDepartments.Where(d => d.CompanyId == ctx.CompanyId).MaxAsync(d => (int?)d.SortOrder, ct) ?? 0;
-			foreach (var (code, ar, en) in HospitalSpecialtyPack.Departments.Where(d => !have.Contains(d.Code)))
+			foreach (var (code, ar, en) in pack.Departments.Where(d => !have.Contains(d.Code)))
 			{
 				order += 10; deps++;
 				_db.HospitalDepartments.Add(new HospitalDepartment { CompanyId = ctx.CompanyId, Code = code, Name = ar, NameEn = en, SortOrder = order, CreatedAt = nowUtc, CreatedByEmployeeId = employeeId });
@@ -182,7 +191,7 @@ namespace CrossBuy.BL.Hospital
 
 			async Task<int?> ConceptIdAsync(string code) =>
 				await _db.Set<HospitalConcept>().AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && c.Code == code).Select(c => (int?)c.ID).FirstOrDefaultAsync(ct);
-			foreach (var c in HospitalSpecialtyPack.Concepts)
+			foreach (var c in pack.Concepts)
 			{
 				if (await ConceptIdAsync(c.Code) != null) continue;
 				var r = await _content.SaveConceptAsync(ctx, new HospitalConceptInput
@@ -195,7 +204,7 @@ namespace CrossBuy.BL.Hospital
 			}
 
 			var depIds = await _db.HospitalDepartments.AsNoTracking().Where(d => d.CompanyId == ctx.CompanyId).ToDictionaryAsync(d => d.Code, d => d.ID, ct);
-			foreach (var t in HospitalSpecialtyPack.Templates)
+			foreach (var t in pack.Templates)
 			{
 				if (await _db.Set<HospitalClinicalTemplate>().AnyAsync(x => x.CompanyId == ctx.CompanyId && x.Code == t.Code, ct)) { skipped++; continue; }
 				var made = await _content.CreateTemplateAsync(ctx, new HospitalTemplateInput { Code = t.Code, Name = t.Ar, NameEn = t.En, DepartmentId = depIds.TryGetValue(t.Dept, out var d) ? d : null }, employeeId, nowUtc, ct);
@@ -211,7 +220,7 @@ namespace CrossBuy.BL.Hospital
 					}, ct);
 					if (!r.Ok) return (r, null);
 				}
-				var pub = await _content.PublishAsync(ctx, versionId, "الحزمة القياسية للتخصصات", "Standard specialty pack", employeeId, nowUtc, ct);
+				var pub = await _content.PublishAsync(ctx, versionId, pack.PublishNote, pack.PublishNoteEn, employeeId, nowUtc, ct);
 				if (!pub.Ok) return (pub, null);
 				templates++;
 			}

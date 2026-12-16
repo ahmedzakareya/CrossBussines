@@ -11250,4 +11250,9 @@
   <data name="The patient has already chosen another option" xml:space="preserve"><value>The patient has already chosen another option</value></data>
   <data name="The patient has decided this phase; an alternative is offered before the choice" xml:space="preserve"><value>The patient has decided this phase; an alternative is offered before the choice</value></data>
   <data name="A choice has at most 4 options" xml:space="preserve"><value>A choice has at most 4 options</value></data>
+  <data name="Dental note templates" xml:space="preserve"><value>Dental note templates</value></data>
+  <data name="Visit note" xml:space="preserve"><value>Visit note</value></data>
+  <data name="Add the dental note templates: one clinical note for each kind of procedure, editable in the template designer?" xml:space="preserve"><value>Add the dental note templates: one clinical note for each kind of procedure, editable in the template designer?</value></data>
+  <data name="{0} dental note templates were added" xml:space="preserve"><value>{0} dental note templates were added</value></data>
+  <data name="Open the visit note of {0}? A patient who has arrived is taken into the room." xml:space="preserve"><value>Open the visit note of {0}? A patient who has arrived is taken into the room.</value></data>
 </root>

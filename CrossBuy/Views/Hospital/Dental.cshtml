@@ -6,7 +6,8 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Dental clinic"].Value;
-    bool canBook = ViewBag.CanBook == true, canManage = ViewBag.CanManage == true;
+    bool canBook = ViewBag.CanBook == true, canManage = ViewBag.CanManage == true, canConsult = ViewBag.CanConsult == true;
+    int notePackMissing = ViewBag.NotePackMissing as int? ?? 0;   // dental phase 1: note templates
     var procs = (ViewBag.Procedures as IReadOnlyList<HospitalDentalProcedureRow>) ?? Array.Empty<HospitalDentalProcedureRow>();
     var dentists = (ViewBag.Dentists as IReadOnlyList<HospitalDentist>) ?? Array.Empty<HospitalDentist>();
     var allChairs = (ViewBag.AllChairs as IReadOnlyList<HospitalDentalChair>) ?? Array.Empty<HospitalDentalChair>();
@@ -76,6 +77,7 @@
             }
             <a href="@Url.Action("DentalChart")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-emoji-happy fs-4"></i>@T["Patient chart"]</a>
             @if (canManage) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-std-open><i class="ki-outline ki-book-open fs-4"></i>@T["Standard procedures"]</button> }
+            @if (canManage && notePackMissing > 0) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-notes-pack><i class="ki-outline ki-notepad-bookmark fs-4"></i>@T["Dental note templates"]</button> }
             @if (canManage) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-kits-open><i class="ki-outline ki-package fs-4"></i>@T["Consumables"]</button> }
             @if (canManage) { <button type="button" class="btn btn-sm btn-light btn-active-light-primary" data-chairs-open><i class="ki-outline ki-setting-2 fs-4"></i>@T["Chairs"]</button> }
             @if (canBook && allChairs.Any(c => c.IsActive)) { <button type="button" class="btn btn-sm btn-primary" data-book-open><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Chair booking"]</button> }
@@ -142,6 +144,10 @@
                                         <div class="text-gray-700 fw-semibold fs-8 mt-2">@(s.Procedure == null ? T["Visit"].Value : DisplayName.Of(s.Procedure, s.ProcedureEn ?? s.Procedure))@if (s.Visit.Tooth != null) {<text> · </text>@T["Tooth"]<text>&nbsp;</text><span class="hp-num fw-bold">@HospitalToothNotation.Shown(s.Visit.Tooth.Value, ViewBag.ToothNotation as string)</span>}</div>
                                         @if (s.LabCaseNo != null) { <div class="fs-8 fw-semibold mt-1 @(s.LabAtRisk ? "text-danger" : "text-gray-600")"><i class="ki-outline ki-abstract-26 fs-7 @(s.LabAtRisk ? "text-danger" : "text-primary")"></i> @T["Needs lab case"] <bdi class="hp-num fw-bold">@s.LabCaseNo</bdi></div> }
                                         @if (s.Appointment.Note != null) { <div class="text-muted fs-8 mt-1"><bdi>@s.Appointment.Note</bdi></div> }
+                                        @if (canConsult && (st == HospitalAppointmentStatus.Arrived || st == HospitalAppointmentStatus.InRoom || st == HospitalAppointmentStatus.Done))
+                                        {
+                                            <div class="mt-2"><button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-8" data-visit-note="@s.Appointment.ID" data-what="@DisplayName.Of(s.PatientName, s.PatientNameEn)"><i class="ki-outline ki-notepad-edit fs-6"></i>@T["Visit note"]</button></div>
+                                        }
                                         @if (canBook)
                                         {
                                             var moves = st switch { HospitalAppointmentStatus.Booked => new[] { HospitalAppointmentStatus.Arrived, HospitalAppointmentStatus.NoShow }, HospitalAppointmentStatus.Arrived => new[] { HospitalAppointmentStatus.InRoom }, HospitalAppointmentStatus.InRoom => new[] { HospitalAppointmentStatus.Done }, _ => Array.Empty<string>() };
@@ -303,7 +309,12 @@
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 move: @Json.Serialize(T["{1}: {0}?"].Value), book: @Json.Serialize(T["Book this chair appointment?"].Value), chair: @Json.Serialize(T["Save this chair?"].Value),
                 kits: @Json.Serialize(T["Save the dental store and the procedures' kits?"].Value),
-                std: @Json.Serialize(T["Add {0} procedures to the catalogue at the prices given?"].Value), stdDone: @Json.Serialize(T["{0} procedures were added to the catalogue"].Value) };
+                std: @Json.Serialize(T["Add {0} procedures to the catalogue at the prices given?"].Value), stdDone: @Json.Serialize(T["{0} procedures were added to the catalogue"].Value),
+                notesPack: @Json.Serialize(T["Add the dental note templates: one clinical note for each kind of procedure, editable in the template designer?"].Value),
+                notesDone: @Json.Serialize(T["{0} dental note templates were added"].Value),
+                visitNote: @Json.Serialize(T["Open the visit note of {0}? A patient who has arrived is taken into the room."].Value) };
+            // a refusal shows in red under the button that was pressed
+            function refuse(btn, msg) { var d = document.createElement('div'); d.className = 'text-danger fs-8 fw-semibold mt-1'; d.setAttribute('data-dn-err', ''); d.textContent = msg; btn.insertAdjacentElement('afterend', d); }
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) {
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
@@ -338,6 +349,19 @@
             // the chair's usual dentist is proposed when the chair is chosen
             if (bk) bk.querySelector('[data-bk=chair]').addEventListener('change', function (e) { var p = e.target.selectedOptions[0].getAttribute('data-person'); if (p) $(bk.querySelector('[data-bk=dentist]')).val(p).trigger('change'); });
             document.addEventListener('click', function (e) {
+                var n = e.target.closest('[data-notes-pack],[data-visit-note]');
+                if (n) {
+                    document.querySelectorAll('[data-dn-err]').forEach(function (x) { x.remove(); });
+                    if (n.hasAttribute('data-notes-pack'))
+                        cbConfirm(W.notesPack).then(function (ok) { if (!ok) return; n.disabled = true;
+                            post(root + '/NotePack').then(function (res) { n.disabled = false; if (!res.ok) { refuse(n, res.error || W.failed); return; } toast('success', W.notesDone.replace('{0}', res.templates)); swap(); }); });
+                    else
+                        cbConfirm(W.visitNote.replace('{0}', n.getAttribute('data-what'))).then(function (ok) { if (!ok) return; n.disabled = true;
+                            post(@Json.Serialize(Url.Content("~/Hospital/Consult/Open/")) + n.getAttribute('data-visit-note')).then(function (res) {
+                                n.disabled = false; if (!res.ok) { refuse(n, res.error || W.failed); return; }
+                                location.href = @Json.Serialize(Url.Content("~/Hospital/Consult/")) + res.id + '/Specialty'; }); });
+                    return;
+                }
                 var t = e.target.closest('[data-move],[data-book-open],[data-bk-save],[data-chairs-open],[data-chair-edit],[data-ch-save],[data-kits-open],[data-kits-save],[data-std-open],[data-std-save]'); if (!t) return;
                 // dental phase 1c: the standard catalogue, each ticked row with its price (the rule under the row)
                 var sm = document.getElementById('stdModal');

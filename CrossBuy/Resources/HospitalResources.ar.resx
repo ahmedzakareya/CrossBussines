@@ -11401,4 +11401,9 @@
   <data name="The patient has already chosen another option" xml:space="preserve"><value>اختار المريض خيارًا آخر من قبل</value></data>
   <data name="The patient has decided this phase; an alternative is offered before the choice" xml:space="preserve"><value>قرّر المريض في هذه المرحلة؛ يُقترح البديل قبل الاختيار</value></data>
   <data name="A choice has at most 4 options" xml:space="preserve"><value>للاختيار الواحد أربعة خيارات على الأكثر</value></data>
+  <data name="Dental note templates" xml:space="preserve"><value>قوالب ملاحظات الأسنان</value></data>
+  <data name="Visit note" xml:space="preserve"><value>ملاحظة الزيارة</value></data>
+  <data name="Add the dental note templates: one clinical note for each kind of procedure, editable in the template designer?" xml:space="preserve"><value>إضافة قوالب ملاحظات الأسنان: ملاحظة سريرية لكل نوع من الإجراءات، يمكن تعديلها في مصمم القوالب؟</value></data>
+  <data name="{0} dental note templates were added" xml:space="preserve"><value>أُضيف {0} من قوالب ملاحظات الأسنان</value></data>
+  <data name="Open the visit note of {0}? A patient who has arrived is taken into the room." xml:space="preserve"><value>فتح ملاحظة زيارة {0}؟ يُدخَل المريض الذي حضر إلى غرفة الكشف.</value></data>
 </root>
