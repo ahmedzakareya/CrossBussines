@@ -11374,6 +11374,16 @@
   <data name="Images of this tooth" xml:space="preserve"><value>Images of this tooth</value></data>
   <data name="No image is tagged with this tooth yet." xml:space="preserve"><value>No image is tagged with this tooth yet.</value></data>
   <data name="An image's teeth are tagged in the X-rays &amp; photos tab." xml:space="preserve"><value>An image's teeth are tagged in the X-rays &amp; photos tab.</value></data>
-  <data name="{0} imaging orders show this tooth" xml:space="preserve"><value>{0} imaging orders show this tooth</value></data>
+  <data name="{0} imaging orders show this tooth" xml:space="preserve"><value>Imaging orders showing this tooth: {0}</value></data>
   <data name="The images could not be loaded" xml:space="preserve"><value>The images could not be loaded</value></data>
+  <data name="dik:FullMouth" xml:space="preserve"><value>Full-mouth series</value></data>
+  <data name="dik:Periapical" xml:space="preserve"><value>Periapical</value></data>
+  <data name="dik:Bitewing" xml:space="preserve"><value>Bitewing</value></data>
+  <data name="dik:Occlusal" xml:space="preserve"><value>Occlusal</value></data>
+  <data name="dik:Panoramic" xml:space="preserve"><value>Panoramic</value></data>
+  <data name="dik:Ceph" xml:space="preserve"><value>Cephalometric</value></data>
+  <data name="dik:Cbct" xml:space="preserve"><value>Cone beam CT</value></data>
+  <data name="dik:Extraoral" xml:space="preserve"><value>Extraoral</value></data>
+  <data name="dik:Photo" xml:space="preserve"><value>Clinical photo</value></data>
+  <data name="dik:Scan3D" xml:space="preserve"><value>3D scan</value></data>
 </root>

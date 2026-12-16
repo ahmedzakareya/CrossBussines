@@ -54,6 +54,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Dentists = await DentalSvc.DentistsAsync(ctx, ct);
 			// H31: the pictures of the patient's imaging orders (the "X-rays & photos" tab)
 			ViewBag.Pictures = await RadImageSvc.OfOrdersAsync(ctx, view.Images.Select(i => i.Id).ToList(), ct);
+			ViewBag.ImageKinds = await HospitalDentalImageKind.OfOrdersAsync(_db, ctx.CompanyId, view.Images.Select(i => i.Id).ToList(), ct);   // dental phase 2a
 			// printing from the chart: the patient's latest visit that prescribed something (the prescription paper)
 			ViewBag.PrintEncounterId = await _db.Set<HospitalEncounter>().AsNoTracking()
 				.Where(e => e.CompanyId == ctx.CompanyId && e.PatientId == id && _db.Set<HospitalPrescriptionLine>().Any(l => l.CompanyId == ctx.CompanyId && l.EncounterId == e.ID))

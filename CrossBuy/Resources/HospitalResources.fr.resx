@@ -11374,6 +11374,16 @@
   <data name="Images of this tooth" xml:space="preserve"><value>Images de cette dent</value></data>
   <data name="No image is tagged with this tooth yet." xml:space="preserve"><value>Aucune image n'est encore associée à cette dent.</value></data>
   <data name="An image's teeth are tagged in the X-rays &amp; photos tab." xml:space="preserve"><value>Les dents d'une image se choisissent dans l'onglet Radios et photos.</value></data>
-  <data name="{0} imaging orders show this tooth" xml:space="preserve"><value>{0} examens d'imagerie montrent cette dent</value></data>
+  <data name="{0} imaging orders show this tooth" xml:space="preserve"><value>Examens d'imagerie montrant cette dent : {0}</value></data>
   <data name="The images could not be loaded" xml:space="preserve"><value>Les images n'ont pas pu être chargées</value></data>
+  <data name="dik:FullMouth" xml:space="preserve"><value>Bilan radiographique complet</value></data>
+  <data name="dik:Periapical" xml:space="preserve"><value>Rétro-alvéolaire</value></data>
+  <data name="dik:Bitewing" xml:space="preserve"><value>Rétro-coronaire</value></data>
+  <data name="dik:Occlusal" xml:space="preserve"><value>Occlusale</value></data>
+  <data name="dik:Panoramic" xml:space="preserve"><value>Panoramique</value></data>
+  <data name="dik:Ceph" xml:space="preserve"><value>Céphalométrique</value></data>
+  <data name="dik:Cbct" xml:space="preserve"><value>Tomographie à faisceau conique</value></data>
+  <data name="dik:Extraoral" xml:space="preserve"><value>Extra-orale</value></data>
+  <data name="dik:Photo" xml:space="preserve"><value>Photo clinique</value></data>
+  <data name="dik:Scan3D" xml:space="preserve"><value>Scan 3D</value></data>
 </root>

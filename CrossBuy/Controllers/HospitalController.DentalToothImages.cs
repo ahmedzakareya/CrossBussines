@@ -19,12 +19,13 @@ namespace CrossBuy.Controllers
 			var svc = ActivatorUtilities.CreateInstance<HospitalDentalToothImagesService>(HttpContext.RequestServices, RadImageSvc);
 			var rows = await svc.ForToothAsync(ctx, patientId, tooth, asOfUtc, ct);
 			if (rows == null) return StatusCode(403, new { ok = false });
+			var kinds = await HospitalDentalImageKind.OfOrdersAsync(_db, ctx.CompanyId, rows.Select(r => r.Id).ToList(), ct);   // dental phase 2a
 			return Json(new
 			{
 				ok = true,
 				orders = rows.Select(o => new
 				{
-					id = o.Id, accession = o.AccessionNo, name = DisplayName.Of(o.Name, o.NameEn), modality = o.Modality, status = o.Status,
+					id = o.Id, accession = o.AccessionNo, name = DisplayName.Of(o.Name, o.NameEn), modality = o.Modality, kind = kinds.GetValueOrDefault(o.Id), status = o.Status,
 					day = o.At.ToLocalTime().ToString("yyyy-MM-dd"), link = Url.Action("RadOrder", new { id = o.Id }),
 					groups = HospitalRadImageRules.Groups(o.Files).Select(g => new
 					{

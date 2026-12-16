@@ -11526,4 +11526,14 @@
   <data name="An image's teeth are tagged in the X-rays &amp; photos tab." xml:space="preserve"><value>تُحدَّد أسنان الصورة من تبويب الأشعة والصور.</value></data>
   <data name="{0} imaging orders show this tooth" xml:space="preserve"><value>طلبات أشعة تُظهر هذه السنّ: {0}</value></data>
   <data name="The images could not be loaded" xml:space="preserve"><value>تعذّر تحميل الصور</value></data>
+  <data name="dik:FullMouth" xml:space="preserve"><value>سلسلة صور الفم كاملة</value></data>
+  <data name="dik:Periapical" xml:space="preserve"><value>صورة ذروية</value></data>
+  <data name="dik:Bitewing" xml:space="preserve"><value>صورة مجنّحة</value></data>
+  <data name="dik:Occlusal" xml:space="preserve"><value>صورة إطباقية</value></data>
+  <data name="dik:Panoramic" xml:space="preserve"><value>صورة بانورامية</value></data>
+  <data name="dik:Ceph" xml:space="preserve"><value>صورة رأس جانبية</value></data>
+  <data name="dik:Cbct" xml:space="preserve"><value>أشعة مقطعية مخروطية</value></data>
+  <data name="dik:Extraoral" xml:space="preserve"><value>صورة خارج الفم</value></data>
+  <data name="dik:Photo" xml:space="preserve"><value>صورة فوتوغرافية سريرية</value></data>
+  <data name="dik:Scan3D" xml:space="preserve"><value>مسح ثلاثي الأبعاد</value></data>
 </root>

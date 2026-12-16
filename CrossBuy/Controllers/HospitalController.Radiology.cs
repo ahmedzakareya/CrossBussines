@@ -52,6 +52,7 @@ namespace CrossBuy.Controllers
 			ViewBag.PortalRelease = await PortalRecordsSvc.ReleaseOfAsync(ctx, HospitalPortalResultSource.Radiology, id, ct);
 			// H31: the exam's pictures, and who may attach them
 			ViewBag.Images = (await RadImageSvc.OfOrdersAsync(ctx, new[] { id }, ct)).GetValueOrDefault(id) ?? Array.Empty<HospitalRadImageRow>();
+			ViewBag.DentalKind = (await HospitalDentalImageKind.OfOrdersAsync(_db, ctx.CompanyId, new[] { id }, ct)).GetValueOrDefault(id);   // dental phase 2a
 			ViewBag.PacsLink = HospitalPacsRules.ViewerLink((await PacsSvc.GetAsync(ctx, ct)).ViewerUrl, v.Order.AccessionNo, v.Patient.Mrn);   // H199
 			ViewBag.RadQuality = await RadQSvc.PanelAsync(ctx, id, v.Patient.ID, DateTime.UtcNow, ct);   // H243
 			ViewBag.RadTemplates = await RadRepSvc.ForModalityAsync(ctx, v.Order.Modality, ct);   // H259

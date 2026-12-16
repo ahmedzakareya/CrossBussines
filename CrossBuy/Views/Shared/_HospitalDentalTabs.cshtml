@@ -152,6 +152,7 @@
             <div class="mb-7" data-img-row="@x.Teeth">
                 <div class="d-flex flex-stack mb-3">
                     <div>@if (link != null) {<a href="@link" class="fw-bold text-gray-900 text-hover-primary">@DisplayName.Of(x.Name, x.NameEn)</a>} else {<span class="fw-bold text-gray-900">@DisplayName.Of(x.Name, x.NameEn)</span>}
+                        @if (ViewBag.ImageKinds is Dictionary<int, string> kinds && kinds.TryGetValue(x.Id, out var kind)) {<span class="badge badge-light-primary fs-8 ms-2" data-img-kind="@kind">@T["dik:" + kind]</span>}
                         <span class="text-muted fs-8 ms-2"><span class="hp-num">@x.At.ToLocalTime().ToString("yyyy-MM-dd")</span> · <span class="hp-num">@x.AccessionNo</span></span></div>
                     <div class="d-flex align-items-center gap-2">
                         @if (Model.Staff)

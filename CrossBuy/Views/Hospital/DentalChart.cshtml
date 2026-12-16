@@ -380,7 +380,8 @@
             var TI = { title: @Json.Serialize(T["Images of this tooth"].Value), none: @Json.Serialize(T["No image is tagged with this tooth yet."].Value),
                 hint: @Json.Serialize(T["An image's teeth are tagged in the X-rays & photos tab."].Value), count: @Json.Serialize(T["{0} imaging orders show this tooth"].Value),
                 open: @Json.Serialize(T["Open in the image viewer"].Value), noFiles: @Json.Serialize(T["No images attached yet"].Value),
-                loading: @Json.Serialize(T["Loading the images…"].Value), failed: @Json.Serialize(T["The images could not be loaded"].Value) };
+                loading: @Json.Serialize(T["Loading the images…"].Value), failed: @Json.Serialize(T["The images could not be loaded"].Value),
+                kinds: @Json.Serialize(HospitalDentalImageKind.All.ToDictionary(k => k, k => T["dik:" + k].Value)) };
             var tiAsOf = @Json.Serialize((ViewBag.AsOf as DateTime?)?.ToString("yyyy-MM-dd")), tiSeq = 0, tiGroups = [];
             function toothImages(n) {
                 var box = document.getElementById('dn_tooth_panel'); if (!box) return;
@@ -400,6 +401,7 @@
                         var h = '';
                         res.orders.forEach(function (o) {
                             h += '<div class="mt-4" data-ti-order="' + o.id + '"><div class="d-flex flex-stack gap-2 mb-2"><a href="' + esc(o.link) + '" class="fw-bold text-gray-800 text-hover-primary fs-7 text-truncate">' + esc(o.name) + '</a>' +
+                                (o.kind && TI.kinds[o.kind] ? '<span class="badge badge-light-primary fs-8 text-nowrap" data-ti-kind="' + esc(o.kind) + '">' + esc(TI.kinds[o.kind]) + '</span>' : '') +
                                 '<span class="text-muted fs-8 text-nowrap"><span class="hp-num">' + esc(o.day) + '</span> · <span class="hp-num">' + esc(o.accession) + '</span></span></div>';
                             if (!o.groups.length) h += '<div class="text-muted fs-8">' + esc(TI.noFiles) + '</div>';
                             else {
