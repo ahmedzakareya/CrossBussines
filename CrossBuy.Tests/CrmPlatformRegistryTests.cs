@@ -357,6 +357,8 @@ namespace CrossBuy.Tests
                 EntityRegistry.TaskRecurrence,
                 // 2026-12-13, Tasks hub §10.15: a request made through the request form.
                 EntityRegistry.TaskRequest,
+                // 2026-12-16, dental phase 1: an orthodontic case, files only (its progress photos).
+                EntityRegistry.HospitalOrthoCase,
             };
 
             Assert.All(preCrm, c => Assert.Contains(c, codes));

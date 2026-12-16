@@ -11336,4 +11336,37 @@
   <data name="angs:II2" xml:space="preserve"><value>II/2</value></data>
   <data name="angs:III" xml:space="preserve"><value>III</value></data>
   <data name="The skeletal class differs from the Angle class recorded for the case" xml:space="preserve"><value>La classe squelettique diffère de la classe d'Angle enregistrée pour le cas</value></data>
+  <data name="Orthodontic progress photos" xml:space="preserve"><value>Photos de suivi orthodontique</value></data>
+  <data name="Progress photos" xml:space="preserve"><value>Photos de suivi</value></data>
+  <data name="Add a photo" xml:space="preserve"><value>Ajouter une photo</value></data>
+  <data name="{0} photos in {1} sessions" xml:space="preserve"><value>{0} photos en {1} séances</value></data>
+  <data name="No photos yet. Add the case's photo set at each stage: three of the face, three of the teeth closed, and the two arches." xml:space="preserve"><value>Aucune photo pour l'instant. Ajoutez la série du cas à chaque étape : trois du visage, trois des dents en occlusion et les deux arcades.</value></data>
+  <data name="Before and after" xml:space="preserve"><value>Avant et après</value></data>
+  <data name="The same photo of the set, side by side" xml:space="preserve"><value>La même photo de la série, côte à côte</value></data>
+  <data name="These two sessions share no photo of the set." xml:space="preserve"><value>Ces deux séances n'ont aucune photo de la série en commun.</value></data>
+  <data name="{0} of {1} photos of the set" xml:space="preserve"><value>{0} sur {1} photos de la série</value></data>
+  <data name="{0} retaken" xml:space="preserve"><value>{0} reprise(s)</value></data>
+  <data name="Not taken" xml:space="preserve"><value>Non prise</value></data>
+  <data name="Voided photos" xml:space="preserve"><value>Photos annulées</value></data>
+  <data name="Which photo of the set" xml:space="preserve"><value>Quelle photo de la série</value></data>
+  <data name="Caption" xml:space="preserve"><value>Légende</value></data>
+  <data name="Attach" xml:space="preserve"><value>Joindre</value></data>
+  <data name="Attach this photo to the case?" xml:space="preserve"><value>Joindre cette photo au cas ?</value></data>
+  <data name="Why is this photo voided?" xml:space="preserve"><value>Pourquoi cette photo est-elle annulée ?</value></data>
+  <data name="Write why the photo is voided" xml:space="preserve"><value>Indiquez pourquoi la photo est annulée</value></data>
+  <data name="This photo was voided" xml:space="preserve"><value>Cette photo a été annulée</value></data>
+  <data name="Choose which photo of the set this is" xml:space="preserve"><value>Choisissez de quelle photo de la série il s'agit</value></data>
+  <data name="Enter the day the photo was taken" xml:space="preserve"><value>Saisissez le jour de la prise de vue</value></data>
+  <data name="The photo cannot be taken in the future" xml:space="preserve"><value>La photo ne peut pas être datée dans le futur</value></data>
+  <data name="Only JPEG, PNG or WebP photos are attached" xml:space="preserve"><value>Seules les photos JPEG, PNG ou WebP sont jointes</value></data>
+  <data name="A photo is up to 15 MB" xml:space="preserve"><value>Une photo fait au plus 15 Mo</value></data>
+  <data name="Choose the photo to attach" xml:space="preserve"><value>Choisissez la photo à joindre</value></data>
+  <data name="pv:ExtraFrontal" xml:space="preserve"><value>Visage de face</value></data>
+  <data name="pv:ExtraSmile" xml:space="preserve"><value>Visage souriant</value></data>
+  <data name="pv:ExtraProfile" xml:space="preserve"><value>Visage de profil</value></data>
+  <data name="pv:IntraFrontal" xml:space="preserve"><value>Dents de face</value></data>
+  <data name="pv:IntraRight" xml:space="preserve"><value>Dents côté droit</value></data>
+  <data name="pv:IntraLeft" xml:space="preserve"><value>Dents côté gauche</value></data>
+  <data name="pv:OcclusalUpper" xml:space="preserve"><value>Arcade supérieure</value></data>
+  <data name="pv:OcclusalLower" xml:space="preserve"><value>Arcade inférieure</value></data>
 </root>

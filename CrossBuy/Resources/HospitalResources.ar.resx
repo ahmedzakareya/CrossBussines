@@ -11487,4 +11487,36 @@
   <data name="angs:II2" xml:space="preserve"><value>الثاني/2</value></data>
   <data name="angs:III" xml:space="preserve"><value>الثالث</value></data>
   <data name="The skeletal class differs from the Angle class recorded for the case" xml:space="preserve"><value>الصنف الهيكلي يختلف عن صنف أنجل المسجل للحالة</value></data>
+  <data name="Orthodontic progress photos" xml:space="preserve"><value>صور متابعة التقويم</value></data>
+  <data name="Progress photos" xml:space="preserve"><value>صور المتابعة</value></data>
+  <data name="Add a photo" xml:space="preserve"><value>إضافة صورة</value></data>
+  <data name="{0} photos in {1} sessions" xml:space="preserve"><value>{0} صورة في {1} جلسة</value></data>
+  <data name="No photos yet. Add the case's photo set at each stage: three of the face, three of the teeth closed, and the two arches." xml:space="preserve"><value>لا توجد صور بعد. أضف صور الحالة في كل مرحلة: ثلاثًا للوجه، وثلاثًا للأسنان وهي مطبقة، وصورتين للقوسين.</value></data>
+  <data name="Before and after" xml:space="preserve"><value>قبل وبعد</value></data>
+  <data name="The same photo of the set, side by side" xml:space="preserve"><value>الصورة نفسها من المجموعة جنبًا إلى جنب</value></data>
+  <data name="These two sessions share no photo of the set." xml:space="preserve"><value>لا تشترك الجلستان في أي صورة من المجموعة.</value></data>
+  <data name="{0} of {1} photos of the set" xml:space="preserve"><value>{0} من {1} صور المجموعة</value></data>
+  <data name="{0} retaken" xml:space="preserve"><value>أُعيد تصوير {0}</value></data>
+  <data name="Not taken" xml:space="preserve"><value>لم تُلتقط</value></data>
+  <data name="Voided photos" xml:space="preserve"><value>الصور الملغاة</value></data>
+  <data name="Which photo of the set" xml:space="preserve"><value>أيّ صورة من المجموعة</value></data>
+  <data name="Caption" xml:space="preserve"><value>وصف</value></data>
+  <data name="Attach this photo to the case?" xml:space="preserve"><value>هل تُرفق هذه الصورة بالحالة؟</value></data>
+  <data name="Why is this photo voided?" xml:space="preserve"><value>لماذا تُلغى هذه الصورة؟</value></data>
+  <data name="Write why the photo is voided" xml:space="preserve"><value>اكتب سبب إلغاء الصورة</value></data>
+  <data name="This photo was voided" xml:space="preserve"><value>أُلغيت هذه الصورة</value></data>
+  <data name="Choose which photo of the set this is" xml:space="preserve"><value>اختر أيّ صورة من المجموعة هذه</value></data>
+  <data name="Enter the day the photo was taken" xml:space="preserve"><value>أدخل يوم التقاط الصورة</value></data>
+  <data name="The photo cannot be taken in the future" xml:space="preserve"><value>لا يمكن أن يكون تاريخ الصورة في المستقبل</value></data>
+  <data name="Only JPEG, PNG or WebP photos are attached" xml:space="preserve"><value>تُرفق صور JPEG أو PNG أو WebP فقط</value></data>
+  <data name="A photo is up to 15 MB" xml:space="preserve"><value>حجم الصورة 15 ميغابايت على الأكثر</value></data>
+  <data name="Choose the photo to attach" xml:space="preserve"><value>اختر الصورة المراد إرفاقها</value></data>
+  <data name="pv:ExtraFrontal" xml:space="preserve"><value>الوجه من الأمام</value></data>
+  <data name="pv:ExtraSmile" xml:space="preserve"><value>الوجه مبتسمًا</value></data>
+  <data name="pv:ExtraProfile" xml:space="preserve"><value>الوجه من الجانب</value></data>
+  <data name="pv:IntraFrontal" xml:space="preserve"><value>الأسنان من الأمام</value></data>
+  <data name="pv:IntraRight" xml:space="preserve"><value>الأسنان من اليمين</value></data>
+  <data name="pv:IntraLeft" xml:space="preserve"><value>الأسنان من اليسار</value></data>
+  <data name="pv:OcclusalUpper" xml:space="preserve"><value>القوس العلوي</value></data>
+  <data name="pv:OcclusalLower" xml:space="preserve"><value>القوس السفلي</value></data>
 </root>

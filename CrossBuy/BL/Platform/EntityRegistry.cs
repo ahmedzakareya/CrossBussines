@@ -57,6 +57,7 @@ namespace CrossBuy.BL.Platform
         // Hospital H2: the care team discusses a patient on the patient's file.
         public const string HospitalPatient = "HospitalPatient";
         public const string HospitalRadOrder = "HospitalRadOrder";
+        public const string HospitalOrthoCase = "HospitalOrthoCase";   // dental p1: ortho progress photos, files only
         public const string HospitalConsent = "HospitalConsent";   // H60: a signed consent, files only (its signature)
         public const string HospitalCall = "HospitalCall";         // H176: an internal call, files only (its recordings)
         // Hospital record conversations (owner 2026-11-24): every record the care team works on carries one
@@ -706,6 +707,20 @@ namespace CrossBuy.BL.Platform
                 Module = "Hospital", Icon = "ki-outline ki-scan-barcode", Color = "primary",
                 RouteTemplate = "/Hospital/Radiology/{id}",
                 SupportsSearch = false, SupportsTimeline = false, SupportsComments = true,
+                SupportsFiles = true, SupportsFollowers = false,
+                PermissionScope = ScopeHospital,
+                ListedInRecordPicker = false,
+            },
+            new EntityDefinition
+            {
+                // Dental phase 1 (ortho progress photos). An orthodontic case, FILES ONLY: its clinical photos live on the
+                // document platform, owned through HospitalOrthoCaseDocumentOwnerResolver (read to view, consult to attach).
+                // No search, picker, comments or timeline: a case is reached from Dentistry > Orthodontics.
+                Code = HospitalOrthoCase,
+                DisplayNameAr = "حالة تقويم", DisplayNameEn = "Orthodontic case",
+                Module = "Hospital", Icon = "ki-outline ki-picture", Color = "primary",
+                RouteTemplate = "/Hospital/Dental/Ortho/{id}/Photos",
+                SupportsSearch = false, SupportsTimeline = false, SupportsComments = false,
                 SupportsFiles = true, SupportsFollowers = false,
                 PermissionScope = ScopeHospital,
                 ListedInRecordPicker = false,
@@ -1693,6 +1708,12 @@ namespace CrossBuy.BL.Platform
                     label = await _db.HospitalRadOrders.AsNoTracking()
                         .Where(o => o.ID == entityId && o.CompanyId == companyId)
                         .Select(o => o.AccessionNo + " — " + o.Name).FirstOrDefaultAsync(cancellationToken);
+                    break;
+                case HospitalOrthoCase:
+                    label = await (from c in _db.Set<CrossBuy.Models.Context.Hospital.HospitalOrthoCase>().AsNoTracking()
+                                   join p in _db.HospitalPatients.AsNoTracking() on c.PatientId equals p.ID
+                                   where c.ID == entityId && c.CompanyId == companyId && p.CompanyId == companyId
+                                   select c.CaseNo + " — " + p.Name).FirstOrDefaultAsync(cancellationToken);
                     break;
                 // Hospital record conversations (owner 2026-11-24): the record's own number with the patient's file number
                 case HospitalEncounter:

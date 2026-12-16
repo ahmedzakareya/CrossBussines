@@ -170,6 +170,7 @@ namespace CrossBuy.Models.Context.Hospital
 			HospitalImplantReviewModel.Configure(b);   // H186: the peri-implant maintenance review
 			HospitalRootCanalModel.Configure(b);         // dental p1d: the root canal record
 			HospitalOrthoCephModel.Configure(b);         // dental p1: the ortho ceph tracing (SQL-101)
+			HospitalOrthoPhotoModel.Configure(b);        // dental p1: ortho progress photos (SQL-102)
 			b.Entity<HospitalOrthoCase>(e =>
 			{
 				e.ToTable("HospitalOrthoCases");

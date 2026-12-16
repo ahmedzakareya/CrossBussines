@@ -1,0 +1,206 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@model HospitalOrthoPhotoPage
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@{
+    Layout = "~/Views/Shared/_LayoutHospital.cshtml";
+    ViewData["Title"] = T["Orthodontic progress photos"].Value;
+    bool canConsult = ViewBag.CanConsult == true;
+    bool isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string Nm(string ar, string? en) => isAr ? ar : (string.IsNullOrWhiteSpace(en) ? ar : en);
+    var c = Model.Case;
+    string Src(int id) => Url.Action("DentalOrthoPhoto", new { id })!;
+    string Day(DateTime d) => d.ToString("yyyy-MM-dd");
+    var voided = Model.All.Where(p => p.VoidedAt != null).OrderByDescending(p => p.VoidedAt).ToList();
+}
+<link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
+@Html.AntiForgeryToken()
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T["Orthodontic progress photos"] <span class="text-muted fs-5 fw-semibold hp-num">· @c.CaseNo</span></h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item"><a href="@Url.Action("Dental")" class="text-muted text-hover-primary">@T["Dentistry"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item"><a href="@Url.Action("DentalOrtho")" class="text-muted text-hover-primary">@T["Orthodontics"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@T["Orthodontic progress photos"]</li>
+            </ul>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="@Url.Action("DentalCeph", new { id = c.ID })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-compass fs-4"></i>@T["Cephalometric tracing"]</a>
+            @if (canConsult) { <button type="button" class="btn btn-sm btn-primary" data-op-new><i class="ki-outline ki-picture fs-4"></i>@T["Add a photo"]</button> }
+        </div>
+    </div></div>
+
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        <div class="card card-flush mb-5"><div class="card-body py-5 d-flex align-items-center gap-4 flex-wrap">
+            <div class="symbol symbol-45px"><span class="symbol-label bg-light-primary fw-bold text-primary">@(Nm(Model.Patient.Name, Model.Patient.NameEn).Trim().FirstOrDefault())</span></div>
+            <div class="flex-grow-1"><div class="fw-bold text-gray-900 fs-5">@Nm(Model.Patient.Name, Model.Patient.NameEn)</div>
+                <div class="text-muted fs-7 hp-num">@Model.Patient.Mrn · @c.CaseNo · @T["ortho:" + c.Status]</div></div>
+            @if (c.AngleClass != null) { <span class="badge badge-light-primary fs-7">@T["Angle class (dental): {0}", T["angs:" + c.AngleClass].Value]</span> }
+            <span class="badge badge-light fs-7 hp-num" data-op-count>@T["{0} photos in {1} sessions", Model.All.Count(p => p.VoidedAt == null), Model.Sessions.Count]</span>
+        </div></div>
+
+        @if (Model.Sessions.Count == 0)
+        {
+            <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-6 mb-5" data-op-empty><i class="ki-outline ki-information-5 fs-2tx text-primary me-4"></i>
+                <div class="fw-semibold fs-6 text-gray-700 align-self-center">@T["No photos yet. Add the case's photo set at each stage: three of the face, three of the teeth closed, and the two arches."]</div></div>
+        }
+
+        @if (Model.Before != null && Model.After != null)
+        {
+            var b = Model.Before; var a = Model.After; var shared = HospitalOrthoPhotoRules.SharedViews(b, a);
+            <div class="card card-flush mb-5" data-op-compare>
+                <div class="card-header pt-5 flex-wrap gap-3">
+                    <div class="card-title flex-column align-items-start"><span class="card-label fw-bold text-gray-800">@T["Before and after"]</span>
+                        <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["The same photo of the set, side by side"]</span></div>
+                    <form method="get" class="card-toolbar d-flex align-items-end gap-3 flex-wrap" data-op-pick>
+                        <div class="w-200px"><label class="fs-7 fw-semibold text-gray-600 mb-1">@T["Before"]</label>
+                            <select name="before" class="form-select form-select-solid form-select-sm" data-op-sel>@foreach (var s in Model.Sessions) {<option value="@s.Key" selected="@(s == b)">@Day(s.TakenOn) · @T["cst:" + s.Stage]</option>}</select></div>
+                        <div class="w-200px"><label class="fs-7 fw-semibold text-gray-600 mb-1">@T["After"]</label>
+                            <select name="after" class="form-select form-select-solid form-select-sm" data-op-sel>@foreach (var s in Model.Sessions) {<option value="@s.Key" selected="@(s == a)">@Day(s.TakenOn) · @T["cst:" + s.Stage]</option>}</select></div>
+                        <button type="submit" class="btn btn-sm btn-light-primary">@T["Compare"]</button>
+                    </form>
+                </div>
+                <div class="card-body pt-4">
+                    @if (shared.Count == 0)
+                    {
+                        <div class="text-muted fs-7" data-op-none>@T["These two sessions share no photo of the set."]</div>
+                    }
+                    else
+                    {
+                        <div class="row g-3 mb-2 fw-bold fs-7 text-gray-600"><div class="col-2"></div>
+                            <div class="col-5 hp-num">@T["Before"] · @Day(b.TakenOn) · @T["cst:" + b.Stage]</div><div class="col-5 hp-num">@T["After"] · @Day(a.TakenOn) · @T["cst:" + a.Stage]</div></div>
+                        @foreach (var v in shared)
+                        {
+                            <div class="row g-3 align-items-center mb-3" data-op-pair="@v">
+                                <div class="col-2 fw-semibold text-gray-800 fs-7">@T["pv:" + v]</div>
+                                <div class="col-5"><a href="@Src(b.ByView[v].Id)" target="_blank" rel="noopener"><img src="@Src(b.ByView[v].Id)" class="w-100 rounded border border-gray-300" style="aspect-ratio:4/3;object-fit:cover" alt="" loading="lazy" /></a></div>
+                                <div class="col-5"><a href="@Src(a.ByView[v].Id)" target="_blank" rel="noopener"><img src="@Src(a.ByView[v].Id)" class="w-100 rounded border border-gray-300" style="aspect-ratio:4/3;object-fit:cover" alt="" loading="lazy" /></a></div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        }
+
+        @foreach (var s in Model.Sessions.Reverse())
+        {
+            <div class="card card-flush mb-5" data-op-session="@s.Key">
+                <div class="card-header pt-5"><div class="card-title flex-column align-items-start">
+                    <span class="card-label fw-bold text-gray-800">@T["cst:" + s.Stage] <span class="text-muted fs-7 hp-num ms-1">@Day(s.TakenOn)</span></span>
+                    <span class="text-gray-500 mt-1 fw-semibold fs-7 hp-num">@T["{0} of {1} photos of the set", s.ByView.Count, HospitalOrthoPhotoView.All.Count]@(s.Retaken > 0 ? " · " + T["{0} retaken", s.Retaken].Value : "")</span></div></div>
+                <div class="card-body pt-3"><div class="row g-4">
+                    @foreach (var v in HospitalOrthoPhotoView.All)
+                    {
+                        <div class="col-6 col-md-3">
+                            <div class="fs-8 fw-semibold text-gray-600 mb-1">@T["pv:" + v]</div>
+                            @if (s.ByView.TryGetValue(v, out var p))
+                            {
+                                <div class="position-relative" data-op-photo="@p.Id">
+                                    <a href="@Src(p.Id)" target="_blank" rel="noopener"><img src="@Src(p.Id)" class="w-100 rounded border border-gray-300" style="aspect-ratio:4/3;object-fit:cover" alt="" loading="lazy" /></a>
+                                    @if (p.Caption != null) { <div class="fs-8 text-gray-700 mt-1 text-truncate" title="@p.Caption">@p.Caption</div> }
+                                    @if (canConsult) { <button type="button" class="btn btn-sm btn-light btn-active-light-danger position-absolute top-0 end-0 m-2 py-1 px-3 fs-8" data-op-void="@p.Id">@T["Void"]</button> }
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="rounded border border-dashed border-gray-300 d-flex align-items-center justify-content-center text-gray-500 fs-8" style="aspect-ratio:4/3">@T["Not taken"]</div>
+                            }
+                        </div>
+                    }
+                </div></div>
+            </div>
+        }
+
+        @if (voided.Count > 0)
+        {
+            <div class="card card-flush mb-5" data-op-voided>
+                <div class="card-header pt-5"><div class="card-title"><span class="card-label fw-bold text-gray-800">@T["Voided photos"]</span></div></div>
+                <div class="card-body pt-2"><div class="table-responsive"><table class="table align-middle table-row-dashed fs-7 gy-3 mb-0">
+                    <thead><tr class="text-start text-gray-500 fw-bold fs-8 text-uppercase gs-0"><th>@T["Photo"]</th><th>@T["Stage"]</th><th>@T["Taken on"]</th><th>@T["Reason"]</th></tr></thead>
+                    <tbody class="fw-semibold text-gray-700">@foreach (var p in voided) {<tr><td>@T["pv:" + p.View]</td><td>@T["cst:" + p.Stage]</td><td class="hp-num">@Day(p.TakenOn)</td><td>@p.VoidReason</td></tr>}</tbody>
+                </table></div></div>
+            </div>
+        }
+    </div></div>
+</div>
+
+@if (canConsult)
+{
+    <div class="modal fade" id="opModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
+        <div class="modal-header"><h2 class="fw-bold">@T["Add a photo"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body py-8 px-lg-10">
+            <div class="mb-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Photo"]</label>
+                <input type="file" class="form-control form-control-solid" accept="image/jpeg,image/png,image/webp" data-op="file" />
+                <div class="text-danger fs-7 mt-2" data-op-err="file"></div></div>
+            <div class="mb-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Which photo of the set"]</label>
+                <select class="form-select form-select-solid" data-op="view">@foreach (var v in HospitalOrthoPhotoView.All) {<option value="@v">@T["pv:" + v]</option>}</select>
+                <div class="text-danger fs-7 mt-2" data-op-err="view"></div></div>
+            <div class="row g-5 mb-6">
+                <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Stage"]</label>
+                    <select class="form-select form-select-solid" data-op="stage">@foreach (var st in HospitalCephStage.All) {<option value="@st" selected="@(st == (Model.Sessions.Count == 0 ? HospitalCephStage.Initial : HospitalCephStage.Progress))">@T["cst:" + st]</option>}</select>
+                    <div class="text-danger fs-7 mt-2" data-op-err="stage"></div></div>
+                <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Taken on"]</label>
+                    <input class="form-control form-control-solid hp-num" data-op="taken" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                    <div class="text-danger fs-7 mt-2" data-op-err="taken"></div></div>
+            </div>
+            <div><label class="d-block fs-6 fw-semibold mb-2">@T["Caption"]</label><input class="form-control form-control-solid" maxlength="200" data-op="caption" /></div>
+        </div>
+        <div class="modal-footer flex-center"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-op-save>@T["Attach"]</button></div>
+    </div></div></div>
+}
+
+@section Scripts {
+    <partial name="_HospitalPrompt" />
+    <script>
+        (function () {
+            var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            var caseUrl = @Json.Serialize(Url.Content("~/Hospital/Dental/Ortho/" + c.ID + "/Photos")), photoUrl = @Json.Serialize(Url.Content("~/Hospital/Dental/Ortho/Photo/"));
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), addQ: @Json.Serialize(T["Attach this photo to the case?"].Value),
+                voidQ: @Json.Serialize(T["Why is this photo voided?"].Value), voidErr: @Json.Serialize(T["Write why the photo is voided"].Value) };
+            var fields = { 'Choose the photo to attach': 'file', 'Only JPEG, PNG or WebP photos are attached': 'file', 'A photo is up to 15 MB': 'file',
+                'Choose which photo of the set this is': 'view', 'Choose the stage of the case': 'stage', 'Enter the day the photo was taken': 'taken', 'The photo cannot be taken in the future': 'taken' };
+            if (window.$ && $.fn.select2) document.querySelectorAll('[data-op-sel]').forEach(function (s) { $(s).select2({ minimumResultsForSearch: -1, width: '100%' }); });
+
+            document.querySelectorAll('[data-op-void]').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    cbPrompt(W.voidQ, { kind: 'danger', textarea: true }).then(function (why) {
+                        if (!why) return;
+                        fetch(photoUrl + b.getAttribute('data-op-void') + '/Void', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify({ reason: why }) })
+                            .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+                            .then(function (r) { if (!r.ok) { if (window.toastr) toastr.error(r.error || W.failed); return; } location.reload(); });
+                    });
+                });
+            });
+
+            var m = document.getElementById('opModal');
+            if (!m) return;
+            var q = function (k) { return m.querySelector('[data-op=' + k + ']'); };
+            if (window.flatpickr) flatpickr(q('taken'), { dateFormat: 'Y-m-d', maxDate: 'today', disableMobile: true, static: true,
+                locale: @(isAr ? "true" : "false") && flatpickr.l10ns && flatpickr.l10ns.ar ? flatpickr.l10ns.ar : 'default' });
+            if (window.$ && $.fn.select2) m.querySelectorAll('select').forEach(function (s) { $(s).select2({ minimumResultsForSearch: -1, width: '100%', dropdownParent: $(m) }); });
+            document.querySelector('[data-op-new]').addEventListener('click', function () { bootstrap.Modal.getOrCreateInstance(m).show(); });
+            m.querySelector('[data-op-save]').addEventListener('click', function () {
+                var btn = this;
+                m.querySelectorAll('[data-op-err]').forEach(function (x) { x.textContent = ''; });
+                cbConfirm(W.addQ).then(function (ok) {
+                    if (!ok) return; btn.disabled = true;
+                    var fd = new FormData();
+                    if (q('file').files[0]) fd.append('file', q('file').files[0]);
+                    fd.append('view', q('view').value); fd.append('stage', q('stage').value); fd.append('takenOn', q('taken').value || ''); fd.append('caption', q('caption').value || '');
+                    fetch(caseUrl, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: fd })
+                        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+                        .then(function (r) {
+                            btn.disabled = false;
+                            if (!r.ok) { var f = m.querySelector('[data-op-err="' + (fields[r.key] || 'file') + '"]'); f.textContent = r.error || W.failed; return; }
+                            location.reload();
+                        });
+                });
+            });
+        })();
+    </script>
+}

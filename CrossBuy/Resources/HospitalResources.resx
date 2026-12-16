@@ -11334,4 +11334,37 @@
   <data name="angs:II2" xml:space="preserve"><value>II/2</value></data>
   <data name="angs:III" xml:space="preserve"><value>III</value></data>
   <data name="The skeletal class differs from the Angle class recorded for the case" xml:space="preserve"><value>The skeletal class differs from the Angle class recorded for the case</value></data>
+  <data name="Orthodontic progress photos" xml:space="preserve"><value>Orthodontic progress photos</value></data>
+  <data name="Progress photos" xml:space="preserve"><value>Progress photos</value></data>
+  <data name="Add a photo" xml:space="preserve"><value>Add a photo</value></data>
+  <data name="{0} photos in {1} sessions" xml:space="preserve"><value>{0} photos in {1} sessions</value></data>
+  <data name="No photos yet. Add the case's photo set at each stage: three of the face, three of the teeth closed, and the two arches." xml:space="preserve"><value>No photos yet. Add the case's photo set at each stage: three of the face, three of the teeth closed, and the two arches.</value></data>
+  <data name="Before and after" xml:space="preserve"><value>Before and after</value></data>
+  <data name="The same photo of the set, side by side" xml:space="preserve"><value>The same photo of the set, side by side</value></data>
+  <data name="These two sessions share no photo of the set." xml:space="preserve"><value>These two sessions share no photo of the set.</value></data>
+  <data name="{0} of {1} photos of the set" xml:space="preserve"><value>{0} of {1} photos of the set</value></data>
+  <data name="{0} retaken" xml:space="preserve"><value>{0} retaken</value></data>
+  <data name="Not taken" xml:space="preserve"><value>Not taken</value></data>
+  <data name="Voided photos" xml:space="preserve"><value>Voided photos</value></data>
+  <data name="Which photo of the set" xml:space="preserve"><value>Which photo of the set</value></data>
+  <data name="Caption" xml:space="preserve"><value>Caption</value></data>
+  <data name="Attach" xml:space="preserve"><value>Attach</value></data>
+  <data name="Attach this photo to the case?" xml:space="preserve"><value>Attach this photo to the case?</value></data>
+  <data name="Why is this photo voided?" xml:space="preserve"><value>Why is this photo voided?</value></data>
+  <data name="Write why the photo is voided" xml:space="preserve"><value>Write why the photo is voided</value></data>
+  <data name="This photo was voided" xml:space="preserve"><value>This photo was voided</value></data>
+  <data name="Choose which photo of the set this is" xml:space="preserve"><value>Choose which photo of the set this is</value></data>
+  <data name="Enter the day the photo was taken" xml:space="preserve"><value>Enter the day the photo was taken</value></data>
+  <data name="The photo cannot be taken in the future" xml:space="preserve"><value>The photo cannot be taken in the future</value></data>
+  <data name="Only JPEG, PNG or WebP photos are attached" xml:space="preserve"><value>Only JPEG, PNG or WebP photos are attached</value></data>
+  <data name="A photo is up to 15 MB" xml:space="preserve"><value>A photo is up to 15 MB</value></data>
+  <data name="Choose the photo to attach" xml:space="preserve"><value>Choose the photo to attach</value></data>
+  <data name="pv:ExtraFrontal" xml:space="preserve"><value>Face, front</value></data>
+  <data name="pv:ExtraSmile" xml:space="preserve"><value>Face, smiling</value></data>
+  <data name="pv:ExtraProfile" xml:space="preserve"><value>Face, profile</value></data>
+  <data name="pv:IntraFrontal" xml:space="preserve"><value>Teeth, front</value></data>
+  <data name="pv:IntraRight" xml:space="preserve"><value>Teeth, right side</value></data>
+  <data name="pv:IntraLeft" xml:space="preserve"><value>Teeth, left side</value></data>
+  <data name="pv:OcclusalUpper" xml:space="preserve"><value>Upper arch</value></data>
+  <data name="pv:OcclusalLower" xml:space="preserve"><value>Lower arch</value></data>
 </root>

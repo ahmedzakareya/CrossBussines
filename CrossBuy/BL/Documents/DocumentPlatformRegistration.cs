@@ -40,6 +40,7 @@ namespace CrossBuy.BL.Documents
             // the platform that consumes it; the Employee and Customer resolvers stay where their tabs put them.
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalPatientDocumentOwnerResolver>();
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalRadOrderDocumentOwnerResolver>();   // H35: imaging pictures
+            services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalOrthoCaseDocumentOwnerResolver>();   // dental p1: ortho progress photos
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalConsentDocumentOwnerResolver>();   // H60: consent signatures
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hospital.HospitalCallDocumentOwnerResolver>();   // H176: call recordings
             services.AddScoped<CrossBuy.BL.Platform.IDocumentOwnerResolver, CrossBuy.BL.Hr.JobApplicationDocumentOwnerResolver>();   // HR: applicant photo + documents (2026-11-08)
