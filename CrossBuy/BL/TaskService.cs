@@ -88,6 +88,11 @@ namespace CrossBuy.BL
 		Task<(bool ok, string? error, int id)> SaveAsync(int companyId, TaskSaveInput input, int currentEmployeeId);
 		Task<(bool ok, string? error)> ChangeStatusAsync(int companyId, int id, string status, int currentEmployeeId);
 		Task<(bool ok, string? error)> DeleteAsync(int companyId, int id);
+
+		// §15 0.1: the deletion with its actor. TaskService implements it; the two-argument form above now
+		// refuses there, because a deletion nobody can be named for is the gap being closed. The default body
+		// exists only so the reduced test doubles that implement this interface keep compiling.
+		Task<(bool ok, string? error)> DeleteAsync(int companyId, int id, int actorEmployeeId) => DeleteAsync(companyId, id);
 		/// The assignee picker. `companyId` is REQUIRED and is filtered in the query — see the
 		/// implementation for why this may not be done in the view.
 		Task<List<(int Id, string Name)>> ActiveEmployeesAsync(int companyId);
@@ -419,6 +424,7 @@ namespace CrossBuy.BL
 				// after the assignment below it is gone.
 				int previousAssignee = t.AssigneeEmployeeId;
 				DateTime? previousDue = t.DueDate;
+				var before = CrossBuy.BL.TasksHub.TaskEditSnapshot.Of(t);
 
 				t.Title = input.Title.Trim();
 				t.TitleEn = string.IsNullOrWhiteSpace(input.TitleEn) ? null : input.TitleEn.Trim();
@@ -435,6 +441,10 @@ namespace CrossBuy.BL
 
 				bool assigneeChanged = previousAssignee != t.AssigneeEmployeeId;
 				bool dueChanged = previousDue != t.DueDate;
+				// §15 0.2: every other edit leaves a trace too. Priority has its own event; the rest are named in
+				// Task.Updated (names only, never values).
+				bool priorityChanged = before.Priority != t.Priority;
+				var changedFields = CrossBuy.BL.TasksHub.TaskEditAudit.ChangedFields(before, CrossBuy.BL.TasksHub.TaskEditSnapshot.Of(t));
 				var correlation = Guid.NewGuid();
 
 				// The state change and its events are ONE commit. RecordAsync runs inside this transaction,
@@ -453,6 +463,10 @@ namespace CrossBuy.BL
 					}
 					if (dueChanged)
 						await _events.TaskDueDateChangedAsync(t, previousDue, currentEmployeeId, correlation);
+					if (priorityChanged)
+						await _events.TaskPriorityChangedAsync(t, before.Priority, currentEmployeeId, correlation);
+					if (changedFields.Count > 0)
+						await _events.TaskUpdatedAsync(t, changedFields, currentEmployeeId, correlation);
 
 					await tx.CommitAsync();
 				}
@@ -560,12 +574,52 @@ namespace CrossBuy.BL
 			return (true, null);
 		}
 
-		public async Task<(bool ok, string? error)> DeleteAsync(int companyId, int id)
+		// THE TWO-ARGUMENT FORM NO LONGER DELETES. It cannot name who deleted the task, and that is the gap
+		// SYSTEM-GAPS-MASTER §15 0.1 closes. Every caller in the product passes the actor.
+		public Task<(bool ok, string? error)> DeleteAsync(int companyId, int id) =>
+			DeleteAsync(companyId, id, 0);
+
+		// DELETING KEEPS THE ROW (see TaskDeletion). It used to Remove() it: a task with subtasks or handovers
+		// threw (non-cascading foreign keys, HTTP 500), checklist items and dependencies were orphaned, and
+		// nothing said who did it. Now the task and every subtask under it are marked Deleted in ONE commit,
+		// the model's query filter hides them from every read, and each gets a Task.Deleted event naming the
+		// actor, inside the same transaction: no event without the change, no change without the event.
+		public async Task<(bool ok, string? error)> DeleteAsync(int companyId, int id, int actorEmployeeId)
 		{
+			var refusal = CrossBuy.BL.TasksHub.TaskDeletion.Refusal(companyId, id, actorEmployeeId);
+			if (refusal != null) return (false, refusal);
+
 			var t = await _db.TaskItems.FirstOrDefaultAsync(x => x.ID == id && x.CompanyId == companyId);
 			if (t == null) return (false, "Task not found");
-			_db.TaskItems.Remove(t);
-			await _db.SaveChangesAsync();
+
+			// The subtasks, level by level, inside the same company. Already-deleted rows are invisible here
+			// (the query filter), so a deleted subtask is not deleted twice.
+			var doomed = new List<TaskItem> { t };
+			var seen = new HashSet<int> { t.ID };
+			var frontier = new List<int> { t.ID };
+			for (int depth = 0; depth < CrossBuy.BL.TasksHub.TaskDeletion.MaxDepth && frontier.Count > 0; depth++)
+			{
+				var parents = frontier;
+				var children = await _db.TaskItems
+					.Where(x => x.CompanyId == companyId && x.ParentTaskId != null && parents.Contains(x.ParentTaskId.Value))
+					.ToListAsync();
+				frontier = new List<int>();
+				foreach (var c in children)
+					if (seen.Add(c.ID)) { doomed.Add(c); frontier.Add(c.ID); }
+			}
+
+			var previousStatus = doomed.ToDictionary(x => x.ID, x => x.Status);
+			foreach (var x in doomed) CrossBuy.BL.TasksHub.TaskDeletion.Mark(x);
+
+			var correlation = Guid.NewGuid();
+			await using (var tx = await ScopedTx.BeginOrJoinAsync(_db))
+			{
+				await _db.SaveChangesAsync();
+				foreach (var x in doomed)
+					await _events.TaskDeletedAsync(x, previousStatus[x.ID], x.ID == t.ID ? null : t.ID,
+						actorEmployeeId, correlation);
+				await tx.CommitAsync();
+			}
 			return (true, null);
 		}
 

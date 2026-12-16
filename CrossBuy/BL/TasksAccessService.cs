@@ -30,8 +30,9 @@ namespace CrossBuy.BL
             BusinessContext context, string action, CancellationToken cancellationToken = default);
     }
 
-    // Eight actions. `delete` is absent — TasksController has no delete action. `confidential-view` is absent —
-    // TaskItem has no visibility tier to confer it.
+    // Nine actions. `delete` (SYSTEM-GAPS-MASTER §15 0.1) is a RECORD right: the task's creator, a manager
+    // of its assignee, or a tasks administrator company-wide. The assignee alone may not delete the work
+    // they were given. `confidential-view` is absent — TaskItem has no visibility tier to confer it.
     public static class TasksActions
     {
         public const string Read = "read";
@@ -42,9 +43,10 @@ namespace CrossBuy.BL
         public const string Complete = "complete";
         public const string Reopen = "reopen";
         public const string Manage = "manage";        // company-wide task administration
+        public const string Delete = "delete";        // remove a task (kept and hidden; see TaskDeletion)
 
         public static readonly IReadOnlyCollection<string> All = new[]
-        { Read, Create, Edit, Assign, Reassign, Complete, Reopen, Manage };
+        { Read, Create, Edit, Assign, Reassign, Complete, Reopen, Manage, Delete };
     }
 
     public static class TasksRoles
@@ -144,6 +146,9 @@ namespace CrossBuy.BL
                 // act, so an ordinary assignee cannot do it even to their own task (see below).
                 TasksActions.Reassign => admin || supervisor,
                 TasksActions.Manage => admin,
+                // Deleting is administration when it is company-wide: a supervisor may change anyone's
+                // work, but removes only what they created or what their reports were given (below).
+                TasksActions.Delete => admin,
                 _ => false,
             };
 
@@ -289,6 +294,12 @@ namespace CrossBuy.BL
             // task requires being related to it.
             // Team membership opens READ only; every write still needs a personal relationship (or the lead).
             bool readOnlyRelation = isTeamMember || isOfferedHandover;
+
+            // §15 0.1: DELETE is decided here for every non-administrator, bootstrap-open or not. The
+            // assignee, a team member and a team lead do not qualify: removing work is for whoever set it,
+            // or for the manager of whoever holds it.
+            if (action == TasksActions.Delete) return MayDeleteRecord(isCreator, managesAssignee);
+
             if (bootstrapOpen) return action == TasksActions.Read ? related : (related && (!readOnlyRelation || isAssignee || isCreator || managesAssignee || leadsTeam));
 
             return action switch
@@ -306,6 +317,9 @@ namespace CrossBuy.BL
                 _ => false,
             };
         }
+
+        /// The record rule for `delete`, on its own so it can be shown without a database.
+        public static bool MayDeleteRecord(bool isCreator, bool managesAssignee) => isCreator || managesAssignee;
 
         // The SET-shaped answer. A consumer translates this into ONE predicate:
         //   Own     → AssigneeEmployeeId == me || CreatedByEmployeeId == me
@@ -331,6 +345,7 @@ namespace CrossBuy.BL
                 TasksActions.Edit or TasksActions.Complete or TasksActions.Reopen
                     or TasksActions.Assign or TasksActions.Reassign => admin || supervisor,
                 TasksActions.Manage => admin,
+                TasksActions.Delete => admin,
                 _ => false,
             };
             if (companyWide) return AccessScope.Company(context.CompanyId);

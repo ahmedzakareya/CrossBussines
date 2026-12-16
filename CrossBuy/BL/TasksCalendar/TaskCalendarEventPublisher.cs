@@ -44,6 +44,11 @@ namespace CrossBuy.BL.TasksCalendar
 		Task<long> TaskReopenedAsync(TaskItem task, string previousStatus, int? actorId, Guid correlationId, CancellationToken ct = default);
 		Task<long> TaskBecameOverdueAsync(TaskItem task, DateTime dueUtc, CancellationToken ct = default);
 
+		// SYSTEM-GAPS-MASTER §15 0.1/0.2. Updated carries the NAMES of the changed fields only.
+		Task<long> TaskUpdatedAsync(TaskItem task, IReadOnlyList<string> changedFields, int? actorId, Guid correlationId, CancellationToken ct = default);
+		Task<long> TaskPriorityChangedAsync(TaskItem task, string previousPriority, int? actorId, Guid correlationId, CancellationToken ct = default);
+		Task<long> TaskDeletedAsync(TaskItem task, string previousStatus, int? deletedWithTaskId, int? actorId, Guid correlationId, CancellationToken ct = default);
+
 		// Raised when a task is STILL not Done after its due date plus the escalation grace, and the assignee's
 		// direct manager has been told. `managerEmployeeId` is the manager who was notified — never a fallback
 		// and never a foreign-company employee; when no manager resolves, no event is raised at all.
@@ -136,6 +141,33 @@ namespace CrossBuy.BL.TasksCalendar
 			{
 				previousStatus,
 				newStatus = t.Status,
+				sourceModule = TaskModule
+			}, ct);
+
+		// The occurrence carries the correlation: two separate edits that change the same fields are two
+		// facts, and a key built from the field names alone would let the second collapse into the first.
+		public Task<long> TaskUpdatedAsync(TaskItem t, IReadOnlyList<string> changedFields, int? actorId, Guid correlationId, CancellationToken ct = default) =>
+			RecordTask(t, "Task.Updated", actorId, correlationId, $"updated:{correlationId:N}", new
+			{
+				title = t.Title,                       // title only — never Description
+				changedFields = changedFields.ToArray(),
+				sourceModule = TaskModule
+			}, ct);
+
+		public Task<long> TaskPriorityChangedAsync(TaskItem t, string previousPriority, int? actorId, Guid correlationId, CancellationToken ct = default) =>
+			RecordTask(t, "Task.PriorityChanged", actorId, correlationId, $"priority:{previousPriority}->{t.Priority}:{correlationId:N}", new
+			{
+				previousPriority,
+				priority = t.Priority,
+				sourceModule = TaskModule
+			}, ct);
+
+		public Task<long> TaskDeletedAsync(TaskItem t, string previousStatus, int? deletedWithTaskId, int? actorId, Guid correlationId, CancellationToken ct = default) =>
+			RecordTask(t, "Task.Deleted", actorId, correlationId, "deleted", new
+			{
+				title = t.Title,
+				previousStatus,
+				deletedWithTaskId,
 				sourceModule = TaskModule
 			}, ct);
 

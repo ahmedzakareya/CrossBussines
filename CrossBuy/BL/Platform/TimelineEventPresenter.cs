@@ -200,6 +200,9 @@ namespace CrossBuy.BL.Platform
                 case TaskEvents.HandoverWithdrawn:
                 case TaskEvents.StageChanged:
                 case TaskEvents.Escalated:
+                case TaskEvents.Updated:
+                case TaskEvents.PriorityChanged:
+                case TaskEvents.Deleted:
                     if (!TryPayload<TaskEventPayload>(eventType, payloadVersion, TaskEventPayload.Version, payloadJson, out var task, out error))
                         return false;
                     presentation = PresentTask(eventType, task);
@@ -859,6 +862,40 @@ namespace CrossBuy.BL.Platform
                         Icon = "ki-outline ki-arrow-up", Color = "danger",
                     };
 
+                // §15 0.2: the NAMES of the changed fields, never their values (the payload carries none).
+                case TaskEvents.Updated:
+                {
+                    var fields = p?.ChangedFields ?? Array.Empty<string>();
+                    string fieldsAr = string.Join("، ", fields.Select(TaskFieldAr));
+                    string fieldsEn = string.Join(", ", fields.Select(TaskFieldEn));
+                    return new Presentation
+                    {
+                        TitleAr = "عُدّلت المهمة", TitleEn = "Task edited",
+                        DescriptionAr = fields.Count == 0 ? $"عُدّلت المهمة{titleAr}" : "الحقول المعدّلة: " + fieldsAr,
+                        DescriptionEn = fields.Count == 0 ? $"The task was edited{titleEn}" : "Fields changed: " + fieldsEn,
+                        Icon = "ki-outline ki-pencil", Color = "info",
+                    };
+                }
+
+                case TaskEvents.PriorityChanged:
+                    return new Presentation
+                    {
+                        TitleAr = "تغيّرت أولوية المهمة", TitleEn = "Task priority changed",
+                        DescriptionAr = $"الأولوية: {PriorityAr(p?.PreviousPriority)} ← {PriorityAr(p?.Priority)}",
+                        DescriptionEn = $"Priority: {p?.PreviousPriority ?? "—"} → {p?.Priority ?? "—"}",
+                        Icon = "ki-outline ki-flag", Color = "warning",
+                    };
+
+                // §15 0.1: the row is kept and hidden; this is the record of who removed it and when.
+                case TaskEvents.Deleted:
+                    return new Presentation
+                    {
+                        TitleAr = "حُذفت المهمة", TitleEn = "Task deleted",
+                        DescriptionAr = p?.DeletedWithTaskId != null ? $"حُذفت مع المهمة الأم{titleAr}" : $"حُذفت المهمة{titleAr}",
+                        DescriptionEn = p?.DeletedWithTaskId != null ? $"Deleted together with its parent task{titleEn}" : $"The task was deleted{titleEn}",
+                        Icon = "ki-outline ki-trash", Color = "danger",
+                    };
+
                 case TaskEvents.Cancelled:
                     return new Presentation
                     {
@@ -993,6 +1030,27 @@ namespace CrossBuy.BL.Platform
         }
 
         // "X: a -> b", skipping either side the payload did not carry rather than printing an empty arrow.
+        // §15 0.2: the field names Task.Updated carries (TaskEditAudit), in words.
+        private static string TaskFieldAr(string field) => field switch
+        {
+            "title" => "العنوان", "description" => "الوصف", "category" => "التصنيف", "estimate" => "الساعات المقدّرة",
+            "progress" => "نسبة الإنجاز", "link" => "السجل المرتبط", "billing" => "الفوترة", "schedule" => "الجدولة",
+            _ => field,
+        };
+
+        private static string TaskFieldEn(string field) => field switch
+        {
+            "title" => "title", "description" => "description", "category" => "category", "estimate" => "estimated hours",
+            "progress" => "progress", "link" => "linked record", "billing" => "billing", "schedule" => "schedule",
+            _ => field,
+        };
+
+        private static string PriorityAr(string? priority) => priority switch
+        {
+            "Low" => "منخفضة", "Normal" => "عادية", "High" => "عالية", "Urgent" => "عاجلة",
+            null => "—", _ => priority,
+        };
+
         private static string Transition(string label, string? previous, string? current)
         {
             bool hasPrevious = !string.IsNullOrWhiteSpace(previous);

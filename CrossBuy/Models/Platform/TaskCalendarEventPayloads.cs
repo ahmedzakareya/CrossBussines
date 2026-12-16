@@ -29,6 +29,12 @@ namespace CrossBuy.Models.Platform
         public string? PreviousStatus { get; init; }
         public string? NewStatus { get; init; }
         public string? Priority { get; init; }
+        // §15 0.2: the priority before a Task.PriorityChanged (Priority holds the new one), and the NAMES of the
+        // fields a Task.Updated changed (never their values). Additive: older payloads leave them null.
+        public string? PreviousPriority { get; init; }
+        public IReadOnlyList<string>? ChangedFields { get; init; }
+        // §15 0.1: on a Task.Deleted raised for a subtask, the task whose deletion took it along.
+        public int? DeletedWithTaskId { get; init; }
 
         public DateTime? PreviousDueAt { get; init; }
         public DateTime? NewDueAt { get; init; }

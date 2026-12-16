@@ -753,6 +753,9 @@ namespace CrossBuy.Models.Context
 			ApplyDecimalPins();
 
 			CrossBuy.BL.Platform.CompanyQueryFilters.Apply(builder, this);
+
+			// A deleted task is kept and hidden from every read (SYSTEM-GAPS-MASTER §15 0.1; see TaskDeletion).
+			CrossBuy.BL.TasksHub.TaskDeletion.ApplyQueryFilter(builder);
 		}
 
         // (legacy empty/unused ItemCategory + ItemCategoryGroup scaffold removed — superseded by Inventory module)

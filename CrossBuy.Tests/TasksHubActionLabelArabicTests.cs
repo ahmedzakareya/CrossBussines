@@ -21,6 +21,7 @@ namespace CrossBuy.Tests
 		[InlineData("Receipt.Allocated")] [InlineData("SalesReturn.Updated")] [InlineData("Task.AssignedToTeam")]
 		[InlineData("Task.BecameOverdue")] [InlineData("Task.Claimed")] [InlineData("Task.Escalated")] [InlineData("Task.HandoverWithdrawn")]
 		[InlineData("HospitalDispense.Returned")] [InlineData("HospitalLabOrder.Verified")] [InlineData("HospitalPreauth.Decided")]
+		[InlineData("Task.Updated")] [InlineData("Task.PriorityChanged")] [InlineData("Task.Deleted")]
 		public void Every_recorded_action_reads_in_Arabic(string eventType)
 		{
 			var (ar, en) = TaskHubReadService.EventLabel(eventType);

@@ -68,8 +68,11 @@ namespace CrossBuy.Tests
             { Saves++; return Task.FromResult((true, (string?)null, 1)); }
             public Task<(bool ok, string? error)> ChangeStatusAsync(int companyId, int id, string status, int currentEmployeeId)
             { StatusChanges++; return Task.FromResult((true, (string?)null)); }
+            public int? DeletedBy;
             public Task<(bool ok, string? error)> DeleteAsync(int companyId, int id)
             { Deletes++; return Task.FromResult((true, (string?)null)); }
+            public Task<(bool ok, string? error)> DeleteAsync(int companyId, int id, int actorEmployeeId)
+            { Deletes++; DeletedBy = actorEmployeeId; return Task.FromResult((true, (string?)null)); }
 
             public Task<List<TaskRowDto>> GetTasksAsync(int c, string s, int e, string? st, string? p, string? q,
                 int page = 1, int pageSize = 25, string? view = null, int? assignee = null, string? sort = null)
@@ -263,11 +266,27 @@ namespace CrossBuy.Tests
             Assert.DoesNotContain(access.Asked, a => a.Action == TasksActions.Reassign);
         }
 
-        /// Deletion and the generator are company-wide administration, so they ask the company-wide question.
-        /// Delete on Manage is a TIGHTENING — any employee could delete any task in their company before —
-        /// and it is Manage only because TasksActions has no Delete to ask for. See the baseline history note.
+        /// SYSTEM-GAPS-MASTER §15 0.1: deletion asks TasksActions.Delete about THAT task (it asked the
+        /// company-wide Manage while no Delete existed), and the service is told who is deleting.
+        [Fact]
+        public async Task Delete_asks_delete_for_that_task_and_passes_the_actor()
+        {
+            var refused = new RecordingAccess();
+            var stub = new StubTasks();
+            AssertRefused(await Build(refused, stub).Delete(5));
+            Assert.Contains(refused.Asked, a => a.Action == TasksActions.Delete && a.TaskId == 5);
+            Assert.DoesNotContain(refused.Asked, a => a.Action == TasksActions.Manage);
+            Assert.Equal(0, stub.Deletes);
+
+            var allowed = new RecordingAccess(a => a == TasksActions.Delete);
+            var stub2 = new StubTasks();
+            await Build(allowed, stub2).Delete(5);
+            Assert.Equal(1, stub2.Deletes);
+            Assert.Equal(Me, stub2.DeletedBy);
+        }
+
+        /// The generator is company-wide administration, so it asks the company-wide question.
         [Theory]
-        [InlineData("Delete")]
         [InlineData("SaveAutoRule")]
         [InlineData("RunGenerator")]
         public async Task Company_wide_task_administration_asks_for_manage(string endpoint)
@@ -277,7 +296,6 @@ namespace CrossBuy.Tests
             var c = Build(access, tasks);
             IActionResult result = endpoint switch
             {
-                "Delete" => await c.Delete(5),
                 "SaveAutoRule" => await c.SaveAutoRule("x", true, null),
                 "RunGenerator" => await c.RunGenerator(),
                 _ => throw new ArgumentOutOfRangeException(nameof(endpoint)),

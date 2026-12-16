@@ -346,6 +346,7 @@ namespace CrossBuy.BL.TasksHub
 			"Requested" => ("طلب", "Requested"), "Accepted" => ("قبل", "Accepted"), "Declined" => ("اعتذر", "Declined"),
 			"Posted" => ("رحّل", "Posted"), "Reversed" => ("عكس القيد", "Reversed"), "Released" => ("أطلق", "Released"),
 			"Produced" => ("أنتج", "Produced"), "StageChanged" => ("نقل المرحلة", "Moved the stage"),
+			"PriorityChanged" => ("غيّر الأولوية", "Changed the priority"),   // §15 0.2 (Task.PriorityChanged)
 			"FollowUpScheduled" => ("جدول متابعة", "Scheduled a follow-up"), "BecameOverdue" => ("تأخرت", "Became overdue"),
 			"HandoverRequested" => ("طلب تسليم المهمة", "Asked to hand over"), "HandoverWithdrawn" => ("سحب طلب التسليم", "Withdrew a handover"),
 			"HandoverAccepted" => ("قبل استلام المهمة", "Accepted a handover"), "HandoverDeclined" => ("اعتذر عن الاستلام", "Declined a handover"),

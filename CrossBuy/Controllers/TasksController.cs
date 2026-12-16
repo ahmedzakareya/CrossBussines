@@ -545,17 +545,14 @@ namespace CrossBuy.Controllers
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 
-			// GATED ON Manage, AND THAT IS A TIGHTENING — stated plainly because it removes an ability.
-			// Before this, any employee with a session could delete any task in their company. There is no
-			// TasksActions.Delete to ask for: the vocabulary is Read/Create/Edit/Assign/Reassign/Complete/
-			// Reopen/Manage, and adding one is TAB-1's AuthorityTypes, not this file's. Of what exists,
-			// Manage is the only action whose stated meaning — company-wide task administration — matches
-			// destroying a record, and erring toward admin-only is the recoverable direction: a refusal is
-			// one grant away from fixed, a deleted task is not. REQUESTED OF TAB-1: TasksActions.Delete, so
-			// this can become a record-level right (creator or manager) instead of an administrator's.
-			if (!(await TaskManageGateAsync()).Ok) return PermissionRefusedView(scope);
+			// GATED ON TasksActions.Delete FOR THIS TASK (SYSTEM-GAPS-MASTER §15 0.1). It was Manage, because
+			// there was no Delete to ask for; now there is, and it is a record right: the task's creator, a
+			// manager of its assignee, or a tasks administrator. The deletion keeps the row (see TaskDeletion)
+			// and records who did it, so the actor is passed down and an unidentified one is refused there.
+			var gate = await TaskGateAsync(TasksActions.Delete, id);
+			if (!gate.Ok) return PermissionRefusedView(scope);
 
-			var (ok, err) = await _tasks.DeleteAsync(co, id);
+			var (ok, err) = await _tasks.DeleteAsync(co, id, gate.EmployeeId ?? 0);
 			if (ok) this.ToastSuccess(T("تم حذف المهمة", "Task deleted")); else this.ToastError(err ?? T("تعذّر الحذف", "Could not delete"));
 			return RedirectToAction(scope == "all" ? nameof(All) : nameof(Index));
 		}

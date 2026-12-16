@@ -273,6 +273,11 @@ namespace CrossBuy.BL.Platform
         // here, so the timeline had no arm: on live 18 TimelineProjection rows died at Attempts = 5 with «no timeline
         // presentation registered» (TARGET, 2026-12-14). Presented in TimelineEventPresenter in the same change.
         public const string Escalated = "Task.Escalated";
+        // SYSTEM-GAPS-MASTER §15 0.1/0.2: an edit (the NAMES of the fields it changed), a priority change, and a
+        // deletion (the row stays, hidden; see TaskDeletion). Presented in TimelineEventPresenter in the same change.
+        public const string Updated = "Task.Updated";
+        public const string PriorityChanged = "Task.PriorityChanged";
+        public const string Deleted = "Task.Deleted";
     }
 
     // Named CalendarEventEvents because the ENTITY is "CalendarEvent": the doubled word is the entity plus the
