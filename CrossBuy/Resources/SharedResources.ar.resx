@@ -10249,4 +10249,253 @@
   <data name="No revenue or expense in this period" xml:space="preserve">
     <value>لا توجد إيرادات ولا مصروفات في هذه الفترة</value>
   </data>
+  <data name="Leases (IFRS 16)" xml:space="preserve">
+    <value>عقود الإيجار (المعيار الدولي 16)</value>
+  </data>
+  <data name="Post every lease month that is due, as of today?" xml:space="preserve">
+    <value>ترحيل كل شهر مستحق من عقود الإيجار حتى اليوم؟</value>
+  </data>
+  <data name="New lease" xml:space="preserve">
+    <value>عقد إيجار جديد</value>
+  </data>
+  <data name="How a lease works" xml:space="preserve">
+    <value>كيف يعمل عقد الإيجار</value>
+  </data>
+  <data name="Enter the payments, the term and the annual borrowing rate: the screen shows the lease liability (the present value of the payments) and the right-of-use asset. Saving makes a draft; «Activate» records the recognition entry. Each month «Run due now» posts the interest, the payment and the depreciation of the right-of-use asset. A lease of 12 months or less stays off the balance sheet: use a prepaid schedule." xml:space="preserve">
+    <value>أدخل الدفعات والمدة وسعر الاقتراض السنوي: تعرض الشاشة التزام الإيجار (القيمة الحالية للدفعات) وأصل حق الاستخدام. الحفظ ينشئ مسودة، و«تفعيل» يسجل قيد الاعتراف. وفي كل شهر يرحّل «ترحيل المستحق الآن» الفائدة والدفعة وإهلاك أصل حق الاستخدام. أما العقد الذي مدته اثنا عشر شهرًا أو أقل فيبقى خارج الميزانية: استخدم جدول مصروف مقدم.</value>
+  </data>
+  <data name="Search by number, name or branch" xml:space="preserve">
+    <value>ابحث بالرقم أو الاسم أو الفرع</value>
+  </data>
+  <data name="{0} leases" xml:space="preserve">
+    <value>{0} عقد</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>البداية</value>
+  </data>
+  <data name="Months posted" xml:space="preserve">
+    <value>الأشهر المرحّلة</value>
+  </data>
+  <data name="Monthly payment" xml:space="preserve">
+    <value>الدفعة الشهرية</value>
+  </data>
+  <data name="Lease liability now" xml:space="preserve">
+    <value>التزام الإيجار حاليًا</value>
+  </data>
+  <data name="Next month" xml:space="preserve">
+    <value>الشهر التالي</value>
+  </data>
+  <data name="No lease yet" xml:space="preserve">
+    <value>لا يوجد عقد إيجار بعد</value>
+  </data>
+  <data name="Save this lease as a draft? Nothing is posted until you activate it." xml:space="preserve">
+    <value>حفظ هذا العقد مسودةً؟ لا يُرحَّل شيء حتى تفعّله.</value>
+  </data>
+  <data name="Lease number" xml:space="preserve">
+    <value>رقم العقد</value>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>تلقائي</value>
+  </data>
+  <data name="Lessor (vendor)" xml:space="preserve">
+    <value>المؤجِّر (المورد)</value>
+  </data>
+  <data name="No branch" xml:space="preserve">
+    <value>بدون فرع</value>
+  </data>
+  <data name="Term (months)" xml:space="preserve">
+    <value>المدة (بالأشهر)</value>
+  </data>
+  <data name="Annual rate %" xml:space="preserve">
+    <value>السعر السنوي %</value>
+  </data>
+  <data name="Payment falls" xml:space="preserve">
+    <value>موعد الدفعة</value>
+  </data>
+  <data name="At the end of each month" xml:space="preserve">
+    <value>في نهاية كل شهر</value>
+  </data>
+  <data name="At the start of each month" xml:space="preserve">
+    <value>في بداية كل شهر</value>
+  </data>
+  <data name="Initial direct costs" xml:space="preserve">
+    <value>التكاليف المباشرة الأولية</value>
+  </data>
+  <data name="Lease liability" xml:space="preserve">
+    <value>التزام الإيجار</value>
+  </data>
+  <data name="Right-of-use asset" xml:space="preserve">
+    <value>أصل حق الاستخدام</value>
+  </data>
+  <data name="Interest over the term" xml:space="preserve">
+    <value>الفائدة على مدى العقد</value>
+  </data>
+  <data name="First month's interest" xml:space="preserve">
+    <value>فائدة الشهر الأول</value>
+  </data>
+  <data name="Right-of-use asset account" xml:space="preserve">
+    <value>حساب أصل حق الاستخدام</value>
+  </data>
+  <data name="An asset account" xml:space="preserve">
+    <value>حساب أصول</value>
+  </data>
+  <data name="An asset account, not the asset's own" xml:space="preserve">
+    <value>حساب أصول غير حساب الأصل نفسه</value>
+  </data>
+  <data name="Lease liability account" xml:space="preserve">
+    <value>حساب التزام الإيجار</value>
+  </data>
+  <data name="A liability account" xml:space="preserve">
+    <value>حساب خصوم</value>
+  </data>
+  <data name="Payment account" xml:space="preserve">
+    <value>حساب الدفع</value>
+  </data>
+  <data name="Cash or bank, or the lessor's payable" xml:space="preserve">
+    <value>نقدية أو بنك، أو حساب دائن المؤجِّر</value>
+  </data>
+  <data name="Lease interest account" xml:space="preserve">
+    <value>حساب فوائد الإيجار</value>
+  </data>
+  <data name="An expense account" xml:space="preserve">
+    <value>حساب مصروفات</value>
+  </data>
+  <data name="Depreciation account" xml:space="preserve">
+    <value>حساب الإهلاك</value>
+  </data>
+  <data name="Save as draft" xml:space="preserve">
+    <value>حفظ كمسودة</value>
+  </data>
+  <data name="Activate this lease? Its recognition entry is recorded: the right-of-use asset against the lease liability." xml:space="preserve">
+    <value>تفعيل هذا العقد؟ يُسجَّل قيد الاعتراف: أصل حق الاستخدام مقابل التزام الإيجار.</value>
+  </data>
+  <data name="Activate" xml:space="preserve">
+    <value>تفعيل</value>
+  </data>
+  <data name="Post this lease's months that are due, as of today?" xml:space="preserve">
+    <value>ترحيل الأشهر المستحقة من هذا العقد حتى اليوم؟</value>
+  </data>
+  <data name="Cancel this draft lease?" xml:space="preserve">
+    <value>إلغاء مسودة هذا العقد؟</value>
+  </data>
+  <data name="Cancel this lease? Its recognition entry is reversed; nothing is deleted." xml:space="preserve">
+    <value>إلغاء هذا العقد؟ يُعكس قيد الاعتراف، ولا يُحذف شيء.</value>
+  </data>
+  <data name="Cancel the lease" xml:space="preserve">
+    <value>إلغاء العقد</value>
+  </data>
+  <data name="The ledger's lease liability equals the schedule" xml:space="preserve">
+    <value>التزام الإيجار في الدفاتر يساوي الجدول</value>
+  </data>
+  <data name="The ledger's lease liability differs from the schedule by {0}" xml:space="preserve">
+    <value>التزام الإيجار في الدفاتر يختلف عن الجدول بمقدار {0}</value>
+  </data>
+  <data name="An entry of this lease was reversed or edited by hand: check its entries." xml:space="preserve">
+    <value>عُكس قيد من قيود هذا العقد أو عُدّل يدويًا: راجع قيوده.</value>
+  </data>
+  <data name="Recognition entry" xml:space="preserve">
+    <value>قيد الاعتراف</value>
+  </data>
+  <data name="Lease schedule" xml:space="preserve">
+    <value>جدول العقد</value>
+  </data>
+  <data name="Opening liability" xml:space="preserve">
+    <value>الرصيد الافتتاحي</value>
+  </data>
+  <data name="Interest" xml:space="preserve">
+    <value>الفائدة</value>
+  </data>
+  <data name="Principal" xml:space="preserve">
+    <value>الأصل</value>
+  </data>
+  <data name="Closing liability" xml:space="preserve">
+    <value>الرصيد الختامي</value>
+  </data>
+  <data name="Depreciation" xml:space="preserve">
+    <value>الإهلاك</value>
+  </data>
+  <data name="The lease was saved as a draft. Check its schedule, then activate it." xml:space="preserve">
+    <value>حُفظ العقد مسودةً. راجع جدوله ثم فعّله.</value>
+  </data>
+  <data name="The lease is active: its recognition entry is recorded." xml:space="preserve">
+    <value>العقد مفعّل: سُجّل قيد الاعتراف.</value>
+  </data>
+  <data name="The lease was cancelled" xml:space="preserve">
+    <value>أُلغي العقد</value>
+  </data>
+  <data name="A lease runs 13 to 600 months: 12 months or less is a short-term lease, kept off the balance sheet (use a prepaid schedule)" xml:space="preserve">
+    <value>مدة العقد من 13 إلى 600 شهر: العقد الذي مدته 12 شهرًا أو أقل قصير الأجل ويبقى خارج الميزانية (استخدم جدول مصروف مقدم)</value>
+  </data>
+  <data name="Enter a payment greater than zero" xml:space="preserve">
+    <value>أدخل دفعة أكبر من صفر</value>
+  </data>
+  <data name="Choose when the payment falls: end or start of the month" xml:space="preserve">
+    <value>اختر موعد الدفعة: نهاية الشهر أو بدايته</value>
+  </data>
+  <data name="Enter the annual rate as a percentage from 0 to below 100" xml:space="preserve">
+    <value>أدخل السعر السنوي نسبةً مئوية من 0 إلى أقل من 100</value>
+  </data>
+  <data name="The rate takes at most four decimals" xml:space="preserve">
+    <value>يقبل السعر أربع خانات عشرية على الأكثر</value>
+  </data>
+  <data name="Initial direct costs cannot be negative" xml:space="preserve">
+    <value>لا يمكن أن تكون التكاليف المباشرة الأولية سالبة</value>
+  </data>
+  <data name="Each of the six lease accounts must be a different account" xml:space="preserve">
+    <value>يجب أن يكون كل حساب من حسابات الإيجار الستة حسابا مختلفا</value>
+  </data>
+  <data name="Pick a branch of this company" xml:space="preserve">
+    <value>اختر فرعًا من فروع هذه الشركة</value>
+  </data>
+  <data name="Pick a vendor of this company" xml:space="preserve">
+    <value>اختر موردًا من موردي هذه الشركة</value>
+  </data>
+  <data name="The payment is too small to spread over this many months" xml:space="preserve">
+    <value>الدفعة أصغر من أن تُوزَّع على هذا العدد من الأشهر</value>
+  </data>
+  <data name="The lease number takes at most 40 characters" xml:space="preserve">
+    <value>يقبل رقم العقد 40 حرفًا على الأكثر</value>
+  </data>
+  <data name="This lease number is already used" xml:space="preserve">
+    <value>رقم العقد هذا مستخدم من قبل</value>
+  </data>
+  <data name="The lease was not found" xml:space="preserve">
+    <value>لم يُعثر على العقد</value>
+  </data>
+  <data name="Only a draft lease can be activated" xml:space="preserve">
+    <value>لا يُفعَّل إلا العقد الذي في حالة مسودة</value>
+  </data>
+  <data name="The schedule no longer matches the lease terms; create the lease again" xml:space="preserve">
+    <value>لم يعد الجدول مطابقًا لشروط العقد؛ أنشئ العقد من جديد</value>
+  </data>
+  <data name="Only a draft or active lease can be cancelled" xml:space="preserve">
+    <value>لا يُلغى إلا العقد الذي في حالة مسودة أو مفعّل</value>
+  </data>
+  <data name="A month of this lease is already posted; cancelling it needs a termination, not a cancellation" xml:space="preserve">
+    <value>رُحّل شهر من هذا العقد؛ إنهاؤه يحتاج إلى فسخ لا إلى إلغاء</value>
+  </data>
+  <data name="The right-of-use asset sits on an asset account" xml:space="preserve">
+    <value>يُسجَّل أصل حق الاستخدام في حساب أصول</value>
+  </data>
+  <data name="Accumulated depreciation of the right-of-use asset sits on an asset account" xml:space="preserve">
+    <value>يُسجَّل مجمع إهلاك أصل حق الاستخدام في حساب أصول</value>
+  </data>
+  <data name="The lease liability sits on a liability account" xml:space="preserve">
+    <value>يُسجَّل التزام الإيجار في حساب خصوم</value>
+  </data>
+  <data name="Lease interest is an expense account" xml:space="preserve">
+    <value>فوائد الإيجار حساب مصروفات</value>
+  </data>
+  <data name="Depreciation of the right-of-use asset is an expense account" xml:space="preserve">
+    <value>إهلاك أصل حق الاستخدام حساب مصروفات</value>
+  </data>
+  <data name="The payment account is a cash or bank account, or a payable" xml:space="preserve">
+    <value>حساب الدفع حساب نقدية أو بنك، أو حساب دائن</value>
+  </data>
+  <data name="The recognition entry could not be reversed" xml:space="preserve">
+    <value>تعذّر عكس قيد الاعتراف</value>
+  </data>
+  <data name="The draft recognition entry could not be removed" xml:space="preserve">
+    <value>تعذّرت إزالة مسودة قيد الاعتراف</value>
+  </data>
 </root>

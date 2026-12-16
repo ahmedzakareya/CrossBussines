@@ -8365,4 +8365,253 @@
   <data name="No revenue or expense in this period" xml:space="preserve">
     <value>Aucun produit ni charge sur cette période</value>
   </data>
+  <data name="Leases (IFRS 16)" xml:space="preserve">
+    <value>Contrats de location (IFRS 16)</value>
+  </data>
+  <data name="Post every lease month that is due, as of today?" xml:space="preserve">
+    <value>Comptabiliser tous les mois de location échus à ce jour ?</value>
+  </data>
+  <data name="New lease" xml:space="preserve">
+    <value>Nouveau contrat de location</value>
+  </data>
+  <data name="How a lease works" xml:space="preserve">
+    <value>Fonctionnement d'un contrat de location</value>
+  </data>
+  <data name="Enter the payments, the term and the annual borrowing rate: the screen shows the lease liability (the present value of the payments) and the right-of-use asset. Saving makes a draft; «Activate» records the recognition entry. Each month «Run due now» posts the interest, the payment and the depreciation of the right-of-use asset. A lease of 12 months or less stays off the balance sheet: use a prepaid schedule." xml:space="preserve">
+    <value>Saisissez les loyers, la durée et le taux d'emprunt annuel : l'écran affiche la dette locative (valeur actuelle des loyers) et l'actif au titre du droit d'utilisation. L'enregistrement crée un brouillon ; « Activer » passe l'écriture de comptabilisation initiale. Chaque mois, « Lancer les échéances » comptabilise les intérêts, le loyer et l'amortissement du droit d'utilisation. Un contrat de 12 mois ou moins reste hors bilan : utilisez un échéancier de charges constatées d'avance.</value>
+  </data>
+  <data name="Search by number, name or branch" xml:space="preserve">
+    <value>Rechercher par numéro, nom ou agence</value>
+  </data>
+  <data name="{0} leases" xml:space="preserve">
+    <value>{0} contrats</value>
+  </data>
+  <data name="Start" xml:space="preserve">
+    <value>Début</value>
+  </data>
+  <data name="Months posted" xml:space="preserve">
+    <value>Mois comptabilisés</value>
+  </data>
+  <data name="Monthly payment" xml:space="preserve">
+    <value>Loyer mensuel</value>
+  </data>
+  <data name="Lease liability now" xml:space="preserve">
+    <value>Dette locative actuelle</value>
+  </data>
+  <data name="Next month" xml:space="preserve">
+    <value>Mois suivant</value>
+  </data>
+  <data name="No lease yet" xml:space="preserve">
+    <value>Aucun contrat de location pour l'instant</value>
+  </data>
+  <data name="Save this lease as a draft? Nothing is posted until you activate it." xml:space="preserve">
+    <value>Enregistrer ce contrat en brouillon ? Rien n'est comptabilisé avant son activation.</value>
+  </data>
+  <data name="Lease number" xml:space="preserve">
+    <value>Numéro du contrat</value>
+  </data>
+  <data name="Automatic" xml:space="preserve">
+    <value>Automatique</value>
+  </data>
+  <data name="Lessor (vendor)" xml:space="preserve">
+    <value>Bailleur (fournisseur)</value>
+  </data>
+  <data name="No branch" xml:space="preserve">
+    <value>Sans agence</value>
+  </data>
+  <data name="Term (months)" xml:space="preserve">
+    <value>Durée (mois)</value>
+  </data>
+  <data name="Annual rate %" xml:space="preserve">
+    <value>Taux annuel %</value>
+  </data>
+  <data name="Payment falls" xml:space="preserve">
+    <value>Échéance du loyer</value>
+  </data>
+  <data name="At the end of each month" xml:space="preserve">
+    <value>À la fin de chaque mois</value>
+  </data>
+  <data name="At the start of each month" xml:space="preserve">
+    <value>Au début de chaque mois</value>
+  </data>
+  <data name="Initial direct costs" xml:space="preserve">
+    <value>Coûts directs initiaux</value>
+  </data>
+  <data name="Lease liability" xml:space="preserve">
+    <value>Dette locative</value>
+  </data>
+  <data name="Right-of-use asset" xml:space="preserve">
+    <value>Droit d'utilisation</value>
+  </data>
+  <data name="Interest over the term" xml:space="preserve">
+    <value>Intérêts sur la durée</value>
+  </data>
+  <data name="First month's interest" xml:space="preserve">
+    <value>Intérêts du premier mois</value>
+  </data>
+  <data name="Right-of-use asset account" xml:space="preserve">
+    <value>Compte du droit d'utilisation</value>
+  </data>
+  <data name="An asset account" xml:space="preserve">
+    <value>Un compte d'actif</value>
+  </data>
+  <data name="An asset account, not the asset's own" xml:space="preserve">
+    <value>Un compte d'actif, distinct de celui de l'actif</value>
+  </data>
+  <data name="Lease liability account" xml:space="preserve">
+    <value>Compte de dette locative</value>
+  </data>
+  <data name="A liability account" xml:space="preserve">
+    <value>Un compte de passif</value>
+  </data>
+  <data name="Payment account" xml:space="preserve">
+    <value>Compte de paiement</value>
+  </data>
+  <data name="Cash or bank, or the lessor's payable" xml:space="preserve">
+    <value>Caisse ou banque, ou le compte fournisseur du bailleur</value>
+  </data>
+  <data name="Lease interest account" xml:space="preserve">
+    <value>Compte d'intérêts locatifs</value>
+  </data>
+  <data name="An expense account" xml:space="preserve">
+    <value>Un compte de charges</value>
+  </data>
+  <data name="Depreciation account" xml:space="preserve">
+    <value>Compte de dotation aux amortissements</value>
+  </data>
+  <data name="Save as draft" xml:space="preserve">
+    <value>Enregistrer en brouillon</value>
+  </data>
+  <data name="Activate this lease? Its recognition entry is recorded: the right-of-use asset against the lease liability." xml:space="preserve">
+    <value>Activer ce contrat ? L'écriture initiale est passée : le droit d'utilisation en contrepartie de la dette locative.</value>
+  </data>
+  <data name="Activate" xml:space="preserve">
+    <value>Activer</value>
+  </data>
+  <data name="Post this lease's months that are due, as of today?" xml:space="preserve">
+    <value>Comptabiliser les mois échus de ce contrat à ce jour ?</value>
+  </data>
+  <data name="Cancel this draft lease?" xml:space="preserve">
+    <value>Annuler ce contrat en brouillon ?</value>
+  </data>
+  <data name="Cancel this lease? Its recognition entry is reversed; nothing is deleted." xml:space="preserve">
+    <value>Annuler ce contrat ? L'écriture initiale est contrepassée ; rien n'est supprimé.</value>
+  </data>
+  <data name="Cancel the lease" xml:space="preserve">
+    <value>Annuler le contrat</value>
+  </data>
+  <data name="The ledger's lease liability equals the schedule" xml:space="preserve">
+    <value>La dette locative au grand livre égale l'échéancier</value>
+  </data>
+  <data name="The ledger's lease liability differs from the schedule by {0}" xml:space="preserve">
+    <value>La dette locative au grand livre diffère de l'échéancier de {0}</value>
+  </data>
+  <data name="An entry of this lease was reversed or edited by hand: check its entries." xml:space="preserve">
+    <value>Une écriture de ce contrat a été contrepassée ou modifiée à la main : vérifiez ses écritures.</value>
+  </data>
+  <data name="Recognition entry" xml:space="preserve">
+    <value>Écriture initiale</value>
+  </data>
+  <data name="Lease schedule" xml:space="preserve">
+    <value>Échéancier du contrat</value>
+  </data>
+  <data name="Opening liability" xml:space="preserve">
+    <value>Dette d'ouverture</value>
+  </data>
+  <data name="Interest" xml:space="preserve">
+    <value>Intérêts</value>
+  </data>
+  <data name="Principal" xml:space="preserve">
+    <value>Principal</value>
+  </data>
+  <data name="Closing liability" xml:space="preserve">
+    <value>Dette de clôture</value>
+  </data>
+  <data name="Depreciation" xml:space="preserve">
+    <value>Amortissement</value>
+  </data>
+  <data name="The lease was saved as a draft. Check its schedule, then activate it." xml:space="preserve">
+    <value>Le contrat est enregistré en brouillon. Vérifiez son échéancier, puis activez-le.</value>
+  </data>
+  <data name="The lease is active: its recognition entry is recorded." xml:space="preserve">
+    <value>Le contrat est actif : son écriture initiale est passée.</value>
+  </data>
+  <data name="The lease was cancelled" xml:space="preserve">
+    <value>Le contrat a été annulé</value>
+  </data>
+  <data name="A lease runs 13 to 600 months: 12 months or less is a short-term lease, kept off the balance sheet (use a prepaid schedule)" xml:space="preserve">
+    <value>Un contrat dure de 13 à 600 mois : 12 mois ou moins est un contrat de courte durée, hors bilan (utilisez un échéancier de charges constatées d'avance)</value>
+  </data>
+  <data name="Enter a payment greater than zero" xml:space="preserve">
+    <value>Saisissez un loyer supérieur à zéro</value>
+  </data>
+  <data name="Choose when the payment falls: end or start of the month" xml:space="preserve">
+    <value>Choisissez l'échéance du loyer : fin ou début du mois</value>
+  </data>
+  <data name="Enter the annual rate as a percentage from 0 to below 100" xml:space="preserve">
+    <value>Saisissez le taux annuel en pourcentage, de 0 à moins de 100</value>
+  </data>
+  <data name="The rate takes at most four decimals" xml:space="preserve">
+    <value>Le taux admet au plus quatre décimales</value>
+  </data>
+  <data name="Initial direct costs cannot be negative" xml:space="preserve">
+    <value>Les coûts directs initiaux ne peuvent pas être négatifs</value>
+  </data>
+  <data name="Each of the six lease accounts must be a different account" xml:space="preserve">
+    <value>Chacun des six comptes du bail doit être un compte différent</value>
+  </data>
+  <data name="Pick a branch of this company" xml:space="preserve">
+    <value>Choisissez une agence de cette société</value>
+  </data>
+  <data name="Pick a vendor of this company" xml:space="preserve">
+    <value>Choisissez un fournisseur de cette société</value>
+  </data>
+  <data name="The payment is too small to spread over this many months" xml:space="preserve">
+    <value>Le loyer est trop faible pour être réparti sur autant de mois</value>
+  </data>
+  <data name="The lease number takes at most 40 characters" xml:space="preserve">
+    <value>Le numéro du contrat admet au plus 40 caractères</value>
+  </data>
+  <data name="This lease number is already used" xml:space="preserve">
+    <value>Ce numéro de contrat est déjà utilisé</value>
+  </data>
+  <data name="The lease was not found" xml:space="preserve">
+    <value>Le contrat est introuvable</value>
+  </data>
+  <data name="Only a draft lease can be activated" xml:space="preserve">
+    <value>Seul un contrat en brouillon peut être activé</value>
+  </data>
+  <data name="The schedule no longer matches the lease terms; create the lease again" xml:space="preserve">
+    <value>L'échéancier ne correspond plus aux conditions du contrat ; recréez le contrat</value>
+  </data>
+  <data name="Only a draft or active lease can be cancelled" xml:space="preserve">
+    <value>Seul un contrat en brouillon ou actif peut être annulé</value>
+  </data>
+  <data name="A month of this lease is already posted; cancelling it needs a termination, not a cancellation" xml:space="preserve">
+    <value>Un mois de ce contrat est déjà comptabilisé ; il faut une résiliation, pas une annulation</value>
+  </data>
+  <data name="The right-of-use asset sits on an asset account" xml:space="preserve">
+    <value>Le droit d'utilisation est porté à un compte d'actif</value>
+  </data>
+  <data name="Accumulated depreciation of the right-of-use asset sits on an asset account" xml:space="preserve">
+    <value>L'amortissement cumulé du droit d'utilisation est porté à un compte d'actif</value>
+  </data>
+  <data name="The lease liability sits on a liability account" xml:space="preserve">
+    <value>La dette locative est portée à un compte de passif</value>
+  </data>
+  <data name="Lease interest is an expense account" xml:space="preserve">
+    <value>Les intérêts locatifs sont un compte de charges</value>
+  </data>
+  <data name="Depreciation of the right-of-use asset is an expense account" xml:space="preserve">
+    <value>L'amortissement du droit d'utilisation est un compte de charges</value>
+  </data>
+  <data name="The payment account is a cash or bank account, or a payable" xml:space="preserve">
+    <value>Le compte de paiement est un compte de caisse ou de banque, ou un compte fournisseur</value>
+  </data>
+  <data name="The recognition entry could not be reversed" xml:space="preserve">
+    <value>L'écriture initiale n'a pas pu être contrepassée</value>
+  </data>
+  <data name="The draft recognition entry could not be removed" xml:space="preserve">
+    <value>Le brouillon de l'écriture initiale n'a pas pu être supprimé</value>
+  </data>
 </root>

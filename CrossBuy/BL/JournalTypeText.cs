@@ -17,6 +17,7 @@ namespace CrossBuy.BL
 			[PettyCashService.JournalType] = "Petty cash and custody",
 			[BankInstrumentService.JournalType] = "Guarantees and letters of credit",
 			[AmortizationService.JournalType] = "Prepaid and deferred",
+			[LeaseService.JournalType] = "Leases (IFRS 16)",
 		};
 
 		public static string? Key(string? journalType) =>

@@ -1,0 +1,252 @@
+@using CrossBuy.BL
+@using CrossBuy.Models.Context.Accounting
+@using Microsoft.AspNetCore.Html
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model List<LeaseRow>
+@* IFRS 16 leases (item 22). Strings from SharedResources. *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    int total = ViewBag.Total, page = ViewBag.Page, size = ViewBag.PageSize, due = ViewBag.Due;
+    var q = ViewBag.Q as string;
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+    var accounts = (List<AccountNode>)ViewBag.Accounts;
+    var costCenters = (List<CostCenter>)ViewBag.CostCenters;
+    IEnumerable<dynamic> branches = ViewBag.Branches;
+    IEnumerable<dynamic> vendors = ViewBag.Vendors;
+    var err = (TempData["LeaseErr"] as string)?.Split('|', 3);
+    string? ErrFor(string field) => err != null && err.Length == 3 && err[0] == "create" && string.Equals(err[1], field, StringComparison.OrdinalIgnoreCase) ? err[2] : null;
+    string? FormErr() => err != null && err.Length == 3 && err[0] == "create" && err[1] == "" ? err[2] : null;
+    var typed = TempData["LeaseForm"] as string;
+    System.Text.Json.JsonElement? f = typed == null ? null : System.Text.Json.JsonDocument.Parse(typed).RootElement;
+    System.Text.Json.JsonElement? T(string k) => f != null && f.Value.TryGetProperty(k, out var v) && v.ValueKind != System.Text.Json.JsonValueKind.Null ? v : null;
+    string? TStr(string k) => T(k) is { ValueKind: System.Text.Json.JsonValueKind.String } v ? v.GetString() : null;
+    int? TInt(string k) => T(k) is { ValueKind: System.Text.Json.JsonValueKind.Number } v ? v.GetInt32() : null;
+    string? TDec(string k) => T(k) is { ValueKind: System.Text.Json.JsonValueKind.Number } v ? v.GetDecimal().ToString(inv) : null;
+    var tTiming = TStr("PaymentTiming") ?? LeaseTimings.Arrears;
+    var tStart = T("StartDate") is { ValueKind: System.Text.Json.JsonValueKind.String } sd && DateTime.TryParse(sd.GetString(), inv, System.Globalization.DateTimeStyles.None, out var sdv) ? sdv.ToString("yyyy-MM-dd", inv) : new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1).ToString("yyyy-MM-dd", inv);
+    var eForm = FormErr();
+    var run = TempData["LeaseRun"] as string;
+    System.Text.Json.JsonElement? runRes = run == null ? null : System.Text.Json.JsonDocument.Parse(run).RootElement;
+    string Nm(LeaseRow r) => isAr || string.IsNullOrWhiteSpace(r.NameEn) ? r.Name : r.NameEn!;
+    string? Br(LeaseRow r) => isAr ? (string.IsNullOrWhiteSpace(r.BranchName) ? r.BranchNameEn : r.BranchName) : r.BranchNameEn;
+    string AccName(AccountNode a) => a.Code + " — " + (isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name));
+    string Opts(params string[] types) => string.Concat(accounts.Where(a => types.Contains(a.TypeCode)).Select(a => $"<option value=\"{a.Id}\">{System.Net.WebUtility.HtmlEncode(AccName(a))}</option>"));
+    // one account select of the dialog: label, the types it accepts, the typed value back after a refusal, the error under it
+    IHtmlContent AccSelect(string name, string field, string label, string hint, params string[] types)
+    {
+        var e = ErrFor(field);
+        var html = $"<div class=\"col-md-6\"><label class=\"required fw-semibold fs-6 mb-2\">{System.Net.WebUtility.HtmlEncode(label)}</label>"
+            + $"<select name=\"{name}\" class=\"form-select form-select-solid{(e != null ? " is-invalid" : "")}\" data-control=\"select2\" data-dropdown-parent=\"#mNewLease\" data-placeholder=\"{System.Net.WebUtility.HtmlEncode(SR["Pick an account"].Value)}\" data-typed=\"{TInt(name)}\"><option value=\"\"></option>{Opts(types)}</select>"
+            + $"<div class=\"text-muted fs-8 mt-1\">{System.Net.WebUtility.HtmlEncode(hint)}</div>"
+            + (e != null ? $"<div class=\"invalid-feedback d-block\">{System.Net.WebUtility.HtmlEncode(e)}</div>" : "") + "</div>";
+        return new HtmlString(html);
+    }
+    IHtmlContent Err(string field) { var e = ErrFor(field); return e == null ? HtmlString.Empty : new HtmlString($"<div class=\"invalid-feedback d-block\">{System.Net.WebUtility.HtmlEncode(e)}</div>"); }
+    string Inv(string field) => ErrFor(field) != null ? "is-invalid" : "";
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@SR["Leases (IFRS 16)"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Accounting")" class="text-muted">@SR["Accounting"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@SR["Leases (IFRS 16)"]</li>
+            </ul>
+        </div>
+        <div class="d-flex gap-2 align-items-center">
+            <form asp-action="RunLeasesDue" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Post every lease month that is due, as of today?"]">@Html.AntiForgeryToken()
+                <button type="submit" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-arrows-loop fs-3"></i>@SR["Run due now"]
+                    @if (due > 0) { <span class="badge badge-circle badge-primary ms-2">@due</span> }
+                </button>
+            </form>
+            <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#mNewLease"><i class="ki-outline ki-notepad-edit fs-3"></i>@SR["New lease"]</button>
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        @if (runRes != null)
+        {
+            var r = runRes.Value; var fails = r.GetProperty("Failures");
+            <div class="card mb-5" style="border:1px solid #cfdcf3;"><div class="card-body py-5">
+                <div class="d-flex flex-wrap gap-8 align-items-center">
+                    <div class="fw-bold fs-5 text-gray-900"><i class="ki-outline ki-check-circle fs-2 me-2" style="color:#0E4A9E;"></i>@SR["The run finished"]</div>
+                    <div><span class="text-muted fs-7">@SR["Entries posted"]</span> <span class="fw-bold fs-4 ms-1">@r.GetProperty("Posted").GetInt32()</span></div>
+                    <div><span class="text-muted fs-7">@SR["Saved as drafts for approval"]</span> <span class="fw-bold fs-4 ms-1">@r.GetProperty("Drafts").GetInt32()</span></div>
+                </div>
+                @if (fails.GetArrayLength() > 0)
+                {
+                    <div class="mt-4">
+                        <div class="fw-bold text-danger mb-2">@SR["Not done — they stay due and the next run tries again:"]</div>
+                        @foreach (var x in fails.EnumerateArray())
+                        {
+                            <div class="text-danger fs-7"><span class="fw-semibold" style="unicode-bidi:plaintext;">@x.GetProperty("What").GetString()</span> · <bdi dir="ltr">@x.GetProperty("Date").GetString()</bdi> — @x.GetProperty("Error").GetString()</div>
+                        }
+                    </div>
+                }
+            </div></div>
+        }
+
+        <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+            <i class="ki-outline ki-information-5 fs-2tx me-4" style="color:#0E4A9E;"></i>
+            <div class="fw-semibold">
+                <div class="fs-6 fw-bold text-gray-900">@SR["How a lease works"]</div>
+                <div class="fs-7 text-gray-700">@SR["Enter the payments, the term and the annual borrowing rate: the screen shows the lease liability (the present value of the payments) and the right-of-use asset. Saving makes a draft; «Activate» records the recognition entry. Each month «Run due now» posts the interest, the payment and the depreciation of the right-of-use asset. A lease of 12 months or less stays off the balance sheet: use a prepaid schedule."]</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <form method="get" class="d-flex align-items-center position-relative">
+                        <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                        <input type="text" name="q" value="@q" class="form-control form-control-solid w-300px ps-12" placeholder="@SR["Search by number, name or branch"]" autocomplete="off" />
+                    </form>
+                </div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@SR["{0} leases", total]</span></div>
+            </div>
+            <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gy-3" style="font-variant-numeric:tabular-nums;">
+                <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                    <th class="ps-4">@SR["Number"]</th><th>@SR["Name"]</th><th>@SR["Branch"]</th><th class="text-center">@SR["Start"]</th><th class="text-center">@SR["Months posted"]</th><th class="text-end">@SR["Monthly payment"]</th><th class="text-end">@SR["Lease liability now"]</th><th class="text-center">@SR["Next month"]</th><th class="text-center">@SR["Status"]</th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-15"><i class="ki-outline ki-home-2 fs-3x text-muted mb-4 d-block"></i>@SR["No lease yet"]</td></tr>
+                }
+                @foreach (var r in Model)
+                {
+                    <tr style="border-bottom:1px dashed #eef1f6;">
+                        <td class="ps-4 text-nowrap"><a href="@Url.Action("Lease", new { id = r.Id })" class="fw-bold text-gray-900 text-hover-primary"><bdi dir="ltr">@r.LeaseNo</bdi></a></td>
+                        <td><a href="@Url.Action("Lease", new { id = r.Id })" class="text-gray-800 text-hover-primary" style="unicode-bidi:plaintext;">@Nm(r)</a></td>
+                        <td class="text-gray-700">@(Br(r) ?? "—")</td>
+                        <td class="text-center text-nowrap"><bdi dir="ltr">@r.StartDate.ToString("yyyy/MM/dd", inv)</bdi></td>
+                        <td class="text-center"><bdi dir="ltr">@r.PostedCount / @r.TermMonths</bdi></td>
+                        <td class="text-end">@r.PaymentAmount.ToString(Fmt.N)</td>
+                        <td class="text-end fw-bold">@(r.LiabilityNow is decimal ln ? ln.ToString(Fmt.N) : "—")</td>
+                        <td class="text-center text-nowrap">@if (r.NextDate is DateTime nd && r.Status == LeaseStatuses.Active) { <bdi dir="ltr">@nd.ToString("yyyy/MM/dd", inv)</bdi> @if (r.IsDue) { <span class="badge badge-light-danger ms-1">@SR["Due"]</span> } } else { <span class="text-muted">—</span> }</td>
+                        <td class="text-center">
+                            @if (r.Status == LeaseStatuses.Active) { <span class="badge badge-primary">@SR["Active"]</span> }
+                            else if (r.Status == LeaseStatuses.Draft) { <span class="badge badge-light-primary">@SR["Draft"]</span> }
+                            else if (r.Status == LeaseStatuses.Completed) { <span class="badge badge-light">@SR["Completed"]</span> }
+                            else { <span class="badge badge-light-danger">@SR["Cancelled"]</span> }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+            @if (pages > 1)
+            {
+                <div class="d-flex flex-stack flex-wrap pt-5">
+                    <div class="fs-7 text-muted">@SR["Page {0} of {1}", page, pages]</div>
+                    <ul class="pagination">
+                        @for (var p = 1; p <= pages; p++)
+                        {
+                            <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="@Url.Action("Leases", new { q, page = p })">@p</a></li>
+                        }
+                    </ul>
+                </div>
+            }
+            </div>
+        </div>
+    </div></div>
+</div>
+
+<div class="modal fade" id="mNewLease" tabindex="-1" data-reopen="@(err != null && err[0] == "create" ? "1" : "0")"><div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content">
+    <form asp-action="CreateLease" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save this lease as a draft? Nothing is posted until you activate it."]">@Html.AntiForgeryToken()
+        <div class="modal-header"><h3 class="modal-title">@SR["New lease"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-body">
+            @if (eForm != null) { <div class="text-danger fs-7 mb-4">@eForm</div> }
+            <div class="row g-4 mb-4">
+                <div class="col-md-5"><label class="required fw-semibold fs-6 mb-2">@SR["Name (Arabic)"]</label><input name="Name" maxlength="200" value="@TStr("Name")" class="form-control form-control-solid @Inv("name")" />@Err("name")</div>
+                <div class="col-md-4"><label class="fw-semibold fs-6 mb-2">@SR["Name (English)"]</label><input name="NameEn" maxlength="200" value="@TStr("NameEn")" class="form-control form-control-solid" dir="ltr" /></div>
+                <div class="col-md-3"><label class="fw-semibold fs-6 mb-2">@SR["Lease number"]</label><input name="LeaseNo" maxlength="40" value="@TStr("LeaseNo")" class="form-control form-control-solid @Inv("leaseNo")" dir="ltr" placeholder="@SR["Automatic"]" />@Err("leaseNo")</div>
+            </div>
+            <div class="row g-4 mb-4">
+                <div class="col-md-4"><label class="fw-semibold fs-6 mb-2">@SR["Lessor (vendor)"]</label>
+                    <select name="VendorId" class="form-select form-select-solid @Inv("vendorId")" data-control="select2" data-dropdown-parent="#mNewLease">
+                        <option value="">@SR["None"]</option>
+                        @foreach (var v in vendors) { <option value="@v.ID" selected="@(TInt("VendorId") == (int)v.ID)">@(isAr ? (string)v.Name : DisplayName.Or((string?)v.NameEn, (string)v.Name))</option> }
+                    </select>@Err("vendorId")</div>
+                <div class="col-md-4"><label class="fw-semibold fs-6 mb-2">@SR["Branch"]</label>
+                    <select name="BranchId" class="form-select form-select-solid @Inv("branchId")" data-control="select2" data-dropdown-parent="#mNewLease">
+                        <option value="">@SR["No branch"]</option>
+                        @foreach (var b in branches) { <option value="@b.ID" selected="@(TInt("BranchId") == (int)b.ID)">@(isAr && !string.IsNullOrWhiteSpace((string?)b.NameAr) ? (string)b.NameAr : (string)b.Name)</option> }
+                    </select>@Err("branchId")</div>
+                <div class="col-md-4"><label class="fw-semibold fs-6 mb-2">@SR["Cost center"]</label>
+                    <select name="CostCenterId" class="form-select form-select-solid @Inv("costCenterId")" data-control="select2" data-dropdown-parent="#mNewLease">
+                        <option value="">@SR["None"]</option>
+                        @foreach (var c in costCenters) { <option value="@c.ID" selected="@(TInt("CostCenterId") == c.ID)">@c.Code — @(isAr ? c.Name : DisplayName.Or(c.NameEn, c.Name))</option> }
+                    </select>@Err("costCenterId")</div>
+            </div>
+            <div class="row g-4 mb-4">
+                <div class="col-md-3"><label class="required fw-semibold fs-6 mb-2">@SR["Start date"]</label>
+                    <input name="StartDate" id="lsStart" type="date" value="@tStart" class="form-control form-control-solid @Inv("startDate")" />@Err("startDate")</div>
+                <div class="col-md-2"><label class="required fw-semibold fs-6 mb-2">@SR["Term (months)"]</label>
+                    <input name="TermMonths" id="lsTerm" type="number" min="13" max="600" step="1" value="@(TInt("TermMonths")?.ToString() ?? "36")" class="form-control form-control-solid @Inv("termMonths")" dir="ltr" />@Err("termMonths")</div>
+                <div class="col-md-2"><label class="required fw-semibold fs-6 mb-2">@SR["Monthly payment"]</label>
+                    <input name="PaymentAmount" id="lsPay" type="number" min="0" step="@Fmt.Step" value="@TDec("PaymentAmount")" class="form-control form-control-solid @Inv("paymentAmount")" dir="ltr" />@Err("paymentAmount")</div>
+                <div class="col-md-2"><label class="required fw-semibold fs-6 mb-2">@SR["Annual rate %"]</label>
+                    <input name="AnnualRatePercent" id="lsRate" type="number" min="0" max="99.9999" step="0.0001" value="@TDec("AnnualRatePercent")" class="form-control form-control-solid @Inv("annualRatePercent")" dir="ltr" />@Err("annualRatePercent")</div>
+                <div class="col-md-3"><label class="required fw-semibold fs-6 mb-2">@SR["Payment falls"]</label>
+                    <select name="PaymentTiming" id="lsTiming" class="form-select form-select-solid @Inv("paymentTiming")" data-control="select2" data-hide-search="true" data-dropdown-parent="#mNewLease">
+                        <option value="@LeaseTimings.Arrears" selected="@(tTiming == LeaseTimings.Arrears)">@SR["At the end of each month"]</option>
+                        <option value="@LeaseTimings.Advance" selected="@(tTiming == LeaseTimings.Advance)">@SR["At the start of each month"]</option>
+                    </select>@Err("paymentTiming")</div>
+            </div>
+            <div class="row g-4 mb-4">
+                <div class="col-md-3"><label class="fw-semibold fs-6 mb-2">@SR["Initial direct costs"]</label>
+                    <input name="InitialDirectCosts" id="lsIdc" type="number" min="0" step="@Fmt.Step" value="@(TDec("InitialDirectCosts") ?? "0")" class="form-control form-control-solid @Inv("initialDirectCosts")" dir="ltr" />@Err("initialDirectCosts")</div>
+                <div class="col-md-9">
+                    <div class="rounded p-4 h-100 d-flex flex-wrap gap-8 align-items-center" style="background:#F3F6FB;">
+                        <div><div class="text-gray-600 fs-8">@SR["Lease liability"]</div><div id="lsLiab" class="fw-bold fs-4" dir="ltr">—</div></div>
+                        <div><div class="text-gray-600 fs-8">@SR["Right-of-use asset"]</div><div id="lsRou" class="fw-bold fs-4" dir="ltr">—</div></div>
+                        <div><div class="text-gray-600 fs-8">@SR["Interest over the term"]</div><div id="lsInt" class="fw-bold fs-4" dir="ltr">—</div></div>
+                        <div><div class="text-gray-600 fs-8">@SR["First month's interest"]</div><div id="lsInt1" class="fw-bold fs-4" dir="ltr">—</div></div>
+                    </div>
+                </div>
+            </div>
+            <div class="separator separator-dashed my-5"></div>
+            <div class="row g-4 mb-2">
+                @AccSelect("RouAssetAccountId", "rouAssetAccountId", SR["Right-of-use asset account"].Value, SR["An asset account"].Value, "ASSET")
+                @AccSelect("RouAccumDepAccountId", "rouAccumDepAccountId", SR["Accumulated depreciation account"].Value, SR["An asset account, not the asset's own"].Value, "ASSET")
+                @AccSelect("LiabilityAccountId", "liabilityAccountId", SR["Lease liability account"].Value, SR["A liability account"].Value, "LIAB")
+                @AccSelect("PaymentAccountId", "paymentAccountId", SR["Payment account"].Value, SR["Cash or bank, or the lessor's payable"].Value, "ASSET", "LIAB")
+                @AccSelect("InterestAccountId", "interestAccountId", SR["Lease interest account"].Value, SR["An expense account"].Value, "EXP")
+                @AccSelect("DepreciationAccountId", "depreciationAccountId", SR["Depreciation account"].Value, SR["An expense account"].Value, "EXP")
+            </div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Save as draft"]</button></div>
+    </form>
+</div></div></div>
+@section Scripts {
+<script>
+(function () {
+    // typed values back after a refusal
+    document.querySelectorAll('#mNewLease select[data-typed]').forEach(function (s) { if (s.dataset.typed) { s.value = s.dataset.typed; if (window.jQuery) jQuery(s).trigger('change'); } });
+    var url = '@Url.Action("LeasePreview")', ids = ['lsStart', 'lsTerm', 'lsPay', 'lsRate', 'lsIdc'], t = null;
+    function v(id) { return document.getElementById(id).value; }
+    function show(j) {
+        var dash = '—';
+        function n(x) { return j && j.ok ? Number(x).toLocaleString('en-US', { minimumFractionDigits: j.dp, maximumFractionDigits: j.dp }) : dash; }
+        document.getElementById('lsLiab').textContent = n(j && j.liability);
+        document.getElementById('lsRou').textContent = n(j && j.rou);
+        document.getElementById('lsInt').textContent = n(j && j.interest);
+        document.getElementById('lsInt1').textContent = j && j.ok ? n(j.months[0].interest) : dash;
+    }
+    function preview() {
+        clearTimeout(t);
+        t = setTimeout(function () {
+            var qs = new URLSearchParams({ start: v('lsStart'), months: v('lsTerm'), payment: v('lsPay'), ratePercent: v('lsRate'), timing: v('lsTiming'), idc: v('lsIdc') || '0' });
+            fetch(url + '?' + qs.toString(), { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(show).catch(function () { show(null); });
+        }, 250);
+    }
+    ids.forEach(function (id) { document.getElementById(id).addEventListener('input', preview); });
+    if (window.jQuery) jQuery('#lsTiming').on('change', preview); else document.getElementById('lsTiming').addEventListener('change', preview);
+    preview();
+    document.querySelectorAll('.modal[data-reopen="1"]').forEach(function (m) { new bootstrap.Modal(m).show(); });
+})();
+</script>
+}

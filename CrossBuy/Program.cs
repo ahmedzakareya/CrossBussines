@@ -814,6 +814,7 @@ builder.Services.AddScoped<CrossBuy.BL.MoneyFormat>();   // accounting views: th
 builder.Services.AddScoped<CrossBuy.BL.IRecurringJournalService, CrossBuy.BL.RecurringJournalService>();   // recurring journals + auto-reversing accruals
 builder.Services.AddScoped<CrossBuy.BL.IGlBudgetService, CrossBuy.BL.GlBudgetService>();   // GL budgets + budget vs actual (accounting Phase 1 item 7)
 builder.Services.AddScoped<CrossBuy.BL.IAmortizationService, CrossBuy.BL.AmortizationService>();   // prepaid expenses + deferred revenue (accounting Phase 1 item 18)
+builder.Services.AddScoped<CrossBuy.BL.ILeaseService, CrossBuy.BL.LeaseService>();   // IFRS 16 leases (accounting item 22)
 builder.Services.AddScoped<CrossBuy.BL.IPettyCashService, CrossBuy.BL.PettyCashService>();   // petty cash, custody + employee advances view (accounting Phase 1 item 11)
 builder.Services.AddScoped<CrossBuy.BL.IBankInstrumentService, CrossBuy.BL.BankInstrumentService>();   // letters of guarantee and credit (accounting Phase 1 item 12)
 builder.Services.AddScoped<CrossBuy.BL.ILedgerImportService, CrossBuy.BL.LedgerImportService>();   // Excel import of accounts, opening balances and journals (accounting Phase 1 item 5)

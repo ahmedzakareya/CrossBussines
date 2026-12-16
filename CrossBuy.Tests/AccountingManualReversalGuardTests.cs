@@ -88,6 +88,7 @@ namespace CrossBuy.Tests
 			["BL/ClosingService.cs::ReopenYearAsync"] = "document: closing.JournalEntryId, the fiscal year's own closing entry",
 			["BL/IssuedChequeService.cs::VoidAsync"] = "document: c.IssueEntryId, the voided cheque's own issue entry",
 			["BL/KwLevyService.cs::ReverseAsync"] = "document: row.JournalEntryId, the levy computation's own entry",
+			["BL/LeaseService.cs::CancelAsync"] = "document: lease.RecognitionJournalEntryId, the cancelled lease's own recognition entry (refused once a month has posted)",
 			["BL/PayableService.cs::EditPurchaseInvoiceAsync"] = "document: inv.JournalEntryId, the edited invoice's own entry",
 			["BL/PayableService.cs::EditPurchaseReturnAsync"] = "document: m.JournalEntryId and ret.JournalEntryId, the edited return's own stock and credit entries",
 			["BL/PosOrderService.cs::VoidPaidOrderAsync"] = "document: inv/rc/o.TipJournalEntryId and loyalty entries sourced to the order, all the voided order's own",

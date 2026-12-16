@@ -34,7 +34,8 @@ BEGIN TRANSACTION;
 DECLARE @t sysname, @p sysname;
 DECLARE dis CURSOR LOCAL FAST_FORWARD FOR
  SELECT OBJECT_NAME(parent_id), name FROM sys.triggers
- WHERE is_disabled = 1 AND parent_id IN (OBJECT_ID('dbo.Accounts'), OBJECT_ID('dbo.JournalEntries'), OBJECT_ID('dbo.Branches'), OBJECT_ID('dbo.Vendors'));
+ WHERE is_disabled = 1 AND parent_id IN (OBJECT_ID('dbo.Accounts'), OBJECT_ID('dbo.JournalEntries'), OBJECT_ID('dbo.JournalEntryLines'),
+                                  OBJECT_ID('dbo.Branches'), OBJECT_ID('dbo.Vendors'), OBJECT_ID('dbo.CostCenters'));
 OPEN dis; FETCH NEXT FROM dis INTO @p, @t;
 WHILE @@FETCH_STATUS = 0
 BEGIN
@@ -84,9 +85,17 @@ CREATE TABLE dbo.Leases (
   [UpdatedBy]                  int NULL,
   [UpdatedAt]                  datetime2 NULL,
   CONSTRAINT FK_Leases_Branch FOREIGN KEY ([CompanyID], [BranchId]) REFERENCES dbo.Branches ([CompanyID], [ID]),
-  -- the three balance-sheet sides are three different accounts
+  -- the six accounts are six different accounts: any two equal would net a posting to nothing
+  -- (interest = liability: no expense and no accretion; depreciation = accumulated depreciation: no write-down)
   CONSTRAINT CK_Leases_Accounts CHECK ([RouAssetAccountId] <> [RouAccumDepAccountId] AND [RouAssetAccountId] <> [LiabilityAccountId]
-                                   AND [RouAccumDepAccountId] <> [LiabilityAccountId] AND [PaymentAccountId] <> [LiabilityAccountId]),
+                                   AND [RouAssetAccountId] <> [InterestAccountId] AND [RouAssetAccountId] <> [DepreciationAccountId]
+                                   AND [RouAssetAccountId] <> [PaymentAccountId]
+                                   AND [RouAccumDepAccountId] <> [LiabilityAccountId] AND [RouAccumDepAccountId] <> [InterestAccountId]
+                                   AND [RouAccumDepAccountId] <> [DepreciationAccountId] AND [RouAccumDepAccountId] <> [PaymentAccountId]
+                                   AND [LiabilityAccountId] <> [InterestAccountId] AND [LiabilityAccountId] <> [DepreciationAccountId]
+                                   AND [LiabilityAccountId] <> [PaymentAccountId]
+                                   AND [InterestAccountId] <> [DepreciationAccountId] AND [InterestAccountId] <> [PaymentAccountId]
+                                   AND [DepreciationAccountId] <> [PaymentAccountId]),
   -- activated means recognised: the figures and the entry exist together
   CONSTRAINT CK_Leases_Recognised CHECK ([Status] = N'Draft'
                                    OR ([InitialLiability] IS NOT NULL AND [RouAmount] IS NOT NULL AND [RecognitionJournalEntryId] IS NOT NULL)

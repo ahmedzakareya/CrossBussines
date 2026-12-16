@@ -406,6 +406,7 @@
 				new() { LabelAr = "الأصول الثابتة", LabelEn = "Fixed assets", Action = "FixedAssets", Controller = "Accounting" },
 				new() { LabelAr = "فئات الأصول", LabelEn = "Asset categories", Action = "AssetCategories", Controller = "Accounting" },
 				new() { LabelAr = "تشغيل الإهلاك", LabelEn = "Depreciation runs", Action = "DepreciationRuns", Controller = "Accounting" },
+				new() { LabelAr = "عقود الإيجار", LabelEn = "Leases (IFRS 16)", Action = "Leases", Controller = "Accounting" },   // accounting item 22
 					new() { LabelAr = "صيانة مستحقّة", LabelEn = "Maintenance due", Action = "MaintenanceDue", Controller = "Accounting" },
 			}},
 			new() { LabelAr = "التقارير المالية", LabelEn = "Financial reports", Icon = "ki-outline ki-chart-simple", Items = new()

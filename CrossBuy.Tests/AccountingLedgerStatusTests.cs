@@ -37,6 +37,7 @@ namespace CrossBuy.Tests
 			["BL/Construction/ConstructionUnbilledReceiptWitness.cs::ReadAsync"] = "per document: proves one receipt's own entry is posted, not a balance",
 			["BL/GlBudgetService.cs::OverBudgetForEntryAsync"] = "per document: reads one entry's own lines; \"Posted\" is not a balance filter here",
 			["BL/IntegrityCheckService.cs::RunAsync"] = "not a journal filter: \"Posted\" is the document status; the GL side goes through GlNetAsync (Posted + Reversed)",
+			["BL/LeaseService.cs::GetAsync"] = "per document: one lease's own entries (SourceType Lease, SourceId) still standing; a reversed original drops out with its mirror (SourceType Reversal), so the pair nets as in the ledger",
 			["BL/OpeningBalanceService.cs::VerifyAsync"] = "not a journal filter: \"Posted\" is the document status; the trial-balance sums need none",
 		};
 
