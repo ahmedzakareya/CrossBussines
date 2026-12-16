@@ -8620,4 +8620,25 @@
   <data name="The draft recognition entry could not be removed" xml:space="preserve">
     <value>Le brouillon de l'écriture initiale n'a pas pu être supprimé</value>
   </data>
+  <data name="A new lease starts with this account. Never a cash or bank account." xml:space="preserve">
+    <value>Un nouveau bail démarre avec ce compte. Jamais un compte de caisse ou de banque.</value>
+  </data>
+  <data name="A new lease's depreciation accumulates here. Never a cash or bank account." xml:space="preserve">
+    <value>L'amortissement d'un nouveau bail s'accumule ici. Jamais un compte de caisse ou de banque.</value>
+  </data>
+  <data name="A new lease's liability is recorded here." xml:space="preserve">
+    <value>La dette d'un nouveau bail est enregistrée ici.</value>
+  </data>
+  <data name="A new lease's monthly interest is charged here." xml:space="preserve">
+    <value>Les intérêts mensuels d'un nouveau bail sont imputés ici.</value>
+  </data>
+  <data name="A new lease's monthly depreciation is charged here." xml:space="preserve">
+    <value>L'amortissement mensuel d'un nouveau bail est imputé ici.</value>
+  </data>
+  <data name="Not mapped yet: the field starts empty" xml:space="preserve">
+    <value>Pas encore associé : le champ démarre vide</value>
+  </data>
+  <data name="A cash or bank account cannot hold the right-of-use asset or its depreciation" xml:space="preserve">
+    <value>Un compte de caisse ou de banque ne peut pas porter l'actif au titre du droit d'utilisation ni son amortissement</value>
+  </data>
 </root>

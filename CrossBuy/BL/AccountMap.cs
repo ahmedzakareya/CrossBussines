@@ -15,11 +15,21 @@ namespace CrossBuy.BL
 	// NOT here yet (item 20b, owner first): VAT output/input (JournalEntryService locks a filed VAT period by those codes),
 	// FX gain/loss (JournalEntryService.ForbiddenDiffAccounts), opening-balance equity (StockService posts to it by code)
 	// and the stock accounts. A role the writers match by code cannot be remapped without changing the writer.
-	public enum AccountRole { ArControl, ApControl, VatSettlementPayable, VatCarryForward, RetainedEarnings }
+	public enum AccountRole
+	{
+		ArControl, ApControl, VatSettlementPayable, VatCarryForward, RetainedEarnings,
+		// the five defaults of a new lease (item 22): no default code, so an unmapped role leaves the field empty
+		RightOfUseAsset, LeaseAccumDepreciation, LeaseLiability, LeaseInterestExpense, LeaseDepreciationExpense,
+	}
 
 	// TypeCode: the AccountTypes.Code the account must carry. Control: its account must hold no balance before a remap,
 	// or the subledger it feeds stops reconciling to the ledger.
-	public sealed record AccountRoleInfo(AccountRole Role, string DefaultCode, string TypeCode, bool IsControl, string LabelKey, string HintKey);
+	// DefaultCode "" = no default: an unmapped role resolves to nothing, never to a guessed account. NoCash: a cash or bank
+	// account (CashAccounts) cannot serve it.
+	public sealed record AccountRoleInfo(AccountRole Role, string DefaultCode, string TypeCode, bool IsControl, string LabelKey, string HintKey, bool NoCash = false)
+	{
+		public bool HasDefault => DefaultCode.Length > 0;
+	}
 
 	public static class AccountRoles
 	{
@@ -32,12 +42,34 @@ namespace CrossBuy.BL
 			new AccountRoleInfo(AccountRole.VatSettlementPayable, "210205", "LIAB", true, "VAT payable to the authority", "A VAT return that ends with tax to pay credits this account."),
 			new AccountRoleInfo(AccountRole.VatCarryForward, "110402", "ASSET", true, "VAT credit carried forward", "A VAT return that ends in credit debits this account; the next return uses it."),
 			new AccountRoleInfo(AccountRole.RetainedEarnings, "3201", "EQUITY", false, "Retained earnings", "Year-end closing moves the year's profit or loss here."),
+			new AccountRoleInfo(AccountRole.RightOfUseAsset, "", "ASSET", false, "Right-of-use asset account", "A new lease starts with this account. Never a cash or bank account.", NoCash: true),
+			new AccountRoleInfo(AccountRole.LeaseAccumDepreciation, "", "ASSET", false, "Accumulated depreciation account", "A new lease's depreciation accumulates here. Never a cash or bank account.", NoCash: true),
+			new AccountRoleInfo(AccountRole.LeaseLiability, "", "LIAB", false, "Lease liability account", "A new lease's liability is recorded here."),
+			new AccountRoleInfo(AccountRole.LeaseInterestExpense, "", "EXP", false, "Lease interest account", "A new lease's monthly interest is charged here."),
+			new AccountRoleInfo(AccountRole.LeaseDepreciationExpense, "", "EXP", false, "Depreciation account", "A new lease's monthly depreciation is charged here."),
 		};
 
 		public static AccountRoleInfo Info(AccountRole role) => All.First(r => r.Role == role);
 		public static string Key(AccountRole role) => role.ToString();
 		// the role's exact name only: Enum.TryParse would also take "4" or "ArControl, ApControl"
 		public static AccountRole? Parse(string? key) => All.Where(r => r.Role.ToString() == key).Select(r => (AccountRole?)r.Role).FirstOrDefault();
+	}
+
+	// Cash and bank accounts, by the two rules the system already uses: the cash-flow statement's (CashFlowCategory "Cash")
+	// and the bank and cash-box screens' (the ledger account of a bank account or a cash box).
+	public static class CashAccounts
+	{
+		public const string Category = "Cash";
+
+		public static async Task<HashSet<int>> IdsAsync(CrossDbContext db, int companyId, CancellationToken ct = default)
+		{
+			var ids = await db.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && a.CashFlowCategory == Category).Select(a => a.ID).ToListAsync(ct);
+			ids.AddRange(await db.BankAccounts.AsNoTracking().Where(b => b.CompanyID == companyId).Select(b => b.GlAccountId).ToListAsync(ct));
+			ids.AddRange(await db.CashBoxes.AsNoTracking().Where(c => c.CompanyID == companyId).Select(c => c.GlAccountId).ToListAsync(ct));
+			return ids.ToHashSet();
+		}
+
+		public const string Refusal = "A cash or bank account cannot hold the right-of-use asset or its depreciation";
 	}
 
 	public sealed record AccountCandidate(int Id, int CompanyId, string Code, string Name, string NameEn, string TypeCode, bool IsActive, bool IsPostable);
@@ -167,6 +199,7 @@ namespace CrossBuy.BL
 				if (!a.IsActive) return new SaveRefusal("Account {0} is not active", new object[] { a.Code });
 				if (a.TypeCode != info.TypeCode) return new SaveRefusal("Account {0} is not of the class this role needs", new object[] { a.Code });
 				if (!AccountMapRule.AcceptsEntries(info, a)) return new SaveRefusal("Account {0} is a heading account and takes no entries; choose an account under it", new object[] { a.Code });
+				if (info.NoCash && (await CashAccounts.IdsAsync(_db, companyId, ct)).Contains(a.Id)) return new SaveRefusal(CashAccounts.Refusal, Array.Empty<object>());
 			}
 			var current = await ResolveAsync(companyId, role, ct);
 			var newId = accountId ?? await _db.Accounts.AsNoTracking().Where(x => x.CompanyID == companyId && x.Code == info.DefaultCode).Select(x => (int?)x.ID).FirstOrDefaultAsync(ct);

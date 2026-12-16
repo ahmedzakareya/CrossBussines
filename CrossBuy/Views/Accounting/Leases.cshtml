@@ -33,13 +33,18 @@
     string Nm(LeaseRow r) => isAr || string.IsNullOrWhiteSpace(r.NameEn) ? r.Name : r.NameEn!;
     string? Br(LeaseRow r) => isAr ? (string.IsNullOrWhiteSpace(r.BranchName) ? r.BranchNameEn : r.BranchName) : r.BranchNameEn;
     string AccName(AccountNode a) => a.Code + " — " + (isAr ? a.Name : DisplayName.Or(a.NameEn, a.Name));
-    string Opts(params string[] types) => string.Concat(accounts.Where(a => types.Contains(a.TypeCode)).Select(a => $"<option value=\"{a.Id}\">{System.Net.WebUtility.HtmlEncode(AccName(a))}</option>"));
+    // the account map's defaults (an unmapped role is absent: the field starts empty) and the cash/bank accounts kept off the
+    // right-of-use asset and its depreciation
+    var leaseDefaults = (Dictionary<string, int>)ViewBag.LeaseDefaults;
+    var cashIds = (HashSet<int>)ViewBag.CashAccountIds;
+    int? Picked(string name) => TInt(name) ?? (leaseDefaults.TryGetValue(name, out var d) ? d : null);
+    string Opts(bool noCash, params string[] types) => string.Concat(accounts.Where(a => types.Contains(a.TypeCode) && !(noCash && cashIds.Contains(a.Id))).Select(a => $"<option value=\"{a.Id}\">{System.Net.WebUtility.HtmlEncode(AccName(a))}</option>"));
     // one account select of the dialog: label, the types it accepts, the typed value back after a refusal, the error under it
-    IHtmlContent AccSelect(string name, string field, string label, string hint, params string[] types)
+    IHtmlContent AccSelect(string name, string field, string label, string hint, bool noCash, params string[] types)
     {
         var e = ErrFor(field);
         var html = $"<div class=\"col-md-6\"><label class=\"required fw-semibold fs-6 mb-2\">{System.Net.WebUtility.HtmlEncode(label)}</label>"
-            + $"<select name=\"{name}\" class=\"form-select form-select-solid{(e != null ? " is-invalid" : "")}\" data-control=\"select2\" data-dropdown-parent=\"#mNewLease\" data-placeholder=\"{System.Net.WebUtility.HtmlEncode(SR["Pick an account"].Value)}\" data-typed=\"{TInt(name)}\"><option value=\"\"></option>{Opts(types)}</select>"
+            + $"<select name=\"{name}\" class=\"form-select form-select-solid{(e != null ? " is-invalid" : "")}\" data-control=\"select2\" data-dropdown-parent=\"#mNewLease\" data-placeholder=\"{System.Net.WebUtility.HtmlEncode(SR["Pick an account"].Value)}\" data-typed=\"{Picked(name)}\"><option value=\"\"></option>{Opts(noCash, types)}</select>"
             + $"<div class=\"text-muted fs-8 mt-1\">{System.Net.WebUtility.HtmlEncode(hint)}</div>"
             + (e != null ? $"<div class=\"invalid-feedback d-block\">{System.Net.WebUtility.HtmlEncode(e)}</div>" : "") + "</div>";
         return new HtmlString(html);
@@ -216,12 +221,12 @@
             </div>
             <div class="separator separator-dashed my-5"></div>
             <div class="row g-4 mb-2">
-                @AccSelect("RouAssetAccountId", "rouAssetAccountId", SR["Right-of-use asset account"].Value, SR["An asset account"].Value, "ASSET")
-                @AccSelect("RouAccumDepAccountId", "rouAccumDepAccountId", SR["Accumulated depreciation account"].Value, SR["An asset account, not the asset's own"].Value, "ASSET")
-                @AccSelect("LiabilityAccountId", "liabilityAccountId", SR["Lease liability account"].Value, SR["A liability account"].Value, "LIAB")
-                @AccSelect("PaymentAccountId", "paymentAccountId", SR["Payment account"].Value, SR["Cash or bank, or the lessor's payable"].Value, "ASSET", "LIAB")
-                @AccSelect("InterestAccountId", "interestAccountId", SR["Lease interest account"].Value, SR["An expense account"].Value, "EXP")
-                @AccSelect("DepreciationAccountId", "depreciationAccountId", SR["Depreciation account"].Value, SR["An expense account"].Value, "EXP")
+                @AccSelect("RouAssetAccountId", "rouAssetAccountId", SR["Right-of-use asset account"].Value, SR["An asset account"].Value, true, "ASSET")
+                @AccSelect("RouAccumDepAccountId", "rouAccumDepAccountId", SR["Accumulated depreciation account"].Value, SR["An asset account, not the asset's own"].Value, true, "ASSET")
+                @AccSelect("LiabilityAccountId", "liabilityAccountId", SR["Lease liability account"].Value, SR["A liability account"].Value, false, "LIAB")
+                @AccSelect("PaymentAccountId", "paymentAccountId", SR["Payment account"].Value, SR["Cash or bank, or the lessor's payable"].Value, false, "ASSET", "LIAB")
+                @AccSelect("InterestAccountId", "interestAccountId", SR["Lease interest account"].Value, SR["An expense account"].Value, false, "EXP")
+                @AccSelect("DepreciationAccountId", "depreciationAccountId", SR["Depreciation account"].Value, SR["An expense account"].Value, false, "EXP")
             </div>
         </div>
         <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button type="submit" class="btn btn-primary">@SR["Save as draft"]</button></div>

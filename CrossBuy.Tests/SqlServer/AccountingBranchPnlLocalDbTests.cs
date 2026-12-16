@@ -9,6 +9,7 @@ namespace CrossBuy.Tests.SqlServer;
 // ACCOUNTING item 17 — the income statement by branch adds up to the income statement, on the developer's own local
 // CrossBuyDB2 (owner policy: no new databases). READ-ONLY: it opens no transaction and writes nothing. Gated by
 // CROSSBUY_TEST_LOCAL_DB2; refuses any server that is not this computer and any other database name.
+[Collection(LocalDb2Collection.Name)]
 public sealed class AccountingBranchPnlLocalDbTests
 {
     private const string Variable = "CROSSBUY_TEST_LOCAL_DB2";

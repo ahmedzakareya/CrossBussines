@@ -38,6 +38,34 @@ namespace CrossBuy.Tests
 			Assert.Equal(later, LeaseService.RepeatedAccountField(picked));
 		}
 
+		[Theory]
+		[InlineData("rouAssetAccountId")]
+		[InlineData("rouAccumDepAccountId")]
+		public void A_cash_or_bank_account_is_refused_for_the_right_of_use_asset_and_its_depreciation(string field)
+		{
+			Assert.Equal(CashAccounts.Refusal, LeaseService.CashRefusal(field, isCash: true));
+			Assert.Null(LeaseService.CashRefusal(field, isCash: false));
+		}
+
+		[Theory]
+		[InlineData("paymentAccountId")]      // the payment side IS cash or bank (or a payable)
+		[InlineData("liabilityAccountId")]
+		[InlineData("interestAccountId")]
+		[InlineData("depreciationAccountId")]
+		public void The_other_sides_are_not_held_to_the_cash_rule(string field)
+			=> Assert.Null(LeaseService.CashRefusal(field, isCash: true));
+
+		[Fact]
+		public void The_five_lease_roles_have_no_default_code_and_the_two_asset_sides_refuse_cash()
+		{
+			var lease = new[] { AccountRole.RightOfUseAsset, AccountRole.LeaseAccumDepreciation, AccountRole.LeaseLiability, AccountRole.LeaseInterestExpense, AccountRole.LeaseDepreciationExpense };
+			Assert.All(lease, r => Assert.False(AccountRoles.Info(r).HasDefault));   // unmapped => the field starts empty, never a guess
+			Assert.Equal(new[] { "ASSET", "ASSET", "LIAB", "EXP", "EXP" }, lease.Select(r => AccountRoles.Info(r).TypeCode).ToArray());
+			Assert.Equal(new[] { true, true, false, false, false }, lease.Select(r => AccountRoles.Info(r).NoCash).ToArray());
+			// the roles that existed before keep their default codes
+			Assert.All(new[] { AccountRole.ArControl, AccountRole.ApControl, AccountRole.RetainedEarnings }, r => Assert.True(AccountRoles.Info(r).HasDefault));
+		}
+
 		static LeasePlan Plan() => LeaseMath.Plan(new DateTime(2026, 1, 15), 24, 1000m, 0.06m, LeaseTimings.Arrears, 500m, 2);
 
 		static List<LeaseScheduleLine> Stored(LeasePlan p) => p.Months.Select(m => new LeaseScheduleLine

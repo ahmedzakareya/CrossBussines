@@ -17,6 +17,7 @@ namespace CrossBuy.Tests.SqlServer;
 // The journal writer is a stand-in that writes real JournalEntries / JournalEntryLines rows on the same transaction:
 // item 22 is a CALLER of JournalEntryService (which is not changed here), so what is proved is the lease side —
 // the claims, the schedule, the branch it hands over, the refusals, and that the ledger and the schedule agree.
+[Collection(LocalDb2Collection.Name)]
 public sealed class AccountingItem22LeaseLocalDbTests
 {
     private const string Variable = "CROSSBUY_TEST_LOCAL_DB2";
@@ -38,7 +39,11 @@ public sealed class AccountingItem22LeaseLocalDbTests
 
         // what company 1 offers: three asset, one liability and two expense accounts that need no project/cost centre,
         // a branch of its own, one of another company, and an open period for January and for the first month end
-        var assets = await Ids(conn, "ASSET", 3);
+        // the right-of-use asset and its accumulated depreciation are never cash or bank; the payment account is
+        var cashSql = $"(SELECT ID FROM dbo.Accounts WHERE CompanyID = {Company} AND CashFlowCategory = N'Cash' UNION SELECT GlAccountId FROM dbo.BankAccounts WHERE CompanyID = {Company} UNION SELECT GlAccountId FROM dbo.CashBoxes WHERE CompanyID = {Company})";
+        var nonCash = await Ids(conn, "ASSET", 2, $"AND a.ID NOT IN {cashSql}");
+        var cashAcc = await Ids(conn, "ASSET", 1, $"AND a.ID IN {cashSql}");
+        var assets = nonCash.Concat(cashAcc).ToList();
         var liab = await Ids(conn, "LIAB", 1);
         var exp = await Ids(conn, "EXP", 2);
         Skip.If(assets.Count < 3 || liab.Count < 1 || exp.Count < 2, "company 1 lacks plain postable accounts");
@@ -67,6 +72,8 @@ public sealed class AccountingItem22LeaseLocalDbTests
             var svc = new LeaseService(db, journals);
 
             // 1) REFUSALS before anything is written
+            var cashRou = Form(); cashRou.RouAssetAccountId = cashAcc[0]; cashRou.PaymentAccountId = nonCash[0];
+            Assert.Equal(("rouAssetAccountId", CashAccounts.Refusal), ((await svc.CreateAsync(Company, cashRou, null)).Refusal?.Field, (await svc.CreateAsync(Company, cashRou, null)).Refusal?.Message));
             var same = Form(); same.PaymentAccountId = same.RouAssetAccountId;
             Assert.Equal("paymentAccountId", (await svc.CreateAsync(Company, same, null)).Refusal?.Field);
             var depOnInterest = Form(); depOnInterest.DepreciationAccountId = depOnInterest.InterestAccountId;
@@ -151,6 +158,39 @@ public sealed class AccountingItem22LeaseLocalDbTests
         Assert.Equal(before, (int)(await Scalar(fresh, null, $"SELECT COUNT(*) FROM dbo.Leases WHERE LeaseNo = N'{leaseNo}'"))!);
     }
 
+    // Settings › Account mapping: the right-of-use asset and its depreciation roles refuse a cash or bank account, the same
+    // set the lease dialog leaves out. Always rolled back; a refusal writes nothing anyway.
+    [SkippableFact]
+    public async Task On_local_DB2_the_account_map_refuses_a_cash_account_for_the_right_of_use_roles()
+    {
+        var cs = Environment.GetEnvironmentVariable(Variable);
+        Skip.If(string.IsNullOrWhiteSpace(cs), Variable + " is not set");
+
+        await using var conn = new SqlConnection(cs);
+        await conn.OpenAsync();
+        var server = (string)(await Scalar(conn, null, "SELECT CAST(SERVERPROPERTY('MachineName') AS nvarchar(256))"))!;
+        Assert.StartsWith(Environment.MachineName, server, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("CrossBuyDB2", (string)(await Scalar(conn, null, "SELECT DB_NAME()"))!);
+
+        var cashSql = $"(SELECT ID FROM dbo.Accounts WHERE CompanyID = {Company} AND CashFlowCategory = N'Cash' UNION SELECT GlAccountId FROM dbo.BankAccounts WHERE CompanyID = {Company} UNION SELECT GlAccountId FROM dbo.CashBoxes WHERE CompanyID = {Company})";
+        var cashAcc = await Ids(conn, "ASSET", 1, $"AND a.ID IN {cashSql}");
+        var nonCash = await Ids(conn, "ASSET", 1, $"AND a.ID NOT IN {cashSql}");
+        Skip.If(cashAcc.Count < 1 || nonCash.Count < 1, "company 1 lacks a plain cash and a plain non-cash asset account");
+
+        await using var outer = (SqlTransaction)await conn.BeginTransactionAsync();
+        await using (var cmd = new SqlCommand("SET LOCK_TIMEOUT 10000;", conn, outer)) await cmd.ExecuteNonQueryAsync();
+        await using var db = Ctx(conn, outer, Company);
+        var map = new AccountMap(db);
+        foreach (var role in new[] { AccountRole.RightOfUseAsset, AccountRole.LeaseAccumDepreciation })
+        {
+            var refused = await map.SaveAsync(Company, role, cashAcc[0], null);
+            Assert.Equal(CashAccounts.Refusal, refused?.Text);
+            // a plain asset account is not caught by this rule
+            Assert.NotEqual(CashAccounts.Refusal, (await map.SaveAsync(Company, role, nonCash[0], null))?.Text);
+        }
+        await outer.RollbackAsync();
+    }
+
     /// Writes the entry it is handed as real rows on the test's transaction (a draft, then posted when asked), the header branch on
     /// every line that carries none, as JournalEntryService does. Nothing else of the writer is needed here.
     private sealed class LedgerRows : IJournalEntryService
@@ -191,12 +231,12 @@ public sealed class AccountingItem22LeaseLocalDbTests
         public Task<(bool ok, string? error)> DeleteDraftAsync(int entryId, int companyId, int? userId) => throw new InvalidOperationException("not used here");
     }
 
-    private static async Task<List<int>> Ids(SqlConnection c, string type, int n)
+    private static async Task<List<int>> Ids(SqlConnection c, string type, int n, string extra = "")
     {
         var list = new List<int>();
         await using var cmd = new SqlCommand($@"SELECT TOP {n} a.ID FROM dbo.Accounts a JOIN dbo.AccountTypes t ON t.ID = a.AccountTypeId
             WHERE a.CompanyID = {Company} AND t.Code = N'{type}' AND a.IsPostable = 1 AND a.IsActive = 1
-              AND a.RequireProject = 0 AND a.RequireCostCenter = 0 ORDER BY a.ID", c);
+              AND a.RequireProject = 0 AND a.RequireCostCenter = 0 {extra} ORDER BY a.ID", c);
         await using var r = await cmd.ExecuteReaderAsync();
         while (await r.ReadAsync()) list.Add(r.GetInt32(0));
         return list;

@@ -135,6 +135,10 @@ namespace CrossBuy.BL
 
 		private async Task<int> DecimalsAsync(int companyId) => _rounding == null ? 2 : await _rounding.DecimalsAsync(companyId, null);
 
+		/// <summary>The refusal for a cash or bank account on the right-of-use asset or its accumulated depreciation; null otherwise.</summary>
+		public static string? CashRefusal(string field, bool isCash)
+			=> isCash && field is "rouAssetAccountId" or "rouAccumDepAccountId" ? CashAccounts.Refusal : null;
+
 		/// <summary>The first field (in form order) whose account an earlier field already uses; null when all six differ.</summary>
 		public static string? RepeatedAccountField(IReadOnlyDictionary<string, int> picked)
 		{
@@ -197,6 +201,11 @@ namespace CrossBuy.BL
 				if (a.Value.RequireProject) return (new(field, "This account requires a project, which a lease does not carry — choose another account"), null);
 				picked[field] = a.Value;
 			}
+			// the right-of-use asset and its accumulated depreciation are never cash or bank (CashAccounts): a recognition
+			// posted to cash would show cash that does not exist
+			var cash = await CashAccounts.IdsAsync(_db, companyId);
+			foreach (var field in new[] { "rouAssetAccountId", "rouAccumDepAccountId" })
+				if (CashRefusal(field, cash.Contains(picked[field].Id)) is string cm) return (new(field, cm), null);
 			// six different accounts (CK_Leases_Accounts): any two equal would net a posting to nothing
 			var repeated = RepeatedAccountField(picked.ToDictionary(p => p.Key, p => p.Value.Id));
 			if (repeated != null) return (new(repeated, "Each of the six lease accounts must be a different account"), null);

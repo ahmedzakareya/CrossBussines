@@ -7475,5 +7475,26 @@
   <data name="The draft recognition entry could not be removed" xml:space="preserve">
     <value>The draft recognition entry could not be removed</value>
   </data>
+  <data name="A new lease starts with this account. Never a cash or bank account." xml:space="preserve">
+    <value>A new lease starts with this account. Never a cash or bank account.</value>
+  </data>
+  <data name="A new lease's depreciation accumulates here. Never a cash or bank account." xml:space="preserve">
+    <value>A new lease's depreciation accumulates here. Never a cash or bank account.</value>
+  </data>
+  <data name="A new lease's liability is recorded here." xml:space="preserve">
+    <value>A new lease's liability is recorded here.</value>
+  </data>
+  <data name="A new lease's monthly interest is charged here." xml:space="preserve">
+    <value>A new lease's monthly interest is charged here.</value>
+  </data>
+  <data name="A new lease's monthly depreciation is charged here." xml:space="preserve">
+    <value>A new lease's monthly depreciation is charged here.</value>
+  </data>
+  <data name="Not mapped yet: the field starts empty" xml:space="preserve">
+    <value>Not mapped yet: the field starts empty</value>
+  </data>
+  <data name="A cash or bank account cannot hold the right-of-use asset or its depreciation" xml:space="preserve">
+    <value>A cash or bank account cannot hold the right-of-use asset or its depreciation</value>
+  </data>
 </root>
 

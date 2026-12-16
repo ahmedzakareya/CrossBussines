@@ -28,6 +28,18 @@ namespace CrossBuy.Controllers
 			ViewBag.Q = q; ViewBag.Page = Math.Max(1, page); ViewBag.PageSize = size; ViewBag.Total = total;
 			ViewBag.Due = await leases.DueCountAsync(co, today);
 			ViewBag.Accounts = await _coa.GetFlatAsync(co, postableOnly: true);
+			// the dialog's defaults come from the account map (Settings › Account mapping); an unmapped role leaves the field
+			// empty, never a guessed account. Cash and bank accounts are kept off the right-of-use asset and its depreciation.
+			var cash = await CashAccounts.IdsAsync(_context, co);
+			var map = new AccountMap(_context);
+			var defaults = new Dictionary<string, int>();
+			foreach (var (field, role) in LeaseDefaultRoles)
+			{
+				var r = await map.ResolveAsync(co, role);
+				if (r.Refusal == null && r.AccountId is int aid && !(AccountRoles.Info(role).NoCash && cash.Contains(aid))) defaults[field] = aid;
+			}
+			ViewBag.LeaseDefaults = defaults;
+			ViewBag.CashAccountIds = cash;
 			ViewBag.CostCenters = await _costCenters.GetFlatAsync(co);
 			ViewBag.Branches = await _context.Branches.AsNoTracking().Where(b => b.CompanyID == co)
 				.OrderBy(b => b.Name).Select(b => new LeaseAccountRef { Id = b.ID, Name = b.NameAr ?? b.Name, NameEn = b.Name }).ToListAsync();   // Branch names are inverted: Name = English, NameAr = Arabic
@@ -35,6 +47,14 @@ namespace CrossBuy.Controllers
 				.OrderBy(v => v.Name).Select(v => new LeaseAccountRef { Id = v.ID, Name = v.Name, NameEn = v.NameEn }).Take(500).ToListAsync();
 			return View(rows);
 		}
+
+		// the new-lease dialog's fields and the account-map role that fills each
+		internal static readonly (string Field, AccountRole Role)[] LeaseDefaultRoles =
+		{
+			("RouAssetAccountId", AccountRole.RightOfUseAsset), ("RouAccumDepAccountId", AccountRole.LeaseAccumDepreciation),
+			("LiabilityAccountId", AccountRole.LeaseLiability), ("InterestAccountId", AccountRole.LeaseInterestExpense),
+			("DepreciationAccountId", AccountRole.LeaseDepreciationExpense),
+		};
 
 		[SessionValidation][HttpGet]
 		[AccPerm("read")]

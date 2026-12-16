@@ -111,7 +111,9 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void The_catalogue_is_the_narrowed_20a_scope()
 		{
-			Assert.Equal(new[] { "ArControl:1102:ASSET:True", "ApControl:2101:LIAB:True", "VatSettlementPayable:210205:LIAB:True", "VatCarryForward:110402:ASSET:True", "RetainedEarnings:3201:EQUITY:False" },
+			Assert.Equal(new[] { "ArControl:1102:ASSET:True", "ApControl:2101:LIAB:True", "VatSettlementPayable:210205:LIAB:True", "VatCarryForward:110402:ASSET:True", "RetainedEarnings:3201:EQUITY:False",
+				// item 22: the new-lease defaults, with no default code (unmapped = the field starts empty)
+				"RightOfUseAsset::ASSET:False", "LeaseAccumDepreciation::ASSET:False", "LeaseLiability::LIAB:False", "LeaseInterestExpense::EXP:False", "LeaseDepreciationExpense::EXP:False" },
 				AccountRoles.All.Select(r => $"{r.Role}:{r.DefaultCode}:{r.TypeCode}:{r.IsControl}"));
 			// roles a writer matches by code are NOT mappable until the writer changes (20b)
 			foreach (var code in new[] { "210201", "110401", "4902", "5902", "3301" })
@@ -205,7 +207,7 @@ namespace CrossBuy.Tests
 			var v = Src("Views", "Accounting", "AccountMap.cshtml").Replace("\r\n", "\n");
 			Assert.Contains("data-cb-confirm", v);
 			Assert.Contains("data-control=\"select2\"", v);
-			Assert.Contains("accounts.Where(a => a.IsActive && a.TypeCode == r.Info.TypeCode && (a.IsPostable || a.Code == r.Info.DefaultCode))", v);
+			Assert.Contains("accounts.Where(a => a.IsActive && a.TypeCode == r.Info.TypeCode && (a.IsPostable || a.Code == r.Info.DefaultCode) && !(r.Info.NoCash && cashIds.Contains(a.Id)))", v);   // no cash or bank account offered to a NoCash role
 			var select = v.IndexOf("<select name=\"accountId\"", StringComparison.Ordinal);
 			var error = v.IndexOf("data-am-error", StringComparison.Ordinal);
 			Assert.True(select > 0 && error > select && error < v.IndexOf("</form>", select, StringComparison.Ordinal), "the refusal sits under the picker, inside its form");

@@ -15,6 +15,7 @@ namespace CrossBuy.Controllers
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 			ViewBag.Accounts = await _coa.GetFlatAsync(co);
+			ViewBag.CashAccountIds = await CashAccounts.IdsAsync(_context, co);   // kept off the roles marked NoCash
 			return View(await new BL.AccountMap(_context).RowsAsync(co));
 		}
 

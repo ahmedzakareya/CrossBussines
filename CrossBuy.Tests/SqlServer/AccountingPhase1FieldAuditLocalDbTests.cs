@@ -14,6 +14,7 @@ namespace CrossBuy.Tests.SqlServer;
 // SQL-93 is applied, over ONE connection inside an outer transaction that is ALWAYS rolled back: nothing it does
 // survives. Gated by CROSSBUY_TEST_LOCAL_DB2 (a connection string); refuses any server that is not this computer and any other
 // database name. The refusal last (51782) dooms the outer transaction on purpose — the run ends there.
+[Collection(LocalDb2Collection.Name)]
 public sealed class AccountingPhase1FieldAuditLocalDbTests
 {
     private const string Variable = "CROSSBUY_TEST_LOCAL_DB2";
