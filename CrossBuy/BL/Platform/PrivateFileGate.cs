@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace CrossBuy.BL.Platform
@@ -133,6 +134,63 @@ namespace CrossBuy.BL.Platform
         // Exposed for the test that asserts the table itself is well-formed.
         public static IReadOnlyList<string> PrivatePrefixes
             => Array.ConvertAll(Rules, r => r.Prefix);
+
+        // ---- WHOSE FILE (SYSTEM-GAPS §4 PHASE 0 item 1, 2026-12-16) ----
+        //
+        // Signed in was the whole check, so an employee of one company opened another company's private file by URL.
+        // Every private folder now names how its owner is found, and a file whose owner is not one of the caller's
+        // companies answers 404 (the same answer as anonymous). PathCompany: the folder right under the prefix IS the
+        // company id. Row: the owner is the row that stores the exact path (PrivateFileOwnerLookup); no row, no owner.
+        // Chat and task attachments live under /uploads/library/{company}/: company match only, participant-level
+        // checks are §4 item 4.
+        public enum OwnerRule { None = 0, PathCompany, Row }
+
+        private static readonly (string Prefix, OwnerRule Rule)[] Owners =
+        {
+            ("/uploads/library",           OwnerRule.PathCompany),   // /uploads/library/{company}/...
+            ("/uploads/hospital/patients", OwnerRule.PathCompany),   // /uploads/hospital/patients/{company}/...
+            ("/files",                     OwnerRule.Row),           // /Files/{company or BRANCH id}/...: the id is not always a company
+            ("/uploads/comm",              OwnerRule.Row),
+            ("/uploads/hr-docs",           OwnerRule.Row),
+            ("/uploads/employees",         OwnerRule.Row),
+            ("/uploads/applicants",        OwnerRule.Row),
+            ("/uploads/chat",              OwnerRule.Row),
+            ("/uploads/portal",            OwnerRule.Row),
+        };
+
+        public static IReadOnlyList<string> OwnerPrefixes => Array.ConvertAll(Owners, o => o.Prefix);
+
+        public static (string? Prefix, OwnerRule Rule) OwnerRuleFor(string? path)
+        {
+            if (string.IsNullOrEmpty(path)) return (null, OwnerRule.None);
+            foreach (var (prefix, rule) in Owners)
+                if (path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+                    && (path.Length == prefix.Length || path[prefix.Length] == '/'))
+                    return (prefix, rule);
+            return (null, OwnerRule.None);
+        }
+
+        // A traversal in any spelling is refused before any lookup: "..", a backslash, or an encoded dot or slash in
+        // the raw request line (Kestrel decodes and normalises the path, so the raw target is checked as well).
+        public static bool IsUnsafe(string? path, string? rawTarget)
+        {
+            static bool Bad(string? v) => v != null && (v.Contains("..", StringComparison.Ordinal) || v.Contains('\\')
+                || v.Contains("%2e", StringComparison.OrdinalIgnoreCase) || v.Contains("%5c", StringComparison.OrdinalIgnoreCase)
+                || v.Contains("%2f", StringComparison.OrdinalIgnoreCase));
+            return Bad(path) || Bad(rawTarget);
+        }
+
+        // The company folder right under the prefix: plain digits only (no sign, no spaces, no hex), and a file inside it.
+        public static bool TryPathCompany(string path, string prefix, out int companyId)
+        {
+            companyId = 0;
+            if (path.Length <= prefix.Length + 1 || path[prefix.Length] != '/') return false;
+            var rest = path.AsSpan(prefix.Length + 1);
+            int slash = rest.IndexOf('/');
+            if (slash <= 0 || slash == rest.Length - 1 || slash > 9) return false;
+            foreach (var ch in rest[..slash]) if (ch < '0' || ch > '9') return false;
+            return int.TryParse(rest[..slash], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out companyId) && companyId > 0;
+        }
     }
 
     // Runs IMMEDIATELY BEFORE app.UseStaticFiles(). Ordering is the whole mechanism: StaticFileMiddleware
@@ -142,7 +200,7 @@ namespace CrossBuy.BL.Platform
     // NOT run at this point in this application's pipeline — which is why the check is deliberately
     // AUTHENTICATION, not a BusinessContext resolution: reaching for the session here would either throw
     // ("Session has not been configured") or silently deny every request.
-    public sealed class PrivateFileGateMiddleware
+    public sealed partial class PrivateFileGateMiddleware
     {
         private readonly RequestDelegate _next;
         private readonly ILogger<PrivateFileGateMiddleware>? _log;
@@ -168,6 +226,14 @@ namespace CrossBuy.BL.Platform
                 return;
             }
 
+            var raw = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpRequestFeature>()?.RawTarget;
+            if (PrivateFileGate.IsUnsafe(context.Request.Path.Value, raw))
+            {
+                _log?.LogWarning("Private file request with a traversal refused: {Path}", context.Request.Path.Value);
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
+
             if (context.User?.Identity?.IsAuthenticated != true)
             {
                 // 404, not 401/403, and no redirect. A redirect would turn every private <img> into a silent
@@ -179,10 +245,57 @@ namespace CrossBuy.BL.Platform
                 return;
             }
 
+            // Whose file. Any failure here (a lookup that throws, a path that does not parse) answers 404: fail closed.
+            if (!await OwnerAllowsAsync(context))
+            {
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
+
             // Authorised. Private documents must not be retained by a shared cache: the URL is a bearer
             // token in practice, and a proxy that caches it re-creates the hole this class closes.
             context.Response.Headers["Cache-Control"] = "no-store, no-cache, must-revalidate, private";
             await _next(context);
+        }
+    }
+
+    public sealed partial class PrivateFileGateMiddleware
+    {
+        // One membership query per request, and only for a private path (css/js never get here). The logo exemption is
+        // by exact stored path in a logo column, decided by the lookup, never by name or folder.
+        private async Task<bool> OwnerAllowsAsync(HttpContext context)
+        {
+            var path = context.Request.Path.Value ?? "";
+            var (prefix, rule) = PrivateFileGate.OwnerRuleFor(path);
+            if (prefix == null || rule == PrivateFileGate.OwnerRule.None) return false;   // a private folder with no owner rule: refuse
+            try
+            {
+                var sp = context.RequestServices;
+                var lookup = sp?.GetService<IPrivateFileOwnerLookup>()
+                    ?? new PrivateFileOwnerLookup(sp!.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>());
+                int ownerCompany;
+                if (rule == PrivateFileGate.OwnerRule.PathCompany)
+                {
+                    if (!PrivateFileGate.TryPathCompany(path, prefix, out ownerCompany)) return false;
+                }
+                else
+                {
+                    var owner = await lookup.OwnerAsync(prefix, path, context.RequestAborted);
+                    if (owner == null) return false;
+                    if (owner.Value.IsLogo) return true;   // drawn across companies by the org chart
+                    ownerCompany = owner.Value.CompanyId;
+                }
+                var userId = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
+                var mine = await lookup.MyCompaniesAsync(userId, context.RequestAborted);
+                if (mine.Contains(ownerCompany)) return true;
+                _log?.LogWarning("Private file {Path} belongs to company {Owner}; the caller is not in it.", path, ownerCompany);
+                return false;
+            }
+            catch (Exception ex)
+            {
+                _log?.LogError(ex, "Private file owner check failed for {Path}; refused.", path);
+                return false;
+            }
         }
     }
 

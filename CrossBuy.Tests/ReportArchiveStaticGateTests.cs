@@ -44,13 +44,8 @@ namespace CrossBuy.Tests
         [Fact]
         public async Task A_signed_in_private_folder_still_opens()   // the new branch must not swallow the old ones
         {
-            bool reached = false;
-            var gate = new PrivateFileGateMiddleware(_ => { reached = true; return Task.CompletedTask; });
-            var ctx = new DefaultHttpContext();
-            ctx.Request.Path = "/uploads/library/7/contract.pdf";
-            ctx.User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, "u") }, "Cookies"));
-            await gate.InvokeAsync(ctx);
-            Assert.True(reached);
+            var member = new PrivateFileOwnerGateTests.FakeLookup { Mine = new() { 7 } };
+            Assert.True((await PrivateFileOwnerGateTests.Get(member, "/uploads/library/7/contract.pdf")).Reached);
         }
 
         // THE LINK ISSUERS. Nothing may hand out a URL into the archive folder: the only places that name it are the
