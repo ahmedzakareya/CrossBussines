@@ -129,6 +129,8 @@ namespace CrossBuy.BL.Platform.Ai
 		public const string PerioStage = "dental.perio-stage";
 		/// Orthodontic ceph tracings: the skeletal class, the angles out of norm, the change since the first tracing (dental p1, 985f7df7).
 		public const string Ceph = "dental.ceph";
+		/// Orthodontic progress photos: how many, which views the last session lacks, the first session against the latest (6cd3d48b).
+		public const string OrthoPhotos = "dental.ortho-photos";
 
 		/// What a medicine is: the active ingredient behind a brand name, and other products with it (Hospital GAP-2).
 		public const string DrugIdentity = "drug.identity";
@@ -500,6 +502,11 @@ namespace CrossBuy.BL.Platform.Ai
 			{
 				"ملاحظه الزياره", "زر ملاحظه الزياره", "قالب الملاحظه", "قوالب ملاحظات الاسنان", "اي ملاحظه يفتح", "ملاحظه الحشوه", "ملاحظه علاج العصب",
 				"visit note", "dental note template", "note templates", "which note does", "visit note button",
+			}),
+			new(OrthoPhotos, new[]
+			{
+				"صور المتابعه", "صور متابعه التقويم", "صور التقويم", "جلسه التصوير", "جلسات التصوير", "الصور الناقصه", "اول جلسه واخر جلسه", "صور الحاله",
+				"progress photos", "ortho photos", "photo session", "photo sessions", "missing views", "first and latest session",
 			}),
 			new(Ceph, new[]
 			{

@@ -6,6 +6,7 @@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Orthodontic progress photos"].Value;
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.DentalOrthoPhotosPage.PageKey;   // the screen's assistant
     bool canConsult = ViewBag.CanConsult == true;
     bool isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     string Nm(string ar, string? en) => isAr ? ar : (string.IsNullOrWhiteSpace(en) ? ar : en);

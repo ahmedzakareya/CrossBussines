@@ -1159,6 +1159,8 @@ builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.DentalChairsPage>();
 // Orthodontic ceph tracings: the skeletal class, the angles out of norm, the change since the first tracing (HospitalCephRules). Read-only. See DentalCephPage.
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.DentalCephPage>();
+// Orthodontic progress photos: how many, the views the last session lacks, the first session against the latest (HospitalOrthoPhotoRules). Read-only. See DentalOrthoPhotosPage.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.DentalOrthoPhotosPage>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.AccPeriodCloseAction>();
 // HR (People › Leaves) — self-service: asked of HR about the CALLER (PageAuthority.Self); deciding asks the row's gate.
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.HrLeavesPage>();

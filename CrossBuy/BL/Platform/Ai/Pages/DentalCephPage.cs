@@ -256,14 +256,21 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 		/// <summary>The case the sentence names: its number, else the patient's file number or name. Pure: exposed for the tests.</summary>
 		public static List<CaseRow> Named(string? q, IReadOnlyList<CaseRow> cases)
+			=> NamedCase(q, cases, Mine, c => c.CaseNo, c => c.Patient, c => c.PatientEn, c => c.Mrn, c => c.Id,
+				c => c.Live.Count > 0 ? c.Live[^1].TakenOn : DateTime.MinValue);
+
+		/// <summary>An orthodontic case the sentence names: its number, else the patient's file number or name, the screen's own
+		/// words taken out first. One patient with several cases: the one with the latest record speaks for the patient. Shared
+		/// by the ortho screens' assistants (the ceph tracings, the progress photos).</summary>
+		public static List<T> NamedCase<T>(string? q, IReadOnlyList<T> cases, ISet<string> screenWords, Func<T, string> caseNo, Func<T, string> patient,
+			Func<T, string> patientEn, Func<T, string> mrn, Func<T, int> id, Func<T, DateTime> latest)
 		{
-			var byNo = cases.Where(c => ArabicText.SaysCode(q, c.CaseNo)).OrderByDescending(c => c.CaseNo.Length).Take(1).ToList();
+			var byNo = cases.Where(c => ArabicText.SaysCode(q, caseNo(c))).OrderByDescending(c => caseNo(c).Length).Take(1).ToList();
 			if (byNo.Count > 0) return byNo;
-			string rest = string.Join(" ", (q ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => !ArabicText.Words(w).Any(Mine.Contains)));
-			var people = DentalPerioStage.Named(rest, cases, c => c.Patient, c => c.PatientEn, c => c.Mrn);
-			// one patient, several cases: the one with the latest tracing speaks for the patient
-			return people.GroupBy(c => c.Mrn + "|" + c.Patient)
-				.Select(g => g.OrderByDescending(c => c.Live.Count > 0 ? c.Live[^1].TakenOn : DateTime.MinValue).ThenByDescending(c => c.Id).First()).ToList();
+			string rest = string.Join(" ", (q ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => !ArabicText.Words(w).Any(screenWords.Contains)));
+			var people = DentalPerioStage.Named(rest, cases, patient, patientEn, mrn);
+			return people.GroupBy(c => mrn(c) + "|" + patient(c))
+				.Select(g => g.OrderByDescending(latest).ThenByDescending(id).First()).ToList();
 		}
 
 		private async Task<List<CaseRow>?> LoadAsync(BusinessContext ctx, CancellationToken ct)
