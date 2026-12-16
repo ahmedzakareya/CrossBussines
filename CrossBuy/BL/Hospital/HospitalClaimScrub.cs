@@ -115,14 +115,15 @@ namespace CrossBuy.BL.Hospital
 			Dictionary<int, string?> finals;
 			try { finals = await _db.Set<HospitalDischargeSummary>().AsNoTracking().Where(s => s.CompanyId == c && admIds.Contains(s.AdmissionId)).ToDictionaryAsync(s => s.AdmissionId, s => s.FinalDiagnosis, ct); }
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { finals = new(); }
-			// the same code, the same patient, the same day, claimed to this payer in ANOTHER claim not rejected
+			// the same code, the same patient, the same day, claimed to this payer in ANOTHER claim not rejected - except the
+			// line a resubmission answers: it is the same charge sent again on purpose, not billed twice
 			var others = await (from l in _db.Set<HospitalClaimLine>().AsNoTracking()
 								join cl in _db.Set<HospitalClaim>().AsNoTracking() on l.ClaimId equals cl.ID
 								join bt in _db.Set<HospitalClaimBatch>().AsNoTracking() on cl.BatchId equals bt.ID
 								join bl in _db.HospitalBillLines.AsNoTracking() on l.BillLineId equals bl.ID
 								join b in _db.HospitalBills.AsNoTracking() on cl.BillId equals b.ID
 								where l.CompanyId == c && bt.PayerId == payer.ID && pids.Contains(cl.PatientId) && l.Status != HospitalClaimLineStatus.Rejected && l.Code != ""
-								select new { cl.ID, cl.PatientId, l.Code, bl.AddedAt, b.BillNo }).ToListAsync(ct);
+								select new { cl.ID, LineId = l.ID, cl.PatientId, l.Code, bl.AddedAt, b.BillNo }).ToListAsync(ct);
 			var today = HospitalNursingService.UtcToWard(nowUtc);
 
 			var all = new List<HospitalScrubIssue>();
@@ -144,7 +145,7 @@ namespace CrossBuy.BL.Hospital
 				foreach (var l in mine.Where(l => l.BillLineId != null && !string.IsNullOrWhiteSpace(l.Code)))
 				{
 					if (!billLines.TryGetValue(l.BillLineId!.Value, out var bl)) continue;
-					var o = others.FirstOrDefault(x => x.ID != claim.ID && x.PatientId == claim.PatientId && x.Code == l.Code && x.AddedAt.Date == bl.AddedAt.Date);
+					var o = others.FirstOrDefault(x => x.ID != claim.ID && x.LineId != l.ResubmitsLineId && x.PatientId == claim.PatientId && x.Code == l.Code && x.AddedAt.Date == bl.AddedAt.Date);
 					if (o != null && !dups.Any(d => d.Item1 == l.Code)) dups.Add((l.Code, bl.AddedAt.Date, o.BillNo));
 				}
 				var facts = new HospitalScrubFacts(claim.ID, bill, policies.GetValueOrDefault(claim.PolicyId), payer, nationalIds.GetValueOrDefault(claim.PatientId), unapproved, uncoded, diagnosis, dups);
