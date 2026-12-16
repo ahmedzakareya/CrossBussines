@@ -11521,4 +11521,9 @@
   <data name="pv:IntraLeft" xml:space="preserve"><value>الأسنان من اليسار</value></data>
   <data name="pv:OcclusalUpper" xml:space="preserve"><value>القوس العلوي</value></data>
   <data name="pv:OcclusalLower" xml:space="preserve"><value>القوس السفلي</value></data>
+  <data name="Images of this tooth" xml:space="preserve"><value>صور هذه السنّ</value></data>
+  <data name="No image is tagged with this tooth yet." xml:space="preserve"><value>لم تُربط أي صورة بهذه السنّ بعد.</value></data>
+  <data name="An image's teeth are tagged in the X-rays &amp; photos tab." xml:space="preserve"><value>تُحدَّد أسنان الصورة من تبويب الأشعة والصور.</value></data>
+  <data name="{0} imaging orders show this tooth" xml:space="preserve"><value>طلبات أشعة تُظهر هذه السنّ: {0}</value></data>
+  <data name="The images could not be loaded" xml:space="preserve"><value>تعذّر تحميل الصور</value></data>
 </root>

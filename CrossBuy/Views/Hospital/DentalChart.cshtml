@@ -245,6 +245,10 @@
     <partial name="_PersonSelect" />
     <partial name="_HospitalPrompt" />
     <script src="~/js/hospital/hospital-dental.js" asp-append-version="true"></script>
+    @* dental phase 2b: a tooth's images open in the built-in viewer (GAP-1) *@
+    <script src="~/lib/dicom-parser/dicomParser-1.8.21.min.js" asp-append-version="true"></script>
+    <script src="~/js/hospital/hospital-dicom-viewer.js" asp-append-version="true"></script>
+    <partial name="_HospitalDicomWords" />
     <script>
         (function () {
             // H180: the chart as of a past day — the theme's flatpickr; the image's teeth
@@ -370,7 +374,62 @@
                 if (el) el.classList.add('sel');
                 // the panel is the shared renderer's (the patient's dental report shows the same one, without the buttons)
                 document.getElementById('dn_tooth_panel').innerHTML = HD.toothPanel(n, teeth, marks, procs, W, { edit: canConsult });
+                toothImages(n);
             }
+            // dental phase 2b: the tooth's images: every imaging order tagged with it (no latest-12 window), each file in the built-in viewer
+            var TI = { title: @Json.Serialize(T["Images of this tooth"].Value), none: @Json.Serialize(T["No image is tagged with this tooth yet."].Value),
+                hint: @Json.Serialize(T["An image's teeth are tagged in the X-rays & photos tab."].Value), count: @Json.Serialize(T["{0} imaging orders show this tooth"].Value),
+                open: @Json.Serialize(T["Open in the image viewer"].Value), noFiles: @Json.Serialize(T["No images attached yet"].Value),
+                loading: @Json.Serialize(T["Loading the images…"].Value), failed: @Json.Serialize(T["The images could not be loaded"].Value) };
+            var tiAsOf = @Json.Serialize((ViewBag.AsOf as DateTime?)?.ToString("yyyy-MM-dd")), tiSeq = 0, tiGroups = [];
+            function toothImages(n) {
+                var box = document.getElementById('dn_tooth_panel'); if (!box) return;
+                var host = document.createElement('div'); host.className = 'mt-7 pt-6 border-top border-gray-200'; host.setAttribute('data-ti', n);
+                host.innerHTML = '<div class="fs-6 fw-bold text-gray-900 mb-1">' + esc(TI.title) + '</div><div class="text-muted fs-8" data-ti-state>' + esc(TI.loading) + '</div>';
+                box.appendChild(host);
+                var seq = ++tiSeq;
+                fetch(root + '/Chart/' + patientId + '/Tooth/' + n + '/Images' + (tiAsOf ? '?asOf=' + tiAsOf : ''), { headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-No-Busy': '1' } })
+                    .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+                    .then(function (res) {
+                        if (seq !== tiSeq || !host.isConnected) return;   // another tooth was chosen meanwhile
+                        var st = host.querySelector('[data-ti-state]');
+                        if (!res.ok) { st.textContent = TI.failed; return; }
+                        tiGroups = [];
+                        if (!res.orders.length) { st.textContent = TI.none + ' ' + TI.hint; host.setAttribute('data-ti-count', '0'); return; }
+                        st.textContent = TI.count.replace('{0}', res.orders.length); host.setAttribute('data-ti-count', res.orders.length);
+                        var h = '';
+                        res.orders.forEach(function (o) {
+                            h += '<div class="mt-4" data-ti-order="' + o.id + '"><div class="d-flex flex-stack gap-2 mb-2"><a href="' + esc(o.link) + '" class="fw-bold text-gray-800 text-hover-primary fs-7 text-truncate">' + esc(o.name) + '</a>' +
+                                '<span class="text-muted fs-8 text-nowrap"><span class="hp-num">' + esc(o.day) + '</span> · <span class="hp-num">' + esc(o.accession) + '</span></span></div>';
+                            if (!o.groups.length) h += '<div class="text-muted fs-8">' + esc(TI.noFiles) + '</div>';
+                            else {
+                                h += '<div class="row g-3">';
+                                o.groups.forEach(function (g) {
+                                    tiGroups.push({ key: g.key, title: o.accession + ' · ' + g.title, modality: g.modality, items: g.items });
+                                    var mid = g.items.filter(function (x) { return x.id === g.mid; })[0] || g.items[0];
+                                    h += '<div class="col-6"><button type="button" class="hp-dcm-tile" data-ti-group="' + esc(g.key) + '" data-ti-mid="' + mid.id + '" title="' + esc(TI.open) + '">' +
+                                        (g.isDicom ? '<canvas data-ti-thumb></canvas><span class="badge badge-primary fs-8">DICOM' + (g.items.length > 1 ? ' · ' + g.items.length : '') + '</span>' : '<img src="' + esc(mid.url) + '" alt="" loading="lazy" />') +
+                                        '</button><div class="text-gray-700 fs-8 mt-1 text-truncate"><bdi>' + esc(g.title) + '</bdi></div></div>';
+                                });
+                                h += '</div>';
+                            }
+                            h += '</div>';
+                        });
+                        host.insertAdjacentHTML('beforeend', h);
+                        if (window.CbDicomViewer) {
+                            CbDicomViewer.words(window.HP_DCM_WORDS);
+                            host.querySelectorAll('[data-ti-thumb]').forEach(function (c) {
+                                var b = c.closest('[data-ti-group]'), g = tiGroups.filter(function (x) { return x.key === b.getAttribute('data-ti-group'); })[0];
+                                CbDicomViewer.thumb(c, g.items.filter(function (x) { return x.id === +b.getAttribute('data-ti-mid'); })[0]);
+                            });
+                        }
+                    })
+                    .catch(function () { if (seq === tiSeq && host.isConnected) host.querySelector('[data-ti-state]').textContent = TI.failed; });
+            }
+            document.addEventListener('click', function (e) {
+                var b = e.target.closest('[data-ti-group]'); if (!b || !window.CbDicomViewer) return;
+                CbDicomViewer.open({ groups: tiGroups, start: b.getAttribute('data-ti-group'), words: window.HP_DCM_WORDS, title: window.HP_DCM_WORDS.title + ' — ' + TI.title });
+            });
             function drawPerio() {
                 var up = document.getElementById('dn_perio_up'), lo = document.getElementById('dn_perio_lo');
                 if (up) up.innerHTML = HD.perioArch(perio, mob, furc, HD.UPPER, true, W);

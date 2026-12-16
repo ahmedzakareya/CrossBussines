@@ -11371,4 +11371,9 @@
   <data name="pv:IntraLeft" xml:space="preserve"><value>Dents côté gauche</value></data>
   <data name="pv:OcclusalUpper" xml:space="preserve"><value>Arcade supérieure</value></data>
   <data name="pv:OcclusalLower" xml:space="preserve"><value>Arcade inférieure</value></data>
+  <data name="Images of this tooth" xml:space="preserve"><value>Images de cette dent</value></data>
+  <data name="No image is tagged with this tooth yet." xml:space="preserve"><value>Aucune image n'est encore associée à cette dent.</value></data>
+  <data name="An image's teeth are tagged in the X-rays &amp; photos tab." xml:space="preserve"><value>Les dents d'une image se choisissent dans l'onglet Radios et photos.</value></data>
+  <data name="{0} imaging orders show this tooth" xml:space="preserve"><value>{0} examens d'imagerie montrent cette dent</value></data>
+  <data name="The images could not be loaded" xml:space="preserve"><value>Les images n'ont pas pu être chargées</value></data>
 </root>
