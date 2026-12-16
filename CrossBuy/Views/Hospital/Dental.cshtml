@@ -144,7 +144,7 @@
                                         <div class="text-gray-700 fw-semibold fs-8 mt-2">@(s.Procedure == null ? T["Visit"].Value : DisplayName.Of(s.Procedure, s.ProcedureEn ?? s.Procedure))@if (s.Visit.Tooth != null) {<text> · </text>@T["Tooth"]<text>&nbsp;</text><span class="hp-num fw-bold">@HospitalToothNotation.Shown(s.Visit.Tooth.Value, ViewBag.ToothNotation as string)</span>}</div>
                                         @if (s.LabCaseNo != null) { <div class="fs-8 fw-semibold mt-1 @(s.LabAtRisk ? "text-danger" : "text-gray-600")"><i class="ki-outline ki-abstract-26 fs-7 @(s.LabAtRisk ? "text-danger" : "text-primary")"></i> @T["Needs lab case"] <bdi class="hp-num fw-bold">@s.LabCaseNo</bdi></div> }
                                         @if (s.Appointment.Note != null) { <div class="text-muted fs-8 mt-1"><bdi>@s.Appointment.Note</bdi></div> }
-                                        @if (canConsult && (st == HospitalAppointmentStatus.Arrived || st == HospitalAppointmentStatus.InRoom || st == HospitalAppointmentStatus.Done))
+                                        @if (canConsult && (st == HospitalAppointmentStatus.Arrived || st == HospitalAppointmentStatus.InRoom))   @* the note opens with the visit; a finished visit's note is on the patient's record *@
                                         {
                                             <div class="mt-2"><button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-8" data-visit-note="@s.Appointment.ID" data-what="@DisplayName.Of(s.PatientName, s.PatientNameEn)"><i class="ki-outline ki-notepad-edit fs-6"></i>@T["Visit note"]</button></div>
                                         }
