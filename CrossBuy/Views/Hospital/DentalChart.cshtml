@@ -312,6 +312,16 @@
                 failed: @Json.Serialize(T["The comparison could not be loaded"].Value),
                 sites: @Json.Serialize(HospitalPerioCompareRules.SiteNames.ToDictionary(x => x, x => T["pcs:" + x].Value))
             };
+            // specialty records: the periodontitis stage the later exam suggests (2017 AAP/EFP; HospitalPerioStaging)
+            W.ps = {
+                title: @Json.Serialize(T["Suggested periodontitis stage"].Value), from: @Json.Serialize(T["From the perio exam of {0}"].Value), stage: @Json.Serialize(T["Stage {0}"].Value),
+                none: @Json.Serialize(T["No interdental site has lost attachment on this exam: no periodontitis stage is suggested."].Value),
+                involved: @Json.Serialize(T["{0} of {1} probed teeth involved"].Value),
+                loss: @Json.Serialize(T["Worst interdental attachment loss: {0} mm"].Value), depth: @Json.Serialize(T["A {0} mm pocket raises it to stage III"].Value),
+                furcation: @Json.Serialize(T["A class {0} furcation raises it to stage III"].Value), mobility: @Json.Serialize(T["Mobility {0} raises it to stage IV"].Value),
+                hint: @Json.Serialize(T["A suggestion from the probing only: confirm the stage and set the grade in the periodontal diagnosis note. Five or more teeth lost to periodontitis make it stage IV."].Value),
+                ext: { L: @Json.Serialize(T["Localized"].Value), G: @Json.Serialize(T["Generalized"].Value), MI: @Json.Serialize(T["Molar–incisor pattern"].Value) }
+            };
             function toast(k, msg) { if (window.toastr) toastr[k](msg); }
             function post(url, body) {
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
@@ -394,7 +404,23 @@
                 });
                 return h + '</tbody></table></div>';
             }
+            function psDraw(st) {
+                if (!st) return '';
+                var h = '<div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-6 mb-8" data-ps><i class="ki-outline ki-chart-line-down fs-2tx text-primary me-4"></i><div class="flex-grow-1">' +
+                    '<div class="d-flex flex-wrap align-items-center gap-3 mb-1"><span class="fw-bold text-gray-900 fs-5">' + esc(W.ps.title) + '</span>';
+                if (st.stage) h += '<span class="badge badge-' + (st.stage >= 3 ? 'danger' : 'primary') + ' fs-7" data-ps-stage="' + st.stage + '">' + esc(W.ps.stage.replace('{0}', st.roman)) + '</span>' +
+                    '<span class="badge badge-light-primary fs-7">' + esc(W.ps.ext[st.extent] || st.extent) + '</span>';
+                h += '</div><div class="text-muted fs-7 mb-3">' + esc(W.ps.from.replace('{0}', st.date)) + '</div>';
+                if (!st.stage) return h + '<div class="fs-6 text-gray-700">' + esc(W.ps.none) + '</div></div></div>';
+                var why = (st.reasons || []).map(function (r) { var k = r.split(':'); return W.ps[k[0]] ? W.ps[k[0]].replace('{0}', k[1]) : r; });
+                why.push(W.ps.involved.replace('{0}', st.involved).replace('{1}', st.probed));
+                h += '<ul class="fs-6 text-gray-700 mb-2 ps-5">' + why.map(function (x) { return '<li class="hp-num">' + esc(x) + '</li>'; }).join('') + '</ul>';
+                return h + '<div class="text-muted fs-7">' + esc(W.ps.hint) + '</div></div></div>';
+            }
             function pcDraw(d) {
+                return psDraw(d.staging) + pcDrawCompare(d);
+            }
+            function pcDrawCompare(d) {
                 if (!d.exams || d.exams.length < 2)
                     return '<div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-6"><i class="ki-outline ki-information-5 fs-2tx text-primary me-4"></i>' +
                         '<div class="fw-semibold fs-6 text-gray-700 align-self-center">' + esc(W.pc.need.replace('{0}', d.exams ? d.exams.length : 0)) + '</div></div>';

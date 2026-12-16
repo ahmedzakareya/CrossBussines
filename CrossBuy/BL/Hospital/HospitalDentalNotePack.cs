@@ -85,6 +85,28 @@ namespace CrossBuy.BL.Hospital
 			Choice("LOCAL-DENT-FV", "ورنيش الفلورايد", "Fluoride varnish applied", YesNo),
 			new("LOCAL-DENT-SEAL", L, HospitalConceptType.Number, "عدد الأسنان المختومة بالسادّ", "Teeth sealed", "teeth", 0),
 			Choice("LOCAL-DENT-CAMBRA", "خطر التسوس (CAMBRA)", "Caries risk (CAMBRA)", "L|منخفض|Low\nM|متوسط|Moderate\nH|مرتفع|High\nE|مرتفع جدًا|Extreme"),
+			// paediatric (specialty records)
+			Choice("LOCAL-DENT-FRANKL", "سلوك الطفل (مقياس فرانكل)", "Child's behaviour (Frankl scale)",
+				"1|سلبي قطعًا (1): يرفض العلاج|Definitely negative (1): refuses treatment\n2|سلبي (2): متردد لا يتعاون|Negative (2): reluctant, uncooperative\n3|إيجابي (3): يتعاون بحذر|Positive (3): cooperates with caution\n4|إيجابي قطعًا (4): متعاون مرتاح|Definitely positive (4): at ease, cooperative"),
+			Choice("LOCAL-DENT-BM", "أسلوب إدارة السلوك", "Behaviour management",
+				"TSD|أخبر ثم أرِ ثم افعل|Tell-show-do\nPR|التعزيز الإيجابي|Positive reinforcement\nDI|تشتيت الانتباه|Distraction\nN2O|التهدئة بأكسيد النيتروز|Nitrous oxide sedation\nPS|التثبيت الوقائي بموافقة ولي الأمر|Protective stabilization, with consent\nGA|إحالة إلى التخدير العام|Referral for general anaesthesia"),
+			Choice("LOCAL-DENT-DENTITION", "مرحلة الإطباق", "Dentition", "P|لبنية|Primary\nM|مختلطة|Mixed\nF|دائمة|Permanent"),
+			Choice("LOCAL-DENT-PULPP", "علاج لب السن اللبنية", "Primary tooth pulp therapy",
+				"N|لا شيء|None\nIPC|تغطية غير مباشرة للب|Indirect pulp capping\nPT|بتر اللب|Pulpotomy\nPE|استئصال اللب|Pulpectomy"),
+			Choice("LOCAL-DENT-PARENT", "حضر ولي الأمر", "Parent or guardian present", YesNo),
+			Choice("LOCAL-DENT-DIET", "إرشاد غذائي عن السكريات", "Diet counselling on sugars", YesNo),
+			// periodontal diagnosis, 2017 AAP/EFP classification (specialty records)
+			Choice("LOCAL-DENT-PSTAGE", "مرحلة التهاب دواعم السن", "Periodontitis stage",
+				"1|المرحلة الأولى|Stage I\n2|المرحلة الثانية|Stage II\n3|المرحلة الثالثة|Stage III\n4|المرحلة الرابعة|Stage IV"),
+			Choice("LOCAL-DENT-PEXT", "الامتداد", "Extent",
+				"L|موضعي: أقل من 30% من الأسنان|Localized: under 30% of teeth\nG|معمّم|Generalized\nMI|نمط الأضراس والقواطع|Molar–incisor pattern"),
+			Choice("LOCAL-DENT-PGRADE", "درجة التهاب دواعم السن", "Periodontitis grade",
+				"A|الدرجة A: تقدّم بطيء|Grade A: slow progression\nB|الدرجة B: تقدّم معتدل|Grade B: moderate progression\nC|الدرجة C: تقدّم سريع|Grade C: rapid progression"),
+			new("LOCAL-DENT-CALMAX", L, HospitalConceptType.Number, "أسوأ فقد ارتباط بين الأسنان", "Worst interdental attachment loss", "mm", 0, 0, 0),
+			new("LOCAL-DENT-RBL", L, HospitalConceptType.Number, "فقد العظم الشعاعي عند أسوأ سن", "Radiographic bone loss at the worst tooth", "%", 0, 0, 15),
+			new("LOCAL-DENT-PLOST", L, HospitalConceptType.Number, "أسنان فُقدت بسبب اللثة", "Teeth lost to periodontitis", "teeth", 0, 0, 0),
+			new("LOCAL-DENT-CIGS", L, HospitalConceptType.Number, "السجائر في اليوم", "Cigarettes a day", "/day", 0, 0, 0),
+			new("4548-4", HospitalCodeSystem.Loinc, HospitalConceptType.Number, "الهيموغلوبين السكري", "HbA1c", "%", 1, 4.0m, 5.6m, Lab: "HBA1C"),
 		};
 
 		private static HospitalPackField F(string c, string sar, string sen, bool req = false) => new(c, sar, sen, req);
@@ -140,7 +162,29 @@ namespace CrossBuy.BL.Hospital
 				new HospitalPackField("LOCAL-DENT-CAMBRA", "خطر التسوس", "Caries risk", true),
 				F("LOCAL-DENT-FV", "العمل", "Procedure", true), F("LOCAL-DENT-SEAL", "العمل", "Procedure"), F("LOCAL-DENT-OHI", "الإنهاء", "Finish", true),
 			}),
+			// specialty records: a child's visit records the behaviour and its management on every visit, beside the procedure's note
+			new HospitalPackTemplate("DENT-PEDO", Dept, "ملاحظة زيارة طب أسنان الأطفال", "Paediatric dental visit note", new[]
+			{
+				F("LOCAL-DENT-FRANKL", "السلوك", "Behaviour", true), F("LOCAL-DENT-BM", "السلوك", "Behaviour", true), F("LOCAL-DENT-PARENT", "السلوك", "Behaviour", true),
+				F("LOCAL-DENT-DENTITION", "الفحص", "Examination", true), new HospitalPackField("LOCAL-DENT-CAMBRA", "الفحص", "Examination", true),
+				F("LOCAL-DENT-PULPP", "العمل", "Procedure"), F("LOCAL-DENT-FV", "الوقاية", "Prevention"), F("LOCAL-DENT-SEAL", "الوقاية", "Prevention"),
+				F("LOCAL-DENT-DIET", "الوقاية", "Prevention", true),
+			}),
+			// specialty records: the periodontal diagnosis the chart's suggested stage is confirmed in, with the grade's evidence
+			new HospitalPackTemplate("DENT-PDX", Dept, "تشخيص أمراض اللثة (تصنيف 2017)", "Periodontal diagnosis (2017 classification)", new[]
+			{
+				F("LOCAL-DENT-CALMAX", "المرحلة", "Stage", true),
+				new HospitalPackField("LOCAL-DENT-PLOST", "المرحلة", "Stage", AlertAbove: 4, AlertAr: "خمسة أسنان أو أكثر فُقدت بسبب اللثة: المرحلة الرابعة", AlertEn: "Five or more teeth lost to periodontitis: stage IV"),
+				F("LOCAL-DENT-PSTAGE", "المرحلة", "Stage", true), F("LOCAL-DENT-PEXT", "المرحلة", "Stage", true),
+				F("LOCAL-DENT-RBL", "الدرجة", "Grade"),
+				new HospitalPackField("LOCAL-DENT-CIGS", "الدرجة", "Grade", AlertAbove: 9, AlertAr: "عشر سجائر أو أكثر يوميًا: الدرجة C", AlertEn: "Ten or more cigarettes a day: grade C"),
+				new HospitalPackField("4548-4", "الدرجة", "Grade", false, HospitalValueSource.LastLab, 90, AlertAbove: 6.9m, AlertAr: "الهيموغلوبين السكري 7% أو أكثر: الدرجة C", AlertEn: "HbA1c of 7% or more: grade C"),
+				F("LOCAL-DENT-PGRADE", "الدرجة", "Grade", true),
+			}),
 		};
+
+		/// Specialty records: a patient under this age is seen as a child, so every dental visit adds the paediatric note.
+		public const int ChildUnderYears = 14;
 
 		/// The note template of a procedure's category; null when the category has none (an examination is the consultation itself).
 		public static string? ForCategory(string? category) => category switch
@@ -158,6 +202,18 @@ namespace CrossBuy.BL.Hospital
 		/// procedure whose code is a CDT periodontal code (D4xxx) takes the perio note before its category's.
 		public static string? ForProcedure(string? category, string? cdtCode) =>
 			cdtCode is { Length: 5 } c && c.StartsWith("D4", StringComparison.Ordinal) ? "DENT-PERIO" : ForCategory(category);
+
+		/// The notes a dental visit opens with: its procedure's note, and for a child the paediatric note, which carries
+		/// the caries risk, fluoride and sealants itself (so a child's preventive visit opens with it alone). A perio
+		/// procedure (D4xxx) of an adult also opens the periodontal diagnosis, where the chart's suggested stage is confirmed.
+		public static IReadOnlyList<string> ForVisit(string? category, string? cdtCode, decimal? ageYears)
+		{
+			var note = ForProcedure(category, cdtCode);
+			if (ageYears is decimal a && a < ChildUnderYears)
+				return note is null or "DENT-PREV" ? new[] { "DENT-PEDO" } : new[] { note, "DENT-PEDO" };
+			if (note == "DENT-PERIO") return new[] { "DENT-PDX", note };
+			return note == null ? Array.Empty<string>() : new[] { note };
+		}
 
 		public static readonly HospitalTemplatePack Pack = new(Departments, Concepts, Templates, "حزمة ملاحظات الأسنان", "Dental note pack");
 	}

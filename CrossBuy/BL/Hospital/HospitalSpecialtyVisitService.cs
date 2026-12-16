@@ -112,20 +112,25 @@ namespace CrossBuy.BL.Hospital
 		private HospitalClinicalContentService Content => new(_db, _access);
 		private HospitalCanvasService Canvas => new(_db, _access);   // H99: the visit's drawings share its signature
 
+		/// A code's place in the visit's note list, so the notes open in the order HospitalDentalNotePack.ForVisit gives.
+		private static int IndexOf(IReadOnlyList<string> list, string code) { for (int i = 0; i < list.Count; i++) if (list[i] == code) return i; return list.Count; }
+
 		/// The clinic whose templates the visit uses: the dental clinic for a dental chair visit (whichever department the
 		/// dentist belongs to), else the doctor's.
 		private async Task<int?> ClinicOfAsync(BusinessContext ctx, HospitalEncounter e, CancellationToken ct) =>
 			(await DentalOfAsync(ctx, e, ct)).Dental is int dent ? dent
 				: await Q<HospitalPractitioner>(ctx).Where(p => p.ID == e.PractitionerId).Select(p => p.DepartmentId).FirstOrDefaultAsync(ct);
 
-		/// Dental phase 1 — note templates: a visit booked on a dental chair is dental; its procedure names its note template.
-		private async Task<(int? Dental, string? Template)> DentalOfAsync(BusinessContext ctx, HospitalEncounter e, CancellationToken ct)
+		/// Dental phase 1 — note templates: a visit booked on a dental chair is dental; its procedure names its note template,
+		/// and the patient's age adds the paediatric note (specialty records; HospitalDentalNotePack.ForVisit).
+		private async Task<(int? Dental, IReadOnlyList<string> Templates)> DentalOfAsync(BusinessContext ctx, HospitalEncounter e, CancellationToken ct)
 		{
 			var visit = await Q<HospitalDentalVisit>(ctx).AsNoTracking().Where(v => v.AppointmentId == e.AppointmentId).Select(v => new { v.ServiceId }).FirstOrDefaultAsync(ct);
-			if (visit == null) return (null, null);
+			if (visit == null) return (null, Array.Empty<string>());
 			var dept = await Q<HospitalDepartment>(ctx).AsNoTracking().Where(d => d.Code == HospitalDentalNotePack.Dept && d.IsActive).Select(d => (int?)d.ID).FirstOrDefaultAsync(ct);
 			var proc = visit.ServiceId is int sid ? await Q<HospitalDentalProcedure>(ctx).AsNoTracking().Where(p => p.ServiceId == sid).Select(p => new { p.Category, p.CdtCode }).FirstOrDefaultAsync(ct) : null;
-			return (dept, proc == null ? null : HospitalDentalNotePack.ForProcedure(proc.Category, proc.CdtCode));
+			var birth = await Q<HospitalPatient>(ctx).AsNoTracking().Where(p => p.ID == e.PatientId).Select(p => p.BirthDate).FirstOrDefaultAsync(ct);
+			return (dept, HospitalDentalNotePack.ForVisit(proc?.Category, proc?.CdtCode, HospitalDrugSafetyRules.AgeYears(birth, e.StartedAt)));
 		}
 
 		/// The published templates this visit can use: the clinic's and every clinic's.
@@ -153,8 +158,8 @@ namespace CrossBuy.BL.Hospital
 			var forms = await Q<HospitalClinicalForm>(ctx).Where(f => f.EncounterId == e.ID).OrderBy(f => f.ID).ToListAsync(ct);
 			if (forms.Count == 0 && canEdit && dental.Dental != null)
 			{
-				// a dental visit opens with its procedure's note only: an extraction note does not belong on a filling visit
-				foreach (var (t, v) in usable.Where(u => u.T.Code == dental.Template))
+				// a dental visit opens with its procedure's notes only: an extraction note does not belong on a filling visit
+				foreach (var (t, v) in usable.Where(u => dental.Templates.Contains(u.T.Code)).OrderBy(u => IndexOf(dental.Templates, u.T.Code)))
 					await Forms.SaveAsync(ctx, e.ID, v.ID, new Dictionary<string, string>(), employeeId, nowUtc, ct);
 				forms = await Q<HospitalClinicalForm>(ctx).Where(f => f.EncounterId == e.ID).OrderBy(f => f.ID).ToListAsync(ct);
 			}
@@ -177,7 +182,8 @@ namespace CrossBuy.BL.Hospital
 				var v = versions[f.TemplateVersionId];
 				vf.Add(new HospitalVisitForm(templates[v.TemplateId], v, f, await Content.FieldViewsAsync(ctx, v.ID, concepts, ct), HospitalFormRules.Answers(f.AnswersJson)));
 			}
-			var offer = usable.Where(u => !vf.Any(x => x.Template.ID == u.T.ID)).Select(u => u.T).ToList();
+			// the clinic's own templates first in the "add a template" list (a dentist looks for a dental note, not an eye exam)
+			var offer = usable.Where(u => !vf.Any(x => x.Template.ID == u.T.ID)).Select(u => u.T).OrderBy(t => t.DepartmentId != null && t.DepartmentId == clinic?.ID ? 0 : 1).ThenBy(t => t.ID).ToList();
 
 			// the last value of every concept on the screen, and what the lab gives the "last lab" fields
 			var cids = vf.SelectMany(x => x.Fields).Select(f => f.Concept.ID).Distinct().ToList();

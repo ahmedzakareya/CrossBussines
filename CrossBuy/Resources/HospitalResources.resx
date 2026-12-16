@@ -11253,4 +11253,17 @@
   <data name="Add the dental note templates: one clinical note for each kind of procedure, editable in the template designer?" xml:space="preserve"><value>Add the dental note templates: one clinical note for each kind of procedure, editable in the template designer?</value></data>
   <data name="{0} dental note templates were added" xml:space="preserve"><value>{0} dental note templates were added</value></data>
   <data name="Open the visit note of {0}? A patient who has arrived is taken into the room." xml:space="preserve"><value>Open the visit note of {0}? A patient who has arrived is taken into the room.</value></data>
+  <data name="Suggested periodontitis stage" xml:space="preserve"><value>Suggested periodontitis stage</value></data>
+  <data name="From the perio exam of {0}" xml:space="preserve"><value>From the perio exam of {0}</value></data>
+  <data name="Stage {0}" xml:space="preserve"><value>Stage {0}</value></data>
+  <data name="No interdental site has lost attachment on this exam: no periodontitis stage is suggested." xml:space="preserve"><value>No interdental site has lost attachment on this exam: no periodontitis stage is suggested.</value></data>
+  <data name="{0} of {1} probed teeth involved" xml:space="preserve"><value>{0} of {1} probed teeth involved</value></data>
+  <data name="Worst interdental attachment loss: {0} mm" xml:space="preserve"><value>Worst interdental attachment loss: {0} mm</value></data>
+  <data name="A {0} mm pocket raises it to stage III" xml:space="preserve"><value>A {0} mm pocket raises it to stage III</value></data>
+  <data name="A class {0} furcation raises it to stage III" xml:space="preserve"><value>A class {0} furcation raises it to stage III</value></data>
+  <data name="Mobility {0} raises it to stage IV" xml:space="preserve"><value>Mobility {0} raises it to stage IV</value></data>
+  <data name="A suggestion from the probing only: confirm the stage and set the grade in the periodontal diagnosis note. Five or more teeth lost to periodontitis make it stage IV." xml:space="preserve"><value>A suggestion from the probing only: confirm the stage and set the grade in the periodontal diagnosis note. Five or more teeth lost to periodontitis make it stage IV.</value></data>
+  <data name="Localized" xml:space="preserve"><value>Localized</value></data>
+  <data name="Generalized" xml:space="preserve"><value>Generalized</value></data>
+  <data name="Molar–incisor pattern" xml:space="preserve"><value>Molar–incisor pattern</value></data>
 </root>

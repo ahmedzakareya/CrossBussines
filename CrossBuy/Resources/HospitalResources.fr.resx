@@ -11255,4 +11255,17 @@
   <data name="Add the dental note templates: one clinical note for each kind of procedure, editable in the template designer?" xml:space="preserve"><value>Ajouter les modèles de notes dentaires : une note clinique par type d'acte, modifiable dans le concepteur de modèles ?</value></data>
   <data name="{0} dental note templates were added" xml:space="preserve"><value>{0} modèles de notes dentaires ont été ajoutés</value></data>
   <data name="Open the visit note of {0}? A patient who has arrived is taken into the room." xml:space="preserve"><value>Ouvrir la note de visite de {0} ? Un patient arrivé est conduit en salle.</value></data>
+  <data name="Suggested periodontitis stage" xml:space="preserve"><value>Stade de parodontite suggéré</value></data>
+  <data name="From the perio exam of {0}" xml:space="preserve"><value>D'après l'examen parodontal du {0}</value></data>
+  <data name="Stage {0}" xml:space="preserve"><value>Stade {0}</value></data>
+  <data name="No interdental site has lost attachment on this exam: no periodontitis stage is suggested." xml:space="preserve"><value>Aucun site interdentaire n'a perdu d'attache à cet examen : aucun stade de parodontite n'est suggéré.</value></data>
+  <data name="{0} of {1} probed teeth involved" xml:space="preserve"><value>{0} dents atteintes sur {1} sondées</value></data>
+  <data name="Worst interdental attachment loss: {0} mm" xml:space="preserve"><value>Perte d'attache interdentaire maximale : {0} mm</value></data>
+  <data name="A {0} mm pocket raises it to stage III" xml:space="preserve"><value>Une poche de {0} mm la porte au stade III</value></data>
+  <data name="A class {0} furcation raises it to stage III" xml:space="preserve"><value>Une atteinte de furcation de classe {0} la porte au stade III</value></data>
+  <data name="Mobility {0} raises it to stage IV" xml:space="preserve"><value>Une mobilité de degré {0} la porte au stade IV</value></data>
+  <data name="A suggestion from the probing only: confirm the stage and set the grade in the periodontal diagnosis note. Five or more teeth lost to periodontitis make it stage IV." xml:space="preserve"><value>Une suggestion tirée du seul sondage : confirmez le stade et fixez le grade dans la note de diagnostic parodontal. Cinq dents ou plus perdues par parodontite donnent le stade IV.</value></data>
+  <data name="Localized" xml:space="preserve"><value>Localisée</value></data>
+  <data name="Generalized" xml:space="preserve"><value>Généralisée</value></data>
+  <data name="Molar–incisor pattern" xml:space="preserve"><value>Forme molaires-incisives</value></data>
 </root>

@@ -7,8 +7,10 @@ namespace CrossBuy.BL.Hospital
 	/// One perio exam of a patient, as the compare lists it.
 	public sealed record HospitalPerioExamRow(int Id, DateTime Date, int Teeth, HospitalDentist? By);
 
-	/// Two perio exams compared, or why not.
-	public sealed record HospitalPerioCompareView(IReadOnlyList<HospitalPerioExamRow> Exams, int? BeforeId, int? AfterId, HospitalPerioComparison? Result, string? Error);
+	/// Two perio exams compared, or why not; and the periodontitis stage the later exam suggests (specialty records),
+	/// shown even when the patient has one exam only.
+	public sealed record HospitalPerioCompareView(IReadOnlyList<HospitalPerioExamRow> Exams, int? BeforeId, int? AfterId, HospitalPerioComparison? Result, string? Error,
+		HospitalPerioStage? Staging = null, DateTime? StagingDate = null);
 
 	/// Dental phase 1 — perio compare: a read of two saved exams (nothing written). Every rule is HospitalPerioCompareRules'.
 	public sealed partial class HospitalDentalCasesService
@@ -28,15 +30,18 @@ namespace CrossBuy.BL.Hospital
 				e.PractitionerId is int p && dentists.TryGetValue(p, out var d) ? d : null)).ToList();
 			if (beforeId == null && afterId == null)
 			{
-				if (exams.Count < 2) return none with { Exams = rows, AfterId = exams[0].ID };
+				if (exams.Count < 2) return none with { Exams = rows, AfterId = exams[0].ID, Staging = HospitalPerioStaging.Suggest(teeth.Where(t => t.ExamId == exams[0].ID)), StagingDate = exams[0].ExamDate };
 				afterId = exams[0].ID; beforeId = exams[1].ID;
 			}
+			// the stage is the later exam's (the latest when that id is not this patient's)
+			var staged = exams.FirstOrDefault(e => e.ID == afterId) ?? exams[0];
+			var stage = HospitalPerioStaging.Suggest(teeth.Where(t => t.ExamId == staged.ID));
 			// an exam id of another patient or company is simply not in the list: refused as "choose two exams"
 			var eb = exams.FirstOrDefault(e => e.ID == beforeId); var ea = exams.FirstOrDefault(e => e.ID == afterId);
 			var why = HospitalPerioCompareRules.Refusal(eb?.ExamDate, ea?.ExamDate, eb != null && eb.ID == ea?.ID);
-			if (why != null) return new HospitalPerioCompareView(rows, beforeId, afterId, null, why);
+			if (why != null) return new HospitalPerioCompareView(rows, beforeId, afterId, null, why, stage, staged.ExamDate);
 			var result = HospitalPerioCompareRules.Compare(teeth.Where(t => t.ExamId == eb!.ID), teeth.Where(t => t.ExamId == ea!.ID));
-			return new HospitalPerioCompareView(rows, beforeId, afterId, result, null);
+			return new HospitalPerioCompareView(rows, beforeId, afterId, result, null, stage, staged.ExamDate);
 		}
 	}
 }

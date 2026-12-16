@@ -37,7 +37,7 @@ namespace CrossBuy.Tests
 		[Fact]
 		public void Every_note_reads_pack_concepts_has_a_required_field_and_valid_alerts()
 		{
-			Assert.Equal(7, HospitalDentalNotePack.Templates.Count);
+			Assert.Equal(9, HospitalDentalNotePack.Templates.Count);   // seven procedure notes, then the paediatric and the perio diagnosis notes
 			Assert.Equal(HospitalDentalNotePack.Templates.Count, HospitalDentalNotePack.Templates.Select(t => t.Code).Distinct().Count());
 			foreach (var t in HospitalDentalNotePack.Templates)
 			{
@@ -89,6 +89,46 @@ namespace CrossBuy.Tests
 			Assert.Same(HospitalDentalNotePack.Templates, HospitalDentalNotePack.Pack.Templates);
 			Assert.Same(HospitalSpecialtyPack.Templates, HospitalSpecialtyPack.Pack.Templates);
 			Assert.NotEqual(HospitalSpecialtyPack.Pack.PublishNoteEn, HospitalDentalNotePack.Pack.PublishNoteEn);
+		}
+
+		[Fact]
+		public void A_child_visit_adds_the_paediatric_note_and_an_adult_perio_visit_adds_the_diagnosis()
+		{
+			var codes = HospitalDentalNotePack.Templates.Select(t => t.Code).ToHashSet();
+			// adult: the procedure's note alone
+			Assert.Equal(new[] { "DENT-REST" }, HospitalDentalNotePack.ForVisit(HospitalDentalCategory.Restorative, "D2391", 40m));
+			Assert.Equal(new[] { "DENT-PREV" }, HospitalDentalNotePack.ForVisit(HospitalDentalCategory.Preventive, "D1110", null));   // age unknown: an adult
+			Assert.Empty(HospitalDentalNotePack.ForVisit(HospitalDentalCategory.Diagnostic, "D0120", 40m));
+			Assert.Empty(HospitalDentalNotePack.ForVisit(null, null, 30m));
+			// adult perio: the diagnosis first (the stage is confirmed there), then the treatment note
+			Assert.Equal(new[] { "DENT-PDX", "DENT-PERIO" }, HospitalDentalNotePack.ForVisit(HospitalDentalCategory.Preventive, "D4341", 52m));
+			// child (under 14): the paediatric note on every visit; it replaces the preventive note it already covers
+			Assert.Equal(new[] { "DENT-REST", "DENT-PEDO" }, HospitalDentalNotePack.ForVisit(HospitalDentalCategory.Restorative, "D2391", 7.5m));
+			Assert.Equal(new[] { "DENT-PEDO" }, HospitalDentalNotePack.ForVisit(HospitalDentalCategory.Preventive, "D1206", 6m));
+			Assert.Equal(new[] { "DENT-PEDO" }, HospitalDentalNotePack.ForVisit(HospitalDentalCategory.Diagnostic, "D0150", 4m));
+			Assert.Equal(new[] { "DENT-SURG", "DENT-PEDO" }, HospitalDentalNotePack.ForVisit(HospitalDentalCategory.Surgery, "D7140", 13.99m));
+			Assert.Equal(new[] { "DENT-REST" }, HospitalDentalNotePack.ForVisit(HospitalDentalCategory.Restorative, "D2391", HospitalDentalNotePack.ChildUnderYears));   // 14: no longer a child
+			foreach (var cat in HospitalDentalCategory.All.Cast<string?>().Append(null))
+				foreach (var age in new decimal?[] { null, 5m, 40m })
+					Assert.All(HospitalDentalNotePack.ForVisit(cat, cat == HospitalDentalCategory.Surgery ? "D4260" : null, age), c => Assert.Contains(c, codes));
+		}
+
+		[Fact]
+		public void The_paediatric_note_records_behaviour_and_the_diagnosis_note_the_stage_and_grade()
+		{
+			var pedo = HospitalDentalNotePack.Templates.Single(t => t.Code == "DENT-PEDO");
+			Assert.All(new[] { "LOCAL-DENT-FRANKL", "LOCAL-DENT-BM", "LOCAL-DENT-CAMBRA" }, c => Assert.True(pedo.Fields.Single(f => f.Concept == c).Required, c));
+			Assert.Equal(4, HospitalConceptRules.Choices(HospitalDentalNotePack.Concepts.Single(c => c.Code == "LOCAL-DENT-FRANKL").Choices).Count);   // Frankl 1–4
+			var pdx = HospitalDentalNotePack.Templates.Single(t => t.Code == "DENT-PDX");
+			Assert.All(new[] { "LOCAL-DENT-PSTAGE", "LOCAL-DENT-PEXT", "LOCAL-DENT-PGRADE" }, c => Assert.True(pdx.Fields.Single(f => f.Concept == c).Required, c));
+			// the stage note's choices are the staging rule's own values: 1–4, and the extents it suggests
+			Assert.Equal(new[] { "1", "2", "3", "4" }, HospitalConceptRules.Choices(HospitalDentalNotePack.Concepts.Single(c => c.Code == "LOCAL-DENT-PSTAGE").Choices).Select(x => x.Code));
+			Assert.Equal(new[] { "L", "G", "MI" }, HospitalConceptRules.Choices(HospitalDentalNotePack.Concepts.Single(c => c.Code == "LOCAL-DENT-PEXT").Choices).Select(x => x.Code));
+			// grade C's evidence alerts: ten cigarettes a day, HbA1c 7% (read from the lab)
+			Assert.Equal(9, pdx.Fields.Single(f => f.Concept == "LOCAL-DENT-CIGS").AlertAbove);
+			var a1c = pdx.Fields.Single(f => f.Concept == "4548-4");
+			Assert.Equal(HospitalValueSource.LastLab, a1c.Source);
+			Assert.Equal(6.9m, a1c.AlertAbove);
 		}
 	}
 }

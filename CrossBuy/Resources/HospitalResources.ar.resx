@@ -11406,4 +11406,17 @@
   <data name="Add the dental note templates: one clinical note for each kind of procedure, editable in the template designer?" xml:space="preserve"><value>إضافة قوالب ملاحظات الأسنان: ملاحظة سريرية لكل نوع من الإجراءات، يمكن تعديلها في مصمم القوالب؟</value></data>
   <data name="{0} dental note templates were added" xml:space="preserve"><value>أُضيف {0} من قوالب ملاحظات الأسنان</value></data>
   <data name="Open the visit note of {0}? A patient who has arrived is taken into the room." xml:space="preserve"><value>فتح ملاحظة زيارة {0}؟ يُدخَل المريض الذي حضر إلى غرفة الكشف.</value></data>
+  <data name="Suggested periodontitis stage" xml:space="preserve"><value>مرحلة التهاب دواعم السن المقترحة</value></data>
+  <data name="From the perio exam of {0}" xml:space="preserve"><value>من فحص اللثة بتاريخ {0}</value></data>
+  <data name="Stage {0}" xml:space="preserve"><value>المرحلة {0}</value></data>
+  <data name="No interdental site has lost attachment on this exam: no periodontitis stage is suggested." xml:space="preserve"><value>لم يُسجَّل فقد ارتباط في أي موضع بين الأسنان في هذا الفحص، فلا تُقترح مرحلة لالتهاب دواعم السن.</value></data>
+  <data name="{0} of {1} probed teeth involved" xml:space="preserve"><value>{0} من {1} أسنان مسبورة مصابة</value></data>
+  <data name="Worst interdental attachment loss: {0} mm" xml:space="preserve"><value>أسوأ فقد ارتباط بين الأسنان: {0} مم</value></data>
+  <data name="A {0} mm pocket raises it to stage III" xml:space="preserve"><value>جيب عمقه {0} مم يرفعها إلى المرحلة الثالثة</value></data>
+  <data name="A class {0} furcation raises it to stage III" xml:space="preserve"><value>إصابة مفترق الجذور من الدرجة {0} ترفعها إلى المرحلة الثالثة</value></data>
+  <data name="Mobility {0} raises it to stage IV" xml:space="preserve"><value>حركة السن من الدرجة {0} ترفعها إلى المرحلة الرابعة</value></data>
+  <data name="A suggestion from the probing only: confirm the stage and set the grade in the periodontal diagnosis note. Five or more teeth lost to periodontitis make it stage IV." xml:space="preserve"><value>اقتراح من السبر وحده: يؤكد الطبيب المرحلة ويحدد الدرجة في ملاحظة تشخيص أمراض اللثة. وفقد خمسة أسنان أو أكثر بسبب اللثة يجعلها المرحلة الرابعة.</value></data>
+  <data name="Localized" xml:space="preserve"><value>موضعي</value></data>
+  <data name="Generalized" xml:space="preserve"><value>معمّم</value></data>
+  <data name="Molar–incisor pattern" xml:space="preserve"><value>نمط الأضراس والقواطع</value></data>
 </root>
