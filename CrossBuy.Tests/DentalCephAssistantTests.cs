@@ -155,5 +155,14 @@ namespace CrossBuy.Tests
             var rivals = pages.Where(p => p != me && Claim(said, p) >= mine).Select(p => p.Page).ToList();
             Assert.True(rivals.Count == 0, $"«{q}» at {mine} is also claimed by {string.Join(", ", rivals)}");
         }
+
+        [Fact]
+        public void The_tracing_view_carries_the_assistant()
+        {
+            var root = AppContext.BaseDirectory;
+            while (root != null && !Directory.Exists(Path.Combine(root, "CrossBuy", "Views"))) root = Path.GetDirectoryName(root);
+            Assert.NotNull(root);
+            Assert.Contains("DentalCephPage.PageKey", File.ReadAllText(Path.Combine(root!, "CrossBuy", "Views", "Hospital", "DentalCeph.cshtml")));
+        }
     }
 }
