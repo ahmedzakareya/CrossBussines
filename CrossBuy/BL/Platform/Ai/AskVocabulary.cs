@@ -123,6 +123,8 @@ namespace CrossBuy.BL.Platform.Ai
 		public const string DentalTerms = "dental.terms";
 		/// Treatment-plan alternatives: which plans wait on the patient's choice, what the patient chose (dental p1).
 		public const string DentalOptions = "dental.options";
+		/// Dental visit notes: which template a procedure opens, why the visit note button is missing (dental p1).
+		public const string DentalNotes = "dental.notes";
 
 		/// What a medicine is: the active ingredient behind a brand name, and other products with it (Hospital GAP-2).
 		public const string DrugIdentity = "drug.identity";
@@ -473,6 +475,11 @@ namespace CrossBuy.BL.Platform.Ai
 				"الماده الفعاله", "ماده فعاله", "المواد الفعاله", "الاسم العلمي", "اسمه العلمي", "الاسم العلمي للدواء", "تركيب الدواء", "مكونات الدواء",
 				"بديل الدواء", "بدائل الدواء", "بديل له", "دواء بديل", "دليل الادويه", "سجل الدواء",
 				"active ingredient", "generic name", "generic of", "drug alternative", "same ingredient", "drug formulary", "formulary",
+			}),
+			new(DentalNotes, new[]
+			{
+				"ملاحظه الزياره", "زر ملاحظه الزياره", "قالب الملاحظه", "قوالب ملاحظات الاسنان", "اي ملاحظه يفتح", "ملاحظه الحشوه", "ملاحظه علاج العصب",
+				"visit note", "dental note template", "note templates", "which note does", "visit note button",
 			}),
 			new(DentalOptions, new[]
 			{
