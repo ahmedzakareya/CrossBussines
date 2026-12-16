@@ -45,7 +45,14 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var facts = orders.Select(Line).ToList();
 			var newest = orders[0];
 			int files = orders.Sum(o => HospitalRadImageRules.Groups(o.Files).Count);
-			return (AskText.Of($"صور الأشعة {who.Ar}: {PageSay.Ar(orders.Count, Orders)} مربوطة بهذه السن، فيها {PageSay.Ar(files, Tiles)}. أحدثها ⁦{newest.AccessionNo}⁩ بتاريخ ⁦{newest.At:yyyy-MM-dd}⁩.",
+			// Agreement follows the count: «طلب واحد مربوط … فيه», «طلبا أشعة مربوطان … فيهما … أحدثهما», «طلبات مربوطة … فيها … أحدثها».
+			var (tied, inIt, newestAr) = orders.Count switch
+			{
+				1 => ("مربوط", "فيه", $"وهو ⁦{newest.AccessionNo}⁩ بتاريخ ⁦{newest.At:yyyy-MM-dd}⁩"),
+				2 => ("مربوطان", "فيهما", $"أحدثهما ⁦{newest.AccessionNo}⁩ بتاريخ ⁦{newest.At:yyyy-MM-dd}⁩"),
+				_ => ("مربوطة", "فيها", $"أحدثها ⁦{newest.AccessionNo}⁩ بتاريخ ⁦{newest.At:yyyy-MM-dd}⁩"),
+			};
+			return (AskText.Of($"صور الأشعة {who.Ar}: {PageSay.Ar(orders.Count, Orders)} {tied} بهذه السن، {inIt} {PageSay.Ar(files, Tiles)}، {newestAr}.",
 				$"Imaging {who.En}: {orders.Count} order{(orders.Count == 1 ? "" : "s")} tagged with this tooth, holding {files} file{(files == 1 ? "" : "s")}. The newest is {newest.AccessionNo} of {newest.At:yyyy-MM-dd}."), facts);
 		}
 
@@ -58,8 +65,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			string name = string.IsNullOrWhiteSpace(o.NameEn) ? o.Name : o.NameEn;
 			var attAr = groups.Count == 0 ? "لا ملف مرفق بعد" : string.Join(" و", new[]
 			{
-				pictures > 0 ? (pictures == 1 ? "صورة واحدة" : pictures == 2 ? "صورتان" : $"⁦{pictures.ToString(CultureInfo.InvariantCulture)}⁩ صور") : null,
-				series > 0 ? (series == 1 ? "سلسلة ⁦DICOM⁩ واحدة" : $"⁦{series.ToString(CultureInfo.InvariantCulture)}⁩ سلاسل ⁦DICOM⁩") : null,
+				// Plain digits, never an isolate, right after the joining «و»: «و⁦3⁩» glued in the panel (live 2026-12-16).
+				pictures > 0 ? (pictures == 1 ? "صورة واحدة" : pictures == 2 ? "صورتان" : $"{pictures.ToString(CultureInfo.InvariantCulture)} صور") : null,
+				series > 0 ? (series == 1 ? "سلسلة ⁦DICOM⁩ واحدة" : series == 2 ? "سلسلتا ⁦DICOM⁩" : $"{series.ToString(CultureInfo.InvariantCulture)} سلاسل ⁦DICOM⁩") : null,
 			}.Where(x => x != null));
 			var attEn = groups.Count == 0 ? "no file attached yet" : string.Join(" and ", new[]
 			{

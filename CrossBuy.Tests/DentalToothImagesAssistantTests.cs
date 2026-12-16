@@ -26,9 +26,10 @@ namespace CrossBuy.Tests
                 O(2, "RAD-000014", 9, HospitalRadStatus.Reporting, Dcm(3, 2, "1.2.3"), Dcm(4, 2, "1.2.3"), Pic(5, 2)),
             });
             var (spoken, facts) = DentalToothImages.Say(orders, "⁦36⁩", "سامي", "Sami");
-            Assert.Contains("طلبا أشعة", spoken.Ar);
-            Assert.Contains("فيها 4 ملفات", spoken.Ar);   // two pictures + one series of two DICOM files + one picture
-            Assert.Contains("أحدثها ⁦RAD-000014⁩ بتاريخ ⁦2026-12-09⁩", spoken.Ar);
+            Assert.Contains("طلبا أشعة مربوطان بهذه السن، فيهما", spoken.Ar);
+            Assert.Contains("أحدثهما", spoken.Ar);
+            Assert.Contains("فيهما 4 ملفات", spoken.Ar);   // two pictures + one series of two DICOM files + one picture
+            Assert.Contains("⁦RAD-000014⁩ بتاريخ ⁦2026-12-09⁩", spoken.Ar);
             Assert.Contains("للسن ⁦36⁩ عند المريض سامي", spoken.Ar);
             Assert.Equal(2, facts.Count);
             Assert.StartsWith("⁦RAD-000014⁩", facts[0].Ar);   // newest first
@@ -36,6 +37,18 @@ namespace CrossBuy.Tests
             Assert.Contains("انتهى التصوير وينتظر التقرير", facts[0].Ar);
             Assert.Contains("صورتان", facts[1].Ar);
             Assert.Contains("1 picture and 1 DICOM series", facts[0].En);
+        }
+
+        [Fact]
+        public void One_order_agrees_in_the_singular_and_no_waw_glues_onto_an_isolate()
+        {
+            // RAD-000010 as it is live: one JPEG and three DICOM series (CT axial, PA, a scanned film).
+            var o = O(10, "RAD-000010", 13, HospitalRadStatus.Reporting, Pic(1, 10), Dcm(2, 10, "ct"), Dcm(3, 10, "ct"), Dcm(4, 10, "pa"), Dcm(5, 10, "film"));
+            var (spoken, facts) = DentalToothImages.Say(new[] { o }, "⁦36⁩", "سامي", "Sami");
+            Assert.Contains("طلب أشعة واحد مربوط بهذه السن، فيه 4 ملفات، وهو ⁦RAD-000010⁩", spoken.Ar);
+            Assert.Contains("صورة واحدة و3 سلاسل ⁦DICOM⁩", facts[0].Ar);
+            // ordinal: a culture-aware compare skips the invisible isolate and finds the «و» of «صور»
+            Assert.False((spoken.Ar + string.Concat(facts.Select(f => f.Ar))).Contains("و\u2066", StringComparison.Ordinal));
         }
 
         [Fact]
