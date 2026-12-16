@@ -73,6 +73,9 @@ namespace CrossBuy.Tests
             Assert.Contains("فائدة ⁦70.000⁩", a);             // 40 + 20 + 10: up to today, so L-001's 31 Dec month is not yet in
             Assert.Contains("استهلاك ⁦140.000⁩", a);          // 80 + 30 + 30
             Assert.Contains("رُحّل منها فائدة ⁦40.000⁩", a);   // only L-001 Nov is in the ledger
+            // the month is the whole month: L-001's 31 Dec month (38) and L-002's reversed 1 Dec (20) are in it
+            Assert.Contains("هذا الشهر (حتى ⁦2026-12-31⁩): فائدة ⁦58.000⁩", a);
+            Assert.Contains("لم تُرحَّل بعد", a);
         }
 
         [Fact]

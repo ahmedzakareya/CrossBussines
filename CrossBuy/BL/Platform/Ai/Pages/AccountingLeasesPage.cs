@@ -127,12 +127,15 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 			if (AsksSplit(question))
 			{
-				(decimal I, decimal Dep, decimal Ip, decimal Dp) Sum(DateTime from) =>
-					(booked.SelectMany(d => d.Lines).Where(l => l.PeriodDate >= from && l.PeriodDate <= today && l.Status != LeaseLineStatuses.Cancelled).Sum(l => l.Interest),
-					 booked.SelectMany(d => d.Lines).Where(l => l.PeriodDate >= from && l.PeriodDate <= today && l.Status != LeaseLineStatuses.Cancelled).Sum(l => l.Depreciation),
-					 booked.SelectMany(d => d.Lines).Where(l => l.PeriodDate >= from && l.PeriodDate <= today && InLedger(l)).Sum(l => l.Interest),
-					 booked.SelectMany(d => d.Lines).Where(l => l.PeriodDate >= from && l.PeriodDate <= today && InLedger(l)).Sum(l => l.Depreciation));
-				var y = Sum(yearStart); var m = Sum(monthStart);
+				(decimal I, decimal Dep, decimal Ip, decimal Dp) Sum(DateTime from, DateTime to) =>
+					(booked.SelectMany(d => d.Lines).Where(l => l.PeriodDate >= from && l.PeriodDate <= to && l.Status != LeaseLineStatuses.Cancelled).Sum(l => l.Interest),
+					 booked.SelectMany(d => d.Lines).Where(l => l.PeriodDate >= from && l.PeriodDate <= to && l.Status != LeaseLineStatuses.Cancelled).Sum(l => l.Depreciation),
+					 booked.SelectMany(d => d.Lines).Where(l => l.PeriodDate >= from && l.PeriodDate <= to && InLedger(l)).Sum(l => l.Interest),
+					 booked.SelectMany(d => d.Lines).Where(l => l.PeriodDate >= from && l.PeriodDate <= to && InLedger(l)).Sum(l => l.Depreciation));
+				// The year runs to today; the month is the WHOLE month: its lease month is dated the month's last day, so
+				// cutting at today said «this month: interest 0.000» on the 16th (live, LS-0001).
+				var monthEnd = monthStart.AddMonths(1).AddDays(-1);
+				var y = Sum(yearStart, today); var m = Sum(monthStart, monthEnd);
 				foreach (var d in booked.Take(25))
 				{
 					var ly = d.Lines.Where(l => l.PeriodDate >= yearStart && l.PeriodDate <= today && l.Status != LeaseLineStatuses.Cancelled).ToList();
@@ -140,9 +143,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 						$"• {Name(d.Lease).En}: interest {M(ly.Sum(l => l.Interest), dp)}, depreciation {M(ly.Sum(l => l.Depreciation), dp)}"));
 				}
 				return (AskText.Of(
-					$"من بداية السنة ({D(yearStart)}) حتى اليوم{of}: فائدة {M(y.I, dp)} واستهلاك {M(y.Dep, dp)} بحسب الجدول، رُحّل منها فائدة {M(y.Ip, dp)} واستهلاك {M(y.Dp, dp)}. هذا الشهر: فائدة {M(m.I, dp)} واستهلاك {M(m.Dep, dp)}. "
+					$"من بداية السنة ({D(yearStart)}) حتى اليوم{of}: فائدة {M(y.I, dp)} واستهلاك {M(y.Dep, dp)} بحسب الجدول، رُحّل منها فائدة {M(y.Ip, dp)} واستهلاك {M(y.Dp, dp)}. هذا الشهر (حتى {D(monthEnd)}): فائدة {M(m.I, dp)} واستهلاك {M(m.Dep, dp)}" + (m.Ip == m.I && m.I > 0 ? "، مرحّلة" : m.I > 0 ? "، لم تُرحَّل بعد" : "") + ". "
 						+ "الفائدة تنقص كل شهر مع نقص الالتزام، والاستهلاك ثابت بالقسط على مدة العقد.",
-					$"From the year's start ({yearStart:yyyy-MM-dd}) to today{ofEn}: interest {M(y.I, dp)} and depreciation {M(y.Dep, dp)} by the schedule, of which interest {M(y.Ip, dp)} and depreciation {M(y.Dp, dp)} are posted. This month: interest {M(m.I, dp)} and depreciation {M(m.Dep, dp)}. "
+					$"From the year's start ({yearStart:yyyy-MM-dd}) to today{ofEn}: interest {M(y.I, dp)} and depreciation {M(y.Dep, dp)} by the schedule, of which interest {M(y.Ip, dp)} and depreciation {M(y.Dp, dp)} are posted. This month (to {monthEnd:yyyy-MM-dd}): interest {M(m.I, dp)} and depreciation {M(m.Dep, dp)}" + (m.Ip == m.I && m.I > 0 ? ", posted" : m.I > 0 ? ", not posted yet" : "") + ". "
 						+ "Interest falls every month as the liability falls; depreciation is straight-line over the term."), facts);
 			}
 

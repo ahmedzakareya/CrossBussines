@@ -467,6 +467,9 @@ namespace CrossBuy.BL.Platform.Ai
 			{
 				"عقود الايجار", "عقد الايجار", "التزام الايجار", "التزامات الايجار", "اصل حق الاستخدام", "حق الاستخدام", "اقساط الايجار المستحقه",
 				"فائده الايجار", "استهلاك حق الاستخدام", "معيار 16",
+				// Live 2026-12-16: «ما المستحق هذا الشهر وما الذي رُحّل؟» ON the leases screen was answered by the hospital
+				// bills (their «المستحق»). A tie keeps the screen in front of them, so the lease screen claims the same words.
+				"المستحق", "مستحق", "المستحق هذا الشهر", "ما الذي رحل", "رحل", "الفائده", "الاستهلاك",
 				"lease liability", "leases", "right-of-use asset", "right of use", "ifrs 16", "lease interest", "lease depreciation",
 			}),
 			new(BranchProfit, new[]

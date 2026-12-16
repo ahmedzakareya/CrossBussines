@@ -162,6 +162,8 @@ namespace CrossBuy.BL.Platform.Ai
 			"lab-verify" => "اعتماد نتائج المختبر",
 			"clinical-read" => "الاطلاع السريري",
 			"confidential-view" => "الاطلاع على السجلات السرية",
+			"post" => "الترحيل",
+			"approve" => "الاعتماد",
 			_ => a,
 		};
 
