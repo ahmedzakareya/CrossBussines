@@ -16,6 +16,8 @@
     var e = Model.Visit.Encounter; var p = Model.Patient; bool canEdit = Model.CanEdit;
     var name = DisplayName.Of(p.Name, p.NameEn);
     string Nm(string ar, string? en) => isAr ? ar : (en ?? ar);
+    // a unit written as a word ("teeth", "cartridges") is shown in the page's language; a symbol (mg/dL, %, /10) has no key and stays as written
+    string U(string? u) { if (string.IsNullOrEmpty(u)) return ""; var l = T["unit:" + u]; return l.IsResourceNotFound ? u : l.Value; }
     string clinic = Model.Clinic == null ? T["Clinic"].Value : Nm(Model.Clinic.Name, Model.Clinic.NameEn);
     var W = ViewBag.Widgets as HospitalVisitWidgets;
     var facts = ViewBag.Facts as HospitalPatientFacts;   // H116: her sex, age and trimester — whether a range alert applies
@@ -217,7 +219,7 @@
                 }
                 <div class="col-sm-6 col-xl-3"><div class="card card-flush h-100">
                     <div class="card-header pt-5 flex-nowrap gap-3"><div class="card-title d-flex flex-column">
-                        <span class="fs-2hx fw-bold lh-1 @(bad ? "text-danger" : "text-gray-900")"><bdi class="hp-num">@Val(h.Concept, h.Last)@(h.Last != null && (h.Concept.Unit == "%" || (h.Concept.Unit ?? "").StartsWith("/")) ? h.Concept.Unit : "")</bdi></span>
+                        <span class="fs-2hx fw-bold lh-1 @(bad ? "text-danger" : "text-gray-900")"><bdi class="hp-num">@Val(h.Concept, h.Last)@(h.Last != null && (h.Concept.Unit == "%" || (h.Concept.Unit ?? "").StartsWith("/")) ? U(h.Concept.Unit) : "")</bdi></span>
                         <span class="text-gray-500 pt-1 fw-semibold fs-6">@Nm(h.Concept.Name, h.Concept.NameEn)</span></div>
                         <div class="card-toolbar"><div class="symbol symbol-45px"><span class="symbol-label bg-light-@(bad || alerted ? "danger" : "primary")"><i class="ki-outline ki-pulse fs-2 text-@(bad || alerted ? "danger" : "primary")"></i></span></div></div></div>
                     <div class="card-body d-flex align-items-end pt-0"><div class="d-flex align-items-center"><span class="bullet bullet-dot bg-@(bad || alerted ? "danger" : "primary") h-6px w-6px me-2 flex-shrink-0"></span><span class="@(alerted ? "text-danger" : "text-gray-500") fw-semibold fs-7">@sub</span></div></div>
@@ -312,7 +314,7 @@
                                             <div class="col-4 text-center"><div class="bg-light-info rounded py-2"><span class="badge badge-info fs-8 fw-bold me-1">OS</span><span class="fs-7 fw-bold text-gray-700">@T["Left"]</span></div></div>
                                         }
                                         <div class="col-4 d-flex flex-column justify-content-center" data-when="@f.ShowWhenFieldId" data-above="@D(f.ShowWhenAbove)">
-                                            <span class="fs-6 fw-semibold text-gray-800 @(f.Required ? "required" : "")">@label @if (!string.IsNullOrEmpty(c.Unit)) {<span class="text-muted fs-9 hp-num">(@c.Unit)</span>}</span>
+                                            <span class="fs-6 fw-semibold text-gray-800 @(f.Required ? "required" : "")">@label @if (!string.IsNullOrEmpty(c.Unit)) {<span class="text-muted fs-9 hp-num">(@U(c.Unit))</span>}</span>
                                         </div>
                                     }
                                     else if (!repeat) { gridOn = false; }
@@ -327,7 +329,7 @@
                                         <div class="@col" data-when="@f.ShowWhenFieldId" data-above="@D(f.ShowWhenAbove)">
                                             @if (!grid) {
                                             <label class="fs-6 fw-semibold mb-2 @(f.Required && !calc ? "required" : "")">@label@(side == null ? "" : " — " + (side == "R" ? T["Right"].Value : T["Left"].Value))
-                                                @if (!string.IsNullOrEmpty(c.Unit) && c.ValueType != HospitalConceptType.Score) {<span class="text-muted fs-9 hp-num">(@c.Unit)</span>}
+                                                @if (!string.IsNullOrEmpty(c.Unit) && c.ValueType != HospitalConceptType.Score) {<span class="text-muted fs-9 hp-num">(@U(c.Unit))</span>}
                                                 @if (fromLab) {<span class="text-muted fs-9">@T["(from the lab {0})", pre!.At.ToString("yyyy-MM-dd")]</span>}
                                                 @if (lastObs != null && !calc && !signed) {<span class="d-block text-muted fs-9 fw-normal">@T["Last: {0} on {1}", Val(c, lastObs), lastObs.At.ToString("yyyy-MM-dd")]</span>}
                                                 @if (depLabel != null) {<span class="badge badge-light-primary fs-9">@T["shown because {0} > {1}", depLabel, D(f.ShowWhenAbove)]</span>}</label>
@@ -490,7 +492,7 @@
                     <div class="card card-flush mb-5 mb-xl-8">
                         <div class="card-header pt-5"><div class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@Nm(sc.Concept.Name, sc.Concept.NameEn)</span></div></div>
                         <div class="card-body pt-2">
-                            <div class="d-flex flex-stack py-3 border-bottom border-gray-300 border-bottom-dashed"><span class="text-gray-600 fw-semibold fs-7">@T["The score"]</span><span class="fw-bold hp-num @(badScore ? "text-danger" : "text-gray-900")">@(sc.Last?.Value is decimal sv ? HospitalConceptRules.Num(sv, sc.Concept.Decimals) + " " + sc.Concept.Unit : "—")@if (HospitalConceptRules.Band(sc.Concept, sc.Last?.Value) is var band && band != null) {<span class="badge badge-light-@(badScore ? "danger" : "primary") fs-7 fw-bold ms-2">@(isAr ? band.Value.Ar : band.Value.En)</span>}</span></div>
+                            <div class="d-flex flex-stack py-3 border-bottom border-gray-300 border-bottom-dashed"><span class="text-gray-600 fw-semibold fs-7">@T["The score"]</span><span class="fw-bold hp-num @(badScore ? "text-danger" : "text-gray-900")">@(sc.Last?.Value is decimal sv ? HospitalConceptRules.Num(sv, sc.Concept.Decimals) + " " + U(sc.Concept.Unit) : "—")@if (HospitalConceptRules.Band(sc.Concept, sc.Last?.Value) is var band && band != null) {<span class="badge badge-light-@(badScore ? "danger" : "primary") fs-7 fw-bold ms-2">@(isAr ? band.Value.Ar : band.Value.En)</span>}</span></div>
                             <div class="d-flex flex-stack py-3 border-bottom border-gray-300 border-bottom-dashed"><span class="text-gray-600 fw-semibold fs-7">@T["Threshold"]</span><span class="fw-bold hp-num">@HospitalConceptRules.NormalDisplay(sc.Concept, isAr)@if (badScore) {<span class="text-danger ms-1">@T["out of range"]</span>}</span></div>
                             @if (sc.Items?.Count > 0)
                             {
@@ -536,7 +538,21 @@
                 }
                 @* H99: the visit's drawings — the clinical canvas *@
                 @{ var cvs = ViewBag.Canvas as IReadOnlyDictionary<string, (int Marks, int Carried, bool Signed)>; }
-                @if (cvs != null)
+                @* a dental visit draws on the tooth chart, not on the body map or the fundus: the card links the chart instead *@
+                @if (cvs != null && Model.Clinic?.Code == HospitalDentalNotePack.Dept)
+                {
+                    <div class="card card-flush mb-5 mb-xl-8" data-dental-chart-link>
+                        <div class="card-header pt-5"><div class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Clinical canvas"]</span><span class="text-gray-500 mt-1 fw-semibold fs-7">@T["A dental visit is recorded on the tooth chart"]</span></div></div>
+                        <div class="card-body pt-2">
+                            <a href="@Url.Action("DentalChart", new { patientId = Model.Patient.ID })" class="hp-gap text-hover-primary">
+                                <div class="symbol symbol-35px flex-shrink-0"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-abstract-26 fs-3 text-primary"></i></span></div>
+                                <div class="flex-grow-1"><div class="text-gray-800 fw-bold fs-6">@T["Dental & perio chart"]</div>
+                                    <div class="text-gray-500 fw-semibold fs-7">@T["The patient's teeth, perio exams and treatment marks"]</div></div>
+                            </a>
+                        </div>
+                    </div>
+                }
+                else if (cvs != null)
                 {
                     <div class="card card-flush mb-5 mb-xl-8">
                         <div class="card-header pt-5"><div class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Clinical canvas"]</span><span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Drawings signed with the visit"]</span></div></div>

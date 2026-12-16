@@ -11266,4 +11266,13 @@
   <data name="Localized" xml:space="preserve"><value>Localized</value></data>
   <data name="Generalized" xml:space="preserve"><value>Generalized</value></data>
   <data name="Molar–incisor pattern" xml:space="preserve"><value>Molar–incisor pattern</value></data>
+  <data name="unit:teeth" xml:space="preserve"><value>teeth</value></data>
+  <data name="unit:cartridges" xml:space="preserve"><value>cartridges</value></data>
+  <data name="unit:weeks" xml:space="preserve"><value>weeks</value></data>
+  <data name="unit:/day" xml:space="preserve"><value>/day</value></data>
+  <data name="unit:/month" xml:space="preserve"><value>/month</value></data>
+  <data name="unit:/year" xml:space="preserve"><value>/year</value></data>
+  <data name="unit:kg" xml:space="preserve"><value>kg</value></data>
+  <data name="A dental visit is recorded on the tooth chart" xml:space="preserve"><value>A dental visit is recorded on the tooth chart</value></data>
+  <data name="The patient's teeth, perio exams and treatment marks" xml:space="preserve"><value>The patient's teeth, perio exams and treatment marks</value></data>
 </root>
