@@ -167,9 +167,12 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				int waiting = month.Concat(earlier).Count(x => x.l.IsDue);
 				if (month.Count == 0 && earlier.Count == 0)
 					return (AskText.Of($"لا شهر إيجار يقع في هذا الشهر{of}.", $"No lease month falls in this month{ofEn}."), facts);
+				// Live: «رُحّل منها لا أشهر» — a zero is said as a sentence, and one month by its date.
+				string count = month.Count == 1 ? $"شهر إيجار واحد يحين في {D(month[0].l.PeriodDate)}" : $"{PageSay.Ar(month.Count, Months)} على العقود";
+				string done = posted == 0 ? (month.Count == 1 ? "لم يُرحَّل بعد" : "لم يُرحَّل منها شيء بعد") : $"رُحّل منها {PageSay.Ar(posted, Months)}";
 				return (AskText.Of(
-					$"هذا الشهر{of}: {PageSay.Ar(month.Count, Months)} على العقود، رُحّل منها {PageSay.Ar(posted, Months)}" + (drafts > 0 ? $"، ومسودات تنتظر الاعتماد: {PageSay.Ar(drafts, Months)}" : "") + ". "
-						+ (waiting > 0 ? $"مستحق لم يُرحَّل حتى اليوم: {PageSay.Ar(waiting, Months)} — اضغط «تشغيل المستحق الآن»." : "لا شيء مستحق ينتظر الترحيل."),
+					$"هذا الشهر{of}: {count}، {done}" + (drafts > 0 ? $"، ومسودات تنتظر الاعتماد: {PageSay.Ar(drafts, Months)}" : "") + ". "
+						+ (waiting > 0 ? $"مستحق لم يُرحَّل حتى اليوم: {PageSay.Ar(waiting, Months)} — اضغط «تشغيل المستحق الآن»." : "لا شيء مستحق ينتظر الترحيل حتى اليوم."),
 					$"This month{ofEn}: {month.Count} lease {(month.Count == 1 ? "month" : "months")}, {posted} posted" + (drafts > 0 ? $", {drafts} draft(s) waiting for approval" : "") + ". "
 						+ (waiting > 0 ? $"{waiting} due and not posted up to today — press «Run due now»." : "Nothing due is waiting to be posted.")), facts);
 			}

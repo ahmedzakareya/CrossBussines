@@ -64,6 +64,16 @@ namespace CrossBuy.Tests
             Assert.Contains("عُكس قيده", a);                  // L-002 Dec: reversed, does not count
             Assert.Contains("فشل: الفترة مقفلة", a);           // L-002 Nov: an earlier month still due
             Assert.Contains("تشغيل المستحق الآن", a);
+            Assert.DoesNotContain("لا أشهر", a);
+        }
+
+        [Fact]
+        public void One_month_not_yet_due_is_said_by_its_date_never_as_no_months_posted()
+        {
+            var one = Leases().Take(1).ToList();   // L-001: Nov posted, Dec 31 not yet due
+            var s = AccLeasesPage.Say(one, "ما المستحق هذا الشهر؟", Today, YearStart).Spoken.Ar;
+            Assert.Contains("شهر إيجار واحد يحين في ⁦2026-12-31⁩، لم يُرحَّل بعد", s);
+            Assert.DoesNotContain("لا أشهر", s);
         }
 
         [Fact]
