@@ -534,6 +534,12 @@ namespace CrossBuy.BL
 			["receiptno_dup"] = 5m,  // 5 pre-existing duplicate receipt numbers
 		};
 		// count of failing checks ABOVE the documented baseline (a new failing check, or a pinned-count check that rose)
+		/// <summary>The checks that fail ABOVE the documented baseline: a failing check with no baseline entry, or a pinned
+		/// count that rose. The one definition the alert, the integrity screen's header and the manual run all count, so
+		/// they agree; a failing check at its baseline (keyed structural debt, or a pinned count not exceeded) is known.</summary>
+		public static List<IntegrityCheck> AboveBaseline(IEnumerable<IntegrityCheck> checks) =>
+			checks.Where(c => !c.Ok && (!Baseline.TryGetValue(c.Key, out var bl) || (bl != null && c.Actual > bl.Value))).ToList();
+
 		/// <summary>The alert a failed run sends, in plain Fusha with the counted noun agreeing with the number
 		/// (1 فرقًا واحدًا, 2 فرقين, 3-10 فروق, 11-99 فرقًا, a round hundred فرق), and in English.</summary>
 		public static (string TitleAr, string TitleEn, string BodyAr, string BodyEn) AlertText(int n)
@@ -578,7 +584,7 @@ namespace CrossBuy.BL
 				// notify inventory managers (the financial governance role)
 				var managers = await _db.InventoryUserRoles.AsNoTracking().Where(r => r.CompanyID == companyId && r.Role == "InventoryManager").Select(r => r.EmployeeId).Distinct().ToListAsync();
 				// plain words for the person who reads it; the check names stay on the integrity screen
-				var (titleAr, titleEn, bodyAr, bodyEn) = AlertText(failed);
+				var (titleAr, titleEn, bodyAr, bodyEn) = AlertText(AboveBaseline(checks).Count);   // the screen's header counts the same
 				foreach (var m in managers)
 					await _notify.NotifyAsync(m, titleAr, titleEn, bodyAr, bodyEn, "Integrity", run.ID);
 			}

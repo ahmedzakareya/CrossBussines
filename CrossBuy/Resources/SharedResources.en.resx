@@ -7238,8 +7238,14 @@
   <data name="Search by number, name or branch" xml:space="preserve">
     <value>Search by number, name or branch</value>
   </data>
-  <data name="{0} leases" xml:space="preserve">
-    <value>{0} leases</value>
+  <data name="Leases: {0}" xml:space="preserve">
+    <value>Leases: {0}</value>
+  </data>
+  <data name="Known" xml:space="preserve">
+    <value>Known</value>
+  </data>
+  <data name="Known, documented differences: {0}" xml:space="preserve">
+    <value>Known, documented differences: {0}</value>
   </data>
   <data name="Start" xml:space="preserve">
     <value>Start</value>

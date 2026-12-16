@@ -8383,8 +8383,14 @@
   <data name="Search by number, name or branch" xml:space="preserve">
     <value>Rechercher par numéro, nom ou agence</value>
   </data>
-  <data name="{0} leases" xml:space="preserve">
-    <value>{0} contrats</value>
+  <data name="Leases: {0}" xml:space="preserve">
+    <value>Baux : {0}</value>
+  </data>
+  <data name="Known" xml:space="preserve">
+    <value>Connu</value>
+  </data>
+  <data name="Known, documented differences: {0}" xml:space="preserve">
+    <value>Écarts connus et documentés : {0}</value>
   </data>
   <data name="Start" xml:space="preserve">
     <value>Début</value>

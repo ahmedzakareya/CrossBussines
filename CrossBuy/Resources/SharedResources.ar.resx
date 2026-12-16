@@ -10267,8 +10267,14 @@
   <data name="Search by number, name or branch" xml:space="preserve">
     <value>ابحث بالرقم أو الاسم أو الفرع</value>
   </data>
-  <data name="{0} leases" xml:space="preserve">
-    <value>{0} عقد</value>
+  <data name="Leases: {0}" xml:space="preserve">
+    <value>عدد العقود: {0}</value>
+  </data>
+  <data name="Known" xml:space="preserve">
+    <value>معروف</value>
+  </data>
+  <data name="Known, documented differences: {0}" xml:space="preserve">
+    <value>فروق معروفة وموثقة: {0}</value>
   </data>
   <data name="Start" xml:space="preserve">
     <value>البداية</value>

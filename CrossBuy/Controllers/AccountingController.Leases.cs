@@ -30,9 +30,9 @@ namespace CrossBuy.Controllers
 			ViewBag.Accounts = await _coa.GetFlatAsync(co, postableOnly: true);
 			ViewBag.CostCenters = await _costCenters.GetFlatAsync(co);
 			ViewBag.Branches = await _context.Branches.AsNoTracking().Where(b => b.CompanyID == co)
-				.OrderBy(b => b.Name).Select(b => new { b.ID, b.Name, b.NameAr }).ToListAsync();
+				.OrderBy(b => b.Name).Select(b => new LeaseAccountRef { Id = b.ID, Name = b.NameAr ?? b.Name, NameEn = b.Name }).ToListAsync();   // Branch names are inverted: Name = English, NameAr = Arabic
 			ViewBag.Vendors = await _context.Vendors.AsNoTracking().Where(v => v.CompanyID == co)
-				.OrderBy(v => v.Name).Select(v => new { v.ID, v.Name, v.NameEn }).Take(500).ToListAsync();
+				.OrderBy(v => v.Name).Select(v => new LeaseAccountRef { Id = v.ID, Name = v.Name, NameEn = v.NameEn }).Take(500).ToListAsync();
 			return View(rows);
 		}
 

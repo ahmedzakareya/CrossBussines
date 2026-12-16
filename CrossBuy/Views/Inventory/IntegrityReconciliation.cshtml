@@ -19,8 +19,13 @@
     var breaches = checks.Where(c => !c.Ok).OrderByDescending(c => Math.Abs(c.Diff)).ToList();
     var counted = checks.Where(c => c.Ok && c.Diff != 0).OrderByDescending(c => Math.Abs(c.Diff)).ToList();
     var holding = checks.Where(c => c.Ok && c.Diff == 0).ToList();
-    var allOk = breaches.Count == 0;
-    var worst = breaches.FirstOrDefault();
+    // the header counts what the alert counts: failures ABOVE the documented baseline (IntegrityCheckService.AboveBaseline);
+    // a failure at its baseline is listed below with a «known» mark, not counted as a deviation
+    var above = IntegrityCheckService.AboveBaseline(checks);
+    var aboveKeys = above.Select(c => c.Key).ToHashSet();
+    var known = breaches.Count - above.Count;
+    var allOk = above.Count == 0;
+    var worst = above.OrderByDescending(c => Math.Abs(c.Diff)).FirstOrDefault();
 
     // RunAt is written as DateTime.UtcNow, so the Kind is pinned before every conversion -
     // rendered raw it printed UTC digits as though they were local.
@@ -85,7 +90,7 @@
                     <div class="border @devBorder border-dashed rounded min-w-200px py-3 px-4">
                         <div class="d-flex align-items-center">
                             <i class="ki-outline @(allOk ? "ki-shield-tick" : "ki-shield-cross") fs-3 @(allOk ? "text-gray-500" : "text-danger") me-2"></i>
-                            <div class="fs-2 fw-bold @(allOk ? "text-gray-900" : "text-danger")" dir="ltr" style="unicode-bidi:isolate">@breaches.Count</div>
+                            <div class="fs-2 fw-bold @(allOk ? "text-gray-900" : "text-danger")" dir="ltr" style="unicode-bidi:isolate">@above.Count</div>
                         </div>
                         <div class="fw-semibold fs-6 text-gray-500">@Localizer["DeviationsShort"]</div>
                         @if (worst != null)
@@ -96,6 +101,10 @@
                         else
                         {
                             <div class="fs-8 fw-semibold text-success">@Localizer["No deviations"]</div>
+                        }
+                        @if (known > 0)
+                        {
+                            <div class="fs-8 fw-semibold text-gray-500">@SR["Known, documented differences: {0}", known]</div>
                         }
                     </div>
                     <div class="border border-gray-300 border-dashed rounded min-w-200px py-3 px-4">
@@ -147,8 +156,15 @@
                     <h3 class="card-title align-items-start flex-column">
                         <span class="card-label fw-bold text-gray-900">@Localizer["Deviations"]</span>
                         <span class="text-gray-500 pt-2 fw-semibold fs-6">
-                            @Localizer["Largest deviation"]: @nameOf(worst!)
-                            <span class="fw-bold text-danger cb-tabular" dir="ltr" style="unicode-bidi:isolate">@worst!.Diff.ToString("N2")</span></span>
+                            @if (worst != null)
+                            {
+                                @Localizer["Largest deviation"]<text>: </text>@nameOf(worst)
+                                <span class="fw-bold text-danger cb-tabular" dir="ltr" style="unicode-bidi:isolate">@worst.Diff.ToString("N2")</span>
+                            }
+                            else
+                            {
+                                @SR["Known, documented differences: {0}", known]
+                            }</span>
                     </h3>
                 </div>
                 <div class="card-body pt-2">
@@ -164,7 +180,7 @@
                                 <th class="min-w-200px text-end pe-0">@Localizer["Actual"]</th>
                             </tr></thead>
                             <tbody>
-                                @foreach (var c in breaches)
+                                @foreach (var c in breaches.OrderBy(c => aboveKeys.Contains(c.Key) ? 0 : 1))   @* above the baseline first; OrderBy is stable *@
                                 {
                                     <tr>
                                         <td>
@@ -175,6 +191,10 @@
                                             else
                                             {
                                                 <span class="text-gray-800 fw-bold fs-6">@nameOf(c)</span>
+                                            }
+                                            @if (!aboveKeys.Contains(c.Key))
+                                            {
+                                                <span class="badge badge-light ms-2">@SR["Known"]</span>
                                             }
                                         </td>
                                         <td class="text-end">

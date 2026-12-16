@@ -3231,8 +3231,9 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken][InvPerm("manage")]
 		public async Task<IActionResult> RunIntegrity()
 		{
-			var (run, _) = await _integrity.RunAndLogAsync(co, "Manual");
-			TempData["InvMsg"] = run.AllOk ? L["Integrity check: all invariants match"].Value : string.Format(L["Integrity check: {0} deviations — administrators notified"].Value, run.FailedCount);
+			var (run, checks) = await _integrity.RunAndLogAsync(co, "Manual");
+			// the count the alert and the screen's header show: checks above the documented baseline
+			TempData["InvMsg"] = run.AllOk ? L["Integrity check: all invariants match"].Value : string.Format(L["Integrity check: {0} deviations — administrators notified"].Value, IntegrityCheckService.AboveBaseline(checks).Count);
 			return RedirectToAction(nameof(IntegrityReconciliation));
 		}
 

@@ -13,8 +13,9 @@
     var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
     var accounts = (List<AccountNode>)ViewBag.Accounts;
     var costCenters = (List<CostCenter>)ViewBag.CostCenters;
-    IEnumerable<dynamic> branches = ViewBag.Branches;
-    IEnumerable<dynamic> vendors = ViewBag.Vendors;
+    // typed: an anonymous type cannot be read through dynamic from a runtime-compiled view (another assembly)
+    var branches = (List<LeaseAccountRef>)ViewBag.Branches;
+    var vendors = (List<LeaseAccountRef>)ViewBag.Vendors;
     var err = (TempData["LeaseErr"] as string)?.Split('|', 3);
     string? ErrFor(string field) => err != null && err.Length == 3 && err[0] == "create" && string.Equals(err[1], field, StringComparison.OrdinalIgnoreCase) ? err[2] : null;
     string? FormErr() => err != null && err.Length == 3 && err[0] == "create" && err[1] == "" ? err[2] : null;
@@ -105,7 +106,7 @@
                         <input type="text" name="q" value="@q" class="form-control form-control-solid w-300px ps-12" placeholder="@SR["Search by number, name or branch"]" autocomplete="off" />
                     </form>
                 </div>
-                <div class="card-toolbar"><span class="text-muted fs-7">@SR["{0} leases", total]</span></div>
+                <div class="card-toolbar"><span class="text-muted fs-7">@SR["Leases: {0}", total]</span></div>
             </div>
             <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gy-3" style="font-variant-numeric:tabular-nums;">
                 <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
@@ -168,12 +169,12 @@
                 <div class="col-md-4"><label class="fw-semibold fs-6 mb-2">@SR["Lessor (vendor)"]</label>
                     <select name="VendorId" class="form-select form-select-solid @Inv("vendorId")" data-control="select2" data-dropdown-parent="#mNewLease">
                         <option value="">@SR["None"]</option>
-                        @foreach (var v in vendors) { <option value="@v.ID" selected="@(TInt("VendorId") == (int)v.ID)">@(isAr ? (string)v.Name : DisplayName.Or((string?)v.NameEn, (string)v.Name))</option> }
+                        @foreach (var v in vendors) { <option value="@v.Id" selected="@(TInt("VendorId") == v.Id)">@(isAr ? v.Name : DisplayName.Or(v.NameEn, v.Name))</option> }
                     </select>@Err("vendorId")</div>
                 <div class="col-md-4"><label class="fw-semibold fs-6 mb-2">@SR["Branch"]</label>
                     <select name="BranchId" class="form-select form-select-solid @Inv("branchId")" data-control="select2" data-dropdown-parent="#mNewLease">
                         <option value="">@SR["No branch"]</option>
-                        @foreach (var b in branches) { <option value="@b.ID" selected="@(TInt("BranchId") == (int)b.ID)">@(isAr && !string.IsNullOrWhiteSpace((string?)b.NameAr) ? (string)b.NameAr : (string)b.Name)</option> }
+                        @foreach (var b in branches) { <option value="@b.Id" selected="@(TInt("BranchId") == b.Id)">@(isAr ? b.Name : DisplayName.Or(b.NameEn, b.Name))</option> }
                     </select>@Err("branchId")</div>
                 <div class="col-md-4"><label class="fw-semibold fs-6 mb-2">@SR["Cost center"]</label>
                     <select name="CostCenterId" class="form-select form-select-solid @Inv("costCenterId")" data-control="select2" data-dropdown-parent="#mNewLease">
