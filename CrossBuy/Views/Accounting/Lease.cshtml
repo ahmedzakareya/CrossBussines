@@ -46,6 +46,11 @@
                 </form>
             }
             <a href="@printUrl" target="_blank" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-printer fs-3"></i>@SR["Print"]</a>
+@await Html.PartialAsync("_PageAi", new CrossBuy.Models.PageAiPanel(
+    CrossBuy.BL.Platform.Ai.Pages.AccLeasesPage.PageKey,
+    SR["Leases (IFRS 16)"].Value,
+    Url.Action("AiReport", "Accounting")!, Url.Action("AiActions", "Accounting")!, Url.Action("AiPlan", "Accounting")!,
+    Url.Action("AiRun", "Accounting")!, Url.Action("AiChat", "Accounting")!))
             @if (canCancel)
             {
                 <form asp-action="CancelLease" asp-route-id="@l.ID" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@(l.Status == LeaseStatuses.Draft ? SR["Cancel this draft lease?"] : SR["Cancel this lease? Its recognition entry is reversed; nothing is deleted."])">@Html.AntiForgeryToken()

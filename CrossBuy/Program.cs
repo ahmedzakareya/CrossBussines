@@ -1153,6 +1153,8 @@ builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AccExecutivePage>();
 // The income statement by branch: the ranking, one branch's net, what carries no branch (BranchPnl.LoadAsync). Read-only. See AccBranchPnlPage.
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AccBranchPnlPage>();
+// IFRS 16 leases: the liability and the ledger check, what is due and posted, interest versus depreciation (LeaseService). Read-only. See AccLeasesPage.
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AccLeasesPage>();
 // The dental chair schedule: which note template a procedure opens, why the visit note button is missing (HospitalDentalNotePack). Read-only. See DentalChairsPage.
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.DentalChairsPage>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAction, CrossBuy.BL.Platform.Ai.Pages.AccPeriodCloseAction>();

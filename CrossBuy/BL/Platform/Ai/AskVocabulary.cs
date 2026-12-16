@@ -146,6 +146,8 @@ namespace CrossBuy.BL.Platform.Ai
 		public const string KitchenCost = "hospital.kitchen-cost";
 		/// Profit by branch: which branch earns most, one branch's net, what carries no branch.
 		public const string BranchProfit = "acc.branch-profit";
+		/// IFRS 16 leases: the lease liability, the ledger against the schedule, what is due, interest versus depreciation.
+		public const string Leases = "acc.leases";
 		/// How the facility numbers teeth (FDI / Universal / Palmer) and what a tooth is called in each.
 		public const string ToothNumbering = "hospital.tooth-numbering";
 
@@ -460,6 +462,12 @@ namespace CrossBuy.BL.Platform.Ai
 			{
 				"ترقيم الاسنان", "ترقيم السن", "ترقيم الضروس", "نظام الترقيم", "الترقيم الدولي", "الترقيم الامريكي", "ترقيم بالمر", "بالمر",
 				"tooth numbering", "tooth notation", "numbering system", "fdi", "universal numbering", "palmer",
+			}),
+			new(Leases, new[]
+			{
+				"عقود الايجار", "عقد الايجار", "التزام الايجار", "التزامات الايجار", "اصل حق الاستخدام", "حق الاستخدام", "اقساط الايجار المستحقه",
+				"فائده الايجار", "استهلاك حق الاستخدام", "معيار 16",
+				"lease liability", "leases", "right-of-use asset", "right of use", "ifrs 16", "lease interest", "lease depreciation",
 			}),
 			new(BranchProfit, new[]
 			{
