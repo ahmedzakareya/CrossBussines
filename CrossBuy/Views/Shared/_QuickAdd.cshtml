@@ -245,9 +245,9 @@ window.CBQuickAdd=(function(){
         card.className='card cb-totals mt-4';
         card.innerHTML='<div class="card-body p-4">'
             + totRow('#2f6fed','#eef3fc','rgba(47,111,237,.14)','bill',    L.totSub,    'cb-t-sub')
-            + totRow('#1e9e57','#edf7f0','rgba(30,158,87,.14)', 'percentage',L.totVat+' <span class="cb-t-rate"></span>','cb-t-vat')
-            + totRow('#ef8a1e','#fdf3e6','rgba(239,138,30,.14)','calculator',L.totSubVat,'cb-t-subvat')
-            + totRow('#6141d6','#f2eefb','rgba(97,65,214,.14)', 'wallet',    L.totTotal,  'cb-t-total')
+            + totRow('#5e6278','#f1f1f4','rgba(94,98,120,.14)', 'percentage',L.totVat+' <span class="cb-t-rate"></span>','cb-t-vat')
+            + totRow('#3a5ba0','#ebf0f9','rgba(58,91,160,.14)', 'calculator',L.totSubVat,'cb-t-subvat')
+            + totRow('#1b2a4e','#e8ebf2','rgba(27,42,78,.16)',  'wallet',    L.totTotal,  'cb-t-total')
             + '</div>';
         card.querySelector('.cb-tot-row:last-child').classList.remove('mb-2');
         host.parentNode.insertBefore(card, host.nextSibling);

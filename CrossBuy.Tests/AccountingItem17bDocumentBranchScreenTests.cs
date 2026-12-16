@@ -65,6 +65,11 @@ namespace CrossBuy.Tests
 			Assert.Contains("is-invalid", v);
 			Assert.DoesNotContain("confirm(", v);
 			Assert.DoesNotContain("text-info", v);
+			// the app compiles views at run time in their own assembly: an internal controller member is invisible there (500)
+			Assert.DoesNotContain("AccountingController.", v.Replace("= AccountingController.BranchErrKey", ""));
+			// Razor keeps a data-* attribute whose value is null, and the theme turns every select into select2: an
+			// empty placeholder showed as a blank field in the dialogs
+			Assert.Contains("data-placeholder=\"@SR[\"No branch\"].Value\"", v);
 		}
 
 		[Fact]

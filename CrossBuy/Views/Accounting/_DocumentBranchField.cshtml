@@ -6,12 +6,12 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @{
     var branches = ViewBag.Branches as List<(int id, string text)> ?? new();
-    var branchErr = TempData[CrossBuy.Controllers.AccountingController.BranchErrKey] as string;
+    var branchErr = TempData["BranchErr"] as string;   // = AccountingController.BranchErrKey (internal: a runtime-compiled view cannot see it)
 }
 <div class="@Model.Col" data-cb-branch-field>
     <label class="fw-semibold fs-6 mb-2">@SR["Branch"]</label>
     <select name="branchId" class="form-select form-select-solid@(branchErr != null ? " is-invalid" : "")"
-            data-control="@(Model.Select2 ? "select2" : null)" data-placeholder="@(Model.Select2 ? SR["No branch"].Value : null)">
+            @Html.Raw(Model.Select2 ? "data-control=\"select2\"" : "") data-placeholder="@SR["No branch"].Value">
         <option value="">@SR["No branch"]</option>
         @foreach (var b in branches) { <option value="@b.id" selected="@(Model.Selected == b.id)">@b.text</option> }
     </select>
