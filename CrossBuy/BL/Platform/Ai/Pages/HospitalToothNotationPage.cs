@@ -128,7 +128,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			// The hospital tab's chart compare (e8d626be): the chart as of a past day and what changed since. Read-only.
 			new PageTask(
 				Key: "hospital.dental.chart-compare",
-				Title: AskText.Of("ما تغيّر في مخطط الأسنان منذ تاريخ سابق", "What changed on the dental chart since a past day"),
+				// No «منذ» / "since" here: with «تغيّر» they made two words, and «كيف تغيرت ANB منذ البداية؟» on the ceph screen came here.
+				Title: AskText.Of("مخطط الأسنان في تاريخ سابق وما تغيّر فيه", "The dental chart on a past day, and what changed on it"),
 				Where: Me.Where,
 				Url: Me.Url,
 				Module: EntityRegistry.ScopeHospital,

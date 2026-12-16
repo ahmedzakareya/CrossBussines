@@ -1,5 +1,6 @@
 using CrossBuy.BL;
 using CrossBuy.BL.Hospital;
+using CrossBuy.BL.Platform;
 using CrossBuy.BL.Platform.Ai;
 using CrossBuy.BL.Platform.Ai.Pages;
 using CrossBuy.Models.Context.Hospital;
@@ -50,7 +51,8 @@ namespace CrossBuy.Tests
         public void Out_of_norm_lists_only_the_angles_outside_with_direction()
         {
             var (spoken, facts) = DentalCephPage.SayOutOfNorm("OR-0004", "سارة", "Sara", T(14, A()));
-            Assert.Contains("2 من 8", spoken.Ar);
+            Assert.Contains("⁦2⁩ من أصل ⁦8⁩", spoken.Ar);
+            Assert.Contains("للمريض سارة", spoken.Ar);
             Assert.Equal(2, facts.Count);
             Assert.Contains(facts, f => f.Ar.Contains("الزاوية بين القواطع ⁦159.2°⁩ — أعلى من المعدل (⁦131 ± 6⁩)"));
             Assert.Contains(facts, f => f.Ar.Contains("⁦SN-MP⁩ ⁦25.0°⁩ — أدنى من المعدل"));
@@ -154,6 +156,24 @@ namespace CrossBuy.Tests
             Assert.True(mine > 0, $"«{q}» is not claimed by the ceph page");
             var rivals = pages.Where(p => p != me && Claim(said, p) >= mine).Select(p => p.Page).ToList();
             Assert.True(rivals.Count == 0, $"«{q}» at {mine} is also claimed by {string.Join(", ", rivals)}");
+        }
+
+        [Theory]
+        [InlineData("كيف تغيرت ANB منذ البداية لـ OR-0004؟")]
+        [InlineData("كيف تغيرت SNB منذ أول تتبع؟")]
+        [InlineData("how did ANB change since the start?")]
+        public void A_change_question_is_not_taken_by_a_how_to_task(string q)
+        {
+            // Live 2026-12-16: «كيف تغيرت ANB منذ البداية» came back as the dental chart's compare steps.
+            var said = HowToMatch.Said(q);
+            var how = HowToMatch.HowWords();
+            int Count(IEnumerable<string> words) => HowToMatch.Measure(said, how, words).Item2.Count;
+            var tasks = PageAiInstances.All<IPageAi>().Where(p => p.Module == EntityRegistry.ScopeHospital).SelectMany(p => p.Tasks)
+                .Select(t => (t.Key, n: Count(t.Keywords.Concat(new[] { t.Title.Ar, t.Title.En }))));
+            var acts = PageAiInstances.All<IPageAction>().Where(a => a.Module == EntityRegistry.ScopeHospital)
+                .Select(a => (a.Key, n: Count(a.Keywords.Concat(new[] { a.Title.Ar, a.Title.En }))));
+            var taken = tasks.Concat(acts).Where(x => x.n >= 2).Select(x => x.Key + "=" + x.n).ToList();
+            Assert.True(taken.Count == 0, $"«{q}» is named by: {string.Join(", ", taken)}");
         }
 
         [Fact]

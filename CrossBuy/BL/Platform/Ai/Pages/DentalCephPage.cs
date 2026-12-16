@@ -160,7 +160,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public sealed record Tracing(DateTime TakenOn, string Stage, HospitalCephAnalysis Analysis);
 
 		private static (AskText Head, AskText Of) Who(string caseNo, string pAr, string pEn, Tracing t)
-			=> (AskText.Of($"لـ{pAr} (الحالة ⁦{caseNo}⁩)", $"for {pEn} (case {caseNo})"),
+			=> (AskText.Of($"للمريض {pAr} (الحالة ⁦{caseNo}⁩)", $"for {pEn} (case {caseNo})"),
 				AskText.Of($"تتبع ⁦{t.TakenOn:yyyy-MM-dd}⁩، {Stage(t.Stage).Ar}", $"tracing of {t.TakenOn:yyyy-MM-dd}, {Stage(t.Stage).En}"));
 
 		private static AskText Missing(HospitalCephAnalysis a) => a.Missing.Count == 0 ? AskText.Of("", "")
@@ -196,9 +196,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			if (measured.Count == 0)
 				return (AskText.Of($"لا زاوية مقيسة بعد {head.Ar} في {of.Ar}: لم توضع النقاط المرجعية.", $"No angle is measured yet {head.En} on the {of.En}: no landmarks placed."), new List<AskText>());
 			if (off.Count == 0)
-				return (AskText.Of($"كل الزوايا المقيسة {head.Ar} ضمن المعدل في {of.Ar} ({N(measured.Count)} زاوية).{tail.Ar}",
+				return (AskText.Of($"كل الزوايا المقيسة {head.Ar} ضمن المعدل في {of.Ar} (عددها ⁦{N(measured.Count)}⁩).{tail.Ar}",
 					$"Every measured angle {head.En} is within the norm on the {of.En} ({measured.Count}).{tail.En}"), measured.Select(Line).ToList());
-			return (AskText.Of($"خارج المعدل {head.Ar} في {of.Ar}: {N(off.Count)} من {N(measured.Count)} زاوية مقيسة.{tail.Ar}",
+			return (AskText.Of($"الزوايا الخارجة عن المعدل {head.Ar} في {of.Ar}: ⁦{N(off.Count)}⁩ من أصل ⁦{N(measured.Count)}⁩ زوايا مقيسة.{tail.Ar}",
 				$"Outside the norm {head.En} on the {of.En}: {off.Count} of {measured.Count} measured angles.{tail.En}"), off.Select(Line).ToList());
 		}
 
@@ -207,7 +207,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		{
 			code ??= "ANB";
 			var name = Name(code);
-			var head = AskText.Of($"لـ{pAr} (الحالة ⁦{caseNo}⁩)", $"for {pEn} (case {caseNo})");
+			var head = AskText.Of($"للمريض {pAr} (الحالة ⁦{caseNo}⁩)", $"for {pEn} (case {caseNo})");
 			if (live.Count < 2)
 			{
 				var only = live.Count == 1 ? AskText.Of($" التتبع الوحيد بتاريخ ⁦{live[0].TakenOn:yyyy-MM-dd}⁩.", $" The only tracing is of {live[0].TakenOn:yyyy-MM-dd}.") : AskText.Of("", "");
@@ -344,7 +344,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				};
 			var one = named[0];
 			if (one.Live.Count == 0)
-				return AccSay.Say(AskText.Of($"لا تتبع سيفالومتري بعد لـ{one.Patient} (الحالة ⁦{one.CaseNo}⁩). يُنشأ من أيقونة الصورة على صف الحالة في {Me.Where.Ar}.",
+				return AccSay.Say(AskText.Of($"لا تتبع سيفالومتري بعد للمريض {one.Patient} (الحالة ⁦{one.CaseNo}⁩). يُنشأ من أيقونة الصورة على صف الحالة في {Me.Where.Ar}.",
 					$"No ceph tracing yet for {one.PatientEn} (case {one.CaseNo}). Start one from the picture icon on the case's row in {Me.Where.En}."));
 			var (spoken, facts) = AsksChange(question) ? SayChange(one.CaseNo, one.Patient, one.PatientEn, one.Live, CodeSaid(question))
 				: AsksOutOfNorm(question) ? SayOutOfNorm(one.CaseNo, one.Patient, one.PatientEn, one.Live[^1])
