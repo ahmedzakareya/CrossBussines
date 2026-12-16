@@ -57,9 +57,11 @@ namespace CrossBuy.BL.Hospital
 		public static bool SetAside(HospitalDentalPlanPhase p, IEnumerable<HospitalDentalPlanPhase> planPhases) =>
 			p.Decision == HospitalDentalDecision.Declined && GroupOf(p, planPhases).Any(x => x.ID != p.ID && x.Decision == HospitalDentalDecision.Accepted);
 
+		public const string AlreadyChosen = "The patient has already chosen another option";
+
 		/// Why this option cannot be accepted, or null.
 		public static string? AcceptRefusal(HospitalDentalPlanPhase p, IEnumerable<HospitalDentalPlanPhase> planPhases) =>
-			GroupOf(p, planPhases).Any(x => x.ID != p.ID && x.Decision == HospitalDentalDecision.Accepted) ? "The patient has already chosen another option" : null;
+			GroupOf(p, planPhases).Any(x => x.ID != p.ID && x.Decision == HospitalDentalDecision.Accepted) ? AlreadyChosen : null;
 
 		/// The group's other options still pending: accepting p declines them.
 		public static List<HospitalDentalPlanPhase> ToSetAside(HospitalDentalPlanPhase p, IEnumerable<HospitalDentalPlanPhase> planPhases) =>
@@ -70,7 +72,7 @@ namespace CrossBuy.BL.Hospital
 		{
 			var group = GroupOf(to, planPhases);
 			if (to.Decision != HospitalDentalDecision.Pending) return "The patient has decided this phase; an alternative is offered before the choice";
-			if (group.Any(x => x.Decision == HospitalDentalDecision.Accepted)) return "The patient has already chosen another option";
+			if (group.Any(x => x.Decision == HospitalDentalDecision.Accepted)) return AlreadyChosen;
 			if (group.Count >= MaxOptions) return "A choice has at most 4 options";
 			return null;
 		}

@@ -308,8 +308,13 @@ namespace CrossBuy.BL.Reporting
                                where l.CompanyId == ctx.CompanyId && l.PlanId == plan.ID && ph.CompanyId == ctx.CompanyId && s.CompanyId == ctx.CompanyId
                                      && l.Status != HospitalDentalLineStatus.Cancelled && ph.Decision != HospitalDentalDecision.Declined
                                orderby ph.Seq, l.ID
-                               select new { l, ph.Title, ph.TitleEn, s.Code, s.Name, s.NameEn }).ToListAsync(ct);
-            header["PlanTotal"] = lines.Sum(x => x.l.Fee);
+                               select new { l, PhaseId = ph.ID, ph.Title, ph.TitleEn, s.Code, s.Name, s.NameEn }).ToListAsync(ct);
+            // dental phase 1 — plan alternatives: an option set aside is declined, so not printed; the options still open are printed with
+            // their letter, and the total counts one option per choice (the recommended one until the patient chooses)
+            var planPhases = await _db.Set<HospitalDentalPlanPhase>().AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.PlanId == plan.ID).ToListAsync(ct);
+            var counted = HospitalDentalOptionRules.Counted(planPhases);
+            var letters = planPhases.ToDictionary(p => p.ID, p => HospitalDentalOptionRules.Letter(p, planPhases));
+            header["PlanTotal"] = lines.Where(x => counted.Contains(x.PhaseId)).Sum(x => x.l.Fee);
 
             int cap = query.MaxRows > 0 ? query.MaxRows : HospitalDocumentDatasets.MaxRows;
             bool truncated = lines.Count > cap;
@@ -323,7 +328,8 @@ namespace CrossBuy.BL.Reporting
                     ["ProcedureCode"] = x.Code,
                     ["Tooth"] = x.l.Tooth?.ToString(),
                     ["Surfaces"] = x.l.Surfaces,
-                    ["Phase"] = HospitalDocumentRows.P(arabic, x.Title, x.TitleEn),
+                    ["Phase"] = HospitalDocumentRows.P(arabic, x.Title, x.TitleEn)
+                        + (letters.GetValueOrDefault(x.PhaseId) is string opt ? (arabic ? " · الخيار " : " · Option ") + opt : ""),
                     // A plan line is one visit's work; the fee is that session's.
                     ["Sessions"] = 1,
                     ["FeePerSession"] = x.l.Fee,

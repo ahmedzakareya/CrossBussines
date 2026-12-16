@@ -520,9 +520,11 @@
                     if (f) document.getElementById('kt_app_content').innerHTML = f.innerHTML;
                 });
             }
-            function done(btn) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); }; }
+            // a refusal shows in red under the row of the button that was pressed, never as a passing toast
+            function refuse(btn, msg) { var row = btn.parentElement, d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2 w-100'; d.setAttribute('data-dp-err', ''); d.textContent = msg; row.insertAdjacentElement('afterend', d); }
+            function done(btn) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { if (btn) refuse(btn, res.error || W.failed); else toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); }; }
             document.addEventListener('click', function (e) {
-                var t = e.target.closest('[data-decide],[data-line-done],[data-line-cancel],[data-line-undo],[data-add-phase],[data-add-alt],[data-line-kit]'); if (!t) return;
+                var t = e.target.closest('[data-decide],[data-line-done],[data-line-cancel],[data-line-undo],[data-add-phase],[data-add-alt],[data-line-kit]'); if (!t) return; document.querySelectorAll('[data-dp-err]').forEach(function (x) { x.remove(); });
                 if (t.hasAttribute('data-line-kit')) {   // dental phase 0b: the kit that could not leave when the work was marked done
                     cbConfirm(W.kit.replace('{0}', t.getAttribute('data-what'))).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/Line/' + t.getAttribute('data-line-kit') + '/Kit').then(done(t)); });
                     return;

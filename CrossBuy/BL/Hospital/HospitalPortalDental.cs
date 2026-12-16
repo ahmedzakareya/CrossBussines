@@ -103,9 +103,10 @@ namespace CrossBuy.BL.Hospital
 			var plan = await _db.Set<HospitalDentalPlan>().AsNoTracking().FirstOrDefaultAsync(p => p.ID == phase.PlanId && p.CompanyId == ctx.CompanyId, ct);
 			var people = await _booking.ClinicalPeopleAsync(ctx, accountId, ct);
 			if (plan == null || people.All(x => x.PatientId != plan.PatientId)) return HospitalResult.Fail("not_found");
-			if (phase.Decision != HospitalDentalDecision.Pending) return HospitalResult.Fail(HospitalPortalDentalRules.AlreadyDecided);
 			// dental phase 1 — plan alternatives: one option of a choice; accepting it sets the other pending options aside
 			var planPhases = await _db.Set<HospitalDentalPlanPhase>().AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.PlanId == phase.PlanId).ToListAsync(ct);
+			if (phase.Decision != HospitalDentalDecision.Pending)
+				return HospitalResult.Fail(HospitalDentalOptionRules.SetAside(phase, planPhases) ? HospitalDentalOptionRules.AlreadyChosen : HospitalPortalDentalRules.AlreadyDecided);
 			if (HospitalDentalOptionRules.AcceptRefusal(phase, planPhases) is string chosen) return HospitalResult.Fail(chosen);
 			var aside = HospitalDentalOptionRules.ToSetAside(phase, planPhases).Select(p => p.ID).ToList();
 			var who = HospitalPortalDentalRules.Signature(signature);

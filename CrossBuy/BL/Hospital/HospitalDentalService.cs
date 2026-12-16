@@ -582,13 +582,15 @@ namespace CrossBuy.BL.Hospital
 			if (!await Can(ctx, HospitalActions.Consult, ct) && !await Can(ctx, HospitalActions.Bill, ct)) return HospitalResult.Fail("forbidden");
 			var phase = await Phases(ctx).AsNoTracking().FirstOrDefaultAsync(p => p.ID == phaseId, ct);
 			if (phase == null) return HospitalResult.Fail("not_found");
-			if (phase.Decision != HospitalDentalDecision.Pending) return HospitalResult.Fail("The patient has already decided this phase");
+			// dental phase 1 — plan alternatives: an option set aside because another was chosen says so, not just "decided"
+			var planPhases = await Phases(ctx).AsNoTracking().Where(p => p.PlanId == phase.PlanId).ToListAsync(ct);
+			if (phase.Decision != HospitalDentalDecision.Pending)
+				return HospitalResult.Fail(HospitalDentalOptionRules.SetAside(phase, planPhases) ? HospitalDentalOptionRules.AlreadyChosen : "The patient has already decided this phase");
 			var who = Clip(signatory, 150);
 			if (who == null) return HospitalResult.Fail("Enter who signed for the patient");
 			var lines = await Lines(ctx).AsNoTracking().Where(l => l.PhaseId == phaseId && l.Status == HospitalDentalLineStatus.Planned).ToListAsync(ct);
 			if (accept && lines.Count == 0) return HospitalResult.Fail("This phase has no work to accept");
 			// dental phase 1 — plan alternatives: one option of a choice; accepting it sets the other pending options aside
-			var planPhases = await Phases(ctx).AsNoTracking().Where(p => p.PlanId == phase.PlanId).ToListAsync(ct);
 			if (accept && HospitalDentalOptionRules.AcceptRefusal(phase, planPhases) is string chosen) return HospitalResult.Fail(chosen);
 			var aside = accept ? HospitalDentalOptionRules.ToSetAside(phase, planPhases).Select(p => p.ID).ToList() : new List<int>();
 			await using var optionTx = aside.Count > 0 && _db.Database.IsRelational() ? await _db.Database.BeginTransactionAsync(ct) : null;
