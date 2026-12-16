@@ -27,6 +27,11 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 	public static class DentalOptions
 	{
 		internal static readonly PageSay.ArNoun Choices = new("لا خيارات", "خيار واحد", "خياران", "خيارات", "خيارًا");
+		/// A choice between options is a DECISION («اختيار»), not an option («خيار»): live, «خيار واحد ينتظر، واختير في
+		/// 3 خيارات» read as if options were waiting.
+		internal static readonly PageSay.ArNoun Decisions = new("لا اختيارات", "اختيار واحد", "اختياران", "اختيارات", "اختيارًا");
+		/// The option letter isolated (LRI…PDI): a line that began with a bare «A» was laid out left-to-right in Arabic.
+		private static string L(string? letter) => "⁦" + (letter ?? "") + "⁩";
 
 		/// One choice: the options of one group, in HospitalDentalOptionRules' order, with the teeth each one's work is on.
 		public sealed record Choice(int PlanId, string PlanNo, string Patient, string PatientEn, IReadOnlyList<HospitalDentalPlanPhase> Options,
@@ -96,7 +101,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				state = AskText.Of("رفضه المريض", "declined");
 			else
 				state = AskText.Of("بانتظار الاختيار", "waiting for the choice");
-			return AskText.Of($"{letter} «{o.Title}»{tag}: {state.Ar}", $"{letter} “{en}”{tagEn}: {state.En}");
+			return AskText.Of($"الخيار {L(letter)} «{o.Title}»{tag}: {state.Ar}", $"Option {letter} “{en}”{tagEn}: {state.En}");
 		}
 
 		private static AskText Head(Choice c, string notation)
@@ -138,7 +143,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					{
 						string l = HospitalDentalOptionRules.Letter(a, c.Options) ?? "";
 						string en = string.IsNullOrWhiteSpace(a.TitleEn) ? a.Title : a.TitleEn;
-						return (AskText.Of($"اختار المريض{toothAr} الخيار {l} «{a.Title}»، واستُبعد ما سواه. يُحسب هذا الخيار وحده في المجموع والمخطط وعرض السعر.",
+						return (AskText.Of($"اختار المريض{toothAr} الخيار {L(l)} «{a.Title}»، واستُبعد ما سواه. يُحسب هذا الخيار وحده في المجموع والمخطط وعرض السعر.",
 							$"The patient chose{toothEn} option {l} “{en}”; the others were set aside. Only this option counts in the totals, the chart and the quote."), facts);
 					}
 					if (c.AllDeclined)
@@ -146,7 +151,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					return (AskText.Of($"لم يختر المريض بعد{toothAr}: {PageSay.Ar(c.Options.Count, Choices)}، ويُحسب الخيار المقترح (الأول) في المجموع حتى يختار.",
 						$"The patient has not chosen yet{toothEn}: {c.Options.Count} options; the recommended (first) one counts in the totals until a choice is made."), facts);
 				}
-				return (AskText.Of($"الاسم يطابق أكثر من اختيار: {PageSay.Ar(hit.Count, Choices)}.", $"That fits more than one choice: {hit.Count}."), facts);
+				return (AskText.Of($"السؤال يطابق أكثر من اختيار: {PageSay.Ar(hit.Count, Decisions)}.", $"That fits more than one choice: {hit.Count}."), facts);
 			}
 
 			var waiting = all.Where(c => c.Waiting).ToList();
@@ -154,15 +159,15 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			foreach (var c in waiting.Take(25))
 			{
 				var h = Head(c, notation);
-				facts.Add(AskText.Of($"• {h.Ar}: " + string.Join(" / ", c.Options.Select(o => (HospitalDentalOptionRules.Letter(o, c.Options) ?? "") + " «" + o.Title + "»")),
+				facts.Add(AskText.Of($"• {h.Ar}: " + string.Join(" / ", c.Options.Select(o => "الخيار " + L(HospitalDentalOptionRules.Letter(o, c.Options)) + " «" + o.Title + "»")),
 					$"• {h.En}: " + string.Join(" / ", c.Options.Select(o => (HospitalDentalOptionRules.Letter(o, c.Options) ?? "") + " “" + (string.IsNullOrWhiteSpace(o.TitleEn) ? o.Title : o.TitleEn) + "”"))));
 			}
 			if (all.Count == 0)
 				return (AskText.Of("لا خطة فيها خيارات بديلة بعد.", "No plan has alternatives yet."), facts);
 			if (waiting.Count == 0)
-				return (AskText.Of($"لا خطة تنتظر اختيار المريض. اختار المرضى في {PageSay.Ar(chosen, Choices)} من قبل.",
+				return (AskText.Of($"لا خطة تنتظر اختيار المريض. حُسم من قبل: {PageSay.Ar(chosen, Decisions)}.",
 					$"No plan is waiting on the patient's choice; {chosen} {(chosen == 1 ? "choice was" : "choices were")} made already."), facts);
-			return (AskText.Of($"تنتظر اختيار المريض بين خيارات: {PageSay.Ar(waiting.Count, Choices)}" + (chosen > 0 ? $"، واختير في {PageSay.Ar(chosen, Choices)} من قبل" : "") + ". حتى يختار يُحسب الخيار المقترح (الأول) في المجموع.",
+			return (AskText.Of($"تنتظر قرار المريض بين خيارات: {PageSay.Ar(waiting.Count, Decisions)}" + (chosen > 0 ? $"، وحُسم من قبل: {PageSay.Ar(chosen, Decisions)}" : "") + ". حتى يختار يُحسب الخيار المقترح (الأول) في المجموع.",
 				$"{waiting.Count} {(waiting.Count == 1 ? "choice is" : "choices are")} waiting on the patient" + (chosen > 0 ? $", and {chosen} {(chosen == 1 ? "was" : "were")} made already" : "") + ". Until then the recommended (first) option counts in the totals."), facts);
 		}
 

@@ -48,9 +48,10 @@ namespace CrossBuy.Tests
             var a = Ar(DentalOptions.Say(Choices(), null, null, null, HospitalToothNotation.Fdi));
             Assert.Contains("TP-2026-0001", a);
             Assert.DoesNotContain("TP-2026-0002", a);   // already chosen
-            Assert.Contains("A «علاج قناة السن 26»", a);
-            Assert.Contains("B «خلع السن 26 بدلًا منه»", a);
-            Assert.Contains("اختير في", a);             // the decided one is counted, not listed
+            Assert.Contains("الخيار ⁦A⁩ «علاج قناة السن 26»", a);   // never a bare leading «A»: it flips the line in Arabic
+            Assert.Contains("الخيار ⁦B⁩ «خلع السن 26 بدلًا منه»", a);
+            Assert.Contains("اختيار واحد", a);          // one DECISION waiting, not «خيار واحد»
+            Assert.Contains("حُسم من قبل", a);          // the decided one is counted, not listed
         }
 
         [Fact]
@@ -58,7 +59,7 @@ namespace CrossBuy.Tests
         {
             var a = Ar(DentalOptions.Say(Choices(), null, 36, null, HospitalToothNotation.Fdi));
             Assert.Contains("اختار المريض", a);
-            Assert.Contains("الخيار B «حشوة السن 36»", a);
+            Assert.Contains("الخيار ⁦B⁩ «حشوة السن 36»", a);
             Assert.Contains("من بوابة المريض", a);
             Assert.Contains("وقّع منى", a);
             Assert.Contains("استُبعد: اختير خيار آخر", a);   // A was set aside, not refused
