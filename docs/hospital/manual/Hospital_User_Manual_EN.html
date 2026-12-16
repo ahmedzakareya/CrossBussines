@@ -179,6 +179,7 @@ aside.values dd { margin: 0; color: var(--text); }
     <li><span class="n">Chapter 20</span><span class="t">Case two: the follow-up visit</span><span class="dots"></span><span class="p"><a href="#ch20"></a></span></li>
     <li><span class="n">Chapter 21</span><span class="t">Case two: the patient’s share</span><span class="dots"></span><span class="p"><a href="#ch21"></a></span></li>
     <li><span class="n">Chapter 22</span><span class="t">Case two: dispensing</span><span class="dots"></span><span class="p"><a href="#ch22"></a></span></li>
+    <li><span class="n">Chapter 23</span><span class="t">Case two: closing and claiming</span><span class="dots"></span><span class="p"><a href="#ch23"></a></span></li>
   </ol>
   <p class="toc-note">The rest of case two, then the other clinics' cases, join the book once their steps pass on the system.</p>
 </section>
@@ -685,6 +686,44 @@ aside.values dd { margin: 0; color: var(--text); }
     <dt>Paracetamol 500 mg</dt><dd>1 pack · batch <span class="ltr">PARA-2709</span> · expires 2027-08 · 0.750 KWD</dd>
     <dt>Store</dt><dd><span class="ltr">WH-PH</span> · Hospital pharmacy</dd>
     <dt>Left on the patient</dt><dd>0.428 KWD on <span class="ltr">BILL-000099</span></dd>
+  </dl></aside>
+</section>
+
+<section class="chapter" id="ch23">
+  <div class="opener" data-running="Chapter 23 · Closing and claiming"><div class="num">CHAPTER TWENTY-THREE</div><svg class="rule" viewBox="0 0 60 12" aria-hidden="true"><polyline points="0,6 20,6 24,1 29,11 33,4 36,6 60,6" fill="none" stroke="#3A5795" stroke-width="1.4"/></svg><h2>Case two: closing the bills and claiming from the insurer</h2>
+    <div class="path">The way: <b>Patients &amp; front desk › Front desk</b> to collect, <b>Finance &amp; insurance › Billing &amp; cashier</b> to close, then <b>Finance &amp; insurance › Approvals &amp; claims</b> to claim</div></div>
+  <p class="open"><span class="w">Dispensing</span> the medicines put a new patient share of 0.428 KWD on the follow-up visit's bill, so the patient's journey sent them back to the counter. In this chapter that share is collected, both bills are closed and posted to the general ledger, and the insurer is claimed for its share of both in the month's batch.</p>
+  <h3>Collecting the patient's share of the medicines</h3>
+  <p>The patient's card is opened in the <b>Front desk</b> and <b>Collect at the counter</b> pressed, as in Chapter 21. This time the window has one bill with something left on it: <span class="ltr">BILL-000099</span>, with 1.900 already paid and 0.428 left. The clerk confirms the patient's identity, picks Cash and presses <b>Collect</b>; the system asks: "Collect 0.428 KWD Cash on bill BILL-000099?". Receipt <span class="ltr">RCPT-000016</span> is issued and its entry posted: cash is debited and the patient's account credited. The journey's next step becomes <b>Close the visit and post the bill</b>.</p>
+  <figure><img src="img/en/65-case2-pay-medicines.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 64.</span>Collecting at the counter after dispensing: only the patient's share of the medicines is left on the follow-up bill, 0.428 KWD. (The Arabic screen: once paid, the window has nothing left to show.)</figcaption></figure>
+  <h3>Closing and posting the two bills</h3>
+  <p>From <b>Finance &amp; insurance › Billing &amp; cashier</b> the bill is opened and <b>Close the visit &amp; post</b> pressed. The system closes a bill only once its visit is signed, and a stay's bill only once the patient is discharged. It asks: "Close the bill and post it to the general ledger? It cannot change afterwards." Once confirmed:</p>
+  <ul>
+    <li>the bill's split between the insurer and the patient is frozen as it stands on the closing day, so a later change to the contract or the policy does not move it, and the payer is claimed by exactly this split;</li>
+    <li>the bill's entry posts: the patient's share is debited to patient receivables, the insurer's share to insurer receivables, and the revenue, net of the contract discount, is credited to the revenue accounts. For the first visit's bill: patient receivables 4.085, insurer receivables 36.765, hospital revenue 19.000, laboratory and radiology revenue 21.850. The patient paid their share before the close, so their receipt meets what was debited to them and nothing is left;</li>
+    <li>the bill becomes "Closed and posted", and its three steps are complete: bill opened, patient's share collected, closed and posted.</li>
+  </ul>
+  <p>The patient has two bills, so after the first was closed the journey's next step stayed "Close the visit and post the bill", for the second. Once the second was closed, the journey said: "The patient's journey is complete: nothing is waiting."</p>
+  <figure><img src="img/en/66-case2-bill-closed.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 65.</span>The follow-up bill once closed: closed and posted, nothing left on the patient, and its split between the insurer and the patient frozen.</figcaption></figure>
+  <figure><img src="img/en/67-case2-journey-done.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 66.</span>After the second bill closes: the patient's journey is complete, with nothing waiting. (The Arabic screen.)</figcaption></figure>
+  <h3>The claim: the month's batch</h3>
+  <p>The insurer is not claimed bill by bill but in a monthly batch per payer. From <b>Finance &amp; insurance › Approvals &amp; claims</b>, <b>Build month batch</b> is pressed and the payer and month chosen. The system gathers that month's closed bills of the payer's covered patients, not claimed yet, into a draft batch. Here: Gulf Insurance Group, December 2026, so the patient's two bills went into batch <span class="ltr">CLB-202612-GIG-01</span>.</p>
+  <figure><img src="img/en/68-case2-build-batch.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 67.</span>Build month batch: the payer and the month.</figcaption></figure>
+  <p>The batch page has one claim per closed bill: the patient's membership number, the bill's total, the patient's share and the payer's share, then each line with its amount after the contract discount and what is claimed for it. Above the claims is the <b>Claim check</b>. It verifies that each claim has its prior approvals where needed, its coverage, the insured's number, the codes and the diagnosis. An error is named and stops the submission; otherwise it reads "Claim check: nothing stops this batch". A claim can be <b>held</b>: it leaves the batch and returns with the next build.</p>
+  <figure><img src="img/en/69-case2-batch-draft.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 68.</span>The draft batch: two claims for 57.713 KWD, the claim check finding nothing to stop the submission, and the first bill's lines with what is claimed for each. (The Arabic screen: the batch is submitted now.)</figcaption></figure>
+  <p>Then <b>Submit batch</b> is pressed, and the system asks: "Submit CLB-202612-GIG-01 to Gulf Insurance Group? 2 claims for 57.713 KWD; the batch can no longer change." Once submitted, the batch becomes "Submitted" and shows:</p>
+  <ul>
+    <li><b>Claims file (FHIR)</b>, <b>Claim sheet (Excel)</b> and a CSV file, to send to the payer in the format it accepts;</li>
+    <li><b>Load the payer's answer</b>, to accept or reject lines as its answer says;</li>
+    <li><b>Record payer payment</b>, and the <b>Payer ledger</b> with what is left on the payer: 57.713 KWD until its answer and payment arrive.</li>
+  </ul>
+  <figure><img src="img/en/70-case2-batch-submitted.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 69.</span>The batch once submitted: the claim files, loading the payer's answer, recording its payment, and the payer ledger with what is left on it.</figcaption></figure>
+  <aside class="values"><h4>Values used</h4><dl>
+    <dt>Collection</dt><dd>0.428 KWD · Cash · receipt <span class="ltr">RCPT-000016</span></dd>
+    <dt><span class="ltr">BILL-000097</span></dt><dd>closed and posted · insurer 36.765 · patient 4.085</dd>
+    <dt><span class="ltr">BILL-000099</span></dt><dd>closed and posted · insurer 20.948 · patient 2.328</dd>
+    <dt>Batch</dt><dd><span class="ltr">CLB-202612-GIG-01</span> · Gulf Insurance Group · December 2026</dd>
+    <dt>Claimed</dt><dd>2 claims · 57.713 KWD</dd>
   </dl></aside>
 </section>
 </div>
