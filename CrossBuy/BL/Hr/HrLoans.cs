@@ -159,7 +159,7 @@ namespace CrossBuy.BL.Hr
 
 		/// This month's deductions for one employee: each loan's instalment (or what is left), oldest first, clipped to the cap
 		/// and to the net pay available. Pure, so the clipping is testable.
-		public static List<(int LoanId, decimal Amount)> Allocate(IEnumerable<LoanRow> due, decimal capAmount, decimal netAvailable)
+		public static List<(int LoanId, decimal Amount)> Allocate(IEnumerable<LoanRow> due, decimal capAmount, decimal netAvailable, HrMoney money)
 		{
 			var room = Math.Max(0, Math.Min(capAmount, netAvailable));
 			var result = new List<(int, decimal)>();
@@ -167,7 +167,7 @@ namespace CrossBuy.BL.Hr
 			{
 				if (room <= 0) break;
 				var take = Math.Min(Math.Min(r.Loan.Installment, r.Outstanding), room);
-				take = Math.Round(take, 2, MidpointRounding.ToZero);
+				take = money.Down(take);   // §8 P0-1: the currency's precision, toward zero
 				if (take <= 0) continue;
 				result.Add((r.Loan.ID, take));
 				room -= take;

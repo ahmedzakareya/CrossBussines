@@ -155,7 +155,7 @@ namespace CrossBuy.BL.Hr
 		/// The statutory gratuity for <paramref name="years"/> of service on <paramref name="monthlyWage"/>, per the pack:
 		/// first-tier years × first-tier days, later years × later days, capped at CapMonths of wage; a resignation is
 		/// paid the tier percentage of that. Pure — no database — so it is testable at every boundary.
-		public static HrGratuityResult Compute(HrRules rules, decimal years, decimal monthlyWage)
+		public static HrGratuityResult Compute(HrRules rules, decimal years, decimal monthlyWage, HrMoney money)
 		{
 			years = Math.Max(0, years);
 			var g = rules.Gratuity;
@@ -166,11 +166,10 @@ namespace CrossBuy.BL.Hr
 			var full = Math.Min(first + later, cap);
 			var tier = rules.Resignation.FirstOrDefault(t => years >= t.FromYears && (t.ToYears == null || years < t.ToYears));
 			var pct = tier?.PaidPct ?? 100m;
+			var R = money.R;   // §8 P0-1: the company currency's precision, not a fixed 3
 			return new HrGratuityResult(years, R(perDay), R(first), R(later), cap == decimal.MaxValue ? 0 : R(cap),
 				R(full), pct, R(full * pct / 100m), first + later > cap);
 		}
-
-		private static decimal R(decimal v) => Math.Round(v, 3, MidpointRounding.AwayFromZero);
 	}
 
 	public sealed class HrRulePackService

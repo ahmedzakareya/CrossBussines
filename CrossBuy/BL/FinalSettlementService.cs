@@ -42,15 +42,14 @@ namespace CrossBuy.BL
 		private readonly CrossDbContext _context;
 		private readonly IJournalEntryService _journals;
 		private readonly ILeaveAccrualService _leave;
-		public FinalSettlementService(CrossDbContext context, IJournalEntryService journals, ILeaveAccrualService leave)
-		{ _context = context; _journals = journals; _leave = leave; }
+		private readonly ICurrencyRounding _rounding;
+		public FinalSettlementService(CrossDbContext context, IJournalEntryService journals, ILeaveAccrualService leave, ICurrencyRounding rounding)
+		{ _context = context; _journals = journals; _leave = leave; _rounding = rounding; }
 
 		// The constructor DI picks (the greediest): with the workflow, a leaver's pending approvals move up (HrApprovalHandover).
 		private readonly ILeaveWorkflowService? _workflow;
-		public FinalSettlementService(CrossDbContext context, IJournalEntryService journals, ILeaveAccrualService leave, ILeaveWorkflowService workflow)
-			: this(context, journals, leave) { _workflow = workflow; }
-
-		private static decimal R(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+		public FinalSettlementService(CrossDbContext context, IJournalEntryService journals, ILeaveAccrualService leave, ICurrencyRounding rounding, ILeaveWorkflowService workflow)
+			: this(context, journals, leave, rounding) { _workflow = workflow; }
 
 		private async Task<int?> AccIdAsync(int companyId, string code) =>
 			await _context.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && a.Code == code).Select(a => (int?)a.ID).FirstOrDefaultAsync();
@@ -83,10 +82,12 @@ namespace CrossBuy.BL
 				EmployeeName = emp is null ? null : CrossBuy.BL.EmployeeNames.Of(emp),
 			};
 			if (emp == null) return pv;
+			var money = await CrossBuy.BL.Hr.HrMoney.ForCompanyAsync(_rounding, companyId);   // §8 P0-1
+			decimal R(decimal v) => money.R(v);
 			pv.AlreadyTerminated = !emp.IsActive;
 			pv.JoinDate = emp.DateOfJoining;
 			var years = (terminationDate.Date - emp.DateOfJoining.Date).TotalDays / 365.25;
-			pv.ServiceYears = R((decimal)Math.Max(0, years));
+			pv.ServiceYears = Math.Round((decimal)Math.Max(0, years), 2, MidpointRounding.AwayFromZero);   // years, not money
 			pv.DailyRate = await _leave.DailyRateAsync(employeeId);
 
 			var balances = await _leave.GetEncashableBalancesAsync(employeeId);
@@ -109,7 +110,7 @@ namespace CrossBuy.BL
 				var pay = await new CrossBuy.BL.Hr.HrSalaryService(_context).ForAsync(employeeId, terminationDate);
 				pv.MonthlyWage = CrossBuy.BL.Hr.HrRules.IsBasic(pack.Rules) ? pay.Basic : pay.Total;   // the pack's wage basis
 				pv.WageIsBasic = CrossBuy.BL.Hr.HrRules.IsBasic(pack.Rules);
-				pv.ByLaw = CrossBuy.BL.Hr.HrGratuity.Compute(pack.Rules, (decimal)Math.Max(0, years), pv.MonthlyWage);
+				pv.ByLaw = CrossBuy.BL.Hr.HrGratuity.Compute(pack.Rules, (decimal)Math.Max(0, years), pv.MonthlyWage, money);
 				pv.GratuityRule = pack.Rules.Gratuity;
 				pv.RulePackNameAr = pack.Pack.NameAr; pv.RulePackNameEn = pack.Pack.NameEn; pv.Currency = pack.Rules.Currency;
 				if (pv.MonthlyWage > 0) pv.SuggestedGratuity = R(pv.ByLaw.OnTermination);
@@ -128,6 +129,8 @@ namespace CrossBuy.BL
 			if (gratuity < 0 || otherEarnings < 0 || deductions < 0) return (false, "Values cannot be negative");
 
 			var pv = await PreviewAsync(companyId, employeeId, terminationDate);
+			var money = await CrossBuy.BL.Hr.HrMoney.ForCompanyAsync(_rounding, companyId);   // §8 P0-1
+			decimal R(decimal v) => money.R(v);
 			var leaveValue = pv.LeaveValue;
 			var gross = R(leaveValue + gratuity + otherEarnings);
 			// HR4: outstanding loans are recovered from what is left after the other deductions (the rest stays owed)

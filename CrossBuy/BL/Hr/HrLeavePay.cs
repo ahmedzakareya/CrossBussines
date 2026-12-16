@@ -30,7 +30,7 @@ namespace CrossBuy.BL.Hr
 
 		/// Employee → the month's cut for tiered leave, given each employee's daily wage.
 		public static async Task<Dictionary<int, LeavePayCut>> CutsAsync(CrossDbContext db, HrRules pack, int companyId, int year, int month,
-			IReadOnlyDictionary<int, decimal> dailyWage, CancellationToken ct = default)
+			IReadOnlyDictionary<int, decimal> dailyWage, HrMoney money, CancellationToken ct = default)
 		{
 			var result = new Dictionary<int, LeavePayCut>();
 			var tieredTypes = new Dictionary<int, HrLeaveRule>();
@@ -70,7 +70,7 @@ namespace CrossBuy.BL.Hr
 						before += r.Days;
 					}
 				}
-				if (amount > 0) result[g.Key] = new LeavePayCut(Math.Round(amount, 3, MidpointRounding.AwayFromZero), reduced, null);
+				if (amount > 0) result[g.Key] = new LeavePayCut(money.R(amount), reduced, null);
 			}
 			return result;
 		}

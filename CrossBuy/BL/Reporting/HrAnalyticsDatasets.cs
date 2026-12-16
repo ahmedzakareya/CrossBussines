@@ -231,7 +231,8 @@ namespace CrossBuy.BL.Reporting
 	public sealed class HrGratuityLiabilityDataSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		public HrGratuityLiabilityDataSource(CrossDbContext db) { _db = db; }
+		private readonly ICurrencyRounding _rounding;
+		public HrGratuityLiabilityDataSource(CrossDbContext db, ICurrencyRounding rounding) { _db = db; _rounding = rounding; }
 		public string Key => HrAnalyticsCodes.GratuityLiability;
 
 		public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken ct = default)
@@ -239,7 +240,7 @@ namespace CrossBuy.BL.Reporting
 			var b = HrAnalyticsSource.Builder(query);
 			var company = query.Context.CompanyId;
 			if (company <= 0) return b.Build(totalRowCount: 0);
-			var pv = await new HrGratuityProvisionService(_db).PreviewAsync(company, DateTime.Today, ct);
+			var pv = await new HrGratuityProvisionService(_db, _rounding).PreviewAsync(company, DateTime.Today, ct);
 			foreach (var r in pv.Rows)
 				b.AddRow(new Dictionary<string, object?>
 				{

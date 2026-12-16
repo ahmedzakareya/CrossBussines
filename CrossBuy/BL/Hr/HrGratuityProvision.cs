@@ -17,16 +17,17 @@ namespace CrossBuy.BL.Hr
 	// ==========================================================================================
 	public sealed record GratuityProvisionRow(int EmployeeId, string Name, DateTime Joined, decimal Years, decimal Wage, decimal Amount);
 	public sealed record GratuityProvisionPreview(DateTime AsOf, IReadOnlyList<GratuityProvisionRow> Rows, decimal Required, decimal Booked, bool HasAccounts,
-		string Currency, bool WageIsBasic, string? PackNameAr, string? PackNameEn)
+		string Currency, bool WageIsBasic, string? PackNameAr, string? PackNameEn, int Decimals)
 	{
-		public decimal Adjustment => Math.Round(Required - Booked, 3, MidpointRounding.AwayFromZero);
+		public decimal Adjustment => new HrMoney(Decimals).R(Required - Booked);
 	}
 
 	public sealed class HrGratuityProvisionService
 	{
 		public const string ExpenseCode = "520107", ProvisionCode = "2106", SourceType = "GratuityProvision";
 		private readonly CrossDbContext _db;
-		public HrGratuityProvisionService(CrossDbContext db) { _db = db; }
+		private readonly ICurrencyRounding _rounding;
+		public HrGratuityProvisionService(CrossDbContext db, ICurrencyRounding rounding) { _db = db; _rounding = rounding; }
 
 		private Task<int?> AccountAsync(int companyId, string code, CancellationToken ct) =>
 			_db.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && a.Code == code && a.IsPostable).Select(a => (int?)a.ID).FirstOrDefaultAsync(ct);
@@ -34,6 +35,7 @@ namespace CrossBuy.BL.Hr
 		public async Task<GratuityProvisionPreview> PreviewAsync(int companyId, DateTime asOf, CancellationToken ct = default)
 		{
 			var day = asOf.Date;
+			var money = await HrMoney.ForCompanyAsync(_rounding, companyId);   // §8 P0-1
 			var eff = await new HrRulePackService(_db).EffectiveAsync(companyId, ct);
 			var emps = await _db.Employee.AsNoTracking().Where(e => e.EmpCompanyID == companyId && e.IsActive && e.DateOfJoining <= day)
 				.Select(e => new { e.ID, e.FullName, e.FullNameEn, e.DateOfJoining }).ToListAsync(ct);
@@ -46,7 +48,7 @@ namespace CrossBuy.BL.Hr
 					var wage = HrRules.IsBasic(pack.Rules) ? p.Basic : p.Total;
 					if (wage <= 0) continue;
 					var years = (decimal)Math.Max(0, (day - e.DateOfJoining.Date).TotalDays / 365.25);
-					var g = HrGratuity.Compute(pack.Rules, years, wage);
+					var g = HrGratuity.Compute(pack.Rules, years, wage, money);
 					rows.Add(new GratuityProvisionRow(e.ID, EmployeeNames.Of(e.FullName, e.FullNameEn) ?? "", e.DateOfJoining, Math.Round(years, 2), wage, g.OnTermination));
 				}
 
@@ -62,8 +64,8 @@ namespace CrossBuy.BL.Hr
 					.GroupBy(l => 1).Select(g => new { cr = g.Sum(x => x.Credit), dr = g.Sum(x => x.Debit) }).FirstOrDefaultAsync(ct);
 				booked = agg == null ? 0 : agg.cr - agg.dr;
 			}
-			return new GratuityProvisionPreview(day, rows.OrderByDescending(r => r.Amount).ToList(), Math.Round(rows.Sum(r => r.Amount), 3), Math.Round(booked, 3),
-				prov != null && exp != null, eff?.Rules.Currency ?? "", eff is { } ep && HrRules.IsBasic(ep.Rules), eff?.Pack.NameAr, eff?.Pack.NameEn);
+			return new GratuityProvisionPreview(day, rows.OrderByDescending(r => r.Amount).ToList(), money.R(rows.Sum(r => r.Amount)), money.R(booked),
+				prov != null && exp != null, eff?.Rules.Currency ?? "", eff is { } ep && HrRules.IsBasic(ep.Rules), eff?.Pack.NameAr, eff?.Pack.NameEn, money.Decimals);
 		}
 
 		public async Task<(bool Ok, string? Ar, string? En)> PostAsync(int companyId, DateTime asOf, int? userId, IJournalEntryService journals, CancellationToken ct = default)

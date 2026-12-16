@@ -31,7 +31,8 @@ namespace CrossBuy.BL
 		public decimal LoanDeduction { get; set; }
 		public List<(int LoanId, decimal Amount)> LoanParts { get; set; } = new();
 		// expense charged to GL = earnings minus penalties (keeps the entry balanced without new accounts)
-		public decimal EarningExpense => Math.Round(Gross + OvertimePay - LatePenalty - AbsencePenalty - SickLeaveDeduction, 2, MidpointRounding.AwayFromZero);
+		// every part is already at the currency's precision (HrMoney), so the sum is too: no second rounding
+		public decimal EarningExpense => Gross + OvertimePay - LatePenalty - AbsencePenalty - SickLeaveDeduction;
 	}
 
 	public class PayrollRunPreview
@@ -40,6 +41,10 @@ namespace CrossBuy.BL
 		public int Month { get; set; }
 		public bool AlreadyPosted { get; set; }
 		public string? PostedEntryNo { get; set; }
+		/// The company currency's decimal places every figure below is rounded to (ICurrencyRounding).
+		public int Decimals { get; set; }
+		/// Why this period cannot be computed or posted (e.g. no functional currency); the screen shows it and posting refuses.
+		public string? Refusal { get; set; }
 		public List<PayrollEmployeeLine> Employees { get; set; } = new();
 		public decimal TotalGross { get; set; }
 		public decimal TotalOvertime { get; set; }
@@ -84,13 +89,13 @@ namespace CrossBuy.BL
 		private readonly IJournalEntryService _journals;
 		private readonly IAttendanceService _attendance;
 		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;
-		public AccountingPostingService(CrossDbContext context, IJournalEntryService journals, IAttendanceService attendance, CrossBuy.BL.Platform.IBusinessEventService? events = null)
+		private readonly ICurrencyRounding _rounding;
+		public AccountingPostingService(CrossDbContext context, IJournalEntryService journals, IAttendanceService attendance, ICurrencyRounding rounding, CrossBuy.BL.Platform.IBusinessEventService? events = null)
 		{
-			_context = context; _journals = journals; _attendance = attendance; _events = events;
+			_context = context; _journals = journals; _attendance = attendance; _rounding = rounding; _events = events;
 		}
 
 		private static int SourceIdFor(int year, int month) => year * 100 + month;
-		private static decimal R(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
 
 		// Clamp the monthly wage to the insurable band before applying SI percentages (0 limit = no bound).
 		public static decimal InsurableWage(decimal grossMonthly, Models.Context.Accounting.PayrollSettings? s)
@@ -126,6 +131,13 @@ namespace CrossBuy.BL
 			var existing = await _context.JournalEntries.AsNoTracking()
 				.FirstOrDefaultAsync(e => e.CompanyID == companyId && e.SourceType == "Payroll" && e.SourceId == src);
 			if (existing != null) { p.AlreadyPosted = true; p.PostedEntryNo = existing.EntryNo; }
+
+			// §8 P0-1: every figure at the company currency's precision (KWD 3), not a fixed 2
+			CrossBuy.BL.Hr.HrMoney money;
+			try { money = await CrossBuy.BL.Hr.HrMoney.ForCompanyAsync(_rounding, companyId); }
+			catch (InvalidOperationException ex) { p.Refusal = ex.Message; return p; }
+			p.Decimals = money.Decimals;
+			decimal R(decimal v) => money.R(v);
 
 			var employees = await _context.Employee.AsNoTracking()
 				.Where(e => e.EmpCompanyID == companyId && e.IsActive)
@@ -164,7 +176,7 @@ namespace CrossBuy.BL
 			if (rulePack is { WageDaysPerMonth: > 0 } lp)
 			{
 				var daily = payOf.ToDictionary(kv => kv.Key, kv => (CrossBuy.BL.Hr.HrRules.IsBasic(lp) ? kv.Value.Basic : kv.Value.Total) / lp.WageDaysPerMonth);
-				leaveCuts = await CrossBuy.BL.Hr.HrLeavePay.CutsAsync(_context, lp, companyId, year, month, daily);
+				leaveCuts = await CrossBuy.BL.Hr.HrLeavePay.CutsAsync(_context, lp, companyId, year, month, daily, money);
 			}
 			var otApproved = rulePack?.Overtime.RequiresApproval == true
 				? await new CrossBuy.BL.Hr.HrOvertimeService(_context, _attendance).ApprovedAsync(companyId, year, month) : null;
@@ -273,7 +285,7 @@ namespace CrossBuy.BL
 				{
 					var capBase = loanCap.OnBasic ? pay.Basic : gross;
 					var capAmount = loanCap.Pct > 0 ? capBase * loanCap.Pct / 100m : decimal.MaxValue;
-					loanParts = CrossBuy.BL.Hr.HrLoanService.Allocate(dueLoans, capAmount, net);
+					loanParts = CrossBuy.BL.Hr.HrLoanService.Allocate(dueLoans, capAmount, net, money);
 				}
 				var loanDed = R(loanParts.Sum(x => x.Amount));
 				net = R(net - loanDed);
@@ -306,6 +318,9 @@ namespace CrossBuy.BL
 		public async Task<(bool ok, string? error, int? entryId)> PostPayrollRunAsync(int companyId, int year, int month, int? userId)
 		{
 			var pre = await PreviewPayrollAsync(companyId, year, month);
+			if (pre.Refusal != null) return (false, pre.Refusal, null);
+			var money = new CrossBuy.BL.Hr.HrMoney(pre.Decimals);
+			decimal R(decimal v) => money.R(v);
 			if (pre.AlreadyPosted) return (false, $"Payroll for this period has already been posted (entry {pre.PostedEntryNo})", null);
 			if (pre.Employees.Count == 0 || pre.TotalGross <= 0) return (false, "There is no postable payroll in this period", null);
 
@@ -424,8 +439,9 @@ namespace CrossBuy.BL
 			var je = await _context.JournalEntries.AsNoTracking()
 				.FirstOrDefaultAsync(e => e.CompanyID == companyId && e.SourceType == "Payroll" && e.SourceId == periodSrc && e.Status == "Posted");
 			if (je == null) return 0m;
-			return R(await _context.JournalEntryLines.AsNoTracking()
-				.Where(l => l.JournalEntryId == je.ID && l.AccountId == accId.Value).SumAsync(l => l.Credit));
+			// posted lines are already at the currency's precision, so their sum needs no rounding
+			return await _context.JournalEntryLines.AsNoTracking()
+				.Where(l => l.JournalEntryId == je.ID && l.AccountId == accId.Value).SumAsync(l => l.Credit);
 		}
 
 		private async Task<bool> SettlementExistsAsync(int companyId, string sourceType, int periodSrc) =>

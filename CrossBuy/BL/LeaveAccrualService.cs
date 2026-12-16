@@ -11,7 +11,8 @@ namespace CrossBuy.BL
 		public string? NameEn { get; set; }
 		public int RemainingDays { get; set; }
 		public decimal DailyRate { get; set; }
-		public decimal Amount => Math.Round(RemainingDays * DailyRate, 2, MidpointRounding.AwayFromZero);
+		public int Decimals { get; set; }   // the company currency's precision (ICurrencyRounding)
+		public decimal Amount => new CrossBuy.BL.Hr.HrMoney(Decimals).R(RemainingDays * DailyRate);
 	}
 
 	public class ProvisionPreview
@@ -20,7 +21,8 @@ namespace CrossBuy.BL
 		public decimal TotalDays { get; set; }
 		public decimal TargetAmount { get; set; }   // liability the provision SHOULD hold
 		public decimal CurrentBalance { get; set; }  // what 210206 holds now
-		public decimal Adjustment => Math.Round(TargetAmount - CurrentBalance, 2, MidpointRounding.AwayFromZero);
+		public int Decimals { get; set; }   // the company currency's precision (ICurrencyRounding)
+		public decimal Adjustment => new CrossBuy.BL.Hr.HrMoney(Decimals).R(TargetAmount - CurrentBalance);
 		public int Employees { get; set; }
 	}
 
@@ -52,10 +54,14 @@ namespace CrossBuy.BL
 		private readonly CrossDbContext _context;
 		private readonly IJournalEntryService _journals;
 		private readonly ILeaveDashboardService _leave;
-		public LeaveAccrualService(CrossDbContext context, IJournalEntryService journals, ILeaveDashboardService leave)
-		{ _context = context; _journals = journals; _leave = leave; }
+		private readonly ICurrencyRounding _rounding;
+		public LeaveAccrualService(CrossDbContext context, IJournalEntryService journals, ILeaveDashboardService leave, ICurrencyRounding rounding)
+		{ _context = context; _journals = journals; _leave = leave; _rounding = rounding; }
 
-		private static decimal R(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+		// §8 P0-1: money at the company currency's precision (KWD 3), never a fixed 2
+		private Task<CrossBuy.BL.Hr.HrMoney> MoneyAsync(int companyId) => CrossBuy.BL.Hr.HrMoney.ForCompanyAsync(_rounding, companyId);
+		private async Task<CrossBuy.BL.Hr.HrMoney> MoneyOfEmployeeAsync(int employeeId) =>
+			await MoneyAsync(await _context.Employee.AsNoTracking().Where(e => e.ID == employeeId).Select(e => e.EmpCompanyID).FirstOrDefaultAsync());
 
 		private async Task<int?> AccIdAsync(int companyId, string code) =>
 			await _context.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && a.Code == code).Select(a => (int?)a.ID).FirstOrDefaultAsync();
@@ -65,10 +71,13 @@ namespace CrossBuy.BL
 			// HR4: the employee's own salary in force today, else the policy's (the one place pay is read)
 			var monthly = (await new CrossBuy.BL.Hr.HrSalaryService(_context).ForAsync(employeeId, DateTime.Today)).Total;
 			if (monthly <= 0) return 0m;
-			return R(monthly / 30m);   // standard 30-day month
+			return monthly / 30m;   // standard 30-day month; a RATE, kept unrounded so the amounts it multiplies round once
 		}
 
-		public async Task<List<EncashableBalance>> GetEncashableBalancesAsync(int employeeId)
+		public async Task<List<EncashableBalance>> GetEncashableBalancesAsync(int employeeId) =>
+			await GetEncashableBalancesAsync(employeeId, await MoneyOfEmployeeAsync(employeeId));
+
+		private async Task<List<EncashableBalance>> GetEncashableBalancesAsync(int employeeId, CrossBuy.BL.Hr.HrMoney money)
 		{
 			var result = new List<EncashableBalance>();
 			var assignment = await _context.PolicyAssignments.AsNoTracking().FirstOrDefaultAsync(p => p.EmployeeID == employeeId);
@@ -86,7 +95,7 @@ namespace CrossBuy.BL
 			{
 				var remaining = await _leave.RemainingForTypeAsync(employeeId, t.ID);
 				if (remaining <= 0) continue;
-				result.Add(new EncashableBalance { LeaveTypeId = t.ID, NameAr = t.NameAr, NameEn = t.NameEn, RemainingDays = remaining, DailyRate = rate });
+				result.Add(new EncashableBalance { LeaveTypeId = t.ID, NameAr = t.NameAr, NameEn = t.NameEn, RemainingDays = remaining, DailyRate = rate, Decimals = money.Decimals });
 			}
 			return result;
 		}
@@ -101,7 +110,7 @@ namespace CrossBuy.BL
 
 			var rate = await DailyRateAsync(employeeId);
 			if (rate <= 0) return (false, "Could not calculate the daily rate (the employee has no salary policy)");
-			var amount = R(days * rate);
+			var amount = (await MoneyAsync(companyId)).R(days * rate);
 
 			var expAcc = await AccIdAsync(companyId, "520104");
 			if (expAcc == null) return (false, "The leave allowance account 520104 does not exist. Run the accounting seed.");
@@ -132,13 +141,15 @@ namespace CrossBuy.BL
 
 		public async Task<ProvisionPreview> ProvisionPreviewAsync(int companyId, DateTime asOf)
 		{
-			var pv = new ProvisionPreview { AsOf = asOf.Date };
+			var money = await MoneyAsync(companyId);
+			decimal R(decimal v) => money.R(v);
+			var pv = new ProvisionPreview { AsOf = asOf.Date, Decimals = money.Decimals };
 			var employees = await _context.Employee.AsNoTracking().Where(e => e.EmpCompanyID == companyId && e.IsActive).Select(e => e.ID).ToListAsync();
 			pv.Employees = employees.Count;
 			decimal totalDays = 0, totalAmount = 0;
 			foreach (var empId in employees)
 			{
-				var balances = await GetEncashableBalancesAsync(empId);
+				var balances = await GetEncashableBalancesAsync(empId, money);
 				totalDays += balances.Sum(b => b.RemainingDays);
 				totalAmount += balances.Sum(b => b.Amount);
 			}
