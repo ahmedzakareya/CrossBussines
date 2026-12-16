@@ -8808,7 +8808,9 @@
   <data name="No new role" xml:space="preserve"><value>No new role</value></data>
   <data name="No one in the hospital's records yet: add the team's employees." xml:space="preserve"><value>No one in the hospital's records yet: add the team's employees.</value></data>
   <data name="Nothing new to grant" xml:space="preserve"><value>Nothing new to grant</value></data>
-  <data name="Nothing was granted: {0}" xml:space="preserve"><value>Nothing was granted: {0}</value></data>
+  <data name="Only the company administrator can grant the first hospital role. Ask them to grant the team's roles first." xml:space="preserve"><value>Only the company administrator can grant the first hospital role. Ask them to grant the team's roles first.</value></data>
+  <data name="You do not hold the right to manage hospital roles, so nothing was granted." xml:space="preserve"><value>You do not hold the right to manage hospital roles, so nothing was granted.</value></data>
+  <data name="Nothing was granted: the request was refused. Ask the company administrator to review your authority." xml:space="preserve"><value>Nothing was granted: the request was refused. Ask the company administrator to review your authority.</value></data>
   <data name="Roles are on" xml:space="preserve"><value>Roles are on</value></data>
   <data name="Roles to grant" xml:space="preserve"><value>Roles to grant</value></data>
   <data name="Staff roles" xml:space="preserve"><value>Staff roles</value></data>

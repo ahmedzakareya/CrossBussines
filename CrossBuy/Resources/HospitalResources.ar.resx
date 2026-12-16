@@ -8810,7 +8810,9 @@
   <data name="No new role" xml:space="preserve"><value>لا دور جديد</value></data>
   <data name="No one in the hospital's records yet: add the team's employees." xml:space="preserve"><value>لا أحد في سجلات المستشفى بعد: أضف موظفي الفريق.</value></data>
   <data name="Nothing new to grant" xml:space="preserve"><value>لا شيء جديد للمنح</value></data>
-  <data name="Nothing was granted: {0}" xml:space="preserve"><value>لم يُمنح شيء: {0}</value></data>
+  <data name="Only the company administrator can grant the first hospital role. Ask them to grant the team's roles first." xml:space="preserve"><value>لا يمكن منح أول دور في المستشفى إلا لمدير الشركة. اطلب منه منح أدوار الفريق أولًا.</value></data>
+  <data name="You do not hold the right to manage hospital roles, so nothing was granted." xml:space="preserve"><value>لا تملك صلاحية إدارة أدوار المستشفى، فلم يُمنح شيء.</value></data>
+  <data name="Nothing was granted: the request was refused. Ask the company administrator to review your authority." xml:space="preserve"><value>لم يُمنح شيء: رُفض الطلب. اطلب من مدير الشركة مراجعة صلاحياتك.</value></data>
   <data name="Roles are on" xml:space="preserve"><value>الأدوار مفعّلة</value></data>
   <data name="Roles to grant" xml:space="preserve"><value>الأدوار المراد منحها</value></data>
   <data name="Staff roles" xml:space="preserve"><value>أدوار العاملين</value></data>

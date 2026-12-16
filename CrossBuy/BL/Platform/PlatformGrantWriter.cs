@@ -125,7 +125,7 @@ namespace CrossBuy.BL.Platform
             var authority = await ResolveAuthorityAsync(
                 actor, command.CompanyId, command.Scope, GrantAdminActions.CreateGrant, cancellationToken);
             if (!authority.Allowed) return await DenyAsync(actor, command.CompanyId, command.Scope, command.Role,
-                GrantAdminActions.CreateGrant, authority.Reason, cancellationToken);
+                GrantAdminActions.CreateGrant, authority.Reason, cancellationToken, authority.Code);
 
             // ---- the target principal must be a real, active employee of the TARGET company ----
             var principal = await _db.Employee.AsNoTracking()
@@ -308,7 +308,7 @@ namespace CrossBuy.BL.Platform
             var authority = await ResolveAuthorityAsync(
                 actor, row.CompanyID, row.Scope, GrantAdminActions.RevokeGrant, cancellationToken);
             if (!authority.Allowed) return await DenyAsync(actor, row.CompanyID, row.Scope, row.Role,
-                GrantAdminActions.RevokeGrant, authority.Reason, cancellationToken);
+                GrantAdminActions.RevokeGrant, authority.Reason, cancellationToken, authority.Code);
 
             var ceiling = await CheckCeilingAsync(actor, authority, row.CompanyID, row.Scope, row.Role,
                 row.PrincipalId, cancellationToken);
@@ -521,7 +521,10 @@ namespace CrossBuy.BL.Platform
             /// <summary>For a module administrator, the one scope they may administer.</summary>
             public string? Scope { get; init; }
 
-            public static AuthorityDecision Deny(string reason) => new() { Allowed = false, Reason = reason };
+            /// <summary>A <see cref="PlatformGrantRefusals"/> code when a screen should explain this refusal in its own words.</summary>
+            public string? Code { get; init; }
+
+            public static AuthorityDecision Deny(string reason, string? code = null) => new() { Allowed = false, Reason = reason, Code = code };
         }
 
         /// <summary>
@@ -604,7 +607,8 @@ namespace CrossBuy.BL.Platform
                 return AuthorityDecision.Deny(
                     $"No role is configured for scope '{scope}' in this company, so module-level authority cannot " +
                     "be established — the module would be answering under bootstrap-open compatibility, which is " +
-                    "not administrative authority. The first grant must be made by a company or platform administrator.");
+                    "not administrative authority. The first grant must be made by a company or platform administrator.",
+                    PlatformGrantRefusals.FirstGrantNeedsCompanyAdmin);
 
             var module = ModuleFor(scope);
             if (module == null)
@@ -618,7 +622,7 @@ namespace CrossBuy.BL.Platform
                     "established for it. Platform security authority is required.");
 
             if (!await module.CanAsync(actor, manageAction, null, cancellationToken))
-                return AuthorityDecision.Deny($"You do not hold '{manageAction}' in scope '{scope}'.");
+                return AuthorityDecision.Deny($"You do not hold '{manageAction}' in scope '{scope}'.", PlatformGrantRefusals.NoManageRight);
 
             return new AuthorityDecision
             {
@@ -876,14 +880,14 @@ namespace CrossBuy.BL.Platform
 
         private Task<PlatformGrantResult> DenyAsync(
             BusinessContext actor, int companyId, string? scope, string? role, string adminAction, string reason,
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken, string? reasonCode = null)
         {
             _log.LogWarning(
                 "GRANT ADMINISTRATION DENIED: actor {Actor}, company {Company}, scope {Scope}, role {Role}, " +
                 "action {Action} — {Reason}",
                 actor?.EmployeeId, companyId, scope, role, adminAction, reason);
 
-            return Task.FromResult(PlatformGrantResult.Denied(reason));
+            return Task.FromResult(PlatformGrantResult.Denied(reason, reasonCode));
         }
 
         private Task RecordConflictAsync(

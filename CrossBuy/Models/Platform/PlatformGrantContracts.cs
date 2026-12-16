@@ -79,6 +79,16 @@ namespace CrossBuy.Models.Platform
     /// The result of a write. Carries the grant on success so a caller never has to re-query to learn the id it
     /// just created — a re-query would also be a second authorization decision on the same operation.
     /// </summary>
+    /// <summary>The refusal reasons a screen may translate. Values are stable: pages map them to resource keys.</summary>
+    public static class PlatformGrantRefusals
+    {
+        /// <summary>The module has no configured role yet, so only a company or platform administrator may make the first grant.</summary>
+        public const string FirstGrantNeedsCompanyAdmin = "first-grant-needs-company-admin";
+
+        /// <summary>The actor administers the module's roles only with its manage-level action, and does not hold it.</summary>
+        public const string NoManageRight = "no-manage-right";
+    }
+
     public sealed class PlatformGrantResult
     {
         public PlatformGrantOutcome Outcome { get; init; }
@@ -87,6 +97,14 @@ namespace CrossBuy.Models.Platform
         public string Message { get; init; } = "";
 
         public PlatformGrantView? Grant { get; init; }
+
+        /// <summary>
+        /// WHY a refusal happened, as a stable code from <see cref="PlatformGrantRefusals"/>, for a screen to put in
+        /// its own words. <see cref="Message"/> is the technical sentence for the log and the API; a module page
+        /// showed it verbatim inside an Arabic toast («لم يُمنح شيء: No role is configured for scope 'Hospital'…»).
+        /// Null when the refusal has no screen-worthy reason of its own.
+        /// </summary>
+        public string? ReasonCode { get; init; }
 
         /// <summary>Field-level validation detail, for a 400 body. Empty for every other outcome.</summary>
         public IReadOnlyList<string> Errors { get; init; } = Array.Empty<string>();
@@ -112,8 +130,8 @@ namespace CrossBuy.Models.Platform
                 Errors = errors,
             };
 
-        public static PlatformGrantResult Denied(string message) =>
-            new() { Outcome = PlatformGrantOutcome.Forbidden, Message = message };
+        public static PlatformGrantResult Denied(string message, string? reasonCode = null) =>
+            new() { Outcome = PlatformGrantOutcome.Forbidden, Message = message, ReasonCode = reasonCode };
 
         public static PlatformGrantResult Missing() =>
             new() { Outcome = PlatformGrantOutcome.NotFound, Message = "No such grant." };

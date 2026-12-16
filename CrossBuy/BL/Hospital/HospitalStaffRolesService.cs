@@ -27,6 +27,17 @@ namespace CrossBuy.BL.Hospital
 
 	public static class HospitalStaffRoleRules
 	{
+		/// The words a refused grant shows. The platform writer's Message is a technical English sentence for the
+		/// log (it names scopes and bootstrap-open compatibility) and it was printed verbatim inside the Arabic toast;
+		/// the writer now also says WHY as a code, and this page answers each code in its own resource sentence.
+		/// An unknown refusal gets a plain general sentence - never the writer's text. The writer logs the detail.
+		public static string RefusalKey(string? reasonCode) => reasonCode switch
+		{
+			PlatformGrantRefusals.FirstGrantNeedsCompanyAdmin => "Only the company administrator can grant the first hospital role. Ask them to grant the team's roles first.",
+			PlatformGrantRefusals.NoManageRight => "You do not hold the right to manage hospital roles, so nothing was granted.",
+			_ => "Nothing was granted: the request was refused. Ask the company administrator to review your authority.",
+		};
+
 		public const int LookbackDays = 180;
 		public const int ManagerAt = 4;
 
@@ -129,7 +140,7 @@ namespace CrossBuy.BL.Hospital
 				if (r.Outcome is not (PlatformGrantOutcome.Success or PlatformGrantOutcome.IdempotentReplay))
 				{
 					await tx.RollbackAsync(); _db.ChangeTracker.Clear();
-					return HospitalResult.Fail("Nothing was granted: {0}", r.Message);
+					return HospitalResult.Fail(HospitalStaffRoleRules.RefusalKey(r.ReasonCode));
 				}
 			}
 			await tx.CommitAsync();
