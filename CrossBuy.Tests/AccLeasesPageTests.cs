@@ -104,12 +104,29 @@ namespace CrossBuy.Tests
         {
             var page = PageAiInstances.All<IPageAi>().OfType<AccLeasesPage>().Single();
             Assert.Equal("post", page.Tasks.Single(t => t.Key == "acc.leases.run-due").Action);
+            Assert.Equal("post", page.Tasks.Single(t => t.Key == "acc.leases.new").Action);   // CreateLease is [AccPerm("post")]
             Assert.Contains(AskVocabulary.Leases, page.Subjects);
             var d = new DirectoryInfo(AppContext.BaseDirectory);
             while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "Program.cs"))) d = d.Parent;
             Assert.Contains("Pages.AccLeasesPage>", File.ReadAllText(Path.Combine(d!.FullName, "CrossBuy", "Program.cs")));
             foreach (var view in new[] { "Leases.cshtml", "Lease.cshtml" })
                 Assert.Contains("AccLeasesPage.PageKey", File.ReadAllText(Path.Combine(d.FullName, "CrossBuy", "Views", "Accounting", view)));
+        }
+
+        [Theory]
+        [InlineData("كيف أنشئ عقد إيجار جديد؟", "acc.leases.new")]
+        [InlineData("لماذا لا يظهر حساب النقدية في أصل حق الاستخدام؟", "acc.leases.new")]
+        [InlineData("how do I create a new lease?", "acc.leases.new")]
+        [InlineData("كيف أرحّل المستحق؟", "acc.leases.run-due")]
+        public void Each_lease_how_to_meets_its_own_task_best(string q, string key)
+        {
+            var page = PageAiInstances.All<IPageAi>().OfType<AccLeasesPage>().Single();
+            var said = HowToMatch.Said(q);
+            var how = HowToMatch.HowWords();
+            int Count(PageTask t) => HowToMatch.Measure(said, how, t.Keywords.Concat(new[] { t.Title.Ar, t.Title.En })).Item2.Count;
+            var best = page.Tasks.OrderByDescending(Count).ToList();
+            Assert.Equal(key, best[0].Key);
+            Assert.True(Count(best[0]) >= 2 && Count(best[0]) > Count(best[1]), string.Join(" | ", page.Tasks.Select(t => t.Key + "=" + Count(t))));
         }
     }
 }

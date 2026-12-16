@@ -72,6 +72,29 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					AskText.Of("الشهر الذي يفشل يبقى «فشل» مع سببه أمامه، ويُعاد في التشغيل التالي بعد إصلاح السبب. يحتاج الترحيل صلاحية الترحيل في المحاسبة.",
 						"A month that fails stays «Failed» with its reason beside it, and is tried again on the next run once the reason is fixed. Posting needs the accounting post permission."),
 				}),
+			// The new-lease dialog (accounting 0e93a0c7): its accounts start from the account map, and the right-of-use lists hold no cash.
+			new PageTask(
+				Key: "acc.leases.new",
+				Title: AskText.Of("إنشاء عقد إيجار جديد", "Create a new lease"),
+				Where: Me.Where,
+				Url: Me.Url,
+				Module: EntityRegistry.ScopeAccounting,
+				Action: "post",
+				Keywords: new[]
+				{
+					"عقد ايجار جديد", "انشاء عقد ايجار", "اضافه عقد ايجار", "حسابات عقد الايجار", "حساب اصل حق الاستخدام", "لماذا لا يظهر حساب النقديه",
+					"new lease", "create a lease", "add a lease", "lease accounts", "right-of-use account",
+				},
+				Steps: new[]
+				{
+					AskText.Of("افتح " + Me.Where.Ar + " واضغط «عقد إيجار جديد».", "Open " + Me.Where.En + " and press «New lease»."),
+					AskText.Of("خمسة حسابات تُملأ من «الإعدادات › ربط الحسابات»: أصل حق الاستخدام، ومجمع الإهلاك، والالتزام، والفائدة، والإهلاك. الدور غير المربوط يترك حقله فارغًا ومطلوبًا. حساب الدفع لا يُملأ أبدًا: تختاره أنت.",
+						"Five accounts start from «Settings › Account mapping»: the right-of-use asset, accumulated depreciation, the liability, interest and depreciation. An unmapped role leaves its field empty and required. The payment account is never filled in: you choose it."),
+					AskText.Of("قائمتا أصل حق الاستخدام ومجمع إهلاكه لا تعرضان حساب نقدية أو بنك، والحفظ بحساب نقدية فيهما يُرفض برسالة تحت الحقل.",
+						"The right-of-use asset and accumulated depreciation lists offer no cash or bank account, and saving with a cash account there is refused with a message under the field."),
+					AskText.Of("أدخل الدفعات والمدة ومعدل الاقتراض السنوي ثم احفظ: يُحفظ العقد مسودة، و«تفعيل» يسجّل قيد الاعتراف. يحتاج ذلك صلاحية الترحيل في المحاسبة.",
+						"Enter the payments, the term and the annual borrowing rate, then save: the lease is saved as a draft, and «Activate» records the recognition entry. This needs the accounting post permission."),
+				}),
 		};
 
 		internal static readonly PageSay.ArNoun Leases = new("لا عقود", "عقد واحد", "عقدان", "عقود", "عقدًا");
