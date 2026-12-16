@@ -6,6 +6,8 @@
     var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     var calls = ViewBag.Calls as List<CrmCall> ?? new();
     var breached = ViewBag.Breached as List<CrmTicket> ?? new();
+    // the sweep is a manager's action (its POST needs CRM "manage"); others see the count, not a button they cannot use
+    var canEscalate = ViewBag.CanManage as bool? ?? false;
     var employees = ViewBag.Employees as List<CrossBuy.Models.Context.Admin.Employee> ?? new();
     var orgTree = ViewBag.OrgTree as List<CrossBuy.BL.CrmOrgNode> ?? new();
     var recordTypes = ViewBag.RecordTypes as List<CrossBuy.BL.TaskLinkTypeDto> ?? new();
@@ -106,13 +108,16 @@
                 <div class="d-flex flex-stack flex-grow-1 flex-wrap flex-md-nowrap">
                     <div class="mb-3 mb-md-0 fw-semibold pe-5">
                         <h4 class="text-gray-900 fw-bold mb-1">@Localizer["Tickets past their SLA"]</h4>
-                        <div class="fs-6 text-gray-700">@Localizer["These are open and past a deadline. Escalating notifies each ticket's owner; one notice per ticket per day."]</div>
+                        <div class="fs-6 text-gray-700">@(canEscalate ? Localizer["These are open and past a deadline. Escalating notifies each ticket's owner; one notice per ticket per day."] : Localizer["These are open and past a deadline. A sales manager escalates them; one notice per ticket per day."])</div>
                     </div>
-                    <form asp-action="EscalateBreaches" method="post" class="flex-shrink-0" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Notify the owners of every breached ticket?"]">@Html.AntiForgeryToken()
-                        <button class="badge fs-7 fw-bold px-4 py-2 border-0" style="background:#0E4A9E;color:#fff;">
-                            <i class="ki-outline ki-notification-status fs-6 text-white me-1"></i>@Localizer["Escalate"] (@breached.Count)
-                        </button>
-                    </form>
+                    @if (canEscalate)
+                    {
+                        <form asp-action="EscalateBreaches" method="post" class="flex-shrink-0" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Notify the owners of every breached ticket?"]">@Html.AntiForgeryToken()
+                            <button class="badge fs-7 fw-bold px-4 py-2 border-0" style="background:#0E4A9E;color:#fff;">
+                                <i class="ki-outline ki-notification-status fs-6 text-white me-1"></i>@Localizer["Escalate"] (@breached.Count)
+                            </button>
+                        </form>
+                    }
                 </div>
             </div>
         }

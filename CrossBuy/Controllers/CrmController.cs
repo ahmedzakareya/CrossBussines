@@ -695,13 +695,15 @@ public partial class CrmController : Controller
 			// somewhere else is a record nobody can read in one place.
 			var (okCo, cid, denyCo) = await ResolveCompanyAsync();
 			if (!okCo) return denyCo;
+			// A hidden or unknown ticket gets the refusal page (404), not an empty editor that looks like a new ticket.
+			var model = (id.HasValue && id.Value > 0)
+				? await _crm.GetTicketAsync(cid, id.Value)
+				: new Models.Context.Crm.CrmTicket();
+			if (model == null) return TicketRefused();
 			// Only for a ticket this person may see: the calls used to load for ANY id before the ticket itself was
 			// checked, so a hidden ticket's calls showed under an empty editor.
-			if (id is > 0 && await _crm.GetTicketAsync(cid, id.Value) != null)
+			if (model.ID > 0)
 				ViewBag.TicketCalls = await _crm.GetCallsAsync(cid, 50, id);
-			var model = (id.HasValue && id.Value > 0)
-				? await _crm.GetTicketAsync(cid, id.Value) ?? new Models.Context.Crm.CrmTicket()
-				: new Models.Context.Crm.CrmTicket();
 			if (model.AccountId.HasValue)
 			{
 				var tkIsAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
@@ -763,6 +765,8 @@ public partial class CrmController : Controller
 		/// ticket id asks this first and answers NotFound, never 403, so the id cannot be probed for existence.
 		/// Pinned by CrmTicketDoorsTests: a new door that loads a ticket by id fails the test until it is classified.
 		private async Task<bool> TicketHiddenAsync(int cid, int id) => id > 0 && await _crm.GetTicketAsync(cid, id) == null;
+		// The page a person lands on for a ticket they may not see (or that does not exist): the house refusal notice, still a 404.
+		private IActionResult TicketRefused() { Response.StatusCode = StatusCodes.Status404NotFound; return View("TicketNotFound"); }
 
 		[HttpGet] public async Task<IActionResult> Calls(string? q, int? ticketId)
 		{
@@ -810,6 +814,7 @@ public partial class CrmController : Controller
 				}
 			}
 			ViewBag.Breached = await _crm.BreachedTicketsAsync(cid);
+			ViewBag.CanManage = await _access.CanAsync("manage");   // the Escalate button follows EscalateBreaches' own guard
 			ViewBag.Stats = await _crm.TicketStatsAsync(cid);
 			// THE ENTITY, NOT AN ANONYMOUS PROJECTION.
 			//

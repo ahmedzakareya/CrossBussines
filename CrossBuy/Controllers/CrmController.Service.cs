@@ -65,7 +65,7 @@ namespace CrossBuy.Controllers
 			if (!ok) return deny;
 			// through the ticket visibility rule (owner or unit), not company + id: a hidden ticket is NotFound
 			var t = await _crm.GetTicketAsync(cid, id);
-			if (t == null) return NotFound();
+			if (t == null) return TicketRefused();
 			ViewBag.Ticket = t;
 			ViewBag.Thread = await DeskSvc.ThreadAsync(cid, id);
 			ViewBag.Suggested = await DeskSvc.SuggestAsync(cid, t.Subject + " " + t.SubjectEn + " " + t.Description);

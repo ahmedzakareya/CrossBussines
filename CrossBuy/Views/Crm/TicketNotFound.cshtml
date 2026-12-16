@@ -1,0 +1,17 @@
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    ViewData["Title"] = Localizer["Ticket"].Value;
+}
+@* A ticket this person may not see, or one that does not exist: the same page and the same 404 for both,
+   so the answer never tells whether the number is in use. The house refusal notice, denial tone. *@
+<div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-6 mb-5">
+    <span class="symbol symbol-45px me-5"><span class="symbol-label bg-danger"><i class="ki-outline ki-lock-2 fs-2x text-white"></i></span></span>
+    <div class="d-flex flex-stack flex-grow-1 flex-wrap flex-md-nowrap">
+        <div class="mb-3 mb-md-0 fw-semibold pe-5">
+            <h4 class="text-gray-900 fw-bold mb-1">@Localizer["This ticket does not exist or is outside your access"]</h4>
+            <div class="fs-6 text-gray-700">@Localizer["A ticket is shown to its owner and to the unit it is routed to. If you need it, ask its owner or your manager."]</div>
+        </div>
+        <a href="@Url.Action("Tickets", "Crm")" class="btn btn-sm btn-primary flex-shrink-0">@Localizer["Back to tickets"]</a>
+    </div>
+</div>

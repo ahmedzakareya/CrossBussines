@@ -116,7 +116,7 @@
     <value>تذاكر تجاوزت المدة المحددة</value>
   </data>
   <data name="These are open and past a deadline. Escalating notifies each ticket's owner; one notice per ticket per day." xml:space="preserve">
-    <value>دي تذاكر مفتوحة وفاتت موعدها. التصعيد بيُشعر مالك كل تذكرة، بإشعار واحد لكل تذكرة في اليوم.</value>
+    <value>هذه تذاكر مفتوحة تجاوزت موعدها. يُرسل التصعيد إشعارًا إلى مالك كل تذكرة، إشعارًا واحدًا لكل تذكرة في اليوم.</value>
   </data>
   <data name="Escalate" xml:space="preserve">
     <value>تصعيد</value>
@@ -237,5 +237,8 @@
   </data>
   <data name="Not linked to any record" xml:space="preserve">
     <value>غير مرتبطة بأي سجل</value>
+  </data>
+  <data name="These are open and past a deadline. A sales manager escalates them; one notice per ticket per day." xml:space="preserve">
+    <value>هذه تذاكر مفتوحة تجاوزت موعدها. يتولى مدير المبيعات تصعيدها، بإشعار واحد لكل تذكرة في اليوم.</value>
   </data>
 </root>

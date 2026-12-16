@@ -140,7 +140,37 @@ namespace CrossBuy.Tests
 			var body = src.Substring(start, (next < 0 ? src.Length : next) - start);
 			Assert.Contains(guard, body);
 			if (guard == "TicketHiddenAsync(") Assert.Contains("return NotFound();", body);
+			// the two pages a person lands on answer with the house refusal notice, still a 404 - not the browser's error page
+			if (action is "TicketEditor" or "TicketDesk") { Assert.Contains("return TicketRefused();", body); Assert.DoesNotContain("return NotFound();", body); }
 			Assert.DoesNotContain("_context.CrmTickets", body);   // no second, unscoped read of the same ticket
+		}
+
+		[Fact]
+		public void The_refusal_page_is_a_404_with_the_notice()
+		{
+			var ctl = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Controllers", "CrmController.cs"));
+			Assert.Contains("private IActionResult TicketRefused() { Response.StatusCode = StatusCodes.Status404NotFound; return View(\"TicketNotFound\"); }", ctl);
+			var view = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Crm", "TicketNotFound.cshtml"));
+			Assert.Contains("notice d-flex bg-light-danger", view);
+			Assert.Contains("ki-lock-2", view);
+			foreach (var lang in new[] { "ar", "en", "fr" })
+				Assert.True(File.Exists(Path.Combine(Root(), "CrossBuy", "Resources", "Views", "Crm", "TicketNotFound." + lang + ".resx")), lang);
+		}
+
+		// The bulk sweep's POST needs CRM "manage"; the button that sends it must be drawn only for those who hold it.
+		[Fact]
+		public void The_escalate_button_follows_its_post_guard()
+		{
+			var ctl = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Controllers", "CrmController.cs"));
+			var i = ctl.IndexOf("IActionResult> EscalateBreaches(", StringComparison.Ordinal);
+			Assert.True(i > 0);
+			Assert.Contains("CrmPerm(\"manage\")", ctl.Substring(Math.Max(0, i - 200), 200));
+			var calls = ctl.Substring(ctl.IndexOf("ViewBag.Breached = await _crm.BreachedTicketsAsync(cid);", StringComparison.Ordinal), 200);
+			Assert.Contains("ViewBag.CanManage = await _access.CanAsync(\"manage\");", calls);
+			var view = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Crm", "Calls.cshtml"));
+			var form = view.IndexOf("asp-action=\"EscalateBreaches\"", StringComparison.Ordinal);
+			Assert.True(form > 0);
+			Assert.Contains("@if (canEscalate)", view.Substring(Math.Max(0, form - 120), 120));
 		}
 
 		static string Root()
