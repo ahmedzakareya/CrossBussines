@@ -127,6 +127,8 @@ namespace CrossBuy.BL.Platform.Ai
 		public const string DentalNotes = "dental.notes";
 		/// The suggested periodontitis stage (2017 AAP/EFP) from a patient's latest perio exam (dental p1, e2a3a379).
 		public const string PerioStage = "dental.perio-stage";
+		/// Orthodontic ceph tracings: the skeletal class, the angles out of norm, the change since the first tracing (dental p1, 985f7df7).
+		public const string Ceph = "dental.ceph";
 
 		/// What a medicine is: the active ingredient behind a brand name, and other products with it (Hospital GAP-2).
 		public const string DrugIdentity = "drug.identity";
@@ -498,6 +500,12 @@ namespace CrossBuy.BL.Platform.Ai
 			{
 				"ملاحظه الزياره", "زر ملاحظه الزياره", "قالب الملاحظه", "قوالب ملاحظات الاسنان", "اي ملاحظه يفتح", "ملاحظه الحشوه", "ملاحظه علاج العصب",
 				"visit note", "dental note template", "note templates", "which note does", "visit note button",
+			}),
+			new(Ceph, new[]
+			{
+				"الصنف الهيكلي", "التصنيف الهيكلي", "الزوايا خارج المعدل", "زوايا خارج المعدل", "زاويه anb", "تغيرت anb", "تغير anb",
+				"التتبع السيفالومتري", "تتبع سيفالومتري", "تحليل سيفالومتري", "صوره الراس الجانبيه",
+				"skeletal class", "cephalometric", "ceph tracing", "angles out of norm", "anb change",
 			}),
 			new(DentalOptions, new[]
 			{
