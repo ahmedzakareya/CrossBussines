@@ -11386,4 +11386,7 @@
   <data name="dik:Extraoral" xml:space="preserve"><value>Extra-orale</value></data>
   <data name="dik:Photo" xml:space="preserve"><value>Photo clinique</value></data>
   <data name="dik:Scan3D" xml:space="preserve"><value>Scan 3D</value></data>
+  <data name="2 days" xml:space="preserve"><value>2 jours</value></data>
+  <data name="3 days" xml:space="preserve"><value>3 jours</value></data>
+  <data name="Qty (packs)" xml:space="preserve"><value>Qté (boîtes)</value></data>
 </root>

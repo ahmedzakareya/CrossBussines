@@ -818,7 +818,7 @@
                     e.preventDefault(); var row = t.closest('[data-bill]'), amount = Number(row.querySelector('[data-amount]').value), sel = row.querySelector('[data-method]'), method = sel.value;
                     if (!(amount > 0)) { toastr.error(W2.amount); return; }
                     if (!idChecked()) { idRow(); return; }
-                    var ask = W2.askCollect.replace('{0}', amount + ' ' + row.getAttribute('data-cur')).replace('{1}', sel.options[sel.selectedIndex].text).replace('{2}', row.getAttribute('data-bill-no'));
+                    var ask = W2.askCollect.replace('{0}', amount.toFixed(+(row.getAttribute('data-dp') || 0)) + ' ' + row.getAttribute('data-cur')).replace('{1}', sel.options[sel.selectedIndex].text).replace('{2}', row.getAttribute('data-bill-no'));
                     cbConfirm(ask, { kind: 'primary' }).then(function (ok) {
                         if (!ok) return; t.disabled = true;
                         post(U.deskCollect + row.getAttribute('data-bill') + '/Collect', { amount: amount, method: method, identityChecked: idChecked() })

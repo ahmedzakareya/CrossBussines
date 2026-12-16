@@ -12,7 +12,8 @@
     var p = (HospitalPatient)ViewBag.Patient; var shift = ViewBag.Shift as HospitalCashierShift;
     var inv = System.Globalization.CultureInfo.InvariantCulture; int dp = ViewBag.MoneyDp is int d0 ? d0 : 2; string cur = ViewBag.Currency as string ?? "";
     string Money(decimal v) => v.ToString("N" + dp, inv);
-    string Raw(decimal v) => Math.Round(v, dp).ToString("0." + new string('#', Math.Max(dp, 1)), inv);
+    // the currency's own decimals (1.900, not 1.9): what the window shows and what its confirm repeats
+    string Raw(decimal v) => Math.Round(v, dp).ToString("F" + dp, inv);
     var deposits = (IReadOnlyList<HospitalDepositView>?)ViewBag.Deposits ?? Array.Empty<HospitalDepositView>();
     decimal held = deposits.Sum(d => d.Left);
 }
@@ -56,7 +57,7 @@
             @foreach (var b in Model)
             {
                 decimal due = b.Total - b.Paid;
-                <tr data-bill="@b.Id" data-bill-no="@b.BillNo" data-cur="@cur" data-due="@Raw(due)">
+                <tr data-bill="@b.Id" data-bill-no="@b.BillNo" data-cur="@cur" data-dp="@dp" data-due="@Raw(due)">
                     <td class="ps-2"><a href="@Url.Action("Bill", "Hospital", new { id = b.Id })" class="fw-bold text-gray-900 text-hover-primary hp-num">@b.BillNo</a>
                         <div class="text-muted fs-8"><span class="hp-num">@HospitalNursingService.UtcToWard(b.OpenedAt).ToString("yyyy-MM-dd")</span> · @(b.Inpatient ? T["Inpatient"] : T["Outpatient"])@if (b.Paid > 0) {<text> · @T["Paid"] </text><span class="hp-num">@Money(b.Paid)</span>}</div></td>
                     <td class="text-end fw-bold text-danger hp-num">@Money(due)</td>

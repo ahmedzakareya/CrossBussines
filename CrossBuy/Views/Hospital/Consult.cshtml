@@ -174,7 +174,7 @@
                     </div>
                     <div class="card-body pt-2">
                         <div class="table-responsive"><table class="table align-middle gs-0 gy-4 mb-0">
-                            <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Drug"]</th><th>@T["Dose & duration"]</th><th class="w-100px">@T["Qty"]</th><th class="w-50px pe-4 rounded-end"></th></tr></thead>
+                            <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Drug"]</th><th>@T["Dose & duration"]</th><th class="w-100px">@T["Qty (packs)"]</th><th class="w-50px pe-4 rounded-end"></th></tr></thead>
                             <tbody data-rx-body></tbody>
                         </table></div>
                         <div data-fe-at="rx"></div>
@@ -242,7 +242,7 @@
                         <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Follow-up in"]</label>
                             <select name="followUpDays" class="form-select form-select-solid" data-control="select2" data-hide-search="true" @ro>
                                 <option value="">—</option>
-                                @foreach (var f in new[] { (7, T["1 week"].Value), (14, T["2 weeks"].Value), (30, T["1 month"].Value), (90, T["3 months"].Value), (180, T["6 months"].Value) })
+                                @foreach (var f in new[] { (2, T["2 days"].Value), (3, T["3 days"].Value), (7, T["1 week"].Value), (14, T["2 weeks"].Value), (30, T["1 month"].Value), (90, T["3 months"].Value), (180, T["6 months"].Value) })
                                 { <option value="@f.Item1" selected="@(e.FollowUpDays == f.Item1)">@f.Item2</option> }
                             </select></div>
                         <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Refer to"]</label>

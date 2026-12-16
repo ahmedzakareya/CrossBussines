@@ -11536,4 +11536,7 @@
   <data name="dik:Extraoral" xml:space="preserve"><value>صورة خارج الفم</value></data>
   <data name="dik:Photo" xml:space="preserve"><value>صورة فوتوغرافية سريرية</value></data>
   <data name="dik:Scan3D" xml:space="preserve"><value>مسح ثلاثي الأبعاد</value></data>
+  <data name="2 days" xml:space="preserve"><value>يومان</value></data>
+  <data name="3 days" xml:space="preserve"><value>3 أيام</value></data>
+  <data name="Qty (packs)" xml:space="preserve"><value>الكمية (عبوات)</value></data>
 </root>
