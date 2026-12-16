@@ -227,7 +227,10 @@ window.CBQuickAdd=(function(){
         setupTotals();
     }
     // ===== totals card (replaces the cramped "sub / tax / total" cell with a Metronic summary card) =====
-    function fmtMoney(n){ n=parseFloat(n)||0; return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+    // the card shows the decimals the screen's own totals carry (the hidden sub/tax/total cell is written with the
+    // currency's decimals, 3 for KWD); it used to force 2, so a KWD VAT of 3.045 read 3.05. Display only: the server
+    // computes every posted amount itself from quantity, price, discount and tax rate.
+    function fmtMoney(n,dp){ n=parseFloat(n)||0; dp=(dp>=0&&dp<=6)?dp:2; return n.toLocaleString('en-US',{minimumFractionDigits:dp,maximumFractionDigits:dp}); }
     function totRow(c,bg,tile,icon,label,key){
         return '<div class="d-flex align-items-center px-2 py-3 cb-tot-row">'
              +   '<span class="symbol symbol-30px me-3"><span class="symbol-label bg-transparent"><i class="ki-outline ki-'+icon+' fs-4" style="color:'+c+'"></i></span></span>'
@@ -251,12 +254,13 @@ window.CBQuickAdd=(function(){
             + '</div>';
         card.querySelector('.cb-tot-row:last-child').classList.remove('mb-2');
         host.parentNode.insertBefore(card, host.nextSibling);
-        var render=function(){ var p=(tot.textContent||'').split('/').map(function(x){return parseFloat(x)||0;});
+        var render=function(){ var raw=(tot.textContent||'').split('/'); var p=raw.map(function(x){return parseFloat(x)||0;});
+            var fr=(raw[0]||'').trim().split('.'); var dp=fr.length>1?fr[1].replace(/[^0-9]/g,'').length:2; var fm=function(v){ return fmtMoney(v,dp); };
             var sub=p[0]||0, tax=p[1]||0, total=(p.length>2?p[2]:sub+tax);
-            card.querySelector('.cb-t-sub').textContent=fmtMoney(sub);
-            card.querySelector('.cb-t-vat').textContent=fmtMoney(tax);
-            card.querySelector('.cb-t-subvat').textContent=fmtMoney(sub+tax);
-            card.querySelector('.cb-t-total').textContent=fmtMoney(total);
+            card.querySelector('.cb-t-sub').textContent=fm(sub);
+            card.querySelector('.cb-t-vat').textContent=fm(tax);
+            card.querySelector('.cb-t-subvat').textContent=fm(sub+tax);
+            card.querySelector('.cb-t-total').textContent=fm(total);
             var pct=sub>0?(tax/sub*100):0; pct=Math.round(pct*100)/100;
             card.querySelector('.cb-t-rate').textContent=(pct%1===0?pct:pct.toFixed(2))+'%';
         };

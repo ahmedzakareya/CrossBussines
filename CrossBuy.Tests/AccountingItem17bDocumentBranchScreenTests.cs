@@ -77,8 +77,8 @@ namespace CrossBuy.Tests
 		}
 
 		[Theory]
-		[InlineData("NewSalesInvoice.cshtml", "((int?)edit?.BranchId, \"col-md-2\", true)")]
-		[InlineData("NewPurchaseInvoice.cshtml", "((int?)edit?.BranchId, \"col-md-2\", true)")]
+		[InlineData("NewSalesInvoice.cshtml", "((int?)edit?.BranchId, \"col-md-3\", true)")]
+		[InlineData("NewPurchaseInvoice.cshtml", "((int?)edit?.BranchId, \"col-md-3\", true)")]
 		[InlineData("Receipts.cshtml", "((int?)null, \"col-md-6\", false)")]
 		[InlineData("Payments.cshtml", "((int?)null, \"col-md-6\", false)")]
 		public void Each_view_carries_the_shared_branch_field(string view, string args)
@@ -111,6 +111,17 @@ namespace CrossBuy.Tests
 					Assert.Contains($"<data name=\"{k}\"", resx);
 			}
 			Assert.Contains("اختر فرعًا تابعًا لهذه الشركة", Src("Resources", "SharedResources.ar.resx"));
+		}
+
+		// The totals card under every document grid shows as many decimals as the grid's own total (#tot): a 3-decimal
+		// currency read 3.045 as 3.05 while the grid said 3.045. Display only; the server computes what is posted.
+		[Fact]
+		public void The_totals_card_keeps_the_decimals_of_the_grid_total()
+		{
+			var qa = Src("Views", "Shared", "_QuickAdd.cshtml");
+			Assert.Contains("function fmtMoney(n,dp)", qa);
+			Assert.Contains("var dp=fr.length>1?fr[1].replace(/[^0-9]/g,'').length:2;", qa);
+			foreach (var cell in new[] { "fm(sub)", "fm(tax)", "fm(sub+tax)", "fm(total)" }) Assert.Contains(cell, qa);
 		}
 
 		private static string Signature(string action)
