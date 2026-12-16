@@ -11277,4 +11277,57 @@
   <data name="unit:kg" xml:space="preserve"><value>kg</value></data>
   <data name="A dental visit is recorded on the tooth chart" xml:space="preserve"><value>Une visite dentaire s'enregistre sur le schéma dentaire</value></data>
   <data name="The patient's teeth, perio exams and treatment marks" xml:space="preserve"><value>Les dents du patient, ses examens parodontaux et ses marques de traitement</value></data>
+  <data name="Cephalometric tracing" xml:space="preserve"><value>Tracé céphalométrique</value></data>
+  <data name="New tracing" xml:space="preserve"><value>Nouveau tracé</value></data>
+  <data name="This patient has no X-ray picture yet. Attach the lateral cephalogram (a JPEG or PNG) to the patient's imaging order, then trace it here." xml:space="preserve"><value>Ce patient n'a pas encore d'image radiographique. Joignez la téléradiographie de profil (JPEG ou PNG) à la demande d'imagerie du patient, puis tracez-la ici.</value></data>
+  <data name="Save the landmarks" xml:space="preserve"><value>Enregistrer les repères</value></data>
+  <data name="Choose a landmark, then click its place on the X-ray; the next one missing is chosen for you." xml:space="preserve"><value>Choisissez un repère, puis cliquez sa place sur la radiographie ; le suivant manquant est choisi pour vous.</value></data>
+  <data name="clm:S" xml:space="preserve"><value>Selle</value></data>
+  <data name="clm:N" xml:space="preserve"><value>Nasion</value></data>
+  <data name="clm:A" xml:space="preserve"><value>Point A</value></data>
+  <data name="clm:B" xml:space="preserve"><value>Point B</value></data>
+  <data name="clm:Po" xml:space="preserve"><value>Porion</value></data>
+  <data name="clm:Or" xml:space="preserve"><value>Orbitale</value></data>
+  <data name="clm:Go" xml:space="preserve"><value>Gonion</value></data>
+  <data name="clm:Me" xml:space="preserve"><value>Menton</value></data>
+  <data name="clm:U1T" xml:space="preserve"><value>Bord de l'incisive supérieure</value></data>
+  <data name="clm:U1A" xml:space="preserve"><value>Apex de l'incisive supérieure</value></data>
+  <data name="clm:L1T" xml:space="preserve"><value>Bord de l'incisive inférieure</value></data>
+  <data name="clm:L1A" xml:space="preserve"><value>Apex de l'incisive inférieure</value></data>
+  <data name="Analysis" xml:space="preserve"><value>Analyse</value></data>
+  <data name="Angles in degrees, against the usual norm" xml:space="preserve"><value>Angles en degrés, comparés à la norme habituelle</value></data>
+  <data name="Skeletal class {0}" xml:space="preserve"><value>Classe squelettique {0}</value></data>
+  <data name="cvp:High" xml:space="preserve"><value>Angle fort</value></data>
+  <data name="cvp:Low" xml:space="preserve"><value>Angle faible</value></data>
+  <data name="cvp:Normal" xml:space="preserve"><value>Angle normal</value></data>
+  <data name="Norm" xml:space="preserve"><value>Norme</value></data>
+  <data name="cms:SNA" xml:space="preserve"><value>SNA</value></data>
+  <data name="cms:SNB" xml:space="preserve"><value>SNB</value></data>
+  <data name="cms:ANB" xml:space="preserve"><value>ANB</value></data>
+  <data name="cms:SNMP" xml:space="preserve"><value>SN–MP</value></data>
+  <data name="cms:FMA" xml:space="preserve"><value>FMA</value></data>
+  <data name="cms:IMPA" xml:space="preserve"><value>IMPA</value></data>
+  <data name="cms:U1SN" xml:space="preserve"><value>U1–SN</value></data>
+  <data name="cms:II" xml:space="preserve"><value>Angle interincisif</value></data>
+  <data name="Still to place: {0}" xml:space="preserve"><value>Restent à placer : {0}</value></data>
+  <data name="The norms are the usual textbook values (Steiner, Tweed, Downs); the clinic confirms them." xml:space="preserve"><value>Les normes sont les valeurs usuelles des manuels (Steiner, Tweed, Downs) ; la clinique les confirme.</value></data>
+  <data name="First tracing against the latest" xml:space="preserve"><value>Premier tracé comparé au plus récent</value></data>
+  <data name="cst:Initial" xml:space="preserve"><value>Initial</value></data>
+  <data name="cst:Progress" xml:space="preserve"><value>En cours</value></data>
+  <data name="cst:Final" xml:space="preserve"><value>Final</value></data>
+  <data name="Tracings of this case" xml:space="preserve"><value>Tracés de ce cas</value></data>
+  <data name="No tracing yet." xml:space="preserve"><value>Aucun tracé pour l'instant.</value></data>
+  <data name="X-ray" xml:space="preserve"><value>Radiographie</value></data>
+  <data name="Skeletal class" xml:space="preserve"><value>Classe squelettique</value></data>
+  <data name="Taken on" xml:space="preserve"><value>Prise le</value></data>
+  <data name="Start a tracing on this X-ray?" xml:space="preserve"><value>Commencer un tracé sur cette radiographie ?</value></data>
+  <data name="Save these landmarks? The angles are worked out again." xml:space="preserve"><value>Enregistrer ces repères ? Les angles sont recalculés.</value></data>
+  <data name="Why is this tracing voided?" xml:space="preserve"><value>Pourquoi ce tracé est-il annulé ?</value></data>
+  <data name="Choose a picture of this patient's X-rays (a JPEG or PNG, not a DICOM file)" xml:space="preserve"><value>Choisissez une image des radiographies de ce patient (JPEG ou PNG, pas un fichier DICOM)</value></data>
+  <data name="Choose the stage of the case" xml:space="preserve"><value>Choisissez l'étape du cas</value></data>
+  <data name="Enter the day the X-ray was taken" xml:space="preserve"><value>Saisissez le jour de la radiographie</value></data>
+  <data name="The X-ray cannot be taken in the future" xml:space="preserve"><value>La radiographie ne peut pas être datée dans le futur</value></data>
+  <data name="This tracing was voided" xml:space="preserve"><value>Ce tracé a été annulé</value></data>
+  <data name="The landmarks could not be read: place them again" xml:space="preserve"><value>Les repères n'ont pas pu être lus : placez-les à nouveau</value></data>
+  <data name="Write why the tracing is voided" xml:space="preserve"><value>Écrivez pourquoi le tracé est annulé</value></data>
 </root>

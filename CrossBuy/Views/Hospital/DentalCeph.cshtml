@@ -1,0 +1,281 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@model HospitalCephPage
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@{
+    Layout = "~/Views/Shared/_LayoutHospital.cshtml";
+    ViewData["Title"] = T["Cephalometric tracing"].Value;
+    bool canConsult = ViewBag.CanConsult == true;
+    bool isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string Nm(string ar, string? en) => isAr ? ar : (string.IsNullOrWhiteSpace(en) ? ar : en);
+    var c = Model.Case;
+    var live = Model.Tracings.Where(t => t.Ceph.VoidedAt == null).ToList();
+    // the tracing on the board: the one asked for, else the latest live one
+    var shown = (ViewBag.Tracing is int want ? Model.Tracings.FirstOrDefault(t => t.Ceph.ID == want) : null) ?? live.LastOrDefault();
+    string Band(string? b) => b switch { "Low" => "primary", "High" => "danger", _ => "light" };
+    string Num(decimal? v) => v is decimal d ? d.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) : "—";
+}
+<link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
+@Html.AntiForgeryToken()
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T["Cephalometric tracing"] <span class="text-muted fs-5 fw-semibold hp-num">· @c.CaseNo</span></h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item"><a href="@Url.Action("Dental")" class="text-muted text-hover-primary">@T["Dentistry"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item"><a href="@Url.Action("DentalOrtho")" class="text-muted text-hover-primary">@T["Orthodontics"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@T["Cephalometric tracing"]</li>
+            </ul>
+        </div>
+        @if (canConsult && Model.Pictures.Count > 0) { <button type="button" class="btn btn-sm btn-primary" data-ceph-new><i class="ki-outline ki-scan fs-4"></i>@T["New tracing"]</button> }
+    </div></div>
+
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        <div class="card card-flush mb-5"><div class="card-body py-5 d-flex align-items-center gap-4 flex-wrap">
+            <div class="symbol symbol-45px"><span class="symbol-label bg-light-primary fw-bold text-primary">@(Nm(Model.Patient.Name, Model.Patient.NameEn).Trim().FirstOrDefault())</span></div>
+            <div class="flex-grow-1"><div class="fw-bold text-gray-900 fs-5">@Nm(Model.Patient.Name, Model.Patient.NameEn)</div>
+                <div class="text-muted fs-7 hp-num">@Model.Patient.Mrn · @c.CaseNo · @T["ortho:" + c.Status]</div></div>
+            @if (c.AngleClass != null) { <span class="badge badge-light-primary fs-7">@T["Angle class"] <span class="hp-num ms-1">@c.AngleClass</span></span> }
+        </div></div>
+
+        @if (Model.Pictures.Count == 0)
+        {
+            <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-6 mb-5"><i class="ki-outline ki-information-5 fs-2tx text-primary me-4"></i>
+                <div class="fw-semibold fs-6 text-gray-700 align-self-center">@T["This patient has no X-ray picture yet. Attach the lateral cephalogram (a JPEG or PNG) to the patient's imaging order, then trace it here."]</div></div>
+        }
+
+        @if (shown != null)
+        {
+            var a = shown.Analysis; var sc = shown.Ceph; bool editable = canConsult && sc.VoidedAt == null;
+            <div class="row g-5 mb-5">
+                <div class="col-xl-8">
+                    <div class="card card-flush h-100" data-ceph="@sc.ID" data-points="@sc.Points">
+                        <div class="card-header pt-5">
+                            <div class="card-title flex-column align-items-start"><span class="card-label fw-bold text-gray-800">@T["cst:" + sc.Stage] <span class="text-muted fs-7 hp-num ms-1">@sc.TakenOn.ToString("yyyy-MM-dd")</span></span>
+                                <span class="text-gray-500 mt-1 fw-semibold fs-7">@(shown.Picture == null ? "" : shown.Picture.AccessionNo + " · " + Nm(shown.Picture.OrderName, shown.Picture.OrderNameEn))</span></div>
+                            <div class="card-toolbar gap-2">
+                                @if (sc.VoidedAt != null) { <span class="badge badge-light-danger fs-7">@T["Voided"]: @sc.VoidReason</span> }
+                                @if (editable)
+                                {
+                                    <button type="button" class="btn btn-sm btn-light" data-ceph-void="@sc.ID">@T["Void"]</button>
+                                    <button type="button" class="btn btn-sm btn-primary" data-ceph-save="@sc.ID"><i class="ki-outline ki-check fs-4"></i>@T["Save the landmarks"]</button>
+                                }
+                            </div>
+                        </div>
+                        <div class="card-body pt-2">
+                            <div class="text-danger fs-7 mb-3 d-none" data-ceph-err></div>
+                            @if (editable) { <div class="text-muted fs-7 mb-3">@T["Choose a landmark, then click its place on the X-ray; the next one missing is chosen for you."]</div> }
+                            <div class="d-flex flex-wrap gap-2 mb-4" data-lm-list>
+                                @foreach (var lm in HospitalCephRules.Landmarks)
+                                {
+                                    <button type="button" class="btn btn-sm btn-light hp-num" data-lm="@lm" @(editable ? "" : "disabled")><span class="fw-bold">@lm</span> <span class="fw-semibold text-muted ms-1">@T["clm:" + lm]</span></button>
+                                }
+                            </div>
+                            <div class="position-relative bg-dark rounded overflow-hidden" dir="ltr" data-ceph-board>
+                                @if (shown.Picture != null)
+                                {
+                                    <img src="@Url.Action("RadImage", new { id = sc.RadImageId })" alt="" class="d-block w-100" data-ceph-img />
+                                    <svg class="position-absolute top-0 start-0 w-100 h-100" data-ceph-svg style="cursor:@(editable ? "crosshair" : "default")"></svg>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-4">
+                    <div class="card card-flush h-100" data-ceph-analysis>
+                        <div class="card-header pt-5"><div class="card-title flex-column align-items-start"><span class="card-label fw-bold text-gray-800">@T["Analysis"]</span>
+                            <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Angles in degrees, against the usual norm"]</span></div></div>
+                        <div class="card-body pt-2">
+                            <div class="d-flex flex-wrap gap-2 mb-4">
+                                @if (a.SkeletalClass != null) { <span class="badge badge-primary fs-7" data-ceph-class="@a.SkeletalClass">@T["Skeletal class {0}", a.SkeletalClass]</span> }
+                                @if (a.Vertical != null) { <span class="badge badge-light-primary fs-7">@T["cvp:" + a.Vertical]</span> }
+                            </div>
+                            <table class="table align-middle table-row-dashed fs-6 gy-2 mb-0">
+                                <thead><tr class="text-start text-muted fw-bold fs-7 gs-0"><th>@T["Measure"]</th><th class="text-end">@T["Value"]</th><th class="text-end">@T["Norm"]</th></tr></thead>
+                                <tbody>
+                                    @foreach (var m in a.Measures)
+                                    {
+                                        <tr data-measure="@m.Code"><td class="fw-semibold text-gray-800">@T["cms:" + m.Code]</td>
+                                            <td class="text-end"><span class="badge badge-@Band(m.Band) hp-num fs-7">@Num(m.Value)</span></td>
+                                            <td class="text-end text-muted hp-num fs-7">@Num(m.Norm) ± @Num(m.Sd)</td></tr>
+                                    }
+                                </tbody>
+                            </table>
+                            @if (a.Missing.Count > 0) { <div class="text-muted fs-7 mt-4">@T["Still to place: {0}", string.Join(isAr ? "، " : ", ", a.Missing)]</div> }
+                            <div class="text-muted fs-8 mt-3">@T["The norms are the usual textbook values (Steiner, Tweed, Downs); the clinic confirms them."]</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+
+        @if (Model.Baseline != null && Model.Latest != null)
+        {
+            <div class="card card-flush mb-5" data-ceph-compare>
+                <div class="card-header pt-5"><div class="card-title flex-column align-items-start"><span class="card-label fw-bold text-gray-800">@T["First tracing against the latest"]</span>
+                    <span class="text-gray-500 mt-1 fw-semibold fs-7 hp-num">@Model.Baseline.Ceph.TakenOn.ToString("yyyy-MM-dd") → @Model.Latest.Ceph.TakenOn.ToString("yyyy-MM-dd")</span></div></div>
+                <div class="card-body pt-2"><div class="table-responsive"><table class="table align-middle table-row-dashed fs-6 gy-2 mb-0">
+                    <thead><tr class="text-start text-muted fw-bold fs-7 gs-0"><th>@T["Measure"]</th><th>@T["cst:" + Model.Baseline.Ceph.Stage]</th><th>@T["cst:" + Model.Latest.Ceph.Stage]</th><th>@T["Change"]</th></tr></thead>
+                    <tbody>
+                        @foreach (var m0 in Model.Baseline.Analysis.Measures)
+                        {
+                            var m1 = Model.Latest.Analysis.Measures.First(x => x.Code == m0.Code);
+                            decimal? d = m0.Value is decimal v0 && m1.Value is decimal v1 ? v1 - v0 : null;
+                            <tr><td class="fw-semibold text-gray-800">@T["cms:" + m0.Code]</td><td class="hp-num">@Num(m0.Value)</td><td class="hp-num">@Num(m1.Value)</td>
+                                <td class="hp-num">@(d is decimal dd ? (dd > 0 ? "+" : dd < 0 ? "−" : "") + Num(Math.Abs(dd)) : "—")</td></tr>
+                        }
+                    </tbody>
+                </table></div></div>
+            </div>
+        }
+
+        <div class="card card-flush mb-5">
+            <div class="card-header pt-5"><div class="card-title"><span class="card-label fw-bold text-gray-800">@T["Tracings of this case"]</span></div></div>
+            <div class="card-body pt-2">
+                @if (Model.Tracings.Count == 0) { <div class="text-muted fs-6 py-4">@T["No tracing yet."]</div> }
+                else
+                {
+                    <div class="table-responsive"><table class="table align-middle table-row-dashed fs-6 gy-3 mb-0">
+                        <thead><tr class="text-start text-muted fw-bold fs-7 gs-0"><th>@T["Date"]</th><th>@T["Stage"]</th><th>@T["X-ray"]</th><th>@T["cms:ANB"]</th><th>@T["cms:SNMP"]</th><th>@T["Skeletal class"]</th><th></th></tr></thead>
+                        <tbody>
+                            @foreach (var t in Model.Tracings.AsEnumerable().Reverse())
+                            {
+                                var an = t.Analysis;
+                                <tr class="@(t.Ceph.VoidedAt != null ? "opacity-50" : "")"><td class="hp-num">@t.Ceph.TakenOn.ToString("yyyy-MM-dd")</td><td>@T["cst:" + t.Ceph.Stage]@if (t.Ceph.VoidedAt != null) {<span class="badge badge-light-danger fs-8 ms-2">@T["Voided"]</span>}</td>
+                                    <td class="text-muted fs-7 hp-num">@(t.Picture?.AccessionNo ?? "—")</td>
+                                    <td class="hp-num">@Num(an.Measures.First(m => m.Code == "ANB").Value)</td><td class="hp-num">@Num(an.Measures.First(m => m.Code == "SNMP").Value)</td>
+                                    <td>@(an.SkeletalClass ?? "—")</td>
+                                    <td class="text-end"><a class="btn btn-sm btn-light-primary" href="@Url.Action("DentalCeph", new { id = c.ID, tracing = t.Ceph.ID })">@T["Open"]</a></td></tr>
+                            }
+                        </tbody>
+                    </table></div>
+                }
+            </div>
+        </div>
+    </div></div>
+</div>
+
+@if (canConsult && Model.Pictures.Count > 0)
+{
+    <div class="modal fade" id="cephModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
+        <div class="modal-header"><h2 class="fw-bold">@T["New tracing"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body py-8 px-lg-10">
+            <div class="mb-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["X-ray"]</label>
+                <select class="form-select form-select-solid" data-cn="image">@foreach (var p in Model.Pictures) {<option value="@p.Id">@p.AccessionNo · @Nm(p.OrderName, p.OrderNameEn) · @p.FileName · @p.UploadedAt.ToString("yyyy-MM-dd")</option>}</select>
+                <div class="text-danger fs-7 mt-2" data-cn-err="image"></div></div>
+            <div class="row g-5 mb-6">
+                <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Stage"]</label>
+                    <select class="form-select form-select-solid" data-cn="stage">@foreach (var s in HospitalCephStage.All) {<option value="@s" selected="@(s == (live.Count == 0 ? HospitalCephStage.Initial : HospitalCephStage.Progress))">@T["cst:" + s]</option>}</select>
+                    <div class="text-danger fs-7 mt-2" data-cn-err="stage"></div></div>
+                <div class="col-md-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Taken on"]</label>
+                    <input class="form-control form-control-solid hp-num" data-cn="taken" value="@DateTime.Now.ToString("yyyy-MM-dd")" />
+                    <div class="text-danger fs-7 mt-2" data-cn-err="taken"></div></div>
+            </div>
+            <div><label class="d-block fs-6 fw-semibold mb-2">@T["Note"]</label><textarea class="form-control form-control-solid" rows="2" maxlength="500" data-cn="note"></textarea></div>
+        </div>
+        <div class="modal-footer flex-center"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-cn-save>@T["Create"]</button></div>
+    </div></div></div>
+}
+
+@section Scripts {
+    <partial name="_HospitalPrompt" />
+    <script>
+        (function () {
+            var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            var caseUrl = @Json.Serialize(Url.Content("~/Hospital/Dental/Ortho/" + c.ID + "/Ceph")), cephUrl = @Json.Serialize(Url.Content("~/Hospital/Dental/Ceph/"));
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
+                addQ: @Json.Serialize(T["Start a tracing on this X-ray?"].Value), saveQ: @Json.Serialize(T["Save these landmarks? The angles are worked out again."].Value),
+                voidQ: @Json.Serialize(T["Why is this tracing voided?"].Value) };
+            var fields = { 'Choose a picture of this patient\'s X-rays (a JPEG or PNG, not a DICOM file)': 'image', 'Choose the stage of the case': 'stage', 'Enter the day the X-ray was taken': 'taken', 'The X-ray cannot be taken in the future': 'taken' };
+            function toast(k, m) { if (window.toastr) toastr[k](m); }
+            function post(url, body) {
+                return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
+                    .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
+            }
+
+            // ---------------- the board: landmarks on the X-ray (picture pixels; y grows downwards) ----------------
+            var card = document.querySelector('[data-ceph]'), img = document.querySelector('[data-ceph-img]'), svg = document.querySelector('[data-ceph-svg]');
+            var pts = card ? JSON.parse(card.getAttribute('data-points') || '{}') : {}, order = @Json.Serialize(HospitalCephRules.Landmarks), active = null;
+            var editable = !!document.querySelector('[data-ceph-save]');
+            var lines = [['S', 'N'], ['N', 'A'], ['N', 'B'], ['Po', 'Or'], ['Go', 'Me'], ['U1A', 'U1T'], ['L1A', 'L1T']];
+            function pick(k) {
+                active = k;
+                document.querySelectorAll('[data-lm]').forEach(function (b) {
+                    var on = b.getAttribute('data-lm') === k, has = !!pts[b.getAttribute('data-lm')];
+                    b.className = 'btn btn-sm hp-num ' + (on ? 'btn-primary' : has ? 'btn-light-primary' : 'btn-light');
+                });
+            }
+            function nextMissing() { for (var i = 0; i < order.length; i++) if (!pts[order[i]]) return order[i]; return null; }
+            function draw() {
+                if (!svg || !img || !img.naturalWidth) return;
+                var w = img.naturalWidth, h = img.naturalHeight, r = Math.max(w, h) / 160;
+                svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+                var s = '';
+                lines.forEach(function (l) { var a = pts[l[0]], b = pts[l[1]]; if (a && b) s += '<line x1="' + a[0] + '" y1="' + a[1] + '" x2="' + b[0] + '" y2="' + b[1] + '" stroke="#3E97FF" stroke-width="' + (r / 3) + '" />'; });
+                Object.keys(pts).forEach(function (k) {
+                    var p = pts[k];
+                    s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + r + '" fill="' + (k === active ? '#F1416C' : '#FFFFFF') + '" stroke="#1B84FF" stroke-width="' + (r / 3) + '" />' +
+                        '<text x="' + (p[0] + r * 1.6) + '" y="' + (p[1] - r * 1.2) + '" fill="#FFFFFF" font-size="' + (r * 3) + '" font-family="Inter, sans-serif" font-weight="700">' + k + '</text>';
+                });
+                svg.innerHTML = s;
+            }
+            if (img) { if (img.complete) draw(); else img.addEventListener('load', draw); }
+            pick(nextMissing());
+            if (editable && svg) svg.addEventListener('click', function (e) {
+                if (!active || !img.naturalWidth) return;
+                var b = svg.getBoundingClientRect();
+                var x = (e.clientX - b.left) / b.width * img.naturalWidth, y = (e.clientY - b.top) / b.height * img.naturalHeight;
+                pts[active] = [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+                pick(nextMissing() || active); draw();
+            });
+            document.querySelectorAll('[data-lm]').forEach(function (b) { b.addEventListener('click', function () { pick(b.getAttribute('data-lm')); draw(); }); });
+            function err(msg) { var e = document.querySelector('[data-ceph-err]'); if (!e) return; e.textContent = msg || ''; e.classList.toggle('d-none', !msg); }
+            var save = document.querySelector('[data-ceph-save]');
+            if (save) save.addEventListener('click', function () {
+                err('');
+                cbConfirm(W.saveQ).then(function (ok) {
+                    if (!ok) return; save.disabled = true;
+                    post(cephUrl + save.getAttribute('data-ceph-save') + '/Points', { points: JSON.stringify(pts) }).then(function (r) {
+                        save.disabled = false;
+                        if (!r.ok) { err(r.error || W.failed); return; }
+                        toast('success', W.saved); location.reload();
+                    });
+                });
+            });
+            var vd = document.querySelector('[data-ceph-void]');
+            if (vd) vd.addEventListener('click', function () {
+                err('');
+                cbPrompt(W.voidQ, { kind: 'danger', textarea: true }).then(function (why) {
+                    if (!why) return;
+                    post(cephUrl + vd.getAttribute('data-ceph-void') + '/Void', { reason: why }).then(function (r) { if (!r.ok) { err(r.error || W.failed); return; } location.href = caseUrl; });
+                });
+            });
+
+            // ---------------- a new tracing ----------------
+            var cm = document.getElementById('cephModal');
+            if (cm) {
+                var q = function (k) { return cm.querySelector('[data-cn=' + k + ']'); };
+                if (window.flatpickr) flatpickr(q('taken'), { dateFormat: 'Y-m-d', maxDate: 'today', disableMobile: true, static: true,
+                    locale: @(isAr ? "true" : "false") && flatpickr.l10ns && flatpickr.l10ns.ar ? flatpickr.l10ns.ar : 'default' });
+                if (window.$ && $.fn.select2) cm.querySelectorAll('select').forEach(function (s) { $(s).select2({ minimumResultsForSearch: -1, width: '100%', dropdownParent: $(cm) }); });
+                document.querySelector('[data-ceph-new]').addEventListener('click', function () { bootstrap.Modal.getOrCreateInstance(cm).show(); });
+                cm.querySelector('[data-cn-save]').addEventListener('click', function () {
+                    var btn = this;
+                    cm.querySelectorAll('[data-cn-err]').forEach(function (x) { x.textContent = ''; });
+                    cbConfirm(W.addQ).then(function (ok) {
+                        if (!ok) return; btn.disabled = true;
+                        post(caseUrl, { radImageId: +q('image').value, stage: q('stage').value, takenOn: q('taken').value || null, note: q('note').value || null }).then(function (r) {
+                            btn.disabled = false;
+                            if (!r.ok) { var f = cm.querySelector('[data-cn-err="' + (fields[r.key] || 'image') + '"]'); f.textContent = r.error || W.failed; return; }
+                            location.href = caseUrl + '?tracing=' + r.id;
+                        });
+                    });
+                });
+            }
+        })();
+    </script>
+}

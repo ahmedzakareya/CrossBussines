@@ -11428,4 +11428,57 @@
   <data name="unit:kg" xml:space="preserve"><value>كغ</value></data>
   <data name="A dental visit is recorded on the tooth chart" xml:space="preserve"><value>تُسجَّل زيارة الأسنان على مخطط الأسنان</value></data>
   <data name="The patient's teeth, perio exams and treatment marks" xml:space="preserve"><value>أسنان المريض وفحوص اللثة وعلامات العلاج</value></data>
+  <data name="Cephalometric tracing" xml:space="preserve"><value>التتبع السيفالومتري</value></data>
+  <data name="New tracing" xml:space="preserve"><value>تتبع جديد</value></data>
+  <data name="This patient has no X-ray picture yet. Attach the lateral cephalogram (a JPEG or PNG) to the patient's imaging order, then trace it here." xml:space="preserve"><value>لا توجد صورة أشعة لهذا المريض بعد. أرفق صورة الرأس الجانبية (JPEG أو PNG) بطلب الأشعة الخاص بالمريض، ثم تتبّعها هنا.</value></data>
+  <data name="Save the landmarks" xml:space="preserve"><value>حفظ النقاط المرجعية</value></data>
+  <data name="Choose a landmark, then click its place on the X-ray; the next one missing is chosen for you." xml:space="preserve"><value>اختر نقطة مرجعية ثم انقر موضعها على صورة الأشعة، فتُختار لك النقطة التالية الناقصة.</value></data>
+  <data name="clm:S" xml:space="preserve"><value>السرج</value></data>
+  <data name="clm:N" xml:space="preserve"><value>الناسيون</value></data>
+  <data name="clm:A" xml:space="preserve"><value>النقطة A</value></data>
+  <data name="clm:B" xml:space="preserve"><value>النقطة B</value></data>
+  <data name="clm:Po" xml:space="preserve"><value>البوريون</value></data>
+  <data name="clm:Or" xml:space="preserve"><value>الحجاجية</value></data>
+  <data name="clm:Go" xml:space="preserve"><value>زاوية الفك</value></data>
+  <data name="clm:Me" xml:space="preserve"><value>الذقن السفلية</value></data>
+  <data name="clm:U1T" xml:space="preserve"><value>طرف القاطعة العلوية</value></data>
+  <data name="clm:U1A" xml:space="preserve"><value>ذروة جذر القاطعة العلوية</value></data>
+  <data name="clm:L1T" xml:space="preserve"><value>طرف القاطعة السفلية</value></data>
+  <data name="clm:L1A" xml:space="preserve"><value>ذروة جذر القاطعة السفلية</value></data>
+  <data name="Analysis" xml:space="preserve"><value>التحليل</value></data>
+  <data name="Angles in degrees, against the usual norm" xml:space="preserve"><value>الزوايا بالدرجات مقارنة بالقيمة المعتادة</value></data>
+  <data name="Skeletal class {0}" xml:space="preserve"><value>الصنف الهيكلي {0}</value></data>
+  <data name="cvp:High" xml:space="preserve"><value>زاوية مرتفعة</value></data>
+  <data name="cvp:Low" xml:space="preserve"><value>زاوية منخفضة</value></data>
+  <data name="cvp:Normal" xml:space="preserve"><value>زاوية طبيعية</value></data>
+  <data name="Norm" xml:space="preserve"><value>المعتاد</value></data>
+  <data name="cms:SNA" xml:space="preserve"><value>SNA</value></data>
+  <data name="cms:SNB" xml:space="preserve"><value>SNB</value></data>
+  <data name="cms:ANB" xml:space="preserve"><value>ANB</value></data>
+  <data name="cms:SNMP" xml:space="preserve"><value>SN–MP</value></data>
+  <data name="cms:FMA" xml:space="preserve"><value>FMA</value></data>
+  <data name="cms:IMPA" xml:space="preserve"><value>IMPA</value></data>
+  <data name="cms:U1SN" xml:space="preserve"><value>U1–SN</value></data>
+  <data name="cms:II" xml:space="preserve"><value>الزاوية بين القواطع</value></data>
+  <data name="Still to place: {0}" xml:space="preserve"><value>لم تُوضع بعد: {0}</value></data>
+  <data name="The norms are the usual textbook values (Steiner, Tweed, Downs); the clinic confirms them." xml:space="preserve"><value>القيم المعتادة هي قيم المراجع المعروفة (ستاينر، تويد، داونز)، وتعتمدها العيادة.</value></data>
+  <data name="First tracing against the latest" xml:space="preserve"><value>التتبع الأول مقارنة بالأحدث</value></data>
+  <data name="cst:Initial" xml:space="preserve"><value>قبل العلاج</value></data>
+  <data name="cst:Progress" xml:space="preserve"><value>أثناء العلاج</value></data>
+  <data name="cst:Final" xml:space="preserve"><value>بعد العلاج</value></data>
+  <data name="Tracings of this case" xml:space="preserve"><value>تتبعات هذه الحالة</value></data>
+  <data name="No tracing yet." xml:space="preserve"><value>لا يوجد تتبع بعد.</value></data>
+  <data name="X-ray" xml:space="preserve"><value>صورة الأشعة</value></data>
+  <data name="Skeletal class" xml:space="preserve"><value>الصنف الهيكلي</value></data>
+  <data name="Taken on" xml:space="preserve"><value>تاريخ التصوير</value></data>
+  <data name="Start a tracing on this X-ray?" xml:space="preserve"><value>بدء تتبع على صورة الأشعة هذه؟</value></data>
+  <data name="Save these landmarks? The angles are worked out again." xml:space="preserve"><value>حفظ هذه النقاط المرجعية؟ ستُحسب الزوايا من جديد.</value></data>
+  <data name="Why is this tracing voided?" xml:space="preserve"><value>لماذا يُلغى هذا التتبع؟</value></data>
+  <data name="Choose a picture of this patient's X-rays (a JPEG or PNG, not a DICOM file)" xml:space="preserve"><value>اختر صورة من صور أشعة هذا المريض (JPEG أو PNG، لا ملف DICOM)</value></data>
+  <data name="Choose the stage of the case" xml:space="preserve"><value>اختر مرحلة الحالة</value></data>
+  <data name="Enter the day the X-ray was taken" xml:space="preserve"><value>أدخل تاريخ تصوير الأشعة</value></data>
+  <data name="The X-ray cannot be taken in the future" xml:space="preserve"><value>لا يمكن أن يكون تاريخ التصوير في المستقبل</value></data>
+  <data name="This tracing was voided" xml:space="preserve"><value>أُلغي هذا التتبع</value></data>
+  <data name="The landmarks could not be read: place them again" xml:space="preserve"><value>تعذّرت قراءة النقاط المرجعية، فضعها من جديد</value></data>
+  <data name="Write why the tracing is voided" xml:space="preserve"><value>اكتب سبب إلغاء التتبع</value></data>
 </root>

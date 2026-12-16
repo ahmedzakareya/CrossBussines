@@ -169,6 +169,7 @@ namespace CrossBuy.Models.Context.Hospital
 			// no DbSet for any of them: each names its table, or EF would look for the singular name
 			HospitalImplantReviewModel.Configure(b);   // H186: the peri-implant maintenance review
 			HospitalRootCanalModel.Configure(b);         // dental p1d: the root canal record
+			HospitalOrthoCephModel.Configure(b);         // dental p1: the ortho ceph tracing (SQL-101)
 			b.Entity<HospitalOrthoCase>(e =>
 			{
 				e.ToTable("HospitalOrthoCases");

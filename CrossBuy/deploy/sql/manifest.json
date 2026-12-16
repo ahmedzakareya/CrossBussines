@@ -15,9 +15,9 @@
                      "different content, so \"apply \u003cname\u003e.sql\" is ambiguous."
                  ],
     "generatedFrom":  "repository scan",
-    "totalScripts":  526,
+    "totalScripts":  527,
     "counts":  {
-                   "guarded":  495,
+                   "guarded":  496,
                    "guardedByPredicate":  19,
                    "review":  0,
                    "notDeployable":  1,
@@ -13621,6 +13621,36 @@
                         "reviewVerdict":  null,
                         "reviewEvidence":  null,
                         "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1d_root_canal_records.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1_ortho_ceph.sql",
+                        "name":  "hospital_dental_p1_ortho_ceph.sql",
+                        "bytes":  8076,
+                        "rawBytes":  8076,
+                        "encoding":  "utf-8",
+                        "sha256":  "312a17581e9fb1338205a08ee12977c9679c85c577e9b18f61241553a51941d0",
+                        "rawSha256":  "312a17581e9fb1338205a08ee12977c9679c85c577e9b18f61241553a51941d0",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "alter-add",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1_ortho_ceph.sql",
                         "isGeneratedPackageCopy":  false,
                         "excludedFromDeploy":  false,
                         "excludedReason":  null
