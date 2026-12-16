@@ -14,7 +14,7 @@ namespace CrossBuy.BL
 		public bool Ok { get; set; }
 		public string? Note { get; set; }
 		public string? Detail { get; set; }       // drill-down URL
-		public decimal Diff => Math.Round(Actual - Expected, 2);
+		public decimal Diff => Actual - Expected;   // both sides are already rounded at the check's own precision (money: the company's decimals)
 	}
 
 	public interface IIntegrityCheckService
@@ -28,9 +28,15 @@ namespace CrossBuy.BL
 	{
 		private readonly CrossDbContext _db;
 		private readonly INotificationService _notify;
-		public IntegrityCheckService(CrossDbContext db, INotificationService notify) { _db = db; _notify = notify; }
+		private readonly ICurrencyRounding _rounding;
+		public IntegrityCheckService(CrossDbContext db, INotificationService notify, ICurrencyRounding rounding) { _db = db; _notify = notify; _rounding = rounding; }
 
-		private static decimal R(decimal d) => Math.Round(d, 2);
+		// Money is compared at the company's functional decimals (KWD: 3), the number MoneyFormat shows. At a fixed 2, a
+		// difference under half a fils vanished from a KWD ledger and every figure grew a false trailing 0. Quantities keep
+		// two places, as before.
+		public static decimal Money(decimal d, int decimals) => Math.Round(d, decimals, MidpointRounding.AwayFromZero);
+		public static bool Agrees(decimal expected, decimal actual, int decimals) => Money(expected, decimals) == Money(actual, decimals);
+		private static decimal Q(decimal d) => Math.Round(d, 2);
 
 		// THE SAME LENS THE PRODUCT'S OWN TRIAL BALANCE USES (2026-11-10).
 		//
@@ -60,6 +66,8 @@ namespace CrossBuy.BL
 		public async Task<List<IntegrityCheck>> RunAsync(int companyId)
 		{
 			var res = new List<IntegrityCheck>();
+			var dp = await _rounding.DecimalsAsync(companyId, null);
+			decimal R(decimal d) => Money(d, dp);
 
 			// ---- 1) stock valuation == inventory GL ----
 			var invAccIds = await _db.ItemCategories.AsNoTracking().Where(c => c.CompanyID == companyId && c.InventoryAccountId != null).Select(c => c.InventoryAccountId!.Value).Distinct().ToListAsync();
@@ -71,7 +79,7 @@ namespace CrossBuy.BL
 			var fifoItems = await _db.Items.AsNoTracking().Where(i => i.CompanyID == companyId && i.CostingMethod == "FIFO").Select(i => i.ID).ToListAsync();
 			decimal layerQty = await _db.StockCostLayers.AsNoTracking().Where(l => l.CompanyID == companyId && fifoItems.Contains(l.ItemId)).SumAsync(l => (decimal?)l.QtyRemaining) ?? 0m;
 			decimal fifoOnHand = await _db.StockBalances.AsNoTracking().Where(b => b.CompanyID == companyId && fifoItems.Contains(b.ItemId)).SumAsync(b => (decimal?)b.QtyOnHand) ?? 0m;
-			res.Add(new IntegrityCheck { Key = "fifo_layers", NameAr = "طبقات تكلفة الأصناف المسعرة بالوارد أولا تساوي رصيد هذه الأصناف", NameEn = "FIFO cost layers add up to the quantity on hand of FIFO items", Expected = R(fifoOnHand), Actual = R(layerQty), Ok = R(layerQty) == R(fifoOnHand), Detail = "/Inventory/Batches" });
+			res.Add(new IntegrityCheck { Key = "fifo_layers", NameAr = "طبقات تكلفة الأصناف المسعرة بالوارد أولا تساوي رصيد هذه الأصناف", NameEn = "FIFO cost layers add up to the quantity on hand of FIFO items", Expected = Q(fifoOnHand), Actual = Q(layerQty), Ok = Q(layerQty) == Q(fifoOnHand), Detail = "/Inventory/Batches" });
 
 			// ---- 2b) rack balances == warehouse balance, FOR LOCATED ITEMS ONLY ----
 			//
@@ -107,7 +115,7 @@ namespace CrossBuy.BL
 				Key = "bin_vs_warehouse",
 				NameAr = "أرصدة الرفوف تساوي رصيد المستودع للأصناف المحددة المواقع",
 				NameEn = "Shelf balances add up to the warehouse balance for items kept on shelves",
-				Expected = R(locatedWhQty), Actual = R(locatedBinQty), Ok = R(locatedBinQty) == R(locatedWhQty),
+				Expected = Q(locatedWhQty), Actual = Q(locatedBinQty), Ok = Q(locatedBinQty) == Q(locatedWhQty),
 				Note = $"located pairs={located.Count} · holding stock with no location={unlocated}",
 				Detail = "/Inventory/RackBalances"
 			});
@@ -277,11 +285,11 @@ namespace CrossBuy.BL
 			{
 				moveAgg.TryGetValue((b.ItemId, b.WarehouseId), out var mv);
 				if (Math.Abs(b.QtyOnHand - mv.Qty) > 0.001m) { qtyFail++; if (qtyBad.Count < 8) qtyBad.Add($"{codeById.GetValueOrDefault(b.ItemId, b.ItemId.ToString())} wh{b.WarehouseId}: bal {b.QtyOnHand:0.##}≠mv {mv.Qty:0.##}"); }
-				if (Math.Abs(b.TotalValue - mv.Val) > 0.01m)
+				if (R(b.TotalValue) != R(mv.Val))   // at the company's decimals, as the money checks above
 				{
 					var code = codeById.GetValueOrDefault(b.ItemId, "");
 					if (valBaselineCodes.Contains(code)) valBaseline++;
-					else { valNew++; if (valNewList.Count < 8) valNewList.Add($"{code} wh{b.WarehouseId}: Δ{Math.Round(b.TotalValue - mv.Val, 2)}"); }
+					else { valNew++; if (valNewList.Count < 8) valNewList.Add($"{code} wh{b.WarehouseId}: Δ{R(b.TotalValue - mv.Val)}"); }
 				}
 			}
 			// (a) QTY: balance == net movements — a QUANTITY diff is a REAL failure (raises failedCount). "الرقم الحرج".
