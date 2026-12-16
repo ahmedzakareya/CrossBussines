@@ -309,12 +309,14 @@ namespace CrossBuy.BL.Reporting
                                      && l.Status != HospitalDentalLineStatus.Cancelled && ph.Decision != HospitalDentalDecision.Declined
                                orderby ph.Seq, l.ID
                                select new { l, PhaseId = ph.ID, ph.Title, ph.TitleEn, s.Code, s.Name, s.NameEn }).ToListAsync(ct);
-            // dental phase 1 — plan alternatives: an option set aside is declined, so not printed; the options still open are printed with
-            // their letter, and the total counts one option per choice (the recommended one until the patient chooses)
+            // dental phase 1 — plan alternatives: the form claims one option per choice — the accepted one, else the recommended
+            // (first) one; an alternative not chosen is not printed, so the lines always add up to the total. Each printed line
+            // of a choice carries its option letter in the Phase field.
             var planPhases = await _db.Set<HospitalDentalPlanPhase>().AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.PlanId == plan.ID).ToListAsync(ct);
             var counted = HospitalDentalOptionRules.Counted(planPhases);
             var letters = planPhases.ToDictionary(p => p.ID, p => HospitalDentalOptionRules.Letter(p, planPhases));
-            header["PlanTotal"] = lines.Where(x => counted.Contains(x.PhaseId)).Sum(x => x.l.Fee);
+            lines = lines.Where(x => counted.Contains(x.PhaseId)).ToList();
+            header["PlanTotal"] = lines.Sum(x => x.l.Fee);
 
             int cap = query.MaxRows > 0 ? query.MaxRows : HospitalDocumentDatasets.MaxRows;
             bool truncated = lines.Count > cap;

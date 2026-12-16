@@ -11,7 +11,8 @@
     ViewData["BandDesc"] = T["Your dental treatment: each phase, its cost, and what you have paid"].Value;
     string Up(string s) => s.ToUpperInvariant();
     string M(decimal v, int dec) => v.ToString("N" + dec, System.Globalization.CultureInfo.InvariantCulture);
-    int waiting = Model.Sum(p => p.View.Phases.Count(h => h.Phase.Decision == HospitalDentalDecision.Pending && h.Lines.Any(l => l.Line.Status == HospitalDentalLineStatus.Planned)));
+    int waiting = Model.Sum(p => p.View.Phases.Where(h => h.Phase.Decision == HospitalDentalDecision.Pending && h.Lines.Any(l => l.Line.Status == HospitalDentalLineStatus.Planned))
+        .Select(h => HospitalDentalOptionRules.Group(h.Phase)).Distinct().Count());   // plan alternatives: a choice between options is one decision
 }
 @section Figures {
     <div class="d-flex flex-column"><span class="text-white fw-bold fs-3 mb-1 pp-num">@Model.Count</span><div class="text-white opacity-50 fw-bold">@T["Treatment plans"]</div></div>
