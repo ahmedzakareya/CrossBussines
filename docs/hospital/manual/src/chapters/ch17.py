@@ -3,8 +3,8 @@ AR_NUM, EN_NUM, EN_NUM_TOC = 'الفصل السابع عشر', 'CHAPTER SEVENTEE
 AR_TITLE, EN_TITLE = 'عيادة الأسنان: الترقيم والرموز وقناة الجذر واللثة', 'The dental clinic: numbering, codes, root canals and gums'
 AR_TOC, EN_TOC = 'عيادة الأسنان: الترقيم والرموز وقناة الجذر واللثة', 'The dental clinic: numbering, codes, root canals and gums'
 AR_RUN, EN_RUN = 'الفصل السابع عشر · عيادة الأسنان', 'Chapter 17 · The dental clinic'
-AR_PATH = 'الطريق: <b>الأسنان ← جدول الكراسي</b>، و<b>الأسنان ← مخطط الأسنان واللثة</b>، و<b>الأسنان ← خطط العلاج</b>، و<b>المالية والتأمين ← إعدادات الفوترة</b> و<b>الخدمات والأصناف</b>'
-EN_PATH = 'The way: <b>Dentistry › Chair schedule</b>, <b>Dentistry › Dental &amp; perio chart</b>, <b>Dentistry › Treatment plans</b>, and <b>Finance &amp; insurance › Billing settings</b> and <b>Services &amp; items</b>'
+AR_PATH = 'الطريق: <b>الأسنان ← جدول الكراسي</b>، و<b>الأسنان ← تقويم الأسنان</b>، و<b>الأسنان ← مخطط الأسنان واللثة</b>، و<b>الأسنان ← خطط العلاج</b>، و<b>المالية والتأمين ← إعدادات الفوترة</b> و<b>الخدمات والأصناف</b>'
+EN_PATH = 'The way: <b>Dentistry › Chair schedule</b>, <b>Dentistry › Orthodontics</b>, <b>Dentistry › Dental &amp; perio chart</b>, <b>Dentistry › Treatment plans</b>, and <b>Finance &amp; insurance › Billing settings</b> and <b>Services &amp; items</b>'
 AR = '''
   <p class="open"><span class="w">تعمل</span> عيادة الأسنان على مخطط الأسنان: صورة لكل سنّ برقمها، يُسجَّل عليها ما وُجد فيها وما خُطِّط لها وما عُمل. ويعرض هذا الفصل ثلاثة أمور تُضبط مرة ثم تُستعمل كل يوم: طريقة ترقيم الأسنان، ورمز كل إجراء عند جمعية أطباء الأسنان الأمريكية، والدليل القياسي للإجراءات الذي تبدأ به العيادة الجديدة؛ ثم ثلاثة من عمل الطبيب: سجلّ علاج قناة الجذر لسنّ واحدة من فتحه إلى حشو قنواتها، ومقارنة فحصين للثة لمعرفة ما تحسّن وما ساء، ثم مقارنة المخطط بيوم مضى.</p>
   <h3>ترقيم الأسنان</h3>
@@ -67,6 +67,35 @@ AR = '''
   </dl></aside>
   <figure><img src="img/34-dental-visit-note-button.png" alt=""><figcaption><span class="fn">الشكل 33</span>موعد المريض على الكرسي <span class="ltr">1</span> بعد وصوله، وعليه زر «ملاحظة الزيارة».</figcaption></figure>
   <figure><img src="img/35-dental-restoration-note.png" alt=""><figcaption><span class="fn">الشكل 34</span>الزيارة مفتوحة على ملاحظة الحشوة، والحقول المطلوبة عليها نجمة حمراء.</figcaption></figure>
+  <h3>مرحلة التهاب دواعم السنّ المقترحة</h3>
+  <p>في تبويب <b>مخطط اللثة</b> من مخطط المريض، فوق مقارنة الفحصين، بطاقة <b>مرحلة التهاب دواعم السن المقترحة</b>. يحسبها النظام من آخر فحص للثة: أسوأ فقد للارتباط بين الأسنان يحدّد المرحلة (من <span class="ltr">1</span> إلى <span class="ltr">2</span> مم المرحلة الأولى، ومن <span class="ltr">3</span> إلى <span class="ltr">4</span> مم الثانية، و<span class="ltr">5</span> مم فأكثر الثالثة). وترتفع الثانية إلى الثالثة إذا وُجد جيب عمقه <span class="ltr">6</span> مم أو إصابة في مفترق الجذور من الدرجة الثانية، وترتفع الثالثة إلى الرابعة إذا تحرّك سنّ من الدرجة الثانية. ويُذكر معها مدى الإصابة: موضعي إذا أصابت أقل من ثلث الأسنان المسبورة، ومعمَّم إذا زادت.</p>
+  <p>وتحت المرحلة سطران يذكران سببها، ثم تنبيه بأنها اقتراح: الطبيب هو الذي يؤكد المرحلة ويحدّد الدرجة في ملاحظة تشخيص أمراض اللثة.</p>
+  <aside class="values"><h4>القيم المستعملة</h4><dl>
+    <dt>المريض</dt><dd>فحص اللثة بتاريخ <span class="ltr">2026-12-10</span>، ستّ أسنان</dd>
+    <dt>الاقتراح</dt><dd>المرحلة الثالثة، معمَّم: أسوأ فقد للارتباط بين الأسنان <span class="ltr">5</span> مم، وست أسنان مصابة من ست</dd>
+  </dl></aside>
+  <figure><img src="img/36-dental-perio-stage.png" alt=""><figcaption><span class="fn">الشكل 35</span>المرحلة المقترحة من آخر فحص للثة، مع سببها، فوق مقارنة الفحصين.</figcaption></figure>
+  <h3>ملاحظة زيارة الطفل</h3>
+  <p>إذا كان عمر المريض يوم الزيارة أقل من <span class="ltr">14</span> سنة، فتحت <b>ملاحظة الزيارة</b> مع ملاحظة الإجراء ملاحظة ثانية: <b>ملاحظة زيارة طب أسنان الأطفال</b>. فيها سلوك الطفل على مقياس فرانكل، وأسلوب إدارة السلوك، وحضور وليّ الأمر، ومرحلة الإطباق، وخطر التسوس، والإرشاد الغذائي. وإذا كانت الزيارة وقائية أو لم يُحجز لها إجراء، فتحت ملاحظة الطفل وحدها. أما زيارة البالغ لعلاج اللثة فتفتح ملاحظة تشخيص أمراض اللثة مع ملاحظة اللثة، وفيها التدخين ونتيجة السكر التراكمي من المختبر في الأشهر الثلاثة الأخيرة، مع تنبيه إذا زادت.</p>
+  <aside class="values"><h4>القيم المستعملة</h4><dl>
+    <dt>المريضة</dt><dd>سارة خالد يوسف (بيانات اختبار)، مولودة في <span class="ltr">2018-05-20</span></dd>
+    <dt>الموعد</dt><dd>حشوة مركّبة للسنّ اللبنية <span class="ltr">75</span></dd>
+    <dt>ما فُتح</dt><dd>ملاحظة الحشوة وملاحظة زيارة طب أسنان الأطفال</dd>
+  </dl></aside>
+  <figure><img src="img/37-dental-paediatric-note.png" alt=""><figcaption><span class="fn">الشكل 36</span>زيارة الطفلة مفتوحة على ملاحظة الحشوة، وتحتها ملاحظة زيارة طب أسنان الأطفال.</figcaption></figure>
+  <h3>التتبع السيفالومتري في التقويم</h3>
+  <p>صورة الرأس الجانبية تقيس العلاقة بين الفكّين والأسنان بزوايا معروفة. تُرفق الصورة أولًا بطلب الأشعة للمريض، بصيغة <span class="ltr">JPEG</span> أو <span class="ltr">PNG</span>. ثم تُفتح الحالة من <b>الأسنان ← تقويم الأسنان</b> بأيقونة الصورة في صفّها، فتظهر صفحة <b>التتبع السيفالومتري</b>.</p>
+  <p>يبدأ التتبع بزر <b>تتبع جديد</b>: تُختار صورة الأشعة، ومرحلة الحالة (قبل العلاج، أو أثناءه، أو بعده)، وتاريخ التصوير، ويسأل النظام قبل الإنشاء. ثم تُوضع النقاط المرجعية الاثنتا عشرة على الصورة: تُختار النقطة من أزرارها ويُنقر مكانها، فيختار النظام النقطة الناقصة التالية. وتُرسم بين النقاط الخطوط التي تُقاس عليها الزوايا. فإذا حُفظت النقاط، بعد سؤال، حُسبت الزوايا من جديد.</p>
+  <p>وفي بطاقة <b>التحليل</b> ثماني زوايا، لكلٍّ منها قيمتها والقيمة المعتادة، وتُلوَّن القيمة إذا خرجت عن المعتاد. ويُستخرج منها الصنف الهيكلي (من زاوية <span class="ltr">ANB</span>) ونمط النمو العمودي (من زاوية <span class="ltr">SN–MP</span>). والصنف الهيكلي غير صنف أنجل المسجّل للحالة: الأول من العظم، والثاني من إطباق الأسنان. لذلك تُعرض شارة الحالة باسم «صنف أنجل (الأسنان)»، وإذا اختلف الصنفان ظهر تحت التحليل سطر يقول ذلك. وإذا كان للحالة أكثر من تتبع، قورن أول تتبع بآخرها. ولا يُحذف التتبع، وإنما يُلغى مع ذكر السبب.</p>
+  <aside class="values"><h4>القيم المستعملة</h4><dl>
+    <dt>الحالة</dt><dd><span class="ltr">OR-0004</span> · سامي إبراهيم حداد (بيانات اختبار) · صنف أنجل الثاني/1</dd>
+    <dt>الصورة</dt><dd>صورة رأس جانبية مرسومة للاختبار، مرفقة بالطلب <span class="ltr">RAD-000010</span></dd>
+    <dt>النتيجة</dt><dd><span class="ltr">SNA 82.0</span> و<span class="ltr">SNB 79.9</span> و<span class="ltr">ANB 2.1</span>: الصنف الهيكلي الأول؛ <span class="ltr">SN–MP 12.6</span>: زاوية منخفضة؛ الزاوية بين القواطع <span class="ltr">159.2</span>، أعلى من المعتاد</dd>
+  </dl></aside>
+  <figure><img src="img/38-dental-ceph-list.png" alt=""><figcaption><span class="fn">الشكل 37</span>حالات التقويم، ولكل حالة أيقونة صورة تفتح تتبعها السيفالومتري.</figcaption></figure>
+  <figure><img src="img/39-dental-ceph-new.png" alt=""><figcaption><span class="fn">الشكل 38</span>تتبع جديد: صورة الأشعة، ومرحلة الحالة، وتاريخ التصوير.</figcaption></figure>
+  <figure><img src="img/40-dental-ceph-analysis.png" alt=""><figcaption><span class="fn">الشكل 39</span>التتبع بعد حفظ النقاط: الزوايا الثماني بقيمها المعتادة، والصنف الهيكلي، وسطر يذكر أنه يختلف عن صنف أنجل المسجّل للحالة.</figcaption></figure>
+  <figure><img src="img/41-dental-ceph-landmarks.png" alt=""><figcaption><span class="fn">الشكل 40</span>النقاط المرجعية على الصورة والخطوط التي تُقاس عليها الزوايا.</figcaption></figure>
 '''
 EN = '''
   <p class="open"><span class="w">The</span> dental clinic works on the tooth chart: a picture of every tooth by its number, on which what was found, what is planned and what was done are recorded. This chapter shows three things that are set once and then used every day: how the teeth are numbered, each procedure's code from the American Dental Association, and the standard catalogue a new clinic starts from; then three parts of the dentist's own work: the root canal record of one tooth, from opening it to filling its canals, the comparison of two perio exams, to see what improved and what got worse, and the chart compared with a past day.</p>
@@ -130,4 +159,33 @@ EN = '''
   </dl></aside>
   <figure><img src="img/en/34-dental-visit-note-button.png" alt=""><figcaption><span class="fn">Figure 33.</span>The patient's appointment on chair 1 after arrival, with its “Visit note” button.</figcaption></figure>
   <figure><img src="img/en/35-dental-restoration-note.png" alt=""><figcaption><span class="fn">Figure 34.</span>The visit opened on the restoration note; required fields carry a red star.</figcaption></figure>
+  <h3>The suggested periodontitis stage</h3>
+  <p>On the <b>Periodontal chart</b> tab of the patient's chart, above the exam comparison, is the card <b>Suggested periodontitis stage</b>. The system works it out from the latest perio exam. The worst interdental attachment loss sets the stage: 1–2 mm is stage I, 3–4 mm stage II, 5 mm or more stage III. Stage II rises to III when a pocket reaches 6 mm or a furcation reaches grade 2, and stage III rises to IV when a tooth's mobility reaches grade 2. The extent is shown too: localized when under a third of the probed teeth are affected, generalized otherwise.</p>
+  <p>Under the stage, two lines give its reasons, then a reminder that it is a suggestion: the dentist confirms the stage and sets the grade in the periodontal diagnosis note.</p>
+  <aside class="values"><h4>The values used</h4><dl>
+    <dt>The patient</dt><dd>perio exam of 2026-12-10, six teeth</dd>
+    <dt>The suggestion</dt><dd>stage III, generalized: worst interdental attachment loss 5 mm, six of six teeth affected</dd>
+  </dl></aside>
+  <figure><img src="img/en/36-dental-perio-stage.png" alt=""><figcaption><span class="fn">Figure 35.</span>The stage suggested from the latest perio exam, with its reasons, above the exam comparison.</figcaption></figure>
+  <h3>A child's visit note</h3>
+  <p>When the patient is under 14 on the day of the visit, the <b>Visit note</b> opens a second note beside the procedure's: the <b>Paediatric dental visit note</b>. It records the child's behaviour on the Frankl scale, the behaviour management used, whether a parent was present, the dentition stage, the caries risk and the diet advice. A preventive visit, or one booked with no procedure, opens the child's note alone. An adult's periodontal visit opens the periodontal diagnosis note beside the perio note; it records smoking, and the HbA1c result from the laboratory in the last three months, with an alert when it is high.</p>
+  <aside class="values"><h4>The values used</h4><dl>
+    <dt>The patient</dt><dd>Sara Khaled Youssef (test data), born 2018-05-20</dd>
+    <dt>The appointment</dt><dd>composite filling, primary tooth 75</dd>
+    <dt>What opened</dt><dd>the restoration note and the paediatric dental visit note</dd>
+  </dl></aside>
+  <figure><img src="img/en/37-dental-paediatric-note.png" alt=""><figcaption><span class="fn">Figure 36.</span>The child's visit, opened on the restoration note with the paediatric dental visit note under it.</figcaption></figure>
+  <h3>Cephalometric tracing in orthodontics</h3>
+  <p>A lateral head X-ray measures how the jaws and teeth relate, through well-known angles. First the picture is attached to the patient's imaging order, as a JPEG or PNG. Then the case opens from <b>Dentistry › Orthodontics</b> with the picture icon on its row, and the <b>Cephalometric tracing</b> page appears.</p>
+  <p>A tracing starts with <b>New tracing</b>: choose the X-ray, the stage of the case (before, during or after treatment) and the day it was taken; the system asks before creating it. Then the twelve landmarks are placed on the picture: choose a landmark from its button and click its place, and the next missing one is chosen for you. The lines the angles are measured on are drawn between the points. When the landmarks are saved, after a confirmation, the angles are worked out again.</p>
+  <p>The <b>Analysis</b> card shows eight angles, each with its value and the usual norm; a value outside the norm is coloured. From them come the skeletal class (from ANB) and the vertical growth pattern (from SN–MP). The skeletal class is not the Angle class recorded on the case: the first comes from the bones, the second from how the teeth meet. That is why the case badge reads “Angle class (dental)”, and when the two differ a line under the analysis says so. When a case has more than one tracing, the first is compared with the latest. A tracing is never deleted; it is voided with a reason.</p>
+  <aside class="values"><h4>The values used</h4><dl>
+    <dt>The case</dt><dd>OR-0004 · Sami Ibrahim Haddad (test data) · Angle class II/1</dd>
+    <dt>The X-ray</dt><dd>a drawn test lateral ceph, attached to order RAD-000010</dd>
+    <dt>The result</dt><dd>SNA 82.0, SNB 79.9, ANB 2.1: skeletal class I; SN–MP 12.6: low angle; interincisal angle 159.2, above the norm</dd>
+  </dl></aside>
+  <figure><img src="img/en/38-dental-ceph-list.png" alt=""><figcaption><span class="fn">Figure 37.</span>The orthodontic cases; each has a picture icon that opens its cephalometric tracing.</figcaption></figure>
+  <figure><img src="img/en/39-dental-ceph-new.png" alt=""><figcaption><span class="fn">Figure 38.</span>A new tracing: the X-ray, the stage of the case and the day it was taken.</figcaption></figure>
+  <figure><img src="img/en/40-dental-ceph-analysis.png" alt=""><figcaption><span class="fn">Figure 39.</span>The tracing after its landmarks were saved: the eight angles against their norms, the skeletal class, and a line noting it differs from the case's Angle class.</figcaption></figure>
+  <figure><img src="img/en/41-dental-ceph-landmarks.png" alt=""><figcaption><span class="fn">Figure 40.</span>The landmarks on the picture and the lines the angles are measured on.</figcaption></figure>
 '''
