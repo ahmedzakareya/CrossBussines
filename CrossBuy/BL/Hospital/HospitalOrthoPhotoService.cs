@@ -1,14 +1,15 @@
 using CrossBuy.BL.Documents;
 using CrossBuy.BL.Platform;
 using CrossBuy.Models.Context;
+using CrossBuy.Models.Context.Documents;
 using CrossBuy.Models.Context.Hospital;
 using CrossBuy.Models.Platform;
 using Microsoft.EntityFrameworkCore;
 
 namespace CrossBuy.BL.Hospital
 {
-	/// The photos of an orthodontic case are documents of the case: seen by whoever reads the hospital record, attached by
-	/// whoever records a consultation.
+	/// The photos of an orthodontic case are documents of the case: seen by whoever reads the clinical record (clinical-read,
+	/// so never the reception desk or the cashier), attached by whoever records a consultation.
 	public sealed class HospitalOrthoCaseDocumentOwnerResolver(CrossDbContext db) : IDocumentOwnerResolver
 	{
 		public string EntityType => EntityRegistry.HospitalOrthoCase;
@@ -17,7 +18,7 @@ namespace CrossBuy.BL.Hospital
 		public PermissionTarget TargetFor(int entityId, int companyId) => PermissionTarget.ForEntity(EntityRegistry.HospitalOrthoCase, entityId);
 		public string ModuleActionFor(DocumentAction action) => action switch
 		{
-			DocumentAction.View or DocumentAction.Download => HospitalActions.Read,
+			DocumentAction.View or DocumentAction.Download => HospitalActions.ClinicalRead,   // the patient's face and teeth: never the desk
 			DocumentAction.Upload or DocumentAction.Replace or DocumentAction.Delete => HospitalActions.Consult,
 			DocumentAction.Manage => HospitalActions.Manage,
 			_ => "hospital-document-unsupported",
@@ -47,7 +48,7 @@ namespace CrossBuy.BL.Hospital
 
 		public async Task<HospitalOrthoPhotoPage?> PageAsync(BusinessContext ctx, int caseId, string? before, string? after, CancellationToken ct = default)
 		{
-			if (!await Can(ctx, HospitalActions.Read, ct)) return null;
+			if (!await Can(ctx, HospitalActions.ClinicalRead, ct)) return null;   // clinical photos: never the desk
 			var c = await _db.Set<HospitalOrthoCase>().AsNoTracking().FirstOrDefaultAsync(x => x.ID == caseId && x.CompanyId == ctx.CompanyId, ct);
 			if (c == null) return null;
 			var patient = await _db.HospitalPatients.AsNoTracking().FirstOrDefaultAsync(p => p.ID == c.PatientId && p.CompanyId == ctx.CompanyId, ct);
@@ -99,9 +100,13 @@ namespace CrossBuy.BL.Hospital
 		/// A photo's bytes, through the platform (which authorises the reader on the case).
 		public async Task<(Stream Content, string Type)?> OpenAsync(BusinessContext ctx, int photoId, CancellationToken ct = default)
 		{
-			if (!await Can(ctx, HospitalActions.Read, ct)) return null;
+			if (!await Can(ctx, HospitalActions.ClinicalRead, ct)) return null;   // clinical photos: never the desk
 			var p = await Photos(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == photoId, ct);
 			if (p == null) return null;
+			// the document must be this company's and a document of this very case: the row's DocumentId alone is not trusted
+			// (the database key on it is single-column until PlatformDocuments carries a (CompanyID, Id) key)
+			if (!await _db.Set<PlatformDocument>().AsNoTracking().AnyAsync(d => d.Id == p.DocumentId && d.CompanyID == ctx.CompanyId
+					&& d.EntityType == EntityRegistry.HospitalOrthoCase && d.EntityId == p.CaseId, ct)) return null;
 			var f = await _docs.OpenCurrentAsync(p.DocumentId, ct);
 			return f == null ? null : (f.Content, p.ContentType);
 		}

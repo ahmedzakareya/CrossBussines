@@ -17,7 +17,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalCephVoidInput { public string? Reason { get; set; } }
 
 		[HttpGet("Dental/Ortho/{id:int}/Ceph")]
-		[HospitalPerm(HospitalActions.Read)]
+		[HospitalPerm(HospitalActions.ClinicalRead)]
 		public async Task<IActionResult> DentalCeph(int id, int? tracing, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

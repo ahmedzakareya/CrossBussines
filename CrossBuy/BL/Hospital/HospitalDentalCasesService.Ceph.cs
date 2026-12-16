@@ -42,7 +42,7 @@ namespace CrossBuy.BL.Hospital
 
 		public async Task<HospitalCephPage?> CephPageAsync(BusinessContext ctx, int caseId, CancellationToken ct = default)
 		{
-			if (!await Can(ctx, HospitalActions.Read, ct)) return null;
+			if (!await Can(ctx, HospitalActions.ClinicalRead, ct)) return null;   // an X-ray and its angles are clinical: never the desk
 			var c = await Cases(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == caseId, ct);
 			if (c == null) return null;
 			var patient = await _db.HospitalPatients.AsNoTracking().FirstOrDefaultAsync(p => p.ID == c.PatientId && p.CompanyId == ctx.CompanyId, ct);

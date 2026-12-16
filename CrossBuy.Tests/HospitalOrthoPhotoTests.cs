@@ -91,13 +91,13 @@ namespace CrossBuy.Tests
 		}
 
 		[Theory]
-		[InlineData(DocumentAction.View, HospitalActions.Read)]
-		[InlineData(DocumentAction.Download, HospitalActions.Read)]
+		[InlineData(DocumentAction.View, HospitalActions.ClinicalRead)]
+		[InlineData(DocumentAction.Download, HospitalActions.ClinicalRead)]
 		[InlineData(DocumentAction.Upload, HospitalActions.Consult)]
 		[InlineData(DocumentAction.Replace, HospitalActions.Consult)]
 		[InlineData(DocumentAction.Delete, HospitalActions.Consult)]
 		[InlineData(DocumentAction.Manage, HospitalActions.Manage)]
-		public void Seeing_a_cases_photos_is_read_and_attaching_is_consult(DocumentAction action, string expected) =>
+		public void Seeing_a_cases_photos_is_clinical_read_and_attaching_is_consult(DocumentAction action, string expected) =>
 			Assert.Equal(expected, new HospitalOrthoCaseDocumentOwnerResolver(null!).ModuleActionFor(action));
 
 		[Fact]

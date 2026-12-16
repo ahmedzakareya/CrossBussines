@@ -19,7 +19,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalOrthoPhotoVoidInput { public string? Reason { get; set; } }
 
 		[HttpGet("Dental/Ortho/{id:int}/Photos")]
-		[HospitalPerm(HospitalActions.Read)]
+		[HospitalPerm(HospitalActions.ClinicalRead)]
 		public async Task<IActionResult> DentalOrthoPhotos(int id, string? before, string? after, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -42,7 +42,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpGet("Dental/Ortho/Photo/{id:int}")]
-		[HospitalPerm(HospitalActions.Read)]
+		[HospitalPerm(HospitalActions.ClinicalRead)]
 		public async Task<IActionResult> DentalOrthoPhoto(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
