@@ -8641,4 +8641,7 @@
   <data name="A cash or bank account cannot hold the right-of-use asset or its depreciation" xml:space="preserve">
     <value>Un compte de caisse ou de banque ne peut pas porter l'actif au titre du droit d'utilisation ni son amortissement</value>
   </data>
+  <data name="Choose a branch of this company" xml:space="preserve">
+    <value>Choisissez une succursale de cette société</value>
+  </data>
 </root>

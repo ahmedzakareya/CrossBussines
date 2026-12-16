@@ -10525,4 +10525,7 @@
   <data name="A cash or bank account cannot hold the right-of-use asset or its depreciation" xml:space="preserve">
     <value>لا يمكن أن يحمل حساب نقدية أو بنك أصل حق الاستخدام أو إهلاكه</value>
   </data>
+  <data name="Choose a branch of this company" xml:space="preserve">
+    <value>اختر فرعًا تابعًا لهذه الشركة</value>
+  </data>
 </root>

@@ -7496,5 +7496,8 @@
   <data name="A cash or bank account cannot hold the right-of-use asset or its depreciation" xml:space="preserve">
     <value>A cash or bank account cannot hold the right-of-use asset or its depreciation</value>
   </data>
+  <data name="Choose a branch of this company" xml:space="preserve">
+    <value>Choose a branch of this company</value>
+  </data>
 </root>
 

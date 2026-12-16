@@ -1,0 +1,34 @@
+@* ACCOUNTING item 17b (stage B): the document's branch, one field shared by the sales invoice, purchase invoice,
+   receipt and payment screens. The list holds only this company's branches (ViewBag.Branches); empty = no branch.
+   A refusal from the server (TempData "BranchErr") is said in red under the field; a dialog holding the field
+   reopens to show it, and the message clears when the branch is changed. *@
+@model (int? Selected, string Col, bool Select2)
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@{
+    var branches = ViewBag.Branches as List<(int id, string text)> ?? new();
+    var branchErr = TempData[CrossBuy.Controllers.AccountingController.BranchErrKey] as string;
+}
+<div class="@Model.Col" data-cb-branch-field>
+    <label class="fw-semibold fs-6 mb-2">@SR["Branch"]</label>
+    <select name="branchId" class="form-select form-select-solid@(branchErr != null ? " is-invalid" : "")"
+            data-control="@(Model.Select2 ? "select2" : null)" data-placeholder="@(Model.Select2 ? SR["No branch"].Value : null)">
+        <option value="">@SR["No branch"]</option>
+        @foreach (var b in branches) { <option value="@b.id" selected="@(Model.Selected == b.id)">@b.text</option> }
+    </select>
+    @if (branchErr != null) { <div class="invalid-feedback d-block" data-cb-branch-err>@branchErr</div> }
+</div>
+@if (branchErr != null)
+{
+    <script>
+        window.addEventListener('load', function () {
+            var err = document.querySelector('[data-cb-branch-err]');
+            if (!err) return;
+            var field = err.closest('[data-cb-branch-field]'), sel = field.querySelector('select');
+            var modal = field.closest('.modal');
+            if (modal && window.bootstrap) bootstrap.Modal.getOrCreateInstance(modal).show();
+            field.scrollIntoView({ block: 'center' });
+            var clear = function () { sel.classList.remove('is-invalid'); err.remove(); };
+            if (window.jQuery) jQuery(sel).one('change', clear); else sel.addEventListener('change', clear, { once: true });
+        });
+    </script>
+}

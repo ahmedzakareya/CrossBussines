@@ -1,0 +1,107 @@
+using System.Text.RegularExpressions;
+using Xunit;
+
+namespace CrossBuy.Tests
+{
+	// Item 17b stage B: the four back-office screens choose the document's branch. DB-free: the controller actions,
+	// the shared field and the resources are read from the source. The services' own refusal and storage are proven
+	// on local DB2 by SqlServer.AccountingItem17bDocumentBranchLocalDbTests.
+	public class AccountingItem17bDocumentBranchScreenTests
+	{
+		// action, the service call it makes, and the argument tail that must end in branchId
+		public static TheoryData<string, string> Posts => new()
+		{
+			{ "CreateSalesInvoice", "_ar.CreateSalesInvoiceAsync(" },
+			{ "UpdateSalesInvoice", "_ar.EditSalesInvoiceAsync(" },
+			{ "CreateReceipt", "_ar.CreateReceiptAsync(" },
+			{ "CreatePurchaseInvoice", "_ap.CreatePurchaseInvoiceAsync(" },
+			{ "UpdatePurchaseInvoice", "_ap.EditPurchaseInvoiceAsync(" },
+			{ "CreatePayment", "_ap.CreatePaymentAsync(" },
+		};
+
+		[Theory, MemberData(nameof(Posts))]
+		public void Each_post_refuses_a_foreign_branch_before_the_service_and_passes_the_branch(string action, string call)
+		{
+			var body = Action(action);
+			Assert.Matches(@"int\? branchId = null\)", Signature(action));
+			var guard = body.IndexOf("await BranchRefusedAsync(co, branchId)", StringComparison.Ordinal);
+			var svc = body.IndexOf(call, StringComparison.Ordinal);
+			Assert.True(guard >= 0, action + ": no branch guard");
+			Assert.True(svc > guard, action + ": the guard must run before the service");
+			var args = body.Substring(svc, body.IndexOf(';', svc) - svc);
+			Assert.EndsWith("branchId)", args.TrimEnd());
+		}
+
+		[Theory]
+		[InlineData("NewSalesInvoice")] [InlineData("EditSalesInvoice")] [InlineData("Receipts")]
+		[InlineData("NewPurchaseInvoice")] [InlineData("EditPurchaseInvoice")] [InlineData("Payments")]
+		public void Each_screen_lists_only_this_companys_branches(string action)
+			=> Assert.Contains("ViewBag.Branches = await BranchPickAsync(co);", Action(action));
+
+		[Fact]
+		public void The_branch_list_and_the_guard_are_scoped_to_the_company()
+		{
+			var src = Src("Controllers", "AccountingController.DocumentBranch.cs");
+			Assert.Contains(".Where(b => b.CompanyID == co)", src);
+			Assert.Contains("DocumentBranch.RefusalAsync(_context, co, branchId)", src);
+			Assert.Contains("TempData[BranchErrKey] = L[refusal].Value", src);
+		}
+
+		[Theory]
+		[InlineData("NewSalesInvoice.cshtml", "((int?)edit?.BranchId, \"col-md-2\", true)")]
+		[InlineData("NewPurchaseInvoice.cshtml", "((int?)edit?.BranchId, \"col-md-2\", true)")]
+		[InlineData("Receipts.cshtml", "((int?)null, \"col-md-6\", false)")]
+		[InlineData("Payments.cshtml", "((int?)null, \"col-md-6\", false)")]
+		public void Each_view_carries_the_shared_branch_field(string view, string args)
+			=> Assert.Contains("@await Html.PartialAsync(\"_DocumentBranchField\", " + args + ")", Src("Views", "Accounting", view));
+
+		[Fact]
+		public void The_field_says_its_refusal_under_itself_in_red()
+		{
+			var v = Src("Views", "Accounting", "_DocumentBranchField.cshtml");
+			Assert.Contains("name=\"branchId\"", v);
+			Assert.Contains("<option value=\"\">@SR[\"No branch\"]</option>", v);
+			Assert.Contains("invalid-feedback d-block", v);
+			Assert.Contains("is-invalid", v);
+			Assert.DoesNotContain("confirm(", v);
+			Assert.DoesNotContain("text-info", v);
+		}
+
+		[Fact]
+		public void Labels_exist_in_three_languages()
+		{
+			foreach (var lang in new[] { "ar", "en", "fr" })
+			{
+				var resx = Src("Resources", $"SharedResources.{lang}.resx");
+				foreach (var k in new[] { "Branch", "No branch", "Choose a branch of this company" })
+					Assert.Contains($"<data name=\"{k}\"", resx);
+			}
+			Assert.Contains("اختر فرعًا تابعًا لهذه الشركة", Src("Resources", "SharedResources.ar.resx"));
+		}
+
+		private static string Signature(string action)
+		{
+			var src = Src("Controllers", "AccountingController.cs");
+			var m = Regex.Match(src, @"public async Task<IActionResult> " + action + @"\((?<p>[^{]*?)\)\s*\{", RegexOptions.Singleline);
+			Assert.True(m.Success, action);
+			return m.Value;
+		}
+
+		private static string Action(string action)
+		{
+			var src = Src("Controllers", "AccountingController.cs");
+			var start = src.IndexOf("public async Task<IActionResult> " + action + "(", StringComparison.Ordinal);
+			Assert.True(start >= 0, action);
+			var next = src.IndexOf("public async Task<IActionResult> ", start + 10, StringComparison.Ordinal);
+			return src.Substring(start, (next < 0 ? src.Length : next) - start);
+		}
+
+		private static string Src(params string[] parts) => File.ReadAllText(Path.Combine(new[] { Root(), "CrossBuy" }.Concat(parts).ToArray()));
+		private static string Root()
+		{
+			var d = new DirectoryInfo(AppContext.BaseDirectory);
+			while (d != null && !Directory.Exists(Path.Combine(d.FullName, "CrossBuy", "deploy"))) d = d.Parent;
+			return d!.FullName;
+		}
+	}
+}

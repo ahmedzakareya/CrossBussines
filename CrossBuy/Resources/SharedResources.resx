@@ -2484,4 +2484,7 @@
   <data name="This supplier invoice is already recorded as {0} on {1}" xml:space="preserve">
     <value>This supplier invoice is already recorded as {0} on {1}</value>
   </data>
+  <data name="Choose a branch of this company" xml:space="preserve">
+    <value>Choose a branch of this company</value>
+  </data>
 </root>

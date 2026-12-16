@@ -1907,6 +1907,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Currencies = await CurrencyListAsync();
 			ViewBag.FunctionalCurrencyId = await FunctionalCurrencyIdAsync(co);
 			ViewBag.Projects = await PrjSvc.ForPickAsync(co);
+			ViewBag.Branches = await BranchPickAsync(co);
 
 			// The units a line may be sold in. SalesInvoiceLine.UoMId has always carried this and the stock
 			// path has always converted it; the screen simply never offered the choice, so every line was
@@ -1918,7 +1919,7 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("post")]
-		public async Task<IActionResult> CreateSalesInvoice(int customerId, DateTime invoiceDate, string? notes, string? linesJson, int? currencyId, decimal? exchangeRate, int? projectId)
+		public async Task<IActionResult> CreateSalesInvoice(int customerId, DateTime invoiceDate, string? notes, string? linesJson, int? currencyId, decimal? exchangeRate, int? projectId, int? branchId = null)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
@@ -1933,7 +1934,8 @@ namespace CrossBuy.Controllers
 			// Pricing 2D — discount approval ceiling.
 			var (dBlock, dWarn) = await _pricing.EvaluateLineDiscountsAsync(co, lines.Select(l => (l.Qty, l.UnitPrice, l.DiscountAmount)), await _access.CanAsync("manage"));
 			if (dBlock != null) { TempData["AccErr"] = dBlock; return RedirectToAction(nameof(NewSalesInvoice)); }
-			var (ok, err, _) = await _ar.CreateSalesInvoiceAsync(co, customerId, invoiceDate, lines, notes, null, currencyId, exchangeRate, projectId);
+			if (await BranchRefusedAsync(co, branchId)) return RedirectToAction(nameof(NewSalesInvoice));
+			var (ok, err, _) = await _ar.CreateSalesInvoiceAsync(co, customerId, invoiceDate, lines, notes, null, currencyId, exchangeRate, projectId, null, branchId);
 			if (!ok) { TempData["AccErr"] = err; return RedirectToAction(nameof(NewSalesInvoice)); }
 			var okMsg2 = string.Join(" · ", new[] { mWarn, dWarn }.Where(m => m != null));
 			TempData[okMsg2.Length > 0 ? "AccWarn" : "AccMsg"] = okMsg2.Length > 0 ? okMsg2 : L["The sales invoice was issued and posted"].Value;
@@ -1971,6 +1973,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Currencies = await CurrencyListAsync();
 			ViewBag.FunctionalCurrencyId = await FunctionalCurrencyIdAsync(co);
 			ViewBag.Projects = await PrjSvc.ForPickAsync(co);
+			ViewBag.Branches = await BranchPickAsync(co);
 
 			// The units a line may be sold in. SalesInvoiceLine.UoMId has always carried this and the stock
 			// path has always converted it; the screen simply never offered the choice, so every line was
@@ -1985,7 +1988,7 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 		[CrossBuy.Models.AccPerm("post")]
-		public async Task<IActionResult> UpdateSalesInvoice(int id, int customerId, DateTime invoiceDate, string? notes, string? linesJson, int? currencyId, decimal? exchangeRate, int? projectId)
+		public async Task<IActionResult> UpdateSalesInvoice(int id, int customerId, DateTime invoiceDate, string? notes, string? linesJson, int? currencyId, decimal? exchangeRate, int? projectId, int? branchId = null)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
@@ -1998,7 +2001,8 @@ namespace CrossBuy.Controllers
 			if (mBlock != null) { TempData["AccErr"] = mBlock; return RedirectToAction(nameof(EditSalesInvoice), new { id }); }
 			var (dBlock, dWarn) = await _pricing.EvaluateLineDiscountsAsync(co, lines.Select(l => (l.Qty, l.UnitPrice, l.DiscountAmount)), await _access.CanAsync("manage"));
 			if (dBlock != null) { TempData["AccErr"] = dBlock; return RedirectToAction(nameof(EditSalesInvoice), new { id }); }
-			var (ok, err, _) = await _ar.EditSalesInvoiceAsync(co, id, customerId, invoiceDate, lines, notes, null, currencyId, exchangeRate, projectId);
+			if (await BranchRefusedAsync(co, branchId)) return RedirectToAction(nameof(EditSalesInvoice), new { id });
+			var (ok, err, _) = await _ar.EditSalesInvoiceAsync(co, id, customerId, invoiceDate, lines, notes, null, currencyId, exchangeRate, projectId, branchId);
 			if (!ok) { TempData["AccErr"] = err; return RedirectToAction(nameof(EditSalesInvoice), new { id }); }
 			var okMsg = string.Join(" · ", new[] { mWarn, dWarn }.Where(m => m != null));
 			TempData[okMsg.Length > 0 ? "AccWarn" : "AccMsg"] = okMsg.Length > 0 ? okMsg : L["The sales invoice was updated"].Value;
@@ -2147,6 +2151,7 @@ namespace CrossBuy.Controllers
 			if (co == 0) return CompanyRefusedView();
 			ViewBag.Customers = await _ar.GetCustomersAsync(co);
 			ViewBag.CashAccounts = (await _coa.GetFlatAsync(co, postableOnly: true)).Where(a => a.Code.StartsWith("1101")).ToList();
+			ViewBag.Branches = await BranchPickAsync(co);
 			ViewBag.Currencies = await CurrencyListAsync();
 			ViewBag.FunctionalCurrencyId = await FunctionalCurrencyIdAsync(co);
 			return View();   // shell; rows via ReceiptsData
@@ -2173,7 +2178,7 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("pay")]
-		public async Task<IActionResult> CreateReceipt(int customerId, DateTime receiptDate, decimal amount, string method, int cashAccountId, string? notes, int? currencyId, decimal? exchangeRate)
+		public async Task<IActionResult> CreateReceipt(int customerId, DateTime receiptDate, decimal amount, string method, int cashAccountId, string? notes, int? currencyId, decimal? exchangeRate, int? branchId = null)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
@@ -2182,7 +2187,8 @@ namespace CrossBuy.Controllers
 			{ TempData["AccErr"] = L["You do not have permission to issue a document in a currency other than the branch currency"].Value; return RedirectToAction(nameof(Receipts)); }
 			var th = await ApprovalThresholdAsync(co);
 			if (th > 0 && amount >= th && !await IsChiefAsync()) { TempData["AccErr"] = L["The amount ({0:N2}) exceeds the approval threshold — the chief accountant is required", amount].Value; return RedirectToAction(nameof(Receipts)); }
-			var (ok, err) = await _ar.CreateReceiptAsync(co, customerId, receiptDate, amount, method, cashAccountId, notes, null, currencyId, exchangeRate);
+			if (await BranchRefusedAsync(co, branchId)) return RedirectToAction(nameof(Receipts));
+			var (ok, err) = await _ar.CreateReceiptAsync(co, customerId, receiptDate, amount, method, cashAccountId, notes, null, currencyId, exchangeRate, null, null, branchId);
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The receipt voucher was recorded and posted"].Value : err;
 			return RedirectToAction(nameof(Receipts));
 		}
@@ -2360,6 +2366,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Currencies = await CurrencyListAsync();
 			ViewBag.FunctionalCurrencyId = await FunctionalCurrencyIdAsync(co);
 			ViewBag.Projects = await PrjSvc.ForPickAsync(co);
+			ViewBag.Branches = await BranchPickAsync(co);
 			return View();
 		}
 
@@ -2601,7 +2608,7 @@ namespace CrossBuy.Controllers
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("post")]
 		public async Task<IActionResult> CreatePurchaseInvoice(int vendorId, DateTime invoiceDate, string? notes, string? linesJson, int? currencyId, decimal? exchangeRate, int? projectId,
-			string? vendorInvoiceNo = null, string? aiPictureToken = null, string? aiLinesJson = null)
+			string? vendorInvoiceNo = null, string? aiPictureToken = null, string? aiLinesJson = null, int? branchId = null)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
@@ -2619,7 +2626,8 @@ namespace CrossBuy.Controllers
 				TempData["AccErr"] = string.Format(L["This supplier invoice is already recorded as {0} on {1}"].Value, dup.InvoiceNo, dup.InvoiceDate.ToString("yyyy-MM-dd"));
 				return RedirectToAction(nameof(NewPurchaseInvoice));
 			}
-			var (ok, err, created) = await _ap.CreatePurchaseInvoiceAsync(co, vendorId, invoiceDate, lines, notes, null, currencyId, exchangeRate, projectId);
+			if (await BranchRefusedAsync(co, branchId)) return RedirectToAction(nameof(NewPurchaseInvoice));
+			var (ok, err, created) = await _ap.CreatePurchaseInvoiceAsync(co, vendorId, invoiceDate, lines, notes, null, currencyId, exchangeRate, projectId, branchId);
 			if (ok && created != null && memory != null)
 				await AfterReadInvoiceSavedAsync(memory, co, created, vendorId, vendorInvoiceNo, aiPictureToken, aiLinesJson);
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The purchase invoice was recorded and posted"].Value : err;
@@ -2726,6 +2734,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Currencies = await CurrencyListAsync();
 			ViewBag.FunctionalCurrencyId = await FunctionalCurrencyIdAsync(co);
 			ViewBag.Projects = await PrjSvc.ForPickAsync(co);
+			ViewBag.Branches = await BranchPickAsync(co);
 			var plIds = inv.Lines.Where(l => l.ItemId != null).Select(l => l.ItemId!.Value).Distinct().ToList();
 			ViewBag.ItemBarcodes = await _context.Items.AsNoTracking().Where(i => i.CompanyID == co && plIds.Contains(i.ID)).ToDictionaryAsync(i => i.ID, i => i.Barcode ?? "");
 			ViewBag.EditInvoice = inv;
@@ -2734,7 +2743,7 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 		[CrossBuy.Models.AccPerm("post")]
-		public async Task<IActionResult> UpdatePurchaseInvoice(int id, int vendorId, DateTime invoiceDate, string? notes, string? linesJson, int? currencyId, decimal? exchangeRate, int? projectId)
+		public async Task<IActionResult> UpdatePurchaseInvoice(int id, int vendorId, DateTime invoiceDate, string? notes, string? linesJson, int? currencyId, decimal? exchangeRate, int? projectId, int? branchId = null)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
@@ -2743,7 +2752,8 @@ namespace CrossBuy.Controllers
 			var functional = await FunctionalCurrencyIdAsync(co);
 			if (currencyId.HasValue && currencyId.Value != functional && !await _access.CanAsync("currency-override"))
 			{ TempData["AccErr"] = L["You do not have permission to issue a document in a currency other than the branch currency"].Value; return RedirectToAction(nameof(EditPurchaseInvoice), new { id }); }
-			var (ok, err, _) = await _ap.EditPurchaseInvoiceAsync(co, id, vendorId, invoiceDate, lines, notes, null, currencyId, exchangeRate, projectId);
+			if (await BranchRefusedAsync(co, branchId)) return RedirectToAction(nameof(EditPurchaseInvoice), new { id });
+			var (ok, err, _) = await _ap.EditPurchaseInvoiceAsync(co, id, vendorId, invoiceDate, lines, notes, null, currencyId, exchangeRate, projectId, branchId);
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The purchase invoice was updated"].Value : err;
 			return ok ? RedirectToAction(nameof(PurchaseInvoices)) : RedirectToAction(nameof(EditPurchaseInvoice), new { id });
 		}
@@ -2836,6 +2846,7 @@ namespace CrossBuy.Controllers
 			if (co == 0) return CompanyRefusedView();
 			ViewBag.Vendors = await _ap.GetVendorsAsync(co);
 			ViewBag.CashAccounts = (await _coa.GetFlatAsync(co, postableOnly: true)).Where(a => a.Code.StartsWith("1101")).ToList();
+			ViewBag.Branches = await BranchPickAsync(co);
 			ViewBag.WhtCodes = (await _tax.GetCodesAsync(co)).Where(c => c.Kind == "WHT" && c.IsActive).ToList();
 			ViewBag.Currencies = await CurrencyListAsync();
 			ViewBag.FunctionalCurrencyId = await FunctionalCurrencyIdAsync(co);
@@ -2863,7 +2874,7 @@ namespace CrossBuy.Controllers
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("pay")]
-		public async Task<IActionResult> CreatePayment(int vendorId, DateTime paymentDate, decimal amount, string method, int cashAccountId, string? notes, decimal whtRate = 0, int? currencyId = null, decimal? exchangeRate = null)
+		public async Task<IActionResult> CreatePayment(int vendorId, DateTime paymentDate, decimal amount, string method, int cashAccountId, string? notes, decimal whtRate = 0, int? currencyId = null, decimal? exchangeRate = null, int? branchId = null)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
@@ -2872,7 +2883,8 @@ namespace CrossBuy.Controllers
 			{ TempData["AccErr"] = L["You do not have permission to issue a document in a currency other than the branch currency"].Value; return RedirectToAction(nameof(Payments)); }
 			var th = await ApprovalThresholdAsync(co);
 			if (th > 0 && amount >= th && !await IsChiefAsync()) { TempData["AccErr"] = L["The amount ({0:N2}) exceeds the approval threshold — the chief accountant is required", amount].Value; return RedirectToAction(nameof(Payments)); }
-			var (ok, err) = await _ap.CreatePaymentAsync(co, vendorId, paymentDate, amount, method, cashAccountId, notes, null, whtRate, currencyId, exchangeRate);
+			if (await BranchRefusedAsync(co, branchId)) return RedirectToAction(nameof(Payments));
+			var (ok, err) = await _ap.CreatePaymentAsync(co, vendorId, paymentDate, amount, method, cashAccountId, notes, null, whtRate, currencyId, exchangeRate, null, branchId);
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The payment voucher was recorded and posted"].Value : err;
 			return RedirectToAction(nameof(Payments));
 		}
