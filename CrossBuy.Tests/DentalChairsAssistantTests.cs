@@ -97,6 +97,12 @@ namespace CrossBuy.Tests
         [InlineData("كم زيارة اليوم؟", false)]
         public void Asks_note(string q, bool yes) => Assert.Equal(yes, DentalChairsPage.AsksNote(q));
 
+        [Theory]
+        [InlineData("أي ملاحظة يفتحها الإجراء D4341؟", "D4341")]
+        [InlineData("which note for d2391?", "D2391")]
+        [InlineData("ملاحظة الخطة TP-2026-0005", null)]
+        public void The_cdt_code_is_read(string q, string? code) => Assert.Equal(code, DentalChairsPage.CdtSaid(q));
+
         [Fact]
         public void Scaling_is_read_as_perio()
         {

@@ -129,6 +129,13 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			return decimal.Parse(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value, CultureInfo.InvariantCulture);
 		}
 
+		/// <summary>The CDT code a sentence writes («D4341»), upper-cased, or null. Exposed for the tests.</summary>
+		public static string? CdtSaid(string? q)
+		{
+			var m = System.Text.RegularExpressions.Regex.Match(q ?? "", @"(?<![A-Za-z0-9])[Dd]\d{4}(?!\d)");
+			return m.Success ? m.Value.ToUpperInvariant() : null;
+		}
+
 		/// <summary>Is the patient said to be a child, with no age? Exposed for the tests.</summary>
 		public static bool ChildSaid(string? q)
 			=> ArabicText.Words(q).Any(w => w.Contains("طفل", StringComparison.Ordinal) || w.Contains("اطفال", StringComparison.Ordinal) || w is "child" or "kid" or "children" or "paediatric" or "pediatric");
@@ -259,6 +266,15 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			(AskText Spoken, List<AskText> Facts) said;
 			if (named.Count == 1 && cards.TryGetValue(named[0].ServiceId, out var card))
 				said = SayTemplate(card.Category, card.Cdt, $"الإجراء ⁦{named[0].Code}⁩ «{named[0].Name}»", $"Procedure {named[0].Code} “{DisplayName.Or(named[0].NameEn, named[0].Name)}”", age);
+			else if (CdtSaid(question) is string cdt)
+			{
+				// A CDT code no dental card carries: a D4xxx code still decides the note by itself (ForProcedure reads it);
+				// any other code needs its procedure's category, which only a card gives.
+				said = cdt.StartsWith("D4", StringComparison.Ordinal)
+					? SayTemplate(null, cdt, $"الرمز ⁦{cdt}⁩", $"Code {cdt}", age)
+					: (AskText.Of($"لا إجراء على بطاقة الأسنان يحمل الرمز ⁦{cdt}⁩، فلا تُعرف فئته ولا قالبه. أضف الرمز على بطاقة الإجراء في إعدادات عيادة الأسنان.",
+						$"No procedure's dental card carries code {cdt}, so its category and note are unknown. Add the code on the procedure's dental card in the dental settings."), new List<AskText>());
+			}
 			else if (PerioSaid(question))
 				said = SayTemplate(HospitalDentalCategory.Preventive, "D4341", "التقليح وتسوية الجذور", "Scaling and root planing", age);
 			else if (CategorySaid(question) is string cat)
@@ -266,8 +282,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			else
 			{
 				var list = HospitalDentalNotePack.Templates.Select(t => AskText.Of($"• ⁦{t.Code}⁩ «{t.Ar}»" + (have.Contains(t.Code) ? "" : " — غير منشأ"), $"• {t.Code} “{t.En}”" + (have.Contains(t.Code) ? "" : " — not laid in"))).ToList();
-				said = (AskText.Of("لكل إجراء أسنان قالب ملاحظة بحسب فئته: الحشوة والتجميل «ملاحظة الحشوة»، وعلاج العصب، والجراحة، والتركيبات، والزرع، والوقاية؛ وأي رمز CDT يبدأ بـ D4 يفتح ملاحظة التقليح. الفحص لا قالب له.",
-					"Each dental procedure opens a note template by its category: restorative and cosmetic the restoration note, then root canal, surgery, prosthodontic, implant and preventive; any CDT code starting D4 opens the scaling note. An examination has none."), list);
+				int under = HospitalDentalNotePack.ChildUnderYears;
+				said = (AskText.Of($"لكل إجراء أسنان قالب ملاحظة بحسب فئته: الحشوة والتجميل «ملاحظة الحشوة»، وعلاج العصب، والجراحة، والتركيبات، والزرع، والوقاية؛ وأي رمز CDT يبدأ بـ D4 يفتح ملاحظة التقليح، وتسبقها لبالغ ملاحظة تشخيص اللثة. لطفل دون {under} سنة تُضاف ملاحظة طب أسنان الأطفال، وفي زيارة الوقاية أو الفحص تكون وحدها. فحص البالغ لا قالب له.",
+					$"Each dental procedure opens a note template by its category: restorative and cosmetic the restoration note, then root canal, surgery, prosthodontic, implant and preventive; any CDT code starting D4 opens the scaling note, preceded for an adult by the periodontal diagnosis. A child under {under} also gets the paediatric note, alone on a preventive or diagnostic visit. An adult examination has none."), list);
 			}
 			return new PageAnswer
 			{
