@@ -1578,7 +1578,7 @@ namespace CrossBuy.Controllers
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 			if (!await PayrollHrAllowsAsync(CrossBuy.BL.HrActions.PayrollManage)) return PayrollRefused(true);
-			var (ok, err, _) = await _posting.PostPayrollRunAsync(co, year, month, null);
+			var (ok, err, _) = await _posting.PostPayrollRunAsync(co, year, month, _access.CurrentEmployeeId());   // §8 P0-4: the poster is recorded on the entry and the event
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The payroll entry was posted and payslips issued successfully"].Value : err;
 			return RedirectToAction(nameof(Payroll), new { year, month });
 		}
@@ -1605,7 +1605,7 @@ namespace CrossBuy.Controllers
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
-			var (ok, err) = await _posting.DisbursePayrollAsync(co, year, month, payFromGlAccountId, payDate, null);
+			var (ok, err) = await _posting.DisbursePayrollAsync(co, year, month, payFromGlAccountId, payDate, _access.CurrentEmployeeId());   // §8 P0-4
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["Net payroll was disbursed"].Value : err;
 			return RedirectToAction(nameof(PayrollDisbursement), new { year, month });
 		}
@@ -1615,7 +1615,7 @@ namespace CrossBuy.Controllers
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
-			var (ok, err) = await _posting.RemitStatutoryAsync(co, year, month, component, payFromGlAccountId, payDate, null);
+			var (ok, err) = await _posting.RemitStatutoryAsync(co, year, month, component, payFromGlAccountId, payDate, _access.CurrentEmployeeId());   // §8 P0-4
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The deduction was remitted to the authority"].Value : err;
 			return RedirectToAction(nameof(PayrollDisbursement), new { year, month });
 		}
