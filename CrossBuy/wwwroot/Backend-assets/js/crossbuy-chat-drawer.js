@@ -52,7 +52,7 @@
             '    </div>' +
             '    <div class="card-toolbar m-0 gap-1">' +
             '      <a class="btn btn-sm btn-icon btn-active-light-primary" data-cb-chat-full><i class="ki-outline ki-maximize fs-2"></i></a>' +
-            '      <button type="button" class="btn btn-sm btn-icon btn-active-light-primary" data-cb-chat-close><i class="ki-outline ki-cross fs-1"></i></button>' +
+            '      <button type="button" class="btn btn-sm btn-icon btn-active-light-primary" data-cb-chat-close><i class="ki-outline ki-exit-right cb-close fs-1"></i></button>' +
             '    </div>' +
             '  </div>' +
             '  <div class="flex-grow-1 position-relative overflow-hidden">' +

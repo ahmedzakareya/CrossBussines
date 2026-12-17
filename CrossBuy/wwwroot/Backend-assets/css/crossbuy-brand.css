@@ -2117,3 +2117,30 @@ body:has(.cm-fab) .app-main .app-content { padding-bottom: 104px; }
     line-height: 1;
 }
 .swal2-rtl .swal2-close::before, [dir="rtl"] .swal2-close::before { display: inline-block; transform: scaleX(-1); }
+
+/* ============================================================================================
+   SWEETALERT IN THE BRAND PALETTE, on every call (Primary 2026-12-18).
+   59 of the app's 101 Swal calls keep SweetAlert's own button styling (no buttonsStyling:false),
+   so their OK rendered in SweetAlert's purple (#7066e0) - BulkPriceChange, comm-plus, the POS
+   terminal and others. These rules give .swal2-styled buttons the theme's: confirm is primary,
+   cancel is light, deny is light-danger. The calls that already pass theme classes
+   (buttonsStyling:false + btn btn-*) carry no .swal2-styled, so they are untouched.
+   Icons are already in the palette (the swal2-icon block above: warning/question navy, error
+   red). Only the error icon's SHAPE was left: it draws an X out of two rotated bars, a cross,
+   so both bars lie flat: a minus in a circle, the house mark for "no".
+   ============================================================================================ */
+.swal2-popup .swal2-styled { border-radius: .475rem; font-weight: 600; }
+.swal2-popup .swal2-styled.swal2-confirm { background-color: var(--bs-primary) !important; color: #fff !important; }
+.swal2-popup .swal2-styled.swal2-confirm:hover { background-color: var(--bs-primary-active) !important; background-image: none !important; }
+.swal2-popup .swal2-styled.swal2-cancel { background-color: var(--bs-gray-200) !important; color: var(--bs-gray-800) !important; }
+.swal2-popup .swal2-styled.swal2-cancel:hover { background-color: var(--bs-gray-300) !important; background-image: none !important; }
+.swal2-popup .swal2-styled.swal2-deny { background-color: var(--bs-danger-light) !important; color: var(--bs-danger) !important; }
+.swal2-popup .swal2-styled.swal2-deny:hover { background-color: var(--bs-danger) !important; color: #fff !important; background-image: none !important; }
+.swal2-popup .swal2-styled:focus-visible { box-shadow: 0 0 0 3px rgba(var(--bs-primary-rgb, 58, 87, 149), .3) !important; }
+
+.swal2-icon.swal2-error [class^=swal2-x-mark-line] {
+    transform: none !important;
+    top: 2.3125em !important;
+    left: 1.0625em !important;
+    width: 2.875em !important;
+}
