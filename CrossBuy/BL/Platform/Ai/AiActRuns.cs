@@ -54,7 +54,7 @@ namespace CrossBuy.BL.Platform.Ai
 		Task<long?> StartAsync(AiActRunStart start, CancellationToken ct = default);
 
 		/// <summary>Records how a started run ended. False when the row could not be updated.</summary>
-		Task<bool> FinishAsync(long id, string outcome, string? code, int? entityId, string? entityUrl);
+		Task<bool> FinishAsync(long id, int companyId, string outcome, string? code, int? entityId, string? entityUrl);
 
 		/// <summary>One finished row for an attempt refused before any act was reached.</summary>
 		Task<bool> RecordAsync(AiActRunStart start, string outcome, string? code);
@@ -71,6 +71,9 @@ namespace CrossBuy.BL.Platform.Ai
 			_log = log;
 		}
 
+		// EACH SCOPE IS BOUND TO THE RUN'S COMPANY (WorkerScope.ForCompany). A bare CreateScope() here had no resolved
+		// company: harmless while AiActRun was only read-filtered, and a refusal of EVERY act once the company write guard
+		// covers it (no «Running» row, no act). The company is the one the act runs in; a company of 0 writes nothing.
 		/// The suppression matters only if somebody one day wraps a request in a TransactionScope: a new connection
 		/// opened inside one would enlist in it, and the «Running» row would roll back with the act.
 		private static TransactionScope Alone() =>
@@ -99,7 +102,7 @@ namespace CrossBuy.BL.Platform.Ai
 			try
 			{
 				using var alone = Alone();
-				using var scope = _scopes.CreateScope();
+				using var scope = WorkerScope.ForCompany(_scopes, start.CompanyId);
 				var db = scope.ServiceProvider.GetRequiredService<CrossDbContext>();
 				var row = Row(start, AiActRunOutcome.Running, null, DateTime.UtcNow);
 				db.Set<AiActRun>().Add(row);
@@ -115,19 +118,19 @@ namespace CrossBuy.BL.Platform.Ai
 			}
 		}
 
-		public async Task<bool> FinishAsync(long id, string outcome, string? code, int? entityId, string? entityUrl)
+		public async Task<bool> FinishAsync(long id, int companyId, string outcome, string? code, int? entityId, string? entityUrl)
 		{
-			if (id <= 0) return false;
+			if (id <= 0 || companyId <= 0) return false;
 			try
 			{
 				using var alone = Alone();
-				using var scope = _scopes.CreateScope();
+				using var scope = WorkerScope.ForCompany(_scopes, companyId);
 				var db = scope.ServiceProvider.GetRequiredService<CrossDbContext>();
 
-				// AN UPDATE BY KEY, WITH NO READ FIRST. This scope has no resolved company, so a read would be held to
-				// company 0 by the global filter and find nothing; an attached stub writes UPDATE … WHERE Id = @id and
-				// is not subject to a query filter. A row that is not there fails the save, which is reported as false.
-				var row = new AiActRun { Id = id };
+				// AN UPDATE BY KEY, WITH NO READ FIRST: an attached stub writes UPDATE … WHERE Id = @id. A row that is not
+				// there fails the save, which is reported as false. The stub CARRIES ITS COMPANY as the original value, so
+				// the company write guard compares the run's own company with this scope's, which is the same one.
+				var row = new AiActRun { Id = id, CompanyId = companyId };
 				db.Set<AiActRun>().Attach(row);
 				row.Outcome = outcome;
 				row.Code = code == null ? null : Cap(code, 40);
@@ -159,7 +162,7 @@ namespace CrossBuy.BL.Platform.Ai
 			try
 			{
 				using var alone = Alone();
-				using var scope = _scopes.CreateScope();
+				using var scope = WorkerScope.ForCompany(_scopes, start.CompanyId);
 				var db = scope.ServiceProvider.GetRequiredService<CrossDbContext>();
 				db.Set<AiActRun>().Add(Row(start, outcome, code, DateTime.UtcNow));
 				await db.SaveChangesAsync(CancellationToken.None);

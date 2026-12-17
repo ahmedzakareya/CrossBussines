@@ -10,6 +10,8 @@ using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Platform;
 using CrossBuy.Models.Platform;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
@@ -30,14 +32,14 @@ namespace CrossBuy.Tests
 			public long? StartReturns = 41;
 			public bool FinishReturns = true;
 			public readonly List<AiActRunStart> Started = new();
-			public readonly List<(long Id, string Outcome, string? Code, int? Entity, string? Url)> Finished = new();
+			public readonly List<(long Id, int Company, string Outcome, string? Code, int? Entity, string? Url)> Finished = new();
 			public readonly List<(AiActRunStart Start, string Outcome, string? Code)> Recorded = new();
 
 			public Task<long?> StartAsync(AiActRunStart start, CancellationToken ct = default)
 			{ Started.Add(start); return Task.FromResult(StartReturns); }
 
-			public Task<bool> FinishAsync(long id, string outcome, string? code, int? entityId, string? entityUrl)
-			{ Finished.Add((id, outcome, code, entityId, entityUrl)); return Task.FromResult(FinishReturns); }
+			public Task<bool> FinishAsync(long id, int companyId, string outcome, string? code, int? entityId, string? entityUrl)
+			{ Finished.Add((id, companyId, outcome, code, entityId, entityUrl)); return Task.FromResult(FinishReturns); }
 
 			public Task<bool> RecordAsync(AiActRunStart start, string outcome, string? code)
 			{ Recorded.Add((start, outcome, code)); return Task.FromResult(true); }
@@ -146,6 +148,7 @@ namespace CrossBuy.Tests
 			Assert.Contains("تسجيل وصول المريض سالم", s.PlanJson);
 			var f = Assert.Single(runs.Finished);
 			Assert.Equal((41L, AiActRunOutcome.Ran, (string?)null, (int?)9001, "/Hospital/Visit/9001"), (f.Id, f.Outcome, f.Code, f.Entity, f.Url));
+			Assert.Equal(1, f.Company);   // the ending is written in the act's own company
 			Assert.Empty(runs.Recorded);
 		}
 
@@ -267,7 +270,10 @@ namespace CrossBuy.Tests
 				Source("Program.cs"), StringComparison.Ordinal);
 			var log = Source("BL", "Platform", "Ai", "AiActRuns.cs");
 			Assert.Contains("TransactionScopeOption.Suppress", log, StringComparison.Ordinal);
-			Assert.Equal(3, CountOf(log, "_scopes.CreateScope()"));
+			// every write in a scope bound to the run's company, never a bare one (the company write guard)
+			Assert.Equal(0, CountOf(log, "_scopes.CreateScope()"));
+			Assert.Equal(2, CountOf(log, "WorkerScope.ForCompany(_scopes, start.CompanyId)"));
+			Assert.Equal(1, CountOf(log, "WorkerScope.ForCompany(_scopes, companyId)"));
 		}
 
 		[Fact]
@@ -310,6 +316,108 @@ namespace CrossBuy.Tests
 			int n = 0, i = 0;
 			while ((i = s.IndexOf(what, i, StringComparison.Ordinal)) >= 0) { n++; i += what.Length; }
 			return n;
+		}
+
+		// ---- the record's own writes and the company write guard (no database) -----------------------------------
+		//
+		// The record is written in scopes of its own. The guard compares a row's company with its scope's company, so
+		// what has to hold is: at the moment of every save, the scope operates as the run's company and the row (its
+		// ORIGINAL value, for the ending's stub) names that same company. Measured here on a context that never
+		// connects: the real guard runs first, and a second interceptor stops the save before any database and writes
+		// down what the guard saw. A company of 0 never gets as far as a scope.
+
+		private sealed class ReachedTheSave : Exception { }
+
+		private sealed class AtTheSave : SaveChangesInterceptor
+		{
+			public readonly List<(int? Scope, string State, int Row, int Original)> Seen = new();
+			private void Look(DbContext? c)
+			{
+				var db = (CrossDbContext)c!;
+				foreach (var e in db.ChangeTracker.Entries<AiActRun>())
+					Seen.Add((db.CompanyScope.CompanyId, e.State.ToString(), e.Entity.CompanyId,
+						(int)e.Property(nameof(AiActRun.CompanyId)).OriginalValue!));
+				throw new ReachedTheSave();
+			}
+			public override InterceptionResult<int> SavingChanges(DbContextEventData d, InterceptionResult<int> r) { Look(d.Context); return r; }
+			public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData d, InterceptionResult<int> r, CancellationToken ct = default)
+			{ Look(d.Context); return ValueTask.FromResult(r); }
+		}
+
+		/// ForWorker only: it publishes the company to the scope's holder, which is all WorkerScope.ForCompany asks of it.
+		private sealed class WorkerContexts : IBusinessContextFactory
+		{
+			private readonly CompanyScopeHolder _holder;
+			public WorkerContexts(CompanyScopeHolder holder) => _holder = holder;
+			public BusinessContext ForWorker(int companyId, Guid? correlationId = null)
+			{ _holder.Set(companyId, null); return BusinessContext.ForWorker(companyId, correlationId); }
+			public Task<BusinessContext> ForHttpAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+			public Task<BusinessContext?> TryForHttpAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+			public BusinessContext ForSystem(int companyId, Guid? correlationId = null) => throw new NotSupportedException();
+			public BusinessContext ForExternalPortal(int companyId, string userId, int? portalUserId = null, Guid? correlationId = null) => throw new NotSupportedException();
+			public BusinessContext? ScopeBoundContext => null;
+			public Task<BusinessContext?> ForEmployeeAsync(int employeeId, int? fallbackCompanyIdForOrphanRow = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+		}
+
+		private sealed class Counting : IServiceScopeFactory
+		{
+			private readonly IServiceScopeFactory _inner;
+			public int Created;
+			public Counting(IServiceScopeFactory inner) => _inner = inner;
+			public IServiceScope CreateScope() { Created++; return _inner.CreateScope(); }
+		}
+
+		private sealed class Failures : ILogger<SqlAiActRunLog>
+		{
+			public readonly List<Exception> Seen = new();
+			public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+			public bool IsEnabled(LogLevel logLevel) => true;
+			public void Log<TState>(LogLevel level, EventId id, TState state, Exception? ex, Func<TState, Exception?, string> fmt)
+			{ if (ex != null) Seen.Add(ex); }
+		}
+
+		private static (SqlAiActRunLog Log, AtTheSave Save, Counting Scopes, Failures Failures) GuardedLog()
+		{
+			var save = new AtTheSave();
+			var services = new ServiceCollection();
+			services.AddScoped<CompanyScopeHolder>();
+			services.AddScoped<ICompanyScopeHolder>(sp => sp.GetRequiredService<CompanyScopeHolder>());
+			services.AddScoped<IBusinessContextFactory>(sp => new WorkerContexts(sp.GetRequiredService<CompanyScopeHolder>()));
+			services.AddScoped(sp => new CrossDbContext(new DbContextOptionsBuilder<CrossDbContext>()
+				.UseSqlServer("Server=none.invalid;Database=none;Connect Timeout=1;TrustServerCertificate=True")
+				.AddInterceptors(new CompanyWriteGuardInterceptor(NullLogger<CompanyWriteGuardInterceptor>.Instance), save)
+				.Options, sp.GetRequiredService<ICompanyScopeHolder>()));
+			var scopes = new Counting(services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>());
+			var failures = new Failures();
+			return (new SqlAiActRunLog(scopes, failures), save, scopes, failures);
+		}
+
+		private static AiActRunStart StartFor(int company) => new(company, 7, "t.act", "t.page", Guid.NewGuid(), "{}");
+
+		[Fact]
+		public async Task Every_write_of_the_record_saves_in_a_scope_operating_as_the_runs_own_company()
+		{
+			var (log, save, _, failures) = GuardedLog();
+			await log.StartAsync(StartFor(5));
+			await log.FinishAsync(41, 5, AiActRunOutcome.Ran, null, 9001, "/x/9001");
+			await log.RecordAsync(StartFor(5), AiActRunOutcome.Refused, "above_ceiling");
+
+			// all three reached the save past the guard: nothing refused them, nothing else failed
+			Assert.Equal(3, failures.Seen.Count);
+			Assert.All(failures.Seen, e => Assert.IsType<ReachedTheSave>(e));
+			Assert.Equal(new[] { "Added", "Modified", "Added" }, save.Seen.Select(x => x.State).ToArray());
+			Assert.All(save.Seen, x => Assert.Equal((5, 5, 5), (x.Scope!.Value, x.Row, x.Original)));
+		}
+
+		[Fact]
+		public async Task A_company_of_zero_writes_nothing_and_opens_no_scope()
+		{
+			var (log, save, scopes, _) = GuardedLog();
+			Assert.Null(await log.StartAsync(StartFor(0)));
+			Assert.False(await log.FinishAsync(41, 0, AiActRunOutcome.Ran, null, null, null));
+			Assert.False(await log.RecordAsync(StartFor(0), AiActRunOutcome.Refused, "x"));
+			Assert.Equal(0, scopes.Created);
+			Assert.Empty(save.Seen);
 		}
 	}
 }

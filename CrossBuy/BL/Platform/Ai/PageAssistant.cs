@@ -1395,7 +1395,7 @@ namespace CrossBuy.BL.Platform.Ai
 				{
 					var durable = done.Ok ? CrossBuy.Models.Context.Platform.AiActRunOutcome.Ran : CrossBuy.Models.Context.Platform.AiActRunOutcome.Refused;
 					if (run is long id)
-						await _runs.FinishAsync(id, durable, done.Code, done.Id, done.Url);
+						await _runs.FinishAsync(id, company ?? 0, durable, done.Code, done.Id, done.Url);
 					else
 						await _runs.RecordAsync(Start(actKey, page, planned), durable, done.Code);
 				}
@@ -1462,7 +1462,7 @@ namespace CrossBuy.BL.Platform.Ai
 			{
 				// Whether the act's own transaction committed before it threw is not known here, so the row says
 				// Error — shown as not confirmed, never as done — and the exception goes on to the caller unchanged.
-				await _runs!.FinishAsync(started, CrossBuy.Models.Context.Platform.AiActRunOutcome.Error, "exception", null, null);
+				await _runs!.FinishAsync(started, company ?? 0, CrossBuy.Models.Context.Platform.AiActRunOutcome.Error, "exception", null, null);
 				throw;
 			}
 
