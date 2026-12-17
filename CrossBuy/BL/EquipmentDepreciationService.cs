@@ -120,8 +120,13 @@ namespace CrossBuy.BL
 			return (true, null, hdr.ID);
 		}
 
+		// GAP 12/0.6 (2026-12-17): ONE transaction. The journal entry used to commit on its own and the status was
+		// saved after it, so a failure in between, or two clicks, left an entry with a Draft allocation that
+		// posted again. Now the allocation is claimed (Draft -> Posted, conditional) inside the transaction that
+		// JournalEntryService joins, and nothing commits unless both succeed.
 		public async Task<(bool ok, string? error)> PostAsync(int companyId, int id, int? userId)
 		{
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			var hdr = await _db.EquipmentDepreciationAllocations.FirstOrDefaultAsync(x => x.ID == id && x.CompanyID == companyId);
 			if (hdr == null) return (false, "Allocation not found");
 			if (hdr.Status == "Posted") return (false, "The allocation is already posted");   // post-once
@@ -140,6 +145,11 @@ namespace CrossBuy.BL
 			if (cc == null) return (false, "The entry requires a cost centre and no cost centre is defined");
 
 			var amount = R(hdr.Amount);
+			// The claim: only one caller moves this allocation out of Draft.
+			if (await _db.EquipmentDepreciationAllocations
+					.Where(x => x.ID == id && x.CompanyID == companyId && x.Status != "Posted")
+					.ExecuteUpdateAsync(s => s.SetProperty(x => x.Status, "Posted")) != 1)
+				return (false, "The allocation is already posted");
 			var curId = await CurrencyService.FunctionalCurrencyIdAsync(_db, companyId);   // gap 12/0.5
 			var input = new JournalEntryInput
 			{
@@ -153,9 +163,10 @@ namespace CrossBuy.BL
 				}
 			};
 			var (ok, jerr, entry) = await _je.CreateAndPostAsync(input, userId);
-			if (!ok) return (false, jerr);
+			if (!ok) return (false, jerr);   // no commit: the claim rolls back with the entry
 			hdr.Status = "Posted"; hdr.PostedAt = DateTime.UtcNow; hdr.PostedBy = userId; hdr.JournalEntryId = entry!.ID;
 			await _db.SaveChangesAsync();
+			await tx.CommitAsync();
 			return (true, null);
 		}
 

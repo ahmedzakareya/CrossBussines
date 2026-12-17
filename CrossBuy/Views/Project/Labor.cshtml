@@ -8,8 +8,9 @@
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     var prj = ViewBag.Project as Project;
     string nm(string ar, string? en) => isAr ? ar : (string.IsNullOrEmpty(en) ? ar : en);
-    decimal totCost = Model.Where(r => !r.Posted).Sum(r => r.Cost);
-    decimal postedCost = Model.Where(r => r.Posted).Sum(r => r.Cost);
+    @* Gap 12/0.6: a task can be part-posted - hours logged after a post are posted as the remainder. *@
+    decimal totCost = Model.Sum(r => r.Unposted);
+    decimal postedCost = Model.Sum(r => r.PostedCost);
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack">
@@ -19,8 +20,8 @@
     </div></div>
 
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
-        @if (TempData["PrjMsg"] != null) { <div class="alert alert-success">@TempData["PrjMsg"]</div> }
-        @if (TempData["PrjErr"] != null) { <div class="alert alert-danger">@TempData["PrjErr"]</div> }
+        @if (TempData["PrjMsg"] != null) { <div class="notice d-flex align-items-center bg-light-primary rounded border-primary border border-dashed p-4 mb-5" role="status"><i class="ki-outline ki-check-circle fs-2 text-primary me-3"></i><span class="fw-semibold fs-7 text-gray-800">@TempData["PrjMsg"]</span></div> }
+        @if (TempData["PrjErr"] != null) { <div class="notice d-flex align-items-center bg-light-danger rounded border-danger border border-dashed p-4 mb-5" role="alert"><i class="ki-outline ki-information-5 fs-2 text-danger me-3"></i><span class="fw-semibold fs-7 text-gray-800">@TempData["PrjErr"]</span></div> }
 
         <div class="alert alert-light-primary d-flex align-items-center">
             <i class="ki-outline ki-information-5 fs-2 me-3"></i>
@@ -43,11 +44,11 @@
                                 <td class="text-end">@r.Hours.ToString("0.##")</td>
                                 <td class="text-end fw-bold">@r.Cost.ToString("N2")</td>
                                 <td class="text-center">
-                                    @if (r.Posted) { <span class="badge badge-light-primary">@Localizer["Posted"]</span> }
+                                    @if (r.PostedCost > 0) { <span class="badge badge-light-primary">@Localizer["Posted"]</span> }
                                     else { <span class="badge badge-light-secondary">@Localizer["Not posted"]</span> }
                                 </td>
                                 <td class="text-end">
-                                    @if (!r.Posted && r.Cost > 0)
+                                    @if (r.Unposted > 0)
                                     {
                                         <form asp-action="PostLabor" method="post" class="d-inline" data-cb-confirm data-cb-action="edit" data-cb-text="@Localizer["Post labor for this task?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@r.TaskId" /><input type="hidden" name="projectId" value="@prj?.ID" /><button class="btn btn-sm btn-light-primary"><i class="ki-outline ki-check fs-4"></i>@Localizer["Post labor"]</button></form>
                                     }
@@ -56,7 +57,7 @@
                         }
                         </tbody></table></div>
                     <div class="d-flex flex-wrap gap-6 justify-content-end border-top pt-5 mt-2">
-                        <div class="text-end"><div class="fs-8 text-muted text-uppercase">@Localizer["Unposted labor cost"]</div><div class="fs-3 fw-bold text-warning">@totCost.ToString("N2")</div></div>
+                        <div class="text-end"><div class="fs-8 text-muted text-uppercase">@Localizer["Unposted labor cost"]</div><div class="fs-3 fw-bold text-danger">@totCost.ToString("N2")</div></div>
                         <div class="text-end"><div class="fs-8 text-muted text-uppercase">@Localizer["Posted labor cost"]</div><div class="fs-3 fw-bold text-primary">@postedCost.ToString("N2")</div></div>
                     </div>
                 }
