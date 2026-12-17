@@ -158,7 +158,7 @@ namespace CrossBuy.BL
 
 		async Task RunRuleAsync(int cid, CrmAutomationRule rule, string trigger, string entity, int entityId, int? recordOwner, int depth, CancellationToken ct)
 		{
-			if (rule.OwnerEmployeeId is not int owner) { await LogAsync(cid, rule, trigger, entity, entityId, depth, "Refused", 0, "no-owner", ct); return; }
+			if (A.RunAs(rule.OwnerEmployeeId) is not int owner) { await LogAsync(cid, rule, trigger, entity, entityId, depth, "Refused", 0, "no-owner", ct); return; }
 			var contexts = _sp?.GetService<IBusinessContextFactory>();
 			var access = _sp?.GetService<ICrmAccessService>() as IModuleAccessService;
 			var ctx = contexts == null ? null : await contexts.ForEmployeeAsync(owner, cid, ct);

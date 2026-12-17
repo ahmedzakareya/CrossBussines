@@ -154,6 +154,16 @@ namespace CrossBuy.BL.CrmIdentity
 		public static string? RaisesTrigger(string entity, Act a) =>
 			a.Kind == "SetField" && entity == "Lead" && a.A == "Status" ? "LeadStatusChanged" : null;
 
+		// ---------------- whom a rule runs as ----------------
+		/// The employee a rule's actions run as, or null: a rule with no owner (written before C10) does not run at all
+		/// ("no-owner"); it never falls back to anyone's rights. The engine and the rules screen ask this one question, so
+		/// a rule the screen marks "no owner — not running" is exactly a rule the engine refuses.
+		public static int? RunAs(int? ownerEmployeeId) => ownerEmployeeId is > 0 ? ownerEmployeeId : null;
+
+		/// How many of these rules need an owner before they run (switched-off rules count too: switching one on does not
+		/// give it an owner).
+		public static int NeedingOwner(IEnumerable<int?> owners) => owners.Count(o => RunAs(o) == null);
+
 		// ---------------- loop guard ----------------
 		public const int MaxDepth = 3;
 		public const int StormLimit = 5;

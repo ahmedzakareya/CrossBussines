@@ -128,5 +128,17 @@ namespace CrossBuy.Tests
 			Assert.Empty(A.ParseConds("not json"));
 			Assert.Empty(A.ParseActs(null));
 		}
+
+		[Fact]
+		public void A_rule_with_no_owner_runs_as_nobody_and_is_counted()
+		{
+			Assert.Null(A.RunAs(null));                                         // written before C10: refused as no-owner
+			Assert.Null(A.RunAs(0));                                            // never a fallback to some default employee
+			Assert.Null(A.RunAs(-4));
+			Assert.Equal(12, A.RunAs(12));
+			Assert.Equal(2, A.NeedingOwner(new int?[] { null, 7, 0, 9 }));      // the dashed notice's number
+			Assert.Equal(0, A.NeedingOwner(new int?[] { 3, 4 }));                // every rule owned: no notice
+			Assert.Equal(0, A.NeedingOwner(Array.Empty<int?>()));
+		}
 	}
 }

@@ -2498,6 +2498,9 @@ namespace CrossBuy.BL
 		public async Task<(bool ok, string? error)> SaveActivityAsync(int companyId, Activity dto, string? userId)
 		{
 			if (string.IsNullOrWhiteSpace(dto.Subject)) return (false, "Activity subject is required");
+			// "System" lines are the record's history (routing, escalation, a customer link): written by the system,
+			// never typed, edited or reopened by a person. Refused as a plain failure: the screen offers no such door.
+			if (dto.Type == "System") return (false, null);
 			// An activity is the CRM interaction record, so its links are the history: pointing one at
 			// another tenant's lead would file this company's call under that company's story.
 			if (!await RefOkAsync(dto.LeadId, x => LeadInCompanyAsync(companyId, x))) return (false, ForeignReference);
@@ -2509,6 +2512,7 @@ namespace CrossBuy.BL
 			{
 				e = await _context.Activities.FirstOrDefaultAsync(a => a.CompanyID == companyId && a.ID == dto.ID) ?? throw new InvalidOperationException("Not found");
 				if (!await OwnerVisibleAsync(e.OwnerEmployeeId)) throw new InvalidOperationException(HiddenRecord);
+				if (e.Type == "System") return (false, null);
 			}
 			else { e = new Activity { CompanyID = companyId, CreatedAt = DateTime.UtcNow, CreatedBy = userId, OwnerEmployeeId = dto.OwnerEmployeeId ?? Me() }; _context.Activities.Add(e); }
 
@@ -2543,6 +2547,7 @@ namespace CrossBuy.BL
 			var a = await _context.Activities.FirstOrDefaultAsync(x => x.CompanyID == companyId && x.ID == id);
 			if (a == null) return false;
 			if (!await OwnerVisibleAsync(a.OwnerEmployeeId)) return false;   // hidden reads as absent, and absent cannot be toggled
+			if (a.Type == "System") return false;                            // a history line is not work: it has no done/open
 
 			bool wasWork = IsOutstandingWork(a);
 			a.Done = !a.Done;
