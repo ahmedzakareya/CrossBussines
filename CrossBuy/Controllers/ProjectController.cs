@@ -668,16 +668,23 @@ namespace CrossBuy.Controllers
 			return View();
 		}
 
+		// MONEY TYPED INTO A FORM (gap 12/0.7, 2026-12-17). <input type=number> posts an invariant dot-decimal,
+		// so it is parsed invariantly (the ar culture's separator is "٫"). A value that does not parse is now
+		// REFUSED; it used to be bound to 0 and surface as a misleading "must be greater than zero". Thousands
+		// separators are not accepted: "1,5" is not fifteen.
+		public static decimal? ParseAmount(string? text) =>
+			decimal.TryParse(text, System.Globalization.NumberStyles.AllowDecimalPoint | System.Globalization.NumberStyles.AllowLeadingSign
+				| System.Globalization.NumberStyles.AllowLeadingWhite | System.Globalization.NumberStyles.AllowTrailingWhite,
+				System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : null;
+
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> ReceiveAdvance(int projectId, string amount, int cashAccountId, DateTime date)
 		{
 			var gate = await GateAsync(ProjectsActions.Billing, projectId, requireAccountingPost: true);
 			if (!gate.Ok) return gate.Denied!;
 
-			// <input type=number> always posts a dot-decimal value; parse invariantly so the ar request culture
-			// (whose decimal separator is "٫") doesn't silently bind it to 0.
-			decimal.TryParse(amount, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var amt);
-			var (ok, err, _) = await _contract.ReceiveAdvanceAsync(gate.CompanyId, projectId, amt, cashAccountId, date, null);
+			if (ParseAmount(amount) is not decimal amt) { TempData["PrjErr"] = ContractService.InvalidAmountRefused; return RedirectToAction(nameof(Advance), new { projectId }); }
+			var (ok, err, _) = await _contract.ReceiveAdvanceAsync(gate.CompanyId, projectId, amt, cashAccountId, date, gate.ActorEmployeeId);
 			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? L["Advance received & posted"].Value : err;
 			return RedirectToAction(nameof(Advance), new { projectId });
 		}
@@ -709,8 +716,8 @@ namespace CrossBuy.Controllers
 			var gate = await GateAsync(ProjectsActions.Billing, projectId, requireAccountingPost: true);
 			if (!gate.Ok) return gate.Denied!;
 
-			decimal.TryParse(amount, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var amt);
-			var (ok, err, _) = await _contract.ReleaseRetentionAsync(gate.CompanyId, projectId, amt, cashAccountId, date, null);
+			if (ParseAmount(amount) is not decimal amt) { TempData["PrjErr"] = ContractService.InvalidAmountRefused; return RedirectToAction(nameof(RetentionRelease), new { projectId }); }
+			var (ok, err, _) = await _contract.ReleaseRetentionAsync(gate.CompanyId, projectId, amt, cashAccountId, date, gate.ActorEmployeeId);
 			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? L["Retention released & posted"].Value : err;
 			return RedirectToAction(nameof(RetentionRelease), new { projectId });
 		}
@@ -742,8 +749,8 @@ namespace CrossBuy.Controllers
 			var gate = await GateAsync(ProjectsActions.Billing, projectId, requireAccountingPost: true);
 			if (!gate.Ok) return gate.Denied!;
 
-			decimal.TryParse(amount, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var amt);
-			var (ok, err, _) = await _contract.ReleaseSubRetentionAsync(gate.CompanyId, projectId, amt, cashAccountId, date, null);
+			if (ParseAmount(amount) is not decimal amt) { TempData["PrjErr"] = ContractService.InvalidAmountRefused; return RedirectToAction(nameof(SubRetentionRelease), new { projectId }); }
+			var (ok, err, _) = await _contract.ReleaseSubRetentionAsync(gate.CompanyId, projectId, amt, cashAccountId, date, gate.ActorEmployeeId);
 			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? L["Subcontractor retention released & posted"].Value : err;
 			return RedirectToAction(nameof(SubRetentionRelease), new { projectId });
 		}
@@ -1021,9 +1028,10 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> ApproveSubBilling(int id, int projectId, int subcontractId)
 		{
-			// billing-approve: approving creates no ledger effect. Whether THIS approver may approve THIS certificate
-			// (its preparer may not) is decided by the service against the record.
-			var gate = await GateAsync(ProjectsActions.BillingApprove, projectId);
+			// billing-approve, AND the accounting post right (D1 guard: the subcontract approval is on the
+			// GL-reaching list; 25d9c158 dropped the flag when it split the rights - restored 2026-12-18). Whether THIS
+			// approver may approve THIS certificate (its preparer may not) is decided by the service against the record.
+			var gate = await GateAsync(ProjectsActions.BillingApprove, projectId, requireAccountingPost: true);
 			if (!gate.Ok) return gate.Denied!;
 
 			var (ok, err) = await _subcontract.ApproveBillingAsync(gate.CompanyId, id, gate.ActorEmployeeId);
@@ -1034,9 +1042,9 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> PostSubBilling(int id, int projectId, int subcontractId)
 		{
-			// billing-post already requires the accounting posting right inside ProjectsAccessService. The poster is
-			// now recorded (PostedBy) instead of null.
-			var gate = await GateAsync(ProjectsActions.BillingPost, projectId);
+			// billing-post, and the accounting post right asked explicitly (D1 guard; restored 2026-12-18 after
+			// 25d9c158 dropped it). The poster is recorded (PostedBy) instead of null.
+			var gate = await GateAsync(ProjectsActions.BillingPost, projectId, requireAccountingPost: true);
 			if (!gate.Ok) return gate.Denied!;
 
 			var (ok, err) = await _subcontract.PostBillingAsync(gate.CompanyId, id, gate.ActorEmployeeId);

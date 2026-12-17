@@ -32,6 +32,26 @@ namespace CrossBuy.BL
 	public class ContractService : IContractService
 	{
 		public const string AdvanceAccountCode = "2104";     // liability — advances from customers
+
+		// Gap 12/0.7. Shown on the screen, so in its language.
+		private static bool Ar => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+		public static string InvalidAmountRefused => Ar
+			? "المبلغ المُدخل ليس رقمًا صحيحًا؛ أدخِله بالأرقام مع فاصلة عشرية نقطيّة."
+			: "The amount entered is not a valid number; enter it in digits with a dot as the decimal point.";
+
+		// THE BALANCE CHECK AND THE RELEASE ARE ONE UNIT PER PROJECT (gap 12/0.7, 2026-12-17). The balance used
+		// to be read with no lock, so two releases at the same moment both saw the same balance and together
+		// released more than was held. The project row is locked for the life of the transaction before the
+		// balance is read, and JournalEntryService joins that transaction. SQL Server takes a real row lock;
+		// SQLite (tests) has one writer per connection, so the race cannot occur there and the hint would be a
+		// syntax error - the same IsSqlServer() split IPC posting uses.
+		private async Task LockProjectAsync(int companyId, int projectId)
+		{
+			if (_db.Database.IsSqlServer())
+				await _db.Projects
+					.FromSqlInterpolated($"SELECT * FROM Projects WITH (UPDLOCK) WHERE ID = {projectId} AND CompanyID = {companyId}")
+					.AsNoTracking().ToListAsync();
+		}
 		public const string RetentionAccountCode = "1104";   // asset — retention receivable
 		public const string SubRetentionAccountCode = "2105"; // liability — subcontractor retention payable
 		private readonly CrossDbContext _db;
@@ -95,12 +115,14 @@ namespace CrossBuy.BL
 		public async Task<(bool ok, string? error, int? entryId)> ReleaseRetentionAsync(int companyId, int projectId, decimal amount, int cashAccountId, DateTime date, int? userId)
 		{
 			if (amount <= 0) return (false, "The amount must be greater than zero", null);
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			var prj = await _db.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.ID == projectId && p.CompanyID == companyId);
 			if (prj == null) return (false, "Project not found", null);
 			var cash = await _db.Accounts.AsNoTracking().FirstOrDefaultAsync(a => a.ID == cashAccountId && a.CompanyID == companyId && a.IsPostable && a.IsActive);
 			if (cash == null) return (false, "Invalid cash/bank account", null);
 			var retAcc = await AccountIdByCodeAsync(companyId, RetentionAccountCode);
 			if (retAcc == 0) return (false, "The customer retention account does not exist", null);
+			await LockProjectAsync(companyId, projectId);
 			var balance = (await GetSummaryAsync(companyId, projectId)).RetentionBalance;
 			if (amount > balance) return (false, $"The amount ({amount:N2}) exceeds the project's retention balance ({balance:N2})", null);
 			var curId = await CurrencyService.FunctionalCurrencyIdAsync(_db, companyId);   // gap 12/0.5
@@ -117,6 +139,7 @@ namespace CrossBuy.BL
 				}
 			};
 			var (ok, err, entry) = await _je.CreateAndPostAsync(input, userId);
+			if (ok) await tx.CommitAsync();   // the lock, the balance check and the entry: one unit
 			return (ok, err, entry?.ID);
 		}
 
@@ -136,12 +159,14 @@ namespace CrossBuy.BL
 		public async Task<(bool ok, string? error, int? entryId)> ReleaseSubRetentionAsync(int companyId, int projectId, decimal amount, int cashAccountId, DateTime date, int? userId)
 		{
 			if (amount <= 0) return (false, "The amount must be greater than zero", null);
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			var prj = await _db.Projects.AsNoTracking().FirstOrDefaultAsync(p => p.ID == projectId && p.CompanyID == companyId);
 			if (prj == null) return (false, "Project not found", null);
 			var cash = await _db.Accounts.AsNoTracking().FirstOrDefaultAsync(a => a.ID == cashAccountId && a.CompanyID == companyId && a.IsPostable && a.IsActive);
 			if (cash == null) return (false, "Invalid cash/bank account", null);
 			var retAcc = await AccountIdByCodeAsync(companyId, SubRetentionAccountCode);
 			if (retAcc == 0) return (false, "The subcontractor retention account does not exist", null);
+			await LockProjectAsync(companyId, projectId);
 			var balance = await SubRetentionBalanceAsync(companyId, projectId);
 			if (amount > balance) return (false, $"The amount ({amount:N2}) exceeds the project's subcontractor retention balance ({balance:N2})", null);
 			var curId = await CurrencyService.FunctionalCurrencyIdAsync(_db, companyId);   // gap 12/0.5
@@ -158,6 +183,7 @@ namespace CrossBuy.BL
 				}
 			};
 			var (ok, err, entry) = await _je.CreateAndPostAsync(input, userId);
+			if (ok) await tx.CommitAsync();   // the lock, the balance check and the entry: one unit
 			return (ok, err, entry?.ID);
 		}
 	}

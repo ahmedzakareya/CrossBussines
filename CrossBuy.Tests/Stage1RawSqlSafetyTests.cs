@@ -46,6 +46,8 @@ namespace CrossBuy.Tests
                 "Year-close lock (LockYearAsync) reads FiscalYears WITH (UPDLOCK, HOLDLOCK) predicating both ID and CompanyID as FromSqlInterpolated parameters; a year of another company locks nothing and the close is refused."),
             ("BL/ProgressBillingService.cs", 1,
                 "Locked ProgressBillings read predicates both ID and CompanyID using FromSqlInterpolated parameters inside the transaction."),
+            ("BL/ContractService.cs", 1,
+                "Retention release lock (LockProjectAsync, gap 12/0.7) reads Projects WITH (UPDLOCK) predicating both ID and CompanyID as FromSqlInterpolated parameters, SQL Server only; a project of another company locks nothing and the release finds no balance."),
             ("BL/IntegrityCheckService.cs", 3,
                 "1) barcode_cross_table_dup reads Items (PILOT) — company predicate ADDED in B5; it previously " +
                 "counted every company's barcodes. 2) fixed_barcode_in_scale_range reads Items (PILOT) with an " +
