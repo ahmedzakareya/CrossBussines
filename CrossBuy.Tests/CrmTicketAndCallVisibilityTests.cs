@@ -94,7 +94,9 @@ namespace CrossBuy.Tests
 			["BL/Crm/CrmServiceDeskService.cs::ReplyAsync"] = "asks _crm.GetTicketAsync first; CrmController.TicketReply asks TicketHiddenAsync too",
 			["BL/Crm/CrmServiceDeskService.cs::SurveyForAsync"] = "after UpdateTicketStatus's check, and the resolved-ticket worker",
 			["BL/Crm/CrmServiceDeskService.cs::SurveyByTokenAsync"] = "the customer's survey link: a 48-char secret token, not an id",
-			["BL/Crm/CrmServiceDeskService.cs::AnswerByTokenAsync"] = "same token; notifies the ticket's own owner",
+			["BL/Crm/CrmServiceDeskService.cs::AnswerAsync"] = "reached only from AnswerByTokenAsync (the 48-char token) and PortalRateAsync (Mine(ctx): the portal customer's own ticket); reads the survey's own ticket to notify its owner",
+			["BL/CrmAutomationService.cs::ReadAsync"] = "CRM C10 engine: the id is the record its trigger just saved (SaveTicket/SaveLead, past TicketHiddenAsync); it runs as the rule owner and every act asks CanAsync with PermissionTarget.ForOwner(record owner)",
+			["BL/CrmAutomationService.cs::SetFieldAsync"] = "CRM C10 engine: an act of a rule, after the rule owner's CanAsync over the record owner (RunRuleAsync)",
 			["BL/Crm/CrmServiceDeskService.cs::PortalReplyAsync"] = "portal: pinned to the signed-in customer's own ticket",
 		};
 
@@ -103,7 +105,8 @@ namespace CrossBuy.Tests
 		{
 			var found = new SortedSet<string>();
 			var read = new Regex(@"CrmTickets\b[^;]*\bID\s*==");
-			var method = new Regex(@"^\s*(?:\[[^\]]*\]\s*)*(?:public|private|internal|protected)[^=;]*?\s(\w+)\s*\(");
+			// a member with an access modifier, or a private one written as `async Task...` with none (C10's engine has both)
+			var method = new Regex(@"^\s*(?:\[[^\]]*\]\s*)*(?:(?:public|private|internal|protected)[^=;]*?|(?:static\s+)?async\s+Task\b[^=;]*?)\s(\w+)\s*\(");
 			foreach (var dir in new[] { "BL", "Controllers" })
 				foreach (var file in Directory.EnumerateFiles(Path.Combine(Root(), "CrossBuy", dir), "*.cs", SearchOption.AllDirectories))
 				{
@@ -175,8 +178,7 @@ namespace CrossBuy.Tests
 
 		static string Root()
 		{
-			var d = new DirectoryInfo(AppContext.BaseDirectory);
-			while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+			var d = new DirectoryInfo(TestSourceRoot.Find());   // CROSSBUY_REPO_ROOT, then up from bin, then from cwd
 			return d?.FullName ?? throw new InvalidOperationException("repo root not found");
 		}
 	}

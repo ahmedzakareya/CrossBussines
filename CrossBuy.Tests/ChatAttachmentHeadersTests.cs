@@ -11,8 +11,7 @@ namespace CrossBuy.Tests
         [Fact]
         public void Chat_attachment_applies_the_shared_serving_headers_before_every_branch()
         {
-            var d = new DirectoryInfo(AppContext.BaseDirectory);
-            while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+            var d = new DirectoryInfo(TestSourceRoot.Find());   // CROSSBUY_REPO_ROOT, then up from bin, then from cwd
             var s = File.ReadAllText(Path.Combine(d?.FullName ?? throw new InvalidOperationException("repo root not found"),
                 "CrossBuy", "Controllers", "ChatController.cs"));
             var action = s.IndexOf("public async Task<IActionResult> Attachment(int messageId", StringComparison.Ordinal);

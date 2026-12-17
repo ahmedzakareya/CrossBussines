@@ -219,8 +219,7 @@ namespace CrossBuy.Tests
 
         static string Root()
         {
-            var d = new DirectoryInfo(AppContext.BaseDirectory);
-            while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+            var d = new DirectoryInfo(TestSourceRoot.Find());   // CROSSBUY_REPO_ROOT, then up from bin, then from cwd
             return d?.FullName ?? throw new InvalidOperationException("repo root not found");
         }
     }
