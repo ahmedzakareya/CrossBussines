@@ -70,10 +70,10 @@
                     <div class="card-body">
                         <div class="d-flex gap-6 mb-4">
                             <div><span class="text-muted fs-8 d-block">@Localizer["To make"]</span><span class="fs-3 fw-bold text-primary">@makeShort</span></div>
-                            <div><span class="text-muted fs-8 d-block">@Localizer["To buy"]</span><span class="fs-3 fw-bold text-warning">@buyShort</span></div>
+                            <div><span class="text-muted fs-8 d-block">@Localizer["To buy"]</span><span class="fs-3 fw-bold text-danger">@buyShort</span></div>
                         </div>
                         <div class="table-responsive"><table class="table table-row-bordered align-middle gy-2">
-                            <thead><tr class="fw-bold fs-8 text-muted text-uppercase" style="border-bottom:2px solid #0E4A9E;"><th>@SR["Item"]</th><th>@SR["Type"]</th><th class="text-end">@Localizer["Gross"]</th><th class="text-end">@Localizer["On hand"]</th><th class="text-end">@Localizer["Net"]</th></tr></thead>
+                            <thead><tr class="fw-bold fs-8 text-muted text-uppercase" style="border-bottom:2px solid #0E4A9E;"><th>@SR["Item"]</th><th>@SR["Type"]</th><th class="text-end">@Localizer["Gross"]</th><th class="text-end">@(isAr ? "المتاح" : "On hand")</th><th class="text-end">@Localizer["Net"]</th></tr></thead>
                             <tbody>
                             @if (!mrp.Any()) { <tr><td colspan="5" class="text-center text-muted py-6">@Localizer["Add a demand to see requirements."]</td></tr> }
                             @foreach (var r in mrp)
@@ -83,7 +83,7 @@
                                     <td>@if (r.IsMake) { <span class="badge badge-light-primary">@Localizer["Make"]</span> } else { <span class="badge badge-light-secondary">@Localizer["Buy"]</span> }</td>
                                     <td class="text-end">@r.Gross.ToString("N2")</td>
                                     <td class="text-end text-muted">@r.OnHand.ToString("N2")</td>
-                                    <td class="text-end fw-bold @(r.Net > 0 ? (r.IsMake ? "text-primary" : "text-warning") : "")">@r.Net.ToString("N2")</td>
+                                    <td class="text-end fw-bold @(r.Net > 0 ? (r.IsMake ? "text-primary" : "text-danger") : "")">@r.Net.ToString("N2")</td>
                                 </tr>
                             }
                             </tbody>

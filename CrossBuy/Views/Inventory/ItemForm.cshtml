@@ -351,6 +351,8 @@
                                 var routingOps = ViewBag.RoutingOps as List<CrossBuy.Models.Context.Inventory.ManufRoutingOp> ?? new();
                                 decimal stdMat = ViewBag.StdMaterial ?? 0m, stdLab = ViewBag.StdLabor ?? 0m, stdOh = ViewBag.StdOverhead ?? 0m;
                                 var stdTotal = stdMat + stdLab + stdOh;
+                                // "CODE — Name" shows once when the code and the name are the same text
+                                string BomName(string n) { var p = n.Split(" — ", 2); return p.Length == 2 && p[0].Trim() == p[1].Trim() ? p[0].Trim() : n; }
                                 <!--begin::Manufacturing summary card-->
                                 <div class="card bg-light-primary mb-7">
                                     <div class="card-body py-5">
@@ -362,12 +364,12 @@
                                             <div class="col-md-7">
                                                 <div class="fw-bold text-gray-700 fs-7 mb-2">@Localizer["Manufactured from"]</div>
                                                 <div class="table-responsive"><table class="table table-row-dashed align-middle gy-1 mb-0">
-                                                    <thead><tr class="fs-8 text-muted text-uppercase" style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["Component"]</th><th class="text-end">@Localizer["Qty"]</th><th class="text-end">@Localizer["Scrap %"]</th><th class="text-end">@Localizer["Unit cost"]</th><th class="text-end">@SR["Total"]</th></tr></thead>
+                                                    <thead><tr class="fs-8 text-muted text-uppercase" style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["Component"]</th><th class="text-end text-nowrap">@Localizer["Qty"]</th><th class="text-end text-nowrap">@Localizer["Scrap %"]</th><th class="text-end text-nowrap">@Localizer["Unit cost"]</th><th class="text-end text-nowrap">@SR["Total"]</th></tr></thead>
                                                     <tbody>
                                                     @if (!bomLines.Any()) { <tr><td colspan="5" class="text-muted text-center py-3">@Localizer["No components yet — add them below."]</td></tr> }
                                                     @foreach (var bl in bomLines)
                                                     {
-                                                        <tr><td class="fw-semibold text-gray-800">@bl.name</td><td class="text-end">@bl.qty.ToString("N4")</td><td class="text-end text-muted">@(bl.scrapPct > 0 ? bl.scrapPct.ToString("N2") + "%" : "—")</td><td class="text-end text-muted">@(bl.unitCost > 0 ? bl.unitCost.ToString("N4") : "—")</td><td class="text-end fw-bold">@bl.lineCost.ToString("N4")</td></tr>
+                                                        <tr><td class="fw-semibold text-gray-800 text-nowrap">@BomName(bl.name)</td><td class="text-end text-nowrap">@bl.qty.ToString("N4")</td><td class="text-end text-muted text-nowrap">@(bl.scrapPct > 0 ? bl.scrapPct.ToString("N2") + "%" : "—")</td><td class="text-end text-muted text-nowrap">@(bl.unitCost > 0 ? bl.unitCost.ToString("N4") : "—")</td><td class="text-end fw-bold text-nowrap">@bl.lineCost.ToString("N4")</td></tr>
                                                     }
                                                     </tbody>
                                                 </table></div>
@@ -397,7 +399,7 @@
                                 <div class="alert alert-light-primary d-flex align-items-center p-4 mb-5"><i class="ki-outline ki-information-5 fs-2 me-3"></i><div>@Localizer["Components of the composite item. On sale (bundle) or assembly, these are deducted from stock."]</div></div>
                                 <div class="table-responsive">
                                     <table class="table align-middle table-row-dashed gy-3" id="compTable">
-                                        <thead><tr class="fw-bold text-muted fs-7 text-uppercase" style="border-bottom:2px solid #0E4A9E;"><th class="min-w-250px">@Localizer["Component"]</th><th class="min-w-120px">@Localizer["Qty"]</th><th class="min-w-100px">@Localizer["Scrap %"]</th><th class="min-w-150px">@Localizer["Unit"]</th><th class="w-50px"></th></tr></thead>
+                                        <thead><tr class="fw-bold text-muted fs-7 text-uppercase" style="border-bottom:2px solid #0E4A9E;"><th class="min-w-250px">@Localizer["Component"]</th><th class="min-w-125px">@Localizer["Qty"]</th><th class="min-w-125px">@Localizer["Scrap %"]</th><th class="min-w-150px">@Localizer["Unit"]</th><th class="w-50px"></th></tr></thead>
                                         <tbody id="compBody">
                                             @for (int i = 0; i < itemComps.Count; i++)
                                             {
