@@ -177,7 +177,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> CreateUnit(string code, string name, string nameEn)
 		{
 			var (ok, err) = await _items.CreateUnitAsync(co, code, name, nameEn);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Unit added"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Unit added"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(Units));
 		}
 
@@ -433,7 +433,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> CreateWarehouse(Warehouse model)
 		{
 			var (ok, err) = await _warehouses.CreateWarehouseAsync(co, model, null);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Warehouse added"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Warehouse added"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(Warehouses));
 		}
 
@@ -466,7 +466,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> EditWarehouse(int id, Warehouse model)
 		{
 			var (ok, err) = await _warehouses.UpdateWarehouseAsync(co, id, model, null);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Warehouse updated"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Warehouse updated"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(Warehouses));
 		}
 
@@ -698,7 +698,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> SetBinCount(int warehouseId, int binLocationId, int itemId, decimal countedQty)
 		{
 			var (ok, err) = await _stock.SetBinCountAsync(co, warehouseId, binLocationId, itemId, countedQty, null);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Rack count saved"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Rack count saved"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(RackBalances), new { warehouseId });
 		}
 
@@ -706,7 +706,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> RelocateBin(int warehouseId, int itemId, int fromBinId, int toBinId, decimal qty)
 		{
 			var (ok, err) = await _stock.RelocateBinAsync(co, warehouseId, itemId, fromBinId, toBinId, qty, null);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Quantity relocated between locations"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Quantity relocated between locations"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(RackBalances), new { warehouseId });
 		}
 
@@ -1378,7 +1378,7 @@ namespace CrossBuy.Controllers
 				Lines = src.Lines.Select(l => new Models.Context.Inventory.PriceListLine { ItemId = l.ItemId, MinQty = l.MinQty, UnitPrice = l.UnitPrice, DiscountPercent = l.DiscountPercent, ValidFrom = l.ValidFrom, ValidTo = l.ValidTo }).ToList()
 			};
 			var (ok, err, newId) = await _pricing.SaveAsync(co, dto, User?.Identity?.Name);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Price list copied as a new draft"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Price list copied as a new draft"].Value : L[err ?? ""].Value;
 			return ok ? RedirectToAction(nameof(PriceListEditor), new { id = newId }) : RedirectToAction(nameof(PriceLists));
 		}
 
@@ -1825,7 +1825,7 @@ namespace CrossBuy.Controllers
 			if (currencyId.HasValue && currencyId.Value != functional && !await _accAccess.CanAsync("currency-override"))
 			{ TempData["InvErr"] = L["You do not have permission to use a foreign currency (currency-override)"].Value; return RedirectToAction(nameof(WorkOrderDetails), new { id = workOrderId }); }
 			var (ok, err, _) = await _manuf.AddLaborAsync(co, workOrderId, sourceType, employeeId, workerName, hours, ratePerHour, whtCodeId, externalCreditAccountId, currencyId, exchangeRate, DateTime.UtcNow, User?.Identity?.Name, workerNameEn);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Labor charged to the work order (WIP)"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Labor charged to the work order (WIP)"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(WorkOrderDetails), new { id = workOrderId });
 		}
 
@@ -1833,7 +1833,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> RemoveWorkOrderLabor(int id, int workOrderId)
 		{
 			var (ok, err) = await _manuf.RemoveLaborAsync(co, id, DateTime.UtcNow, User?.Identity?.Name);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Labor line removed and its entry reversed"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Labor line removed and its entry reversed"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(WorkOrderDetails), new { id = workOrderId });
 		}
 
@@ -1841,7 +1841,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> SaveWorkOrder(int id, decimal qty, DateTime? plannedStart, DateTime? plannedEnd, decimal laborCost, decimal overheadCost, string? notes)
 		{
 			var (ok, err) = await _manuf.SaveHeaderAsync(co, id, qty, plannedStart, plannedEnd, laborCost, overheadCost, notes);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Work order saved"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Work order saved"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(WorkOrderDetails), new { id });
 		}
 
@@ -1849,7 +1849,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> ReleaseWorkOrder(int id, DateTime? date)
 		{
 			var (ok, err) = await _manuf.ReleaseAsync(co, id, date ?? DateTime.UtcNow, User?.Identity?.Name);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Work order released: materials issued to WIP"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Work order released: materials issued to WIP"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(WorkOrderDetails), new { id });
 		}
 
@@ -1857,7 +1857,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> CancelWorkOrder(int id, DateTime? date)
 		{
 			var (ok, err) = await _manuf.CancelAsync(co, id, date ?? DateTime.UtcNow, User?.Identity?.Name);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Work order cancelled (issued materials returned if any)"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Work order cancelled (issued materials returned if any)"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(WorkOrderDetails), new { id });
 		}
 
@@ -1865,7 +1865,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> CompleteWorkOrder(int id, DateTime? date)
 		{
 			var (ok, err, _) = await _manuf.CompleteAsync(co, id, date ?? DateTime.UtcNow, User?.Identity?.Name);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Work order completed: materials consumed, item produced, journal entry posted"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Work order completed: materials consumed, item produced, journal entry posted"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(WorkOrderDetails), new { id });
 		}
 
@@ -1876,7 +1876,7 @@ namespace CrossBuy.Controllers
 			var (ok, err, produced) = await _manuf.ProducePartialAsync(co, id, qty, finalize, date ?? DateTime.UtcNow, User?.Identity?.Name);
 			TempData[ok ? "InvMsg" : "InvErr"] = ok
 				? (finalize ? string.Format(L["Produced {0} and closed the order (variance posted to account 520109)"].Value, produced) : string.Format(L["Produced {0} partially (WIP carries the remainder)"].Value, produced))
-				: err;
+				: L[err ?? ""].Value;
 			return RedirectToAction(nameof(WorkOrderDetails), new { id });
 		}
 
@@ -1892,7 +1892,7 @@ namespace CrossBuy.Controllers
 		{
 			var (ok, err) = await _manuf.SaveWorkCenterAsync(co, new CrossBuy.Models.Context.Inventory.ManufWorkCenter
 			{ ID = id, Code = code, Name = name, NameEn = nameEn, CostPerHour = costPerHour, OverheadPerHour = overheadPerHour, IsActive = isActive });
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Work center saved"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Work center saved"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(WorkCenters));
 		}
 
@@ -1914,7 +1914,7 @@ namespace CrossBuy.Controllers
 		{
 			var (ok, err) = await _manuf.SaveRoutingOpAsync(co, new CrossBuy.Models.Context.Inventory.ManufRoutingOp
 			{ ID = id, ItemId = itemId, Seq = seq, WorkCenterId = workCenterId, OperationName = operationName, SetupMins = setupMins, RunMinsPerUnit = runMinsPerUnit });
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Operation saved"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Operation saved"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(Routing), new { itemId });
 		}
 
@@ -1922,7 +1922,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> DeleteRoutingOp(int id, int itemId)
 		{
 			var (ok, err) = await _manuf.DeleteRoutingOpAsync(co, id);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Operation deleted"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Operation deleted"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(Routing), new { itemId });
 		}
 
@@ -1945,7 +1945,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> DeletePlan(int id)
 		{
 			var (ok, err) = await _manuf.DeletePlanAsync(co, id);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Plan deleted"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Plan deleted"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(ProductionPlanning));
 		}
 
@@ -1973,7 +1973,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> AddPlanDemand(int planId, int itemId, decimal qty, DateTime? dueDate)
 		{
 			var (ok, err) = await _manuf.AddDemandAsync(co, planId, itemId, qty, dueDate);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Demand added"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Demand added"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(PlanDetails), new { id = planId });
 		}
 
@@ -1981,7 +1981,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> RemovePlanDemand(int id, int planId)
 		{
 			var (ok, err) = await _manuf.RemoveDemandAsync(co, id);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Demand removed"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Demand removed"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(PlanDetails), new { id = planId });
 		}
 
@@ -2724,7 +2724,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> SetQuoteStatus(int id, string status)
 		{
 			var (ok, err) = await _sell.SetQuotationStatusAsync(co, id, status);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Quotation status updated"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Quotation status updated"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(QuotationDetails), new { id });
 		}
 
@@ -3170,7 +3170,7 @@ namespace CrossBuy.Controllers
 		{
 			var cu = CutoffOr(cutoff); await SaveCutoffAsync(cu);
 			var (ok, err, _) = await _opening.PostStockAsync(co, cu, new List<OpeningStockLineInput> { new() { ItemId = itemId, WarehouseId = warehouseId, Qty = qty, UnitCost = unitCost, BatchNo = batchNo, Expiry = expiry, BinLocationId = binLocationId } }, _access.CurrentEmployeeId()?.ToString());
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Opening stock entered"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Opening stock entered"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(OpeningBalances));
 		}
 
@@ -3179,7 +3179,7 @@ namespace CrossBuy.Controllers
 		{
 			var cu = CutoffOr(cutoff); await SaveCutoffAsync(cu);
 			var (ok, err) = await _opening.PostArAsync(co, cu, customerId, amount, _access.CurrentEmployeeId()?.ToString());
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Opening customer balance entered"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Opening customer balance entered"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(OpeningBalances));
 		}
 
@@ -3188,7 +3188,7 @@ namespace CrossBuy.Controllers
 		{
 			var cu = CutoffOr(cutoff); await SaveCutoffAsync(cu);
 			var (ok, err) = await _opening.PostApAsync(co, cu, vendorId, amount, _access.CurrentEmployeeId()?.ToString());
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Opening vendor balance entered"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Opening vendor balance entered"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(OpeningBalances));
 		}
 
@@ -3197,7 +3197,7 @@ namespace CrossBuy.Controllers
 		{
 			var cu = CutoffOr(cutoff); await SaveCutoffAsync(cu);
 			var (ok, err) = await _opening.PostAssetAsync(co, cu, new FixedAssetInput { Name = name, Cost = cost, SalvageValue = salvageValue, UsefulLifeMonths = usefulLifeMonths, AcquisitionDate = acquisitionDate, CategoryId = categoryId }, openingAccumDep, _access.CurrentEmployeeId()?.ToString());
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Opening asset entered"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Opening asset entered"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(OpeningBalances));
 		}
 
@@ -3208,7 +3208,7 @@ namespace CrossBuy.Controllers
 			List<OpeningGlLineInput> lines;
 			try { lines = System.Text.Json.JsonSerializer.Deserialize<List<OpeningGlLineInput>>(linesJson ?? "[]", new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); } catch { lines = new(); }
 			var (ok, err) = await _opening.PostGlAsync(co, cu, lines, _access.CurrentEmployeeId()?.ToString());
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Opening account balances entered"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Opening account balances entered"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(OpeningBalances));
 		}
 
@@ -3216,7 +3216,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> OpFinalize()
 		{
 			var (ok, err) = await _opening.FinalizeAsync(co, _access.CurrentEmployeeId()?.ToString());
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Opening balances finalized successfully"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Opening balances finalized successfully"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(OpeningBalances));
 		}
 
@@ -3551,7 +3551,7 @@ namespace CrossBuy.Controllers
 		{
 			var (ok, err) = await _approvals.ApproveAsync(id, _access.CurrentEmployeeId() ?? 0, note);
 			if (err?.StartsWith("Construction.Purchase.Error.", StringComparison.Ordinal) == true) { var message = L[err]; err = message.ResourceNotFound ? L["Construction.Purchase.Error.General"].Value : message.Value; }
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Approved and executed"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Approved and executed"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(Approvals));
 		}
 
@@ -3560,7 +3560,7 @@ namespace CrossBuy.Controllers
 		{
 			var (ok, err) = await _approvals.RejectAsync(id, _access.CurrentEmployeeId() ?? 0, note);
 			if (err?.StartsWith("Construction.Purchase.Error.", StringComparison.Ordinal) == true) { var message = L[err]; err = message.ResourceNotFound ? L["Construction.Purchase.Error.General"].Value : message.Value; }
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Document rejected"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Document rejected"].Value : L[err ?? ""].Value;
 			return RedirectToAction(nameof(Approvals));
 		}
 

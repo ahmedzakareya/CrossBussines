@@ -7553,5 +7553,50 @@
   <data name="Choose a country" xml:space="preserve">
     <value>Choose a country</value>
   </data>
+  <data name="The work order is cancelled" xml:space="preserve">
+    <value>The work order is cancelled</value>
+  </data>
+  <data name="The work order is already complete" xml:space="preserve">
+    <value>The work order is already complete</value>
+  </data>
+  <data name="The work order is already cancelled" xml:space="preserve">
+    <value>The work order is already cancelled</value>
+  </data>
+  <data name="A completed order cannot be cancelled" xml:space="preserve">
+    <value>A completed order cannot be cancelled</value>
+  </data>
+  <data name="The full planned quantity has already been produced" xml:space="preserve">
+    <value>The full planned quantity has already been produced</value>
+  </data>
+  <data name="Release the order first so the materials are charged to WIP" xml:space="preserve">
+    <value>Release the order first so the materials are charged to WIP</value>
+  </data>
+  <data name="Release is only possible from the Planned state" xml:space="preserve">
+    <value>Release is only possible from the Planned state</value>
+  </data>
+  <data name="The work order has no components" xml:space="preserve">
+    <value>The work order has no components</value>
+  </data>
+  <data name="The work order has no components (check the bill of materials)" xml:space="preserve">
+    <value>The work order has no components (check the bill of materials)</value>
+  </data>
+  <data name="The production quantity must be greater than zero" xml:space="preserve">
+    <value>The production quantity must be greater than zero</value>
+  </data>
+  <data name="Quantity must be greater than zero" xml:space="preserve">
+    <value>Quantity must be greater than zero</value>
+  </data>
+  <data name="The manufactured item was not found" xml:space="preserve">
+    <value>The manufactured item was not found</value>
+  </data>
+  <data name="The inventory account is not linked for the manufactured item category" xml:space="preserve">
+    <value>The inventory account is not linked for the manufactured item category</value>
+  </data>
+  <data name="The inventory account is not linked for one of the components" xml:space="preserve">
+    <value>The inventory account is not linked for one of the components</value>
+  </data>
+  <data name="Staged release is available only for staged work orders" xml:space="preserve">
+    <value>Staged release is available only for staged work orders</value>
+  </data>
 </root>
 

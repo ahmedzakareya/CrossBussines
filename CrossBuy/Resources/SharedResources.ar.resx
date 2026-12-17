@@ -10576,4 +10576,49 @@
   <data name="Choose a country" xml:space="preserve">
     <value>اختر دولة</value>
   </data>
+  <data name="The work order is cancelled" xml:space="preserve">
+    <value>أمر التشغيل ملغى</value>
+  </data>
+  <data name="The work order is already complete" xml:space="preserve">
+    <value>أمر التشغيل مكتمل بالفعل</value>
+  </data>
+  <data name="The work order is already cancelled" xml:space="preserve">
+    <value>أمر التشغيل ملغى بالفعل</value>
+  </data>
+  <data name="A completed order cannot be cancelled" xml:space="preserve">
+    <value>لا يمكن إلغاء أمر مكتمل</value>
+  </data>
+  <data name="The full planned quantity has already been produced" xml:space="preserve">
+    <value>أُنتجت الكمية المخططة كاملة بالفعل</value>
+  </data>
+  <data name="Release the order first so the materials are charged to WIP" xml:space="preserve">
+    <value>أطلق الأمر أولًا حتى تُحمَّل المواد على الإنتاج تحت التشغيل</value>
+  </data>
+  <data name="Release is only possible from the Planned state" xml:space="preserve">
+    <value>لا يمكن الإطلاق إلا من حالة «مخطط»</value>
+  </data>
+  <data name="The work order has no components" xml:space="preserve">
+    <value>لا مكوّنات لأمر التشغيل</value>
+  </data>
+  <data name="The work order has no components (check the bill of materials)" xml:space="preserve">
+    <value>لا مكوّنات لأمر التشغيل (راجع قائمة المواد)</value>
+  </data>
+  <data name="The production quantity must be greater than zero" xml:space="preserve">
+    <value>يجب أن تكون كمية الإنتاج أكبر من صفر</value>
+  </data>
+  <data name="Quantity must be greater than zero" xml:space="preserve">
+    <value>يجب أن تكون الكمية أكبر من صفر</value>
+  </data>
+  <data name="The manufactured item was not found" xml:space="preserve">
+    <value>لم يُعثر على الصنف المُصنَّع</value>
+  </data>
+  <data name="The inventory account is not linked for the manufactured item category" xml:space="preserve">
+    <value>حساب المخزون غير مربوط بتصنيف الصنف المُصنَّع</value>
+  </data>
+  <data name="The inventory account is not linked for one of the components" xml:space="preserve">
+    <value>حساب المخزون غير مربوط بأحد المكوّنات</value>
+  </data>
+  <data name="Staged release is available only for staged work orders" xml:space="preserve">
+    <value>الإطلاق المرحلي متاح لأوامر التشغيل المرحلية فقط</value>
+  </data>
 </root>

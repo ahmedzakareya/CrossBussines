@@ -8698,4 +8698,49 @@
   <data name="Choose a country" xml:space="preserve">
     <value>Choisissez un pays</value>
   </data>
+  <data name="The work order is cancelled" xml:space="preserve">
+    <value>L'ordre de fabrication est annulé</value>
+  </data>
+  <data name="The work order is already complete" xml:space="preserve">
+    <value>L'ordre de fabrication est déjà terminé</value>
+  </data>
+  <data name="The work order is already cancelled" xml:space="preserve">
+    <value>L'ordre de fabrication est déjà annulé</value>
+  </data>
+  <data name="A completed order cannot be cancelled" xml:space="preserve">
+    <value>Un ordre terminé ne peut pas être annulé</value>
+  </data>
+  <data name="The full planned quantity has already been produced" xml:space="preserve">
+    <value>Toute la quantité prévue a déjà été produite</value>
+  </data>
+  <data name="Release the order first so the materials are charged to WIP" xml:space="preserve">
+    <value>Lancez d'abord l'ordre pour imputer les matières aux en-cours</value>
+  </data>
+  <data name="Release is only possible from the Planned state" xml:space="preserve">
+    <value>Le lancement n'est possible qu'à l'état Planifié</value>
+  </data>
+  <data name="The work order has no components" xml:space="preserve">
+    <value>L'ordre de fabrication n'a aucun composant</value>
+  </data>
+  <data name="The work order has no components (check the bill of materials)" xml:space="preserve">
+    <value>L'ordre de fabrication n'a aucun composant (vérifiez la nomenclature)</value>
+  </data>
+  <data name="The production quantity must be greater than zero" xml:space="preserve">
+    <value>La quantité produite doit être supérieure à zéro</value>
+  </data>
+  <data name="Quantity must be greater than zero" xml:space="preserve">
+    <value>La quantité doit être supérieure à zéro</value>
+  </data>
+  <data name="The manufactured item was not found" xml:space="preserve">
+    <value>L'article fabriqué est introuvable</value>
+  </data>
+  <data name="The inventory account is not linked for the manufactured item category" xml:space="preserve">
+    <value>Le compte de stock n'est pas lié à la catégorie de l'article fabriqué</value>
+  </data>
+  <data name="The inventory account is not linked for one of the components" xml:space="preserve">
+    <value>Le compte de stock n'est pas lié à l'un des composants</value>
+  </data>
+  <data name="Staged release is available only for staged work orders" xml:space="preserve">
+    <value>Le lancement par étapes n'est disponible que pour les ordres par étapes</value>
+  </data>
 </root>
