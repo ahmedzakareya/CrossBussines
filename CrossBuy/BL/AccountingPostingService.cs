@@ -90,9 +90,11 @@ namespace CrossBuy.BL
 		private readonly IAttendanceService _attendance;
 		private readonly CrossBuy.BL.Platform.IBusinessEventService? _events;
 		private readonly ICurrencyRounding _rounding;
-		public AccountingPostingService(CrossDbContext context, IJournalEntryService journals, IAttendanceService attendance, ICurrencyRounding rounding, CrossBuy.BL.Platform.IBusinessEventService? events = null)
+		private readonly Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.SharedResources> L;
+		public AccountingPostingService(CrossDbContext context, IJournalEntryService journals, IAttendanceService attendance, ICurrencyRounding rounding,
+			Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.SharedResources> localizer, CrossBuy.BL.Platform.IBusinessEventService? events = null)
 		{
-			_context = context; _journals = journals; _attendance = attendance; _rounding = rounding; _events = events;
+			_context = context; _journals = journals; _attendance = attendance; _rounding = rounding; L = localizer; _events = events;
 		}
 
 		private static int SourceIdFor(int year, int month) => year * 100 + month;
@@ -139,6 +141,16 @@ namespace CrossBuy.BL
 			p.Decimals = money.Decimals;
 			decimal R(decimal v) => money.R(v);
 
+			// §8 P0-2: no rule pack for the company's country means no payroll: refused, never computed on Kuwait's law
+			var packs = new CrossBuy.BL.Hr.HrRulePackService(_context);
+			var effective = await packs.EffectiveAsync(companyId);
+			if (effective is null)
+			{
+				var country = await packs.CompanyCountryNameAsync(companyId);
+				p.Refusal = Microsoft.Extensions.Localization.StringLocalizerExtensions.GetString(L, "No HR rule pack covers this company's country ({0}). Open Human Resources > Leave & attendance > Country rule pack and apply a country template before running payroll.", country ?? "—").Value;
+				return p;
+			}
+
 			var employees = await _context.Employee.AsNoTracking()
 				.Where(e => e.EmpCompanyID == companyId && e.IsActive)
 				.ToListAsync();
@@ -169,7 +181,7 @@ namespace CrossBuy.BL
 			// THE COUNTRY RULE PACK (2026-11-08): when the company runs on one, overtime is paid as the statutory
 			// percentage of the hourly wage by day type (working day / rest day / official holiday). Without a pack the
 			// legacy flat SalaryPolicies.OvertimeRate per hour stays exactly as it was.
-			var rulePack = (await new CrossBuy.BL.Hr.HrRulePackService(_context).EffectiveAsync(companyId))?.Rules;
+			CrossBuy.BL.Hr.HrRules? rulePack = effective.Value.Rules;
 			// HR5: when the pack requires it, only APPROVED overtime is paid (per employee, per month, by day type)
 			// Tiered leave pay (Kuwait Art. 69 sick leave): the unpaid part of each approved day, at the employee's daily wage.
 			var leaveCuts = new Dictionary<int, CrossBuy.BL.Hr.LeavePayCut>();

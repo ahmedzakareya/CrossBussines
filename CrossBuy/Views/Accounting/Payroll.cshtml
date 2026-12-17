@@ -30,6 +30,7 @@
 
     <div id="kt_app_content" class="app-content flex-column-fluid">
         <div class="app-container container-fluid">
+            @if (Model.Refusal is string refusal) { <div class="alert alert-danger d-flex align-items-center py-3 mb-5"><i class="ki-outline ki-information-5 fs-2 me-3 text-danger"></i><div class="flex-grow-1">@refusal</div><a href="@Url.Action("HrRules", "Admin")" class="btn btn-sm btn-light-danger ms-3 flex-shrink-0">@SR["Country rule pack"]</a></div> }
             <div class="card mb-5">
                 <div class="card-body py-4">
                     <form method="get" class="d-flex flex-wrap align-items-end gap-3">

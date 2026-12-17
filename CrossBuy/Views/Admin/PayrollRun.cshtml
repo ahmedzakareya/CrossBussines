@@ -11,7 +11,7 @@
     var monthsEn = new[] { "", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December" };
     var m = Model.Month; var p = Model.Preview;
     string MonthName(DateTime d) => (isAr ? monthsAr[d.Month] : monthsEn[d.Month]) + " " + d.Year;
-    string Money(decimal v) => v.ToString("N3", inv);
+    string Money(decimal v) => v.ToString("N" + p.Decimals, inv);   // the company currency's precision (§8 P0-1)
 }
 <link href="~/css/hr.css" rel="stylesheet" asp-append-version="true" />
 
@@ -49,6 +49,7 @@
     <div id="kt_app_content" class="app-content flex-column-fluid">
         <div class="app-container container-fluid">
             @if (TempData["AccErr"] is string err) { <div class="alert alert-danger d-flex align-items-center py-3 mb-5"><i class="ki-outline ki-information-5 fs-2 me-3 text-danger"></i>@err</div> }
+            @if (p.Refusal is string refusal) { <div class="alert alert-danger d-flex align-items-center py-3 mb-5"><i class="ki-outline ki-information-5 fs-2 me-3 text-danger"></i><div class="flex-grow-1">@refusal</div><a href="@Url.Action("HrRules", "Admin")" class="btn btn-sm btn-light-danger ms-3 flex-shrink-0">@SR["Country rule pack"]</a></div> }
 
             <div class="hr-notice mb-5">
                 <i class="ki-outline ki-wallet fs-2"></i>

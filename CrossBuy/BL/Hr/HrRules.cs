@@ -189,15 +189,33 @@ namespace CrossBuy.BL.Hr
 		public static HrRules Parse(string json) => JsonSerializer.Deserialize<HrRules>(json, Json) ?? new HrRules();
 		public static string Serialize(HrRules rules) => JsonSerializer.Serialize(rules, Json);
 
-		/// The pack this company runs on: its own copy when it has one, else the country template (Kuwait first).
+		/// The pack this company runs on: its own copy when it has one, else the template of the company's OWN country.
+		/// §8 PHASE 0 item 2 (2026-12-16): never Kuwait by default. A company whose country has no template gets no pack
+		/// (null), and payroll refuses to run (fail closed) instead of deducting another country's insurance.
 		/// IsCompanyCopy tells the screen whether a save creates the copy or updates it.
 		public async Task<(HrRulePack Pack, HrRules Rules, bool IsCompanyCopy)?> EffectiveAsync(int companyId, CancellationToken ct = default)
 		{
 			var own = await _db.HrRulePacks.AsNoTracking().FirstOrDefaultAsync(p => p.CompanyID == companyId, ct);
 			if (own != null) return (own, Parse(own.RulesJson), true);
-			var template = await _db.HrRulePacks.AsNoTracking().Where(p => p.CompanyID == null).OrderBy(p => p.CountryCode == "KW" ? 0 : 1).ThenBy(p => p.ID).FirstOrDefaultAsync(ct);
+			var template = PickTemplate(await TemplatesAsync(ct), await CompanyCountryNameAsync(companyId, ct));
 			return template == null ? null : (template, Parse(template.RulesJson), false);
 		}
+
+		/// The template for a country, matched by the country's name (CountriesLookup.CountryName) against the pack's own
+		/// NationalCountryName: data, never an `if (country == ...)` branch. No country, or no template for it, is null.
+		public static HrRulePack? PickTemplate(IEnumerable<HrRulePack> templates, string? countryName)
+		{
+			if (string.IsNullOrWhiteSpace(countryName)) return null;
+			var name = countryName.Trim();
+			return templates.Where(t => t.CompanyID == null).OrderBy(t => t.ID)
+				.FirstOrDefault(t => string.Equals(Parse(t.RulesJson).NationalCountryName?.Trim(), name, StringComparison.OrdinalIgnoreCase));
+		}
+
+		/// The company's country as CountriesLookup names it (null when it has none), for the pack match and the refusal.
+		public Task<string?> CompanyCountryNameAsync(int companyId, CancellationToken ct = default) =>
+			_db.Companies.AsNoTracking().Where(c => c.CompanyID == companyId)
+				.Join(_db.CountriesLookup.AsNoTracking(), c => c.CountryID, l => l.ID, (c, l) => l.CountryName)
+				.FirstOrDefaultAsync(ct);
 
 		public Task<List<HrRulePack>> TemplatesAsync(CancellationToken ct = default) =>
 			_db.HrRulePacks.AsNoTracking().Where(p => p.CompanyID == null).OrderBy(p => p.CountryCode).ToListAsync(ct);

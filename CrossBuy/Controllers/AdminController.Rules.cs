@@ -10,7 +10,7 @@ namespace CrossBuy.Controllers
 	public partial class AdminController
 	{
 		public sealed record HrRulesPageModel(CrossBuy.Models.Context.Admin.HrRulePack Pack, CrossBuy.BL.Hr.HrRules Rules, bool IsCompanyCopy,
-			IReadOnlyList<CrossBuy.Models.Context.Admin.HrRulePack> Templates, bool CanEdit);
+			IReadOnlyList<CrossBuy.Models.Context.Admin.HrRulePack> Templates, bool CanEdit, string? MissingCountry = null);
 
 		private CrossBuy.BL.Hr.HrRulePackService RulePacks => new(Db);
 
@@ -20,10 +20,16 @@ namespace CrossBuy.Controllers
 			var gate = await HrGateAsync(CrossBuy.BL.HrActions.Read);
 			if (!gate.Ok) return HrDenied(nameof(Index));
 			var eff = await RulePacks.EffectiveAsync(gate.CompanyId, ct);
-			if (eff is not { } e) { TempData["HrErr"] = L["No country rule pack is installed. Apply hr_rule_packs.sql."].Value; return RedirectToAction(nameof(Index)); }
+			var templates = await RulePacks.TemplatesAsync(ct);
 			var ctx = await BusinessContexts.TryGetCurrentAsync();
 			bool canEdit = ctx != null && await HrAccess.CanAsync(ctx, CrossBuy.BL.HrActions.OrganizationManage, null);
-			return View("HrRules", new HrRulesPageModel(e.Pack, e.Rules, e.IsCompanyCopy, await RulePacks.TemplatesAsync(ct), canEdit));
+			if (eff is { } e) return View("HrRules", new HrRulesPageModel(e.Pack, e.Rules, e.IsCompanyCopy, templates, canEdit));
+			if (templates.Count == 0) { TempData["HrErr"] = L["No country rule pack is installed. Apply hr_rule_packs.sql."].Value; return RedirectToAction(nameof(Index)); }
+			// §8 P0-2: no template for the company's own country. The screen opens so a template can be chosen; until one is
+			// applied nothing can be saved, and payroll refuses. The first template's values are shown read-only for reference.
+			var country = await RulePacks.CompanyCountryNameAsync(gate.CompanyId, ct) ?? "—";
+			var first = templates[0];
+			return View("HrRules", new HrRulesPageModel(first, CrossBuy.BL.Hr.HrRulePackService.Parse(first.RulesJson), false, templates, canEdit, country));
 		}
 
 		[HttpPost]
@@ -32,8 +38,10 @@ namespace CrossBuy.Controllers
 		{
 			var gate = await HrGateAsync(CrossBuy.BL.HrActions.OrganizationManage);
 			if (!gate.Ok) return HrDenied(nameof(HrRules));
+			// §8 P0-2: the country is the user's choice, never Kuwait by default
+			if (string.IsNullOrWhiteSpace(countryCode)) { TempData["HrErr"] = L["Choose the country whose labour law this company follows."].Value; return RedirectToAction(nameof(HrRules)); }
 			rules.Weekend = (rules.Weekend ?? new()).Where(d => Enum.TryParse<DayOfWeek>(d, out _)).Distinct().ToList();
-			var (ok, err) = await RulePacks.SaveAsync(gate.CompanyId, string.IsNullOrWhiteSpace(countryCode) ? "KW" : countryCode, rules, gate.EmployeeId, ct);
+			var (ok, err) = await RulePacks.SaveAsync(gate.CompanyId, countryCode, rules, gate.EmployeeId, ct);
 			TempData[ok ? "HrMsg" : "HrErr"] = ok ? L["Rules saved"].Value : L[err ?? "The rules could not be saved"].Value;
 			return RedirectToAction(nameof(HrRules));
 		}

@@ -12,7 +12,8 @@
     var r = Model.Rules;
     var ci = System.Globalization.CultureInfo.InvariantCulture;
     string N(decimal v) => v.ToString("0.##", ci);
-    string ro = Model.CanEdit ? "" : "disabled";
+    var missing = Model.MissingCountry != null;   // §8 P0-2: no pack for the company's country yet
+    string ro = Model.CanEdit && !missing ? "" : "disabled";
     var days = new[] { DayOfWeek.Saturday, DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Tuesday, DayOfWeek.Wednesday, DayOfWeek.Thursday, DayOfWeek.Friday };
     var dayAr = new Dictionary<DayOfWeek, string> { [DayOfWeek.Saturday] = "السبت", [DayOfWeek.Sunday] = "الأحد", [DayOfWeek.Monday] = "الاثنين", [DayOfWeek.Tuesday] = "الثلاثاء", [DayOfWeek.Wednesday] = "الأربعاء", [DayOfWeek.Thursday] = "الخميس", [DayOfWeek.Friday] = "الجمعة" };
     // Flag images from the theme (an emoji flag renders as two letters on Windows).
@@ -119,7 +120,7 @@
                     <li class="breadcrumb-item text-muted">@L("الإعدادات", "Settings")</li>
                 </ul>
             </div>
-            @if (Model.CanEdit) { <button type="submit" form="rulesForm" class="btn btn-sm btn-primary"><i class="ki-outline ki-check fs-4"></i>@L("حفظ", "Save")</button> }
+            @if (Model.CanEdit && !missing) { <button type="submit" form="rulesForm" class="btn btn-sm btn-primary"><i class="ki-outline ki-check fs-4"></i>@L("حفظ", "Save")</button> }
         </div>
     </div>
 
@@ -127,15 +128,17 @@
         <div class="app-container container-fluid">
             @if (TempData["HrErr"] is string err) { <div class="alert alert-danger d-flex align-items-center py-3 mb-5"><i class="ki-outline ki-information-5 fs-2 me-3 text-danger"></i>@err</div> }
             @if (TempData["HrMsg"] is string msg) { <div class="alert alert-primary d-flex align-items-center py-3 mb-5"><i class="ki-outline ki-check-circle fs-2 me-3 text-primary"></i>@msg</div> }
+            @if (missing) { <div class="alert alert-danger d-flex align-items-center py-3 mb-5"><i class="ki-outline ki-information-5 fs-2 me-3 text-danger"></i>@SR["Your company's country ({0}) has no HR rule pack, so payroll is refused. Choose the country template whose labour law your company follows and apply it, then have legal counsel review every value.", Model.MissingCountry!]</div> }
 
             @* ── Which law, and starting from a country template ── *@
             <div class="card mb-5">
                 <div class="card-body d-flex flex-wrap gap-5 align-items-center py-5">
-                    @if (flags.TryGetValue(Model.Pack.CountryCode, out var fl)) { <img src="~/Backend-assets/media/flags/@(fl).svg" class="w-45px h-45px rounded-circle" alt="" /> }
+                    @if (!missing && flags.TryGetValue(Model.Pack.CountryCode, out var fl)) { <img src="~/Backend-assets/media/flags/@(fl).svg" class="w-45px h-45px rounded-circle" alt="" /> }
                     <div class="flex-grow-1 min-w-0">
-                        <div class="fw-bold fs-5 text-gray-900">@(isAr ? Model.Pack.NameAr : Model.Pack.NameEn)</div>
+                        <div class="fw-bold fs-5 text-gray-900">@(missing ? SR["No rule pack yet"].Value : isAr ? Model.Pack.NameAr : Model.Pack.NameEn)</div>
                         <div class="text-muted fs-7">
                             @if (Model.IsCompanyCopy) { <span>@L("نسخة شركتك — الإصدار", "Your company's copy — version") <span class="hr-num fw-bold">@Model.Pack.Version</span> · @L("آخر تعديل", "last changed") <span class="hr-num">@Model.Pack.UpdatedAt.ToString("yyyy-MM-dd")</span> · <span class="hr-num">@r.Currency</span></span> }
+                            else if (missing) { <span>@SR["The values below are a template's, for reference only. Nothing applies until you apply a template."]</span> }
                             else { <span>@L("قالب الدولة كما هو. أول حفظ ينشئ نسخة خاصة بشركتك.", "The country template as shipped. The first save creates your company's own copy.")</span> }
                         </div>
                     </div>
@@ -143,8 +146,9 @@
                     {
                         <form asp-action="ApplyHrTemplate" method="post" class="d-flex gap-2 align-items-center" data-cb-confirm data-cb-action="generic" data-cb-text="@L("تطبيق قالب الدولة يستبدل كل قواعد شركتك الحالية بقيم القالب. هل تتابع؟", "Applying a country template replaces all your company's current rules with the template's. Continue?")">
                             @Html.AntiForgeryToken()
-                            <select name="countryCode" class="form-select form-select-solid form-select-sm w-auto">
-                                @foreach (var t in Model.Templates) { <option value="@t.CountryCode" selected="@(t.CountryCode == Model.Pack.CountryCode)">@t.CountryCode — @(isAr ? t.NameAr : t.NameEn)</option> }
+                            <select name="countryCode" class="form-select form-select-solid form-select-sm w-auto" required>
+                                @if (missing) { <option value="" selected>@SR["Choose a country"]</option> }
+                                @foreach (var t in Model.Templates) { <option value="@t.CountryCode" selected="@(!missing && t.CountryCode == Model.Pack.CountryCode)">@t.CountryCode — @(isAr ? t.NameAr : t.NameEn)</option> }
                             </select>
                             <button class="btn btn-sm btn-light-primary text-nowrap"><i class="ki-outline ki-arrows-circle fs-4"></i>@L("تطبيق القالب", "Apply template")</button>
                         </form>
