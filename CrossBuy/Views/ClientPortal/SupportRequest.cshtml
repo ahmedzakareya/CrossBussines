@@ -138,16 +138,19 @@ License: For each use you must have a valid license purchased only from above li
 													<div class="d-flex @(e.Ours ? "justify-content-start" : "justify-content-end") mb-6">
 														<div class="d-flex flex-column @(e.Ours ? "align-items-start" : "align-items-end")" style="max-width:80%">
 															<div class="d-flex align-items-center mb-2"><span class="fs-7 fw-bold text-gray-900 me-2">@(e.Ours ? First(e.Who) + (isAr ? " — فريق الدعم" : " — support team") : (isAr ? "أنت" : "You"))</span><span class="text-muted fs-8">@e.M.At.ToLocalTime().ToString("yyyy/MM/dd HH:mm")</span></div>
-															<div class="p-5 rounded @(e.Ours ? "bg-light-info" : "bg-light-primary") text-gray-900 fw-semibold" style="white-space:pre-wrap">@e.M.Body</div>
+															@* our team in the brand's light navy, the customer in neutral grey — the two voices must not share a colour *@
+															<div class="p-5 rounded @(e.Ours ? "" : "bg-gray-200") text-gray-900 fw-semibold" style="white-space:pre-wrap;@(e.Ours ? "background:var(--bs-success-light,#E8ECF5);border:1px solid rgba(58,87,149,.25)" : "")">@e.M.Body</div>
 														</div>
 													</div>
 												}
 												@if (!closed || Model.T.Status == "Resolved")
 												{
-													@if (err != null) { <div class="alert alert-danger py-3">@(isAr ? "تعذّر إرسال الرد. حاول مرة أخرى." : "The reply could not be sent. Please try again.")</div> }
-													<form method="post" action="@Url.Action("SupportReply", "ClientPortal", new { id = Model.T.ID })" class="mt-4">
+													var needReply = isAr ? "اكتب ردك قبل الإرسال." : "Write your reply before sending.";
+													@if (err != null && err != "body" && err != "score") { <div class="alert alert-danger py-3">@(isAr ? "تعذّر إرسال الرد. حاول مرة أخرى." : "The reply could not be sent. Please try again.")</div> }
+													<form method="post" action="@Url.Action("SupportReply", "ClientPortal", new { id = Model.T.ID })" class="mt-4" novalidate data-cb-check data-cb-confirm data-cb-action="save" data-cb-text="@(closed ? (isAr ? "إرسال الرد وإعادة فتح الطلب؟" : "Send the reply and reopen the request?") : (isAr ? "إرسال هذا الرد إلى فريق الدعم؟" : "Send this reply to the support team?"))" data-cb-confirm-text="@(isAr ? "إرسال" : "Send")">
 														@Html.AntiForgeryToken()
-														<textarea name="body" class="form-control form-control-solid mb-3" rows="3" maxlength="4000" placeholder="@(closed ? (isAr ? "ما زالت المشكلة قائمة؟ اكتب هنا وسيُعاد فتح الطلب." : "Still a problem? Write here and the request reopens.") : (isAr ? "اكتب ردك…" : "Write your reply…"))"></textarea>
+														<div class="mb-3"><textarea name="body" class="form-control form-control-solid @(err == "body" ? "is-invalid" : "")" data-cb-need="@needReply" rows="3" maxlength="4000" placeholder="@(closed ? (isAr ? "ما زالت المشكلة قائمة؟ اكتب هنا وسيُعاد فتح الطلب." : "Still a problem? Write here and the request reopens.") : (isAr ? "اكتب ردك…" : "Write your reply…"))"></textarea>
+														@if (err == "body") { <div class="invalid-feedback d-block" data-cb-srv>@needReply</div> }</div>
 														<button type="submit" class="btn btn-primary"><i class="ki-outline ki-send fs-3"></i>@(isAr ? "إرسال" : "Send")</button>
 													</form>
 												}
@@ -166,9 +169,11 @@ License: For each use you must have a valid license purchased only from above li
 												else
 												{
 													<h3 class="fw-bold mb-4">@(isAr ? "كيف كانت خدمتنا؟" : "How did we do?")</h3>
-													<form method="post" action="@Url.Action("SupportRate", "ClientPortal", new { id = Model.T.ID })">
+													var needScore = isAr ? "اختر درجة من 1 إلى 5." : "Pick a score from 1 to 5.";
+													<form method="post" action="@Url.Action("SupportRate", "ClientPortal", new { id = Model.T.ID })" novalidate data-cb-check data-cb-confirm data-cb-action="save" data-cb-text="@(isAr ? "إرسال تقييمك؟ لا يمكن تغييره بعد الإرسال." : "Send your rating? It cannot be changed afterwards.")" data-cb-confirm-text="@(isAr ? "إرسال" : "Send")">
 														@Html.AntiForgeryToken()
-														<div class="mb-5">@await Html.PartialAsync("~/Views/Shared/_CrmRating.cshtml", ((int?)null, true))</div>
+														<div class="mb-5"><div class="@(err == "score" ? "border border-danger rounded p-2" : "")" data-cb-need="@needScore">@await Html.PartialAsync("~/Views/Shared/_CrmRating.cshtml", ((int?)null, true))</div>
+															@if (err == "score") { <div class="invalid-feedback d-block" data-cb-srv>@needScore</div> }</div>
 														<textarea name="comment" class="form-control form-control-solid mb-4" rows="2" maxlength="1000" placeholder="@(isAr ? "ملاحظة (اختياري)" : "A note (optional)")"></textarea>
 														<button type="submit" class="btn btn-primary w-100">@(isAr ? "أرسل التقييم" : "Send the rating")</button>
 													</form>
@@ -208,6 +213,8 @@ License: For each use you must have a valid license purchased only from above li
 		<script>var hostUrl = "/portal-assets/";</script>
 		<script src="/portal-assets/plugins/global/plugins.bundle.js"></script>
 		<script src="/portal-assets/js/scripts.bundle.js"></script>
+		<script src="/Backend-assets/js/crossbuy-confirm.js" asp-append-version="true"></script>
+		<script src="/js/portal-form-check.js" asp-append-version="true"></script>
 		<!--end::Javascript-->
 	</body>
 	<!--end::Body-->

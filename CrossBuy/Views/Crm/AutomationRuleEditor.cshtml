@@ -1,0 +1,117 @@
+@model CrossBuy.Controllers.CrmController.RuleEditorVm
+@using A = CrossBuy.BL.CrmIdentity.CrmAutomationLogic
+@using Lb = CrossBuy.BL.CrmIdentity.CrmAutomationLabels
+@*
+    CRM C10 — one automation rule: WHEN (a trigger on a lead, a deal or a ticket) → ONLY IF (conditions, all must hold)
+    → THEN (up to five actions). The builders are plain theme controls driven by the JSON below; the form posts the two
+    lists as JSON. Every refusal is said in red under the block it belongs to.
+*@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    var r = Model.Rule; var isEdit = r.ID > 0; var err = Model.Error;
+    string? ErrFor(string zone) => err == null ? null
+        : zone == "name" ? (err == "Rule name is required" ? Lb.Error(err, isAr) : null)
+        : zone == "after" ? (err == "auto:after" ? Lb.Error(err, isAr) : null)
+        : zone == "conds" ? (err.StartsWith("cond:") || err == "auto:too-many-conditions" ? Lb.Error(err, isAr) : null)
+        : zone == "acts" ? (err.StartsWith("act:") || err is "auto:no-action" or "auto:too-many-actions" ? Lb.Error(err, isAr) : null)
+        : zone == "top" ? (err is "auto:owner" or "auto:trigger" || !(err.StartsWith("cond:") || err.StartsWith("act:") || err.StartsWith("auto:") || err == "Rule name is required") ? Lb.Error(err, isAr) : null)
+        : null;
+    var entities = new[] { "Lead", "Opportunity", "Ticket" };
+    var meta = new
+    {
+        isAr,
+        triggers = A.Triggers.Select(t => new { key = t, label = Lb.Trigger(t, isAr), entity = A.EntityOf(t), timed = A.IsTimed(t), hours = A.AfterInHours(t) }),
+        fields = entities.ToDictionary(e => e, e => A.FieldsOf(e).Select(f => new { key = f.Key, label = Lb.Field(f.Key, isAr), numeric = f.Numeric, choices = f.Choices?.Select(c => new { v = c, l = Lb.Value(c, isAr) }) })),
+        writable = entities.ToDictionary(e => e, e => A.WritableOf(e).Select(f => new { key = f.Key, label = Lb.Field(f.Key, isAr), numeric = f.Numeric, choices = f.Choices?.Select(c => new { v = c, l = Lb.Value(c, isAr) }) })),
+        ops = A.Ops.Select(o => new { key = o, label = Lb.Op(o, isAr), numeric = o is "gt" or "gte" or "lt" or "lte", text = o == "contains", noValue = o is "empty" or "notempty" }),
+        kinds = A.ActionKinds.Select(k => new { key = k, label = Lb.Kind(k, isAr) }),
+        sequences = Model.Sequences.Select(s => new { id = s.id, name = s.name }),
+        tags = Model.Tags.Select(t => new { id = t.id, name = t.name }),
+        conds = A.ParseConds(r.ConditionsJson),
+        acts = A.ParseActs(r.ActionsJson),
+        maxConds = A.MaxConditions, maxActs = A.MaxActions,
+    };
+    var json = System.Text.Json.JsonSerializer.Serialize(meta, new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase });
+    string L(string ar, string en) => isAr ? ar : en;
+}
+@section Styles { <link href="~/css/crm-identity.css" rel="stylesheet" asp-append-version="true" /> }
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@(isEdit ? (isAr || string.IsNullOrWhiteSpace(r.NameEn) ? r.Name : r.NameEn) : L("قاعدة أتمتة جديدة", "New automation rule"))</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="@Url.Action("AutomationRules","Crm")" class="text-muted text-hover-primary">@L("قواعد الأتمتة", "Automation rules")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@(isEdit ? "#" + r.ID : L("جديدة", "New"))</li></ul></div>
+        <a href="@Url.Action("AutomationRules","Crm")" class="btn btn-light"><i class="ki-outline ki-arrow-@(isAr ? "right" : "left") fs-2"></i>@L("رجوع", "Back")</a>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        @if (ErrFor("top") is string topErr)
+        {
+            <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-5 mb-5"><i class="ki-outline ki-information-5 fs-2 text-danger me-4"></i><div class="fw-semibold fs-6 text-gray-800">@topErr</div></div>
+        }
+        <form asp-action="SaveAutomationRule" method="post" id="ruleForm" novalidate data-cb-confirm data-cb-action="save"
+              data-cb-text="@L("حفظ القاعدة؟ ستعمل من الآن بصلاحياتك أنت، وكل تشغيل لها يُسجَّل.", "Save the rule? From now on it runs with YOUR rights, and every run is recorded.")" data-cb-confirm-text="@L("حفظ", "Save")">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@r.ID" />
+            <input type="hidden" name="conditionsJson" id="conditionsJson" />
+            <input type="hidden" name="actionsJson" id="actionsJson" />
+
+            <!--begin::When-->
+            <div class="card mb-5"><div class="card-header border-0 pt-6"><div class="card-title"><span class="symbol symbol-35px me-3"><span class="symbol-label bg-primary"><i class="ki-outline ki-flash-circle fs-3 text-white"></i></span></span><h3 class="fw-bold m-0">@L("عندما", "When")</h3></div></div>
+                <div class="card-body pt-2"><div class="row g-4">
+                    <div class="col-md-6"><label class="required fw-semibold fs-7 text-muted mb-1" for="name">@L("اسم القاعدة", "Rule name")</label>
+                        <input name="name" id="name" class="form-control form-control-solid @(ErrFor("name") != null ? "is-invalid" : "")" maxlength="200" value="@r.Name" data-need="@L("اكتب اسم القاعدة.", "Write the rule's name.")" />
+                        <div class="invalid-feedback @(ErrFor("name") != null ? "d-block" : "")">@ErrFor("name")</div></div>
+                    <div class="col-md-6"><label class="fw-semibold fs-7 text-muted mb-1" for="nameEn">@L("الاسم بالإنجليزية (اختياري)", "English name (optional)")</label>
+                        <input name="nameEn" id="nameEn" class="form-control form-control-solid" maxlength="300" value="@r.NameEn" /></div>
+                    <div class="col-md-6"><label class="required fw-semibold fs-7 text-muted mb-1" for="triggerType">@L("المشغِّل", "Trigger")</label>
+                        <select name="triggerType" id="triggerType" class="form-select form-select-solid">
+                            @foreach (var e in entities)
+                            {
+                                <optgroup label="@Lb.Entity(e, isAr)">
+                                    @foreach (var t in A.Triggers.Where(t => A.EntityOf(t) == e)) { <option value="@t" selected="@(r.TriggerType == t)">@Lb.Trigger(t, isAr)</option> }
+                                </optgroup>
+                            }
+                        </select>
+                        <div class="form-text" id="trgHint"></div></div>
+                    <div class="col-md-3" id="afterBox"><label class="required fw-semibold fs-7 text-muted mb-1" for="triggerAfter"><span id="afterLabel"></span></label>
+                        <input name="triggerAfter" id="triggerAfter" type="number" min="1" max="720" class="form-control form-control-solid @(ErrFor("after") != null ? "is-invalid" : "")" value="@r.TriggerAfter" />
+                        <div class="invalid-feedback @(ErrFor("after") != null ? "d-block" : "")" id="afterErr">@ErrFor("after")</div></div>
+                    <div class="col-md-2"><label class="fw-semibold fs-7 text-muted mb-1" for="sortOrder">@L("الترتيب", "Order")</label>
+                        <input name="sortOrder" id="sortOrder" type="number" class="form-control form-control-solid" value="@r.SortOrder" /></div>
+                    <div class="col-md-1 d-flex align-items-end pb-2"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" name="isActive" value="true" @(r.IsActive ? "checked" : "") /><input type="hidden" name="isActive" value="false" /><span class="form-check-label fw-semibold">@L("مفعّلة", "On")</span></label></div>
+                </div></div></div>
+            <!--end::When-->
+
+            <!--begin::Only if-->
+            <div class="card mb-5"><div class="card-header border-0 pt-6"><div class="card-title"><span class="symbol symbol-35px me-3"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-filter fs-3 text-primary"></i></span></span><div><h3 class="fw-bold m-0">@L("فقط إذا", "Only if")</h3><div class="text-muted fs-7">@L("كل الشروط يجب أن تتحقق. بلا شروط تعمل القاعدة في كل مرة.", "Every condition must hold. With none, the rule runs every time.")</div></div></div>
+                <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" id="addCond"><i class="ki-outline ki-filter-edit fs-4"></i>@L("أضف شرطاً", "Add a condition")</button></div></div>
+                <div class="card-body pt-2"><div id="conds"></div>
+                    <div class="text-muted fs-7 py-3" id="condsEmpty">@L("لا شروط — تعمل القاعدة على كل سجل.", "No conditions — the rule runs on every record.")</div>
+                    <div class="invalid-feedback @(ErrFor("conds") != null ? "d-block" : "")" id="condsErr">@ErrFor("conds")</div></div></div>
+            <!--end::Only if-->
+
+            <!--begin::Then-->
+            <div class="card mb-5"><div class="card-header border-0 pt-6"><div class="card-title"><span class="symbol symbol-35px me-3"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-setting-4 fs-3 text-primary"></i></span></span><div><h3 class="fw-bold m-0">@L("نفِّذ", "Then")</h3><div class="text-muted fs-7">@L("بالترتيب، وبصلاحيات صاحب القاعدة على السجل.", "In order, with the rule owner's rights on the record.")</div></div></div>
+                <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" id="addAct"><i class="ki-outline ki-setting-2 fs-4"></i>@L("أضف إجراءً", "Add an action")</button></div></div>
+                <div class="card-body pt-2"><div id="acts"></div>
+                    <div class="invalid-feedback @(ErrFor("acts") != null ? "d-block" : "")" id="actsErr">@ErrFor("acts")</div></div></div>
+            <!--end::Then-->
+
+            <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:var(--cb-brand-surface,#E7F0FF);border-color:var(--cb-brand,#3A5795)!important;">
+                <span class="symbol symbol-45px me-5 flex-shrink-0"><span class="symbol-label" style="background:var(--cb-brand,#3A5795)"><i class="ki-outline ki-shield-tick fs-2x text-white"></i></span></span>
+                <div class="fw-semibold fs-6 text-gray-700">
+                    <div>@L("تعمل القاعدة بصلاحياتك أنت: إن لم يكن لك أن تعدّل سجلاً بيدك فلن تعدّله القاعدة.", "The rule runs with your rights: what you could not change by hand, it does not change.")</div>
+                    <div>@L("لا تغيّر الأتمتة مرحلة صفقة ولا مبلغها ولا أي قيد مالي، والرسائل تمر عبر التسلسلات التي تحترم موافقة العميل.", "Automation never changes a deal's stage or amount or any ledger entry, and messages go through sequences, which respect the customer's consent.")</div>
+                    <div>@L("حارس التكرار يوقف القاعدة إذا شغّلت نفسها أو تكررت خمس مرات على السجل نفسه خلال ساعة.", "The loop guard stops a rule that triggers itself, or runs five times on the same record within an hour.")</div>
+                </div>
+            </div>
+            <div class="d-flex justify-content-end gap-3 mb-10">
+                <a href="@Url.Action("AutomationRules","Crm")" class="btn btn-light">@L("إلغاء", "Cancel")</a>
+                <button type="submit" class="btn btn-primary"><i class="ki-outline ki-check fs-3"></i>@L("حفظ القاعدة", "Save the rule")</button>
+            </div>
+        </form>
+    </div></div>
+</div>
+@section Scripts {
+<script>window.cbAutoMeta = @Html.Raw(json);</script>
+<script src="~/js/crm-automation.js" asp-append-version="true"></script>
+}

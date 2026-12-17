@@ -120,13 +120,13 @@ License: For each use you must have a valid license purchased only from above li
 											<div class="card-body pt-0">
 												<div class="fs-5 text-gray-800 lh-lg mb-10" style="white-space:pre-wrap">@body</div>
 												<div class="separator mb-6"></div>
-												@if (voted) { <div class="fw-semibold text-success">@(isAr ? "شكراً، وصلنا رأيك." : "Thank you — noted.")</div> }
+												@if (voted) { <div class="fw-semibold text-primary">@(isAr ? "شكراً، وصلنا رأيك." : "Thank you — noted.")</div> }
 												else
 												{
 													<div class="d-flex flex-wrap align-items-center gap-3">
 														<span class="fw-semibold text-gray-700 me-2">@(isAr ? "هل أفادتك هذه الإجابة؟" : "Did this answer help?")</span>
-														<form method="post" action="@Url.Action("HelpVote", "ClientPortal", new { id = Model.ID })">@Html.AntiForgeryToken()<input type="hidden" name="helpful" value="true" /><button class="btn btn-sm btn-light-success"><i class="ki-outline ki-like fs-4"></i>@(isAr ? "نعم" : "Yes")</button></form>
-														<form method="post" action="@Url.Action("HelpVote", "ClientPortal", new { id = Model.ID })">@Html.AntiForgeryToken()<input type="hidden" name="helpful" value="false" /><button class="btn btn-sm btn-light"><i class="ki-outline ki-dislike fs-4"></i>@(isAr ? "لا" : "No")</button></form>
+														<form method="post" action="@Url.Action("HelpVote", "ClientPortal", new { id = Model.ID })" data-cb-confirm data-cb-action="save" data-cb-text="@(isAr ? "هل أفادتك هذه الإجابة؟ سنرسل «نعم»." : "Did this answer help? We will send “Yes”.")" data-cb-confirm-text="@(isAr ? "إرسال" : "Send")">@Html.AntiForgeryToken()<input type="hidden" name="helpful" value="true" /><button class="btn btn-sm btn-light-primary"><i class="ki-outline ki-like fs-4"></i>@(isAr ? "نعم" : "Yes")</button></form>
+														<form method="post" action="@Url.Action("HelpVote", "ClientPortal", new { id = Model.ID })" data-cb-confirm data-cb-action="save" data-cb-text="@(isAr ? "لم تفدك هذه الإجابة؟ سنرسل «لا»." : "This answer did not help? We will send “No”.")" data-cb-confirm-text="@(isAr ? "إرسال" : "Send")">@Html.AntiForgeryToken()<input type="hidden" name="helpful" value="false" /><button class="btn btn-sm btn-light"><i class="ki-outline ki-dislike fs-4"></i>@(isAr ? "لا" : "No")</button></form>
 														<a href="@Url.Action("Support", "ClientPortal")" class="btn btn-sm btn-light-primary ms-auto">@(isAr ? "ما زلت أحتاج المساعدة — أرسل طلباً" : "Still need help — send a request")</a>
 													</div>
 												}
@@ -159,6 +159,8 @@ License: For each use you must have a valid license purchased only from above li
 		<script>var hostUrl = "/portal-assets/";</script>
 		<script src="/portal-assets/plugins/global/plugins.bundle.js"></script>
 		<script src="/portal-assets/js/scripts.bundle.js"></script>
+		<script src="/Backend-assets/js/crossbuy-confirm.js" asp-append-version="true"></script>
+		<script src="/js/portal-form-check.js" asp-append-version="true"></script>
 		<!--end::Javascript-->
 	</body>
 	<!--end::Body-->

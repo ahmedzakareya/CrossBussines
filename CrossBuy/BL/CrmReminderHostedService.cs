@@ -118,6 +118,15 @@ namespace CrossBuy.BL
 				if (linked > 0) _log.LogInformation("CRM inbox linked {Count} new conversations for company {CompanyId}", linked, companyId);
 			}
 			catch (Exception ex) { _log.LogError(ex, "CRM inbox linking failed for company {CompanyId}", companyId); }
+			// CRM C10: automation — records created and customer replies since the last pass (every door that is not a
+			// staff screen), then the timed triggers (lead not contacted, deal idle). Same isolation as the passes around it.
+			try
+			{
+				var auto = scope.ServiceProvider.GetRequiredService<ICrmAutomationService>();
+				var n = await auto.SweepAsync(companyId, DateTime.UtcNow, cancellationToken);
+				if (n > 0) _log.LogInformation("CRM automation for company {CompanyId}: {Count} rule runs", companyId, n);
+			}
+			catch (Exception ex) { _log.LogError(ex, "CRM automation pass failed for company {CompanyId}", companyId); }
 			// CRM C6: bookings become meetings, sequences check who answered and run the steps that are due. After the inbox
 			// pass on purpose: a WhatsApp reply linked a moment ago must stop its sequence before the next message goes out.
 			try

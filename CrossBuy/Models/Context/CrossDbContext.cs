@@ -750,6 +750,7 @@ namespace CrossBuy.Models.Context
 			Crm.CrmJourneyModel.Configure(builder);                      // CRM C7: segments, journeys, members, events
 			Crm.CrmServiceModel.Configure(builder);                      // CRM C8: knowledge base, ticket thread, surveys
 			Crm.CrmAssistModel.Configure(builder);                       // CRM C9: behavioural lead scores
+			Crm.CrmAutomationModel.Configure(builder);                   // CRM C10: automation run log
 
 			// Every entity is configured by now, so the decimal pins can finally see all of them.
 			ApplyDecimalPins();

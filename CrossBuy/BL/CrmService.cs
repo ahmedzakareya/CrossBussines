@@ -928,6 +928,8 @@ namespace CrossBuy.BL
 			if (!leadTagOk) { await tx.RollbackAsync(); return (false, leadTagErr); }
 
 			await tx.CommitAsync();
+			// the caller reads the id back (custom fields, the automation trigger); a new lead left it at 0
+			dto.ID = e.ID;
 			return (true, null);
 		}
 

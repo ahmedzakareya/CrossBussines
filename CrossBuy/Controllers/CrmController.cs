@@ -265,33 +265,6 @@ public partial class CrmController : Controller
 					.ToDictionary(p => p.Key, p => p.Value);
 		}
 
-		[HttpGet] public async Task<IActionResult> AutomationRules()
-		{
-			var (okCo, cid, denyCo) = await ResolveCompanyAsync();
-			if (!okCo) return denyCo;
-			return View(await AutoSvc.GetRulesAsync(cid));
-		}
-
-		[HttpPost][ValidateAntiForgeryToken][CrossBuy.Models.CrmPerm("manage")]
-		public async Task<IActionResult> SaveAutomationRule(int id, string name, string? nameEn, string triggerType, string? stageFilter, string actionType, string? activityType, string? subject, string? subjectEn, int dueInDays, string? notifyTitle, string? notifyBody, bool isActive, int sortOrder)
-		{
-			var (okCo, cid, denyCo) = await ResolveCompanyAsync();
-			if (!okCo) return denyCo;
-			var (ok, err, _) = await AutoSvc.SaveRuleAsync(new Models.Context.Crm.CrmAutomationRule { ID = id, CompanyID = cid, Name = name ?? "", NameEn = nameEn, TriggerType = triggerType, StageFilter = stageFilter, ActionType = actionType, ActivityType = activityType, Subject = subject, SubjectEn = subjectEn, DueInDays = dueInDays, NotifyTitle = notifyTitle, NotifyBody = notifyBody, IsActive = isActive, SortOrder = sortOrder });
-			this.ToastResult(ok, ok ? L["Automation rule saved"].Value : Say(err));
-			return RedirectToAction(nameof(AutomationRules));
-		}
-
-		[HttpPost][ValidateAntiForgeryToken][CrossBuy.Models.CrmPerm("manage")]
-		public async Task<IActionResult> DeleteAutomationRule(int id)
-		{
-			var (okCo, cid, denyCo) = await ResolveCompanyAsync();
-			if (!okCo) return denyCo;
-			await AutoSvc.DeleteRuleAsync(cid, id);
-			this.ToastSuccess(L["Rule deleted"].Value);
-			return RedirectToAction(nameof(AutomationRules));
-		}
-
 		private void SetPaging(int total, int page, int pageSize)
 		{
 			var pages = (int)Math.Ceiling(total / (double)(pageSize < 1 ? 25 : pageSize));
@@ -737,6 +710,7 @@ public partial class CrmController : Controller
 			if (await TicketHiddenAsync(cid, id)) return NotFound();
 			var (ok, err, newId) = await _crm.SaveTicketAsync(cid, new Models.Context.Crm.CrmTicket {
 				ID = id, Subject = subject ?? "", SubjectEn = subjectEn, Description = description, DescriptionEn = descriptionEn, AccountId = accountId, Category = category, CategoryEn = categoryEn, Priority = priority, OwnerEmployeeId = ownerEmployeeId, Channel = channel, CallerPhone = callerPhone, DepartmentId = departmentId, SourceType = sourceType, SourceId = sourceId }, User?.Identity?.Name);
+			if (ok && id <= 0 && newId > 0) await AutoSvc.FireAsync(cid, "TicketCreated", newId);   // CRM C10
 			this.ToastResult(ok, ok ? (id > 0 ? L["Ticket updated"].Value : L["Ticket created"].Value) : Say(err));
 			return ok ? RedirectToAction(nameof(TicketEditor), new { id = newId }) : RedirectToAction(nameof(Tickets));
 		}
@@ -1056,6 +1030,8 @@ public partial class CrmController : Controller
 			if (!okCo) return denyCo;
 			var lead = new Lead { ID = id, Name = name ?? "", NameEn = nameEn, Company = company, Phone = phone, Email = email, Source = source, Segment = segment, EstimatedValue = estimatedValue, Status = status, Notes = notes, CampaignId = campaignId };
 			bool isNew = id <= 0;
+			// CRM C10: the status before the save, so a change raises "lead status changed"
+			var beforeStatus = isNew ? null : await _context.Leads.AsNoTracking().Where(l => l.CompanyID == cid && l.ID == id).Select(l => l.Status).FirstOrDefaultAsync();
 			var (ok, err) = await _crm.SaveLeadAsync(cid, lead, User?.Identity?.Name, TagsFromForm(tagIds));
 			if (ok && lead.ID > 0) await CfSvc.SaveValuesAsync(cid, "Lead", lead.ID, ParseCustomFields(customFieldsJson));
 			if (ok && isNew && lead.ID > 0)
@@ -1063,6 +1039,8 @@ public partial class CrmController : Controller
 				var owner = await _context.Leads.Where(l => l.CompanyID == cid && l.ID == lead.ID).Select(l => l.OwnerEmployeeId).FirstOrDefaultAsync();
 				await AutoSvc.RunAsync(cid, "LeadCreated", null, lead.ID, null, owner);   // CRM 3-7b(ii)
 			}
+			else if (ok && beforeStatus != null && lead.ID > 0 && !string.Equals(beforeStatus, string.IsNullOrWhiteSpace(status) ? "New" : status, StringComparison.Ordinal))
+				await AutoSvc.FireAsync(cid, "LeadStatusChanged", lead.ID);   // CRM C10
 			this.ToastResult(ok, ok ? (id > 0 ? L["Lead updated"].Value : L["Lead added"].Value) : Say(err));
 			return RedirectToAction(nameof(Leads));
 		}
@@ -1073,6 +1051,7 @@ public partial class CrmController : Controller
 			var (okCo, cid, denyCo) = await ResolveCompanyAsync();
 			if (!okCo) return denyCo;
 			var (ok, err, _) = await _crm.ConvertLeadToAccountAsync(cid, id, User?.Identity?.Name);
+			if (ok) await AutoSvc.FireAsync(cid, "LeadStatusChanged", id);   // CRM C10: converted is a status change
 			this.ToastResult(ok, ok ? L["Lead converted to account"].Value : Say(err));
 			return RedirectToAction(nameof(Leads));
 		}

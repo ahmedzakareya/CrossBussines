@@ -165,11 +165,15 @@ License: For each use you must have a valid license purchased only from above li
 										<div class="card">
 											<div class="card-header border-0 pt-6"><div class="card-title"><h2 class="fw-bold">@(isAr ? "طلب جديد" : "New request")</h2></div></div>
 											<div class="card-body pt-0">
-												@if (err != null) { <div class="alert alert-danger py-3">@(err switch { "subject" => isAr ? "اكتب موضوع الطلب." : "Write the subject.", "body" => isAr ? "اشرح طلبك في سطر على الأقل." : "Describe your request in at least a line.", "busy" => isAr ? "طلبات كثيرة الآن، حاول بعد قليل." : "Too many requests right now — try again shortly.", _ => isAr ? "تعذّر إرسال الطلب. حاول مرة أخرى." : "The request could not be sent. Please try again." })</div> }
-												<form method="post" action="@Url.Action("OpenRequest", "ClientPortal")">
+												@{ var needSubject = isAr ? "اكتب موضوع الطلب (3 أحرف على الأقل)." : "Write the subject (at least 3 characters).";
+												   var needBody = isAr ? "اشرح طلبك (5 أحرف على الأقل)." : "Describe your request (at least 5 characters)."; }
+												@if (err != null && err != "subject" && err != "body") { <div class="alert alert-danger py-3">@(err == "busy" ? (isAr ? "طلبات كثيرة الآن، حاول بعد قليل." : "Too many requests right now — try again shortly.") : (isAr ? "تعذّر إرسال الطلب. حاول مرة أخرى." : "The request could not be sent. Please try again."))</div> }
+												<form method="post" action="@Url.Action("OpenRequest", "ClientPortal")" novalidate data-cb-check data-cb-confirm data-cb-action="save" data-cb-text="@(isAr ? "إرسال هذا الطلب إلى فريق الدعم؟" : "Send this request to the support team?")" data-cb-confirm-text="@(isAr ? "إرسال" : "Send")">
 													@Html.AntiForgeryToken()
-													<input name="subject" class="form-control form-control-solid mb-4" maxlength="200" placeholder="@(isAr ? "الموضوع" : "Subject")" value="@(TempData["PortalSupportSubject"] as string)" />
-													<textarea name="body" class="form-control form-control-solid mb-4" rows="5" maxlength="4000" placeholder="@(isAr ? "اشرح طلبك بالتفصيل" : "Describe your request")">@(TempData["PortalSupportBody"] as string)</textarea>
+													<div class="mb-4"><input name="subject" class="form-control form-control-solid @(err == "subject" ? "is-invalid" : "")" maxlength="200" placeholder="@(isAr ? "الموضوع" : "Subject")" value="@(TempData["PortalSupportSubject"] as string)" data-cb-need="@needSubject" data-cb-min="3" />
+														@if (err == "subject") { <div class="invalid-feedback d-block" data-cb-srv>@needSubject</div> }</div>
+													<div class="mb-4"><textarea name="body" class="form-control form-control-solid @(err == "body" ? "is-invalid" : "")" rows="5" maxlength="4000" placeholder="@(isAr ? "اشرح طلبك بالتفصيل" : "Describe your request")" data-cb-need="@needBody" data-cb-min="5">@(TempData["PortalSupportBody"] as string)</textarea>
+														@if (err == "body") { <div class="invalid-feedback d-block" data-cb-srv>@needBody</div> }</div>
 													<button type="submit" class="btn btn-primary"><i class="ki-outline ki-send fs-3"></i>@(isAr ? "أرسل الطلب" : "Send the request")</button>
 												</form>
 											</div>
@@ -221,6 +225,8 @@ License: For each use you must have a valid license purchased only from above li
 		<script>var hostUrl = "/portal-assets/";</script>
 		<script src="/portal-assets/plugins/global/plugins.bundle.js"></script>
 		<script src="/portal-assets/js/scripts.bundle.js"></script>
+		<script src="/Backend-assets/js/crossbuy-confirm.js" asp-append-version="true"></script>
+		<script src="/js/portal-form-check.js" asp-append-version="true"></script>
 		<!--end::Javascript-->
 	</body>
 	<!--end::Body-->

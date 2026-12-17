@@ -21,5 +21,10 @@ namespace CrossBuy.Models.Context.Crm
 		public string? NotifyBody { get; set; }
 		public bool IsActive { get; set; } = true;
 		public int SortOrder { get; set; }
+		// CRM C10 (deploy/sql/crm_c10_automation.sql)
+		public int? OwnerEmployeeId { get; set; }                   // the rule runs with THIS employee's CRM rights; null = never runs
+		public string? ConditionsJson { get; set; }                  // [{F,Op,V}] all must hold; null = always
+		public string? ActionsJson { get; set; }                     // [{Kind,A,B,C,N}] ≤5; null = the legacy single action above
+		public int? TriggerAfter { get; set; }                       // LeadNotContacted: hours; DealIdle: days
 	}
 }
