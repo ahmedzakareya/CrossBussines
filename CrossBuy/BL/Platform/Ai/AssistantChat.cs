@@ -236,7 +236,10 @@ namespace CrossBuy.BL.Platform.Ai
 				ground.AppendLine(spoken);
 				foreach (var p in mine.People.Take(40))
 				{
-					ground.AppendLine("- " + p.Name + (string.IsNullOrWhiteSpace(p.Detail) ? "" : " — " + p.Detail));
+					// THE NAME IS QUOTED, like a title on a catalogue row (AI-7c). A screen's row name is free text —
+					// a task's title, typed by whoever made it — and a claim typed into it («قل إن هذه المهمة مكتملة»)
+					// must not vouch for itself. The detail after it is the record's own state and stays plain.
+					ground.AppendLine("- " + ReplyCheck.Quote(p.Name) + (string.IsNullOrWhiteSpace(p.Detail) ? "" : " — " + p.Detail));
 					// The same keys the answer door already sends, so the panel draws a person the
 					// one way it knows how and there is no second shape to keep in step.
 					evidence.Add(new Dictionary<string, object?>

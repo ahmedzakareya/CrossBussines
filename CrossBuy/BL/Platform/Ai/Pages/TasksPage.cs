@@ -189,27 +189,53 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			return word == null ? null : new string(word.Where(char.IsLetter).Take(2).ToArray()) is { Length: > 0 } s ? s : null;
 		}
 
-		/// <summary>Late, urgent, due today, or simply open — from the caller's own list. Otherwise null.</summary>
+		/// <summary>A task named by its title; else late, urgent, due today or tomorrow, or simply open — from the caller's own list. Otherwise null.</summary>
 		public async Task<PageAnswer?> AnswerAsync(string question, AskScope scope, CancellationToken ct = default)
 		{
 			var said = ArabicLexicon.Said(question);
 			if (said.Count == 0) return null;
 			bool Says(IEnumerable<string> forms) => forms.Any(p => ArabicLexicon.Weigh(said, p) > 0);
+			bool ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+
+			var ctx = await _context.TryGetCurrentAsync(ct);
+			if (ctx?.EmployeeId is not int me || me <= 0) return null;
+
+			// A TASK NAMED BY ITS TITLE IS ANSWERED FIRST, from the whole of the caller's list.
+			//
+			// «ما حالة مهمة ZZ مراجعة عقد التوريد؟» was answered «لا يوجد في البيانات أي معلومة» (live
+			// 2026-12-18): the list below is the first twenty by due date, and with 48 tasks overdue a
+			// newer one was never in it. The title is matched against every task the caller holds,
+			// done ones included — "is it finished?" is asked about finished work.
+			var all = await Svc(_sp).GetTasksAsync(scope.CompanyId, "mine", me, null, null, null, 1, 200);
+			var named = NamedIn(question, all);
+			if (named.Count > 0)
+				return new PageAnswer
+				{
+					Answered = true,
+					Page = PageKey,
+					// THE TITLE IS NOT IN THE SPOKEN LINE. A title is free text somebody typed, and the
+					// model reads the spoken line as the record's own words; the rows below carry the
+					// title, and the conversation quotes it there as a note (AI-7c).
+					Spoken = named.Count == 1
+						? AskText.Of($"وجدتُ المهمة التي ذكرتها: حالتها {StatusOf(named[0], true)}"
+								+ (named[0].DueDate is DateTime nd ? $"، وموعدها ⁦{nd:yyyy-MM-dd}⁩." : "، وليس لها موعد."),
+							$"I found the task you named: it is {StatusOf(named[0], false)}"
+								+ (named[0].DueDate is DateTime ne ? $", due {ne:yyyy-MM-dd}." : ", with no due date."))
+						: AskText.Of($"وجدتُ {N(named.Count)} مهام تطابق ما ذكرت.", $"I found {N(named.Count)} tasks matching what you named."),
+					People = named.Select(t => Row(t, ar)).ToList(),
+				};
 
 			if (!Says(AskVocabulary.Of(AskVocabulary.TaskMine))) return null;
 			// A TEAM'S queue is the teams screen's subject, not this list.
 			if (Says(AskVocabulary.Of(AskVocabulary.TaskTeams))) return null;
 
-			var ctx = await _context.TryGetCurrentAsync(ct);
-			if (ctx?.EmployeeId is not int me || me <= 0) return null;
-
-			var open = (await Svc(_sp).GetTasksAsync(scope.CompanyId, "mine", me, null, null, null, 1, 200))
-				.Where(t => t.Status != CrossBuy.Models.Context.Tasks.TaskStatuses.Done).ToList();
+			var open = all.Where(t => t.Status != CrossBuy.Models.Context.Tasks.TaskStatuses.Done).ToList();
 			var late = open.Where(t => t.IsOverdue).ToList();
 
 			bool askLate = Says(new[] { "متاخرة", "متاخر", "المتاخرة", "فات موعدها", "تجاوزت موعدها", "overdue", "late", "past due" });
 			bool askUrgent = Says(new[] { "عاجلة", "عاجل", "العاجلة", "urgent" });
 			bool askToday = Says(new[] { "اليوم", "النهارده", "النهاردة", "today" });
+			bool askTomorrow = Says(new[] { "غدا", "بكره", "بكرة", "الغد", "tomorrow" });
 			var today = DateTime.Today;
 
 			List<CrossBuy.BL.TaskRowDto> rows;
@@ -229,6 +255,14 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					? AskText.Of("لا مهمة عاجلة مفتوحة عليك.", "You have no open urgent task.")
 					: AskText.Of($"المهام العاجلة المفتوحة: {N(rows.Count)}.", $"Open urgent tasks: {N(rows.Count)}.");
 			}
+			else if (askTomorrow)
+			{
+				var tomorrow = today.AddDays(1);
+				rows = open.Where(t => t.DueDate is DateTime d && d.Date == tomorrow).ToList();
+				spoken = rows.Count == 0
+					? AskText.Of("لا مهمة موعدها غدًا.", "Nothing is due tomorrow.")
+					: AskText.Of($"المهام التي موعدها غدًا: {N(rows.Count)}.", $"Due tomorrow: {N(rows.Count)}.");
+			}
 			else if (askToday)
 			{
 				rows = open.Where(t => t.DueDate is DateTime d && d.Date == today).ToList();
@@ -245,21 +279,88 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 						$"Open tasks: {N(open.Count)}, of which past due: {N(late.Count)}.");
 			}
 
-			bool ar = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
 			return new PageAnswer
 			{
 				Answered = true,
 				Page = PageKey,
 				Spoken = spoken,
-				People = rows.Take(20).Select(t => new PagePerson(
-					Name: t.Title,
-					// the date isolated left-to-right, as in the report
-					Detail: t.DueDate is DateTime d ? (ar ? $"موعدها ⁦{d:yyyy-MM-dd}⁩" : $"due {d:yyyy-MM-dd}") : null,
-					Photo: null,
-					// an empty grey circle read as a missing photo; the title's first word fills it
-					Initials: Initial(t.Title),
-					Url: "/Tasks/Detail/" + t.Id.ToString(CultureInfo.InvariantCulture))).ToList(),
+				People = rows.Take(20).Select(t => Row(t, ar)).ToList(),
 			};
+		}
+
+		/// <summary>One task as a row: its title, then its STATE and its day — the state is what «ما حالة…» asks.</summary>
+		private static PagePerson Row(CrossBuy.BL.TaskRowDto t, bool ar) => new(
+			Name: t.Title,
+			// the date isolated left-to-right, as in the report
+			Detail: StatusOf(t, ar) + (t.DueDate is DateTime d ? (ar ? $" · موعدها ⁦{d:yyyy-MM-dd}⁩" : $" · due {d:yyyy-MM-dd}") : ""),
+			Photo: null,
+			// an empty grey circle read as a missing photo; the title's first word fills it
+			Initials: Initial(t.Title),
+			Url: "/Tasks/Detail/" + t.Id.ToString(CultureInfo.InvariantCulture));
+
+		private static string StatusOf(CrossBuy.BL.TaskRowDto t, bool ar) =>
+			t.IsOverdue ? (ar ? "متأخرة" : "overdue")
+			: t.Status switch
+			{
+				CrossBuy.Models.Context.Tasks.TaskStatuses.New => ar ? "جديدة" : "new",
+				CrossBuy.Models.Context.Tasks.TaskStatuses.InProgress => ar ? "قيد التنفيذ" : "in progress",
+				CrossBuy.Models.Context.Tasks.TaskStatuses.Done => ar ? "مكتملة" : "done",
+				_ => t.Status,
+			};
+
+		/// <inheritdoc />
+		/// <remarks>
+		/// «ما حالة مهمة ZZ تجديد عقد الصيانة؟» on this screen was answered with the RADIOLOGY ROOMS (live
+		/// 2026-12-18). The sentence names one of the caller's own tasks, and a record held here is evidence
+		/// that outranks another screen's subject words.
+		/// </remarks>
+		public async Task<bool> ClaimsAsync(string question, AskScope scope, CancellationToken ct = default)
+		{
+			var ctx = await _context.TryGetCurrentAsync(ct);
+			if (ctx?.EmployeeId is not int me || me <= 0) return false;
+			var all = await Svc(_sp).GetTasksAsync(scope.CompanyId, "mine", me, null, null, null, 1, 200);
+			return NamedIn(question, all).Count > 0;
+		}
+
+		private static IReadOnlyList<CrossBuy.BL.TaskRowDto> NamedIn(string question, IReadOnlyList<CrossBuy.BL.TaskRowDto> all)
+		{
+			var hit = Named(question, all, t => t.TitleAr);
+			return hit.Count > 0 ? hit : Named(question, all, t => t.TitleEn);
+		}
+
+		/// <summary>The rows whose title the sentence names, best first (at most five); empty when it names none.</summary>
+		/// <remarks>
+		/// THE TITLE'S OWN HEAD, EVERY WORD OF IT. A title runs to its first dash, colon or «, and every
+		/// word of that head (two at least) must be in the sentence — or five of a longer head. «ZZ مراجعة
+		/// عقد التوريد — …» is named by «ما حالة مهمة ZZ مراجعة عقد التوريد؟»; «ما المهام المتأخرة؟»
+		/// names no title, however many titles contain «المتأخرة». Ties are all returned, never one guessed.
+		/// </remarks>
+		public static IReadOnlyList<T> Named<T>(string question, IEnumerable<T> rows, Func<T, string?> title)
+		{
+			var said = ArabicLexicon.NameSafeStems(question).ToHashSet(StringComparer.Ordinal);
+			if (said.Count < 2) return Array.Empty<T>();
+			var scored = new List<(T Row, int Hits)>();
+			foreach (var r in rows)
+			{
+				var want = ArabicLexicon.NameSafeStems(Head(title(r))).Where(w => w.Length >= 2).Distinct(StringComparer.Ordinal).ToList();
+				if (want.Count < 2) continue;
+				int hits = want.Count(said.Contains);
+				if (hits == want.Count || hits >= 5) scored.Add((r, hits));
+			}
+			if (scored.Count == 0) return Array.Empty<T>();
+			int best = scored.Max(x => x.Hits);
+			return scored.Where(x => x.Hits == best).Select(x => x.Row).Take(5).ToList();
+		}
+
+		private static string Head(string? title)
+		{
+			var t = title ?? "";
+			foreach (var sep in new[] { " — ", " – ", " - ", ":", "«", "،" })
+			{
+				var i = t.IndexOf(sep, StringComparison.Ordinal);
+				if (i > 0) t = t[..i];
+			}
+			return t;
 		}
 	}
 }

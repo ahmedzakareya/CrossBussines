@@ -646,6 +646,8 @@ namespace CrossBuy.BL.Platform.Ai
 			{
 				"المهام", "مهام", "مهمة", "التكليفات", "شغل التمريض", "قائمة المهام", "المهام المفتوحة", "المهام المتاخرة", "مهام متاخرة", "مهمة متاخرة", "المهام العاجلة", "overdue tasks", "late tasks",
 				"tasks", "task", "to do", "todo", "nursing tasks", "open tasks",
+				// The same due-day phrases as TaskMine, so the tie still leaves each screen its own sentence (see TaskMine).
+				"المهام المستحقه", "مهام مستحقه", "المهام المستحقه غدا", "مهام الغد", "حاله المهام", "tasks due", "due tasks",
 			}, Asks: true),
 
 			// MY OWN LIST — see TaskMine for why the general words are shared with the ward.
@@ -653,6 +655,10 @@ namespace CrossBuy.BL.Platform.Ai
 			{
 				"المهام", "مهام", "مهمة", "مهامي", "مهمتي", "قائمة المهام", "المهام المفتوحة", "المهام المتاخرة", "مهام متاخرة", "مهمة متاخرة", "المهام العاجلة", "overdue tasks", "late tasks",
 				"tasks", "task", "my tasks", "to do", "todo", "open tasks",
+				// DUE-DAY PHRASES, two words each. «ما حالة مهامي المستحقة غدًا؟» on /Tasks was answered with HOSPITAL
+				// BILLS (live 2026-12-18): «المستحقة» is the billing screen's one-word subject and outweighed «مهامي» by
+				// a letter. A two-word phrase naming the tasks outweighs any one-word claim. Mirrored on WardTasks.
+				"المهام المستحقه", "مهام مستحقه", "المهام المستحقه غدا", "مهام الغد", "حاله المهام", "tasks due", "due tasks",
 			}, Asks: true),
 
 			// THE TEAMS WORK IS HANDED TO. «فريق» is the word, and it is deliberately NOT «مجموعة»

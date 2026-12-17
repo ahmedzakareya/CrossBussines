@@ -134,14 +134,81 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		private static readonly string[] ForMarkers = { "ل", "لـ", "الى", "إلى", "for", "to" };
 
 		/// The due day a sentence names, or null when it names none. Never a guess.
-		internal static (DateTime? Day, string Word) DueIn(string q, DateTime today)
+		/// <remarks>
+		/// A WRITTEN DATE COUNTS TOO. «تستحق في 2026-08-01» was read as no date at all and left in the
+		/// title (live 2026-12-18), so the card said «بلا تاريخ» under a title that named the day. Only
+		/// the unambiguous year-month-day form is read; «1/8» could be either month first.
+		/// </remarks>
+		public static (DateTime? Day, string Word) DueIn(string q, DateTime today)
 		{
+			// matched on the text as written: Fold turns «-» into a gap, which would split the date
+			var iso = IsoDate.Match(LatinDigits(q ?? ""));
+			if (iso.Success && DateTime.TryParseExact(
+					$"{iso.Groups[1].Value}-{iso.Groups[2].Value.PadLeft(2, '0')}-{iso.Groups[3].Value.PadLeft(2, '0')}",
+					"yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var written))
+				return (written, iso.Value);
 			var f = " " + ArabicText.Fold(q ?? "").ToLowerInvariant() + " ";
 			if (f.Contains(" بعد بكره ") || f.Contains(" بعد بكرة ") || f.Contains(" بعد غد ")) return (today.AddDays(2), "+2");
 			if (f.Contains(" بكره ") || f.Contains(" بكرة ") || f.Contains(" غدا ") || f.Contains(" tomorrow ")) return (today.AddDays(1), "+1");
 			if (f.Contains(" اليوم ") || f.Contains(" النهارده ") || f.Contains(" النهاردة ") || f.Contains(" today ")) return (today, "0");
 			return (null, "");
 		}
+
+		private static readonly System.Text.RegularExpressions.Regex IsoDate =
+			new(@"(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+		/// <summary>The title with the words that named the due day taken out — they became the date.</summary>
+		/// <remarks>
+		/// «ZZ تجديد عقد الصيانة بكرة» was saved with «بكرة» in its title AND tomorrow as its due date
+		/// (live 2026-12-18): the day said twice, and wrong in the title from the next morning on. Called
+		/// only when a day WAS read, so a title that merely contains «اليوم» keeps it when no date came
+		/// from it. The words that lead into a date («تستحق في», «بتاريخ», "due on") go with it.
+		/// </remarks>
+		public static string WithoutDue(string title)
+		{
+			if (string.IsNullOrWhiteSpace(title)) return title ?? "";
+			// matched on a Latin-digit copy (one character for one), cut from the title as written
+			var cut = new System.Text.StringBuilder(title);
+			foreach (var m in IsoDate.Matches(LatinDigits(title)).Cast<System.Text.RegularExpressions.Match>().Reverse())
+				cut.Remove(m.Index, m.Length).Insert(m.Index, " ");
+			var t = cut.ToString();
+			var words = t.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
+			var kept = new List<string>();
+			for (int i = 0; i < words.Count; i++)
+			{
+				var bare = ArabicText.Fold(words[i].Trim('،', ',', '.', ':', '؛')).ToLowerInvariant();
+				if (bare == "بعد" && i + 1 < words.Count && DueWords.Contains(ArabicText.Fold(words[i + 1].Trim('،', ',', '.')).ToLowerInvariant()))
+					continue;
+				if (DueWords.Contains(bare)) continue;
+				kept.Add(words[i]);
+			}
+			// a lead-in left hanging at the end, or before a dash, once its date is gone
+			while (kept.Count > 0 && DueLeadIns.Contains(ArabicText.Fold(kept[^1].Trim('،', ',', '.', ':')).ToLowerInvariant()))
+				kept.RemoveAt(kept.Count - 1);
+			var joined = string.Join(' ', kept);
+			foreach (var lead in DueLeadIns)
+				joined = System.Text.RegularExpressions.Regex.Replace(joined, @"(?:^|\s)" + System.Text.RegularExpressions.Regex.Escape(lead) + @"\s*(?=[—\-،,]|$)", " ");
+			return System.Text.RegularExpressions.Regex.Replace(joined, @"\s{2,}", " ").Trim().Trim('،', ',', '—', '-').Trim();
+		}
+
+		/// «٢٠٢٦-٠٨-٠١» and «۲۰۲۶» read as the same digits as 2026-08-01.
+		private static string LatinDigits(string s)
+		{
+			var c = s.ToCharArray();
+			for (int i = 0; i < c.Length; i++)
+			{
+				if (c[i] >= '\u0660' && c[i] <= '\u0669') c[i] = (char)('0' + (c[i] - '\u0660'));
+				else if (c[i] >= '\u06F0' && c[i] <= '\u06F9') c[i] = (char)('0' + (c[i] - '\u06F0'));
+			}
+			return new string(c);
+		}
+
+		private static readonly HashSet<string> DueWords = new(StringComparer.Ordinal)
+		{
+			"بكره", "بكرة", "غدا", "غدًا", "اليوم", "النهارده", "النهاردة", "today", "tomorrow",
+		};
+
+		private static readonly string[] DueLeadIns = { "تستحق في", "تستحق", "يستحق في", "بتاريخ", "موعدها", "في", "due on", "due", "on" };
 
 		private static readonly HashSet<string> DayStems = new(
 			new[] { "بكرة", "بكره", "غدا", "بعد", "غد", "اليوم", "النهارده", "النهاردة", "today", "tomorrow" }
@@ -179,11 +246,12 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			// ---- WHAT. The words after a colon or inside «», else the reader's title, else what is left. ----
 			string title = TitleOf(q) ?? reading.Said(TitleField.Key) ?? Leftover(q, named);
 			title = title.Trim().Trim('.', '،', ',');
+			var (due, _) = DueIn(q, DateTime.Today);
+			if (due != null) title = WithoutDue(title);
 			if (title.Length < 3)
 				return Blocked(FTitle, AskText.Of("ما عنوان المهمة؟ اكتبه بعد نقطتين، مثل: «أنشئ مهمة لأحمد: مراجعة العقد».",
 					"What is the task? Put it after a colon, e.g. “Create a task for Ahmed: review the contract”."));
 
-			var (due, _) = DueIn(q, DateTime.Today);
 			var f = " " + ArabicText.Fold(q).ToLowerInvariant() + " ";
 			bool urgent = UrgentWords.Any(w => f.Contains(" " + ArabicText.Fold(w) + " "));
 			var w0 = who.Value;
@@ -192,7 +260,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			{
 				Page = Page,
 				Summary = AskText.Of(
-					$"ستُنشأ مهمة «{title}» لـ{w0.Name}" + (due == null ? "" : $"، تستحق في {due:yyyy-MM-dd}") + ".",
+					// «مسندة إلى»: the clitic «لـ» fused onto a name that starts with alif read «لـاحمد» (live 2026-12-18).
+					$"ستُنشأ مهمة «{title}» مسندة إلى {w0.Name}" + (due == null ? "" : $"، تستحق في {due:yyyy-MM-dd}") + ".",
 					$"A task “{title}” will be created for {w0.Name}" + (due == null ? "" : $", due {due:yyyy-MM-dd}") + "."),
 				Fields = new List<PagePlanField>
 				{

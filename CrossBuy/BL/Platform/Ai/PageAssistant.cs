@@ -252,7 +252,11 @@ namespace CrossBuy.BL.Platform.Ai
 			var said0 = ArabicLexicon.Said(question);
 			var self = _pages.FirstOrDefault(p => string.Equals(p.Page, page, StringComparison.OrdinalIgnoreCase));
 			int mineClaim = self == null ? 0 : Claims(said0, self);
-			bool someoneElseOwnsIt = _pages.Any(p =>
+			// UNLESS THIS SCREEN HOLDS THE RECORD THE SENTENCE NAMES — the same evidence the plan door already
+			// lets outrank the router (IPageAi.ClaimsAsync). «ما حالة مهمة ZZ تجديد عقد الصيانة؟» on /Tasks
+			// went to the radiology rooms on «الصيانة» (live 2026-12-18), with the named task held right here.
+			// Asked through ClaimsAsync, so the claim is a read under this screen's own gate.
+			bool someoneElseOwnsIt = !await ClaimsAsync(page, question, ct) && _pages.Any(p =>
 				!string.Equals(p.Page, page, StringComparison.OrdinalIgnoreCase) && Claims(said0, p) > mineClaim);
 
 			if (!someoneElseOwnsIt)
