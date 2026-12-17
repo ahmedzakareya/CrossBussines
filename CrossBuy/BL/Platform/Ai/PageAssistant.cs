@@ -693,6 +693,21 @@ namespace CrossBuy.BL.Platform.Ai
 				}
 			}
 
+			// AND WHILE IT IS STILL ASKING. A stop, an act switched off, or an amount already said that is above a limit
+			// the act cannot file past, ends the conversation now: no further question leads to a refusal. Only those
+			// verdicts end it — an amount not yet said, or a rate not yet known, is the plan's own next question.
+			else if (plan.Refusal == AskRefusal.None && _policy != null)
+			{
+				var early = await _policy.CheckAsync(chosen, plan, scope, ct);
+				if (early.Kind is AiPolicyKind.Stopped or AiPolicyKind.Disabled or AiPolicyKind.AboveCeilingRefuse or AiPolicyKind.Unavailable)
+					return PagePlan.Refuse(chosen.Page, AskRefusal.NotPermitted, early.Said) with
+					{
+						ActionKey = chosen.Key,
+						ActionTitle = chosen.Title,
+						Undo = chosen.Undo,
+					};
+			}
+
 			// Only a runnable plan is kept. Keeping a broken one would let a browser confirm it.
 			if (plan.Ready)
 			{

@@ -138,6 +138,15 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Choices = choices ?? Array.Empty<PageChoice>(),
 			};
 
+		/// AI-4: A PLAN STILL ASKING CARRIES THE AMOUNT ALREADY SAID, so the assistant's limit is checked before the
+		/// next question (PageAssistant checks every asking plan). A voucher above the limit is refused, and walking the
+		/// person through the method and the account first would only lead them to that refusal. The plan is never
+		/// kept or run while it is asking; the amount is the only parameter it carries.
+		private static PagePlan Said(PagePlan asking, decimal amount) => asking with
+		{
+			Parameters = new Dictionary<string, string?> { ["amount"] = amount.ToString(CultureInfo.InvariantCulture) },
+		};
+
 		/// <summary>The materiality rule, the controller's own words. Null when this caller may record it.</summary>
 		private async Task<AskText?> MaterialityAsync(int companyId, decimal amount, CancellationToken ct)
 		{
@@ -184,16 +193,16 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			keep.Add(new PagePlanField("amount", FAmount, Money(amt)));
 
 			var material = await MaterialityAsync(scope.CompanyId, amt, ct);
-			if (material != null) return Blocked(FAmount, material, null, keep.ToArray());
+			if (material != null) return Said(Blocked(FAmount, material, null, keep.ToArray()), amt);
 
 			// ---- HOW ----
 			var method = Method(q);
 			if (method == null)
-				return Blocked(FMethod, AskText.Of("نقدًا أم عن طريق البنك؟", "Cash or bank?"), new[]
+				return Said(Blocked(FMethod, AskText.Of("نقدًا أم عن طريق البنك؟", "Cash or bank?"), new[]
 				{
 					new PageChoice(IsAr ? "نقدًا" : "Cash", null, null, q.Trim() + (IsAr ? " كاش" : " cash")),
 					new PageChoice(IsAr ? "بنك" : "Bank", null, null, q.Trim() + (IsAr ? " تحويل" : " transfer")),
-				}, keep.ToArray());
+				}, keep.ToArray()), amt);
 			keep.Add(new PagePlanField("method", FMethod, MethodShown(method)));
 
 			// ---- INTO / OUT OF WHICH ACCOUNT — the screen's own list: postable accounts under 1101 ----
@@ -207,11 +216,11 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				if (fit.Count == 0) fit = accounts;
 				if (fit.Count == 1) acct = fit[0];
 				else if (fit.Count == 0)
-					return Blocked(FAccount, AskText.Of("لا يوجد حساب صندوق أو بنك قابل للترحيل (1101…).", "There is no postable cash or bank account (1101…)."), null, keep.ToArray());
+					return Said(Blocked(FAccount, AskText.Of("لا يوجد حساب صندوق أو بنك قابل للترحيل (1101…).", "There is no postable cash or bank account (1101…)."), null, keep.ToArray()), amt);
 				else
-					return Blocked(FAccount, AskText.Of("من أي حساب؟", "Which account?"),
+					return Said(Blocked(FAccount, AskText.Of("من أي حساب؟", "Which account?"),
 						fit.Take(12).Select(a => new PageChoice(a.Code + " — " + (IsAr ? a.Name : DisplayName.Or(a.NameEn, a.Name)), null, null,
-							q.Trim() + " __" + a.Id.ToString(CultureInfo.InvariantCulture))).ToList(), keep.ToArray());
+							q.Trim() + " __" + a.Id.ToString(CultureInfo.InvariantCulture))).ToList(), keep.ToArray()), amt);
 			}
 			keep.Add(new PagePlanField("account", FAccount, acct.Code + " — " + (IsAr ? acct.Name : DisplayName.Or(acct.NameEn, acct.Name))));
 			var today = DateTime.Today;

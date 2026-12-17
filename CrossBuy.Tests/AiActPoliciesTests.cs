@@ -309,6 +309,76 @@ namespace CrossBuy.Tests
 			Assert.Equal(0, plain.Ran);
 		}
 
+		// ---- while the plan is still asking: a refusal that is already certain ends it now ---------------------------
+
+		/// An act that has the amount but still asks a question (which cash account), the way the vouchers do.
+		private sealed class AskingAct : IPageAction, IPageMoneyAct
+		{
+			public int Ran;
+			public string Page => "t.page";
+			public string Key => "t.ask";
+			public string Module => "TestMod";
+			public string Action => "write";
+			public AskText Title => AskText.Of("سند قبض تجريبي", "A test receipt");
+			public AskText Example => AskText.Of("", "");
+			public IReadOnlyCollection<string> Keywords => new[] { "سند قبض" };
+			public Task<PagePlan> PlanAsync(string question, AskScope scope, CancellationToken ct = default) => Task.FromResult(new PagePlan
+			{
+				Page = Page,
+				Fields = new[]
+				{
+					new PagePlanField("amount", AskText.Of("المبلغ", "Amount"), "250"),
+					new PagePlanField("blocked", AskText.Of("الصندوق", "Account"), null, AskText.Of("من أي حساب؟", "Which account?")),
+				},
+				Choices = new[] { new PageChoice("110101", null, null, question + " __1") },
+				Parameters = new Dictionary<string, string?> { ["amount"] = "250" },
+			});
+			public Task<MoneyAmount?> AmountAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
+				=> Task.FromResult<MoneyAmount?>(new MoneyAmount(250m));
+			public Task<PageDone> ExecuteAsync(PagePlan plan, AskScope scope, CancellationToken ct = default)
+			{ Ran++; return Task.FromResult(new PageDone(true, AskText.Of("تم", "Done"))); }
+		}
+
+		[Theory]
+		[InlineData(AiPolicyKind.AboveCeilingRefuse)]
+		[InlineData(AiPolicyKind.Disabled)]
+		[InlineData(AiPolicyKind.Stopped)]
+		[InlineData(AiPolicyKind.Unavailable)]
+		public async Task A_certain_refusal_ends_the_conversation_before_the_next_question(AiPolicyKind kind)
+		{
+			var act = new AskingAct();
+			var gate = new FakeGate { Verdict = new AiPolicyVerdict(kind) };
+			var plan = await Build(act, gate).PlanAsync("t.page", "سند قبض 250");
+			Assert.Equal(AskRefusal.NotPermitted, plan.Refusal);
+			Assert.Equal(new AiPolicyVerdict(kind).Said.Ar, plan.Message?.Ar);
+			Assert.Empty(plan.Choices);
+			Assert.Equal(1, gate.Asked);
+			Assert.Equal(0, act.Ran);
+		}
+
+		[Theory]
+		[InlineData(AiPolicyKind.Allow)]
+		[InlineData(AiPolicyKind.AmountUnknown)]
+		[InlineData(AiPolicyKind.NoRate)]
+		[InlineData(AiPolicyKind.AboveCeilingFile)]
+		public async Task An_amount_not_yet_measured_or_a_limit_the_act_files_past_keeps_asking(AiPolicyKind kind)
+		{
+			var plan = await Build(new AskingAct(), new FakeGate { Verdict = new AiPolicyVerdict(kind) }).PlanAsync("t.page", "سند قبض 250");
+			Assert.Equal(AskRefusal.None, plan.Refusal);
+			Assert.False(plan.Ready);
+			Assert.Single(plan.Choices);
+		}
+
+		[Fact]
+		public void The_vouchers_carry_the_amount_on_every_question_asked_after_it()
+		{
+			var src = Source("BL", "Platform", "Ai", "Pages", "AccountingMoneyActs.cs");
+			// materiality, cash-or-bank, no account, which account: every Blocked after the amount is known
+			Assert.Equal(4, Regex.Matches(src, @"Said\(Blocked\(").Count);
+			var after = src[src.IndexOf("keep.Add(new PagePlanField(\"amount\"", StringComparison.Ordinal)..];
+			Assert.Equal(Regex.Matches(after, @"return (Said\()?Blocked\(").Count, Regex.Matches(after, @"Said\(Blocked\(").Count);
+		}
+
 		// ---- which acts move money, and which file ----------------------------------------------------------------
 
 		[Fact]

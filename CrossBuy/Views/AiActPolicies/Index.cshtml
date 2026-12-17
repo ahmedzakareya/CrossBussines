@@ -100,8 +100,25 @@
             </div>
             <div class="card-body pt-0">
                 <div class="ap-note p-4 mb-5">
-                    @L("لا توجد قاعدة تعني لا حدود: كل إجراء مفعّل، ولا سقف لمبالغه غير حدود اعتماد وحدته.",
-                       "No rule means no limits: every act is enabled, with no ceiling on its amounts beyond its own module's approval limits.")
+                    @if (Model.Rows.Count == 0 && Model.Query.Length == 0)
+                    {
+                        @L("لا توجد قاعدة تعني لا حدود: كل إجراء مفعّل، ولا سقف لمبالغه غير حدود اعتماد وحدته.",
+                           "No rule means no limits: every act is enabled, with no ceiling on its amounts beyond its own module's approval limits.")
+                    }
+                    else if (Model.Unruled.Count == 0)
+                    {
+                        @L("لكل إجراء قاعدة تخصّه.", "Every act has a rule of its own.")
+                    }
+                    else
+                    {
+                        var shown = Model.Unruled.Take(12).Select(S).ToList();
+                        <span>@L("إجراءات بلا قاعدة تخصّها، فلا حدّ للمساعد فيها:", "Acts with no rule of their own, so the assistant has no limit on them:")</span>
+                        <span class="fw-semibold">@string.Join(L("، ", ", "), shown)@(Model.Unruled.Count > shown.Count ? L("، وإجراءات أخرى عددها ", ", and ") + (Model.Unruled.Count - shown.Count).ToString(System.Globalization.CultureInfo.InvariantCulture) + L("", " more") : "").</span>
+                        @if (Model.EveryActRule)
+                        {
+                            <span>@L("وتسري عليها أيضًا قاعدة «كل الإجراءات».", "The “every act” rule still applies to them.")</span>
+                        }
+                    }
                     @if (!string.IsNullOrEmpty(Model.Currency))
                     {
                         <span>@L("الحدود بالعملة الأساسية للشركة", "Limits are in the company's functional currency") (<span dir="ltr" style="unicode-bidi:isolate">@Model.Currency</span>).</span>

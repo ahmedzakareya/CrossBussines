@@ -118,6 +118,11 @@ namespace CrossBuy.Controllers
 			vm.Stopped = rules.Any(r => r.ActKey == AiActPolicy.EveryAct && r.Role == null && !r.Enabled);
 			vm.StopRuleId = rules.FirstOrDefault(r => r.ActKey == AiActPolicy.EveryAct && r.Role == null && !r.Enabled)?.Id;
 			vm.AnyRule = rules.Count > 0;
+			// What the notice names once rules exist: the acts no rule names, so the assistant runs them with no limit
+			// of its own. Counted over every live rule, not the page or the search shown.
+			vm.EveryActRule = rules.Any(r => r.Id != vm.StopRuleId && r.ActKey == AiActPolicy.EveryAct);
+			vm.Unruled = catalogue.Where(a => !rules.Any(r => string.Equals(r.ActKey, a.Key, StringComparison.OrdinalIgnoreCase)))
+				.Select(a => a.Title).ToList();
 
 			var listed = rules.Where(r => r.Id != vm.StopRuleId).Select(r =>
 			{
@@ -239,6 +244,10 @@ namespace CrossBuy.Controllers
 		public bool Stopped { get; set; }
 		public int? StopRuleId { get; set; }
 		public bool AnyRule { get; set; }
+		/// <summary>A live rule on every act (other than the company-wide stop), which reaches the acts no rule names.</summary>
+		public bool EveryActRule { get; set; }
+		/// <summary>The acts no live rule names.</summary>
+		public IReadOnlyList<AskText> Unruled { get; set; } = Array.Empty<AskText>();
 		public string Currency { get; set; } = "";
 		public IReadOnlyList<AiActPolicyAct> Acts { get; set; } = Array.Empty<AiActPolicyAct>();
 		public IReadOnlyList<AiActPolicyRow> Rows { get; set; } = Array.Empty<AiActPolicyRow>();
