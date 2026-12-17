@@ -313,10 +313,10 @@
             document.body.appendChild(toastWrap);
 
             function pplToast(level, title, msg) {
-                var icons = { success: '✓', info: 'i', warning: '!', error: '✕' };
+                var icons = { success: '✓', info: 'i', warning: '!', error: '⊖' };
                 var el = document.createElement('div');
                 el.className = 'ppl-toast ' + level;
-                el.innerHTML = '<div class="ic"></div><div style="flex:1"><div class="tt"></div><div class="ms"></div></div><button class="cl">&times;</button>';
+                el.innerHTML = '<div class="ic"></div><div style="flex:1"><div class="tt"></div><div class="ms"></div></div><button class="cl" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close"></i></button>';
                 el.querySelector('.ic').textContent = icons[level] || 'i';
                 el.querySelector('.tt').textContent = title || '';
                 el.querySelector('.ms').textContent = msg || '';
@@ -338,7 +338,7 @@
                 var title = (isAr ? n.titleAr : isFr ? n.titleFr : n.titleEn) || n.titleEn || n.titleAr || '';
                 var body = (isAr ? n.bodyAr : isFr ? n.bodyFr : n.bodyEn) || n.bodyEn || n.bodyAr || '';
                 var icon = n.type === 'leave_approved' ? 'ki-check-circle text-primary'
-                    : n.type === 'leave_rejected' ? 'ki-cross-circle text-danger'
+                    : n.type === 'leave_rejected' ? 'ki-minus-circle text-danger'
                     : 'ki-calendar-tick text-primary';
                 var bg = n.isRead ? '' : 'bg-light-primary';
                 return '<div class="d-flex align-items-start px-7 py-4 border-bottom border-gray-100 ' + bg + '">' +

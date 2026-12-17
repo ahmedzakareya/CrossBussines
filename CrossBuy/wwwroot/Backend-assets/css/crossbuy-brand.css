@@ -2072,3 +2072,48 @@ body:has(.cm-fab) .app-main .app-content { padding-bottom: 104px; }
 }
 /* The warning toast takes the brand blue, never the plugin's yellow (amber/yellow is not in the palette). */
 .toastr.toastr-warning, #toastr-container > .toastr-warning, #toast-container > .toast-warning { background-color: #3A5795 !important; color: #fff !important; }
+
+/* ============================================================================================
+   NO CROSS IN THE UI (owner rule; Primary's cross sweep, 2026-12-18).
+   One house close icon - ki-exit-right, mirrored under RTL - with «إغلاق»/"Close"; removing an
+   item is ki-minus-circle with «إزالة»/"Remove". The theme draws four crosses of its own, by CSS:
+   select2's chip remove and clear (an x SVG mask), Bootstrap's .btn-close (an x SVG background)
+   and SweetAlert's close (the text "&times;"). Each keeps its box and loses its cross.
+   ============================================================================================ */
+[dir="rtl"] .cb-close { display: inline-block; transform: scaleX(-1); }
+
+.select2-container--bootstrap5 .select2-selection--multiple .select2-selection__rendered .select2-selection__choice .select2-selection__choice__remove,
+.select2-container--bootstrap5 .select2-selection--multiple .select2-selection__rendered .select2-selection__choice .select2-selection__choice__remove:hover,
+.select2-container--bootstrap5 .select2-selection__clear,
+.select2-container--bootstrap5 .select2-selection__clear:hover {
+    -webkit-mask-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill-rule='evenodd' d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.6a5.4 5.4 0 1 1 0 10.8A5.4 5.4 0 0 1 8 2.6zM4.6 7.2h6.8v1.6H4.6z'/%3e%3c/svg%3e");
+    mask-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill-rule='evenodd' d='M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.6a5.4 5.4 0 1 1 0 10.8A5.4 5.4 0 0 1 8 2.6zM4.6 7.2h6.8v1.6H4.6z'/%3e%3c/svg%3e");
+}
+
+.btn-close {
+    --bs-btn-close-bg: none;
+    background-image: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--bs-gray-700);
+}
+.btn-close::before {
+    content: "\ea03";                      /* ki-exit-right, keenicons-outline */
+    font-family: "keenicons-outline" !important;
+    font-size: 1.15rem;
+    line-height: 1;
+}
+[dir="rtl"] .btn-close::before { display: inline-block; transform: scaleX(-1); }
+
+/* the theme sizes the button in em (1.2em box, -1.2em bottom margin), so a zero font-size would collapse it:
+   the box is pinned in rem, and the × text is hidden by a zero font-size on the text only */
+.swal2-close { font-size: 0 !important; width: 2.25rem; height: 2.25rem; margin-bottom: -2.25rem; color: var(--bs-gray-500); }
+.swal2-close:hover { color: var(--bs-primary); }
+.swal2-close::before {
+    content: "\ea03";
+    font-family: "keenicons-outline" !important;
+    font-size: 1.4rem;
+    line-height: 1;
+}
+.swal2-rtl .swal2-close::before, [dir="rtl"] .swal2-close::before { display: inline-block; transform: scaleX(-1); }

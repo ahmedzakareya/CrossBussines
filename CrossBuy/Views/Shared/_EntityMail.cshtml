@@ -136,7 +136,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h2 class="fw-bold">@SR["Attach from library"]</h2>
-                <div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div>
+                <div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div>
             </div>
             <div class="modal-body py-6 px-lg-10">
                 <div class="badge badge-lg badge-light-primary mb-4"><div class="d-flex align-items-center flex-wrap" id="cbMailLibPath"></div></div>
@@ -207,7 +207,7 @@
                 var chip = document.createElement('span');
                 chip.className = 'cbmail-chip badge badge-light-primary d-inline-flex align-items-center gap-1 py-2 fs-8';
                 chip.innerHTML = esc(c.name || c.email) +
-                    '<i class="ki-outline ki-cross fs-7" style="cursor:pointer" data-i="' + i + '"></i>';
+                    '<i class="ki-outline ki-minus-circle fs-7" style="cursor:pointer" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إزالة" : "Remove")" role="button" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إزالة" : "Remove")" data-i="' + i + '"></i>';
                 box.insertBefore(chip, input);
             });
         }
@@ -375,7 +375,7 @@
             libChips.innerHTML = Object.keys(libSel).map(function (id) {
                 return '<span class="badge badge-light-primary d-inline-flex align-items-center gap-1 py-2" data-id="' + id + '">' +
                        '<i class="ki-outline ki-paper-clip fs-6"></i>' + esc(libSel[id].name) +
-                       ' <i class="ki-outline ki-cross fs-7 cursor-pointer cbml-rm"></i></span>';
+                       ' <i class="ki-outline ki-minus-circle fs-7 cursor-pointer cbml-rm" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إزالة" : "Remove")" role="button" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إزالة" : "Remove")"></i></span>';
             }).join('');
             libChips.querySelectorAll('.cbml-rm').forEach(function (x) {
                 x.addEventListener('click', function () {

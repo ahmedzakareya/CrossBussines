@@ -25,7 +25,7 @@
             return '<div class="alert ' + cls(a.priority) + ' d-flex align-items-start p-4 mb-3" data-id="' + a.id + '">' +
                 '<i class="ki-outline ' + ico(a.priority) + ' fs-2 me-3 mt-1"></i>' +
                 '<div class="flex-grow-1"><div class="fw-bold fs-6">' + esc(a.title) + '</div><div class="fs-7">' + esc(a.body).replace(/\n/g, '<br>') + '</div></div>' +
-                '<button type="button" class="btn btn-icon btn-sm cb-ann-x" title="Dismiss"><i class="ki-outline ki-cross fs-2"></i></button></div>';
+                '<button type="button" class="btn btn-icon btn-sm cb-ann-x" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-2"></i></button></div>';
         }).join('');
         host.querySelectorAll('.cb-ann-x').forEach(function (b) {
             b.addEventListener('click', function () {

@@ -239,8 +239,8 @@
                  style="background:var(--bs-gray-100);border-inline-start:3px solid var(--bs-primary);">
                 <div class="fs-8 text-gray-700 text-truncate" id="cbConvReplyText" style="min-width:0;"></div>
                 <button type="button" class="btn btn-sm btn-icon btn-active-light w-25px h-25px flex-shrink-0"
-                        id="cbConvReplyCancel" title="@Localizer["Cancel the reply"]">
-                    <i class="ki-outline ki-cross fs-6"></i>
+                        id="cbConvReplyCancel" title="@Localizer["Cancel the reply"]" aria-label="@Localizer["Cancel the reply"]">
+                    <i class="ki-outline ki-exit-right cb-close fs-6"></i>
                 </button>
             </div>
 
@@ -450,8 +450,8 @@
         <div class="modal-content">
             <div class="modal-header py-4">
                 <h5 class="modal-title fs-6 fw-bold">@Localizer["Task from this message"]</h5>
-                <button type="button" class="btn btn-sm btn-icon btn-active-light" data-bs-dismiss="modal" aria-label="close">
-                    <i class="ki-outline ki-cross fs-4"></i>
+                <button type="button" class="btn btn-sm btn-icon btn-active-light" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")">
+                    <i class="ki-outline ki-exit-right cb-close fs-4"></i>
                 </button>
             </div>
             <div class="modal-body">
@@ -551,8 +551,8 @@
                     <a class="btn btn-sm btn-light" id="cbConvFileDownload" download>
                         <i class="ki-outline ki-cloud-download fs-6"></i><span id="cbConvFileDownloadText"></span>
                     </a>
-                    <button type="button" class="btn btn-sm btn-icon btn-active-light" data-bs-dismiss="modal" aria-label="close">
-                        <i class="ki-outline ki-cross fs-4"></i>
+                    <button type="button" class="btn btn-sm btn-icon btn-active-light" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")">
+                        <i class="ki-outline ki-exit-right cb-close fs-4"></i>
                     </button>
                 </div>
             </div>
@@ -726,7 +726,7 @@
     REACTIONS.forEach(function (r) { REACTION_CH[r.key] = r.ch; });
 
     // For the composer's own picker: these go INTO the text, so they are not the reaction set.
-    var TEXT_EMOJI = ['😀','😃','😄','😁','😆','😂','🤣','🥹','😊','😍','🥰','😘','😎','🤩','🥳','🫠','🥲','🤔','🫡','🤯','🫣','🤗','🫶','🙂','😉','👍','👎','👏','🙌','🙏','🤝','💪','👌','🫰','❤️','🩷','✨','🔥','🎉','🚀','🌟','💯','✅','❌','⚡','🎯','🧠','🫧','🪩','🪄'];
+    var TEXT_EMOJI = ['😀','😃','😄','😁','😆','😂','🤣','🥹','😊','😍','🥰','😘','😎','🤩','🥳','🫠','🥲','🤔','🫡','🤯','🫣','🤗','🫶','🙂','😉','👍','👎','👏','🙌','🙏','🤝','💪','👌','🫰','❤️','🩷','✨','🔥','🎉','🚀','🌟','💯','✅','⚡','🎯','🧠','🫧','🪩','🪄'];
 
     // `tasks` is the RELATIONSHIP list from ForConversation, kept because the per-message chips
     // and the grouped panel are drawn from the same answer. Declared here so an empty panel is an
@@ -2183,7 +2183,7 @@
                    'style="width:16px;height:16px;" data-linkid="' + esc(t.linkId) + '" ' +
                    'title="' + esc(T.unlinkAction) + '" ' +
                    'aria-label="' + esc(T.unlinkAction) + ' \u2066#' + esc(t.taskId) + '\u2069">' +
-                   '<i class="ki-outline ki-cross fs-8" aria-hidden="true"></i></button>';
+                   '<i class="ki-outline ki-minus-circle fs-8" aria-hidden="true"></i></button>';
         }
         return '<span class="d-inline-flex align-items-center gap-2 px-2 py-1 rounded" role="listitem" ' +
                'style="border:1px solid var(--bs-gray-300);background:var(--bs-gray-100);max-width:100%;">' +
@@ -2744,7 +2744,7 @@
             drop = '<button type="button" class="btn btn-sm btn-icon btn-light cb-unlink flex-shrink-0" ' +
                    'data-linkid="' + esc(t.linkId) + '" title="' + esc(T.unlinkAction) + '" ' +
                    'aria-label="' + esc(T.unlinkAction) + '">' +
-                   '<i class="ki-outline ki-cross fs-5" aria-hidden="true"></i></button>';
+                   '<i class="ki-outline ki-minus-circle fs-5" aria-hidden="true"></i></button>';
         }
 
         // COMPACT CARD (proposal A): one clear title line, one wrapping metadata line and a separate

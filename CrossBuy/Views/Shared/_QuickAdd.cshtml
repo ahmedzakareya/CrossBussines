@@ -63,7 +63,7 @@
      CBQuickAdd.attachIframe(select, { title, url });   // opens the ORIGINAL screen in a modal (heavy master data)
    attach() POSTs the fields (+ antiforgery) and expects { ok, id, name }, then appends the option SELECTED. *@
 <div class="modal fade" id="cbqaModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-    <div class="modal-header"><h2 class="fw-bold" id="cbqaTitle"></h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><h2 class="fw-bold" id="cbqaTitle"></h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-8"><div id="cbqaBody" class="d-flex flex-column gap-4"></div>
         <div id="cbqaErr" class="text-danger fs-7 mt-3 d-none"></div></div>
     <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button>
@@ -71,12 +71,12 @@
 </div></div></div>
 @* large modal that hosts the ORIGINAL screen (e.g. new item) inside an iframe — for "heavy" master data *@
 <div class="modal fade" id="cbqaFrameModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content" style="height:88vh">
-    <div class="modal-header py-4"><h2 class="fw-bold" id="cbqaFrameTitle"></h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header py-4"><h2 class="fw-bold" id="cbqaFrameTitle"></h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body p-0"><iframe id="cbqaFrame" src="about:blank" style="width:100%;height:100%;border:0"></iframe></div>
 </div></div></div>
 @* keyboard shortcuts help (opens with the ? key or the toolbar button) — brand-styled, RTL-correct *@
 <div class="modal fade" id="cbqaScModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-sm"><div class="modal-content">
-    <div class="modal-header py-4"><h2 class="fw-bold m-0">@SR["Keyboard shortcuts"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header py-4"><h2 class="fw-bold m-0">@SR["Keyboard shortcuts"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-4 px-8">
         <div class="sc-row"><span class="fw-semibold text-gray-800">@SR["Save"]</span><span dir="ltr" class="sc-keys"><span class="cbqa-kbd">F1</span><span class="sc-sep">/</span><span class="cbqa-kbd">Ctrl</span><span class="sc-sep">+</span><span class="cbqa-kbd">S</span></span></div>
         <div class="sc-row"><span class="fw-semibold text-gray-800">@SR["Add line"]</span><span dir="ltr" class="sc-keys"><span class="cbqa-kbd">F4</span></span></div>
