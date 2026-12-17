@@ -26,6 +26,9 @@
         // placeholder MUST come from the input's HTML attribute (correctly encoded by Razor),
         // never from a JS string literal (Arabic in inline <script> gets HTML-entity-encoded).
         var placeholder = opts.placeholder || input.getAttribute('placeholder') || '';
+        // the chip's remove button: a themed icon with a spoken label, never a cross (house rule: no cross symbol in the UI)
+        var isAr = opts.isAr != null ? !!opts.isAr : (document.documentElement.dir === 'rtl' || /^ar/i.test(document.documentElement.lang || ''));
+        var removeLabel = isAr ? 'إزالة' : 'Remove';
 
         var tagify = new Tagify(input, {
             placeholder: placeholder,
@@ -33,6 +36,18 @@
             enforceWhitelist: false,          // free typing allowed too
             dropdown: { enabled: 1, maxItems: 10, closeOnSelect: true, highlightFirst: true, searchKeys: ['value', 'name'] },
             templates: {
+                // Tagify 4.18's own tag template with the remove button's glyph swapped. Tagify removes a tag only when the
+                // click lands on the button itself, so the icon inside takes no pointer events (.cb-tag-x i in crossbuy-brand.css).
+                tag: function (tagData, ctx) {
+                    var s = ctx.settings;
+                    return '<tag title="' + (tagData.title || tagData.value) + '" contenteditable="false" spellcheck="false"' +
+                        ' tabIndex="' + (s.a11y.focusableTags ? 0 : -1) + '" class="' + s.classNames.tag + ' ' + (tagData['class'] || '') + '" ' +
+                        this.getAttributes(tagData) + '>' +
+                        '<x class="' + s.classNames.tagX + ' cb-tag-x" role="button" title="' + removeLabel + '" aria-label="' + removeLabel + '">' +
+                        '<i class="ki-outline ki-minus-circle" aria-hidden="true"></i></x>' +
+                        '<div><span class="' + s.classNames.tagText + '">' + (tagData[s.tagTextProp] || tagData.value) + '</span></div>' +
+                        '</tag>';
+                },
                 dropdownItem: function (item) {
                     return '<div ' + this.getAttributes(item) + ' class="tagify__dropdown__item" tabindex="0" role="option">' +
                         '<strong>' + (item.value || '') + '</strong>' +
@@ -99,7 +114,7 @@
         var size = document.getElementById('f_size');
         var page = 1, pages = 1, total = 0;
         var qel = document.getElementById('f_q');
-        var search = qel ? cbTagify(qel, { suggestUrl: opts.suggestUrl, onChange: function () { reload(); } })
+        var search = qel ? cbTagify(qel, { suggestUrl: opts.suggestUrl, isAr: opts.isAr, onChange: function () { reload(); } })
                          : { terms: function () { return ''; }, clear: function () {} };
 
         function params() {

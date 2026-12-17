@@ -1157,7 +1157,7 @@ namespace CrossBuy.BL
 			var q0 = from o in oppSrc
 					 join a in _context.CrmAccounts.AsNoTracking() on o.AccountId equals (int?)a.ID into aj
 					 from a in aj.DefaultIfEmpty()
-					 select new OppRow { Id = o.ID, Title = o.Title, TitleEn = o.TitleEn, AccountId = o.AccountId, CustomerId = o.CustomerId, CustomerName = a != null ? (isEn ? (a.NameEn ?? a.Name) : a.Name) : null, CampaignId = o.CampaignId, Stage = o.Stage, Amount = o.Amount, Probability = o.Probability, ExpectedCloseDate = o.ExpectedCloseDate };
+					 select new OppRow { Id = o.ID, Title = o.Title, TitleEn = o.TitleEn, AccountId = o.AccountId, CustomerId = o.CustomerId, CustomerName = a != null ? (isEn ? (a.NameEn != null && a.NameEn != "" ? a.NameEn : a.Name) : (a.Name != null && a.Name != "" ? a.Name : a.NameEn)) : null, CampaignId = o.CampaignId, Stage = o.Stage, Amount = o.Amount, Probability = o.Probability, ExpectedCloseDate = o.ExpectedCloseDate };
 			var terms = SearchTerms.Parse(q);
 			if (terms.Count > 0)
 			{
@@ -1184,7 +1184,7 @@ namespace CrossBuy.BL
 				   join a in _context.CrmAccounts.AsNoTracking() on o.AccountId equals (int?)a.ID into aj
 				   from a in aj.DefaultIfEmpty()
 				   orderby o.ID descending
-				   select new OppRow { Id = o.ID, Title = o.Title, TitleEn = o.TitleEn, AccountId = o.AccountId, CustomerId = o.CustomerId, CustomerName = a != null ? (isEn ? (a.NameEn ?? a.Name) : a.Name) : null, CampaignId = o.CampaignId, Stage = o.Stage, Amount = o.Amount, Probability = o.Probability, ExpectedCloseDate = o.ExpectedCloseDate }).ToListAsync();
+				   select new OppRow { Id = o.ID, Title = o.Title, TitleEn = o.TitleEn, AccountId = o.AccountId, CustomerId = o.CustomerId, CustomerName = a != null ? (isEn ? (a.NameEn != null && a.NameEn != "" ? a.NameEn : a.Name) : (a.Name != null && a.Name != "" ? a.Name : a.NameEn)) : null, CampaignId = o.CampaignId, Stage = o.Stage, Amount = o.Amount, Probability = o.Probability, ExpectedCloseDate = o.ExpectedCloseDate }).ToListAsync();
 		}
 
 		public async Task<(bool ok, string? error)> UpdateOpportunityStageAsync(int companyId, int id, string stage)
@@ -1683,7 +1683,7 @@ namespace CrossBuy.BL
 						join a in _context.CrmAccounts.AsNoTracking() on t.AccountId equals (int?)a.ID into ga
 						from a in ga.DefaultIfEmpty()
 						select new TicketRow {
-							Id = t.ID, Subject = t.Subject, SubjectEn = t.SubjectEn, AccountId = t.AccountId, AccountName = a != null ? (isEn ? (a.NameEn ?? a.Name) : a.Name) : null,
+							Id = t.ID, Subject = t.Subject, SubjectEn = t.SubjectEn, AccountId = t.AccountId, AccountName = a != null ? (isEn ? (a.NameEn != null && a.NameEn != "" ? a.NameEn : a.Name) : (a.Name != null && a.Name != "" ? a.Name : a.NameEn)) : null,
 							Priority = t.Priority, Status = t.Status, OwnerEmployeeId = t.OwnerEmployeeId,
 							DepartmentId = t.DepartmentId, CreatedAt = t.CreatedAt,
 							FirstResponseDueAt = t.FirstResponseDueAt, ResolutionDueAt = t.ResolutionDueAt,

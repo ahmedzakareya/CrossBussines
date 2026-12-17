@@ -245,6 +245,11 @@
 .tagify__tag > div { color:#1F2D4D; }
 .tagify__tag__removeBtn{ opacity:.85; pointer-events:auto; z-index:2; }
 .tagify__tag__removeBtn:hover{ opacity:1; background:#3A5795; color:#fff; }
+/* the shared search chip's remove button carries a theme icon; the theme's cross mask is switched off for it */
+.tagify .tagify__tag .tagify__tag__removeBtn.cb-tag-x{ -webkit-mask-image:none; mask-image:none; background:transparent; width:auto; height:auto; margin:0 .4rem 0 0; display:inline-flex; align-items:center; cursor:pointer; color:#3A5795; }
+.tagify .tagify__tag .tagify__tag__removeBtn.cb-tag-x:hover{ -webkit-mask-image:none; mask-image:none; background:transparent; color:#DC2626; }
+.tagify .tagify__tag .tagify__tag__removeBtn.cb-tag-x::after{ display:none; content:none; }
+.tagify__tag__removeBtn.cb-tag-x i{ pointer-events:none; font-size:1.05rem; color:inherit; }
 .tagify__dropdown{ z-index:1056; }
 /* the list search's magnifier sat UNDER the solid tagify field on 86 screens (hidden, its padding left as a gap) - above it, click-through */
 .position-relative > .ki-magnifier.position-absolute{ z-index:3; pointer-events:none; }

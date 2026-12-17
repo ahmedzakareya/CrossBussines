@@ -1607,12 +1607,12 @@ public partial class CrmController : Controller
 			var (okCo, cid, denyCo) = await ResolveCompanyAsync();
 			if (!okCo) return denyCo;
 			var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "ar";
-			ViewBag.Employees = await _context.Employee.AsNoTracking().Where(e => e.EmpCompanyID == cid).OrderBy(e => e.FullName).Select(e => new CrossBuy.ViewModel.EmployeeViewModel { ID = e.ID, FullName = isEn ? (e.FullNameEn ?? e.FullName) : e.FullName }).ToListAsync();
+			ViewBag.Employees = await _context.Employee.AsNoTracking().Where(e => e.EmpCompanyID == cid).OrderBy(CrossBuy.BL.EmployeeNames.Display()).Select(e => new CrossBuy.ViewModel.EmployeeViewModel { ID = e.ID, FullName = isEn ? (e.FullNameEn != null && e.FullNameEn != "" ? e.FullNameEn : e.FullName) : e.FullName }).ToListAsync();
 			ViewBag.Assignments = await (from r in _context.CrmUserRoles.AsNoTracking().Where(r => r.CompanyID == cid)
 										 join e in _context.Employee.AsNoTracking().Where(e => e.EmpCompanyID == cid) on r.EmployeeId equals e.ID into ej
 										 from e in ej.DefaultIfEmpty()
 										 orderby r.ID descending
-										 select new CrmRoleRow { ID = r.ID, EmployeeId = r.EmployeeId, EmployeeName = e != null ? (isEn ? (e.FullNameEn ?? e.FullName) : e.FullName) : ("#" + r.EmployeeId), Role = r.Role }).ToListAsync();
+										 select new CrmRoleRow { ID = r.ID, EmployeeId = r.EmployeeId, EmployeeName = e != null ? (isEn ? (e.FullNameEn != null && e.FullNameEn != "" ? e.FullNameEn : e.FullName) : e.FullName) : ("#" + r.EmployeeId), Role = r.Role }).ToListAsync();
 			return View();
 		}
 
