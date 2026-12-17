@@ -1,29 +1,14 @@
 @model string
-@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @*
     The name of a receipt or payment method, in the screen's language. The column stores a CODE (Cash, Bank,
     BankTransfer, Card, Cheque, GiftCard, Points, AdvanceRecovery, Retention), and the row partials printed it
     through their own view localizer, which held none of them - so the Arabic list read "Cash" and "GiftCard".
-    A shared resource key wins when it exists; otherwise the Arabic or English name below; an unknown code
-    shows as stored. One place for both _ReceiptRows and _PaymentRows.
+    The name comes from BL/PaymentMethodNames, the same table the lists' search uses to turn a typed name back
+    into codes, so what a list shows is exactly what its search finds; an unknown code shows as stored.
 *@
 @{
     var code = Model ?? "";
     var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-    var (ar, en) = code switch
-    {
-        "Cash" => ("نقدًا", "Cash"),
-        "Bank" => ("بنك", "Bank"),
-        "BankTransfer" => ("تحويل بنكي", "Bank transfer"),
-        "Card" => ("بطاقة", "Card"),
-        "Cheque" => ("شيك", "Cheque"),
-        "GiftCard" => ("بطاقة هدية", "Gift card"),
-        "Points" => ("نقاط الولاء", "Loyalty points"),
-        "AdvanceRecovery" => ("استرداد دفعة مقدمة", "Advance recovery"),
-        "Retention" => ("محتجزات", "Retention"),
-        _ => (code, code),
-    };
-    var shared = SR[code].Value;
-    var name = !string.IsNullOrEmpty(code) && !string.Equals(shared, code, StringComparison.Ordinal) ? shared : (isAr ? ar : en);
+    var name = CrossBuy.BL.PaymentMethodNames.Name(code, isAr);
 }
 @name
