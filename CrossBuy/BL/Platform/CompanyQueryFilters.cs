@@ -83,6 +83,53 @@ namespace CrossBuy.BL.Platform
             nameof(ConstructionActualCostAllocation), nameof(ConstructionActualCostAllocationLine),
             nameof(ConstructionStructureSettings), nameof(WbsNode),
             nameof(ConstructionCostCode), nameof(ConstructionSite),
+            // §7 item 3: the rest of CRM
+            nameof(Campaign),
+            nameof(Activity),
+            nameof(CrmPipeline),
+            nameof(CrmPipelineStage),
+            nameof(OpportunityProduct),
+            nameof(CrmContact),
+            nameof(CampaignMember),
+            nameof(CrmMarketingList),
+            nameof(CrmListMember),
+            nameof(CrmSlaPolicy),
+            nameof(CrmTicket),
+            nameof(CrmCall),
+            nameof(CrmScoringRule),
+            nameof(CrmSettings),
+            nameof(CrmLeadInsight),
+            nameof(CrmAutomationRun),
+            nameof(CrmAutomationRule),
+            nameof(CrmTerritory),
+            nameof(CrmTerritoryMember),
+            nameof(CrmWebSubmission),
+            nameof(CrmCustomField),
+            nameof(CrmCustomFieldValue),
+            nameof(CrmStageRequirement),
+            nameof(CrmOpportunityContact),
+            nameof(CrmDiscountLimit),
+            nameof(CrmDiscountApproval),
+            nameof(CrmQuota),
+            nameof(CrmDealForecast),
+            nameof(CrmForecastSubmission),
+            nameof(CrmConsent),
+            nameof(CrmMerge),
+            nameof(CrmDuplicateDismissal),
+            nameof(CrmConversation),
+            nameof(CrmConversationMessage),
+            nameof(CrmSegment),
+            nameof(CrmSegmentMember),
+            nameof(CrmJourney),
+            nameof(CrmJourneyMember),
+            nameof(CrmJourneyEvent),
+            nameof(CrmSequence),
+            nameof(CrmSequenceStep),
+            nameof(CrmSequenceEnrollment),
+            nameof(CrmSequenceEvent),
+            nameof(CrmBooking),
+            nameof(CrmKbArticle),
+            nameof(CrmTicketMessage),
         };
 
         // The pilot membership test, used by B4's write guard so the read filter and the write guard cover exactly
@@ -104,6 +151,14 @@ namespace CrossBuy.BL.Platform
         // Deriving membership from the model makes that drift impossible: whatever the model filters is
         // guarded, by construction. GetQueryFilter() reads metadata on a model EF builds once and caches,
         // so the write guard's per-entry hot path stays a field read.
+        // The company column of a filtered entity. Most spell it CompanyID; 32 filtered ones spell it CompanyId (census in
+        // CrmCompanyFilterTests). The
+        // write guard used to look for "CompanyID" only and, finding nothing, SKIPPED the entity: read-filtered and
+        // write-unguarded, the half-isolated state IsGuarded exists to prevent. Both spellings, exactly.
+        public static Microsoft.EntityFrameworkCore.Metadata.IReadOnlyProperty? CompanyProperty(
+            Microsoft.EntityFrameworkCore.Metadata.IReadOnlyEntityType entityType)
+            => entityType.FindProperty("CompanyID") ?? entityType.FindProperty("CompanyId");
+
         public static bool IsGuarded(Microsoft.EntityFrameworkCore.Metadata.IEntityType entityType)
         {
             ArgumentNullException.ThrowIfNull(entityType);
@@ -113,12 +168,18 @@ namespace CrossBuy.BL.Platform
             return true;
         }
 
-        // Filtered on READ but deliberately NOT guarded on WRITE. EMPTY TODAY, and that is the point of
+        // Filtered on READ but deliberately NOT guarded on WRITE. (It was empty until §7 item 3.) The point of
         // having it: an entry here is a recorded decision carrying its reason, which is what the previous
         // arrangement could not distinguish from someone forgetting. Anything added here has to say why the
         // write path is safe without the guard.
         public static readonly (string Entity, string Reason)[] GuardExclusions =
-            Array.Empty<(string, string)>();
+        {
+            // §7 item 3 (2026-12-17). TaskItem's filter hides soft-deleted tasks (TaskDeletion); it is NOT a company
+            // filter. The guard used to skip it only by accident (it looked for "CompanyID"; TaskItem has CompanyId).
+            // Once the guard reads either spelling, that accident must become this stated decision, or every task
+            // write would start being company-checked as a side effect. Company-guarding tasks is a separate change.
+            ("TaskItem", "its query filter hides soft-deleted rows; it is not a company filter"),
+        };
 
         // Entities that carry a CompanyID but are deliberately NOT filtered, with the reason in one word. The
         // full reasoning is in Stage-001-B1-Entity-Isolation-Classification.md; this list exists so a B2 test can
@@ -135,6 +196,10 @@ namespace CrossBuy.BL.Platform
             ("Branch",                 "validated before a context exists"),
             ("BusinessEventDispatch",  "a QUEUE claimed across every company in one atomic statement"),
             ("FiscalPeriod",           "no CompanyID column — periods may be global (risk R12)"),
+            ("CrmWebForm", "an anonymous web-form request names only its PublicKey; the company is resolved FROM this row"),
+            ("CrmChannel", "web chat and the WhatsApp webhook name only the PublicKey; the company is resolved FROM this row"),
+            ("CrmBookingLink", "the booking page and calendar feed name only a key or token; the company is resolved FROM this row"),
+            ("CrmTicketSurvey", "the CSAT link names only its token; the company is resolved FROM this row"),
         };
 
         // Applies the pilot filters.
@@ -229,6 +294,104 @@ namespace CrossBuy.BL.Platform
 
             builder.Entity<CrmAccount>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
                 || e.CompanyID == db.CompanyScope.FilterCompanyId);
+
+            // SYSTEM-GAPS §7 item 3 (2026-12-17): the rest of CRM. Until now ~50 CRM tables relied on a hand-written
+            // CompanyID predicate in every query. Generated from Models/Context/Crm, one line each, never a loop. Four
+            // key tables stay unfiltered (DeliberatelyUnfiltered): the anonymous doors resolve the company FROM them
+            // and then pin the scope (CrmPublicScope). CrmUserRole stays unfiltered (permission). Each entity spells
+            // its column as its model does; the write guard reads either spelling (CompanyProperty).
+            builder.Entity<Campaign>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<Activity>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmPipeline>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmPipelineStage>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<OpportunityProduct>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmContact>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CampaignMember>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmMarketingList>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmListMember>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmSlaPolicy>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmTicket>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmCall>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmScoringRule>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmSettings>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmLeadInsight>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmAutomationRun>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmAutomationRule>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmTerritory>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmTerritoryMember>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmWebSubmission>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmCustomField>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmCustomFieldValue>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyID == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmStageRequirement>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmOpportunityContact>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmDiscountLimit>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmDiscountApproval>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmQuota>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmDealForecast>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmForecastSubmission>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmConsent>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmMerge>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmDuplicateDismissal>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmConversation>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmConversationMessage>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmSegment>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmSegmentMember>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmJourney>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmJourneyMember>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmJourneyEvent>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmSequence>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmSequenceStep>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmSequenceEnrollment>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmSequenceEvent>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmBooking>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmKbArticle>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
+            builder.Entity<CrmTicketMessage>().HasQueryFilter(e => db.CompanyScope.AllowsCrossCompany
+                || e.CompanyId == db.CompanyScope.FilterCompanyId);
 
             // ---- Platform (2) ---------------------------------------------------------------------------
             // BusinessEvent is read by the dispatch worker BY ID across every company. That flow holds

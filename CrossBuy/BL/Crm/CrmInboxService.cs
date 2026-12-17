@@ -435,9 +435,13 @@ namespace CrossBuy.BL.CrmIdentity
 
 		// ---------------- the outside world ----------------
 
-		public Task<CrmChannel?> PublicChannelAsync(string key, string kind) =>
-			string.IsNullOrWhiteSpace(key) || key.Length > 32 ? Task.FromResult<CrmChannel?>(null)
-			: _db.Set<CrmChannel>().AsNoTracking().FirstOrDefaultAsync(c => c.PublicKey == key && c.Kind == kind && c.IsActive);
+		// §7 item 3: the channel names its company; the anonymous request is pinned to it (CrmPublicScope).
+		public async Task<CrmChannel?> PublicChannelAsync(string key, string kind)
+		{
+			if (string.IsNullOrWhiteSpace(key) || key.Length > 32) return null;
+			var ch = await _db.Set<CrmChannel>().AsNoTracking().FirstOrDefaultAsync(c => c.PublicKey == key && c.Kind == kind && c.IsActive);
+			return ch != null && CrmPublicScope.TryPin(_db, ch.CompanyId) ? ch : null;
+		}
 
 		async Task<CrmConversation> PartyAsync(CrmChannel ch, string externalKey, string? name, string? phone, string? email)
 		{

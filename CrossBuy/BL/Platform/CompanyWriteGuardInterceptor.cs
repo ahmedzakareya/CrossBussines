@@ -121,7 +121,10 @@ namespace CrossBuy.BL.Platform
                 if (!CompanyQueryFilters.IsGuarded(entry.Metadata)) continue;
                 if (dispatch && DispatchEntities.Contains(entry.Metadata.ClrType)) continue;   // the dispatch right, exactly
 
-                var property = entry.Properties.FirstOrDefault(p => p.Metadata.Name == "CompanyID");
+                // Either spelling (CompanyQueryFilters.CompanyProperty): "CompanyID" alone skipped 32 entities (29 CRM, 3 AI).
+                var companyProperty = CompanyQueryFilters.CompanyProperty(entry.Metadata);
+                var property = companyProperty == null ? null
+                    : entry.Properties.FirstOrDefault(p => p.Metadata.Name == companyProperty.Name);
                 if (property == null) continue;   // a pilot entity always has one; defensive, not expected
 
                 switch (entry.State)

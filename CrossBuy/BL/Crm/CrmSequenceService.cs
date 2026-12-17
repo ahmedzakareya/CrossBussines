@@ -463,7 +463,7 @@ namespace CrossBuy.BL.CrmIdentity
 		public async Task<PublicBookingPage?> PublicPageAsync(string key)
 		{
 			var link = await _db.Set<CrmBookingLink>().AsNoTracking().FirstOrDefaultAsync(l => l.PublicKey == key && l.IsActive);
-			if (link == null) return null;
+			if (link == null || !CrmPublicScope.TryPin(_db, link.CompanyId)) return null;
 			var e = await _db.Employee.AsNoTracking().Where(x => x.ID == link.EmployeeId && x.EmpCompanyID == link.CompanyId).Select(x => new { x.FullName, x.FullNameEn, x.ProfileImage }).FirstOrDefaultAsync();
 			if (e == null) return null;
 			var company = await _db.Companies.AsNoTracking().Where(c => c.CompanyID == link.CompanyId).Select(c => new { c.CompanyName, c.ComoanyNameAr }).FirstOrDefaultAsync();
@@ -483,7 +483,7 @@ namespace CrossBuy.BL.CrmIdentity
 		public async Task<(bool ok, string code)> BookAsync(string key, DateTime startLocal, string? name, string? email, string? phone, string? note)
 		{
 			var link = await _db.Set<CrmBookingLink>().AsNoTracking().FirstOrDefaultAsync(l => l.PublicKey == key && l.IsActive);
-			if (link == null) return (false, "not_found");
+			if (link == null || !CrmPublicScope.TryPin(_db, link.CompanyId)) return (false, "not_found");
 			name = (name ?? "").Trim(); email = string.IsNullOrWhiteSpace(email) ? null : email.Trim(); phone = string.IsNullOrWhiteSpace(phone) ? null : phone.Trim();
 			if (name.Length < 2 || name.Length > 150) return (false, "name");
 			if (email == null && phone == null) return (false, "reach");
@@ -546,7 +546,7 @@ namespace CrossBuy.BL.CrmIdentity
 		public async Task<string?> CalendarAsync(string token)
 		{
 			var link = await _db.Set<CrmBookingLink>().AsNoTracking().FirstOrDefaultAsync(l => l.CalendarToken == token);
-			if (link == null) return null;
+			if (link == null || !CrmPublicScope.TryPin(_db, link.CompanyId)) return null;
 			var from = DateTime.Today.AddDays(-14); var to = DateTime.Today.AddDays(60);
 			var acts = await _db.Activities.AsNoTracking().Where(a => a.CompanyID == link.CompanyId && a.OwnerEmployeeId == link.EmployeeId && !a.Done && a.DueDate >= from && a.DueDate < to)
 				.OrderBy(a => a.DueDate).Take(500).Select(a => new { a.ID, a.Type, a.Subject, a.DueDate, a.Notes }).ToListAsync();

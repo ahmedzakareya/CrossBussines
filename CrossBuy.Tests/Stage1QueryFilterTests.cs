@@ -139,7 +139,7 @@ namespace CrossBuy.Tests
             // without one would silently never match - the quiet half of a half-isolated entity.
             Assert.NotEmpty(filtered);   // positive control: the model really does filter something
             Assert.All(model.GetEntityTypes().Where(t => t.GetQueryFilter() != null),
-                t => Assert.True(t.FindProperty("CompanyID") != null,
+                t => Assert.True(CompanyQueryFilters.CompanyProperty(t) != null,
                     $"{t.ClrType.Name} carries a query filter but has no CompanyID to filter on."));
         }
 

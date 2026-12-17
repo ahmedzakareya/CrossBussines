@@ -376,9 +376,13 @@ namespace CrossBuy.BL.CrmIdentity
 
 		// ---------------- the anonymous side ----------------
 
-		public Task<CrmWebForm?> PublicFormAsync(string key) =>
-			string.IsNullOrWhiteSpace(key) || key.Length > 32 ? Task.FromResult<CrmWebForm?>(null)
-			: _db.Set<CrmWebForm>().AsNoTracking().FirstOrDefaultAsync(f => f.PublicKey == key && f.IsActive);
+		// §7 item 3: the form names its company; the anonymous request is pinned to it (CrmPublicScope).
+		public async Task<CrmWebForm?> PublicFormAsync(string key)
+		{
+			if (string.IsNullOrWhiteSpace(key) || key.Length > 32) return null;
+			var form = await _db.Set<CrmWebForm>().AsNoTracking().FirstOrDefaultAsync(f => f.PublicKey == key && f.IsActive);
+			return form != null && CrmPublicScope.TryPin(_db, form.CompanyId) ? form : null;
+		}
 
 		/// Validates and stores ONE row. Codes: ok | not_found | name | reach | email | phone | busy. A honeypot hit is
 		/// answered "ok" and stored as Spam, so a robot learns nothing.

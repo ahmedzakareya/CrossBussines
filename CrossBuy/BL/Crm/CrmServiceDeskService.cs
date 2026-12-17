@@ -202,7 +202,7 @@ namespace CrossBuy.BL.CrmIdentity
 			if (string.IsNullOrWhiteSpace(token) || token.Length != 48) return null;
 			var h = Hash(token);
 			var s = await _db.Set<CrmTicketSurvey>().AsNoTracking().FirstOrDefaultAsync(x => x.TokenHash == h);
-			if (s == null) return null;
+			if (s == null || !CrmPublicScope.TryPin(_db, s.CompanyId)) return null;
 			var subj = await _db.CrmTickets.AsNoTracking().Where(t => t.CompanyID == s.CompanyId && t.ID == s.TicketId).Select(t => t.Subject).FirstOrDefaultAsync();
 			return (s, subj ?? "");
 		}
@@ -212,7 +212,7 @@ namespace CrossBuy.BL.CrmIdentity
 			if (string.IsNullOrWhiteSpace(token) || token.Length != 48 || score is < 1 or > 5) return false;
 			var h = Hash(token);
 			var s = await _db.Set<CrmTicketSurvey>().FirstOrDefaultAsync(x => x.TokenHash == h);
-			if (s == null) return false;
+			if (s == null || !CrmPublicScope.TryPin(_db, s.CompanyId)) return false;
 			return await AnswerAsync(s, score, comment);
 		}
 

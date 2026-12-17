@@ -229,6 +229,9 @@ namespace CrossBuy.Controllers
                 !System.IO.File.Exists(physicalPath)) return NotFound();
 
             var contentType = item.ContentType ?? "application/octet-stream";
+            // Every file door behaves the same (§4 item 5 follow-up): never sniffed, and anything not safe to render
+            // in place is an attachment under the sandbox CSP. Images still draw in <img>; headers do not change that.
+            CrossBuy.BL.Platform.UploadTypePolicy.ApplyServingHeaders(Response.Headers, item.Name, contentType);
             if (preview && ChatAttachments.IsSafeInlinePreview(item.Name, contentType))
             {
                 Response.Headers["X-Content-Type-Options"] = "nosniff";

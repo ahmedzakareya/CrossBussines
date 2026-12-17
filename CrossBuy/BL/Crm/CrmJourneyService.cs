@@ -448,7 +448,7 @@ namespace CrossBuy.BL.CrmIdentity
 
 		public async Task<(string? name, bool already)?> UnsubscribeInfoAsync(string token)
 		{
-			if (Read(token) is not (int cid, int contactId)) return null;
+			if (Read(token) is not (int cid, int contactId) || !CrmPublicScope.TryPin(_db, cid)) return null;
 			var c = await _db.CrmContacts.AsNoTracking().Where(x => x.CompanyID == cid && x.ID == contactId).Select(x => new { x.Name }).FirstOrDefaultAsync();
 			if (c == null) return null;
 			return (S.FirstName(c.Name), await ConsentAsync(cid, contactId, "Email") == "OptOut");
@@ -457,7 +457,7 @@ namespace CrossBuy.BL.CrmIdentity
 		/// Records "OptOut, e-mail, Unsubscribe" in the person's consent history. It can only ever REMOVE permission.
 		public async Task<bool> UnsubscribeAsync(string token)
 		{
-			if (Read(token) is not (int cid, int contactId)) return false;
+			if (Read(token) is not (int cid, int contactId) || !CrmPublicScope.TryPin(_db, cid)) return false;
 			if (!await _db.CrmContacts.AsNoTracking().AnyAsync(x => x.CompanyID == cid && x.ID == contactId)) return false;
 			if (await ConsentAsync(cid, contactId, "Email") == "OptOut") return true;
 			_db.Set<CrmConsent>().Add(new CrmConsent { CompanyId = cid, SubjectType = "Contact", SubjectId = contactId, Channel = "Email", State = "OptOut", Source = "Unsubscribe", RecordedAt = DateTime.UtcNow, Note = "e-mail unsubscribe link" });
