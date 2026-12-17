@@ -33,9 +33,14 @@ namespace CrossBuy.Controllers
 		[HttpGet]
 		public async Task<IActionResult> CompaniesList()
 		{
+            // §21 0.2: the platform tier sees every company; anyone else only their own (CompanyDirectoryScope).
             var companies = await _companyService.GetAllCompaniesAsync();
-            return View(companies);
+            return View(CrossBuy.BL.Platform.CompanyDirectoryScope.Visible(
+                companies, c => c.CompanyID, IsPlatformAdministrator(), await MyCompanyIdsAsync()));
         }
+
+        private Task<IReadOnlyCollection<int>> MyCompanyIdsAsync() =>
+            _companyService.MyCompanyIdsAsync(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value);
 
 
 
@@ -56,8 +61,7 @@ namespace CrossBuy.Controllers
 		// list rather than naming the roles again keeps the two definitions from drifting apart.
 		// =====================================================================================
 		private bool IsPlatformAdministrator() =>
-			CrossBuy.Models.Platform.GrantAdminIdentityRoles.PlatformSecurity
-				.Any(r => User.IsInRole(r));
+			CrossBuy.BL.Platform.CompanyDirectoryScope.SeesAll(User);
 
 		private IActionResult RefuseCompanyAdministration() =>
 			Request.Headers["X-Requested-With"] == "XMLHttpRequest"
@@ -159,8 +163,10 @@ namespace CrossBuy.Controllers
 
 		public async Task<IActionResult> BranchesList()
 		{
+			// §21 0.2: Branch is unfiltered too; the same rule as the companies list.
 			var branches = await _companyService.GetAllBranchesAsync();
-			return View(branches);
+			return View(CrossBuy.BL.Platform.CompanyDirectoryScope.Visible(
+				branches, b => b.CompanyID, IsPlatformAdministrator(), await MyCompanyIdsAsync()));
 		}
 
 		[HttpGet]
@@ -168,7 +174,11 @@ namespace CrossBuy.Controllers
 		{
 			try
 			{
+				// §21 0.2: one refusal whether the company is foreign or does not exist.
+				if (!CrossBuy.BL.Platform.CompanyDirectoryScope.MaySee(id, IsPlatformAdministrator(), await MyCompanyIdsAsync()))
+					return NotFound();
 				var data = await _companyService.GetCompanyData(id);
+				if (data == null) return NotFound();
 
 				return Json(new
 				{

@@ -1290,7 +1290,11 @@ namespace CrossBuy.Tests
             //                  the thread, which that view says in its own comment.
             // CalendarEvent  - carries comments and has NO record-level screen; /Calendar/Index is
             //                  a list, so there is nowhere for a panel to live yet.
-            var exceptions = new[] { "PlatformEvent", "Task", "CalendarEvent" };
+            // TaskRequest    - Tasks hub §10.20: the request's ONE Public thread with its customer, opened only by
+            //                  TaskCustomerConversationService. Staff reach it through the request's TASK
+            //                  (TasksAccessService), the customer through CommExternalAccessPolicy's TaskRequest arm;
+            //                  there is no record panel for it, as for Task.
+            var exceptions = new[] { "PlatformEvent", "Task", "CalendarEvent", "TaskRequest" };
 
             // Hospital (H1 room, H2 patient) gates its own record conversations: RoomGateAsync and
             // PatientGateAsync ask hospital `read` FOR THAT RECORD and require it in the caller's company.
@@ -1303,7 +1307,7 @@ namespace CrossBuy.Tests
                 || (hospitalFamilies.Contains($"EntityRegistry.{c},", StringComparison.Ordinal) && records.Contains($"EntityRegistry.{c} => await", StringComparison.Ordinal));
 
             var capable = Registry().Where(d => d.SupportsComments).Select(d => d.Code).ToList();
-            Assert.Equal(31, capable.Count);   // 22 + 9 hospital records (2026-11-24)
+            Assert.Equal(32, capable.Count);   // 22 + 9 hospital records (2026-11-24) + TaskRequest (Tasks hub §10.20)
 
             var ungated = capable
                 .Where(c => !exceptions.Contains(c, StringComparer.Ordinal))

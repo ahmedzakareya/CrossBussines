@@ -17,6 +17,9 @@ namespace CrossBuy.BL
 		private readonly CrossBuy.BL.Platform.IBusinessContextAccessor _contexts;
 		private const string EmployeeNotFoundOrNotYours = "Employee not found.";
 
+		// §21 0.3. One sentence, also a resource key; it says nothing about whose login it is.
+		public const string LoginBelongsToSomeoneElse = "This sign-in account is already in use and cannot be linked to this employee.";
+
 		private async Task<int?> ResolveCallerCompanyAsync()
 		{
 			var ctx = await _contexts.TryGetCurrentAsync();
@@ -213,7 +216,26 @@ namespace CrossBuy.BL
 			emp.Address       = model.Address ?? emp.Address ?? string.Empty;        // NOT NULL column — default empty when absent
 			emp.PhoneNumber   = model.PhoneNumber ?? emp.PhoneNumber ?? string.Empty; // NOT NULL column — default empty when absent
 			emp.Email         = model.Email;
-			if (!string.IsNullOrWhiteSpace(model.UserId)) emp.UserId = model.UserId;  // keep an existing link if the caller didn't pass one
+			// A LOGIN IS LINKED ONCE, TO ONE PERSON (§21 0.3). This line used to copy the posted UserId as-is,
+			// and the screen links any account found by e-mail across every tenant, so company A's HR could
+			// attach company B's administrator login to an employee of A. Employee, PortalUser and
+			// HospitalPortalAccount are all unfiltered, so these checks see every company.
+			//   - an employee who already has a login keeps it (no swapping through a hidden field);
+			//   - a login held by any other employee row is refused here, in words. The database already allows
+			//     one employee row per login (unique IX_Employee_UserId), so this only turns its raw
+			//     "saving the entity changes" failure into an answer;
+			//   - a login held by a client-portal contact or a patient-portal account is refused. Those rows
+			//     are NOT covered by that index, and they were the real cross-tenant hole: another company's
+			//     customer or patient login could become an employee login here.
+			if (!string.IsNullOrWhiteSpace(model.UserId) && model.UserId != emp.UserId)
+			{
+				if (!string.IsNullOrEmpty(emp.UserId)
+					|| await _context.Employee.AnyAsync(e => e.UserId == model.UserId && e.ID != emp.ID)
+					|| await _context.Set<CrossBuy.Models.Context.Portal.PortalUser>().AnyAsync(p => p.UserId == model.UserId)
+					|| await _context.Set<CrossBuy.Models.Context.Hospital.HospitalPortalAccount>().AnyAsync(a => a.UserId == model.UserId))
+					throw new InvalidOperationException(LoginBelongsToSomeoneElse);
+				emp.UserId = model.UserId;
+			}
 			emp.Gender        = model.Gender        ?? emp.Gender        ?? string.Empty;
 			emp.MaritalStatus = model.MaritalStatus ?? emp.MaritalStatus ?? string.Empty;
 

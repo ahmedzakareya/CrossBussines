@@ -8674,4 +8674,28 @@
   <data name="The warehouse was not found" xml:space="preserve">
     <value>L'entrepôt est introuvable</value>
   </data>
+  <data name="SignInThrottled" xml:space="preserve">
+    <value>Trop de tentatives de connexion. Réessayez dans 15 minutes.</value>
+  </data>
+  <data name="This sign-in account is already in use and cannot be linked to this employee." xml:space="preserve">
+    <value>Ce compte de connexion est déjà utilisé et ne peut pas être lié à cet employé.</value>
+  </data>
+  <data name="No HR rule pack covers this company's country ({0}). Open Human Resources &gt; Leave &amp; attendance &gt; Country rule pack and apply a country template before running payroll." xml:space="preserve">
+    <value>Aucun jeu de règles RH ne couvre le pays de cette société ({0}). Ouvrez Ressources humaines &gt; Congés et présence &gt; Jeu de règles du pays et appliquez un modèle de pays avant de lancer la paie.</value>
+  </data>
+  <data name="Your company's country ({0}) has no HR rule pack, so payroll is refused. Choose the country template whose labour law your company follows and apply it, then have legal counsel review every value." xml:space="preserve">
+    <value>Le pays de votre société ({0}) n'a pas de jeu de règles RH ; la paie est donc refusée. Choisissez le modèle du pays dont votre société suit le droit du travail, appliquez-le, puis faites vérifier chaque valeur par un conseiller juridique.</value>
+  </data>
+  <data name="Choose the country whose labour law this company follows." xml:space="preserve">
+    <value>Choisissez le pays dont cette société suit le droit du travail.</value>
+  </data>
+  <data name="No rule pack yet" xml:space="preserve">
+    <value>Aucun jeu de règles pour l'instant</value>
+  </data>
+  <data name="The values below are a template's, for reference only. Nothing applies until you apply a template." xml:space="preserve">
+    <value>Les valeurs ci-dessous proviennent d'un modèle, à titre indicatif seulement. Rien ne s'applique tant que vous n'avez pas appliqué un modèle.</value>
+  </data>
+  <data name="Choose a country" xml:space="preserve">
+    <value>Choisissez un pays</value>
+  </data>
 </root>

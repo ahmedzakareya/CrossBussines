@@ -38,17 +38,41 @@ namespace CrossBuy.Controllers.Api
 			if (model == null || string.IsNullOrWhiteSpace(model.UserName) || string.IsNullOrWhiteSpace(model.Password))
 				return BadRequest(new { success = false, message = "Username and password are required" });
 
+			// §21 0.1: the same throttle as the web door (SignInThrottle), and Identity lockout counted here
+			// too. CheckPasswordAsync alone never counted a failure and ignored a locked-out account.
+			var throttle = CrossBuy.BL.Platform.SignInThrottle.Shared;
+			var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+			if (throttle.IsBlocked(model.UserName, ip))
+				return StatusCode(429, new { success = false, message = CrossBuy.BL.Platform.SignInThrottle.Message() });
+			IActionResult Refuse(bool lockedOut = false)
+			{
+				throttle.RecordFailure(model.UserName, ip);
+				return lockedOut || throttle.IsBlocked(model.UserName, ip)
+					? StatusCode(429, new { success = false, message = CrossBuy.BL.Platform.SignInThrottle.Message() })
+					: Unauthorized(new { success = false, message = "Invalid sign-in details" });
+			}
+
 			var user = await _userManager.FindByNameAsync(model.UserName);
 			if (user == null || !user.IsActive || !user.IsEndUser)
-				return Unauthorized(new { success = false, message = "Invalid sign-in details" });
+				return Refuse();
+
+			if (await _userManager.IsLockedOutAsync(user))
+				return Refuse(lockedOut: true);
 
 			var passwordOk = await _userManager.CheckPasswordAsync(user, model.Password);
 			if (!passwordOk)
-				return Unauthorized(new { success = false, message = "Invalid sign-in details" });
+			{
+				await _userManager.AccessFailedAsync(user);
+				return Refuse(lockedOut: await _userManager.IsLockedOutAsync(user));
+			}
 
+			// One answer for every refusal: "no employee record" told a caller the password was right.
 			var employee = await _employeeService.GetEmployeeByUserIdAsync(user.Id);
 			if (employee == null)
-				return Unauthorized(new { success = false, message = "There is no employee record linked to this account" });
+				return Refuse();
+
+			await _userManager.ResetAccessFailedCountAsync(user);
+			throttle.RecordSuccess(model.UserName);
 
 			var token = _tokenService.CreateToken(user, employee.ID);
 

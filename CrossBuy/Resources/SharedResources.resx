@@ -2517,4 +2517,10 @@
   <data name="The warehouse was not found" xml:space="preserve">
     <value>The warehouse was not found</value>
   </data>
+  <data name="SignInThrottled" xml:space="preserve">
+    <value>Too many sign-in attempts. Try again in 15 minutes.</value>
+  </data>
+  <data name="This sign-in account is already in use and cannot be linked to this employee." xml:space="preserve">
+    <value>This sign-in account is already in use and cannot be linked to this employee.</value>
+  </data>
 </root>

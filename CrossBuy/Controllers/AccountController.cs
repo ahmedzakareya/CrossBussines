@@ -227,20 +227,32 @@ namespace CrossBuy.Controllers
 			{
 			if (ModelState.IsValid)
 			{
-				//var password = "Admin@123";
-				//var hasher = new PasswordHasher<object>(); 
-				//var hashedPassword = hasher.HashPassword(null, password);
+				// §21 0.1: a throttle in front of the door for every name typed (SignInThrottle), and Identity
+				// lockout behind it for real accounts. Every refusal below goes through Refuse(), so a real
+				// name and an invented one get the same answer on the same attempt.
+				var throttle = CrossBuy.BL.Platform.SignInThrottle.Shared;
+				var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+				if (throttle.IsBlocked(model.UserName, ip))
+					return Json(new { success = false, message = CrossBuy.BL.Platform.SignInThrottle.Message() });
+				IActionResult Refuse(bool lockedOut = false)
+				{
+					throttle.RecordFailure(model.UserName, ip);
+					var blocked = lockedOut || throttle.IsBlocked(model.UserName, ip);
+					return Json(new { success = false, message = blocked
+						? CrossBuy.BL.Platform.SignInThrottle.Message()
+						: CrossBuy.Resources.SharedResources.InvalidLogin });
+				}
 
 				var user = await _userService.FindUserByNameAsync(model.UserName);
 
 				if (user == null)
 				{
-					return Json(new { success = false, message = @CrossBuy.Resources.SharedResources.InvalidLogin });
+					return Refuse();
 				}
 
 				if (!user.IsActive || !user.IsEndUser)
 				{
-					return Json(new { success = false, message = @CrossBuy.Resources.SharedResources.InvalidLogin });
+					return Refuse();
 				}
 
 				var employee = await _employeeService.GetEmployeeByUserIdAsync(user.Id);
@@ -249,13 +261,14 @@ namespace CrossBuy.Controllers
 
 				if (employee == null)
 				{
-					return Json(new { success = false, message = @CrossBuy.Resources.SharedResources.InvalidLogin });
+					return Refuse();
 				}
 
-				var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: false);
+				var result = await _signInManager.PasswordSignInAsync(user, model.Password, model.RememberMe, lockoutOnFailure: true);
 
 				if (result.Succeeded)
 				{
+					throttle.RecordSuccess(model.UserName);
 					HttpContext.Session.SetString("Employee", JsonSerializer.Serialize(employeeViewModel));
 
 					// إن كان المستخدم قد جاء من صفحة معيّنة (انتهت جلسته) نعيده إليها، وإلا نذهب لصفحة الاختيار
@@ -265,17 +278,9 @@ namespace CrossBuy.Controllers
 
 					return Json(new { success = true, redirectUrl });
 				}
-				else if (result.IsLockedOut)
-				{
-					return Json(new { success = false, message = @CrossBuy.Resources.SharedResources.InvalidLogin });
-				}
-				else if (result.IsNotAllowed)
-				{
-					return Json(new { success = false, message = @CrossBuy.Resources.SharedResources.InvalidLogin });
-				}
 				else
 				{
-					return Json(new { success = false, message = @CrossBuy.Resources.SharedResources.InvalidLogin });
+					return Refuse(lockedOut: result.IsLockedOut);
 				}
 			}
 
@@ -284,15 +289,9 @@ namespace CrossBuy.Controllers
 			}
 			catch (Exception ex)
 			{
-				// TEMP diagnostic — capture the real login exception (remove after fixing)
-				try
-				{
-					var logPath = System.IO.Path.Combine(AppContext.BaseDirectory, "login-error.log");
-					System.IO.File.AppendAllText(logPath, DateTime.Now.ToString("o") + Environment.NewLine + ex + Environment.NewLine + new string('-', 80) + Environment.NewLine);
-				}
-				catch { /* ignore logging failure */ }
-				// THE EXCEPTION STAYS ON THE SERVER. This used to answer an unauthenticated caller with
-				// the exception type, its message and its inner message; the log above is the diagnostic.
+				// THE EXCEPTION STAYS ON THE SERVER (§21 0.9): it goes to the application log, never to the caller
+				// and never to a file in the application folder (the old "TEMP diagnostic" login-error.log).
+				HttpContext.RequestServices.GetService<ILogger<AccountController>>()?.LogError(ex, "Sign-in failed with an exception.");
 				return Json(new { success = false, message = CrossBuy.Resources.SharedResources.SignInErrorGeneric });
 			}
 		}

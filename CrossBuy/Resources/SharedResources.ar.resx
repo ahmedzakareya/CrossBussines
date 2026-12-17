@@ -10558,4 +10558,22 @@
   <data name="The warehouse was not found" xml:space="preserve">
     <value>لم يُعثر على المخزن</value>
   </data>
+  <data name="No HR rule pack covers this company's country ({0}). Open Human Resources &gt; Leave &amp; attendance &gt; Country rule pack and apply a country template before running payroll." xml:space="preserve">
+    <value>لا توجد حزمة قواعد عمل تغطي دولة هذه الشركة ({0}). افتح الموارد البشرية ← الإجازات والحضور ← حزمة قواعد الدولة، وطبّق قالب دولة قبل تشغيل الرواتب.</value>
+  </data>
+  <data name="Your company's country ({0}) has no HR rule pack, so payroll is refused. Choose the country template whose labour law your company follows and apply it, then have legal counsel review every value." xml:space="preserve">
+    <value>لا توجد حزمة قواعد عمل لدولة شركتك ({0})، ولذلك تُرفض الرواتب. اختر قالب الدولة التي تتبع شركتك قانون عملها وطبّقه، ثم اطلب من المستشار القانوني مراجعة كل قيمة.</value>
+  </data>
+  <data name="Choose the country whose labour law this company follows." xml:space="preserve">
+    <value>اختر الدولة التي تتبع هذه الشركة قانون عملها.</value>
+  </data>
+  <data name="No rule pack yet" xml:space="preserve">
+    <value>لا توجد حزمة قواعد بعد</value>
+  </data>
+  <data name="The values below are a template's, for reference only. Nothing applies until you apply a template." xml:space="preserve">
+    <value>القيم أدناه من أحد القوالب للاطلاع فقط، ولا يسري منها شيء حتى تطبّق قالبًا.</value>
+  </data>
+  <data name="Choose a country" xml:space="preserve">
+    <value>اختر دولة</value>
+  </data>
 </root>

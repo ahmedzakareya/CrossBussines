@@ -6,6 +6,9 @@ namespace CrossBuy.BL
 	public interface ICompanyService
 	{
 		Task<List<CompanyDto>> GetAllCompaniesAsync();
+
+		/// <summary>The companies this login holds an ACTIVE employee row in (CompanyDirectoryScope).</summary>
+		Task<IReadOnlyCollection<int>> MyCompanyIdsAsync(string? userId);
 		Task<CompanyDto> GetCompanyForm();
 		Task<CompanyDto> SaveCompanyAsync(CompanyDto companyDto , List<Models.Context.Admin.Attachment> attachments);
 

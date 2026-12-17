@@ -196,14 +196,22 @@ namespace CrossBuy.BL
 				.ToListAsync();
 		}
 
+		public async Task<IReadOnlyCollection<int>> MyCompanyIdsAsync(string? userId)
+		{
+			if (string.IsNullOrEmpty(userId)) return Array.Empty<int>();
+			return await _context.Employee.AsNoTracking()
+				.Where(e => e.UserId == userId && e.IsActive && e.EmpCompanyID > 0)
+				.Select(e => e.EmpCompanyID).Distinct().ToListAsync();
+		}
+
 		public async Task<List<CompanyDto>> GetAllCompaniesAsync()
 		{
 			try
 			{
+				// No .Include(Employees): nothing below reads them, and it loaded every employee of every tenant.
 				var companies = await _context.Companies
 											   .Include(c => c.CompanyType)
 											   .Include(c => c.Country)
-											   .Include(c => c.Employees)
 											   .Include(c => c.Parent)
 											   .ToListAsync();
 

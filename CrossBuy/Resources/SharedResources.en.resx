@@ -7529,5 +7529,29 @@
   <data name="The warehouse was not found" xml:space="preserve">
     <value>The warehouse was not found</value>
   </data>
+  <data name="SignInThrottled" xml:space="preserve">
+    <value>Too many sign-in attempts. Try again in 15 minutes.</value>
+  </data>
+  <data name="This sign-in account is already in use and cannot be linked to this employee." xml:space="preserve">
+    <value>This sign-in account is already in use and cannot be linked to this employee.</value>
+  </data>
+  <data name="No HR rule pack covers this company's country ({0}). Open Human Resources &gt; Leave &amp; attendance &gt; Country rule pack and apply a country template before running payroll." xml:space="preserve">
+    <value>No HR rule pack covers this company's country ({0}). Open Human Resources &gt; Leave &amp; attendance &gt; Country rule pack and apply a country template before running payroll.</value>
+  </data>
+  <data name="Your company's country ({0}) has no HR rule pack, so payroll is refused. Choose the country template whose labour law your company follows and apply it, then have legal counsel review every value." xml:space="preserve">
+    <value>Your company's country ({0}) has no HR rule pack, so payroll is refused. Choose the country template whose labour law your company follows and apply it, then have legal counsel review every value.</value>
+  </data>
+  <data name="Choose the country whose labour law this company follows." xml:space="preserve">
+    <value>Choose the country whose labour law this company follows.</value>
+  </data>
+  <data name="No rule pack yet" xml:space="preserve">
+    <value>No rule pack yet</value>
+  </data>
+  <data name="The values below are a template's, for reference only. Nothing applies until you apply a template." xml:space="preserve">
+    <value>The values below are a template's, for reference only. Nothing applies until you apply a template.</value>
+  </data>
+  <data name="Choose a country" xml:space="preserve">
+    <value>Choose a country</value>
+  </data>
 </root>
 
