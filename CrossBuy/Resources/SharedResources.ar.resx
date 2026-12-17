@@ -10621,4 +10621,10 @@
   <data name="Staged release is available only for staged work orders" xml:space="preserve">
     <value>الإطلاق المرحلي متاح لأوامر التشغيل المرحلية فقط</value>
   </data>
+  <data name="SignInThrottled" xml:space="preserve">
+    <value>محاولات دخول كثيرة. أعد المحاولة بعد خمس عشرة دقيقة.</value>
+  </data>
+  <data name="This sign-in account is already in use and cannot be linked to this employee." xml:space="preserve">
+    <value>حساب الدخول هذا مستخدم بالفعل، ولا يمكن ربطه بهذا الموظف.</value>
+  </data>
 </root>
