@@ -10690,4 +10690,7 @@
   <data name="This item is sold by weight — weigh it and scan the printed label." xml:space="preserve">
     <value>يُباع هذا الصنف بالوزن — زِنه ثم امسح الملصق المطبوع.</value>
   </data>
+  <data name="No HR rule pack covers this company's country, so leave cannot be valued: the daily wage comes from the pack's wage days per month and wage basis. Apply a country template first." xml:space="preserve">
+    <value>لا توجد حزمة قواعد عمل تغطي دولة هذه الشركة، ولذلك لا يمكن تقييم الإجازات: فالأجر اليومي يُحسب من عدد أيام الأجر في الشهر وأساس الأجر في الحزمة. طبّق قالب دولة أولًا.</value>
+  </data>
 </root>

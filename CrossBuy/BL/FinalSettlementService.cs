@@ -27,6 +27,9 @@ namespace CrossBuy.BL
 		public string? Currency { get; set; }
 		/// HR4: what the employee still owes on loans and advances — recovered from the settlement automatically.
 		public decimal OutstandingLoans { get; set; }
+		public int Decimals { get; set; } = 2;   // the company currency's precision (ICurrencyRounding), set by PreviewAsync
+		// §8 item 6: no rule pack = the leave balance cannot be valued, so the settlement is refused (screen + post)
+		public bool NoRulePack { get; set; }
 	}
 
 	public interface IFinalSettlementService
@@ -88,9 +91,11 @@ namespace CrossBuy.BL
 			pv.JoinDate = emp.DateOfJoining;
 			var years = (terminationDate.Date - emp.DateOfJoining.Date).TotalDays / 365.25;
 			pv.ServiceYears = Math.Round((decimal)Math.Max(0, years), 2, MidpointRounding.AwayFromZero);   // years, not money
-			pv.DailyRate = await _leave.DailyRateAsync(employeeId);
+			pv.Decimals = money.Decimals;
+			// §8 item 6: the daily wage and the leave balance are valued at the termination date, from the rule pack
+			pv.DailyRate = await _leave.DailyRateAsync(employeeId, terminationDate);
 
-			var balances = await _leave.GetEncashableBalancesAsync(employeeId);
+			var balances = await _leave.GetEncashableBalancesAsync(employeeId, terminationDate);
 			pv.LeaveDays = balances.Sum(b => b.RemainingDays);
 			pv.LeaveValue = R(balances.Sum(b => b.Amount));
 
@@ -101,9 +106,10 @@ namespace CrossBuy.BL
 			// THE COUNTRY RULE PACK (owner ruling 2026-11-08: every legal figure is a setting per country). When the company
 			// runs on a pack, the suggestion is the statutory gratuity on termination by the employer — tiers and cap from
 			// the pack — and the resignation figure is shown beside it. The amount stays editable at posting, as before.
-			// The monthly wage is the same total LeaveAccrualService.DailyRateAsync divides by 30, read exactly here so the
-			// gratuity carries no rounding from the daily figure.
+			// The monthly wage is the same wage LeaveAccrualService.DailyRateAsync divides by the pack's wage days, read
+			// exactly here so the gratuity carries no rounding from the daily figure.
 			var eff = await new CrossBuy.BL.Hr.HrRulePackService(_context).EffectiveAsync(companyId);
+			pv.NoRulePack = eff == null;
 			if (eff is { } pack)
 			{
 				// HR4: the last pay in force (the employee's own salary, else the policy's) on the termination date
@@ -129,6 +135,7 @@ namespace CrossBuy.BL
 			if (gratuity < 0 || otherEarnings < 0 || deductions < 0) return (false, "Values cannot be negative");
 
 			var pv = await PreviewAsync(companyId, employeeId, terminationDate);
+			if (pv.NoRulePack) return (false, LeaveAccrualService.NoRulePackError);   // §8 item 6: fail closed
 			var money = await CrossBuy.BL.Hr.HrMoney.ForCompanyAsync(_rounding, companyId);   // §8 P0-1
 			decimal R(decimal v) => money.R(v);
 			var leaveValue = pv.LeaveValue;
@@ -187,7 +194,7 @@ namespace CrossBuy.BL
 			}
 
 			// record leave payout so the balance reflects it (linked to the settlement entry)
-			var balances = await _leave.GetEncashableBalancesAsync(employeeId);
+			var balances = await _leave.GetEncashableBalancesAsync(employeeId, terminationDate);   // the same figures the preview valued
 			foreach (var b in balances.Where(x => x.RemainingDays > 0))
 				_context.LeaveEncashments.Add(new LeaveEncashment
 				{

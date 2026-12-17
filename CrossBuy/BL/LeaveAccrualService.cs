@@ -24,6 +24,8 @@ namespace CrossBuy.BL
 		public int Decimals { get; set; }   // the company currency's precision (ICurrencyRounding)
 		public decimal Adjustment => new CrossBuy.BL.Hr.HrMoney(Decimals).R(TargetAmount - CurrentBalance);
 		public int Employees { get; set; }
+		// §8 item 6: leave is valued from the country rule pack. No pack = no figure: the screen refuses, posting refuses.
+		public bool NoRulePack { get; set; }
 	}
 
 	public class CarryOverRow
@@ -39,7 +41,12 @@ namespace CrossBuy.BL
 
 	public interface ILeaveAccrualService
 	{
-		Task<decimal> DailyRateAsync(int employeeId);
+		/// The daily wage in force on <paramref name="asOf"/>: the pack's wage basis ÷ the pack's wage days per month.
+		/// 0 when the company has no rule pack or the employee has no pay (callers refuse; nothing is valued at a default).
+		Task<decimal> DailyRateAsync(int employeeId, DateTime asOf);
+		/// Encashable balances valued at the pay in force on <paramref name="asOf"/>.
+		Task<List<EncashableBalance>> GetEncashableBalancesAsync(int employeeId, DateTime asOf);
+		/// The same, valued at today's pay: for the encashment screen, which shows what would be paid now.
 		Task<List<EncashableBalance>> GetEncashableBalancesAsync(int employeeId);
 		Task<(bool ok, string? error)> EncashAsync(int companyId, int employeeId, int leaveTypeId, int days, int payFromGlAccountId, DateTime date, int? userId);
 		Task<ProvisionPreview> ProvisionPreviewAsync(int companyId, DateTime asOf);
@@ -60,29 +67,50 @@ namespace CrossBuy.BL
 
 		// §8 P0-1: money at the company currency's precision (KWD 3), never a fixed 2
 		private Task<CrossBuy.BL.Hr.HrMoney> MoneyAsync(int companyId) => CrossBuy.BL.Hr.HrMoney.ForCompanyAsync(_rounding, companyId);
-		private async Task<CrossBuy.BL.Hr.HrMoney> MoneyOfEmployeeAsync(int employeeId) =>
-			await MoneyAsync(await _context.Employee.AsNoTracking().Where(e => e.ID == employeeId).Select(e => e.EmpCompanyID).FirstOrDefaultAsync());
+
+		/// The refusal every leave valuation gives when the company has no rule pack (§8 item 6, same rule as P0-2).
+		public const string NoRulePackError =
+			"No HR rule pack covers this company's country. Leave is valued from the pack's wage days per month and wage basis, " +
+			"so apply a country template (Human Resources > Leave & attendance > Country rule pack) first.";
+
+		private async Task<int> CompanyOfAsync(int employeeId) =>
+			await _context.Employee.AsNoTracking().Where(e => e.ID == employeeId).Select(e => e.EmpCompanyID).FirstOrDefaultAsync();
+
+		// §8 item 6: the company's own pack, else its country's template; null = no pack (never Kuwait's by default).
+		private async Task<CrossBuy.BL.Hr.HrRules?> RulesAsync(int companyId) =>
+			(await new CrossBuy.BL.Hr.HrRulePackService(_context).EffectiveAsync(companyId))?.Rules;
 
 		private async Task<int?> AccIdAsync(int companyId, string code) =>
 			await _context.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && a.Code == code).Select(a => (int?)a.ID).FirstOrDefaultAsync();
 
-		public async Task<decimal> DailyRateAsync(int employeeId)
+		public async Task<decimal> DailyRateAsync(int employeeId, DateTime asOf) =>
+			await DailyRateAsync(employeeId, asOf, await RulesAsync(await CompanyOfAsync(employeeId)));
+
+		// §8 item 6: was the total pay ÷ a fixed 30 at DateTime.Today. Now the pack decides both the wage (basic or total)
+		// and the divisor (KW 26), at the date the figure is for (the termination date, the provision date, the payout date).
+		private async Task<decimal> DailyRateAsync(int employeeId, DateTime asOf, CrossBuy.BL.Hr.HrRules? rules)
 		{
-			// HR4: the employee's own salary in force today, else the policy's (the one place pay is read)
-			var monthly = (await new CrossBuy.BL.Hr.HrSalaryService(_context).ForAsync(employeeId, DateTime.Today)).Total;
-			if (monthly <= 0) return 0m;
-			return monthly / 30m;   // standard 30-day month; a RATE, kept unrounded so the amounts it multiplies round once
+			if (rules == null) return 0m;
+			// HR4: the employee's own salary in force on that date, else the policy's (the one place pay is read)
+			var pay = await new CrossBuy.BL.Hr.HrSalaryService(_context).ForAsync(employeeId, asOf);
+			return CrossBuy.BL.Hr.HrLeaveRate.Daily(rules, pay.Basic, pay.Total);
 		}
 
 		public async Task<List<EncashableBalance>> GetEncashableBalancesAsync(int employeeId) =>
-			await GetEncashableBalancesAsync(employeeId, await MoneyOfEmployeeAsync(employeeId));
+			await GetEncashableBalancesAsync(employeeId, DateTime.Today);
 
-		private async Task<List<EncashableBalance>> GetEncashableBalancesAsync(int employeeId, CrossBuy.BL.Hr.HrMoney money)
+		public async Task<List<EncashableBalance>> GetEncashableBalancesAsync(int employeeId, DateTime asOf)
+		{
+			var companyId = await CompanyOfAsync(employeeId);
+			return await GetEncashableBalancesAsync(employeeId, asOf, await MoneyAsync(companyId), await RulesAsync(companyId));
+		}
+
+		private async Task<List<EncashableBalance>> GetEncashableBalancesAsync(int employeeId, DateTime asOf, CrossBuy.BL.Hr.HrMoney money, CrossBuy.BL.Hr.HrRules? rules)
 		{
 			var result = new List<EncashableBalance>();
 			var assignment = await _context.PolicyAssignments.AsNoTracking().FirstOrDefaultAsync(p => p.EmployeeID == employeeId);
 			if (assignment == null) return result;
-			var rate = await DailyRateAsync(employeeId);
+			var rate = await DailyRateAsync(employeeId, asOf, rules);
 
 			// encashable leave types entitled under the employee's policy
 			var typeIds = await _context.LeavePolicies.AsNoTracking()
@@ -108,7 +136,9 @@ namespace CrossBuy.BL
 			var remaining = await _leave.RemainingForTypeAsync(employeeId, leaveTypeId);
 			if (days > remaining) return (false, $"The days requested ({days}) exceed the available balance ({remaining})");
 
-			var rate = await DailyRateAsync(employeeId);
+			var rules = await RulesAsync(companyId);
+			if (rules == null) return (false, NoRulePackError);
+			var rate = await DailyRateAsync(employeeId, date, rules);
 			if (rate <= 0) return (false, "Could not calculate the daily rate (the employee has no salary policy)");
 			var amount = (await MoneyAsync(companyId)).R(days * rate);
 
@@ -144,12 +174,14 @@ namespace CrossBuy.BL
 			var money = await MoneyAsync(companyId);
 			decimal R(decimal v) => money.R(v);
 			var pv = new ProvisionPreview { AsOf = asOf.Date, Decimals = money.Decimals };
+			var rules = await RulesAsync(companyId);
+			pv.NoRulePack = rules == null;
 			var employees = await _context.Employee.AsNoTracking().Where(e => e.EmpCompanyID == companyId && e.IsActive).Select(e => e.ID).ToListAsync();
 			pv.Employees = employees.Count;
 			decimal totalDays = 0, totalAmount = 0;
 			foreach (var empId in employees)
 			{
-				var balances = await GetEncashableBalancesAsync(empId, money);
+				var balances = await GetEncashableBalancesAsync(empId, asOf, money, rules);
 				totalDays += balances.Sum(b => b.RemainingDays);
 				totalAmount += balances.Sum(b => b.Amount);
 			}
@@ -173,6 +205,7 @@ namespace CrossBuy.BL
 		public async Task<(bool ok, string? error)> PostProvisionAsync(int companyId, DateTime asOf, int? userId)
 		{
 			var pv = await ProvisionPreviewAsync(companyId, asOf);
+			if (pv.NoRulePack) return (false, NoRulePackError);
 			var adj = pv.Adjustment;
 			if (adj == 0m) return (false, "There is no provision difference to post (the current balance already matches the required one)");
 

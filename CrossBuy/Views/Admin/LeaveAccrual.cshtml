@@ -11,7 +11,7 @@
     int? selEmp = ViewBag.SelectedEmployee as int?;
     DateTime asOf = ViewBag.AsOf is DateTime d ? d : new DateTime(DateTime.Today.Year, 12, 31);
     var ci = System.Globalization.CultureInfo.InvariantCulture;
-    string Money(decimal v) => v.ToString("#,##0.00", ci);
+    string Money(decimal v) => v.ToString("N" + (prov?.Decimals ?? 2), ci);   // §8 P0-1: the company currency's decimals (KWD 3)
     string empName(CrossBuy.ViewModel.EmployeeListItemDto e) => isAr ? (e.FullName ?? "") : (string.IsNullOrEmpty(e.FullNameEn) ? e.FullName : e.FullNameEn) ?? "";
 }
 <div class="d-flex flex-column flex-column-fluid">
@@ -21,6 +21,7 @@
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         @if (TempData["HrErr"] != null) { <div class="alert alert-danger">@TempData["HrErr"]</div> }
+        @if (prov?.NoRulePack == true) { <div class="alert alert-danger d-flex align-items-center py-3 mb-5"><i class="ki-outline ki-information-5 fs-2 me-3 text-danger"></i><div class="flex-grow-1">@SR["No HR rule pack covers this company's country, so leave cannot be valued: the daily wage comes from the pack's wage days per month and wage basis. Apply a country template first."]</div><a href="@Url.Action("HrRules", "Admin")" class="btn btn-sm btn-light-danger ms-3 flex-shrink-0">@SR["Country rule pack"]</a></div> }
         <div class="row g-5">
             <!-- Encashment -->
             <div class="col-lg-7">
@@ -58,7 +59,7 @@
                                                     <input name="days" type="number" min="1" max="@b.RemainingDays" value="@b.RemainingDays" class="form-control form-control-sm form-control-solid w-70px" />
                                                     <select name="payFromGlAccountId" class="form-select form-select-sm form-select-solid w-150px" data-control="select2" data-hide-search="true" required>@foreach (var s in sources){<option value="@s.GlAccountId">@s.Name</option>}</select>
                                                     <input name="encashDate" type="date" class="form-control form-control-sm form-control-solid w-140px" value="@DateTime.Today.ToString("yyyy-MM-dd")" required />
-                                                    <button class="btn btn-sm btn-light-primary">@Localizer["Pay"]</button>
+                                                    <button class="btn btn-sm btn-light-primary" @(prov?.NoRulePack == true ? "disabled" : "")>@Localizer["Pay"]</button>
                                                 </form>
                                             </td>
                                         </tr>
@@ -113,7 +114,7 @@
                             <div class="d-flex justify-content-between py-3"><span class="fw-bold">@Localizer["Adjustment to post"]</span><span class="fw-bold @(prov.Adjustment >= 0 ? "text-primary" : "text-danger")">@Money(prov.Adjustment)</span></div>
                             <form asp-action="PostLeaveProvision" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Post the provision adjustment?"]">@Html.AntiForgeryToken()
                                 <input type="hidden" name="asOf" value="@asOf.ToString("yyyy-MM-dd")" />
-                                <button class="btn btn-primary w-100" @(prov.Adjustment == 0 ? "disabled" : "")>@Localizer["Post adjustment"]</button>
+                                <button class="btn btn-primary w-100" @(prov.Adjustment == 0 || prov.NoRulePack ? "disabled" : "")>@Localizer["Post adjustment"]</button>
                             </form>
                             <div class="text-muted fs-8 mt-3">@Localizer["Increase ← Dr 520106 / Cr 210206; release ← reverse. Only the difference is posted to match the liability."]</div>
                         }

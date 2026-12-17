@@ -16,7 +16,7 @@
     var sources = ViewBag.PaySources as IEnumerable<dynamic> ?? Enumerable.Empty<dynamic>();
     DateTime termDate = ViewBag.TermDate is DateTime d ? d : DateTime.Today;
     var ci = System.Globalization.CultureInfo.InvariantCulture;
-    string Money(decimal v) => v.ToString("#,##0.00", ci);
+    string Money(decimal v) => v.ToString("N" + (pv?.Decimals ?? 2), ci);   // §8 P0-1: the company currency's decimals (KWD 3)
     var photo = person == null ? null : CrossBuy.BL.Platform.EmployeePhotos.Web(person.ProfileImage);
 }
 <link href="~/css/hr.css" rel="stylesheet" asp-append-version="true" />
@@ -48,6 +48,7 @@
     <div id="kt_app_content" class="app-content flex-column-fluid">
         <div class="app-container container-fluid">
             @if (TempData["HrErr"] is string err) { <div class="alert alert-danger d-flex align-items-center py-3 mb-5"><i class="ki-outline ki-information-5 fs-2 me-3 text-danger"></i>@err</div> }
+            @if (pv?.NoRulePack == true) { <div class="alert alert-danger d-flex align-items-center py-3 mb-5"><i class="ki-outline ki-information-5 fs-2 me-3 text-danger"></i><div class="flex-grow-1">@SR["No HR rule pack covers this company's country, so leave cannot be valued: the daily wage comes from the pack's wage days per month and wage basis. Apply a country template first."]</div><a href="@Url.Action("HrRules", "Admin")" class="btn btn-sm btn-light-danger ms-3 flex-shrink-0">@SR["Country rule pack"]</a></div> }
             @if (TempData["HrMsg"] is string msg) { <div class="alert alert-primary d-flex align-items-center py-3 mb-5"><i class="ki-outline ki-check-circle fs-2 me-3 text-primary"></i>@msg</div> }
 
             @* ── Who and when ── *@
@@ -161,7 +162,7 @@
                                     </div>
                                     @if (pv.OutstandingLoans > 0) { <div class="alert alert-light-danger py-2 px-3 mt-4 mb-0 fs-7">@L("القروض والسلف المتبقية (", "Outstanding loans & advances (")<span class="hr-num fw-bold">@Money(pv.OutstandingLoans)</span>@L(") تُسترد من المخالصة تلقائياً، دائنة لحساب سلف الموظفين.", ") are recovered from the settlement automatically, credited to the employee-loans account.")</div> }
                                     <div class="text-muted fs-8 mt-4">@L("القيد: مدين مصروفات المخالصة / دائن البنك أو الصندوق. يُعطَّل الموظف ويُغلق عقده.", "Entry: Dr settlement expenses / Cr bank or cash. The employee is deactivated and their contract closed.")</div>
-                                    <button class="btn btn-danger w-100 mt-4" @(pv.AlreadyTerminated ? "disabled" : "")><i class="ki-outline ki-exit-right fs-3"></i>@L("إنهاء الخدمة وترحيل المخالصة", "End service & post the settlement")</button>
+                                    <button class="btn btn-danger w-100 mt-4" @(pv.AlreadyTerminated || pv.NoRulePack ? "disabled" : "")><i class="ki-outline ki-exit-right fs-3"></i>@L("إنهاء الخدمة وترحيل المخالصة", "End service & post the settlement")</button>
                                 </form>
                             </div>
                         </div>
