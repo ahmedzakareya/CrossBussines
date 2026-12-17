@@ -399,14 +399,14 @@
                                 <div class="alert alert-light-primary d-flex align-items-center p-4 mb-5"><i class="ki-outline ki-information-5 fs-2 me-3"></i><div>@Localizer["Components of the composite item. On sale (bundle) or assembly, these are deducted from stock."]</div></div>
                                 <div class="table-responsive">
                                     <table class="table align-middle table-row-dashed gy-3" id="compTable" style="table-layout:fixed;min-width:525px">
-                                        <thead><tr class="fw-bold text-muted fs-7 text-uppercase" style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["Component"]</th><th class="w-100px">@Localizer["Qty"]</th><th class="w-100px">@Localizer["Scrap %"]</th><th class="w-100px">@Localizer["Unit"]</th><th class="w-50px"></th></tr></thead>
+                                        <thead><tr class="fw-bold text-muted fs-7 text-uppercase" style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["Component"]</th><th style="width:110px">@Localizer["Qty"]</th><th style="width:110px">@Localizer["Scrap %"]</th><th style="width:90px">@Localizer["Unit"]</th><th class="w-50px"></th></tr></thead>
                                         <tbody id="compBody">
                                             @for (int i = 0; i < itemComps.Count; i++)
                                             {
                                                 <tr class="grid-row">
                                                     <td><select name="Components[@i].ComponentItemId" class="form-select form-select-solid grid-select"><option value="">@Localizer["Select"]</option>@foreach (var it in allItems) { <option value="@it.ID" selected="@(itemComps[i].ComponentItemId==it.ID)">@it.ItemCode — @(isAr ? it.Name : (string.IsNullOrEmpty(it.NameEn) ? it.Name : it.NameEn))</option> }</select></td>
-                                                    <td><input name="Components[@i].Quantity" type="number" step="0.0001" min="0" class="form-control form-control-solid" value="@itemComps[i].Quantity.ToString(CultureInfo.InvariantCulture)" /></td>
-                                                    <td><input name="Components[@i].ScrapPct" type="number" step="0.01" min="0" class="form-control form-control-solid" value="@itemComps[i].ScrapPct.ToString(CultureInfo.InvariantCulture)" /></td>
+                                                    <td><input name="Components[@i].Quantity" type="number" step="0.0001" min="0" class="form-control form-control-solid px-3" value="@itemComps[i].Quantity.ToString(CultureInfo.InvariantCulture)" /></td>
+                                                    <td><input name="Components[@i].ScrapPct" type="number" step="0.01" min="0" class="form-control form-control-solid px-3" value="@itemComps[i].ScrapPct.ToString(CultureInfo.InvariantCulture)" /></td>
                                                     <td><select name="Components[@i].UoMId" class="form-select form-select-solid grid-select"><option value="">—</option>@foreach (var u in units) { <option value="@u.ID" selected="@(itemComps[i].UoMId==u.ID)">@(isAr ? u.Name : DisplayName.Or(u.NameEn, u.Name))</option> }</select></td>
                                                     <td><button type="button" class="btn btn-icon btn-light-danger btn-sm row-del"><i class="ki-outline ki-trash fs-5"></i></button></td>
                                                 </tr>
@@ -418,8 +418,8 @@
                                 <template id="compRowTpl">
                                     <tr class="grid-row">
                                         <td><select name="Components[__I__].ComponentItemId" class="form-select form-select-solid grid-select"><option value="">@Localizer["Select"]</option>@foreach (var it in allItems) { <option value="@it.ID">@it.ItemCode — @(isAr ? it.Name : (string.IsNullOrEmpty(it.NameEn) ? it.Name : it.NameEn))</option> }</select></td>
-                                        <td><input name="Components[__I__].Quantity" type="number" step="0.0001" min="0" class="form-control form-control-solid" value="1" /></td>
-                                        <td><input name="Components[__I__].ScrapPct" type="number" step="0.01" min="0" class="form-control form-control-solid" value="0" /></td>
+                                        <td><input name="Components[__I__].Quantity" type="number" step="0.0001" min="0" class="form-control form-control-solid px-3" value="1" /></td>
+                                        <td><input name="Components[__I__].ScrapPct" type="number" step="0.01" min="0" class="form-control form-control-solid px-3" value="0" /></td>
                                         <td><select name="Components[__I__].UoMId" class="form-select form-select-solid grid-select"><option value="">—</option>@foreach (var u in units) { <option value="@u.ID">@(isAr ? u.Name : DisplayName.Or(u.NameEn, u.Name))</option> }</select></td>
                                         <td><button type="button" class="btn btn-icon btn-light-danger btn-sm row-del"><i class="ki-outline ki-trash fs-5"></i></button></td>
                                     </tr>
