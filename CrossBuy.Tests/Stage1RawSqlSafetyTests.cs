@@ -68,9 +68,13 @@ namespace CrossBuy.Tests
                 "ambient and the isolated-scope JV allocation paths. Verified in B2: the isolated scope reads no " +
                 "pilot entity, so an unresolved holder in that short-lived context cannot affect numbering."),
 
-            ("BL/PosOrderService.cs", 2,
+            ("BL/PosOrderService.cs", 3,
                 "PosTerminals only (NOT a pilot entity), addressed by terminal id. A terminal id is globally " +
-                "unique, so no company predicate is required; recorded rather than assumed."),
+                "unique, so no company predicate is required; recorded rather than assumed. THIRD (§11 0.1, " +
+                "fc9c238d): PosPayLock.ClaimSql, SELECT ID FROM PosOrders WITH (UPDLOCK, ROWLOCK) WHERE ID = {orderId} " +
+                "as a parameter, inside the pay transaction. Scoped BY PROVENANCE: ClaimOpenOrderAsync is called only " +
+                "with o.ID of the order PayTendersAsync loaded with CompanyId == companyId, and the statement returns " +
+                "nothing to the caller (a lock, not a read); the status re-read after it goes through EF."),
 
             ("BL/StockService.cs", 3,
                 "TWO FromSqlInterpolated reads of StockBalances, both with an explicit CompanyID under " +
@@ -151,6 +155,13 @@ namespace CrossBuy.Tests
                 "Locked SubcontractBillings read: FromSqlInterpolated with UPDLOCK predicating ID and CompanyID " +
                 "as parameters inside the transaction. Same idiom and same verdict as ProgressBillingService " +
                 "above - a billing document is claimed under a lock so two approvals cannot settle it twice."),
+            ("BL/Uat/UatDatasetSeeder.Platform.cs", 1,
+                "UAT cleanup only (CleanupAsync, §15 0.1): one ExecuteSqlInterpolatedAsync UPDATE of TaskItems that " +
+                "brings this run's UI-deleted tasks back into view so the ordinary purge removes them. Every value is " +
+                "a parameter (interpolated, never concatenated) and the predicate names CompanyId = {companyId}, " +
+                "Status = the deleted status AND Category LIKE this run's marker, so it can reach only the seeding " +
+                "run's own rows in the one company being cleaned. Raw rather than IgnoreQueryFilters on purpose: the " +
+                "filter bypass is reserved for the audited path. TaskDeletionUatCleanupTests pins the predicate."),
         };
 
         // Files exempt from the inventory, each for a stated reason rather than convenience.
