@@ -7598,5 +7598,17 @@
   <data name="Staged release is available only for staged work orders" xml:space="preserve">
     <value>Staged release is available only for staged work orders</value>
   </data>
+  <data name="The person cancelling the order could not be identified" xml:space="preserve">
+    <value>The person cancelling the order could not be identified</value>
+  </data>
+  <data name="Items of this order were already sent to the kitchen: a manager must approve the cancellation" xml:space="preserve">
+    <value>Items of this order were already sent to the kitchen: a manager must approve the cancellation</value>
+  </data>
+  <data name="Choose the reason for cancelling the order" xml:space="preserve">
+    <value>Choose the reason for cancelling the order</value>
+  </data>
+  <data name="The manager's name or password is wrong, or they are not a manager of this branch" xml:space="preserve">
+    <value>The manager's name or password is wrong, or they are not a manager of this branch</value>
+  </data>
 </root>
 

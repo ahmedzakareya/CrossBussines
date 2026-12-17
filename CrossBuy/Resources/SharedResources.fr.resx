@@ -8743,4 +8743,16 @@
   <data name="Staged release is available only for staged work orders" xml:space="preserve">
     <value>Le lancement par étapes n'est disponible que pour les ordres par étapes</value>
   </data>
+  <data name="The person cancelling the order could not be identified" xml:space="preserve">
+    <value>Impossible d'identifier la personne qui annule la commande</value>
+  </data>
+  <data name="Items of this order were already sent to the kitchen: a manager must approve the cancellation" xml:space="preserve">
+    <value>Des articles de cette commande ont déjà été envoyés en cuisine : un responsable doit approuver l'annulation</value>
+  </data>
+  <data name="Choose the reason for cancelling the order" xml:space="preserve">
+    <value>Choisissez le motif d'annulation de la commande</value>
+  </data>
+  <data name="The manager's name or password is wrong, or they are not a manager of this branch" xml:space="preserve">
+    <value>Le nom ou le mot de passe du responsable est incorrect, ou il n'est pas responsable de cette succursale</value>
+  </data>
 </root>

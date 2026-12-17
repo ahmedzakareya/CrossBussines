@@ -1798,7 +1798,56 @@
     var footCancel = document.getElementById('footCancel');
     if (footCancel) footCancel.addEventListener('click', function () {
         if (!(order && order.id)) { toast('info', tr('لا توجد فاتورة', 'No open invoice')); return; }
-        var go = function () { post(U.discard, { orderId: order.id }).then(function () { location.href = '/pos/terminal'; }); };
+        // SYSTEM-GAPS-MASTER §10 0.1: once anything reached the kitchen, cancelling needs a reason and a manager's
+        // approval (the server decides and enforces it; this only asks for what the server will ask for). A refusal
+        // keeps the cashier on the order: the old code left the screen whatever the answer was.
+        var reached = (order.lines || []).some(function (l) { return (l.sentQty || 0) > 0; });
+        var fail = function (j) { toast('error', (j && j.error) || tr('تعذّر إلغاء الفاتورة', 'The invoice could not be cancelled')); };
+        var send = function (extra) {
+            var body = { orderId: order.id }; Object.keys(extra || {}).forEach(function (k) { body[k] = extra[k]; });
+            return post(U.discard, body).then(function (j) {
+                if (j && j.ok) { location.href = '/pos/terminal'; return; }
+                if (j && (j.needsManager || j.needsReason)) { askApproval(j.needsManager && extra && extra.managerUser ? j.error : null); return; }
+                fail(j);
+            }).catch(function () { fail(null); });
+        };
+        var reasons = [['CustomerLeft', 'غادر العميل', 'The customer left'], ['WrongOrder', 'طلب خاطئ', 'Wrong order'], ['Complaint', 'شكوى العميل', 'Customer complaint'], ['Duplicate', 'طلب مكرر', 'Duplicate order'], ['Other', 'سبب آخر', 'Other reason']];
+        var askApproval = function (serverMsg) {
+            if (!window.Swal) { fail({ error: tr('يلزم اعتماد المدير وسبب الإلغاء', 'A manager\'s approval and a reason are required') }); return; }
+            var mgr = !P.isManager;
+            var html = '<div class="text-start">'
+                + '<div class="text-muted fs-7 mb-4">' + esc(tr('أُرسلت أصناف من هذه الفاتورة إلى المطبخ؛ لذا يلزم سبب الإلغاء واعتماد مدير الفرع.', 'Items of this invoice were already sent to the kitchen, so a reason and a branch manager\'s approval are required.')) + '</div>'
+                + '<label class="form-label required">' + esc(tr('سبب الإلغاء', 'Reason for cancelling')) + '</label>'
+                + '<select id="cbDiscardReason" class="form-select form-select-solid"><option value="">' + esc(tr('اختر السبب', 'Choose a reason')) + '</option>'
+                + reasons.map(function (r) { return '<option value="' + r[0] + '">' + esc(tr(r[1], r[2])) + '</option>'; }).join('') + '</select>'
+                + '<div id="cbDiscardReasonErr" class="text-danger fs-7 mt-1"></div>'
+                + (mgr ? '<label class="form-label required mt-4">' + esc(tr('اسم مستخدم المدير', 'Manager\'s username')) + '</label>'
+                    + '<input id="cbDiscardMgr" class="form-control form-control-solid" autocomplete="off" />'
+                    + '<div id="cbDiscardMgrErr" class="text-danger fs-7 mt-1"></div>'
+                    + '<label class="form-label required mt-4">' + esc(tr('كلمة مرور المدير', 'Manager\'s password')) + '</label>'
+                    + '<input id="cbDiscardPwd" type="password" class="form-control form-control-solid" autocomplete="new-password" />'
+                    + '<div id="cbDiscardPwdErr" class="text-danger fs-7 mt-1">' + (serverMsg ? esc(serverMsg) : '') + '</div>' : '')
+                + '</div>';
+            Swal.fire({
+                title: tr('إلغاء الفاتورة', 'Cancel the invoice'), html: html, icon: 'warning', showCancelButton: true,
+                confirmButtonText: tr('إلغاء الفاتورة', 'Cancel the invoice'), cancelButtonText: tr('رجوع', 'Back'), confirmButtonColor: '#e5484d', reverseButtons: true,
+                focusConfirm: false,
+                preConfirm: function () {
+                    var g = function (id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; };
+                    var put = function (id, m) { var el = document.getElementById(id); if (el) el.textContent = m; };
+                    var reason = g('cbDiscardReason'), user = g('cbDiscardMgr'), pwd = mgr ? document.getElementById('cbDiscardPwd').value : '';
+                    var bad = false;
+                    put('cbDiscardReasonErr', reason ? '' : (bad = true, tr('اختر سبب الإلغاء', 'Choose the reason for cancelling')));
+                    if (mgr) {
+                        put('cbDiscardMgrErr', user ? '' : (bad = true, tr('أدخل اسم مستخدم المدير', 'Enter the manager\'s username')));
+                        put('cbDiscardPwdErr', pwd ? '' : (bad = true, tr('أدخل كلمة مرور المدير', 'Enter the manager\'s password')));
+                    }
+                    return bad ? false : { reason: reason, managerUser: user, managerPassword: pwd };
+                }
+            }).then(function (r) { if (r.isConfirmed && r.value) send(r.value); });
+        };
+        if (reached) { askApproval(null); return; }
+        var go = function () { send(null); };
         if (window.Swal) Swal.fire({ title: tr('إلغاء الفاتورة؟', 'Cancel invoice?'), icon: 'warning', showCancelButton: true, confirmButtonText: tr('نعم', 'Yes'), cancelButtonText: tr('رجوع', 'Back'), confirmButtonColor: '#e5484d', reverseButtons: true }).then(function (r) { if (r.isConfirmed) go(); });
         else if (confirm(tr('إلغاء الفاتورة؟', 'Cancel invoice?'))) go();
     });

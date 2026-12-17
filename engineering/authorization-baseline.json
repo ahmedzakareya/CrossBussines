@@ -4,9 +4,9 @@
   "frozenBaseline": {
     "mutating": 566,
     "attributeProtected": 263,
-    "inBodyProtected": 264,
+    "inBodyProtected": 271,
     "anonymousByDesign": 1,
-    "gaps": 38
+    "gaps": 31
   },
   "rules": [
     "This baseline may only SHRINK. CI rejects any commit that adds an entry.",
@@ -16,7 +16,7 @@
     "No blanket suppression. No project-wide disable switch.",
     "The 'gaps' figure and the entries list are the ENFORCED invariant and may only shrink. The mutating, attributeProtected and inBodyProtected figures are descriptive totals of the tree and legitimately grow when protected endpoints are added; frozenBaselineHistory records every such change with its reason."
   ],
-  "count": 37,
+  "count": 30,
   "entries": [
     {
       "id": "AccountController.ChangePassword",
@@ -437,104 +437,6 @@
       "targetWave": "Wave 3-6",
       "addedBy": "Stage-002A-Batch-00",
       "reason": "Pre-existing Stage 1 debt, frozen baseline of 143"
-    },
-    {
-      "id": "PosController.AckSyncConflict",
-      "controller": "PosController",
-      "action": "AckSyncConflict",
-      "httpMethod": "POST",
-      "module": "POS",
-      "isApi": false,
-      "file": "CrossBuy/Controllers/PosController.cs",
-      "inheritedGuard": "SessionValidation",
-      "classification": "AuthorizationGap",
-      "targetWave": "Wave 3-6",
-      "addedBy": "Stage-002A-Batch-00",
-      "reason": "Pre-existing Stage 1 debt, frozen baseline of 143"
-    },
-    {
-      "id": "PosController.AttachModifierItemJson",
-      "controller": "PosController",
-      "action": "AttachModifierItemJson",
-      "httpMethod": "POST",
-      "module": "POS",
-      "isApi": false,
-      "file": "CrossBuy/Controllers/PosController.cs",
-      "inheritedGuard": "SessionValidation",
-      "classification": "AuthorizationGap",
-      "targetWave": "Wave 3-6",
-      "addedBy": "Stage-002A-Batch-00",
-      "reason": "Pre-existing Stage 1 debt, frozen baseline of 143"
-    },
-    {
-      "id": "PosController.DeleteModifierGroup",
-      "controller": "PosController",
-      "action": "DeleteModifierGroup",
-      "httpMethod": "POST",
-      "module": "POS",
-      "isApi": false,
-      "file": "CrossBuy/Controllers/PosController.cs",
-      "inheritedGuard": "SessionValidation",
-      "classification": "AuthorizationGap",
-      "targetWave": "Wave 3-6",
-      "addedBy": "Stage-002A-Batch-00",
-      "reason": "Pre-existing Stage 1 debt, frozen baseline of 143"
-    },
-    {
-      "id": "PosController.DeleteModifierOption",
-      "controller": "PosController",
-      "action": "DeleteModifierOption",
-      "httpMethod": "POST",
-      "module": "POS",
-      "isApi": false,
-      "file": "CrossBuy/Controllers/PosController.cs",
-      "inheritedGuard": "SessionValidation",
-      "classification": "AuthorizationGap",
-      "targetWave": "Wave 3-6",
-      "addedBy": "Stage-002A-Batch-00",
-      "reason": "Pre-existing Stage 1 debt, frozen baseline of 143"
-    },
-    {
-      "id": "PosController.DetachModifierItem",
-      "controller": "PosController",
-      "action": "DetachModifierItem",
-      "httpMethod": "POST",
-      "module": "POS",
-      "isApi": false,
-      "file": "CrossBuy/Controllers/PosController.cs",
-      "inheritedGuard": "SessionValidation",
-      "classification": "AuthorizationGap",
-      "targetWave": "Wave 3-6",
-      "addedBy": "Stage-002A-Batch-00",
-      "reason": "Pre-existing Stage 1 debt, frozen baseline of 143"
-    },
-    {
-      "id": "PosController.SaveModifierGroup",
-      "controller": "PosController",
-      "action": "SaveModifierGroup",
-      "httpMethod": "POST",
-      "module": "POS",
-      "isApi": false,
-      "file": "CrossBuy/Controllers/PosController.cs",
-      "inheritedGuard": "SessionValidation",
-      "classification": "AuthorizationGap",
-      "targetWave": "Wave 3-6",
-      "addedBy": "Stage-002A-Batch-00",
-      "reason": "Pre-existing Stage 1 debt, frozen baseline of 143"
-    },
-    {
-      "id": "PosController.SaveModifierOption",
-      "controller": "PosController",
-      "action": "SaveModifierOption",
-      "httpMethod": "POST",
-      "module": "POS",
-      "isApi": false,
-      "file": "CrossBuy/Controllers/PosController.cs",
-      "inheritedGuard": "SessionValidation",
-      "classification": "AuthorizationGap",
-      "targetWave": "Wave 3-6",
-      "addedBy": "Stage-002A-Batch-00",
-      "reason": "Pre-existing Stage 1 debt, frozen baseline of 143"
     }
   ],
   "frozenBaselineHistory": [
@@ -815,6 +717,26 @@
         "inBodyProtected": 264,
         "anonymousByDesign": 1,
         "gaps": 38
+      }
+    },
+    {
+      "stage": "Restaurant POS modifier writes and sync-conflict acknowledgement (system-comparison tab, SYSTEM-GAPS-MASTER section 10 item 0.2, 2026-12-16)",
+      "change": "PosController.SaveModifierGroup, DeleteModifierGroup, SaveModifierOption, DeleteModifierOption, AttachModifierItemJson, DetachModifierItem and AckSyncConflict now ask PosAccessService.CanAsync (through PosCompanyGateAsync, or PosGateAsync for AckSyncConflict) before writing. CBA004 reported each of the seven as stale on a build with zero CS errors, naming in-body PosAccessService.CanAsync, so all seven move to inBodyProtected. No entry added, no diagnostic suppressed.",
+      "gapEntriesRemoved": 7,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 566,
+        "attributeProtected": 263,
+        "inBodyProtected": 264,
+        "anonymousByDesign": 1,
+        "gaps": 38
+      },
+      "measured": {
+        "mutating": 566,
+        "attributeProtected": 263,
+        "inBodyProtected": 271,
+        "anonymousByDesign": 1,
+        "gaps": 31
       }
     }
   ]

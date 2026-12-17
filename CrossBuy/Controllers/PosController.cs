@@ -114,6 +114,20 @@ namespace CrossBuy.Controllers
 			return new PosGate { Ok = true, CompanyId = scope.CompanyId, EmployeeId = scope.EmployeeId };
 		}
 
+		// SYSTEM-GAPS-MASTER §10 0.2: the writes that belong to no branch - the company's modifier catalogue and a
+		// sync conflict - had no gate at all, so any signed-in employee could change extra prices and what a
+		// modifier deducts from stock. They now ask the SAME service the same action, at module level (no branch
+		// named): a POS estate administrator of this company, or a POS manager.
+		private async Task<PosGate> PosCompanyGateAsync(string action)
+		{
+			var scope = await _company.ResolveAsync();
+			if (!scope.Ok) return new PosGate();
+			var ctx = await _businessContexts.TryGetCurrentAsync();
+			if (ctx == null) return new PosGate();
+			if (!await _posAccess.CanAsync(ctx, action, null)) return new PosGate();
+			return new PosGate { Ok = true, CompanyId = scope.CompanyId, EmployeeId = scope.EmployeeId };
+		}
+
 		private IActionResult PosDenied(string redirectAction, object? routeValues = null)
 		{
 			TempData["PosErr"] = L["You do not have permission to perform this action"].Value;
@@ -661,7 +675,9 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> AckSyncConflict(int id, bool includeAcknowledged = false)
 		{
-			var (ok, err) = await _pos.AcknowledgeSyncConflictAsync(co, id, null);
+			var gate = await PosCompanyGateAsync("manage");
+			if (!gate.Ok) return PosDenied(nameof(SyncConflicts), new { includeAcknowledged });
+			var (ok, err) = await _pos.AcknowledgeSyncConflictAsync(co, id, gate.EmployeeId);
 			TempData[ok ? "PosMsg" : "PosErr"] = ok ? L["Conflict acknowledged"].Value : err;
 			return RedirectToAction(nameof(SyncConflicts), new { includeAcknowledged });
 		}
@@ -1088,6 +1104,7 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> SaveModifierGroup(int id, string name, string? nameEn, string type, int minSelect, int maxSelect, int sort, bool isActive = true)
 		{
+			if (!(await PosCompanyGateAsync("manage")).Ok) return PosDenied(nameof(Modifiers), new { groupId = id > 0 ? id : (int?)null });
 			var (ok, err, gid) = await _pos.SaveModifierGroupAsync(co, new CrossBuy.Models.Context.Pos.ModifierGroup { ID = id, Name = name, NameEn = nameEn, Type = type, MinSelect = minSelect, MaxSelect = maxSelect, Sort = sort, IsActive = isActive });
 			TempData[ok ? "PosMsg" : "PosErr"] = ok ? L["Group saved"].Value : err;
 			return RedirectToAction(nameof(Modifiers), new { groupId = ok ? gid : id });
@@ -1096,6 +1113,7 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> DeleteModifierGroup(int id)
 		{
+			if (!(await PosCompanyGateAsync("manage")).Ok) return PosDenied(nameof(Modifiers), null);
 			var (ok, err) = await _pos.DeleteModifierGroupAsync(co, id);
 			TempData[ok ? "PosMsg" : "PosErr"] = ok ? L["Group deleted"].Value : err;
 			return RedirectToAction(nameof(Modifiers));
@@ -1104,6 +1122,7 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> SaveModifierOption(int groupId, int id, string? name, string? nameEn, int linkedItemId, decimal qtyDeducted, decimal extraPrice, bool isDefault = false)
 		{
+			if (!(await PosCompanyGateAsync("manage")).Ok) return PosDenied(nameof(Modifiers), new { groupId });
 			var (ok, err) = await _pos.SaveOptionAsync(co, groupId, id, name, nameEn, linkedItemId, qtyDeducted, extraPrice, isDefault);
 			TempData[ok ? "PosMsg" : "PosErr"] = ok ? L["Option saved"].Value : err;
 			return RedirectToAction(nameof(Modifiers), new { groupId });
@@ -1112,6 +1131,7 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> DeleteModifierOption(int groupId, int id)
 		{
+			if (!(await PosCompanyGateAsync("manage")).Ok) return PosDenied(nameof(Modifiers), new { groupId });
 			var (ok, err) = await _pos.DeleteOptionAsync(co, id);
 			TempData[ok ? "PosMsg" : "PosErr"] = ok ? L["Option deleted"].Value : err;
 			return RedirectToAction(nameof(Modifiers), new { groupId });
@@ -1120,6 +1140,7 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> AttachModifierItemJson(int groupId, int itemId)
 		{
+			if (!(await PosCompanyGateAsync("manage")).Ok) return Json(new { ok = false, error = L["You do not have permission to perform this action"].Value });
 			var (ok, err) = await _pos.AttachGroupToItemAsync(co, groupId, itemId);
 			return Json(new { ok, error = err });
 		}
@@ -1127,6 +1148,7 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> DetachModifierItem(int groupId, int linkId)
 		{
+			if (!(await PosCompanyGateAsync("manage")).Ok) return PosDenied(nameof(Modifiers), new { groupId });
 			var (ok, err) = await _pos.DetachGroupFromItemAsync(co, linkId);
 			TempData[ok ? "PosMsg" : "PosErr"] = ok ? L["Unlinked"].Value : err;
 			return RedirectToAction(nameof(Modifiers), new { groupId });

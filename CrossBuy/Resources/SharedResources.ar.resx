@@ -10627,4 +10627,16 @@
   <data name="This sign-in account is already in use and cannot be linked to this employee." xml:space="preserve">
     <value>حساب الدخول هذا مستخدم بالفعل، ولا يمكن ربطه بهذا الموظف.</value>
   </data>
+  <data name="The person cancelling the order could not be identified" xml:space="preserve">
+    <value>تعذّر التعرّف على من يلغي الطلب</value>
+  </data>
+  <data name="Items of this order were already sent to the kitchen: a manager must approve the cancellation" xml:space="preserve">
+    <value>أُرسلت أصناف من هذا الطلب إلى المطبخ، فيلزم اعتماد مدير الفرع للإلغاء</value>
+  </data>
+  <data name="Choose the reason for cancelling the order" xml:space="preserve">
+    <value>اختر سبب إلغاء الطلب</value>
+  </data>
+  <data name="The manager's name or password is wrong, or they are not a manager of this branch" xml:space="preserve">
+    <value>اسم المدير أو كلمة مروره غير صحيحة، أو أنه ليس مديرًا لهذا الفرع</value>
+  </data>
 </root>

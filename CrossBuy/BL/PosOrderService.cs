@@ -135,7 +135,7 @@ namespace CrossBuy.BL
 		Task<(bool ok, string? error, int? workOrderId)> PrepareSemiFinishedAsync(int companyId, int branchId, int itemId, decimal qty, decimal labor, decimal overhead, DateTime date, string? userId);   // BIS-3 method 3
 		// HM-22: redeemPoints is OPTIONAL and defaults to 0, so every existing caller is unchanged. When it
 		// is set, the points are spent inside this method's settlement transaction — never before or after it.
-		Task<(bool ok, string? error, int? invoiceId)> PayTendersAsync(int companyId, int orderId, List<PosTenderInput> tenders, int? userId, decimal tipAmount = 0, string? tipMethod = null, long redeemPoints = 0, string? giftCardCode = null);
+		Task<(bool ok, string? error, int? invoiceId)> PayTendersAsync(int companyId, int orderId, List<PosTenderInput> tenders, int? userId, decimal tipAmount = 0, string? tipMethod = null, long redeemPoints = 0, string? giftCardCode = null, string? idempotencyToken = null);
 
 		// HM-26: recompute an open basket's totals and tax after something OUTSIDE this service changed a
 		// line (today: a coupon). RecomputeAsync is private and must stay the only implementation of that
@@ -153,6 +153,11 @@ namespace CrossBuy.BL
 		Task<(bool ok, string? error)> MergeOrdersAsync(int companyId, int sourceOrderId, int targetOrderId);
 		Task<(bool ok, string? error)> MergeTablesAsync(int companyId, int branchId, int sourceTableId, int targetTableId);
 		Task<(bool ok, string? error)> VoidOrderAsync(int companyId, int orderId);
+		// SYSTEM-GAPS-MASTER §10 0.1: the till's whole-order cancel. Once anything reached the kitchen it needs a
+		// manager's approval and a reason (PosDiscardPolicy), and PosOrder.Voided records who, who approved, why.
+		Task<(bool ok, string? error)> DiscardOrderAsync(int companyId, int orderId, int actorEmployeeId, int? approverEmployeeId, string? reasonCode);
+		// The same guard RemoveLineAsync applies, as a question the till can ask before it opens the approval form.
+		Task<bool> HasReachedKitchenAsync(int companyId, int orderId);
 		Task<(bool ok, string? error)> SetOrderCustomerAsync(int companyId, int orderId, int customerId);
 		Task<(bool ok, string? error)> SetGuestsAsync(int companyId, int orderId, int guests);
 		Task<(bool ok, string? error)> SetOrderNoteAsync(int companyId, int orderId, string? note);
@@ -229,8 +234,29 @@ namespace CrossBuy.BL
 		private readonly ICurrencyRounding _rounding;
 		private readonly ICurrencyService _currency;
 		private readonly Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.SharedResources> L;
-		public PosOrderService(CrossDbContext db, IReceivableService receivables, IPricingService pricing, IStockService stock, IJournalEntryService journals, IManufService manuf, Microsoft.Extensions.Logging.ILogger<PosOrderService> logger, ICurrencyRounding rounding, ICurrencyService currency, Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.SharedResources> localizer, IBomExplosionService bom, IPosPreparationService prep, Microsoft.Extensions.Options.IOptions<CrossBuy.Models.Platform.PosCompanyOptions> posCompany)
-		{ _db = db; _receivables = receivables; _pricing = pricing; _stock = stock; _journals = journals; _manuf = manuf; _logger = logger; _rounding = rounding; _currency = currency; L = localizer; _bom = bom; _prep = prep; _pointValue = posCompany.Value.LoyaltyPointValue; }
+		public PosOrderService(CrossDbContext db, IReceivableService receivables, IPricingService pricing, IStockService stock, IJournalEntryService journals, IManufService manuf, Microsoft.Extensions.Logging.ILogger<PosOrderService> logger, ICurrencyRounding rounding, ICurrencyService currency, Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.SharedResources> localizer, IBomExplosionService bom, IPosPreparationService prep, Microsoft.Extensions.Options.IOptions<CrossBuy.Models.Platform.PosCompanyOptions> posCompany, CrossBuy.BL.Platform.IBusinessEventService? businessEvents = null)
+		{ _db = db; _receivables = receivables; _pricing = pricing; _stock = stock; _journals = journals; _manuf = manuf; _logger = logger; _rounding = rounding; _currency = currency; L = localizer; _bom = bom; _prep = prep; _pointValue = posCompany.Value.LoyaltyPointValue; _businessEvents = businessEvents; }
+
+		// §10 0.1: records PosOrder.Voided with the status change. Optional only so the reduced graphs some suites
+		// build still construct this service; DI always supplies it, and a discard without it is refused.
+		private readonly CrossBuy.BL.Platform.IBusinessEventService? _businessEvents;
+
+		// THE KITCHEN GUARD, ONE RULE: a line with SentQty > 0 has reached the kitchen. RemoveLineAsync refuses to
+		// delete such a line; DiscardOrderAsync asks a manager before cancelling an order that has one.
+		public static readonly System.Linq.Expressions.Expression<Func<PosOrderLine, bool>> ReachedKitchen = l => l.SentQty > 0;
+		private static readonly Func<PosOrderLine, bool> ReachedKitchenOf = ReachedKitchen.Compile();
+
+		// SYSTEM-GAPS-MASTER §11 0.2 (owner's yes, 2026-12-16): the discount an invoice line carries is EVERYTHING the
+		// order took off that line - its own discount and its share of a coupon. RecomputeAsync has always priced the
+		// order net of both (LineTotal = Qty*UnitPrice - DiscountAmount - CouponDiscount), but the invoice was built with
+		// DiscountAmount alone, so a couponed basket's invoice came out larger than its tenders and could not be paid.
+		public static decimal InvoiceDiscountOf(PosOrderLine l) => l.DiscountAmount + l.CouponDiscount;
+
+		// §11 0.2 follow-on (owner's yes, 2026-12-16): a PART of a line - one bill of a split, or the quantity being
+		// returned - carries its share of that whole discount, coupon included. Before, both took a share of
+		// DiscountAmount alone: each split bill charged more than the order, and a return refunded more than was paid.
+		public static decimal ProRatedInvoiceDiscount(PosOrderLine l, decimal qty, Func<decimal, decimal> round)
+			=> round(InvoiceDiscountOf(l) * qty / (l.Qty == 0 ? 1 : l.Qty));
 
 		// HM-25: the configured currency value of one loyalty point. Zero (the default) switches the
 		// IFRS 15 deferral below OFF entirely, which is also what happens on every deployment that does
@@ -831,7 +857,7 @@ namespace CrossBuy.BL
 			if (o.Status != "Open") return (false, "An order that is not open cannot be edited");
 			var l = await _db.PosOrderLines.FirstOrDefaultAsync(x => x.ID == lineId && x.OrderId == orderId);
 			if (l == null) return (false, "Line not found");
-			if (l.SentQty > 0) return (false, "An item already sent to the kitchen cannot be deleted");   // POS-4b
+			if (ReachedKitchenOf(l)) return (false, "An item already sent to the kitchen cannot be deleted");   // POS-4b
 			_db.PosOrderLines.Remove(l);
 			await _db.SaveChangesAsync();
 			await RecomputeAsync(o);
@@ -918,8 +944,32 @@ namespace CrossBuy.BL
 			return (true, null);
 		}
 
+		public async Task<bool> HasReachedKitchenAsync(int companyId, int orderId) =>
+			await _db.PosOrderLines.AsNoTracking()
+				.Where(l => l.OrderId == orderId && _db.PosOrders.Any(o => o.ID == orderId && o.CompanyId == companyId))
+				.AnyAsync(ReachedKitchen);
+
+		// SYSTEM-GAPS-MASTER §10 0.1. The refusals come first, the void is VoidOrderAsync itself (the waste rule
+		// for cooked food included, unchanged), and the record of who cancelled is written in the commit that
+		// flips the status.
+		public async Task<(bool ok, string? error)> DiscardOrderAsync(int companyId, int orderId, int actorEmployeeId, int? approverEmployeeId, string? reasonCode)
+		{
+			if (actorEmployeeId <= 0) return (false, PosDiscardPolicy.NoActor);
+			if (_businessEvents == null) return (false, PosDiscardPolicy.NoActor);
+			var o = await _db.PosOrders.AsNoTracking().FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == companyId);
+			if (o == null) return (false, "Order not found");
+			if (o.Status != "Open") return (false, "The order is not open");
+			bool reached = await _db.PosOrderLines.AsNoTracking().Where(l => l.OrderId == orderId).AnyAsync(ReachedKitchen);
+			var refusal = PosDiscardPolicy.Refusal(reached, actorEmployeeId, approverEmployeeId, reasonCode);
+			if (refusal != null) return (false, refusal);
+			return await VoidOrderAsync(companyId, orderId,
+				PosDiscardPolicy.VoidedRecord(companyId, orderId, actorEmployeeId, approverEmployeeId, reasonCode, reached));
+		}
+
 		// Discard an open (unpaid) order — e.g. «New» on a walk-in the cashier abandons. Void, NO GL.
-		public async Task<(bool ok, string? error)> VoidOrderAsync(int companyId, int orderId)
+		public Task<(bool ok, string? error)> VoidOrderAsync(int companyId, int orderId) => VoidOrderAsync(companyId, orderId, null);
+
+		private async Task<(bool ok, string? error)> VoidOrderAsync(int companyId, int orderId, CrossBuy.Models.Platform.BusinessEventRecord? voided)
 		{
 			var o = await _db.PosOrders.FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == companyId);
 			if (o == null) return (false, "Order not found");
@@ -933,8 +983,14 @@ namespace CrossBuy.BL
 			var (wok, werr, _) = await _prep.RecordWasteForCancelledOrderAsync(companyId, orderId, "Order cancellation", null);
 			if (!wok) return (false, werr);
 
-			o.Status = "Void"; o.ClosedAt = DateTime.UtcNow;
-			await _db.SaveChangesAsync();
+			// The status change and its record are ONE commit (§10 0.1): no cancelled order without a name on it.
+			await using (var tx = await ScopedTx.BeginOrJoinAsync(_db))
+			{
+				o.Status = "Void"; o.ClosedAt = DateTime.UtcNow;
+				await _db.SaveChangesAsync();
+				if (voided != null) await _businessEvents!.RecordAsync(voided);
+				await tx.CommitAsync();
+			}
 			return (true, null);
 		}
 
@@ -1392,7 +1448,7 @@ namespace CrossBuy.BL
 			var invLines = new List<SalesLineInput>();
 			foreach (var l in lines)
 			{
-				var bomErr = await AppendSaleLinesAsync(companyId, methodByItem, compNames, modsByLine, l, l.Qty, l.DiscountAmount, revenue, whId, invLines, consumedLineIds);   // BIS-2: routes by sourcing method (+RC-4c modifiers)
+				var bomErr = await AppendSaleLinesAsync(companyId, methodByItem, compNames, modsByLine, l, l.Qty, InvoiceDiscountOf(l), revenue, whId, invLines, consumedLineIds);   // BIS-2: routes by sourcing method (+RC-4c modifiers)
 				if (bomErr != null) return (false, bomErr, null);
 			}
 			if (o.ServiceAmount > 0)
@@ -1479,6 +1535,21 @@ namespace CrossBuy.BL
 			return (true, null, inv.ID);
 		}
 
+		// §11 0.1: the invoice an earlier pay with this token produced, or null (no token, or none recorded yet).
+		private async Task<int?> PriorPayAsync(int companyId, string? idempotencyToken) =>
+			idempotencyToken == null ? null
+				: await _db.HyperPayTokens.AsNoTracking().Where(t => t.CompanyId == companyId && t.Token == idempotencyToken)
+					.Select(t => t.InvoiceId).FirstOrDefaultAsync();
+
+		// §11 0.1: take an update lock on the order row for the ambient transaction, then read its status FRESH (not from
+		// the tracked entity, which was loaded before the transaction). True only while the order is still Open.
+		private async Task<bool> ClaimOpenOrderAsync(int orderId)
+		{
+			await _db.Database.ExecuteSqlInterpolatedAsync(PosPayLock.ClaimSql(orderId));
+			var status = await _db.PosOrders.AsNoTracking().Where(x => x.ID == orderId).Select(x => x.Status).FirstOrDefaultAsync();
+			return status == "Open";
+		}
+
 		// HM-10 slice A: swallow ONLY the hyper pay-token unique violation (never a generic save failure — the HM-1-أ lesson).
 		private static bool IsHyperPayTokenDuplicate(DbUpdateException ex)
 			=> ex.InnerException is Microsoft.Data.SqlClient.SqlException sql
@@ -1489,10 +1560,14 @@ namespace CrossBuy.BL
 		// Builds a single sales invoice (revenue/stock/tax once) then settles it with one receipt per tender to that
 		// method's configured GL account (BranchPaymentMethod.TargetAccountId; Cash → terminal drawer → branch cash → 110101).
 		// The tender amounts (the portions ALLOCATED to the invoice) must sum to the grand total.
-		public async Task<(bool ok, string? error, int? invoiceId)> PayTendersAsync(int companyId, int orderId, List<PosTenderInput> tenders, int? userId, decimal tipAmount = 0, string? tipMethod = null, long redeemPoints = 0, string? giftCardCode = null)
+		public async Task<(bool ok, string? error, int? invoiceId)> PayTendersAsync(int companyId, int orderId, List<PosTenderInput> tenders, int? userId, decimal tipAmount = 0, string? tipMethod = null, long redeemPoints = 0, string? giftCardCode = null, string? idempotencyToken = null)
 		{
 			var o = await _db.PosOrders.FirstOrDefaultAsync(x => x.ID == orderId && x.CompanyId == companyId);
 			if (o == null) return (false, "Order not found", null);
+			// §11 0.1: a resubmit of the SAME pay intent answers with the FIRST invoice (fast path; the lock below and the
+			// token row's unique index are what actually decide).
+			var __prior = await PriorPayAsync(companyId, idempotencyToken);
+			if (__prior != null) return (true, null, __prior);
 			if (o.Status != "Open") return (false, "The order is not open", null);
 			tenders = (tenders ?? new()).Where(t => t.Amount > 0 && !string.IsNullOrWhiteSpace(t.Method)).ToList();
 			if (tenders.Count == 0) return (false, "No payment method", null);
@@ -1540,7 +1615,7 @@ namespace CrossBuy.BL
 			var invLines = new List<SalesLineInput>();
 			foreach (var l in lines)
 			{
-				var bomErr = await AppendSaleLinesAsync(companyId, methodByItem, compNames, modsByLine, l, l.Qty, l.DiscountAmount, revenue, whId, invLines, consumedLineIds);   // BIS-2
+				var bomErr = await AppendSaleLinesAsync(companyId, methodByItem, compNames, modsByLine, l, l.Qty, InvoiceDiscountOf(l), revenue, whId, invLines, consumedLineIds);   // BIS-2
 				if (bomErr != null) return (false, bomErr, null);
 			}
 			if (o.ServiceAmount > 0) { var dv = await DefaultVatRateAsync(companyId); invLines.Add(new SalesLineInput { ItemDescription = "Service charge", Qty = 1, UnitPrice = o.ServiceAmount, DiscountAmount = 0, TaxRate = dv, RevenueAccountId = revenue }); }
@@ -1548,6 +1623,16 @@ namespace CrossBuy.BL
 
 			// HM-1-أ ب-3: ONE ambient transaction wraps the whole multi-tender settlement (invoice + COGS + receipts + tip).
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			// SYSTEM-GAPS-MASTER §11 0.1 (owner's yes, 2026-12-16): "is the order still open" is asked AGAIN, inside this
+			// transaction, holding an update lock on the order row. The check above ran before the transaction with no
+			// lock, so two lanes (or a double click) could both see Open and both post an invoice. Now the second waits
+			// here until the first commits, then reads Paid: it answers with the first invoice when it carries the same
+			// pay token, and "not open" otherwise. Nothing is posted twice.
+			if (!await ClaimOpenOrderAsync(o.ID))
+			{
+				var __won = await PriorPayAsync(companyId, idempotencyToken);
+				return __won != null ? (true, null, __won) : (false, "The order is not open", null);
+			}
 			var (iok, ierr, inv) = await _receivables.CreateSalesInvoiceAsync(companyId, cust.ID, DateTime.Today, invLines, $"Cashier order #{o.ID}", userId, currencyId, null, null, CrossBuy.Models.Platform.SalesInvoiceEventPayload.ChannelPos, o.BranchId);
 			if (!iok || inv == null) return (false, ierr ?? "Failed to create the invoice", null);
 
@@ -1589,7 +1674,16 @@ namespace CrossBuy.BL
 				var __red = await _db.PosCouponRedemptions.FirstOrDefaultAsync(r => r.OrderId == o.ID && r.CompanyID == companyId);
 				if (__red != null && __red.InvoiceId == null) __red.InvoiceId = inv.ID;
 			}
-			await _db.SaveChangesAsync();
+			// §11 0.1: the pay token row, inserted INSIDE this transaction, exactly as PayAsync does (HM-10 slice A). Its
+			// unique index is the backstop if two same-token pays ever got past the lock.
+			if (idempotencyToken != null) _db.HyperPayTokens.Add(new HyperPayToken { CompanyId = companyId, Token = idempotencyToken, OrderId = o.ID, InvoiceId = inv.ID, CreatedAt = DateTime.UtcNow });
+			try { await _db.SaveChangesAsync(); }
+			catch (DbUpdateException ex) when (idempotencyToken != null && IsHyperPayTokenDuplicate(ex))
+			{
+				var __winner = await PriorPayAsync(companyId, idempotencyToken);
+				if (__winner != null) return (true, null, __winner);
+				throw;
+			}
 			long __pts = await CrossBuy.BL.LoyaltyPointsHelper.AccrueForInvoiceAsync(_db, companyId, o.BranchId, inv.ID, o.CustomerId ?? 0, userId);   // HM-9 s2: earn (guarded no-op)
 			// HM-25: the points just awarded are deferred revenue, not a giveaway (IFRS 15 material right).
 			var (__dok, __derr) = await DeferLoyaltyRevenueAsync(companyId, o, __pts, userId);
@@ -1675,7 +1769,7 @@ namespace CrossBuy.BL
 			decimal BillGrand(List<SplitAllocation> bill)
 			{
 				decimal sub = 0, tax = 0;
-				foreach (var a in bill) { var l = lines.First(x => x.ID == a.LineId); var disc = R(l.DiscountAmount * a.Qty / l.Qty); var lt = R(a.Qty * l.UnitPrice - disc); sub += lt; tax += R(lt * l.TaxRate / 100m); }
+				foreach (var a in bill) { var l = lines.First(x => x.ID == a.LineId); var disc = ProRatedInvoiceDiscount(l, a.Qty, R); var lt = R(a.Qty * l.UnitPrice - disc); sub += lt; tax += R(lt * l.TaxRate / 100m); }
 				var svc = svcPct > 0 ? R(sub * svcPct / 100m) : 0m; if (svc > 0) tax += R(svc * vat / 100m);
 				return R(sub + svc + tax);
 			}
@@ -1700,7 +1794,7 @@ namespace CrossBuy.BL
 				var bill = bills[bi]; decimal billSub = 0; var invLines = new List<SalesLineInput>();
 				foreach (var a in bill)
 				{
-					var l = lines.First(x => x.ID == a.LineId); var disc = R(l.DiscountAmount * a.Qty / l.Qty);
+					var l = lines.First(x => x.ID == a.LineId); var disc = ProRatedInvoiceDiscount(l, a.Qty, R);
 					var bomErr = await AppendSaleLinesAsync(companyId, methodByItem, compNames, modsByLine, l, a.Qty, disc, revenue, whId, invLines, consumedLineIds);   // BIS-2: recipe components split PROPORTIONALLY (+RC-4c modifiers)
 					if (bomErr != null) return (false, bomErr, new());
 					billSub += R(a.Qty * l.UnitPrice - disc);
@@ -1902,7 +1996,7 @@ namespace CrossBuy.BL
 				var l = lines.FirstOrDefault(x => x.ID == a.LineId);
 				if (l == null) return (false, "That line does not belong to this order", null);
 				if (a.Qty > l.Qty + 0.0001m) return (false, $"The return quantity exceeds the quantity sold for «{l.ItemName}»", null);
-				var disc = R(l.DiscountAmount * a.Qty / (l.Qty == 0 ? 1 : l.Qty));
+				var disc = ProRatedInvoiceDiscount(l, a.Qty, R);
 				// The return runs the SAME explosion the sale ran, so it reverses exactly what was issued — one
 				// service, one rounding, symmetric quantities. A second formula here is how a return drifts.
 				var bomErr = await AppendSaleLinesAsync(companyId, methodByItem, compNames, modsByLine, l, a.Qty, disc, revenue, whId, retLines, consumedLineIds);

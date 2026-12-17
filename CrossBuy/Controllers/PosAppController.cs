@@ -771,12 +771,46 @@ namespace CrossBuy.Controllers
 		}
 
 		// Discard the current open (unpaid) order so «New» starts truly empty.
+		//
+		// SYSTEM-GAPS-MASTER §10 0.1: this used to check only CanOrder and void, so a waiter could make an order
+		// the kitchen had already cooked disappear, with no reason and no name. Now, once anything reached the
+		// kitchen, a MANAGER approves (the signed-in user if they are one, or a manager of THIS branch who types
+		// their name and password here; the password is checked, nobody is signed in or out) and a REASON is
+		// chosen. PosOrder.Voided records who cancelled, who approved and why. Nothing sent: cancels as before.
 		[HttpPost("order/discard")][ValidateAntiForgeryToken]
-		public async Task<IActionResult> DiscardOrder(int orderId)
+		public async Task<IActionResult> DiscardOrder(int orderId, string? reason = null, string? managerUser = null, string? managerPassword = null)
 		{
 			var c = Ctx(); if (c == null) return Json(new { ok = false, error = L["Session expired"].Value }); if (!_access.CanOrder(c.Roles)) return Json(new { ok = false, error = L["This role is not allowed to operate orders"].Value });
-			var (ok, err) = await _orders.VoidOrderAsync(PosCompanyId, orderId);
-			return Json(new { ok, error = err });
+			int? approver = null;
+			if (_access.IsManager(c.Roles)) approver = c.EmployeeId;
+			else if (!string.IsNullOrWhiteSpace(managerUser))
+			{
+				approver = await BranchManagerApprovalAsync(c, managerUser, managerPassword);
+				if (approver == null)
+					return Json(new { ok = false, needsManager = true, error = L["The manager's name or password is wrong, or they are not a manager of this branch"].Value });
+			}
+			var (ok, err) = await _orders.DiscardOrderAsync(PosCompanyId, orderId, c.EmployeeId, approver, reason);
+			return Json(new
+			{
+				ok,
+				error = err == null ? null : L[err].Value,
+				needsManager = err == PosDiscardPolicy.NeedsManager,
+				needsReason = err == PosDiscardPolicy.NeedsReason,
+			});
+		}
+
+		// A manager standing at someone else's terminal: the name and password are CHECKED (lockout counts), never
+		// signed in, and the approver must hold pos-manager on THIS terminal's branch. Any failure answers null, and
+		// the caller shows one message for all of them, so the form cannot be used to probe which names exist.
+		private async Task<int?> BranchManagerApprovalAsync(PosCtx c, string managerUser, string? managerPassword)
+		{
+			var u = await _users.FindByNameAsync(managerUser.Trim());
+			if (u == null || !u.IsActive) return null;
+			var check = await _signIn.CheckPasswordSignInAsync(u, managerPassword ?? "", lockoutOnFailure: true);
+			if (!check.Succeeded) return null;
+			var acc = await _access.ResolveByUserIdAsync(u.Id);
+			if (acc == null || acc.BranchId != c.BranchId || !_access.IsManager(acc.Roles)) return null;
+			return acc.EmployeeId;
 		}
 
 		// POS-4d-1: move an open order to another (free) table.

@@ -556,7 +556,7 @@ namespace CrossBuy.Controllers
 			// rejected by the engine, so settle on the points alone.
 			if (due <= 0m)
 			{
-				var (pok, perr, pid) = await _posOrders.PayTendersAsync(PosCompanyId, c.OrderId.Value, tenders, cashierId, 0, null, usePoints);
+				var (pok, perr, pid) = await _posOrders.PayTendersAsync(PosCompanyId, c.OrderId.Value, tenders, cashierId, 0, null, usePoints, idempotencyToken: CrossBuy.BL.PosPayLock.TokenOf(payToken));
 				if (!pok) { TempData["PosErr"] = perr; return RedirectToAction(nameof(Lane)); }
 				await StampAgeAsync();
 				c.OrderId = null; SetCtx(c);
@@ -589,7 +589,7 @@ namespace CrossBuy.Controllers
 				tenders.Add(new CrossBuy.BL.PosTenderInput { Method = "Cash", Amount = due });
 			}
 
-			var (ok, err, invId) = await _posOrders.PayTendersAsync(PosCompanyId, c.OrderId.Value, tenders, cashierId, 0, null, usePoints);
+			var (ok, err, invId) = await _posOrders.PayTendersAsync(PosCompanyId, c.OrderId.Value, tenders, cashierId, 0, null, usePoints, idempotencyToken: CrossBuy.BL.PosPayLock.TokenOf(payToken));
 			if (!ok) { TempData["PosErr"] = err; return RedirectToAction(nameof(Lane)); }
 			await StampAgeAsync();
 			c.OrderId = null; SetCtx(c);
