@@ -32,7 +32,7 @@ namespace CrossBuy.BL.CrmIdentity
 
 	public interface ICrmIdentityService
 	{
-		Task<(List<ContactRow> rows, int total)> SearchContactsAsync(int cid, HashSet<int>? visible, string? q, string? consent, int page, int pageSize);
+		Task<(List<ContactRow> rows, int total)> SearchContactsAsync(int cid, HashSet<int>? visible, string? q, string? consent, int page, int pageSize, int maxPageSize = 100);
 		Task<ContactFile?> ContactAsync(int cid, HashSet<int>? visible, int id);
 		Task<(bool ok, string? error)> RecordConsentAsync(int cid, HashSet<int>? visible, string subjectType, int subjectId, string channel, string state, string source, string? note, int? employeeId);
 		/// The one question every future sender (WhatsApp, e-mail, journeys, sequences) must ask before it sends.
@@ -124,9 +124,10 @@ namespace CrossBuy.BL.CrmIdentity
 
 		// ---------------- contacts ----------------
 
-		public async Task<(List<ContactRow> rows, int total)> SearchContactsAsync(int cid, HashSet<int>? visible, string? q, string? consent, int page, int pageSize)
+		public async Task<(List<ContactRow> rows, int total)> SearchContactsAsync(int cid, HashSet<int>? visible, string? q, string? consent, int page, int pageSize, int maxPageSize = 100)
 		{
-			page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, 100);
+			// the grid stays at 100 a page whatever the URL asks; only the export (a server caller) raises the ceiling
+			page = Math.Max(1, page); pageSize = Math.Clamp(pageSize, 1, Math.Max(1, maxPageSize));
 			var query = from c in Contacts(cid, visible)
 						join a in _db.CrmAccounts.AsNoTracking().Where(a => a.CompanyID == cid) on c.AccountId equals a.ID
 						select new { c, a.Name, a.NameEn };

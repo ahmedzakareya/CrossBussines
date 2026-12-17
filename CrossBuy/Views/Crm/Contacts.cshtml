@@ -73,7 +73,7 @@
 </div>
 @section Scripts {
 <script>
-cbServerList({ url:'@Url.Action("ContactsData","Crm")', isAr:@(isAr ? "true" : "false"),
+cbServerList({ url:'@Url.Action("ContactsData","Crm")', exportUrl:'@Url.Action("ContactsExport","Crm")', isAr:@(isAr ? "true" : "false"),
   addParams:function(p){ var c=document.getElementById('f_consent'); if(c&&c.value)p.set('consent',c.value); } });
 </script>
 }

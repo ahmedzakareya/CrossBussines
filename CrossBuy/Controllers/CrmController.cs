@@ -464,6 +464,7 @@ public partial class CrmController : Controller
 			var (rows, _) = await _crm.SearchCampaignsAsync(cid, q, status, 1, 100000);
 			var headers = new[] { "Campaign", "Channel", "Status", "Budget", "Leads", "Opportunities", "Won", "Won value", "ROI %" };
 			var data = rows.Select(c => (IReadOnlyList<object?>)new object?[] { c.Name, c.Channel, c.Status, c.Budget, c.Leads, c.Opps, c.Won, c.WonValue, c.RoiPct });
+			await AuditExportAsync("campaigns", rows.Count, new { q, status });
 			return File(CrossBuy.BL.ExcelExporter.Build("Campaigns", headers, data, "Campaigns — CrossBuy"), CrossBuy.BL.ExcelExporter.ContentType, "campaigns.xlsx");
 		}
 
@@ -474,6 +475,7 @@ public partial class CrmController : Controller
 			var (rows, _) = await _crm.SearchLeadsAsync(cid, q, status, 1, 100000);
 			var headers = new[] { "Name", "Company", "Phone", "Email", "Source", "Segment", "Expected value", "Status" };
 			var data = rows.Select(l => (IReadOnlyList<object?>)new object?[] { l.Name, l.Company, l.Phone, l.Email, l.Source, l.Segment, l.EstimatedValue, l.Status });
+			await AuditExportAsync("leads", rows.Count, new { q, status });
 			return File(CrossBuy.BL.ExcelExporter.Build("Leads", headers, data, "Leads — CrossBuy"), CrossBuy.BL.ExcelExporter.ContentType, "leads.xlsx");
 		}
 
@@ -484,6 +486,7 @@ public partial class CrmController : Controller
 			var (rows, _) = await _crm.SearchOpportunitiesAsync(cid, q, stage, 1, 100000);
 			var headers = new[] { "Title", "Customer", "Stage", "Value", "Probability %", "Expected close" };
 			var data = rows.Select(o => (IReadOnlyList<object?>)new object?[] { o.Title, o.CustomerName, o.Stage, o.Amount, o.Probability, o.ExpectedCloseDate });
+			await AuditExportAsync("opportunities", rows.Count, new { q, stage });
 			return File(CrossBuy.BL.ExcelExporter.Build("Opportunities", headers, data, "Opportunities — CrossBuy"), CrossBuy.BL.ExcelExporter.ContentType, "opportunities.xlsx");
 		}
 
@@ -494,6 +497,7 @@ public partial class CrmController : Controller
 			var (rows, _) = await _crm.SearchActivitiesAsync(cid, q, done, 1, 100000);
 			var headers = new[] { "Type", "Subject", "Due", "Status", "Notes" };
 			var data = rows.Select(a => (IReadOnlyList<object?>)new object?[] { a.Type, a.Subject, a.DueDate, a.Done ? "منجز" : "معلّق", a.Notes });
+			await AuditExportAsync("activities", rows.Count, new { q, done });
 			return File(CrossBuy.BL.ExcelExporter.Build("Activities", headers, data, "Activities and tasks — CrossBuy"), CrossBuy.BL.ExcelExporter.ContentType, "activities.xlsx");
 		}
 

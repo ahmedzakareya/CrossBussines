@@ -150,6 +150,7 @@ namespace CrossBuy.BL
 		public string? Phone { get; set; }
 		public int? CustomerId { get; set; }
 		public bool IsActive { get; set; }
+		public int? OwnerEmployeeId { get; set; }      // the export checks it again before a file leaves (CrmOwnerScope)
 		public int Contacts { get; set; }
 		public int Opps { get; set; }
 	}
@@ -388,14 +389,8 @@ namespace CrossBuy.BL
 		//   * an UNOWNED row stays visible to a permitted reader; an empty whitelist is NoAccess.
 		//   * a hidden row is reported as ABSENT, never as forbidden, so the id cannot be probed for
 		//     existence — the same reason a foreign company's id is answered like a missing one.
-		private async Task<bool> OwnerVisibleAsync(int? ownerEmployeeId)
-		{
-			var scope = await ScopeAsync();
-			if (scope == null) return true;
-            if (scope.Count == 0) return false;
-			if (ownerEmployeeId is not int owner) return true;
-			return scope.Contains(owner);
-		}
+		private async Task<bool> OwnerVisibleAsync(int? ownerEmployeeId) =>
+			CrmImport.CrmOwnerScope.Sees(await ScopeAsync(), ownerEmployeeId);   // the rule itself is pure, so it is pinned by tests
 		private int? Me() => _access.CurrentEmployeeId();
 
 		// =============================================================================================
@@ -2614,7 +2609,7 @@ namespace CrossBuy.BL
 			var total = await query.CountAsync();
 			page = Clamp(page, ref pageSize);
 			var rows = await query.OrderByDescending(a => a.ID).Skip((page - 1) * pageSize).Take(pageSize)
-				.Select(a => new AccountRow { Id = a.ID, Name = a.Name, NameEn = a.NameEn, Industry = a.Industry, IndustryEn = a.IndustryEn, Segment = a.Segment, Phone = a.Phone, CustomerId = a.CustomerId, IsActive = a.IsActive,
+				.Select(a => new AccountRow { Id = a.ID, Name = a.Name, NameEn = a.NameEn, Industry = a.Industry, IndustryEn = a.IndustryEn, Segment = a.Segment, Phone = a.Phone, CustomerId = a.CustomerId, IsActive = a.IsActive, OwnerEmployeeId = a.OwnerEmployeeId,
 					Contacts = _context.CrmContacts.Count(c => c.CompanyID == companyId && c.AccountId == a.ID), Opps = _context.Opportunities.Count(o => o.CompanyID == companyId && o.AccountId == a.ID) }).ToListAsync();
 			return (rows, total);
 		}

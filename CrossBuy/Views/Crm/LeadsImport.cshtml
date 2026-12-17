@@ -1,0 +1,184 @@
+@using CrossBuy.BL.CrmImport
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model CrossBuy.Controllers.CrmController.LeadImportPage
+@* CRM gaps §7 PHASE 1 item 6: the lead import. Same three steps and the same look as the ledger import.
+   CRM strings are Arabic/English pairs in the view and in CrmLeadImport (the resx files belong to another tab). *@
+@{
+    Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string T(string ar, string en) => isAr ? ar : en;
+    var rv = Model.Review;
+    var cols = CrmLeadImport.Columns;
+    var ltrCols = new[] { CrmLeadImport.ColPhone, CrmLeadImport.ColEmail, CrmLeadImport.ColValue };
+    var confirmText = rv == null ? "" : T($"استيراد {rv.OkRows} عميلًا محتملًا؟ ستكون مالكهم، وحالتهم «جديد».", $"Import {rv.OkRows} leads? You will own them and their status will be New.");
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T("استيراد العملاء المحتملين", "Import leads")</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Index","Crm")" class="text-muted">@SR["CRM"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted"><a href="@Url.Action("Leads","Crm")" class="text-muted">@T("العملاء المحتملون", "Leads")</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@T("استيراد من Excel", "Import from Excel")</li>
+            </ul>
+        </div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+            <i class="ki-outline ki-information-5 fs-2tx me-4" style="color:#0E4A9E;"></i>
+            <div class="fw-semibold">
+                <div class="fs-6 fw-bold text-gray-900">@T("كيف يعمل الاستيراد", "How the import works")</div>
+                <div class="fs-7 text-gray-700">@T($"نزّل القالب واملأه في Excel ثم ارفعه. يُفحص كل صف ويظهر سبب أي خطأ تحته، ولا يُحفظ شيء في هذه الخطوة. يُرفض الصف إذا كان هاتفه أو بريده مسجّلًا من قبل أو مكررًا في الملف. عند نجاح كل الصفوف أكّد الاستيراد: يُعاد الفحص ثم تُحفظ الصفوف كلها أو لا يُحفظ شيء. الحد الأقصى {CrmLeadImport.MaxRows} صف و2 ميجابايت، ولا يُخزَّن الملف.",
+                    $"Download the template, fill it in Excel and upload it. Every row is checked and its reasons are shown under it; nothing is saved at this step. A row is refused when its phone or email is already on file or repeated in the file. When every row passes, confirm: the rows are checked again and all of them are saved, or none. At most {CrmLeadImport.MaxRows} rows and 2 MB; the file is not stored.")</div>
+            </div>
+        </div>
+
+        @if (!Model.CanImport)
+        {
+            <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="border-color:#B42318 !important;background:#FEF3F2;">
+                <i class="ki-outline ki-lock fs-2tx me-4" style="color:#B42318;"></i>
+                <div class="fs-7 fw-semibold text-gray-800">@T("الاستيراد يحتاج صلاحية التعديل في إدارة علاقات العملاء.", "The import needs the CRM edit permission.")</div>
+            </div>
+        }
+
+        <div class="card mb-5">
+            <div class="card-body py-6">
+                <div class="row g-5 align-items-start">
+                    <div class="col-lg-3">
+                        <div class="fs-7 fw-bold text-gray-700 mb-2">@T("الخطوة 1", "Step 1")</div>
+                        <a class="btn btn-light-primary w-100" href="@Url.Action("LeadsImportTemplate","Crm")"><i class="ki-outline ki-file-down fs-3"></i>@T("تنزيل القالب", "Download the template")</a>
+                    </div>
+                    <div class="col-lg-9">
+                        <div class="fs-7 fw-bold text-gray-700 mb-2">@T("الخطوة 2", "Step 2")</div>
+                        <form asp-action="LeadsImportUpload" asp-controller="Crm" method="post" enctype="multipart/form-data" class="row g-3 align-items-start">
+                            @Html.AntiForgeryToken()
+                            <div class="col-md-7">
+                                <input type="file" name="file" id="impFile" accept=".xlsx" class="d-none" @(Model.CanImport ? "" : "disabled") />
+                                <label for="impFile" class="form-control form-control-solid d-flex align-items-center gap-2 @(Model.CanImport ? "cursor-pointer" : "") @(Model.Notice != null && rv == null ? "is-invalid" : "")">
+                                    <i class="ki-outline ki-folder-up fs-3" style="color:#0E4A9E;"></i>
+                                    <span id="impFileName" class="text-gray-700 text-truncate">@T("اختر ملف Excel", "Choose the Excel file")</span>
+                                </label>
+                                @if (Model.Notice != null && rv == null) { <div class="text-danger fs-7 mt-1">@Model.Notice.For(isAr)</div> }
+                                @if (Model.FileName != null) { <div class="text-muted fs-8 mt-1"><i class="ki-outline ki-document fs-7"></i> <bdi>@Model.FileName</bdi></div> }
+                            </div>
+                            <div class="col-md-auto"><button type="submit" class="btn btn-primary" @(Model.CanImport ? "" : "disabled")><i class="ki-outline ki-file-up fs-3"></i>@T("رفع وفحص", "Upload and check")</button></div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        @if (rv != null)
+        {
+            @if (Model.Notice != null)
+            {
+                <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="border-color:#B42318 !important;background:#FEF3F2;">
+                    <i class="ki-outline ki-information-2 fs-2tx me-4" style="color:#B42318;"></i>
+                    <div class="fs-7 fw-semibold text-danger">@T("لم يُحفظ شيء.", "Nothing was saved.") @Model.Notice.For(isAr)</div>
+                </div>
+            }
+
+            <div class="row g-4 mb-5">
+                <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@T("صفوف جاهزة", "Rows ready")</div><div class="fs-2 fw-bold" style="color:#0E4A9E;">@rv.OkRows</div></div></div></div>
+                <div class="col-6 col-lg-2"><div class="card h-100"><div class="card-body py-5"><div class="fs-8 text-muted fw-semibold">@T("صفوف فيها أخطاء", "Rows with errors")</div><div class="fs-2 fw-bold @(rv.ErrorRows > 0 ? "text-danger" : "text-gray-900")">@rv.ErrorRows</div></div></div></div>
+            </div>
+
+            <div class="card">
+                <div class="card-header border-0 pt-6">
+                    <div class="card-title d-flex flex-row align-items-center gap-3 flex-nowrap">
+                        <div class="position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 top-50 translate-middle-y"></i>
+                            <input type="text" id="impSearch" class="form-control form-control-solid w-250px ps-12" placeholder="@T("ابحث في الصفوف", "Search the rows")" autocomplete="off" /></div>
+                        <label class="form-check form-switch form-check-custom form-check-solid text-nowrap">
+                            <input class="form-check-input" type="checkbox" id="impErrorsOnly" @(rv.ErrorRows > 0 ? "checked" : "") />
+                            <span class="form-check-label fs-7">@T("الصفوف التي فيها أخطاء فقط", "Rows with errors only")</span>
+                        </label>
+                    </div>
+                    <div class="card-toolbar">
+                        @if (rv.CanApply && Model.CanImport)
+                        {
+                            <form asp-action="LeadsImportApply" asp-controller="Crm" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@confirmText">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="payload" value="@Model.Payload" />
+                                <input type="hidden" name="fileName" value="@Model.FileName" />
+                                <button type="submit" class="btn btn-primary"><i class="ki-outline ki-check-circle fs-3"></i>@T($"استيراد {rv.OkRows} عميلًا محتملًا", $"Import {rv.OkRows} leads")</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <span class="text-muted fs-7">@T("صحّح الملف وارفعه من جديد", "Correct the file and upload it again")</span>
+                        }
+                    </div>
+                </div>
+                <div class="card-body pt-0"><div class="table-responsive">
+                    <table id="impTable" class="table align-middle gy-3">
+                        <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                            <th class="ps-4">@T("صف الملف", "Sheet row")</th>
+                            @foreach (var c in cols) { <th>@T(c.Ar, c.En)</th> }
+                            <th class="min-w-250px">@T("فحص الصف", "Row check")</th>
+                        </tr></thead>
+                        <tbody>
+                        @foreach (var r in rv.Rows.OrderBy(r => r.Ok ? 1 : 0).ThenBy(r => r.RowNo))
+                        {
+                            <tr data-err="@(r.Ok ? "0" : "1")" style="border-bottom:1px dashed #eef1f6;">
+                                <td class="ps-4 text-muted" data-order="@r.RowNo">@r.RowNo</td>
+                                @for (int i = 0; i < cols.Count; i++)
+                                {
+                                    var cell = r.Cell(i);
+                                    if (ltrCols.Contains(i)) { <td class="text-gray-800 text-nowrap"><bdi dir="ltr">@cell</bdi></td> }
+                                    else { <td class="text-gray-800" style="unicode-bidi:plaintext;">@(cell ?? "")</td> }
+                                }
+                                <td>
+                                    @if (!r.Ok)
+                                    {
+                                        <span class="badge badge-light-danger">@T("في الصف أخطاء", "Row has errors")</span>
+                                        @foreach (var i in r.Issues) { <div class="text-danger fs-7 mt-1">@i.For(isAr)</div> }
+                                    }
+                                    else { <span class="badge badge-light-primary">@T("الصف جاهز", "Row ready")</span> }
+                                </td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div></div>
+            </div>
+        }
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+(function () {
+    var f = document.getElementById('impFile'), n = document.getElementById('impFileName');
+    if (f && n) f.addEventListener('change', function () { if (f.files && f.files[0]) n.textContent = f.files[0].name; });
+})();
+(function () {
+    if (!(window.jQuery && jQuery.fn && jQuery.fn.DataTable)) return;
+    var $t = jQuery('#impTable');
+    if (!$t.length) return;
+    var isAr = @(isAr ? "true" : "false");
+    var dt = $t.DataTable({
+        info: true, order: [], pageLength: 25, lengthChange: false,
+        dom: "t<'d-flex flex-stack flex-wrap align-items-center mt-4'ip>",
+        language: {
+            emptyTable: isAr ? 'لا صفوف' : 'No rows', zeroRecords: isAr ? 'لا صفوف' : 'No rows',
+            info: isAr ? 'عرض _START_ إلى _END_ من _TOTAL_' : 'Showing _START_ to _END_ of _TOTAL_',
+            infoEmpty: isAr ? 'لا نتائج' : 'No records',
+            infoFiltered: isAr ? '(مُرشّح من _MAX_)' : '(filtered from _MAX_)',
+            paginate: { previous: isAr ? '›' : '‹', next: isAr ? '‹' : '›' }
+        }
+    });
+    var only = document.getElementById('impErrorsOnly');
+    jQuery.fn.dataTable.ext.search.push(function (s, data, idx) {
+        if (s.nTable !== $t[0] || !only || !only.checked) return true;
+        return dt.row(idx).node().getAttribute('data-err') === '1';
+    });
+    if (only) only.addEventListener('change', function () { dt.draw(); });
+    var q = document.getElementById('impSearch');
+    if (q) q.addEventListener('input', function () { dt.search(q.value).draw(); });
+    dt.draw();
+})();
+</script>
+}

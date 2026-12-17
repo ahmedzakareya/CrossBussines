@@ -43,7 +43,7 @@
 </div>
 @section Scripts {
 <script>
-cbServerList({ url:'@Url.Action("AccountsData","Crm")', isAr:@(isAr ? "true" : "false"),
+cbServerList({ url:'@Url.Action("AccountsData","Crm")', exportUrl:'@Url.Action("AccountsExport","Crm")', isAr:@(isAr ? "true" : "false"),
   addParams:function(p){ cbTagFilterParams(p); } });
 // The tag ids go on the wire as ids, never as names: a name is editable and not unique. There is no
 // overdue switch here - Activity has typed columns for a lead and an opportunity and none for an

@@ -79,7 +79,7 @@
 </div>
 @section Scripts {
 <script>
-cbServerList({ url:'@Url.Action("TicketsData","Crm")', isAr:@(isAr ? "true" : "false"),
+cbServerList({ url:'@Url.Action("TicketsData","Crm")', exportUrl:'@Url.Action("TicketsExport","Crm")', isAr:@(isAr ? "true" : "false"),
   addParams:function(p){ var st=document.getElementById('f_status'), pr=document.getElementById('f_priority'), mu=document.getElementById('f_myunit'); if(st&&st.value)p.set('status',st.value); if(pr&&pr.value)p.set('priority',pr.value); if(mu&&mu.value)p.set('myUnit','true'); } });
 </script>
 }
