@@ -15,9 +15,9 @@
                      "different content, so \"apply \u003cname\u003e.sql\" is ambiguous."
                  ],
     "generatedFrom":  "repository scan",
-    "totalScripts":  531,
+    "totalScripts":  532,
     "counts":  {
-                   "guarded":  500,
+                   "guarded":  501,
                    "guardedByPredicate":  19,
                    "review":  0,
                    "notDeployable":  1,
@@ -2807,11 +2807,11 @@
                     {
                         "path":  "CrossBuy/deploy/sql/hr_onboarding.sql",
                         "name":  "hr_onboarding.sql",
-                        "bytes":  10159,
-                        "rawBytes":  10336,
+                        "bytes":  10495,
+                        "rawBytes":  10675,
                         "encoding":  "utf-8",
-                        "sha256":  "297608bfcbedf0b994a6d1f3516c1b93b86d89fe9332e2a47391d7b5b562ae1e",
-                        "rawSha256":  "68d5b25724ced7b34fd22e8426605893d5d1de549a48d3f24c1c0268096022fb",
+                        "sha256":  "01280f9a691385124d41c8bb2e5bb62343f804a08ddba0f254eca0e1d0673c21",
+                        "rawSha256":  "7352e092404b9069d501b7850ebbe813752147cf279d72dc2c39ce3e97cf9623",
                         "rank":  30,
                         "guards":  [
                                        "object-null",
@@ -2829,6 +2829,38 @@
                         "reviewVerdict":  null,
                         "reviewEvidence":  null,
                         "authoredSourcePath":  "CrossBuy/deploy/sql/hr_onboarding.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hr_onboarding_tables.sql",
+                        "name":  "hr_onboarding_tables.sql",
+                        "bytes":  18840,
+                        "rawBytes":  18840,
+                        "encoding":  "utf-8",
+                        "sha256":  "9ceeeb225c0af2132b9956655054965215e4c7f91b6501a5e89e01550674da9b",
+                        "rawSha256":  "9ceeeb225c0af2132b9956655054965215e4c7f91b6501a5e89e01550674da9b",
+                        "rank":  30,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "where-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index",
+                                          "insert"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hr_onboarding_tables.sql",
                         "isGeneratedPackageCopy":  false,
                         "excludedFromDeploy":  false,
                         "excludedReason":  null

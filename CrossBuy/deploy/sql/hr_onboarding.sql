@@ -1,3 +1,6 @@
+-- SUPERSEDED 2026-12-18 by CrossBuy/deploy/sql/hr_onboarding_tables.sql (SQL-108). DO NOT APPLY THIS FILE.
+-- Same four tables, same shapes; SQL-108 adds one transaction, guards, a column census and a read-back that THROWs.
+-- This file was never applied anywhere (see its own note below); it stays only as the history of the feature.
 /* ============================================================================================================
    HR Product Batch 1 — employee onboarding.
 
