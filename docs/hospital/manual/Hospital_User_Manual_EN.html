@@ -180,6 +180,7 @@ aside.values dd { margin: 0; color: var(--text); }
     <li><span class="n">Chapter 21</span><span class="t">Case two: the patient’s share</span><span class="dots"></span><span class="p"><a href="#ch21"></a></span></li>
     <li><span class="n">Chapter 22</span><span class="t">Case two: dispensing</span><span class="dots"></span><span class="p"><a href="#ch22"></a></span></li>
     <li><span class="n">Chapter 23</span><span class="t">Case two: closing and claiming</span><span class="dots"></span><span class="p"><a href="#ch23"></a></span></li>
+    <li><span class="n">Chapter 24</span><span class="t">Case two: the insurer’s answer</span><span class="dots"></span><span class="p"><a href="#ch24"></a></span></li>
   </ol>
   <p class="toc-note">The rest of case two, then the other clinics' cases, join the book once their steps pass on the system.</p>
 </section>
@@ -724,6 +725,35 @@ aside.values dd { margin: 0; color: var(--text); }
     <dt><span class="ltr">BILL-000099</span></dt><dd>closed and posted · insurer 20.948 · patient 2.328</dd>
     <dt>Batch</dt><dd><span class="ltr">CLB-202612-GIG-01</span> · Gulf Insurance Group · December 2026</dd>
     <dt>Claimed</dt><dd>2 claims · 57.713 KWD</dd>
+  </dl></aside>
+</section>
+
+<section class="chapter" id="ch24">
+  <div class="opener" data-running="Chapter 24 · The insurer’s answer"><div class="num">CHAPTER TWENTY-FOUR</div><svg class="rule" viewBox="0 0 60 12" aria-hidden="true"><polyline points="0,6 20,6 24,1 29,11 33,4 36,6 60,6" fill="none" stroke="#3A5795" stroke-width="1.4"/></svg><h2>Case two: the insurer’s answer, its payment and the rejections</h2>
+    <div class="path">The way: <b>Finance &amp; insurance › Approvals &amp; claims</b>, the batch, then the <b>Rejections</b> tab</div></div>
+  <p class="open"><span class="w">Once</span> a batch is submitted, the insurer answers every line in it: it accepts a line in full or for less, or rejects it with a code and a reason, then pays what it accepted by a transfer with a reference. In this chapter Gulf Insurance Group's answer to the December batch is recorded, then its payment, then the rejected line is resubmitted with its justification. An answer that arrives as a file from the payer is loaded whole through <b>Load the payer's answer</b>; here it is recorded line by line.</p>
+  <h3>Accepting lines</h3>
+  <p>On the batch page, each line awaiting the payer has two buttons: <b>Accepted</b> and <b>Rejected</b>. Pressing Accepted asks for the amount the payer pays, filled with the amount claimed; if the payer accepted less, that is entered instead. Here the payer accepted six lines in full: the two consultations, the two tests, the X-ray and the antibiotic.</p>
+  <figure><img src="img/en/71-case2-claim-accept.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 70.</span>Accepting a line: the amount the payer pays, filled with the amount claimed. (The Arabic screen.)</figcaption></figure>
+  <h3>Rejecting a line</h3>
+  <p>The payer rejected the paracetamol. Pressing Rejected asks for the payer's rejection code, here 96 (non-covered charge), then its reason: "Paracetamol is sold without a prescription and the contract does not cover it in outpatient clinics." The line becomes Rejected and the rejection posts: its 0.641 leaves insurer receivables and is charged to rejected insurance claims, so the books carry no debt that will not be paid.</p>
+  <figure><img src="img/en/72-case2-claim-reject.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 71.</span>Rejecting a line: after the rejection code, the payer's reason as its answer gives it. (The Arabic screen.)</figcaption></figure>
+  <h3>The payer's payment</h3>
+  <p>Then <b>Record payer payment</b> is pressed. The system states what is left on the payer ("Gulf Insurance Group still owes 57.072 KWD on this batch: enter the amount it paid"), then asks for the payment reference. The payer paid in full under reference <span class="ltr">GIG-RA-202612-001</span>, and the payment posts: the bank is debited and insurer receivables credited. A part payment is accepted too, and the rest stays on the payer until it pays.</p>
+  <figure><img src="img/en/73-case2-claim-remit.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 72.</span>Recording the payer's payment: the amount, then the payment reference. (The Arabic screen.)</figcaption></figure>
+  <p>The batch is now "Part paid", because one of its lines was rejected: 57.713 claimed, 57.072 accepted, 0.641 rejected. The <b>Payer ledger</b> lists everything posted against the batch: the rejection with its amount, the payment with its reference, and nothing left on the payer.</p>
+  <figure><img src="img/en/74-case2-batch-paid.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 73.</span>The batch after the answer and the payment: accepted and rejected, the payer ledger with the rejection and the payment, and nothing left on the payer.</figcaption></figure>
+  <h3>Rejections and resubmission</h3>
+  <p>The <b>Rejections</b> tab of Approvals &amp; claims gathers every line any payer rejected: the patient, the batch, the line, the rejection code and reason, and the amount. At the top of the page is this month's rejection rate beside its target, under 5%. From the <b>Denial work-queue</b> a clerk follows each rejection until it is settled. A line once resubmitted leaves this list, so only what still awaits a decision stays in it.</p>
+  <figure><img src="img/en/75-case2-rejections.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 74.</span>Rejections after the paracetamol was resubmitted: what still awaits a decision, each line with its code, reason, amount and a resubmit button.</figcaption></figure>
+  <p>The doctor prescribed the paracetamol to bring down the patient's fever as part of treating the pneumonia, so it belongs to the treatment plan and is not an over-the-counter purchase. So <b>Resubmit</b> is pressed beside the line, and the system asks for the justification the payer will read. The line goes into this month's next draft batch, <span class="ltr">CLB-202612-GIG-02</span>, with its justification, and is submitted with it. The claim check does not count it as a duplicate of the first line: it is that line sent again, not a second claim for the same service.</p>
+  <figure><img src="img/en/76-case2-resubmitted.png" width="1440" height="900" alt=""><figcaption><span class="fn">Figure 75.</span>The rejected line once resubmitted: in the next draft batch, with the doctor's justification.</figcaption></figure>
+  <p>That completes case two: an insured patient came to the clinic, had tests and an X-ray, the doctor reviewed the results, the patient returned for a follow-up with a prescription, the medicines were dispensed, the patient paid their share at the counter, both bills were closed, the insurer was claimed for its share and paid it, and what it rejected was resubmitted.</p>
+  <aside class="values"><h4>Values used</h4><dl>
+    <dt>Accepted</dt><dd>6 lines · 57.072 KWD</dd>
+    <dt>Rejected</dt><dd>paracetamol · code 96 · 0.641 KWD</dd>
+    <dt>Payment</dt><dd>57.072 KWD · reference <span class="ltr">GIG-RA-202612-001</span></dd>
+    <dt>Resubmitted</dt><dd>in batch <span class="ltr">CLB-202612-GIG-02</span> · 0.641 KWD</dd>
   </dl></aside>
 </section>
 </div>
