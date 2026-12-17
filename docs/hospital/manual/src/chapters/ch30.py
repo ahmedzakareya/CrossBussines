@@ -20,6 +20,7 @@ AR = '''
   <p>ومن <b>إجراءات ← الفحوص والأشعة</b> تُفتح نافذة فيها التحاليل في عمود والأشعة في آخر، ويُعلَّم ما يُطلب ويُختار <b>روتيني</b> أو <b>عاجل</b> أو <b>فوري STAT</b> وتُكتب ملاحظة للمعمل. ولمتابعة الإنتان طُلب <b>صورة دم كاملة</b> و<b>بروتين سي التفاعلي</b> عاجلين. وبعد تأكيد «طلب 2 تحاليل وأشعة لـ…» ظهر الطلبان في «تحاليل وأشعة هذه الإقامة» برقمي LAB-000025 وLAB-000026 بحالة «مطلوب»، ودخلا قائمة عمل المعمل. ولم نجد تحليل اللاكتات في القائمة، فلم يُطلب.</p>
   <figure><img src="img/108-case3-tests.png" alt=""><figcaption><span class="fn">الشكل 85</span>طلب التحاليل من الجناح: صورة دم كاملة وبروتين سي التفاعلي، عاجلين.</figcaption></figure>
   <p>وكل تحليل يُطلب يُضاف بندًا في فاتورة الإقامة. فصارت في الفاتورة BILL-000100 أربعة بنود: الباراسيتامول 0.750، وصورة الدم 6.000، والبروتين سي 5.000 د.ك، والإقامة الجارية.</p>
+  <figure><img src="img/109-case3-bill-four.png" alt=""><figcaption><span class="fn">الشكل 86</span>فاتورة الإقامة بعد الجولة: الدواء والتحليلان والإقامة الجارية.</figcaption></figure>
   <aside class="values"><h4>القيم المستخدمة</h4><dl>
     <dt>المشكلات</dt><dd>E11.9 مزمنة · I10 مزمنة · إنتان حادة (بلا رمز)</dd>
     <dt>خطة الرعاية</dt><dd>الوقاية من السقوط · Morse 45 · المراجعة 2026-12-20</dd>
@@ -55,6 +56,7 @@ EN = '''
     <li>the C-reactive protein, 5.000 KWD;</li>
     <li>the running accommodation.</li>
   </ul>
+  <figure><img src="img/en/109-case3-bill-four.png" alt=""><figcaption><span class="fn">Figure 86.</span>The stay bill after the round: the medicine, the two tests and the running accommodation.</figcaption></figure>
   <aside class="values"><h4>Values used</h4><dl>
     <dt>Problems</dt><dd>E11.9 chronic · I10 chronic · sepsis acute (no code)</dd>
     <dt>Care plan</dt><dd>falls prevention · Morse 45 · review 2026-12-20</dd>
