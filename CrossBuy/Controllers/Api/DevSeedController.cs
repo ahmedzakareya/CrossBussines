@@ -10198,19 +10198,19 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 
 			// measurement #1: A cum=50 (50%→25,000), B cum=100 (50%→30,000) → Σexec 55,000 ; overall 50%
 			var (s1ok, s1err, m1) = await prog.SaveMeasurementAsync(companyId, pid, 0, DateTime.Today, "قياس 1",
-				new List<CrossBuy.BL.ProgressRowInput> { new() { BoqItemId = aId, CumulativeQty = 50m }, new() { BoqItemId = bId, CumulativeQty = 100m } }, null);
+				new List<CrossBuy.BL.ProgressRowInput> { new() { BoqItemId = aId, CumulativeQty = 50m }, new() { BoqItemId = bId, CumulativeQty = 100m } }, SeedPreparer);
 			if (!s1ok) return BadRequest(new { step = "m1", error = s1err });
 			var em1 = await prog.BuildEditModelAsync(companyId, pid, m1);
 
 			// measurement #2: A cum=100 (100%→50,000), B cum=250 (>200 → capped 100%→60,000) → Σexec 110,000 ; overall 100% ; period 55,000
 			var (s2ok, s2err, m2) = await prog.SaveMeasurementAsync(companyId, pid, 0, DateTime.Today, "قياس 2",
-				new List<CrossBuy.BL.ProgressRowInput> { new() { BoqItemId = aId, CumulativeQty = 100m }, new() { BoqItemId = bId, CumulativeQty = 250m } }, null);
+				new List<CrossBuy.BL.ProgressRowInput> { new() { BoqItemId = aId, CumulativeQty = 100m }, new() { BoqItemId = bId, CumulativeQty = 250m } }, SeedPreparer);
 			if (!s2ok) return BadRequest(new { step = "m2", error = s2err });
 			var em2 = await prog.BuildEditModelAsync(companyId, pid, m2);
 			var bLine2 = em2.Lines.FirstOrDefault(l => l.BoqItemId == bId);
 
 			// confirm #2 → frozen; a confirmed measurement must not be deletable
-			var (cok, cerr) = await prog.ConfirmAsync(companyId, m2);
+			var (cok, cerr) = await prog.ConfirmAsync(companyId, m2, SeedApprover);
 			var m2Status = await _db.ProjectProgresses.AsNoTracking().Where(p => p.ID == m2).Select(p => p.Status).FirstOrDefaultAsync();
 			var (delAllowed, _) = await prog.DeleteAsync(companyId, m2);
 
@@ -10302,9 +10302,9 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 					.Where(b => b.CompanyID == companyId && b.ProjectId == projectId && b.UnitPrice > 0m)
 					.Select(b => new { b.ID, b.Quantity }).ToListAsync();
 				var rows = leaves.Select(l => new CrossBuy.BL.ProgressRowInput { BoqItemId = l.ID, CumulativeQty = R(l.Quantity * 0.40m) }).ToList();
-				var (sok, serr, mid) = await progress.SaveMeasurementAsync(companyId, projectId, 0, DateTime.Today, "قياس أول — 40%", rows, null);
+				var (sok, serr, mid) = await progress.SaveMeasurementAsync(companyId, projectId, 0, DateTime.Today, "قياس أول — 40%", rows, SeedPreparer);
 				if (!sok) return BadRequest(new { step = "measurement", error = serr });
-				var (cok, cerr) = await progress.ConfirmAsync(companyId, mid);
+				var (cok, cerr) = await progress.ConfirmAsync(companyId, mid, SeedApprover);
 				if (!cok) return BadRequest(new { step = "confirm", error = cerr });
 				measurementId = mid; createdMeasurement = true;
 			}
@@ -10354,8 +10354,8 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 
 			// measurement #1: A cum 50 (50,000), B cum 50 (50,000) → cumulative executed 100,000 ; confirm
 			var (_, _, m1) = await progress.SaveMeasurementAsync(companyId, pid, 0, DateTime.Today, "قياس 1",
-				new List<CrossBuy.BL.ProgressRowInput> { new() { BoqItemId = aItem, CumulativeQty = 50m }, new() { BoqItemId = bItem, CumulativeQty = 50m } }, null);
-			await progress.ConfirmAsync(companyId, m1);
+				new List<CrossBuy.BL.ProgressRowInput> { new() { BoqItemId = aItem, CumulativeQty = 50m }, new() { BoqItemId = bItem, CumulativeQty = 50m } }, SeedPreparer);
+			await progress.ConfirmAsync(companyId, m1, SeedApprover);
 
 			// billing #1 from m1: W=100,000 · Tax 14% → 14,000 · Retention 10% → 10,000 · Advance recovery 25% → 25,000 · Net 79,000
 			var (sdOk, sdErr, bid) = await billing.SaveDraftAsync(companyId, pid, 0, m1, DateTime.Today, 14m, "مستخلص 1", SeedPreparer);
@@ -10833,10 +10833,10 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 			if (!scok) return BadRequest(new { step = "subcontract", error = scerr });
 
 			// billing: cumulative 50,000 → W 50,000 · tax 14% → 7,000 · retention 10% → 5,000 · net 52,000
-			var (sbok, sberr, bid) = await subc.SaveBillingDraftAsync(companyId, scId, 0, DateTime.Today, 50000m, 14m, "مستخلص باطن 1", null);
+			var (sbok, sberr, bid) = await subc.SaveBillingDraftAsync(companyId, scId, 0, DateTime.Today, 50000m, 14m, "مستخلص باطن 1", SeedPreparer);
 			if (!sbok) return BadRequest(new { step = "draft", error = sberr });
-			await subc.ApproveBillingAsync(companyId, bid);
-			var (postOk, postErr) = await subc.PostBillingAsync(companyId, bid, null);
+			await subc.ApproveBillingAsync(companyId, bid, SeedApprover);
+			var (postOk, postErr) = await subc.PostBillingAsync(companyId, bid, SeedApprover);
 			if (!postOk) return BadRequest(new { step = "post", error = postErr });
 
 			var b = await subc.GetBillingAsync(companyId, bid);
@@ -10860,9 +10860,9 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 			bool profitOk = row != null && row.Cost == 50000m && row.Revenue == 0m;
 
 			// double-billing: same cumulative → W 0 → blocked ; re-post → blocked
-			var (dupOk, _, _) = await subc.SaveBillingDraftAsync(companyId, scId, 0, DateTime.Today, 50000m, 14m, null, null);
+			var (dupOk, _, _) = await subc.SaveBillingDraftAsync(companyId, scId, 0, DateTime.Today, 50000m, 14m, null, SeedPreparer);
 			bool dupeBlocked = !dupOk;
-			var (rePostOk, _) = await subc.PostBillingAsync(companyId, bid, null);
+			var (rePostOk, _) = await subc.PostBillingAsync(companyId, bid, SeedApprover);
 			bool rePostBlocked = !rePostOk;
 
 			var checks = await integ.RunAsync(companyId);
@@ -11007,8 +11007,8 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 			// original BOQ item A (100 × 500 = 50,000)
 			var (_, _, aId) = await boq.SaveItemAsync(new CrossBuy.Models.Context.Accounting.BoqItem { CompanyID = companyId, ProjectId = pid, Code = "A", Description = "بند أصلي", Unit = "م", Quantity = 100m, UnitPrice = 500m, MaterialCost = 20000m });
 			// measurement + posted billing (snapshot). A cum 100 → executed 50,000
-			var (_, _, m1) = await progress.SaveMeasurementAsync(companyId, pid, 0, DateTime.Today, "قياس 1", new List<CrossBuy.BL.ProgressRowInput> { new() { BoqItemId = aId, CumulativeQty = 100m } }, null);
-			await progress.ConfirmAsync(companyId, m1);
+			var (_, _, m1) = await progress.SaveMeasurementAsync(companyId, pid, 0, DateTime.Today, "قياس 1", new List<CrossBuy.BL.ProgressRowInput> { new() { BoqItemId = aId, CumulativeQty = 100m } }, SeedPreparer);
+			await progress.ConfirmAsync(companyId, m1, SeedApprover);
 			var (bdok, bderr, bid) = await billing.SaveDraftAsync(companyId, pid, 0, m1, DateTime.Today, 0m, "مستخلص 1", SeedPreparer);
 			if (!bdok) return BadRequest(new { step = "billingDraft", error = bderr });
 			await billing.SubmitAsync(companyId, bid, SeedPreparer);
@@ -11024,9 +11024,9 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 				new List<CrossBuy.BL.VoLineInput> {
 					new() { Kind = "New", Code = "B", Description = "بند إضافي", Unit = "م", Quantity = 10m, UnitPrice = 1000m, MaterialCost = 4000m },
 					new() { Kind = "Adjust", BoqItemId = aId, Quantity = 100m, UnitPrice = 600m }
-				}, null);
+				}, SeedPreparer);
 			if (!svok) return BadRequest(new { step = "voDraft", error = sverr });
-			var (vaok, vaerr) = await vos.ApproveAsync(companyId, voId, null);
+			var (vaok, vaerr) = await vos.ApproveAsync(companyId, voId, SeedApprover);
 			if (!vaok) return BadRequest(new { step = "voApprove", error = vaerr });
 			var jeAfterApprove = await _db.JournalEntries.CountAsync(e => e.CompanyID == companyId);
 
@@ -16820,11 +16820,11 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 				// cumulative executed qty per leaf → ~50-60% executed
 				var leaves = await _db.BoqItems.AsNoTracking().Where(b => b.CompanyID == companyId && b.ProjectId == id && b.ParentId != null).OrderBy(b => b.SortOrder).ToListAsync();
 				var rows = leaves.Select((b, i) => new CrossBuy.BL.ProgressRowInput { BoqItemId = b.ID, CumulativeQty = Math.Round(b.Quantity * (i == 0 ? 0.6m : 0.5m), 2) }).ToList();
-				var (mok, merr, mid) = await progress.SaveMeasurementAsync(companyId, id, 0, DateTime.Today, "First period measurement", rows, null);
+				var (mok, merr, mid) = await progress.SaveMeasurementAsync(companyId, id, 0, DateTime.Today, "First period measurement", rows, SeedPreparer);
 				if (!mok) log.Add($"Progress: save failed — {merr}");
 				else
 				{
-					await progress.ConfirmAsync(companyId, mid);
+					await progress.ConfirmAsync(companyId, mid, SeedApprover);
 					log.Add($"Progress: measurement #{mid} confirmed");
 
 					// billing needs a customer on the project to POST; assign the first active customer if missing
@@ -16861,11 +16861,11 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 				var voLines = new List<CrossBuy.BL.VoLineInput> {
 					new() { Kind = "New", Code = "2.1", Description = "أعمال تشطيبات إضافية", DescriptionEn = "Additional finishing works", Unit = "م2", Quantity = 50, UnitPrice = 150, MaterialCost = 4000, LaborCost = 2000 }
 				};
-				var (vok, verr, vid) = await variation.SaveDraftAsync(companyId, id, 0, "أمر تغيير - تشطيبات إضافية", "VO - Additional finishing works", "طلب العميل", voLines, null);
+				var (vok, verr, vid) = await variation.SaveDraftAsync(companyId, id, 0, "أمر تغيير - تشطيبات إضافية", "VO - Additional finishing works", "طلب العميل", voLines, SeedPreparer);
 				if (!vok) log.Add($"Variation order: draft failed — {verr}");
 				else
 				{
-					var (vaok, vaerr) = await variation.ApproveAsync(companyId, vid, null);
+					var (vaok, vaerr) = await variation.ApproveAsync(companyId, vid, SeedApprover);
 					log.Add(vaok ? $"Variation order #{vid}: APPROVED (+7,500 → revised 67,500)" : $"Variation order #{vid}: approve failed — {vaerr}");
 				}
 			}

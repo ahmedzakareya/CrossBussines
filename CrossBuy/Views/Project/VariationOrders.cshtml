@@ -35,7 +35,7 @@
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         @if (TempData["PrjMsg"] != null) { <div class="alert alert-success">@TempData["PrjMsg"]</div> }
-        @if (TempData["PrjErr"] != null) { <div class="alert alert-danger">@TempData["PrjErr"]</div> }
+        @if (TempData["PrjErr"] != null) { <div class="notice d-flex align-items-center bg-light-danger rounded border-danger border border-dashed p-4 mb-5" role="alert"><i class="ki-outline ki-information-5 fs-2 text-danger me-3"></i><span class="fw-semibold fs-7 text-gray-800">@TempData["PrjErr"]</span></div> }
 
         <!--begin::Revised contract counters-->
         <div class="card mb-5"><div class="card-body py-6"><div class="row text-center">

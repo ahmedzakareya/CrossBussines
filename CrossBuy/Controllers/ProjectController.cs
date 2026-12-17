@@ -764,7 +764,7 @@ namespace CrossBuy.Controllers
 			List<ProgressRowInput> rows;
 			try { rows = System.Text.Json.JsonSerializer.Deserialize<List<ProgressRowInput>>(rowsJson ?? "[]", new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); }
 			catch { rows = new(); }
-			var (ok, err, sid) = await _progress.SaveMeasurementAsync(gate.CompanyId, projectId, measurementId, measurementDate, note, rows, null);
+			var (ok, err, sid) = await _progress.SaveMeasurementAsync(gate.CompanyId, projectId, measurementId, measurementDate, note, rows, gate.ActorEmployeeId);
 			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? L["Progress measurement saved"].Value : err;
 			return RedirectToAction(nameof(Progress), new { id = projectId, m = ok ? sid : measurementId });
 		}
@@ -774,7 +774,7 @@ namespace CrossBuy.Controllers
 		{
 			var gate = await GateAsync(ProjectsActions.Edit, projectId);
 			if (!gate.Ok) return gate.Denied!;
-			var (ok, err) = await _progress.ConfirmAsync(gate.CompanyId, id);
+			var (ok, err) = await _progress.ConfirmAsync(gate.CompanyId, id, gate.ActorEmployeeId);   // measurer ≠ confirmer, decided by the service
 			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? L["Measurement confirmed"].Value : err;
 			return RedirectToAction(nameof(Progress), new { id = projectId, m = id });
 		}
@@ -1003,10 +1003,12 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> SaveSubBilling(int projectId, int subcontractId, int billingId, DateTime billingDate, decimal cumulativeWork, decimal taxRate, string? note)
 		{
-			var gate = await GateAsync(ProjectsActions.Billing, projectId);
+			// Subcontract certificates follow the IPC split (gaps §12 PHASE 0.1): prepare / approve / post are three
+			// rights, and the preparer is recorded so the approver can be shown to be someone else.
+			var gate = await GateAsync(ProjectsActions.BillingPrepare, projectId);
 			if (!gate.Ok) return gate.Denied!;
 
-			var (ok, err, bid) = await _subcontract.SaveBillingDraftAsync(gate.CompanyId, subcontractId, billingId, billingDate, cumulativeWork, taxRate, note, null);
+			var (ok, err, bid) = await _subcontract.SaveBillingDraftAsync(gate.CompanyId, subcontractId, billingId, billingDate, cumulativeWork, taxRate, note, gate.ActorEmployeeId);
 			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? L["Progress billing saved"].Value : err;
 			return RedirectToAction(nameof(Subcontracts), new { id = projectId, sc = subcontractId, b = ok ? bid : billingId });
 		}
@@ -1014,10 +1016,12 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> ApproveSubBilling(int id, int projectId, int subcontractId)
 		{
-			var gate = await GateAsync(ProjectsActions.Billing, projectId, requireAccountingPost: true);
+			// billing-approve: approving creates no ledger effect. Whether THIS approver may approve THIS certificate
+			// (its preparer may not) is decided by the service against the record.
+			var gate = await GateAsync(ProjectsActions.BillingApprove, projectId);
 			if (!gate.Ok) return gate.Denied!;
 
-			var (ok, err) = await _subcontract.ApproveBillingAsync(gate.CompanyId, id);
+			var (ok, err) = await _subcontract.ApproveBillingAsync(gate.CompanyId, id, gate.ActorEmployeeId);
 			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? L["Progress billing approved"].Value : err;
 			return RedirectToAction(nameof(Subcontracts), new { id = projectId, sc = subcontractId, b = id });
 		}
@@ -1025,10 +1029,12 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> PostSubBilling(int id, int projectId, int subcontractId)
 		{
-			var gate = await GateAsync(ProjectsActions.Billing, projectId, requireAccountingPost: true);
+			// billing-post already requires the accounting posting right inside ProjectsAccessService. The poster is
+			// now recorded (PostedBy) instead of null.
+			var gate = await GateAsync(ProjectsActions.BillingPost, projectId);
 			if (!gate.Ok) return gate.Denied!;
 
-			var (ok, err) = await _subcontract.PostBillingAsync(gate.CompanyId, id, null);
+			var (ok, err) = await _subcontract.PostBillingAsync(gate.CompanyId, id, gate.ActorEmployeeId);
 			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? L["Progress billing posted"].Value : err;
 			return RedirectToAction(nameof(Subcontracts), new { id = projectId, sc = subcontractId, b = id });
 		}

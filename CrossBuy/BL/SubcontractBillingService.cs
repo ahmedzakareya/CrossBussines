@@ -35,7 +35,7 @@ namespace CrossBuy.BL
 		Task<SubcontractBilling?> GetBillingAsync(int companyId, int id);
 		Task<SubBillingPreview> BuildPreviewAsync(int companyId, int subcontractId, int? billingId, decimal? cumulativeWork, decimal? taxRate);
 		Task<(bool ok, string? error, int id)> SaveBillingDraftAsync(int companyId, int subcontractId, int billingId, DateTime date, decimal cumulativeWork, decimal taxRate, string? note, int? userId);
-		Task<(bool ok, string? error)> ApproveBillingAsync(int companyId, int id);
+		Task<(bool ok, string? error)> ApproveBillingAsync(int companyId, int id, int actorEmployeeId);
 		Task<(bool ok, string? error)> PostBillingAsync(int companyId, int id, int? userId);
 		Task<(bool ok, string? error)> DeleteBillingAsync(int companyId, int id);
 	}
@@ -50,6 +50,21 @@ namespace CrossBuy.BL
 		public SubcontractBillingService(CrossDbContext db, IPayableService ap, ISubcontractScopeService scopes)
 		{ _db = db; _ap = ap; _scopes = scopes; }
 		private static decimal R(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+
+		// ---- MAKER / CHECKER (gaps §12 PHASE 0.1, 2026-12-16) ----
+		// The person who prepared a subcontract certificate may not approve it. Same rule, same reason as the
+		// client IPC (ProgressBillingService.ApproveAsync): a certificate releases money to a subcontractor, so
+		// one person must not be able to both write it and sign it off. The rule lives in the SERVICE, against
+		// the record's own preparer; the actor is resolved from the signed-in context by the caller, never posted.
+		// A certificate with no recorded preparer is refused rather than waved through: an unknown preparer
+		// cannot be shown to be someone other than this approver.
+		private static bool Ar => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+		public static string SelfApprovalRefused => Ar
+			? "لا يجوز لك اعتماد مستخلص أعددته بنفسك؛ يعتمده زميل آخر."
+			: "You cannot approve a certificate that you prepared yourself; a colleague must approve it.";
+		public static string NoPreparerRefused => Ar
+			? "لا يمكن اعتماد مستخلص لم يُسجَّل من أعدّه؛ احفظ المسودة مرة أخرى ليُسجَّل اسمك معدًّا لها."
+			: "A certificate with no recorded preparer cannot be approved; save the draft again so its preparer is recorded.";
 
 		public Task<List<Subcontract>> GetSubcontractsAsync(int companyId, int projectId) =>
 			_db.Subcontracts.AsNoTracking().Where(s => s.CompanyID == companyId && s.ProjectId == projectId).OrderBy(s => s.ID).ToListAsync();
@@ -131,13 +146,15 @@ namespace CrossBuy.BL
 			return (true, null, hdr.ID);
 		}
 
-		public async Task<(bool ok, string? error)> ApproveBillingAsync(int companyId, int id)
+		public async Task<(bool ok, string? error)> ApproveBillingAsync(int companyId, int id, int actorEmployeeId)
 		{
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			var hdr = await _db.SubcontractBillings.FirstOrDefaultAsync(b => b.ID == id && b.CompanyID == companyId);
 			if (hdr == null) return (false, "Certificate not found");
 			if (hdr.Status != "Draft") return (false, "The current status does not allow approval");
 			if (hdr.GrossWork <= 0) return (false, "There is no work to bill");
+			if (hdr.CreatedBy == null) return (false, NoPreparerRefused);
+			if (hdr.CreatedBy.Value == actorEmployeeId) return (false, SelfApprovalRefused);
 			// Claim the draft row before checking its lines. CertifyLineAsync accepts writes only while
 			// this row is Draft, so this update serializes a concurrent line addition with approval.
 			if (await _db.SubcontractBillings.Where(b => b.ID == id && b.CompanyID == companyId && b.Status == "Draft")

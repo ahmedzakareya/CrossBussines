@@ -25,12 +25,13 @@ public sealed class ProgressServiceOverExecutionTests
             MeasurementNo = 1,
             MeasurementDate = DateTime.Today,
             Status = "Draft",
+            CreatedBy = 7,   // measured by 7, confirmed below by 9: the over-execution rule is what refuses
             Lines = { new ProjectProgressLine { BoqItemId = itemId, CumulativeQty = 11m } }
         };
         fixture.Db.ProjectProgresses.Add(measurement);
         await fixture.Db.SaveChangesAsync();
 
-        var result = await new ProgressService(fixture.Db).ConfirmAsync(1, measurement.ID);
+        var result = await new ProgressService(fixture.Db).ConfirmAsync(1, measurement.ID, 9);
 
         Assert.False(result.ok);
         Assert.False(string.IsNullOrWhiteSpace(result.error));

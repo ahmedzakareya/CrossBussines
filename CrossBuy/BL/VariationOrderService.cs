@@ -111,6 +111,18 @@ namespace CrossBuy.BL
 			return (true, null, vo.ID);
 		}
 
+		// ---- MAKER / CHECKER (gaps §12 PHASE 0.2, 2026-12-16) ----
+		// Approving a variation order changes the contract value and the BOQ, so the person who prepared it may
+		// not approve it. Compared against the record's own preparer, in the service; an approver or preparer
+		// that is not known is refused, because "not the same person" cannot be shown for an unknown one.
+		private static bool Ar => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+		public static string SelfApprovalRefused => Ar
+			? "لا يجوز لك اعتماد أمر تغيير أعددته بنفسك؛ يعتمده زميل آخر."
+			: "You cannot approve a variation order that you prepared yourself; a colleague must approve it.";
+		public static string UnknownPartyRefused => Ar
+			? "لا يمكن اعتماد أمر تغيير لم يُعرف من أعدّه أو من يعتمده."
+			: "A variation order cannot be approved when its preparer or its approver is not known.";
+
 		// Apply the VO to BOQ. NO journal entry (operational scope change; money follows via later billings/issues).
 		public async Task<(bool ok, string? error)> ApproveAsync(int companyId, int id, int? userId)
 		{
@@ -119,6 +131,8 @@ namespace CrossBuy.BL
 			if (vo.Status != "Draft") return (false, "The variation order is already approved");
 			if (vo.Lines.Count == 0) return (false, "The variation order has no lines");
 			if (string.IsNullOrWhiteSpace(vo.Reason)) return (false, "A reason is required to approve a variation order");
+			if (userId is not > 0 || vo.CreatedBy is not > 0) return (false, UnknownPartyRefused);
+			if (vo.CreatedBy.Value == userId.Value) return (false, SelfApprovalRefused);
 
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			var adjusted = new List<(VariationOrderLine Line, BoqItem Item)>();

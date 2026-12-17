@@ -64,7 +64,7 @@ namespace CrossBuy.BL
 		Task<List<ProjectProgress>> GetMeasurementsAsync(int companyId, int projectId);
 		Task<ProgressEditModel> BuildEditModelAsync(int companyId, int projectId, int? measurementId);
 		Task<(bool ok, string? error, int id)> SaveMeasurementAsync(int companyId, int projectId, int measurementId, DateTime date, string? note, List<ProgressRowInput> rows, int? userId);
-		Task<(bool ok, string? error)> ConfirmAsync(int companyId, int id);
+		Task<(bool ok, string? error)> ConfirmAsync(int companyId, int id, int confirmerEmployeeId);
 		Task<(bool ok, string? error)> DeleteAsync(int companyId, int id);
 		Task<ProgressSummary> GetProjectProgressAsync(int companyId, int projectId);
 	}
@@ -253,12 +253,26 @@ namespace CrossBuy.BL
 			return (true, null, hdr.ID);
 		}
 
-		public async Task<(bool ok, string? error)> ConfirmAsync(int companyId, int id)
+		// ---- MEASURER / CONFIRMER (gaps §12 PHASE 0.3, 2026-12-16) ----
+		// A confirmed measurement is what the client is billed on, so the engineer who measured may not confirm
+		// their own measurement. Compared against the record's measurer, in the service; a measurement with no
+		// recorded measurer is refused, because it cannot be shown to be someone else's.
+		private static bool Ar => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+		public static string SelfConfirmRefused => Ar
+			? "لا يجوز لك تأكيد قياس أجريته بنفسك؛ يؤكده زميل آخر."
+			: "You cannot confirm a measurement that you recorded yourself; a colleague must confirm it.";
+		public static string NoMeasurerRefused => Ar
+			? "لا يمكن تأكيد قياس لم يُسجَّل من أجراه؛ احفظ القياس مرة أخرى ليُسجَّل اسمك."
+			: "A measurement with no recorded measurer cannot be confirmed; save it again so its measurer is recorded.";
+
+		public async Task<(bool ok, string? error)> ConfirmAsync(int companyId, int id, int confirmerEmployeeId)
 		{
 			var hdr = await _db.ProjectProgresses.Include(p => p.Lines)
 				.FirstOrDefaultAsync(p => p.ID == id && p.CompanyID == companyId);
 			if (hdr == null) return (false, "Measurement not found");
 			if (hdr.Status != "Draft") return (false, "Only a draft measurement can be confirmed");
+			if (hdr.CreatedBy == null) return (false, NoMeasurerRefused);
+			if (hdr.CreatedBy.Value == confirmerEmployeeId) return (false, SelfConfirmRefused);
 
 			// Keep an over-executed measurement as draft evidence until an approved commercial change
 			// updates the authoritative BOQ quantity. Billing used to cap this value silently.

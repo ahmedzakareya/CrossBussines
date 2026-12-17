@@ -188,12 +188,15 @@ namespace CrossBuy.Tests
             return vo;
         }
 
-        public async Task<VariationOrder> SeedDraftVariationAsync(int projectId, int companyId = 1, int voNo = 99)
+        // createdBy: the preparer. Approval refuses an unknown preparer and the preparer themselves
+        // (gaps §12 PHASE 0.2), so a draft meant to be approved needs one - 7 is the employee the
+        // construction tests save drafts as.
+        public async Task<VariationOrder> SeedDraftVariationAsync(int projectId, int companyId = 1, int voNo = 99, int? createdBy = 7)
         {
             var vo = new VariationOrder
             {
                 CompanyID = companyId, ProjectId = projectId, VoNo = voNo,
-                Description = $"VO-{voNo} (draft)", Value = 0m, Status = "Draft", CreatedAt = DateTime.UtcNow
+                Description = $"VO-{voNo} (draft)", Value = 0m, Status = "Draft", CreatedAt = DateTime.UtcNow, CreatedBy = createdBy
             };
             Db.VariationOrders.Add(vo);
             await Db.SaveChangesAsync();
