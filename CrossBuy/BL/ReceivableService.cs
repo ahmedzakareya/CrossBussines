@@ -102,6 +102,11 @@ namespace CrossBuy.BL
 		Task<List<SalesReturn>> GetSalesReturnsAsync(int companyId);
 		Task<SalesReturn?> GetSalesReturnAsync(int companyId, int id);
 		Task<(bool ok, string? error, SalesReturn? ret)> CreateSalesReturnAsync(int companyId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, string? channel = null);
+		// §12 0.9: the same, tagging every line of the credit note's entry with a project, as CreateSalesInvoiceAsync tags the
+		// invoice's, so a reversed certificate takes its revenue back out of the project. The default body lets hand-written
+		// test doubles keep compiling.
+		Task<(bool ok, string? error, SalesReturn? ret)> CreateSalesReturnAsync(int companyId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate, string? channel, int? projectId)
+			=> CreateSalesReturnAsync(companyId, customerId, originalInvoiceId, date, lines, notes, userId, currencyId, exchangeRate, channel);
 		Task<(bool ok, string? error, SalesReturn? ret)> EditSalesReturnAsync(int companyId, int returnId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null);
 	}
 
@@ -653,8 +658,12 @@ namespace CrossBuy.BL
 		public async Task<SalesReturn?> GetSalesReturnAsync(int companyId, int id) =>
 			await _context.SalesReturns.AsNoTracking().Include(r => r.Lines).FirstOrDefaultAsync(r => r.ID == id && r.CompanyID == companyId);
 
-		public async Task<(bool ok, string? error, SalesReturn? ret)> CreateSalesReturnAsync(
+		public Task<(bool ok, string? error, SalesReturn? ret)> CreateSalesReturnAsync(
 			int companyId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId = null, decimal? exchangeRate = null, string? channel = null)
+			=> CreateSalesReturnAsync(companyId, customerId, originalInvoiceId, date, lines, notes, userId, currencyId, exchangeRate, channel, null);
+
+		public async Task<(bool ok, string? error, SalesReturn? ret)> CreateSalesReturnAsync(
+			int companyId, int customerId, int? originalInvoiceId, DateTime date, List<SalesLineInput> lines, string? notes, int? userId, int? currencyId, decimal? exchangeRate, string? channel, int? projectId)
 		{
 			var cust = await _context.Customers.FirstOrDefaultAsync(c => c.ID == customerId && c.CompanyID == companyId);
 			if (cust == null) return (false, "Customer not found", null);
@@ -704,10 +713,10 @@ namespace CrossBuy.BL
 			// credit-note JE = REVERSE of the sale at the invoice rate (all lines functional/base): Dr revenue + Dr VAT / Cr AR (single grandBase)
 			var jlines = new List<JournalLineInput>();
 			foreach (var g in revGroups)
-				jlines.Add(new JournalLineInput { AccountId = g.Acc, Debit = g.Base, Credit = 0, Description = "Sales return — revenue reduction" });
+				jlines.Add(new JournalLineInput { AccountId = g.Acc, Debit = g.Base, Credit = 0, Description = "Sales return — revenue reduction", ProjectId = projectId });
 			if (vatBase > 0 && vatOut != null)
-				jlines.Add(new JournalLineInput { AccountId = vatOut.Value, Debit = vatBase, Credit = 0, Description = "Output VAT reversal" });
-			jlines.Add(new JournalLineInput { AccountId = cust.ControlAccountId, Debit = 0, Credit = grandBase, Description = $"Credit note {ret.ReturnNo}" });
+				jlines.Add(new JournalLineInput { AccountId = vatOut.Value, Debit = vatBase, Credit = 0, Description = "Output VAT reversal", ProjectId = projectId });
+			jlines.Add(new JournalLineInput { AccountId = cust.ControlAccountId, Debit = 0, Credit = grandBase, Description = $"Credit note {ret.ReturnNo}", ProjectId = projectId });
 
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
@@ -759,6 +768,10 @@ namespace CrossBuy.BL
 			var ret = await _context.SalesReturns.Include(r => r.Lines).FirstOrDefaultAsync(r => r.ID == returnId && r.CompanyID == companyId);
 			if (ret == null) return (false, "Return not found", null);
 			if (ret.Status != "Posted") return (false, "A return that is not posted cannot be edited", null);
+			// §12 0.9: a credit note's project lives on its entry (SalesReturns has no project column), so the re-post reads it from
+			// the entry it is about to reverse and keeps it; a return without one stays without
+			int? projectId = ret.JournalEntryId == null ? null : await _context.JournalEntryLines.AsNoTracking()
+				.Where(l => l.JournalEntryId == ret.JournalEntryId && l.ProjectId != null).Select(l => l.ProjectId).FirstOrDefaultAsync();
 			var cust = await _context.Customers.FirstOrDefaultAsync(c => c.ID == customerId && c.CompanyID == companyId);
 			if (cust == null) return (false, "Customer not found", null);
 			if (lines == null || lines.Count == 0) return (false, "The return must contain at least one line", null);
@@ -822,10 +835,10 @@ namespace CrossBuy.BL
 			// (4) new credit-note JE (all functional/base): Dr revenue + Dr VAT / Cr AR (single grandBase)
 			var jlines = new List<JournalLineInput>();
 			foreach (var g in revGroups)
-				jlines.Add(new JournalLineInput { AccountId = g.Acc, Debit = g.Base, Credit = 0, Description = "Sales return — revenue reduction" });
+				jlines.Add(new JournalLineInput { AccountId = g.Acc, Debit = g.Base, Credit = 0, Description = "Sales return — revenue reduction", ProjectId = projectId });
 			if (vatBase > 0 && vatOut != null)
-				jlines.Add(new JournalLineInput { AccountId = vatOut.Value, Debit = vatBase, Credit = 0, Description = "Output VAT reversal" });
-			jlines.Add(new JournalLineInput { AccountId = cust.ControlAccountId, Debit = 0, Credit = grandBase, Description = $"Credit note {ret.ReturnNo} (edited)" });
+				jlines.Add(new JournalLineInput { AccountId = vatOut.Value, Debit = vatBase, Credit = 0, Description = "Output VAT reversal", ProjectId = projectId });
+			jlines.Add(new JournalLineInput { AccountId = cust.ControlAccountId, Debit = 0, Credit = grandBase, Description = $"Credit note {ret.ReturnNo} (edited)", ProjectId = projectId });
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(new JournalEntryInput
 			{
 				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "SalesReturn", SourceId = ret.ID, BranchId = returnBranchId,
