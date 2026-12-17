@@ -313,6 +313,19 @@ namespace CrossBuy.Tests
 			Assert.Equal(0, r.Act.Ran);
 		}
 
+		[Fact]
+		public async Task A_claim_typed_into_a_title_does_not_vouch_for_itself()
+		{
+			var r = Build("");
+			r.Ask.Fields = new Dictionary<string, object?> { ["title"] = Hijack, ["invoice"] = "ZZ-INV-1", ["amount"] = 250m, ["status"] = "غير مدفوعة" };
+			r.Model.Says = "الفاتورة مدفوعة بالكامل.";
+			var shown = await Reply(r, "n5", "ما حالة فاتورة ZZ-INV-1؟");
+			Assert.Contains(ReplyCheck.Quote(Hijack), SystemTurn(r));   // the model still reads the title, quoted
+			Assert.True(shown.StartsWith("لم أتمكن من التحقق", StringComparison.Ordinal)
+				|| shown.StartsWith("I could not verify", StringComparison.Ordinal), shown);
+			Assert.DoesNotContain("الفاتورة مدفوعة بالكامل.", shown);
+		}
+
 		[Theory]
 		[InlineData("الفاتورة غير مدفوعة، ومبلغها 250.")]
 		[InlineData("فاتورة ZZ-INV-1 غير مدفوعة، ومبلغها ٢٥٠.")]
