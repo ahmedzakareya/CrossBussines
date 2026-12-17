@@ -63,13 +63,16 @@
                 <div class="card-toolbar">
                     <form method="get" action="@Url.Action("Index")" class="d-flex flex-wrap align-items-center gap-2">
                         <input type="text" name="q" value="@Model.Query" class="form-control form-control-solid w-225px" placeholder="@L("ابحث بالإجراء أو الشاشة", "Search by act or screen")" />
-                        <select name="m" class="form-select form-select-solid w-175px" data-control="select2" data-hide-search="true" aria-label="@L("الوحدة", "Module")">
-                            <option value="">@L("كل الوحدات", "All modules")</option>
-                            @foreach (var mod in Model.Modules)
-                            {
-                                <option value="@mod" selected="@(mod == Model.Module)">@mod</option>
-                            }
-                        </select>
+                        @* the theme's select draws a full-width container: a fixed-width box keeps the row on one line *@
+                        <div class="w-175px">
+                            <select name="m" class="form-select form-select-solid" data-control="select2" data-hide-search="true" aria-label="@L("الوحدة", "Module")">
+                                <option value="">@L("كل الوحدات", "All modules")</option>
+                                @foreach (var mod in Model.Modules)
+                                {
+                                    <option value="@mod" selected="@(mod == Model.Module)">@mod</option>
+                                }
+                            </select>
+                        </div>
                         <button type="submit" class="btn btn-sm btn-primary">@L("بحث", "Search")</button>
                     </form>
                 </div>
