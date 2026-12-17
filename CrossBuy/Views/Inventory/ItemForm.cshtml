@@ -361,7 +361,7 @@
                                             <span class="text-muted fs-7">@Localizer["Produced via a work order from the components below"]</span>
                                         </div>
                                         <div class="row g-5">
-                                            <div class="col-md-7">
+                                            <div class="col-12 col-xxl-7">
                                                 <div class="fw-bold text-gray-700 fs-7 mb-2">@Localizer["Manufactured from"]</div>
                                                 <div class="table-responsive"><table class="table table-row-dashed align-middle gy-1 mb-0">
                                                     <thead><tr class="fs-8 text-muted text-uppercase" style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["Component"]</th><th class="text-end text-nowrap">@Localizer["Qty"]</th><th class="text-end text-nowrap">@Localizer["Scrap %"]</th><th class="text-end text-nowrap">@Localizer["Unit cost"]</th><th class="text-end text-nowrap">@SR["Total"]</th></tr></thead>
@@ -379,7 +379,7 @@
                                                     <div class="text-gray-700 fs-7">@string.Join("  ←  ", routingOps.OrderBy(o => o.Seq).Select(o => $"{o.Seq}. {(string.IsNullOrWhiteSpace(o.OperationName) ? Localizer["Op"].Value : o.OperationName)}"))</div>
                                                 }
                                             </div>
-                                            <div class="col-md-5">
+                                            <div class="col-12 col-xxl-5">
                                                 <div class="fw-bold text-gray-700 fs-7 mb-2">@(isAr ? "التكلفة التقديرية للوحدة" : "Estimated cost per unit")</div>
                                                 <div class="d-flex justify-content-between mb-2"><span class="text-muted fs-7">@Localizer["Materials (BOM)"]</span><span class="fw-bold">@stdMat.ToString("N4")</span></div>
                                                 <div class="d-flex justify-content-between mb-2"><span class="text-muted fs-7">@Localizer["Labor (routing)"]</span><span class="fw-bold">@stdLab.ToString("N4")</span></div>
