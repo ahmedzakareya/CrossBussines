@@ -33,9 +33,12 @@ re-scoped. The model chooses a question. It has never been able to reach an answ
 from __future__ import annotations
 
 import glob
+import logging
 import os
 import threading
 from dataclasses import dataclass
+
+log = logging.getLogger("crossbuy.intent_llm")
 
 MODELS_DIR = os.path.join(
     os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "models")
@@ -66,10 +69,35 @@ class LlmChoice:
     raw: str = ""
 
 
-def find_model() -> str | None:
-    """The first .gguf in models/. None when there is none, which is a normal checkout."""
-    found = sorted(glob.glob(os.path.join(MODELS_DIR, "*.gguf")))
-    return found[0] if found else None
+#: Why the configured model could not be had, for /ready to show; "" when it was found (or none is installed).
+MODEL_PROBLEM = ""
+
+
+def find_model(models_dir: str | None = None, name: str | None = None) -> str | None:
+    """The CONFIGURED model (settings.llm_model): a file name in models/, or a full path.
+
+    None, quietly, when models/ holds no .gguf at all: a normal checkout. None, LOUDLY, when weights are there
+    but not the configured one: an error in the log and in MODEL_PROBLEM (shown by /ready). It never falls back
+    to "some other .gguf": that fallback is how an evaluation file became the engine without anyone choosing it.
+    """
+    global MODEL_PROBLEM
+    folder = models_dir or MODELS_DIR
+    if name is None:
+        from app.config import get_settings
+        name = get_settings().llm_model
+    name = (name or "").strip()
+    path = name if os.path.isabs(name) else os.path.join(folder, name)
+    if name and os.path.isfile(path):
+        MODEL_PROBLEM = ""
+        return path
+    present = sorted(os.path.basename(p) for p in glob.glob(os.path.join(folder, "*.gguf")))
+    if not present:
+        MODEL_PROBLEM = ""
+        return None
+    MODEL_PROBLEM = (f"the configured model {name or '(empty)'} is not in {folder}; present: {', '.join(present)}."
+                     " Set LLM_MODEL to one of them.")
+    log.error("intent_llm: %s", MODEL_PROBLEM)
+    return None
 
 
 def _grammar_for(ids: list[str]) -> str:

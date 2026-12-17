@@ -108,7 +108,20 @@ async def ready() -> dict[str, object]:
         vision = "answering" if await asyncio.to_thread(qari.answering) else "cold"
     free = _free_mb()
     return {"vision": vision, "freeMb": free, "visionNeedsMb": VISION_NEEDS_MB,
-            "slow": free is not None and free < VISION_NEEDS_MB}
+            "slow": free is not None and free < VISION_NEEDS_MB, "llm": await asyncio.to_thread(_llm_state)}
+
+
+def _llm_state() -> dict[str, object]:
+    """The language model's state, so a model that cannot be had is SEEN (2026-12-18): which file is configured,
+    whether its server answers on the card's port, and the last reason it failed. Cheap: never starts anything."""
+    from app.config import get_settings
+    from app.ml import gpu_llm, intent_llm
+
+    path = intent_llm.find_model()
+    answering = gpu_llm._get("/health", timeout=1) == 200
+    problem = intent_llm.MODEL_PROBLEM or gpu_llm.last_error
+    return {"configured": get_settings().llm_model, "found": bool(path), "answering": answering,
+            "state": "answering" if answering else ("error" if problem else "cold"), "error": problem}
 
 
 @app.get("/ping", tags=["system"], dependencies=[Depends(require_secret)])

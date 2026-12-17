@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     # longer one (twice as fast). On the processor only (int8); the route answers 503 when no weights are there.
     whisper_model: str = "auto"
 
+    # THE LANGUAGE MODEL, BY NAME (2026-12-18). A file name in models/ (or a full path). It used to be "the first
+    # .gguf by name", so an evaluation file dropped beside it (Qwen3-30B sorts before Qwen3-4B) silently became the
+    # engine; the 30B never loaded on the card and the assistant had no model with nobody told. Env: LLM_MODEL.
+    llm_model: str = "Qwen3-4B-Instruct-2507-Q4_K_M.gguf"
+
 
 @lru_cache
 def get_settings() -> Settings:

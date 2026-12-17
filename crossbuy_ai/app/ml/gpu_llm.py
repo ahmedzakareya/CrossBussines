@@ -37,6 +37,9 @@ REQUEST_TIMEOUT = 900     # one completion, at most
 _proc: subprocess.Popen | None = None
 _lock = threading.Lock()
 _failed_at = 0.0          # when the server last failed: try again only after a while
+#: Why the card's server last failed to come up, for /ready; "" once it answers. An ERROR, never a silent shrug:
+#: on 2026-12-17 it failed on every start for hours and the only sign was an assistant with no model.
+last_error = ""
 
 
 def _exe() -> str | None:
@@ -72,7 +75,7 @@ atexit.register(_stop)
 
 def server(model_path: str) -> "ServerLlm | None":
     """The card's engine, started if needed; None when it cannot be had (the caller uses the CPU)."""
-    global _proc, _failed_at
+    global _proc, _failed_at, last_error
     exe = _exe()
     if not exe:
         return None
@@ -83,6 +86,7 @@ def server(model_path: str) -> "ServerLlm | None":
         # second. Each restart used to spawn one more; the extra copies could not take the port but each held
         # ~4 GB - seven of them left 3 GB free of 31 and the machine crawled (2026-12-10).
         if _proc is None and _get("/health") == 200:
+            last_error = ""
             return ServerLlm()
         if time.time() - _failed_at < 300:      # it failed a moment ago: not again on every request
             return None
@@ -93,7 +97,8 @@ def server(model_path: str) -> "ServerLlm | None":
             flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
             _proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags)
         except Exception as e:
-            log.warning("gpu_llm: could not start %s: %s", exe, e)
+            last_error = f"could not start {exe}: {e}"
+            log.error("gpu_llm: %s", last_error)
             _failed_at = time.time(); return None
         t0 = time.time()
         while time.time() - t0 < START_WAIT:
@@ -101,9 +106,14 @@ def server(model_path: str) -> "ServerLlm | None":
                 break
             if _get("/health") == 200:
                 log.info("gpu_llm: llama-server on the graphics card is ready in %.1fs (port %d)", time.time() - t0, PORT)
+                last_error = ""
                 return ServerLlm()
             time.sleep(1)
-        log.warning("gpu_llm: llama-server did not become ready; the CPU engine is used")
+        code = _proc.poll()
+        last_error = (f"llama-server with {os.path.basename(model_path)} "
+                      + (f"exited with code {code}" if code is not None else f"was not ready after {START_WAIT} s")
+                      + f"; nothing answers on port {PORT}")
+        log.error("gpu_llm: %s; the CPU engine is used", last_error)
         _stop(); _failed_at = time.time()
         return None
 
