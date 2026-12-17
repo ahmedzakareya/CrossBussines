@@ -149,6 +149,10 @@ namespace CrossBuy.BL
 		public async Task<(bool ok, string? error)> SaveBinLocationAsync(int warehouseId, int id, string code, string? name, string locationType, int? parentId, bool isActive, string? nameEn = null)
 		{
 			if (string.IsNullOrWhiteSpace(code)) return (false, "Code is required");
+			// TENANCY (gaps §13 0.1): the warehouse must be one this company can see. Warehouse is a company-filtered
+			// entity, so a foreign or unknown warehouse reads as absent, and an unresolved scope refuses everything. Every
+			// lookup below is keyed on this warehouse, so once it is checked the parent and the edited row are too.
+			if (!await _context.Warehouses.AnyAsync(w => w.ID == warehouseId)) return (false, "The warehouse was not found");
 			locationType = locationType == "Rack" ? "Rack" : (locationType == "Bin" ? "Bin" : "Section");
 			if (locationType == "Section") parentId = null;   // sections sit directly under the warehouse
 			else
@@ -163,7 +167,7 @@ namespace CrossBuy.BL
 			if (id > 0)
 			{
 				var ex = await _context.BinLocations.FirstOrDefaultAsync(b => b.ID == id && b.WarehouseId == warehouseId);
-				if (ex == null) return (false, "الموقع غير موجود");
+				if (ex == null) return (false, "Location not found");
 				ex.Code = code.Trim(); ex.Name = name?.Trim();
 				ex.NameEn = string.IsNullOrWhiteSpace(nameEn) ? null : nameEn.Trim();
 				ex.LocationType = locationType; ex.ParentId = parentId; ex.IsActive = isActive;
@@ -183,7 +187,9 @@ namespace CrossBuy.BL
 
 		public async Task<(bool ok, string? error)> DeleteBinLocationAsync(int id)
 		{
-			var ex = await _context.BinLocations.FirstOrDefaultAsync(b => b.ID == id);
+			// TENANCY (gaps §13 0.1): BinLocation has no CompanyID; its warehouse answers for it, as in GetBinLocationsAsync.
+			// A location under another company's warehouse reads as not found.
+			var ex = await _context.BinLocations.FirstOrDefaultAsync(b => b.ID == id && _context.Warehouses.Any(w => w.ID == b.WarehouseId));
 			if (ex == null) return (false, "Location not found");
 			if (await _context.BinLocations.AnyAsync(b => b.ParentId == id)) return (false, "Cannot delete: this section still has shelves under it");
 			if (await _context.ItemWarehouseSettings.AnyAsync(s => s.DefaultSectionId == id || s.DefaultBinLocationId == id)) return (false, "Cannot delete: the location is used as the default location for some items");

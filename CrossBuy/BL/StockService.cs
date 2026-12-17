@@ -212,6 +212,20 @@ namespace CrossBuy.BL
 		// inside a period finance believed was sealing, and the GL guard would not have noticed because
 		// a same-branch transfer posts no journal. Two enforcement POINTS are necessary; two
 		// DEFINITIONS of "blocks posting" were the defect.
+		// GAPS §14 0.1 (owner «نعم» for StockService, 2026-12-16): a work order is LOCKED for the rest of the transaction
+		// before anything is issued, produced or returned. Release, Complete, partial production and Cancel all read the
+		// order BEFORE their transaction, so two requests on one order (two Completes, Complete and Cancel, two partial
+		// receipts) could both pass the state checks and both issue and produce. Under the lock the order is re-read from
+		// the database, and each caller checks its state again on what it reads there. UPDLOCK + HOLDLOCK on the one row,
+		// held to commit; a second request waits and then sees the first one's result. SQLite (the in-memory test host)
+		// has no lock hints and no concurrent writers, so it only re-reads.
+		private async Task LockWorkOrderAsync(ManufWorkOrder wo)
+		{
+			if (_context.Database.IsSqlServer())
+				await _context.Database.ExecuteSqlInterpolatedAsync($"SELECT ID FROM dbo.ManufWorkOrders WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE ID = {wo.ID} AND CompanyID = {wo.CompanyID}");
+			await _context.Entry(wo).ReloadAsync();
+		}
+
 		private async Task<string?> PeriodGuardAsync(int companyId, DateTime date)
 		{
 			var p = await _periods.ResolveAsync(companyId, date);
@@ -1502,6 +1516,8 @@ namespace CrossBuy.BL
 			{
 				var glLines = new List<JournalLineInput>();
 				var accForCc = new List<int> { wipAcc.Value };
+				await LockWorkOrderAsync(wo);
+				if (wo.Status != "Draft") { await tx.RollbackAsync(); return (false, "Release is only possible from the Planned state"); }
 				string desc = "Work-order release (material issue): " + (wo.WoNo ?? ("#" + wo.ID));
 				var (iok, ierr, material) = await AppendIssueLinesAsync(companyId, wo, comps, glLines, accForCc, wipAcc.Value, date, desc, userId);
 				if (!iok) { await tx.RollbackAsync(); return (false, ierr); }
@@ -1553,6 +1569,9 @@ namespace CrossBuy.BL
 			{
 				var glLines = new List<JournalLineInput>();
 				var accForCc = new List<int> { finCat.InventoryAccountId!.Value, wipAcc.Value };
+				await LockWorkOrderAsync(wo);
+				if (wo.Status == "Completed") { await tx.RollbackAsync(); return (false, "The work order is already complete", 0); }
+				if (wo.Status == "Cancelled") { await tx.RollbackAsync(); return (false, "The work order is cancelled", 0); }
 				string desc = "Work order: " + (wo.WoNo ?? ("#" + wo.ID)) + " — " + item.ItemCode;
 
 				// HAS THIS ORDER ALREADY ISSUED ITS MATERIALS? That is a LIFECYCLE question, and it used to be
@@ -1662,6 +1681,15 @@ namespace CrossBuy.BL
 			{
 				var glLines = new List<JournalLineInput>();
 				var accForCc = new List<int> { finCat.InventoryAccountId!.Value, wipAcc.Value };
+				await LockWorkOrderAsync(wo);
+				if (wo.Status == "Completed") { await tx.RollbackAsync(); return (false, "The work order is already complete", 0); }
+				if (wo.Status == "Cancelled") { await tx.RollbackAsync(); return (false, "The work order is cancelled", 0); }
+				if (wo.Status != "Released" && wo.Status != "InProgress") { await tx.RollbackAsync(); return (false, "Release the order first so the materials are charged to WIP", 0); }
+				remaining = R4(wo.Qty - wo.ProducedQty);   // what is left NOW, under the lock
+				if (remaining <= 0) { await tx.RollbackAsync(); return (false, "The full planned quantity has already been produced", 0); }
+				receiveQty = qty > remaining ? remaining : qty;
+				isFinal = finalize || R4(wo.ProducedQty + receiveQty) >= wo.Qty;
+				if (isFinal && varAcc == null) { await tx.RollbackAsync(); return (false, "The production variance account 520109 does not exist — run manuf_variance_520109.sql", 0); }
 				string desc = "Partial production: " + (wo.WoNo ?? ("#" + wo.ID)) + " — " + item.ItemCode;
 				decimal recvVal = R2(stdUnitCost * receiveQty);
 
@@ -1730,25 +1758,37 @@ namespace CrossBuy.BL
 			if (wo.Status == "Completed") return (false, "A completed order cannot be cancelled");
 			if (wo.Status == "Cancelled") return (false, "The work order is already cancelled");
 
-			if (wo.WipBalance <= 0m)   // nothing issued → cancel with no GL
-			{
-				wo.Status = "Cancelled"; await _context.SaveChangesAsync();
-				return (true, null);
-			}
-
-			var pErr = await PeriodGuardAsync(companyId, date); if (pErr != null) return (false, pErr);
-			var comps = await _context.ManufWorkOrderComponents.Where(c => c.CompanyID == companyId && c.WorkOrderId == wo.ID && c.IssuedQty > 0).ToListAsync();
-			var wipAcc = await _context.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && a.Code == "1105").Select(a => (int?)a.ID).FirstOrDefaultAsync();
-			if (wipAcc == null) return (false, "The WIP account (1105) does not exist");
-			var compItemIds = comps.Select(c => c.ItemId).Distinct().ToList();
-			var compItems = await _context.Items.AsNoTracking().Where(i => compItemIds.Contains(i.ID)).ToListAsync();
-			var compCatIds = compItems.Select(i => i.ItemCategoryId).Distinct().ToList();
-			var compCats = await _context.ItemCategories.AsNoTracking().Where(c => compCatIds.Contains(c.ID)).ToListAsync();
-			int? InvAccOf(int itemId) { var it = compItems.FirstOrDefault(x => x.ID == itemId); var ct = it == null ? null : compCats.FirstOrDefault(c => c.ID == it.ItemCategoryId); return ct?.InventoryAccountId; }
-
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
 			try
 			{
+				await LockWorkOrderAsync(wo);   // GAPS §14 0.1
+				if (wo.Status == "Completed") { await tx.RollbackAsync(); return (false, "A completed order cannot be cancelled"); }
+				if (wo.Status == "Cancelled") { await tx.RollbackAsync(); return (false, "The work order is already cancelled"); }
+
+				// GAPS §14 0.2: WHAT TO RETURN IS A QUANTITY QUESTION. It used to be answered with the order's VALUE
+				// (`WipBalance <= 0` = nothing issued), the same lifecycle-by-value mistake already fixed in Complete: an
+				// order whose issued materials were worth nothing (zero-cost components, a raw with no cost loaded yet) was
+				// cancelled with its materials left issued, and the stock never came back. The components' issued
+				// quantities and the posted labour lines decide now; only an order with neither is cancelled with no GL.
+				var comps = await _context.ManufWorkOrderComponents.Where(c => c.CompanyID == companyId && c.WorkOrderId == wo.ID && c.IssuedQty > 0).ToListAsync();
+				var laborLines = await _context.ManufWorkOrderLabor.Where(l => l.CompanyID == companyId && l.WorkOrderId == wo.ID).ToListAsync();
+				if (comps.Count == 0 && laborLines.Count == 0)
+				{
+					wo.Status = "Cancelled"; wo.WipBalance = 0m; wo.MaterialCost = 0m;
+					await _context.SaveChangesAsync();
+					await tx.CommitAsync();
+					return (true, null);
+				}
+
+				var pErr = await PeriodGuardAsync(companyId, date); if (pErr != null) { await tx.RollbackAsync(); return (false, pErr); }
+				var wipAcc = await _context.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && a.Code == "1105").Select(a => (int?)a.ID).FirstOrDefaultAsync();
+				if (wipAcc == null) { await tx.RollbackAsync(); return (false, "The WIP account (1105) does not exist"); }
+				var compItemIds = comps.Select(c => c.ItemId).Distinct().ToList();
+				var compItems = await _context.Items.AsNoTracking().Where(i => compItemIds.Contains(i.ID)).ToListAsync();
+				var compCatIds = compItems.Select(i => i.ItemCategoryId).Distinct().ToList();
+				var compCats = await _context.ItemCategories.AsNoTracking().Where(c => compCatIds.Contains(c.ID)).ToListAsync();
+				int? InvAccOf(int itemId) { var it = compItems.FirstOrDefault(x => x.ID == itemId); var ct = it == null ? null : compCats.FirstOrDefault(c => c.ID == it.ItemCategoryId); return ct?.InventoryAccountId; }
+
 				var glLines = new List<JournalLineInput>();
 				var accForCc = new List<int> { wipAcc.Value };
 				string desc = "Work-order cancellation (reversing materials/labour): " + (wo.WoNo ?? ("#" + wo.ID));
@@ -1766,8 +1806,7 @@ namespace CrossBuy.BL
 					c.IssuedQty = 0;
 				}
 
-				// reverse posted labor lines (Dr their source accounts / Cr WIP)
-				var laborLines = await _context.ManufWorkOrderLabor.Where(l => l.CompanyID == companyId && l.WorkOrderId == wo.ID).ToListAsync();
+				// reverse posted labor lines (Dr their source accounts / Cr WIP); read above, under the lock
 				decimal laborReturned = 0m;
 				int? whtAccId = laborLines.Any(l => l.WhtAmount > 0)
 					? await _context.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && a.Code == "210202").Select(a => (int?)a.ID).FirstOrDefaultAsync()

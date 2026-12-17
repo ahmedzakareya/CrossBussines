@@ -8644,4 +8644,34 @@
   <data name="Choose a branch of this company" xml:space="preserve">
     <value>Choisissez une succursale de cette société</value>
   </data>
+  <data name="Code is required" xml:space="preserve">
+    <value>Le code est obligatoire</value>
+  </data>
+  <data name="A shelf must belong to a section" xml:space="preserve">
+    <value>Une étagère doit appartenir à une section</value>
+  </data>
+  <data name="The parent section was not found" xml:space="preserve">
+    <value>La section parente est introuvable</value>
+  </data>
+  <data name="A shelf must belong directly to a section (only two levels)" xml:space="preserve">
+    <value>Une étagère doit appartenir directement à une section (deux niveaux seulement)</value>
+  </data>
+  <data name="That code is already used within the same warehouse" xml:space="preserve">
+    <value>Ce code est déjà utilisé dans le même entrepôt</value>
+  </data>
+  <data name="Location not found" xml:space="preserve">
+    <value>Emplacement introuvable</value>
+  </data>
+  <data name="Cannot delete: this section still has shelves under it" xml:space="preserve">
+    <value>Suppression impossible : cette section contient encore des étagères</value>
+  </data>
+  <data name="Cannot delete: the location is used as the default location for some items" xml:space="preserve">
+    <value>Suppression impossible : l'emplacement est l'emplacement par défaut de certains articles</value>
+  </data>
+  <data name="Cannot delete: there are movements linked to this location" xml:space="preserve">
+    <value>Suppression impossible : des mouvements sont liés à cet emplacement</value>
+  </data>
+  <data name="The warehouse was not found" xml:space="preserve">
+    <value>L'entrepôt est introuvable</value>
+  </data>
 </root>

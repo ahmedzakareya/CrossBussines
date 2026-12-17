@@ -10528,4 +10528,34 @@
   <data name="Choose a branch of this company" xml:space="preserve">
     <value>اختر فرعًا تابعًا لهذه الشركة</value>
   </data>
+  <data name="Code is required" xml:space="preserve">
+    <value>الرمز مطلوب</value>
+  </data>
+  <data name="A shelf must belong to a section" xml:space="preserve">
+    <value>يجب أن يتبع الرف قسمًا</value>
+  </data>
+  <data name="The parent section was not found" xml:space="preserve">
+    <value>لم يُعثر على القسم الأب</value>
+  </data>
+  <data name="A shelf must belong directly to a section (only two levels)" xml:space="preserve">
+    <value>يجب أن يتبع الرف قسمًا مباشرة (مستويان فقط)</value>
+  </data>
+  <data name="That code is already used within the same warehouse" xml:space="preserve">
+    <value>هذا الرمز مستخدم بالفعل في المخزن نفسه</value>
+  </data>
+  <data name="Location not found" xml:space="preserve">
+    <value>لم يُعثر على الموقع</value>
+  </data>
+  <data name="Cannot delete: this section still has shelves under it" xml:space="preserve">
+    <value>لا يمكن الحذف: ما زالت تحت هذا القسم رفوف</value>
+  </data>
+  <data name="Cannot delete: the location is used as the default location for some items" xml:space="preserve">
+    <value>لا يمكن الحذف: الموقع مستخدم موقعًا افتراضيًا لبعض الأصناف</value>
+  </data>
+  <data name="Cannot delete: there are movements linked to this location" xml:space="preserve">
+    <value>لا يمكن الحذف: توجد حركات مرتبطة بهذا الموقع</value>
+  </data>
+  <data name="The warehouse was not found" xml:space="preserve">
+    <value>لم يُعثر على المخزن</value>
+  </data>
 </root>

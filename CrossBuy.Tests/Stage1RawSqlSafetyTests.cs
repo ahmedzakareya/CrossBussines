@@ -72,7 +72,7 @@ namespace CrossBuy.Tests
                 "PosTerminals only (NOT a pilot entity), addressed by terminal id. A terminal id is globally " +
                 "unique, so no company predicate is required; recorded rather than assumed."),
 
-            ("BL/StockService.cs", 2,
+            ("BL/StockService.cs", 3,
                 "TWO FromSqlInterpolated reads of StockBalances, both with an explicit CompanyID under " +
                 "WITH (UPDLOCK, HOLDLOCK): the movement path and the goods-receipt path. StockBalance is EXCLUDED " +
                 "from the pilot by instruction precisely because a global filter would compose around these and " +
@@ -80,7 +80,8 @@ namespace CrossBuy.Tests
                 "PROVENANCE: the inventory recorded 1 when written; the second appeared DURING Batch B, from an " +
                 "uncommitted change to StockService by the parallel team. StockService is one of our two " +
                 "architectural-invariant writers, so the change is flagged for coordination (see the Batch B " +
-                "report) — its raw-SQL shape is identical to the first and carries the same verdict."),
+                "report) — its raw-SQL shape is identical to the first and carries the same verdict. " +
+                "THIRD (accounting gaps §14 0.1, owner-approved): LockWorkOrderAsync runs ExecuteSqlInterpolatedAsync SELECT ID FROM ManufWorkOrders WITH (UPDLOCK, HOLDLOCK, ROWLOCK) WHERE ID = {wo.ID} AND CompanyID = {wo.CompanyID}, both parameters. It returns nothing to the caller and writes nothing: it only holds the one order row to commit so two requests cannot both release, complete or cancel it; the order is then re-read through EF (the company filter applies)."),
             ("BL/Hospital/HospitalPatientMergeService.cs", 5,
                 "A patient merge, which by its nature rewrites rows across many tables. Every one of the five " +
                 "statements carries an explicit CompanyId predicate: the two UPDATE loops take BOTH table and column " +
@@ -88,6 +89,11 @@ namespace CrossBuy.Tests
                 "({0},{1},{2}); the three DELETEs (portal family links, H70 SMS opt-outs, H163 contact preferences) " +
                 "are interpolated, so parameterised, and scoped CompanyId = {c} on the row they delete. Worth re-reading " +
                 "if those rule lists ever become configurable."),
+            ("BL/DunningService.cs", 1,
+                "sp_getapplock only - it reads and writes NO rows. Accounting item 14 (payment reminders): the lock resource names " +
+                "the RESOLVED company and the customer (dunning:{companyId}:{customerId}), passed as a parameter, held to the " +
+                "transaction, so two senders (or the daily run) cannot write the same reminder twice and another company never " +
+                "waits on it. The reminders themselves are then read through EF with an explicit CompanyID predicate."),
             ("BL/Hospital/HospitalOutpatientService.cs", 1,
                 "sp_getapplock only - it reads and writes NO rows. The lock resource names the RESOLVED company and the " +
                 "day (hospital-queue-{CompanyId}-{yyyyMMdd}), passed as a parameter, so two desks of one company cannot " +

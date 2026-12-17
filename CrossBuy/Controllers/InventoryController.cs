@@ -489,7 +489,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> SaveBinLocation(int warehouseId, int id, string code, string? name, string locationType, int? parentId, bool isActive = true, string? nameEn = null)
 		{
 			var (ok, err) = await _warehouses.SaveBinLocationAsync(warehouseId, id, code, name, locationType, parentId, isActive, nameEn);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Saved"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Saved"].Value : L[err ?? ""].Value;   // the service answers with resource keys
 			return RedirectToAction(nameof(WarehouseSections), new { warehouseId });
 		}
 
@@ -498,7 +498,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> DeleteBinLocation(int id, int warehouseId)
 		{
 			var (ok, err) = await _warehouses.DeleteBinLocationAsync(id);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Deleted"].Value : err;
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? L["Deleted"].Value : L[err ?? ""].Value;   // the service answers with resource keys
 			return RedirectToAction(nameof(WarehouseSections), new { warehouseId });
 		}
 
