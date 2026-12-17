@@ -132,7 +132,8 @@ namespace CrossBuy.BL
 						if (onWo <= target) break;
 						var (rok, rerr) = await _manuf.RemoveLaborAsync(companyId, p.LaborId, DateTime.Today, userId);
 						if (!rok) return (false, Say($"تعذّر سحب عمالة الموظف رقم {e}: {rerr}", $"Could not take back labour for employee #{e}: {rerr}"));
-						var row = await _db.TaskLaborPosts.FirstAsync(x => x.ID == p.ID);
+						// scoped here as well, not only through ActivePostsAsync: this read must stand on its own if that filter ever changes
+						var row = await _db.TaskLaborPosts.FirstAsync(x => x.ID == p.ID && x.CompanyId == companyId && x.TaskId == taskId);
 						row.RemovedAt = DateTime.UtcNow; row.RemovedBy = userId;
 						onWo -= p.Hours;
 					}

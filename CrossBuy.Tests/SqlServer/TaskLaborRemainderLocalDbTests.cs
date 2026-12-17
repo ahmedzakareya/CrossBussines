@@ -117,6 +117,26 @@ public sealed class TaskLaborRemainderLocalDbTests
             beforeClaim = null;
             Assert.Equal(2m, await Active(a)); Assert.Equal(2m, await OnWorkOrder());
 
+            // a failure half-way (the writer refuses the SECOND employee): the service returns false without committing, and the
+            // caller's rollback leaves nothing - not the first employee's line, not the claim. Proven on a savepoint of the
+            // test's transaction, which is where a caller's rollback would take it.
+            await Log(b, 2m);
+            var failOnB = new TaskCostService(db, Defaults<IEmployeeCostService>.Create(("HourlyCostAsync", _ => Task.FromResult(50m))),
+                Defaults<IManufService>.Create(("AddLaborAsync", args => (int?)args![3] == b
+                    ? Task.FromResult<(bool ok, string? error, int laborId)>((false, "writer refused", 0)) : add(args)), ("RemoveLaborAsync", remove)));
+            var claimBefore = (DateTime)(await Q($"SELECT LaborPostedAt FROM dbo.TaskItems WHERE ID = {task.ID}"))!;
+            var laborBefore = (int)(await Q($"SELECT COUNT(*) FROM dbo.ManufWorkOrderLabor WHERE WorkOrderId = {woId}"))!;
+            outer.Save("halfway");
+            var (fok, ferr) = await failOnB.PostToWorkOrderAsync(Company, task.ID, "t");
+            Assert.False(fok); Assert.Contains("writer refused", ferr);
+            Assert.True((int)(await Q($"SELECT COUNT(*) FROM dbo.ManufWorkOrderLabor WHERE WorkOrderId = {woId}"))! > laborBefore);   // A's line went out first
+            outer.Rollback("halfway");
+            db.ChangeTracker.Clear();
+            Assert.Equal(laborBefore, (int)(await Q($"SELECT COUNT(*) FROM dbo.ManufWorkOrderLabor WHERE WorkOrderId = {woId}"))!);
+            Assert.Equal(claimBefore, (DateTime)(await Q($"SELECT LaborPostedAt FROM dbo.TaskItems WHERE ID = {task.ID}"))!);
+            Assert.Equal(2m, await Active(a)); Assert.Equal(0m, await Active(b));
+            await Exec($"DELETE FROM dbo.TimesheetEntries WHERE TaskId = {task.ID} AND EmployeeId = {b}");
+
             // a work order that is not running: refused, nothing written
             await Exec($"UPDATE dbo.ManufWorkOrders SET Status = N'Completed' WHERE ID = {woId}");
             Assert.Equal("Labour can be posted to the work order only after its release and before its completion", (await svc.PostToWorkOrderAsync(Company, task.ID, "t")).error);
