@@ -39,6 +39,7 @@ namespace CrossBuy.Tests
 			["BL/IntegrityCheckService.cs::RunAsync"] = "not a journal filter: \"Posted\" is the document status; the GL side goes through GlNetAsync (Posted + Reversed)",
 			["BL/LeaseService.cs::GetAsync"] = "per document: one lease's own entries (SourceType Lease, SourceId) still standing; a reversed original drops out with its mirror (SourceType Reversal), so the pair nets as in the ledger",
 			["BL/OpeningBalanceService.cs::VerifyAsync"] = "not a journal filter: \"Posted\" is the document status; the trial-balance sums need none",
+			["BL/ReceivableService.cs::EditSalesReturnAsync"] = "not a journal filter: \"Posted\" is the return's own status; the project is read from that return's one entry by its id, not a balance",
 		};
 
 		[Fact]
