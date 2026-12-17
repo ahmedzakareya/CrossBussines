@@ -136,6 +136,30 @@ public sealed class ConstructionR7BudgetControllerTests
         Assert.Null(await ConstructionR7BudgetExceptionTests.Service(f.Db, kind != "denied").ReadPageAsync(actor, kind == "missing" ? int.MaxValue : setup.Setup.Project, null));
     }
 
+    // A refused user used to be redirected to the projects list, which refused him again and redirected to
+    // itself: an endless chain, never a refusal. Every gate - the company-level one behind the list and the
+    // project-level one behind each screen and POST - must now answer with the 403 refusal page itself.
+    [Fact]
+    public async Task A_refused_user_gets_the_403_refusal_page_and_never_a_redirect()
+    {
+        using var f = new ConstructionTestFixture(); var ids = await ConstructionR7BudgetVersionTests.Seed(f);
+        var refusals = new List<IActionResult>
+        {
+            await Controller(f, new Access(false)).Projects(null, null),                       // company gate (the old loop target)
+            await Controller(f, new Access(false)).Progress(ids.Project, null),                 // project gate, a screen
+            await Controller(f, new Access(false)).ConfirmProgress(1, ids.Project),            // project gate, a POST
+        };
+        foreach (var result in refusals)
+        {
+            Assert.IsNotType<RedirectToActionResult>(result);
+            var view = Assert.IsType<ViewResult>(result);
+            Assert.Equal(ProjectController.RefusalView, view.ViewName);
+        }
+        var controller = Controller(f, new Access(false));
+        await controller.Projects(null, null);
+        Assert.Equal(StatusCodes.Status403Forbidden, controller.Response.StatusCode);
+    }
+
     private static BusinessContext Actor() => new() { CompanyId = 1, EmployeeId = 7, UserId = "R7-budget-controller", Source = BusinessContextSource.Test };
     private static ConstructionBudgetVersionService Service(ConstructionTestFixture f, Access access)
         => new(f.Db, access, f.Audit, new CurrencyRounding(f.Db, new CurrencyService(f.Db), new Localizer()));
@@ -213,7 +237,7 @@ public sealed class ConstructionR7BudgetControllerTests
     {
         using var f = new ConstructionTestFixture(); var ids = await ConstructionR7BudgetVersionTests.Seed(f);
         var controller = Controller(f, new Access(false));
-        Assert.IsType<RedirectToActionResult>(await controller.CreateConstructionBudgetVersion(ids.Project, "Original", null, null, "Unauthorized"));
+        Assert.Equal(ProjectController.RefusalView, Assert.IsType<ViewResult>(await controller.CreateConstructionBudgetVersion(ids.Project, "Original", null, null, "Unauthorized")).ViewName);
         await using var verify = f.NewContext(); Assert.Empty(await verify.Set<ConstructionBudgetVersion>().AsNoTracking().ToListAsync());
         Assert.Empty(await verify.ConstructionAuditEntries.AsNoTracking().ToListAsync());
     }
@@ -241,7 +265,7 @@ public sealed class ConstructionR7BudgetControllerTests
         var controller = Controller(f, new Access(true, ProjectsActions.BudgetView));
         var response = Assert.IsType<ViewResult>(await controller.BudgetVersions(ids.Project, created.Id));
         var page = Assert.IsType<ConstructionBudgetPage>(response.Model); Assert.False(page.CanManage); Assert.Equal(created.Id, page.Document!.Header.ID);
-        Assert.IsType<RedirectToActionResult>(await controller.SaveConstructionBudgetDraft(ids.Project, created.Id!.Value, created.Version!, Rows(ids.Node, ids.Code, "100"), "Reader attempt"));
+        Assert.Equal(ProjectController.RefusalView, Assert.IsType<ViewResult>(await controller.SaveConstructionBudgetDraft(ids.Project, created.Id!.Value, created.Version!, Rows(ids.Node, ids.Code, "100"), "Reader attempt")).ViewName);
         await using var verify = f.NewContext(); Assert.Empty(await verify.Set<ConstructionBudgetLine>().AsNoTracking().ToListAsync());
         Assert.Empty(await verify.ConstructionAuditEntries.AsNoTracking().Where(x => x.FieldName == "BudgetLines").ToListAsync());
     }

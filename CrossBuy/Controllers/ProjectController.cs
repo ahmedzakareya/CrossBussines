@@ -92,13 +92,9 @@ namespace CrossBuy.Controllers
 
 		private async Task<ProjectGate> GateAsync(string action, int projectId, bool requireAccountingPost = false)
 		{
-			IActionResult Deny()
-			{
-				// One message for every refusal reason. An unresolved identity, a missing right, a foreign
-				// project and a non-existent project must be indistinguishable, or the response becomes a probe.
-				TempData["PrjErr"] = L["You do not have permission to perform this action"].Value;
-				return RedirectToAction(nameof(Projects));
-			}
+			// One refusal for every reason. An unresolved identity, a missing right, a foreign project and a
+			// non-existent project must be indistinguishable, or the response becomes a probe.
+			IActionResult Deny() => Refused();
 
 			var scope = await _company.ResolveAsync();
 			if (!scope.Ok) return new ProjectGate { Denied = Deny() };
@@ -123,6 +119,19 @@ namespace CrossBuy.Controllers
 		}
 
 
+		// THE REFUSAL IS A PAGE, NEVER A REDIRECT (2026-12-17). Both gates used to redirect a refused user to
+		// the projects list - which is itself behind CompanyGateAsync(Read). A user without that right was
+		// refused there too and redirected to the same place, so the browser looped until it gave up
+		// (ERR_TOO_MANY_REDIRECTS) and the refusal was never seen. Now the gate answers 403 with the platform's
+		// ONE access-denied page (the one /Account/AccessDenied renders - reused, not copied), on the URL that
+		// was asked for. Like that page, it names no project, right or reason.
+		public const string RefusalView = "~/Views/Account/AccessDenied.cshtml";
+		private ViewResult Refused()
+		{
+			Response.StatusCode = StatusCodes.Status403Forbidden;
+			return View(RefusalView);
+		}
+
 		// COMPANY-LEVEL GATE - for the screens and lookups that are not about one project.
 		//
 		// Same two steps as GateAsync and the same single refusal, minus the record: it resolves the
@@ -131,11 +140,7 @@ namespace CrossBuy.Controllers
 		// satisfy a check that names no project. That is the property the list and lookup screens need.
 		private async Task<ProjectGate> CompanyGateAsync(string action)
 		{
-			IActionResult Deny()
-			{
-				TempData["PrjErr"] = L["You do not have permission to perform this action"].Value;
-				return RedirectToAction(nameof(Projects));
-			}
+			IActionResult Deny() => Refused();
 
 			var scope = await _company.ResolveAsync();
 			if (!scope.Ok) return new ProjectGate { Denied = Deny() };

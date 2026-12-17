@@ -218,6 +218,18 @@ public sealed class ConstructionPhase0MakerCheckerTests
         }
     }
 
+    // The shared refusal page is now where every refused Projects request lands, so it must obey the house
+    // palette: no cross glyph, no amber; a lock in the brand navy.
+    [Fact]
+    public void Refusal_page_shows_a_navy_lock_with_no_cross_and_no_amber()
+    {
+        var view = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Views", "Account", "AccessDenied.cshtml"));
+        Assert.DoesNotContain("-cross", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("warning", view, StringComparison.Ordinal);
+        Assert.Contains("ki-lock fs-3x text-primary", view, StringComparison.Ordinal);
+        Assert.Contains("bg-light-primary", view, StringComparison.Ordinal);
+    }
+
     private static string EndpointBody(string action)
     {
         var source = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Controllers", "ProjectController.cs")).Replace("\r\n", "\n");

@@ -23,7 +23,12 @@
                 <div class="card shadow-sm my-10">
                     <div class="card-body text-center py-15 px-10">
 
-                        <i class="ki-outline ki-shield-cross fs-5x text-warning mb-8"></i>
+                        @* A lock in the brand navy on a light tile: the house bans cross glyphs and amber. *@
+                        <div class="symbol symbol-100px symbol-circle mb-8">
+                            <span class="symbol-label bg-light-primary">
+                                <i class="ki-outline ki-lock fs-3x text-primary"></i>
+                            </span>
+                        </div>
 
                         <h1 class="fw-bold text-gray-900 fs-2qx mb-4">
                             @(arabic ? "لا تملك صلاحية الوصول" : "Access denied")
