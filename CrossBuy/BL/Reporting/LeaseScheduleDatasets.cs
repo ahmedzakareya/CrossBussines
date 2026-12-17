@@ -1,4 +1,5 @@
 using CrossBuy.Models.Context;
+using Microsoft.EntityFrameworkCore;
 
 namespace CrossBuy.BL.Reporting
 {
@@ -67,8 +68,10 @@ namespace CrossBuy.BL.Reporting
 
 	public sealed class LeaseScheduleDataSource : IReportDataSource
 	{
-		private readonly ILeaseService _leases;
-		public LeaseScheduleDataSource(ILeaseService leases) { _leases = leases; }
+		// No module service here (HyperDatasets.cs: a data source that injects one makes the reporting pack unbuildable on its
+		// own): the schedule is read from its own tables, the same rows the lease page shows.
+		private readonly CrossDbContext _db;
+		public LeaseScheduleDataSource(CrossDbContext db) { _db = db; }
 
 		public string Key => LeaseScheduleDatasets.Code;
 
@@ -86,21 +89,26 @@ namespace CrossBuy.BL.Reporting
 			var id = query.Parameters.GetInt("LeaseId");
 			if (context.CompanyId <= 0 || id == null) return builder.Build(totalRowCount: 0);
 
-			var d = await _leases.GetAsync(context.CompanyId, id.Value, DateTime.Today);
-			if (d == null) return builder.Build(totalRowCount: 0);
+			int co = context.CompanyId, leaseId = id.Value;
+			var head = await _db.Leases.AsNoTracking().Where(l => l.ID == leaseId && l.CompanyID == co)
+				.Select(l => new { l.LeaseNo, l.Name, l.NameEn }).FirstOrDefaultAsync(cancellationToken);
+			if (head == null) return builder.Build(totalRowCount: 0);
+			var lines = await _db.LeaseScheduleLines.AsNoTracking().Where(l => l.LeaseId == leaseId).OrderBy(l => l.No)
+				.Select(l => new { l.No, l.PeriodDate, l.OpeningLiability, l.Interest, l.Payment, l.Principal, l.ClosingLiability, l.Depreciation, l.Status })
+				.ToListAsync(cancellationToken);
 			bool arabic = AccountingSourceHelpers.Arabic(query);
-			var lease = d.Lease.LeaseNo + " " + AccountingSourceHelpers.Pick(arabic, d.Lease.Name, d.Lease.NameEn);
-			foreach (var m in d.Lines)
+			var lease = head.LeaseNo + " " + AccountingSourceHelpers.Pick(arabic, head.Name, head.NameEn);
+			foreach (var m in lines)
 			{
 				builder.AddRow(new Dictionary<string, object?>(StringComparer.Ordinal)
 				{
 					["Lease"] = lease, ["No"] = m.No, ["Date"] = m.PeriodDate,
-					["Opening"] = m.Opening, ["Interest"] = m.Interest, ["Payment"] = m.Payment,
-					["Principal"] = m.Principal, ["Closing"] = m.Closing, ["Depreciation"] = m.Depreciation,
+					["Opening"] = m.OpeningLiability, ["Interest"] = m.Interest, ["Payment"] = m.Payment,
+					["Principal"] = m.Principal, ["Closing"] = m.ClosingLiability, ["Depreciation"] = m.Depreciation,
 					["Status"] = arabic ? StatusAr(m.Status) : m.Status,
 				});
 			}
-			return builder.Build(false, d.Lines.Count, Array.Empty<ReportFilter>(), new[] { ReportSort.By("No") });
+			return builder.Build(false, lines.Count, Array.Empty<ReportFilter>(), new[] { ReportSort.By("No") });
 		}
 	}
 }

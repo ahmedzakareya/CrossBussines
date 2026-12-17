@@ -65,8 +65,10 @@ namespace CrossBuy.BL.Reporting
 	public sealed class BranchIncomeStatementDataSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		private readonly ICurrencyRounding _rounding;
-		public BranchIncomeStatementDataSource(CrossDbContext db, ICurrencyRounding rounding) { _db = db; _rounding = rounding; }
+		// No module service here (HyperDatasets.cs: a data source that injects one makes the reporting pack unbuildable on its
+		// own). The amounts go out raw - at the ledger's stored scale - and the Viewer rounds them to the currency.
+		private const int StoredScale = 4;   // JournalEntryLines.Debit / Credit are decimal(19,4)
+		public BranchIncomeStatementDataSource(CrossDbContext db) { _db = db; }
 
 		public string Key => BranchIncomeStatementDatasets.Code;
 
@@ -82,9 +84,7 @@ namespace CrossBuy.BL.Reporting
 			var to = (query.Parameters.GetDate("To") ?? DateTime.Today).Date;
 			var from = (query.Parameters.GetDate("From") ?? new DateTime(to.Year, to.Month, 1)).Date;
 			bool arabic = AccountingSourceHelpers.Arabic(query);
-			int dp = await _rounding.DecimalsAsync(co, null);
-
-			var st = await BranchPnl.LoadAsync(_db, co, from, to, dp, cancellationToken);
+			var st = await BranchPnl.LoadAsync(_db, co, from, to, StoredScale, cancellationToken);
 			int count = 0;
 			void Add(BranchPnlRow r, string section)
 			{

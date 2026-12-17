@@ -85,8 +85,9 @@ namespace CrossBuy.BL.Reporting
 	public sealed class IssuedChequeDataSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		private readonly ICurrencyRounding _rounding;
-		public IssuedChequeDataSource(CrossDbContext db, ICurrencyRounding rounding) { _db = db; _rounding = rounding; }
+		// No module service here (HyperDatasets.cs: a data source that injects one makes the reporting pack unbuildable on its
+		// own). The cheque's printed amount takes the decimal places of the currency it names, read from the same row.
+		public IssuedChequeDataSource(CrossDbContext db) { _db = db; }
 
 		public string Key => IssuedChequeDatasets.Code;
 
@@ -102,11 +103,12 @@ namespace CrossBuy.BL.Reporting
 			var chequeId = query.Parameters.GetInt("ChequeId");
 			bool arabic = AccountingSourceHelpers.Arabic(query);
 			int cap = query.MaxRows > 0 ? query.MaxRows : AccountingDatasets.MaxRows;
-			int dp = await _rounding.DecimalsAsync(co, null);
-			var currency = await _db.Currencies.AsNoTracking()
+			var cur = await _db.Currencies.AsNoTracking()
 				.Where(c => c.ID == _db.Companies.Where(x => x.CompanyID == co).Select(x => x.DefaultCurrencyId).FirstOrDefault())
-				.Select(c => c.Code).FirstOrDefaultAsync(cancellationToken);
-			var fmt = "N" + dp;
+				.Select(c => new { c.Code, c.DecimalPlaces }).FirstOrDefaultAsync(cancellationToken);
+			var currency = cur?.Code;
+			// a company with no currency row prints the stored amount as it is, never a guessed 2 decimals
+			var fmt = cur != null ? "N" + cur.DecimalPlaces : "#,##0.####";
 
 			var rows = await (
 				from c in _db.IssuedCheques.AsNoTracking()

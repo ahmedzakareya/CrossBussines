@@ -189,10 +189,15 @@ builder.Services.AddCrossBusinessReporting(reporting => reporting
     // registers. The COST and PROFITABILITY tiers are deliberately NOT given to them — those stay with
     // administration until an owner decides otherwise. Narrow these further, or widen them, by editing THESE
     // lines; nothing in the platform changes.
-    .MapPermission(CrossBuy.BL.Reporting.AccountingReportPermissions.View,
-        "Admin", "SuperAdmin", "Auditor", "Accountant")
-    .MapPermission(CrossBuy.BL.Reporting.AccountingReportPermissions.Profitability,
-        "Admin", "SuperAdmin")
+    // The two accounting.* keys are NOT mapped here: AccountingReportModuleAuthority claims "accounting." and the
+    // adapter never falls back to this map inside a claimed namespace, so a role list here is dead policy
+    // (ReportingDiWiringTests.No_mapped_permission_sits_inside_a_namespace_an_authority_already_claims).
+    // Who reads them is AccountingAccessService, from the company's accounting roles (AccountingUserRoles):
+    //   accounting.reports.view          -> AccountingActions.ReportRead: ChiefAccountant, Accountant, Auditor
+    //   accounting.reports.profitability -> AccountingActions.ProfitabilityReportRead: ChiefAccountant only
+    // That keeps the intent of the old lists (Auditor and Accountant read the registers, profitability stays
+    // narrower) as accounting roles. A company with no accounting role configured is decided by its policies,
+    // where report-read is not bootstrap-open.
     .MapPermission(CrossBuy.BL.Reporting.InventoryReportPermissions.View,
         "Admin", "SuperAdmin", "Auditor", "Storekeeper")
     .MapPermission(CrossBuy.BL.Reporting.InventoryReportPermissions.Cost,
