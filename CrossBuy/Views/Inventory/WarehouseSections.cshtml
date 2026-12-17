@@ -757,7 +757,7 @@
                                         </div>
                                     </div>
                                     <div class="d-flex align-items-center gap-3">
-                                        <span class="badge badge-light-@(rks.Count > 0 ? "info" : "secondary") fs-8">@rks.Count @Localizer["racks"]</span>
+                                        <span class="badge badge-light-@(rks.Count > 0 ? "primary" : "secondary") fs-8">@rks.Count @Localizer["racks"]</span>
                                         <form asp-action="DeleteBinLocation" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Delete section?"]"><input type="hidden" name="id" value="@sec.ID" /><input type="hidden" name="warehouseId" value="@fWh" />@Html.AntiForgeryToken()<button class="btn btn-icon btn-sm btn-light-danger" title="@Localizer["Delete section"]"><i class="ki-outline ki-trash fs-5"></i></button></form>
                                     </div>
                                 </div>
@@ -775,7 +775,7 @@
                                             <span class="fw-semibold">@rk.Code</span>
                                             @{ var rkNm = isAr || string.IsNullOrWhiteSpace(rk.NameEn) ? rk.Name : rk.NameEn; }
                                             @if (!string.IsNullOrEmpty(rkNm)) { <span class="text-muted ms-2">@rkNm</span> }
-                                            <form asp-action="DeleteBinLocation" method="post" class="d-inline ms-3" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Delete rack?"]"><input type="hidden" name="id" value="@rk.ID" /><input type="hidden" name="warehouseId" value="@fWh" />@Html.AntiForgeryToken()<button class="btn btn-icon btn-active-color-danger p-0 w-15px h-15px" title="@SR["Delete"]"><i class="ki-outline ki-cross fs-6"></i></button></form>
+                                            <form asp-action="DeleteBinLocation" method="post" class="d-inline ms-3" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Delete rack?"]"><input type="hidden" name="id" value="@rk.ID" /><input type="hidden" name="warehouseId" value="@fWh" />@Html.AntiForgeryToken()<button class="btn btn-icon btn-active-color-danger p-0 w-15px h-15px" title="@SR["Delete"]"><i class="ki-outline ki-trash fs-6"></i></button></form>
                                         </span>
                                     }
                                 </div>

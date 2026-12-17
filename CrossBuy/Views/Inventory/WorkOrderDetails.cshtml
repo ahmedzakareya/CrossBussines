@@ -16,7 +16,7 @@
     var currencies = ViewBag.Currencies as System.Collections.IEnumerable;
     int functionalCcy = ViewBag.FunctionalCurrencyId ?? 0;
     var cashAccounts = ViewBag.CashAccounts as System.Collections.IEnumerable;
-    string stCls(string s) => s switch { "Released" => "info", "InProgress" => "primary", "Completed" => "success", "Cancelled" => "danger", _ => "secondary" };
+    string stCls(string s) => s switch { "Released" => "dark", "InProgress" => "primary", "Completed" => "primary", "Cancelled" => "danger", _ => "secondary" };
     // Stage 0: mirrors the server's [InvPerm("doc")] on every lifecycle action below. The server is the
     // authority; this only avoids showing a button whose POST would be rejected.
     bool canDoc = ViewBag.CanDoc == null || (bool)ViewBag.CanDoc;
@@ -35,13 +35,13 @@
             <a href="@Url.Action("Routing","Inventory", new { itemId = Model.ItemId })" class="btn btn-light-primary"><i class="ki-outline ki-route fs-2"></i>@Localizer["Routing"]</a>
             @if (isDraft && canDoc)
             {
-                <form asp-action="ReleaseWorkOrder" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Release? Materials will be issued to WIP."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" /><button class="btn btn-info"><i class="ki-outline ki-entrance-right fs-2"></i>@Localizer["Release (issue to WIP)"]</button></form>
-                <form asp-action="CompleteWorkOrder" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Complete directly? Issue materials, produce the item and post the JE in one step."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" /><button class="btn btn-success"><i class="ki-outline ki-check-circle fs-2"></i>@Localizer["Complete directly"]</button></form>
+                <form asp-action="ReleaseWorkOrder" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Release? Materials will be issued to WIP."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" /><button class="btn btn-light-primary"><i class="ki-outline ki-entrance-right fs-2"></i>@Localizer["Release (issue to WIP)"]</button></form>
+                <form asp-action="CompleteWorkOrder" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Complete directly? Issue materials, produce the item and post the JE in one step."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" /><button class="btn btn-primary"><i class="ki-outline ki-check-circle fs-2"></i>@Localizer["Complete directly"]</button></form>
                 <form asp-action="CancelWorkOrder" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Cancel this work order?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" /><button class="btn btn-light-danger">@Localizer["Cancel WO"]</button></form>
             }
             @if (isReleased && canDoc)
             {
-                <form asp-action="CompleteWorkOrder" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Complete? Materials will be consumed, the item produced and the JE posted."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" /><button class="btn btn-success"><i class="ki-outline ki-check-circle fs-2"></i>@Localizer["Complete production"]</button></form>
+                <form asp-action="CompleteWorkOrder" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Complete? Materials will be consumed, the item produced and the JE posted."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" /><button class="btn btn-primary"><i class="ki-outline ki-check-circle fs-2"></i>@Localizer["Complete production"]</button></form>
                 <form asp-action="CancelWorkOrder" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Cancel this work order?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" /><button class="btn btn-light-danger">@Localizer["Cancel WO"]</button></form>
                 <form asp-action="ProducePartial" method="post" class="d-flex align-items-center gap-2 bg-light-primary rounded px-3 py-2" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Produce at standard cost? (on finalize the variance posts to 520109)"]">
                     @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
@@ -134,7 +134,7 @@
                                     var extNm = !isAr && !string.IsNullOrWhiteSpace(l.WorkerNameEn) ? l.WorkerNameEn : l.WorkerName;
                                     var nm = l.SourceType == "Employee" && l.EmployeeId != null ? (laborEmpNames.TryGetValue(l.EmployeeId.Value, out var en) ? en : ("#" + l.EmployeeId)) : (extNm ?? "—");
                                     <tr>
-                                        <td class="ps-4"><span class="badge badge-light-@(l.SourceType=="Employee"?"primary":l.SourceType=="External"?"warning":"secondary")">@srcNm</span></td>
+                                        <td class="ps-4"><span class="badge badge-light-@(l.SourceType=="Employee"?"primary":l.SourceType=="External"?"dark":"secondary")">@srcNm</span></td>
                                         <td class="fw-semibold text-gray-800">@nm</td>
                                         <td class="text-end tabular-nums">@l.Hours.ToString("N2")</td>
                                         <td class="text-end text-muted tabular-nums">@l.RatePerHour.ToString("N2")</td>
@@ -212,7 +212,7 @@
                             <div class="separator my-3"></div>
                             <div class="d-flex flex-stack"><span class="fw-semibold text-primary"><i class="ki-outline ki-factory fs-5 me-1"></i>@Localizer["Held in WIP"]</span><span class="fw-bolder fs-4 text-primary tabular-nums">@Model.WipBalance.ToString("N2")</span></div>
                         }
-                        <div class="d-flex flex-stack mt-3"><span class="text-muted fs-8">@Localizer["Method"]</span><span class="badge badge-light-@(Model.Mode=="Immediate"?"warning":"primary")">@(Model.Mode == "Immediate" ? Localizer["Immediate"] : Localizer["OrderBased"])</span></div>
+                        <div class="d-flex flex-stack mt-3"><span class="text-muted fs-8">@Localizer["Method"]</span><span class="badge badge-light-@(Model.Mode=="Immediate"?"dark":"primary")">@(Model.Mode == "Immediate" ? Localizer["Immediate"] : Localizer["OrderBased"])</span></div>
                         @if (isDone)
                         {
                             <div class="notice d-flex align-items-center rounded border border-dashed p-4 mt-4 mb-0" style="background:#E7F0FF;border-color:#0E4A9E !important;">
