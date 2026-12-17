@@ -641,7 +641,7 @@ namespace CrossBuy.Controllers
 			return Json(new
 			{
 				lines = lines.Select(l => new { l.Id, l.EmployeeName, workDate = l.WorkDate.ToString("yyyy-MM-dd"), l.Hours, l.Description, l.Source, l.Running }),
-				cost = new { total = cost.Total, linkedToWorkOrder = cost.LinkedToWorkOrder, laborPosted = cost.LaborPosted, lines = cost.Lines },
+				cost = new { total = cost.Total, linkedToWorkOrder = cost.LinkedToWorkOrder, laborPosted = cost.LaborPosted, postedHours = cost.PostedHours, unpostedHours = cost.UnpostedHours, postedBeforeRemainder = cost.PostedBeforeRemainder, lines = cost.Lines },
 				billing = new { bill.IsBillable, bill.BillableHours, bill.Amount, bill.CanInvoice, bill.CustomerName, bill.Reason }
 			});
 		}

@@ -1132,6 +1132,7 @@ namespace CrossBuy.Models.Context
         public DbSet<Pos.PosSyncConflict> PosSyncConflicts { get; set; }
         public DbSet<Tasks.TaskItem> TaskItems { get; set; }   // TM-1: task management
         public DbSet<Tasks.TimesheetEntry> TimesheetEntries { get; set; }   // TM-3: timesheet
+        public DbSet<Tasks.TaskLaborPost> TaskLaborPosts { get; set; }   // TM-4 / gap 14 0.6: what a task posted to its work order (tasks_tm4_labor_posts.sql)
         public DbSet<Tasks.TaskAutoRule> TaskAutoRules { get; set; }        // TM-7: auto-task rules
         public DbSet<Tasks.TaskAutoLog> TaskAutoLogs { get; set; }          // TM-7: dedupe log
         public DbSet<Tasks.TaskMatchSuggestion> TaskMatchSuggestions { get; set; }   // TM-9-ب: scheduled-task match candidates

@@ -1168,14 +1168,32 @@
         box.classList.remove('d-none');
         document.getElementById('tsCostTotal').textContent = (cost.total != null ? cost.total : 0);
         var wo = document.getElementById('tsWoBox'); var tok = CB_AF ? CB_AF.value : '';
-        if (cost.linkedToWorkOrder && !cost.laborPosted) {
-            wo.innerHTML = '<form action="/Tasks/PostLaborToWO" method="post" data-cb-confirm data-cb-action="approve" data-cb-confirm-text="@T("ترحيل", "Post")" data-cb-title="@T("ترحيل العمالة إلى أمر التشغيل؟", "Post labor to the work order?")">'
+        // gap 14 0.6: labour posts by remainder. unpostedHours > 0 = logged hours not yet on the work order; < 0 = hours that
+        // went down and are taken back; 0 = nothing to do. A task posted under the old once-only rule shows as posted.
+        // A server without these fields (older build) keeps the old once-only button.
+        var postForm = function (label, cls, icon, title) {
+            return '<form action="/Tasks/PostLaborToWO" method="post" class="d-inline" data-cb-confirm data-cb-action="approve" data-cb-confirm-text="@T("ترحيل", "Post")" data-cb-title="' + title + '">'
                 + '<input type="hidden" name="__RequestVerificationToken" value="' + tok + '">'
                 + '<input type="hidden" name="taskId" value="' + taskId + '"><input type="hidden" name="scope" value="' + CB_SCOPE + '">'
-                + '<button type="submit" class="btn btn-sm btn-primary"><i class="ki-outline ki-gear fs-5"></i>@T("ترحيل العمالة لأمر التشغيل", "Post labor to WO")</button></form>';
-        } else if (cost.laborPosted) {
-            wo.innerHTML = '<span class="badge badge-light-primary"><i class="ki-outline ki-check fs-7 me-1"></i>@T("رُحّلت العمالة", "Labor posted")</span>';
-        } else { wo.innerHTML = ''; }
+                + '<button type="submit" class="btn btn-sm ' + cls + '"><i class="ki-outline ' + icon + ' fs-5"></i>' + label + '</button></form>';
+        };
+        var postedBadge = function (h) {
+            return '<span class="badge badge-light-primary me-2"><i class="ki-outline ki-check fs-7 me-1"></i>@T("رُحّلت العمالة", "Labor posted")' + (h != null ? ' (' + h + ' @T("ساعة", "h"))' : '') + '</span>';
+        };
+        if (!cost.linkedToWorkOrder) { wo.innerHTML = ''; }
+        else if (cost.unpostedHours === undefined) {
+            wo.innerHTML = !cost.laborPosted
+                ? postForm('@T("ترحيل العمالة لأمر التشغيل", "Post labor to WO")', 'btn-primary', 'ki-gear', '@T("ترحيل العمالة إلى أمر التشغيل؟", "Post labor to the work order?")')
+                : postedBadge(null);
+        }
+        else if (cost.postedBeforeRemainder) { wo.innerHTML = postedBadge(null); }
+        else {
+            var u = Number(cost.unpostedHours), p = Number(cost.postedHours || 0);
+            var html = p > 0 ? postedBadge(p) : '';
+            if (u > 0) html += postForm('@T("ترحيل", "Post") ' + u + ' @T("ساعة لأمر التشغيل", "h to the WO")', 'btn-primary', 'ki-gear', '@T("ترحيل الساعات غير المرحّلة إلى أمر التشغيل؟", "Post the unposted hours to the work order?")');
+            else if (u < 0) html += postForm('@T("سحب", "Take back") ' + (-u) + ' @T("ساعة من أمر التشغيل", "h from the WO")', 'btn-light-danger', 'ki-arrows-circle', '@T("سحب الساعات الزائدة من أمر التشغيل بقيد عكسي؟", "Take the extra hours back from the work order with a reversing entry?")');
+            wo.innerHTML = html;
+        }
     }
     function renderBilling(b, taskId) {
         var box = document.getElementById('tsBillBox'); if (!b || !b.isBillable) { box.classList.add('d-none'); return; }
