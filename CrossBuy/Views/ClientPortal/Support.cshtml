@@ -153,7 +153,7 @@ License: For each use you must have a valid license purchased only from above li
 															<td><a href="@Url.Action("SupportRequest", "ClientPortal", new { id = r.T.ID })" class="text-gray-900 fw-bold text-hover-primary fs-6">@r.T.Subject</a>
 																@if (r.AwaitingYou) { <div class="fs-7 text-primary fw-semibold">@(isAr ? "لديك رد جديد من فريقنا" : "You have a new reply from our team")</div> }
 																@if (r.Survey == null && (r.T.Status == "Resolved" || r.T.Status == "Closed") || r.Survey != null && r.Survey.AnsweredAt == null) { <div class="fs-7 text-muted">@(isAr ? "قيّم الخدمة" : "Rate the service")</div> }</td>
-															<td class="text-gray-600 fw-semibold">@(r.T.CreatedAt?.ToString("yyyy/MM/dd") ?? "—")</td>
+															<td class="text-gray-600 fw-semibold">@(r.T.CreatedAt?.ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture) ?? "—")</td>
 															<td class="text-end"><span class="badge @b.cls fw-bold">@(isAr ? b.ar : b.en)</span></td>
 														</tr>
 													}

@@ -17,7 +17,8 @@
 {
     var x = row.X;
     <tr>
-        <td class="ps-4 text-nowrap"><div class="fw-semibold num" dir="ltr">@x.At.ToLocalTime().ToString("yyyy/MM/dd")</div><div class="text-muted fs-8 num" dir="ltr">@x.At.ToLocalTime().ToString("HH:mm:ss")</div></td>
+        @* Arabic culture formatting puts U+200F marks around the date separators, which dir=ltr cannot undo: format invariantly *@
+        <td class="ps-4 text-nowrap"><div class="fw-semibold num" dir="ltr">@x.At.ToLocalTime().ToString("yyyy/MM/dd", System.Globalization.CultureInfo.InvariantCulture)</div><div class="text-muted fs-8 num" dir="ltr">@x.At.ToLocalTime().ToString("HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)</div></td>
         <td><div class="fw-bold text-gray-900">@row.RuleName</div><div class="text-muted fs-8">@Lb.Trigger(x.TriggerType, isAr)@(x.Depth > 1 ? L(" — خطوة " + x.Depth + " في سلسلة", " — step " + x.Depth + " of a chain") : "")</div></td>
         <td>@if (RecordUrl(x.EntityType, x.EntityId) is string href) { <a href="@href" class="text-gray-900 text-hover-primary fw-semibold">@row.RecordName</a> } else { <span class="text-gray-900 fw-semibold">@row.RecordName</span> }<div class="text-muted fs-8">@Lb.Entity(x.EntityType, isAr) <span class="num">#@x.EntityId</span></div></td>
         <td>@if (row.RunAs != null)
