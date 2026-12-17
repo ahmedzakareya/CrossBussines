@@ -10,7 +10,7 @@
     var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     var canManage = ViewBag.CanManage == true;
     string L(string ar, string en) => isAr ? ar : en;
-    var ownerless = A.NeedingOwner(Model.Select(m => m.R.OwnerEmployeeId));
+    var ownerless = A.NeedingOwner(Model.Select(m => (m.R.OwnerEmployeeId, m.Owner != null)));
     string Initials(string? s) { var w = (s ?? "").Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries); return ((w.Length > 0 ? w[0][..1] : "") + (w.Length > 1 ? w[1][..1] : "")).ToUpperInvariant(); }
     string CondText(A.Cond c) => Lb.Field(c.F, isAr) + " " + Lb.Op(c.Op, isAr) + (c.Op is "empty" or "notempty" ? "" : " «" + Lb.Value(c.V ?? "", isAr) + "»");
     string ActText(A.Act a) => a.Kind switch
@@ -38,8 +38,8 @@
         {
             <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-6 mb-5" id="ownerlessNotice">
                 <span class="symbol symbol-45px me-5 flex-shrink-0"><span class="symbol-label bg-danger"><i class="ki-outline ki-information-5 fs-2x text-white"></i></span></span>
-                <div class="fw-semibold"><h4 class="text-gray-900 fw-bold mb-1">@L("قواعد بلا مالك لا تعمل: ", "Rules with no owner are not running: ")<span class="num">@ownerless</span></h4>
-                    <div class="fs-6 text-gray-700">@L("كُتبت هذه القواعد قبل محرك الأتمتة الجديد، والقاعدة تعمل بصلاحيات مالكها فقط، فلا تعمل حتى يُختار لها مالك. ", "These rules were written before the new engine. A rule runs only with its owner's rights, so they stay idle until someone owns them. ")@(canManage ? L("افتح القاعدة المعلَّمة بالأحمر واحفظها، فتعمل بصلاحياتك أنت.", "Open a rule marked in red and save it: it will then run with your rights.") : L("اطلب من صاحب صلاحية إدارة العملاء أن يفتحها ويحفظها.", "Ask someone who can manage CRM to open and save them."))</div></div>
+                <div class="fw-semibold"><h4 class="text-gray-900 fw-bold mb-1">@L("قواعد لا تعمل لأنها بلا مالك متاح: ", "Rules not running for want of an owner: ")<span class="num">@ownerless</span></h4>
+                    <div class="fs-6 text-gray-700">@L("القاعدة تعمل بصلاحيات مالكها فقط، وهذه القواعد إما كُتبت قبل محرك الأتمتة الجديد فلا مالك لها، وإما أن مالكها لم يعد موظفاً نشطاً، فلا تعمل حتى يُختار لها مالك. ", "A rule runs only with its owner's rights. These rules either predate the new engine and have no owner, or their owner is no longer an active employee, so they stay idle until someone owns them. ")@(canManage ? L("افتح القاعدة المعلَّمة بالأحمر واحفظها، فتعمل بصلاحياتك أنت.", "Open a rule marked in red and save it: it will then run with your rights.") : L("اطلب من صاحب صلاحية إدارة العملاء أن يفتحها ويحفظها.", "Ask someone who can manage CRM to open and save them."))</div></div>
             </div>
         }
         <div class="card card-flush mb-5"><div class="card-body py-5"><div class="row g-4 align-items-end">
@@ -57,6 +57,7 @@
                 @foreach (var row in Model)
                 {
                     var r = row.R;
+                    var idle = A.IdleReason(r.OwnerEmployeeId, row.Owner != null);   // the engine's own refusal, before any trigger
                     var conds = CrossBuy.BL.CrmAutomationService.ConditionsOf(r);
                     var acts = CrossBuy.BL.CrmAutomationService.ActionsOf(r);
                     var name = isAr || string.IsNullOrWhiteSpace(r.NameEn) ? r.Name : r.NameEn!;
@@ -72,14 +73,21 @@
                             @if (conds.Any()) { <div class="text-muted fs-7 mt-1">@L("فقط إذا: ", "Only if: ")@string.Join(L(" و ", " and "), conds.Select(CondText))</div> }
                         </td>
                         <td>@foreach (var a in acts) { <div class="fs-7 text-gray-800"><i class="ki-outline ki-right-square fs-6 text-primary me-1"></i>@ActText(a)</div> }</td>
-                        <td>@if (A.RunAs(r.OwnerEmployeeId) != null && row.Owner != null)
+                        <td>@if (idle == null)
                             {
                                 var ini = Initials(row.Owner.Name);
                                 <div class="d-flex align-items-center gap-2"><div class="symbol symbol-30px symbol-circle flex-shrink-0">@if (row.Owner.HasPhoto) { <img src="/People/Photo/@row.Owner.EmployeeId" alt="" onerror="this.outerHTML='<span class=&quot;symbol-label crm-initials fs-8&quot;>@ini</span>'" /> } else { <span class="symbol-label crm-initials fs-8">@ini</span> }</div><span class="fs-7 fw-semibold">@row.Owner.Name</span></div>
                             }
                             else
                             {
-                                <span class="badge badge-danger" title="@L("كُتبت قبل محرك الأتمتة الجديد: لن تعمل حتى يحفظها صاحب صلاحية فتعمل بصلاحياته.", "Written before the new engine: it does not run until someone with the right saves it, and then runs with their rights.")">@L("بلا مالك — لا تعمل", "No owner — not running")</span>
+                                @if (idle == "owner-gone")
+                                {
+                                    <span class="badge badge-danger" title="@L("مالك هذه القاعدة لم يعد موظفاً نشطاً في هذه الشركة، فلا تعمل حتى يحفظها صاحب صلاحية فتعمل بصلاحياته.", "This rule's owner is no longer an active employee of this company: it does not run until someone with the right saves it, and then runs with their rights.")">@L("مالكها غير متاح — لا تعمل", "Owner unavailable — not running")</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-danger" title="@L("كُتبت قبل محرك الأتمتة الجديد: لن تعمل حتى يحفظها صاحب صلاحية فتعمل بصلاحياته.", "Written before the new engine: it does not run until someone with the right saves it, and then runs with their rights.")">@L("بلا مالك — لا تعمل", "No owner — not running")</span>
+                                }
                             }</td>
                         <td class="text-end"><a href="@Url.Action("AutomationRuns","Crm", new { ruleId = r.ID })" class="fw-bold num text-gray-900 text-hover-primary">@row.Runs30</a></td>
                         <td class="text-end pe-4">@if (canManage)

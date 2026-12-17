@@ -4,7 +4,7 @@
 @model List<Activity>
 @{
     var isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "ar";
-    string tIcon(string t) => t switch { "Call" => "ki-phone", "Meeting" => "ki-people", "Email" => "ki-sms", "System" => "ki-route-square", _ => "ki-check-square" };
+    string tIcon(string t) => t switch { "Call" => "ki-phone", "Meeting" => "ki-people", "Email" => "ki-sms", "System" => "ki-route", _ => "ki-check-square" };
     string tName(string t) => t switch { "Call" => Localizer["Call"].Value, "Meeting" => Localizer["Meeting"].Value, "Email" => SR["Email"].Value, "System" => (isEn ? "History" : "سجل"), _ => Localizer["Task"].Value };
 }
 @foreach (var a in Model)

@@ -136,9 +136,13 @@ namespace CrossBuy.Tests
 			Assert.Null(A.RunAs(0));                                            // never a fallback to some default employee
 			Assert.Null(A.RunAs(-4));
 			Assert.Equal(12, A.RunAs(12));
-			Assert.Equal(2, A.NeedingOwner(new int?[] { null, 7, 0, 9 }));      // the dashed notice's number
-			Assert.Equal(0, A.NeedingOwner(new int?[] { 3, 4 }));                // every rule owned: no notice
-			Assert.Equal(0, A.NeedingOwner(Array.Empty<int?>()));
+			Assert.Equal("no-owner", A.IdleReason(null, false));
+			Assert.Equal("no-owner", A.IdleReason(0, true));                    // an id of 0 is no owner, whatever loaded
+			Assert.Equal("owner-gone", A.IdleReason(12, false));                // left, deactivated, or not this company's
+			Assert.Null(A.IdleReason(12, true));                                // the only state in which the rule runs
+			Assert.Equal(3, A.NeedingOwner(new (int?, bool)[] { (null, false), (7, true), (0, false), (9, false) }));  // the notice's number
+			Assert.Equal(0, A.NeedingOwner(new (int?, bool)[] { (3, true), (4, true) }));                             // every rule runs: no notice
+			Assert.Equal(0, A.NeedingOwner(Array.Empty<(int?, bool)>()));
 		}
 	}
 }

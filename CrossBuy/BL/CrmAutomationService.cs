@@ -161,7 +161,9 @@ namespace CrossBuy.BL
 			if (A.RunAs(rule.OwnerEmployeeId) is not int owner) { await LogAsync(cid, rule, trigger, entity, entityId, depth, "Refused", 0, "no-owner", ct); return; }
 			var contexts = _sp?.GetService<IBusinessContextFactory>();
 			var access = _sp?.GetService<ICrmAccessService>() as IModuleAccessService;
-			var ctx = contexts == null ? null : await contexts.ForEmployeeAsync(owner, cid, ct);
+			// No orphan-company fallback: an owner row without a company is not this company's employee, and the rules
+			// screen (active employees of this company only) already shows such a rule as not running.
+			var ctx = contexts == null ? null : await contexts.ForEmployeeAsync(owner, null, ct);
 			if (ctx == null || access == null || ctx.CompanyId != cid) { await LogAsync(cid, rule, trigger, entity, entityId, depth, "Refused", 0, "owner-gone", ct); return; }
 
 			var acts = ActionsOf(rule);

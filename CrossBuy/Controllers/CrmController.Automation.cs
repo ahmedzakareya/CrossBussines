@@ -18,12 +18,14 @@ namespace CrossBuy.Controllers
 
 		bool UiAr => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
 
-		async Task<Dictionary<int, CrossBuy.BL.CrmIdentity.PersonRef>> AutoPeopleAsync(int cid, IEnumerable<int?> ids)
+		// activeOnly: the rules list, where an owner shown means the rule runs (the engine refuses an inactive owner).
+		// The run log shows whoever a past run ran as, active or not.
+		async Task<Dictionary<int, CrossBuy.BL.CrmIdentity.PersonRef>> AutoPeopleAsync(int cid, IEnumerable<int?> ids, bool activeOnly = false)
 		{
 			var set = ids.Where(i => i.HasValue).Select(i => i!.Value).Distinct().ToList();
 			if (set.Count == 0) return new();
 			var ar = UiAr;
-			return (await _context.Employee.AsNoTracking().Where(e => e.EmpCompanyID == cid && set.Contains(e.ID)).Select(e => new { e.ID, e.FullName, e.FullNameEn, e.ProfileImage }).ToListAsync())
+			return (await _context.Employee.AsNoTracking().Where(e => e.EmpCompanyID == cid && set.Contains(e.ID) && (!activeOnly || e.IsActive)).Select(e => new { e.ID, e.FullName, e.FullNameEn, e.ProfileImage }).ToListAsync())
 				.ToDictionary(e => e.ID, e => new CrossBuy.BL.CrmIdentity.PersonRef(e.ID, !ar && !string.IsNullOrWhiteSpace(e.FullNameEn) ? e.FullNameEn! : (e.FullName ?? ""), !string.IsNullOrWhiteSpace(e.ProfileImage)));
 		}
 
@@ -33,7 +35,7 @@ namespace CrossBuy.Controllers
 			if (!okCo) return denyCo;
 			var rules = await AutoSvc.GetRulesAsync(cid);
 			var counts = await AutoSvc.RunCountsAsync(cid, DateTime.UtcNow.AddDays(-30));
-			var people = await AutoPeopleAsync(cid, rules.Select(r => r.OwnerEmployeeId));
+			var people = await AutoPeopleAsync(cid, rules.Select(r => r.OwnerEmployeeId), activeOnly: true);
 			ViewBag.CanManage = await _access.CanAsync("manage");
 			return View(rules.Select(r => new RuleRow(r, counts.GetValueOrDefault(r.ID), r.OwnerEmployeeId is int o ? people.GetValueOrDefault(o) : null)).ToList());
 		}

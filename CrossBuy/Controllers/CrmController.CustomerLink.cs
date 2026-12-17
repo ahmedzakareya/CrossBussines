@@ -49,8 +49,10 @@ namespace CrossBuy.Controllers
 			_context.Activities.Add(new Activity
 			{
 				CompanyID = cid, Type = "System", Done = true,
-				Subject = "رُبط الحساب بالعميل المالي «" + cust.Name + "» (#" + customerId + ")",
-				SubjectEn = "Account linked to the financial customer “" + (cust.NameEn ?? cust.Name) + "” (#" + customerId + ")",
+				// \u2068…\u2069 isolate the name: an Arabic name inside the English line (or a Latin one inside the Arabic)
+				// must not drag the quote marks and "(#id)" into its own direction.
+				Subject = "رُبط الحساب بالعميل المالي «\u2068" + cust.Name + "\u2069» (#" + customerId + ")",
+				SubjectEn = "Account linked to the financial customer “\u2068" + (cust.NameEn ?? cust.Name) + "\u2069” (#" + customerId + ")",
 				EntityType = "Account", EntityId = accountId,
 				OwnerEmployeeId = _access.CurrentEmployeeId(), CreatedBy = User?.Identity?.Name, CreatedAt = DateTime.UtcNow,
 			});

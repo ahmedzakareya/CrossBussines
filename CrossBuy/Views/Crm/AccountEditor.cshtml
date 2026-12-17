@@ -21,7 +21,7 @@
         @if (isEdit && Model.CustomerId.HasValue)
         {
             <div class="alert alert-light-success border border-success border-dashed d-flex align-items-center p-4 mb-5"><i class="ki-outline ki-check-circle fs-2 text-primary me-3"></i>
-                <span class="fs-7 text-gray-700">@Localizer["Linked to a financial customer"]: <strong>@customerName</strong> (#@Model.CustomerId)</span></div>
+                <span class="fs-7 text-gray-700">@Localizer["Linked to a financial customer"]: <strong><bdi>@customerName</bdi></strong> (#@Model.CustomerId)</span></div>
         }
         else if (isEdit)
         {

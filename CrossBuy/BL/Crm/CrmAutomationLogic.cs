@@ -160,9 +160,17 @@ namespace CrossBuy.BL.CrmIdentity
 		/// a rule the screen marks "no owner — not running" is exactly a rule the engine refuses.
 		public static int? RunAs(int? ownerEmployeeId) => ownerEmployeeId is > 0 ? ownerEmployeeId : null;
 
-		/// How many of these rules need an owner before they run (switched-off rules count too: switching one on does not
+		/// Why a rule will not run however it is triggered, or null when it can: "no-owner" (none recorded) or
+		/// "owner-gone" (recorded, but not an active employee of this company). ownerAvailable is exactly the engine's
+		/// test - IBusinessContextFactory.ForEmployeeAsync with NO orphan fallback yields this company's context only for
+		/// an existing, active employee of this company - so the screen's red badge and the engine's refusal are one
+		/// fact. The codes are the ones the run log records.
+		public static string? IdleReason(int? ownerEmployeeId, bool ownerAvailable) =>
+			RunAs(ownerEmployeeId) == null ? "no-owner" : ownerAvailable ? null : "owner-gone";
+
+		/// How many rules will not run until someone saves them (switched-off rules count too: switching one on does not
 		/// give it an owner).
-		public static int NeedingOwner(IEnumerable<int?> owners) => owners.Count(o => RunAs(o) == null);
+		public static int NeedingOwner(IEnumerable<(int? Owner, bool Available)> rules) => rules.Count(r => IdleReason(r.Owner, r.Available) != null);
 
 		// ---------------- loop guard ----------------
 		public const int MaxDepth = 3;
