@@ -809,7 +809,8 @@ namespace CrossBuy.BL
 				{
 					Directory.CreateDirectory(companyFolderPath);
 				}
-				if (model.CompanyImage != null)
+				// §4 item 5: a logo is an image or an SVG (served inert); anything else is not saved
+				if (model.CompanyImage != null && CrossBuy.BL.Platform.UploadTypePolicy.IsAcceptedLogo(Path.GetExtension(model.CompanyImage.FileName ?? ""), model.CompanyImage.ContentType))
 				{
 					// Save company image
 					var fileExtension = Path.GetExtension(model.CompanyImage.FileName);
@@ -842,6 +843,7 @@ namespace CrossBuy.BL
 							index++; // Increment counter
 
 							var fileExtensionF = Path.GetExtension(file.FileName);
+							if (!CrossBuy.BL.Platform.UploadTypePolicy.IsAcceptedType(fileExtensionF, file.ContentType)) continue;   // §4 item 5
 							var fileNameF = $"{Guid.NewGuid()}{fileExtensionF}";
 							var filePathF = Path.Combine(companyFolderPath, fileNameF);
 
@@ -895,7 +897,8 @@ namespace CrossBuy.BL
 				{
 					Directory.CreateDirectory(companyFolderPath);
 				}
-				if (model.Image != null)
+				// §4 item 5: a logo is an image or an SVG (served inert); anything else is not saved
+				if (model.Image != null && CrossBuy.BL.Platform.UploadTypePolicy.IsAcceptedLogo(Path.GetExtension(model.Image.FileName ?? ""), model.Image.ContentType))
 				{
 					// Save company image
 					var fileExtension = Path.GetExtension(model.Image.FileName);
@@ -928,6 +931,7 @@ namespace CrossBuy.BL
 							index++; // Increment counter
 
 							var fileExtensionF = Path.GetExtension(file.FileName);
+							if (!CrossBuy.BL.Platform.UploadTypePolicy.IsAcceptedType(fileExtensionF, file.ContentType)) continue;   // §4 item 5
 							var fileNameF = $"{Guid.NewGuid()}{fileExtensionF}";
 							var filePathF = Path.Combine(companyFolderPath, fileNameF);
 

@@ -1318,6 +1318,9 @@ namespace CrossBuy.Controllers
 				return Json(new { ok = false, error = T("اكتب تعليقًا أو أرفق ملفًا", "Write a comment or attach a file") });
 
 			var attachments = new List<CrossBuy.Models.Communication.CommAttachmentRequest>();
+			// §4 item 5: the shared upload policy, checked before anything is written
+			if (hasFiles && files!.Any(f => f != null && f.Length > 0 && !CrossBuy.BL.Platform.UploadTypePolicy.IsAcceptedType(Path.GetExtension(f.FileName ?? ""), f.ContentType)))
+				return Json(new { ok = false, error = T("نوع الملف غير مسموح به. المسموح: الصور وملفات PDF والمستندات المكتبية والنصوص والملفات المضغوطة والصوت.", "This file type is not allowed. Allowed: images, PDF, office documents, text, zip and audio.") });
 			if (hasFiles)
 			{
 				// The SAME directory convention FileManagerController uses. Not a new location, and not a

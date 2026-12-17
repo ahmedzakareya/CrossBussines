@@ -94,6 +94,8 @@ namespace CrossBuy.Controllers
 		private async Task<string?> SaveItemImageAsync(IFormFile? file, string subfolder = "items")
 		{
 			if (file == null || file.Length == 0 || string.IsNullOrEmpty(_env.WebRootPath)) return null;
+			// §4 item 5: a picture door takes a raster image only; this folder is served to the anonymous storefront
+			if (!CrossBuy.BL.Platform.UploadTypePolicy.IsAcceptedImage(System.IO.Path.GetExtension(file.FileName ?? ""), file.ContentType)) return null;
 			var dir = System.IO.Path.Combine(_env.WebRootPath, "uploads", subfolder);
 			if (!System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir);
 			var fileName = Guid.NewGuid() + System.IO.Path.GetExtension(file.FileName);

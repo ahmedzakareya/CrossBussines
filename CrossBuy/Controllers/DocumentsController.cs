@@ -193,6 +193,9 @@ namespace CrossBuy.Controllers
             // string and a stored name derived from another.
             var safeName = System.IO.Path.GetFileName(file.FileName ?? string.Empty);
             if (string.IsNullOrWhiteSpace(safeName)) return BadRequest(new { ok = false, code = "file_required" });
+            // §4 item 5: the shared upload policy first; the document type's own allow-list still applies after it
+            if (!CrossBuy.BL.Platform.UploadTypePolicy.IsAcceptedType(System.IO.Path.GetExtension(safeName), file.ContentType))
+                return BadRequest(new { ok = false, code = "attachment_type" });
 
             // The browser's Content-Type is not trusted: it is passed through for display, and the
             // service decides acceptability from the EXTENSION against the type's allow-list. A

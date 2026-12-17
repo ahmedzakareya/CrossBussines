@@ -73,7 +73,9 @@ namespace CrossBuy.BL
 			e.TradeName = dto.TradeName; e.TradeNameEn = dto.TradeNameEn; e.Address = dto.Address; e.Phone = dto.Phone; e.Email = dto.Email; e.Website = dto.Website;
 			e.ReceiptFooterAr = dto.ReceiptFooterAr; e.ReceiptFooterEn = dto.ReceiptFooterEn;
 
-			if (logo != null && logo.Length > 0 && !string.IsNullOrEmpty(webRootPath))
+			// §4 item 5: a brand logo is a raster image (the folder is public: the storefront shows it)
+			if (logo != null && logo.Length > 0 && !string.IsNullOrEmpty(webRootPath)
+				&& CrossBuy.BL.Platform.UploadTypePolicy.IsAcceptedImage(System.IO.Path.GetExtension(logo.FileName ?? ""), logo.ContentType))
 			{
 				var dir = System.IO.Path.Combine(webRootPath, "uploads", "brands");
 				if (!System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir);

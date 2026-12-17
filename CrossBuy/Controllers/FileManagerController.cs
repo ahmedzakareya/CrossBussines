@@ -155,6 +155,12 @@ namespace CrossBuy.Controllers
         {
             var me = await MeAsync(); if (me == null) return Unauthorized();
             if (files == null || files.Count == 0) return Json(new { ok = false, count = 0 });
+            // §4 item 5: every file checked BEFORE any is written; one refused file refuses the upload.
+            if (files.Any(f => f != null && f.Length > 0 && !CrossBuy.BL.Platform.UploadTypePolicy.IsAcceptedType(System.IO.Path.GetExtension(f.FileName ?? ""), f.ContentType)))
+                return Json(new { ok = false, count = 0, code = "attachment_type",
+                    error = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"
+                        ? "نوع الملف غير مسموح به. المسموح: الصور وملفات PDF والمستندات المكتبية والنصوص والملفات المضغوطة والصوت."
+                        : "This file type is not allowed. Allowed: images, PDF, office documents, text, zip and audio." });
 
             var dir = System.IO.Path.Combine(_env.WebRootPath, "uploads", "library", me.Value.companyId.ToString());
             if (!System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir);
@@ -225,7 +231,10 @@ namespace CrossBuy.Controllers
             // choice and receives a filename disposition so opening the modal never forces a download.
             if (preview && !CrossBuy.BL.ChatAttachments.IsSafeInlinePreview(file.Name, contentType))
                 return NotFound();
-            return download
+            // §4 item 5: the plain open (neither preview nor download) used to serve ANY type inline, html included.
+            // Inline now only for a type safe to render in place; everything else is a sandboxed download.
+            CrossBuy.BL.Platform.UploadTypePolicy.ApplyServingHeaders(Response.Headers, file.Name, contentType);
+            return download || !CrossBuy.BL.Platform.UploadTypePolicy.ServeInline(file.Name, contentType)
                 ? PhysicalFile(phys, contentType, file.Name, enableRangeProcessing: true)
                 : PhysicalFile(phys, contentType, enableRangeProcessing: true);
         }

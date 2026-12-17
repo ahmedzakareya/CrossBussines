@@ -210,6 +210,21 @@ namespace CrossBuy.BL.Platform
 
         public async Task InvokeAsync(HttpContext context)
         {
+            // §4 item 5: every uploaded-file response, public folder or private, old file or new, gets the serving
+            // headers (nosniff; a download in a sandbox unless the type is safe to render in place). Registered
+            // first, applied only when a file is actually sent.
+            var p0 = context.Request.Path.Value;
+            if (p0 != null && (p0.StartsWith("/uploads/", StringComparison.OrdinalIgnoreCase) || p0.StartsWith("/files/", StringComparison.OrdinalIgnoreCase)))
+            {
+                var resp = context.Response;
+                resp.OnStarting(() =>
+                {
+                    if (resp.StatusCode is >= 200 and < 300)
+                        UploadTypePolicy.ApplyServingHeaders(resp.Headers, p0, resp.ContentType);
+                    return Task.CompletedTask;
+                });
+            }
+
             var policy = PrivateFileGate.PolicyFor(context.Request.Path.Value);
             if (policy == PrivateFilePolicy.Public)
             {

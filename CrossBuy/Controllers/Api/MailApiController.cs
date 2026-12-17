@@ -140,6 +140,9 @@ namespace CrossBuy.Controllers.Api
             var html = string.Concat((text ?? "").Replace("\r\n", "\n").Split("\n\n", StringSplitOptions.RemoveEmptyEntries)
                 .Select(p => "<p>" + System.Net.WebUtility.HtmlEncode(p.Trim()).Replace("\n", "<br>") + "</p>"));
             var attach = new List<MailFile>();
+            // §4 item 5: the shared upload policy, checked before anything is written
+            if (files is { Count: > 0 } && files.Any(f => f is { Length: > 0 } && !CrossBuy.BL.Platform.UploadTypePolicy.IsAcceptedType(Path.GetExtension(f.FileName ?? ""), f.ContentType)))
+                return BadRequest(new { ok = false, code = "attachment_type" });
             if (files is { Count: > 0 })
             {
                 var dir = Path.Combine(_env.WebRootPath, "uploads", "comm");
