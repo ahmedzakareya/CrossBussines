@@ -11407,4 +11407,13 @@
   <data name="billlines:two" xml:space="preserve"><value>2 lines</value></data>
   <data name="billlines:few" xml:space="preserve"><value>{0} lines</value></data>
   <data name="billlines:many" xml:space="preserve"><value>{0} lines</value></data>
+  <data name="diagask:one" xml:space="preserve"><value>Order 1 test or exam for {1}?</value></data>
+  <data name="diagask:two" xml:space="preserve"><value>Order {0} tests and exams for {1}?</value></data>
+  <data name="diagask:few" xml:space="preserve"><value>Order {0} tests and exams for {1}?</value></data>
+  <data name="diagask:many" xml:space="preserve"><value>Order {0} tests and exams for {1}?</value></data>
+  <data name="{0} · dose {1}" xml:space="preserve"><value>{0} · dose {1}</value></data>
+  <data name="setask:one" xml:space="preserve"><value>Place 1 line of this set for {1}?</value></data>
+  <data name="setask:two" xml:space="preserve"><value>Place {0} lines of this set for {1}?</value></data>
+  <data name="setask:few" xml:space="preserve"><value>Place {0} lines of this set for {1}?</value></data>
+  <data name="setask:many" xml:space="preserve"><value>Place {0} lines of this set for {1}?</value></data>
 </root>

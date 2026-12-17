@@ -11557,4 +11557,13 @@
   <data name="billlines:two" xml:space="preserve"><value>بندان</value></data>
   <data name="billlines:few" xml:space="preserve"><value>{0} بنود</value></data>
   <data name="billlines:many" xml:space="preserve"><value>{0} بندًا</value></data>
+  <data name="diagask:one" xml:space="preserve"><value>طلب بند واحد من التحاليل والأشعة لـ {1}؟</value></data>
+  <data name="diagask:two" xml:space="preserve"><value>طلب بندين من التحاليل والأشعة لـ {1}؟</value></data>
+  <data name="diagask:few" xml:space="preserve"><value>طلب {0} بنود من التحاليل والأشعة لـ {1}؟</value></data>
+  <data name="diagask:many" xml:space="preserve"><value>طلب {0} بندًا من التحاليل والأشعة لـ {1}؟</value></data>
+  <data name="{0} · dose {1}" xml:space="preserve"><value>{0} · الجرعة: {1}</value></data>
+  <data name="setask:one" xml:space="preserve"><value>طلب بند واحد من هذه المجموعة لـ {1}؟</value></data>
+  <data name="setask:two" xml:space="preserve"><value>طلب بندين من هذه المجموعة لـ {1}؟</value></data>
+  <data name="setask:few" xml:space="preserve"><value>طلب {0} بنود من هذه المجموعة لـ {1}؟</value></data>
+  <data name="setask:many" xml:space="preserve"><value>طلب {0} بندًا من هذه المجموعة لـ {1}؟</value></data>
 </root>

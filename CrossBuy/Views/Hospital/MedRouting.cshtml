@@ -106,7 +106,7 @@
                             var last = r.Steps[d.Stage];
                             byte? next = HospitalMedRoutingRules.Next(d.Via, d.Stage);
                             bool mine = next is byte n && (n >= HospitalMedStage.Received ? canAdmit : canPharmacy);
-                            var what = HospitalUi.LatinDigits(r.Drug + " " + r.Dose);
+                            var what = HospitalUi.LatinDigits(string.IsNullOrWhiteSpace(r.Dose) ? r.Drug : string.Format(T["{0} · dose {1}"].Value, r.Drug, r.Dose));
                             <tr>
                                 <td class="ps-4"><span class="text-gray-900 fw-bold fs-6 hp-num">@d.DeliveryNo</span></td>
                                 <td><div class="d-flex align-items-center gap-3">
@@ -323,7 +323,7 @@
                 n.innerHTML = '<i class="ki-outline ki-' + (r.ok ? 'check-circle' : 'information-5') + ' fs-5 ' + (r.ok ? 'text-primary' : 'text-danger') + '"></i><span dir="auto"></span>'; ltrCodes(n.querySelector('span'), r.text); }
             // batch 2b: a code inside the sentence (MRN-100030) stays in one piece, left to right, in an Arabic line
             function ltrCodes(span, text) { span.textContent = ''; String(text || '').split(/([A-Z]{2,}-?\d[\d-]*)/).forEach(function (part, i) {
-                if (i & 1) { var b = document.createElement('bdi'); b.setAttribute('dir', 'ltr'); b.textContent = part; span.appendChild(b); } else if (part) span.appendChild(document.createTextNode(part)); }); }
+                if (i & 1) { var b = document.createElement('bdi'); b.setAttribute('dir', 'ltr'); b.className = 'text-nowrap'; b.textContent = part; span.appendChild(b); } else if (part) span.appendChild(document.createTextNode(part)); }); }
             // batch 2b: once the wristband AND the pack match, «the scan cannot be made» is not offered (it contradicted two ticks)
             function scanMatched(ok) { var b = sEl.querySelector('[data-s-noscan]'); b.classList.toggle('d-none', !!ok);
                 if (ok) { sEl.querySelector('[data-s-override-wrap]').classList.add('d-none'); sEl.querySelector('[data-s-override]').value = ''; } }

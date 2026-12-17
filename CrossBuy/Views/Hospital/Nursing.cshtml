@@ -603,7 +603,7 @@
                 n.innerHTML = '<i class="ki-outline ki-' + (r.ok ? 'check-circle' : 'information-5') + ' fs-5 ' + (r.ok ? 'text-primary' : 'text-danger') + '"></i><span dir="auto"></span>'; ltrCodes(n.querySelector('span'), r.text); }
             // batch 2b: a code inside the sentence (MRN-100030) stays in one piece, left to right, in an Arabic line
             function ltrCodes(span, text) { span.textContent = ''; String(text || '').split(/([A-Z]{2,}-?\d[\d-]*)/).forEach(function (part, i) {
-                if (i & 1) { var b = document.createElement('bdi'); b.setAttribute('dir', 'ltr'); b.textContent = part; span.appendChild(b); } else if (part) span.appendChild(document.createTextNode(part)); }); }
+                if (i & 1) { var b = document.createElement('bdi'); b.setAttribute('dir', 'ltr'); b.className = 'text-nowrap'; b.textContent = part; span.appendChild(b); } else if (part) span.appendChild(document.createTextNode(part)); }); }
             // batch 2b: once the wristband AND the pack match, «the scan cannot be made» is not offered (it contradicted two ticks)
             function scanMatched(ok) { var b = dEl.querySelector('[data-d-noscan]'); b.classList.toggle('d-none', !!ok);
                 if (ok) { dEl.querySelector('[data-d-override-wrap]').classList.add('d-none'); dEl.querySelector('[data-d-override]').value = ''; } }
@@ -825,7 +825,9 @@
         (function () {
             var sEl = document.getElementById('setModal'); if (!sEl) return;
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, base = @Json.Serialize(Url.Content("~/Hospital/OrderSets/"));
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Place {0} lines of this set for {1}?"].Value),
+            // batch 2c (21): the same one/two/few/many choice as HospitalUi.CountForm
+            function countForm(n) { var h = n % 100; return n === 1 ? 'one' : n === 2 ? 'two' : (h >= 3 && h <= 10) || n === 0 ? 'few' : 'many'; }
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Place {0} lines of this set for {1}?"].Value), askF: { one: @Json.Serialize(T["setask:one"].Value), two: @Json.Serialize(T["setask:two"].Value), few: @Json.Serialize(T["setask:few"].Value), many: @Json.Serialize(T["setask:many"].Value) },
                 placed: @Json.Serialize(T["Placed: {0} lines"].Value), none: @Json.Serialize(T["No order sets yet: the administrator writes them under Pharmacy."].Value),
                 why: @Json.Serialize(T["Write why this order is still right (it is kept with the order)"].Value), go: @Json.Serialize(T["Order anyway"].Value),
                 med: @Json.Serialize(T["Medicine"].Value), task: @Json.Serialize(T["Nursing task"].Value) };
@@ -873,7 +875,7 @@
                 var btn = e.currentTarget, id = Number(sEl.querySelector('[data-set-pick]').value);
                 var ids = Array.prototype.map.call(sEl.querySelectorAll('[data-line]:checked'), function (c) { return Number(c.getAttribute('data-line')); });
                 if (!id || !ids.length) return;
-                cbConfirm(W.ask.replace('{0}', ids.length).replace('{1}', cur.who)).then(function (ok) { if (!ok) return; btn.disabled = true; place(id, { admissionId: cur.admissionId, itemIds: ids }, btn); });
+                cbConfirm(W.askF[countForm(ids.length)].replace('{0}', ids.length).replace('{1}', cur.who)).then(function (ok) { if (!ok) return; btn.disabled = true; place(id, { admissionId: cur.admissionId, itemIds: ids }, btn); });
             });
         })();
     </script>
@@ -882,7 +884,9 @@
         (function () {
             var dEl = document.getElementById('diagModal'); if (!dEl) return;
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, base = @Json.Serialize(Url.Content("~/Hospital/Admissions/"));
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Order {0} tests and exams for {1}?"].Value),
+            // batch 2c (21): the same one/two/few/many choice as HospitalUi.CountForm
+            function countForm(n) { var h = n % 100; return n === 1 ? 'one' : n === 2 ? 'two' : (h >= 3 && h <= 10) || n === 0 ? 'few' : 'many'; }
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), ask: @Json.Serialize(T["Order {0} tests and exams for {1}?"].Value), askF: { one: @Json.Serialize(T["diagask:one"].Value), two: @Json.Serialize(T["diagask:two"].Value), few: @Json.Serialize(T["diagask:few"].Value), many: @Json.Serialize(T["diagask:many"].Value) },
                 placed: @Json.Serialize(T["Ordered: {0}"].Value), contrast: @Json.Serialize(T["Contrast exam and the file records a contrast allergy: {0}"].Value),
                 why: @Json.Serialize(T["Why is {0} cancelled?"].Value), none: @Json.Serialize(T["Nothing ordered yet."].Value), cancel: @Json.Serialize(T["Cancel"].Value),
                 contrastFlag: @Json.Serialize(T["Contrast allergy"].Value), contrastExam: @Json.Serialize(T["contrast"].Value) };
@@ -930,7 +934,7 @@
                 }
                 var ids = Array.prototype.map.call(dEl.querySelectorAll('[data-svc]:checked'), function (c) { return Number(c.getAttribute('data-svc')); });
                 if (!ids.length) return;
-                cbConfirm(W.ask.replace('{0}', ids.length).replace('{1}', cur.who)).then(function (ok) { if (!ok) return; t.disabled = true;
+                cbConfirm(W.askF[countForm(ids.length)].replace('{0}', ids.length).replace('{1}', cur.who)).then(function (ok) { if (!ok) return; t.disabled = true;
                     post(base + 'Diagnostics', { admissionId: cur.id, serviceIds: ids, priority: prio, note: dEl.querySelector('[data-diag-note]').value.trim() || null }).then(function (res) {
                         t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
                         toastr.success(W.placed.replace('{0}', res.placed));
