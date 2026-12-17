@@ -2,6 +2,7 @@
 using System.Security.Claims;
 using System.Text;
 using CrossBuy.BL;
+using CrossBuy.BL.TasksCalendar;
 using CrossBuy.Hubs;
 using CrossBuy.Models;
 using CrossBuy.Models.Context;
@@ -187,7 +188,8 @@ namespace CrossBuy.Controllers
         {
             var me = await MeAsync(); if (me == null) return RedirectToAction("Login", "Account");
             ViewBag.SidebarMenu = CrossBuy.Models.Menu.MainMenu.Calendar();
-            return View("Timeline", await _scheduling.BuildTimelinePageAsync(me.Value.companyId, (day ?? DateTime.Today).Date, ct));
+            var page = await _scheduling.BuildTimelinePageAsync(me.Value.companyId, (day ?? DateTime.Today).Date, ct);
+            return View("Timeline", CalendarPrivacy.Mask(page, await ReadableAsync(CalendarPrivacy.EventIds(page), ct)));
         }
 
         [HttpGet]
@@ -195,13 +197,17 @@ namespace CrossBuy.Controllers
         {
             var me = await MeAsync(); if (me == null) return RedirectToAction("Login", "Account");
             ViewBag.SidebarMenu = CrossBuy.Models.Menu.MainMenu.Calendar();
-            return View("ResourceView", await _scheduling.BuildResourcePageAsync(me.Value.companyId, (day ?? DateTime.Today).Date, ct));
+            var page = await _scheduling.BuildResourcePageAsync(me.Value.companyId, (day ?? DateTime.Today).Date, ct);
+            return View("ResourceView", CalendarPrivacy.Mask(page, await ReadableAsync(CalendarPrivacy.EventIds(page), ct)));
         }
 
         [HttpGet]
-        public async Task<IActionResult> Schedule(int eventId)
+        public async Task<IActionResult> Schedule(int eventId, CancellationToken ct = default)
         {
             var me = await MeAsync(); if (me == null) return Unauthorized();
+            // §16 0.1: an event the reader may not read answers exactly like one that does not repeat (or does not
+            // exist), so its recurrence cannot be read and its id cannot be probed.
+            if (!(await ReadableAsync(new[] { eventId }, ct)).Contains(eventId)) return Json(new { exists = false });
             var s = await _scheduling.GetScheduleAsync(me.Value.companyId, eventId);
             if (s == null) return Json(new { exists = false });
             return Json(new
@@ -239,11 +245,14 @@ namespace CrossBuy.Controllers
 
         [HttpGet]
         public async Task<IActionResult> Conflicts(DateTime startUtc, DateTime endUtc, string? employeeIds,
-            string? resourceIds, int? excludeEventId)
+            string? resourceIds, int? excludeEventId, CancellationToken ct = default)
         {
             var me = await MeAsync(); if (me == null) return Unauthorized();
-            var conflicts = await _scheduling.DetectConflictsAsync(me.Value.companyId, startUtc, endUtc,
+            var found = await _scheduling.DetectConflictsAsync(me.Value.companyId, startUtc, endUtc,
                 Ids(employeeIds), Ids(resourceIds), excludeEventId);
+            // §16 0.1: a clash with somebody's private appointment is still a clash, but it is reported as "busy",
+            // without its title or id.
+            var conflicts = CalendarPrivacy.Mask(found, await ReadableAsync(found.Select(c => c.EventId).Distinct(), ct));
             return Json(conflicts.Select(c => new
             {
                 eventId = c.EventId, title = c.Title, startUtc = c.StartUtc, endUtc = c.EndUtc,
@@ -259,6 +268,19 @@ namespace CrossBuy.Controllers
             var slots = await _scheduling.FindFreeSlotsAsync(me.Value.companyId, windowStartUtc, windowEndUtc,
                 Ids(employeeIds), Ids(resourceIds), minimumMinutes);
             return Json(slots.Select(s => new { startUtc = s.StartUtc, endUtc = s.EndUtc }));
+        }
+
+        // §16 0.1: the events among `ids` the signed-in reader may read, by the calendar's own policy (owner, Company
+        // scope, attendee, a manager above the owner, a calendar administrator or supervisor). One question per
+        // distinct event on the page, never per cell. No context (no employee) reads nothing.
+        private async Task<HashSet<int>> ReadableAsync(IEnumerable<int> ids, CancellationToken ct)
+        {
+            var readable = new HashSet<int>();
+            var ctx = await _businessContexts.TryGetCurrentAsync(ct);
+            if (ctx == null) return readable;
+            foreach (var id in ids.Distinct())
+                if (id > 0 && await _calendarAccess.CanEventAsync(ctx, CalendarActions.Read, id, ct)) readable.Add(id);
+            return readable;
         }
 
         private static List<int> Ids(string? csv) => string.IsNullOrWhiteSpace(csv)

@@ -22,7 +22,8 @@
     // Same deep link the timeline uses: the booking opens on the calendar, on this day, with the
     // event's own dialog already showing. A double-booked cell links to the FIRST of its bookings -
     // the badge is one element and cannot be two links, and the tooltip already names them all.
-    Func<int, string> eventHref = id => $"/Calendar/Index?eventId={id}&day={day:yyyy-MM-dd}";
+    // A withheld (masked, §16 0.1) booking has no link: Razor drops an href that is null.
+    Func<CalendarOccurrence, string?> eventHref = o => o.Masked ? null : $"/Calendar/Index?eventId={o.EventId}&day={day:yyyy-MM-dd}";
 
     Func<string, string> kindLabel = k => k switch
     {
@@ -145,7 +146,7 @@
                                 {
                                     @* A room booked twice in the same slot is the thing this view exists
                                        to make visible. It is shown, not hidden behind the first booking. *@
-                                    <div><a href="@eventHref(hits[0].EventId)" class="cb-slot conflict"
+                                    <div><a href="@eventHref(hits[0])" class="cb-slot conflict"
                                            title="@string.Join(" / ", hits.Select(x => x.Title))">
                                         <span class="fw-bold d-block text-truncate">⚠ <bdi>@hits[0].Title</bdi></span>
                                         <span class="fs-8 opacity-75 d-block text-truncate"><span class="cb-num">@hits.Count</span> @T("حجوزات في نفس الفترة", "bookings in this slot")</span>
@@ -156,7 +157,7 @@
                                     @* Same two states the people grid uses, on the fact a room has:
                                        a booking that has already ended is not a booking to plan around. *@
                                     var done = isToday && (hits[0].EndUtc ?? hits[0].StartUtc.AddMinutes(30)) <= nowUtc;
-                                    <div><a href="@eventHref(hits[0].EventId)" class="cb-slot @(done ? "past" : "own")" title="@hits[0].Title">
+                                    <div><a href="@eventHref(hits[0])" class="cb-slot @(done ? "past" : "own")" title="@hits[0].Title">
                                         <span class="fw-bold d-block text-truncate"><bdi>@hits[0].Title</bdi>@(hits[0].IsRepeat ? " ↻" : "")</span>
                                         <span class="fs-8 opacity-75 d-block text-truncate">@(done ? T("انتهى", "Finished") : T("محجوز", "Booked"))</span>
                                     </a></div>

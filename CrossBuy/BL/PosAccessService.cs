@@ -15,6 +15,7 @@ namespace CrossBuy.BL
 		public string? EmployeePhoto { get; set; }
 		public int BranchId { get; set; }
 		public string BranchName { get; set; } = "";
+		public string? BranchNameAr { get; set; }
 
 		// The POS catalog/accounts company. HM-1: POS catalog and cash accounts live under company 1 while
 		// branches sit under companies 65–79, so this is NOT the branch's own company and must not be
@@ -172,7 +173,7 @@ namespace CrossBuy.BL
 				.Select(r => r.PosRole).Distinct().ToListAsync();
 			if (roles.Count == 0) return null;   // assigned no POS role → no access
 			var branch = await _db.Branches.AsNoTracking().Where(b => b.ID == branchId)
-				.Select(b => new { b.Name, b.CompanyID }).FirstOrDefaultAsync();
+				.Select(b => new { b.Name, b.NameAr, b.CompanyID }).FirstOrDefaultAsync();
 			return new PosLoginContext
 			{
 				EmployeeId = emp.ID,
@@ -181,6 +182,7 @@ namespace CrossBuy.BL
 				EmployeePhoto = string.IsNullOrWhiteSpace(emp.ProfileImage) ? null : emp.ProfileImage,
 				BranchId = branchId,
 				BranchName = branch?.Name ?? branchId.ToString(),
+				BranchNameAr = branch?.NameAr,
 				// From configuration, with the reason still named — see PosCompanyPolicy.Reason.
 				CompanyId = CatalogCompanyId,
 				// The branch's real company, so a POS session can state its tenancy honestly.

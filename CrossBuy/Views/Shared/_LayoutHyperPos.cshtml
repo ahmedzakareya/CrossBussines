@@ -61,7 +61,7 @@
 						<span class="badge badge-light-primary fw-semibold fs-7"><i class="ki-outline ki-basket fs-7 me-1"></i>@(isAr ? "هايبر ماركت" : "Hypermarket")</span>
 						@if (!string.IsNullOrEmpty(ctx?.BranchName))
 						{
-							<span class="badge badge-light-primary fw-semibold fs-7"><i class="ki-outline ki-geolocation fs-7 me-1"></i>@ctx?.BranchName</span>
+							<span class="badge badge-light-primary fw-semibold fs-7"><i class="ki-outline ki-geolocation fs-7 me-1"></i>@ctx?.BranchLabel()</span>
 						}
 					</div>
 					<div class="app-navbar flex-shrink-0">
@@ -79,7 +79,7 @@
 										<div class="symbol symbol-50px me-5"><img alt="user" src="@photo" onerror="this.onerror=null;this.src='@Url.Content("~/Backend-assets/media/svg/avatars/blank.svg")'" /></div>
 										<div class="d-flex flex-column">
 											<div class="fw-bold fs-5">@uName</div>
-											<span class="fw-semibold text-muted fs-7">@ctx?.BranchName</span>
+											<span class="fw-semibold text-muted fs-7">@ctx?.BranchLabel()</span>
 										</div>
 									</div>
 								</div>

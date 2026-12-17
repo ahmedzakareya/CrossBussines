@@ -56,6 +56,11 @@ namespace CrossBuy.Controllers
 			public string? EmployeePhoto { get; set; }
 			public int BranchId { get; set; }
 			public string BranchName { get; set; } = "";
+			public string? BranchNameAr { get; set; }
+			// The branch as the reader's language names it: the Arabic name on an Arabic screen when the branch has one.
+			// A method, not a property, so the session JSON does not carry it.
+			public string BranchLabel() => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"
+				&& !string.IsNullOrWhiteSpace(BranchNameAr) ? BranchNameAr! : BranchName;
 			// Stage 1 Batch A: the branch's real company, carried so the screens that seed Session["Employee"]
 			// can state their tenancy instead of leaving it unresolved (which used to become company 1).
 			// A PosCtx blob written before this field existed deserialises it as null; the context factory then
@@ -121,7 +126,7 @@ namespace CrossBuy.Controllers
 			var gEmpCo = await _db.Employee.AsNoTracking().Where(e => e.ID == acc.EmployeeId).Select(e => (int?)e.EmpCompanyID).FirstOrDefaultAsync();
 			var gBrCo = await _db.Branches.AsNoTracking().Where(b => b.ID == acc.BranchId).Select(b => (int?)b.CompanyID).FirstOrDefaultAsync();
 			if (gEmpCo == null || gBrCo == null || gEmpCo.Value != gBrCo.Value) { await _signIn.SignOutAsync(); TempData["PosErr"] = L["Your account belongs to another company than this branch — cross-company operations are blocked."].Value; return ToLogin(returnUrl); }
-			var ctx = new PosCtx { EmployeeId = acc.EmployeeId, EmployeeName = acc.EmployeeName, EmployeeNameEn = acc.EmployeeNameEn, EmployeePhoto = acc.EmployeePhoto, BranchId = acc.BranchId, BranchName = acc.BranchName, BranchCompanyId = acc.BranchCompanyId, Roles = acc.Roles };
+			var ctx = new PosCtx { EmployeeId = acc.EmployeeId, EmployeeName = acc.EmployeeName, EmployeeNameEn = acc.EmployeeNameEn, EmployeePhoto = acc.EmployeePhoto, BranchId = acc.BranchId, BranchName = acc.BranchName, BranchNameAr = acc.BranchNameAr, BranchCompanyId = acc.BranchCompanyId, Roles = acc.Roles };
 			SetCtx(ctx);
 			if (PosReturn(returnUrl) is string back) return LocalRedirect(back);   // the screen that asked for the login
 			return HomeFor(ctx);   // kitchen-only → KDS; others → start

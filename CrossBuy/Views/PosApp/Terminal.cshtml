@@ -44,7 +44,7 @@
 
     <!-- ============ TOP HEADER ============ -->
     <div class="posx-header">
-        <div class="posx-brand"><span class="logo"><i class="ki-outline ki-shop fs-2 text-white"></i></span>@ctx?.BranchName</div>
+        <div class="posx-brand"><span class="logo"><i class="ki-outline ki-shop fs-2 text-white"></i></span>@ctx?.BranchLabel()</div>
         <div class="posx-search"><i class="ki-outline ki-magnifier fs-4"></i><input type="text" placeholder="@Localizer["Search item..."]" id="hdrSearch" /></div>
         <div class="posx-hbtn" title="@Localizer["Takeaway"]"><i class="ki-outline ki-handcart fs-4"></i>@Localizer["Takeaway"]</div>
         <div style="flex:1"></div>
@@ -606,7 +606,7 @@ window.POS = {
     code: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ctx?.TerminalCode ?? "")),
     shift: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((ctx?.ShiftId)?.ToString() ?? "")),
     cashier: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ctx?.EmployeeName ?? "")),
-    branch: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ctx?.BranchName ?? ""))
+    branch: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ctx?.BranchLabel() ?? ""))
   },
   rtl: @(isAr ? "true" : "false"),
   isManager: @(((bool?)ViewBag.IsManager == true) ? "true" : "false"),   @* §10 0.1: a manager cancels a sent order without typing their own password *@

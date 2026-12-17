@@ -59,6 +59,11 @@ namespace CrossBuy.Controllers
 			public string? EmployeePhoto { get; set; }
 			public int BranchId { get; set; }
 			public string BranchName { get; set; } = "";
+			public string? BranchNameAr { get; set; }
+			// The branch as the reader's language names it: the Arabic name on an Arabic screen when the branch has one.
+			// A method, not a property, so the session JSON does not carry it.
+			public string BranchLabel() => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"
+				&& !string.IsNullOrWhiteSpace(BranchNameAr) ? BranchNameAr! : BranchName;
 			public List<string> Roles { get; set; } = new();
 			public int? TerminalId { get; set; }
 			public string? TerminalCode { get; set; }
@@ -111,7 +116,7 @@ namespace CrossBuy.Controllers
 			var gEmpCo = await _db.Employee.AsNoTracking().Where(e => e.ID == acc.EmployeeId).Select(e => (int?)e.EmpCompanyID).FirstOrDefaultAsync();
 			var gBrCo = await _db.Branches.AsNoTracking().Where(b => b.ID == acc.BranchId).Select(b => (int?)b.CompanyID).FirstOrDefaultAsync();
 			if (gEmpCo == null || gBrCo == null || gEmpCo.Value != gBrCo.Value) { await _signIn.SignOutAsync(); TempData["PosErr"] = L["Your account belongs to another company than this branch — cross-company operations are blocked."].Value; return RedirectToAction(nameof(Login)); }
-			var ctx = new HyperCtx { EmployeeId = acc.EmployeeId, EmployeeName = acc.EmployeeName, EmployeeNameEn = acc.EmployeeNameEn, EmployeePhoto = acc.EmployeePhoto, BranchId = acc.BranchId, BranchName = acc.BranchName, Roles = acc.Roles };
+			var ctx = new HyperCtx { EmployeeId = acc.EmployeeId, EmployeeName = acc.EmployeeName, EmployeeNameEn = acc.EmployeeNameEn, EmployeePhoto = acc.EmployeePhoto, BranchId = acc.BranchId, BranchName = acc.BranchName, BranchNameAr = acc.BranchNameAr, Roles = acc.Roles };
 			SetCtx(ctx);
 			return HomeFor(ctx);
 		}

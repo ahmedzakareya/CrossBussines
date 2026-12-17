@@ -84,7 +84,8 @@
     // The link lands on the calendar, on THIS day, with the event's own dialog already open. That
     // dialog, its permission check and its edit/delete buttons all exist there - nothing about
     // viewing an event is duplicated onto this screen.
-    Func<CalendarOccurrence, string> eventHref = o =>
+    // A withheld (masked, §16 0.1) slot has no link: Razor drops an href that is null.
+    Func<CalendarOccurrence, string?> eventHref = o => o.Masked ? null :
         $"/Calendar/Index?eventId={o.EventId}&day={day:yyyy-MM-dd}";
 }
 

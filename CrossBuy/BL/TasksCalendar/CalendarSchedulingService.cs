@@ -41,6 +41,10 @@ namespace CrossBuy.BL.TasksCalendar
 		/// Where the booking is. The timeline has to answer "busy WHERE", and an hour cell that only
 		/// says "busy" is the reason this screen was opaque.
 		public string? Location { get; init; }
+
+		/// True when the reader may not read this event (§16 0.1): the slot is shown as taken, with the title
+		/// replaced, no place and no link. Set only by CalendarPrivacy.Mask.
+		public bool Masked { get; init; }
 	}
 
 	public sealed class CalendarConflict
