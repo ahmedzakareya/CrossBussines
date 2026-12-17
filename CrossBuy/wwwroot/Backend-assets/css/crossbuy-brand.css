@@ -2019,6 +2019,11 @@
 .swal2-icon.swal2-success { border-color: rgba(58,87,149,.3) !important; color: #3A5795 !important; }
 .swal2-icon.swal2-success .swal2-success-ring { border-color: rgba(58,87,149,.3) !important; }
 .swal2-icon.swal2-success [class^=swal2-success-line] { background-color: #3A5795 !important; }
+/* The SweetAlert warning and question marks are the brand's navy too, never the plugin's orange (owner: no amber or
+   yellow). The error mark stays the theme's red. */
+.swal2-icon.swal2-warning, .swal2-icon.swal2-question { border-color: rgba(31,45,77,.3) !important; color: #1F2D4D !important; }
+.swal2-icon.swal2-error { border-color: rgba(239,68,68,.3) !important; color: #EF4444 !important; }
+.swal2-icon.swal2-error [class^=swal2-x-mark-line] { background-color: #EF4444 !important; }
 
 /* ---- The page beside an open assistant panel (owner 2026-12-14) -------------------------------------
    On a wide screen the open panel (_PageAi, 520px) narrows #kt_app_wrapper. Bootstrap columns read the

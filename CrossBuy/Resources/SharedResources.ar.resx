@@ -10639,4 +10639,55 @@
   <data name="The manager's name or password is wrong, or they are not a manager of this branch" xml:space="preserve">
     <value>اسم المدير أو كلمة مروره غير صحيحة، أو أنه ليس مديرًا لهذا الفرع</value>
   </data>
+  <data name="Coupon applied — {0} off." xml:space="preserve">
+    <value>طُبِّق الكوبون — خصم {0}.</value>
+  </data>
+  <data name="Enter the card amount for a split payment." xml:space="preserve">
+    <value>أدخل مبلغ البطاقة للدفع المقسَّم.</value>
+  </data>
+  <data name="Finish or park the current sale before resuming another." xml:space="preserve">
+    <value>أكمل البيعة الحالية أو علِّقها قبل استئناف بيعة أخرى.</value>
+  </data>
+  <data name="Only a manager may reverse a settled sale." xml:space="preserve">
+    <value>لا يعكس البيعة المسدَّدة إلا المدير.</value>
+  </data>
+  <data name="Paid with points — invoice #{0} created." xml:space="preserve">
+    <value>دُفعت بالنقاط — أُنشئت الفاتورة رقم {0}.</value>
+  </data>
+  <data name="Suspend / resume is not enabled on this branch." xml:space="preserve">
+    <value>تعليق البيع واستئنافه غير مفعَّل في هذا الفرع.</value>
+  </data>
+  <data name="That parked sale is not available on this branch." xml:space="preserve">
+    <value>هذه البيعة المعلَّقة غير متاحة في هذا الفرع.</value>
+  </data>
+  <data name="That sale is not one this till settled." xml:space="preserve">
+    <value>لم تُسدَّد هذه البيعة على هذا الجهاز.</value>
+  </data>
+  <data name="The card amount covers the whole sale — use «Card» instead of a split." xml:space="preserve">
+    <value>مبلغ البطاقة يغطي البيعة كلها — استخدم «شبكة» بدل الدفع المقسَّم.</value>
+  </data>
+  <data name="The cash tendered {0} is less than the cash due {1}." xml:space="preserve">
+    <value>النقد المدفوع {0} أقل من النقد المستحق {1}.</value>
+  </data>
+  <data name="The cash tendered {0} is less than the total {1}." xml:space="preserve">
+    <value>النقد المدفوع {0} أقل من الإجمالي {1}.</value>
+  </data>
+  <data name="The coupon was removed." xml:space="preserve">
+    <value>أُزيل الكوبون.</value>
+  </data>
+  <data name="The parked sale is resumed." xml:space="preserve">
+    <value>استُؤنفت البيعة المعلَّقة.</value>
+  </data>
+  <data name="The sale is parked." xml:space="preserve">
+    <value>عُلِّقت البيعة.</value>
+  </data>
+  <data name="The sale was reversed — stock and entries are back." xml:space="preserve">
+    <value>عُكست البيعة — أُعيد المخزون وعُكست القيود.</value>
+  </data>
+  <data name="The sale was voided." xml:space="preserve">
+    <value>أُلغيت البيعة.</value>
+  </data>
+  <data name="This item is sold by weight — weigh it and scan the printed label." xml:space="preserve">
+    <value>يُباع هذا الصنف بالوزن — زِنه ثم امسح الملصق المطبوع.</value>
+  </data>
 </root>

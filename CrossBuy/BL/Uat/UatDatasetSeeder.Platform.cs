@@ -687,6 +687,18 @@ namespace CrossBuy.BL.Uat
 			var notes = new List<string> { $"company={companyId} domain={domain ?? "(all)"}" };
 			var personas = await PersonasAsync(companyId, ct);
 
+			// §15 0.1: a task deleted in the UI is kept with Status "Deleted", and the model's query filter hides it
+			// from every EF read - including OwnedTaskIdsAsync below, so cleanup would leave it (and its checklist,
+			// time and dependency rows) behind for ever. Bring this run's deleted tasks back into view first, by raw
+			// SQL scoped to this company and this run's marker (IgnoreQueryFilters is reserved for the audited
+			// bypass), so the ordinary purge below removes them with everything that hangs off them.
+			if (All("tasks"))
+			{
+				var revived = await _db.Database.ExecuteSqlInterpolatedAsync(
+					$"UPDATE dbo.TaskItems SET Status = N'Done' WHERE CompanyId = {companyId} AND Status = {CrossBuy.BL.TasksHub.TaskDeletion.Status} AND Category LIKE {UatMarkers.RunId + "%"}", ct);
+				if (revived > 0) notes.Add($"tasks deleted in the UI brought back for purge: {revived}");
+			}
+
 			var taskIds = await OwnedTaskIdsAsync(companyId, ct);
 			var eventIds = await OwnedEventIdsAsync(companyId, ct);
 

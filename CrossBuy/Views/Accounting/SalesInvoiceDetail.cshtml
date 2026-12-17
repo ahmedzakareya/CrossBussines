@@ -43,7 +43,7 @@
                                     @*  The accounting status palette is deliberate and is NOT the generic badge
                                         vocabulary - it is kept exactly as it was so this screen keeps agreeing
                                         with the rest of the module. *@
-                                    <span class="badge fw-bold" style="@(Model.Status == "Posted" ? "background:#E7F0FF;color:#0E4A9E;" : "background:#f2f4f7;color:#475467;")">@Model.Status</span>
+                                    <span class="badge fw-bold" style="@(Model.Status == "Posted" ? "background:#E7F0FF;color:#0E4A9E;" : "background:#f2f4f7;color:#475467;")">@SR[Model.Status ?? string.Empty]</span>@* the stored status is an English code (Posted, Draft, Reversed); the badge shows it in the reader's language *@
                                 </div>
                                 <div class="d-flex flex-wrap fw-semibold mb-4 fs-5 text-gray-500">
                                     <span class="d-flex align-items-center text-gray-500 me-5">

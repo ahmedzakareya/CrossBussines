@@ -8755,4 +8755,79 @@
   <data name="The manager's name or password is wrong, or they are not a manager of this branch" xml:space="preserve">
     <value>Le nom ou le mot de passe du responsable est incorrect, ou il n'est pas responsable de cette succursale</value>
   </data>
+  <data name="Coupon applied — {0} off." xml:space="preserve">
+    <value>Coupon appliqué — remise de {0}.</value>
+  </data>
+  <data name="Customer identification is not enabled on this branch." xml:space="preserve">
+    <value>L'identification du client n'est pas activée dans cette succursale.</value>
+  </data>
+  <data name="Enter the card amount for a split payment." xml:space="preserve">
+    <value>Saisissez le montant carte pour un paiement fractionné.</value>
+  </data>
+  <data name="Finish or park the current sale before resuming another." xml:space="preserve">
+    <value>Terminez ou mettez en attente la vente en cours avant d'en reprendre une autre.</value>
+  </data>
+  <data name="Only a manager may reverse a settled sale." xml:space="preserve">
+    <value>Seul un responsable peut contrepasser une vente réglée.</value>
+  </data>
+  <data name="Paid with points — invoice #{0} created." xml:space="preserve">
+    <value>Payé avec des points — facture n° {0} créée.</value>
+  </data>
+  <data name="Sales invoice not found" xml:space="preserve">
+    <value>Facture de vente introuvable</value>
+  </data>
+  <data name="Suspend / resume is not enabled on this branch." xml:space="preserve">
+    <value>La mise en attente et la reprise ne sont pas activées dans cette succursale.</value>
+  </data>
+  <data name="That parked sale is not available on this branch." xml:space="preserve">
+    <value>Cette vente en attente n'est pas disponible dans cette succursale.</value>
+  </data>
+  <data name="That sale is not one this till settled." xml:space="preserve">
+    <value>Cette vente n'a pas été réglée sur cette caisse.</value>
+  </data>
+  <data name="The card amount covers the whole sale — use «Card» instead of a split." xml:space="preserve">
+    <value>Le montant carte couvre toute la vente — utilisez « Carte » au lieu d'un paiement fractionné.</value>
+  </data>
+  <data name="The cash tendered {0} is less than the cash due {1}." xml:space="preserve">
+    <value>Les espèces remises {0} sont inférieures aux espèces dues {1}.</value>
+  </data>
+  <data name="The cash tendered {0} is less than the total {1}." xml:space="preserve">
+    <value>Les espèces remises {0} sont inférieures au total {1}.</value>
+  </data>
+  <data name="The coupon was removed." xml:space="preserve">
+    <value>Le coupon a été retiré.</value>
+  </data>
+  <data name="The customer name is required." xml:space="preserve">
+    <value>Le nom du client est obligatoire.</value>
+  </data>
+  <data name="The customer was linked to the order." xml:space="preserve">
+    <value>Le client a été lié à la commande.</value>
+  </data>
+  <data name="The official invoice is not enabled on this branch." xml:space="preserve">
+    <value>La facture officielle n'est pas activée dans cette succursale.</value>
+  </data>
+  <data name="The parked sale is resumed." xml:space="preserve">
+    <value>La vente en attente est reprise.</value>
+  </data>
+  <data name="The sale is parked." xml:space="preserve">
+    <value>La vente est mise en attente.</value>
+  </data>
+  <data name="The sale was reversed — stock and entries are back." xml:space="preserve">
+    <value>La vente a été contrepassée — le stock et les écritures sont rétablis.</value>
+  </data>
+  <data name="The sale was voided." xml:space="preserve">
+    <value>La vente a été annulée.</value>
+  </data>
+  <data name="This branch does not belong to the hypermarket system" xml:space="preserve">
+    <value>Cette succursale n'appartient pas au système hypermarché</value>
+  </data>
+  <data name="This customer has no valid receivable control account and cannot be linked." xml:space="preserve">
+    <value>Ce client n'a pas de compte collectif clients valide et ne peut pas être lié.</value>
+  </data>
+  <data name="This invoice does not belong to your branch." xml:space="preserve">
+    <value>Cette facture n'appartient pas à votre succursale.</value>
+  </data>
+  <data name="This item is sold by weight — weigh it and scan the printed label." xml:space="preserve">
+    <value>Cet article est vendu au poids — pesez-le et scannez l'étiquette imprimée.</value>
+  </data>
 </root>

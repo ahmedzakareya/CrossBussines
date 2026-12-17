@@ -2601,4 +2601,7 @@
   <data name="The manager's name or password is wrong, or they are not a manager of this branch" xml:space="preserve">
     <value>The manager's name or password is wrong, or they are not a manager of this branch</value>
   </data>
+  <data name="Coupon applied — {0} off." xml:space="preserve">
+    <value>Coupon applied — {0} off.</value>
+  </data>
 </root>
