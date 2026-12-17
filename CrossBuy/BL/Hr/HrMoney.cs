@@ -12,5 +12,9 @@
 		public decimal Down(decimal v) => Math.Round(v, Decimals, MidpointRounding.ToZero);
 		public static async Task<HrMoney> ForCompanyAsync(ICurrencyRounding rounding, int companyId) =>
 			new(await rounding.DecimalsAsync(companyId, null));
+		/// No rounding at all (28 is decimal's full scale, so R is the identity). ONLY for a reporting data source: those
+		/// emit raw decimals and the Viewer rounds to the currency (HyperDatasets.cs rule), and a reporting source must not
+		/// inject a module service such as ICurrencyRounding, or the reporting pack cannot be built on its own.
+		public static HrMoney Raw => new(28);
 	}
 }

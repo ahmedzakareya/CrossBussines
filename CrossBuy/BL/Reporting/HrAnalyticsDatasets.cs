@@ -231,8 +231,9 @@ namespace CrossBuy.BL.Reporting
 	public sealed class HrGratuityLiabilityDataSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		private readonly ICurrencyRounding _rounding;
-		public HrGratuityLiabilityDataSource(CrossDbContext db, ICurrencyRounding rounding) { _db = db; _rounding = rounding; }
+		// No ICurrencyRounding (follow-up to §8 P0-1, 9599c930): a reporting source emits raw decimals and the Viewer rounds
+		// (the HyperDatasets.cs rule); injecting a module service broke ReportingDiWiringTests.
+		public HrGratuityLiabilityDataSource(CrossDbContext db) { _db = db; }
 		public string Key => HrAnalyticsCodes.GratuityLiability;
 
 		public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken ct = default)
@@ -240,7 +241,7 @@ namespace CrossBuy.BL.Reporting
 			var b = HrAnalyticsSource.Builder(query);
 			var company = query.Context.CompanyId;
 			if (company <= 0) return b.Build(totalRowCount: 0);
-			var pv = await new HrGratuityProvisionService(_db, _rounding).PreviewAsync(company, DateTime.Today, ct);
+			var pv = await HrGratuityProvisionService.RawForReporting(_db).PreviewAsync(company, DateTime.Today, ct);
 			foreach (var r in pv.Rows)
 				b.AddRow(new Dictionary<string, object?>
 				{

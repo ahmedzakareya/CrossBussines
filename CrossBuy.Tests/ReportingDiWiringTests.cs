@@ -26,6 +26,13 @@ namespace CrossBuy.Tests
         // holder it needs, and the BusinessContext accessor the façade resolves. Deliberately NOT the whole
         // application graph — that is Stage1DiWiringTests's job, and duplicating it here would make this file fail
         // for unrelated reasons.
+        // NO DATABASE (owner rule 2026-12-16: no new database of any kind, in-memory SQLite included). This file RESOLVES
+        // the graph and never queries it, so the context is registered with NO provider at all: constructing it needs
+        // none, and any query would throw "No database provider has been configured" instead of creating or opening
+        // anything. The_context_has_no_provider_so_nothing_can_touch_a_database pins that.
+        private static void AddNoDatabaseContext(IServiceCollection services) =>
+            services.AddDbContext<CrossDbContext>(_ => { });
+
         private static ServiceProvider Build(Action<ReportingPlatformOptions>? configure = null, bool includeKpis = false)
         {
             var services = new ServiceCollection();
@@ -33,8 +40,7 @@ namespace CrossBuy.Tests
             services.AddLogging();
 
             services.AddScoped<ICompanyScopeHolder, CompanyScopeHolder>();
-            services.AddDbContext<CrossDbContext>(options =>
-                options.UseSqlite("DataSource=:memory:"));
+            AddNoDatabaseContext(services);
 
             // The façade's only external dependency. A real one needs HttpContext; the reporting graph only needs
             // it to be RESOLVABLE, which is exactly what ValidateOnBuild checks.
@@ -71,6 +77,16 @@ namespace CrossBuy.Tests
             // unresolvable dependency or a lifetime violation.
             using var provider = Build();
             Assert.NotNull(provider);
+        }
+
+        [Fact]
+        public void The_context_has_no_provider_so_nothing_can_touch_a_database()
+        {
+            using var provider = Build(includeKpis: true);
+            using var scope = provider.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<CrossDbContext>();   // resolving needs no provider...
+            var e = Assert.Throws<InvalidOperationException>(() => _ = db.Model);   // ...but using it would
+            Assert.Contains("No database provider has been configured", e.Message);
         }
 
         [Fact]
@@ -246,7 +262,7 @@ namespace CrossBuy.Tests
             var services = new ServiceCollection();
             services.AddLogging();
             services.AddScoped<ICompanyScopeHolder, CompanyScopeHolder>();
-            services.AddDbContext<CrossDbContext>(o => o.UseSqlite("DataSource=:memory:"));
+            AddNoDatabaseContext(services);
             services.AddScoped<IBusinessContextAccessor, StubBusinessContextAccessor>();
 
             // THE FOURTH. ReportOrgImageProvider needs IWebHostEnvironment to locate the company
@@ -278,7 +294,7 @@ namespace CrossBuy.Tests
             var services = new ServiceCollection();
             services.AddLogging();
             services.AddScoped<ICompanyScopeHolder, CompanyScopeHolder>();
-            services.AddDbContext<CrossDbContext>(o => o.UseSqlite("DataSource=:memory:"));
+            AddNoDatabaseContext(services);
             services.AddScoped<IBusinessContextAccessor, StubBusinessContextAccessor>();
 
             // THE FOURTH. ReportOrgImageProvider needs IWebHostEnvironment to locate the company

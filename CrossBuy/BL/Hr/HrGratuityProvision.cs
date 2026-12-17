@@ -26,8 +26,12 @@ namespace CrossBuy.BL.Hr
 	{
 		public const string ExpenseCode = "520107", ProvisionCode = "2106", SourceType = "GratuityProvision";
 		private readonly CrossDbContext _db;
-		private readonly ICurrencyRounding _rounding;
+		private readonly ICurrencyRounding? _rounding;
 		public HrGratuityProvisionService(CrossDbContext db, ICurrencyRounding rounding) { _db = db; _rounding = rounding; }
+		/// RAW figures, unrounded, for a reporting data source only (the Viewer rounds; see HrMoney.Raw). Never for posting:
+		/// PostAsync refuses on a raw service, because a journal amount must be at the currency's precision.
+		public static HrGratuityProvisionService RawForReporting(CrossDbContext db) => new(db);
+		private HrGratuityProvisionService(CrossDbContext db) { _db = db; _rounding = null; }
 
 		private Task<int?> AccountAsync(int companyId, string code, CancellationToken ct) =>
 			_db.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && a.Code == code && a.IsPostable).Select(a => (int?)a.ID).FirstOrDefaultAsync(ct);
@@ -35,7 +39,7 @@ namespace CrossBuy.BL.Hr
 		public async Task<GratuityProvisionPreview> PreviewAsync(int companyId, DateTime asOf, CancellationToken ct = default)
 		{
 			var day = asOf.Date;
-			var money = await HrMoney.ForCompanyAsync(_rounding, companyId);   // §8 P0-1
+			var money = _rounding is null ? HrMoney.Raw : await HrMoney.ForCompanyAsync(_rounding, companyId);   // §8 P0-1; raw for reporting
 			var eff = await new HrRulePackService(_db).EffectiveAsync(companyId, ct);
 			var emps = await _db.Employee.AsNoTracking().Where(e => e.EmpCompanyID == companyId && e.IsActive && e.DateOfJoining <= day)
 				.Select(e => new { e.ID, e.FullName, e.FullNameEn, e.DateOfJoining }).ToListAsync(ct);
@@ -70,6 +74,7 @@ namespace CrossBuy.BL.Hr
 
 		public async Task<(bool Ok, string? Ar, string? En)> PostAsync(int companyId, DateTime asOf, int? userId, IJournalEntryService journals, CancellationToken ct = default)
 		{
+			if (_rounding is null) throw new InvalidOperationException("A raw (reporting) gratuity provision service cannot post.");
 			var pv = await PreviewAsync(companyId, asOf, ct);
 			if (!pv.HasAccounts) return (false, $"الحسابان {ExpenseCode} و{ProvisionCode} غير معرّفين لهذه الشركة", $"Accounts {ExpenseCode} and {ProvisionCode} are not defined for this company");
 			var adj = pv.Adjustment;
