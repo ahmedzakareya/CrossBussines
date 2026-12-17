@@ -34,4 +34,27 @@
   <data name="Approve order? (applies to BOQ, no journal entries)" xml:space="preserve"><value>Approve order? (applies to BOQ, no journal entries)</value></data>
   <data name="Delete order?" xml:space="preserve"><value>Delete order?</value></data>
   <data name="Approved" xml:space="preserve"><value>Approved</value></data>
+  <data name="Draft" xml:space="preserve"><value>Draft</value></data>
+  <data name="Submitted" xml:space="preserve"><value>Submitted</value></data>
+  <data name="Returned" xml:space="preserve"><value>Returned</value></data>
+  <data name="ClientPending" xml:space="preserve"><value>ClientPending</value></data>
+  <data name="Rejected" xml:space="preserve"><value>Rejected</value></data>
+  <data name="Pending client approval" xml:space="preserve"><value>Pending client approval</value></data>
+  <data name="Time extension (days)" xml:space="preserve"><value>Time extension (days)</value></data>
+  <data name="Workflow" xml:space="preserve"><value>Workflow</value></data>
+  <data name="Decision note" xml:space="preserve"><value>Decision note</value></data>
+  <data name="Client reference" xml:space="preserve"><value>Client reference</value></data>
+  <data name="Submit order for review?" xml:space="preserve"><value>Submit order for review?</value></data>
+  <data name="Submit for review" xml:space="preserve"><value>Submit for review</value></data>
+  <data name="Send order to client?" xml:space="preserve"><value>Send order to client?</value></data>
+  <data name="Send to client" xml:space="preserve"><value>Send to client</value></data>
+  <data name="Return order to its preparer?" xml:space="preserve"><value>Return order to its preparer?</value></data>
+  <data name="Reason for return or rejection" xml:space="preserve"><value>Reason for return or rejection</value></data>
+  <data name="Return to preparer" xml:space="preserve"><value>Return to preparer</value></data>
+  <data name="Reject" xml:space="preserve"><value>Reject</value></data>
+  <data name="Reject order?" xml:space="preserve"><value>Reject order?</value></data>
+  <data name="Record the client's acceptance? (applies to BOQ, no journal entries)" xml:space="preserve"><value>Record the client's acceptance? (applies to BOQ, no journal entries)</value></data>
+  <data name="Client accepted" xml:space="preserve"><value>Client accepted</value></data>
+  <data name="Client rejected" xml:space="preserve"><value>Client rejected</value></data>
+  <data name="This order is final." xml:space="preserve"><value>This order is final.</value></data>
 </root>

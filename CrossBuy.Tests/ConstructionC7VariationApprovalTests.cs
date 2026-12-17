@@ -1,5 +1,6 @@
 using CrossBuy.BL;
 using CrossBuy.BL.Construction;
+using CrossBuy.Models.Context.Accounting;
 using CrossBuy.Models.Context.Construction;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -28,6 +29,7 @@ public sealed class ConstructionC7VariationApprovalTests
                 new() { Kind = "New", Code = "B", Description = "Added", Quantity = 3m, UnitPrice = 4m }
             }, 7);
         Assert.True(saved.ok, saved.error);
+        await f.SetVariationStatusAsync(vo.ID, VariationOrderStatuses.ClientPending);   // the client's answer is due
 
         var result = await service.ApproveAsync(1, vo.ID, 9);
         Assert.True(result.ok, result.error);
@@ -64,13 +66,14 @@ public sealed class ConstructionC7VariationApprovalTests
         var saved = await service.SaveDraftAsync(1, project.ID, vo.ID, "Change", null, null,
             new List<VoLineInput> { new() { Kind = "Adjust", BoqItemId = existingId, Quantity = 20m, UnitPrice = 8m } }, 7);
         Assert.True(saved.ok, saved.error);
+        await f.SetVariationStatusAsync(vo.ID, VariationOrderStatuses.ClientPending);
 
         var result = await service.ApproveAsync(1, vo.ID, 9);
 
         Assert.False(result.ok);
         Assert.Contains("reason", result.error!, StringComparison.OrdinalIgnoreCase);
         await using var verify = f.NewContext();
-        Assert.Equal("Draft", (await verify.VariationOrders.AsNoTracking().SingleAsync(x => x.ID == vo.ID)).Status);
+        Assert.Equal(VariationOrderStatuses.ClientPending, (await verify.VariationOrders.AsNoTracking().SingleAsync(x => x.ID == vo.ID)).Status);
         var unchanged = await verify.BoqItems.AsNoTracking().SingleAsync(x => x.ID == existingId);
         Assert.Equal(10m, unchanged.Quantity);
         Assert.Equal(5m, unchanged.UnitPrice);

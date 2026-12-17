@@ -16,13 +16,54 @@ namespace CrossBuy.Models.Context.Accounting
 		public string? DescriptionEn { get; set; }      // English twin (shown when UI is not Arabic; falls back to Description)
 		public string? Reason { get; set; }
 		public decimal Value { get; set; }              // derived Σ line changes (+/-)
-		public string Status { get; set; } = "Draft";   // Draft (editable, no effect) / Approved (applied to BOQ)
+		public string Status { get; set; } = "Draft";   // see VariationOrderStatuses; only Approved changes the BOQ
 		public DateTime? CreatedAt { get; set; }
 		public int? CreatedBy { get; set; }
-		public DateTime? ApprovedAt { get; set; }
-		public int? ApprovedBy { get; set; }
+		public DateTime? ApprovedAt { get; set; }       // the CLIENT accepted it (it is applied to the BOQ then)
+		public int? ApprovedBy { get; set; }            // the employee who recorded the client's acceptance
+
+		// The workflow (gap §12 phase 1, 2026-12-18; columns from projects_phase1_variation_workflow.sql).
+		public DateTime? SubmittedAt { get; set; }
+		public int? SubmittedBy { get; set; }
+		public DateTime? ClientSentAt { get; set; }     // the internal review passed; the order went to the client
+		public int? ClientSentBy { get; set; }          // the internal reviewer - never the preparer
+		public string? ClientRef { get; set; }          // the client's letter / reference for the order
+		public DateTime? RejectedAt { get; set; }
+		public int? RejectedBy { get; set; }
+		public string? DecisionNote { get; set; }       // why it was returned or rejected
+		public int TimeExtensionDays { get; set; }      // added to the project end date when the client accepts
 
 		public List<VariationOrderLine> Lines { get; set; } = new();
+	}
+
+	// THE ONLY LEGAL MOVES of a variation order (gap §12 phase 1, 2026-12-18). A table, so a test can assert the
+	// state machine directly and the screen can ask the same question the service enforces.
+	//   Draft -> Submitted                       the preparer puts it up for internal review
+	//   Submitted -> Returned | ClientPending | Rejected   the reviewer (never the preparer) decides
+	//   Returned -> Submitted                    corrected and put up again (Returned is editable)
+	//   ClientPending -> Approved | Rejected     the client's answer, recorded by an employee
+	// Approved is the ONLY state that touches the BOQ and the contract value; Approved and Rejected are final.
+	public static class VariationOrderStatuses
+	{
+		public const string Draft = "Draft", Submitted = "Submitted", Returned = "Returned",
+			ClientPending = "ClientPending", Approved = "Approved", Rejected = "Rejected";
+
+		public static readonly IReadOnlyList<string> All = new[] { Draft, Submitted, Returned, ClientPending, Approved, Rejected };
+
+		public static readonly IReadOnlyDictionary<string, string[]> LegalNext = new Dictionary<string, string[]>(StringComparer.Ordinal)
+		{
+			[Draft] = new[] { Submitted },
+			[Submitted] = new[] { Returned, ClientPending, Rejected },
+			[Returned] = new[] { Submitted },
+			[ClientPending] = new[] { Approved, Rejected },
+			[Approved] = Array.Empty<string>(),
+			[Rejected] = Array.Empty<string>(),
+		};
+
+		public static bool CanMove(string? from, string to) =>
+			from != null && LegalNext.TryGetValue(from, out var next) && Array.IndexOf(next, to) >= 0;
+
+		public static bool IsEditable(string? status) => status == Draft || status == Returned;
 	}
 
 	public class VariationOrderLine

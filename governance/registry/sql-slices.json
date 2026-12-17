@@ -968,6 +968,16 @@
       "gatesCorePath": "No for posting, stock and every screen's own buttons. Yes for the assistant: from the code commit, every assistant act first reads the company's rules here, and a rule that cannot be read refuses the act ('policy_unavailable', fail closed by design; the work can still be done on its own screen); Platform > Assistant controls fails to open. Apply the slice BEFORE the code. With the tables and no rows, behaviour is exactly today's: every act enabled, no ceiling.",
       "requiredByPublishedCode": "Yes - from the commit 'AI-3 + AI-4: the assistant's controls', which maps both tables and reads them before every confirmed act.",
       "note": "AI-3 + AI-4 assistant controls: NEW dbo.AiActPolicies (per company, act ('*' = every act) and role (NULL = everybody): Enabled, MaxAmount decimal(19,4) in the functional currency, created/updated/removed who and when; the rule ('*', everybody, off) is the company-wide stop; soft removal only) and NEW dbo.AiActPolicyChanges (every Add/Edit/Remove: who, when, the rule before and after as short JSON, written in the same SaveChanges; FK to the rule, NO ACTION). CHECKs (binary collation on codes): CompanyId > 0, a non-empty act, ceiling >= 0 and never on '*', removal stamped whole, the change kind with its before/after shape. UX_AiActPolicies_Live: one live rule per company, act and role. EF adds the company filter to both. THROW 52282 (a foreign table of the same name), 52283 (read-back). Requires sqlcmd -I."
+    },
+    {
+      "sliceId": "SQL-106",
+      "slice": "projects_phase1_variation_workflow.sql",
+      "tree": "CANONICAL",
+      "owner": "Construction / Projects (gap section 12), tab «مكالمات الفيديو الداخلية»",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). Local CrossBuyDB2 (-S ., SQL Server 2025): PARSEONLY exit 0; rolled-back dry run clean (9 columns and both CHECKs inside, none after, @@TRANCOUNT 0); the loud refusal proven under rollback (a row with status 'Bogus' -> THROW 52122, nothing left). Local apply follows the code commit. Plain T-SQL only (nothing newer than SQL Server 2016). Existing rows: local 1 Approved, accepted by the status CHECK; no row rewritten. sha256 e20b62b93133e15b4b7020ca7a3933e8c85f21282457c28213bf15faf23375af, 7056 bytes, LF, no BOM, ASCII.",
+      "gatesCorePath": "No for posting and stock. Yes for Projects > Variation orders: from the code commit the EF model maps the nine new VariationOrders columns, so every read or write of a variation order (the screen, the revised contract value, the BOQ revision on approval, the DevSeed project seed) fails with Invalid column name without the slice. Apply it BEFORE any such build.",
+      "requiredByPublishedCode": "Yes - from the commit 'Projects section 12 phase 1: the variation-order workflow', which maps the columns.",
+      "note": "Variation-order workflow: dbo.VariationOrders gains SubmittedAt/By, ClientSentAt/By, ClientRef nvarchar(80), RejectedAt/By, DecisionNote nvarchar(500), TimeExtensionDays int NOT NULL DEFAULT 0 (CK_VariationOrders_TimeExtension 0..3650) and CK_VariationOrders_Status IN (Draft, Submitted, Returned, ClientPending, Approved, Rejected). Refuses loudly (52122) if a row holds any other status; never rewrites one. THROW 52120-52126. Requires sqlcmd -I."
     }
   ]
 }

@@ -1080,7 +1080,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost][ValidateAntiForgeryToken]
-		public async Task<IActionResult> SaveVariationOrder(int projectId, int voId, string? description, string? descriptionEn, string? reason, string rowsJson)
+		public async Task<IActionResult> SaveVariationOrder(int projectId, int voId, string? description, string? descriptionEn, string? reason, string rowsJson, int timeExtensionDays = 0)
 		{
 			var gate = await GateAsync(ProjectsActions.BudgetManage, projectId);
 			if (!gate.Ok) return gate.Denied!;
@@ -1088,7 +1088,7 @@ namespace CrossBuy.Controllers
 			List<VoLineInput> rows;
 			try { rows = System.Text.Json.JsonSerializer.Deserialize<List<VoLineInput>>(rowsJson ?? "[]", new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); }
 			catch { rows = new(); }
-			var (ok, err, sid) = await _variation.SaveDraftAsync(gate.CompanyId, projectId, voId, description, descriptionEn, reason, rows, gate.ActorEmployeeId);
+			var (ok, err, sid) = await _variation.SaveDraftAsync(gate.CompanyId, projectId, voId, description, descriptionEn, reason, rows, gate.ActorEmployeeId, timeExtensionDays);
 			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? L["Variation order saved"].Value : err;
 			return RedirectToAction(nameof(VariationOrders), new { id = projectId, vo = ok ? sid : voId });
 		}
@@ -1099,8 +1099,51 @@ namespace CrossBuy.Controllers
 			var gate = await GateAsync(ProjectsActions.BudgetManage, projectId);
 			if (!gate.Ok) return gate.Denied!;
 
+			// Records the CLIENT's acceptance (the order must be waiting on the client); only then is it applied.
 			var (ok, err) = await _variation.ApproveAsync(gate.CompanyId, id, gate.ActorEmployeeId);
-			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? L["Variation order approved"].Value : err;
+			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? VariationOrderService.ApprovedDone : err;
+			return RedirectToAction(nameof(VariationOrders), new { id = projectId, vo = id });
+		}
+
+		// ---- Gap §12 phase 1 (2026-12-18): the variation-order workflow. Every step is BudgetManage and acts as the
+		// signed-in employee; the service owns the transition table and the reviewer-is-not-the-preparer rule.
+		[HttpPost][ValidateAntiForgeryToken]
+		public async Task<IActionResult> SubmitVariationOrder(int id, int projectId)
+		{
+			var gate = await GateAsync(ProjectsActions.BudgetManage, projectId);
+			if (!gate.Ok) return gate.Denied!;
+			var (ok, err) = await _variation.SubmitAsync(gate.CompanyId, id, gate.ActorEmployeeId);
+			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? VariationOrderService.Submitted : err;
+			return RedirectToAction(nameof(VariationOrders), new { id = projectId, vo = id });
+		}
+
+		[HttpPost][ValidateAntiForgeryToken]
+		public async Task<IActionResult> ReturnVariationOrder(int id, int projectId, string? note)
+		{
+			var gate = await GateAsync(ProjectsActions.BudgetManage, projectId);
+			if (!gate.Ok) return gate.Denied!;
+			var (ok, err) = await _variation.ReturnAsync(gate.CompanyId, id, gate.ActorEmployeeId, note);
+			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? VariationOrderService.Returned : err;
+			return RedirectToAction(nameof(VariationOrders), new { id = projectId, vo = id });
+		}
+
+		[HttpPost][ValidateAntiForgeryToken]
+		public async Task<IActionResult> SendVariationOrderToClient(int id, int projectId, string? clientRef)
+		{
+			var gate = await GateAsync(ProjectsActions.BudgetManage, projectId);
+			if (!gate.Ok) return gate.Denied!;
+			var (ok, err) = await _variation.SendToClientAsync(gate.CompanyId, id, gate.ActorEmployeeId, clientRef);
+			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? VariationOrderService.SentToClient : err;
+			return RedirectToAction(nameof(VariationOrders), new { id = projectId, vo = id });
+		}
+
+		[HttpPost][ValidateAntiForgeryToken]
+		public async Task<IActionResult> RejectVariationOrder(int id, int projectId, string? note)
+		{
+			var gate = await GateAsync(ProjectsActions.BudgetManage, projectId);
+			if (!gate.Ok) return gate.Denied!;
+			var (ok, err) = await _variation.RejectAsync(gate.CompanyId, id, gate.ActorEmployeeId, note);
+			TempData[ok ? "PrjMsg" : "PrjErr"] = ok ? VariationOrderService.RejectedDone : err;
 			return RedirectToAction(nameof(VariationOrders), new { id = projectId, vo = id });
 		}
 

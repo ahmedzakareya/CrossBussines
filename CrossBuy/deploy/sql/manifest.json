@@ -15,9 +15,9 @@
                      "different content, so \"apply \u003cname\u003e.sql\" is ambiguous."
                  ],
     "generatedFrom":  "repository scan",
-    "totalScripts":  530,
+    "totalScripts":  531,
     "counts":  {
-                   "guarded":  499,
+                   "guarded":  500,
                    "guardedByPredicate":  19,
                    "review":  0,
                    "notDeployable":  1,
@@ -4681,6 +4681,36 @@
                         "reviewVerdict":  null,
                         "reviewEvidence":  null,
                         "authoredSourcePath":  "CrossBuy/deploy/sql/projects_p6e_equipment_dep.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/projects_phase1_variation_workflow.sql",
+                        "name":  "projects_phase1_variation_workflow.sql",
+                        "bytes":  7056,
+                        "rawBytes":  7056,
+                        "encoding":  "utf-8",
+                        "sha256":  "e20b62b93133e15b4b7020ca7a3933e8c85f21282457c28213bf15faf23375af",
+                        "rawSha256":  "e20b62b93133e15b4b7020ca7a3933e8c85f21282457c28213bf15faf23375af",
+                        "rank":  30,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/projects_phase1_variation_workflow.sql",
                         "isGeneratedPackageCopy":  false,
                         "excludedFromDeploy":  false,
                         "excludedReason":  null

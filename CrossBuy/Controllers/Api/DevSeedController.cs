@@ -11026,6 +11026,10 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 					new() { Kind = "Adjust", BoqItemId = aId, Quantity = 100m, UnitPrice = 600m }
 				}, SeedPreparer);
 			if (!svok) return BadRequest(new { step = "voDraft", error = sverr });
+			var (vsok, vserr) = await vos.SubmitAsync(companyId, voId, SeedPreparer);
+			if (!vsok) return BadRequest(new { step = "voSubmit", error = vserr });
+			(vsok, vserr) = await vos.SendToClientAsync(companyId, voId, SeedApprover, "CLIENT-LTR-001");
+			if (!vsok) return BadRequest(new { step = "voSendToClient", error = vserr });
 			var (vaok, vaerr) = await vos.ApproveAsync(companyId, voId, SeedApprover);
 			if (!vaok) return BadRequest(new { step = "voApprove", error = vaerr });
 			var jeAfterApprove = await _db.JournalEntries.CountAsync(e => e.CompanyID == companyId);
@@ -16865,7 +16869,10 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 				if (!vok) log.Add($"Variation order: draft failed — {verr}");
 				else
 				{
-					var (vaok, vaerr) = await variation.ApproveAsync(companyId, vid, SeedApprover);
+					// The real workflow (gap §12 phase 1): submit -> reviewer sends to the client -> the client accepts.
+					var (vsok, vserr) = await variation.SubmitAsync(companyId, vid, SeedPreparer);
+					if (vsok) (vsok, vserr) = await variation.SendToClientAsync(companyId, vid, SeedApprover, "CLIENT-LTR-001");
+					var (vaok, vaerr) = vsok ? await variation.ApproveAsync(companyId, vid, SeedApprover) : (false, vserr);
 					log.Add(vaok ? $"Variation order #{vid}: APPROVED (+7,500 → revised 67,500)" : $"Variation order #{vid}: approve failed — {vaerr}");
 				}
 			}

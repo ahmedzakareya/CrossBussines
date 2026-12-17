@@ -86,13 +86,14 @@ public sealed class ConstructionPhase0MakerCheckerTests
         var saved = await new VariationOrderService(f.Db, f.Revisions).SaveDraftAsync(1, project.ID, vo.ID, "Change", null,
             "client instruction", new List<VoLineInput> { new() { Kind = "Adjust", BoqItemId = lineId, Quantity = 20m, UnitPrice = 8m } }, Preparer);
         Assert.True(saved.ok, saved.error);
+        await f.SetVariationStatusAsync(vo.ID, VariationOrderStatuses.ClientPending);   // approval is the client's answer (phase 1)
         return (vo, lineId);
     }
 
     private static async Task AssertVariationUntouchedAsync(ConstructionTestFixture f, int voId, int lineId)
     {
         await using var fresh = f.NewContext();
-        Assert.Equal("Draft", await fresh.VariationOrders.AsNoTracking().Where(v => v.ID == voId).Select(v => v.Status).SingleAsync());
+        Assert.Equal(VariationOrderStatuses.ClientPending, await fresh.VariationOrders.AsNoTracking().Where(v => v.ID == voId).Select(v => v.Status).SingleAsync());
         var line = await fresh.BoqItems.AsNoTracking().SingleAsync(b => b.ID == lineId);
         Assert.Equal(10m, line.Quantity);
         Assert.Equal(5m, line.UnitPrice);
@@ -206,6 +207,10 @@ public sealed class ConstructionPhase0MakerCheckerTests
     [InlineData("ApproveSubBilling", "ApproveBillingAsync(", "gate.ActorEmployeeId", "ProjectsActions.BillingApprove")]
     [InlineData("PostSubBilling", "PostBillingAsync(", "gate.ActorEmployeeId", "ProjectsActions.BillingPost")]
     [InlineData("ApproveVariationOrder", "ApproveAsync(", "gate.ActorEmployeeId", null)]
+    [InlineData("SubmitVariationOrder", "SubmitAsync(", "gate.ActorEmployeeId", "ProjectsActions.BudgetManage")]
+    [InlineData("ReturnVariationOrder", "ReturnAsync(", "gate.ActorEmployeeId", "ProjectsActions.BudgetManage")]
+    [InlineData("SendVariationOrderToClient", "SendToClientAsync(", "gate.ActorEmployeeId", "ProjectsActions.BudgetManage")]
+    [InlineData("RejectVariationOrder", "RejectAsync(", "gate.ActorEmployeeId", "ProjectsActions.BudgetManage")]
     public void Endpoints_pass_the_signed_in_employee_and_ask_the_split_rights(string action, string call, string actor, string? right)
     {
         var body = EndpointBody(action);

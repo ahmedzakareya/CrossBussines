@@ -10,10 +10,19 @@
     var boq = ViewBag.BoqItems as List<BoqItem> ?? new();
     var rev = ViewBag.Revised as RevisedContract ?? new RevisedContract();
     var edit = ViewBag.EditOrder as VariationOrder;
-    bool editable = edit == null || edit.Status == "Draft";
+    bool editable = edit == null || VariationOrderStatuses.IsEditable(edit.Status);
     string nm(string ar, string? en) => isAr ? ar : (string.IsNullOrEmpty(en) ? ar : en);
     string iv(decimal d) => d.ToString(System.Globalization.CultureInfo.InvariantCulture);
-    string Badge(string s) => s == "Approved" ? "primary" : "secondary";
+    // Brand palette only (no green/amber/purple): final states solid, open states light.
+    string Badge(string s) => s switch
+    {
+        VariationOrderStatuses.Approved => "badge-primary",
+        VariationOrderStatuses.ClientPending => "badge-light-primary",
+        VariationOrderStatuses.Submitted => "badge-light-dark",
+        VariationOrderStatuses.Returned => "badge-light-danger",
+        VariationOrderStatuses.Rejected => "badge-danger",
+        _ => "badge-light"
+    };
     var boqJson = System.Text.Json.JsonSerializer.Serialize(boq.Select(b => new { id = b.ID, code = b.Code, name = nm(b.Description, b.DescriptionEn), unit = b.Unit, q = b.Quantity, p = b.UnitPrice }));
     var editJson = System.Text.Json.JsonSerializer.Serialize((edit?.Lines ?? new()).Select(l => new { kind = l.Kind, boqItemId = l.BoqItemId, code = l.Code, desc = l.Description, unit = l.Unit, q = l.Quantity, p = l.UnitPrice, mat = l.MaterialCost, lab = l.LaborCost, sub = l.SubcontractCost, equip = l.EquipmentCost }));
 }
@@ -34,16 +43,18 @@
         </div>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
-        @if (TempData["PrjMsg"] != null) { <div class="alert alert-success">@TempData["PrjMsg"]</div> }
+        @if (TempData["PrjMsg"] != null) { <div class="notice d-flex align-items-center bg-light-primary rounded border-primary border border-dashed p-4 mb-5" role="status"><i class="ki-outline ki-information-5 fs-2 text-primary me-3"></i><span class="fw-semibold fs-7 text-gray-800">@TempData["PrjMsg"]</span></div> }
         @if (TempData["PrjErr"] != null) { <div class="notice d-flex align-items-center bg-light-danger rounded border-danger border border-dashed p-4 mb-5" role="alert"><i class="ki-outline ki-information-5 fs-2 text-danger me-3"></i><span class="fw-semibold fs-7 text-gray-800">@TempData["PrjErr"]</span></div> }
 
         <!--begin::Revised contract counters-->
         <div class="card mb-5"><div class="card-body py-6"><div class="row text-center">
-            <div class="col-md-4"><div class="text-muted fs-7">@Localizer["Original contract"]</div>
+            <div class="col-md-3"><div class="text-muted fs-7">@Localizer["Original contract"]</div>
                 <div class="fs-2 fw-bold" data-kt-countup="true" data-kt-countup-value="@iv(rev.Original)" data-kt-countup-decimal-places="2" data-kt-countup-separator=",">@rev.Original.ToString("N2")</div></div>
-            <div class="col-md-4"><div class="text-muted fs-7">@Localizer["Approved changes"]</div>
+            <div class="col-md-3"><div class="text-muted fs-7">@Localizer["Approved changes"]</div>
                 <div class="fs-2 fw-bold @(rev.ApprovedChanges >= 0 ? "text-brand" : "text-danger")" data-kt-countup="true" data-kt-countup-value="@iv(rev.ApprovedChanges)" data-kt-countup-decimal-places="2" data-kt-countup-separator="," @Html.Raw(rev.ApprovedChanges >= 0 ? "data-kt-countup-prefix=\"+\"" : "")>@(rev.ApprovedChanges >= 0 ? "+" : "")@rev.ApprovedChanges.ToString("N2")</div></div>
-            <div class="col-md-4"><div class="text-muted fs-7">@Localizer["Revised contract"]</div>
+            <div class="col-md-3"><div class="text-muted fs-7">@Localizer["Pending client approval"]</div>
+                <div class="fs-2 fw-bold text-gray-700" data-kt-countup="true" data-kt-countup-value="@iv(rev.PendingClient)" data-kt-countup-decimal-places="2" data-kt-countup-separator=",">@rev.PendingClient.ToString("N2")</div></div>
+            <div class="col-md-3"><div class="text-muted fs-7">@Localizer["Revised contract"]</div>
                 <div class="fs-2 fw-bold" style="color:#0E4A9E;" data-kt-countup="true" data-kt-countup-value="@iv(rev.Revised)" data-kt-countup-decimal-places="2" data-kt-countup-separator=",">@rev.Revised.ToString("N2")</div></div>
         </div></div></div>
         <!--end::Revised-->
@@ -61,13 +72,13 @@
                             <tr class="@(o.ID == edit?.ID ? "bg-light-primary" : "")">
                                 <td class="fw-bold">@o.VoNo</td><td>@nm(o.Description ?? "", o.DescriptionEn)</td>
                                 <td class="text-end fw-bold @(o.Value >= 0 ? "text-brand" : "text-danger")">@(o.Value >= 0 ? "+" : "")@o.Value.ToString("N2")</td>
-                                <td class="text-center"><span class="badge badge-light-@Badge(o.Status)">@Localizer[o.Status]</span></td>
+                                <td class="text-center"><span class="badge @Badge(o.Status)">@Localizer[o.Status]</span></td>
                                 <td class="text-center text-nowrap">
                                     <a href="@Url.Action("VariationOrders","Project", new { id = prj?.ID, vo = o.ID })" class="btn btn-sm btn-icon btn-light-primary me-1"><i class="ki-outline ki-eye fs-5"></i></a>
-                                    @if (o.Status == "Draft")
+                                    @if (o.Status == VariationOrderStatuses.Draft)
                                     {
-                                        <form asp-action="ApproveVariationOrder" method="post" class="d-inline" data-cb-confirm data-cb-action="edit" data-cb-text="@Localizer["Approve order? (applies to BOQ, no journal entries)"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@o.ID" /><input type="hidden" name="projectId" value="@prj?.ID" /><button class="btn btn-sm btn-icon btn-light-primary me-1" title="@Localizer["Approve"]"><i class="ki-outline ki-verify fs-5"></i></button></form>
-                                        <form asp-action="DeleteVariationOrder" method="post" class="d-inline" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Delete order?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@o.ID" /><input type="hidden" name="projectId" value="@prj?.ID" /><button class="btn btn-sm btn-icon btn-light-danger" title="@SR["Delete"]"><i class="ki-outline ki-trash fs-5"></i></button></form>
+                                        @* The button names a form that sits AFTER the main form: a form inside a form is invalid HTML. *@
+                                        <button type="submit" form="vo-del-@o.ID" class="btn btn-sm btn-icon btn-light-danger" title="@SR["Delete"]"><i class="ki-outline ki-trash fs-5"></i></button>
                                     }
                                 </td>
                             </tr>
@@ -79,14 +90,15 @@
 
         <div class="card"><div class="card-header">
             <h3 class="card-title fw-bold">@(edit == null ? Localizer["New order"] : Localizer["Order"] + " #" + edit.VoNo)
-                @if (edit != null && edit.Status != "Draft") { <span class="badge ms-2" style="background:#E7F0FF;color:#0E4A9E;">@Localizer["Approved"]</span> }</h3>
+                @if (edit != null) { <span class="badge ms-2 @Badge(edit.Status)">@Localizer[edit.Status]</span> }</h3>
             @if (editable) { <div class="card-toolbar"><button type="button" class="btn btn-sm btn-light-primary" id="add"><i class="ki-outline ki-notepad-edit fs-3"></i>@Localizer["Add line"]</button></div> }
         </div>
             <div class="card-body">
                 <div class="row g-4 mb-4">
-                    <div class="col-md-4"><label class="fw-semibold fs-6 mb-2">@SR["Description"]</label><input name="description" class="form-control form-control-solid" value="@edit?.Description" @(editable ? "" : "disabled") /></div>
-                    <div class="col-md-4"><label class="fw-semibold fs-6 mb-2">@SR["Description"] (EN)</label><input name="descriptionEn" dir="ltr" class="form-control form-control-solid" value="@edit?.DescriptionEn" @(editable ? "" : "disabled") /></div>
+                    <div class="col-md-3"><label class="fw-semibold fs-6 mb-2">@SR["Description"]</label><input name="description" class="form-control form-control-solid" value="@edit?.Description" @(editable ? "" : "disabled") /></div>
+                    <div class="col-md-3"><label class="fw-semibold fs-6 mb-2">@SR["Description"] (EN)</label><input name="descriptionEn" dir="ltr" class="form-control form-control-solid" value="@edit?.DescriptionEn" @(editable ? "" : "disabled") /></div>
                     <div class="col-md-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Reason"]</label><input name="reason" class="form-control form-control-solid" value="@edit?.Reason" @(editable ? "" : "disabled") /></div>
+                    <div class="col-md-2"><label class="fw-semibold fs-6 mb-2">@Localizer["Time extension (days)"]</label><input name="timeExtensionDays" type="number" min="0" max="@VariationOrderService.MaxTimeExtensionDays" step="1" class="form-control form-control-solid text-end" value="@(edit?.TimeExtensionDays ?? 0)" @(editable ? "" : "disabled") /></div>
                 </div>
                 <div id="vorows"></div>
                 <div class="d-flex justify-content-end border-top pt-4 mt-2"><div class="text-end"><div class="fs-8 text-muted text-uppercase">@Localizer["Total value change"]</div><div class="fs-3 fw-bold" id="voTotal" style="color:#0E4A9E;">0.00</div></div></div>
@@ -94,6 +106,58 @@
         </div>
     </div></div>
 </form>
+@* ---- Standalone forms (never inside the main form) ---- *@
+@foreach (var o in orders.Where(o => o.Status == VariationOrderStatuses.Draft))
+{
+    <form asp-action="DeleteVariationOrder" method="post" id="vo-del-@o.ID" class="d-none" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Delete order?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@o.ID" /><input type="hidden" name="projectId" value="@prj?.ID" /></form>
+}
+@if (edit != null && prj != null)
+{
+    var st = edit.Status;
+    <div class="app-container container-fluid mt-5 mb-10"><div class="card" id="vo-workflow">
+        <div class="card-header"><h3 class="card-title fw-bold">@Localizer["Workflow"]</h3></div>
+        <div class="card-body">
+            @if (!string.IsNullOrWhiteSpace(edit.DecisionNote))
+            {
+                <div class="notice d-flex align-items-center bg-light-danger rounded border-danger border border-dashed p-4 mb-5" role="status"><i class="ki-outline ki-information-5 fs-2 text-danger me-3"></i><span class="fw-semibold fs-7 text-gray-800">@Localizer["Decision note"]: @edit.DecisionNote</span></div>
+            }
+            @if (!string.IsNullOrWhiteSpace(edit.ClientRef)) { <div class="text-muted fs-7 mb-4">@Localizer["Client reference"]: <span class="fw-bold text-gray-800">@edit.ClientRef</span></div> }
+            @if (VariationOrderStatuses.CanMove(st, VariationOrderStatuses.Submitted))
+            {
+                <form asp-action="SubmitVariationOrder" method="post" class="d-inline" data-cb-confirm data-cb-action="edit" data-cb-text="@Localizer["Submit order for review?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@edit.ID" /><input type="hidden" name="projectId" value="@prj.ID" />
+                    <button class="btn btn-primary"><i class="ki-outline ki-send fs-2"></i>@Localizer["Submit for review"]</button></form>
+            }
+            @if (st == VariationOrderStatuses.Submitted)
+            {
+                <div class="row g-5">
+                    <div class="col-md-6"><form asp-action="SendVariationOrderToClient" method="post" data-cb-confirm data-cb-action="edit" data-cb-text="@Localizer["Send order to client?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@edit.ID" /><input type="hidden" name="projectId" value="@prj.ID" />
+                        <label class="fw-semibold fs-6 mb-2">@Localizer["Client reference"]</label><input name="clientRef" maxlength="80" class="form-control form-control-solid mb-3" />
+                        <button class="btn btn-primary"><i class="ki-outline ki-send fs-2"></i>@Localizer["Send to client"]</button></form></div>
+                    <div class="col-md-6"><form asp-action="ReturnVariationOrder" method="post" id="vo-return" data-cb-confirm data-cb-action="edit" data-cb-text="@Localizer["Return order to its preparer?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@edit.ID" /><input type="hidden" name="projectId" value="@prj.ID" />
+                        <label class="fw-semibold fs-6 mb-2 required">@Localizer["Reason for return or rejection"]</label><input name="note" maxlength="500" class="form-control form-control-solid mb-3" />
+                        <button class="btn btn-light-primary me-2"><i class="ki-outline ki-arrow-circle-left fs-2"></i>@Localizer["Return to preparer"]</button>
+                        <button type="submit" form="vo-reject" class="btn btn-light-danger"><i class="ki-outline ki-shield-slash fs-2"></i>@Localizer["Reject"]</button></form></div>
+                </div>
+            }
+            @if (st == VariationOrderStatuses.ClientPending)
+            {
+                <div class="row g-5">
+                    <div class="col-md-6"><form asp-action="ApproveVariationOrder" method="post" data-cb-confirm data-cb-action="approve" data-cb-text="@Localizer["Record the client's acceptance? (applies to BOQ, no journal entries)"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@edit.ID" /><input type="hidden" name="projectId" value="@prj.ID" />
+                        <button class="btn btn-primary"><i class="ki-outline ki-verify fs-2"></i>@Localizer["Client accepted"]</button></form></div>
+                    <div class="col-md-6"><form asp-action="RejectVariationOrder" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Reject order?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@edit.ID" /><input type="hidden" name="projectId" value="@prj.ID" />
+                        <label class="fw-semibold fs-6 mb-2 required">@Localizer["Reason for return or rejection"]</label><input name="note" maxlength="500" class="form-control form-control-solid mb-3" />
+                        <button class="btn btn-light-danger"><i class="ki-outline ki-shield-slash fs-2"></i>@Localizer["Client rejected"]</button></form></div>
+                </div>
+            }
+            @if (st == VariationOrderStatuses.Approved || st == VariationOrderStatuses.Rejected) { <div class="text-muted fs-7">@Localizer["This order is final."]</div> }
+        </div>
+    </div></div>
+    @if (st == VariationOrderStatuses.Submitted)
+    {
+        @* The reviewer's reject shares the reason field of the return form; the script copies it across. *@
+        <form asp-action="RejectVariationOrder" method="post" id="vo-reject" class="d-none" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Reject order?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@edit.ID" /><input type="hidden" name="projectId" value="@prj.ID" /><input type="hidden" name="note" id="vo-reject-note" /></form>
+    }
+}
 @section Scripts {
 <script>
 var BOQ=@Html.Raw(boqJson), EDIT=@Html.Raw(editJson), EDITABLE=@(editable ? "true" : "false");
@@ -134,6 +198,10 @@ function calc(){var tot=0;document.querySelectorAll('#vorows .vo-row').forEach(f
   tot+=chg;});
  document.getElementById('voTotal').textContent=(tot>=0?'+':'')+tot.toFixed(2);}
 var rows=document.getElementById('vorows');
+(function(){var rj=document.getElementById('vo-reject');if(!rj)return;
+ // Copied as it is typed: the themed confirm submits the form itself, after any submit listener would run.
+ var src=document.querySelector('#vo-return input[name=note]'),dst=document.getElementById('vo-reject-note');
+ if(src&&dst)src.addEventListener('input',function(){dst.value=src.value;});})();
 if(EDITABLE){
  document.getElementById('add').addEventListener('click',function(){line({kind:'New'});calc();});
  rows.addEventListener('input',calc);

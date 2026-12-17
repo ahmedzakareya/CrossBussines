@@ -203,6 +203,19 @@ namespace CrossBuy.Tests
             return vo;
         }
 
+        // Puts a variation order straight into a workflow state (test setup only, through a NEW context): a test of
+        // the client's acceptance starts where acceptance is legal without replaying the whole review.
+        public async Task SetVariationStatusAsync(int voId, string status)
+        {
+            await using var db = NewContext();
+            var vo = await db.VariationOrders.SingleAsync(v => v.ID == voId);
+            vo.Status = status;
+            await db.SaveChangesAsync();
+            // the shared context may still track the seeded row with its old status; EF would hand that copy back
+            foreach (var tracked in Db.ChangeTracker.Entries<VariationOrder>().Where(e => e.Entity.ID == voId).ToList())
+                await tracked.ReloadAsync();
+        }
+
         // ---------------------------------------------------------------------------------------
         // reads — each one goes through a NEW context, so no assertion can be satisfied by the
         // change tracker of the context that wrote the data.

@@ -34,4 +34,27 @@
   <data name="Approve order? (applies to BOQ, no journal entries)" xml:space="preserve"><value>اعتماد الأمر؟ (يُطبَّق على BOQ، بلا قيود)</value></data>
   <data name="Delete order?" xml:space="preserve"><value>حذف الأمر؟</value></data>
   <data name="Approved" xml:space="preserve"><value>معتمد</value></data>
+  <data name="Draft" xml:space="preserve"><value>مسودة</value></data>
+  <data name="Submitted" xml:space="preserve"><value>بانتظار المراجعة</value></data>
+  <data name="Returned" xml:space="preserve"><value>مُعاد للتعديل</value></data>
+  <data name="ClientPending" xml:space="preserve"><value>بانتظار موافقة العميل</value></data>
+  <data name="Rejected" xml:space="preserve"><value>مرفوض</value></data>
+  <data name="Pending client approval" xml:space="preserve"><value>بانتظار موافقة العميل</value></data>
+  <data name="Time extension (days)" xml:space="preserve"><value>تمديد المدة (أيام)</value></data>
+  <data name="Workflow" xml:space="preserve"><value>مسار الاعتماد</value></data>
+  <data name="Decision note" xml:space="preserve"><value>ملاحظة القرار</value></data>
+  <data name="Client reference" xml:space="preserve"><value>مرجع العميل</value></data>
+  <data name="Submit order for review?" xml:space="preserve"><value>إرسال الأمر للمراجعة؟</value></data>
+  <data name="Submit for review" xml:space="preserve"><value>إرسال للمراجعة</value></data>
+  <data name="Send order to client?" xml:space="preserve"><value>إرسال الأمر إلى العميل؟</value></data>
+  <data name="Send to client" xml:space="preserve"><value>إرسال إلى العميل</value></data>
+  <data name="Return order to its preparer?" xml:space="preserve"><value>إعادة الأمر إلى مُعِدّه؟</value></data>
+  <data name="Reason for return or rejection" xml:space="preserve"><value>سبب الإرجاع أو الرفض</value></data>
+  <data name="Return to preparer" xml:space="preserve"><value>إعادة إلى المُعِدّ</value></data>
+  <data name="Reject" xml:space="preserve"><value>رفض</value></data>
+  <data name="Reject order?" xml:space="preserve"><value>رفض أمر التغيير؟</value></data>
+  <data name="Record the client's acceptance? (applies to BOQ, no journal entries)" xml:space="preserve"><value>تسجيل موافقة العميل؟ (يُطبَّق على جدول الكميات، بلا قيود)</value></data>
+  <data name="Client accepted" xml:space="preserve"><value>وافق العميل</value></data>
+  <data name="Client rejected" xml:space="preserve"><value>رفض العميل</value></data>
+  <data name="This order is final." xml:space="preserve"><value>هذا الأمر نهائي.</value></data>
 </root>
