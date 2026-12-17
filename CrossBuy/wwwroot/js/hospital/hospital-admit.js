@@ -18,6 +18,8 @@
 	function w(k) { return W[k] || k; }
 	function fmt(s) { var a = [].slice.call(arguments, 1); return w(s).replace(/\{(\d)\}/g, function (_, i) { return a[i]; }); }
 	function money(v) { var d = state.currency ? state.currency.decimals : 2; return '<span class="hp-num">' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }) + '</span>' + (state.currency ? ' <span class="text-muted fs-8">' + esc(state.currency.label) + '</span>' : ''); }
+	// batch 2a: the count agrees with its noun (Arabic: 1 سرير متاح، 2 سريران متاحان، 3–10 أسرّة متاحة، 11+ سريرًا متاحًا)
+	function bedsFree(n) { var m = n % 100; return w(n === 1 ? 'bedsfree:one' : n === 2 ? 'bedsfree:two' : m >= 3 && m <= 10 ? 'bedsfree:few' : 'bedsfree:many'); }
 	function toast(kind, msg) { if (window.toastr) toastr[kind](msg); }
 	function getJson(url) { return fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }); }
 	function post(url, payload) {
@@ -78,7 +80,7 @@
 			var o = byRoom[k], active = +k === state.roomId;
 			return '<div class="d-flex align-items-center py-3 px-3 mb-1 rounded cursor-pointer ' + (active ? 'bg-light-primary' : '') + '" data-room-pick="' + k + '">' +
 				'<div class="flex-grow-1 min-w-0"><div class="fw-bold text-gray-900">' + esc(w('Room')) + ' <span class="hp-num">' + esc(o.r.room) + '</span>' + (o.r.type ? ' · ' + esc(o.r.type) : '') + '</div>' +
-				'<div class="text-muted fs-8">' + (o.r.ward ? esc(o.r.ward) + ' · ' : '') + '<span class="hp-num">' + o.free.length + '</span> ' + esc(w('bed(s) free')) + '</div></div>' +
+				'<div class="text-muted fs-8">' + (o.r.ward ? esc(o.r.ward) + ' · ' : '') + '<span class="hp-num">' + o.free.length + '</span> ' + esc(bedsFree(o.free.length)) + '</div></div>' +
 				'<div class="text-end fw-bold fs-7 text-nowrap">' + money(o.r.rate) + '</div></div>';
 		}).join('');
 		var room = rooms().filter(function (r) { return r.id === state.roomId; })[0];
@@ -112,15 +114,19 @@
 	confirmBtn.addEventListener('click', function () {
 		if (!state.patient) { toast('error', w('Choose a patient first')); return; }
 		if (!state.bedId) { toast('error', w('Choose a bed on the plan')); return; }
-		confirmBtn.disabled = true;
-		var dx = body.querySelector('[data-admit-dx]');
-		var call = state.transfer
-			? post(withId(cfg.urls.transfer, state.transfer), { bedId: state.bedId })
-			: post(cfg.urls.admit, { patientId: state.patient.id, bedId: state.bedId, diagnosis: dx ? dx.value : null });
-		call.then(function (res) {
-			if (!res.ok) { confirmBtn.disabled = false; toast('error', res.error || w('The change could not be saved')); return; }
-			bootstrap.Modal.getInstance(admitEl).hide(); toast('success', w('Saved'));
-			building().then(function () { onChange(); });
+		// batch 2a: nothing is saved before the themed confirm names the patient, the room and the bed
+		var dx = body.querySelector('[data-admit-dx]'), chosen = state.beds.filter(function (b) { return b.bedId === state.bedId; })[0] || {};
+		window.cbConfirm(fmt(state.transfer ? 'Transfer {0} to room {1}, bed {2}?' : 'Accommodate {0} in room {1}, bed {2}?', state.patient.name, chosen.room || '', chosen.bed || '')).then(function (ok) {
+			if (!ok) return;
+			confirmBtn.disabled = true;
+			var call = state.transfer
+				? post(withId(cfg.urls.transfer, state.transfer), { bedId: state.bedId })
+				: post(cfg.urls.admit, { patientId: state.patient.id, bedId: state.bedId, diagnosis: dx ? dx.value : null });
+			call.then(function (res) {
+				if (!res.ok) { confirmBtn.disabled = false; toast('error', res.error || w('The change could not be saved')); return; }
+				bootstrap.Modal.getInstance(admitEl).hide(); toast('success', w('Saved'));
+				building().then(function () { onChange(); });
+			});
 		});
 	});
 

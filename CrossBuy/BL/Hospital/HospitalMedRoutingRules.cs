@@ -66,6 +66,16 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// The wristband scan must read the patient's own MRN.
+		/// Batch 2a: the dose given from routing goes to the MAR's one writer with what was scanned at the bedside — the
+		/// wristband, the pack, or why they could not be scanned — so H205's bedside rule judges it exactly as at the station.
+		public static HospitalMarInput MarInput(int orderId, DateTime? dueAt, int? witnessEmployeeId, string? wristband, string? pack, string? scanOverride) => new()
+		{
+			OrderId = orderId, DueAt = dueAt, Status = HospitalMarStatus.Given, WitnessEmployeeId = witnessEmployeeId,
+			Wristband = string.IsNullOrWhiteSpace(wristband) ? null : wristband.Trim(),
+			Pack = string.IsNullOrWhiteSpace(pack) ? null : pack.Trim(),
+			ScanOverride = string.IsNullOrWhiteSpace(scanOverride) ? null : scanOverride.Trim(),
+		};
+
 		public static bool WristbandMatches(string? scanned, string mrn) =>
 			!string.IsNullOrWhiteSpace(scanned) && string.Equals(scanned.Trim(), mrn.Trim(), StringComparison.OrdinalIgnoreCase);
 

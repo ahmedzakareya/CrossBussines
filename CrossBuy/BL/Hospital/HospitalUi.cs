@@ -13,6 +13,12 @@ namespace CrossBuy.BL.Hospital
 			return string.Concat(p).ToUpperInvariant();
 		}
 
+		/// A span of minutes as a person reads it: «45 min», «2 h 10 min», «43 d 15 h». `t` is the view's localizer, so
+		/// every screen that shows a wait says it the same way (the approvals card printed «62170 min»).
+		public static string Duration(int m, Func<string, string> t) => m < 60 ? string.Format(t("{0} min"), m)
+			: m >= 1440 ? (m / 60 % 24 == 0 ? string.Format(t("{0} d"), m / 1440) : string.Format(t("{0} d {1} h"), m / 1440, m / 60 % 24))
+			: m % 60 == 0 ? string.Format(t("{0} h"), m / 60) : string.Format(t("{0} h {1} min"), m / 60, m % 60);
+
 		/// The cashier desk as the reader's language names it. The shift stores the name as typed, and the open form
 		/// prefills the DEFAULT desk in the opener's language, so an English screen showed "خزينة العيادات". The default
 		/// in any of its three spellings is shown translated; a desk somebody named is shown as written.

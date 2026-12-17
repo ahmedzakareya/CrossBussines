@@ -20,7 +20,7 @@
     .mr-skip { background: #F4F6FA; color: #C4C8D4; } .mr-todo { background: #EEF0F4; color: #8A8FA3; }
     .mr-bar { width: 7px; height: 2px; background: #EEF0F4; flex-shrink: 0; } .mr-bar.on { background: var(--cb-brand, #3A5795); }
     .mr-stage { background: #F7FAFF; border: 1px dashed var(--cb-brand, #3A5795); }
-    .mr-stage.last { background: #EAF7EF; border-color: #0E7A39; }
+    .mr-stage.last { background: #E7F0FF; border-color: #3A5795; }
 </style>
 @Html.AntiForgeryToken()
 
@@ -138,14 +138,14 @@
                                 <td class="text-nowrap pe-4" style="text-align:end">
                                     @if (mine && next is byte nx)
                                     {
-                                        <button type="button" class="btn btn-sm btn-light-primary" data-step="@d.ID" data-next="@nx" data-label="@T["mr:" + stages[nx]]" data-what="@what" data-controlled="@(r.Controlled ? "1" : "0")">@T["mra:" + stages[nx]]</button>
+                                        <button type="button" class="btn btn-sm btn-light-primary" data-step="@d.ID" data-next="@nx" data-label="@T["mr:" + stages[nx]]" data-what="@what" data-order="@d.MedOrderId" data-controlled="@(r.Controlled ? "1" : "0")">@T["mra:" + stages[nx]]</button>
                                     }
                                     @if (canPharmacy && d.Stage < HospitalMedStage.Administered)
                                     {
                                         @* H131: a dose the store issued but nobody gave goes back to the store it left *@
                                         bool back = HospitalMedRoutingRules.Returns(d.WarehouseId);
                                         <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-1" data-cancel="@d.ID" data-what="@what" data-returns="@(back ? "1" : "0")"
-                                            title="@(back ? T["Cancel and return the dose to the pharmacy store"] : T["Cancel the delivery"])" data-bs-toggle="tooltip"><i class="ki-outline ki-@(back ? "arrow-circle-left" : "cross") fs-3"></i></button>
+                                            title="@(back ? T["Cancel and return the dose to the pharmacy store"] : T["Cancel the delivery"])" data-bs-toggle="tooltip"><i class="ki-outline ki-@(back ? "arrow-circle-left" : "minus-circle") fs-3"></i></button>
                                     }
                                 </td>
                             </tr>
@@ -195,11 +195,27 @@
     <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
     <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
         <div class="mb-8 text-center"><h1 class="mb-3" data-s-label></h1><div class="text-muted fw-semibold fs-5" data-s-what></div></div>
-        <div class="mb-6 d-none" data-s-band-wrap><label class="fs-6 fw-semibold mb-2 required">@T["Scan the patient's wristband"]</label><input class="form-control form-control-solid hp-num" dir="ltr" autocomplete="off" data-s-band placeholder="MRN" />
-            <div class="text-muted fs-7 mt-2">@T["The dose is recorded on the medication administration record."]</div></div>
+        @* Batch 2a: the same bedside scan as the nursing station (H205/H270): the wristband and the pack, or why they cannot be scanned *@
+        <div class="border border-dashed border-gray-300 rounded p-5 mb-6 d-none" data-s-band-wrap>
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div class="fw-bold fs-6 text-gray-900"><i class="ki-outline ki-scan-barcode fs-3 text-primary me-2"></i>@T["Bedside scan"]</div>
+                <button type="button" class="btn btn-sm btn-light-danger" data-s-noscan><i class="ki-outline ki-information-5 fs-5"></i>@T["The scan cannot be made"]</button>
+            </div>
+            <div class="row g-4">
+                <div class="col-md-6"><label class="form-label fw-semibold"><span class="badge badge-circle badge-primary me-2">1</span>@T["Wristband"]</label>
+                    <div class="input-group input-group-solid"><span class="input-group-text"><i class="ki-outline ki-user-square fs-3"></i></span><input class="form-control form-control-solid hp-num" dir="ltr" autocomplete="off" maxlength="60" data-s-band placeholder="@T["Scan the wristband"]" /></div>
+                    <div class="fs-7 fw-semibold mt-2 d-none" data-s-band-note></div></div>
+                <div class="col-md-6"><label class="form-label fw-semibold"><span class="badge badge-circle badge-primary me-2">2</span>@T["Medicine pack"]</label>
+                    <div class="input-group input-group-solid"><span class="input-group-text"><i class="ki-outline ki-capsule fs-3"></i></span><input class="form-control form-control-solid hp-num" dir="ltr" autocomplete="off" maxlength="200" data-s-pack placeholder="@T["Scan the pack"]" /></div>
+                    <div class="fs-7 fw-semibold mt-2 d-none" data-s-pack-note></div></div>
+            </div>
+            <div class="mt-4 d-none" data-s-override-wrap><label class="form-label required">@T["Why the scan cannot be made"]</label><input class="form-control form-control-solid" maxlength="300" data-s-override placeholder="@T["e.g. the wristband is torn — a new one is being printed"]" /></div>
+            <div class="text-muted fs-7 mt-3">@T["The dose is recorded on the medication administration record."]</div>
+        </div>
         <div class="mb-6 d-none" data-s-witness-wrap><label class="fs-6 fw-semibold mb-2 required">@T["Witness"]</label><select class="form-select form-select-solid" data-s-witness data-person-select data-allow-clear data-placeholder="@T["Witness"]"><option value=""></option>@foreach (var s in staff) { <option value="@s.Id" data-photo="@s.Photo" data-initials="@HospitalUi.Initials(s.NameEn)">@s.Name</option> }</select>
             <div class="text-muted fs-7 mt-2">@T["A controlled drug is signed for by a second person."]</div></div>
         <div data-s-plain><div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5"><i class="ki-outline ki-time fs-2tx text-primary me-4"></i><div class="fs-6 fw-semibold text-gray-700 align-self-center">@T["Stamp this step with your name and the time?"]</div></div></div>
+        <div class="text-danger fs-7 fw-semibold mt-4 d-none" data-s-err></div>
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-s-save>@T["Confirm"]</button></div>
     </div>
 </div></div></div>
@@ -279,21 +295,41 @@
                     return;
                 }
                 var next = Number(t.getAttribute('data-next')), controlled = t.getAttribute('data-controlled') === '1';
-                step = { id: t.getAttribute('data-step'), next: next, needWitness: controlled && next >= 4, needBand: next === 5 };
+                step = { id: t.getAttribute('data-step'), order: t.getAttribute('data-order'), next: next, needWitness: controlled && next >= 4, needBand: next === 5 };
                 sEl.querySelector('[data-s-label]').textContent = t.getAttribute('data-label');
                 sEl.querySelector('[data-s-what]').textContent = t.getAttribute('data-what');
                 sEl.querySelector('[data-s-band-wrap]').classList.toggle('d-none', !step.needBand);
                 sEl.querySelector('[data-s-witness-wrap]').classList.toggle('d-none', !step.needWitness);
                 sEl.querySelector('[data-s-plain]').classList.toggle('d-none', step.needBand || step.needWitness);
-                sEl.querySelector('[data-s-band]').value = ''; $(sEl.querySelector('[data-s-witness]')).val(null).trigger('change');
+                ['band', 'pack', 'override'].forEach(function (k) { sEl.querySelector('[data-s-' + k + ']').value = ''; }); note('band', null); note('pack', null);
+                sEl.querySelector('[data-s-override-wrap]').classList.add('d-none'); err(null); $(sEl.querySelector('[data-s-witness]')).val(null).trigger('change');
                 bootstrap.Modal.getOrCreateInstance(sEl).show();
                 if (step.needBand) setTimeout(function () { sEl.querySelector('[data-s-band]').focus(); }, 400);
             });
             sEl.querySelector('[data-s-save]').addEventListener('click', function (e) {
                 var btn = e.currentTarget, w = sEl.querySelector('[data-s-witness]').value;
                 btn.disabled = true;
-                post(root + '/' + step.id + '/Step', { stage: step.next, witnessEmployeeId: w ? Number(w) : null, wristband: sEl.querySelector('[data-s-band]').value.trim() || null }).then(done(btn, sEl));
+                err(null);
+                post(root + '/' + step.id + '/Step', { stage: step.next, witnessEmployeeId: w ? Number(w) : null, wristband: sEl.querySelector('[data-s-band]').value.trim() || null,
+                    pack: sEl.querySelector('[data-s-pack]').value.trim() || null, scanOverride: sEl.querySelector('[data-s-override]').value.trim() || null })
+                    .then(function (res) { if (!res.ok) { btn.disabled = false; err(res.error || W.failed); return; } done(btn, sEl)(res); });
             });
+            // a refusal stays in the dialog, in red under the fields, until the next try
+            function err(m) { var e = sEl.querySelector('[data-s-err]'); e.textContent = m || ''; e.classList.toggle('d-none', !m); }
+            // the same bedside scan as the nursing station: what the wristband and the pack name, under each box
+            var scanRoot = @Json.Serialize(Url.Action("NursingScanLook"));
+            function note(k, r) { var n = sEl.querySelector('[data-s-' + k + '-note]'); if (!r) { n.classList.add('d-none'); n.innerHTML = ''; return; }
+                n.className = 'fs-7 fw-semibold mt-2 d-flex align-items-start gap-1 ' + (r.ok ? 'text-primary' : 'text-danger');
+                n.innerHTML = '<i class="ki-outline ki-' + (r.ok ? 'check-circle' : 'information-5') + ' fs-5 ' + (r.ok ? 'text-primary' : 'text-danger') + '"></i><span dir="auto"></span>'; n.querySelector('span').textContent = r.text; }
+            function look() {
+                var b = sEl.querySelector('[data-s-band]'), p = sEl.querySelector('[data-s-pack]'); b.value = b.value.trim(); p.value = p.value.trim();
+                if (!step || !step.order || (!b.value && !p.value)) { note('band', null); note('pack', null); return; }
+                fetch(scanRoot + '?orderId=' + step.order + '&wristband=' + encodeURIComponent(b.value) + '&pack=' + encodeURIComponent(p.value), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (x) { return x.json(); }).then(function (res) { if (!res || !res.ok) return; note('band', res.wristband); note('pack', res.pack); }).catch(function () { });
+            }
+            sEl.addEventListener('change', function (e) { if (e.target.hasAttribute('data-s-band') || e.target.hasAttribute('data-s-pack')) look(); });
+            sEl.addEventListener('keydown', function (e) { if (e.key !== 'Enter') return; if (e.target.hasAttribute('data-s-band')) { e.preventDefault(); look(); sEl.querySelector('[data-s-pack]').focus(); } else if (e.target.hasAttribute('data-s-pack')) { e.preventDefault(); look(); } });
+            sEl.addEventListener('click', function (e) { if (!e.target.closest('[data-s-noscan]')) return; e.preventDefault(); sEl.querySelector('[data-s-override-wrap]').classList.remove('d-none'); sEl.querySelector('[data-s-override]').focus(); });
             if (nEl) nEl.querySelector('[data-n-save]').addEventListener('click', function (e) {
                 var btn = e.currentTarget, o = nEl.querySelector('[data-n-order]');
                 if (!o.value) { toast('error', @Json.Serialize(T["Choose the medication order"].Value)); return; }

@@ -25,9 +25,7 @@
         _ => "<span class=\"badge badge-light-primary fs-8\">" + T["rx:Dispensed"].Value + "</span>" };
     // H136: the priority as a badge (STAT solid red), and the review clock in hours and minutes
     string PriClass(string pr) => pr == HospitalRxPriority.Stat ? "badge-danger" : pr == HospitalRxPriority.Urgent ? "badge-light-danger" : "badge-light";
-    string Dur(int m) => m < 60 ? string.Format(T["{0} min"].Value, m)
-        : m >= 1440 ? (m / 60 % 24 == 0 ? string.Format(T["{0} d"].Value, m / 1440) : string.Format(T["{0} d {1} h"].Value, m / 1440, m / 60 % 24))
-        : m % 60 == 0 ? string.Format(T["{0} h"].Value, m / 60) : string.Format(T["{0} h {1} min"].Value, m / 60, m % 60);
+    string Dur(int m) => HospitalUi.Duration(m, k => T[k].Value);
     var now = DateTime.UtcNow;
     var clinical = ViewBag.Clinical as HospitalRxClinical;
     var interventions = (ViewBag.Interventions as IReadOnlyList<HospitalInterventionView>) ?? Array.Empty<HospitalInterventionView>();

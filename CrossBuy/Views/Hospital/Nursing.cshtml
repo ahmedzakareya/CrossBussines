@@ -29,7 +29,7 @@
 @* MAR marks. No amber/yellow (house rule): due is the brand blue, overdue and missed red, held grey. *@
 <style>
     .mar-dot { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-weight: 700; font-size: .85rem; }
-    .mar-given { background: #DCF7E6; color: #0E7A39; } .mar-due { box-shadow: inset 0 0 0 2px var(--cb-brand, #3A5795); color: var(--cb-brand, #3A5795); }
+    .mar-given { background: #E7F0FF; color: #145DBF; } .mar-due { box-shadow: inset 0 0 0 2px var(--cb-brand, #3A5795); color: var(--cb-brand, #3A5795); }
     .mar-overdue { box-shadow: inset 0 0 0 2px #DC2626; color: #DC2626; } .mar-missed { background: #DC2626; color: #fff; }
     .mar-held { background: #EEF0F4; color: #4B5468; } .mar-upcoming { background: #F4F6FA; color: #A1A5B7; }
     button.mar-hit { border: 0; background: none; padding: 0; }
@@ -234,7 +234,7 @@
                                                             @if (canAdmit && !stopped) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7" data-dose="@o.ID" data-due="" data-who="@DisplayName.Of(p.Name, p.NameEn)" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@o.Drug" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@T["As needed"]" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@DisplayName.Of(p.Name, p.NameEn) — @o.Drug @o.Dose">@T["Give"]</button>}
                                                         </div>
                                                     }
-                                                    @if (canConsult && !stopped) {<button type="button" class="btn btn-sm btn-light-danger py-1 px-3 fs-7 text-nowrap" data-stop-order="@o.ID" data-what="@o.Drug @o.Dose"><i class="ki-outline ki-cross-circle fs-5"></i>@T["Stop"]</button>}
+                                                    @if (canConsult && !stopped) {<button type="button" class="btn btn-sm btn-light-danger py-1 px-3 fs-7 text-nowrap" data-stop-order="@o.ID" data-what="@o.Drug @o.Dose"><i class="ki-outline ki-minus-circle fs-5"></i>@T["Stop"]</button>}
                                                 </div></td>
                                             }
                                         </tr>
@@ -333,7 +333,7 @@
         <div class="row g-3 mb-6">
             @foreach (var s in HospitalMarStatus.All)
             {
-                var icon = s == HospitalMarStatus.Given ? "check-circle" : s == HospitalMarStatus.Held ? "time" : "cross-circle";
+                var icon = s == HospitalMarStatus.Given ? "check-circle" : s == HospitalMarStatus.Held ? "time" : "minus-circle";
                 <div class="col-4"><input type="radio" class="btn-check" name="d-status" id="d-st-@s" value="@s" @(s == HospitalMarStatus.Given ? "checked" : "") />
                     <label class="btn btn-outline btn-outline-dashed btn-active-light-primary w-100 d-flex flex-column align-items-center gap-1 py-3" for="d-st-@s"><i class="ki-outline ki-@icon fs-2x"></i><span class="fw-bold fs-7">@T["mar:" + s]</span></label></div>
             }
@@ -701,8 +701,8 @@
                 post(root + '/Order', body).then(function (res) {
                     if (!res.ok && res.code === 'clinical_alert') {
                         btn.disabled = false;
-                        var list = (res.alerts || []).map(function (a) { return '• [' + a.severityText + '] ' + a.text; }).join('   ');
-                        cbPrompt(list + '   — ' + WA.why, { kind: 'danger', textarea: true, title: res.error, ok: WA.go }).then(function (why) {
+                        var list = (res.alerts || []).map(function (a) { return '• [' + a.severityText + '] ' + a.text; }).join('\n');
+                        cbPrompt(list + '\n\n' + WA.why, { kind: 'danger', textarea: true, title: res.error, ok: WA.go }).then(function (why) {
                             if (why == null) return; body.overrideReason = why; btn.disabled = true; placeOrder(body, btn); });
                         return;
                     }
@@ -851,8 +851,8 @@
                 post(base + id + '/Apply', body).then(function (res) {
                     btn.disabled = false;
                     if (!res.ok && res.code === 'clinical_alert') {
-                        var list = (res.alerts || []).map(function (a) { return '• [' + a.severityText + '] ' + a.text; }).join('   ');
-                        cbPrompt(list + '   — ' + W.why, { kind: 'danger', textarea: true, title: res.error, ok: W.go }).then(function (why) { if (why == null) return; body.overrideReason = why; btn.disabled = true; place(id, body, btn); });
+                        var list = (res.alerts || []).map(function (a) { return '• [' + a.severityText + '] ' + a.text; }).join('\n');
+                        cbPrompt(list + '\n\n' + W.why, { kind: 'danger', textarea: true, title: res.error, ok: W.go }).then(function (why) { if (why == null) return; body.overrideReason = why; btn.disabled = true; place(id, body, btn); });
                         return;
                     }
                     if (!res.ok) { toastr.error(res.error || W.failed); return; }

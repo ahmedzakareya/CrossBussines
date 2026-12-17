@@ -29,6 +29,19 @@ namespace CrossBuy.Tests
 		public void A_drug_meets_the_allergies_of_its_family(string drug, string? allergies, string expected)
 			=> Assert.Equal(expected, string.Join(",", HospitalAllergyMatch.Hits(drug, allergies)));
 
+		[Theory]
+		// batch 2a: the case-three patient — penicillin allergy, ceftriaxone ordered: a caution, never a stop
+		[InlineData("Ceftriaxone 1 g", "بنسلين\nفول سوداني", "بنسلين")]
+		[InlineData("سيفترياكسون ١ جم", "Penicillin", "Penicillin")]
+		[InlineData("Cefalexin 500 mg", "Amoxicillin (rash)", "Amoxicillin")]
+		// quiet: not a cephalosporin, no penicillin allergy, or the drug already meets the allergy itself
+		[InlineData("Azithromycin 500 mg", "Penicillin", "")]
+		[InlineData("Ceftriaxone 1 g", "سلفا", "")]
+		[InlineData("Ceftriaxone 1 g", "Cephalosporin\nPenicillin", "")]
+		[InlineData("Ceftriaxone 1 g", null, "")]
+		public void A_cephalosporin_for_a_penicillin_allergy_is_a_caution(string drug, string? allergies, string expected)
+			=> Assert.Equal(expected, string.Join(",", HospitalAllergyMatch.CrossHits(drug, allergies)));
+
 		[Fact]
 		public void The_pharmacy_review_uses_the_same_match()
 			=> Assert.Equal(new[] { "بنسلين" }, HospitalPharmacyService.AllergiesIn("Amoxicillin 500 mg", "بنسلين").ToArray());

@@ -43,10 +43,17 @@
     .er-lane { background: var(--bs-gray-100, #F9F9F9); border-radius: .75rem; padding: 1rem; min-height: 240px; height: 100%; }
     .er-card { background: var(--bs-body-bg, #fff); border-radius: .65rem; padding: .85rem; margin-bottom: .75rem; border-inline-start: 4px solid #C4CADA; box-shadow: 0 1px 3px rgba(20,30,60,.06); cursor: pointer; overflow: hidden; }
     .er-esi-1 { border-inline-start-color: #B91C3B; } .er-esi-2 { border-inline-start-color: #E8496B; } .er-esi-3 { border-inline-start-color: var(--cb-brand, #3A5795); }
-    .er-esi-4 { border-inline-start-color: #17A34A; } .er-esi-5 { border-inline-start-color: #8A94A6; }
+    .er-esi-4 { border-inline-start-color: #7C93C3; } .er-esi-5 { border-inline-start-color: #8A94A6; }
     .er-badge-1 { background: #B91C3B; color: #fff; } .er-badge-2 { background: #E8496B; color: #fff; } .er-badge-3 { background: var(--cb-blue-50, #E7F0FF); color: #145DBF; }
-    .er-badge-4 { background: #DCF7E6; color: #0E7A39; } .er-badge-5 { background: #EEF0F4; color: #4B5468; } .er-badge-0 { background: #EEF0F4; color: #4B5468; }
+    .er-badge-4 { background: #EDF1F9; color: #3A5795; } .er-badge-5 { background: #EEF0F4; color: #4B5468; } .er-badge-0 { background: #EEF0F4; color: #4B5468; }
     .er-esi-pick .btn-check:checked + .btn { outline: 2px solid var(--cb-brand, #3A5795); outline-offset: 2px; }
+    /* batch 2a: the theme's .btn-check:checked + .btn paints the chosen chip white; the ESI colour stays, with the outline */
+    .er-esi-pick .btn-check:checked + .btn.er-badge-0, .er-esi-pick .btn-check + .btn.er-badge-0:hover { background: #EEF0F4; color: #4B5468; }
+    .er-esi-pick .btn-check:checked + .btn.er-badge-1, .er-esi-pick .btn-check + .btn.er-badge-1:hover { background: #B91C3B; color: #fff; }
+    .er-esi-pick .btn-check:checked + .btn.er-badge-2, .er-esi-pick .btn-check + .btn.er-badge-2:hover { background: #E8496B; color: #fff; }
+    .er-esi-pick .btn-check:checked + .btn.er-badge-3, .er-esi-pick .btn-check + .btn.er-badge-3:hover { background: var(--cb-blue-50, #E7F0FF); color: #145DBF; }
+    .er-esi-pick .btn-check:checked + .btn.er-badge-4, .er-esi-pick .btn-check + .btn.er-badge-4:hover { background: #EDF1F9; color: #3A5795; }
+    .er-esi-pick .btn-check:checked + .btn.er-badge-5, .er-esi-pick .btn-check + .btn.er-badge-5:hover { background: #EEF0F4; color: #4B5468; }
 </style>
 @Html.AntiForgeryToken()
 
@@ -287,7 +294,7 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var isAr = document.documentElement.dir === 'rtl';
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), triageQ: @Json.Serialize(T["Save the triage at {0}?"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 arrive: @Json.Serialize(T["Register the arrival of {0}?"].Value), unknown: @Json.Serialize(T["an unknown patient"].Value), need: @Json.Serialize(T["Enter the presenting complaint"].Value),
                 move: @Json.Serialize(T["Move {0} to {1}?"].Value), close: @Json.Serialize(T["Close the visit of {0} as \"{1}\"? It leaves the board."].Value),
                 identify: @Json.Serialize(T["Link this visit to the file of {0}?"].Value), bay: @Json.Serialize(T["Place {0} in bay {1}?"].Value) };
@@ -361,7 +368,9 @@
                     var esi = Number((vEl.querySelector('[name=v-esi]:checked') || {}).value || 0);
                     var body = { esi: esi }; ['bpSystolic', 'bpDiastolic', 'heartRate', 'spO2', 'respRate', 'temperatureC', 'painScore'].forEach(function (k) { body[k] = num(k); });
                     body.note = vEl.querySelector('[data-t=note]').value.trim() || null;
-                    t.disabled = true; post(base + '/Triage', body).then(done(t, vEl)); return;
+                    // batch 2a: the triage is saved after the themed confirm, which names the level chosen
+                    cbConfirm(W.triageQ.replace('{0}', esi ? 'ESI ' + esi : '—'), { kind: esi && esi <= 2 ? 'danger' : 'primary' }).then(function (ok) { if (!ok) return; t.disabled = true; post(base + '/Triage', body).then(done(t, vEl)); });
+                    return;
                 }
                 if (t.hasAttribute('data-v-bay-save')) {
                     var sel = vEl.querySelector('[data-v-bay]'), bed = sel.value ? Number(sel.value) : null;

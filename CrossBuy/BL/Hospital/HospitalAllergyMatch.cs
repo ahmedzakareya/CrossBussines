@@ -14,6 +14,7 @@ namespace CrossBuy.BL.Hospital
 	/// </summary>
 	public static class HospitalAllergyMatch
 	{
+		public const string CrossCaution = "{0} is a cephalosporin and the patient is recorded as allergic to {1}: a cross-reaction is uncommon; watch the first dose";
 		private static readonly char[] Separators = { '\n', ',', '،', ';', '؛', '·' };
 
 		/// A family: the words that name it, and the members a drug's words are searched for. Each word 4+ letters, so a
@@ -75,6 +76,25 @@ namespace CrossBuy.BL.Hospital
 				bool hit = drug.Contains(entry, StringComparison.Ordinal)
 					|| Families.Any(f => NamesFamily(entry, f) && f.Members.Any(m => drug.Contains(Fold(m), StringComparison.Ordinal)));
 				if (hit && !hits.Contains(written, StringComparer.OrdinalIgnoreCase)) hits.Add(written);
+			}
+			return hits;
+		}
+
+		/// Batch 2a: the penicillin allergies a cephalosporin meets — a CAUTION, never a stop and never a reason to write.
+		/// Families above leave the cross-reaction out on purpose (a low, debated risk); the prescriber still sees it
+		/// once, beside the saved order, so the first dose is watched. Empty when the drug already meets the allergy itself.
+		public static IReadOnlyList<string> CrossHits(string? drugWords, string? allergies)
+		{
+			if (string.IsNullOrWhiteSpace(allergies) || string.IsNullOrWhiteSpace(drugWords) || Hits(drugWords, allergies).Count > 0) return Array.Empty<string>();
+			var drug = Fold(drugWords);
+			var ceph = Families.First(f => f.Key == "cephalosporins"); var pen = Families.First(f => f.Key == "penicillins");
+			if (!ceph.Members.Any(m => drug.Contains(Fold(m), StringComparison.Ordinal))) return Array.Empty<string>();
+			var hits = new List<string>();
+			foreach (var raw in allergies.Split(Separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+			{
+				var written = raw.Split('(')[0].Trim();
+				var entry = Fold(written);
+				if (entry.Length >= 3 && NamesFamily(entry, pen) && !hits.Contains(written, StringComparer.OrdinalIgnoreCase)) hits.Add(written);
 			}
 			return hits;
 		}

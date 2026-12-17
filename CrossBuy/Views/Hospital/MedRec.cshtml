@@ -26,7 +26,8 @@
     var fresh = m.Lines.Where(l => l.Kind == HospitalMedLineKind.New).ToList();
     var undecidedOrders = m.OpenOrders.Where(o => !inpatient.Any(l => l.MedOrderId == o.ID)).ToList();
     string DecisionBadge(string? d) => d switch { HospitalMedDecision.Continue => "badge-light-primary", HospitalMedDecision.Stop => "badge-light-danger", null => "badge-light", _ => "badge-light-primary" };
-    string Med(string drug, string? dose, string? route, string? freq) => string.Join(" · ", new[] { dose, route, freq }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    // batch 2a: the route is said in the reader's language («بالفم», not «PO»); a route typed outside the list stays as typed
+    string Med(string drug, string? dose, string? route, string? freq) => string.Join(" · ", new[] { dose, route != null && HospitalDrugRoute.All.Contains(route) ? T["route:" + route].Value : route, freq }.Where(x => !string.IsNullOrWhiteSpace(x)));
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()
@@ -193,7 +194,7 @@
                             @foreach (var o in undecidedOrders)
                             {
                                 <tr><td class="ps-4"><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-capsule fs-3 text-primary"></i></span></div>
-                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6" dir="auto">@o.Drug</span><span class="text-muted fw-semibold d-block fs-7" dir="auto">@Med(o.Drug, o.Dose, o.Route, o.AsNeeded ? "PRN" : o.Hours)</span></div></div></td>
+                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6" dir="auto">@o.Drug</span><span class="text-muted fw-semibold d-block fs-7" dir="auto">@Med(o.Drug, o.Dose, o.Route, o.AsNeeded ? T["As needed (PRN)"].Value : o.Hours)</span></div></div></td>
                                     <td><span class="badge badge-light-primary fs-7 fw-bold">@T["Given in hospital"]</span></td>
                                     <td class="pe-4">@DecideCell(HospitalMedReconStage.Discharge, null, o.ID, null, null, null, "", canDecide && !disSigned && active)</td></tr>
                             }

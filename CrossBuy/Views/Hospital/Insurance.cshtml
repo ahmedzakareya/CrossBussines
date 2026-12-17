@@ -75,7 +75,7 @@
                     </div>
                     <div class="card-body d-flex align-items-end pt-0">
                         <div class="d-flex fs-7 fw-semibold align-items-center text-gray-500"><div class="bullet w-8px h-6px rounded-2 bg-@s.Tone me-3"></div>
-                            @if (i == 0) { if (stats.OldestPendingMinutes is int om) {<span>@T["oldest"] <span class="hp-num">@om</span>&nbsp;@T["min"]</span>} else {<span>@T["None waiting"]</span>} }
+                            @if (i == 0) { if (stats.OldestPendingMinutes is int om) {<span>@T["oldest"] <span class="hp-num">@HospitalUi.Duration(om, k => T[k].Value)</span></span>} else {<span>@T["None waiting"]</span>} }
                             else if (i == 1) {<span class="hp-num">@cur</span>}
                             else if (i == 2) {<span>@T["Target below 5%"]</span>}
                             else {<span>@T["from submission"]</span>}

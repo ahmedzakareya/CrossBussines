@@ -69,6 +69,9 @@ namespace CrossBuy.Controllers
 			return Result(await DrugSafetySvc.SaveLimitAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
+		/// batch 2a: a route code inside an alert's sentence is said in the reader's language («بالفم», not «PO»).
+		private string RouteWord(string arg) => CrossBuy.Models.Context.Hospital.HospitalDrugRoute.All.Contains(arg) ? _t["route:" + arg].Value : arg;
+
 		/// An alert as the reader sees it: its sentence in their language, the interaction's effect in theirs.
 		private object AlertJson(HospitalDrugAlert a)
 		{
@@ -76,7 +79,7 @@ namespace CrossBuy.Controllers
 			return new
 			{
 				kind = a.Kind, severity = a.Severity, blocks = a.Blocks, severityText = _t["sev:" + a.Severity].Value,
-				text = string.Format(_t[a.Key].Value, a.Args.Cast<object>().ToArray()) + (a.EffectEn != null ? " — " + (ar ? a.EffectAr : a.EffectEn) : ""),
+				text = string.Format(_t[a.Key].Value, a.Args.Select(RouteWord).Cast<object>().ToArray()) + (a.EffectEn != null ? " — " + (ar ? a.EffectAr : a.EffectEn) : ""),
 			};
 		}
 	}

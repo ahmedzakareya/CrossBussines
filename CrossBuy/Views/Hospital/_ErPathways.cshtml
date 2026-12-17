@@ -131,7 +131,7 @@ else
     (function () {
         var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Emergency"));
         var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), done: @Json.Serialize(T["Record {0} as done now?"].Value), why: @Json.Serialize(T["Not indicated — why?"].Value),
-            choose: @Json.Serialize(T["Choose the patient and the pathway"].Value), cancel: @Json.Serialize(T["Cancel this pre-alert?"].Value), close: @Json.Serialize(T["Close this pathway?"].Value), notInd: @Json.Serialize(T["Not indicated"].Value) };
+            choose: @Json.Serialize(T["Choose the patient and the pathway"].Value), cancel: @Json.Serialize(T["Cancel this pre-alert?"].Value), close: @Json.Serialize(T["Close this pathway?"].Value), preQ: @Json.Serialize(T["Record this pre-alert ({0})?"].Value), startQ: @Json.Serialize(T["Start the {0} pathway for this patient?"].Value), arrivedQ: @Json.Serialize(T["The pre-alerted patient has arrived: open their visit?"].Value), notInd: @Json.Serialize(T["Not indicated"].Value) };
         function post(u, b) { return fetch(root + u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
         function after(res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); }
         document.addEventListener('click', function (e) {
@@ -142,14 +142,17 @@ else
                 var m = document.getElementById('erpPre'); function v(k) { return m.querySelector('[data-erp-p="' + k + '"]').value; }
                 var tm = v('time'), d = new Date(); if (tm) { var p = tm.split(':'); d.setHours(+p[0], +p[1], 0, 0); }
                 var iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':00';
-                t.disabled = true; post('/PreArrivals', { expectedAt: iso, unit: v('unit') || null, complaint: v('complaint'), ageText: v('ageText') || null, sex: v('sex') || null, esiEstimate: v('esiEstimate') ? +v('esiEstimate') : null, pathway: v('pathway') || null })
-                    .then(function (res) { t.disabled = false; after(res); });
+                // batch 2a: nothing is saved before the themed confirm
+                cbConfirm(W.preQ.replace('{0}', v('complaint') || '—')).then(function (ok) { if (!ok) return;
+                    t.disabled = true; post('/PreArrivals', { expectedAt: iso, unit: v('unit') || null, complaint: v('complaint'), ageText: v('ageText') || null, sex: v('sex') || null, esiEstimate: v('esiEstimate') ? +v('esiEstimate') : null, pathway: v('pathway') || null })
+                        .then(function (res) { t.disabled = false; after(res); }); });
                 return;
             }
             if (t.hasAttribute('data-erp-start')) {
                 var n = document.getElementById('erpNew'), k = n.querySelector('input[name=erp-kind]:checked'), vid = n.querySelector('[data-erp-f=visitId]').value;
                 if (!k || !vid) { toastr.error(W.choose); return; }
-                t.disabled = true; post('/Pathways', { visitId: +vid, kind: k.value }).then(function (res) { t.disabled = false; after(res); });
+                var kl = k.closest('label'), kName = kl ? kl.innerText.trim() : k.value;
+                cbConfirm(W.startQ.replace('{0}', kName)).then(function (ok) { if (!ok) return; t.disabled = true; post('/Pathways', { visitId: +vid, kind: k.value }).then(function (res) { t.disabled = false; after(res); }); });
                 return;
             }
             if (t.hasAttribute('data-erp-step')) {
@@ -162,7 +165,7 @@ else
                     });
                 return;
             }
-            if (t.hasAttribute('data-erp-receive')) { t.disabled = true; post('/PreArrivals/' + t.getAttribute('data-erp-receive') + '/Receive', {}).then(function (res) { t.disabled = false; after(res); }); return; }
+            if (t.hasAttribute('data-erp-receive')) { cbConfirm(W.arrivedQ).then(function (ok) { if (!ok) return; t.disabled = true; post('/PreArrivals/' + t.getAttribute('data-erp-receive') + '/Receive', {}).then(function (res) { t.disabled = false; after(res); }); }); return; }
             if (t.hasAttribute('data-erp-cancel')) { cbConfirm(W.cancel, { kind: 'danger' }).then(function (ok) { if (ok) post('/PreArrivals/' + t.getAttribute('data-erp-cancel') + '/Cancel').then(after); }); return; }
             cbConfirm(W.close).then(function (ok) { if (ok) post('/Pathways/' + t.getAttribute('data-erp-close') + '/Close', {}).then(after); });
         });

@@ -4070,7 +4070,7 @@
   <data name="Done today" xml:space="preserve"><value>أُنجز اليوم</value></data>
   <data name="Housekeeping, porters &amp; laundry" xml:space="preserve"><value>النظافة والنقل والمغسلة</value></data>
   <data name="How many bags?" xml:space="preserve"><value>كم كيساً؟</value></data>
-  <data name="I'll take it" xml:space="preserve"><value>أنا هاخده</value></data>
+  <data name="I'll take it" xml:space="preserve"><value>سأتولاه</value></data>
   <data name="Jobs" xml:space="preserve"><value>الطلبات</value></data>
   <data name="Jobs open" xml:space="preserve"><value>طلبات مفتوحة</value></data>
   <data name="No job here." xml:space="preserve"><value>لا توجد طلبات هنا.</value></data>
@@ -11542,4 +11542,15 @@
   <data name="Price of the medicines" xml:space="preserve"><value>ثمن الأدوية</value></data>
   <data name="the insurer pays the rest on the bill" xml:space="preserve"><value>ويتحمل التأمين الباقي على الفاتورة</value></data>
   <data name="Journey step: close-bill {0}" xml:space="preserve"><value>إغلاق الزيارة وترحيل الفاتورة {0}</value></data>
+  <data name="bedsfree:one" xml:space="preserve"><value>سرير متاح</value></data>
+  <data name="bedsfree:two" xml:space="preserve"><value>سريران متاحان</value></data>
+  <data name="bedsfree:few" xml:space="preserve"><value>أسرّة متاحة</value></data>
+  <data name="bedsfree:many" xml:space="preserve"><value>سريرًا متاحًا</value></data>
+  <data name="Accommodate {0} in room {1}, bed {2}?" xml:space="preserve"><value>تنويم {0} في الغرفة {1}، السرير {2}؟</value></data>
+  <data name="Transfer {0} to room {1}, bed {2}?" xml:space="preserve"><value>نقل {0} إلى الغرفة {1}، السرير {2}؟</value></data>
+  <data name="{0} is a cephalosporin and the patient is recorded as allergic to {1}: a cross-reaction is uncommon; watch the first dose" xml:space="preserve"><value>{0} من السيفالوسبورينات، والمريض مسجَّل أن لديه حساسية من {1}: التفاعل المتبادل غير شائع، فراقب الجرعة الأولى</value></data>
+  <data name="Record this pre-alert ({0})?" xml:space="preserve"><value>تسجيل هذا الإبلاغ المسبق ({0})؟</value></data>
+  <data name="Start the {0} pathway for this patient?" xml:space="preserve"><value>بدء مسار {0} لهذا المريض؟</value></data>
+  <data name="The pre-alerted patient has arrived: open their visit?" xml:space="preserve"><value>وصل المريض المُبلَّغ عنه: فتح زيارته؟</value></data>
+  <data name="Save the triage at {0}?" xml:space="preserve"><value>حفظ الفرز بمستوى {0}؟</value></data>
 </root>

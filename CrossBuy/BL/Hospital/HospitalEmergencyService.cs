@@ -243,10 +243,18 @@ namespace CrossBuy.BL.Hospital
 			var refusal = HospitalEmergencyRules.CloseRefusal(v.Stage, v.SeenAt != null, outcome);
 			if (refusal != null) return HospitalResult.Fail(refusal);
 			string? why = Clip(note, 500);
+			// batch 2a: the visit and its pathways close together — a pathway left open after the visit closed was
+			// hidden from the board and never closed (ER-000009's sepsis pathway)
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			int n = await Visits(ctx).Where(x => x.ID == id && x.Stage == v.Stage).ExecuteUpdateAsync(u => u
 				.SetProperty(x => x.Stage, HospitalErStage.Closed).SetProperty(x => x.Outcome, outcome).SetProperty(x => x.OutcomeNote, why)
 				.SetProperty(x => x.ClosedAt, nowUtc).SetProperty(x => x.ClosedByEmployeeId, employeeId).SetProperty(x => x.BayId, (int?)null), ct);
-			return n == 1 ? HospitalResult.Success(id) : HospitalResult.Fail(ConcurrentChange);
+			if (n != 1) { await tx.RollbackAsync(); return HospitalResult.Fail(ConcurrentChange); }
+			string pathwayNote = HospitalEmergencyRules.PathwayClosedWithVisit(outcome);
+			await _db.Set<HospitalErPathway>().Where(p => p.CompanyId == ctx.CompanyId && p.ErVisitId == id && p.ClosedAt == null)
+				.ExecuteUpdateAsync(u => u.SetProperty(p => p.ClosedAt, nowUtc).SetProperty(p => p.Note, p => p.Note ?? pathwayNote), ct);
+			await tx.CommitAsync();
+			return HospitalResult.Success(id);
 		}
 
 		/// Links an unknown patient's visit to the patient file once they are identified (H2 registers them).

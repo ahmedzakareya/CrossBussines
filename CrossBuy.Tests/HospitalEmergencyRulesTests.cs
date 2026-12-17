@@ -35,6 +35,10 @@ namespace CrossBuy.Tests
 			=> Assert.Equal(allowed, HospitalEmergencyRules.CanMove(from, to, seen));
 
 		[Fact]
+		public void A_pathway_closed_with_its_visit_says_so_with_the_outcome() =>
+			Assert.Equal("Closed with the visit: Admitted", HospitalEmergencyRules.PathwayClosedWithVisit(HospitalErOutcome.Admitted));
+
+		[Fact]
 		public void A_doctors_outcome_needs_disposition()
 		{
 			Assert.Null(HospitalEmergencyRules.CloseRefusal(HospitalErStage.Disposition, true, HospitalErOutcome.Discharged));

@@ -336,6 +336,9 @@ namespace CrossBuy.BL.Hospital
 			// It stops the order until the doctor gives a reason, like any other major alert.
 			foreach (var allergy in HospitalAllergyMatch.Hits(me.Text, patient?.Allergies))
 				alerts.Add(new(HospitalAlertKind.Allergy, HospitalInteractionSeverity.Major, true, "{0}: the patient is recorded as allergic to {1}", new[] { drug, allergy }, null, null, "allergy " + allergy));
+			// batch 2a: a cephalosporin for a penicillin allergy is a caution shown with the saved order, never a stop
+			foreach (var allergy in HospitalAllergyMatch.CrossHits(me.Text, patient?.Allergies))
+				alerts.Add(new(HospitalAlertKind.Allergy, HospitalInteractionSeverity.Moderate, false, HospitalAllergyMatch.CrossCaution, new[] { drug, allergy }, null, null, "allergy-cross " + allergy));
 			foreach (var other in running)
 				foreach (var (_, hit) in HospitalDrugSafetyRules.Interactions(me.Text, new[] { other.Text }, pairs))
 					alerts.Add(new(HospitalAlertKind.Interaction, hit.Severity, HospitalInteractionSeverity.Blocks(hit.Severity), "{0} with {1}", new[] { drug, other.Display }, hit.EffectAr, hit.EffectEn,

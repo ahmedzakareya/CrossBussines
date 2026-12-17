@@ -9,6 +9,8 @@
    the window. Inside the dialog the field is as wide as the dialog's content, never wider. *@
 <style>
     .cb-confirm-top .swal2-input.form-control, .cb-confirm-top .swal2-textarea.form-control { width: calc(100% - 4em); max-width: calc(100% - 4em); margin: 1em 2em .5em; box-sizing: border-box; }
+    /* batch 2a: a long text (the safety alerts of an order) keeps its lines and scrolls inside the dialog, never cut off */
+    .cb-confirm-top .swal2-html-container { white-space: pre-line; max-height: 45vh; overflow-y: auto !important; text-align: start; }
     .cb-confirm-top .swal2-input.cb-num { direction: ltr; text-align: center; font-variant-numeric: tabular-nums; }
 </style>
 <script>

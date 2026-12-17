@@ -118,6 +118,20 @@ namespace CrossBuy.Tests
 			Assert.Equal(ok, HospitalMedRoutingRules.WristbandMatches(scanned, "MRN-100231"));
 
 		[Fact]
+		public void A_dose_given_from_routing_carries_the_bedside_scan_to_the_mar()
+		{
+			// batch 2a: before, the routing give sent no pack and no reason, so H205's rule refused every dose
+			var m = HospitalMedRoutingRules.MarInput(37, T0, 9, " MRN-100030 ", " 6223000111 ", null);
+			Assert.Equal(37, m.OrderId); Assert.Equal(T0, m.DueAt); Assert.Equal(9, m.WitnessEmployeeId);
+			Assert.Equal(HospitalMarStatus.Given, m.Status);
+			Assert.Equal("MRN-100030", m.Wristband); Assert.Equal("6223000111", m.Pack); Assert.Null(m.ScanOverride);
+			Assert.True(HospitalBedsideScanRules.Scanned(m.Wristband, m.Pack));
+			var o = HospitalMedRoutingRules.MarInput(38, null, null, "", "  ", "the wristband is torn");
+			Assert.Null(o.Wristband); Assert.Null(o.Pack); Assert.Equal("the wristband is torn", o.ScanOverride);
+			Assert.False(HospitalBedsideScanRules.Scanned(o.Wristband, o.Pack));
+		}
+
+		[Fact]
 		public void A_delivery_answers_the_earliest_unrecorded_dose_due_within_the_hour()
 		{
 			var doses = new[] { T0.AddHours(-2), T0, T0.AddHours(6) };

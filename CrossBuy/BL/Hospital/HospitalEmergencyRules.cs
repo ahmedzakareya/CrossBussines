@@ -32,6 +32,9 @@ namespace CrossBuy.BL.Hospital
 
 		/// Why a visit cannot close with this outcome (null = it can). A visit closes from disposition; a
 		/// "left without being seen" closes from triage or waiting, before any doctor took the patient.
+		/// Batch 2a: why a pathway closed on its own — its visit closed (the pathway's own note, if any, is kept).
+		public static string PathwayClosedWithVisit(string outcome) => "Closed with the visit: " + outcome;
+
 		public static string? CloseRefusal(string stage, bool seen, string outcome)
 		{
 			if (!HospitalErOutcome.All.Contains(outcome)) return "Choose the outcome";

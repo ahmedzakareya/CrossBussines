@@ -11392,4 +11392,15 @@
   <data name="Price of the medicines" xml:space="preserve"><value>Price of the medicines</value></data>
   <data name="the insurer pays the rest on the bill" xml:space="preserve"><value>the insurer pays the rest on the bill</value></data>
   <data name="Journey step: close-bill {0}" xml:space="preserve"><value>Close the visit and post bill {0}</value></data>
+  <data name="bedsfree:one" xml:space="preserve"><value>bed free</value></data>
+  <data name="bedsfree:two" xml:space="preserve"><value>beds free</value></data>
+  <data name="bedsfree:few" xml:space="preserve"><value>beds free</value></data>
+  <data name="bedsfree:many" xml:space="preserve"><value>beds free</value></data>
+  <data name="Accommodate {0} in room {1}, bed {2}?" xml:space="preserve"><value>Accommodate {0} in room {1}, bed {2}?</value></data>
+  <data name="Transfer {0} to room {1}, bed {2}?" xml:space="preserve"><value>Transfer {0} to room {1}, bed {2}?</value></data>
+  <data name="{0} is a cephalosporin and the patient is recorded as allergic to {1}: a cross-reaction is uncommon; watch the first dose" xml:space="preserve"><value>{0} is a cephalosporin and the patient is recorded as allergic to {1}: a cross-reaction is uncommon; watch the first dose</value></data>
+  <data name="Record this pre-alert ({0})?" xml:space="preserve"><value>Record this pre-alert ({0})?</value></data>
+  <data name="Start the {0} pathway for this patient?" xml:space="preserve"><value>Start the {0} pathway for this patient?</value></data>
+  <data name="The pre-alerted patient has arrived: open their visit?" xml:space="preserve"><value>The pre-alerted patient has arrived: open their visit?</value></data>
+  <data name="Save the triage at {0}?" xml:space="preserve"><value>Save the triage at {0}?</value></data>
 </root>

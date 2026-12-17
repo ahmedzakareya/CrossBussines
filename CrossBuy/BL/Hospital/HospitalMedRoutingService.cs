@@ -36,6 +36,9 @@ namespace CrossBuy.BL.Hospital
 		public byte Stage { get; set; }
 		public int? WitnessEmployeeId { get; set; }
 		public string? Wristband { get; set; }
+		/// Batch 2a: the medicine pack scanned at the bedside, or why the scan could not be made (H205's rule, via the MAR).
+		public string? Pack { get; set; }
+		public string? ScanOverride { get; set; }
 	}
 
 	public sealed record HospitalMedPerson(int Id, string Name, string NameEn, string? Photo);
@@ -169,11 +172,6 @@ namespace CrossBuy.BL.Hospital
 			if (input.WitnessEmployeeId is int w && !await _db.Employee.AnyAsync(e => e.ID == w && e.EmpCompanyID == ctx.CompanyId && e.IsActive, ct)) return HospitalResult.Fail("not_found");
 			if (ward && !await _db.HospitalAdmissions.AnyAsync(a => a.ID == d.AdmissionId && a.CompanyId == ctx.CompanyId && a.Status == HospitalAdmissionStatus.Active, ct))
 				return HospitalResult.Fail("The patient is no longer admitted");
-			if (next == HospitalMedStage.Administered)
-			{
-				var mrn = await _db.HospitalPatients.AsNoTracking().Where(p => p.ID == d.PatientId && p.CompanyId == ctx.CompanyId).Select(p => p.Mrn).FirstAsync(ct);
-				if (!HospitalMedRoutingRules.WristbandMatches(input.Wristband, mrn)) return HospitalResult.Fail("The wristband does not match this patient");
-			}
 			// the stock leaves when it is prepared, or, from the ward cabinet, when the ward receives it
 			bool issue = o.ItemId != null && d.Quantity > 0 && (next == HospitalMedStage.Prepared || (next == HospitalMedStage.Received && d.Via == HospitalMedVia.Cabinet));
 
@@ -199,7 +197,7 @@ namespace CrossBuy.BL.Hospital
 				}
 				if (next == HospitalMedStage.Administered)
 				{
-					var why = await AdministerAsync(ctx, row, o, input.WitnessEmployeeId, employeeId, nowUtc, ct);
+					var why = await AdministerAsync(ctx, row, o, input, employeeId, nowUtc, ct);
 					if (why != null) { await tx.RollbackAsync(); _db.ChangeTracker.Clear(); return why; }
 				}
 				await _db.SaveChangesAsync(ct);
@@ -238,7 +236,7 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// The dose through H14's MAR, and the charge on the stay's bill.
-		private async Task<HospitalResult?> AdministerAsync(BusinessContext ctx, HospitalMedDelivery row, HospitalMedOrder o, int? witness, int? employeeId, DateTime nowUtc, CancellationToken ct)
+		private async Task<HospitalResult?> AdministerAsync(BusinessContext ctx, HospitalMedDelivery row, HospitalMedOrder o, HospitalMedStepInput input, int? employeeId, DateTime nowUtc, CancellationToken ct)
 		{
 			DateTime? due = null;
 			if (!o.AsNeeded)
@@ -249,7 +247,8 @@ namespace CrossBuy.BL.Hospital
 				due = HospitalMedRoutingRules.DoseToAnswer(today, recorded, nowUtc);
 				if (due == null) return HospitalResult.Fail("No dose of this order is due now");
 			}
-			var mar = await new HospitalNursingService(_db, _access).RecordAsync(ctx, new HospitalMarInput { OrderId = o.ID, DueAt = due, Status = HospitalMarStatus.Given, WitnessEmployeeId = witness }, employeeId, nowUtc, ct);
+			// the wristband, the pack or the reason go with the dose: the MAR's bedside rule (H205) checks the patient and the medicine
+			var mar = await new HospitalNursingService(_db, _access).RecordAsync(ctx, HospitalMedRoutingRules.MarInput(o.ID, due, input.WitnessEmployeeId, input.Wristband, input.Pack, input.ScanOverride), employeeId, nowUtc, ct);
 			if (!mar.Ok) return mar;
 			row.MarEntryId = mar.Id;
 			if (o.ItemId is int itemId && row.Quantity > 0)

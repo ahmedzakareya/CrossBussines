@@ -66,7 +66,7 @@ else
     <a href="@Url.Action("MedRec", new { id = p.AdmissionId })" class="badge fw-bold mt-2 text-nowrap @(p.MedRecSigned ? "badge-light-primary" : p.MedRecOverdue ? "badge-light-danger" : "badge-light-primary")"><i class="ki-outline ki-capsule fs-7 me-1 @(p.MedRecSigned ? "text-primary" : p.MedRecOverdue ? "text-danger" : "text-primary")"></i>@(p.MedRecSigned ? T["Medicines reconciled"] : p.MedRecOverdue ? T["Reconcile medicines — overdue"] : T["Reconcile medicines"])</a>
 }</div>
                         </div></td>
-                    <td>@if (o?.News2 is int n) {<div class="badge @RiskBadge(o.News2Risk, n) fw-bold fs-6 hp-num px-3">@n</div><div class="fs-8 text-muted mt-1 text-nowrap">@T["news2risk:" + o.News2Risk]</div>}
+                    <td>@if (o?.News2 is int n) {<div class="badge @RiskBadge(o.News2Risk, n) fw-bold fs-6 hp-num px-3">@n</div><div class="fs-8 text-muted mt-1 mw-125px">@T["news2risk:" + o.News2Risk]</div>}
                         else if (o != null) {<div class="badge badge-light fw-bold">@T["Incomplete set"]</div>}
                         else {<span class="text-muted">—</span>}</td>
                     <td>@if (o != null)
