@@ -1,6 +1,6 @@
 ---
 name: post-payroll-and-country-rule-pack
-description: Why the payroll run refuses to post and how to fix it (مسير الرواتب، قيد الرواتب، حزمة قواعد الدولة). Payroll is computed only under the labour-law rule pack of the company's own country; with no pack for that country both payroll screens show a red refusal and no post button. Use when someone asks why payroll cannot be posted or computed, what the red message on the payroll run means, how to choose the company's country rules, or why the Country rule pack screen shows "No rule pack yet" with no Save button.
+description: Why the payroll run refuses to post and how to fix it (مسير الرواتب، قيد الرواتب، حزمة قواعد الدولة). Payroll is computed only under the labour-law rule pack of the company's own country; with no pack for that country both payroll screens show a red refusal and no post button. Use when someone asks why payroll cannot be posted or computed, what the red message on the payroll run means, how to choose the company's country rules, or why the Country rule pack screen shows "No rule pack yet" with no Save button, or why a joiner or leaver is paid part of the month (the «23/31» badge, «Not started yet», the part-month basis).
 license: Proprietary
 allowed-tools:
 metadata:
@@ -8,7 +8,7 @@ metadata:
   action: payroll-view
   title-ar: ترحيل الرواتب وحزمة قواعد الدولة
   title-en: Post payroll and the country rule pack
-  keywords: ترحيل الرواتب, مسير الرواتب, قيد الرواتب, لا أستطيع ترحيل الرواتب, حزمة قواعد الدولة, قواعد العمل, قالب الدولة, لا توجد حزمة قواعد, payroll run, post payroll, cannot post payroll, payroll refused, country rule pack, rule pack, country template, no rule pack yet
+  keywords: ترحيل الرواتب, مسير الرواتب, قيد الرواتب, لا أستطيع ترحيل الرواتب, حزمة قواعد الدولة, قواعد العمل, قالب الدولة, لا توجد حزمة قواعد, payroll run, post payroll, cannot post payroll, payroll refused, country rule pack, rule pack, country template, no rule pack yet, جزء من الشهر, الشهر الجزئي, لم يبدأ بعد, أساس احتساب الشهر الجزئي, راتب الشهر الأخير, part month, part-month basis, not started yet, joiner, leaver, prorated salary
   screen: Admin/PayrollRun
 ---
 
@@ -22,6 +22,8 @@ metadata:
 4. اختر من قائمة الدولة الدولة التي تتبع الشركة قانون عملها (الإمارات أو مصر أو الكويت أو السعودية)، ثم اضغط «تطبيق القالب» وأكِّد.
 5. راجِع القيم مع المستشار القانوني: العلامة الحمراء قيمة يؤكدها قبل التشغيل. كل حفظ بعد ذلك إصدار جديد لنسخة شركتك.
 6. ارجع إلى «مسير الرواتب»: يختفي السبب الأحمر، ويظهر زر «ترحيل المسير» لمن يملك صلاحية «إدارة الرواتب».
+7. الموظف الذي بدأ عمله أو انتهت خدمته داخل الشهر يُصرف له جزء الشهر فقط، وتظهر بجانب اسمه شارة مثل «23/31»: أيام مدفوعة من أيام الشهر. ويُختار أساس الحساب في «حزمة قواعد الدولة» من «أساس احتساب الشهر الجزئي»: «الأيام التقويمية» (الافتراضي) أو «أيام العمل ÷ أيام الأجر في الشهر».
+8. إن ظهر في المسير تنبيه «لم يبدأ بعد» فهؤلاء موظفون نشطون يبدأ عملهم بعد نهاية الشهر، فلا يدخلون مسيره ولا يُصرف لهم شيء. وراتب الشهر الأخير لمن انتهت خدمته يُصرف في مسير ذلك الشهر، فلا يُدخَل في «التسوية النهائية» ضمن المستحقات الأخرى.
 
 ## English
 
@@ -31,6 +33,8 @@ metadata:
 4. In the country list choose the country whose labour law the company follows (AE, EG, KW or SA), then press «Apply template» and confirm.
 5. Review the values with legal counsel: a red mark is a value they confirm before go-live. Every save after that is a new version of your company's copy.
 6. Go back to «Payroll run»: the red reason is gone, and «Post the run» appears for whoever holds the payroll-manage right.
+7. An employee who joined or left inside the month is paid only that part of it, and a badge such as «23/31» beside the name shows the days paid of the month's days. The basis is chosen on «Country rule pack» under «Part-month basis (joiners and leavers)»: «Calendar days» (the default) or «Working days ÷ wage days per month».
+8. A «Not started yet» notice on the run lists active employees whose employment starts after the month ends: they are not in its payroll and are paid nothing. A leaver's final-month salary is paid by that month's payroll, so it is not entered on «Final settlement» as an other entitlement.
 
 **Where:** Human Resources › Leave & attendance › Payroll run, and › Country rule pack
 (Arabic: الموارد البشرية › الإجازات والحضور › مسير الرواتب، و › حزمة قواعد الدولة).
@@ -46,3 +50,5 @@ The same figures are posted from Accounting › Payroll › Payroll run (الم�
   Seeing the payroll run needs payroll-view; posting it needs payroll-manage.
 - Every amount on both payroll screens uses the decimals of the company's currency (three for KWD), never a fixed two.
 - A month that is already posted shows «Posted» with its entry number and cannot change afterwards.
+- A part month is paid on the pack's part-month basis; a leaver is included up to the termination date of a final
+  settlement that ends inside the month. Overtime is still priced on the full monthly wage.
