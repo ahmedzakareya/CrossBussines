@@ -64,7 +64,7 @@ namespace CrossBuy.Controllers
 			{
 				var p = await _db.HospitalPatients.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.Mrn == w.ToUpper()).Select(x => new { x.ID, x.Mrn, x.Name, x.NameEn }).FirstOrDefaultAsync(ct);
 				wrist = p == null ? new { ok = false, text = _t["No patient file has this wristband code"].Value }
-					: new { ok = p.ID == order.PatientId, text = string.Format(_t[p.ID == order.PatientId ? "{0} · {1} — this order's patient" : "{0} · {1} — NOT this order's patient"].Value, DisplayName.Of(p.Name, p.NameEn), p.Mrn) };
+					: new { ok = p.ID == order.PatientId, text = string.Format(_t[p.ID == order.PatientId ? "{0} · {1} — this order's patient" : "{0} · {1} — NOT this order's patient"].Value, HospitalUi.LatinDigits(DisplayName.Of(p.Name, p.NameEn)), p.Mrn) };
 			}
 			var k = (pack ?? "").Trim();
 			if (k.Length > 0)
@@ -72,7 +72,7 @@ namespace CrossBuy.Controllers
 				var itemId = await HospitalBedsideScanLookup.ItemOfAsync(_db, ctx, k, ct);
 				var item = itemId == null ? null : await _db.Items.AsNoTracking().Where(i => i.ID == itemId).Select(i => new { i.Name, i.NameEn }).FirstOrDefaultAsync(ct);
 				packOut = item == null ? new { ok = false, text = _t["No medicine of the drug list has this code"].Value }
-					: new { ok = itemId == order.ItemId, text = string.Format(_t[itemId == order.ItemId ? "{0} — the ordered medicine" : "{0} — NOT the ordered medicine"].Value, DisplayName.Of(item.Name, item.NameEn)) };
+					: new { ok = itemId == order.ItemId, text = string.Format(_t[itemId == order.ItemId ? "{0} — the ordered medicine" : "{0} — NOT the ordered medicine"].Value, HospitalUi.LatinDigits(DisplayName.Of(item.Name, item.NameEn))) };
 			}
 			return Json(new { ok = true, wristband = wrist, pack = packOut });
 		}

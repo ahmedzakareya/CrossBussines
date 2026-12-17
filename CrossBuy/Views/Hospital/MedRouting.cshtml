@@ -106,14 +106,14 @@
                             var last = r.Steps[d.Stage];
                             byte? next = HospitalMedRoutingRules.Next(d.Via, d.Stage);
                             bool mine = next is byte n && (n >= HospitalMedStage.Received ? canAdmit : canPharmacy);
-                            var what = r.Drug + " " + r.Dose;
+                            var what = HospitalUi.LatinDigits(r.Drug + " " + r.Dose);
                             <tr>
                                 <td class="ps-4"><span class="text-gray-900 fw-bold fs-6 hp-num">@d.DeliveryNo</span></td>
                                 <td><div class="d-flex align-items-center gap-3">
                                     <div class="symbol symbol-35px symbol-circle flex-shrink-0">@if (r.PatientPhoto != null) {<img src="@r.PatientPhoto" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.PatientNameEn)" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@HospitalUi.Initials(r.PatientNameEn)</span>}</div>
                                     <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.PatientId })" class="text-gray-900 fw-bold text-hover-primary fs-6">@DisplayName.Of(r.PatientName, r.PatientNameEn)</a>
                                         <span class="text-muted fw-semibold d-block fs-7">@T["Bed"] <bdi class="hp-num">@(r.Bed ?? "—")</bdi></span></div></div></td>
-                                <td><div class="text-gray-900 fw-bold"><bdi>@r.Drug</bdi> <span class="hp-num" dir="ltr">@r.Dose</span></div><span class="text-muted fw-semibold d-block fs-7">@T["route:" + r.Route]</span>
+                                <td><div class="text-gray-900 fw-bold"><bdi>@HospitalUi.LatinDigits(r.Drug)</bdi> <span class="hp-num" dir="ltr">@r.Dose</span></div><span class="text-muted fw-semibold d-block fs-7">@T["route:" + r.Route]</span>
                                     @if (r.Controlled) {<span class="badge badge-light-danger fs-8 fw-bold mt-1">@T["Controlled — two signatures"]</span>}
                                     @if (r.Late) {<span class="badge badge-light-danger fs-8 fw-bold ms-1 mt-1">@T["Late"]</span>}</td>
                                 <td class="text-nowrap">@if (d.Priority == HospitalMedPriority.Stat) {<span class="badge badge-danger fs-7 fw-bold">STAT</span>} else {<span class="badge badge-light-@PrioBadge(d.Priority) fs-7 fw-bold">@T["mp:" + d.Priority]</span>}
@@ -301,7 +301,7 @@
                 sEl.querySelector('[data-s-band-wrap]').classList.toggle('d-none', !step.needBand);
                 sEl.querySelector('[data-s-witness-wrap]').classList.toggle('d-none', !step.needWitness);
                 sEl.querySelector('[data-s-plain]').classList.toggle('d-none', step.needBand || step.needWitness);
-                ['band', 'pack', 'override'].forEach(function (k) { sEl.querySelector('[data-s-' + k + ']').value = ''; }); note('band', null); note('pack', null);
+                ['band', 'pack', 'override'].forEach(function (k) { sEl.querySelector('[data-s-' + k + ']').value = ''; }); note('band', null); note('pack', null); scanMatched(false);
                 sEl.querySelector('[data-s-override-wrap]').classList.add('d-none'); err(null); $(sEl.querySelector('[data-s-witness]')).val(null).trigger('change');
                 bootstrap.Modal.getOrCreateInstance(sEl).show();
                 if (step.needBand) setTimeout(function () { sEl.querySelector('[data-s-band]').focus(); }, 400);
@@ -320,12 +320,18 @@
             var scanRoot = @Json.Serialize(Url.Action("NursingScanLook"));
             function note(k, r) { var n = sEl.querySelector('[data-s-' + k + '-note]'); if (!r) { n.classList.add('d-none'); n.innerHTML = ''; return; }
                 n.className = 'fs-7 fw-semibold mt-2 d-flex align-items-start gap-1 ' + (r.ok ? 'text-primary' : 'text-danger');
-                n.innerHTML = '<i class="ki-outline ki-' + (r.ok ? 'check-circle' : 'information-5') + ' fs-5 ' + (r.ok ? 'text-primary' : 'text-danger') + '"></i><span dir="auto"></span>'; n.querySelector('span').textContent = r.text; }
+                n.innerHTML = '<i class="ki-outline ki-' + (r.ok ? 'check-circle' : 'information-5') + ' fs-5 ' + (r.ok ? 'text-primary' : 'text-danger') + '"></i><span dir="auto"></span>'; ltrCodes(n.querySelector('span'), r.text); }
+            // batch 2b: a code inside the sentence (MRN-100030) stays in one piece, left to right, in an Arabic line
+            function ltrCodes(span, text) { span.textContent = ''; String(text || '').split(/([A-Z]{2,}-?\d[\d-]*)/).forEach(function (part, i) {
+                if (i & 1) { var b = document.createElement('bdi'); b.setAttribute('dir', 'ltr'); b.textContent = part; span.appendChild(b); } else if (part) span.appendChild(document.createTextNode(part)); }); }
+            // batch 2b: once the wristband AND the pack match, «the scan cannot be made» is not offered (it contradicted two ticks)
+            function scanMatched(ok) { var b = sEl.querySelector('[data-s-noscan]'); b.classList.toggle('d-none', !!ok);
+                if (ok) { sEl.querySelector('[data-s-override-wrap]').classList.add('d-none'); sEl.querySelector('[data-s-override]').value = ''; } }
             function look() {
                 var b = sEl.querySelector('[data-s-band]'), p = sEl.querySelector('[data-s-pack]'); b.value = b.value.trim(); p.value = p.value.trim();
-                if (!step || !step.order || (!b.value && !p.value)) { note('band', null); note('pack', null); return; }
+                if (!step || !step.order || (!b.value && !p.value)) { note('band', null); note('pack', null); scanMatched(false); return; }
                 fetch(scanRoot + '?orderId=' + step.order + '&wristband=' + encodeURIComponent(b.value) + '&pack=' + encodeURIComponent(p.value), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                    .then(function (x) { return x.json(); }).then(function (res) { if (!res || !res.ok) return; note('band', res.wristband); note('pack', res.pack); }).catch(function () { });
+                    .then(function (x) { return x.json(); }).then(function (res) { if (!res || !res.ok) return; note('band', res.wristband); note('pack', res.pack); scanMatched(res.wristband && res.wristband.ok && res.pack && res.pack.ok); }).catch(function () { });
             }
             sEl.addEventListener('change', function (e) { if (e.target.hasAttribute('data-s-band') || e.target.hasAttribute('data-s-pack')) look(); });
             sEl.addEventListener('keydown', function (e) { if (e.key !== 'Enter') return; if (e.target.hasAttribute('data-s-band')) { e.preventDefault(); look(); sEl.querySelector('[data-s-pack]').focus(); } else if (e.target.hasAttribute('data-s-pack')) { e.preventDefault(); look(); } });

@@ -600,12 +600,18 @@
             // H270: what was read, said under each box (the owner: Enter gave no sign); spaces around a scan are dropped
             function note(k, r) { var n = dEl.querySelector('[data-d-' + k + '-note]'); if (!r) { n.classList.add('d-none'); n.innerHTML = ''; return; }
                 n.className = 'fs-7 fw-semibold mt-2 d-flex align-items-start gap-1 ' + (r.ok ? 'text-primary' : 'text-danger');
-                n.innerHTML = '<i class="ki-outline ki-' + (r.ok ? 'check-circle' : 'information-5') + ' fs-5 ' + (r.ok ? 'text-primary' : 'text-danger') + '"></i><span dir="auto"></span>'; n.querySelector('span').textContent = r.text; }
+                n.innerHTML = '<i class="ki-outline ki-' + (r.ok ? 'check-circle' : 'information-5') + ' fs-5 ' + (r.ok ? 'text-primary' : 'text-danger') + '"></i><span dir="auto"></span>'; ltrCodes(n.querySelector('span'), r.text); }
+            // batch 2b: a code inside the sentence (MRN-100030) stays in one piece, left to right, in an Arabic line
+            function ltrCodes(span, text) { span.textContent = ''; String(text || '').split(/([A-Z]{2,}-?\d[\d-]*)/).forEach(function (part, i) {
+                if (i & 1) { var b = document.createElement('bdi'); b.setAttribute('dir', 'ltr'); b.textContent = part; span.appendChild(b); } else if (part) span.appendChild(document.createTextNode(part)); }); }
+            // batch 2b: once the wristband AND the pack match, «the scan cannot be made» is not offered (it contradicted two ticks)
+            function scanMatched(ok) { var b = dEl.querySelector('[data-d-noscan]'); b.classList.toggle('d-none', !!ok);
+                if (ok) { dEl.querySelector('[data-d-override-wrap]').classList.add('d-none'); dEl.querySelector('[data-d-override]').value = ''; } }
             function look() {
                 var w = dEl.querySelector('[data-d-wrist]'), p = dEl.querySelector('[data-d-pack]'); w.value = w.value.trim(); p.value = p.value.trim();
-                if (!dose || (!w.value && !p.value)) { note('wrist', null); note('pack', null); return; }
+                if (!dose || (!w.value && !p.value)) { note('wrist', null); note('pack', null); scanMatched(false); return; }
                 fetch(root + '/ScanLook?orderId=' + dose.orderId + '&wristband=' + encodeURIComponent(w.value) + '&pack=' + encodeURIComponent(p.value), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                    .then(function (x) { return x.json(); }).then(function (res) { if (!res || !res.ok) return; note('wrist', res.wristband); note('pack', res.pack); }).catch(function () { });
+                    .then(function (x) { return x.json(); }).then(function (res) { if (!res || !res.ok) return; note('wrist', res.wristband); note('pack', res.pack); scanMatched(res.wristband && res.wristband.ok && res.pack && res.pack.ok); }).catch(function () { });
             }
             dEl.addEventListener('change', function (e) { if (e.target.hasAttribute('data-d-wrist') || e.target.hasAttribute('data-d-pack')) look(); });
             dEl.addEventListener('click', function (e) { if (!e.target.closest('[data-d-noscan]')) return; e.preventDefault(); dEl.querySelector('[data-d-override-wrap]').classList.remove('d-none'); dEl.querySelector('[data-d-override]').focus(); });
@@ -658,7 +664,7 @@
                     var al = t.getAttribute('data-allergy') || ''; dEl.querySelector('[data-d-allergy]').textContent = al;
                     dEl.querySelector('[data-d-allergy-wrap]').classList.toggle('d-none', !al); dEl.querySelector('[data-d-allergy-wrap]').classList.toggle('d-flex', !!al);
                     dEl.querySelector('[name=d-status][value=Given]').checked = true; dEl.querySelector('[data-d-reason]').value = ''; $(dEl.querySelector('[data-d-witness]')).val(null).trigger('change');
-                    ['[data-d-wrist]', '[data-d-pack]', '[data-d-override]'].forEach(function (k) { dEl.querySelector(k).value = ''; }); dEl.querySelector('[data-d-override-wrap]').classList.add('d-none'); note('wrist', null); note('pack', null);
+                    ['[data-d-wrist]', '[data-d-pack]', '[data-d-override]'].forEach(function (k) { dEl.querySelector(k).value = ''; }); dEl.querySelector('[data-d-override-wrap]').classList.add('d-none'); note('wrist', null); note('pack', null); scanMatched(false);
                     reasonShown(); bootstrap.Modal.getOrCreateInstance(dEl).show(); return;
                 }
                 if (t.hasAttribute('data-stop-order')) {

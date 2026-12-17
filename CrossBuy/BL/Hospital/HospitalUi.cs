@@ -15,6 +15,22 @@ namespace CrossBuy.BL.Hospital
 
 		/// A span of minutes as a person reads it: «45 min», «2 h 10 min», «43 d 15 h». `t` is the view's localizer, so
 		/// every screen that shows a wait says it the same way (the approvals card printed «62170 min»).
+		/// Batch 2b: one digit system on screen — the house writes Latin digits (0.750, 45.000), so a name typed with
+		/// Arabic-Indic digits («باراسيتامول ٥٠٠ ملغ») is shown with Latin ones. The stored text is not changed.
+		public static string LatinDigits(string? s)
+		{
+			if (string.IsNullOrEmpty(s)) return s ?? "";
+			var c = s.ToCharArray();
+			for (int i = 0; i < c.Length; i++)
+				if (c[i] >= '\u0660' && c[i] <= '\u0669') c[i] = (char)('0' + (c[i] - '\u0660'));
+				else if (c[i] >= '\u06F0' && c[i] <= '\u06F9') c[i] = (char)('0' + (c[i] - '\u06F0'));
+			return new string(c);
+		}
+
+		/// Batch 2b: which form of a counted noun Arabic needs — 1 «بند واحد», 2 «بندان», 3–10 «بنود», 11+ «بندًا»
+		/// (0 reads with the plural). The view's localizer holds one key per form.
+		public static string CountForm(int n) { int m = n % 100; return n == 1 ? "one" : n == 2 ? "two" : m >= 3 && m <= 10 ? "few" : n == 0 ? "few" : "many"; }
+
 		public static string Duration(int m, Func<string, string> t) => m < 60 ? string.Format(t("{0} min"), m)
 			: m >= 1440 ? (m / 60 % 24 == 0 ? string.Format(t("{0} d"), m / 1440) : string.Format(t("{0} d {1} h"), m / 1440, m / 60 % 24))
 			: m % 60 == 0 ? string.Format(t("{0} h"), m / 60) : string.Format(t("{0} h {1} min"), m / 60, m % 60);

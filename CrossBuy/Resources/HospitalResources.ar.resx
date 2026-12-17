@@ -11553,4 +11553,8 @@
   <data name="Start the {0} pathway for this patient?" xml:space="preserve"><value>بدء مسار {0} لهذا المريض؟</value></data>
   <data name="The pre-alerted patient has arrived: open their visit?" xml:space="preserve"><value>وصل المريض المُبلَّغ عنه: فتح زيارته؟</value></data>
   <data name="Save the triage at {0}?" xml:space="preserve"><value>حفظ الفرز بمستوى {0}؟</value></data>
+  <data name="billlines:one" xml:space="preserve"><value>بند واحد</value></data>
+  <data name="billlines:two" xml:space="preserve"><value>بندان</value></data>
+  <data name="billlines:few" xml:space="preserve"><value>{0} بنود</value></data>
+  <data name="billlines:many" xml:space="preserve"><value>{0} بندًا</value></data>
 </root>

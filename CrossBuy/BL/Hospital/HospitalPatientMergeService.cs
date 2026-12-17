@@ -73,6 +73,7 @@ namespace CrossBuy.BL.Hospital
 			(typeof(HospitalResultReview), "HospitalResultReviews"),   // H178: a result review follows its patient
 			(typeof(HospitalDentalSession), "HospitalDentalSessions"),   // H179: a dental session record follows its patient
 			(typeof(HospitalDentalCorrection), "HospitalDentalCorrections"),   // H184: a dental correction follows its patient
+			(typeof(HospitalRootCanalRecord), "HospitalDentalEndoRecords"),   // dental p1d: a root canal record follows its patient
 			(typeof(HospitalImplantReview), "HospitalImplantReviews"),   // H186: a peri-implant review follows its patient
 			(typeof(HospitalConsent), "HospitalConsents"),   // H60: the signature stays on the consent, which moves whole
 			(typeof(HospitalCharityGrant), "HospitalCharityGrants"),   // H63: a waiver follows its patient (its bill moves too)
