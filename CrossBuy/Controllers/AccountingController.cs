@@ -1799,10 +1799,10 @@ namespace CrossBuy.Controllers
 			if (co == 0) return CompanyRefusedView();
 			var query = _context.Receipts.AsNoTracking().Where(r => r.CompanyID == co);
 			var terms = SearchTerms.Parse(q);
-			if (terms.Count > 0) { var pred = PredicateBuilder.AnyTerm<Models.Context.Accounting.Receipt>(terms, s => r => r.ReceiptNo.Contains(s) || (r.Method != null && r.Method.Contains(s))); if (pred != null) query = query.Where(pred); }
+			if (terms.Count > 0) { var pred = PredicateBuilder.AnyTerm<Models.Context.Accounting.Receipt>(terms, PaymentMethodNames.ReceiptTerm); if (pred != null) query = query.Where(pred); }
 			var rows = await query.OrderByDescending(r => r.ID).ToListAsync();
 			var headers = new[] { L["Voucher No."].Value, L["Date"].Value, L["Amount"].Value, L["Method"].Value };
-			var data = rows.Select(r => (IReadOnlyList<object?>)new object?[] { r.ReceiptNo, r.ReceiptDate, r.Amount, r.Method });
+			var data = rows.Select(r => (IReadOnlyList<object?>)new object?[] { r.ReceiptNo, r.ReceiptDate, r.Amount, PaymentMethodNames.Name(r.Method, PaymentMethodNames.UiIsArabic) });
 			return File(CrossBuy.BL.ExcelExporter.Build(L["Receipts"].Value, headers, data, L["Receipts — CrossBuy"].Value), CrossBuy.BL.ExcelExporter.ContentType, "receipts.xlsx");
 		}
 
@@ -1813,10 +1813,10 @@ namespace CrossBuy.Controllers
 			if (co == 0) return CompanyRefusedView();
 			var query = _context.Payments.AsNoTracking().Where(p => p.CompanyID == co);
 			var terms = SearchTerms.Parse(q);
-			if (terms.Count > 0) { var pred = PredicateBuilder.AnyTerm<Models.Context.Accounting.Payment>(terms, s => p => p.PaymentNo.Contains(s) || (p.Method != null && p.Method.Contains(s))); if (pred != null) query = query.Where(pred); }
+			if (terms.Count > 0) { var pred = PredicateBuilder.AnyTerm<Models.Context.Accounting.Payment>(terms, PaymentMethodNames.PaymentTerm); if (pred != null) query = query.Where(pred); }
 			var rows = await query.OrderByDescending(p => p.ID).ToListAsync();
 			var headers = new[] { L["Voucher No."].Value, L["Date"].Value, L["Amount"].Value, L["Method"].Value };
-			var data = rows.Select(p => (IReadOnlyList<object?>)new object?[] { p.PaymentNo, p.PaymentDate, p.Amount, p.Method });
+			var data = rows.Select(p => (IReadOnlyList<object?>)new object?[] { p.PaymentNo, p.PaymentDate, p.Amount, PaymentMethodNames.Name(p.Method, PaymentMethodNames.UiIsArabic) });
 			return File(CrossBuy.BL.ExcelExporter.Build(L["Payments"].Value, headers, data, L["Payments — CrossBuy"].Value), CrossBuy.BL.ExcelExporter.ContentType, "payments.xlsx");
 		}
 
@@ -2168,7 +2168,7 @@ namespace CrossBuy.Controllers
 			var terms = SearchTerms.Parse(q);
 			if (terms.Count > 0)
 			{
-				var pred = PredicateBuilder.AnyTerm<Models.Context.Accounting.Receipt>(terms, s => r => r.ReceiptNo.Contains(s) || (r.Method != null && r.Method.Contains(s)));
+				var pred = PredicateBuilder.AnyTerm<Models.Context.Accounting.Receipt>(terms, PaymentMethodNames.ReceiptTerm);
 				if (pred != null) query = query.Where(pred);
 			}
 			var total = await query.CountAsync();
@@ -2867,7 +2867,7 @@ namespace CrossBuy.Controllers
 			var terms = SearchTerms.Parse(q);
 			if (terms.Count > 0)
 			{
-				var pred = PredicateBuilder.AnyTerm<Models.Context.Accounting.Payment>(terms, s => p => p.PaymentNo.Contains(s) || (p.Method != null && p.Method.Contains(s)));
+				var pred = PredicateBuilder.AnyTerm<Models.Context.Accounting.Payment>(terms, PaymentMethodNames.PaymentTerm);
 				if (pred != null) query = query.Where(pred);
 			}
 			var total = await query.CountAsync();
