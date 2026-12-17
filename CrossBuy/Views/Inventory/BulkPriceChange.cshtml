@@ -35,7 +35,8 @@
                     <option value="Nearest10Fils">@SR["Nearest 10 fils"]</option>
                 </select></div>
             <div class="col-md-6"><label class="fw-semibold fs-7 text-muted mb-1">@SR["Reason"]</label>
-                <input type="text" id="f_reason" class="form-control form-control-solid" placeholder="@SR["Reason"]" /></div>
+                <input type="text" id="f_reason" class="form-control form-control-solid" placeholder="@SR["Reason"]" />
+                <div id="f_reason_err" class="text-danger fs-7 mt-1 d-none">@SR["A reason is required."]</div></div>
             <div class="col-md-3"><button type="button" id="btnPreview" class="btn btn-light-primary w-100"><i class="ki-outline ki-eye fs-3"></i> @SR["Preview changes"]</button></div>
         </div></div></div>
 
@@ -54,8 +55,9 @@
             <div class="col-md-5"><label class="fw-semibold fs-7 text-muted mb-1">@SR["Batch ID"]</label>
                 <input type="text" id="u_batch" class="form-control form-control-solid" placeholder="00000000-0000-0000-0000-000000000000" /></div>
             <div class="col-md-5"><label class="fw-semibold fs-7 text-muted mb-1">@SR["Reason"]</label>
-                <input type="text" id="u_reason" class="form-control form-control-solid" /></div>
-            <div class="col-md-2"><button type="button" id="btnUndo" class="btn btn-light-warning w-100"><i class="ki-outline ki-arrows-circle fs-3"></i> @SR["Undo"]</button></div>
+                <input type="text" id="u_reason" class="form-control form-control-solid" />
+                <div id="u_reason_err" class="text-danger fs-7 mt-1 d-none">@SR["A reason is required."]</div></div>
+            <div class="col-md-2"><button type="button" id="btnUndo" class="btn btn-light-primary w-100"><i class="ki-outline ki-arrows-circle fs-3"></i> @SR["Undo"]</button></div>
         </div></div></div>
     </div></div>
 </div>
@@ -64,6 +66,9 @@
 (function(){
   var tok = document.querySelector('input[name="__RequestVerificationToken"]').value;
   var baseline = [];
+  // validation sits in red under its field (house rule), shown on click; typing clears it
+  function need(id){ var el=document.getElementById(id), err=document.getElementById(id+'_err'); var ok=el.value.trim()!==''; err.classList.toggle('d-none',ok); el.classList.toggle('is-invalid',!ok); if(!ok) el.focus(); return ok; }
+  ['f_reason','u_reason'].forEach(function(id){ document.getElementById(id).addEventListener('input',function(){ document.getElementById(id+'_err').classList.add('d-none'); this.classList.remove('is-invalid'); }); });
   function body(o){ var f=new URLSearchParams(); f.set('__RequestVerificationToken',tok); Object.keys(o).forEach(function(k){ if(o[k]!==null&&o[k]!==undefined) f.set(k,o[k]); }); return f; }
   function params(){ return { priceListId:document.getElementById('f_list').value, categoryId:document.getElementById('f_cat').value||'', adjustType:document.getElementById('f_type').value, value:document.getElementById('f_value').value, priceRounding:document.getElementById('f_round').value }; }
   document.getElementById('btnPreview').addEventListener('click',function(){
@@ -75,8 +80,8 @@
     });
   });
   document.getElementById('btnApply').addEventListener('click',function(){
+    if(!need('f_reason')) return;
     var reason=document.getElementById('f_reason').value.trim();
-    if(!reason){ Swal.fire({icon:'warning',text:'@SR["A reason is required."]'}); return; }
     var p=params(); p.reason=reason; p.baselineJson=JSON.stringify(baseline);
     fetch('@Url.Action("BulkExecute","Inventory")',{method:'POST',body:body(p)}).then(function(r){return r.json();}).then(function(d){
       if(!d.ok){ Swal.fire({icon:'error',text:d.error}); return; }
@@ -84,8 +89,8 @@
     });
   });
   document.getElementById('btnUndo').addEventListener('click',function(){
+    if(!need('u_reason')) return;
     var reason=document.getElementById('u_reason').value.trim(); var batch=document.getElementById('u_batch').value.trim();
-    if(!reason){ Swal.fire({icon:'warning',text:'@SR["A reason is required."]'}); return; }
     fetch('@Url.Action("BulkUndo","Inventory")',{method:'POST',body:body({batchId:batch,reason:reason})}).then(function(r){return r.json();}).then(function(d){
       if(!d.ok){ Swal.fire({icon:'error',text:d.error}); return; }
       Swal.fire({icon:'success',text:'@SR["Restored"]'+' '+d.restored}).then(function(){ location.reload(); });
