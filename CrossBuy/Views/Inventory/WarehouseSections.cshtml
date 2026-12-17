@@ -66,15 +66,15 @@
         var planWh = whs.FirstOrDefault(w => w.ID == fWh);
         var totalRacks = sections.Sum(s => racksBySection.TryGetValue(s.ID, out var rr0) ? rr0.Count : 0);
 
-        @* The room key. Six triples, cycled - the legend beside the plan maps each back to a section,
+        @* The room key. Six triples, cycled, all from the brand palette (blue, red, navy, light blue, grey, mid navy - owner rule: no green, amber, purple or cyan, 2026-12-17) - the legend beside the plan maps each back to a section,
            which is what makes a colour rotation carry identity rather than decorate. *@
         var ROOMS = new[] {
             (bg: "#DBEAFE", line: "#93C5FD", ink: "#1D4ED8", shelf: "#94A3B8", shelfInk: "#475569"),
             (bg: "#FEE2E2", line: "#FCA5A5", ink: "#B91C1C", shelf: "#9CA3AF", shelfInk: "#4B5563"),
-            (bg: "#DCFCE7", line: "#86EFAC", ink: "#15803D", shelf: "#86A18C", shelfInk: "#3F6B4A"),
-            (bg: "#FEF3C7", line: "#FCD34D", ink: "#B45309", shelf: "#A8A29E", shelfInk: "#57534E"),
-            (bg: "#EDE9FE", line: "#C4B5FD", ink: "#6D28D9", shelf: "#A5A0B8", shelfInk: "#4C4668"),
-            (bg: "#CFFAFE", line: "#67E8F9", ink: "#0E7490", shelf: "#94A9AE", shelfInk: "#3F5F66"),
+            (bg: "#E3E8F2", line: "#A9B6D3", ink: "#1B2A4E", shelf: "#94A3B8", shelfInk: "#475569"),   // navy
+            (bg: "#EAF2FF", line: "#A8C5FA", ink: "#2F6FED", shelf: "#94A3B8", shelfInk: "#475569"),   // light blue
+            (bg: "#F1F3F6", line: "#CBD2DC", ink: "#5E6278", shelf: "#A1A5B7", shelfInk: "#4B5563"),   // grey
+            (bg: "#E6ECF7", line: "#9FB3DB", ink: "#3A5BA0", shelf: "#94A3B8", shelfInk: "#475569"),   // mid navy
         };
 
         Func<BinLocation, string> roomIcon = s =>
