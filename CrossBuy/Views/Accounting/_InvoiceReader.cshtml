@@ -172,6 +172,8 @@
         tooLarge:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The picture is too large"].Value)),
         down:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The reading service is not available now"].Value)),
         slow:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Reading is slow right now: the memory is full. Try again in a moment"].Value)),
+        starting:  @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The reader is starting now. Try again in a few moments"].Value)),
+        late:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["The reading took longer than allowed. Try again"].Value)),
         secs:      @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Time so far: {0}"].Value)),
         unread:    @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Nothing readable was found on this picture. Try a clearer, straighter photo"].Value)),
         forbidden: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["You do not have permission to record a purchase invoice"].Value)),
@@ -404,7 +406,8 @@
         if (!d || !d.ok) {
             var c = d && d.code;
             fail(c === 'forbidden' ? T.forbidden : c === 'too_large' ? T.tooLarge : c === 'not_image' ? T.notImage
-               : c === 'not_einvoice' ? T.notEinv : c === 'unreadable' ? T.unread : c === 'slow' ? T.slow : T.down);
+               : c === 'not_einvoice' ? T.notEinv : c === 'unreadable' ? T.unread : c === 'slow' ? T.slow
+               : c === 'starting' ? T.starting : c === 'late' ? T.late : T.down);
             return;
         }
         read = d;

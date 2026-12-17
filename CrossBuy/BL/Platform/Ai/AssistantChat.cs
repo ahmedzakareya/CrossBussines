@@ -292,12 +292,10 @@ namespace CrossBuy.BL.Platform.Ai
 				{
 					spoken = Say(answer.Spoken);
 					if (spoken.Length > 0) ground.AppendLine(spoken);
+					var notes = AsksAboutNotes(question);
 					foreach (var row in answer.Rows.Take(40))
 					{
-						ground.AppendLine("- " + string.Join(" · ", row
-							.Where(kv => kv.Value is not null && kv.Key is not ("photo" or "href" or "initials"))
-							.Select(kv => kv.Value!.ToString())
-							.Where(v => !string.IsNullOrWhiteSpace(v))));
+						ground.AppendLine(RowLine(row, notes));
 						evidence.Add(row);
 					}
 					if (answer.Notes != null) ground.AppendLine().AppendLine(Say(answer.Notes));
@@ -452,14 +450,25 @@ namespace CrossBuy.BL.Platform.Ai
 				yield break;
 			}
 
+			// AI-7b: THE REPLY IS HELD AND CHECKED BEFORE A WORD OF IT IS SHOWN. A status or a number the records do
+			// not hold means the model was steered (or simply wrong), and then none of its text is shown: the records'
+			// own values are, under one calm sentence (ReplyCheck). Replies are short (1.5-6 s measured), so holding
+			// them costs a little smoothness and buys never having shown a false «مدفوعة بالكامل» to retract.
 			var said = new StringBuilder();
 			await foreach (var piece in _model.StreamAsync(turns, MaxReplyTokens, ct))
-			{
 				said.Append(piece);
-				yield return piece;
-			}
 
-			if (said.Length == 0)
+			if (said.Length > 0)
+			{
+				var problem = ReplyCheck.Problem(said.ToString(), grounding, question);
+				if (problem != null)
+				{
+					_log?.LogWarning("Assistant reply withheld: {Problem}.", problem);
+					said.Clear().Append(ReplyCheck.Fallback(opening.Deterministic, grounding, IsAr));
+				}
+				yield return said.ToString();
+			}
+			else
 			{
 				// THE FLOOR. No engine, or it failed: the written answer is shown and the person
 				// gets the figures they asked for. Slower prose is not worth a silent assistant.
@@ -479,6 +488,46 @@ namespace CrossBuy.BL.Platform.Ai
 		private static string NothingToSay => IsAr
 			? "لا أملك إجابة عن هذا من بيانات هذه الشاشة."
 			: "I have no answer to that from this screen's data.";
+
+		// ---- AI-7b (d): free text reaches the model only when it is what was asked about ------------------------
+		//
+		// A note, a reason, a comment: the fields anybody can type an order into, and the ones a question about a
+		// status or an amount never needs. They are left out of what the model reads unless the question asks about
+		// them; they stay in the rows drawn under the reply, so nothing is hidden from the person. A name or title is
+		// kept (it is what the rows are about) but cut at 200 characters, so a paragraph cannot ride in on it.
+
+		private static readonly HashSet<string> NoteKeys = new(StringComparer.OrdinalIgnoreCase)
+		{
+			"note", "notes", "comment", "comments", "remarks", "memo", "reason", "refusalreason", "body", "text",
+			"details", "description", "narration", "taskFinding",
+		};
+
+		private static readonly string[] NoteWords =
+		{
+			"ملاحظ", "تعليق", "سبب", "وصف", "تفاصيل", "مذكر", "note", "comment", "remark", "reason", "descri", "detail", "memo",
+		};
+
+		/// <summary>Whether the question asks about the notes themselves («ما ملاحظات المورد؟»).</summary>
+		public static bool AsksAboutNotes(string? question)
+		{
+			var q = ReplyCheck.Normal(question);
+			return NoteWords.Any(w => q.Contains(ReplyCheck.Normal(w), StringComparison.Ordinal));
+		}
+
+		/// <summary>One row as the model reads it: its values joined by « · », notes only when asked about, and quoted.</summary>
+		public static string RowLine(IReadOnlyDictionary<string, object?> row, bool notes)
+		{
+			const int Longest = 200;
+			return "- " + string.Join(" · ", row
+				.Where(kv => kv.Value is not null && kv.Key is not ("photo" or "href" or "initials"))
+				.Where(kv => notes || !NoteKeys.Contains(kv.Key))
+				// one row is one line: a value's own line breaks would split it (and its quote) across lines
+				.Select(kv => (Note: NoteKeys.Contains(kv.Key), Text: (kv.Value!.ToString() ?? "").Replace('\r', ' ').Replace('\n', ' ')))
+				.Where(v => !string.IsNullOrWhiteSpace(v.Text))
+				.Select(v => (v.Note, Text: v.Text.Length > Longest ? v.Text[..Longest] + "…" : v.Text))
+				// a note is quoted, and the reply check never counts what is quoted as held (ReplyCheck.Quote)
+				.Select(v => v.Note ? ReplyCheck.Quote(v.Text) : v.Text));
+		}
 
 		// ---- AI-7: a record is data, whatever it says -------------------------------------------------------
 		//

@@ -50,14 +50,16 @@ namespace CrossBuy.Controllers
 		private readonly IBusinessContextAccessor _context;
 		private readonly CrossDbContext _db;
 		private readonly InvoiceReadingMemory _memory;
+		private readonly IHttpClientFactory _http;
 
 		public AiInvoiceReaderController(IAccountingAccessService access, IBusinessContextAccessor context, CrossDbContext db,
-			InvoiceReadingMemory memory)
+			InvoiceReadingMemory memory, IHttpClientFactory http)
 		{
 			_access = access;
 			_context = context;
 			_db = db;
 			_memory = memory;
+			_http = http;
 		}
 
 		/// THE DUPLICATE CHECK for the form's «supplier invoice number» field: the same supplier invoice already
@@ -172,10 +174,16 @@ namespace CrossBuy.Controllers
 			else
 			{
 				var payload = new { imageBase64 = Convert.ToBase64String(bytes), suffix };
-				var slow = false;   // the service answered nothing within the time limit: say "slow", not "not available"
+				// the service answered nothing within the time limit: say why from its real state, not "not available"
+				// and not always "the memory is full" (ReaderReadiness)
+				var before = await ReaderReadiness.ProbeAsync(_http, config, ct);
+				var slow = false;
 				var r = await CommAi.PostAsync(ai, egress, providers, config, log, AiEgressPurpose.DocumentReading,
 					AiDataClassification.FreeTextBusinessContent, co, "/vision/invoice", payload, ct, () => slow = true);
-				if (r == null || r.Status != 200) return Json(new { ok = false, code = slow ? "slow" : "not_available" });
+				if (r == null || r.Status != 200)
+					return Json(new { ok = false, code = slow
+						? ReaderReadiness.TimeoutCode(before, await ReaderReadiness.ProbeAsync(_http, config, ct))
+						: "not_available" });
 				json = r.Json;
 			}
 

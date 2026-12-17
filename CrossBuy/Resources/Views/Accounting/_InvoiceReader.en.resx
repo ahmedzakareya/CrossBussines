@@ -22,6 +22,12 @@
   <data name="Reading is slow right now: the memory is full. Try again in a moment" xml:space="preserve">
     <value>Reading is slow right now: the memory is full. Try again in a moment</value>
   </data>
+  <data name="The reader is starting now. Try again in a few moments" xml:space="preserve">
+    <value>The reader is starting now. Try again in a few moments</value>
+  </data>
+  <data name="The reading took longer than allowed. Try again" xml:space="preserve">
+    <value>The reading took longer than allowed. Try again</value>
+  </data>
   <data name="Time so far: {0}" xml:space="preserve">
     <value>Time so far: {0}</value>
   </data>
