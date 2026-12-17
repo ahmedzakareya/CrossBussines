@@ -17,7 +17,9 @@ namespace CrossBuy.Tests.Hr
 			while (d != null && !System.IO.Directory.Exists(System.IO.Path.Combine(d.FullName, "CrossBuy", "Controllers"))) d = d.Parent;
 			Assert.NotNull(d);
 			var s = System.IO.File.ReadAllText(System.IO.Path.Combine(d!.FullName, "CrossBuy/BL/Reporting/HrAnalyticsDatasets.cs"));
-			Assert.DoesNotContain("ICurrencyRounding", s);
+			// no rounding service injected: neither a constructor parameter nor a field of that type (a comment may name it)
+			Assert.DoesNotMatch(@"ICurrencyRounding\??\s+\w+\s*[,)]", s);
+			Assert.DoesNotMatch(@"readonly\s+ICurrencyRounding", s);
 			Assert.Contains("HrGratuityProvisionService.RawForReporting(_db)", s);
 		}
 	}
