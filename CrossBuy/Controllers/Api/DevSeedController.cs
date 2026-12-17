@@ -10740,7 +10740,7 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 			var cashId = await _db.Accounts.Where(a => a.CompanyID == companyId && a.IsPostable && a.IsActive && a.Code.StartsWith("1101")).OrderBy(a => a.Code).Select(a => a.ID).FirstOrDefaultAsync();
 			var retId = await _db.Accounts.Where(a => a.CompanyID == companyId && a.Code == "1104").Select(a => a.ID).FirstOrDefaultAsync();
 			if (cashId == 0 || retId == 0) return BadRequest(new { message = "missing cash/1104 account" });
-			var curId = await _db.Currencies.Select(c => c.ID).FirstOrDefaultAsync();
+			var curId = await CrossBuy.BL.CurrencyService.FunctionalCurrencyIdAsync(_db, companyId);   // gap 12/0.5: one rule
 
 			var arSubBefore = (await integ.RunAsync(companyId)).First(c => c.Key == "ar_sub").Actual;
 			var jeBefore = await _db.JournalEntries.CountAsync(e => e.CompanyID == companyId);
@@ -10915,7 +10915,7 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 			var cashId = await _db.Accounts.Where(a => a.CompanyID == companyId && a.IsPostable && a.IsActive && a.Code.StartsWith("1101")).OrderBy(a => a.Code).Select(a => a.ID).FirstOrDefaultAsync();
 			var retId = await _db.Accounts.Where(a => a.CompanyID == companyId && a.Code == "2105").Select(a => a.ID).FirstOrDefaultAsync();
 			if (cashId == 0 || retId == 0) return BadRequest(new { message = "missing cash/2105 account" });
-			var curId = await _db.Currencies.Select(c => c.ID).FirstOrDefaultAsync();
+			var curId = await CrossBuy.BL.CurrencyService.FunctionalCurrencyIdAsync(_db, companyId);   // gap 12/0.5: one rule
 
 			var apSubBefore = (await integ.RunAsync(companyId)).First(c => c.Key == "ap_sub").Actual;
 			var jeBefore = await _db.JournalEntries.CountAsync(e => e.CompanyID == companyId);

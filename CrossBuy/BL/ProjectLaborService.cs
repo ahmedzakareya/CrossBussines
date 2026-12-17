@@ -89,7 +89,7 @@ namespace CrossBuy.BL
 			int? cc = prjCc ?? await _db.CostCenters.AsNoTracking().Where(x => x.CompanyID == companyId).OrderBy(x => x.ID).Select(x => (int?)x.ID).FirstOrDefaultAsync();
 			if (cc == null) return (false, "The salary account requires a cost centre and no cost centre is defined");
 
-			var curId = await _db.Currencies.Select(c => c.ID).FirstOrDefaultAsync();
+			var curId = await CurrencyService.FunctionalCurrencyIdAsync(_db, companyId);   // gap 12/0.5
 			var input = new JournalEntryInput
 			{
 				CompanyID = companyId, EntryDate = DateTime.Today, JournalType = "Manual", CurrencyId = curId,

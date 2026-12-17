@@ -69,7 +69,11 @@ namespace CrossBuy.Models.Context.Accounting
 				[Draft]     = new[] { Submitted },
 				[Submitted] = new[] { Approved, Returned },
 				[Returned]  = new[] { Submitted },
-				[Approved]  = new[] { Posted },
+				// Approved -> Returned (gap 12/0.4, 2026-12-17): posting refuses when the figures it recomputes no
+				// longer match the approved ones, and the way out is to send the certificate back to its
+				// preparer, who re-saves it so it is approved again on the true figures. Without this move a
+				// certificate whose figures moved after approval could be neither posted nor corrected.
+				[Approved]  = new[] { Posted, Returned },
 				[Posted]    = Array.Empty<string>(),   // terminal in this batch; reversal is Product Batch 2
 			};
 

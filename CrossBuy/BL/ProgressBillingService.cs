@@ -107,6 +107,12 @@ namespace CrossBuy.BL
 		// workflow control feel like a bug. Public so the view and the tests name the same string.
 		public const string SelfApprovalRefused = "You cannot approve a certificate that you prepared yourself";
 
+		// Gap 12/0.4. Shown to the poster, so in the language of the screen.
+		private static bool Ar => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+		public static string FiguresChangedRefused => Ar
+			? "تغيّرت أرقام المستخلص منذ اعتماده، فلا يجوز ترحيله كما هو. أعِده إلى مُعِدّه ليحفظه من جديد ثم يُعتمد على الأرقام الصحيحة."
+			: "The certificate's figures have changed since it was approved, so it cannot be posted as it is. Return it to its preparer to save it again and have it approved on the correct figures.";
+
 		// ---- the lifecycle event ----
 		//
 		// ONE emitter for every transition, so the payload shape and the dedup rule cannot drift between
@@ -123,10 +129,13 @@ namespace CrossBuy.BL
 		// opens approval work on a submission created nothing for the second request. The approver was
 		// never asked again.
 		//
-		// APPROVED AND POSTED KEEP THE OLD KEY, deliberately. The state machine admits each at most
-		// once per billing (Submitted -> Approved -> Posted, with no path back), so their keys are
-		// already unique and changing them would only orphan the dedup identity of every fact already
-		// in the log.
+		// POSTED KEEPS THE OLD KEY, deliberately: a billing is posted at most once.
+		//
+		// APPROVED KEEPS THE OLD KEY FOR ITS FIRST ROUND ONLY (gap 12/0.4, 2026-12-17). Approved -> Returned
+		// is now legal, so a billing can be approved again in a later round. Under the old key that second
+		// approval deduplicated against the first: no fact was written and the round's approval task never
+		// closed. Round 1 (and a legacy billing with no round) keeps the old key, so no fact already in
+		// the log loses its dedup identity; round 2 onward carries its round.
 		private Task EmitAsync(ProgressBilling hdr, string action, int actorEmployeeId,
 			int? approvalCycle, CancellationToken cancellationToken = default)
 		=> _events.RecordAsync(new CrossBuy.Models.Platform.BusinessEventRecord
@@ -140,7 +149,8 @@ namespace CrossBuy.BL
 			// A SUBMISSION OR A RETURN is only the same fact when it is the same ROUND.
 			DedupKey = approvalCycle is int cycle
 					   && (action == ProgressBillingEvents.Submitted
-						   || action == ProgressBillingEvents.Returned)
+						   || action == ProgressBillingEvents.Returned
+						   || (action == ProgressBillingEvents.Approved && cycle > 1))
 				? $"projectbilling:{hdr.ID}:{action}:cycle:{cycle}"
 				: $"projectbilling:{hdr.ID}:{action}",
 			Payload = new ProgressBillingEventPayload
@@ -224,6 +234,22 @@ namespace CrossBuy.BL
 			$"{CrossBuy.BL.Platform.EntityRegistry.ProjectBilling}.{ProgressBillingEvents.Submitted}";
 
 		private static decimal R(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
+
+		// The approved certificate against a fresh recompute: every total, and every line's period value.
+		private static bool SameFigures(ProgressBilling approved, BillingPreview now)
+		{
+			if (approved.GrossWork != now.GrossWork || approved.TaxAmount != now.TaxAmount
+				|| approved.RetentionAmount != now.RetentionAmount
+				|| approved.AdvanceRecoveryAmount != now.AdvanceRecoveryAmount
+				|| approved.NetDue != now.NetDue) return false;
+			// Compared as NUMBERS per BOQ line, never as text: a value re-read from the database carries the
+			// column's scale (5000.00) and a fresh one may not (5000), and decimal equality ignores scale.
+			static Dictionary<int, decimal> ByLine(IEnumerable<(int? boq, decimal value)> lines) => lines
+				.GroupBy(l => l.boq ?? 0).ToDictionary(g => g.Key, g => g.Sum(l => l.value));
+			var was = ByLine(approved.Lines.Select(l => (l.BoqItemId, l.PeriodValue)));
+			var now2 = ByLine(now.Lines.Select(l => (l.BoqItemId, l.PeriodValue)));
+			return was.Keys.Union(now2.Keys).All(k => (was.TryGetValue(k, out var a) ? a : 0m) == (now2.TryGetValue(k, out var c) ? c : 0m));
+		}
 		private Task<int?> AccIdAsync(int companyId, string code) =>
 			_db.Accounts.Where(a => a.CompanyID == companyId && a.Code == code).Select(a => (int?)a.ID).FirstOrDefaultAsync();
 
@@ -456,6 +482,9 @@ namespace CrossBuy.BL
 			if (!ProgressBillingStatuses.CanMove(hdr.Status, ProgressBillingStatuses.Returned))
 				return (false, "The current status does not allow returning it");
 
+			// Returning an APPROVED billing undoes that approval: the screen must not go on naming an
+			// approver for figures that are about to be re-saved. The Approved event stays in the log.
+			if (hdr.Status == ProgressBillingStatuses.Approved) { hdr.ApprovedBy = null; hdr.ApprovedAt = null; }
 			hdr.Status = ProgressBillingStatuses.Returned;
 			hdr.UpdatedBy = actorEmployeeId; hdr.UpdatedAt = DateTime.UtcNow;
 			await _db.SaveChangesAsync();
@@ -510,6 +539,13 @@ namespace CrossBuy.BL
 			// recompute authoritatively (previously-billed may have changed since the draft)
 			var pv = await ComputeAsync(companyId, hdr.ProjectId, hdr.ProgressId, hdr.ID, hdr.TaxRate, hdr.Note, hdr.BillingDate, hdr.BillingNo, hdr.Status);
 			if (pv.GrossWork <= 0) return (false, "There is no work to bill in this period");
+
+			// WHAT IS POSTED IS WHAT WAS APPROVED (gap 12/0.4, 2026-12-17). The recompute above used to be
+			// posted as it came out, so a certificate approved at one net due could reach the ledger at
+			// another - another certificate posted in between, the advance balance moved, the project's
+			// retention changed. The approver approved the stored figures; if the recompute differs from
+			// them in any total or any line, posting refuses, and the certificate goes back to its preparer.
+			if (!SameFigures(hdr, pv)) return (false, FiguresChangedRefused);
 
 			var rev = await AccIdAsync(companyId, "4102");
 			if (rev == null) return (false, "The construction-contract revenue account (4102) is not configured");

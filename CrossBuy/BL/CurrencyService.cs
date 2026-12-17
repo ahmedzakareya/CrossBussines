@@ -32,21 +32,28 @@ namespace CrossBuy.BL
 
 		private static decimal R4(decimal v) => Math.Round(v, 4, MidpointRounding.AwayFromZero);
 
-		private async Task<int> EgpIdAsync() =>
-			await _db.Currencies.AsNoTracking().Where(c => c.Code == "EGP").Select(c => c.ID).FirstOrDefaultAsync();
+		private Task<int> EgpIdAsync() => EgpIdAsync(_db);
+		private static Task<int> EgpIdAsync(CrossDbContext db) =>
+			db.Currencies.AsNoTracking().Where(c => c.Code == "EGP").Select(c => c.ID).FirstOrDefaultAsync();
 
-		public async Task<int> GetFunctionalCurrencyIdAsync(int companyId, int? branchId)
+		public Task<int> GetFunctionalCurrencyIdAsync(int companyId, int? branchId)
+			=> FunctionalCurrencyIdAsync(_db, companyId, branchId);
+
+		// THE ONE RESOLUTION of a company's functional currency, static so a service that only holds a
+		// DbContext can ask the same question without a second copy of the rule (gap 12/0.5, 2026-12-17:
+		// five construction posts took "the first currency in the table", whatever company it was).
+		public static async Task<int> FunctionalCurrencyIdAsync(CrossDbContext db, int companyId, int? branchId = null)
 		{
 			if (branchId.HasValue)
 			{
-				var bc = await _db.Branches.AsNoTracking().Where(b => b.ID == branchId.Value)
+				var bc = await db.Branches.AsNoTracking().Where(b => b.ID == branchId.Value)
 					.Select(b => b.FunctionalCurrencyId).FirstOrDefaultAsync();
 				if (bc.HasValue && bc.Value > 0) return bc.Value;
 			}
-			var cc = await _db.Companies.AsNoTracking().Where(c => c.CompanyID == companyId)
+			var cc = await db.Companies.AsNoTracking().Where(c => c.CompanyID == companyId)
 				.Select(c => c.DefaultCurrencyId).FirstOrDefaultAsync();
 			if (cc.HasValue && cc.Value > 0) return cc.Value;
-			return await EgpIdAsync();
+			return await EgpIdAsync(db);
 		}
 
 		public Task<Currency?> GetCurrencyAsync(int currencyId) =>

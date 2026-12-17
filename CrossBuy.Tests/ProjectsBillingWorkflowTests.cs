@@ -322,6 +322,104 @@ namespace CrossBuy.Tests
         }
 
         // ============================================================================================
+        // GAP 12/0.4. WHAT IS POSTED IS WHAT WAS APPROVED.
+        // ============================================================================================
+
+        // The project's retention changes after approval, so a recompute at post differs from the
+        // approved figures (90% of 5,000 net due -> 95%).
+        private static async Task MoveTheFiguresAsync(Fixture f)
+        {
+            var project = await f.Host.Db.Projects.FirstAsync(p => p.ID == f.ProjectId);
+            project.RetentionPercent = 5m;
+            await f.Host.Db.SaveChangesAsync();
+            f.Host.Db.ChangeTracker.Clear();
+        }
+
+        [Fact]
+        public async Task Post_refuses_when_the_figures_changed_after_approval_and_posts_nothing()
+        {
+            var f = await SeedAsync();
+            using var host = f.Host;
+            var id = await ApprovedAsync(f);
+            await MoveTheFiguresAsync(f);
+
+            var (ok, err) = await f.Billing.PostAsync(CompanyOne, id, Approver);
+
+            Assert.False(ok);
+            Assert.Equal(ProgressBillingService.FiguresChangedRefused, err);
+            Assert.Equal(0, f.Ar.InvoiceCalls);
+            Assert.Empty(await host.Db.SalesInvoices.ToListAsync());
+            Assert.Empty(await host.Db.Receipts.ToListAsync());
+            var after = await host.Db.ProgressBillings.AsNoTracking().FirstAsync(b => b.ID == id);
+            Assert.Equal(ProgressBillingStatuses.Approved, after.Status);
+            Assert.Equal(500m, after.RetentionAmount);      // the approved figure, untouched
+        }
+
+        [Fact]
+        public async Task Unchanged_figures_still_post_the_approved_net_due()
+        {
+            var f = await SeedAsync();
+            using var host = f.Host;
+            var id = await ApprovedAsync(f);
+
+            Assert.True((await f.Billing.PostAsync(CompanyOne, id, Approver)).ok);
+
+            var after = await host.Db.ProgressBillings.AsNoTracking().FirstAsync(b => b.ID == id);
+            Assert.Equal(4500m, after.NetDue);
+            Assert.Equal(500m, (await host.Db.Receipts.SingleAsync()).Amount);
+        }
+
+        [Fact]
+        public async Task A_moved_certificate_is_returned_resaved_reapproved_and_posts_the_new_figures()
+        {
+            var f = await SeedAsync();
+            using var host = f.Host;
+            var id = await ApprovedAsync(f);
+            await MoveTheFiguresAsync(f);
+            Assert.False((await f.Billing.PostAsync(CompanyOne, id, Approver)).ok);
+
+            var (rok, rerr) = await f.Billing.ReturnAsync(CompanyOne, id, Approver);
+            Assert.True(rok, rerr);
+            var returned = await host.Db.ProgressBillings.AsNoTracking().FirstAsync(b => b.ID == id);
+            Assert.Equal(ProgressBillingStatuses.Returned, returned.Status);
+            Assert.Null(returned.ApprovedBy);               // the undone approval is not shown as standing
+            Assert.Null(returned.ApprovedAt);
+
+            var (sok, serr, _) = await f.Billing.SaveDraftAsync(CompanyOne, f.ProjectId, id, f.ProgressId, DateTime.Today, 0m, null, Preparer);
+            Assert.True(sok, serr);
+            Assert.True((await f.Billing.SubmitAsync(CompanyOne, id, Preparer)).ok);
+            var (aok, aerr) = await f.Billing.ApproveAsync(CompanyOne, id, Approver);
+            Assert.True(aok, aerr);
+            var (pok, perr) = await f.Billing.PostAsync(CompanyOne, id, Approver);
+            Assert.True(pok, perr);
+
+            var posted = await host.Db.ProgressBillings.AsNoTracking().FirstAsync(b => b.ID == id);
+            Assert.Equal(ProgressBillingStatuses.Posted, posted.Status);
+            Assert.Equal(250m, posted.RetentionAmount);
+            Assert.Equal(4750m, posted.NetDue);
+            Assert.Equal(250m, (await host.Db.Receipts.SingleAsync()).Amount);
+        }
+
+        [Fact]
+        public async Task A_second_approval_after_a_return_is_recorded_not_swallowed_as_a_duplicate()
+        {
+            var f = await SeedAsync();
+            using var host = f.Host;
+            var id = await ApprovedAsync(f);
+            Assert.True((await f.Billing.ReturnAsync(CompanyOne, id, Approver)).ok);
+            Assert.True((await f.Billing.SubmitAsync(CompanyOne, id, Preparer)).ok);
+            Assert.True((await f.Billing.ApproveAsync(CompanyOne, id, Approver)).ok);
+
+            var approvedType = $"{CrossBuy.BL.Platform.EntityRegistry.ProjectBilling}.{ProgressBillingEvents.Approved}";
+            var keys = await host.Db.BusinessEvents.AsNoTracking()
+                .Where(e => e.EntityId == id && e.EventType == approvedType)
+                .Select(e => e.DedupKey).ToListAsync();
+            Assert.Equal(2, keys.Count);
+            Assert.Contains($"projectbilling:{id}:Approved", keys);          // round 1 keeps its old key
+            Assert.Contains($"projectbilling:{id}:Approved:cycle:2", keys);  // round 2 carries its round
+        }
+
+        // ============================================================================================
         // P0-2. ACTOR EVIDENCE.
         // ============================================================================================
 
@@ -536,6 +634,8 @@ namespace CrossBuy.Tests
             Assert.True(ProgressBillingStatuses.CanMove(ProgressBillingStatuses.Submitted, ProgressBillingStatuses.Returned));
             Assert.True(ProgressBillingStatuses.CanMove(ProgressBillingStatuses.Returned, ProgressBillingStatuses.Submitted));
             Assert.True(ProgressBillingStatuses.CanMove(ProgressBillingStatuses.Approved, ProgressBillingStatuses.Posted));
+            // Gap 12/0.4: the way out for an approved certificate whose figures moved.
+            Assert.True(ProgressBillingStatuses.CanMove(ProgressBillingStatuses.Approved, ProgressBillingStatuses.Returned));
 
             Assert.False(ProgressBillingStatuses.CanMove(ProgressBillingStatuses.Draft, ProgressBillingStatuses.Approved));
             Assert.False(ProgressBillingStatuses.CanMove(ProgressBillingStatuses.Draft, ProgressBillingStatuses.Posted));

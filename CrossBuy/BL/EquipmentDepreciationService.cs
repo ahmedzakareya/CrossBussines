@@ -140,7 +140,7 @@ namespace CrossBuy.BL
 			if (cc == null) return (false, "The entry requires a cost centre and no cost centre is defined");
 
 			var amount = R(hdr.Amount);
-			var curId = await _db.Currencies.Select(c => c.ID).FirstOrDefaultAsync();
+			var curId = await CurrencyService.FunctionalCurrencyIdAsync(_db, companyId);   // gap 12/0.5
 			var input = new JournalEntryInput
 			{
 				CompanyID = companyId, EntryDate = hdr.PeriodDate, JournalType = "Manual", CurrencyId = curId,

@@ -68,7 +68,7 @@ namespace CrossBuy.BL
 			if (cash == null) return (false, "Invalid cash/bank account", null);
 			var advAcc = await AccountIdByCodeAsync(companyId, AdvanceAccountCode);
 			if (advAcc == 0) return (false, "The customer advances account does not exist", null);
-			var curId = await _db.Currencies.Select(c => c.ID).FirstOrDefaultAsync();   // functional currency (single-currency books)
+			var curId = await CurrencyService.FunctionalCurrencyIdAsync(_db, companyId);   // the company's functional currency (gap 12/0.5)
 
 			var input = new JournalEntryInput
 			{
@@ -103,7 +103,7 @@ namespace CrossBuy.BL
 			if (retAcc == 0) return (false, "The customer retention account does not exist", null);
 			var balance = (await GetSummaryAsync(companyId, projectId)).RetentionBalance;
 			if (amount > balance) return (false, $"The amount ({amount:N2}) exceeds the project's retention balance ({balance:N2})", null);
-			var curId = await _db.Currencies.Select(c => c.ID).FirstOrDefaultAsync();
+			var curId = await CurrencyService.FunctionalCurrencyIdAsync(_db, companyId);   // gap 12/0.5
 
 			var input = new JournalEntryInput
 			{
@@ -144,7 +144,7 @@ namespace CrossBuy.BL
 			if (retAcc == 0) return (false, "The subcontractor retention account does not exist", null);
 			var balance = await SubRetentionBalanceAsync(companyId, projectId);
 			if (amount > balance) return (false, $"The amount ({amount:N2}) exceeds the project's subcontractor retention balance ({balance:N2})", null);
-			var curId = await _db.Currencies.Select(c => c.ID).FirstOrDefaultAsync();
+			var curId = await CurrencyService.FunctionalCurrencyIdAsync(_db, companyId);   // gap 12/0.5
 
 			var input = new JournalEntryInput
 			{
