@@ -676,6 +676,8 @@
     // looking at. One column, in order: what you said, then what will be saved, then the confirm
     // button under it. The reading never moves.
     var planHost = null;
+    // The «this is an act» line the chat wrote before asking for the plan; see renderPlan.
+    var actLine = null;
     function planCard() {
         // One card per turn: a second plan in the same turn replaces the first rather than
         // stacking two confirm buttons for the same sentence.
@@ -696,6 +698,18 @@
     function renderPlan(d) {
         var host = planCard();
         host.innerHTML = '';
+
+        // «THIS IS AN ACT — HERE IS WHAT IT WOULD SAVE» GOES WITH A PLAN THAT SAVES NOTHING. The chat writes
+        // that line before the plan exists; when the plan comes back refused (a limit, a stop, no right),
+        // or as an answer, there is nothing to save, and the line above the refusal contradicted it.
+        // A plan with fields is still an act, asking or ready, and keeps it.
+        if (actLine) {
+            if (!d || !d.fields || !d.fields.length) {
+                var said = actLine.closest ? actLine.closest('.cb-pai-turn') : null;
+                (said || actLine).remove();
+            }
+            actLine = null;
+        }
         if (!d) { return; }
 
         // IT WAS "HOW DO I DO THAT?" — the third kind of sentence.
@@ -1005,6 +1019,7 @@
             var asked = ev.question || '';
             out.classList.remove('writing');
             out.textContent = S('thisIsAnAct', ev.lang);
+            actLine = out;
             stopStream();
             // Straight into the plan, in this same column, under the sentence that caused it.
             plan(asked);
