@@ -1,4 +1,4 @@
-ID = 'ch17'
+ID = 'dental'
 AR_NUM, EN_NUM, EN_NUM_TOC = 'الفصل السابع عشر', 'CHAPTER SEVENTEEN', 'Chapter 17'
 AR_TITLE, EN_TITLE = 'عيادة الأسنان: الترقيم والرموز وقناة الجذر واللثة', 'The dental clinic: numbering, codes, root canals and gums'
 AR_TOC, EN_TOC = 'عيادة الأسنان: الترقيم والرموز وقناة الجذر واللثة', 'The dental clinic: numbering, codes, root canals and gums'
