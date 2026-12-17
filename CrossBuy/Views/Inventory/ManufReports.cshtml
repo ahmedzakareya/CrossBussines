@@ -5,6 +5,7 @@
     Layout = "~/Views/Shared/_LayoutManufacturing.cshtml";
     var rep = ViewBag.Report as ManufReport ?? new();
     DateTime from = ViewBag.From, to = ViewBag.To;
+    bool isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     string varCls(decimal v) => v > 0 ? "text-danger" : (v < 0 ? "text-primary" : "text-muted");
 }
 <div class="d-flex flex-column flex-column-fluid">
@@ -25,10 +26,10 @@
             <div class="col-6 col-md-3"><div class="card card-flush h-100"><div class="card-body py-4"><span class="text-muted fs-8 d-block">@Localizer["Labor + OH"]</span><span class="fs-3 fw-bold text-gray-800">@((rep.TotLabor + rep.TotOverhead).ToString("N2"))</span></div></div></div>
         </div>
 
-        <div class="card mb-5"><div class="card-header"><div class="card-title fw-bold">@Localizer["Production cost & variance vs standard"]</div></div>
+        <div class="card mb-5"><div class="card-header"><div class="card-title fw-bold">@(isAr ? "تكلفة الإنتاج مقارنةً بالتقدير الحالي" : "Production cost vs today's estimate")</div></div>
             <div class="card-body py-3">
                 <div class="table-responsive"><table class="table table-row-bordered align-middle gy-3">
-                    <thead><tr class="fw-bold fs-8 text-muted text-uppercase" style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["WO"]</th><th>@SR["Item"]</th><th class="text-end">@Localizer["Produced"]</th><th class="text-end">@Localizer["Mat."]</th><th class="text-end">@Localizer["Labor"]</th><th class="text-end">@Localizer["OH"]</th><th class="text-end">@SR["Total"]</th><th class="text-end">@Localizer["Unit"]</th><th class="text-end">@Localizer["Std"]</th><th class="text-end">@Localizer["Var."]</th></tr></thead>
+                    <thead><tr class="fw-bold fs-8 text-muted text-uppercase" style="border-bottom:2px solid #0E4A9E;"><th>@Localizer["WO"]</th><th>@SR["Item"]</th><th class="text-end">@Localizer["Produced"]</th><th class="text-end">@Localizer["Mat."]</th><th class="text-end">@Localizer["Labor"]</th><th class="text-end">@Localizer["OH"]</th><th class="text-end">@SR["Total"]</th><th class="text-end">@Localizer["Unit"]</th><th class="text-end">@(isAr ? "تقديري" : "Est.")</th><th class="text-end">@Localizer["Var."]</th></tr></thead>
                     <tbody>
                     @if (!rep.Lines.Any()) { <tr><td colspan="10" class="text-center text-muted py-6">@Localizer["No completed work orders in this period."]</td></tr> }
                     @foreach (var l in rep.Lines)
@@ -52,7 +53,7 @@
                         <tfoot><tr class="fw-bolder fs-7 border-top"><td colspan="3">@SR["Total"]</td><td class="text-end">@rep.TotMaterial.ToString("N2")</td><td class="text-end">@rep.TotLabor.ToString("N2")</td><td class="text-end">@rep.TotOverhead.ToString("N2")</td><td class="text-end">@rep.TotProducedValue.ToString("N2")</td><td colspan="3"></td></tr></tfoot>
                     }
                 </table></div>
-                <div class="text-muted fs-8 mt-2">@Localizer["Variance = actual − standard unit cost (positive = over standard). Standard is indicative using current component avg cost and may differ from time of completion."]</div>
+                <div class="text-muted fs-8 mt-2">@(isAr ? "الفرق = تكلفة الوحدة الفعلية − التقدير الحالي (موجب = أعلى من التقدير). يُحسب التقدير اليوم بمتوسط تكلفة المكوّنات الحالي وزمن المسار، فهو ليس تكلفة معيارية مجمّدة وقد يختلف عمّا كان وقت التنفيذ." : "Difference = actual unit cost − today's estimate (positive = above the estimate). The estimate is computed today from current average component cost and routing time; it is not a frozen standard cost and may differ from what it was at the time of production.")</div>
             </div>
         </div>
 

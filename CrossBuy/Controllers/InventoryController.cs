@@ -1990,8 +1990,14 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken][InvPerm("doc")]
 		public async Task<IActionResult> GeneratePlanWorkOrders(int planId, int warehouseId)
 		{
-			var (ok, err, created) = await _manuf.GeneratePlanWorkOrdersAsync(co, planId, warehouseId, User?.Identity?.Name);
-			TempData[ok ? "InvMsg" : "InvErr"] = ok ? string.Format(L["Created {0} work orders from the plan"].Value, created) : err;
+			var (ok, err, created, failedItem) = await _manuf.GeneratePlanWorkOrdersAsync(co, planId, warehouseId, User?.Identity?.Name);
+			// GAPS §14 0.4: a refusal halfway keeps no order, and says so with the item that stopped it.
+			var reason = L[err ?? ""].Value;
+			bool isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+			TempData[ok ? "InvMsg" : "InvErr"] = ok ? string.Format(L["Created {0} work orders from the plan"].Value, created)
+				: failedItem == null ? reason
+				: isAr ? $"لم يُنشأ أي أمر عمل من الخطة: تعذّر إنشاء أمر الصنف {failedItem}. السبب: {reason}"
+				       : $"No work orders were created from the plan: the order for item {failedItem} could not be created. Reason: {reason}";
 			return RedirectToAction(nameof(PlanDetails), new { id = planId });
 		}
 

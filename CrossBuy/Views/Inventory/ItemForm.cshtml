@@ -378,14 +378,14 @@
                                                 }
                                             </div>
                                             <div class="col-md-5">
-                                                <div class="fw-bold text-gray-700 fs-7 mb-2">@Localizer["Standard cost per unit"]</div>
+                                                <div class="fw-bold text-gray-700 fs-7 mb-2">@(isAr ? "التكلفة التقديرية للوحدة" : "Estimated cost per unit")</div>
                                                 <div class="d-flex justify-content-between mb-2"><span class="text-muted fs-7">@Localizer["Materials (BOM)"]</span><span class="fw-bold">@stdMat.ToString("N4")</span></div>
                                                 <div class="d-flex justify-content-between mb-2"><span class="text-muted fs-7">@Localizer["Labor (routing)"]</span><span class="fw-bold">@stdLab.ToString("N4")</span></div>
                                                 <div class="d-flex justify-content-between mb-2"><span class="text-muted fs-7">@Localizer["Overhead (routing)"]</span><span class="fw-bold">@stdOh.ToString("N4")</span></div>
                                                 <div class="separator my-2"></div>
-                                                <div class="d-flex justify-content-between"><span class="fw-bold">@Localizer["Standard total"]</span><span class="fw-bolder fs-4 text-primary">@stdTotal.ToString("N4")</span></div>
+                                                <div class="d-flex justify-content-between"><span class="fw-bold">@(isAr ? "الإجمالي التقديري" : "Estimated total")</span><span class="fw-bolder fs-4 text-primary">@stdTotal.ToString("N4")</span></div>
                                                 <a href="@Url.Action("Routing","Inventory", new { itemId = Model.ID })" class="btn btn-sm btn-light-primary w-100 mt-4"><i class="ki-outline ki-route fs-4"></i>@Localizer["Edit routing"]</a>
-                                                <div class="text-muted fs-8 mt-2">@Localizer["Standard cost is indicative (current avg component cost + routing time). Actual cost is computed when the work order is completed."]</div>
+                                                <div class="text-muted fs-8 mt-2">@(isAr ? "تقدير بمتوسط تكلفة المكوّنات الحالي وزمن المسار، وليس تكلفة معيارية مجمّدة. يُسجَّل كل استلام إنتاج بتقدير يومه، وتُعرف التكلفة الفعلية عند إتمام الأمر." : "An estimate from today's average component cost and routing time, not a frozen standard cost. Each production receipt is booked at that day's estimate; the actual cost is known when the order is completed.")</div>
                                             </div>
                                         </div>
                                     </div>

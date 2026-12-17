@@ -15,7 +15,7 @@
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
-        <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@plan?.Name <span class="badge badge-light-@(plan?.Status=="Generated"?"success":"secondary") ms-2 fs-7">@(plan?.Status == "Generated" ? Localizer["Generated"] : SR["Draft"])</span></h1>
+        <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@plan?.Name <span class="badge badge-light-@(plan?.Status=="Generated"?"primary":"secondary") ms-2 fs-7">@(plan?.Status == "Generated" ? Localizer["Generated"] : SR["Draft"])</span></h1>
         <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="@Url.Action("ProductionPlanning","Inventory")" class="text-muted text-hover-primary">@Localizer["Planning"]</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@plan?.Name</li></ul></div>
         <a href="@Url.Action("ProductionPlanning","Inventory")" class="btn btn-light"><i class="ki-outline ki-arrow-left fs-2"></i>@SR["Back"]</a>
     </div></div>
@@ -52,14 +52,18 @@
             <div class="col-lg-7">
                 <div class="card"><div class="card-header"><div class="card-title fw-bold">@Localizer["Net requirements (MRP)"]</div>
                     <div class="card-toolbar">
-                        @if (makeShort > 0)
+                        @if (makeShort > 0 && plan?.Status != "Generated")
                         {
                             <div class="d-flex align-items-center gap-2">
                                 <form asp-action="GeneratePlanWorkOrders" method="post" class="d-flex align-items-center gap-2" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Create work orders for all manufactured shortages?"]">@Html.AntiForgeryToken()<input type="hidden" name="planId" value="@plan?.ID" />
                                     <select name="warehouseId" class="form-select form-select-sm form-select-solid w-150px" required>@foreach (var w in whs) { <option value="@w.ID">@w.Code — @(isAr ? w.Name : DisplayName.Or(w.NameEn, w.Name))</option> }</select>
-                                    <button class="btn btn-sm btn-success"><i class="ki-outline ki-check fs-3"></i>@Localizer["Generate WOs"]</button>
+                                    <button class="btn btn-sm btn-primary"><i class="ki-outline ki-check fs-3"></i>@Localizer["Generate WOs"]</button>
                                 </form>
                             </div>
+                        }
+                        else if (plan?.Status == "Generated")
+                        {
+                            <span class="text-muted fs-7">@(isAr ? "أُنشئت أوامر العمل من هذه الخطة." : "Work orders were created from this plan.")</span>
                         }
                     </div>
                 </div>

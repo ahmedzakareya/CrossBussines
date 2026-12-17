@@ -47,7 +47,7 @@ namespace CrossBuy.BL
 		public decimal Overhead { get; set; }
 		public decimal Total { get; set; }
 		public decimal UnitCost { get; set; }      // actual produced unit cost
-		public decimal StdUnitCost { get; set; }    // standard (current BOM avg + routing)
+		public decimal StdUnitCost { get; set; }    // TODAY'S ESTIMATE (current BOM avg + routing), not a frozen standard - GAPS §14 0.3
 		public decimal VarUnitCost => Math.Round(UnitCost - StdUnitCost, 4);
 	}
 
@@ -89,7 +89,8 @@ namespace CrossBuy.BL
 		Task<(bool ok, string? error, int laborId)> AddLaborAsync(int companyId, int workOrderId, string sourceType, int? employeeId, string? workerName, decimal hours, decimal? ratePerHourOverride, int? whtCodeId, int? externalCreditAccountId, int? currencyId, decimal? exchangeRate, DateTime date, string? userId, string? workerNameEn = null);
 		Task<(bool ok, string? error)> RemoveLaborAsync(int companyId, int laborId, DateTime date, string? userId);
 		Task<(bool ok, string? error, decimal unitCost)> CompleteAsync(int companyId, int id, DateTime date, string? userId);
-		// بند5: partial/final production at standard cost (computes the std unit cost, then StockService posts + variance).
+		// بند5: partial/final production at today's ESTIMATED unit cost (re-estimated at each receipt), then StockService posts + variance.
+		// Fixing it per order at the first receipt is a valuation change held for the owner (GAPS §14 0.3b).
 		Task<(bool ok, string? error, decimal produced)> ProducePartialAsync(int companyId, int id, decimal qty, bool finalize, DateTime date, string? userId);
 		// 4-2: work centers + routing
 		Task<List<ManufWorkCenter>> GetWorkCentersAsync(int companyId);
@@ -108,7 +109,8 @@ namespace CrossBuy.BL
 		Task<(bool ok, string? error)> RemoveDemandAsync(int companyId, int demandId);
 		Task<(bool ok, string? error)> DeletePlanAsync(int companyId, int id);
 		Task<List<MrpRow>> RunMrpAsync(int companyId, int planId);
-		Task<(bool ok, string? error, int created)> GeneratePlanWorkOrdersAsync(int companyId, int planId, int warehouseId, string? userId);
+		// All or nothing (GAPS §14 0.4): on a refusal no order of the plan is kept, and failedItem names the item that stopped it.
+		Task<(bool ok, string? error, int created, string? failedItem)> GeneratePlanWorkOrdersAsync(int companyId, int planId, int warehouseId, string? userId);
 		// 4-4: reporting
 		Task<(decimal material, decimal labor, decimal overhead)> ComputeStandardUnitCostAsync(int companyId, int itemId);
 		Task<ManufReport> GetManufReportAsync(int companyId, DateTime from, DateTime to);
@@ -122,6 +124,8 @@ namespace CrossBuy.BL
 		private readonly CrossBuy.BL.Platform.IBusinessEventService _events;   // Platform Kernel: durable business facts (in-transaction)
 		private readonly IBomExplosionService _bom;   // the ONE place a bill of materials becomes quantities
 		public ManufService(CrossDbContext db, IStockService stock, IEmployeeCostService empCost, CrossBuy.BL.Platform.IBusinessEventService events, IBomExplosionService bom) { _db = db; _stock = stock; _empCost = empCost; _events = events; _bom = bom; }
+
+		private static string Say(string ar, string en) => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? ar : en;
 
 		// ---------------------------------------------------------------------------------------------
 		// Platform Kernel slice 2 — work-order event helpers.
@@ -659,25 +663,53 @@ namespace CrossBuy.BL
 			return rows.Values.OrderByDescending(r => r.IsMake).ThenBy(r => r.Level).ThenBy(r => r.ItemCode).ToList();
 		}
 
-		public async Task<(bool ok, string? error, int created)> GeneratePlanWorkOrdersAsync(int companyId, int planId, int warehouseId, string? userId)
+		// GAPS §14 0.4. This used to swallow every refusal (`if (ok) created++`), with no transaction: a plan of five shortages
+		// whose third item could not be made reported success with two orders, marked itself Generated, and the shortage it
+		// skipped was never seen again. Now it is ONE transaction: every order is created or none is, the first refusal stops
+		// the run and names its item, and the plan is claimed once, so a second click (or a second person) cannot create
+		// the same orders again - MRP nets against stock on hand only, never against orders already open.
+		public async Task<(bool ok, string? error, int created, string? failedItem)> GeneratePlanWorkOrdersAsync(int companyId, int planId, int warehouseId, string? userId)
 		{
-			var plan = await _db.ManufPlans.FirstOrDefaultAsync(p => p.CompanyID == companyId && p.ID == planId);
-			if (plan == null) return (false, "Plan not found", 0);
+			string Already() => Say(
+				"أُنشئت أوامر العمل من هذه الخطة من قبل. لا يُحتسب ما فُتح من أوامر في صافي الاحتياج، فإعادة الإنشاء تكرّرها.",
+				"Work orders were already created from this plan. Orders already open are not counted in the net requirement, so creating them again would duplicate them.");
+			var plan = await _db.ManufPlans.AsNoTracking().FirstOrDefaultAsync(p => p.CompanyID == companyId && p.ID == planId);
+			if (plan == null) return (false, "Plan not found", 0, null);
+			if (plan.Status == "Generated") return (false, Already(), 0, null);
 			var rows = await RunMrpAsync(companyId, planId);
 			var makeShortages = rows.Where(r => r.IsMake && r.Net > 0).ToList();
-			if (makeShortages.Count == 0) return (false, "There are no manufacturing shortages that require work orders", 0);
+			if (makeShortages.Count == 0) return (false, "There are no manufacturing shortages that require work orders", 0, null);
+			var ids = makeShortages.Select(r => r.ItemId).ToList();
+			var codes = await _db.Items.AsNoTracking().Where(i => i.CompanyID == companyId && ids.Contains(i.ID))
+				.ToDictionaryAsync(i => i.ID, i => i.ItemCode);
+
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			// The claim: Draft -> Generated in one statement, so of two concurrent runs exactly one goes on.
+			var claimed = await _db.ManufPlans
+				.Where(p => p.CompanyID == companyId && p.ID == planId && p.Status != "Generated")
+				.ExecuteUpdateAsync(s => s.SetProperty(p => p.Status, "Generated"));
+			if (claimed == 0) { await tx.RollbackAsync(); return (false, Already(), 0, null); }
 			int created = 0;
 			foreach (var r in makeShortages)
 			{
-				var (ok, _, _) = await CreateAsync(companyId, r.ItemId, r.Net, warehouseId, null, null, 0, 0, $"From plan: {plan.Name}", userId);
-				if (ok) created++;
+				var (ok, err, _) = await CreateAsync(companyId, r.ItemId, r.Net, warehouseId, null, null, 0, 0, $"From plan: {plan.Name}", userId);
+				if (!ok)
+				{
+					// Owned: rolled back here (the claim and every order already made). Joined: the caller's
+					// transaction is the unit and the caller rolls it back on this refusal.
+					await tx.RollbackAsync();
+					return (false, err ?? "The work order could not be created", 0, codes.TryGetValue(r.ItemId, out var c) ? c : "#" + r.ItemId);
+				}
+				created++;
 			}
-			plan.Status = "Generated"; await _db.SaveChangesAsync();
-			return (true, null, created);
+			await tx.CommitAsync();
+			return (true, null, created, null);
 		}
 
 		// ---- 4-4: reporting ----
-		// standard unit cost = current BOM material (direct components × avg cost) + routing labor/overhead per unit
+		// ESTIMATED unit cost = current BOM material (direct components × avg cost) + routing labor/overhead per unit.
+		// The name says "Standard" for history only: nothing freezes it, it moves with today's averages (GAPS §14 0.3);
+		// screens call it the estimate. Each partial receipt is booked at the estimate of its day (GAPS §14 0.3b: owner question).
 		public async Task<(decimal material, decimal labor, decimal overhead)> ComputeStandardUnitCostAsync(int companyId, int itemId)
 		{
 			decimal material = 0m;
