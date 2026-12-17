@@ -121,18 +121,7 @@ namespace CrossBuy.BL
 			}
 			rc.Status = "Reversed";
 			// the invoices this receipt had settled are open again: equal and opposite allocation rows, nothing deleted
-			var allocs = await _db.ReceiptAllocations.AsNoTracking().Where(a => a.CompanyID == companyId && a.ReceiptId == rc.ID).ToListAsync(ct);
-			foreach (var a in allocs.GroupBy(a => a.SalesInvoiceId))
-			{
-				var net = a.Sum(x => x.ForeignAmount);
-				if (net == 0) continue;
-				var first = a.First();
-				_db.ReceiptAllocations.Add(new ReceiptAllocation
-				{
-					CompanyID = companyId, ReceiptId = rc.ID, SalesInvoiceId = a.Key, ForeignAmount = -net,
-					InvoiceRate = first.InvoiceRate, ReceiptRate = first.ReceiptRate, ArBase = -a.Sum(x => x.ArBase), FxDiff = -a.Sum(x => x.FxDiff), CreatedAt = DateTime.UtcNow,
-				});
-			}
+			await ReceiptAllocationReversal.AddCounterRowsAsync(_db, companyId, rc.ID, ct);
 			c.Status = ReceiptCheque.Bounced; c.BouncedAt = DateTime.UtcNow; c.BounceReason = reason.Trim();
 			await _db.SaveChangesAsync(ct);
 			await tx.CommitAsync();

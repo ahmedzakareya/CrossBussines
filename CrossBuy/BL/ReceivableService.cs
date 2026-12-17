@@ -88,6 +88,12 @@ namespace CrossBuy.BL
 			=> EditSalesInvoiceAsync(companyId, invoiceId, customerId, date, lines, notes, userId, currencyId, exchangeRate, projectId);
 		Task<(bool ok, string? error)> CreateReceiptAsync(int companyId, int customerId, DateTime date, decimal amount, string method, int cashAccountId, string? notes, int? userId, int? currencyId, decimal? exchangeRate, int? projectId, string? channel, int? branchId)
 			=> CreateReceiptAsync(companyId, customerId, date, amount, method, cashAccountId, notes, userId, currencyId, exchangeRate, projectId, channel);
+		// Reverses a posted receipt voucher: its journal entry is reversed (JournalEntryService.ReverseAsync records the reason, the
+		// actor and the Receipt.Reversed fact), the voucher turns Reversed, and the invoices it settled open again through equal and
+		// opposite allocation rows; nothing is deleted. Joins the caller's transaction. The default body exists only so hand-written
+		// test doubles keep compiling: it refuses loudly rather than pretend to reverse.
+		Task<(bool ok, string? error, int? reversalId)> ReverseReceiptAsync(int companyId, int receiptId, string reason, int? userId, DateTime? reversalDate = null)
+			=> throw new NotSupportedException("ReverseReceiptAsync is implemented by ReceivableService only");
 		Task<List<SalesInvoice>> GetInvoicesAsync(int companyId);
 		Task<decimal> CustomerOutstandingAsync(int companyId, int customerId);
 		Task<List<AgingRow>> AgingAsync(int companyId, DateTime asOf);
@@ -995,6 +1001,42 @@ namespace CrossBuy.BL
 		}
 
 		// Point-in-time, by due date, honouring allocations — the rules are AgingEngine's, shared with payables.
+		// The reversal's refusals reach a screen, so they come in the caller's language (Arabic or English), not as a key the
+		// shared resources do not hold yet.
+		private static string Say(string ar, string en) => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? ar : en;
+
+		public async Task<(bool ok, string? error, int? reversalId)> ReverseReceiptAsync(int companyId, int receiptId, string reason, int? userId, DateTime? reversalDate = null)
+		{
+			if (string.IsNullOrWhiteSpace(reason)) return (false, Say("اذكر سبب عكس سند القبض", "Say why the receipt is reversed"), null);
+			var rc = await _context.Receipts.AsNoTracking().FirstOrDefaultAsync(r => r.ID == receiptId && r.CompanyID == companyId);
+			if (rc == null) return (false, Say("سند القبض غير موجود", "Receipt not found"), null);
+			if (rc.Status != "Posted") return (false, Say("لا يُعكس إلا سند قبض مرحَّل", "Only a posted receipt can be reversed"), null);
+			if (rc.JournalEntryId == null) return (false, Say("ليس لسند القبض قيد يومية يُعكس", "The receipt has no journal entry to reverse"), null);
+			// a cheque receipt goes back through the cheque register (Bounce), which also reverses any clearing entry
+			if (await _context.ReceiptCheques.AsNoTracking().AnyAsync(c => c.CompanyID == companyId && c.ReceiptID == receiptId && c.Status != ReceiptCheque.Bounced))
+				return (false, Say("سُدِّد هذا السند بشيك: سجِّل ارتداد الشيك في سجل الشيكات بدلًا من ذلك", "This receipt was paid by cheque: record the bounce in the cheque register instead"), null);
+
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
+			// the claim: one statement turns Posted into Reversed, so of two reversals racing for the same voucher only one
+			// passes (the row stays locked until the transaction ends); the loser is refused before it writes anything
+			var claimed = await _context.Receipts.Where(r => r.ID == receiptId && r.CompanyID == companyId && r.Status == "Posted")
+				.ExecuteUpdateAsync(u => u.SetProperty(r => r.Status, "Reversed"));
+			if (claimed == 0) return (false, Say("لا يُعكس إلا سند قبض مرحَّل", "Only a posted receipt can be reversed"), null);
+
+			var (ok, err, reversalId) = await _journals.ReverseAsync(rc.JournalEntryId.Value, userId, reason.Trim(), reversalDate, companyId);
+			if (!ok)
+			{
+				// joined to a caller's transaction the claim would otherwise outlive the refusal
+				await _context.Receipts.Where(r => r.ID == receiptId && r.CompanyID == companyId)
+					.ExecuteUpdateAsync(u => u.SetProperty(r => r.Status, "Posted"));
+				return (false, err ?? Say("تعذّر عكس قيد سند القبض", "Could not reverse the receipt's journal entry"), null);
+			}
+			await ReceiptAllocationReversal.AddCounterRowsAsync(_context, companyId, receiptId);
+			await _context.SaveChangesAsync();
+			await tx.CommitAsync();
+			return (true, null, reversalId);
+		}
+
 		public async Task<List<AgingRow>> AgingAsync(int companyId, DateTime asOf)
 		{
 			var day = asOf.Date;
@@ -1069,6 +1111,27 @@ namespace CrossBuy.BL
 				.Select(g => new SegmentRollup { Segment = g.Key, Customers = g.Count(), Revenue = g.Sum(x => x.Revenue), Margin = g.Sum(x => x.Margin), Outstanding = g.Sum(x => x.Outstanding) })
 				.OrderByDescending(s => s.Revenue).ToList();
 			return result;
+		}
+	}
+
+	// The invoices a reversed receipt had settled are open again: one equal and opposite allocation row per invoice, nothing
+	// deleted. One place for the receipt reversal and the cheque bounce.
+	internal static class ReceiptAllocationReversal
+	{
+		public static async Task AddCounterRowsAsync(CrossDbContext db, int companyId, int receiptId, CancellationToken ct = default)
+		{
+			var allocs = await db.ReceiptAllocations.AsNoTracking().Where(a => a.CompanyID == companyId && a.ReceiptId == receiptId).ToListAsync(ct);
+			foreach (var a in allocs.GroupBy(a => a.SalesInvoiceId))
+			{
+				var net = a.Sum(x => x.ForeignAmount);
+				if (net == 0) continue;
+				var first = a.First();
+				db.ReceiptAllocations.Add(new ReceiptAllocation
+				{
+					CompanyID = companyId, ReceiptId = receiptId, SalesInvoiceId = a.Key, ForeignAmount = -net,
+					InvoiceRate = first.InvoiceRate, ReceiptRate = first.ReceiptRate, ArBase = -a.Sum(x => x.ArBase), FxDiff = -a.Sum(x => x.FxDiff), CreatedAt = DateTime.UtcNow,
+				});
+			}
 		}
 	}
 }
