@@ -14,7 +14,7 @@ namespace CrossBuy.Controllers
 		public sealed record PayrollStage(string Ar, string En, bool Done, string? NoteAr = null, string? NoteEn = null);
 		public sealed record PayrollRunPageModel(DateTime Month, CrossBuy.BL.PayrollRunPreview Preview, IReadOnlyList<PayrollStage> Stages,
 			bool CanPost, string Currency, string? PackNameAr, string? PackNameEn, bool OvertimeNeedsApproval, int OvertimeUndecided);
-		public sealed record PayrollRowsModel(IReadOnlyList<CrossBuy.BL.PayrollEmployeeLine> Rows, Dictionary<int, string> Photos);
+		public sealed record PayrollRowsModel(IReadOnlyList<CrossBuy.BL.PayrollEmployeeLine> Rows, Dictionary<int, string> Photos, int Decimals);
 
 		private CrossBuy.BL.IAccountingPostingService Posting => (HttpContext.RequestServices.GetService(typeof(CrossBuy.BL.IAccountingPostingService)) as CrossBuy.BL.IAccountingPostingService)!;
 
@@ -58,7 +58,7 @@ namespace CrossBuy.Controllers
 			var rows = Page(all, ref page, ref pageSize);
 			var ctx = await BusinessContexts.TryGetCurrentAsync();
 			var photos = ctx == null ? new Dictionary<int, string>() : await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(Db, ctx, rows.Select(r => r.EmployeeId).Distinct(), ct);
-			return PartialView("_PayrollRows", new PayrollRowsModel(rows, photos));
+			return PartialView("_PayrollRows", new PayrollRowsModel(rows, photos, preview.Decimals));
 		}
 	}
 }

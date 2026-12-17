@@ -200,6 +200,11 @@
                                             <option value="total" selected="@(!CrossBuy.BL.Hr.HrRules.IsBasic(r))">@L("الأجر الشامل (أساسي + بدلات)", "Total wage (basic + allowances)")</option>
                                             <option value="basic" selected="@CrossBuy.BL.Hr.HrRules.IsBasic(r)">@L("الأجر الأساسي فقط", "Basic wage only")</option>
                                         </select></td></tr>
+                                    <tr><td class="ps-4">@L("أساس احتساب الشهر الجزئي (للمعيَّن والمنتهية خدمته)", "Part-month basis (joiners and leavers)")</td><td class="pe-4 text-end">
+                                        <select name="ProrationBasis" class="form-select form-select-solid form-select-sm w-auto d-inline-block" @ro>
+                                            <option value="calendar" selected="@(!CrossBuy.BL.Hr.HrProration.IsWageDays(r))">@L("الأيام التقويمية", "Calendar days")</option>
+                                            <option value="wageDays" selected="@CrossBuy.BL.Hr.HrProration.IsWageDays(r)">@L("أيام العمل ÷ أيام الأجر في الشهر", "Working days ÷ wage days per month")</option>
+                                        </select></td></tr>
                                     <tr><td class="ps-4">@L("المرجع", "Reference")</td><td class="pe-4">@{ Txt("Gratuity.Reference", r.Gratuity.Reference); }<div class="mt-2 d-flex justify-content-end">@{ Counsel("Gratuity.Counsel", r.Gratuity.Counsel); }</div></td></tr>
                                 </tbody></table>
                             </div>

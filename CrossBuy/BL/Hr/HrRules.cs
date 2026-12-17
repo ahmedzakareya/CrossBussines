@@ -28,6 +28,10 @@ namespace CrossBuy.BL.Hr
 		/// Which wage the gratuity and overtime are computed on: "total" (basic + allowances) or "basic". The UAE pays
 		/// both on the basic wage; Kuwait on the total wage. A per-pack setting, never a country branch in code.
 		public string WageBasis { get; set; } = "total";
+		/// §8 item 5a: how a joiner's or leaver's part month is counted. "calendar" (default) = calendar days employed ÷
+		/// calendar days in the month; "wageDays" = working days employed (the pack's Weekend excluded) ÷ WageDaysPerMonth,
+		/// capped at a full month. Rule-pack DATA beside WageDaysPerMonth, so the two never drift apart. HrProration reads it.
+		public string ProrationBasis { get; set; } = CrossBuy.BL.Hr.HrProration.Calendar;
 		/// The country whose nationals the "nationals" insurance lines cover, by its CountriesLookup.CountryName
 		/// ("Kuwait", "Egypt" …). An employee whose nationality matches is a national; anyone else is not.
 		public string? NationalCountryName { get; set; }
@@ -259,6 +263,7 @@ namespace CrossBuy.BL.Hr
 		/// Refuses figures that cannot be law: negative days, percentages outside 0..1000, an empty tier table.
 		public static string? Validate(HrRules r)
 		{
+			if (!HrProration.IsKnown(r.ProrationBasis)) return "The part-month basis must be calendar days or wage days";
 			if (r.WageDaysPerMonth is <= 0 or > 31) return "Wage days per month must be between 1 and 31";
 			if (r.HoursPerDay is <= 0 or > 24) return "Working hours per day must be between 1 and 24";
 			if (r.Leave.Any(l => l.Days < 0 || l.Days > 400)) return "Leave days must be between 0 and 400";

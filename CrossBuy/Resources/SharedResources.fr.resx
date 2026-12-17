@@ -8833,4 +8833,7 @@
   <data name="No HR rule pack covers this company's country, so leave cannot be valued: the daily wage comes from the pack's wage days per month and wage basis. Apply a country template first." xml:space="preserve">
     <value>Aucun jeu de règles RH ne couvre le pays de cette société ; les congés ne peuvent donc pas être valorisés, car le salaire journalier provient du nombre de jours payés par mois et de la base salariale du jeu de règles. Appliquez d'abord un modèle de pays.</value>
   </data>
+  <data name="The part-month basis must be calendar days or wage days" xml:space="preserve">
+    <value>La base du mois partiel doit être les jours calendaires ou les jours payés</value>
+  </data>
 </root>

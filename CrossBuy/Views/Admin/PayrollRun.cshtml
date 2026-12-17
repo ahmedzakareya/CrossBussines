@@ -95,6 +95,18 @@
                 }
             </div>
 
+            @if (p.NotStarted.Count > 0)
+            {
+                @* §8 item 5a: future joiners are listed, never silently missing, so the officer sees why the head count dropped *@
+                <div class="hr-notice mb-5">
+                    <i class="ki-outline ki-time fs-2"></i>
+                    <div class="flex-grow-1">
+                        <div class="fw-bold">@L("لم يبدأ بعد", "Not started yet") — <span class="hr-num">@p.NotStarted.Count</span></div>
+                        <div class="fs-7">@L("موظفون نشطون يبدأ عملهم بعد نهاية هذا الشهر، فلا يدخلون مسيره: ", "Active employees whose employment starts after this month ends, so they are not in its payroll: ")@string.Join(isAr ? "، " : ", ", p.NotStarted.Select(n => (isAr ? n.Name : n.NameEn) + " (" + n.StartsOn.ToString("yyyy-MM-dd", inv) + ")"))</div>
+                    </div>
+                </div>
+            }
+
             <div class="card mb-5">
                 <div class="card-header border-0 pt-6 flex-wrap gap-3">
                     <div class="card-title flex-column m-0">

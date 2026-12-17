@@ -10693,4 +10693,7 @@
   <data name="No HR rule pack covers this company's country, so leave cannot be valued: the daily wage comes from the pack's wage days per month and wage basis. Apply a country template first." xml:space="preserve">
     <value>لا توجد حزمة قواعد عمل تغطي دولة هذه الشركة، ولذلك لا يمكن تقييم الإجازات: فالأجر اليومي يُحسب من عدد أيام الأجر في الشهر وأساس الأجر في الحزمة. طبّق قالب دولة أولًا.</value>
   </data>
+  <data name="The part-month basis must be calendar days or wage days" xml:space="preserve">
+    <value>يجب أن يكون أساس احتساب الشهر الجزئي الأيام التقويمية أو أيام الأجر</value>
+  </data>
 </root>

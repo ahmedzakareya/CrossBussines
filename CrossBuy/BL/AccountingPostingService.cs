@@ -15,6 +15,11 @@ namespace CrossBuy.BL
 		public decimal BaseSalary { get; set; }
 		public decimal Allowances { get; set; }
 		public decimal Gross { get; set; }            // base + allowances (statutory base for SI/tax)
+		// §8 item 5a: a joiner's or leaver's share of the month, PaidDays of PeriodDays (the pack's ProrationBasis).
+		// BaseSalary, Allowances and Gross above are already the paid share; Prorated = not the full month.
+		public decimal PaidDays { get; set; }
+		public decimal PeriodDays { get; set; }
+		public bool Prorated { get; set; }
 		// attendance-driven adjustments (HR-3)
 		public int LateMinutes { get; set; }
 		public int OvertimeMinutes { get; set; }
@@ -34,6 +39,10 @@ namespace CrossBuy.BL
 		// every part is already at the currency's precision (HrMoney), so the sum is too: no second rounding
 		public decimal EarningExpense => Gross + OvertimePay - LatePenalty - AbsencePenalty - SickLeaveDeduction;
 	}
+
+	/// §8 item 5a: an active employee whose employment starts after the month ends: listed, never paid, so the register
+	/// says why the head count dropped instead of leaving the person silently out.
+	public sealed record PayrollNotStarted(int EmployeeId, string Name, string NameEn, DateTime StartsOn);
 
 	public class PayrollRunPreview
 	{
@@ -56,6 +65,7 @@ namespace CrossBuy.BL
 		public decimal TotalNet { get; set; }
 		public decimal TotalLoanDeduction { get; set; }   // HR4: loan instalments deducted this month
 		public decimal TotalSickLeaveDeduction { get; set; }   // tiered leave: the unpaid part of approved days
+		public List<PayrollNotStarted> NotStarted { get; set; } = new();   // §8 item 5a: shown, not paid
 	}
 
 	// HR-4: accrued vs paid view of a payroll period (net to staff + statutory tax/SI to authorities)
@@ -151,9 +161,23 @@ namespace CrossBuy.BL
 				return p;
 			}
 
-			var employees = await _context.Employee.AsNoTracking()
-				.Where(e => e.EmpCompanyID == companyId && e.IsActive)
+			// §8 item 5a: WHO is in this month. Active employees who have started by its last day, PLUS leavers whose final
+			// settlement ended their service inside it (posting a settlement sets IsActive = 0, so a mid-month leaver used to
+			// drop out of the month entirely). A future joiner is listed as not started, never paid a full month.
+			// The settlement pays leave, gratuity and typed entitlements only, never days of salary: the final month's salary
+			// up to the termination date is paid here, once (HrProrationTests pins both sides).
+			var monthFirst = new DateTime(year, month, 1); var monthLast = monthFirst.AddMonths(1).AddDays(-1);
+			var leftOn = (await _context.FinalSettlements.AsNoTracking()
+				.Where(f => f.CompanyID == companyId && f.TerminationDate >= monthFirst && f.TerminationDate <= monthLast)
+				.Select(f => new { f.EmployeeID, f.TerminationDate }).ToListAsync())
+				.GroupBy(f => f.EmployeeID).ToDictionary(g => g.Key, g => g.Max(x => x.TerminationDate));
+			var leaverIds = leftOn.Keys.ToList();
+			var candidates = await _context.Employee.AsNoTracking()
+				.Where(e => e.EmpCompanyID == companyId && (e.IsActive || leaverIds.Contains(e.ID)))
 				.ToListAsync();
+			foreach (var ns in candidates.Where(e => e.IsActive && e.DateOfJoining.Date > monthLast).OrderBy(e => e.DateOfJoining))
+				p.NotStarted.Add(new PayrollNotStarted(ns.ID, ns.FullName, ns.FullNameEn ?? ns.FullName, ns.DateOfJoining.Date));
+			var employees = candidates.Where(e => e.DateOfJoining.Date <= monthLast).ToList();
 			if (employees.Count == 0) return p;
 
 			var empIds = employees.Select(e => e.ID).ToList();
@@ -226,8 +250,14 @@ namespace CrossBuy.BL
 				var sp = (policyByEmp.TryGetValue(e.ID, out var polId) ? salaryByPolicy.FirstOrDefault(s => s.LeavePolicyTypeID == polId) : null)
 					?? new CrossBuy.Models.Context.Admin.SalaryPolicies { PaymentMethod = "" };
 
-				var allowances = R(pay.Allowances);
-				var gross = R(pay.Basic + allowances);
+				// §8 item 5a: the share of the month this employee was employed (the pack's ProrationBasis). A full month is
+				// exactly 1, so every full-month figure is computed exactly as before.
+				DateTime? leftDay = !e.IsActive && leftOn.TryGetValue(e.ID, out var ld) ? ld : null;
+				var share = CrossBuy.BL.Hr.HrProration.For(rulePack, e.DateOfJoining, leftDay, year, month);
+				if (share.Fraction <= 0) continue;
+				var allowances = R(pay.Allowances * share.Fraction);
+				var gross = R(pay.Basic * share.Fraction + allowances);
+				var fullGross = R(pay.Basic + R(pay.Allowances));   // the monthly wage: overtime's hourly rate is never prorated
 				// social insurance on the insurable wage (clamped to the statutory min/max band)
 				decimal siEmp, siCo;
 				if (rulePack is { Insurance.Count: > 0 } siPack)
@@ -279,10 +309,8 @@ namespace CrossBuy.BL
 					if (rulePack is { } rp && rp.WageDaysPerMonth > 0 && rp.HoursPerDay > 0)
 					{
 						// hourly wage on the wage the pack names (WageBasis: total or basic)
-						var wageBase = CrossBuy.BL.Hr.HrRules.IsBasic(rp) ? R(pay.Basic) : gross;   // the pack's wage basis
-						var hourly = wageBase / rp.WageDaysPerMonth / rp.HoursPerDay;
-						var o = rp.Overtime;
-						otPay = R(hourly / 60m * (otW * o.WorkingDayPct + otR * o.RestDayPct + otH * o.HolidayPct) / 100m);
+						var wageBase = CrossBuy.BL.Hr.HrRules.IsBasic(rp) ? R(pay.Basic) : fullGross;   // the pack's wage basis, the full month's
+						otPay = R(CrossBuy.BL.Hr.HrOvertimePay.Amount(rp, wageBase, otW, otR, otH));   // §8 item 5a: never on the prorated gross
 						otMin = otW + otR + otH;
 					}
 					else otPay = R(otMin / 60m * sp.OvertimeRate);          // legacy: OvertimeRate = amount per overtime hour
@@ -306,7 +334,8 @@ namespace CrossBuy.BL
 				{
 					EmployeeId = e.ID, Name = e.FullName, NameEn = e.FullNameEn ?? e.FullName,
 					CostCenterId = ccId, BranchId = e.BranchID, CostCenterName = ccId.HasValue ? costCenters.FirstOrDefault(c => c.ID == ccId)?.Name : null,
-					BaseSalary = R(pay.Basic), Allowances = allowances, Gross = gross,
+					BaseSalary = R(pay.Basic * share.Fraction), Allowances = allowances, Gross = gross,
+					PaidDays = share.PaidDays, PeriodDays = share.PeriodDays, Prorated = !share.Full,
 					LateMinutes = lateMin, OvertimeMinutes = otMin, AbsentDays = absDays,
 					OvertimePay = otPay, LatePenalty = latePen, AbsencePenalty = absPen, SickLeaveDeduction = sickDed,
 					SiEmployee = siEmp, SiCompany = siCo, Tax = tax, Net = net,
