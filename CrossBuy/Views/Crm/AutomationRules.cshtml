@@ -16,7 +16,7 @@
     string ActText(A.Act a) => a.Kind switch
     {
         "Task" => Lb.Kind("Task", isAr) + ": " + a.B,
-        "Notify" => Lb.Kind("Notify", isAr) + " " + (a.A == "ruleOwner" ? L("لصاحب القاعدة", "to the rule's owner") : L("لمسؤول السجل", "to the record's owner")),
+        "Notify" => Lb.Kind("Notify", isAr) + " " + (a.A == "ruleOwner" ? L("لمالك القاعدة", "to the rule's owner") : L("لمسؤول السجل", "to the record's owner")),
         "SetField" => Lb.Field(a.A ?? "", isAr) + (isAr ? " ← " : " → ") + Lb.Value(a.B ?? "", isAr),
         "AddTag" => Lb.Kind("AddTag", isAr),
         "StartSequence" => L("بدء تسلسل رسائل", "Start a message sequence"),

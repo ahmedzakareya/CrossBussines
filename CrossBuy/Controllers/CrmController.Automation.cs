@@ -13,7 +13,7 @@ namespace CrossBuy.Controllers
 	public partial class CrmController
 	{
 		public sealed record RuleRow(CrmAutomationRule R, int Runs30, CrossBuy.BL.CrmIdentity.PersonRef? Owner);
-		public sealed record RunRow(CrmAutomationRun X, string RuleName, string RecordName, CrossBuy.BL.CrmIdentity.PersonRef? RunAs);
+		public sealed record RunRow(CrmAutomationRun X, string RuleName, string RecordName, CrossBuy.BL.CrmIdentity.PersonRef? RunAs, CrossBuy.BL.CrmIdentity.PersonRef? Actor = null);
 		public sealed record RuleEditorVm(CrmAutomationRule Rule, string? Error, List<(int id, string name)> Sequences, List<(int id, string name)> Tags);
 
 		bool UiAr => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
@@ -134,13 +134,14 @@ namespace CrossBuy.Controllers
 				ids = (ids ?? all.Select(r => r.ID)).Intersect(hit).ToList();
 			}
 			var (rows, total) = await AutoSvc.RunsAsync(cid, ids, entityId, result, page, pageSize);
-			var people = await AutoPeopleAsync(cid, rows.Select(r => r.RunAsEmployeeId));
+			var people = await AutoPeopleAsync(cid, rows.Select(r => r.RunAsEmployeeId).Concat(rows.Select(r => CrossBuy.BL.CrmIdentity.CrmAutomationLogic.ActorEmployee(r.CausedBy))));
 			var names = await RecordNamesAsync(cid, rows, ar);
 			SetPaging(total, page, pageSize);
 			return PartialView("_AutomationRunRows", rows.Select(x => new RunRow(x,
 				rules.GetValueOrDefault(x.RuleId) ?? (ar ? "قاعدة محذوفة #" : "Deleted rule #") + x.RuleId,
 				names.GetValueOrDefault((x.EntityType, x.EntityId)) ?? "#" + x.EntityId,
-				x.RunAsEmployeeId is int p ? people.GetValueOrDefault(p) : null)).ToList());
+				x.RunAsEmployeeId is int p ? people.GetValueOrDefault(p) : null,
+				CrossBuy.BL.CrmIdentity.CrmAutomationLogic.ActorEmployee(x.CausedBy) is int a ? people.GetValueOrDefault(a) : null)).ToList());
 		}
 
 		async Task<Dictionary<(string, int), string>> RecordNamesAsync(int cid, List<CrmAutomationRun> rows, bool ar)

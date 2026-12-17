@@ -105,14 +105,14 @@ namespace CrossBuy.BL.CrmIdentity
 			var what = colon > 0 ? Kind(head[(colon + 1)..], ar) : head;
 			string why = tail switch
 			{
-				"refused:edit" => P(ar, "صاحب القاعدة لا يملك صلاحية التعديل على هذا السجل", "the rule's owner may not edit this record"),
-				"refused:read" => P(ar, "صاحب القاعدة لا يملك صلاحية الاطلاع على هذا السجل", "the rule's owner may not see this record"),
+				"refused:edit" => P(ar, "مالك القاعدة لا يملك صلاحية التعديل على هذا السجل", "the rule's owner may not edit this record"),
+				"refused:read" => P(ar, "مالك القاعدة لا يملك صلاحية الاطلاع على هذا السجل", "the rule's owner may not see this record"),
 				"no-recipient" => P(ar, "لا يوجد مسؤول عن السجل", "the record has no owner"),
 				"unchanged" => P(ar, "القيمة كما هي", "already that value"),
 				"converted" => P(ar, "تحوّل العميل المحتمل إلى حساب", "the lead was converted"),
 				"closed" => P(ar, "الصفقة مغلقة", "the deal is closed"),
 				"gone" => P(ar, "السجل لم يعد موجوداً", "the record is gone"),
-				"not-enrolled" => P(ar, "لم يُسجَّل في التسلسل (مسجَّل من قبل أو خارج نطاق صاحب القاعدة)", "not enrolled (already in it, or outside the owner's scope)"),
+				"not-enrolled" => P(ar, "لم يُسجَّل في التسلسل (مسجَّل من قبل أو خارج نطاق مالك القاعدة)", "not enrolled (already in it, or outside the owner's scope)"),
 				_ when tail.StartsWith("error:") => P(ar, "خطأ: ", "error: ") + tail[6..],
 				_ when tail.StartsWith("act:") || tail.StartsWith("cond:") => Error(tail, ar),
 				_ => tail,
@@ -125,8 +125,8 @@ namespace CrossBuy.BL.CrmIdentity
 			"loop-guard:depth" => P(ar, "سلسلة قواعد يشغّل بعضها بعضاً تجاوزت ثلاث خطوات", "a chain of rules triggering rules went past three steps"),
 			"loop-guard:repeat" => P(ar, "القاعدة نفسها على السجل نفسه مرتين في السلسلة ذاتها", "the same rule on the same record twice in one chain"),
 			"loop-guard:storm" => P(ar, "خمس مرات على السجل نفسه خلال ساعة", "five runs on the same record within an hour"),
-			"no-owner" => P(ar, "القاعدة بلا صاحب — افتحها واحفظها لتعمل بصلاحياتك", "the rule has no owner — open and save it to run it with your rights"),
-			"owner-gone" => P(ar, "صاحب القاعدة لم يعد موظفاً في هذه الشركة", "the rule's owner is no longer an employee of this company"),
+			"no-owner" => P(ar, "القاعدة بلا مالك — افتحها واحفظها لتعمل بصلاحياتك", "the rule has no owner — open and save it to run it with your rights"),
+			"owner-gone" => P(ar, "مالك القاعدة لم يعد موظفاً نشطاً في هذه الشركة — افتحها واحفظها لتعمل بصلاحياتك", "the rule's owner is no longer an active employee of this company — open and save it to run it with your rights"),
 			_ => detail ?? "",
 		};
 	}

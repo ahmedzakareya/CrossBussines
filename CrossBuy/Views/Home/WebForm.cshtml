@@ -25,7 +25,9 @@
         body { background: @(embed ? "transparent" : "var(--bs-gray-100)"); }
         .wf-card { max-width: 640px; margin: @(embed ? "0" : "40px auto"); }
         .wf-band { background: var(--cb-brand, #3A5795); color: #fff; border-radius: .85rem .85rem 0 0; padding: 1.5rem 1.75rem; }
-        .wf-hp { position: absolute; left: -5000px; width: 1px; height: 1px; overflow: hidden; }
+        /* the honeypot is clipped where it stands, never pushed away: left:-5000px in an RTL page is scrollable
+           width (the Arabic form laid out 5959 px wide, the card at the far right) */
+        .wf-hp { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
         .wf-done { display: none; }
         .wf-sent .wf-form { display: none; } .wf-sent .wf-done { display: block; }
     </style>

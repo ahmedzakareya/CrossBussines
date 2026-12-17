@@ -74,7 +74,7 @@
                 + '<div class="col-md-2"><input class="form-control form-control-solid a-c" maxlength="300" placeholder="' + T('بالإنجليزية (اختياري)', 'English (optional)') + '" value="' + esc(a.c) + '" /></div>'
                 + '<div class="col-md-1"><input class="form-control form-control-solid a-n" type="number" min="0" max="365" title="' + T('تستحق بعد (أيام)', 'Due in (days)') + '" value="' + esc(a.n || 0) + '" /></div>';
         } else if (a.kind === 'Notify') {
-            body = '<div class="col-md-3">' + sel('a-a', [{ v: 'owner', l: T('مسؤول السجل', "The record's owner") }, { v: 'ruleOwner', l: T('صاحب القاعدة', "The rule's owner") }], a.a || 'owner') + '</div>'
+            body = '<div class="col-md-3">' + sel('a-a', [{ v: 'owner', l: T('مسؤول السجل', "The record's owner") }, { v: 'ruleOwner', l: T('مالك القاعدة', "The rule's owner") }], a.a || 'owner') + '</div>'
                 + '<div class="col-md-2"><input class="form-control form-control-solid a-b" maxlength="200" placeholder="' + T('عنوان الإشعار', 'Title') + '" value="' + esc(a.b) + '" /></div>'
                 + '<div class="col-md-3"><input class="form-control form-control-solid a-c" maxlength="500" placeholder="' + T('نص الإشعار (اختياري)', 'Text (optional)') + '" value="' + esc(a.c) + '" /></div>';
         } else if (a.kind === 'SetField') {

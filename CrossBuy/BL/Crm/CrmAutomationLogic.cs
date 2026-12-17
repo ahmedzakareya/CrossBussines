@@ -172,6 +172,14 @@ namespace CrossBuy.BL.CrmIdentity
 		/// give it an owner).
 		public static int NeedingOwner(IEnumerable<(int? Owner, bool Available)> rules) => rules.Count(r => IdleReason(r.Owner, r.Available) != null);
 
+		/// Who caused a run, as the run log stores it: "emp:<id>" (a person on a staff screen), "worker" (the scheduled
+		/// pass), "rule" (another rule's action). Returns the employee for the first form, otherwise null - a system
+		/// actor, or a row written before the actor was recorded as a person.
+		public static int? ActorEmployee(string? causedBy) =>
+			causedBy != null && causedBy.StartsWith("emp:", StringComparison.Ordinal) && int.TryParse(causedBy.AsSpan(4), out var id) && id > 0 ? id : null;
+
+		public static string ActorOf(int employeeId) => "emp:" + employeeId;
+
 		// ---------------- loop guard ----------------
 		public const int MaxDepth = 3;
 		public const int StormLimit = 5;

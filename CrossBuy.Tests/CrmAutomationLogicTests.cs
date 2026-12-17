@@ -144,5 +144,20 @@ namespace CrossBuy.Tests
 			Assert.Equal(0, A.NeedingOwner(new (int?, bool)[] { (3, true), (4, true) }));                             // every rule runs: no notice
 			Assert.Equal(0, A.NeedingOwner(Array.Empty<(int?, bool)>()));
 		}
+
+		[Fact]
+		public void The_actor_of_a_run_is_a_person_or_nobody()
+		{
+			Assert.Equal(5, A.ActorEmployee(A.ActorOf(5)));                        // a staff screen: shown with photo and name
+			Assert.Null(A.ActorEmployee("worker"));                              // the scheduled pass: a dash
+			Assert.Null(A.ActorEmployee("rule"));                                // another rule's action: a dash
+			Assert.Null(A.ActorEmployee("Admin"));                               // a sign-in name is not an employee id
+			Assert.Null(A.ActorEmployee("emp:0"));
+			Assert.Null(A.ActorEmployee("emp:x"));
+			Assert.Null(A.ActorEmployee("abc:7"));                              // only the emp: prefix names a person
+			Assert.Null(A.ActorEmployee("EMP:7"));                              // compared ordinally, as written
+			Assert.Equal("emp:12", A.ActorOf(12));                              // the stored form itself
+			Assert.Null(A.ActorEmployee(null));
+		}
 	}
 }

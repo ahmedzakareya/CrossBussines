@@ -306,7 +306,12 @@ namespace CrossBuy.BL
 			_db.Set<CrmAutomationRun>().Add(new CrmAutomationRun
 			{
 				CompanyId = cid, RuleId = rule.ID, TriggerType = trigger, EntityType = entity, EntityId = id, RunAsEmployeeId = rule.OwnerEmployeeId,
-				CausedBy = depth > 1 ? "rule" : (http?.User?.Identity?.Name is string u && u.Length > 0 ? (u.Length > 256 ? u[..256] : u) : "worker"),
+				// the person on the staff screen, as an employee (the run log shows them with photo and name); the sign-in
+				// name only if no employee resolves; "worker" for the scheduled pass, "rule" for a chain
+				CausedBy = depth > 1 ? "rule"
+					: http?.User?.Identity?.IsAuthenticated != true ? "worker"
+					: (_sp?.GetService<ICrmAccessService>()?.CurrentEmployeeId() is int me && me > 0) ? A.ActorOf(me)
+					: http.User.Identity?.Name is string u && u.Length > 0 ? (u.Length > 256 ? u[..256] : u) : "worker",
 				Depth = (byte)Math.Min(depth, 255), Result = result, ActionsRun = (byte)Math.Min(done, 255),
 				Detail = detail == null ? null : (detail.Length > 1000 ? detail[..1000] : detail), At = DateTime.UtcNow,
 			});

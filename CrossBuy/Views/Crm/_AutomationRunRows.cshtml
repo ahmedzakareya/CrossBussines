@@ -17,7 +17,7 @@
 {
     var x = row.X;
     <tr>
-        <td class="ps-4 text-nowrap"><div class="fw-semibold num">@x.At.ToLocalTime().ToString("yyyy/MM/dd")</div><div class="text-muted fs-8 num">@x.At.ToLocalTime().ToString("HH:mm:ss")</div></td>
+        <td class="ps-4 text-nowrap"><div class="fw-semibold num" dir="ltr">@x.At.ToLocalTime().ToString("yyyy/MM/dd")</div><div class="text-muted fs-8 num" dir="ltr">@x.At.ToLocalTime().ToString("HH:mm:ss")</div></td>
         <td><div class="fw-bold text-gray-900">@row.RuleName</div><div class="text-muted fs-8">@Lb.Trigger(x.TriggerType, isAr)@(x.Depth > 1 ? L(" — خطوة " + x.Depth + " في سلسلة", " — step " + x.Depth + " of a chain") : "")</div></td>
         <td>@if (RecordUrl(x.EntityType, x.EntityId) is string href) { <a href="@href" class="text-gray-900 text-hover-primary fw-semibold">@row.RecordName</a> } else { <span class="text-gray-900 fw-semibold">@row.RecordName</span> }<div class="text-muted fs-8">@Lb.Entity(x.EntityType, isAr) <span class="num">#@x.EntityId</span></div></td>
         <td>@if (row.RunAs != null)
@@ -26,7 +26,16 @@
                 <div class="d-flex align-items-center gap-2"><div class="symbol symbol-25px symbol-circle flex-shrink-0">@if (row.RunAs.HasPhoto) { <img src="/People/Photo/@row.RunAs.EmployeeId" alt="" onerror="this.outerHTML='<span class=&quot;symbol-label crm-initials fs-9&quot;>@ini</span>'" /> } else { <span class="symbol-label crm-initials fs-9">@ini</span> }</div><span class="fs-7">@row.RunAs.Name</span></div>
             }
             else { <span class="text-muted fs-7">—</span> }</td>
-        <td class="fs-7">@(x.CausedBy switch { "worker" => L("فحص دوري", "Scheduled check"), "rule" => L("قاعدة أخرى", "Another rule"), null => "—", _ => x.CausedBy })</td>
+        <td>@if (row.Actor != null)
+            {
+                var aIni = Initials(row.Actor.Name);
+                <div class="d-flex align-items-center gap-2"><div class="symbol symbol-25px symbol-circle flex-shrink-0">@if (row.Actor.HasPhoto) { <img src="/People/Photo/@row.Actor.EmployeeId" alt="" onerror="this.outerHTML='<span class=&quot;symbol-label crm-initials fs-9&quot;>@aIni</span>'" /> } else { <span class="symbol-label crm-initials fs-9">@aIni</span> }</div><span class="fs-7">@row.Actor.Name</span></div>
+            }
+            else
+            {
+                @* a system actor has no person to show: the dash, with what it was on hover *@
+                <span class="text-muted fs-7" title="@(x.CausedBy switch { "worker" => L("فحص دوري", "Scheduled check"), "rule" => L("قاعدة أخرى", "Another rule"), _ => "" })">—</span>
+            }</td>
         <td><span class="badge @Badge(x.Result) fw-bold">@Lb.Result(x.Result, isAr)</span>@if (x.ActionsRun > 0 && x.Result != "Done") { <div class="text-muted fs-8 mt-1">@L("نُفّذ " + x.ActionsRun, x.ActionsRun + " ran")</div> }</td>
         <td class="fs-7 text-gray-700">@if (x.Result == "Stopped" || x.Detail is "no-owner" or "owner-gone")
             { <span>@Lb.Stop(x.Detail, isAr)</span> }
