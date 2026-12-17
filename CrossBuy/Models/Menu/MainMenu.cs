@@ -81,6 +81,9 @@
 				// NO Perm: everybody may read the limits that apply to them; changing them asks the administration roles.
 				new() { LabelAr = "ضوابط المساعد", LabelEn = "Assistant controls",
 					Action = "Index", Controller = "AiActPolicies" },
+				// NO Perm (AI-9): every act the assistant can do; the «for you» column answers each reader with their own authority.
+				new() { LabelAr = "إجراءات المساعد", LabelEn = "Assistant acts",
+					Action = "Index", Controller = "AiActs" },
 			}},
 
 			// ===== Reporting =====

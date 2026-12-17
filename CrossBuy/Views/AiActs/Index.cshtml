@@ -1,0 +1,166 @@
+@using CrossBuy.BL.Platform.Ai
+@using CrossBuy.Controllers
+@model CrossBuy.Controllers.AiActsVm
+@{
+    Layout = "~/Views/Shared/_LayoutBackend.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    string L(string ar, string en) => isAr ? ar : en;
+    string S(AskText? t) => t == null ? "" : (isAr ? t.Ar : t.En);
+    string N(int v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    string Amount(decimal v) => v.ToString("#,0.####", System.Globalization.CultureInfo.InvariantCulture);
+    ViewData["Title"] = L("إجراءات المساعد", "Assistant acts");
+}
+
+<style>
+    .aa-tile { border:1px solid #E2E8F3; border-radius:14px; }
+    .aa-path { color:#5B6784; font-size:.82rem; }
+    .aa-note { border:1px dashed #B9C6E0; border-radius:12px; background:#F3F7FF; color:#2A3F6B; }
+    .aa-ex { color:#5B6784; font-size:.85rem; }
+</style>
+
+<div id="kt_app_content" class="app-content flex-column-fluid">
+    <div class="app-container container-xxl">
+
+        @if (Model.Stopped)
+        {
+            <div class="alert alert-danger d-flex align-items-center p-4 mb-5">
+                <i class="ki-outline ki-information-5 fs-2 me-3"></i>
+                <div>
+                    @L("المساعد موقوف عن تنفيذ أي إجراء في الشركة الآن. يُعاد تشغيله من", "The assistant is stopped from running any act in the company. It is started again from")
+                    <a href="@Url.Action("Index", "AiActPolicies")" class="fw-bold">@L("ضوابط المساعد", "Assistant controls")</a>.
+                </div>
+            </div>
+        }
+
+        <!--begin::the counts-->
+        <div class="row g-5 mb-6">
+            <div class="col-6 col-lg-3"><div class="aa-tile bg-white p-5">
+                <div class="fs-2hx fw-bold text-gray-900 cb-tabular">@N(Model.Total)</div>
+                <div class="aa-path">@L("إجراء يستطيع المساعد تنفيذه", "acts the assistant can run")</div>
+            </div></div>
+            <div class="col-6 col-lg-3"><div class="aa-tile bg-white p-5">
+                <div class="fs-2hx fw-bold text-gray-900 cb-tabular">@N(Model.Modules.Count)</div>
+                <div class="aa-path">@L("وحدة من وحدات النظام", "modules of the system")</div>
+            </div></div>
+            <div class="col-6 col-lg-3"><div class="aa-tile bg-white p-5">
+                <div class="fs-2hx fw-bold text-gray-900 cb-tabular">@N(Model.MovingMoney)</div>
+                <div class="aa-path">@L("إجراء يحرّك مالًا، وتسري عليه حدود المبالغ", "acts that move money, under the amount limits")</div>
+            </div></div>
+            <div class="col-6 col-lg-3"><div class="aa-tile bg-white p-5">
+                <div class="fs-2hx fw-bold text-gray-900 cb-tabular">@N(Model.Final)</div>
+                <div class="aa-path">@L("إجراء نهائي لا يُتراجع عنه", "final acts that cannot be taken back")</div>
+            </div></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6 flex-wrap gap-3">
+                <div class="card-title flex-column">
+                    <h3 class="fw-bold text-gray-900 mb-1">@L("إجراءات المساعد", "Assistant acts")</h3>
+                    <div class="aa-path">
+                        @L("تُقرأ من الإجراءات نفسها، فكل إجراء يُضاف إلى النظام يظهر هنا. يُطلب الإجراء من لوحة المساعد في شاشته، ولا يُنفَّذ إلا بعد أن تؤكّده.", "Read from the acts themselves, so every act added to the system appears here. An act is asked for in the assistant panel of its screen, and runs only after you confirm it.")
+                    </div>
+                </div>
+                <div class="card-toolbar">
+                    <form method="get" action="@Url.Action("Index")" class="d-flex flex-wrap align-items-center gap-2">
+                        <input type="text" name="q" value="@Model.Query" class="form-control form-control-solid w-225px" placeholder="@L("ابحث بالإجراء أو الشاشة", "Search by act or screen")" />
+                        <select name="m" class="form-select form-select-solid w-175px" data-control="select2" data-hide-search="true" aria-label="@L("الوحدة", "Module")">
+                            <option value="">@L("كل الوحدات", "All modules")</option>
+                            @foreach (var mod in Model.Modules)
+                            {
+                                <option value="@mod" selected="@(mod == Model.Module)">@mod</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-primary">@L("بحث", "Search")</button>
+                    </form>
+                </div>
+            </div>
+            <div class="card-body pt-2">
+                <div class="aa-note px-5 py-4 mb-5 fs-7">
+                    @L("«متاح لك» يعني أنك تملك صلاحية الإجراء، فيقبل المساعد طلبك له. والحدود هي ما ضبطته الشركة للمساعد في", "“Available to you” means you hold the act's permission, so the assistant accepts your request for it. The limits are what the company set for the assistant in")
+                    <a href="@Url.Action("Index", "AiActPolicies")" class="fw-semibold">@L("ضوابط المساعد", "Assistant controls")</a>@L("، وكل ما نفّذه المساعد مسجّل في", "; everything the assistant ran is recorded in the")
+                    <a href="@Url.Action("Index", "AiActRuns")" class="fw-semibold">@L("سجل أعمال المساعد", "assistant act record")</a>.
+                    @if (!string.IsNullOrEmpty(Model.Currency))
+                    {
+                        <span>@L("المبالغ بالعملة الأساسية للشركة", "Amounts are in the company's functional currency") (<span dir="ltr" style="unicode-bidi:isolate">@Model.Currency</span>).</span>
+                    }
+                </div>
+
+                @if (Model.Rows.Count == 0)
+                {
+                    <div class="text-center text-gray-600 py-6">
+                        @(Model.Query.Length > 0 || Model.Module.Length > 0 ? L("لا إجراء يطابق هذا البحث.", "No act matches that search.") : L("لا إجراءات بعد.", "No acts yet."))
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table align-middle gs-0 gy-4">
+                            <thead>
+                                <tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule">
+                                    <th class="min-w-250px text-nowrap">@L("الإجراء", "Act")</th>
+                                    <th class="min-w-150px text-nowrap">@L("الوحدة والشاشة", "Module and screen")</th>
+                                    <th class="min-w-125px text-nowrap">@L("الصلاحية", "Permission")</th>
+                                    <th class="min-w-150px text-nowrap">@L("التراجع", "Undo")</th>
+                                    <th class="min-w-175px text-nowrap">@L("الحدود", "Limits")</th>
+                                    <th class="min-w-100px text-nowrap">@L("لك", "For you")</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            @foreach (var r in Model.Rows)
+                            {
+                                var example = S(r.Example);
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold text-gray-800">@S(r.Title)</div>
+                                        @if (example.Length > 0) { <div class="aa-ex">@L("مثال:", "Example:") «@example»</div> }
+                                        <div class="aa-path" dir="ltr" style="unicode-bidi:isolate;text-align:start">@r.Key</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-light-primary">@r.Module</span>
+                                        <div class="aa-path mt-1" dir="ltr" style="unicode-bidi:isolate;text-align:start">@r.Page@(r.AlsoOn.Count > 0 ? " · " + string.Join(" · ", r.AlsoOn) : "")</div>
+                                    </td>
+                                    <td><span class="aa-path" dir="ltr" style="unicode-bidi:isolate">@r.Permission</span></td>
+                                    <td>
+                                        @if (r.Undo == PageUndo.Reversible) { <span class="badge badge-light-primary">@L("يُتراجع عنه من شاشته", "Undone on its screen")</span> }
+                                        else if (r.Undo == PageUndo.Correctable) { <span class="badge badge-light-info">@L("يُصحَّح بقيد عكسي", "Corrected by a reversal")</span> }
+                                        else { <span class="badge badge-light-danger">@L("نهائي", "Final")</span> }
+                                    </td>
+                                    <td>
+                                        @if (r.Limit.Kind == AiActLimitKind.Stopped) { <span class="badge badge-light-danger">@L("موقوف للشركة", "Stopped company-wide")</span> }
+                                        else if (r.Limit.Kind == AiActLimitKind.Disabled) { <span class="badge badge-light-danger">@L("موقوف", "Off")</span> }
+                                        else if (r.Limit.Kind == AiActLimitKind.Ceiling && r.Limit.Max is decimal max)
+                                        {
+                                            <div class="fw-semibold text-gray-800">@L("حتى", "Up to") <span dir="ltr" style="unicode-bidi:isolate" class="cb-tabular">@Amount(max) @Model.Currency</span></div>
+                                            <div class="aa-path">@(r.Files ? L("وما فوقه يُحال للموافقة", "above it goes for approval") : L("وما فوقه يُرفض", "above it is refused"))</div>
+                                        }
+                                        else if (r.Limit.Kind == AiActLimitKind.Rule) { <span class="text-gray-800">@L("تسري عليه قاعدة", "A rule applies")</span> }
+                                        else { <span class="text-gray-600">@L("بلا حدّ خاص", "No limit of its own")</span> }
+                                        @if (r.MovesMoney && r.Limit.Kind != AiActLimitKind.Ceiling) { <div class="aa-path">@L("يحرّك مالًا", "Moves money")</div> }
+                                        @if (r.Limit.ByRole) { <div class="aa-path">@L("ولأدوار أخرى قواعد تخصّها", "Other roles have rules of their own")</div> }
+                                    </td>
+                                    <td>
+                                        @if (r.Mine) { <span class="badge badge-primary">@L("متاح لك", "Available")</span> }
+                                        else { <span class="badge badge-light">@L("يحتاج صلاحية", "Needs a permission")</span> }
+                                    </td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex flex-wrap justify-content-between align-items-center pt-3">
+                        <div class="aa-path">@L("المعروض", "Showing") <span class="cb-tabular">@N(Model.Rows.Count)</span> @L("من", "of") <span class="cb-tabular">@N(Model.Found)</span></div>
+                        @if (Model.Pages > 1)
+                        {
+                            <ul class="pagination justify-content-end">
+                                @for (var i = 1; i <= Model.Pages; i++)
+                                {
+                                    <li class="page-item @(i == Model.Page ? "active" : "")"><a class="page-link" href="@Url.Action("Index", new { q = Model.Query, m = Model.Module, p = i })">@N(i)</a></li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
