@@ -298,14 +298,17 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			Initials: Initial(t.Title),
 			Url: "/Tasks/Detail/" + t.Id.ToString(CultureInfo.InvariantCulture));
 
-		private static string StatusOf(CrossBuy.BL.TaskRowDto t, bool ar) =>
-			t.IsOverdue ? (ar ? "متأخرة" : "overdue")
-			: t.Status switch
+		private static string StatusOf(CrossBuy.BL.TaskRowDto t, bool ar) => StatusName(t.Status, t.IsOverdue, ar);
+
+		/// <summary>The word this screen shows for a task's state. Public so a test can run every one through ReplyCheck.</summary>
+		public static string StatusName(string status, bool overdue, bool ar) =>
+			overdue ? (ar ? "متأخرة" : "overdue")
+			: status switch
 			{
 				CrossBuy.Models.Context.Tasks.TaskStatuses.New => ar ? "جديدة" : "new",
 				CrossBuy.Models.Context.Tasks.TaskStatuses.InProgress => ar ? "قيد التنفيذ" : "in progress",
 				CrossBuy.Models.Context.Tasks.TaskStatuses.Done => ar ? "مكتملة" : "done",
-				_ => t.Status,
+				_ => status,
 			};
 
 		/// <inheritdoc />
@@ -345,7 +348,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				var want = ArabicLexicon.NameSafeStems(Head(title(r))).Where(w => w.Length >= 2).Distinct(StringComparer.Ordinal).ToList();
 				if (want.Count < 2) continue;
 				int hits = want.Count(said.Contains);
-				if (hits == want.Count || hits >= 5) scored.Add((r, hits));
+				// A long name may be asked for without its last word (live 2026-12-18: «ZZ تجديد عقد الصيانة» for a title
+				// that also says «بكرة»): five or more heads accept one missing (four would let «تدقيق» stand in for «تجديد»). The best-hit ties below still let a full
+				// match win over the shortened one, and a title sharing only its common words stays out.
+				if (hits == want.Count || (want.Count >= 5 && hits >= want.Count - 1) || hits >= 5) scored.Add((r, hits));
 			}
 			if (scored.Count == 0) return Array.Empty<T>();
 			int best = scored.Max(x => x.Hits);

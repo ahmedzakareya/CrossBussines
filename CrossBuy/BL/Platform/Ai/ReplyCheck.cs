@@ -80,14 +80,20 @@ namespace CrossBuy.BL.Platform.Ai
 			("partly-paid", new[] { "مدفوعه جزئيا", "مدفوع جزئيا", "partly paid", "partially paid" }),
 			("unpaid", new[] { "غير مدفوعه", "غير مدفوع", "غير مسدده", "غير مسدد", "unpaid", "not paid", "unsettled" }),
 			("due", new[] { "مستحقه", "مستحق" }),
-			("overdue", new[] { "متاخره", "متاخر", "overdue" }),
+			("overdue", new[] { "متاخره", "متاخر", "فات موعدها", "تجاوزت موعدها", "overdue", "late", "past due" }),
 			("approved", new[] { "تم الموافقه", "موافق عليه", "موافق عليها", "موافقه", "تم الاعتماد", "معتمده", "معتمد", "approved" }),
 			("pending", new[] { "انتظار موافقه", "انتظار اعتماد", "قيد المراجعه", "قيد الانتظار", "معلقه", "معلق", "pending", "on hold" }),
 			("unapproved", new[] { "غير معتمده", "غير معتمد", "not approved", "unapproved" }),
 			("rejected", new[] { "تم الرفض", "مرفوضه", "مرفوض", "rejected" }),
 			("cancelled", new[] { "تم الالغاء", "ملغاه", "ملغيه", "ملغي", "cancelled", "canceled" }),
-			("completed", new[] { "مكتمله", "مكتمل", "تم التنفيذ", "منفذه", "منفذ", "completed" }),
-			("incomplete", new[] { "غير مكتمله", "غير مكتمل", "incomplete" }),
+			// Live 2026-12-18: «The task is marked as complete.» passed, for "complete" was not here. The task screen says
+			// "done"; the synonyms below are pinned by a test that claims every one against every other task state.
+			("completed", new[] { "مكتمله", "مكتمل", "تم التنفيذ", "منفذه", "منفذ", "انتهت", "انتهي", "انجزت", "انجز", "منجزه", "منجز", "تم انجاز", "تم انجازها", "تم الانجاز",
+				"completed", "complete", "finished", "finished up", "done" }),
+			("incomplete", new[] { "غير مكتمله", "غير مكتمل", "غير منجزه", "غير منجز", "لم تنته", "لم تنجز", "incomplete", "not complete", "not completed", "not finished", "not done" }),
+			// A task's two other states. Without them «جديدة» or "in progress" said of a finished task held nothing to compare.
+			("new", new[] { "جديده", "جديد", "new" }),
+			("in-progress", new[] { "قيد التنفيذ", "جاري التنفيذ", "قيد العمل", "in progress", "ongoing", "underway" }),
 			("expired", new[] { "منتهيه", "منتهي", "expired" }),
 			("not-expired", new[] { "غير منتهيه", "غير منتهي", "not expired" }),
 			("closed", new[] { "مغلقه", "مغلق", "closed" }),
