@@ -59,7 +59,7 @@
                         <input type="hidden" name="id" value="" />
                         <div class="modal-header">
                             <h2 class="fw-bold" data-kt-calendar="title">@Localizer["Add Event"]</h2>
-                            <div class="btn btn-icon btn-sm btn-active-icon-primary" id="kt_modal_add_event_close"><i class="ki-outline ki-cross fs-1"></i></div>
+                            <div class="btn btn-icon btn-sm btn-active-icon-primary" id="kt_modal_add_event_close" title="@(isAr ? "إغلاق" : "Close")" aria-label="@(isAr ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div>
                         </div>
                         <div class="modal-body py-10 px-lg-17">
                             @* TWO NAMES. CalendarEvents.TitleEn is new; without a field for it every event
@@ -175,7 +175,7 @@
                         <div class="d-flex align-items-center gap-2">
                             <div class="btn btn-icon btn-sm btn-color-gray-500 btn-active-icon-primary d-none" title="@Localizer["Edit Event"]" id="kt_modal_view_event_edit"><i class="ki-outline ki-pencil fs-2"></i></div>
                             <div class="btn btn-icon btn-sm btn-color-gray-500 btn-active-icon-danger d-none" title="@Localizer["Delete Event"]" id="kt_modal_view_event_delete"><i class="ki-outline ki-trash fs-2"></i></div>
-                            <div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div>
+                            <div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(isAr ? "إغلاق" : "Close")" aria-label="@(isAr ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div>
                         </div>
                     </div>
                     <div class="modal-body py-10 px-lg-17">
@@ -230,7 +230,7 @@
             chips.forEach(function(c,i){
                 var chip=document.createElement('span');
                 chip.className='cbrecip-chip badge badge-light-primary d-inline-flex align-items-center gap-1 py-2';
-                chip.innerHTML=esc(c.name)+' <i class="ki-outline ki-cross fs-7 cursor-pointer"></i>';
+                chip.innerHTML=esc(c.name)+' <i class="ki-outline ki-minus-circle fs-7 cursor-pointer"></i>';
                 chip.querySelector('i').addEventListener('click', function(){ chips.splice(i,1); render(); });
                 box.insertBefore(chip, input);
             });
