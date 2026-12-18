@@ -82,7 +82,7 @@ namespace CrossBuy.Controllers
 			catch (JsonException) { rows = new(); }
 			var (review, result) = await LeadImport.ApplyAsync(cid, rows, User?.Identity?.Name, ct);
 			if (result.Refusal != null) return await LeadImportViewAsync(review, fileName, rows.Count > CrmLeadImport.MaxRows ? null : rows, result.Refusal);
-			TempData["CrmMsg"] = IsAr ? $"تم استيراد {result.Created} عميلًا محتملًا" : $"{result.Created} leads were imported";
+			TempData["CrmMsg"] = IsAr ? $"تم الاستيراد. عدد العملاء المحتملين المضافين: {result.Created}" : $"{result.Created} leads were imported";
 			return RedirectToAction(nameof(Leads));
 		}
 

@@ -88,11 +88,11 @@ namespace CrossBuy.BL.CrmImport
 		public static readonly ImportText RowsChanged = new("لم تعد الصفوف تجتاز الفحص: ارفع الملف من جديد", "The rows no longer pass the checks: upload the file again");
 		public static readonly ImportText NoEmployee = new("حسابك غير مرتبط بموظف، فلا يمكن أن تكون مالك العملاء المستوردين", "Your account is not linked to an employee, so you cannot own the imported leads");
 		public static ImportText TooBig(long bytes) => new($"حجم الملف {Mb(bytes)} ميجابايت، والحد الأقصى {Mb(MaxBytes)} ميجابايت", $"The file is {Mb(bytes)} MB; the limit is {Mb(MaxBytes)} MB");
-		public static ImportText TooManyRows(int n) => new($"في الملف {n} صفًا، والحد الأقصى {MaxRows} صف في كل استيراد: قسّمه إلى أكثر من ملف", $"The file has {n} rows; the limit is {MaxRows} rows per import: split it into several files");
+		public static ImportText TooManyRows(int n) => new($"عدد صفوف الملف {n}، والحد الأقصى لكل استيراد {MaxRows}: قسّمه إلى أكثر من ملف", $"The file has {n} rows; the limit is {MaxRows} rows per import: split it into several files");
 		static string Mb(long b) => (b / 1_000_000m).ToString("0.#", CultureInfo.InvariantCulture);
 
 		static ImportText Missing(int col) => new($"«{Columns[col].Ar}» مطلوب", $"{Columns[col].En} is required");
-		static ImportText TooLong(int col) => new($"«{Columns[col].Ar}» أطول من {Columns[col].Max} حرفًا", $"{Columns[col].En} is longer than {Columns[col].Max} characters");
+		static ImportText TooLong(int col) => new($"«{Columns[col].Ar}» يتجاوز الحد الأقصى لعدد الحروف ({Columns[col].Max})", $"{Columns[col].En} is longer than {Columns[col].Max} characters");
 		static readonly ImportText BadEmail = new("البريد الإلكتروني غير صحيح", "The email address is not valid");
 		static readonly ImportText BadPhone = new("رقم الهاتف غير صحيح: يلزم سبعة أرقام على الأقل", "The phone number is not valid: it needs at least seven digits");
 		static readonly ImportText BadValue = new("القيمة المتوقعة ليست رقمًا موجبًا صحيحًا", "The expected value is not a valid positive number");
@@ -157,7 +157,7 @@ namespace CrossBuy.BL.CrmImport
 			var help = wb.AddWorksheet(isAr ? "طريقة التعبئة" : "How to fill");
 			help.RightToLeft = isAr;
 			var lines = isAr
-				? new[] { "صف لكل عميل محتمل، ابتداءً من الصف الثاني. لا تغيّر عناوين الأعمدة.", "الاسم مطلوب، ومعه هاتف أو بريد إلكتروني.", $"الحد الأقصى {MaxRows} صف و{Mb(MaxBytes)} ميجابايت في الملف الواحد.", "يُرفض الصف إذا كان هاتفه أو بريده مسجّلًا من قبل، أو مكررًا في الملف نفسه.", "أنت مالك العملاء المستوردين، وحالتهم «جديد». لا تُسجَّل لهم موافقة على المراسلة." }
+				? new[] { "صف لكل عميل محتمل، ابتداءً من الصف الثاني. لا تغيّر عناوين الأعمدة.", "الاسم مطلوب، ومعه هاتف أو بريد إلكتروني.", $"الحد الأقصى لعدد الصفوف {MaxRows}، ولحجم الملف {Mb(MaxBytes)} ميجابايت.", "يُرفض الصف إذا كان هاتفه أو بريده مسجّلًا من قبل، أو مكررًا في الملف نفسه.", "أنت مالك العملاء المستوردين، وحالتهم «جديد». لا تُسجَّل لهم موافقة على المراسلة." }
 				: new[] { "One lead per row, from row 2. Do not change the headings.", "The name is required, with a phone or an email.", $"At most {MaxRows} rows and {Mb(MaxBytes)} MB per file.", "A row is refused when its phone or email is already on file, or repeated in the same file.", "You own the imported leads and their status is New. No messaging consent is recorded for them." };
 			for (int i = 0; i < lines.Length; i++) help.Cell(i + 1, 1).Value = lines[i];
 			help.Column(1).Width = 100;
