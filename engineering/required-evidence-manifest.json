@@ -281,7 +281,9 @@
         "Guard7_lists_leftovers_by_name_so_the_fix_is_actionable",
         "Guard7_says_EXECUTED_only_when_the_evidence_actually_ran",
         "Guard7_says_NOT_EXECUTED_loudly_when_nothing_ran",
-        "Guard7_writes_the_SQL_evidence_summary"
+        "Guard7_writes_the_SQL_evidence_summary",
+        "Guard8_history_distinguishes_active_released_and_failed",
+        "Guard8_probe_leases_taken_before_this_point_were_released"
       ]
     },
     {
@@ -632,9 +634,558 @@
       "tests": [
         "Reports_the_scratch_database_inventory_without_modifying_anything"
       ]
+    },
+    {
+      "group": "Accounting Branch Pnl (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.AccountingBranchPnlLocalDbTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "On_local_DB2_every_account_across_the_branches_equals_the_income_statement"
+      ]
+    },
+    {
+      "group": "Accounting Item17b Document Branch (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.AccountingItem17bDocumentBranchLocalDbTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "On_local_DB2_invoices_receipts_and_payments_keep_their_branch_through_edits_and_returns_and_refuse_another_company"
+      ]
+    },
+    {
+      "group": "Accounting Item22 Lease (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.AccountingItem22LeaseLocalDbTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "On_local_DB2_a_lease_is_created_activated_and_posts_its_month_once_with_its_branch",
+        "On_local_DB2_the_account_map_refuses_a_cash_account_for_the_right_of_use_roles"
+      ]
+    },
+    {
+      "group": "Accounting Phase0 (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.AccountingPhase0SqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "A_filed_vat_period_is_locked_and_cannot_be_filed_twice",
+        "Posted_lines_are_immutable_in_the_database",
+        "Reopening_a_year_restores_its_PnL_inside_that_year"
+      ]
+    },
+    {
+      "group": "Accounting Phase1 Amortization (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.AccountingPhase1AmortizationSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "A_prepaid_rent_moves_from_the_asset_to_the_expense_month_by_month_and_never_twice",
+        "A_schedule_refuses_accounts_of_the_wrong_kind",
+        "Deferred_revenue_is_released_to_revenue_and_a_stopped_schedule_keeps_the_rest_on_the_liability"
+      ]
+    },
+    {
+      "group": "Accounting Phase1 Budget (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.AccountingPhase1BudgetSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Approving_a_new_version_leaves_exactly_one_active_budget",
+        "Budget_vs_actual_reads_the_ledger_signed_per_normal_side"
+      ]
+    },
+    {
+      "group": "Accounting Phase1 Field Audit (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.AccountingPhase1FieldAuditLocalDbTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "On_local_DB2_rows_ride_the_save_roll_back_with_it_stay_in_their_company_and_cannot_be_edited"
+      ]
+    },
+    {
+      "group": "Accounting Phase1 Field Audit (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.AccountingPhase1FieldAuditSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "A_rolled_back_change_leaves_no_row_and_a_committed_one_leaves_its_rows",
+        "Another_company_reads_none_of_the_history",
+        "The_log_cannot_be_edited_or_deleted_through_EF"
+      ]
+    },
+    {
+      "group": "Accounting Phase1 Petty Cash (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.AccountingPhase1PettyCashSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "A_fund_refuses_a_bank_account_and_a_rejected_claim_posts_nothing",
+        "Top_up_claim_and_return_move_the_ledger_and_the_fund_closes_at_zero"
+      ]
+    },
+    {
+      "group": "Accounting Phase1 Recurring (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.AccountingPhase1RecurringSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "A_document_entry_cannot_become_a_template",
+        "A_monthly_accrual_posts_each_month_reverses_the_previous_and_never_twice",
+        "A_refused_post_leaves_no_draft_behind"
+      ]
+    },
+    {
+      "group": "Comm Delivery Claim Store (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.CommDeliveryClaimStoreSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Sql_claims_are_atomic_and_scoped_to_the_requested_company"
+      ]
+    },
+    {
+      "group": "Construction R7 Actual Cost (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7ActualCostSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Concurrent_allocators_cannot_classify_one_gl_expense_twice_and_history_is_immutable",
+        "Late_attribution_audit_failure_preserves_gl_and_rolls_back_all_analytical_rows",
+        "Legacy_unknown_identity_is_never_backfilled_and_its_real_reversal_stays_unknown",
+        "Manual_draft_rebuild_captures_the_new_rounding_basis_without_revaluing_posted_history",
+        "Real_posted_expense_is_counted_in_serialized_admission_and_not_replaced_by_document_currency",
+        "Real_writer_snapshot_and_reversal_keep_original_basis_after_company_currency_changes",
+        "Workspace_uses_real_posted_source_and_registers_only_analytical_allocation"
+      ]
+    },
+    {
+      "group": "Construction R7 Budget Exception (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7BudgetExceptionSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_borrowed_consumption_late_failure_preserves_saved_owner_work_and_retries",
+        "Native_borrowed_consumption_requires_serializable_owner_and_cannot_commit_it",
+        "Native_competing_consumers_commit_one_reservation_and_immutable_exact_approval_history",
+        "Native_constraints_refuse_self_approval_foreign_company_and_unapproved_exception_reservation",
+        "Native_finance_screen_exposes_exact_preview_and_competing_independent_decisions_commit_once",
+        "Native_finance_screen_submission_refuses_changed_policy_and_retains_historical_request",
+        "Native_late_audit_failure_rolls_back_reservation_and_consumption_and_same_request_can_retry",
+        "Native_policy_revision_after_approval_refuses_stale_consumption_without_new_business_effects"
+      ]
+    },
+    {
+      "group": "Construction R7 Budget Transfer Application (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7BudgetTransferApplicationSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Losing_racer_refuses_when_the_prior_application_hash_differs",
+        "Losing_racer_returns_the_winning_application_when_the_project_lock_times_out",
+        "Losing_racer_still_refuses_when_no_prior_application_exists",
+        "Native_application_is_once_parallel_balanced_linked_and_immutable_with_real_history_triggers",
+        "Native_competing_application_keys_produce_only_one_effective_budget",
+        "Native_execution_retains_zero_and_eight_decimal_currency_amounts",
+        "Native_late_audit_failure_restores_original_baseline_rowversion_lines_and_allows_safe_retry",
+        "Native_policy_or_company_currency_change_after_consent_never_materializes_a_new_budget",
+        "No_production_path_assigns_the_lock_test_seam"
+      ]
+    },
+    {
+      "group": "Construction R7 Budget Transfer Decision (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7BudgetTransferDecisionSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_decision_audit_failure_rolls_back_and_disabled_policy_can_only_be_refused",
+        "Native_rerunnable_schema_parallel_consent_is_once_independent_and_immutable_without_budget_execution"
+      ]
+    },
+    {
+      "group": "Construction R7 Budget Transfer Preview (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7BudgetTransferPreviewSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_preview_reads_exact_scoped_budget_and_changed_policy_without_writes"
+      ]
+    },
+    {
+      "group": "Construction R7 Budget Transfer Request (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7BudgetTransferRequestSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Authored_request_schema_reruns_and_parallel_replay_records_one_immutable_intent_without_budget_mutation",
+        "Native_audit_failure_rolls_back_the_new_request_without_leaving_partial_evidence"
+      ]
+    },
+    {
+      "group": "Construction R7 Budget Version (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7BudgetVersionSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Authored_schema_is_rerunnable_native_line_changes_invalidate_forms_and_approved_history_is_immutable"
+      ]
+    },
+    {
+      "group": "Construction R7 Company Policy (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7CompanyPolicySqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_choices_have_no_seed_are_rerunnable_and_reject_stale_updates"
+      ]
+    },
+    {
+      "group": "Construction R7 Cost Forecast (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7CostForecastSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_competing_new_keys_cannot_fork_project_history",
+        "Native_currency_precision_is_retained_without_silent_rounding",
+        "Native_direct_tampering_fails_schema_policy_scope_precision_and_math_guards",
+        "Native_late_audit_failure_leaves_no_snapshot_or_audit_then_safe_retry_works",
+        "Native_parallel_retry_is_once_and_history_is_immutable_after_idempotent_schema_rerun"
+      ]
+    },
+    {
+      "group": "Construction R7 Editor (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7EditorSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "A_native_only_update_refuses_the_stale_browser_deletion_and_preserves_the_new_fact",
+        "Two_real_browser_writers_from_one_snapshot_commit_exactly_one_edit"
+      ]
+    },
+    {
+      "group": "Construction R7 Order Allocation (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7OrderAllocationSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Authored_constraints_preserve_sealed_history_and_scoped_line_references",
+        "Authored_sealing_rejects_incomplete_line_coverage_without_persisting_a_revision",
+        "Concurrent_same_snapshot_writers_save_one_revision_and_retry_returns_its_identity",
+        "Late_audit_failure_rolls_back_header_lines_and_seal_then_clean_retry_succeeds"
+      ]
+    },
+    {
+      "group": "Construction R7 Partial Invoice Provenance (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7PartialInvoiceProvenanceSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Authored_scoped_relations_refuse_foreign_or_inconsistent_slices",
+        "Concurrent_receipt_claims_cannot_both_commit_over_the_same_quantity",
+        "Empty_or_incomplete_invoice_cannot_be_sealed",
+        "Fresh_reader_revalidates_sealed_split_history_on_native_SQL",
+        "Legacy_and_partial_source_relations_cannot_be_mixed_in_either_order",
+        "Multiple_partial_invoices_keep_separate_immutable_receipt_slices_and_ddl_is_rerunnable",
+        "Posted_invoice_line_and_receipt_caps_are_both_enforced",
+        "Request_identity_cannot_be_reused_for_another_invoice",
+        "Seal_revalidates_parent_evidence_changed_after_slice_insertion",
+        "Sealed_history_cannot_be_rewritten_or_deleted"
+      ]
+    },
+    {
+      "group": "Construction R7 Partial Invoice Writer (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7PartialInvoiceWriterSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Concurrent_requests_or_identical_replays_cannot_duplicate_an_invoice",
+        "Consumption_workspace_links_real_receipt_and_issue_without_new_stock_or_gl",
+        "Invalid_partial_requests_leave_no_financial_or_stock_side_effect",
+        "Late_audit_failure_rolls_back_real_invoice_journal_event_and_provenance_then_retries",
+        "Later_receiving_remains_available_after_the_first_partial_invoice",
+        "Partial_invoice_invalidates_a_stale_consumption_intent_without_rewriting_issue_facts",
+        "Real_consumption_before_between_or_after_partial_invoices_transfers_commitment_once",
+        "Real_split_invoices_replay_once_and_clear_GRNI_without_duplicate_stock"
+      ]
+    },
+    {
+      "group": "Construction R7 Procurement Writer (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7ProcurementWriterSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "A_received_order_clears_grni_without_receiving_stock_a_second_time",
+        "Asset_receipts_share_the_same_atomic_boundary_without_creating_stock",
+        "Authored_line_provenance_refuses_foreign_company_and_payable_substitution_atomically",
+        "Concurrent_conversions_and_retry_produce_one_invoice_one_journal_one_stock_receipt_and_one_fact",
+        "Equal_value_invoice_lines_keep_distinct_writer_identities_and_immutable_history",
+        "Late_line_provenance_failure_rolls_back_header_invoice_gl_stock_and_fact",
+        "Late_link_failure_rolls_back_real_invoice_journal_stock_and_business_fact",
+        "Project_sources_follow_real_invoice_links_and_real_reversal_history_without_inventing_expense_or_currency",
+        "Real_expense_invoice_replaces_its_reserved_order_and_preserves_remaining_budget",
+        "Receipt_and_conversion_share_the_order_lock_in_both_commit_orders",
+        "Receipt_failure_rolls_back_all_real_effects_and_preserves_the_callers_transaction",
+        "Simultaneous_receipt_and_conversion_never_receive_stock_twice"
+      ]
+    },
+    {
+      "group": "Construction R7 Purchase Approval (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7PurchaseApprovalSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_allocation_revision_racing_approval_request_cannot_change_a_pending_request_basis",
+        "Native_browser_request_roundtrip_is_read_only_until_post_and_replay_preserves_original_purchase",
+        "Native_changed_draft_cannot_be_reallocated_and_stale_browser_intent_is_retained",
+        "Native_competing_decisions_admit_one_original_purchase",
+        "Native_editor_creates_allocates_requests_and_approves_one_original_source_without_initial_spending",
+        "Native_finance_preview_to_purchase_admission_preserves_original_source_and_refuses_changed_basis",
+        "Native_late_audit_failure_restores_borrowed_owner_and_budget_then_retries",
+        "Native_original_source_exact_amount_trusted_constraints_and_populated_rerun",
+        "Native_real_receipt_writers_preserve_admission_and_full_budget_commitment",
+        "Native_stale_browser_post_retains_original_reason_and_witness_without_creating_approval"
+      ]
+    },
+    {
+      "group": "Construction R7 Purchase Draft (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7PurchaseDraftSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_draft_cannot_receive_or_invoice_and_borrowed_refusal_preserves_owners_work",
+        "Native_foreign_company_cannot_attach_its_creation_receipt_to_another_company_source",
+        "Native_late_audit_failure_rolls_back_header_lines_and_identity_then_same_request_can_retry",
+        "Native_retry_race_preserves_one_draft_with_fixed_line_ids_and_populated_schema_rerun"
+      ]
+    },
+    {
+      "group": "Construction R7 Rebase Request (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7RebaseRequestSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_request_schema_reruns_and_protects_immutable_proposal_without_changing_admission"
+      ]
+    },
+    {
+      "group": "Construction R7 Rebase Workspace (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7RebaseWorkspaceSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Real_workspace_sequences_proposal_independent_review_activation_and_purchase_request"
+      ]
+    },
+    {
+      "group": "Construction R7 Rebased Partial Invoice (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7RebasedPartialInvoiceSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Real_rebased_partial_invoice_reconciles_and_keeps_one_commitment"
+      ]
+    },
+    {
+      "group": "Construction R7 Rebased Purchase Decision (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7RebasedPurchaseDecisionSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_independent_decisions_serialize_and_preserve_once_only_exposure",
+        "Native_late_source_failure_rolls_back_decision_and_admission"
+      ]
+    },
+    {
+      "group": "Construction R7 Rebased Purchase Request (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7RebasedPurchaseRequestSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_request_bridge_is_rerunnable_immutable_and_serializes_duplicate_pending_requests"
+      ]
+    },
+    {
+      "group": "Construction R7 Rebased Receipt (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7RebasedReceiptSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_receipt_preserves_rebased_commitment_and_rolls_back_invalid_effects",
+        "Rebased_receipt_requires_the_approved_consent_mapping_to_remain_current"
+      ]
+    },
+    {
+      "group": "Construction R7 Rebased Warehouse Consent (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7RebasedWarehouseConsentSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_consent_schema_is_rerunnable_and_keeps_append_only_guards"
+      ]
+    },
+    {
+      "group": "Construction R7 Reservation (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7ReservationSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Cancellation_release_is_explicit_immutable_and_frees_only_its_own_reservation",
+        "Competing_proposals_cannot_both_consume_the_same_dimension_budget",
+        "Failed_release_audit_keeps_the_reservation_consuming_budget_until_successful_retry",
+        "Late_audit_failure_leaves_no_reservation_and_same_request_can_retry",
+        "Native_borrowed_reservation_and_refusal_stay_inside_the_owners_transaction",
+        "Native_source_change_and_uncovered_approved_orders_cannot_disappear_from_budget_checks"
+      ]
+    },
+    {
+      "group": "Construction R7 Warehouse Classification (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7WarehouseClassificationSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_exception_configuration_never_bypasses_existing_destination_inventory_grants",
+        "Native_mapping_rowversion_and_explicit_policy_changes_are_part_of_fresh_witnesses",
+        "Native_project_lock_timeout_refuses_a_snapshot_without_mutating_caller_history",
+        "Native_read_is_repeatable_company_scoped_and_leaves_tokens_and_business_rows_unchanged"
+      ]
+    },
+    {
+      "group": "Construction R7 Warehouse Exception Application (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7WarehouseExceptionApplicationSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_binding_failure_rolls_back_purchase_request_audit_and_outbox_then_same_key_retries",
+        "Native_competing_binding_keys_create_one_request_and_exact_key_replay_is_not_a_new_grant",
+        "Native_different_approval_keys_cannot_consume_one_binding_twice",
+        "Native_direct_tampering_and_disabled_constraint_refuse_without_repair",
+        "Native_late_failure_rolls_back_application_admission_budget_and_source",
+        "Native_mapping_added_after_plain_submission_cannot_bypass_exception_path",
+        "Native_parallel_approval_is_one_immutable_application_and_rerunnable_schema"
+      ]
+    },
+    {
+      "group": "Construction R7 Warehouse Exception Consumption (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7WarehouseExceptionConsumptionSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_exact_pending_review_is_repeatable_and_writes_no_admission_reservation_audit_or_events",
+        "Native_review_rechecks_live_facts_after_consent_and_purchase_submission"
+      ]
+    },
+    {
+      "group": "Construction R7 Warehouse Exception Decision (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7WarehouseExceptionDecisionSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_competing_outcomes_have_one_winner_and_audit_failure_rolls_back",
+        "Native_fresh_approval_refuses_stale_facts_but_independent_rejection_can_close",
+        "Native_independent_parallel_consent_is_once_immutable_and_never_executes"
+      ]
+    },
+    {
+      "group": "Construction R7 Warehouse Exception Request (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7WarehouseExceptionRequestSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_audit_failure_rolls_back_receipt_and_permits_safe_retry",
+        "Native_direct_insert_rejects_foreign_scope_receipt_mismatch_and_disabled_policy",
+        "Native_parallel_replay_is_once_immutable_and_rerunnable_without_operational_grant"
+      ]
+    },
+    {
+      "group": "Construction R7 Warehouse Rebase Guard (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ConstructionR7WarehouseRebaseGuardSqlTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "Native_mapping_change_cannot_create_or_admit_an_unbound_rebased_request"
+      ]
+    },
+    {
+      "group": "Crm Export Visibility (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.CrmExportVisibilityLocalDbTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "On_local_DB2_the_accounts_export_holds_only_the_rows_the_rep_can_see"
+      ]
+    },
+    {
+      "group": "Inventory Gap13 Bin Tenancy (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.InventoryGap13BinTenancyLocalDbTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "On_local_DB2_a_section_of_another_companys_warehouse_cannot_be_edited_deleted_or_added_to"
+      ]
+    },
+    {
+      "group": "Manuf Gap14 Plan (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ManufGap14PlanLocalDbTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "On_local_DB2_plan_generation_is_all_or_nothing_and_runs_once"
+      ]
+    },
+    {
+      "group": "Manuf Gap14 Work Order (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ManufGap14WorkOrderLocalDbTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "On_local_DB2_a_work_order_is_completed_once_and_a_cancel_returns_what_was_issued"
+      ]
+    },
+    {
+      "group": "Payment Method Search (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.PaymentMethodSearchLocalDbTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "On_local_DB2_searching_a_method_name_finds_the_rows_of_its_code"
+      ]
+    },
+    {
+      "group": "Probe Lease Runtime Proof (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ProbeLeaseRuntimeProofTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "A_lease_creates_its_database_releases_it_and_touches_nothing_else"
+      ]
+    },
+    {
+      "group": "Receipt Reversal (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ReceiptReversalLocalDbTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "On_local_DB2_a_cleared_cheque_that_bounces_reverses_both_entries_and_reopens_what_it_settled",
+        "On_local_DB2_a_receipt_reverses_once_and_reopens_what_it_settled"
+      ]
+    },
+    {
+      "group": "Sales Return Project (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.SalesReturnProjectLocalDbTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "On_local_DB2_a_credit_note_for_a_project_takes_its_revenue_back_out_of_that_project"
+      ]
+    },
+    {
+      "group": "Scratch Orphan Detector (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.ScratchOrphanDetectorTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "A_catalog_that_could_not_be_read_yields_no_conclusions_at_all",
+        "A_record_from_a_newer_schema_version_is_refused_rather_than_guessed_at",
+        "A_run_recorded_on_another_machine_is_unknown_not_dead",
+        "Reading_a_directory_that_does_not_exist_reports_inaccessible_rather_than_empty",
+        "Scenario01_clean_completed_run_is_released_and_needs_no_action",
+        "Scenario02_interrupted_run_leaves_an_orphan_candidate",
+        "Scenario03_active_run_database_is_left_alone",
+        "Scenario04_create_intent_without_creation_is_not_an_orphan",
+        "Scenario05_created_without_run_ended_and_a_dead_process_is_an_orphan_candidate",
+        "Scenario06_duplicate_released_events_resolve_to_one_released_finding",
+        "Scenario07_truncated_final_line_preserves_everything_before_it",
+        "Scenario08_corrupted_middle_line_degrades_every_verdict_from_that_file",
+        "Scenario09_an_unreadable_manifest_directory_is_reported_not_treated_as_zero_orphans",
+        "Scenario10_a_legacy_database_with_no_manifest_is_unattributed_and_never_cleared",
+        "Scenario11_a_released_database_that_still_exists_is_a_mismatch",
+        "Scenario12_a_reused_pid_does_not_keep_a_dead_run_alive",
+        "Scenario13_a_database_from_the_other_fixture_is_unattributed_and_says_why",
+        "Scenario14_concurrent_manifests_are_resolved_independently",
+        "Scenario15_a_manifest_that_lost_writes_cannot_produce_a_confident_verdict",
+        "Scenario16_a_single_sequence_gap_is_detected_and_named",
+        "Scenario17_cleanup_failed_then_released_resolves_to_released",
+        "Scenario18_an_unresolved_intent_with_no_database_claims_neither_orphan_nor_release",
+        "The_catalog_component_can_only_select",
+        "The_reader_and_the_writer_agree_on_the_schema_version",
+        "The_report_states_that_nothing_was_cleaned_up_and_clears_nothing",
+        "Timestamp_A_a_catalog_creation_date_is_server_local_and_never_relabelled_utc",
+        "Timestamp_B_the_report_never_labels_a_creation_date_as_utc",
+        "Timestamp_C_manifest_event_timestamps_keep_their_utc_semantics",
+        "Timestamp_D_the_creation_date_kind_changes_no_classification",
+        "Timestamp_E_the_sql_server_zone_is_never_assumed_to_be_the_runners",
+        "Unreadable_process_metadata_is_unknown_not_dead"
+      ]
+    },
+    {
+      "group": "Task Labor Remainder (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.TaskLaborRemainderLocalDbTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "On_local_DB2_a_task_posts_its_labour_by_remainder_and_takes_back_what_went_down"
+      ]
+    },
+    {
+      "group": "Task Save Audit (SQL evidence)",
+      "class": "CrossBuy.Tests.SqlServer.TaskSaveAuditLocalDbTests",
+      "purpose": "Registered by the Guard 6 regeneration of 2026-12-18 from the compiled assembly: a SQL evidence test nobody had registered. Its loss is now noticed.",
+      "tests": [
+        "On_local_DB2_saving_a_title_change_raises_Task_Updated_naming_the_title_and_leaves_nothing_behind"
+      ]
     }
   ],
-  "enforcedTestCount": 234,
+  "enforcedTestCount": 512,
   "retiredGroups": [
     {
       "group": "Platform kernel - comm outbox concurrency (slice 3)",

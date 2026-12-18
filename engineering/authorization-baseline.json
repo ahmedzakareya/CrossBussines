@@ -2,11 +2,11 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 566,
-    "attributeProtected": 263,
-    "inBodyProtected": 271,
-    "anonymousByDesign": 1,
-    "gaps": 31
+    "mutating": 1489,
+    "attributeProtected": 973,
+    "inBodyProtected": 469,
+    "anonymousByDesign": 17,
+    "gaps": 30
   },
   "rules": [
     "This baseline may only SHRINK. CI rejects any commit that adds an entry.",
@@ -445,6 +445,7 @@
       "mutating": 566,
       "attributeProtected": 263,
       "inBodyProtected": 261,
+      "anonymousByDesign": 1,
       "gaps": 41,
       "note": "FORTY-EIGHT baseline entries REMOVED and none added, the only direction this list may move. Every one was reported stale by CBA004 on a build with ZERO CS errors: the endpoints are protected, the file disagreed. THE 48 DO NOT ALL MOVE TO THE SAME COLUMN, and reading the analyzer's message PER ENTRY is what settled it. FORTY authorize IN BODY - 30 PosController through PosAccessService.CanAsync, 10 TasksController through ITasksAccessService.CanAsync - and EIGHT are attribute-protected: AdminController JobTitle, AdministrativeBodiesCompany and AddHierarchicalItem and AiController AnomalyJournalScan, ForecastCashflow and InventoryAnalyze by ApiPerm, plus ServiceController BranchDetails and CompanyDetails by PlatformOps. So inBodyProtected 221 -> 261, attributeProtected 255 -> 263, gaps 89 -> 41, mutating unchanged because no endpoint was added. 263 + 261 + 1 + 41 = 566, measured against this file's own previous state (255/221/1/89) rather than re-derived. THE SUM IS NOT THE CHECK: A single +48 on attributeProtected would also have balanced and would have been false, recording forty endpoints as carrying an attribute they do not have. ONE MORE THING THIS EDIT GOT WRONG FIRST: a span-based removal reported 48 removals while deleting 26 objects, and the file then claimed 41 entries while holding 63. The removal is now brace-depth matched and asserts the entry count falls by exactly one per id. Assert entries.length == count from the file you WROTE, never from the numbers you meant to write. No entry was added or edited, no diagnostic suppressed, no analyzer rule weakened, no permission loosened; the endpoint changes themselves belong to another session and were not touched."
     },
@@ -453,6 +454,7 @@
       "mutating": 566,
       "attributeProtected": 255,
       "inBodyProtected": 221,
+      "anonymousByDesign": 1,
       "gaps": 89,
       "note": "TWO baseline entries REMOVED and nothing added: AnnouncementsController.Create and AnnouncementsController.Toggle. Both now authorize in body - each resolves the actor through MeAsync(), then refuses on !MayPublishAsync(companyId, branchId) with Forbid() - so CBA004 fired on both and the only resolution it accepts is removing their entries. The analyzer's own message is the evidence: 'it is now authorized in-body'. The two therefore move from the debt into inBodyProtected: 219 -> 221 and gaps 91 -> 89, with mutating and attributeProtected unchanged because no endpoint was added and neither is attribute-protected. The arithmetic still closes: 255 + 221 + 1 + 89 = 566. ANNOUNCEMENTS.DISMISS IS DELIBERATELY LEFT IN THE LIST. It is the third mutating action on the same controller and it still carries nothing beyond MeAsync() - a real open item, not a stale entry - and removing it to make the controller look finished would be exactly the re-bless this file exists to prevent. WHO CLEARED IT AND WHY A HOSPITAL SESSION TOUCHED THIS FILE: the two errors blocked the build for every session in the shared tree, with no CS error anywhere, while the controller change itself belonged to another tab. The entries were verified stale by reading both actions before removing them. No entry was added or edited, no diagnostic suppressed, no analyzer rule weakened and no permission loosened."
     },
@@ -737,6 +739,27 @@
         "inBodyProtected": 271,
         "anonymousByDesign": 1,
         "gaps": 31
+      }
+    },
+    {
+      "stage": "Full re-measurement by the real-source analyzer (system-comparison tab, governance batch, 2026-12-18)",
+      "date": "2026-12-18",
+      "change": "The header said gaps 31 against 30 entries; the off-by-one predates the 2026-12-16 record, which carried it forward by arithmetic. CrossBuy.Analyzers.Tests ReconciliationTests run on HEAD f23043ac: the analyzer gap set matches this file's 30 entries id for id (no stale entry, no unlisted gap), and the four categories sum to the mutating total. The three descriptive totals had not been measured since 2026-11-03 and had drifted with every protected endpoint added since (they may legitimately grow, per the rules); anonymousByDesign is 17 because [AnonymousByDesign] is now declared in source on 17 mutating endpoints (guest chat, webhooks, patient portal, portal account, self-order, public forms). No entry added or removed, no endpoint reclassified by hand: every figure below is the analyzer's.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 566,
+        "attributeProtected": 263,
+        "inBodyProtected": 271,
+        "anonymousByDesign": 1,
+        "gaps": 31
+      },
+      "measured": {
+        "mutating": 1489,
+        "attributeProtected": 973,
+        "inBodyProtected": 469,
+        "anonymousByDesign": 17,
+        "gaps": 30
       }
     }
   ]
