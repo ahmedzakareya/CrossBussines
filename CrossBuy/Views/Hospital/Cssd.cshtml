@@ -35,7 +35,11 @@
         </div>
     }
     // the theme's form modal (demo39 utilities/modals/forms/new-target): borderless header, a centred title
-    Microsoft.AspNetCore.Html.IHtmlContent Close() => new Microsoft.AspNetCore.Html.HtmlString("<div class=\"modal-header pb-0 border-0 justify-content-end\"><div class=\"btn btn-sm btn-icon btn-active-color-primary\" data-bs-dismiss=\"modal\" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class=\"ki-outline ki-exit-right cb-close fs-1\"></i></div></div>");
+    Microsoft.AspNetCore.Html.IHtmlContent Close()
+    {
+        var l = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close";
+        return new Microsoft.AspNetCore.Html.HtmlString("<div class=\"modal-header pb-0 border-0 justify-content-end\"><div class=\"btn btn-sm btn-icon btn-active-color-primary\" data-bs-dismiss=\"modal\" title=\"" + l + "\" aria-label=\"" + l + "\"><i class=\"ki-outline ki-exit-right cb-close fs-1\"></i></div></div>");
+    }
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()
