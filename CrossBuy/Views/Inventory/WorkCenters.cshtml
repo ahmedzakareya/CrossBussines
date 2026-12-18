@@ -39,7 +39,7 @@
 
 <div class="modal fade" id="wcModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
     <form asp-action="SaveWorkCenter" method="post">@Html.AntiForgeryToken()
-        <div class="modal-header"><h3 class="modal-title" id="wcTitle">@Localizer["Work center"]</h3><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-header"><h3 class="modal-title" id="wcTitle">@Localizer["Work center"]</h3><button type="button" class="btn-close" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"></button></div>
         <div class="modal-body row g-4">
             <input type="hidden" name="id" id="wc_id" value="0" />
             <div class="col-md-4"><label class="fw-semibold fs-7 text-muted mb-1">@SR["Code"]</label><input name="code" id="wc_code" class="form-control form-control-solid" /></div>

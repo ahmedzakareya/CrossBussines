@@ -60,8 +60,8 @@
                                 <i class="ki-outline ki-pencil fs-7"></i>
                                 <input type="file" name="iconFile" accept=".png, .jpg, .jpeg, .webp, .avif, .svg" />
                             </label>
-                            <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="cancel" data-bs-toggle="tooltip" title="@SR["Cancel"]"><i class="ki-outline ki-cross fs-2"></i></span>
-                            <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="remove" data-bs-toggle="tooltip" title="@Localizer["Remove image"]"><i class="ki-outline ki-cross fs-2"></i></span>
+                            <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="cancel" data-bs-toggle="tooltip" title="@SR["Cancel"]"><i class="ki-outline ki-minus-circle fs-2"></i></span>
+                            <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="remove" data-bs-toggle="tooltip" title="@Localizer["Remove image"]"><i class="ki-outline ki-minus-circle fs-2"></i></span>
                         </div>
                         @if (isEdit) { <input type="hidden" name="StoreIcon" value="@Model.StoreIcon" /> }
                         <div class="text-muted fs-7 mt-3">@Localizer["Shown on the storefront categories."]</div>

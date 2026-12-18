@@ -6,7 +6,7 @@
     Layout = "~/Views/Shared/_LayoutInventory.cshtml";
     int days = ViewBag.Days ?? 30;
     // brand-safe: red = genuine alert (expired), amber-caution = near (not Metronic bright yellow)
-    string sStyle(string s) => s == "Expired" ? "background:#fdeaea;color:#d92d20;" : "background:#fef3e2;color:#b96a00;";
+    string sStyle(string s) => s == "Expired" ? "background:#fdeaea;color:#d92d20;" : "background:#EDF0F6;color:#4B5B7E;";
     string sName(string s) => s == "Expired" ? Localizer["Expired"].Value : Localizer["Near"].Value;
 }
 <div class="d-flex flex-column flex-column-fluid">
@@ -32,7 +32,7 @@
                             <td class="ps-4 fw-bold text-gray-900">@r.ItemCode</td><td>@r.ItemName</td><td><span class="badge badge-light-secondary">@r.BatchNo</span></td>
                             <td class="text-muted">@(r.Expiry?.ToString("yyyy-MM-dd") ?? "—")</td>
                             <td class="text-end fw-bold text-gray-900">@r.OnHand.ToString("0.##")</td>
-                            <td class="text-center fw-bold" style="@(r.DaysToExpiry<0?"color:#d92d20;":"color:#b96a00;")">@r.DaysToExpiry</td>
+                            <td class="text-center fw-bold" style="@(r.DaysToExpiry<0?"color:#d92d20;":"color:#4B5B7E;")">@r.DaysToExpiry</td>
                             <td class="text-center pe-4"><span class="badge fw-bold" style="@sStyle(r.Status)">@sName(r.Status)</span></td>
                         </tr>
                     }

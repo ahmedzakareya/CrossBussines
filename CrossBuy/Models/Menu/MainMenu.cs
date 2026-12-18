@@ -140,7 +140,7 @@
 				new() { LabelAr = "سيكشنات / رفوف المخزن", LabelEn = "Sections / racks", Action = "WarehouseSections", Controller = "Inventory" },
 				new() { LabelAr = "مواقع الأصناف", LabelEn = "Item locations", Action = "ItemLocations", Controller = "Inventory" },
 			}},
-			new() { LabelAr = "الحركات والأرصدة", LabelEn = "Movements & balances", Icon = "ki-outline ki-arrow-two-diagonals", Items = new()
+			new() { LabelAr = "الحركات والأرصدة", LabelEn = "Movements & balances", Icon = "ki-outline ki-arrow-right-left", Items = new()
 			{
 				new() { LabelAr = "حركات المخزون", LabelEn = "Stock movements", Action = "StockMovements", Controller = "Inventory" },
 				new() { LabelAr = "أرصدة المخزون", LabelEn = "Stock balances", Action = "StockBalances", Controller = "Inventory" },

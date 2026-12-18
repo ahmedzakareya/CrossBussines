@@ -189,7 +189,7 @@
             <form method="post" action="@Url.Action("RunAutoReplenishNow", "Inventory")">
                 @Html.AntiForgeryToken()
                 <div class="modal-header"><h3 class="modal-title fw-bold">@L("تأكيد التشغيل", "Confirm run")</h3>
-                    <div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-2"></i></div></div>
+                    <div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-2"></i></div></div>
                 <div class="modal-body">
                     <div class="fs-6 text-gray-800">
                         @L("سيُنشأ الآن", "This will draft now") <span class="fw-bold">@Model.ReadyBaskets</span> @L("أمر شراء مبدئي لـ", "draft purchase order(s) for") <span class="fw-bold">@Model.ReadyLines</span> @L("صنف، بقيمة", "item(s), about") <span class="fw-bold ar-money">@money(Model.ReadyValue)</span>.

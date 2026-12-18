@@ -19,9 +19,9 @@
         else
         {
             <div class="alert @(Model.Ok ? "alert-light-success" : "alert-light-danger") d-flex align-items-center mb-5">
-                <i class="ki-outline @(Model.Ok ? "ki-check-circle text-primary" : "ki-cross-circle text-danger") fs-2 me-3"></i>
+                <i class="ki-outline @(Model.Ok ? "ki-check-circle text-primary" : "ki-minus-circle text-danger") fs-2 me-3"></i>
                 <div>
-                    <div class="fw-bold">@(Model.Ok ? Localizer["Match passed ✔"] : Localizer["Variance beyond tolerance ✘"])</div>
+                    <div class="fw-bold">@(Model.Ok ? Localizer["Match passed"] : Localizer["Variance beyond tolerance"])</div>
                     <div class="fs-7 text-muted">@Localizer["Tolerance: qty"] @Model.QtyTolerancePct% · @Localizer["price"] @Model.PriceTolerancePct%</div>
                 </div>
             </div>

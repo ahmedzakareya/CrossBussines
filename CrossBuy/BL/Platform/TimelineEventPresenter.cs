@@ -529,7 +529,7 @@ namespace CrossBuy.BL.Platform
                 TitleAr = "عكس قيد يومية", TitleEn = "Journal entry reversed",
                 DescriptionAr = $"عُكس القيد {original} بالقيد {mirror}{sourceAr}" + Amount(" بإجمالي", p?.OriginalAmount) + reasonAr,
                 DescriptionEn = $"Entry {original} was reversed by {mirror}{sourceEn}" + Amount(" totalling", p?.OriginalAmount) + reasonEn,
-                Icon = "ki-outline ki-arrow-two-diagonals", Color = "danger",
+                Icon = "ki-outline ki-arrow-right-left", Color = "danger",
             };
         }
 

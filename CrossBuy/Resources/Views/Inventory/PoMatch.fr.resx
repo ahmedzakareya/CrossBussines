@@ -73,11 +73,11 @@
   <data name="Not received yet — three-way match applies once a goods receipt is posted." xml:space="preserve">
     <value>Pas encore reçu — le rapprochement à trois voies s'applique une fois qu'une réception de marchandises est comptabilisée.</value>
   </data>
-  <data name="Match passed ✔" xml:space="preserve">
-    <value>Rapprochement réussi ✔</value>
+  <data name="Match passed" xml:space="preserve">
+    <value>Rapprochement réussi</value>
   </data>
-  <data name="Variance beyond tolerance ✘" xml:space="preserve">
-    <value>Écart au-delà de la tolérance ✘</value>
+  <data name="Variance beyond tolerance" xml:space="preserve">
+    <value>Écart au-delà de la tolérance</value>
   </data>
   <data name="Tolerance: qty" xml:space="preserve">
     <value>Tolérance : qté</value>

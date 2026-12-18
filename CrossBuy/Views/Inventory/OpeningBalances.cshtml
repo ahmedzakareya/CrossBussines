@@ -45,7 +45,7 @@
                         @foreach (var c in checks)
                         {
                             <div class="d-flex align-items-center justify-content-between py-3 border-bottom">
-                                <span class="fw-semibold text-gray-700"><i class="ki-outline @(c.Ok ? "ki-check-circle text-primary" : "ki-cross-circle text-danger") fs-4 me-2"></i>@(isAr ? c.Name : (string.IsNullOrEmpty(c.NameEn) ? c.Name : c.NameEn))</span>
+                                <span class="fw-semibold text-gray-700"><i class="ki-outline @(c.Ok ? "ki-check-circle text-primary" : "ki-minus-circle text-danger") fs-4 me-2"></i>@(isAr ? c.Name : (string.IsNullOrEmpty(c.NameEn) ? c.Name : c.NameEn))</span>
                                 <span class="fw-bold fs-7 @(c.Ok ? "text-gray-700" : "text-danger")">@c.A.ToString("N2") / @c.B.ToString("N2")</span>
                             </div>
                         }

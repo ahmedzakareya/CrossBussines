@@ -42,7 +42,7 @@
                             <td class="text-end fw-bold @(r.Qty<=0?"text-danger":"text-gray-900")">@r.Qty.ToString("0.##")</td>
                             <td class="text-end text-muted">@r.ReorderPoint.ToString("0.##")</td>
                             <td class="text-end fw-bold @(r.Shortage>0?"text-danger":"text-gray-300")">@(r.Shortage>0?r.Shortage.ToString("0.##"):"—")</td>
-                            <td class="text-center pe-4"><span class="badge fw-bold" style="@(r.Qty<=0?"background:#fdeaea;color:#d92d20;":"background:#fef3e2;color:#b96a00;")">@(r.Qty<=0?Localizer["Out"].Value:Localizer["Low"].Value)</span></td>
+                            <td class="text-center pe-4"><span class="badge fw-bold" style="@(r.Qty<=0?"background:#fdeaea;color:#d92d20;":"background:#EDF0F6;color:#4B5B7E;")">@(r.Qty<=0?Localizer["Out"].Value:Localizer["Low"].Value)</span></td>
                         </tr>
                     }
                     </tbody>

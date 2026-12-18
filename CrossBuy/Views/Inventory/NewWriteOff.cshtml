@@ -60,7 +60,7 @@
                         <td><select class="form-select form-select-solid form-select-sm reason">@foreach (var r in reasons) { <option value="@r.Item1">@r.Item2</option> }</select></td>
                         <td><input class="form-control form-control-solid form-control-sm batch" placeholder="—"></td>
                         <td><input class="form-control form-control-solid form-control-sm serial" placeholder="—"></td>
-                        <td class="text-center"><i class="ki-outline ki-cross fs-3 text-hover-danger cursor-pointer rm"></i></td>
+                        <td class="text-center"><i role="button" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إزالة" : "Remove")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إزالة" : "Remove")" class="ki-outline ki-minus-circle fs-3 text-hover-danger cursor-pointer rm"></i></td>
                     </tr>
                 }
             </tbody></table></div>
@@ -104,7 +104,7 @@ window.onItemScanned=function(p){
     '<td><select class="form-select form-select-solid form-select-sm reason">'+reasonOpts()+'</select></td>'+
     '<td><input class="form-control form-control-solid form-control-sm batch" placeholder="—"></td>'+
     '<td><input class="form-control form-control-solid form-control-sm serial" placeholder="—"></td>'+
-    '<td class="text-center"><i class="ki-outline ki-cross fs-3 text-hover-danger cursor-pointer rm"></i></td>';
+    '<td class="text-center"><i role="button" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إزالة" : "Remove")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إزالة" : "Remove")" class="ki-outline ki-minus-circle fs-3 text-hover-danger cursor-pointer rm"></i></td>';
   rowsEl.appendChild(tr);
   fillRacks(tr); applyItemDefault(tr);
 };

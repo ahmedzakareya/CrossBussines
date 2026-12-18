@@ -99,7 +99,7 @@
                         (Localizer["Active orders"].Value, Model.Active.ToString(), "ki-time", "#EEF2FA", "#3A5795", Url.Action("WorkOrders","Inventory")),
                         (Localizer["Completed"].Value, Model.Completed.ToString(), "ki-check-circle", "#E7F0FF", "#0E4A9E", Url.Action("WorkOrders","Inventory")),
                         (Localizer["Open WIP"].Value, Money(Model.OpenWip), "ki-abstract-26", "#E7F0FF", "#0E4A9E", Url.Action("WorkOrders","Inventory")),
-                        (Localizer["Cancelled"].Value, Model.Cancelled.ToString(), "ki-cross-circle", Model.Cancelled>0?"#fdeaea":"#f2f4f7", Model.Cancelled>0?"#d92d20":"#475467", Url.Action("WorkOrders","Inventory")),
+                        (Localizer["Cancelled"].Value, Model.Cancelled.ToString(), "ki-minus-circle", Model.Cancelled>0?"#fdeaea":"#f2f4f7", Model.Cancelled>0?"#d92d20":"#475467", Url.Action("WorkOrders","Inventory")),
                     };
                 }
                 @foreach (var s in stats)

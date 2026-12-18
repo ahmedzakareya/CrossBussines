@@ -379,7 +379,7 @@ namespace CrossBuy.BL.Reporting
         {
             yield return Build(InventoryDatasets.StockOnHand(), "ki-outline ki-package", "primary", 200,
                 ReportSort.By("ItemName"));
-            yield return Build(InventoryDatasets.StockMovements(), "ki-outline ki-arrow-two-diagonals", "info", 210,
+            yield return Build(InventoryDatasets.StockMovements(), "ki-outline ki-arrow-right-left", "info", 210,
                 ReportSort.By("MovementDate", descending: true));
         }
 

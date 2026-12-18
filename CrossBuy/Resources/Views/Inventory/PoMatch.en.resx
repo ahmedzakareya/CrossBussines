@@ -73,11 +73,11 @@
   <data name="Not received yet — three-way match applies once a goods receipt is posted." xml:space="preserve">
     <value>Not received yet — three-way match applies once a goods receipt is posted.</value>
   </data>
-  <data name="Match passed ✔" xml:space="preserve">
-    <value>Match passed ✔</value>
+  <data name="Match passed" xml:space="preserve">
+    <value>Match passed</value>
   </data>
-  <data name="Variance beyond tolerance ✘" xml:space="preserve">
-    <value>Variance beyond tolerance ✘</value>
+  <data name="Variance beyond tolerance" xml:space="preserve">
+    <value>Variance beyond tolerance</value>
   </data>
   <data name="Tolerance: qty" xml:space="preserve">
     <value>Tolerance: qty</value>

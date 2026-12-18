@@ -73,11 +73,11 @@
   <data name="Not received yet — three-way match applies once a goods receipt is posted." xml:space="preserve">
     <value>لم يُستلَم بعد — المطابقة الثلاثية تنطبق بعد ترحيل إذن استلام.</value>
   </data>
-  <data name="Match passed ✔" xml:space="preserve">
-    <value>مطابقة سليمة ✔</value>
+  <data name="Match passed" xml:space="preserve">
+    <value>مطابقة سليمة</value>
   </data>
-  <data name="Variance beyond tolerance ✘" xml:space="preserve">
-    <value>يوجد انحراف خارج السماحية ✘</value>
+  <data name="Variance beyond tolerance" xml:space="preserve">
+    <value>يوجد انحراف خارج السماحية</value>
   </data>
   <data name="Tolerance: qty" xml:space="preserve">
     <value>السماحية: كمية</value>

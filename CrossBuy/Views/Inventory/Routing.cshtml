@@ -59,7 +59,7 @@
 
 <div class="modal fade" id="opModal" tabindex="-1"><div class="modal-dialog"><div class="modal-content">
     <form asp-action="SaveRoutingOp" method="post">@Html.AntiForgeryToken()
-        <div class="modal-header"><h3 class="modal-title" id="opTitle">@Localizer["Operation"]</h3><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-header"><h3 class="modal-title" id="opTitle">@Localizer["Operation"]</h3><button type="button" class="btn-close" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"></button></div>
         <div class="modal-body row g-4">
             <input type="hidden" name="id" id="op_id" value="0" />
             <input type="hidden" name="itemId" value="@item?.ID" />
