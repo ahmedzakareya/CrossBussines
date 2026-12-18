@@ -158,7 +158,7 @@
 			'<div class="lane-help-card" role="dialog" aria-modal="true">' +
 				'<div class="lane-help-head">' +
 					'<span>' + L('اختصارات لوحة المفاتيح', 'Keyboard shortcuts') + '</span>' +
-					'<button type="button" class="lane-help-x" aria-label="' + L('إغلاق', 'Close') + '">&times;</button>' +
+					'<button type="button" class="lane-help-x" aria-label="' + L('إغلاق', 'Close') + '"><i class="ki-outline ki-exit-right cb-close"></i></button>' +
 				'</div>' +
 				'<div class="lane-help-body">' +
 					MAP.map(function (m) {

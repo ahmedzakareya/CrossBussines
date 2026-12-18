@@ -112,7 +112,7 @@
                                                         <input name="code" value="@(it?.QuickCode)" class="form-control form-control-solid form-control-sm w-70px text-center" placeholder="PLU" title="@Localizer["Quick code"]" />
                                                         <button class="btn btn-icon btn-sm btn-light-primary" title="@Localizer["Save code"]"><i class="ki-outline ki-check fs-5"></i></button>
                                                     </form>
-                                                    <form asp-action="RemoveQuickItem" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Remove button?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@q.ID" /><input type="hidden" name="branchId" value="@fB" /><button class="btn btn-icon btn-sm btn-light-danger"><i class="ki-outline ki-cross fs-4"></i></button></form>
+                                                    <form asp-action="RemoveQuickItem" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Remove button?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@q.ID" /><input type="hidden" name="branchId" value="@fB" /><button class="btn btn-icon btn-sm btn-light-danger"><i class="ki-outline ki-minus-circle fs-4"></i></button></form>
                                                 </div>
                                             </div></div>
                                         }
@@ -134,7 +134,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title">@Localizer["Search for item"]</h5>
-                <div class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" aria-label="Close"><i class="ki-duotone ki-cross fs-2x"><span class="path1"></span><span class="path2"></span></i></div>
+                <div class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-duotone ki-exit-right cb-close fs-2x"><span class="path1"></span><span class="path2"></span></i></div>
             </div>
             <div class="modal-body">
                 <!-- filters -->

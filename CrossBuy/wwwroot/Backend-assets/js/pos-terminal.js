@@ -529,7 +529,7 @@
                 body += mi('ki-wallet', tr('تحصيل ودفع (آخر طلب)', 'Pay (latest order)'), '#0E4A9E', 'pay');
                 body += mi('ki-tablet-text', tr('إرسال للمطبخ', 'Send to kitchen'), '#f6a609', 'kitchen');
                 body += mi('ki-arrows-loop', tr('دمج: ضمّ طلب هذه الطاولة لأخرى', 'Merge this table into another'), '#009ef7', 'merge');
-                body += mi('ki-arrow-two-diagonals', tr('نقل الطلب لطاولة فارغة', 'Move order to a free table'), '#f1416c', 'move');
+                body += mi('ki-arrow-right-left', tr('نقل الطلب لطاولة فارغة', 'Move order to a free table'), '#f1416c', 'move');
             }
             var stat = '<div style="padding:8px 14px 2px;font-size:10.5px;color:#a1a5b7;font-weight:700;border-top:1px solid #f4f4f6">' + tr('حالة الطاولة', 'Table status') + '</div>'
                 + '<div style="display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px 12px">' + chip('Available', tr('فارغة', 'Available'), '#0891B2') + chip('Reserved', tr('محجوزة', 'Reserved'), '#e5484d') + chip('Cleaning', tr('تنظيف', 'Cleaning'), '#9aa4b2') + chip('Closed', tr('مغلقة', 'Closed'), '#7e8299') + '</div>';
@@ -834,7 +834,7 @@
                 + '<button type="button" class="qminus" data-line="' + l.id + '"' + (minusOff ? ' disabled' : '') + '>−</button>'
                 + '<b>' + l.qty + '</b>'
                 + '<button type="button" class="qplus" data-line="' + l.id + '">+</button>'
-                + '<button type="button" class="qdel" data-line="' + l.id + '"' + (fullySent ? ' disabled' : '') + ' style="color:#fca5a5">×</button>'
+                + '<button type="button" class="qdel" data-line="' + l.id + '"' + (fullySent ? ' disabled' : '') + ' style="color:#fca5a5" title="' + tr('حذف', 'Remove') + '" aria-label="' + tr('حذف', 'Remove') + '"><i class="ki-outline ki-minus-circle"></i></button>'
                 + '</div><div class="price">' + fmt(l.lineTotal) + '</div></div>';
         }).join('');
         elSub.textContent = fmt(order.subTotal); if (elSvc) elSvc.textContent = fmt(order.serviceAmount); elTax.textContent = fmt(order.taxTotal); elGrand.textContent = fmt(order.grandTotal);
@@ -1388,7 +1388,7 @@
         var opts = PM.map(function (m) { return '<option value="' + esc(m.method) + '"' + (m.method === sel ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('');
         return '<div class="d-flex gap-2 tender-row"><select class="form-select form-select-sm form-select-solid tmethod" style="max-width:45%">' + opts + '</select>'
             + '<input type="number" step="0.01" min="0" class="form-control form-control-sm form-control-solid tamount text-end" value="' + (amt != null ? amt : '') + '" placeholder="0.00">'
-            + '<button type="button" class="btn btn-sm btn-icon btn-light-danger trem"><i class="ki-outline ki-cross fs-4"></i></button></div>';
+            + '<button type="button" class="btn btn-sm btn-icon btn-light-danger trem"><i class="ki-outline ki-minus-circle fs-4"></i></button></div>';
     }
     function collectTenders() {
         var rows = tenderRowsEl ? [].slice.call(tenderRowsEl.querySelectorAll('.tender-row')) : [];

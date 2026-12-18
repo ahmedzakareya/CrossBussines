@@ -359,7 +359,7 @@
                                     <div class="lane-tenders">
                                         <button type="button" class="lane-tender is-on" data-tender="Cash"><i class="ki-outline ki-dollar"></i><span>@(isAr ? "نقدي" : "Cash")</span><kbd class="lane-kbd">F9</kbd></button>
                                         <button type="button" class="lane-tender" data-tender="Card"><i class="ki-outline ki-credit-cart"></i><span>@(isAr ? "شبكة" : "Card")</span><kbd class="lane-kbd">F10</kbd></button>
-                                        <button type="button" class="lane-tender" data-tender="Split"><i class="ki-outline ki-arrow-two-diagonals"></i><span>@(isAr ? "مُقسَّم" : "Split")</span><kbd class="lane-kbd">⇧F9</kbd></button>
+                                        <button type="button" class="lane-tender" data-tender="Split"><i class="ki-outline ki-arrow-right-left"></i><span>@(isAr ? "مُقسَّم" : "Split")</span><kbd class="lane-kbd">⇧F9</kbd></button>
                                     </div>
                                 </div>
                                 <div data-cb-pay="cash">
@@ -467,7 +467,7 @@
                                     <label class="form-label fs-8 text-muted mb-1">@(isAr ? "النقد المعدود عند الإغلاق" : "Counted cash at close")</label>
                                     <input type="number" step="any" name="closingFloat" value="@openShift.OpeningFloat.ToString(fmt)" class="form-control form-control-solid form-control-sm w-200px" />
                                 </div>
-                                <button type="submit" class="btn btn-sm btn-light-danger"><i class="ki-outline ki-cross-circle fs-5"></i>@(isAr ? "إغلاق الوردية" : "Close shift")</button>
+                                <button type="submit" class="btn btn-sm btn-light-danger"><i class="ki-outline ki-minus-circle fs-5"></i>@(isAr ? "إغلاق الوردية" : "Close shift")</button>
                             </form>
                             <div class="text-muted fs-8 mt-2">@(isAr ? "بلا بيع: النقد المعدود = الرصيد الافتتاحي ⇒ فرق صفر ⇒ لا قيد محاسبي." : "With no sales: counted = opening ⇒ zero variance ⇒ no journal entry.")</div>
                         }
@@ -515,7 +515,7 @@
                                 }
                                 else
                                 {
-                                    <span class="badge badge-light fs-7 py-2 px-3 text-muted"><i class="ki-outline ki-cross-circle fs-7 text-muted me-1"></i>@(isAr ? cap.Ar : cap.En)</span>
+                                    <span class="badge badge-light fs-7 py-2 px-3 text-muted"><i class="ki-outline ki-minus-circle fs-7 text-muted me-1"></i>@(isAr ? cap.Ar : cap.En)</span>
                                 }
                             }
                         </div>

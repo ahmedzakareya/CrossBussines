@@ -135,7 +135,7 @@
                 <button type="button" class="posx-abtn d-none" id="btnPickTable"><i class="ki-outline ki-geolocation fs-5"></i>@Localizer["Table"]</button>
                 <button type="button" class="posx-abtn" id="btnCustomer"><i class="ki-outline ki-user-edit fs-5"></i>@Localizer["Customer"]</button>
                 <button type="button" class="posx-abtn d-none" id="btnServer" title="@Localizer["Server"]"><i class="ki-outline ki-user-tick fs-5"></i><span data-server-label>@Localizer["Server"]</span></button>
-                <button type="button" class="posx-abtn d-none" id="btnMoveTable"><i class="ki-outline ki-arrow-two-diagonals fs-5"></i>@Localizer["Move"]</button>
+                <button type="button" class="posx-abtn d-none" id="btnMoveTable"><i class="ki-outline ki-arrow-right-left fs-5"></i>@Localizer["Move"]</button>
                 <button type="button" class="posx-abtn d-none" id="btnMergeTable"><i class="ki-outline ki-arrows-loop fs-5"></i>@Localizer["Merge"]</button>
                 <button type="button" class="posx-abtn d-none" id="btnKitchen"><i class="ki-outline ki-tablet-text fs-5"></i><span data-kitchen-label>@Localizer["Kitchen"]</span></button>
             </div>
@@ -275,7 +275,7 @@
                         </div>
                         <div class="d-flex align-items-center gap-3">
                             <div class="fw-bolder fs-4 text-gray-800" id="tbvHallName">@(isAr ? "الصالة الرئيسية" : "Main Hall")</div>
-                            <button type="button" class="btn btn-sm btn-icon btn-light-danger" data-bs-dismiss="modal" title="@Localizer["Close"]"><i class="ki-outline ki-cross fs-2"></i></button>
+                            <button type="button" class="btn btn-sm btn-icon btn-light-danger" data-bs-dismiss="modal" title="@Localizer["Close"]" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-2"></i></button>
                         </div>
                     </div>
                     <div id="boardWrap" class="tbv-board">
@@ -312,7 +312,7 @@
     <div class="modal-dialog modal-dialog-centered mw-450px">
         <div class="modal-content">
             <div class="modal-header bg-primary py-3"><h3 class="text-white mb-0" id="tblStatusTitle">@Localizer["Table"]</h3>
-                <div class="btn btn-icon btn-sm btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1 text-white"></i></div></div>
+                <div class="btn btn-icon btn-sm btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1 text-white"></i></div></div>
             <div class="modal-body">
                 <button type="button" class="btn btn-light-primary w-100 mb-3 fs-4 py-3" id="tblSelectBtn"><i class="ki-outline ki-check-circle fs-2"></i>@Localizer["Use this table for the order"]</button>
                 <div class="separator my-4"></div>
@@ -334,7 +334,7 @@
     <div class="modal-dialog modal-dialog-centered mw-550px">
         <div class="modal-content">
             <div class="modal-header bg-primary py-3"><h3 class="text-white mb-0"><i class="ki-outline ki-notepad fs-2 text-white me-2"></i>@Localizer["Open invoices"]</h3>
-                <div class="btn btn-icon btn-sm btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1 text-white"></i></div></div>
+                <div class="btn btn-icon btn-sm btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1 text-white"></i></div></div>
             <div class="modal-body">
                 <div id="heldList" class="d-flex flex-column gap-3"></div>
                 <div id="heldEmpty" class="text-center text-gray-500 py-10 d-none"><i class="ki-outline ki-information-5 fs-3x d-block mb-2"></i>@Localizer["No open invoices"]</div>
@@ -349,7 +349,7 @@
     <div class="modal-dialog modal-dialog-centered mw-550px">
         <div class="modal-content">
             <div class="modal-header bg-primary py-3"><h3 class="text-white mb-0"><i class="ki-outline ki-profile-user fs-2 text-white me-2"></i>@Localizer["Customer"]</h3>
-                <div class="btn btn-icon btn-sm btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1 text-white"></i></div></div>
+                <div class="btn btn-icon btn-sm btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1 text-white"></i></div></div>
             <div class="modal-body">
                 <div class="position-relative mb-3">
                     <i class="ki-outline ki-magnifier fs-3 text-gray-500 position-absolute top-50 translate-middle-y ms-4"></i>
@@ -374,7 +374,7 @@
     <div class="modal-dialog modal-dialog-centered mw-500px">
         <div class="modal-content">
             <div class="modal-header bg-primary py-3"><h3 class="text-white mb-0"><i class="ki-outline ki-user-tick fs-2 text-white me-2"></i>@Localizer["Server"]</h3>
-                <div class="btn btn-icon btn-sm btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1 text-white"></i></div></div>
+                <div class="btn btn-icon btn-sm btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1 text-white"></i></div></div>
             <div class="modal-body">
                 <div class="text-muted fs-7 mb-4">@Localizer["Choose who looks after this bill. Choosing someone else transfers it to them."]</div>
                 <div id="serverList" class="d-flex flex-column gap-2" style="max-height:60vh;overflow:auto"></div>
@@ -394,7 +394,7 @@
         <div class="modal-content">
             <div class="modal-header bg-primary py-4">
                 <h2 class="text-white mb-0"><i class="ki-outline ki-dollar fs-2 text-white me-2"></i>@Localizer["Payment"]</h2>
-                <div class="btn btn-icon btn-sm btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1 text-white"></i></div>
+                <div class="btn btn-icon btn-sm btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1 text-white"></i></div>
             </div>
             <div class="modal-body pt-6">
                 <div class="d-flex flex-wrap gap-3 mb-4" id="payMethods"></div>
@@ -424,7 +424,7 @@
                     <div class="d-flex gap-2">
                         <input type="text" id="giftCode" class="form-control form-control-solid cb-tabular" dir="ltr" autocomplete="off" maxlength="40">
                         <button type="button" class="btn btn-light-primary fw-bold text-nowrap" id="giftApply">@Localizer["Apply"]</button>
-                        <button type="button" class="btn btn-icon btn-light d-none" id="giftClear" title="@Localizer["Remove"]"><i class="ki-outline ki-cross fs-3"></i></button>
+                        <button type="button" class="btn btn-icon btn-light d-none" id="giftClear" title="@Localizer["Remove"]"><i class="ki-outline ki-minus-circle fs-3"></i></button>
                     </div>
                     <div class="invalid-feedback d-block d-none" id="giftErr"></div>
                     <div class="d-none" id="giftUseRows">
@@ -495,7 +495,7 @@
         <div class="modal-content">
             <div class="modal-header bg-primary py-4">
                 <h2 class="text-white mb-0"><i class="ki-outline ki-questionnaire-tablet fs-2 text-white me-2"></i>@(isAr ? "تقسيم الفاتورة بالأصناف" : "Split by item")</h2>
-                <div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1 text-white"></i></div>
+                <div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1 text-white"></i></div>
             </div>
             <div class="modal-body pt-5">
                 <div class="d-flex align-items-center justify-content-between bg-light rounded-3 px-4 py-2 mb-4">
@@ -530,7 +530,7 @@
         <div class="modal-content">
             <div class="modal-header py-4">
                 <h3 class="modal-title fs-3" id="modItemName"></h3>
-                <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" aria-label="Close"><i class="ki-outline ki-cross fs-1"></i></button>
+                <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button>
             </div>
             <div class="modal-body">
                 <div id="modGroups"></div>
@@ -549,7 +549,7 @@
         <div class="modal-content">
             <div class="modal-header py-4">
                 <h3 class="modal-title fs-3">@Localizer["Close shift (Z)"]</h3>
-                <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" aria-label="Close"><i class="ki-outline ki-cross fs-1"></i></button>
+                <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button>
             </div>
             <div class="modal-body">
                 <div id="zBody"></div>
@@ -575,7 +575,7 @@
         <div class="modal-content">
             <div class="modal-header py-4">
                 <h3 class="modal-title fs-3" id="recentTitle">@Localizer["Recent sales"]</h3>
-                <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" aria-label="Close"><i class="ki-outline ki-cross fs-1"></i></button>
+                <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button>
             </div>
             <div class="modal-body">
                 <div id="recentList"></div>

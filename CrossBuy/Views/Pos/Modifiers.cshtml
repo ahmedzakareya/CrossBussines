@@ -85,7 +85,7 @@
                                             <td class="text-center">@o.QtyDeducted.ToString("0.##")</td>
                                             <td class="text-end fw-bold">@(o.ExtraPrice > 0 ? o.ExtraPrice.ToString("0.##") : "—")</td>
                                             <td class="text-center">@if (o.IsDefault) { <span class="badge badge-light-primary">@Localizer["Default"]</span> }</td>
-                                            <td class="text-end"><form asp-action="DeleteModifierOption" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Delete option?"]">@Html.AntiForgeryToken()<input type="hidden" name="groupId" value="@group.ID" /><input type="hidden" name="id" value="@o.Id" /><button class="btn btn-icon btn-sm btn-light-danger"><i class="ki-outline ki-cross fs-4"></i></button></form></td>
+                                            <td class="text-end"><form asp-action="DeleteModifierOption" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Delete option?"]">@Html.AntiForgeryToken()<input type="hidden" name="groupId" value="@group.ID" /><input type="hidden" name="id" value="@o.Id" /><button class="btn btn-icon btn-sm btn-light-danger"><i class="ki-outline ki-minus-circle fs-4"></i></button></form></td>
                                         </tr>
                                     }
                                 </tbody>
@@ -120,7 +120,7 @@
                                             <div class="symbol symbol-40px"><span class="symbol-label bg-light-primary">@if (!string.IsNullOrEmpty(it.Image)) { <img src="@it.Image" style="width:100%;height:100%;object-fit:cover;border-radius:6px" /> } else { <i class="ki-outline ki-cup fs-3 text-primary"></i> }</span></div>
                                             <div><div class="fw-bold text-gray-800">@it.ItemName</div><div class="text-muted fs-8">@it.ItemCode</div></div>
                                         </div>
-                                        <form asp-action="DetachModifierItem" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Detach?"]">@Html.AntiForgeryToken()<input type="hidden" name="groupId" value="@group.ID" /><input type="hidden" name="linkId" value="@it.LinkId" /><button class="btn btn-icon btn-sm btn-light-danger"><i class="ki-outline ki-cross fs-4"></i></button></form>
+                                        <form asp-action="DetachModifierItem" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Detach?"]">@Html.AntiForgeryToken()<input type="hidden" name="groupId" value="@group.ID" /><input type="hidden" name="linkId" value="@it.LinkId" /><button class="btn btn-icon btn-sm btn-light-danger"><i class="ki-outline ki-minus-circle fs-4"></i></button></form>
                                     </div></div>
                                 }
                             </div>
@@ -139,7 +139,7 @@
     <div class="modal-dialog modal-dialog-scrollable modal-lg">
         <div class="modal-content">
             <div class="modal-header"><h5 class="modal-title" id="imTitle">@Localizer["Search for item"]</h5>
-                <div class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal"><i class="ki-duotone ki-cross fs-2x"><span class="path1"></span><span class="path2"></span></i></div></div>
+                <div class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-duotone ki-exit-right cb-close fs-2x"><span class="path1"></span><span class="path2"></span></i></div></div>
             <div class="modal-body">
                 <div class="d-flex flex-wrap gap-3 mb-4">
                     <input id="imBarcode" class="form-control form-control-solid w-150px" placeholder="@Localizer["Barcode + Enter"]" autocomplete="off" />

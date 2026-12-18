@@ -113,7 +113,7 @@
                                         </form>
                                         <form asp-action="SetReservationStatus" method="post" class="d-inline" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Cancel reservation?"]">
                                             @Html.AntiForgeryToken()<input type="hidden" name="branchId" value="@fB" /><input type="hidden" name="id" value="@r.Id" /><input type="hidden" name="status" value="Cancelled" />
-                                            <button class="btn btn-icon btn-sm btn-light-danger" title="@SR["Cancel"]"><i class="ki-outline ki-cross fs-5"></i></button>
+                                            <button class="btn btn-icon btn-sm btn-light-danger" title="@SR["Cancel"]" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-5"></i></button>
                                         </form>
                                     }
                                     else { <span class="text-muted">—</span> }

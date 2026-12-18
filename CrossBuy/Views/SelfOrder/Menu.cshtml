@@ -80,7 +80,7 @@
     .sheet.show{transform:translateY(0)}
     .sheet .sh{padding:16px 18px 8px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
     .sheet .sh h3{margin:0;font-size:1.08rem;color:var(--navy)}
-    .sheet .sh .x{border:none;background:var(--soft);color:var(--navy);width:34px;height:34px;border-radius:9px;font-size:1.1rem;cursor:pointer}
+    .sheet .sh .x{border:none;background:var(--soft);color:var(--navy);min-width:34px;height:34px;padding:0 12px;border-radius:9px;font-size:.9rem;font-weight:700;cursor:pointer}
     .sheet .body{overflow:auto;padding:14px 18px}
     .sheet .foot{padding:14px 18px;border-top:1px solid var(--line)}
     .btn-primary{width:100%;background:var(--blue);color:#fff;border:none;border-radius:12px;padding:14px;font-weight:700;font-size:1rem;cursor:pointer}
@@ -172,14 +172,14 @@
 
     <!-- modifier sheet -->
     <div class="sheet" id="modSheet">
-        <div class="sh"><h3 id="modTitle"></h3><button class="x" onclick="closeSheet()">✕</button></div>
+        <div class="sh"><h3 id="modTitle"></h3><button class="x" onclick="closeSheet()">@(isAr ? "إغلاق" : "Close")</button></div>
         <div class="body" id="modBody"></div>
         <div class="foot"><button class="btn-primary" id="modAdd" onclick="confirmMods()">@(isAr ? "أضف إلى السلة" : "Add to order")</button></div>
     </div>
 
     <!-- cart sheet -->
     <div class="sheet" id="cartSheet">
-        <div class="sh"><h3>@(isAr ? "سلّتك" : "Your order")</h3><button class="x" onclick="closeSheet()">✕</button></div>
+        <div class="sh"><h3>@(isAr ? "سلّتك" : "Your order")</h3><button class="x" onclick="closeSheet()">@(isAr ? "إغلاق" : "Close")</button></div>
         <div class="body" id="cartBody"></div>
         <div class="foot">
             <div class="tot"><span>@(isAr ? "الإجمالي التقديري" : "Estimated total")</span><b class="num" id="cartTotal">0</b></div>
@@ -190,7 +190,7 @@
 
     <!-- done sheet -->
     <div class="sheet" id="doneSheet">
-        <div class="sh"><h3>@(isAr ? "تم الإرسال" : "Sent")</h3><button class="x" onclick="location.reload()">✕</button></div>
+        <div class="sh"><h3>@(isAr ? "تم الإرسال" : "Sent")</h3><button class="x" onclick="location.reload()">@(isAr ? "إغلاق" : "Close")</button></div>
         <div class="body">
             <div class="done">
                 <div class="ic">✓</div>

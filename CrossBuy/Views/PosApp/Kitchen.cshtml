@@ -80,7 +80,7 @@
     <div class="modal fade" id="kdsTargetsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-450px"><div class="modal-content">
         <div class="modal-header bg-primary py-4">
             <h3 class="modal-title text-white"><i class="ki-outline ki-timer fs-2 text-white me-2"></i>@(isAr ? "أهداف وقت التحضير" : "Prep-time targets")</h3>
-            <div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1 text-white"></i></div>
+            <div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1 text-white"></i></div>
         </div>
         <div class="modal-body">
             <div class="text-gray-600 fs-7 mb-6">@(isAr ? "الصنف الذي يتجاوز هدف محطته ولم يجهز يظهر «متأخرًا» بإطار أحمر." : "An item past its station's target that is not ready shows as late, with a red frame.")</div>
