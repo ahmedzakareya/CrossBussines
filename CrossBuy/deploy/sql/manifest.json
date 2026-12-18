@@ -15,13 +15,13 @@
                      "different content, so \"apply \u003cname\u003e.sql\" is ambiguous."
                  ],
     "generatedFrom":  "repository scan",
-    "totalScripts":  532,
+    "totalScripts":  580,
     "counts":  {
-                   "guarded":  501,
+                   "guarded":  546,
                    "guardedByPredicate":  19,
                    "review":  0,
                    "notDeployable":  1,
-                   "noMutation":  11,
+                   "noMutation":  14,
                    "excluded":  67
                },
     "duplicateNames":  [
@@ -1795,6 +1795,37 @@
                         "reviewVerdict":  null,
                         "reviewEvidence":  null,
                         "authoredSourcePath":  "CrossBuy/deploy/sql/crm_c1_identity.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/crm_c10_automation.sql",
+                        "name":  "crm_c10_automation.sql",
+                        "bytes":  9203,
+                        "rawBytes":  9203,
+                        "encoding":  "utf-8",
+                        "sha256":  "14041d456e72d9dae311be2c1ec26ac6c1f47cf9ed094fbf2bbf9f4067452e45",
+                        "rawSha256":  "14041d456e72d9dae311be2c1ec26ac6c1f47cf9ed094fbf2bbf9f4067452e45",
+                        "rank":  30,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "alter-add",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/crm_c10_automation.sql",
                         "isGeneratedPackageCopy":  false,
                         "excludedFromDeploy":  false,
                         "excludedReason":  null
@@ -4897,13 +4928,13 @@
                         "guards":  [
                                        "object-null",
                                        "if-not-exists",
+                                       "col-length",
                                        "sys-catalog"
                                    ],
                         "mutations":  [
                                           "create-table",
-                                          "create-index",
-                                          "add-column",
-                                          "add-constraint"
+                                          "alter-add",
+                                          "create-index"
                                       ],
                         "unguardedBatches":  [
 
@@ -4912,6 +4943,273 @@
                         "reviewVerdict":  null,
                         "reviewEvidence":  null,
                         "authoredSourcePath":  "CrossBuy/deploy/sql/tasks_hub_slice_003.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/tasks_hub_slice_004.sql",
+                        "name":  "tasks_hub_slice_004.sql",
+                        "bytes":  4445,
+                        "rawBytes":  4445,
+                        "encoding":  "utf-8",
+                        "sha256":  "c9dfcc8278a69cc56769ee637e5c4416be685624f54b380855998ee93c8c5922",
+                        "rawSha256":  "c9dfcc8278a69cc56769ee637e5c4416be685624f54b380855998ee93c8c5922",
+                        "rank":  30,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "alter-drop",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/tasks_hub_slice_004.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/tasks_hub_slice_005.sql",
+                        "name":  "tasks_hub_slice_005.sql",
+                        "bytes":  1416,
+                        "rawBytes":  1416,
+                        "encoding":  "utf-8",
+                        "sha256":  "a69f0b4cc4ba1bf56edab719a485187376abb344984fd5e332ff727958681d36",
+                        "rawSha256":  "a69f0b4cc4ba1bf56edab719a485187376abb344984fd5e332ff727958681d36",
+                        "rank":  30,
+                        "guards":  [
+                                       "col-length"
+                                   ],
+                        "mutations":  [
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/tasks_hub_slice_005.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/tasks_hub_slice_006.sql",
+                        "name":  "tasks_hub_slice_006.sql",
+                        "bytes":  4971,
+                        "rawBytes":  4971,
+                        "encoding":  "utf-8",
+                        "sha256":  "16fc8ac3cceb6a2688ad23fe6272df078c4e37f3799fb25d4fb09140343a9bf9",
+                        "rawSha256":  "16fc8ac3cceb6a2688ad23fe6272df078c4e37f3799fb25d4fb09140343a9bf9",
+                        "rank":  30,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "alter-add",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/tasks_hub_slice_006.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/tasks_hub_slice_007.sql",
+                        "name":  "tasks_hub_slice_007.sql",
+                        "bytes":  2282,
+                        "rawBytes":  2282,
+                        "encoding":  "utf-8",
+                        "sha256":  "3ec84d07b360a0dff0412e6c75198eea6f6e5e10c13e24032c64648f129a64ff",
+                        "rawSha256":  "3ec84d07b360a0dff0412e6c75198eea6f6e5e10c13e24032c64648f129a64ff",
+                        "rank":  30,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/tasks_hub_slice_007.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/tasks_hub_slice_008.sql",
+                        "name":  "tasks_hub_slice_008.sql",
+                        "bytes":  3709,
+                        "rawBytes":  3709,
+                        "encoding":  "utf-8",
+                        "sha256":  "5a1fbbef72ab4fea6e74b4d1adc1aa0fba727918d8d6237192615380bcbfb8a5",
+                        "rawSha256":  "5a1fbbef72ab4fea6e74b4d1adc1aa0fba727918d8d6237192615380bcbfb8a5",
+                        "rank":  30,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "where-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "alter-add",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/tasks_hub_slice_008.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/tasks_hub_slice_009.sql",
+                        "name":  "tasks_hub_slice_009.sql",
+                        "bytes":  4014,
+                        "rawBytes":  4014,
+                        "encoding":  "utf-8",
+                        "sha256":  "cac0cd42a8c2105a6802162e81babf4eeca686f4722363b0926a73e412679f60",
+                        "rawSha256":  "cac0cd42a8c2105a6802162e81babf4eeca686f4722363b0926a73e412679f60",
+                        "rank":  30,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "alter-add",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/tasks_hub_slice_009.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/tasks_hub_slice_010.sql",
+                        "name":  "tasks_hub_slice_010.sql",
+                        "bytes":  1868,
+                        "rawBytes":  1868,
+                        "encoding":  "utf-8",
+                        "sha256":  "736009a90f25d40dcc7213415732a6cc7fcc72503df1997b0e794d80675eb5d2",
+                        "rawSha256":  "736009a90f25d40dcc7213415732a6cc7fcc72503df1997b0e794d80675eb5d2",
+                        "rank":  30,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "where-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "no-mutation",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/tasks_hub_slice_010.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/tasks_hub_slice_011.sql",
+                        "name":  "tasks_hub_slice_011.sql",
+                        "bytes":  5043,
+                        "rawBytes":  5043,
+                        "encoding":  "utf-8",
+                        "sha256":  "04daaa92c1323fe5d8723126e8ffb42655691726b13b4f90c40e82affcc61ff1",
+                        "rawSha256":  "04daaa92c1323fe5d8723126e8ffb42655691726b13b4f90c40e82affcc61ff1",
+                        "rank":  30,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/tasks_hub_slice_011.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/tasks_hub_slice_012.sql",
+                        "name":  "tasks_hub_slice_012.sql",
+                        "bytes":  5828,
+                        "rawBytes":  5828,
+                        "encoding":  "utf-8",
+                        "sha256":  "78d777e2cd809831935d0034e89bc3d3357b27d304e427b5f730fb9f77c10c6f",
+                        "rawSha256":  "78d777e2cd809831935d0034e89bc3d3357b27d304e427b5f730fb9f77c10c6f",
+                        "rank":  30,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/tasks_hub_slice_012.sql",
                         "isGeneratedPackageCopy":  false,
                         "excludedFromDeploy":  false,
                         "excludedReason":  null
@@ -5022,6 +5320,36 @@
                         "reviewVerdict":  null,
                         "reviewEvidence":  null,
                         "authoredSourcePath":  "CrossBuy/deploy/sql/tasks_tm4_labor.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/tasks_tm4_labor_posts.sql",
+                        "name":  "tasks_tm4_labor_posts.sql",
+                        "bytes":  6751,
+                        "rawBytes":  6751,
+                        "encoding":  "utf-8",
+                        "sha256":  "14283bca1a408851e70df0fa265ccba5845894f88e9a71943bac270f806b66c0",
+                        "rawSha256":  "14283bca1a408851e70df0fa265ccba5845894f88e9a71943bac270f806b66c0",
+                        "rank":  30,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/tasks_tm4_labor_posts.sql",
                         "isGeneratedPackageCopy":  false,
                         "excludedFromDeploy":  false,
                         "excludedReason":  null
@@ -6271,6 +6599,125 @@
                         "excludedReason":  "Generated compatibility copy; deploy its canonical authored source exactly once."
                     },
                     {
+                        "path":  "CrossBuy/deploy/sql/accounting_item17_branch_dimension.sql",
+                        "name":  "accounting_item17_branch_dimension.sql",
+                        "bytes":  12202,
+                        "rawBytes":  12202,
+                        "encoding":  "utf-8",
+                        "sha256":  "33e4133c12cf65a12ae42a6879fb5e139cc2c1af302da6142592d8967c26bfce",
+                        "rawSha256":  "33e4133c12cf65a12ae42a6879fb5e139cc2c1af302da6142592d8967c26bfce",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_item17_branch_dimension.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_item17b_document_branch.sql",
+                        "name":  "accounting_item17b_document_branch.sql",
+                        "bytes":  6608,
+                        "rawBytes":  6608,
+                        "encoding":  "utf-8",
+                        "sha256":  "97a7f832bb79eb76f8c66aac95c51c43d56b991821a6ad8b50fdc7b8493057d6",
+                        "rawSha256":  "97a7f832bb79eb76f8c66aac95c51c43d56b991821a6ad8b50fdc7b8493057d6",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_item17b_document_branch.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_item20_account_map_unique.sql",
+                        "name":  "accounting_item20_account_map_unique.sql",
+                        "bytes":  5416,
+                        "rawBytes":  5416,
+                        "encoding":  "utf-8",
+                        "sha256":  "5525252623592282820f28676e03952cb65d90cc619ba74d09265012d1f1679e",
+                        "rawSha256":  "5525252623592282820f28676e03952cb65d90cc619ba74d09265012d1f1679e",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_item20_account_map_unique.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_item22_leases.sql",
+                        "name":  "accounting_item22_leases.sql",
+                        "bytes":  13512,
+                        "rawBytes":  13512,
+                        "encoding":  "utf-8",
+                        "sha256":  "ff1f5bc8bb7b9b09bdaa77a7dedb179b293e6cba71a6f679dc55476ee163c033",
+                        "rawSha256":  "ff1f5bc8bb7b9b09bdaa77a7dedb179b293e6cba71a6f679dc55476ee163c033",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_item22_leases.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
                         "path":  "CrossBuy/deploy/sql/accounting_period_control.sql",
                         "name":  "accounting_period_control.sql",
                         "bytes":  24974,
@@ -6298,6 +6745,520 @@
                         "reviewVerdict":  null,
                         "reviewEvidence":  null,
                         "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_period_control.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase0_controls.sql",
+                        "name":  "accounting_phase0_controls.sql",
+                        "bytes":  5777,
+                        "rawBytes":  5777,
+                        "encoding":  "utf-8",
+                        "sha256":  "8092235c0d4616f9d676d9d36f4f45b8be21b97e210be6b3de32dac22f7f1903",
+                        "rawSha256":  "8092235c0d4616f9d676d9d36f4f45b8be21b97e210be6b3de32dac22f7f1903",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "where-not-exists",
+                                       "col-length",
+                                       "create-or-alter",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "create-index",
+                                          "create-proc"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase0_controls.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase0_hold_lines_trigger.sql",
+                        "name":  "accounting_phase0_hold_lines_trigger.sql",
+                        "bytes":  1371,
+                        "rawBytes":  1371,
+                        "encoding":  "utf-8",
+                        "sha256":  "9aefcd450e5163292f59d5bf390d392517056cb35434edac85a186b00e1eecac",
+                        "rawSha256":  "9aefcd450e5163292f59d5bf390d392517056cb35434edac85a186b00e1eecac",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "no-mutation",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase0_hold_lines_trigger.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase1_amortization.sql",
+                        "name":  "accounting_phase1_amortization.sql",
+                        "bytes":  4738,
+                        "rawBytes":  4738,
+                        "encoding":  "utf-8",
+                        "sha256":  "90649964096cd78cb7dc9b6d8d3fba303f4a370e4f147073473d42d6dfb92749",
+                        "rawSha256":  "90649964096cd78cb7dc9b6d8d3fba303f4a370e4f147073473d42d6dfb92749",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase1_amortization.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase1_bank_instruments.sql",
+                        "name":  "accounting_phase1_bank_instruments.sql",
+                        "bytes":  5657,
+                        "rawBytes":  5657,
+                        "encoding":  "utf-8",
+                        "sha256":  "be4d25fef244b91a2eacf5e72ba19acef33145c461f429901c1e35f8d081bd0e",
+                        "rawSha256":  "be4d25fef244b91a2eacf5e72ba19acef33145c461f429901c1e35f8d081bd0e",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase1_bank_instruments.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase1_bank_statements.sql",
+                        "name":  "accounting_phase1_bank_statements.sql",
+                        "bytes":  9252,
+                        "rawBytes":  9252,
+                        "encoding":  "utf-8",
+                        "sha256":  "5079a900c72abf73841960577de7a72771c8d2f66d573cf6e145f43274afc4c3",
+                        "rawSha256":  "5079a900c72abf73841960577de7a72771c8d2f66d573cf6e145f43274afc4c3",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "where-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase1_bank_statements.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase1_cash_accounts.sql",
+                        "name":  "accounting_phase1_cash_accounts.sql",
+                        "bytes":  1230,
+                        "rawBytes":  1230,
+                        "encoding":  "utf-8",
+                        "sha256":  "748eb83db9ac964bf2024f1c24614693b10b61314d0e823f8d69cfe0f1f23cef",
+                        "rawSha256":  "748eb83db9ac964bf2024f1c24614693b10b61314d0e823f8d69cfe0f1f23cef",
+                        "rank":  40,
+                        "guards":  [
+                                       "where-not-exists",
+                                       "col-length"
+                                   ],
+                        "mutations":  [
+                                          "update"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase1_cash_accounts.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase1_dunning.sql",
+                        "name":  "accounting_phase1_dunning.sql",
+                        "bytes":  16330,
+                        "rawBytes":  16330,
+                        "encoding":  "utf-8",
+                        "sha256":  "00c3b1605e9675252888d88d373067d634a1f7e0f5bdffedb3dba530814b1a31",
+                        "rawSha256":  "00c3b1605e9675252888d88d373067d634a1f7e0f5bdffedb3dba530814b1a31",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "where-not-exists",
+                                       "col-length",
+                                       "columnproperty",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase1_dunning.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase1_field_audit.sql",
+                        "name":  "accounting_phase1_field_audit.sql",
+                        "bytes":  14816,
+                        "rawBytes":  14816,
+                        "encoding":  "utf-8",
+                        "sha256":  "8864dc33377e58336fed53b82e84911ea226fb004e420e37c44a9b510bb046ab",
+                        "rawSha256":  "8864dc33377e58336fed53b82e84911ea226fb004e420e37c44a9b510bb046ab",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "where-not-exists",
+                                       "col-length",
+                                       "create-or-alter",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "delete",
+                                          "create-proc"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase1_field_audit.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase1_fixed_assets.sql",
+                        "name":  "accounting_phase1_fixed_assets.sql",
+                        "bytes":  24830,
+                        "rawBytes":  24830,
+                        "encoding":  "utf-8",
+                        "sha256":  "b3f2512bb4307433e6aad7cbee1ab4b715460e800136dc9ea5225bb270cb468e",
+                        "rawSha256":  "b3f2512bb4307433e6aad7cbee1ab4b715460e800136dc9ea5225bb270cb468e",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "where-not-exists",
+                                       "col-length",
+                                       "columnproperty",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "alter-add",
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase1_fixed_assets.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase1_gl_budgets.sql",
+                        "name":  "accounting_phase1_gl_budgets.sql",
+                        "bytes":  4555,
+                        "rawBytes":  4555,
+                        "encoding":  "utf-8",
+                        "sha256":  "1c85fc3ad14847d5a2e2e43bce601127d9f71513636e8c321dc38f8128ce761f",
+                        "rawSha256":  "1c85fc3ad14847d5a2e2e43bce601127d9f71513636e8c321dc38f8128ce761f",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase1_gl_budgets.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase1_gl_budgets_slice_002.sql",
+                        "name":  "accounting_phase1_gl_budgets_slice_002.sql",
+                        "bytes":  1738,
+                        "rawBytes":  1738,
+                        "encoding":  "utf-8",
+                        "sha256":  "c0a862030429094fc0b6486a042e9e14fa48b1bf9fcea42338b6d5900896c40d",
+                        "rawSha256":  "c0a862030429094fc0b6486a042e9e14fa48b1bf9fcea42338b6d5900896c40d",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-exists",
+                                       "where-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "no-mutation",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase1_gl_budgets_slice_002.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase1_issued_cheques.sql",
+                        "name":  "accounting_phase1_issued_cheques.sql",
+                        "bytes":  12918,
+                        "rawBytes":  12918,
+                        "encoding":  "utf-8",
+                        "sha256":  "fb2c22bc2d97011826f1c6c183f3c69a313bf37c13e3d1668521500e1c74d0f8",
+                        "rawSha256":  "fb2c22bc2d97011826f1c6c183f3c69a313bf37c13e3d1668521500e1c74d0f8",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "where-not-exists",
+                                       "col-length",
+                                       "columnproperty",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "alter-drop",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase1_issued_cheques.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase1_kw_levies.sql",
+                        "name":  "accounting_phase1_kw_levies.sql",
+                        "bytes":  13536,
+                        "rawBytes":  13536,
+                        "encoding":  "utf-8",
+                        "sha256":  "e17552cf4fb46f611293243070e7c1b76c49f96bf7dc9aed79af19d0f20ef772",
+                        "rawSha256":  "e17552cf4fb46f611293243070e7c1b76c49f96bf7dc9aed79af19d0f20ef772",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "where-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase1_kw_levies.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase1_payment_runs.sql",
+                        "name":  "accounting_phase1_payment_runs.sql",
+                        "bytes":  14006,
+                        "rawBytes":  14006,
+                        "encoding":  "utf-8",
+                        "sha256":  "c9701ed15eb742eb50605a19837cb08b59caf84127706e9f94fa0b588ee9939c",
+                        "rawSha256":  "c9701ed15eb742eb50605a19837cb08b59caf84127706e9f94fa0b588ee9939c",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "where-not-exists",
+                                       "col-length",
+                                       "columnproperty",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase1_payment_runs.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase1_petty_cash.sql",
+                        "name":  "accounting_phase1_petty_cash.sql",
+                        "bytes":  6268,
+                        "rawBytes":  6268,
+                        "encoding":  "utf-8",
+                        "sha256":  "02c96a307839babfd8853cb3c4e16fdbcf098bc236b61335df8d0981ed312214",
+                        "rawSha256":  "02c96a307839babfd8853cb3c4e16fdbcf098bc236b61335df8d0981ed312214",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase1_petty_cash.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_phase1_recurring_journals.sql",
+                        "name":  "accounting_phase1_recurring_journals.sql",
+                        "bytes":  6329,
+                        "rawBytes":  6329,
+                        "encoding":  "utf-8",
+                        "sha256":  "af06b18e3ad74d5c8e83d843142b0c092c078cc408218c58d4ac0b971cbb1b37",
+                        "rawSha256":  "af06b18e3ad74d5c8e83d843142b0c092c078cc408218c58d4ac0b971cbb1b37",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_phase1_recurring_journals.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/accounting_replay_reversed_timeline.sql",
+                        "name":  "accounting_replay_reversed_timeline.sql",
+                        "bytes":  3367,
+                        "rawBytes":  3367,
+                        "encoding":  "utf-8",
+                        "sha256":  "a48058c5707ccd8b047c380a1c20eab5a1942fac1bb709265d8ce7fe49966ec4",
+                        "rawSha256":  "a48058c5707ccd8b047c380a1c20eab5a1942fac1bb709265d8ce7fe49966ec4",
+                        "rank":  40,
+                        "guards":  [
+                                       "if-not-exists"
+                                   ],
+                        "mutations":  [
+                                          "update"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/accounting_replay_reversed_timeline.sql",
                         "isGeneratedPackageCopy":  false,
                         "excludedFromDeploy":  false,
                         "excludedReason":  null
@@ -7601,6 +8562,621 @@
                         "reviewVerdict":  null,
                         "reviewEvidence":  null,
                         "authoredSourcePath":  "CrossBuy/deploy/sql/gift_cards.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p0a_lab_billing.sql",
+                        "name":  "hospital_dental_p0a_lab_billing.sql",
+                        "bytes":  2026,
+                        "rawBytes":  2026,
+                        "encoding":  "utf-8",
+                        "sha256":  "9f0317a3022808e8755e0ff421e6ceacb2af6678963223ac95a7623abae91518",
+                        "rawSha256":  "9f0317a3022808e8755e0ff421e6ceacb2af6678963223ac95a7623abae91518",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "col-length"
+                                   ],
+                        "mutations":  [
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p0a_lab_billing.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p0b_kits.sql",
+                        "name":  "hospital_dental_p0b_kits.sql",
+                        "bytes":  1894,
+                        "rawBytes":  1894,
+                        "encoding":  "utf-8",
+                        "sha256":  "fe7af4d69be2a2e86e28c0440dc625fea3bdd1aa3d96b9ae10368a6d7f4496fa",
+                        "rawSha256":  "fe7af4d69be2a2e86e28c0440dc625fea3bdd1aa3d96b9ae10368a6d7f4496fa",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "alter-drop"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p0b_kits.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1_ortho_ceph.sql",
+                        "name":  "hospital_dental_p1_ortho_ceph.sql",
+                        "bytes":  9107,
+                        "rawBytes":  9107,
+                        "encoding":  "utf-8",
+                        "sha256":  "e0b9f01a04bf51ac7489d88484f203dd97ad8574937072ed9292a89086ea9909",
+                        "rawSha256":  "e0b9f01a04bf51ac7489d88484f203dd97ad8574937072ed9292a89086ea9909",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "alter-add",
+                                          "alter-drop",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1_ortho_ceph.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1_ortho_photos.sql",
+                        "name":  "hospital_dental_p1_ortho_photos.sql",
+                        "bytes":  7762,
+                        "rawBytes":  7762,
+                        "encoding":  "utf-8",
+                        "sha256":  "0bf8bfc84ddfa7df39a6c2364295352d4661ec04cbd8f4c52a81f923eaeb1473",
+                        "rawSha256":  "0bf8bfc84ddfa7df39a6c2364295352d4661ec04cbd8f4c52a81f923eaeb1473",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "alter-add",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1_ortho_photos.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1_plan_alternatives.sql",
+                        "name":  "hospital_dental_p1_plan_alternatives.sql",
+                        "bytes":  5551,
+                        "rawBytes":  5551,
+                        "encoding":  "utf-8",
+                        "sha256":  "89edc921531d4f095c92c138084fe11cd1425367bdaaa7899c3d59d75a375657",
+                        "rawSha256":  "89edc921531d4f095c92c138084fe11cd1425367bdaaa7899c3d59d75a375657",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1_plan_alternatives.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1a_tooth_notation.sql",
+                        "name":  "hospital_dental_p1a_tooth_notation.sql",
+                        "bytes":  3205,
+                        "rawBytes":  3205,
+                        "encoding":  "utf-8",
+                        "sha256":  "afae60d8eb0a432c19d19fb77a80b5b7db129de9c79653ad511e3993d6bddee8",
+                        "rawSha256":  "afae60d8eb0a432c19d19fb77a80b5b7db129de9c79653ad511e3993d6bddee8",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1a_tooth_notation.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1b_cdt_codes.sql",
+                        "name":  "hospital_dental_p1b_cdt_codes.sql",
+                        "bytes":  4789,
+                        "rawBytes":  4789,
+                        "encoding":  "utf-8",
+                        "sha256":  "74baaed5b5195207b2b4b6cec4e105a86413b5c546d266ad443029aa83967a69",
+                        "rawSha256":  "74baaed5b5195207b2b4b6cec4e105a86413b5c546d266ad443029aa83967a69",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1b_cdt_codes.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1d_root_canal_records.sql",
+                        "name":  "hospital_dental_p1d_root_canal_records.sql",
+                        "bytes":  12048,
+                        "rawBytes":  12048,
+                        "encoding":  "utf-8",
+                        "sha256":  "c6bbec6cdd0233b9ae0cc1fa36e0809ea8c9b97e308cd8a169cb6d5cb351f9e1",
+                        "rawSha256":  "c6bbec6cdd0233b9ae0cc1fa36e0809ea8c9b97e308cd8a169cb6d5cb351f9e1",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1d_root_canal_records.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3a_doctor_share.sql",
+                        "name":  "hospital_dental_p3a_doctor_share.sql",
+                        "bytes":  1601,
+                        "rawBytes":  1601,
+                        "encoding":  "utf-8",
+                        "sha256":  "6ac17b874546a99469170a792ba2efb42da0bcf226e4b7ecdcd99594fc979abc",
+                        "rawSha256":  "6ac17b874546a99469170a792ba2efb42da0bcf226e4b7ecdcd99594fc979abc",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "col-length"
+                                   ],
+                        "mutations":  [
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3a_doctor_share.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3b_plan_terms.sql",
+                        "name":  "hospital_dental_p3b_plan_terms.sql",
+                        "bytes":  2567,
+                        "rawBytes":  2567,
+                        "encoding":  "utf-8",
+                        "sha256":  "05677e1b1f629b5b65ef6725254ce7cb4d0ccb9a5a09b876de372561827b3447",
+                        "rawSha256":  "05677e1b1f629b5b65ef6725254ce7cb4d0ccb9a5a09b876de372561827b3447",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "where-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3b_plan_terms.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3c_discounts.sql",
+                        "name":  "hospital_dental_p3c_discounts.sql",
+                        "bytes":  4478,
+                        "rawBytes":  4478,
+                        "encoding":  "utf-8",
+                        "sha256":  "39f870d91f653fd094a6ea5f67f54992bd2211642c39c5dcde54ae6e28f9f524",
+                        "rawSha256":  "39f870d91f653fd094a6ea5f67f54992bd2211642c39c5dcde54ae6e28f9f524",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "where-not-exists",
+                                       "col-length"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "alter-add",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3c_discounts.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3e_recall_sms.sql",
+                        "name":  "hospital_dental_p3e_recall_sms.sql",
+                        "bytes":  2727,
+                        "rawBytes":  2727,
+                        "encoding":  "utf-8",
+                        "sha256":  "c4f3f2f93b69f39573547280c9e61d0efe0633b9276520101fba687cc9244ff6",
+                        "rawSha256":  "c4f3f2f93b69f39573547280c9e61d0efe0633b9276520101fba687cc9244ff6",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-drop"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3e_recall_sms.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3f_portal_signature.sql",
+                        "name":  "hospital_dental_p3f_portal_signature.sql",
+                        "bytes":  1695,
+                        "rawBytes":  1695,
+                        "encoding":  "utf-8",
+                        "sha256":  "2c47aa69b019e705aec8ee494179c138814d39b8d920daa3bd7dd18e5f25b49c",
+                        "rawSha256":  "2c47aa69b019e705aec8ee494179c138814d39b8d920daa3bd7dd18e5f25b49c",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "col-length"
+                                   ],
+                        "mutations":  [
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3f_portal_signature.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3g_aftercare.sql",
+                        "name":  "hospital_dental_p3g_aftercare.sql",
+                        "bytes":  9601,
+                        "rawBytes":  9601,
+                        "encoding":  "utf-8",
+                        "sha256":  "97b77d7cb6c2e7e092840757fba0f8190bf2f92f2d5e39f3670cfd2f7139dea3",
+                        "rawSha256":  "97b77d7cb6c2e7e092840757fba0f8190bf2f92f2d5e39f3670cfd2f7139dea3",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "alter-drop",
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3g_aftercare.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3h_claim_teeth.sql",
+                        "name":  "hospital_dental_p3h_claim_teeth.sql",
+                        "bytes":  2918,
+                        "rawBytes":  2918,
+                        "encoding":  "utf-8",
+                        "sha256":  "ecb70c61e88c848e7aaf84a038c10428b1ec92ab2d968bc0a5b0214bbdc1f84f",
+                        "rawSha256":  "ecb70c61e88c848e7aaf84a038c10428b1ec92ab2d968bc0a5b0214bbdc1f84f",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3h_claim_teeth.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3i_branches.sql",
+                        "name":  "hospital_dental_p3i_branches.sql",
+                        "bytes":  5325,
+                        "rawBytes":  5325,
+                        "encoding":  "utf-8",
+                        "sha256":  "185ae43d29a468fa3a5fb1554a4a6348a96abefc5fc7de7af1b31e98993cf822",
+                        "rawSha256":  "185ae43d29a468fa3a5fb1554a4a6348a96abefc5fc7de7af1b31e98993cf822",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "where-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3i_branches.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3j_practice_mode.sql",
+                        "name":  "hospital_dental_p3j_practice_mode.sql",
+                        "bytes":  3031,
+                        "rawBytes":  3031,
+                        "encoding":  "utf-8",
+                        "sha256":  "4872b8374966bdd647d24beef4063ab47f56014c2a4cf7c3b05a888f361ebbc6",
+                        "rawSha256":  "4872b8374966bdd647d24beef4063ab47f56014c2a4cf7c3b05a888f361ebbc6",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3j_practice_mode.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3k_tooth_range.sql",
+                        "name":  "hospital_dental_p3k_tooth_range.sql",
+                        "bytes":  4552,
+                        "rawBytes":  4552,
+                        "encoding":  "utf-8",
+                        "sha256":  "657311e0101162ae977a2b9a6a215dfd20dea9756c4bec7c0380553a041c8b52",
+                        "rawSha256":  "657311e0101162ae977a2b9a6a215dfd20dea9756c4bec7c0380553a041c8b52",
+                        "rank":  40,
+                        "guards":  [
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "exec-ddl"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3k_tooth_range.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_gap01_rad_images_dicom.sql",
+                        "name":  "hospital_gap01_rad_images_dicom.sql",
+                        "bytes":  1445,
+                        "rawBytes":  1445,
+                        "encoding":  "utf-8",
+                        "sha256":  "0bde80b94322f1ed8bdb1eac96c5375900a3c07831a1b7756773ee058248a3be",
+                        "rawSha256":  "0bde80b94322f1ed8bdb1eac96c5375900a3c07831a1b7756773ee058248a3be",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "if-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "alter-add",
+                                          "alter-drop"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_gap01_rad_images_dicom.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_gap01b_rad_images_series.sql",
+                        "name":  "hospital_gap01b_rad_images_series.sql",
+                        "bytes":  1664,
+                        "rawBytes":  1664,
+                        "encoding":  "utf-8",
+                        "sha256":  "8015d11fdf92fb5345000f3e602b2195ca1e1521101c5b59f593078468401535",
+                        "rawSha256":  "8015d11fdf92fb5345000f3e602b2195ca1e1521101c5b59f593078468401535",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "col-length"
+                                   ],
+                        "mutations":  [
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_gap01b_rad_images_series.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
+                        "path":  "CrossBuy/deploy/sql/hospital_gap02_drug_safety.sql",
+                        "name":  "hospital_gap02_drug_safety.sql",
+                        "bytes":  2388,
+                        "rawBytes":  2388,
+                        "encoding":  "utf-8",
+                        "sha256":  "1c7b37089b942a0bbe73b134e64051e14968dc63cac1e174accb2b4602592b0e",
+                        "rawSha256":  "1c7b37089b942a0bbe73b134e64051e14968dc63cac1e174accb2b4602592b0e",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "col-length"
+                                   ],
+                        "mutations":  [
+                                          "alter-add"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_gap02_drug_safety.sql",
                         "isGeneratedPackageCopy":  false,
                         "excludedFromDeploy":  false,
                         "excludedReason":  null
@@ -13249,621 +14825,6 @@
                         "excludedReason":  null
                     },
                     {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p0a_lab_billing.sql",
-                        "name":  "hospital_dental_p0a_lab_billing.sql",
-                        "bytes":  2026,
-                        "rawBytes":  2026,
-                        "encoding":  "utf-8",
-                        "sha256":  "9f0317a3022808e8755e0ff421e6ceacb2af6678963223ac95a7623abae91518",
-                        "rawSha256":  "9f0317a3022808e8755e0ff421e6ceacb2af6678963223ac95a7623abae91518",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "col-length"
-                                   ],
-                        "mutations":  [
-                                          "alter-add"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p0a_lab_billing.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p0b_kits.sql",
-                        "name":  "hospital_dental_p0b_kits.sql",
-                        "bytes":  1894,
-                        "rawBytes":  1894,
-                        "encoding":  "utf-8",
-                        "sha256":  "fe7af4d69be2a2e86e28c0440dc625fea3bdd1aa3d96b9ae10368a6d7f4496fa",
-                        "rawSha256":  "fe7af4d69be2a2e86e28c0440dc625fea3bdd1aa3d96b9ae10368a6d7f4496fa",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "if-exists",
-                                       "col-length",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "alter-add",
-                                          "alter-drop"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p0b_kits.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3a_doctor_share.sql",
-                        "name":  "hospital_dental_p3a_doctor_share.sql",
-                        "bytes":  1601,
-                        "rawBytes":  1601,
-                        "encoding":  "utf-8",
-                        "sha256":  "6ac17b874546a99469170a792ba2efb42da0bcf226e4b7ecdcd99594fc979abc",
-                        "rawSha256":  "6ac17b874546a99469170a792ba2efb42da0bcf226e4b7ecdcd99594fc979abc",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "col-length"
-                                   ],
-                        "mutations":  [
-                                          "alter-add"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3a_doctor_share.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3b_plan_terms.sql",
-                        "name":  "hospital_dental_p3b_plan_terms.sql",
-                        "bytes":  2567,
-                        "rawBytes":  2567,
-                        "encoding":  "utf-8",
-                        "sha256":  "05677e1b1f629b5b65ef6725254ce7cb4d0ccb9a5a09b876de372561827b3447",
-                        "rawSha256":  "05677e1b1f629b5b65ef6725254ce7cb4d0ccb9a5a09b876de372561827b3447",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "where-not-exists",
-                                       "col-length",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "alter-add"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3b_plan_terms.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3c_discounts.sql",
-                        "name":  "hospital_dental_p3c_discounts.sql",
-                        "bytes":  4478,
-                        "rawBytes":  4478,
-                        "encoding":  "utf-8",
-                        "sha256":  "39f870d91f653fd094a6ea5f67f54992bd2211642c39c5dcde54ae6e28f9f524",
-                        "rawSha256":  "39f870d91f653fd094a6ea5f67f54992bd2211642c39c5dcde54ae6e28f9f524",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "if-not-exists",
-                                       "where-not-exists",
-                                       "col-length"
-                                   ],
-                        "mutations":  [
-                                          "create-table",
-                                          "alter-add",
-                                          "create-index"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3c_discounts.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3e_recall_sms.sql",
-                        "name":  "hospital_dental_p3e_recall_sms.sql",
-                        "bytes":  2727,
-                        "rawBytes":  2727,
-                        "encoding":  "utf-8",
-                        "sha256":  "c4f3f2f93b69f39573547280c9e61d0efe0633b9276520101fba687cc9244ff6",
-                        "rawSha256":  "c4f3f2f93b69f39573547280c9e61d0efe0633b9276520101fba687cc9244ff6",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "if-not-exists",
-                                       "if-exists",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "alter-drop"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3e_recall_sms.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3f_portal_signature.sql",
-                        "name":  "hospital_dental_p3f_portal_signature.sql",
-                        "bytes":  1695,
-                        "rawBytes":  1695,
-                        "encoding":  "utf-8",
-                        "sha256":  "2c47aa69b019e705aec8ee494179c138814d39b8d920daa3bd7dd18e5f25b49c",
-                        "rawSha256":  "2c47aa69b019e705aec8ee494179c138814d39b8d920daa3bd7dd18e5f25b49c",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "col-length"
-                                   ],
-                        "mutations":  [
-                                          "alter-add"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3f_portal_signature.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3g_aftercare.sql",
-                        "name":  "hospital_dental_p3g_aftercare.sql",
-                        "bytes":  9601,
-                        "rawBytes":  9601,
-                        "encoding":  "utf-8",
-                        "sha256":  "97b77d7cb6c2e7e092840757fba0f8190bf2f92f2d5e39f3670cfd2f7139dea3",
-                        "rawSha256":  "97b77d7cb6c2e7e092840757fba0f8190bf2f92f2d5e39f3670cfd2f7139dea3",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "if-not-exists",
-                                       "if-exists",
-                                       "col-length",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "alter-add",
-                                          "alter-drop",
-                                          "exec-ddl"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3g_aftercare.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3h_claim_teeth.sql",
-                        "name":  "hospital_dental_p3h_claim_teeth.sql",
-                        "bytes":  2918,
-                        "rawBytes":  2918,
-                        "encoding":  "utf-8",
-                        "sha256":  "ecb70c61e88c848e7aaf84a038c10428b1ec92ab2d968bc0a5b0214bbdc1f84f",
-                        "rawSha256":  "ecb70c61e88c848e7aaf84a038c10428b1ec92ab2d968bc0a5b0214bbdc1f84f",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "if-not-exists",
-                                       "col-length",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "alter-add",
-                                          "exec-ddl"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3h_claim_teeth.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3i_branches.sql",
-                        "name":  "hospital_dental_p3i_branches.sql",
-                        "bytes":  5325,
-                        "rawBytes":  5325,
-                        "encoding":  "utf-8",
-                        "sha256":  "185ae43d29a468fa3a5fb1554a4a6348a96abefc5fc7de7af1b31e98993cf822",
-                        "rawSha256":  "185ae43d29a468fa3a5fb1554a4a6348a96abefc5fc7de7af1b31e98993cf822",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "where-not-exists",
-                                       "col-length",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "alter-add",
-                                          "exec-ddl"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3i_branches.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3j_practice_mode.sql",
-                        "name":  "hospital_dental_p3j_practice_mode.sql",
-                        "bytes":  3031,
-                        "rawBytes":  3031,
-                        "encoding":  "utf-8",
-                        "sha256":  "4872b8374966bdd647d24beef4063ab47f56014c2a4cf7c3b05a888f361ebbc6",
-                        "rawSha256":  "4872b8374966bdd647d24beef4063ab47f56014c2a4cf7c3b05a888f361ebbc6",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "if-not-exists",
-                                       "col-length",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "alter-add",
-                                          "exec-ddl"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3j_practice_mode.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p3k_tooth_range.sql",
-                        "name":  "hospital_dental_p3k_tooth_range.sql",
-                        "bytes":  4552,
-                        "rawBytes":  4552,
-                        "encoding":  "utf-8",
-                        "sha256":  "657311e0101162ae977a2b9a6a215dfd20dea9756c4bec7c0380553a041c8b52",
-                        "rawSha256":  "657311e0101162ae977a2b9a6a215dfd20dea9756c4bec7c0380553a041c8b52",
-                        "rank":  40,
-                        "guards":  [
-                                       "if-not-exists",
-                                       "col-length",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "exec-ddl"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p3k_tooth_range.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1a_tooth_notation.sql",
-                        "name":  "hospital_dental_p1a_tooth_notation.sql",
-                        "bytes":  3205,
-                        "rawBytes":  3205,
-                        "encoding":  "utf-8",
-                        "sha256":  "afae60d8eb0a432c19d19fb77a80b5b7db129de9c79653ad511e3993d6bddee8",
-                        "rawSha256":  "afae60d8eb0a432c19d19fb77a80b5b7db129de9c79653ad511e3993d6bddee8",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "if-not-exists",
-                                       "col-length",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "alter-add",
-                                          "exec-ddl"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1a_tooth_notation.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1b_cdt_codes.sql",
-                        "name":  "hospital_dental_p1b_cdt_codes.sql",
-                        "bytes":  4789,
-                        "rawBytes":  4789,
-                        "encoding":  "utf-8",
-                        "sha256":  "74baaed5b5195207b2b4b6cec4e105a86413b5c546d266ad443029aa83967a69",
-                        "rawSha256":  "74baaed5b5195207b2b4b6cec4e105a86413b5c546d266ad443029aa83967a69",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "if-not-exists",
-                                       "col-length",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "alter-add",
-                                          "exec-ddl"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1b_cdt_codes.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1d_root_canal_records.sql",
-                        "name":  "hospital_dental_p1d_root_canal_records.sql",
-                        "bytes":  12048,
-                        "rawBytes":  12048,
-                        "encoding":  "utf-8",
-                        "sha256":  "c6bbec6cdd0233b9ae0cc1fa36e0809ea8c9b97e308cd8a169cb6d5cb351f9e1",
-                        "rawSha256":  "c6bbec6cdd0233b9ae0cc1fa36e0809ea8c9b97e308cd8a169cb6d5cb351f9e1",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "if-not-exists",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "create-table",
-                                          "create-index"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1d_root_canal_records.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1_ortho_ceph.sql",
-                        "name":  "hospital_dental_p1_ortho_ceph.sql",
-                        "bytes":  9107,
-                        "rawBytes":  9107,
-                        "encoding":  "utf-8",
-                        "sha256":  "e0b9f01a04bf51ac7489d88484f203dd97ad8574937072ed9292a89086ea9909",
-                        "rawSha256":  "e0b9f01a04bf51ac7489d88484f203dd97ad8574937072ed9292a89086ea9909",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "if-not-exists",
-                                       "if-exists",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "create-table",
-                                          "alter-add",
-                                          "alter-drop",
-                                          "create-index"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1_ortho_ceph.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1_ortho_photos.sql",
-                        "name":  "hospital_dental_p1_ortho_photos.sql",
-                        "bytes":  7762,
-                        "rawBytes":  7762,
-                        "encoding":  "utf-8",
-                        "sha256":  "0bf8bfc84ddfa7df39a6c2364295352d4661ec04cbd8f4c52a81f923eaeb1473",
-                        "rawSha256":  "0bf8bfc84ddfa7df39a6c2364295352d4661ec04cbd8f4c52a81f923eaeb1473",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "if-not-exists",
-                                       "if-exists",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "create-table",
-                                          "alter-add",
-                                          "create-index"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1_ortho_photos.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_dental_p1_plan_alternatives.sql",
-                        "name":  "hospital_dental_p1_plan_alternatives.sql",
-                        "bytes":  5551,
-                        "rawBytes":  5551,
-                        "encoding":  "utf-8",
-                        "sha256":  "89edc921531d4f095c92c138084fe11cd1425367bdaaa7899c3d59d75a375657",
-                        "rawSha256":  "89edc921531d4f095c92c138084fe11cd1425367bdaaa7899c3d59d75a375657",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "if-not-exists",
-                                       "col-length",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "alter-add"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_dental_p1_plan_alternatives.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_gap01_rad_images_dicom.sql",
-                        "name":  "hospital_gap01_rad_images_dicom.sql",
-                        "bytes":  1445,
-                        "rawBytes":  1445,
-                        "encoding":  "utf-8",
-                        "sha256":  "0bde80b94322f1ed8bdb1eac96c5375900a3c07831a1b7756773ee058248a3be",
-                        "rawSha256":  "0bde80b94322f1ed8bdb1eac96c5375900a3c07831a1b7756773ee058248a3be",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "if-not-exists",
-                                       "if-exists",
-                                       "sys-catalog"
-                                   ],
-                        "mutations":  [
-                                          "alter-add",
-                                          "alter-drop"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_gap01_rad_images_dicom.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_gap01b_rad_images_series.sql",
-                        "name":  "hospital_gap01b_rad_images_series.sql",
-                        "bytes":  1664,
-                        "rawBytes":  1664,
-                        "encoding":  "utf-8",
-                        "sha256":  "8015d11fdf92fb5345000f3e602b2195ca1e1521101c5b59f593078468401535",
-                        "rawSha256":  "8015d11fdf92fb5345000f3e602b2195ca1e1521101c5b59f593078468401535",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "col-length"
-                                   ],
-                        "mutations":  [
-                                          "alter-add"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_gap01b_rad_images_series.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
-                        "path":  "CrossBuy/deploy/sql/hospital_gap02_drug_safety.sql",
-                        "name":  "hospital_gap02_drug_safety.sql",
-                        "bytes":  2388,
-                        "rawBytes":  2388,
-                        "encoding":  "utf-8",
-                        "sha256":  "1c7b37089b942a0bbe73b134e64051e14968dc63cac1e174accb2b4602592b0e",
-                        "rawSha256":  "1c7b37089b942a0bbe73b134e64051e14968dc63cac1e174accb2b4602592b0e",
-                        "rank":  40,
-                        "guards":  [
-                                       "object-null",
-                                       "col-length"
-                                   ],
-                        "mutations":  [
-                                          "alter-add"
-                                      ],
-                        "unguardedBatches":  [
-
-                                             ],
-                        "idempotency":  "guarded",
-                        "reviewVerdict":  null,
-                        "reviewEvidence":  null,
-                        "authoredSourcePath":  "CrossBuy/deploy/sql/hospital_gap02_drug_safety.sql",
-                        "isGeneratedPackageCopy":  false,
-                        "excludedFromDeploy":  false,
-                        "excludedReason":  null
-                    },
-                    {
                         "path":  "CrossBuy/deploy/sql/i18n_english_name_columns.sql",
                         "name":  "i18n_english_name_columns.sql",
                         "bytes":  5009,
@@ -14928,6 +15889,37 @@
                         "excludedReason":  "Generated compatibility copy; deploy its canonical authored source exactly once."
                     },
                     {
+                        "path":  "deploy/sql/client_portal_schema.sql",
+                        "name":  "client_portal_schema.sql",
+                        "bytes":  6653,
+                        "rawBytes":  6653,
+                        "encoding":  "utf-8",
+                        "sha256":  "22a99e37fee22df2ad0cd4b3c30f697be5f7cee6408cdbf1ae3eba9d008006cd",
+                        "rawSha256":  "22a99e37fee22df2ad0cd4b3c30f697be5f7cee6408cdbf1ae3eba9d008006cd",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "if-not-exists",
+                                       "col-length",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-table",
+                                          "alter-add",
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "deploy/sql/client_portal_schema.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
+                    },
+                    {
                         "path":  "deploy/sql/construction_c1_commercial_foundation.sql",
                         "name":  "construction_c1_commercial_foundation.sql",
                         "bytes":  24013,
@@ -15145,6 +16137,34 @@
                         "isGeneratedPackageCopy":  true,
                         "excludedFromDeploy":  true,
                         "excludedReason":  "Generated compatibility copy; deploy its canonical authored source exactly once."
+                    },
+                    {
+                        "path":  "deploy/sql/journal_entry_lines_entry_index.sql",
+                        "name":  "journal_entry_lines_entry_index.sql",
+                        "bytes":  1627,
+                        "rawBytes":  1627,
+                        "encoding":  "utf-8",
+                        "sha256":  "f2473f0d298ecf7fbc1add98e4cbee8e5ea5f363e2911dc35f5781330fe56912",
+                        "rawSha256":  "f2473f0d298ecf7fbc1add98e4cbee8e5ea5f363e2911dc35f5781330fe56912",
+                        "rank":  40,
+                        "guards":  [
+                                       "object-null",
+                                       "where-not-exists",
+                                       "sys-catalog"
+                                   ],
+                        "mutations":  [
+                                          "create-index"
+                                      ],
+                        "unguardedBatches":  [
+
+                                             ],
+                        "idempotency":  "guarded",
+                        "reviewVerdict":  null,
+                        "reviewEvidence":  null,
+                        "authoredSourcePath":  "deploy/sql/journal_entry_lines_entry_index.sql",
+                        "isGeneratedPackageCopy":  false,
+                        "excludedFromDeploy":  false,
+                        "excludedReason":  null
                     },
                     {
                         "path":  "deploy/sql/landed_cost_charge_description_en_2026-09.sql",
