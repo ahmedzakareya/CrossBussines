@@ -49,7 +49,9 @@
     <link href="~/Backend-assets/plugins/custom/vis-timeline/vis-timeline.bundle@(isAr ? ".rtl" : "").css" rel="stylesheet" type="text/css" asp-append-version="true" />
     <style>
         #tlChart .vis-item { border-radius: .45rem; border-width: 0; color: var(--bs-primary-inverse); font-size: .78rem; font-weight: 600; cursor: pointer; }
-        #tlChart .vis-item .vis-item-content { padding: .2rem .5rem; unicode-bidi: plaintext; }
+        #tlChart .vis-item .vis-item-content { padding: .2rem .5rem; unicode-bidi: plaintext; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        @* vis shifts a label with translateX, which does not move it in RTL; fitLabels() below places it instead. *@
+        #tlChart .vis-item.vis-range .vis-item-content { transform: none !important; }
         #tlChart .vis-item.tl-new { background: var(--cb-blue-300); }
         #tlChart .vis-item.tl-doing { background: var(--bs-primary); }
         #tlChart .vis-item.tl-late { background: var(--bs-danger); }
@@ -207,6 +209,23 @@
         tooltip: { followMouse: true }, selectable: true, editable: false
     });
     tl.on('click', function (p) { if (p.item) location.href = '/Tasks/Detail/' + p.item; });
+    // A bar is often a day or two wide and its title longer. The label starts where the bar becomes visible
+    // (a bar that began before the window keeps its first word), is as wide as the visible part, and ends in «…»;
+    // the whole title stays in the tooltip.
+    function fitLabels() {
+        var center = el.querySelector('.vis-panel.vis-center'); if (!center) return;
+        var pr = center.getBoundingClientRect();
+        el.querySelectorAll('.vis-item.vis-range').forEach(function (it) {
+            var c = it.querySelector('.vis-item-content'); if (!c) return;
+            var b = it.getBoundingClientRect();
+            var w = Math.floor(Math.min(b.right, pr.right) - Math.max(b.left, pr.left)); if (w <= 0) return;
+            var hidden = AR ? Math.max(0, b.right - pr.right) : Math.max(0, pr.left - b.left);
+            c.style.maxWidth = w + 'px'; c.style.insetInlineStart = Math.ceil(hidden) + 'px';
+        });
+    }
+    var fitPending = false;
+    function fitSoon() { if (fitPending) return; fitPending = true; requestAnimationFrame(function () { fitPending = false; fitLabels(); }); }
+    tl.on('changed', fitSoon); window.addEventListener('resize', fitSoon); fitSoon();
 
     // §10.19 dependency arrows: an SVG layer over the chart, redrawn whenever vis re-renders (pan, zoom, resize).
     // A bar outside the visible window is not in the DOM, so its arrows are simply not drawn until it scrolls in.
