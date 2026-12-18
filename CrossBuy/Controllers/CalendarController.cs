@@ -73,9 +73,12 @@ namespace CrossBuy.Controllers
         public async Task<IActionResult> Upcoming()
         {
             var me = await MeAsync(); if (me == null) return Unauthorized();
-            var now = DateTime.Now;
-            var endOfDay = now.Date.AddDays(1).AddSeconds(-1);
-            var list = await _cal.ListAsync(me.Value.companyId, me.Value.empId, now.AddHours(-1), endOfDay);
+            // §16 0.2: "now" is an instant and "the end of today" is the company's day, never the server clock's.
+            var zone = await _scheduling.CompanyZoneAsync(me.Value.companyId);
+            var nowUtc = DateTime.UtcNow;
+            var endOfDayUtc = TaskCalendarTime.LocalWallClockToUtc(LocalToday(zone).AddDays(1), zone);
+            var list = await _cal.ListAsync(me.Value.companyId, me.Value.empId,
+                DateTime.SpecifyKind(nowUtc.AddHours(-1), DateTimeKind.Utc), DateTime.SpecifyKind(endOfDayUtc, DateTimeKind.Utc));
             return Json(list.Where(e => !e.allDay)
                 .Select(e => new { e.id, e.title, e.start, e.end, e.location, e.description, e.ownerName }));
         }
@@ -188,7 +191,7 @@ namespace CrossBuy.Controllers
         {
             var me = await MeAsync(); if (me == null) return RedirectToAction("Login", "Account");
             ViewBag.SidebarMenu = CrossBuy.Models.Menu.MainMenu.Calendar();
-            var page = await _scheduling.BuildTimelinePageAsync(me.Value.companyId, (day ?? DateTime.Today).Date, ct);
+            var page = await _scheduling.BuildTimelinePageAsync(me.Value.companyId, (day ?? LocalToday(await _scheduling.CompanyZoneAsync(me.Value.companyId, ct))).Date, ct);
             return View("Timeline", CalendarPrivacy.Mask(page, await ReadableAsync(CalendarPrivacy.EventIds(page), ct)));
         }
 
@@ -197,7 +200,7 @@ namespace CrossBuy.Controllers
         {
             var me = await MeAsync(); if (me == null) return RedirectToAction("Login", "Account");
             ViewBag.SidebarMenu = CrossBuy.Models.Menu.MainMenu.Calendar();
-            var page = await _scheduling.BuildResourcePageAsync(me.Value.companyId, (day ?? DateTime.Today).Date, ct);
+            var page = await _scheduling.BuildResourcePageAsync(me.Value.companyId, (day ?? LocalToday(await _scheduling.CompanyZoneAsync(me.Value.companyId, ct))).Date, ct);
             return View("ResourceView", CalendarPrivacy.Mask(page, await ReadableAsync(CalendarPrivacy.EventIds(page), ct)));
         }
 
@@ -282,6 +285,10 @@ namespace CrossBuy.Controllers
                 if (id > 0 && await _calendarAccess.CanEventAsync(ctx, CalendarActions.Read, id, ct)) readable.Add(id);
             return readable;
         }
+
+        // §16 0.2: today in the company's zone (the grids open on it).
+        private static DateTime LocalToday(TimeZoneInfo zone)
+            => TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone).Date;
 
         private static List<int> Ids(string? csv) => string.IsNullOrWhiteSpace(csv)
             ? new List<int>()

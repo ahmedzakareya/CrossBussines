@@ -154,15 +154,15 @@ namespace CrossBuy.Tests
         private const int Me = 5;
         private const int Someone = 99;
 
-        /// The event as the organiser's own screen would have created it: local time, matching title.
+        /// The event as the organiser's own screen would have created it: §16 0.2 stores the UTC instant, matching title.
         private static int SeedEvent(MailFixture f, int companyId, params int[] attendees)
         {
             var ev = new CalendarEvent
             {
                 CompanyID = companyId, Title = "Quarterly review", Scope = "Personal",
                 OwnerEmpId = Me,
-                StartAt = new DateTime(2026, 8, 3, 7, 47, 0, DateTimeKind.Utc).ToLocalTime(),
-                EndAt = new DateTime(2026, 8, 3, 9, 0, 0, DateTimeKind.Utc).ToLocalTime(),
+                StartAt = new DateTime(2026, 8, 3, 7, 47, 0),
+                EndAt = new DateTime(2026, 8, 3, 9, 0, 0),
             };
             f.Db.CalendarEvents.Add(ev);
             f.Db.SaveChanges();

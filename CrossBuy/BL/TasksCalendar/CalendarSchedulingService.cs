@@ -135,6 +135,9 @@ namespace CrossBuy.BL.TasksCalendar
 		/// active employee here. Counted in OccurrenceCount, visible nowhere else.
 		public IReadOnlyList<CalendarOccurrence> Unassigned { get; init; } = new List<CalendarOccurrence>();
 
+		/// §16 0.2: the company zone the grid is drawn in (the view converts with it, never the server clock).
+		public string ZoneId { get; init; } = "UTC";
+
 		/// The local day the grid spans — the value the date picker and the prev/next links carry.
 		public required DateTime Day { get; init; }
 		public required IReadOnlyList<CalendarTimelineRow> People { get; init; }
@@ -145,6 +148,8 @@ namespace CrossBuy.BL.TasksCalendar
 
 	public sealed class CalendarResourcePage
 	{
+		/// §16 0.2: the company zone the grid is drawn in (the view converts with it, never the server clock).
+		public string ZoneId { get; init; } = "UTC";
 		public required DateTime Day { get; init; }
 		public required IReadOnlyList<CalendarResourceRow> Resources { get; init; }
 	}
@@ -152,6 +157,9 @@ namespace CrossBuy.BL.TasksCalendar
 	public interface ICalendarSchedulingService
 	{
 		Task<CalendarEventSchedule?> GetScheduleAsync(int companyId, int eventId, CancellationToken ct = default);
+
+		/// §16 0.2: the company's calendar zone (CalendarZone: deployment, then company, then product default).
+		Task<TimeZoneInfo> CompanyZoneAsync(int companyId, CancellationToken ct = default);
 
 		Task<(bool ok, string? error)> SaveScheduleAsync(
 			int companyId, CalendarEventSchedule input, int? actorEmployeeId, CancellationToken ct = default);
@@ -238,8 +246,14 @@ namespace CrossBuy.BL.TasksCalendar
 		// NO WRITER IS FORCED TO PERSIST A ZONE. That was the other candidate fix and the brief rules it out
 		// for good reason: it would make every existing null row permanently broken and push a read-time
 		// concern onto every writer, including the seeder.
+		/// §16 0.2: the zone production paths use — the deployment's, else the company's own, else the product
+		/// default with a warning; never the server clock (CalendarZone). DefaultZoneId below remains only as the
+		/// pure fallback the expansion tests name.
+		public Task<TimeZoneInfo> CompanyZoneAsync(int companyId, CancellationToken ct = default)
+			=> CalendarZone.ForCompanyAsync(_db, _config, companyId, null, ct);
+
 		public string DefaultZoneId =>
-			_config?["Calendar:DefaultTimeZoneId"] is { Length: > 0 } configured ? configured : TimeZoneInfo.Local.Id;
+			_config?["Calendar:DefaultTimeZoneId"] is { Length: > 0 } configured ? configured : CalendarZone.ProductDefault;
 
 		public Task<CalendarEventSchedule?> GetScheduleAsync(int companyId, int eventId, CancellationToken ct = default) =>
 			_db.CalendarEventSchedules.AsNoTracking()
@@ -312,7 +326,7 @@ namespace CrossBuy.BL.TasksCalendar
 			if (ev == null) return new();
 
 			var schedule = await GetScheduleAsync(companyId, eventId, ct);
-			return Expand(ev, schedule, windowStartUtc, windowEndUtc, DefaultZoneId);
+			return Expand(ev, schedule, windowStartUtc, windowEndUtc, (await CompanyZoneAsync(companyId, ct)).Id);
 		}
 
 		public async Task<List<CalendarOccurrence>> ExpandWindowAsync(
@@ -338,13 +352,14 @@ namespace CrossBuy.BL.TasksCalendar
 				.ToDictionaryAsync(s => s.EventId, ct);
 
 			var all = new List<CalendarOccurrence>();
+			var companyZoneId = (await CompanyZoneAsync(companyId, ct)).Id;
 			foreach (var ev in events)
 			{
 				schedules.TryGetValue(ev.Id, out var sched);
 				// ONE resolved default for the whole pass, and every event gets it. This is the call that turned
 				// a single null-zone row into a 500 for the entire company (Timeline + ResourceView both land
 				// here), so it is the call that most needed the default.
-				all.AddRange(Expand(ev, sched, windowStartUtc, windowEndUtc, DefaultZoneId));
+				all.AddRange(Expand(ev, sched, windowStartUtc, windowEndUtc, companyZoneId));
 			}
 			return all.OrderBy(o => o.StartUtc).ToList();
 		}
@@ -371,12 +386,19 @@ namespace CrossBuy.BL.TasksCalendar
 			// No schedule, or an explicit "None": the event is exactly what it has always been.
 			if (schedule == null || schedule.RecurrenceKind == RecurrenceKinds.None)
 			{
-				if (ev.StartAt < windowEndUtc && (ev.EndAt ?? ev.StartAt) >= windowStartUtc)
+				// §16 0.2: a timed event is STORED in UTC, so it passes through; an all-day event is a local DATE and is
+				// placed at that date's midnight in the company zone (when the caller names one).
+				var oneZone = defaultTimeZoneId != null && CalendarZone.TryFind(defaultTimeZoneId, out var oz) ? oz : null;
+				var oneStart = ev.AllDay && oneZone != null ? TaskCalendarTime.LocalWallClockToUtc(ev.StartAt.Date, oneZone) : ev.StartAt;
+				var oneEnd = ev.AllDay && oneZone != null && ev.EndAt.HasValue ? TaskCalendarTime.LocalWallClockToUtc(ev.EndAt.Value.Date, oneZone) : ev.EndAt;
+				var oneDate = ev.AllDay || oneZone == null ? DateOnly.FromDateTime(ev.StartAt)
+					: DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(ev.StartAt, DateTimeKind.Utc), oneZone));
+				if (oneStart < windowEndUtc && (oneEnd ?? oneStart) >= windowStartUtc)
 				{
 					result.Add(new CalendarOccurrence
 					{
-						EventId = ev.Id, Title = Display(ev.Title, ev.TitleEn), StartUtc = ev.StartAt, EndUtc = ev.EndAt,
-						AllDay = ev.AllDay, LocalDate = DateOnly.FromDateTime(ev.StartAt), IsRepeat = false,
+						EventId = ev.Id, Title = Display(ev.Title, ev.TitleEn), StartUtc = oneStart, EndUtc = oneEnd,
+						AllDay = ev.AllDay, LocalDate = oneDate, IsRepeat = false,
 						OwnerEmpId = ev.OwnerEmpId, Location = Display(ev.Location, ev.LocationEn)
 					});
 				}
@@ -607,12 +629,13 @@ namespace CrossBuy.BL.TasksCalendar
 			int companyId, DateTime localDay, CancellationToken ct = default)
 		{
 			var day = localDay.Date;
+			var zone = await CompanyZoneAsync(companyId, ct);
 			var occurrences = companyId <= 0
 				? new List<CalendarOccurrence>()
-				: await ExpandWindowAsync(companyId, day.ToUniversalTime(), day.AddDays(1).ToUniversalTime(), ct);
+				: await ExpandWindowAsync(companyId, TaskCalendarTime.LocalWallClockToUtc(day, zone), TaskCalendarTime.LocalWallClockToUtc(day.AddDays(1), zone), ct);
 
 			if (companyId <= 0)
-				return new CalendarTimelinePage { Day = day, People = new List<CalendarTimelineRow>(), OccurrenceCount = 0 };
+				return new CalendarTimelinePage { Day = day, ZoneId = zone.Id, People = new List<CalendarTimelineRow>(), OccurrenceCount = 0 };
 
 			// OrderBy(ID) only so two identical requests draw the rows in the same order — SQL Server
 			// gives no order without one, and an unordered grid is a UI test that flakes for no reason.
@@ -693,6 +716,7 @@ namespace CrossBuy.BL.TasksCalendar
 			return new CalendarTimelinePage
 			{
 				Day = day,
+				ZoneId = zone.Id,
 				People = people,
 				OccurrenceCount = occurrences.Count,
 				CompanyName = company == null ? "" : Display(ar: company.ComoanyNameAr, en: company.CompanyName),
@@ -705,10 +729,11 @@ namespace CrossBuy.BL.TasksCalendar
 			int companyId, DateTime localDay, CancellationToken ct = default)
 		{
 			var day = localDay.Date;
+			var zone = await CompanyZoneAsync(companyId, ct);
 			if (companyId <= 0)
-				return new CalendarResourcePage { Day = day, Resources = new List<CalendarResourceRow>() };
+				return new CalendarResourcePage { Day = day, ZoneId = zone.Id, Resources = new List<CalendarResourceRow>() };
 
-			var occurrences = await ExpandWindowAsync(companyId, day.ToUniversalTime(), day.AddDays(1).ToUniversalTime(), ct);
+			var occurrences = await ExpandWindowAsync(companyId, TaskCalendarTime.LocalWallClockToUtc(day, zone), TaskCalendarTime.LocalWallClockToUtc(day.AddDays(1), zone), ct);
 
 			var resources = (await _db.CalendarResources.AsNoTracking()
 				.Where(r => r.CompanyId == companyId && r.IsActive)
@@ -739,7 +764,7 @@ namespace CrossBuy.BL.TasksCalendar
 					: new List<CalendarOccurrence>()
 			}).ToList();
 
-			return new CalendarResourcePage { Day = day, Resources = rows };
+			return new CalendarResourcePage { Day = day, ZoneId = zone.Id, Resources = rows };
 		}
 
 		/// The (event, employee) pair, named rather than anonymous so it can be grouped, asserted and

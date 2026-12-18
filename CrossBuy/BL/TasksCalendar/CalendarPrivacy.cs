@@ -27,7 +27,7 @@ namespace CrossBuy.BL.TasksCalendar
 
 		public static CalendarTimelinePage Mask(CalendarTimelinePage p, ISet<int> readable) => new()
 		{
-			CompanyName = p.CompanyName, Day = p.Day, OccurrenceCount = p.OccurrenceCount,
+			CompanyName = p.CompanyName, Day = p.Day, ZoneId = p.ZoneId, OccurrenceCount = p.OccurrenceCount,
 			Occurrences = Mask(p.Occurrences, readable),
 			Unassigned = Mask(p.Unassigned, readable),
 			People = p.People.Select(r => new CalendarTimelineRow
@@ -39,7 +39,7 @@ namespace CrossBuy.BL.TasksCalendar
 
 		public static CalendarResourcePage Mask(CalendarResourcePage p, ISet<int> readable) => new()
 		{
-			Day = p.Day,
+			Day = p.Day, ZoneId = p.ZoneId,
 			Resources = p.Resources.Select(r => new CalendarResourceRow
 			{
 				ResourceId = r.ResourceId, Name = r.Name, Kind = r.Kind, Capacity = r.Capacity,

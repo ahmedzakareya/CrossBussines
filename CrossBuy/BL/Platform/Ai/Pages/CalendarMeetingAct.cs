@@ -60,8 +60,13 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var ctx = await _context.TryGetCurrentAsync(ct);
 			if (ctx?.EmployeeId is not int me || me <= 0)
 				return new PageReport { Answered = true, Spoken = AskText.Of("لا يوجد موظف مرتبط بهذا الحساب.", "No employee is linked to this account.") };
-			var from = DateTime.Today;
-			var rows = (await _sp.GetRequiredService<ICalendarService>().ListAsync(scope.CompanyId, me, from, from.AddDays(7)))
+			// §16 0.2: "the next seven days" are the company's days; the window is asked for in UTC and the times
+			// read back (the feed sends UTC with a "Z") are told in the company's zone.
+			var zone = await CalendarMeetingZone.OfAsync(_sp, scope.CompanyId, ct);
+			var from = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone).Date;
+			var rows = (await _sp.GetRequiredService<ICalendarService>().ListAsync(scope.CompanyId, me,
+					DateTime.SpecifyKind(CrossBuy.BL.TasksCalendar.TaskCalendarTime.LocalWallClockToUtc(from, zone), DateTimeKind.Utc),
+					DateTime.SpecifyKind(CrossBuy.BL.TasksCalendar.TaskCalendarTime.LocalWallClockToUtc(from.AddDays(7), zone), DateTimeKind.Utc)))
 				.OrderBy(e => e.start).ToList();
 			return new PageReport
 			{
@@ -72,7 +77,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				Figures = new List<PageFigure> { new("next7", AskText.Of("الأيام السبعة القادمة", "Next seven days"), N(rows.Count)) },
 				Findings = rows.Take(5).Select(e =>
 				{
-					var when = e.allDay ? e.start[..Math.Min(10, e.start.Length)] : e.start.Replace('T', ' ')[..Math.Min(16, e.start.Length)];
+					var when = e.allDay ? e.start[..Math.Min(10, e.start.Length)] : CalendarMeetingZone.Told(e.start, zone);
 					return new PageFinding(AskText.Of($"⁦{when}⁩ — {e.title}", $"{when} — {e.title}"));
 				}).ToList(),
 			};
@@ -80,6 +85,20 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 	}
 
 	// «احجز اجتماعًا مع فريق المبيعات غدًا الساعة 10»
+	/// §16 0.2: the company's calendar zone for the meeting act and its report (CalendarZone's order).
+	internal static class CalendarMeetingZone
+	{
+		public static Task<TimeZoneInfo> OfAsync(IServiceProvider sp, int companyId, CancellationToken ct)
+			=> CrossBuy.BL.TasksCalendar.CalendarZone.ForCompanyAsync(sp.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>(),
+				sp.GetService<Microsoft.Extensions.Configuration.IConfiguration>(), companyId, null, ct);
+
+		/// A feed time ("…Z") told as "yyyy-MM-dd HH:mm" in the zone; a value it cannot read is shown as sent.
+		public static string Told(string iso, TimeZoneInfo zone)
+			=> DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var u)
+				? TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(u, DateTimeKind.Utc), zone).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)
+				: iso.Replace('T', ' ')[..Math.Min(16, iso.Length)];
+	}
+
 	public sealed class CalendarMeetingAction : IPageAction
 	{
 		private readonly IServiceProvider _sp;
@@ -234,7 +253,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var keep = new List<PagePlanField>();
 
 			// ---- WHEN. The day the appointments desk reads; the hour must be said. ----
-			var now = DateTime.Now;
+			// §16 0.2: "now" and "today" are the company's, never the server clock's (the live host runs UTC+1).
+			var now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, await CalendarMeetingZone.OfAsync(_sp, scope.CompanyId, ct));
 			var (day, daySaid) = AppointmentsPage.DayIn(q, now.Date);
 			if (ApptRescheduleAction.MinuteIn(q) is not int minute)
 				return Blocked(FWhen, AskText.Of($"في أي ساعة {daySaid.Ar}؟ اذكرها، مثل: «الساعة 10» أو «14:30».",
@@ -245,7 +265,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					$"{start:yyyy-MM-dd HH:mm} has already passed. Say a day or an hour still to come."));
 			var length = MinutesIn(q);
 			var end = start.AddMinutes(length);
-			var whenText = start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " " + Hm(start) + "–" + Hm(end);
+			// The range is isolated left-to-right so an Arabic answer reads start–end (§16 0.2 bidi).
+			var whenText = "\u2066" + start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) + " " + Hm(start) + "–" + Hm(end) + "\u2069";
 			keep.Add(new PagePlanField("when", FWhen, whenText, Detail: IsAr ? daySaid.Ar : daySaid.En));
 
 			// ---- WHO. A team by its name, else people by theirs. ----
@@ -356,7 +377,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				|| !DateTime.TryParseExact(p.GetValueOrDefault("end"), "yyyy-MM-ddTHH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var end)
 				|| end <= start)
 				return new PageDone(false, AskText.Of("خطة غير صالحة.", "Invalid plan."), "bad_plan");
-			if (start <= DateTime.Now)
+			if (start <= TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, await CalendarMeetingZone.OfAsync(_sp, scope.CompanyId, ct)))
 				return new PageDone(false, AskText.Of("مضى موعد الاجتماع قبل الحفظ؛ لم يُحفظ.", "The meeting time passed before it was saved; nothing was saved."), "past");
 
 			var attendees = (p.GetValueOrDefault("attendees") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries)

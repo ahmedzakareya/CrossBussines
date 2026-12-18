@@ -510,11 +510,17 @@ namespace CrossBuy.Controllers
 			var at = Utc(start); if (at == null || string.IsNullOrWhiteSpace(title)) return BadRequest(new { ok = false });
 			var people = await _db.ConversationMembers.AsNoTracking().Where(m => m.ConversationId == c).Select(m => m.EmployeeId).ToListAsync();
 			var link = Url.Content("~/Chat") + "?c=" + c;
-			var local = at.Value.ToLocalTime();
+			// §16 0.2: the browser sent an instant; it goes to the calendar as UTC (SaveAsync stores a Utc value as it is),
+			// and the chat line states it in the company's zone, never the server's.
+			var startUtc = DateTime.SpecifyKind(at.Value, DateTimeKind.Utc);
+			var zone = await CrossBuy.BL.TasksCalendar.CalendarZone.ForCompanyAsync(_db,
+				HttpContext.RequestServices.GetService(typeof(Microsoft.Extensions.Configuration.IConfiguration)) as Microsoft.Extensions.Configuration.IConfiguration,
+				me.Value.companyId);
+			var local = TimeZoneInfo.ConvertTimeFromUtc(startUtc, zone);
 			int id = await cal.SaveAsync(me.Value.companyId, me.Value.empId, new CalEventInput
 			{
 				Title = title.Trim()[..Math.Min(150, title.Trim().Length)], Description = ((note ?? "").Trim() + "\n" + link).Trim(), Location = link,
-				StartAt = local, EndAt = local.AddMinutes(Math.Clamp(minutes, 10, 600)), Scope = "Personal", Attendees = people,
+				StartAt = startUtc, EndAt = startUtc.AddMinutes(Math.Clamp(minutes, 10, 600)), Scope = "Personal", Attendees = people,
 			});
 			if (id > 0)
 				await Plus.PostAsync(me.Value.companyId, c, me.Value.empId, new ChatPlusService.PostInput { Body = "📅 " + title.Trim() + "\n" + local.ToString("yyyy-MM-dd HH:mm") + " · " + Math.Clamp(minutes, 10, 600) + "′" });

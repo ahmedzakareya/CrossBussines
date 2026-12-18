@@ -547,7 +547,7 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
-		public async Task The_configured_default_is_used_and_an_unconfigured_one_falls_back_to_the_host()
+		public async Task The_configured_default_is_used_and_an_unconfigured_one_falls_back_to_the_product_default_not_the_host()
 		{
 			// Configured: the value is honoured.
 			using (var f = new DefectClosureFixture(defaultZone: "Europe/London"))
@@ -556,12 +556,12 @@ namespace CrossBuy.Tests
 				Assert.Equal("Europe/London", svc.DefaultZoneId);
 			}
 
-			// Unconfigured: the host zone, stated rather than thrown. This is the branch that keeps a
-			// deployment with no Calendar:DefaultTimeZoneId working.
+			// Unconfigured: §16 0.2 — the PRODUCT default, never the host's clock (the live host runs UTC+1 while
+			// the company works in UTC+3). Still stated rather than thrown, so such a deployment keeps working.
 			using (var f = new DefectClosureFixture(defaultZone: null))
 			{
 				var svc = (CalendarSchedulingService)f.Scheduling;
-				Assert.Equal(TimeZoneInfo.Local.Id, svc.DefaultZoneId);
+				Assert.Equal(CalendarZone.ProductDefault, svc.DefaultZoneId);
 			}
 		}
 

@@ -37,8 +37,10 @@ namespace CrossBuy.BL
         private readonly CrossDbContext _db;
 
         public CalendarInvitations(ICommService comm, IWebHostEnvironment env, IStringLocalizer<SharedResources> sr,
-            INotificationService notify, IHubContext<NotificationsHub> hub, CrossDbContext db)
-        { _comm = comm; _env = env; _sr = sr; _notify = notify; _hub = hub; _db = db; }
+            INotificationService notify, IHubContext<NotificationsHub> hub, CrossDbContext db,
+            Microsoft.Extensions.Configuration.IConfiguration? config = null)
+        { _comm = comm; _env = env; _sr = sr; _notify = notify; _hub = hub; _db = db; _config = config; }
+        private readonly Microsoft.Extensions.Configuration.IConfiguration? _config;
 
         public Task ChangedAsync(int companyId) =>
             _hub.Clients.Group(NotificationsHub.CompanyGroupFor(companyId)).SendAsync("calendarChanged");
@@ -93,7 +95,9 @@ namespace CrossBuy.BL
             var ics = new StringBuilder();
             ics.Append("BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//CrossBuy//Calendar//EN\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\n");
             ics.Append("UID:").Append(Guid.NewGuid().ToString("N")).Append("@crossbuy\r\n");
-            ics.Append("DTSTAMP:").Append(ev.StartAt.ToUniversalTime().ToString("yyyyMMddTHHmmss")).Append("Z\r\n");
+            // §16 0.2: a timed StartAt IS UTC now, so it is written as stored with its "Z" (converting it again would
+            // shift it by the server's offset). DTSTAMP is when the file was made.
+            ics.Append("DTSTAMP:").Append(DateTime.UtcNow.ToString("yyyyMMddTHHmmss")).Append("Z\r\n");
             ics.Append("SEQUENCE:0\r\n");
             if (ev.AllDay)
             {
@@ -104,8 +108,8 @@ namespace CrossBuy.BL
             else
             {
                 // UTC (…Z) so Gmail/Outlook resolve the time unambiguously — floating time makes Gmail fail to load the event
-                ics.Append("DTSTART:").Append(ev.StartAt.ToUniversalTime().ToString("yyyyMMddTHHmmss")).Append("Z\r\n");
-                ics.Append("DTEND:").Append(end.ToUniversalTime().ToString("yyyyMMddTHHmmss")).Append("Z\r\n");
+                ics.Append("DTSTART:").Append(ev.StartAt.ToString("yyyyMMddTHHmmss")).Append("Z\r\n");
+                ics.Append("DTEND:").Append(end.ToString("yyyyMMddTHHmmss")).Append("Z\r\n");
             }
             ics.Append("SUMMARY:").Append(IcsEsc(ev.Title)).Append("\r\n");
             if (!string.IsNullOrWhiteSpace(ev.Description)) ics.Append("DESCRIPTION:").Append(IcsEsc(ev.Description)).Append("\r\n");
@@ -127,8 +131,13 @@ namespace CrossBuy.BL
 
             // HTML invite body (labels from resources).
             string Enc(string? s) => System.Net.WebUtility.HtmlEncode(s ?? "");
-            var when = ev.AllDay ? ev.StartAt.ToString("yyyy-MM-dd")
-                : ev.StartAt.ToString("yyyy-MM-dd HH:mm") + " — " + end.ToString("HH:mm");
+            // §16 0.2: the mail says the time in the company's zone; the range is isolated left-to-right (LRI … PDI)
+            // so an Arabic mail reads start — end.
+            var zone = await CrossBuy.BL.TasksCalendar.CalendarZone.ForCompanyAsync(_db, _config, ev.CompanyID);
+            var localStart = CrossBuy.BL.TasksCalendar.CalendarZone.ToWallClock(ev.StartAt, ev.AllDay, zone);
+            var localEnd = CrossBuy.BL.TasksCalendar.CalendarZone.ToWallClock(end, ev.AllDay, zone);
+            var when = ev.AllDay ? localStart.ToString("yyyy-MM-dd")
+                : "\u2066" + localStart.ToString("yyyy-MM-dd HH:mm") + " — " + localEnd.ToString("HH:mm") + "\u2069";
             var body = new StringBuilder();
             body.Append("<div style=\"font-family:Inter,Arial,sans-serif;font-size:14px;color:#181c32\">");
             body.Append("<h3 style=\"margin:0 0 10px\">").Append(Enc(ev.Title)).Append("</h3>");

@@ -374,12 +374,15 @@ namespace CrossBuy.BL.TasksCalendar
 			var result = new List<WorkspaceAgendaItem>();
 			foreach (var e in events)
 			{
-				if (!DateTime.TryParse(e.start, System.Globalization.CultureInfo.InvariantCulture,
-						System.Globalization.DateTimeStyles.None, out var startRaw))
+				// §16 0.2: a timed feed value is UTC with a "Z"; it is read AS UTC (the default style would turn it into
+				// the server's local time first). An all-day value is a bare date and is read as it is.
+				var style = e.allDay ? System.Globalization.DateTimeStyles.None
+					: System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal;
+				if (!DateTime.TryParse(e.start, System.Globalization.CultureInfo.InvariantCulture, style, out var startRaw))
 					continue;
 
 				DateTime? endRaw = DateTime.TryParse(e.end, System.Globalization.CultureInfo.InvariantCulture,
-					System.Globalization.DateTimeStyles.None, out var parsedEnd) ? parsedEnd : null;
+					style, out var parsedEnd) ? parsedEnd : null;
 
 				// An all-day value is a LOCAL DATE and is never converted — that conversion is exactly what
 				// moves a holiday to the previous evening for anyone west of the server.

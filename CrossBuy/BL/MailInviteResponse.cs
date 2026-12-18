@@ -81,8 +81,17 @@ namespace CrossBuy.BL
         private readonly ILogger<MailInviteResponder> _log;
 
         public MailInviteResponder(CrossDbContext db, ICommService comm,
-            ILogger<MailInviteResponder> log)
-        { _db = db; _comm = comm; _log = log; }
+            ILogger<MailInviteResponder> log, Microsoft.Extensions.Configuration.IConfiguration? config = null)
+        { _db = db; _comm = comm; _log = log; _config = config; }
+        private readonly Microsoft.Extensions.Configuration.IConfiguration? _config;
+
+        // §16 0.2: the day the calendar opens on is the COMPANY's day of the instant (a meeting at 22:30 UTC is
+        // the next morning in Kuwait); an all-day invitation is its date.
+        private async Task<string> DayAsync(int companyId, DateTime stored, bool allDay)
+        {
+            var zone = await CrossBuy.BL.TasksCalendar.CalendarZone.ForCompanyAsync(_db, _config, companyId);
+            return CrossBuy.BL.TasksCalendar.CalendarZone.ToWallClock(stored, allDay, zone).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        }
 
         public async Task<string?> CurrentAsync(int companyId, int employeeId, int messageId,
             CancellationToken cancellationToken = default)
@@ -120,7 +129,7 @@ namespace CrossBuy.BL
             if (invite?.StartsAt is not { } startsAt || string.IsNullOrWhiteSpace(invite.Title))
                 return (false, 0, null);
 
-            var local = startsAt.Kind == DateTimeKind.Utc ? startsAt.ToLocalTime() : startsAt;
+            var local = AsStored(startsAt);
             var title = invite.Title!.Trim();
 
             var ids = await _db.CalendarEvents.AsNoTracking()
@@ -136,7 +145,7 @@ namespace CrossBuy.BL
                 .AnyAsync(a => a.EventId == ids[0] && a.EmployeeId == employeeId, cancellationToken);
 
             return mine
-                ? (true, ids[0], local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
+                ? (true, ids[0], await DayAsync(companyId, local, invite.AllDay))
                 : (false, 0, null);
         }
 
@@ -165,14 +174,14 @@ namespace CrossBuy.BL
             if (invite?.StartsAt is not { } startsAt || string.IsNullOrWhiteSpace(invite.Title))
                 return (false, false, "This message carries no meeting", 0, null);
 
-            var local = startsAt.Kind == DateTimeKind.Utc ? startsAt.ToLocalTime() : startsAt;
+            var local = AsStored(startsAt);
             var title = invite.Title!.Trim();
 
             // The day the calendar should open on, in the shape its deep link parses. Formatted from
             // the LOCAL instant and with the invariant culture, because a calendar day is a position
             // in the grid, not a date for a person to read - an Arabic or French culture here would
             // produce digits FullCalendar's initialDate rejects, and it would silently open on today.
-            var day = local.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var day = await DayAsync(companyId, local, invite.AllDay);
 
             var existing = await _db.CalendarEvents.AsNoTracking()
                 .Where(e => e.CompanyID == companyId && e.DeletedAt == null
@@ -205,7 +214,7 @@ namespace CrossBuy.BL
                 AllDay = invite.AllDay,
                 StartAt = local,
                 EndAt = invite.EndsAt is { } e2
-                    ? (e2.Kind == DateTimeKind.Utc ? e2.ToLocalTime() : e2)
+                    ? AsStored(e2)
                     : null,
                 Scope = "Personal",
                 OwnerEmpId = employeeId,
@@ -255,10 +264,9 @@ namespace CrossBuy.BL
             if (invite?.StartsAt is not { } startsAt || string.IsNullOrWhiteSpace(invite.Title))
                 return null;
 
-            // Stored local, compared local. The .ics carries a UTC instant; CalendarEvent.StartAt is
-            // what the organiser typed, so the comparison is made on the same footing rather than
-            // across a conversion that would miss by the offset.
-            var local = startsAt.Kind == DateTimeKind.Utc ? startsAt.ToLocalTime() : startsAt;
+            // §16 0.2: stored UTC, compared UTC. The .ics carries a UTC instant and CalendarEvent.StartAt now holds
+            // one, so the comparison is made on the same footing with no conversion through the server's zone.
+            var local = AsStored(startsAt);
             var title = invite.Title!.Trim();
 
             var eventIds = await _db.CalendarEvents.AsNoTracking()
@@ -299,5 +307,10 @@ namespace CrossBuy.BL
                 return null;
             }
         }
+    
+        // §16 0.2: an invitation time becomes the stored form — an instant in UTC (variable "local" keeps its old
+        // name only so the matching code reads as before). A Local value is converted; Unspecified is taken as UTC.
+        private static DateTime AsStored(DateTime d)
+            => DateTime.SpecifyKind(d.Kind == DateTimeKind.Local ? d.ToUniversalTime() : d, DateTimeKind.Utc);
     }
 }

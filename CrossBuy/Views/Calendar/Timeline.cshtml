@@ -27,9 +27,15 @@
     var slots = new List<DateTime>();
     for (var t = day.AddHours(StartHour); t < day.AddHours(EndHour); t = t.AddMinutes(30)) { slots.Add(t); }
 
+    // §16 0.2: every conversion on this grid uses the COMPANY zone the page carries, never the server clock
+    // (the live host runs UTC+1 while the company works in UTC+3).
+    var zone = CrossBuy.BL.TasksCalendar.CalendarZone.TryFind(Model.ZoneId, out var pz) ? pz! : TimeZoneInfo.Utc;
+    Func<DateTime, DateTime> toLocal = u => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(u, DateTimeKind.Utc), zone);
+    Func<DateTime, DateTime> toUtc = l => CrossBuy.BL.TasksCalendar.TaskCalendarTime.LocalWallClockToUtc(l, zone);
+
     // "Finished" is a claim about now, so it is only made on the day the reader is actually in.
     var nowUtc = DateTime.UtcNow;
-    var isToday = day.Date == DateTime.Now.Date;
+    var isToday = day.Date == toLocal(nowUtc).Date;
 
     // Two initials for somebody with no photograph on file, which is the fallback every other avatar
     // in the product uses. Local to the view on purpose: reaching into a module's UI helper to draw a
@@ -75,9 +81,11 @@
     // list must agree on the conversion, so it is done in one place.
     Func<CalendarOccurrence, string> when = o =>
     {
-        var st = o.StartUtc.ToLocalTime();
-        var en = (o.EndUtc ?? o.StartUtc.AddMinutes(30)).ToLocalTime();
-        return o.AllDay ? T("اليوم بالكامل", "All day") : $"{st:HH:mm} – {en:HH:mm}";
+        var st = toLocal(o.StartUtc);
+        var en = toLocal(o.EndUtc ?? o.StartUtc.AddMinutes(30));
+        // §16 0.2: the range is isolated left-to-right (LRI … PDI), so an Arabic page reads start – end and not
+        // «04:18 – 03:18»; the marks work in a cell and inside a title attribute alike.
+        return o.AllDay ? T("اليوم بالكامل", "All day") : $"\u2066{st:HH:mm} – {en:HH:mm}\u2069";
     };
     var nameOf = Model.People.ToDictionary(r => r.EmployeeId, r => r.EmployeeName);
 
@@ -308,7 +316,7 @@
                                 @* An occurrence covers this slot if it OVERLAPS it — a 09:30–10:30
                                    meeting is busy at 09:30, 10:00 and 10:30, not only where it starts.
                                    Same predicate the hourly grid used, on a half-hour window. *@
-                                var slotStartUtc = slot.ToUniversalTime();
+                                var slotStartUtc = toUtc(slot);
                                 var slotEndUtc = slotStartUtc.AddMinutes(30);
                                 var hit = c.Row.Occurrences.FirstOrDefault(o => o.StartUtc < slotEndUtc && (o.EndUtc ?? o.StartUtc.AddMinutes(30)) > slotStartUtc);
                                 if (hit != null)

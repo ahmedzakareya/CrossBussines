@@ -142,11 +142,11 @@
                                             }
                                             else
                                             {
-                                                @item.LocalAt.ToString("HH:mm")
-                                                @if (item.LocalEndsAt.HasValue)
+                                                @* §16 0.2: the range reads start–end in Arabic too. *@
+                                                <bdi dir="ltr">@item.LocalAt.ToString("HH:mm")@if (item.LocalEndsAt.HasValue)
                                                 {
                                                     <text>–@item.LocalEndsAt.Value.ToString("HH:mm")</text>
-                                                }
+                                                }</bdi>
                                             }
                                         </td>
                                         <td class="min-w-200px">

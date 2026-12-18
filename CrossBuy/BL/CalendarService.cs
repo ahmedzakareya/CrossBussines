@@ -75,14 +75,35 @@ namespace CrossBuy.BL
     {
         private readonly CrossDbContext _db;
         private readonly CrossBuy.BL.TasksCalendar.ITaskCalendarEventPublisher? _events;
+        private readonly Microsoft.Extensions.Configuration.IConfiguration? _config;
+        private readonly Microsoft.Extensions.Logging.ILogger<CalendarService>? _log;
 
         // The publisher is OPTIONAL so a host that has not registered it (the older calendar unit tests
         // construct this service with a DbContext alone) keeps working. It is registered in Program.cs for
         // every real run, so production always publishes; a null publisher writes the row and records nothing
         // rather than throwing, and that degradation is visible in the tests that opt out of it.
         public CalendarService(CrossDbContext db,
-            CrossBuy.BL.TasksCalendar.ITaskCalendarEventPublisher? events = null)
-        { _db = db; _events = events; }
+            CrossBuy.BL.TasksCalendar.ITaskCalendarEventPublisher? events = null,
+            Microsoft.Extensions.Configuration.IConfiguration? config = null,
+            Microsoft.Extensions.Logging.ILogger<CalendarService>? log = null)
+        { _db = db; _events = events; _config = config; _log = log; }
+
+        // §16 0.2 — THE ONE TIME CONVENTION (see CalendarZone). A timed event is stored in UTC; an all-day event is
+        // its local date. Input arrives as the wall clock a person typed, in the company's zone (a value already
+        // marked Utc, from a caller that holds an instant, passes through). The feed sends UTC with a "Z", so the
+        // browser draws it in its own zone; an all-day value goes out as the date it is. Audit stamps are UtcNow.
+        private Task<TimeZoneInfo> ZoneAsync(int companyId)
+            => CrossBuy.BL.TasksCalendar.CalendarZone.ForCompanyAsync(_db, _config, companyId, _log);
+
+        private static DateTime Stored(DateTime input, bool allDay, TimeZoneInfo zone)
+            => !allDay && input.Kind == DateTimeKind.Utc ? DateTime.SpecifyKind(input, DateTimeKind.Unspecified)
+                : CrossBuy.BL.TasksCalendar.CalendarZone.ToStored(input, allDay, zone);
+
+        // A query window is a pair of instants: a value the model binder made Local (from an offset string) is
+        // converted; anything else is read as UTC.
+        private static DateTime Instant(DateTime d) => d.Kind == DateTimeKind.Local ? d.ToUniversalTime() : d;
+
+        private static string Feed(DateTime stored, bool allDay) => allDay ? Iso(stored) : Iso(stored) + "Z";
 
         // visible to me = I own it OR it's company-wide OR I'm an attendee
         private IQueryable<CalendarEvent> Visible(int companyId, int empId)
@@ -96,8 +117,8 @@ namespace CrossBuy.BL
         public async Task<List<CalEventDto>> ListAsync(int companyId, int empId, DateTime? from, DateTime? to)
         {
             var q = Visible(companyId, empId);
-            if (from.HasValue) q = q.Where(e => (e.EndAt ?? e.StartAt) >= from.Value);
-            if (to.HasValue) q = q.Where(e => e.StartAt <= to.Value);
+            if (from.HasValue) { var f = Instant(from.Value); q = q.Where(e => (e.EndAt ?? e.StartAt) >= f); }
+            if (to.HasValue) { var t = Instant(to.Value); q = q.Where(e => e.StartAt <= t); }
             var rows = await q.OrderBy(e => e.StartAt).Take(2000).ToListAsync();
             var ids = rows.Select(r => r.Id).ToList();
 
@@ -111,7 +132,7 @@ namespace CrossBuy.BL
 
             bool isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "ar";
             return rows.Select(r => new CalEventDto(
-                r.Id, Display(r.Title, r.TitleEn, isEn), Iso(r.StartAt), r.EndAt.HasValue ? Iso(r.EndAt.Value) : null, r.AllDay,
+                r.Id, Display(r.Title, r.TitleEn, isEn), Feed(r.StartAt, r.AllDay), r.EndAt.HasValue ? Feed(r.EndAt.Value, r.AllDay) : null, r.AllDay,
                 r.Scope == "Company" ? "cbev-company" : "cbev-personal", r.Scope,
                 // Resolved the same way the title one line above already is - these two were the only
                 // fields on the reminder popup still reading from their Arabic column alone.
@@ -135,7 +156,7 @@ namespace CrossBuy.BL
                 .Join(_db.Employee.AsNoTracking(), a => a.EmployeeId, e => e.ID,
                     (a, e) => new { a.EmployeeId, e.FullName, e.FullNameEn }).ToListAsync();
             bool isEn = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "ar";
-            return new CalEventDto(r.Id, Display(r.Title, r.TitleEn, isEn), Iso(r.StartAt), r.EndAt.HasValue ? Iso(r.EndAt.Value) : null, r.AllDay,
+            return new CalEventDto(r.Id, Display(r.Title, r.TitleEn, isEn), Feed(r.StartAt, r.AllDay), r.EndAt.HasValue ? Feed(r.EndAt.Value, r.AllDay) : null, r.AllDay,
                 r.Scope == "Company" ? "cbev-company" : "cbev-personal", r.Scope,
                 DisplayOpt(r.Description, r.DescriptionEn, isEn), DisplayOpt(r.Location, r.LocationEn, isEn), ownerName,
                 atts.Select(a => EmployeeNames.Of(a.FullName, a.FullNameEn)).ToList(),
@@ -158,7 +179,7 @@ namespace CrossBuy.BL
                 ev = await _db.CalendarEvents.FirstOrDefaultAsync(e => e.Id == input.Id && e.CompanyID == companyId && e.DeletedAt == null)
                      ?? throw new InvalidOperationException("not found");
                 if (ev.OwnerEmpId != empId) throw new UnauthorizedAccessException();  // only owner edits
-                ev.updatedBy = empId; ev.UpdatedAt = DateTime.Now;
+                ev.updatedBy = empId; ev.UpdatedAt = DateTime.UtcNow;
                 isNew = false;
 
                 previousStart = ev.StartAt;
@@ -178,7 +199,7 @@ namespace CrossBuy.BL
             }
             else
             {
-                ev = new CalendarEvent { CompanyID = companyId, OwnerEmpId = empId, CreatedBy = empId, CreatedAt = DateTime.Now };
+                ev = new CalendarEvent { CompanyID = companyId, OwnerEmpId = empId, CreatedBy = empId, CreatedAt = DateTime.UtcNow };
                 _db.CalendarEvents.Add(ev);
                 isNew = true;
             }
@@ -189,8 +210,9 @@ namespace CrossBuy.BL
             ev.Location = input.Location;
             ev.LocationEn = string.IsNullOrWhiteSpace(input.LocationEn) ? null : input.LocationEn.Trim();
             ev.AllDay = input.AllDay;
-            ev.StartAt = input.StartAt;
-            ev.EndAt = input.EndAt;
+            var zone = await ZoneAsync(companyId);
+            ev.StartAt = Stored(input.StartAt, input.AllDay, zone);
+            ev.EndAt = input.EndAt.HasValue ? Stored(input.EndAt.Value, input.AllDay, zone) : null;
             ev.Scope = input.Scope == "Company" ? "Company" : "Personal";
 
             var wanted = (input.Attendees ?? new()).Distinct().Where(x => x > 0).ToList();
@@ -227,7 +249,7 @@ namespace CrossBuy.BL
                             endUtc: ev.AllDay ? null : ev.EndAt,
                             startLocalDate: ev.AllDay ? DateOnly.FromDateTime(ev.StartAt) : null,
                             endLocalDate: ev.AllDay && ev.EndAt.HasValue ? DateOnly.FromDateTime(ev.EndAt.Value) : null,
-                            isAllDay: ev.AllDay, timeZoneId: null, scope: ev.Scope,
+                            isAllDay: ev.AllDay, timeZoneId: ev.AllDay ? null : zone.Id, scope: ev.Scope,
                             attendeeCount: wanted.Count, actorId: empId, correlationId: correlation);
                     }
                     else
@@ -240,7 +262,7 @@ namespace CrossBuy.BL
                             await _events.CalendarRescheduledAsync(companyId, ev.Id, ev.OwnerEmpId,
                                 previousStartUtc: previousStart, startUtc: ev.StartAt,
                                 previousEndUtc: previousEnd, endUtc: ev.EndAt,
-                                isAllDay: ev.AllDay, timeZoneId: null, actorId: empId, correlationId: correlation);
+                                isAllDay: ev.AllDay, timeZoneId: ev.AllDay ? null : zone.Id, actorId: empId, correlationId: correlation);
 
                         if (changed.Count > 0)
                             await _events.CalendarUpdatedAsync(companyId, ev.Id, ev.OwnerEmpId, changed,
@@ -265,7 +287,7 @@ namespace CrossBuy.BL
             if (ev == null) return false;
             if (ev.OwnerEmpId != empId) return false;   // only owner deletes
 
-            ev.DeletedAt = DateTime.Now; ev.updatedBy = empId; ev.UpdatedAt = DateTime.Now;
+            ev.DeletedAt = DateTime.UtcNow; ev.updatedBy = empId; ev.UpdatedAt = DateTime.UtcNow;
 
             // CANCELLED, not deleted: the contract has CalendarEvent.Cancelled and the row is soft-deleted, so
             // the event name matches what actually happened to the record.
@@ -280,7 +302,7 @@ namespace CrossBuy.BL
             return true;
         }
 
-        // local time, no zone suffix → FullCalendar reads it as-is (matches the browser-entered value)
+        // §16 0.2: see Feed — a timed value goes out as UTC with "Z", an all-day value as its bare date.
         // One rule, one place: the twin when the UI is not Arabic and a twin exists, the stored title
         // otherwise.
         // The NULLABLE twin of Display, for Description and Location. A separate name because

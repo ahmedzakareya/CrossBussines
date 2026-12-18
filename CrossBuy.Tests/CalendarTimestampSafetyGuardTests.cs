@@ -136,9 +136,10 @@ namespace CrossBuy.Tests
         /// same change. The three files are named because a FOURTH file acquiring calendar-time conversion
         /// is the thing nobody would notice.
         [Theory]
-        [InlineData("CrossBuy/BL/CalendarService.cs", "DateTime.Now", 4)]
-        [InlineData("CrossBuy/BL/MailInviteResponse.cs", ".ToLocalTime()", 4)]
-        [InlineData("CrossBuy/Controllers/CalendarController.cs", "DateTime.Now", 1)]
+        // §16 0.2 brought all three to zero: the calendar stores UTC and converts only with the company zone.
+        [InlineData("CrossBuy/BL/CalendarService.cs", "DateTime.Now", 0)]
+        [InlineData("CrossBuy/BL/MailInviteResponse.cs", ".ToLocalTime()", 0)]
+        [InlineData("CrossBuy/Controllers/CalendarController.cs", "DateTime.Now", 0)]
         public void The_server_local_clock_sites_are_inventoried_and_may_only_shrink(
             string relative, string form, int expected)
         {

@@ -61,7 +61,8 @@
         }
         function showNow(ev) {
             document.getElementById('cbEvTitle').textContent = ev.title || '';
-            document.getElementById('cbEvTime').textContent = fmt(ev.start) + (ev.end ? (' — ' + fmt(ev.end)) : '');
+            // §16 0.2: the range is isolated left-to-right (LRI … PDI) so an Arabic page reads start — end.
+            document.getElementById('cbEvTime').textContent = '\u2066' + fmt(ev.start) + (ev.end ? (' — ' + fmt(ev.end)) : '') + '\u2069';
             toggle('cbEvLocWrap', 'cbEvLoc', ev.location);
             toggle('cbEvDescWrap', 'cbEvDesc', ev.description);
             toggle('cbEvOwnerWrap', 'cbEvOwner', ev.ownerName);
