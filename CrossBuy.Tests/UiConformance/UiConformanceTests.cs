@@ -53,6 +53,8 @@ namespace CrossBuy.Tests.UiConformance
             "fullcalendar.bundle.css",               // vendor plugin
             "datatables.bundle.css",                 // vendor plugin
             "jstree.bundle.css",                     // vendor plugin
+            "schedule-grid.css",                     // Calendar grid adapter — token-free, asserted by gate 6
+            "tasks.css",                             // Tasks emoji picker — token-free, asserted by gate 6
         };
 
         // SCOPE. The one-visual-language rule governs the six modules above plus the authority. It does
@@ -64,7 +66,7 @@ namespace CrossBuy.Tests.UiConformance
 
         // Vendor/theme bundles ARE the language; they are not competing with it.
         private static readonly string[] VendorStylesheets =
-            { "style.bundle", "plugins.bundle", "fullcalendar.bundle", "datatables.bundle", "jstree.bundle", "dropzone" };
+            { "style.bundle", "plugins.bundle", "fullcalendar.bundle", "datatables.bundle", "jstree.bundle", "dropzone", "vis-timeline.bundle" };
 
         // A "design token" is what makes a stylesheet a LANGUAGE rather than a layout adapter: a
         // HARDCODED colour, a typeface, or a custom property others inherit. Overflow, cursor,
@@ -226,38 +228,54 @@ namespace CrossBuy.Tests.UiConformance
         [Fact]
         public void No_stylesheet_outside_the_brand_defines_design_tokens()
         {
-            var cssRoot = Path.Combine(RepoRoot(), "CrossBuy", "wwwroot", "Backend-assets", "css");
+            // Two stylesheet folders: the theme's (Backend-assets/css) and the app's own (wwwroot/css),
+            // where the Calendar grid and the Tasks picker live. A file gate 5 approves must be token-free
+            // wherever it sits, or approving it would be an amnesty.
+            var cssRoots = new[]
+            {
+                (Path.Combine(RepoRoot(), "CrossBuy", "wwwroot", "Backend-assets", "css"), "CrossBuy/wwwroot/Backend-assets/css"),
+                (Path.Combine(RepoRoot(), "CrossBuy", "wwwroot", "css"), "CrossBuy/wwwroot/css"),
+            };
             var offenders = new List<string>();
 
             // Only the stylesheets the GOVERNED surface actually pulls in, plus the retired one, which
             // is pinned. Scanning the whole css folder would drag in the sign-in and POS themes, which
             // this rule does not govern.
-            var inScope = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "crossbusiness-workspace.css" };
+            var inScope = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "CrossBuy/wwwroot/Backend-assets/css/crossbusiness-workspace.css" };
             foreach (var view in GovernedViews())
             {
                 foreach (var text in File.ReadLines(view))
                 {
                     if (!text.Contains("rel=\"stylesheet\"", StringComparison.Ordinal)) { continue; }
-                    foreach (var candidate in Directory.GetFiles(cssRoot, "*.css").Select(Path.GetFileName))
+                    foreach (var (dir, rel) in cssRoots)
                     {
-                        if (candidate is not null && text.Contains(candidate, StringComparison.OrdinalIgnoreCase)) { inScope.Add(candidate); }
+                        if (!Directory.Exists(dir)) { continue; }
+                        foreach (var candidate in Directory.GetFiles(dir, "*.css").Select(Path.GetFileName))
+                        {
+                            if (candidate is not null && text.Contains(candidate, StringComparison.OrdinalIgnoreCase)) { inScope.Add($"{rel}/{candidate}"); }
+                        }
                     }
                 }
             }
 
-            foreach (var name in inScope.OrderBy(n => n, StringComparer.Ordinal))
+            foreach (var relPath in inScope.OrderBy(n => n, StringComparer.Ordinal))
             {
-                var css = Path.Combine(cssRoot, name);
+                var name = relPath[(relPath.LastIndexOf('/') + 1)..];
+                var css = Path.Combine(RepoRoot(), relPath.Replace('/', Path.DirectorySeparatorChar));
                 if (!File.Exists(css)) { continue; }
 
                 // The brand override and the vendor bundles ARE the language, by definition.
                 if (name is "crossbuy-brand.css") { continue; }
                 if (VendorStylesheets.Any(v => name.StartsWith(v, StringComparison.OrdinalIgnoreCase))) { continue; }
 
-                var tokens = File.ReadAllLines(css).Select(StripComment).Count(DefinesDesignToken);
+                // Block comments are removed whole: the per-line strip missed the second line of a
+                // multi-line comment, so prose that NAMES a colour counted as a rule that USES one.
+                var tokens = System.Text.RegularExpressions.Regex
+                    .Replace(File.ReadAllText(css), @"/\*.*?\*/", string.Empty, System.Text.RegularExpressions.RegexOptions.Singleline)
+                    .Split('\n').Count(DefinesDesignToken);
                 if (tokens > 0)
                 {
-                    offenders.Add($"CrossBuy/wwwroot/Backend-assets/css/{name} — declares {tokens} hardcoded colour/typeface/custom-property rule(s)");
+                    offenders.Add($"{relPath} — declares {tokens} hardcoded colour/typeface/custom-property rule(s)");
                 }
             }
 

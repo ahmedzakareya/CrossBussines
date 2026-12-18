@@ -48,14 +48,14 @@
 @section Styles {
     <link href="~/Backend-assets/plugins/custom/vis-timeline/vis-timeline.bundle@(isAr ? ".rtl" : "").css" rel="stylesheet" type="text/css" asp-append-version="true" />
     <style>
-        #tlChart .vis-item { border-radius: .45rem; border-width: 0; color: #fff; font-size: .78rem; font-weight: 600; cursor: pointer; }
+        #tlChart .vis-item { border-radius: .45rem; border-width: 0; color: var(--bs-primary-inverse); font-size: .78rem; font-weight: 600; cursor: pointer; }
         #tlChart .vis-item .vis-item-content { padding: .2rem .5rem; unicode-bidi: plaintext; }
-        #tlChart .vis-item.tl-new { background: #8FA9D6; }
-        #tlChart .vis-item.tl-doing { background: #3A5795; }
+        #tlChart .vis-item.tl-new { background: var(--cb-blue-300); }
+        #tlChart .vis-item.tl-doing { background: var(--bs-primary); }
         #tlChart .vis-item.tl-late { background: var(--bs-danger); }
-        #tlChart .vis-item.tl-blocked { background: repeating-linear-gradient(135deg, #6C7A96, #6C7A96 6px, #8592AD 6px, #8592AD 12px); }
-        #tlChart .vis-item.tl-urgent { box-shadow: inset 0 0 0 2px #0E2A5C; }
-        #tlChart .vis-item.vis-selected { box-shadow: 0 0 0 2px #0E2A5C; }
+        #tlChart .vis-item.tl-blocked { background: repeating-linear-gradient(135deg, var(--bs-gray-600), var(--bs-gray-600) 6px, var(--bs-gray-500) 6px, var(--bs-gray-500) 12px); }
+        #tlChart .vis-item.tl-urgent { box-shadow: inset 0 0 0 2px var(--bs-primary-active); }
+        #tlChart .vis-item.vis-selected { box-shadow: 0 0 0 2px var(--bs-primary-active); }
         #tlChart .vis-current-time { background-color: var(--bs-danger); width: 2px; }
         #tlChart .vis-labelset .vis-label .vis-inner { display: flex; align-items: center; gap: .5rem; font-weight: 600; color: var(--bs-gray-800); }
         .tl-av { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
@@ -66,7 +66,7 @@
         #tlChart { position: relative; }
         #tlArrows { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 2; }
         #tlArrows path { fill: none; stroke-width: 1.6; pointer-events: stroke; cursor: help; }
-        #tlArrows path.dep { stroke: #0E2A5C; }
+        #tlArrows path.dep { stroke: var(--bs-primary-active); }
         #tlArrows path.clash { stroke: var(--bs-danger); stroke-dasharray: 5 3; }
     </style>
 }

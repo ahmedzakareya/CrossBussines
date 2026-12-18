@@ -32,8 +32,8 @@
 .cb-sched { display: grid; }
 
 .cb-sched > div {
-    border-bottom: 1px dashed #eef1f6;
-    border-inline-start: 1px solid #eff2f5;
+    border-bottom: 1px dashed var(--bs-gray-100);
+    border-inline-start: 1px solid var(--bs-gray-200);
     min-height: 46px;
     padding: .25rem .35rem;
     position: relative;
@@ -41,7 +41,7 @@
 
 /* The header row: one cell per person or resource, on the brand rule. */
 .cb-sched .hd {
-    background: #F7FAFF;
+    background: var(--bs-primary-light);
     border-bottom: 2px solid var(--cb-brand, #3A5795);
     font-weight: 700;
     padding: .6rem;
@@ -63,7 +63,7 @@
     font-size: .8rem;
     text-align: center;
     padding-top: .7rem;
-    background: #fff;
+    background: var(--bs-body-bg);
     font-variant-numeric: tabular-nums;
     position: sticky;
     inset-inline-start: 0;
@@ -79,7 +79,7 @@
 /* An open slot. The hospital tints this on hover and draws a '+', because a click there books an
    appointment; neither calendar screen books anything, so the cell stays plain rather than offering
    an affordance that does nothing. */
-.cb-sched .free { background: #fff; }
+.cb-sched .free { background: var(--bs-body-bg); }
 
 /* A taken slot, on the prototype's filled-slot metrics (design-output/hospital-prototype,
    app/hms.css `.hms-slot`). */
@@ -105,32 +105,33 @@
 
    Tints are the prototype's own: #E7F0FF on #0E4A9E for the light state, the same #0E4A9E filled for
    the heavy one. Those two are already the Calendar screens' colours, so nothing new is introduced. */
-.cb-sched .cb-slot.own { background: #0E4A9E; color: #fff; }
-.cb-sched .cb-slot.att { background: #E7F0FF; color: #0E4A9E; }
+.cb-sched .cb-slot.own { background: var(--bs-primary); color: var(--bs-primary-inverse); }
+.cb-sched .cb-slot.att { background: var(--cb-blue-50); color: var(--bs-primary); }
 .cb-sched .cb-slot.past { background: var(--bs-gray-100); color: var(--bs-gray-600); }
-.cb-sched .cb-slot.conflict { background: #FADDE1; color: #9B1C2E; }
+.cb-sched .cb-slot.conflict { background: var(--bs-danger-light); color: var(--bs-text-danger); }
 
-.cb-sched a.cb-slot:hover { outline: 2px solid #0E4A9E; outline-offset: -2px; }
-.cb-sched a.cb-slot.conflict:hover { outline-color: #9B1C2E; }
+.cb-sched a.cb-slot:hover { outline: 2px solid var(--bs-primary); outline-offset: -2px; }
+.cb-sched a.cb-slot.conflict:hover { outline-color: var(--bs-text-danger); }
 
 /* The legend dot, the same colour as the slot it names — a key whose swatch is a shade off the thing
    it describes is a key you have to decode twice. */
 .cb-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
-.cb-swatch.own { background: #0E4A9E; }
-.cb-swatch.att { background: #E7F0FF; border: 1px solid #0E4A9E; }
+.cb-swatch.own { background: var(--bs-primary); }
+.cb-swatch.att { background: var(--cb-blue-50); border: 1px solid var(--bs-primary); }
 .cb-swatch.past { background: var(--bs-gray-300); }
-.cb-swatch.conflict { background: #FADDE1; border: 1px solid #9B1C2E; }
-.cb-swatch.open { background: #fff; border: 1px solid var(--bs-gray-300); }
+.cb-swatch.conflict { background: var(--bs-danger-light); border: 1px solid var(--bs-text-danger); }
+.cb-swatch.open { background: var(--bs-body-bg); border: 1px solid var(--bs-gray-300); }
 
 /* Initials for somebody with no photograph on file — the brand tint, never a blank disc.
    SET THROUGH METRONIC'S OWN HOOK, not as background/color. `.symbol .symbol-label` in
    style.bundle reads `var(--bs-symbol-label-bg)` / `var(--bs-symbol-label-color)`, nothing in this
    product ever defines them, and that rule's specificity (0,2,0) beats a plain class — so a
-   `background:` here lost silently and the circle computed to rgba(0,0,0,0). Defining the two
-   variables on the element the rule matches needs no specificity at all. */
-.cb-initials {
-    --bs-symbol-label-bg: var(--cb-blue-50, #E7F0FF);
-    --bs-symbol-label-color: var(--cb-brand, #3A5795);
+   `background:` here lost silently and the circle computed to rgba(0,0,0,0). This selector carries
+   (0,3,0), one class more than that rule, so it wins without redefining Metronic's variables -
+   a stylesheet outside the brand file defines no custom property (UI conformance gate 6). */
+.symbol .symbol-label.cb-initials, .symbol.cb-initials .symbol-label {
+    background-color: var(--cb-blue-50);
+    color: var(--cb-brand);
 }
 
 /* Clock faces and counts read left-to-right in both languages, and isolated so a time never flips
@@ -163,8 +164,8 @@
 /* The day-name band — `.hd`, applied to FullCalendar's column headers. This is the single most
    recognisable cue of the hospital grid, and it is one rule. */
 .fc .fc-col-header-cell {
-    background: #F7FAFF;
-    border-bottom: 2px solid #0E4A9E;
+    background: var(--bs-primary-light);
+    border-bottom: 2px solid var(--bs-primary);
     font-weight: 700;
     padding: .55rem 0;
 }
@@ -172,12 +173,12 @@
 .fc .fc-col-header-cell-cushion { color: var(--bs-gray-800); text-decoration: none; }
 
 /* The rules: dashed across, solid down, exactly as the schedule grid draws them. */
-.fc-theme-standard td, .fc-theme-standard th { border-color: #eff2f5; }
-.fc .fc-daygrid-day, .fc .fc-timegrid-slot { border-bottom-style: dashed; border-bottom-color: #eef1f6; }
-.fc .fc-timegrid-slot-minor { border-top-style: dotted; border-top-color: #eef1f6; }
+.fc-theme-standard td, .fc-theme-standard th { border-color: var(--bs-gray-200); }
+.fc .fc-daygrid-day, .fc .fc-timegrid-slot { border-bottom-style: dashed; border-bottom-color: var(--bs-gray-100); }
+.fc .fc-timegrid-slot-minor { border-top-style: dotted; border-top-color: var(--bs-gray-100); }
 
 /* Today, on the grid's own tint rather than FullCalendar's stock wash. */
-.fc .fc-day-today { background: #F7FAFF !important; }
+.fc .fc-day-today { background: var(--bs-primary-light) !important; }
 
 /* The event tile: the prototype's metrics (`.hms-slot`), on whichever fill the brand file chose. */
 .fc .fc-event, .fc .fc-daygrid-event {
@@ -235,13 +236,13 @@
 
 /* The "+N more" link, which is a control and reads as one. */
 .fc .fc-daygrid-more-link {
-    color: #0E4A9E;
+    color: var(--bs-primary);
     font-weight: 600;
     font-size: .75rem;
     padding: 0 .3rem;
     border-radius: .35rem;
 }
-.fc .fc-daygrid-more-link:hover { background: #E7F0FF; }
+.fc .fc-daygrid-more-link:hover { background: var(--cb-blue-50); }
 
 /* ----------------------------------------------------------------------------------------------
    HOVERING AN EVENT MUST NOT TAKE ITS COLOUR AWAY.
@@ -260,12 +261,12 @@
    themselves are still the brand file's — see the note at the top of this section.
    ---------------------------------------------------------------------------------------------- */
 .fc .fc-daygrid-dot-event.cbev-company:hover,
-.fc .fc-daygrid-dot-event.cbev-company.fc-event-mirror { background: var(--cb-violet-strong); color: #fff; }
+.fc .fc-daygrid-dot-event.cbev-company.fc-event-mirror { background: var(--cb-violet-strong); color: var(--bs-primary-inverse); }
 
 .fc .fc-daygrid-dot-event.cbev-personal:hover,
-.fc .fc-daygrid-dot-event.cbev-personal.fc-event-mirror { background: var(--cb-brand-fill); color: #fff; }
+.fc .fc-daygrid-dot-event.cbev-personal.fc-event-mirror { background: var(--cb-brand-fill); color: var(--bs-primary-inverse); }
 
-.fc .fc-event:hover { box-shadow: 0 0 0 2px rgba(14, 74, 158, .3); }
+.fc .fc-event:hover { box-shadow: 0 0 0 2px color-mix(in srgb, var(--bs-primary) 30%, transparent); }
 
 /* ----------------------------------------------------------------------------------------------
    THE "+N MORE" POPOVER IS A SURFACE, AND HAS TO LOOK LIKE ONE.
@@ -280,16 +281,16 @@
    popover taller than the screen, running past the bottom of the grid with no way back.
    ---------------------------------------------------------------------------------------------- */
 .fc .fc-popover {
-    background: #fff;
+    background: var(--bs-body-bg);
     border: 1px solid var(--bs-gray-200);
     border-radius: .75rem;
-    box-shadow: 0 8px 24px rgba(14, 74, 158, .14);
+    box-shadow: 0 8px 24px color-mix(in srgb, var(--bs-primary) 14%, transparent);
     overflow: hidden;
 }
 
 .fc .fc-popover-header {
-    background: #F7FAFF;
-    border-bottom: 2px solid #0E4A9E;
+    background: var(--bs-primary-light);
+    border-bottom: 2px solid var(--bs-primary);
     font-weight: 700;
     padding: .5rem .75rem;
 }
@@ -305,8 +306,8 @@
 
 /* The list view, given the same band and row rhythm. */
 .fc .fc-list { border-radius: .75rem; }
-.fc .fc-list-day-cushion { background: #F7FAFF; font-weight: 700; }
-.fc .fc-list-event:hover td { background: #F7FAFF; }
+.fc .fc-list-day-cushion { background: var(--bs-primary-light); font-weight: 700; }
+.fc .fc-list-event:hover td { background: var(--bs-primary-light); }
 
 /* ----------------------------------------------------------------------------------------------
    A PLAIN TABLE WITH A HEADER THAT STAYS. Same mechanism, for the list table on these screens that
@@ -323,5 +324,5 @@
     position: sticky;
     top: 0;
     z-index: 2;
-    background: #fff;
+    background: var(--bs-body-bg);
 }

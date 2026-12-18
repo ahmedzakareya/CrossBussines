@@ -29,23 +29,23 @@
     .wl-wrap { overflow-x: auto; }
     .wl-table { border-collapse: separate; border-spacing: 0; width: 100%; font-variant-numeric: tabular-nums; }
     .wl-table th, .wl-table td { padding: .55rem .4rem; text-align: center; vertical-align: middle; border-bottom: 1px dashed var(--bs-gray-300); }
-    .wl-table thead th { font-size: .72rem; font-weight: 700; color: var(--bs-gray-600); border-bottom: 2px solid #0E4A9E; white-space: nowrap; }
+    .wl-table thead th { font-size: .72rem; font-weight: 700; color: var(--bs-gray-600); border-bottom: 2px solid var(--bs-primary); white-space: nowrap; }
     .wl-table .wl-person { text-align: start; min-width: 230px; position: sticky; inset-inline-start: 0; background: var(--bs-body-bg); z-index: 1; }
     .wl-cell { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 54px; min-height: 42px; border-radius: .5rem; cursor: pointer; border: 0; background: transparent; line-height: 1.15; }
-    .wl-cell:hover { outline: 2px solid #0E4A9E; }
+    .wl-cell:hover { outline: 2px solid var(--bs-primary); }
     .wl-cell .n { font-weight: 700; font-size: .95rem; }
     .wl-cell .m { font-size: .68rem; color: var(--bs-gray-600); }
-    .wl-l1 { background: #EEF3FB; } .wl-l2 { background: #D6E3F6; } .wl-l3 { background: #B5CCEE; }
-    .wl-over { background: #FDE8EC !important; } .wl-over .n { color: var(--bs-danger); }
+    .wl-l1 { background: var(--cb-blue-50); } .wl-l2 { background: var(--cb-blue-100); } .wl-l3 { background: var(--cb-blue-200); }
+    .wl-over { background: var(--bs-danger-light) !important; } .wl-over .n { color: var(--bs-danger); }
     .wl-od .n { color: var(--bs-danger); }
     .wl-empty { color: var(--bs-gray-400); cursor: default; }
     .wl-empty:hover { outline: 0; }
-    .wl-today { background: #F5F8FD; }
+    .wl-today { background: var(--bs-primary-light); }
     .wl-photo { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
-    .wl-ini { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: #D6E3F6; color: #0E4A9E; font-weight: 700; font-size: .8rem; }
+    .wl-ini { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--cb-blue-100); color: var(--bs-primary); font-weight: 700; font-size: .8rem; }
     .wl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 2px solid var(--bs-body-bg); position: absolute; bottom: 0; inset-inline-end: 0; }
     .wl-load { height: 5px; border-radius: 3px; background: var(--bs-gray-200); overflow: hidden; width: 110px; }
-    .wl-load > span { display: block; height: 100%; background: #0E4A9E; }
+    .wl-load > span { display: block; height: 100%; background: var(--bs-primary); }
     .wl-load.over > span { background: var(--bs-danger); }
     .wl-err { color: var(--bs-danger); font-size: .8rem; margin-top: .3rem; }
     .wl-err:empty { display: none; }
@@ -79,7 +79,7 @@
             </div>
             <div class="card-body pt-0">
                 <div class="wl-wrap">
-                    <table class="wl-table">
+                    <table class="table table-row-dashed table-row-gray-300 align-middle mb-0 wl-table">
                         <thead>
                             <tr>
                                 <th class="wl-person">@T("الموظف والحِمل", "Person and load")</th>
