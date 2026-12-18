@@ -113,7 +113,10 @@ namespace CrossBuy.Tests
 		{
 			Assert.Equal(new[] { "ArControl:1102:ASSET:True", "ApControl:2101:LIAB:True", "VatSettlementPayable:210205:LIAB:True", "VatCarryForward:110402:ASSET:True", "RetainedEarnings:3201:EQUITY:False",
 				// item 22: the new-lease defaults, with no default code (unmapped = the field starts empty)
-				"RightOfUseAsset::ASSET:False", "LeaseAccumDepreciation::ASSET:False", "LeaseLiability::LIAB:False", "LeaseInterestExpense::EXP:False", "LeaseDepreciationExpense::EXP:False" },
+				"RightOfUseAsset::ASSET:False", "LeaseAccumDepreciation::ASSET:False", "LeaseLiability::LIAB:False", "LeaseInterestExpense::EXP:False", "LeaseDepreciationExpense::EXP:False",
+				// gap 12 0.8: the project accounts, each defaulting to the code the project services used before
+				"ProjectRevenue:4102:REV:False", "ProjectRetentionReceivable:1104:ASSET:True", "ProjectCustomerAdvances:2104:LIAB:True",
+				"ProjectSubcontractRetention:2105:LIAB:True", "ProjectExecutionCost:510104:EXP:True", "ProjectLaborSalaryCredit:520101:EXP:False" },
 				AccountRoles.All.Select(r => $"{r.Role}:{r.DefaultCode}:{r.TypeCode}:{r.IsControl}"));
 			// roles a writer matches by code are NOT mappable until the writer changes (20b)
 			foreach (var code in new[] { "210201", "110401", "4902", "5902", "3301" })
@@ -136,6 +139,32 @@ namespace CrossBuy.Tests
 			var ai = Src("BL", "Platform", "Ai", "Pages", "AccountingPartyActs.cs");
 			Assert.DoesNotMatch("\"1102\"|\"2101\"|ControlCode", ai);
 			Assert.Contains("new AccountMap(db)", ai);
+		}
+
+		// GAPS §12 0.8: no project service looks its account up by code any more; each resolves the role.
+		[Fact]
+		public void Project_services_resolve_their_accounts_through_the_map()
+		{
+			var files = new (string file, string[] roles)[]
+			{
+				("ContractService.cs", new[] { "ProjectCustomerAdvances", "ProjectRetentionReceivable", "ProjectSubcontractRetention" }),
+				("ProgressBillingService.cs", new[] { "ProjectRevenue", "ProjectRetentionReceivable", "ProjectCustomerAdvances" }),
+				("ProjectLaborService.cs", new[] { "ProjectExecutionCost", "ProjectLaborSalaryCredit" }),
+				("ProjectMaterialIssueService.cs", new[] { "ProjectExecutionCost" }),
+				("EquipmentDepreciationService.cs", new[] { "ProjectExecutionCost" }),
+				("SubcontractBillingService.cs", new[] { "ProjectExecutionCost", "ProjectSubcontractRetention" }),
+				("ProjectBudgetService.cs", new[] { "ProjectExecutionCost" }),
+			};
+			foreach (var (file, roles) in files)
+			{
+				var src = Src("BL", file);
+				Assert.DoesNotMatch("\"(4102|1104|2104|2105|510104|520101)\"", src);
+				Assert.DoesNotMatch(@"a\.Code == \w*AccountCode", src);
+				foreach (var r in roles) Assert.Contains("AccountRole." + r, src);
+			}
+			var ctl = Src("Controllers", "ProjectController.cs");
+			Assert.DoesNotMatch(@"a\.Code == ContractService\.\w*AccountCode", ctl);
+			foreach (var r in new[] { "ProjectCustomerAdvances", "ProjectRetentionReceivable", "ProjectSubcontractRetention" }) Assert.Contains("AccountRole." + r, ctl);
 		}
 
 		// Every reader of PostingRules other than the account map filters on its own SourceType, so AccountMap rows can

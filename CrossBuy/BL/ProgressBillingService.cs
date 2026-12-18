@@ -250,8 +250,8 @@ namespace CrossBuy.BL
 			var now2 = ByLine(now.Lines.Select(l => (l.BoqItemId, l.PeriodValue)));
 			return was.Keys.Union(now2.Keys).All(k => (was.TryGetValue(k, out var a) ? a : 0m) == (now2.TryGetValue(k, out var c) ? c : 0m));
 		}
-		private Task<int?> AccIdAsync(int companyId, string code) =>
-			_db.Accounts.Where(a => a.CompanyID == companyId && a.Code == code).Select(a => (int?)a.ID).FirstOrDefaultAsync();
+		private AccountMap? _map;
+		private AccountMap Map => _map ??= new AccountMap(_db);
 
 		public Task<List<ProgressBilling>> GetBillingsAsync(int companyId, int projectId) =>
 			_db.ProgressBillings.AsNoTracking()
@@ -547,10 +547,14 @@ namespace CrossBuy.BL
 			// them in any total or any line, posting refuses, and the certificate goes back to its preparer.
 			if (!SameFigures(hdr, pv)) return (false, FiguresChangedRefused);
 
-			var rev = await AccIdAsync(companyId, "4102");
+			// gap 12 0.8: the three accounts come from the account map (default 4102 / 1104 / 2104); a broken mapping refuses by name
+			var (rev, revBad) = await Map.TryIdAsync(companyId, AccountRole.ProjectRevenue);
+			if (revBad != null) return (false, revBad);
 			if (rev == null) return (false, "The construction-contract revenue account (4102) is not configured");
-			var acc1104 = await AccIdAsync(companyId, ContractService.RetentionAccountCode);
-			var acc2104 = await AccIdAsync(companyId, ContractService.AdvanceAccountCode);
+			var (acc1104, retBad) = await Map.TryIdAsync(companyId, AccountRole.ProjectRetentionReceivable);
+			if (retBad != null) return (false, retBad);
+			var (acc2104, advBad) = await Map.TryIdAsync(companyId, AccountRole.ProjectCustomerAdvances);
+			if (advBad != null) return (false, advBad);
 
 			// (1) invoice for the gross work (W) + tax (T) via ReceivableService — Dr 1102 / Cr 4102 / Cr 210201, ProjectId
 			var invLines = new List<SalesLineInput> {

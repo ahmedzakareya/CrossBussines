@@ -34,7 +34,7 @@ namespace CrossBuy.BL
 
 	public class ProjectMaterialIssueService : IProjectMaterialIssueService
 	{
-		public const string ProjectCostAccountCode = "510104";   // تكلفة تنفيذ مشاريع (EXP, under 51)
+		public static readonly string ProjectCostAccountCode = AccountRoles.Info(AccountRole.ProjectExecutionCost).DefaultCode;   // تكلفة تنفيذ مشاريع (EXP, under 51)
 		private readonly CrossDbContext _db;
 		private readonly IStockService _stock;
 		public ProjectMaterialIssueService(CrossDbContext db, IStockService stock) { _db = db; _stock = stock; }
@@ -82,7 +82,8 @@ namespace CrossBuy.BL
 			if (hdr == null) return (false, "Issue note not found");
 			if (hdr.Status == "Posted") return (false, "The issue note is already posted");   // no double posting
 			if (hdr.Lines.Count == 0) return (false, "The issue note has no items");
-			var costAcc = await _db.Accounts.Where(a => a.CompanyID == companyId && a.Code == ProjectCostAccountCode).Select(a => (int?)a.ID).FirstOrDefaultAsync();
+			var (costAcc, costBad) = await new AccountMap(_db).TryIdAsync(companyId, AccountRole.ProjectExecutionCost);   // gap 12 0.8
+			if (costBad != null) return (false, costBad);
 			if (costAcc == null) return (false, $"The execution cost account ({ProjectCostAccountCode}) is not configured");
 
 			// StockService.PostMovementAsync manages its own transaction per movement — do NOT open an outer one.

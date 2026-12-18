@@ -31,7 +31,7 @@ namespace CrossBuy.BL
 
 	public class ContractService : IContractService
 	{
-		public const string AdvanceAccountCode = "2104";     // liability — advances from customers
+		public static readonly string AdvanceAccountCode = AccountRoles.Info(AccountRole.ProjectCustomerAdvances).DefaultCode;     // liability — advances from customers
 
 		// Gap 12/0.7. Shown on the screen, so in its language.
 		private static bool Ar => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
@@ -52,14 +52,22 @@ namespace CrossBuy.BL
 					.FromSqlInterpolated($"SELECT * FROM Projects WITH (UPDLOCK) WHERE ID = {projectId} AND CompanyID = {companyId}")
 					.AsNoTracking().ToListAsync();
 		}
-		public const string RetentionAccountCode = "1104";   // asset — retention receivable
-		public const string SubRetentionAccountCode = "2105"; // liability — subcontractor retention payable
+		public static readonly string RetentionAccountCode = AccountRoles.Info(AccountRole.ProjectRetentionReceivable).DefaultCode;   // asset — retention receivable
+		public static readonly string SubRetentionAccountCode = AccountRoles.Info(AccountRole.ProjectSubcontractRetention).DefaultCode; // liability — subcontractor retention payable
 		private readonly CrossDbContext _db;
 		private readonly IJournalEntryService _je;
 		public ContractService(CrossDbContext db, IJournalEntryService je) { _db = db; _je = je; }
 
-		private Task<int> AccountIdByCodeAsync(int companyId, string code) =>
-			_db.Accounts.Where(a => a.CompanyID == companyId && a.Code == code).Select(a => a.ID).FirstOrDefaultAsync();
+		// gap 12 0.8: the role's account (a mapping, else the default code). 0 = none; a broken mapping throws by name.
+		private AccountMap? _map;
+		private AccountMap Map => _map ??= new AccountMap(_db);
+		private async Task<int> AccountIdByRoleAsync(int companyId, AccountRole role) => await Map.IdAsync(companyId, role) ?? 0;
+		// a posting: a broken mapping comes back as the refusal, never a throw
+		private async Task<(int id, string? refusal)> PostingAccountAsync(int companyId, AccountRole role)
+		{
+			var (id, bad) = await Map.TryIdAsync(companyId, role);
+			return (id ?? 0, bad);
+		}
 
 		public async Task<ContractSummary> GetSummaryAsync(int companyId, int projectId)
 		{
@@ -67,8 +75,8 @@ namespace CrossBuy.BL
 			var s = new ContractSummary { ContractValue = p?.ContractValue, AdvancePercent = p?.AdvancePercent, RetentionPercent = p?.RetentionPercent };
 
 			// balances from the GL (posted lines tagged with this project on the two accounts)
-			var advAcc = await AccountIdByCodeAsync(companyId, AdvanceAccountCode);
-			var retAcc = await AccountIdByCodeAsync(companyId, RetentionAccountCode);
+			var advAcc = await AccountIdByRoleAsync(companyId, AccountRole.ProjectCustomerAdvances);
+			var retAcc = await AccountIdByRoleAsync(companyId, AccountRole.ProjectRetentionReceivable);
 			var lines = await (from l in _db.JournalEntryLines.AsNoTracking()
 							   join en in _db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals en.ID   // Posted + Reversed, as the ledger
 							   where en.CompanyID == companyId && l.ProjectId == projectId
@@ -86,7 +94,8 @@ namespace CrossBuy.BL
 			if (prj == null) return (false, "Project not found", null);
 			var cash = await _db.Accounts.AsNoTracking().FirstOrDefaultAsync(a => a.ID == cashAccountId && a.CompanyID == companyId && a.IsPostable && a.IsActive);
 			if (cash == null) return (false, "Invalid cash/bank account", null);
-			var advAcc = await AccountIdByCodeAsync(companyId, AdvanceAccountCode);
+			var (advAcc, advBad) = await PostingAccountAsync(companyId, AccountRole.ProjectCustomerAdvances);
+			if (advBad != null) return (false, advBad, null);
 			if (advAcc == 0) return (false, "The customer advances account does not exist", null);
 			var curId = await CurrencyService.FunctionalCurrencyIdAsync(_db, companyId);   // the company's functional currency (gap 12/0.5)
 
@@ -120,7 +129,8 @@ namespace CrossBuy.BL
 			if (prj == null) return (false, "Project not found", null);
 			var cash = await _db.Accounts.AsNoTracking().FirstOrDefaultAsync(a => a.ID == cashAccountId && a.CompanyID == companyId && a.IsPostable && a.IsActive);
 			if (cash == null) return (false, "Invalid cash/bank account", null);
-			var retAcc = await AccountIdByCodeAsync(companyId, RetentionAccountCode);
+			var (retAcc, retBad) = await PostingAccountAsync(companyId, AccountRole.ProjectRetentionReceivable);
+			if (retBad != null) return (false, retBad, null);
 			if (retAcc == 0) return (false, "The customer retention account does not exist", null);
 			await LockProjectAsync(companyId, projectId);
 			var balance = (await GetSummaryAsync(companyId, projectId)).RetentionBalance;
@@ -146,7 +156,7 @@ namespace CrossBuy.BL
 		// P6-ج-2: subcontractor retention held as Cr on 2105 (liability) in P6-ج → balance = Cr−Dr on 2105 for the project.
 		public async Task<decimal> SubRetentionBalanceAsync(int companyId, int projectId)
 		{
-			var acc = await AccountIdByCodeAsync(companyId, SubRetentionAccountCode);
+			var acc = await AccountIdByRoleAsync(companyId, AccountRole.ProjectSubcontractRetention);
 			var lines = await (from l in _db.JournalEntryLines.AsNoTracking()
 							   join en in _db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals en.ID   // Posted + Reversed, as the ledger
 							   where en.CompanyID == companyId && l.ProjectId == projectId && l.AccountId == acc
@@ -164,7 +174,8 @@ namespace CrossBuy.BL
 			if (prj == null) return (false, "Project not found", null);
 			var cash = await _db.Accounts.AsNoTracking().FirstOrDefaultAsync(a => a.ID == cashAccountId && a.CompanyID == companyId && a.IsPostable && a.IsActive);
 			if (cash == null) return (false, "Invalid cash/bank account", null);
-			var retAcc = await AccountIdByCodeAsync(companyId, SubRetentionAccountCode);
+			var (retAcc, retBad) = await PostingAccountAsync(companyId, AccountRole.ProjectSubcontractRetention);
+			if (retBad != null) return (false, retBad, null);
 			if (retAcc == 0) return (false, "The subcontractor retention account does not exist", null);
 			await LockProjectAsync(companyId, projectId);
 			var balance = await SubRetentionBalanceAsync(companyId, projectId);

@@ -8872,4 +8872,40 @@
   <data name="Could not issue the goods out of stock" xml:space="preserve">
     <value>Impossible de sortir la marchandise du stock</value>
   </data>
+  <data name="Construction contract revenue" xml:space="preserve">
+    <value>Produits des contrats de construction</value>
+  </data>
+  <data name="A posted progress certificate credits its work to this account." xml:space="preserve">
+    <value>Un décompte de travaux comptabilisé crédite ses travaux sur ce compte.</value>
+  </data>
+  <data name="Customer retention receivable" xml:space="preserve">
+    <value>Retenues de garantie clients à recevoir</value>
+  </data>
+  <data name="A progress certificate holds the customer's retention here until it is released." xml:space="preserve">
+    <value>Un décompte de travaux conserve ici la retenue du client jusqu'à sa libération.</value>
+  </data>
+  <data name="Customer advances on projects" xml:space="preserve">
+    <value>Avances clients sur projets</value>
+  </data>
+  <data name="An advance received on a project is credited here; certificates recover it." xml:space="preserve">
+    <value>Une avance reçue sur un projet est créditée ici ; les décomptes la récupèrent.</value>
+  </data>
+  <data name="Subcontractor retention payable" xml:space="preserve">
+    <value>Retenues de garantie sous-traitants à payer</value>
+  </data>
+  <data name="A subcontractor certificate holds retention here until it is paid out." xml:space="preserve">
+    <value>Un décompte de sous-traitant conserve ici la retenue jusqu'à son paiement.</value>
+  </data>
+  <data name="Project execution cost" xml:space="preserve">
+    <value>Coût d'exécution des projets</value>
+  </data>
+  <data name="Materials, labour, equipment and subcontract work charged to a project are debited here." xml:space="preserve">
+    <value>Les matériaux, la main-d'œuvre, les équipements et la sous-traitance imputés à un projet sont débités ici.</value>
+  </data>
+  <data name="Salaries moved to projects" xml:space="preserve">
+    <value>Salaires transférés aux projets</value>
+  </data>
+  <data name="Labour posted to a project is credited from this salaries account." xml:space="preserve">
+    <value>La main-d'œuvre imputée à un projet est créditée depuis ce compte de salaires.</value>
+  </data>
 </root>

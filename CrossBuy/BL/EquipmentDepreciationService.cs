@@ -40,7 +40,7 @@ namespace CrossBuy.BL
 
 	public class EquipmentDepreciationService : IEquipmentDepreciationService
 	{
-		public const string ProjectCostAccountCode = "510104";   // Dr — project execution cost
+		public static readonly string ProjectCostAccountCode = AccountRoles.Info(AccountRole.ProjectExecutionCost).DefaultCode;   // Dr — project execution cost
 		private readonly CrossDbContext _db;
 		private readonly IJournalEntryService _je;
 		private readonly IFixedAssetService _assets;
@@ -136,7 +136,8 @@ namespace CrossBuy.BL
 			if (asset == null) return (false, "Equipment not found");
 			if (asset.DepExpenseAccountId <= 0) return (false, "The equipment has no depreciation expense account configured");
 
-			var costAcc = await _db.Accounts.Where(a => a.CompanyID == companyId && a.Code == ProjectCostAccountCode).Select(a => (int?)a.ID).FirstOrDefaultAsync();
+			var (costAcc, costBad) = await new AccountMap(_db).TryIdAsync(companyId, AccountRole.ProjectExecutionCost);   // gap 12 0.8
+			if (costBad != null) return (false, costBad);
 			if (costAcc == null) return (false, $"The execution cost account ({ProjectCostAccountCode}) is not configured");
 
 			// both legs need a cost center (RequireCostCenter): asset's → project's → first company cost center

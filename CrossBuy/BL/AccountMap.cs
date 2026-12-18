@@ -20,6 +20,8 @@ namespace CrossBuy.BL
 		ArControl, ApControl, VatSettlementPayable, VatCarryForward, RetainedEarnings,
 		// the five defaults of a new lease (item 22): no default code, so an unmapped role leaves the field empty
 		RightOfUseAsset, LeaseAccumDepreciation, LeaseLiability, LeaseInterestExpense, LeaseDepreciationExpense,
+		// construction gap 12 0.8: the project accounts, each defaulting to the code the project services used before
+		ProjectRevenue, ProjectRetentionReceivable, ProjectCustomerAdvances, ProjectSubcontractRetention, ProjectExecutionCost, ProjectLaborSalaryCredit,
 	}
 
 	// TypeCode: the AccountTypes.Code the account must carry. Control: its account must hold no balance before a remap,
@@ -47,6 +49,15 @@ namespace CrossBuy.BL
 			new AccountRoleInfo(AccountRole.LeaseLiability, "", "LIAB", false, "Lease liability account", "A new lease's liability is recorded here."),
 			new AccountRoleInfo(AccountRole.LeaseInterestExpense, "", "EXP", false, "Lease interest account", "A new lease's monthly interest is charged here."),
 			new AccountRoleInfo(AccountRole.LeaseDepreciationExpense, "", "EXP", false, "Depreciation account", "A new lease's monthly depreciation is charged here."),
+			// Projects (gap 12 0.8). The three balance-sheet roles and the execution cost are CONTROL roles: the project screens
+			// read their balances per project from the account the role resolves to, so moving one while it carries a balance
+			// would hide the project's retention, advances or actual cost already booked on the old account.
+			new AccountRoleInfo(AccountRole.ProjectRevenue, "4102", "REV", false, "Construction contract revenue", "A posted progress certificate credits its work to this account."),
+			new AccountRoleInfo(AccountRole.ProjectRetentionReceivable, "1104", "ASSET", true, "Customer retention receivable", "A progress certificate holds the customer's retention here until it is released."),
+			new AccountRoleInfo(AccountRole.ProjectCustomerAdvances, "2104", "LIAB", true, "Customer advances on projects", "An advance received on a project is credited here; certificates recover it."),
+			new AccountRoleInfo(AccountRole.ProjectSubcontractRetention, "2105", "LIAB", true, "Subcontractor retention payable", "A subcontractor certificate holds retention here until it is paid out."),
+			new AccountRoleInfo(AccountRole.ProjectExecutionCost, "510104", "EXP", true, "Project execution cost", "Materials, labour, equipment and subcontract work charged to a project are debited here."),
+			new AccountRoleInfo(AccountRole.ProjectLaborSalaryCredit, "520101", "EXP", false, "Salaries moved to projects", "Labour posted to a project is credited from this salaries account."),
 		};
 
 		public static AccountRoleInfo Info(AccountRole role) => All.First(r => r.Role == role);
@@ -141,6 +152,14 @@ namespace CrossBuy.BL
 			var res = AccountMapRule.Resolve(info, companyId, hasMapping, mapped, byDefault);
 			_cache[(companyId, role)] = res;
 			return res;
+		}
+
+		// For a service with an (ok, error) channel: the account id, or the mapping's refusal as the error. Null id and null
+		// refusal = no mapping and no default account (the caller refuses as before, naming the default code).
+		public async Task<(int? id, string? refusal)> TryIdAsync(int companyId, AccountRole role, CancellationToken ct = default)
+		{
+			var r = await ResolveAsync(companyId, role, ct);
+			return (r.Refusal == null ? r.AccountId : null, r.Refusal);
 		}
 
 		// The account id, or null when neither a mapping nor the default code exists (the caller refuses as before).

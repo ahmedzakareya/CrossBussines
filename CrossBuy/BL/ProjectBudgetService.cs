@@ -73,7 +73,7 @@ namespace CrossBuy.BL
 			rep.AttributedActual = R(matByBoq.Values.Sum());
 
 			// total actual = net debit on 510104 for this project (materials + labor)
-			var costAccId = await _db.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && a.Code == ProjectMaterialIssueService.ProjectCostAccountCode).Select(a => (int?)a.ID).FirstOrDefaultAsync();
+			var costAccId = await new AccountMap(_db).IdAsync(companyId, AccountRole.ProjectExecutionCost);   // gap 12 0.8: the mapped account, else 510104
 			if (costAccId != null)
 				rep.TotalActual = R(await (from l in _db.JournalEntryLines.AsNoTracking()
 										   join e in _db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals e.ID   // Posted + Reversed, as the ledger

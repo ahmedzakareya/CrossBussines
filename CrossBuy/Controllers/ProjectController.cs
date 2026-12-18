@@ -657,7 +657,7 @@ namespace CrossBuy.Controllers
 			ViewBag.CashAccounts = await _db.Accounts.AsNoTracking()
 				.Where(a => a.CompanyID == gate.CompanyId && a.IsPostable && a.IsActive && a.Code.StartsWith("1101"))
 				.OrderBy(a => a.Code).ToListAsync();
-			var advAcc = await _db.Accounts.Where(a => a.CompanyID == gate.CompanyId && a.Code == ContractService.AdvanceAccountCode).Select(a => a.ID).FirstOrDefaultAsync();
+			var advAcc = await new AccountMap(_db).IdAsync(gate.CompanyId, AccountRole.ProjectCustomerAdvances) ?? 0;   // gap 12 0.8
 			var bals = await (from l in _db.JournalEntryLines.AsNoTracking()
 							  join en in _db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals en.ID   // Posted + Reversed, as the ledger
 							  where en.CompanyID == gate.CompanyId && l.AccountId == advAcc && l.ProjectId != null
@@ -699,7 +699,7 @@ namespace CrossBuy.Controllers
 			ViewBag.CashAccounts = await _db.Accounts.AsNoTracking()
 				.Where(a => a.CompanyID == gate.CompanyId && a.IsPostable && a.IsActive && a.Code.StartsWith("1101"))
 				.OrderBy(a => a.Code).ToListAsync();
-			var retAcc = await _db.Accounts.Where(a => a.CompanyID == gate.CompanyId && a.Code == ContractService.RetentionAccountCode).Select(a => a.ID).FirstOrDefaultAsync();
+			var retAcc = await new AccountMap(_db).IdAsync(gate.CompanyId, AccountRole.ProjectRetentionReceivable) ?? 0;   // gap 12 0.8
 			var bals = await (from l in _db.JournalEntryLines.AsNoTracking()
 							  join en in _db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals en.ID   // Posted + Reversed, as the ledger
 							  where en.CompanyID == gate.CompanyId && l.AccountId == retAcc && l.ProjectId != null
@@ -732,7 +732,7 @@ namespace CrossBuy.Controllers
 			ViewBag.CashAccounts = await _db.Accounts.AsNoTracking()
 				.Where(a => a.CompanyID == gate.CompanyId && a.IsPostable && a.IsActive && a.Code.StartsWith("1101"))
 				.OrderBy(a => a.Code).ToListAsync();
-			var retAcc = await _db.Accounts.Where(a => a.CompanyID == gate.CompanyId && a.Code == ContractService.SubRetentionAccountCode).Select(a => a.ID).FirstOrDefaultAsync();
+			var retAcc = await new AccountMap(_db).IdAsync(gate.CompanyId, AccountRole.ProjectSubcontractRetention) ?? 0;   // gap 12 0.8
 			var bals = await (from l in _db.JournalEntryLines.AsNoTracking()
 							  join en in _db.JournalEntries.AsNoTracking().Where(LedgerStatus.IsEffective) on l.JournalEntryId equals en.ID   // Posted + Reversed, as the ledger
 							  where en.CompanyID == gate.CompanyId && l.AccountId == retAcc && l.ProjectId != null

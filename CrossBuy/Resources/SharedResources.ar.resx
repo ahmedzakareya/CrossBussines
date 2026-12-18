@@ -10732,4 +10732,40 @@
   <data name="Could not issue the goods out of stock" xml:space="preserve">
     <value>تعذّر صرف البضاعة من المخزون</value>
   </data>
+  <data name="Construction contract revenue" xml:space="preserve">
+    <value>إيرادات عقود المقاولات</value>
+  </data>
+  <data name="A posted progress certificate credits its work to this account." xml:space="preserve">
+    <value>يُقيَّد عمل المستخلص المرحَّل دائنًا في هذا الحساب.</value>
+  </data>
+  <data name="Customer retention receivable" xml:space="preserve">
+    <value>محتجزات العملاء المستحقة</value>
+  </data>
+  <data name="A progress certificate holds the customer's retention here until it is released." xml:space="preserve">
+    <value>يحتفظ المستخلص بمحتجز العميل في هذا الحساب حتى يُرَدّ.</value>
+  </data>
+  <data name="Customer advances on projects" xml:space="preserve">
+    <value>دفعات العملاء المقدمة على المشاريع</value>
+  </data>
+  <data name="An advance received on a project is credited here; certificates recover it." xml:space="preserve">
+    <value>تُقيَّد الدفعة المقدمة المستلمة على مشروع دائنةً في هذا الحساب، وتستردها المستخلصات.</value>
+  </data>
+  <data name="Subcontractor retention payable" xml:space="preserve">
+    <value>محتجزات مقاولي الباطن المستحقة</value>
+  </data>
+  <data name="A subcontractor certificate holds retention here until it is paid out." xml:space="preserve">
+    <value>يحتفظ مستخلص مقاول الباطن بالمحتجز في هذا الحساب حتى يُصرف.</value>
+  </data>
+  <data name="Project execution cost" xml:space="preserve">
+    <value>تكلفة تنفيذ المشاريع</value>
+  </data>
+  <data name="Materials, labour, equipment and subcontract work charged to a project are debited here." xml:space="preserve">
+    <value>تُقيَّد في هذا الحساب مدينةً المواد والعمالة والمعدات وأعمال مقاولي الباطن المحمَّلة على مشروع.</value>
+  </data>
+  <data name="Salaries moved to projects" xml:space="preserve">
+    <value>الرواتب المنقولة إلى المشاريع</value>
+  </data>
+  <data name="Labour posted to a project is credited from this salaries account." xml:space="preserve">
+    <value>يُقيَّد حساب الرواتب هذا دائنًا بتكلفة العمالة المرحَّلة إلى مشروع.</value>
+  </data>
 </root>

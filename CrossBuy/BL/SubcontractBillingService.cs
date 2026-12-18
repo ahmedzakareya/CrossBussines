@@ -42,8 +42,8 @@ namespace CrossBuy.BL
 
 	public class SubcontractBillingService : ISubcontractBillingService
 	{
-		public const string ExpenseAccountCode = "510104";     // Dr — project execution cost (subcontract)
-		public const string RetentionAccountCode = "2105";     // Cr — subcontractor retention payable
+		public static readonly string ExpenseAccountCode = AccountRoles.Info(AccountRole.ProjectExecutionCost).DefaultCode;     // Dr — project execution cost (subcontract)
+		public static readonly string RetentionAccountCode = AccountRoles.Info(AccountRole.ProjectSubcontractRetention).DefaultCode;     // Cr — subcontractor retention payable
 		private readonly CrossDbContext _db;
 		private readonly IPayableService _ap;
 		private readonly ISubcontractScopeService _scopes;
@@ -187,9 +187,12 @@ namespace CrossBuy.BL
 			var lineCheck = await _scopes.ValidateHeaderAgainstLinesAsync(companyId, id);
 			if (!lineCheck.ok) return (false, lineCheck.error);
 			var sc = await _db.Subcontracts.AsNoTracking().FirstAsync(s => s.ID == hdr.SubcontractId);
-			var expAcc = await _db.Accounts.Where(a => a.CompanyID == companyId && a.Code == ExpenseAccountCode).Select(a => (int?)a.ID).FirstOrDefaultAsync();
+			var map = new AccountMap(_db);   // gap 12 0.8
+			var (expAcc, expBad) = await map.TryIdAsync(companyId, AccountRole.ProjectExecutionCost);
+			if (expBad != null) return (false, expBad);
 			if (expAcc == null) return (false, $"The execution cost account ({ExpenseAccountCode}) is not configured");
-			var retAcc = await _db.Accounts.Where(a => a.CompanyID == companyId && a.Code == RetentionAccountCode).Select(a => (int?)a.ID).FirstOrDefaultAsync();
+			var (retAcc, retBad) = await map.TryIdAsync(companyId, AccountRole.ProjectSubcontractRetention);
+			if (retBad != null) return (false, retBad);
 
 			// (1) purchase invoice for the period work (W) + tax → Dr 510104 [ProjectId] + Dr VAT input / Cr AP
 			var invLines = new List<PurchaseLineInput> {

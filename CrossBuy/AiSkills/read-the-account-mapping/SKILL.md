@@ -42,13 +42,25 @@ metadata:
 - VAT credit carried forward (default 110402): a VAT return that ends in credit debits it; the next return uses it.
 - Retained earnings (default 3201): year-end closing moves the year's profit or loss here.
 
+Projects (construction):
+
+- Construction contract revenue (default 4102): a posted progress certificate credits its work here.
+- Customer retention receivable (default 1104): a progress certificate holds the customer's retention here until it is released.
+- Customer advances on projects (default 2104): an advance received on a project is credited here; certificates recover it.
+- Subcontractor retention payable (default 2105): a subcontractor certificate holds retention here until it is paid out.
+- Project execution cost (default 510104): materials, labour, equipment and subcontract work charged to a project.
+- Salaries moved to projects (default 520101): labour posted to a project is credited from this salaries account.
+
 ## Rules
 
 - A role with no mapping uses its default code, exactly as before.
-- A mapped account must belong to the company, be active and be of the role's class (asset, liability or equity).
+- A mapped account must belong to the company, be active and be of the role's class (asset, liability, equity, revenue or expense).
   If a mapped account is later deactivated, the role refuses and names itself; it never falls back to the default.
 - The four control roles cannot move while the account they use carries a balance, because the subledger would stop
   matching the ledger. Retained earnings can move freely.
+- Customer retention, customer advances, subcontractor retention and project execution cost also cannot move while
+  their account carries a balance: each project's screen reads its retention, advances or actual cost from that account,
+  so a move would hide what was already booked. Project revenue and the salaries credit can move freely.
 - Changing the control account affects NEW customers and suppliers; existing ones keep the account they were opened on.
 - Every change is recorded in the change log (Setup & roles › Change log, record type «Posting rule»).
 

@@ -30,16 +30,16 @@ namespace CrossBuy.BL
 
 	public class ProjectLaborService : IProjectLaborService
 	{
-		public const string ProjectCostAccountCode = "510104";   // Dr — project execution cost
-		public const string SalaryAccountCode = "520101";        // Cr — salaries (reclass; RequireCostCenter)
+		public static readonly string ProjectCostAccountCode = AccountRoles.Info(AccountRole.ProjectExecutionCost).DefaultCode;   // Dr — project execution cost
+		public static readonly string SalaryAccountCode = AccountRoles.Info(AccountRole.ProjectLaborSalaryCredit).DefaultCode;        // Cr — salaries (reclass; RequireCostCenter)
 		private readonly CrossDbContext _db;
 		private readonly IEmployeeCostService _cost;
 		private readonly IJournalEntryService _je;
 		public ProjectLaborService(CrossDbContext db, IEmployeeCostService cost, IJournalEntryService je) { _db = db; _cost = cost; _je = je; }
 
 		private static decimal R(decimal v) => Math.Round(v, 2, MidpointRounding.AwayFromZero);
-		private Task<int?> AccIdAsync(int companyId, string code) =>
-			_db.Accounts.Where(a => a.CompanyID == companyId && a.Code == code).Select(a => (int?)a.ID).FirstOrDefaultAsync();
+		private AccountMap? _map;
+		private AccountMap Map => _map ??= new AccountMap(_db);
 
 		// hours + labor cost for a task = Σ (employee hours × hourly cost)
 		private async Task<(decimal hours, decimal cost, string? err)> TaskCostAsync(int companyId, int taskId, bool validateRate)
@@ -64,7 +64,7 @@ namespace CrossBuy.BL
 				.OrderBy(t => t.ID).ToListAsync();
 			var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
 			var rows = new List<ProjectLaborRow>();
-			var costAcc = await AccIdAsync(companyId, ProjectCostAccountCode);
+			var costAcc = await Map.IdAsync(companyId, AccountRole.ProjectExecutionCost);
 			foreach (var t in tasks)
 			{
 				var (h, c, _) = await TaskCostAsync(companyId, t.ID, false);
@@ -105,9 +105,11 @@ namespace CrossBuy.BL
 			if (hours <= 0) return (false, "There are no hours recorded on the task to post");
 			if (cost <= 0) return (false, "The labour cost is zero");
 
-			var costAcc = await AccIdAsync(companyId, ProjectCostAccountCode);
+			var (costAcc, costBad) = await Map.TryIdAsync(companyId, AccountRole.ProjectExecutionCost);
+			if (costBad != null) return (false, costBad);
 			if (costAcc == null) return (false, $"The execution cost account ({ProjectCostAccountCode}) is not configured");
-			var salAcc = await AccIdAsync(companyId, SalaryAccountCode);
+			var (salAcc, salBad) = await Map.TryIdAsync(companyId, AccountRole.ProjectLaborSalaryCredit);
+			if (salBad != null) return (false, salBad);
 			if (salAcc == null) return (false, $"The salary account ({SalaryAccountCode}) is not configured");
 			// 520101 requires a cost center — use the project's (P0) or the first company cost center (does NOT affect project profitability, which filters by ProjectId)
 			var prjCc = await _db.Projects.AsNoTracking().Where(p => p.ID == projectId).Select(p => p.CostCenterId).FirstOrDefaultAsync();
