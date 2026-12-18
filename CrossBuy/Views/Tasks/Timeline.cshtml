@@ -55,11 +55,10 @@
     <style>
         @* GANTT LOOK. A bar is a light status tint with a coloured edge on its starting side and dark text, so a
            screen of overdue work reads as a pattern, not a wall of red. Every colour is a theme token. *@
-        #tlChart { --tl-edge-side: 3px; }
         #tlChart .vis-item.vis-range { --tl-fill: var(--cb-blue-25); --tl-edge: var(--cb-blue-300);
-            border-radius: .5rem; border: 0; color: var(--bs-gray-900); font-size: .8rem; font-weight: 600; cursor: pointer;
-            background: var(--tl-fill); box-shadow: inset var(--tl-edge-side) 0 0 var(--tl-edge); }
-        [dir=rtl] #tlChart { --tl-edge-side: -3px; }
+            border: 0; border-inline-start: 3px solid var(--tl-edge); border-radius: .45rem;
+            border-start-start-radius: 2px; border-end-start-radius: 2px;
+            color: var(--bs-gray-900); font-size: .8rem; font-weight: 600; cursor: pointer; background: var(--tl-fill); }
         #tlChart .vis-item .vis-item-content { padding: .4rem .65rem; box-sizing: border-box; overflow: hidden; }
         #tlChart .vis-item .vis-item-content > span { display: flex; align-items: center; gap: .35rem; min-width: 0; }
         #tlChart .vis-item .tl-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -73,7 +72,7 @@
         #tlChart .vis-item.tl-late { --tl-edge: var(--bs-danger);
             background: linear-gradient(to right, var(--tl-fill) var(--due, 0%), var(--bs-danger-light) var(--due, 0%)); }
         [dir=rtl] #tlChart .vis-item.tl-late { background: linear-gradient(to left, var(--tl-fill) var(--due, 0%), var(--bs-danger-light) var(--due, 0%)); }
-        #tlChart .vis-item.vis-selected, #tlChart .vis-item.vis-range:hover { box-shadow: inset var(--tl-edge-side) 0 0 var(--tl-edge), 0 0 0 2px var(--bs-primary-clarity); }
+        #tlChart .vis-item.vis-selected, #tlChart .vis-item.vis-range:hover { box-shadow: 0 0 0 2px var(--bs-primary-clarity); }
         #tlChart .vis-item.vis-background.tl-today { background: var(--cb-blue-25); }
         #tlChart .vis-current-time { background-color: var(--bs-primary); width: 2px; }
         #tlChart .vis-time-axis .vis-grid.vis-friday, #tlChart .vis-time-axis .vis-grid.vis-saturday { background: var(--bs-gray-100); }
@@ -89,12 +88,12 @@
         .tl-av { width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; object-fit: cover; }
         .tl-ini { width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .66rem; font-weight: 700; background: var(--cb-blue-50, #E7F0FF); color: var(--cb-brand, #3A5795); }
         .tl-key { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; color: var(--bs-gray-700); }
-        .tl-key i { width: 22px; height: 12px; border-radius: 3px; display: inline-block; background: var(--tl-fill); box-shadow: inset var(--tl-edge-side, 3px) 0 0 var(--tl-edge); }
-        [dir=rtl] .tl-key i { --tl-edge-side: -3px; }
+        .tl-key i { width: 22px; height: 12px; border-radius: 3px; display: inline-block; background: var(--tl-fill); border-inline-start: 3px solid var(--tl-edge); }
         .tl-key i.k-new { --tl-fill: var(--cb-blue-25); --tl-edge: var(--cb-blue-300); }
         .tl-key i.k-doing { --tl-fill: var(--cb-blue-100); --tl-edge: var(--bs-primary); }
         .tl-key i.k-blocked { --tl-edge: var(--bs-gray-600); background: repeating-linear-gradient(135deg, var(--bs-gray-100), var(--bs-gray-100) 3px, var(--bs-gray-200) 3px, var(--bs-gray-200) 6px); }
-        .tl-key i.k-late { --tl-fill: var(--bs-danger-light); --tl-edge: var(--bs-danger); }
+        .tl-key i.k-late { --tl-edge: var(--bs-danger); background: linear-gradient(to right, var(--cb-blue-25) 45%, var(--bs-danger-light) 45%); }
+        [dir=rtl] .tl-key i.k-late { background: linear-gradient(to left, var(--cb-blue-25) 45%, var(--bs-danger-light) 45%); }
         .tl-key svg { width: 22px; height: 10px; }
         #tlChart { position: relative; }
         #tlArrows { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 2; }
@@ -228,7 +227,7 @@
         var who = document.createElement('span'); who.className = 'tl-who';
         var nm = document.createElement('b'); nm.textContent = g.name; nm.dir = 'auto';
         var sub = document.createElement('small');
-        sub.appendChild(document.createTextNode(g.count + ' ' + (AR ? (g.count === 1 ? 'مهمة' : 'مهام') : (g.count === 1 ? 'task' : 'tasks'))));
+        sub.appendChild(document.createTextNode((AR && g.count === 2 ? '' : g.count + ' ') + (AR ? (g.count === 2 ? 'مهمتان' : (g.count >= 3 && g.count <= 10) ? 'مهام' : 'مهمة') : (g.count === 1 ? 'task' : 'tasks'))));
         if (g.late) { var lt = document.createElement('span'); lt.className = 'tl-late-n'; lt.textContent = ' · ' + g.late + ' ' + (AR ? 'متأخرة' : 'overdue'); sub.appendChild(lt); }
         who.appendChild(nm); who.appendChild(sub);
         wrap.appendChild(av); wrap.appendChild(who);
@@ -245,15 +244,16 @@
     var day0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     var DAY = 864e5;
     items.push({ id: 'tl-today', start: day0, end: new Date(day0.getTime() + DAY), type: 'background', className: 'tl-today' });
-    // The opening window fits the work: from the earliest bar (at most four weeks back) to the latest due day
-    // (at least a few days ahead), on whole days, so no day column is cut in half and no empty weeks follow.
+    // The opening window fits the work, on whole days and in day columns: from the earliest bar (at most two
+    // weeks back) to the latest bar end (at least a few days ahead), four weeks at most. No day column is cut
+    // in half and no empty weeks follow; a bar that began earlier keeps its title at the window's edge.
     var t0 = Infinity, t1 = -Infinity;
     items.forEach(function (i) { if (i.type === 'background') return; t0 = Math.min(t0, Date.parse(i.start)); t1 = Math.max(t1, Date.parse(i.end)); });
-    var winStart = new Date(Math.max(isFinite(t0) ? t0 : day0.getTime() - 3 * DAY, day0.getTime() - 28 * DAY));
+    var winStart = new Date(Math.max(isFinite(t0) ? t0 : day0.getTime() - 3 * DAY, day0.getTime() - 14 * DAY));
     winStart = new Date(winStart.getFullYear(), winStart.getMonth(), winStart.getDate() - 1);
     var winEnd = new Date(Math.max(isFinite(t1) ? t1 : 0, day0.getTime() + 4 * DAY));
     winEnd = new Date(winEnd.getFullYear(), winEnd.getMonth(), winEnd.getDate() + 2);
-    if (winEnd - winStart > 45 * DAY) winEnd = new Date(winStart.getTime() + 45 * DAY);
+    if (winEnd - winStart > 28 * DAY) winEnd = new Date(winStart.getTime() + 28 * DAY);
     var tl = new vis.Timeline(el, new vis.DataSet(items), new vis.DataSet(groups), {
         rtl: AR, stack: true, orientation: 'top', zoomMin: 1000 * 60 * 60 * 24, zoomMax: 1000 * 60 * 60 * 24 * 400,
         start: winStart, end: winEnd,
