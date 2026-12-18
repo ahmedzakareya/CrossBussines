@@ -65,14 +65,16 @@
             <div class="card-header align-items-center py-4 gap-2">
                 <h3 class="card-title fw-bold">@T("الموظفون", "People")</h3>
                 <div class="card-toolbar">
-                    <form method="get" class="d-flex align-items-center gap-2 flex-wrap" role="search" id="wlFilter">
-                        <select name="team" class="form-select form-select-solid form-select-sm w-200px" data-control="select2" data-allow-clear="true" data-placeholder="@T("كل الفرق", "All teams")" aria-label="@T("الفريق", "Team")" id="wlTeam">
-                            <option></option>
-                            @foreach (var t in teams) { <option value="@t.Id" selected="@(team == t.Id)">@(isAr ? t.NameAr : (t.NameEn ?? t.NameAr))</option> }
-                        </select>
+                    <form method="get" class="d-flex align-items-center flex-nowrap gap-3" role="search" id="wlFilter">
                         <div class="position-relative">
                             <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 top-50 translate-middle-y"></i>
-                            <input type="search" name="q" value="@q" class="form-control form-control-solid form-control-sm w-200px ps-12" placeholder="@T("ابحث بالاسم", "Search by name")" aria-label="@T("ابحث بالاسم", "Search by name")" />
+                            <input type="search" name="q" value="@q" class="form-control form-control-solid form-control-sm w-250px ps-12" placeholder="@T("ابحث بالاسم", "Search by name")" aria-label="@T("ابحث بالاسم", "Search by name")" />
+                        </div>
+                        <div class="w-200px flex-shrink-0">
+                            <select name="team" class="form-select form-select-solid form-select-sm w-100" data-control="select2" data-allow-clear="true" data-placeholder="@T("كل الفرق", "All teams")" aria-label="@T("الفريق", "Team")" id="wlTeam">
+                                <option></option>
+                                @foreach (var t in teams) { <option value="@t.Id" selected="@(team == t.Id)">@(isAr ? t.NameAr : (t.NameEn ?? t.NameAr))</option> }
+                            </select>
                         </div>
                     </form>
                 </div>
