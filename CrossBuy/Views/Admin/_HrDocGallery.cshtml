@@ -13,7 +13,7 @@
                 <div class="d-flex align-items-center gap-2 flex-shrink-0">
                     <a id="dgOpen" href="#" target="_blank" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-exit-right-corner fs-5"></i>@Localizer["Open in new tab"]</a>
                     <a id="dgDownload" href="#" download class="btn btn-sm btn-light"><i class="ki-outline ki-file-down fs-5"></i>@Localizer["Download"]</a>
-                    <div class="btn btn-icon btn-sm btn-active-light-danger" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div>
+                    <div class="btn btn-icon btn-sm btn-active-light-danger" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div>
                 </div>
             </div>
             <div class="modal-body p-0">

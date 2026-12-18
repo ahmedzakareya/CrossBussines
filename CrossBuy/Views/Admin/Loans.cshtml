@@ -128,7 +128,7 @@
             <div class="modal-content">
                 <form asp-action="CreateLoan" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@L("منح القرض وترحيل قيد صرفه من الحساب المختار؟", "Grant the loan and post its payment from the chosen account?")">
                     @Html.AntiForgeryToken()
-                    <div class="modal-header"><h2 class="fw-bold fs-3">@L("قرض أو سلفة جديدة", "New loan or advance")</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+                    <div class="modal-header"><h2 class="fw-bold fs-3">@L("قرض أو سلفة جديدة", "New loan or advance")</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
                     <div class="modal-body py-8 px-9">
                         <div class="mb-6"><label class="form-label required">@L("الموظف", "Employee")</label>
                             <select name="employeeId" class="form-select form-select-solid" data-person-select required><option value=""></option>@foreach (var e in Model.Employees) { <option value="@e.Id" data-photo="@e.Photo" data-initials="@e.Initials">@e.Name</option> }</select></div>

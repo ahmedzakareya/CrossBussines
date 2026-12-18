@@ -64,7 +64,7 @@
 
             <div class="row g-5 g-xl-8 mb-5">
                 @foreach (var s in new[] { (L("أيام حضور", "Days present"), present.ToString(), "ki-check-circle", "text-primary", L("من", "of") + " " + work + " " + L("يوم عمل مجدول", "scheduled work days")),
-                                           (L("أيام غياب", "Days absent"), absent.ToString(), "ki-cross-circle", absent > 0 ? "text-danger" : "text-gray-900", L("بلا إجازة أو عطلة", "without leave or holiday")),
+                                           (L("أيام غياب", "Days absent"), absent.ToString(), "ki-minus-circle", absent > 0 ? "text-danger" : "text-gray-900", L("بلا إجازة أو عطلة", "without leave or holiday")),
                                            (L("حالات تأخير", "Late arrivals"), lateCount.ToString(), "ki-time", "text-gray-900", Hm(Model.Sum(r => r.LateMinutes)) + " " + L("ساعة إجمالاً", "hours in total")),
                                            (L("عمل إضافي", "Overtime"), Hm(otMin), "ki-timer", "text-primary", L("ساعة:دقيقة", "hours:minutes")) })
                 {

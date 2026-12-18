@@ -35,7 +35,7 @@
             {
                 <form asp-action="DecideOvertime" method="post" class="d-inline">
                     @Html.AntiForgeryToken()<input type="hidden" name="employeeId" value="@r.EmployeeId" /><input type="hidden" name="month" value="@month" />
-                    <button type="submit" name="approve" value="false" class="btn btn-sm btn-light-danger" data-cb-confirm data-cb-action="reject" data-cb-text="@L("رفض العمل الإضافي لهذا الشهر؟ لن يُصرف.", "Reject this month's overtime? It will not be paid.")"><i class="ki-outline ki-cross fs-4"></i>@L("رفض", "Reject")</button>
+                    <button type="submit" name="approve" value="false" class="btn btn-sm btn-light-danger" data-cb-confirm data-cb-action="reject" data-cb-text="@L("رفض العمل الإضافي لهذا الشهر؟ لن يُصرف.", "Reject this month's overtime? It will not be paid.")"><i class="ki-outline ki-minus-circle fs-4"></i>@L("رفض", "Reject")</button>
                     <button type="submit" name="approve" value="true" class="btn btn-sm btn-light-primary" data-cb-confirm data-cb-action="approve" data-cb-text="@L("اعتماد العمل الإضافي لهذا الشهر في حدود السقف السنوي؟", "Approve this month's overtime within the yearly cap?")"><i class="ki-outline ki-check fs-4"></i>@L("اعتماد", "Approve")</button>
                 </form>
             }

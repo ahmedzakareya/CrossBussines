@@ -326,8 +326,8 @@
                             <div class="as-search-box">
                                 <i class="ki-outline ki-magnifier fs-3" style="color:var(--as-primary)"></i>
                                 <input type="text" id="asGlobalSearch" autocomplete="off" placeholder="@Localizer["Search by name or entity type..."]" />
-                                <button type="button" class="as-search-clear" id="asClearSearch">
-                                    <i class="ki-outline ki-cross fs-4"></i>
+                                <button type="button" class="as-search-clear" id="asClearSearch" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "مسح" : "Clear")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "مسح" : "Clear")">
+                                    <i class="ki-outline ki-eraser fs-4"></i>
                                 </button>
                             </div>
                         </div>
@@ -506,8 +506,8 @@
                         <i class="ki-outline ki-abstract-26 fs-2"></i>
                         <span>@Localizer["Org chart - fullscreen"]</span>
                     </div>
-                    <button type="button" class="btn btn-sm btn-icon btn-light" data-bs-dismiss="modal" aria-label="Close">
-                        <i class="ki-outline ki-cross fs-2"></i>
+                    <button type="button" class="btn btn-sm btn-icon btn-light" data-bs-dismiss="modal" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")">
+                        <i class="ki-outline ki-exit-right cb-close fs-2"></i>
                     </button>
                 </div>
                 <div class="modal-body org-fullscreen-body">
@@ -541,8 +541,8 @@
         <div class="modal-dialog modal-dialog-centered mw-600px">
             <div class="modal-content rounded-4">
                 <div class="modal-header border-0 pb-0 justify-content-end">
-                    <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal">
-                        <i class="ki-outline ki-cross fs-1"></i>
+                    <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")">
+                        <i class="ki-outline ki-exit-right cb-close fs-1"></i>
                     </button>
                 </div>
                 <div class="modal-body px-10 pt-0 pb-12">

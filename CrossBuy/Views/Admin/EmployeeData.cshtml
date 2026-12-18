@@ -39,8 +39,8 @@
     --er-success:     #0F6E56;
     --er-success-lt:  #E1F5EE;
     --er-success-bd:  #9FE1CB;
-    --er-warn-lt:     #FAEEDA;
-    --er-warn:        #BA7517;
+    --er-warn-lt:     #EDF0F6;
+    --er-warn:        #4B5B7E;
     --er-danger-lt:   #FCEBEB;
     --er-radius:      10px;
     --er-radius-sm:   6px;
@@ -381,9 +381,9 @@ select.form-control-er + .select2 .select2-selection__placeholder {
     display: flex; gap: 12px; align-items: flex-start;
     padding: 14px 16px;
     background: #FFFBF0;
-    border: 1px solid #F5D57A;
+    border: 1px solid #C3CBDB;
     border-radius: var(--er-radius-sm);
-    font-size: 13px; color: #7A5900;
+    font-size: 13px; color: #3E4C6B;
 }
 .er-notice .ki { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
 
@@ -840,8 +840,8 @@ body[dir="ltr"] .er-profile-card,
 /* per-icon accent colors */
 .er-pf-row-icon.ic-job     { background: #EEF2FF; }
 .er-pf-row-icon.ic-job     i::before { color: #6366F1 !important; }
-.er-pf-row-icon.ic-company { background: #FFF4E5; }
-.er-pf-row-icon.ic-company i::before { color: #E07B00 !important; }
+.er-pf-row-icon.ic-company { background: #EDF0F6; }
+.er-pf-row-icon.ic-company i::before { color: #4B5B7E !important; }
 .er-pf-row-icon.ic-email   { background: var(--er-success-lt); }
 .er-pf-row-icon.ic-email   i::before { color: var(--er-success) !important; }
 .er-pf-row-icon.ic-phone   { background: #F5F0FF; }
@@ -1381,11 +1381,11 @@ body[dir="rtl"] .er-review-row,
                                         </label>
                                         <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow"
                                               data-kt-image-input-action="cancel" data-bs-toggle="tooltip" title="@SR["Cancel"]">
-                                            <i class="ki-outline ki-cross fs-2"></i>
+                                            <i class="ki-outline ki-minus-circle fs-2"></i>
                                         </span>
                                         <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow"
                                               data-kt-image-input-action="remove" data-bs-toggle="tooltip" title="@Localizer["Remove photo"]">
-                                            <i class="ki-outline ki-cross fs-2"></i>
+                                            <i class="ki-outline ki-minus-circle fs-2"></i>
                                         </span>
                                     </div>
                                     <div class="invalid-feedback" id="errProfileImage"></div>
@@ -2485,7 +2485,7 @@ body[dir="rtl"] .er-review-row,
             reviewItem('@Localizer["Marital status"]', selectedText('#MaritalStatus')) +
             reviewItem('@Localizer["Date of birth"]',  $('#DateOfBirth').val())
         );
-        var g2 = reviewGroup('ki-bank', 'linear-gradient(135deg,#BA7517,#E4A441)', '@Localizer["Organization assignment"]',
+        var g2 = reviewGroup('ki-bank', 'linear-gradient(135deg,#4B5B7E,#4B5B7E)', '@Localizer["Organization assignment"]',
             reviewItem('@SR["Company"]',        company) +
             reviewItem('@SR["Branch"]',         branch) +
             reviewItem('@SR["Department"]',     selectedText('#DepartmentID')) +

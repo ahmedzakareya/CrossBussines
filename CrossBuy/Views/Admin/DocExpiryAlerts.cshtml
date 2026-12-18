@@ -61,7 +61,7 @@
             @if (TempData["HrMsg"] is string msg) { <div class="alert alert-primary d-flex align-items-center py-3 mb-5"><i class="ki-outline ki-check-circle fs-2 me-3 text-primary"></i>@msg</div> }
 
             <div class="row g-5 g-xl-8 mb-5">
-                @foreach (var s in new[] { (L("منتهية", "Expired"), expired, "ki-cross-circle", expired > 0 ? "text-danger" : "text-gray-900"),
+                @foreach (var s in new[] { (L("منتهية", "Expired"), expired, "ki-minus-circle", expired > 0 ? "text-danger" : "text-gray-900"),
                                            (L("خلال 30 يوماً", "Within 30 days"), in30, "ki-time", in30 > 0 ? "text-danger" : "text-gray-900"),
                                            (L("خلال 60 يوماً", "Within 60 days"), in60, "ki-calendar", "text-primary"),
                                            (L("بعد ذلك ضمن المدة", "Later in the window"), later, "ki-calendar-2", "text-gray-900") })

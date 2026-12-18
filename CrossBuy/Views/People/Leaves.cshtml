@@ -14,7 +14,7 @@
     var statusBadge = new[] { "secondary", "primary", "danger", "info" };   // brand palette: pending·approved·rejected·returned (no green/amber)
     var statusText = new[] { Localizer["Pending"].Value, Localizer["Approved"].Value, Localizer["Rejected"].Value, SR["Returned for review"].Value };
     var stepColor = new[] { "secondary", "primary", "danger", "info" };
-    var stepIcon = new[] { "ki-time", "ki-check", "ki-cross", "ki-arrow-circle-left" };
+    var stepIcon = new[] { "ki-time", "ki-check", "ki-minus-circle", "ki-arrow-circle-left" };
     var certs = ViewBag.Certs as Dictionary<int, long> ?? new();
     var certTypeIds = ViewBag.CertTypes as List<int> ?? new();
 }
@@ -179,7 +179,7 @@
                                                         <i class="ki-outline ki-arrow-circle-left fs-3"></i>@SR["Return for review"]
                                                     </button>
                                                     <button type="submit" name="approve" value="false" class="btn btn-sm btn-light-danger flex-shrink-0" data-cb-confirm data-cb-action="reject" data-cb-text="@Localizer["Reject this leave request?"]">
-                                                        <i class="ki-outline ki-cross fs-3"></i>@SR["Reject"]
+                                                        <i class="ki-outline ki-minus-circle fs-3"></i>@SR["Reject"]
                                                     </button>
                                                                                                         @* SAME WEIGHT AS REJECT. This was a solid btn-primary beside a light
                                                        btn-light-danger, so the two choices the reviewer has to weigh were
@@ -211,8 +211,8 @@
                 @Html.AntiForgeryToken()
                 <div class="modal-header">
                     <h2 class="fw-bold">@Localizer["New Leave Request"]</h2>
-                    <div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal">
-                        <i class="ki-outline ki-cross fs-1"></i>
+                    <div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")">
+                        <i class="ki-outline ki-exit-right cb-close fs-1"></i>
                     </div>
                 </div>
                 <div class="modal-body py-8 px-9">
