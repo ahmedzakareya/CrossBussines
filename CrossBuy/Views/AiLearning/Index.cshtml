@@ -290,8 +290,8 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h3 class="modal-title fs-5" id="alTitle"></h3>
-                <button type="button" class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" aria-label="close">
-                    <i class="ki-outline ki-cross fs-2"></i>
+                <button type="button" class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")">
+                    <i class="ki-outline ki-exit-right cb-close fs-2"></i>
                 </button>
             </div>
             <form method="post" action="@Url.Action("Decide")">

@@ -98,7 +98,7 @@
                 {
                     (Localizer["Pending"].Value,   s.Pending,     "info",      "ki-time", "Pending", "pending"),
                     (Localizer["Claimed"].Value,   s.Claimed,     "warning",   "ki-loading", "Claimed", "claimed"),
-                    (Localizer["Failed"].Value,    s.Failed,      "danger",    "ki-cross-circle", "Failed", "failed"),
+                    (Localizer["Failed"].Value,    s.Failed,      "danger",    "ki-minus-circle", "Failed", "failed"),
                     (Localizer["Done"].Value,      s.Done,        "success",   "ki-check-circle", "Done", "done"),
                     (Localizer["Exhausted"].Value, s.Exhausted,   "dark",      "ki-shield-cross", null, "exhausted"),
                     (Localizer["Events"].Value,    s.TotalEvents, "primary",   "ki-abstract-26", null, "totalEvents"),
@@ -273,7 +273,7 @@
         <div class="modal-content">
             <div class="modal-header py-4">
                 <h3 class="modal-title fs-4 m-0">@Localizer["Re-queue dispatch"]</h3>
-                <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-2x"></i></button>
+                <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-2x"></i></button>
             </div>
             <div class="modal-body">
                 <div class="text-muted fs-7 mb-4">

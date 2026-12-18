@@ -1765,7 +1765,7 @@
                    "<span class='d-flex gap-1'>" +
                    "<button type='button' class='btn btn-icon btn-sm btn-light py-0 px-1' data-cup='" + i + "' aria-label='" + (AR ? "أعلى" : "Up") + "'><i class='ki-outline ki-up fs-6'></i></button>" +
                    "<button type='button' class='btn btn-icon btn-sm btn-light py-0 px-1' data-cdown='" + i + "' aria-label='" + (AR ? "أسفل" : "Down") + "'><i class='ki-outline ki-down fs-6'></i></button>" +
-                   "<button type='button' class='btn btn-icon btn-sm btn-light-danger py-0 px-1' data-cdel='" + i + "' aria-label='" + (AR ? "حذف" : "Remove") + "'><i class='ki-outline ki-cross fs-6'></i></button>" +
+                   "<button type='button' class='btn btn-icon btn-sm btn-light-danger py-0 px-1' data-cdel='" + i + "' aria-label='" + (AR ? "حذف" : "Remove") + "'><i class='ki-outline ki-minus-circle fs-6'></i></button>" +
                    "</span></div>" +
                    select("c-field-" + i, S.fields.map(function (f) { return { v: f.key, t: f.title }; }), c.fieldKey) +
                    "<input id='c-head-" + i + "' type='text' class='form-control form-control-sm mt-1' placeholder='" + (AR ? "العنوان (عربي)" : "Header (Arabic)") + "' value='" + esc(c.headerText || "") + "'>" +
@@ -2219,7 +2219,7 @@
             return "<div class='border border-dashed rounded p-2'>" +
                    "<div class='d-flex flex-stack mb-1'>" +
                    "<span class='fs-8 fw-bold text-gray-700'>#" + (i + 1) + "</span>" +
-                   "<button type='button' class='btn btn-icon btn-sm btn-light-danger py-0 px-1' data-fdel='" + i + "' aria-label='" + (AR ? "حذف" : "Remove") + "'><i class='ki-outline ki-cross fs-6'></i></button>" +
+                   "<button type='button' class='btn btn-icon btn-sm btn-light-danger py-0 px-1' data-fdel='" + i + "' aria-label='" + (AR ? "حذف" : "Remove") + "'><i class='ki-outline ki-minus-circle fs-6'></i></button>" +
                    "</div>" +
                    select("f-field-" + i, S.fields.filter(function (x) { return x.filterable; }).map(function (x) {
                        return { v: x.key, t: x.title };
@@ -2282,7 +2282,7 @@
                    "<div class='w-100px'>" + select("s-dir-" + i, [
                        { v: "false", t: AR ? "تصاعدي" : "Asc" }, { v: "true", t: AR ? "تنازلي" : "Desc" }
                    ], String(!!s.descending)) + "</div>" +
-                   "<button type='button' class='btn btn-icon btn-sm btn-light-danger' data-sdel='" + i + "' aria-label='" + (AR ? "حذف" : "Remove") + "'><i class='ki-outline ki-cross fs-6'></i></button>" +
+                   "<button type='button' class='btn btn-icon btn-sm btn-light-danger' data-sdel='" + i + "' aria-label='" + (AR ? "حذف" : "Remove") + "'><i class='ki-outline ki-minus-circle fs-6'></i></button>" +
                    "</div>";
         }).join("");
 

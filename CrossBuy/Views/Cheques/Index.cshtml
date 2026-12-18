@@ -56,7 +56,7 @@
 
 <div class="modal fade" id="mNew" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="Receive" asp-controller="Cheques" method="post" data-cb-confirm data-cb-action="save" data-cb-text="@L("تسجيل الشيك وترحيل سند القبض؟", "Record the cheque and post the receipt?")">@Html.AntiForgeryToken()
-        <div class="modal-header"><h2 class="fw-bold">@L("استلام شيك", "Receive a cheque")</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@L("استلام شيك", "Receive a cheque")</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="mb-5"><label class="required fw-semibold fs-6 mb-2">@L("العميل", "Customer")</label>
                 <select name="customerId" class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#mNew" required><option value="">@L("اختر العميل", "Choose the customer")</option>@foreach (var (id, name) in customers) { <option value="@id">@name</option> }</select></div>
@@ -78,7 +78,7 @@
 <div class="modal fade" id="mClear" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="Clear" asp-controller="Cheques" method="post" data-cb-confirm data-cb-action="save" data-cb-text="@L("ترحيل تحصيل الشيك إلى الحساب؟", "Post the cheque into the account?")">@Html.AntiForgeryToken()
         <input type="hidden" name="id" id="clearId" />
-        <div class="modal-header"><h2 class="fw-bold">@L("تحصيل الشيك", "Clear the cheque") <span class="text-muted fs-6" id="clearNo"></span></h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@L("تحصيل الشيك", "Clear the cheque") <span class="text-muted fs-6" id="clearNo"></span></h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="mb-5"><label class="required fw-semibold fs-6 mb-2">@L("أودع في", "Deposited into")</label>
                 <select name="bankAccountId" class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#mClear" required>@foreach (var (id, name) in banks) { <option value="@id">@name</option> }</select></div>
@@ -91,7 +91,7 @@
 <div class="modal fade" id="mBounce" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="Bounce" asp-controller="Cheques" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@L("تسجيل الشيك مرتداً؟ يُعكس سند القبض ويعود المبلغ على العميل.", "Record the cheque as bounced? The receipt is reversed and the customer owes the amount again.")">@Html.AntiForgeryToken()
         <input type="hidden" name="id" id="bounceId" />
-        <div class="modal-header"><h2 class="fw-bold">@L("شيك مرتد", "Bounced cheque") <span class="text-muted fs-6" id="bounceNo"></span></h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@L("شيك مرتد", "Bounced cheque") <span class="text-muted fs-6" id="bounceNo"></span></h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <label class="required fw-semibold fs-6 mb-2">@L("السبب", "Reason")</label><input name="reason" class="form-control form-control-solid" required placeholder="@L("مثال: رصيد غير كافٍ", "e.g. insufficient funds")" />
         </div>

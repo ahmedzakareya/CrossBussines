@@ -109,14 +109,14 @@
 											<!--end::Edit-->
 											<!--begin::Cancel-->
 											<span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow"
-												  data-kt-image-input-action="cancel" data-bs-toggle="tooltip" title="@Localizer["Cancel avatar"]">
-												<i class="ki-outline ki-cross fs-2"></i>
+												  data-kt-image-input-action="cancel" data-bs-toggle="tooltip" title="@Localizer["Cancel avatar"]" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")">
+												<i class="ki-outline ki-exit-right cb-close fs-2"></i>
 											</span>
 											<!--end::Cancel-->
 											<!--begin::Remove-->
 											<span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow"
 												  data-kt-image-input-action="remove" data-bs-toggle="tooltip" title="@Localizer["Remove avatar"]">
-												<i class="ki-outline ki-cross fs-2"></i>
+												<i class="ki-outline ki-minus-circle fs-2"></i>
 											</span>
 											<!--end::Remove-->
 										</div>
@@ -839,8 +839,8 @@
 				</h3>
 
 				<!--begin::Close-->
-				<div class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" aria-label="Close">
-					<i class="ki-duotone ki-cross fs-1"><span class="path1"></span><span class="path2"></span></i>
+				<div class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")">
+					<i class="ki-duotone ki-exit-right cb-close fs-1"><span class="path1"></span><span class="path2"></span></i>
 				</div>
 				<!--end::Close-->
 			</div>

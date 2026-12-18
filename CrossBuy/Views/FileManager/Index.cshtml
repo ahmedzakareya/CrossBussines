@@ -119,7 +119,7 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h2 class="fw-bold">@Localizer["Move to folder"]</h2>
-                        <div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div>
+                        <div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div>
                     </div>
                     <div class="modal-body py-10 px-lg-17">
                         <label class="fs-6 fw-semibold mb-2">@Localizer["Destination folder"]</label>
@@ -140,7 +140,7 @@
                 <div class="modal-content">
                     <div class="modal-header">
                         <h2 class="fw-bold text-truncate pe-3" id="fmPrevTitle"></h2>
-                        <div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div>
+                        <div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div>
                     </div>
                     <div class="px-lg-10 pt-2 pb-1 d-none" id="fmUploadNameWrap">
                         <div class="row g-3">

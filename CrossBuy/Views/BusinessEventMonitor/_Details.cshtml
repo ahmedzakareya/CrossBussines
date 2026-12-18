@@ -29,7 +29,7 @@
         <h3 class="modal-title fw-bold mb-1 text-white">@Disp("evt_type_", h.EventType)</h3>
         <div class="fs-8" class="font-monospace text-white opacity-75">@h.EventUid.ToString("D")</div>
     </div>
-    <button type="button" class="btn btn-icon btn-sm ms-2" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-2x text-white"></i></button>
+    <button type="button" class="btn btn-icon btn-sm ms-2" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-2x text-white"></i></button>
 </div>
 <div class="modal-body py-7 px-9">
     <div class="row g-4 mb-5">

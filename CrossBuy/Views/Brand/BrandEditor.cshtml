@@ -55,8 +55,8 @@
                             <input type="file" name="logo" accept=".png, .jpg, .jpeg, .svg" />
                             <input type="hidden" name="logo_remove" />
                         </label>
-                        <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="cancel" data-bs-toggle="tooltip" title="@SR["Cancel"]"><i class="ki-outline ki-cross fs-2"></i></span>
-                        <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="remove" data-bs-toggle="tooltip" title="@Localizer["Remove logo"]"><i class="ki-outline ki-cross fs-2"></i></span>
+                        <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="cancel" data-bs-toggle="tooltip" title="@SR["Cancel"]" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-2"></i></span>
+                        <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="remove" data-bs-toggle="tooltip" title="@Localizer["Remove logo"]"><i class="ki-outline ki-minus-circle fs-2"></i></span>
                     </div>
                     <div class="text-muted fs-8 mt-3">@Localizer["PNG/JPG/SVG — saved under /uploads/brands/"]</div>
                 </div>

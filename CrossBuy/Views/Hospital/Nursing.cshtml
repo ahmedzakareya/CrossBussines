@@ -137,7 +137,7 @@
                                                     @{ var ic = (ViewBag.Ic as IReadOnlyDictionary<int, HospitalIcBadge>) is { } icAll && icAll.TryGetValue(p.AdmissionId, out var icOne) ? icOne : null; }
                                                     @if (ic != null) {<div class="d-flex flex-wrap gap-1 mt-2">
                                                         @foreach (var iso in ic.Isolations) {<span class="badge badge-light-danger fs-8 fw-bold" title="@iso.Reason"><i class="ki-outline ki-shield-cross fs-8 text-danger me-1"></i>@T["prec:" + iso.Precaution]@if (iso.Organism != null) {<text> · <bdi dir="ltr">@iso.Organism</bdi></text>}</span>}
-                                                        @foreach (var dv in ic.Devices) {if (canAdmit || canConsult) {<button type="button" class="badge @(dv.Day >= 7 ? "badge-light-danger" : "badge-light-primary") fs-8 fw-bold border-0" data-ic-remove="@dv.Id" data-what="@who — @T["dev:" + dv.Kind]" title="@T["Record its removal"]">@T["dev:" + dv.Kind] · @T["Day {0}", dv.Day] <i class="ki-outline ki-cross fs-8 ms-1"></i></button>} else {<span class="badge @(dv.Day >= 7 ? "badge-light-danger" : "badge-light-primary") fs-8 fw-bold">@T["dev:" + dv.Kind] · @T["Day {0}", dv.Day]</span>}}
+                                                        @foreach (var dv in ic.Devices) {if (canAdmit || canConsult) {<button type="button" class="badge @(dv.Day >= 7 ? "badge-light-danger" : "badge-light-primary") fs-8 fw-bold border-0" data-ic-remove="@dv.Id" data-what="@who — @T["dev:" + dv.Kind]" title="@T["Record its removal"]">@T["dev:" + dv.Kind] · @T["Day {0}", dv.Day] <i class="ki-outline ki-minus-circle fs-8 ms-1"></i></button>} else {<span class="badge @(dv.Day >= 7 ? "badge-light-danger" : "badge-light-primary") fs-8 fw-bold">@T["dev:" + dv.Kind] · @T["Day {0}", dv.Day]</span>}}
                                                     </div>}
                                                     @{ var cr = (ViewBag.Cr as IReadOnlyDictionary<int, IReadOnlyList<HospitalConsultBadge>>) is { } crAll && crAll.TryGetValue(p.AdmissionId, out var crOne) ? crOne : null; }
                                                     @if (cr != null) {<div class="d-flex flex-wrap gap-1 mt-2">@foreach (var c in cr) {<a href="@Url.Action("Consults", new { scope = "all" })" class="badge @(c.Overdue ? "badge-light-danger" : c.Status == HospitalConsultRequestStatus.Answered ? "badge-light-primary" : "badge-light-info") fs-8 fw-bold" title="@c.RequestNo"><i class="ki-outline ki-messages fs-8 me-1 @(c.Overdue ? "text-danger" : c.Status == HospitalConsultRequestStatus.Answered ? "text-primary" : "text-info")"></i>@DisplayName.Of(c.Department, c.DepartmentEn) · @(c.Overdue ? T["Overdue"].Value : T["crs:" + c.Status].Value)</a>}</div>}
@@ -313,7 +313,7 @@
 <div class="modal fade" id="doseModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content">
     @* H271: the dose window, designed (the owner: it was left out of the redesign) - who and what at the top with the
        allergy, the answer as three clear choices, the bedside scan as two numbered steps that say what they read *@
-    <div class="modal-header py-5"><h2 class="fw-bold m-0 fs-3"><i class="ki-outline ki-capsule fs-2 text-primary me-2"></i>@T["Record a dose"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header py-5"><h2 class="fw-bold m-0 fs-3"><i class="ki-outline ki-capsule fs-2 text-primary me-2"></i>@T["Record a dose"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10">
         <span class="d-none" data-d-what></span>
         <div class="d-flex align-items-center gap-4 p-4 rounded bg-light-primary mb-4">
@@ -366,7 +366,7 @@
 @if (canConsult)
 {
     <div class="modal fade" id="orderModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content">
-        <div class="modal-header"><h2 class="fw-bold m-0">@T["Medication order"] <span class="text-muted fs-6" data-o-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold m-0">@T["Medication order"] <span class="text-muted fs-6" data-o-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-lg-10" data-o-form>
             <div class="row g-4">
                 @* H270: picked from the pharmacy's medicines (the item links the pack scan at the bedside); a drug the pharmacy
@@ -412,7 +412,7 @@
         ("Friction and shear", new[] { ("Problem", 1), ("Potential problem", 2), ("No apparent problem", 3) }) };
 }
 <div class="modal fade" id="diagModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-800px"><div class="modal-content">
-    <div class="modal-header"><h2 class="fw-bold m-0">@T["Tests & imaging"] — <span data-diag-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><h2 class="fw-bold m-0">@T["Tests & imaging"] — <span data-diag-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10">
         <input class="form-control form-control-solid mb-4" data-diag-find placeholder="@T["Find a test or exam…"]" />
         <div class="row g-5">
@@ -433,7 +433,7 @@
     <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Close"]</button><button type="button" class="btn btn-primary" data-diag-place>@T["Order the ticked"]</button></div>
 </div></div></div>
 <div class="modal fade" id="setModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-650px"><div class="modal-content">
-    <div class="modal-header"><h2 class="fw-bold m-0">@T["Order set"] — <span data-set-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><h2 class="fw-bold m-0">@T["Order set"] — <span data-set-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10">
         <select class="form-select form-select-solid mb-5" data-set-pick><option value="">@T["Choose the order set"]</option></select>
         <div data-set-lines></div>
@@ -442,7 +442,7 @@
     <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-set-place>@T["Place the chosen lines"]</button></div>
 </div></div></div>
 <div class="modal fade" id="obsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content">
-    <div class="modal-header"><h2 class="fw-bold m-0">@T["Record observations"] — <span data-obs-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><h2 class="fw-bold m-0">@T["Record observations"] — <span data-obs-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10"><div class="row g-4">
         <div class="col-4"><label class="form-label fs-7">@T["Respiration /min"]</label><input type="number" class="form-control form-control-solid hp-num" data-ob="respRate" min="0" max="80" /></div>
         <div class="col-4"><label class="form-label fs-7">SpO₂ %</label><input type="number" class="form-control form-control-solid hp-num" data-ob="spO2" min="50" max="100" /></div>
@@ -463,7 +463,7 @@
     <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-obs-save>@T["Save"]</button></div>
 </div></div></div>
 <div class="modal fade" id="riskModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-700px"><div class="modal-content">
-    <div class="modal-header"><h2 class="fw-bold m-0"><span data-risk-title></span> — <span data-risk-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><h2 class="fw-bold m-0"><span data-risk-title></span> — <span data-risk-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10">
         @foreach (var (kind, items) in new[] { ("Morse", morseItems), ("Braden", bradenItems) })
         {
@@ -483,11 +483,11 @@
     <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-risk-save>@T["Save"]</button></div>
 </div></div></div>
 <div class="modal fade" id="careModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-800px"><div class="modal-content">
-    <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Problems & care plan"]</h2><div class="text-muted fs-7 mt-1" data-care-who></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Problems & care plan"]</h2><div class="text-muted fs-7 mt-1" data-care-who></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10"><div data-care-body><div class="text-muted fs-7 py-8 text-center">@T["Loading…"]</div></div></div>
 </div></div></div>
 <div class="modal fade" id="fluidModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-750px"><div class="modal-content">
-    <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Fluid chart"]</h2><div class="text-muted fs-7 mt-1" data-fluid-who></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Fluid chart"]</h2><div class="text-muted fs-7 mt-1" data-fluid-who></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10">
         @if (canAdmit || canConsult) {<div class="row g-3 align-items-end mb-6 pb-6 border-bottom border-dashed" data-fluid-form>
             <div class="col-md-4"><label class="form-label required fs-7">@T["In or out"]</label><select class="form-select form-select-solid form-select-sm" data-ff="kind">
@@ -502,7 +502,7 @@
     </div>
 </div></div></div>
 <div class="modal fade" id="crModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
-    <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Ask for a consultation"]</h2><div class="text-muted fs-7 mt-1" data-cr-who></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Ask for a consultation"]</h2><div class="text-muted fs-7 mt-1" data-cr-who></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10"><div class="row g-4">
         <div class="col-6"><label class="form-label required">@T["Specialty"]</label><select class="form-select form-select-solid" data-cr="departmentId"></select></div>
         <div class="col-6"><label class="form-label">@T["Doctor"]</label><select class="form-select form-select-solid" data-cr="practitionerId"><option value="">@T["Any doctor of the specialty"]</option></select></div>
@@ -514,7 +514,7 @@
     <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-cr-save>@T["Send the request"]</button></div>
 </div></div></div>
 <div class="modal fade" id="icModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content">
-    <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Infection control"]</h2><div class="text-muted fs-7 mt-1" data-ic-who></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Infection control"]</h2><div class="text-muted fs-7 mt-1" data-ic-who></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10">
         <ul class="nav nav-tabs nav-line-tabs mb-6 fs-6">
             <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" href="#icIso">@T["Isolation"]</a></li>
@@ -546,7 +546,7 @@
     </div>
 </div></div></div>
 <div class="modal fade" id="chartModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-900px"><div class="modal-content">
-    <div class="modal-header"><h2 class="fw-bold m-0">@T["Observation chart"] — <span data-chart-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><h2 class="fw-bold m-0">@T["Observation chart"] — <span data-chart-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10" data-chart-body></div>
 </div></div></div>
 

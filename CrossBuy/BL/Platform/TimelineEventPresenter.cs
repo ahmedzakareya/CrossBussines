@@ -357,7 +357,7 @@ namespace CrossBuy.BL.Platform
                         TitleAr = "إلغاء فاتورة المبيعات", TitleEn = "Sales invoice cancelled",
                         DescriptionAr = $"أُلغيت الفاتورة{refAr}",
                         DescriptionEn = $"Invoice{refEn} was cancelled",
-                        Icon = "ki-outline ki-cross-circle", Color = "danger",
+                        Icon = "ki-outline ki-minus-circle", Color = "danger",
                     };
 
                 default:
@@ -429,7 +429,7 @@ namespace CrossBuy.BL.Platform
                         TitleAr = "إلغاء فاتورة مشتريات", TitleEn = "Purchase invoice cancelled",
                         DescriptionAr = $"أُلغيت الفاتورة{reference}",
                         DescriptionEn = $"Invoice{reference} was cancelled",
-                        Icon = "ki-outline ki-cross-circle", Color = "danger",
+                        Icon = "ki-outline ki-minus-circle", Color = "danger",
                     };
 
                 default:
@@ -498,7 +498,7 @@ namespace CrossBuy.BL.Platform
                         TitleAr = "إلغاء أمر تشغيل", TitleEn = "Work order cancelled",
                         DescriptionAr = $"أُلغي أمر التشغيل{reference}{StatusDelta(p, isArabic: true)}",
                         DescriptionEn = $"Work order{reference} was cancelled{StatusDelta(p, isArabic: false)}",
-                        Icon = "ki-outline ki-cross-circle", Color = "danger",
+                        Icon = "ki-outline ki-minus-circle", Color = "danger",
                     };
 
                 default:
@@ -778,7 +778,7 @@ namespace CrossBuy.BL.Platform
                         TitleAr = "رُفض تسليم المهمة", TitleEn = "Handover declined",
                         DescriptionAr = "اعتذر المستلم عن التسليم، وبقيت المهمة مع حاملها",
                         DescriptionEn = "The receiver declined the handover; the task stays with its holder",
-                        Icon = "ki-outline ki-cross-circle", Color = "danger",
+                        Icon = "ki-outline ki-minus-circle", Color = "danger",
                     };
 
                 case TaskEvents.HandoverWithdrawn:
@@ -902,7 +902,7 @@ namespace CrossBuy.BL.Platform
                         TitleAr = "أُلغيت المهمة", TitleEn = "Task cancelled",
                         DescriptionAr = $"أُلغيت المهمة{titleAr}",
                         DescriptionEn = $"The task was cancelled{titleEn}",
-                        Icon = "ki-outline ki-cross-circle", Color = "danger",
+                        Icon = "ki-outline ki-minus-circle", Color = "danger",
                     };
 
                 default:
@@ -1239,7 +1239,7 @@ namespace CrossBuy.BL.Platform
                         TitleAr = "خسارة الفرصة", TitleEn = "Opportunity lost",
                         DescriptionAr = $"خُسرت الفرصة{title}{amountAr}" + Named(" — السبب", p?.WinLossReason),
                         DescriptionEn = $"Opportunity{title} was lost{amountEn}" + Named(" — reason", p?.WinLossReason),
-                        Icon = "ki-outline ki-cross-circle", Color = "danger",
+                        Icon = "ki-outline ki-minus-circle", Color = "danger",
                     };
 
                 default:   // Updated

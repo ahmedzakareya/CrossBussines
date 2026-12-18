@@ -222,7 +222,7 @@
                 <input type="hidden" name="checkpoint" id="fsKey" />
                 <div class="modal-header">
                     <h3 class="modal-title fw-bold" id="fsTitle">@L("تسجيل قراءة", "Record a reading")</h3>
-                    <div class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-2"></i></div>
+                    <div class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-2"></i></div>
                 </div>
                 <div class="modal-body">
                     <div class="mb-4" id="fsReadingWrap">
