@@ -159,4 +159,7 @@
   <data name="Save policies" xml:space="preserve">
     <value>Save policies</value>
   </data>
+  <data name="Assigned roles" xml:space="preserve">
+    <value>Assigned roles</value>
+  </data>
 </root>

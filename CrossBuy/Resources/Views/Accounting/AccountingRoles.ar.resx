@@ -136,7 +136,7 @@
     <value>تكلفة مرتجع المشتريات</value>
   </data>
   <data name="Moving average cost (default)" xml:space="preserve">
-    <value>متوسط التكلفة المتحرك (الافتراضي)</value>
+    <value>المتوسط المتحرك (الافتراضي)</value>
   </data>
   <data name="The original invoice's cost" xml:space="preserve">
     <value>تكلفة الفاتورة الأصلية</value>
@@ -158,5 +158,8 @@
   </data>
   <data name="Save policies" xml:space="preserve">
     <value>حفظ السياسات</value>
+  </data>
+  <data name="Assigned roles" xml:space="preserve">
+    <value>الأدوار المسندة</value>
   </data>
 </root>
