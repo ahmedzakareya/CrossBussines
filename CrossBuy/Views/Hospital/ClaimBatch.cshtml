@@ -42,7 +42,7 @@
         (Num: Model.Row.Claims.ToString(), Label: T["Claims"].Value, Icon: "document", Tone: "primary", Line: T["one per closed bill"].Value, Danger: false),
         (Num: Money(Model.Row.Amount), Label: T["Claimed from the payer"].Value, Icon: "send", Tone: "info", Line: cur ?? "", Danger: false),
         (Num: Model.Row.Accepted > 0 ? Money(Model.Row.Accepted) : "—", Label: T["Accepted"].Value, Icon: "check-circle", Tone: "primary", Line: cur ?? "", Danger: false),
-        (Num: Model.Row.Rejected > 0 ? Money(Model.Row.Rejected) : "—", Label: T["Rejected"].Value, Icon: "cross-circle", Tone: Model.Row.Rejected > 0 ? "danger" : "primary", Line: cur ?? "", Danger: Model.Row.Rejected > 0) };
+        (Num: Model.Row.Rejected > 0 ? Money(Model.Row.Rejected) : "—", Label: T["Rejected"].Value, Icon: "minus-circle", Tone: Model.Row.Rejected > 0 ? "danger" : "primary", Line: cur ?? "", Danger: Model.Row.Rejected > 0) };
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()

@@ -160,7 +160,7 @@
                         {
                             var g = Model.Goals[gi];
                             string gTone = g.Status == HospitalRehabGoalStatus.Met ? "primary" : g.Status == HospitalRehabGoalStatus.NotMet ? "danger" : "primary";
-                            string gIcon = g.Status == HospitalRehabGoalStatus.Met ? "check-circle" : g.Status == HospitalRehabGoalStatus.NotMet ? "cross-circle" : "time";
+                            string gIcon = g.Status == HospitalRehabGoalStatus.Met ? "check-circle" : g.Status == HospitalRehabGoalStatus.NotMet ? "minus-circle" : "time";
                             <div class="d-flex flex-stack">
                                 <div class="symbol symbol-35px me-4 flex-shrink-0"><span class="symbol-label bg-light-@gTone"><i class="ki-outline ki-@gIcon fs-3 text-@gTone"></i></span></div>
                                 <div class="d-flex flex-stack flex-row-fluid d-grid gap-2">

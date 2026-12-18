@@ -30,7 +30,7 @@
     var tiles = new[] {
         (Num: stats.PendingPreauths.ToString(), Label: T["Approvals pending"].Value, Icon: "shield-tick", Tone: stats.PendingPreauths > 0 ? "primary" : "primary", Ltr: false),
         (Num: Money(stats.ClaimedThisMonth), Label: T["Claims this month"].Value, Icon: "send", Tone: "info", Ltr: true),
-        (Num: stats.RejectionRate is decimal rr ? rr.ToString("0.0", inv) + "%" : "—", Label: T["Rejection rate"].Value, Icon: "cross-circle", Tone: stats.RejectionRate > 5 ? "danger" : "primary", Ltr: true),
+        (Num: stats.RejectionRate is decimal rr ? rr.ToString("0.0", inv) + "%" : "—", Label: T["Rejection rate"].Value, Icon: "minus-circle", Tone: stats.RejectionRate > 5 ? "danger" : "primary", Ltr: true),
         (Num: stats.DaysToCollect?.ToString() ?? "—", Label: T["Days to collect"].Value, Icon: "time", Tone: "primary", Ltr: false) };
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
