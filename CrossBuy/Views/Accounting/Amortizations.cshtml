@@ -140,7 +140,7 @@
 
 <div class="modal fade" id="mNewAmz" tabindex="-1" data-reopen="@(err != null && err[0] == "create" ? "1" : "0")"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
     <form asp-action="CreateAmortization" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Create this schedule? Its monthly instalments are posted by «Run due now»."]">@Html.AntiForgeryToken()
-        <div class="modal-header"><h3 class="modal-title">@SR["New schedule"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["New schedule"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             @if (eForm != null) { <div class="text-danger fs-7 mb-4">@eForm</div> }
             <div class="row g-4 mb-4">

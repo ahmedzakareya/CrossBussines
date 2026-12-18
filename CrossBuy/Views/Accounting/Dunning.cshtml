@@ -145,7 +145,7 @@
 </div>
 
 <div class="modal fade" id="mDnPreview" tabindex="-1"><div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content">
-    <div class="modal-header"><h3 class="modal-title">@SR["The reminder as it would be sent"] — <span data-dn-title style="unicode-bidi:plaintext;"></span></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+    <div class="modal-header"><h3 class="modal-title">@SR["The reminder as it would be sent"] — <span data-dn-title style="unicode-bidi:plaintext;"></span></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
     <div class="modal-body">
         <div class="text-danger fs-7 mb-3 d-none" data-dn-error></div>
         <div class="fw-semibold text-gray-900 mb-3" data-dn-subject style="unicode-bidi:plaintext;"></div>

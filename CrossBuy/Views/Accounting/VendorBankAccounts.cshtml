@@ -93,7 +93,7 @@
     <form asp-action="SaveVendorBank" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save this bank account? Payment runs transfer this supplier's money to it from now on."]">@Html.AntiForgeryToken()
         <input type="hidden" name="VendorId" value="@TVen" />
         <input type="hidden" name="q" value="@q" /><input type="hidden" name="missing" value="@(missing ? "true" : "false")" /><input type="hidden" name="page" value="@(page)" />
-        <div class="modal-header"><h3 class="modal-title">@SR["Supplier's bank account"] — <span data-vb-title style="unicode-bidi:plaintext;">@typedName</span></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["Supplier's bank account"] — <span data-vb-title style="unicode-bidi:plaintext;">@typedName</span></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             @if (eVen != null) { <div class="text-danger fs-7 mb-4">@eVen</div> }
             <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Beneficiary name"]</label>

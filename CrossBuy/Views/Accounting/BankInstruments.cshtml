@@ -135,7 +135,7 @@
 
 <div class="modal fade" id="mNewLetter" tabindex="-1" data-reopen="@(err != null && err[0] == "create" ? "1" : "0")"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
     <form asp-action="CreateBankInstrument" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Register this letter? If it has a cash margin, the margin is posted from the bank account to the margin account on the issue date."]">@Html.AntiForgeryToken()
-        <div class="modal-header"><h3 class="modal-title">@SR["Register a letter"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["Register a letter"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             @if (eForm != null) { <div class="text-danger fs-7 mb-4">@eForm</div> }
             <div class="row g-4 mb-4">

@@ -127,7 +127,7 @@
 @{ var fe = (amt: ErrFor("fee", "amount"), acc: ErrFor("fee", "accountId"), date: ErrFor("fee", "date"), form: FormErr("fee")); }
 <div class="modal fade" id="mFee" tabindex="-1" data-reopen="@(Reopen("fee") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="BankInstrumentFee" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Post these bank charges? The expense is debited and the bank account credited."]">@Html.AntiForgeryToken()<input type="hidden" name="Id" value="@r.Id" />
-        <div class="modal-header"><h3 class="modal-title">@SR["Bank charges"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["Bank charges"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             @if (fe.form != null) { <div class="text-danger fs-7 mb-4">@fe.form</div> }
             <div class="row g-4 mb-4">
@@ -153,7 +153,7 @@
     var xe = (ne: ErrFor("extend", "newExpiry"), date: ErrFor("extend", "date"), amt: ErrFor("extend", "amount"), acc: ErrFor("extend", "accountId"), form: FormErr("extend"));
     <div class="modal fade" id="mExtend" tabindex="-1" data-reopen="@(Reopen("extend") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
         <form asp-action="BankInstrumentExtend" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Extend this letter to the new expiry date? A fee, if entered, is posted as bank charges."]">@Html.AntiForgeryToken()<input type="hidden" name="Id" value="@r.Id" />
-            <div class="modal-header"><h3 class="modal-title">@SR["Extend"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+            <div class="modal-header"><h3 class="modal-title">@SR["Extend"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
             <div class="modal-body">
                 @if (xe.form != null) { <div class="text-danger fs-7 mb-4">@xe.form</div> }
                 <div class="row g-4 mb-4">
@@ -182,7 +182,7 @@
     var re = (date: ErrFor("release", "date"), form: FormErr("release"));
     <div class="modal fade" id="mRelease" tabindex="-1" data-reopen="@(Reopen("release") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
         <form asp-action="BankInstrumentRelease" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@(r.MarginAmount > 0 ? SR["Release this letter? The margin of {0} goes back to the bank account and the letter is closed.", r.MarginAmount.ToString(Fmt.N)] : SR["Release this letter? It is closed; there is no margin to return."])">@Html.AntiForgeryToken()<input type="hidden" name="Id" value="@r.Id" />
-            <div class="modal-header"><h3 class="modal-title">@SR["Release"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+            <div class="modal-header"><h3 class="modal-title">@SR["Release"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
             <div class="modal-body">
                 @if (re.form != null) { <div class="text-danger fs-7 mb-4">@re.form</div> }
                 <div class="text-gray-700 fs-7 mb-4">@SR["The beneficiary returned the letter, or it lapsed without a claim. The bank stops being committed for it."]</div>
@@ -197,7 +197,7 @@
     var ce = (date: ErrFor("claim", "date"), amt: ErrFor("claim", "amount"), acc: ErrFor("claim", "accountId"), form: FormErr("claim"));
     <div class="modal fade" id="mClaim" tabindex="-1" data-reopen="@(Reopen("claim") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
         <form asp-action="BankInstrumentClaim" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@SR["Record this claim? The bank paid the beneficiary: the margin is used first, the rest comes out of the bank account, and the letter is closed."]">@Html.AntiForgeryToken()<input type="hidden" name="Id" value="@r.Id" />
-            <div class="modal-header"><h3 class="modal-title">@SR["Record a claim"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+            <div class="modal-header"><h3 class="modal-title">@SR["Record a claim"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
             <div class="modal-body">
                 @if (ce.form != null) { <div class="text-danger fs-7 mb-4">@ce.form</div> }
                 <div class="text-gray-700 fs-7 mb-4">@SR["The beneficiary called the letter and the bank paid. The margin held ({0}) is used first; whatever it does not cover is taken from the bank account.", r.MarginAmount.ToString(Fmt.N)]</div>

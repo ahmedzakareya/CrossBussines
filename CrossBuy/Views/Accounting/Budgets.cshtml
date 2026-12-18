@@ -104,7 +104,7 @@
 
 <div class="modal fade" id="mNewBudget" tabindex="-1" data-reopen="@(err != null && err[0] == "create" ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="CreateBudget" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Create this budget as a draft?"]">@Html.AntiForgeryToken()
-        <div class="modal-header"><h3 class="modal-title">@SR["New budget"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["New budget"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             @if (eForm != null) { <div class="text-danger fs-7 mb-4">@eForm</div> }
             <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Fiscal year"]</label>

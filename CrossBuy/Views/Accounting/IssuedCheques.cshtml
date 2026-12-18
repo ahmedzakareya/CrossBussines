@@ -172,7 +172,7 @@
 {
 <div class="modal fade" id="mIssue" tabindex="-1" data-reopen="@(issueTyped ? "1" : "0")"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
     <form asp-action="IssueCheque" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Write this cheque? Its entry is posted now: the supplier (or the account it pays) is debited and the cheques-payable account credited. The bank account is credited only when the bank pays it."]">@Html.AntiForgeryToken()
-        <div class="modal-header"><h3 class="modal-title">@SR["Write a cheque"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["Write a cheque"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             @if (eIssueForm != null) { <div class="text-danger fs-7 mb-4" id="icIssueErr">@eIssueForm</div> }
             <div class="row g-4 mb-4">
@@ -231,7 +231,7 @@
 <div class="modal fade" id="mClear" tabindex="-1" data-reopen="@(fieldErr && errForm!.StartsWith("clear:") ? "1" : "0")" data-reopen-id="@(errForm != null && errForm.StartsWith("clear:") ? errRowId : null)"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="ClearIssuedCheque" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Record that the bank paid this cheque? An entry is posted: the cheques-payable account is debited and the bank account credited on the date you give."]">@Html.AntiForgeryToken()
         <input type="hidden" name="Id" value="@(errForm != null && errForm.StartsWith("clear:") ? errRowId : null)" />
-        <div class="modal-header"><h3 class="modal-title">@SR["The bank paid the cheque"] <bdi dir="ltr" data-ic-title></bdi></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["The bank paid the cheque"] <bdi dir="ltr" data-ic-title></bdi></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             @{ var isClearErr = fieldErr && errForm!.StartsWith("clear:"); var eClearReason = isClearErr && err![1] == "reason" ? err[2] : null; var eClearDate = isClearErr && err![1] == "date" ? err[2] : null; }
             <label class="required fw-semibold fs-6 mb-2">@SR["Date the bank paid it"]</label>
@@ -249,7 +249,7 @@
 <div class="modal fade" id="mVoid" tabindex="-1" data-reopen="@(fieldErr && errForm!.StartsWith("void:") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="VoidIssuedCheque" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Void this cheque? Its entry is reversed (a supplier's invoices it settled are open again). Nothing is deleted, and a voided cheque cannot be used again."]">@Html.AntiForgeryToken()
         <input type="hidden" name="Id" value="@(errForm != null && errForm.StartsWith("void:") ? errRowId : null)" />
-        <div class="modal-header"><h3 class="modal-title">@SR["Void the cheque"] <bdi dir="ltr" data-ic-title></bdi></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["Void the cheque"] <bdi dir="ltr" data-ic-title></bdi></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             @{ var eVoid = fieldErr && errForm!.StartsWith("void:") && err![1] == "reason" ? err[2] : null; }
             <label class="required fw-semibold fs-6 mb-2">@SR["Why is it voided?"]</label>
@@ -265,7 +265,7 @@
 {
 <div class="modal fade" id="mChequeSettings" tabindex="-1" data-reopen="@(errForm == "settings" ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="ChequeSettingsSave" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save the cheque settings? New cheques are credited to the chosen account; cheques already written keep the account they were written with."]">@Html.AntiForgeryToken()
-        <div class="modal-header"><h3 class="modal-title">@SR["Cheque settings"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["Cheque settings"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             <div class="mb-5"><label class="required fw-semibold fs-6 mb-2">@SR["Cheques-payable account (liability)"]</label>
                 <select name="issuedPayableAccountId" class="form-select form-select-solid @(eSetAcc != null ? "is-invalid" : "")" data-control="select2" data-dropdown-parent="#mChequeSettings" data-placeholder="@SR["Pick an account"]">

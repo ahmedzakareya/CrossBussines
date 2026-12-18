@@ -109,7 +109,7 @@
 
 <div class="modal fade" id="mNewFund" tabindex="-1" data-reopen="@(err != null && err[0] == "fund" ? "1" : "0")"><div class="modal-dialog modal-dialog-centered modal-lg"><div class="modal-content">
     <form asp-action="CreatePettyCashFund" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Create this custody fund? It starts empty; the first top-up puts the cash in."]">@Html.AntiForgeryToken()
-        <div class="modal-header"><h3 class="modal-title">@SR["New fund"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["New fund"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             @if (eForm != null) { <div class="text-danger fs-7 mb-4">@eForm</div> }
             <div class="row g-4 mb-4">

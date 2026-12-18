@@ -39,7 +39,7 @@
 
 <div class="modal fade" id="mNew" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="RunDepreciation" method="post">@Html.AntiForgeryToken()
-        <div class="modal-header"><h2 class="fw-bold">@Localizer["Run monthly depreciation"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@Localizer["Run monthly depreciation"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@Localizer["One month's depreciation is computed for all active assets and posted as a single entry."]</div>
             <div class="mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Depreciation month"]</label><input name="periodDate" type="date" class="form-control form-control-solid" value="2026-06-30" required /></div>

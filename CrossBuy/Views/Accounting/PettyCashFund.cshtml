@@ -144,7 +144,7 @@
 @{ var tAmt = ErrFor("topup", "amount"); var tCash = ErrFor("topup", "cashAccountId"); var tDate = ErrFor("topup", "date"); var tForm = FormErr("topup"); }
 <div class="modal fade" id="mTopUp" tabindex="-1" data-reopen="@(Reopen("topup") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="PettyCashTopUp" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Record this top-up? Cash moves from the bank account or cash box to the custodian, and the entry is posted."]">@Html.AntiForgeryToken()<input type="hidden" name="FundId" value="@fd.Id" />
-        <div class="modal-header"><h3 class="modal-title">@SR["Top up"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["Top up"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             @if (tForm != null) { <div class="text-danger fs-7 mb-4">@tForm</div> }
             <div class="rounded p-4 mb-4 fs-7" style="background:#F3F6FB;">@SR["At most {0} can be added before the float limit.", fd.TopUpRoom.ToString(Fmt.N)]</div>
@@ -172,7 +172,7 @@
 @{ var rAmt = ErrFor("return", "amount"); var rCash = ErrFor("return", "cashAccountId"); var rDate = ErrFor("return", "date"); var rForm = FormErr("return"); }
 <div class="modal fade" id="mReturn" tabindex="-1" data-reopen="@(Reopen("return") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="PettyCashReturn" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Record this returned cash? It moves from the custodian back to the bank account or cash box, and the entry is posted."]">@Html.AntiForgeryToken()<input type="hidden" name="FundId" value="@fd.Id" />
-        <div class="modal-header"><h3 class="modal-title">@SR["Return cash"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["Return cash"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             @if (rForm != null) { <div class="text-danger fs-7 mb-4">@rForm</div> }
             <div class="row g-4 mb-4">
@@ -199,7 +199,7 @@
 @{ var cLines = ErrFor("claim", "lines"); var cDate = ErrFor("claim", "date"); var cForm = FormErr("claim"); }
 <div class="modal fade" id="mClaim" tabindex="-1" data-reopen="@(Reopen("claim") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content">
     <form asp-action="SubmitPettyCashClaim" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save this expense claim for review? Nothing is posted until it is approved."]">@Html.AntiForgeryToken()<input type="hidden" name="FundId" value="@fd.Id" />
-        <div class="modal-header"><h3 class="modal-title">@SR["New expense claim"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["New expense claim"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             @if (cForm != null) { <div class="text-danger fs-7 mb-4">@cForm</div> }
             <div class="row g-4 mb-4">
@@ -229,7 +229,7 @@
 <div class="modal fade" id="mReject" tabindex="-1" data-reopen="@(Reopen("reject") ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="RejectPettyCashClaim" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@SR["Reject this claim? Nothing is posted and the reason is kept on the claim."]">@Html.AntiForgeryToken()
         <input type="hidden" name="id" id="rejectId" value="@rejectId" /><input type="hidden" name="fundId" value="@fd.Id" />
-        <div class="modal-header"><h3 class="modal-title">@SR["Reject the claim"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["Reject the claim"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body"><label class="required fw-semibold fs-6 mb-2">@SR["Reason"]</label>
             <textarea name="reason" rows="3" maxlength="400" class="form-control form-control-solid @(rejErr != null ? "is-invalid" : "")">@TStr("reject", "Reason")</textarea>
             @if (rejErr != null) { <div class="invalid-feedback d-block">@rejErr</div> }</div>

@@ -39,7 +39,7 @@
 
 <div class="modal fade" id="mNew" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="FileVatReturn" method="post">@Html.AntiForgeryToken()
-        <div class="modal-header"><h2 class="fw-bold">@Localizer["New VAT return"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@Localizer["New VAT return"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="alert alert-light-primary fs-7">@Localizer["Output and input VAT are computed from movement on the VAT accounts during the period."]</div>
             <div class="row"><div class="col-6 mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Period start"]</label><input name="periodStart" type="date" class="form-control form-control-solid" value="2026-01-01" required /></div>

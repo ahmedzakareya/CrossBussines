@@ -131,7 +131,7 @@
         <form asp-action="SaveBudgetLine" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save this budget line?"]">@Html.AntiForgeryToken()
             <input type="hidden" name="id" value="@b.Id" />
             <input type="hidden" name="LineId" id="lnId" value="@tf?.LineId" />
-            <div class="modal-header"><h3 class="modal-title">@SR["Budget line"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+            <div class="modal-header"><h3 class="modal-title">@SR["Budget line"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
             <div class="modal-body">
                 <div class="row g-4 mb-4">
                     <div class="col-md-7"><label class="required fw-semibold fs-6 mb-2">@SR["Account"]</label>

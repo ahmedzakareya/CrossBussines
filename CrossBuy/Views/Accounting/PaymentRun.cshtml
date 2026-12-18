@@ -126,7 +126,7 @@
 <div class="modal fade" id="mCancelRun" tabindex="-1" data-reopen="@(eReason != null ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="CancelPaymentRun" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Cancel this payment run? Its invoices are released for another run. Nothing was posted, and nothing is deleted."]">@Html.AntiForgeryToken()
         <input type="hidden" name="id" value="@run.ID" />
-        <div class="modal-header"><h3 class="modal-title">@SR["Cancel the run"] <bdi dir="ltr">@run.RunNo</bdi></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["Cancel the run"] <bdi dir="ltr">@run.RunNo</bdi></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             <label class="required fw-semibold fs-6 mb-2">@SR["Why is it cancelled?"]</label>
             <input name="reason" maxlength="400" class="form-control form-control-solid @(eReason != null ? "is-invalid" : "")" style="unicode-bidi:plaintext;" />

@@ -31,7 +31,7 @@
             @if (active)
             {
                 <form asp-action="CancelAmortization" method="post" class="d-inline" data-cb-confirm data-cb-action="delete" data-cb-text="@SR["Stop this schedule? The months already posted stay; the months not yet released are not posted, and their amount stays on the balance-sheet account."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@s.Id" />
-                    <button type="submit" class="btn btn-sm btn-light-danger"><i class="ki-outline ki-cross-circle fs-3"></i>@SR["Stop schedule"]</button></form>
+                    <button type="submit" class="btn btn-sm btn-light-danger"><i class="ki-outline ki-minus-circle fs-3"></i>@SR["Stop schedule"]</button></form>
                 <form asp-action="RunAmortizationDue" method="post" class="d-inline" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Post this schedule's instalments that are due, as of today?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@s.Id" />
                     <button type="submit" class="btn btn-sm btn-primary" disabled="@(due == 0)"><i class="ki-outline ki-arrows-loop fs-3"></i>@SR["Post due months"]
                         @if (due > 0) { <span class="badge badge-circle badge-white ms-2" style="color:#0E4A9E;">@due</span> }

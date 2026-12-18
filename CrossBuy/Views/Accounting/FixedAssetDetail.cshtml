@@ -232,7 +232,7 @@
 @if (open && canManage) {
 <div class="modal fade" id="mRevalue" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="RevalueAsset" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Revalue this asset and post the journal entry?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
-        <div class="modal-header"><h2 class="fw-bold">@SR["Revalue the asset"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@SR["Revalue the asset"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@SR["Carrying amount"]: <b>@carrying.ToString(Fmt.N)</b>. @SR["An increase goes to the revaluation surplus in equity, after reversing any decrease charged to profit or loss before; a decrease uses up the asset's surplus first."]</div>
             @if (!remeasurable) { <div class="text-danger fs-7 mb-4">@SR["The asset's category does not name its remeasurement accounts. Set them under asset categories first."]</div> }
@@ -252,7 +252,7 @@
 
 <div class="modal fade" id="mImpair" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="ImpairAsset" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Record this impairment and post the journal entry?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
-        <div class="modal-header"><h2 class="fw-bold">@SR["Record an impairment"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@SR["Record an impairment"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@SR["Carrying amount"]: <b>@carrying.ToString(Fmt.N)</b>. @SR["The loss down to the recoverable amount uses up the asset's revaluation surplus first; the rest is charged to profit or loss. Depreciation then continues on the lower amount."]</div>
             @if (!remeasurable) { <div class="text-danger fs-7 mb-4">@SR["The asset's category does not name its remeasurement accounts. Set them under asset categories first."]</div> }
@@ -272,7 +272,7 @@
 
 <div class="modal fade" id="mTransfer" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="TransferAsset" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Move this asset? A move to another cost centre posts a journal entry that carries its cost and depreciation there."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
-        <div class="modal-header"><h2 class="fw-bold">@SR["Move the asset"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@SR["Move the asset"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@SR["Now"]: @SR["Cost center"] <b>@CcName(Model.CostCenterId)</b>, @SR["Branch"] <b>@BrName(Model.BranchId)</b>. @SR["A move between branches is recorded on the asset only: the ledger has no branch yet."]</div>
             @if (EF("transfer") is string ef3) { <div class="text-danger fs-7 mb-4">@ef3</div> }
@@ -295,7 +295,7 @@
 
 <div class="modal fade" id="mDispose" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="DisposeAsset" method="post" novalidate data-cb-confirm data-cb-action="delete" data-cb-text="@SR["Dispose of this asset and post the journal entry? Depreciation is charged up to the disposal date first. This cannot be undone here."]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
-        <div class="modal-header"><h2 class="fw-bold">@Localizer["Dispose asset"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@Localizer["Dispose asset"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@Localizer["Current net book value"]: <b>@Model.NetBookValue.ToString(Fmt.N)</b></div>
             @if (EF("dispose") is string ef4) { <div class="text-danger fs-7 mb-4">@ef4</div> }

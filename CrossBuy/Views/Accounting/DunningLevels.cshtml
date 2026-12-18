@@ -122,7 +122,7 @@
 <div class="modal fade" id="mLevel" tabindex="-1" data-reopen="@(reopen ? "1" : "0")"><div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content">
     <form asp-action="SaveDunningLevel" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Save this reminder level? Customers who reach it get these texts from the next reminder on."]">@Html.AntiForgeryToken()
         <input type="hidden" name="Id" value="@T("Id")" />
-        <div class="modal-header"><h3 class="modal-title" data-dl-title>@SR["Reminder level"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title" data-dl-title>@SR["Reminder level"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             <div class="row g-4">
                 <div class="col-md-2"><label class="required fw-semibold fs-6 mb-2">@SR["Order"]</label>

@@ -170,7 +170,7 @@
     <form asp-action="BankStatementMatch" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Match this statement line with the ledger line chosen?"]">
         @Html.AntiForgeryToken()
         <input type="hidden" name="id" value="@st.ID" /><input type="hidden" name="lineId" id="mMatchLine" value="@(ErrForm == "match" ? ErrLine : null)" />
-        <div class="modal-header"><h3 class="modal-title">@SR["Match by hand"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["Match by hand"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             <div class="fs-7 text-gray-700 mb-4">@SR["Statement line"]: <bdi dir="ltr" id="mMatchWhat" class="fw-bold"></bdi></div>
             <div class="fs-7 fw-semibold text-gray-700 mb-2">@SR["Ledger lines of the same amount, nearest date first"]</div>
@@ -187,7 +187,7 @@
     <form asp-action="BankStatementJournal" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Post this journal on the line's date? The bank account and the account chosen are posted for the line's amount, and the line is matched with it. Above the approval threshold it is saved as a draft instead."]">
         @Html.AntiForgeryToken()
         <input type="hidden" name="id" value="@st.ID" /><input type="hidden" name="lineId" id="mJournalLine" value="@(ErrForm == "journal" ? ErrLine : null)" />
-        <div class="modal-header"><h3 class="modal-title">@SR["Make a journal from the line"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["Make a journal from the line"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             <div class="fs-7 text-gray-700 mb-4" id="mJournalWhat"></div>
             <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Account of the other side"]</label>
@@ -216,7 +216,7 @@
 <div class="modal fade" id="mClose" tabindex="-1" data-reopen="@(ErrForm == "close" ? "1" : "")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="BankStatementClose" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Close this statement and save the bank reconciliation dated {0}? The matches become final.", D(st.PeriodTo)]">
         @Html.AntiForgeryToken()<input type="hidden" name="id" value="@st.ID" />
-        <div class="modal-header"><h3 class="modal-title">@SR["Close the statement"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["Close the statement"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             <div class="fs-7 text-gray-700 mb-4">@SR["Closing saves the bank reconciliation: the statement's closing balance against every ledger line the bank has cleared. Every line must be matched first."]</div>
             <label class="required fw-semibold fs-6 mb-2">@SR["Closing balance"]</label>

@@ -105,7 +105,7 @@
 <div class="modal fade" id="mNewRun" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     @* only a GET to the proposal: nothing is saved until the suppliers are ticked there *@
     <form asp-action="PaymentRunNew" method="get" novalidate id="fNewRun">
-        <div class="modal-header"><h3 class="modal-title">@SR["New payment run"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["New payment run"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             <div class="mb-5"><label class="required fw-semibold fs-6 mb-2">@SR["Pay from the bank account"]</label>
                 <select name="bankAccountId" class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#mNewRun" data-placeholder="@SR["Pick a bank account"]">

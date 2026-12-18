@@ -48,7 +48,7 @@
 </div>
 <div class="modal fade" id="mNew" tabindex="-1"><div class="modal-dialog modal-dialog-centered mw-800px"><div class="modal-content">
     <form asp-action="CreateReceipt" method="post">@Html.AntiForgeryToken()
-        <div class="modal-header"><h2 class="fw-bold">@Localizer["New receipt"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@Localizer["New receipt"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="row g-5">
                 <div class="col-md-6"><label class="required fw-semibold fs-6 mb-2">@SR["Customer"]</label><select name="customerId" class="form-select form-select-solid" required><option value="">@Localizer["Select"]</option>@foreach (var c in customers) { <option value="@c.ID">@(isAr ? c.Name : (c.NameEn ?? c.Name))</option> }</select></div>

@@ -22,7 +22,7 @@
                     <h2 class="fw-bold fs-4 m-0">@Localizer["Read a supplier invoice from a photo"]</h2>
                     <div class="text-muted fs-7 mt-1">@Localizer["Read with the local model, on this machine"]</div>
                 </div>
-                <div class="btn btn-icon btn-sm btn-active-light" data-bs-dismiss="modal" aria-label="@SR["Cancel"]"><i class="ki-outline ki-cross fs-2"></i></div>
+                <div class="btn btn-icon btn-sm btn-active-light" data-bs-dismiss="modal" aria-label="@SR["Cancel"]" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-2"></i></div>
             </div>
             <div class="modal-body">
                 @* ---- step 1: the photo ---- *@

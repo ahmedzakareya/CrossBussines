@@ -107,7 +107,7 @@
 <div class="modal fade" id="mHold" tabindex="-1" data-reopen="@(reopen ? "1" : "0")"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content">
     <form asp-action="SaveDunningHold" method="post" novalidate data-cb-confirm data-cb-action="generic" data-cb-text="@SR["Hold reminders to this customer? No reminder reaches them until the hold ends."]">@Html.AntiForgeryToken()
         <input type="hidden" name="q" value="@q" />
-        <div class="modal-header"><h3 class="modal-title">@SR["Hold a customer"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+        <div class="modal-header"><h3 class="modal-title">@SR["Hold a customer"]</h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
         <div class="modal-body">
             @if (eHoldForm != null) { <div class="text-danger fs-7 mb-4">@eHoldForm</div> }
             <div class="mb-5"><label class="required fw-semibold fs-6 mb-2">@SR["Customer"]</label>

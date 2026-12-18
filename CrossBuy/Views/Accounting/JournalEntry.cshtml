@@ -191,7 +191,7 @@
                     }
                     else
                     {
-                        <span class="badge badge-light-danger fw-bold fs-7 py-2 px-3"><i class="ki-outline ki-cross-circle fs-7 me-1 text-danger"></i>@(isAr ? "غير متوازن" : "Unbalanced")</span>
+                        <span class="badge badge-light-danger fw-bold fs-7 py-2 px-3"><i class="ki-outline ki-minus-circle fs-7 me-1 text-danger"></i>@(isAr ? "غير متوازن" : "Unbalanced")</span>
                     }
                 </div>
             </div>
@@ -296,7 +296,7 @@
     var mStart = RecErrFor("make", "startDate"); var mEnd = RecErrFor("make", "endDate"); var mForm = RecErrFor("make", "");
 <div class="modal fade" id="mRecur" tabindex="-1" data-reopen="@(recErr != null && recErr[0] == "make" ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="MakeRecurring" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Save this entry as a recurring entry with this schedule?"]">@Html.AntiForgeryToken()<input type="hidden" name="entryId" value="@Model.ID" />
-        <div class="modal-header"><h2 class="fw-bold">@Localizer["Make recurring"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@Localizer["Make recurring"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@Localizer["The lines of this entry are copied. On each date of the schedule the same entry is posted again, through the same posting rules."]</div>
             @if (mForm != null) { <div class="text-danger fs-7 mb-4">@mForm</div> }
@@ -334,7 +334,7 @@
     var rOn = RecErrFor("reverse", "reverseOn"); var rForm = RecErrFor("reverse", "");
 <div class="modal fade" id="mAutoRev" tabindex="-1" data-reopen="@(recErr != null && recErr[0] == "reverse" ? "1" : "0")"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="ScheduleReversal" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Schedule the automatic reversal of this entry on this date?"]">@Html.AntiForgeryToken()<input type="hidden" name="entryId" value="@Model.ID" />
-        <div class="modal-header"><h2 class="fw-bold">@Localizer["Automatic reversal"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@Localizer["Automatic reversal"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@Localizer["For an accrual: a mirror entry cancels this one on the chosen date, usually the first day of the next month."]</div>
             @if (rForm != null) { <div class="text-danger fs-7 mb-4">@rForm</div> }
@@ -349,7 +349,7 @@
 {
 <div class="modal fade" id="mReverse" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="ReverseJournal" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Reverse?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
-        <div class="modal-header"><h2 class="fw-bold">@Localizer["Reverse"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@Localizer["Reverse"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8">
             <div class="alert fs-7" style="background:#E7F0FF;color:#145DBF;">@Localizer["A mirror entry will cancel this one. Its date must be in an open period, and not before the original entry's date."]</div>
             <div class="mb-5"><label class="required fw-semibold fs-6 mb-2">@Localizer["Reversal date"]</label><input name="reversalDate" type="date" class="form-control form-control-solid" value="@DateTime.Today.ToString("yyyy-MM-dd")" min="@Model.EntryDate.ToString("yyyy-MM-dd")" required /></div>
