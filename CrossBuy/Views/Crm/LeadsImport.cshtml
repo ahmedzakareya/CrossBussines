@@ -111,12 +111,12 @@
                     </div>
                 </div>
                 @* a long file must scroll INSIDE the card: the DataTables wrapper sits between the table and table-responsive *@
-                <style>#impTable_wrapper{overflow-x:auto;} #impTable th{white-space:nowrap;}</style>
+                <style>#impTable_wrapper{overflow-x:auto;} #impTable th{vertical-align:bottom;}</style>
                 <div class="card-body pt-0"><div class="table-responsive">
                     <table id="impTable" class="table align-middle gy-3">
-                        <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
+                        <thead><tr class="fw-bold fs-8 text-uppercase text-muted" style="border-bottom:2px solid #0E4A9E;">
                             <th class="ps-4">@T("صف الملف", "Sheet row")</th>
-                            <th class="min-w-250px">@T("فحص الصف", "Row check")</th>
+                            <th class="min-w-200px">@T("فحص الصف", "Row check")</th>
                             <th class="min-w-150px">@T("الاسم", "Name")</th>
                             <th>@T("الشركة", "Company")</th>
                             <th class="min-w-150px">@T("الهاتف والبريد", "Phone and email")</th>
@@ -170,7 +170,7 @@
     if (!$t.length) return;
     var isAr = @(isAr ? "true" : "false");
     var dt = $t.DataTable({
-        info: true, order: [], pageLength: 25, lengthChange: false,
+        info: true, order: [], pageLength: 25, lengthChange: false, autoWidth: false,
         dom: "t<'d-flex flex-stack flex-wrap align-items-center mt-4'ip>",
         language: {
             emptyTable: isAr ? 'لا صفوف' : 'No rows', zeroRecords: isAr ? 'لا صفوف' : 'No rows',
