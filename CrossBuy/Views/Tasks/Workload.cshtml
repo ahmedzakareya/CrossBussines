@@ -42,6 +42,8 @@
     .wl-empty:hover { outline: 0; }
     .wl-today { background: var(--bs-primary-light); }
     .wl-photo { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+    @* the task list scrolls inside the dialog, so the picker below stays in view and its list is never clipped *@
+    .wl-tasks { max-height: 40vh; overflow-y: auto; }
     .wl-photo-sm { width: 28px !important; height: 28px !important; font-size: .7rem; }
     .wl-ini { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--cb-blue-100); color: var(--bs-primary); font-weight: 700; font-size: .8rem; }
     .wl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 2px solid var(--bs-body-bg); position: absolute; bottom: 0; inset-inline-end: 0; }
@@ -178,10 +180,10 @@
         <div class="modal-content">
             <div class="modal-header"><h3 class="fw-bold m-0" id="wlTitle"></h3><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
             <div class="modal-body">
-                <table class="table table-row-dashed align-middle gy-2 mb-0 fs-7">
+                <div class="wl-tasks"><table class="table table-row-dashed align-middle gy-2 mb-0 fs-7">
                     <thead class="fs-8 fw-bold text-muted" style="border-bottom:2px solid #0E4A9E;"><tr><th class="w-25px"><input type="checkbox" class="form-check-input" id="wlAll" aria-label="@T("تحديد الكل", "Select all")" /></th><th>@T("المهمة", "Task")</th><th>@T("الموعد", "Due")</th><th>@T("المقدَّر الباقي", "Estimate left")</th></tr></thead>
                     <tbody id="wlRows"></tbody>
-                </table>
+                </table></div>
                 <div class="separator my-5"></div>
                 @Html.AntiForgeryToken()
                 <label class="form-label fw-semibold" for="wlTo">@T("انقل المحدَّد إلى", "Move the selected to")</label>
@@ -242,7 +244,7 @@
                 rowsEl.innerHTML = list.map(function (t) {
                     return '<tr><td><input type="checkbox" class="form-check-input" data-wl-id="' + t.id + '" /></td>' +
                         '<td><a href="/Tasks/Index?taskId=' + t.id + '" class="text-gray-900 text-hover-primary">' + esc(t.title) + '</a> <span class="text-muted fs-8" dir="ltr" style="unicode-bidi:isolate">#' + t.id + '</span></td>' +
-                        '<td dir="ltr" style="unicode-bidi:isolate">' + (t.due || '—') + '</td><td>' + dur(t.remaining) + '</td></tr>';
+                        '<td class="text-nowrap" dir="ltr" style="unicode-bidi:isolate">' + (t.due || '—') + '</td><td class="text-nowrap">' + dur(t.remaining) + '</td></tr>';
                 }).join('');
             }).catch(function () { rowsEl.innerHTML = ''; show({ form: L('تعذّر التحميل؛ أعد المحاولة.', 'Could not load; try again.') }); });
         }
