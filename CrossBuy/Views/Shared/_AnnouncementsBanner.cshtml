@@ -14,7 +14,8 @@
         return el ? el.value : '';
     }
     function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; }
-    function cls(p) { return p === 'Critical' ? 'alert-danger' : p === 'High' ? 'alert-warning' : 'alert-primary'; }
+    // brand palette only (no amber): red for Critical, brand blue with a heavier edge for High.
+    function cls(p) { return p === 'Critical' ? 'alert-danger' : p === 'High' ? 'alert-primary border border-2 border-primary' : 'alert-primary'; }
     function ico(p) { return p === 'Critical' ? 'ki-information-5' : p === 'High' ? 'ki-notification-bing' : 'ki-notification-status'; }
     function render(list) {
         var host = document.getElementById('cbAnnBanner'); if (!host) return;

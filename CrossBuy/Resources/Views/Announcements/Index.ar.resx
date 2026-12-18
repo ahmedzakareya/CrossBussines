@@ -84,4 +84,19 @@
   <data name="Activate this announcement?" xml:space="preserve"><value>تفعيل هذا الإعلان؟</value></data>
   <data name="Deactivate this announcement?" xml:space="preserve"><value>إيقاف هذا الإعلان؟</value></data>
   <data name="Updated" xml:space="preserve"><value>تم التحديث</value></data>
+  <data name="Delivered" xml:space="preserve">
+    <value>عدد المستلمين</value>
+  </data>
+  <data name="A title is required" xml:space="preserve">
+    <value>العنوان مطلوب</value>
+  </data>
+  <data name="A message is required" xml:space="preserve">
+    <value>نص الإعلان مطلوب</value>
+  </data>
+  <data name="Publish this announcement to its audience?" xml:space="preserve">
+    <value>هل تريد نشر هذا الإعلان لجمهوره؟</value>
+  </data>
+  <data name="Company time" xml:space="preserve">
+    <value>بتوقيت الشركة</value>
+  </data>
 </root>

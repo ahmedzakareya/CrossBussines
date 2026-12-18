@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using CrossBuy.BL;
 using CrossBuy.BL.Platform;
+using CrossBuy.BL.TasksCalendar;
 using CrossBuy.Models;
 using CrossBuy.Models.Context;
 using CrossBuy.Models.Platform;
@@ -18,9 +19,10 @@ namespace CrossBuy.Controllers
         private readonly CrossDbContext _db;
         private readonly ICommunicationAccessService _access;
         private readonly IBusinessContextAccessor _contexts;
+        private readonly IConfiguration? _config;
         public AnnouncementsController(IAnnouncementService ann, IEmployeeService employees, CrossDbContext db,
-            ICommunicationAccessService access, IBusinessContextAccessor contexts)
-        { _ann = ann; _employees = employees; _db = db; _access = access; _contexts = contexts; }
+            ICommunicationAccessService access, IBusinessContextAccessor contexts, IConfiguration? config = null)
+        { _ann = ann; _employees = employees; _db = db; _access = access; _contexts = contexts; _config = config; }
 
         private async Task<bool> MayPublishAsync(int companyId, int? branchId)
         {
@@ -44,10 +46,34 @@ namespace CrossBuy.Controllers
         public async Task<IActionResult> Index()
         {
             var me = await MeAsync(); if (me == null) return RedirectToAction("Login", "Account");
+            var (_, companyId, branchId) = me.Value;
+
+            // §17 0.2: the management list belongs to publishers. A company publisher manages every item; a
+            // branch publisher manages that branch's items; everyone sees what is live for their own audience,
+            // never another branch's item, a deactivated one or one that has not started.
+            var companyPublisher = await MayPublishAsync(companyId, null);
+            var branchPublisher = !companyPublisher && branchId is > 0 && await MayPublishAsync(companyId, branchId);
+
+            List<AnnouncementDto> list;
+            if (companyPublisher) list = await _ann.ListAsync(companyId);
+            else
+            {
+                list = await _ann.AudienceListAsync(companyId, branchId);
+                if (branchPublisher)
+                {
+                    var managed = await _ann.ListAsync(companyId, branchId);
+                    var ids = managed.Select(m => m.Id).ToHashSet();
+                    list = managed.Concat(list.Where(a => !ids.Contains(a.Id))).OrderByDescending(a => a.Id).ToList();
+                }
+            }
+
+            var branches = _db.Branches.AsNoTracking().Where(b => b.CompanyID == companyId);
+            if (!companyPublisher) branches = branches.Where(b => b.ID == branchId);
             // Dictionary (public type) — NOT an anonymous type, which a runtime-compiled Razor view can't bind via dynamic.
-            ViewBag.Branches = await _db.Branches.AsNoTracking().Where(b => b.CompanyID == me.Value.companyId)
-                .ToDictionaryAsync(b => b.ID, b => b.Name);
-            var list = await _ann.ListAsync(me.Value.companyId);
+            ViewBag.Branches = await branches.ToDictionaryAsync(b => b.ID, b => b.Name);
+            ViewBag.MayPublish = companyPublisher || branchPublisher;
+            ViewBag.CompanyPublisher = companyPublisher;
+            ViewBag.ZoneId = (await CalendarZone.ForCompanyAsync(_db, _config, companyId)).Id;
             return View(list);
         }
 
@@ -58,12 +84,12 @@ namespace CrossBuy.Controllers
         public async Task<IActionResult> Create(string title, string body, string priority, string scope, int? branchId, DateTime? startsAt, DateTime? expiresAt)
         {
             var me = await MeAsync(); if (me == null) return Unauthorized();
-            if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(body)) return BadRequest();
             var normalizedScope = scope?.Trim();
             if (!string.Equals(normalizedScope, "Company", StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(normalizedScope, "Branch", StringComparison.OrdinalIgnoreCase)) return BadRequest();
+            normalizedScope = string.Equals(normalizedScope, "Branch", StringComparison.OrdinalIgnoreCase) ? "Branch" : "Company";
 
-            if (string.Equals(normalizedScope, "Branch", StringComparison.OrdinalIgnoreCase))
+            if (normalizedScope == "Branch")
             {
                 if (branchId is not > 0 || !await _db.Branches.AsNoTracking()
                         .AnyAsync(b => b.ID == branchId.Value && b.CompanyID == me.Value.companyId)) return BadRequest();
@@ -71,8 +97,24 @@ namespace CrossBuy.Controllers
             else branchId = null;
 
             if (!await MayPublishAsync(me.Value.companyId, branchId)) return Forbid();
-            var id = await _ann.CreateAsync(me.Value.companyId, me.Value.empId, title, body, priority ?? "Normal",
-                normalizedScope!, branchId, startsAt, expiresAt);
+
+            // §17 0.3: the form sends the company's wall clock (a date, or a date and time). It is stored as the
+            // UTC instant of that wall clock in the company zone, so a 09:00 item opens at 09:00 there, not three
+            // hours late. A bare expiry date means the whole of that day.
+            var zone = await CalendarZone.ForCompanyAsync(_db, _config, me.Value.companyId);
+            var (startUtc, endUtc) = AnnouncementService.ToUtcWindow(startsAt, expiresAt, zone);
+
+            // §17 0.4: every rule answers under its own field (the page shows it in red there).
+            var errors = new Dictionary<string, string>();
+            string T(string ar, string en) => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? ar : en;
+            if (string.IsNullOrWhiteSpace(title)) errors["title"] = T("العنوان مطلوب", "A title is required");
+            if (string.IsNullOrWhiteSpace(body)) errors["body"] = T("نص الإعلان مطلوب", "A message is required");
+            if (!AnnouncementService.IsPriority(priority)) errors["priority"] = T("اختر أولوية من القائمة", "Choose a priority from the list");
+            if (startUtc.HasValue && endUtc.HasValue && endUtc < startUtc) errors["expiresAt"] = T("تاريخ الانتهاء قبل تاريخ البدء", "The expiry is before the start");
+            if (errors.Count > 0) return BadRequest(new { errors });
+
+            var id = await _ann.CreateAsync(me.Value.companyId, me.Value.empId, title, body, priority,
+                normalizedScope, branchId, startUtc, endUtc);
             return Json(new { id });
         }
 

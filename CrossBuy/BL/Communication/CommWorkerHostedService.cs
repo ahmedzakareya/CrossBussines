@@ -57,6 +57,16 @@ namespace CrossBuy.BL.Communication
 			using var scope = WorkerScope.ForCompany(_scopes, companyId);
 			var plus = ActivatorUtilities.CreateInstance<ChatPlusService>(scope.ServiceProvider);
 			var now = DateTime.UtcNow;
+			// §17 0.4: announcements reach their audience here, a minute after they start, never inside the
+			// publishing request. Its own try, ahead of the chat step, whose missing-slice catch returns.
+			try
+			{
+				var announcements = scope.ServiceProvider.GetRequiredService<IAnnouncementService>();
+				int n = await announcements.DeliverDueAsync(companyId, now, ct);
+				if (n > 0) _log.LogInformation("Announcements: {Count} notifications delivered for company {CompanyId}", n, companyId);
+			}
+			catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+			catch (Exception ex) { _log.LogError(ex, "Announcement delivery failed for company {CompanyId}", companyId); }
 			try { int n = await plus.SendDueAsync(companyId, now); if (n > 0) _log.LogInformation("Chat: {Count} scheduled messages sent for company {CompanyId}", n, companyId); }
 			catch (Microsoft.Data.SqlClient.SqlException) { return; }   // comm_messaging_v2.sql not applied here
 			catch (Exception ex) { _log.LogError(ex, "Chat scheduled messages failed for company {CompanyId}", companyId); }
