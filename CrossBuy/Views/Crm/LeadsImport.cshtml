@@ -8,7 +8,6 @@
     var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     string T(string ar, string en) => isAr ? ar : en;
     var rv = Model.Review;
-    var cols = CrmLeadImport.Columns;
     var confirmText = rv == null ? "" : T($"استيراد الصفوف الجاهزة (العدد: {rv.OkRows})؟ ستكون مالك العملاء المحتملين المستوردين، وحالتهم «جديد».", $"Import the ready rows ({rv.OkRows})? You will own the imported leads and their status will be New.");
 }
 <div class="d-flex flex-column flex-column-fluid">
@@ -118,7 +117,12 @@
                         <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
                             <th class="ps-4">@T("صف الملف", "Sheet row")</th>
                             <th class="min-w-250px">@T("فحص الصف", "Row check")</th>
-                            @foreach (var c in cols) { <th>@T(c.Ar, c.En)</th> }
+                            <th class="min-w-150px">@T("الاسم", "Name")</th>
+                            <th>@T("الشركة", "Company")</th>
+                            <th class="min-w-150px">@T("الهاتف والبريد", "Phone and email")</th>
+                            <th>@T("المصدر والشريحة", "Source and segment")</th>
+                            <th class="text-end">@T("القيمة المتوقعة", "Expected value")</th>
+                            <th>@T("ملاحظات", "Notes")</th>
                         </tr></thead>
                         <tbody>
                         @foreach (var r in rv.Rows.OrderBy(r => r.Ok ? 1 : 0).ThenBy(r => r.RowNo))
@@ -133,14 +137,17 @@
                                     }
                                     else { <span class="badge badge-light-primary">@T("الصف جاهز", "Row ready")</span> }
                                 </td>
-                                @for (int i = 0; i < cols.Count; i++)
-                                {
-                                    var cell = r.Cell(i);
-                                    if (i == CrmLeadImport.ColPhone || i == CrmLeadImport.ColValue) { <td class="text-gray-800 text-nowrap"><bdi dir="ltr">@cell</bdi></td> }
-                                    else if (i == CrmLeadImport.ColEmail) { <td class="text-gray-800 text-break mw-175px"><bdi dir="ltr">@cell</bdi></td> }
-                                    else if (i == CrmLeadImport.ColNotes) { <td class="text-gray-700 fs-7 mw-200px text-truncate" title="@cell" style="unicode-bidi:plaintext;">@(cell ?? "")</td> }
-                                    else { <td class="text-gray-800 text-break mw-150px" style="unicode-bidi:plaintext;">@(cell ?? "")</td> }
-                                }
+                                @* the file's columns grouped into what is read together, so a review fits its card without scrolling *@
+                                <td style="unicode-bidi:plaintext;"><div class="text-gray-900 fw-semibold">@(r.Cell(CrmLeadImport.ColName) ?? "")</div>
+                                    @if (r.Cell(CrmLeadImport.ColNameEn) is string en) { <div class="text-muted fs-8">@en</div> }</td>
+                                <td class="text-gray-800 text-break mw-150px" style="unicode-bidi:plaintext;">@(r.Cell(CrmLeadImport.ColCompany) ?? "")</td>
+                                <td class="mw-200px">
+                                    @if (r.Cell(CrmLeadImport.ColPhone) is string ph) { <div class="text-gray-800 text-nowrap"><bdi dir="ltr">@ph</bdi></div> }
+                                    @if (r.Cell(CrmLeadImport.ColEmail) is string em) { <div class="text-gray-700 fs-7 text-break"><bdi dir="ltr">@em</bdi></div> }
+                                </td>
+                                <td class="fs-7" style="unicode-bidi:plaintext;"><div class="text-gray-800">@(r.Cell(CrmLeadImport.ColSource) ?? "")</div><div class="text-muted">@(r.Cell(CrmLeadImport.ColSegment) ?? "")</div></td>
+                                <td class="text-gray-800 text-nowrap text-end"><bdi dir="ltr">@(r.Cell(CrmLeadImport.ColValue) ?? "")</bdi></td>
+                                <td class="text-gray-700 fs-7 mw-150px text-truncate" title="@(r.Cell(CrmLeadImport.ColNotes) ?? "")" style="unicode-bidi:plaintext;">@(r.Cell(CrmLeadImport.ColNotes) ?? "")</td>
                             </tr>
                         }
                         </tbody>
