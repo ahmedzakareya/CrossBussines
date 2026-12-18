@@ -7,6 +7,9 @@ using CrossBuy.Models.Context.Documents;
 using CrossBuy.Models.Context.Hr;
 using CrossBuy.Models.Context.Platform;
 using CrossBuy.Models.Platform;
+using CrossBuy.Tests.SqlServer;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Xunit;
 
@@ -14,6 +17,13 @@ namespace CrossBuy.Tests.Hr
 {
     // ============================================================================================
     // EMPLOYEE ONBOARDING — behaviour, against a real database and the real document platform.
+    //
+    // THE DATABASE IS THE DEVELOPER'S OWN LOCAL CrossBuyDB2, never a new one. Each test opens one transaction and
+    // ROLLS IT BACK, so nothing it writes survives it (gated by CROSSBUY_TEST_LOCAL_DB2; refuses any other machine
+    // or database). Companies 67 and 68 stand in for A and B: they exist and hold no HR roles, templates, plans or
+    // documents, and the fixture refuses to run if that stops being true. The four people are inserted inside the
+    // transaction (identity ids, each with a bare sign-in row that Employee.UserId requires: no password, no role).
+    // It used to run on an in-memory SQLite host; the bodies below are unchanged.
     //
     // Nothing here is stubbed except the clock, and that only so a document can be made to expire
     // without waiting for it. HrAccessService is the real one, PlatformDocument rows are real rows,
@@ -30,15 +40,24 @@ namespace CrossBuy.Tests.Hr
     // require the requirement to go unsatisfied each time. That is the difference between a checklist
     // and a control.
     // ============================================================================================
-    public class EmployeeOnboardingTests
+    [Collection(LocalDb2Collection.Name)]
+    public class EmployeeOnboardingTests : IAsyncLifetime
     {
-        private const int CompanyA = 41;
-        private const int CompanyB = 77;
+        private const string Variable = "CROSSBUY_TEST_LOCAL_DB2";
+        private const int CompanyA = 67;
+        private const int CompanyB = 68;
 
-        private const int Alice = 501;    // company A, the new hire
-        private const int Officer = 510;  // company A, HrOfficer  — may manage, may not waive
-        private const int Manager = 520;  // company A, HrManager  — may waive
-        private const int Mallory = 901;  // company B
+        // Inserted per test inside its transaction, so their ids are the database's, not fixed numbers.
+        private int Alice;    // company A, the new hire
+        private int Officer;  // company A, HrOfficer  — may manage, may not waive
+        private int Manager;  // company A, HrManager  — may waive
+        private int Mallory;  // company B
+
+        private SqlConnection? _conn;
+        private SqlTransaction? _tx;
+        private CrossBuy.Models.Context.CrossDbContext? _db;
+        private string? _skip;
+        private CrossBuy.Models.Context.CrossDbContext Db => _db!;
 
         // ANCHORED TO THE REAL UTC DATE, and that is a consequence of convergence rather than a
         // preference. Onboarding no longer owns the expiry rule: the platform does, and its rule reads
@@ -57,37 +76,82 @@ namespace CrossBuy.Tests.Hr
         }
 
         // ---- fixture ---------------------------------------------------------------------------
-        private static PlatformTestHost Seed()
+        public async Task InitializeAsync()
         {
-            var host = new PlatformTestHost();
-            var db = host.Db;
+            var cs = Environment.GetEnvironmentVariable(Variable);
+            if (string.IsNullOrWhiteSpace(cs)) { _skip = Variable + " is not set"; return; }
 
-            db.JobTitles.Add(new JobTitle { ID = 1, Title = "Dev", TitleAr = "مطور", Description = "" });
-            db.Employee.AddRange(
-                Person(Alice, CompanyA), Person(Officer, CompanyA),
-                Person(Manager, CompanyA), Person(Mallory, CompanyB));
-            db.SaveChanges();
-            return host;
+            _conn = new SqlConnection(cs);
+            await _conn.OpenAsync();
+            var server = (string)(await LocalDb2.Scalar(_conn, null, "SELECT CAST(SERVERPROPERTY('MachineName') AS nvarchar(256))"))!;
+            Assert.StartsWith(Environment.MachineName, server, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("CrossBuyDB2", (string)(await LocalDb2.Scalar(_conn, null, "SELECT DB_NAME()"))!);
+
+            _tx = (SqlTransaction)await _conn.BeginTransactionAsync();
+            await using (var cmd = new SqlCommand("SET LOCK_TIMEOUT 10000;", _conn, _tx)) await cmd.ExecuteNonQueryAsync();
+
+            // The stand-in companies must be empty of everything these tests count, or an isolation assertion could pass
+            // or fail on somebody else's row. Refuse loudly rather than reinterpret.
+            var busy = (int)(await LocalDb2.Scalar(_conn, _tx, $@"SELECT
+                  (SELECT COUNT(*) FROM dbo.Companies WHERE CompanyID IN ({CompanyA},{CompanyB}))
+                - 2
+                + (SELECT COUNT(*) FROM dbo.PlatformRoleAssignments WHERE CompanyID IN ({CompanyA},{CompanyB}))
+                + (SELECT COUNT(*) FROM dbo.OnboardingTemplates WHERE CompanyID IN ({CompanyA},{CompanyB}))
+                + (SELECT COUNT(*) FROM dbo.EmployeeOnboardings WHERE CompanyID IN ({CompanyA},{CompanyB}))
+                + (SELECT COUNT(*) FROM dbo.PlatformDocumentTypes WHERE CompanyID IN ({CompanyA},{CompanyB}))
+                + (SELECT COUNT(*) FROM dbo.PlatformDocuments WHERE CompanyID IN ({CompanyA},{CompanyB}))
+                + (SELECT COUNT(*) FROM dbo.EmployeeDocuments WHERE CompanyID IN ({CompanyA},{CompanyB}))"))!;
+            Assert.True(busy == 0, $"Companies {CompanyA}/{CompanyB} are missing or no longer empty ({busy}); these tests need two empty companies.");
+
+            _db = LocalDb2.Ctx(_conn, _tx, CompanyA);
+            var jobTitle = (int)(await LocalDb2.Scalar(_conn, _tx, "SELECT TOP 1 ID FROM dbo.JobTitles ORDER BY ID"))!;
+            Alice = await PersonAsync(CompanyA, jobTitle);
+            Officer = await PersonAsync(CompanyA, jobTitle);
+            Manager = await PersonAsync(CompanyA, jobTitle);
+            Mallory = await PersonAsync(CompanyB, jobTitle);
         }
 
-        private static Employee Person(int id, int companyId) => new()
+        public async Task DisposeAsync()
         {
-            ID = id, EmpCompanyID = companyId, IsActive = true,
-            FullName = "E" + id, FullNameEn = "E" + id, FirstName = "E", LastName = id.ToString(),
-            Email = id + "@x.local", PhoneNumber = "09" + id, Address = "", Gender = "F",
-            MaritalStatus = "Single", ProfileImage = "", UserId = "u" + id, JobTitleID = 1,
-            DateOfJoining = new DateTime(2026, 6, 1),
-        };
+            if (_db != null) await _db.DisposeAsync();
+            if (_tx != null) { await _tx.RollbackAsync(); await _tx.DisposeAsync(); }
+            if (_conn != null) await _conn.DisposeAsync();
+        }
 
-        private static void GiveHrRole(PlatformTestHost host, int companyId, int employeeId, string role)
+        // Every DB-backed test starts here: skipped, not failed, where the local database is not configured.
+        private void Begin() => Skip.If(_skip != null, _skip);
+
+        private async Task<int> PersonAsync(int companyId, int jobTitle)
         {
-            host.Db.Set<PlatformRoleAssignment>().Add(new()
+            var tag = "onb-test-" + Guid.NewGuid().ToString("N");
+            await using (var cmd = new SqlCommand(@"INSERT INTO dbo.AspNetUsers (Id, UserName, IsEndUser, IsActive, EmailConfirmed,
+                PhoneNumberConfirmed, TwoFactorEnabled, LockoutEnabled, AccessFailedCount) VALUES (@id, @id, 0, 1, 0, 0, 0, 0, 0)", _conn, _tx))
+            {
+                cmd.Parameters.AddWithValue("@id", tag);
+                await cmd.ExecuteNonQueryAsync();
+            }
+            var e = new Employee
+            {
+                EmpCompanyID = companyId, IsActive = true,
+                FullName = "E" + tag[^6..], FullNameEn = "E" + tag[^6..], FirstName = "E", LastName = tag[^6..],
+                Email = tag + "@x.local", PhoneNumber = "09" + tag[^8..], Address = "", Gender = "F",
+                MaritalStatus = "Single", ProfileImage = "", UserId = tag, JobTitleID = jobTitle,
+                DateOfJoining = new DateTime(2026, 6, 1),
+            };
+            Db.Employee.Add(e);
+            await Db.SaveChangesAsync();
+            return e.ID;
+        }
+
+        private void GiveHrRole(int companyId, int employeeId, string role)
+        {
+            Db.Set<PlatformRoleAssignment>().Add(new()
             {
                 CompanyID = companyId, Scope = EntityRegistry.ScopeHr,
                 PrincipalType = PlatformPrincipalTypes.Employee, PrincipalId = employeeId,
                 Role = role, IsActive = true,
             });
-            host.Db.SaveChanges();
+            Db.SaveChanges();
         }
 
         // Http, not Worker: ModuleAccessServiceBase refuses a Worker outright, which would make every
@@ -109,43 +173,43 @@ namespace CrossBuy.Tests.Hr
         // Nothing caught it because the test fixture built shells too, so the fixture and the defect
         // agreed with each other. These tests are the discriminating cases.
 
-        [Fact]
+        [SkippableFact]
         public async Task A_document_with_no_current_version_does_not_satisfy_a_requirement()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            var typeId = AddDocType(host, CompanyA, "PASSPORT");
-            AddTemplate(host, CompanyA, ("collect-passport", true, typeId));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            var typeId = AddDocType(CompanyA, "PASSPORT");
+            AddTemplate(CompanyA, ("collect-passport", true, typeId));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
 
             // Right company, right employee, right type, Active, unexpired - and no version. Before the
             // convergence this completed the requirement.
-            AddDoc(host, CompanyA, EntityRegistry.Employee, Alice, typeId, withVersion: false);
+            AddDoc(CompanyA, EntityRegistry.Employee, Alice, typeId, withVersion: false);
 
             Assert.False((await svc.CompleteItemAsync(plan.Items.First().ID, null)).Ok);
 
             // ...and the same document with its version present does satisfy, so the refusal above is
             // about the missing version and nothing else.
-            AddDoc(host, CompanyA, EntityRegistry.Employee, Alice, typeId);
+            AddDoc(CompanyA, EntityRegistry.Employee, Alice, typeId);
             Assert.True((await svc.CompleteItemAsync(plan.Items.First().ID, null)).Ok);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task A_submitted_document_is_received_evidence_and_does_not_satisfy()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            var typeId = AddDocType(host, CompanyA, "CONTRACT");
-            AddTemplate(host, CompanyA, ("collect-contract", true, typeId));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            var typeId = AddDocType(CompanyA, "CONTRACT");
+            AddTemplate(CompanyA, ("collect-contract", true, typeId));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
 
             // Submitted is a person having handed something IN. It is not verified, so it cannot be
             // what makes an employee ready - that is the whole reason Submitted is not Active.
-            AddDoc(host, CompanyA, EntityRegistry.Employee, Alice, typeId, status: "Submitted");
+            AddDoc(CompanyA, EntityRegistry.Employee, Alice, typeId, status: "Submitted");
             Assert.False((await svc.CompleteItemAsync(plan.Items.First().ID, null)).Ok);
         }
 
@@ -173,12 +237,12 @@ namespace CrossBuy.Tests.Hr
             return dir!.FullName;
         }
 
-        private static EmployeeOnboardingService Svc(PlatformTestHost host, BusinessContext? ctx)
+        private EmployeeOnboardingService Svc(BusinessContext? ctx)
         {
-            var hr = new HrAccessService(host.Db,
-                new PlatformRoleDirectory(host.Db, NullLogger<PlatformRoleDirectory>.Instance),
-                new OrgHierarchy(host.Db, NullLogger<OrgHierarchy>.Instance),
-                new BootstrapAccessPolicyReader(host.Db, NullLogger<BootstrapAccessPolicyReader>.Instance),
+            var hr = new HrAccessService(Db,
+                new PlatformRoleDirectory(Db, NullLogger<PlatformRoleDirectory>.Instance),
+                new OrgHierarchy(Db, NullLogger<OrgHierarchy>.Instance),
+                new BootstrapAccessPolicyReader(Db, NullLogger<BootstrapAccessPolicyReader>.Instance),
                 NullLogger<HrAccessService>.Instance);
 
             var accessor = ctx == null ? StubContextAccessor.Unresolved() : new StubContextAccessor(ctx);
@@ -188,20 +252,20 @@ namespace CrossBuy.Tests.Hr
             // thing production asks: a stub here would let the drift this batch removed reappear
             // without a single test noticing.
             var documents = new CrossBuy.BL.Documents.PlatformDocumentService(
-                host.Db,
+                Db,
                 accessor,
                 new DocumentAccessResolver(
-                    new IDocumentOwnerResolver[] { new EmployeeDocumentOwnerResolver(host.Db) },
+                    new IDocumentOwnerResolver[] { new EmployeeDocumentOwnerResolver(Db) },
                     new IModuleAccessService[] { hr },
-                    new EntityRegistry(host.Db),
+                    new EntityRegistry(Db),
                     NullLogger<DocumentAccessResolver>.Instance),
                 new LocalDocumentStorage(System.IO.Path.Combine(System.IO.Path.GetTempPath(),
                     "cb-onb-" + System.Guid.NewGuid().ToString("n"))),
-                new EntityRegistry(host.Db));
-            return new EmployeeOnboardingService(host.Db, accessor, hr, new FixedClock(), documents);
+                new EntityRegistry(Db));
+            return new EmployeeOnboardingService(Db, accessor, hr, new FixedClock(), documents);
         }
 
-        private static long AddDocType(PlatformTestHost host, int? companyId, string code)
+        private long AddDocType(int? companyId, string code)
         {
             var t = new PlatformDocumentType
             {
@@ -209,8 +273,8 @@ namespace CrossBuy.Tests.Hr
                 AppliesToEntityTypes = EntityRegistry.Employee,
                 DefaultConfidentiality = DocumentConfidentiality.Internal,
             };
-            host.Db.Set<PlatformDocumentType>().Add(t);
-            host.Db.SaveChanges();
+            Db.Set<PlatformDocumentType>().Add(t);
+            Db.SaveChanges();
             return t.Id;
         }
 
@@ -223,7 +287,7 @@ namespace CrossBuy.Tests.Hr
         //
         // `withVersion: false` deliberately keeps the old shape available - one test uses it to prove
         // the shell is refused, which is the whole point.
-        private static PlatformDocument AddDoc(PlatformTestHost host, int companyId, string entityType,
+        private PlatformDocument AddDoc(int companyId, string entityType,
             int entityId, long? typeId, DateTime? expiry = null, string status = "Active",
             bool withVersion = true)
         {
@@ -233,8 +297,8 @@ namespace CrossBuy.Tests.Hr
                 DocumentTypeId = typeId, Confidentiality = DocumentConfidentiality.Internal,
                 ExpiryDate = expiry, Status = status, CreatedBy = 1, CreatedAt = Today,
             };
-            host.Db.Set<PlatformDocument>().Add(d);
-            host.Db.SaveChanges();
+            Db.Set<PlatformDocument>().Add(d);
+            Db.SaveChanges();
 
             if (!withVersion) return d;
 
@@ -245,15 +309,15 @@ namespace CrossBuy.Tests.Hr
                 FileName = "scan.pdf", ContentType = "application/pdf", SizeBytes = 4,
                 UploadedBy = 1, UploadedAt = Today,
             };
-            host.Db.Set<PlatformDocumentVersion>().Add(v);
-            host.Db.SaveChanges();
+            Db.Set<PlatformDocumentVersion>().Add(v);
+            Db.SaveChanges();
 
             d.CurrentVersionId = v.Id;
-            host.Db.SaveChanges();
+            Db.SaveChanges();
             return d;
         }
 
-        private static int AddTemplate(PlatformTestHost host, int companyId, params (string key, bool mandatory, long? docType)[] items)
+        private int AddTemplate(int companyId, params (string key, bool mandatory, long? docType)[] items)
         {
             var t = new OnboardingTemplate
             {
@@ -270,8 +334,8 @@ namespace CrossBuy.Tests.Hr
                     Responsibility = OnboardingResponsibility.Hr, SortOrder = i++, DueOffsetDays = 7,
                 });
             }
-            host.Db.OnboardingTemplates.Add(t);
-            host.Db.SaveChanges();
+            Db.OnboardingTemplates.Add(t);
+            Db.SaveChanges();
             return t.ID;
         }
 
@@ -279,14 +343,14 @@ namespace CrossBuy.Tests.Hr
         // §27 — DOMAIN
         // =========================================================================================
 
-        [Fact]
+        [SkippableFact]
         public async Task An_authorized_hr_officer_can_start_onboarding()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            AddTemplate(host, CompanyA, ("collect-id", true, null), ("issue-laptop", false, null));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            AddTemplate(CompanyA, ("collect-id", true, null), ("issue-laptop", false, null));
 
-            var result = await Svc(host, Ctx(CompanyA, Officer)).StartAsync(Alice, null, null);
+            var result = await Svc(Ctx(CompanyA, Officer)).StartAsync(Alice, null, null);
 
             Assert.True(result.Ok);
             Assert.Equal(OnboardingStatus.InProgress, result.Plan!.Status);
@@ -296,82 +360,82 @@ namespace CrossBuy.Tests.Hr
             Assert.All(result.Plan.Items, i => Assert.Equal(new DateTime(2026, 6, 8), i.DueDate));
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task Starting_twice_returns_the_same_plan_rather_than_creating_a_second()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            AddTemplate(host, CompanyA, ("collect-id", true, null));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            AddTemplate(CompanyA, ("collect-id", true, null));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var first = await svc.StartAsync(Alice, null, null);
             var second = await svc.StartAsync(Alice, null, null);
 
             Assert.True(first.Ok && second.Ok);
             Assert.Equal(first.Plan!.ID, second.Plan!.ID);
-            Assert.Single(host.Db.EmployeeOnboardings.Where(o => o.EmployeeID == Alice));
+            Assert.Single(Db.EmployeeOnboardings.Where(o => o.EmployeeID == Alice));
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task An_unresolved_business_context_fails_closed()
         {
-            using var host = Seed();
-            AddTemplate(host, CompanyA, ("collect-id", true, null));
+            Begin();
+            AddTemplate(CompanyA, ("collect-id", true, null));
 
-            var svc = Svc(host, null);
+            var svc = Svc(null);
             Assert.False((await svc.StartAsync(Alice, null, null)).Ok);
             Assert.Null(await svc.GetAsync(Alice));
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task Company_A_cannot_read_company_B_onboarding_by_exact_employee_id()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            GiveHrRole(host, CompanyB, Mallory, HrRoles.HrOfficer);
-            AddTemplate(host, CompanyB, ("collect-id", true, null));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            GiveHrRole(CompanyB, Mallory, HrRoles.HrOfficer);
+            AddTemplate(CompanyB, ("collect-id", true, null));
 
             // Company B genuinely has a plan — so a missing predicate would return it.
-            var made = await Svc(host, Ctx(CompanyB, Mallory)).StartAsync(Mallory, null, null);
+            var made = await Svc(Ctx(CompanyB, Mallory)).StartAsync(Mallory, null, null);
             Assert.True(made.Ok);
 
-            Assert.Null(await Svc(host, Ctx(CompanyA, Officer)).GetAsync(Mallory));
+            Assert.Null(await Svc(Ctx(CompanyA, Officer)).GetAsync(Mallory));
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task A_cross_company_employee_cannot_be_attached_to_onboarding()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            AddTemplate(host, CompanyA, ("collect-id", true, null));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            AddTemplate(CompanyA, ("collect-id", true, null));
 
             // Mallory is a real, active employee — of somebody else's company.
-            var result = await Svc(host, Ctx(CompanyA, Officer)).StartAsync(Mallory, null, null);
+            var result = await Svc(Ctx(CompanyA, Officer)).StartAsync(Mallory, null, null);
 
             Assert.False(result.Ok);
-            Assert.Empty(host.Db.EmployeeOnboardings.Where(o => o.EmployeeID == Mallory));
+            Assert.Empty(Db.EmployeeOnboardings.Where(o => o.EmployeeID == Mallory));
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task An_employee_with_no_hr_authority_is_denied()
         {
-            using var host = Seed();
+            Begin();
             // A configured role for somebody ELSE, so the module is not bootstrap-open.
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            AddTemplate(host, CompanyA, ("collect-id", true, null));
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            AddTemplate(CompanyA, ("collect-id", true, null));
 
             // Alice holds nothing. She is a real employee of the right company: only the right is missing.
-            Assert.False((await Svc(host, Ctx(CompanyA, Alice)).StartAsync(Alice, null, null)).Ok);
+            Assert.False((await Svc(Ctx(CompanyA, Alice)).StartAsync(Alice, null, null)).Ok);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task A_plan_cannot_complete_while_a_mandatory_item_is_outstanding()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            AddTemplate(host, CompanyA, ("collect-id", true, null), ("optional-tour", false, null));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            AddTemplate(CompanyA, ("collect-id", true, null), ("optional-tour", false, null));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
 
             var result = await svc.CompleteAsync(plan.ID);
@@ -379,17 +443,17 @@ namespace CrossBuy.Tests.Hr
             Assert.False(result.Ok);
             Assert.Equal("mandatory_items_outstanding", result.Error);
             Assert.Equal(OnboardingStatus.InProgress,
-                host.Db.EmployeeOnboardings.Single(o => o.ID == plan.ID).Status);
+                Db.EmployeeOnboardings.Single(o => o.ID == plan.ID).Status);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task A_plan_completes_once_every_mandatory_item_is_satisfied()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            AddTemplate(host, CompanyA, ("collect-id", true, null), ("optional-tour", false, null));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            AddTemplate(CompanyA, ("collect-id", true, null), ("optional-tour", false, null));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
             var mandatory = plan.Items.Single(i => i.IsMandatory);
 
@@ -400,35 +464,35 @@ namespace CrossBuy.Tests.Hr
             // The OPTIONAL item is still Pending and does not block. That is what optional means.
             Assert.True(done.Ok);
             Assert.Equal(OnboardingStatus.Completed,
-                host.Db.EmployeeOnboardings.Single(o => o.ID == plan.ID).Status);
+                Db.EmployeeOnboardings.Single(o => o.ID == plan.ID).Status);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task Completion_records_the_actor_and_the_moment_from_server_identity()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            AddTemplate(host, CompanyA, ("collect-id", true, null));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            AddTemplate(CompanyA, ("collect-id", true, null));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
             await svc.CompleteItemAsync(plan.Items.First().ID, "done");
 
-            var item = host.Db.EmployeeOnboardingItems.Single(i => i.OnboardingID == plan.ID);
+            var item = Db.EmployeeOnboardingItems.Single(i => i.OnboardingID == plan.ID);
             Assert.Equal(Officer, item.CompletedBy);   // from BusinessContext, not from any parameter
             Assert.Equal(Today, item.CompletedAt);
         }
 
         // ---- waiver ------------------------------------------------------------------------------
 
-        [Fact]
+        [SkippableFact]
         public async Task A_waiver_requires_a_reason()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Manager, HrRoles.HrManager);
-            AddTemplate(host, CompanyA, ("collect-id", true, null));
+            Begin();
+            GiveHrRole(CompanyA, Manager, HrRoles.HrManager);
+            AddTemplate(CompanyA, ("collect-id", true, null));
 
-            var svc = Svc(host, Ctx(CompanyA, Manager));
+            var svc = Svc(Ctx(CompanyA, Manager));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
 
             var result = await svc.WaiveItemAsync(plan.Items.First().ID, "   ");
@@ -436,17 +500,17 @@ namespace CrossBuy.Tests.Hr
             Assert.False(result.Ok);
             Assert.Equal("waiver_reason_required", result.Error);
             Assert.Equal(OnboardingItemStatus.Pending,
-                host.Db.EmployeeOnboardingItems.Single().Status);
+                Db.EmployeeOnboardingItems.Single(i => i.CompanyID == CompanyA).Status);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task A_waiver_requires_more_authority_than_completing_an_item()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            AddTemplate(host, CompanyA, ("collect-id", true, null));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            AddTemplate(CompanyA, ("collect-id", true, null));
 
-            var officer = Svc(host, Ctx(CompanyA, Officer));
+            var officer = Svc(Ctx(CompanyA, Officer));
             var plan = (await officer.StartAsync(Alice, null, null)).Plan!;
             var itemId = plan.Items.First().ID;
 
@@ -455,11 +519,11 @@ namespace CrossBuy.Tests.Hr
             var waive = await officer.WaiveItemAsync(itemId, "joiner exempt");
             Assert.False(waive.Ok);
 
-            GiveHrRole(host, CompanyA, Manager, HrRoles.HrManager);
-            var manager = Svc(host, Ctx(CompanyA, Manager));
+            GiveHrRole(CompanyA, Manager, HrRoles.HrManager);
+            var manager = Svc(Ctx(CompanyA, Manager));
             Assert.True((await manager.WaiveItemAsync(itemId, "joiner exempt")).Ok);
 
-            var item = host.Db.EmployeeOnboardingItems.Single();
+            var item = Db.EmployeeOnboardingItems.Single(i => i.CompanyID == CompanyA);
             Assert.Equal(OnboardingItemStatus.Waived, item.Status);
             Assert.Equal(Manager, item.WaivedBy);
             Assert.Equal("joiner exempt", item.WaiverReason);
@@ -473,24 +537,26 @@ namespace CrossBuy.Tests.Hr
         [Fact]
         public void Employee_supports_files_in_the_entity_registry()
         {
-            using var host = new PlatformTestHost();
             // The premise everything below rests on. If Employee stopped supporting files, the document
             // requirements would be unreachable and these tests would be asserting about a dead path.
-            var registry = new EntityRegistry(host.Db);
+            // A context with no provider: the definitions are code, and nothing here may reach a database.
+            using var none = new CrossBuy.Models.Context.CrossDbContext(
+                new DbContextOptionsBuilder<CrossBuy.Models.Context.CrossDbContext>().Options, new CompanyScopeHolder());
+            var registry = new EntityRegistry(none);
             Assert.True(registry.TryGetDefinition(EntityRegistry.Employee, out var entry));
             Assert.True(entry!.SupportsFiles);
             Assert.Equal(EntityRegistry.ScopeHr, entry.PermissionScope);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task A_document_item_stays_incomplete_while_no_document_exists()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            var typeId = AddDocType(host, CompanyA, "CIVIL_ID");
-            AddTemplate(host, CompanyA, ("collect-civil-id", true, typeId));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            var typeId = AddDocType(CompanyA, "CIVIL_ID");
+            AddTemplate(CompanyA, ("collect-civil-id", true, typeId));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
 
             // THE TICK BOX IS REFUSED. This is the line between a checklist and a control.
@@ -504,17 +570,17 @@ namespace CrossBuy.Tests.Hr
             Assert.Equal(1, view.DocumentsRequired);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task The_correct_document_satisfies_the_requirement()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            var typeId = AddDocType(host, CompanyA, "CIVIL_ID");
-            AddTemplate(host, CompanyA, ("collect-civil-id", true, typeId));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            var typeId = AddDocType(CompanyA, "CIVIL_ID");
+            AddTemplate(CompanyA, ("collect-civil-id", true, typeId));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
-            AddDoc(host, CompanyA, EntityRegistry.Employee, Alice, typeId);
+            AddDoc(CompanyA, EntityRegistry.Employee, Alice, typeId);
 
             Assert.True((await svc.CompleteItemAsync(plan.Items.First().ID, null)).Ok);
 
@@ -523,131 +589,139 @@ namespace CrossBuy.Tests.Hr
             Assert.True(view.IsReady);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task A_document_of_the_wrong_type_does_not_satisfy()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            var civilId = AddDocType(host, CompanyA, "CIVIL_ID");
-            var passport = AddDocType(host, CompanyA, "PASSPORT");
-            AddTemplate(host, CompanyA, ("collect-civil-id", true, civilId));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            var civilId = AddDocType(CompanyA, "CIVIL_ID");
+            var passport = AddDocType(CompanyA, "PASSPORT");
+            AddTemplate(CompanyA, ("collect-civil-id", true, civilId));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
-            AddDoc(host, CompanyA, EntityRegistry.Employee, Alice, passport);
+            AddDoc(CompanyA, EntityRegistry.Employee, Alice, passport);
 
             Assert.False((await svc.CompleteItemAsync(plan.Items.First().ID, null)).Ok);
             Assert.Equal(0, (await svc.GetAsync(Alice))!.DocumentsPresent);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task A_document_attached_to_another_employee_does_not_satisfy()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            var typeId = AddDocType(host, CompanyA, "CIVIL_ID");
-            AddTemplate(host, CompanyA, ("collect-civil-id", true, typeId));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            var typeId = AddDocType(CompanyA, "CIVIL_ID");
+            AddTemplate(CompanyA, ("collect-civil-id", true, typeId));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
 
             // Same company, same type, right entity TYPE — wrong person.
-            AddDoc(host, CompanyA, EntityRegistry.Employee, Officer, typeId);
+            AddDoc(CompanyA, EntityRegistry.Employee, Officer, typeId);
 
             Assert.False((await svc.CompleteItemAsync(plan.Items.First().ID, null)).Ok);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task A_document_from_another_company_does_not_satisfy()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            var typeId = AddDocType(host, CompanyA, "CIVIL_ID");
-            AddTemplate(host, CompanyA, ("collect-civil-id", true, typeId));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            var typeId = AddDocType(CompanyA, "CIVIL_ID");
+            AddTemplate(CompanyA, ("collect-civil-id", true, typeId));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
 
             // Right type, right employee id — but stamped with the neighbour's company.
-            AddDoc(host, CompanyB, EntityRegistry.Employee, Alice, typeId);
+            AddDoc(CompanyB, EntityRegistry.Employee, Alice, typeId);
 
             Assert.False((await svc.CompleteItemAsync(plan.Items.First().ID, null)).Ok);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task An_expired_document_does_not_satisfy()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            var typeId = AddDocType(host, CompanyA, "CIVIL_ID");
-            AddTemplate(host, CompanyA, ("collect-civil-id", true, typeId));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            var typeId = AddDocType(CompanyA, "CIVIL_ID");
+            AddTemplate(CompanyA, ("collect-civil-id", true, typeId));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
 
             // Everything correct except that it lapsed yesterday. Nobody edited the onboarding item;
             // the requirement simply stopped being satisfied, which is the behaviour expiry must have.
-            AddDoc(host, CompanyA, EntityRegistry.Employee, Alice, typeId, expiry: Today.AddDays(-1));
+            AddDoc(CompanyA, EntityRegistry.Employee, Alice, typeId, expiry: Today.AddDays(-1));
 
             Assert.False((await svc.CompleteItemAsync(plan.Items.First().ID, null)).Ok);
 
             // And a document expiring TODAY is still valid — the boundary, stated rather than assumed.
-            AddDoc(host, CompanyA, EntityRegistry.Employee, Alice, typeId, expiry: Today);
+            AddDoc(CompanyA, EntityRegistry.Employee, Alice, typeId, expiry: Today);
             Assert.True((await svc.CompleteItemAsync(plan.Items.First().ID, null)).Ok);
         }
 
-        [Fact]
-        public async Task A_superseded_document_does_not_satisfy()
+        // There is no "Superseded" document status: a replaced document becomes Archived, and the database's
+        // CK_PlatformDocuments_Status admits only Draft, Submitted, Rejected, Active, Expired and Archived. This test once
+        // used "Superseded", which the in-memory host accepted and the real database refuses; it now runs over every
+        // real status but Active (Submitted has its own test above).
+        [SkippableTheory]
+        [InlineData("Draft")]
+        [InlineData("Rejected")]
+        [InlineData("Expired")]
+        [InlineData("Archived")]
+        public async Task A_document_in_any_state_but_active_does_not_satisfy(string status)
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            var typeId = AddDocType(host, CompanyA, "CIVIL_ID");
-            AddTemplate(host, CompanyA, ("collect-civil-id", true, typeId));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            var typeId = AddDocType(CompanyA, "CIVIL_ID");
+            AddTemplate(CompanyA, ("collect-civil-id", true, typeId));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
-            AddDoc(host, CompanyA, EntityRegistry.Employee, Alice, typeId, status: "Superseded");
+            AddDoc(CompanyA, EntityRegistry.Employee, Alice, typeId, status: status);
 
             Assert.False((await svc.CompleteItemAsync(plan.Items.First().ID, null)).Ok);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task A_document_on_a_different_entity_type_does_not_satisfy()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            var typeId = AddDocType(host, CompanyA, "CIVIL_ID");
-            AddTemplate(host, CompanyA, ("collect-civil-id", true, typeId));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            var typeId = AddDocType(CompanyA, "CIVIL_ID");
+            AddTemplate(CompanyA, ("collect-civil-id", true, typeId));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
 
             // Same company, same numeric id, same type — but it is a document about a Project, not an
             // Employee. Without the EntityType predicate the id collision alone would satisfy it.
-            AddDoc(host, CompanyA, EntityRegistry.Project, Alice, typeId);
+            AddDoc(CompanyA, EntityRegistry.Project, Alice, typeId);
 
             Assert.False((await svc.CompleteItemAsync(plan.Items.First().ID, null)).Ok);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task A_legacy_employee_document_does_not_satisfy_a_governed_requirement()
         {
-            using var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            var typeId = AddDocType(host, CompanyA, "CIVIL_ID");
-            AddTemplate(host, CompanyA, ("collect-civil-id", true, typeId));
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            var typeId = AddDocType(CompanyA, "CIVIL_ID");
+            AddTemplate(CompanyA, ("collect-civil-id", true, typeId));
 
-            var svc = Svc(host, Ctx(CompanyA, Officer));
+            var svc = Svc(Ctx(CompanyA, Officer));
             var plan = (await svc.StartAsync(Alice, null, null)).Plan!;
 
             // The employee HAS a civil ID in the legacy HR table. There is no deterministic bridge from
             // a legacy DocType string to a governed PlatformDocumentType, so counting it would be a
             // guess dressed as compliance. It does not satisfy, and the report says so.
-            host.Db.EmployeeDocuments.Add(new EmployeeDocument
+            Db.EmployeeDocuments.Add(new EmployeeDocument
             {
                 CompanyID = CompanyA, EmployeeID = Alice, DocType = "CIVIL_ID",
             });
-            host.Db.SaveChanges();
+            Db.SaveChanges();
 
             Assert.False((await svc.CompleteItemAsync(plan.Items.First().ID, null)).Ok);
         }
@@ -661,43 +735,43 @@ namespace CrossBuy.Tests.Hr
         // change none of it.
         // =========================================================================================
 
-        [Fact]
+        [SkippableFact]
         public async Task An_employee_with_no_hr_role_can_read_their_own_onboarding()
         {
-            var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            AddTemplate(host, CompanyA, ("collect-civil-id", true, null), ("issue-laptop", false, null));
-            await Svc(host, Ctx(CompanyA, Officer)).StartAsync(Alice, null, null);
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            AddTemplate(CompanyA, ("collect-civil-id", true, null), ("issue-laptop", false, null));
+            await Svc(Ctx(CompanyA, Officer)).StartAsync(Alice, null, null);
 
             // Alice, about Alice. No role assignment anywhere.
-            var mine = await Svc(host, Ctx(CompanyA, Alice)).GetAsync(Alice);
+            var mine = await Svc(Ctx(CompanyA, Alice)).GetAsync(Alice);
 
             Assert.NotNull(mine);
             Assert.Equal(2, mine!.Requirements.Count);
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task An_employee_cannot_read_a_colleagues_onboarding()
         {
-            var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            AddTemplate(host, CompanyA, ("collect-civil-id", true, null));
-            await Svc(host, Ctx(CompanyA, Officer)).StartAsync(Manager, null, null);
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            AddTemplate(CompanyA, ("collect-civil-id", true, null));
+            await Svc(Ctx(CompanyA, Officer)).StartAsync(Manager, null, null);
 
             // Same company, no role, someone else's record.
-            Assert.Null(await Svc(host, Ctx(CompanyA, Alice)).GetAsync(Manager));
+            Assert.Null(await Svc(Ctx(CompanyA, Alice)).GetAsync(Manager));
         }
 
-        [Fact]
+        [SkippableFact]
         public async Task An_employee_cannot_complete_or_waive_their_own_requirements()
         {
-            var host = Seed();
-            GiveHrRole(host, CompanyA, Officer, HrRoles.HrOfficer);
-            AddTemplate(host, CompanyA, ("collect-civil-id", true, null));
-            var plan = (await Svc(host, Ctx(CompanyA, Officer)).StartAsync(Alice, null, null)).Plan!;
+            Begin();
+            GiveHrRole(CompanyA, Officer, HrRoles.HrOfficer);
+            AddTemplate(CompanyA, ("collect-civil-id", true, null));
+            var plan = (await Svc(Ctx(CompanyA, Officer)).StartAsync(Alice, null, null)).Plan!;
             var itemId = plan.Items.First().ID;
 
-            var asAlice = Svc(host, Ctx(CompanyA, Alice));
+            var asAlice = Svc(Ctx(CompanyA, Alice));
 
             // Reading it is allowed (test above). Ticking it off is not: completing is an HR act, and
             // "it is my own onboarding" is not a claim to authority over it.
@@ -706,7 +780,7 @@ namespace CrossBuy.Tests.Hr
             Assert.False((await asAlice.CompleteAsync(plan.ID)).Ok);
 
             // And nothing moved.
-            var after = await Svc(host, Ctx(CompanyA, Officer)).GetAsync(Alice);
+            var after = await Svc(Ctx(CompanyA, Officer)).GetAsync(Alice);
             Assert.Equal(OnboardingItemStatus.Pending, after!.Requirements.Single().Item.Status);
             Assert.False(after.IsReady);
         }
