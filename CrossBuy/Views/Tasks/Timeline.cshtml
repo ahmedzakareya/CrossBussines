@@ -2,8 +2,8 @@
 @using CrossBuy.BL.TasksCalendar
 @{
     @* TIMELINE (Tasks hub §10.4). The theme's own vis-timeline (Backend-assets/plugins/custom/vis-timeline), no CDN.
-       One row per person, one bar per open task with a due date: created → due. Overdue in danger, blocked hatched,
-       urgent marked. Clicking a bar opens the task. Read-only by design (see TasksController.Timeline). *@
+       One row per person, one bar per open task with a due date: created → due. An overdue bar runs on to today, the late part
+       tinted danger; blocked hatched; urgent flagged. Clicking a bar opens the task. Read-only by design (see TasksController.Timeline). *@
     Layout = "~/Views/Shared/_LayoutInventory.cshtml";
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
     Func<string, string, string> T = (ar, en) => isAr ? ar : en;
@@ -15,7 +15,8 @@
     ViewData["Title"] = T("الجدول الزمني للمهام", "Task timeline");
     var now = DateTime.Now;
     var groups = Model.GroupBy(r => r.AssigneeEmployeeId).Select(g => g.First())
-        .Select(r => new { id = r.AssigneeEmployeeId, name = string.IsNullOrEmpty(r.AssigneeName) ? T("بلا مكلَّف", "Unassigned") : r.AssigneeName, photo = r.AssigneePhoto })
+        .Select(r => new { id = r.AssigneeEmployeeId, name = string.IsNullOrEmpty(r.AssigneeName) ? T("بلا مكلَّف", "Unassigned") : r.AssigneeName, photo = r.AssigneePhoto,
+            count = Model.Count(x => x.AssigneeEmployeeId == r.AssigneeEmployeeId), late = Model.Count(x => x.AssigneeEmployeeId == r.AssigneeEmployeeId && x.DueDate!.Value < now) })
         .OrderBy(g => g.name, StringComparer.CurrentCulture).ToList();
     var items = Model.Select(r =>
     {
@@ -24,13 +25,17 @@
         var start = r.CreatedAt < due.AddDays(-1) ? r.CreatedAt : due.AddDays(-1);
         blocking.TryGetValue(r.Id, out var b);
         bool blocked = b?.IsBlocked == true, late = due < now;
-        string cls = late ? "tl-late" : blocked ? "tl-blocked" : r.Status == "InProgress" ? "tl-doing" : "tl-new";
+        string cls = (blocked ? "tl-blocked" : r.Status == "InProgress" ? "tl-doing" : "tl-new") + (late ? " tl-late" : "");
         if (r.Priority == "Urgent") cls += " tl-urgent";
         cls += " tl-id-" + r.Id;
+        // An overdue bar does not stop at its due day: it runs on to today, and the part past the due day is
+        // tinted danger. --due is where the due day falls along the bar.
+        var end = late ? now : due;
+        string style = late ? FormattableString.Invariant($"--due:{Math.Round(100.0 * (due - start).TotalMinutes / Math.Max(1, (end - start).TotalMinutes), 1)}%") : "";
         string tip = r.Title + "\n" + T("الاستحقاق: ", "Due: ") + due.ToString("yyyy-MM-dd")
-            + (late ? "\n" + T("متأخرة", "Overdue") : "")
+            + (late ? "\n" + T("متأخرة منذ ", "Overdue by ") + Math.Max(1, (int)Math.Ceiling((now - due).TotalDays)) + T(" يوم", " day(s)") : "")
             + (blocked ? "\n" + T("بانتظار: ", "Waiting for: ") + string.Join(isAr ? "، " : ", ", b!.BlockedByTitles) : "");
-        return new { id = r.Id, group = r.AssigneeEmployeeId, content = r.Title, start = start.ToString("yyyy-MM-ddTHH:mm:ss"), end = due.ToString("yyyy-MM-ddTHH:mm:ss"), className = cls, title = tip };
+        return new { id = r.Id, group = r.AssigneeEmployeeId, content = r.Title, start = start.ToString("yyyy-MM-ddTHH:mm:ss"), end = end.ToString("yyyy-MM-ddTHH:mm:ss"), className = cls, style, urgent = r.Priority == "Urgent", title = tip };
     }).ToList();
     // §10.19 dependency arrows: both ends are on this screen (EdgesAmongAsync). A finish-bound edge whose successor
     // is due before its predecessor (plus the lag) is a clash and is drawn red.
@@ -48,22 +53,48 @@
 @section Styles {
     <link href="~/Backend-assets/plugins/custom/vis-timeline/vis-timeline.bundle@(isAr ? ".rtl" : "").css" rel="stylesheet" type="text/css" asp-append-version="true" />
     <style>
-        #tlChart .vis-item { border-radius: .45rem; border-width: 0; color: var(--bs-primary-inverse); font-size: .78rem; font-weight: 600; cursor: pointer; }
-        #tlChart .vis-item .vis-item-content { padding: .2rem .5rem; unicode-bidi: plaintext; box-sizing: border-box; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        @* GANTT LOOK. A bar is a light status tint with a coloured edge on its starting side and dark text, so a
+           screen of overdue work reads as a pattern, not a wall of red. Every colour is a theme token. *@
+        #tlChart { --tl-edge-side: 3px; }
+        #tlChart .vis-item.vis-range { --tl-fill: var(--cb-blue-25); --tl-edge: var(--cb-blue-300);
+            border-radius: .5rem; border: 0; color: var(--bs-gray-900); font-size: .8rem; font-weight: 600; cursor: pointer;
+            background: var(--tl-fill); box-shadow: inset var(--tl-edge-side) 0 0 var(--tl-edge); }
+        [dir=rtl] #tlChart { --tl-edge-side: -3px; }
+        #tlChart .vis-item .vis-item-content { padding: .4rem .65rem; box-sizing: border-box; overflow: hidden; }
+        #tlChart .vis-item .vis-item-content > span { display: flex; align-items: center; gap: .35rem; min-width: 0; }
+        #tlChart .vis-item .tl-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+        #tlChart .vis-item .tl-flag { color: var(--bs-danger); font-size: .95rem; flex-shrink: 0; }
         @* vis shifts a label with translateX, which does not move it in RTL; fitLabels() below places it instead. *@
         #tlChart .vis-item.vis-range .vis-item-content { transform: none !important; }
-        #tlChart .vis-item.tl-new { background: var(--cb-blue-300); }
-        #tlChart .vis-item.tl-doing { background: var(--bs-primary); }
-        #tlChart .vis-item.tl-late { background: var(--bs-danger); }
-        #tlChart .vis-item.tl-blocked { background: repeating-linear-gradient(135deg, var(--bs-gray-600), var(--bs-gray-600) 6px, var(--bs-gray-500) 6px, var(--bs-gray-500) 12px); }
-        #tlChart .vis-item.tl-urgent { box-shadow: inset 0 0 0 2px var(--bs-primary-active); }
-        #tlChart .vis-item.vis-selected { box-shadow: 0 0 0 2px var(--bs-primary-active); }
-        #tlChart .vis-current-time { background-color: var(--bs-danger); width: 2px; }
-        #tlChart .vis-labelset .vis-label .vis-inner { display: flex; align-items: center; gap: .5rem; font-weight: 600; color: var(--bs-gray-800); white-space: nowrap; }
-        .tl-av { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
-        .tl-ini { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .66rem; font-weight: 700; background: var(--cb-blue-50, #E7F0FF); color: var(--cb-brand, #3A5795); }
+        #tlChart .vis-item.tl-new { --tl-fill: var(--cb-blue-25); --tl-edge: var(--cb-blue-300); }
+        #tlChart .vis-item.tl-doing { --tl-fill: var(--cb-blue-100); --tl-edge: var(--bs-primary); }
+        #tlChart .vis-item.tl-blocked { --tl-edge: var(--bs-gray-600);
+            background: repeating-linear-gradient(135deg, var(--bs-gray-100), var(--bs-gray-100) 6px, var(--bs-gray-200) 6px, var(--bs-gray-200) 12px); }
+        #tlChart .vis-item.tl-late { --tl-edge: var(--bs-danger);
+            background: linear-gradient(to right, var(--tl-fill) var(--due, 0%), var(--bs-danger-light) var(--due, 0%)); }
+        [dir=rtl] #tlChart .vis-item.tl-late { background: linear-gradient(to left, var(--tl-fill) var(--due, 0%), var(--bs-danger-light) var(--due, 0%)); }
+        #tlChart .vis-item.vis-selected, #tlChart .vis-item.vis-range:hover { box-shadow: inset var(--tl-edge-side) 0 0 var(--tl-edge), 0 0 0 2px var(--bs-primary-clarity); }
+        #tlChart .vis-item.vis-background.tl-today { background: var(--cb-blue-25); }
+        #tlChart .vis-current-time { background-color: var(--bs-primary); width: 2px; }
+        #tlChart .vis-time-axis .vis-grid.vis-friday, #tlChart .vis-time-axis .vis-grid.vis-saturday { background: var(--bs-gray-100); }
+        #tlChart .vis-time-axis .vis-text { color: var(--bs-gray-600); font-size: .78rem; }
+        #tlChart .vis-time-axis .vis-text.vis-major { color: var(--bs-gray-800); font-weight: 700; }
+        #tlChart .vis-labelset .vis-label { border-bottom-color: var(--bs-gray-200); }
+        #tlChart .vis-foreground .vis-group { border-bottom-color: var(--bs-gray-200); }
+        #tlChart .vis-labelset .vis-label .vis-inner { display: flex; align-items: center; gap: .65rem; padding: .75rem 1rem; white-space: nowrap; }
+        .tl-who { display: flex; flex-direction: column; line-height: 1.25; }
+        .tl-who b { font-weight: 700; color: var(--bs-gray-900); font-size: .92rem; }
+        .tl-who small { color: var(--bs-gray-600); font-size: .75rem; }
+        .tl-who small .tl-late-n { color: var(--bs-danger); font-weight: 600; }
+        .tl-av { width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; object-fit: cover; }
+        .tl-ini { width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: .66rem; font-weight: 700; background: var(--cb-blue-50, #E7F0FF); color: var(--cb-brand, #3A5795); }
         .tl-key { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; color: var(--bs-gray-700); }
-        .tl-key i { width: 18px; height: 10px; border-radius: 3px; display: inline-block; }
+        .tl-key i { width: 22px; height: 12px; border-radius: 3px; display: inline-block; background: var(--tl-fill); box-shadow: inset var(--tl-edge-side, 3px) 0 0 var(--tl-edge); }
+        [dir=rtl] .tl-key i { --tl-edge-side: -3px; }
+        .tl-key i.k-new { --tl-fill: var(--cb-blue-25); --tl-edge: var(--cb-blue-300); }
+        .tl-key i.k-doing { --tl-fill: var(--cb-blue-100); --tl-edge: var(--bs-primary); }
+        .tl-key i.k-blocked { --tl-edge: var(--bs-gray-600); background: repeating-linear-gradient(135deg, var(--bs-gray-100), var(--bs-gray-100) 3px, var(--bs-gray-200) 3px, var(--bs-gray-200) 6px); }
+        .tl-key i.k-late { --tl-fill: var(--bs-danger-light); --tl-edge: var(--bs-danger); }
         .tl-key svg { width: 22px; height: 10px; }
         #tlChart { position: relative; }
         #tlArrows { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 2; }
@@ -128,10 +159,11 @@
     <div class="card card-flush">
         <div class="card-header align-items-center py-4 gap-3">
             <div class="d-flex flex-wrap gap-4">
-                <span class="tl-key"><i style="background:#8FA9D6"></i>@T("جديدة", "New")</span>
-                <span class="tl-key"><i style="background:#3A5795"></i>@T("قيد التنفيذ", "In progress")</span>
-                <span class="tl-key"><i style="background:repeating-linear-gradient(135deg,#6C7A96,#6C7A96 3px,#8592AD 3px,#8592AD 6px)"></i>@T("بانتظار مهمة سابقة", "Waiting for a predecessor")</span>
-                <span class="tl-key"><i class="bg-danger"></i>@T("متأخرة", "Overdue")</span>
+                <span class="tl-key"><i class="k-new"></i>@T("جديدة", "New")</span>
+                <span class="tl-key"><i class="k-doing"></i>@T("قيد التنفيذ", "In progress")</span>
+                <span class="tl-key"><i class="k-blocked"></i>@T("بانتظار مهمة سابقة", "Waiting for a predecessor")</span>
+                <span class="tl-key"><i class="ki-outline ki-flag text-danger fs-6"></i>@T("عاجلة", "Urgent")</span>
+                <span class="tl-key"><i class="k-late"></i>@T("متأخرة: الجزء الأحمر من موعد الاستحقاق إلى اليوم", "Overdue: the red part runs from the due day to today")</span>
                 @if (edges.Count > 0)
                 {
                     <span class="tl-key"><svg viewBox="0 0 22 10"><path d="M1 5H17" stroke="#0E2A5C" stroke-width="1.6"/><path d="M15 2L20 5L15 8Z" fill="#0E2A5C"/></svg>@T("تعتمد على", "Depends on")</span>
@@ -193,22 +225,42 @@
         var av = document.createElement(g.photo ? 'img' : 'span');
         if (g.photo) { av.className = 'tl-av'; av.src = g.photo; av.alt = ''; av.onerror = function () { var s = document.createElement('span'); s.className = 'tl-ini'; s.textContent = ini(g.name); av.replaceWith(s); }; }
         else { av.className = 'tl-ini'; av.textContent = ini(g.name); }
-        var nm = document.createElement('span'); nm.textContent = g.name; nm.dir = 'auto';
-        wrap.appendChild(av); wrap.appendChild(nm);
+        var who = document.createElement('span'); who.className = 'tl-who';
+        var nm = document.createElement('b'); nm.textContent = g.name; nm.dir = 'auto';
+        var sub = document.createElement('small');
+        sub.appendChild(document.createTextNode(g.count + ' ' + (AR ? (g.count === 1 ? 'مهمة' : 'مهام') : (g.count === 1 ? 'task' : 'tasks'))));
+        if (g.late) { var lt = document.createElement('span'); lt.className = 'tl-late-n'; lt.textContent = ' · ' + g.late + ' ' + (AR ? 'متأخرة' : 'overdue'); sub.appendChild(lt); }
+        who.appendChild(nm); who.appendChild(sub);
+        wrap.appendChild(av); wrap.appendChild(who);
         return { id: g.id, content: wrap };
     });
     var items = JSON.parse(document.getElementById('tlItems').textContent).map(function (i) {
-        var c = document.createElement('span'); c.textContent = i.content;
-        return { id: i.id, group: i.group, content: c, start: i.start, end: i.end, className: i.className, title: esc(i.title).replace(/\n/g, '<br>') };
+        // Each title keeps its own direction: an Arabic title in the English screen still reads right to left.
+        var c = document.createElement('span');
+        if (i.urgent) { var f = document.createElement('i'); f.className = 'ki-outline ki-flag tl-flag'; c.appendChild(f); }
+        var t = document.createElement('span'); t.className = 'tl-title'; t.dir = 'auto'; t.textContent = i.content; c.appendChild(t);
+        return { id: i.id, group: i.group, content: c, start: i.start, end: i.end, className: i.className, style: i.style || undefined, title: esc(i.title).replace(/\n/g, '<br>') };
     });
     var today = new Date();
+    var day0 = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    var DAY = 864e5;
+    items.push({ id: 'tl-today', start: day0, end: new Date(day0.getTime() + DAY), type: 'background', className: 'tl-today' });
+    // The opening window fits the work: from the earliest bar (at most four weeks back) to the latest due day
+    // (at least a few days ahead), on whole days, so no day column is cut in half and no empty weeks follow.
+    var t0 = Infinity, t1 = -Infinity;
+    items.forEach(function (i) { if (i.type === 'background') return; t0 = Math.min(t0, Date.parse(i.start)); t1 = Math.max(t1, Date.parse(i.end)); });
+    var winStart = new Date(Math.max(isFinite(t0) ? t0 : day0.getTime() - 3 * DAY, day0.getTime() - 28 * DAY));
+    winStart = new Date(winStart.getFullYear(), winStart.getMonth(), winStart.getDate() - 1);
+    var winEnd = new Date(Math.max(isFinite(t1) ? t1 : 0, day0.getTime() + 4 * DAY));
+    winEnd = new Date(winEnd.getFullYear(), winEnd.getMonth(), winEnd.getDate() + 2);
+    if (winEnd - winStart > 45 * DAY) winEnd = new Date(winStart.getTime() + 45 * DAY);
     var tl = new vis.Timeline(el, new vis.DataSet(items), new vis.DataSet(groups), {
         rtl: AR, stack: true, orientation: 'top', zoomMin: 1000 * 60 * 60 * 24, zoomMax: 1000 * 60 * 60 * 24 * 400,
-        start: new Date(today.getTime() - 3 * 864e5), end: new Date(today.getTime() + 11 * 864e5),
-        margin: { item: { horizontal: 2, vertical: 6 } }, groupHeightMode: 'auto', maxHeight: 640, locale: AR ? 'ar' : 'en',
+        start: winStart, end: winEnd,
+        margin: { item: { horizontal: 2, vertical: 8 }, axis: 10 }, groupHeightMode: 'auto', maxHeight: 640, locale: AR ? 'ar' : 'en',
         tooltip: { followMouse: true }, selectable: true, editable: false
     });
-    tl.on('click', function (p) { if (p.item) location.href = '/Tasks/Detail/' + p.item; });
+    tl.on('click', function (p) { if (p.item && p.item !== 'tl-today') location.href = '/Tasks/Detail/' + p.item; });
     // A bar is often a day or two wide and its title longer. The label starts where the bar becomes visible
     // (a bar that began before the window keeps its first word), is as wide as the visible part, and ends in «…»;
     // the whole title stays in the tooltip.
@@ -279,7 +331,7 @@
         schedule();
     }
     document.querySelectorAll('[data-zoom]').forEach(function (b) {
-        b.addEventListener('click', function () { var d = +b.getAttribute('data-zoom'); tl.setWindow(new Date(today.getTime() - Math.round(d / 4) * 864e5), new Date(today.getTime() + Math.round(3 * d / 4) * 864e5)); });
+        b.addEventListener('click', function () { var d = +b.getAttribute('data-zoom'); tl.setWindow(new Date(day0.getTime() - Math.round(d / 4) * DAY), new Date(day0.getTime() + (Math.round(3 * d / 4) + 1) * DAY)); });
     });
 })();
 </script>
