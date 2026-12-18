@@ -44,7 +44,7 @@
                         <div class="menu-item mb-2"><a href="@Url.Action("Index","Comm", new { folder = "All" })" class="menu-link"><span class="menu-icon"><i class="ki-outline ki-sms fs-2 me-3"></i></span><span class="menu-title fw-bold">@Localizer["All"]</span><span class="badge badge-light-primary">@cAll</span></a></div>
                         <div class="menu-item mb-2"><a href="@Url.Action("Index","Comm", new { folder = "Outbox" })" class="menu-link"><span class="menu-icon"><i class="ki-outline ki-time fs-2 me-3"></i></span><span class="menu-title fw-bold">@Localizer["Outbox"]</span>@if (cOut > 0){<span class="badge badge-light-info">@cOut</span>}</a></div>
                         <div class="menu-item mb-2"><a href="@Url.Action("Index","Comm", new { folder = "Sent" })" class="menu-link"><span class="menu-icon"><i class="ki-outline ki-send fs-2 me-3"></i></span><span class="menu-title fw-bold">@Localizer["Sent"]</span>@if (cSent > 0){<span class="badge badge-light-primary">@cSent</span>}</a></div>
-                        <div class="menu-item"><a href="@Url.Action("Index","Comm", new { folder = "Failed" })" class="menu-link"><span class="menu-icon"><i class="ki-outline ki-cross-circle fs-2 me-3"></i></span><span class="menu-title fw-bold">@Localizer["Failed"]</span>@if (cFail > 0){<span class="badge badge-light-danger">@cFail</span>}</a></div>
+                        <div class="menu-item"><a href="@Url.Action("Index","Comm", new { folder = "Failed" })" class="menu-link"><span class="menu-icon"><i class="ki-outline ki-minus-circle fs-2 me-3"></i></span><span class="menu-title fw-bold">@Localizer["Failed"]</span>@if (cFail > 0){<span class="badge badge-light-danger">@cFail</span>}</a></div>
                     </div>
                 </div></div>
             </div>
@@ -116,7 +116,7 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h2 class="fw-bold">@SR["Attach from library"]</h2>
-                    <div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div>
+                    <div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div>
                 </div>
                 <div class="modal-body py-6 px-lg-10">
                     <div class="badge badge-lg badge-light-primary mb-4"><div class="d-flex align-items-center flex-wrap" id="cbLibPath"></div></div>
@@ -205,7 +205,7 @@
         function renderChips() {
             hidden.value = Object.keys(selected).join(',');
             chips.innerHTML = Object.keys(selected).map(function (id) {
-                return '<span class="badge badge-light-primary d-inline-flex align-items-center gap-1 py-2" data-id="' + id + '"><i class="ki-outline ki-paper-clip fs-6"></i>' + esc(selected[id].name) + ' <i class="ki-outline ki-cross fs-7 cursor-pointer cb-rm"></i></span>';
+                return '<span class="badge badge-light-primary d-inline-flex align-items-center gap-1 py-2" data-id="' + id + '"><i class="ki-outline ki-paper-clip fs-6"></i>' + esc(selected[id].name) + ' <i class="ki-outline ki-minus-circle fs-7 cursor-pointer cb-rm"></i></span>';
             }).join('');
             chips.querySelectorAll('.cb-rm').forEach(function (x) { x.addEventListener('click', function () { var id = x.closest('[data-id]').getAttribute('data-id'); delete selected[id]; renderChips(); }); });
         }
@@ -241,7 +241,7 @@
                 chips.forEach(function (em, i) {
                     var chip = document.createElement('span');
                     chip.className = 'cbrecip-chip badge badge-light-primary d-inline-flex align-items-center gap-1 py-2';
-                    chip.innerHTML = esc(em) + ' <i class="ki-outline ki-cross fs-7 cursor-pointer"></i>';
+                    chip.innerHTML = esc(em) + ' <i class="ki-outline ki-minus-circle fs-7 cursor-pointer"></i>';
                     chip.querySelector('i').addEventListener('click', function () { chips.splice(i, 1); render(); });
                     box.insertBefore(chip, input);
                 });

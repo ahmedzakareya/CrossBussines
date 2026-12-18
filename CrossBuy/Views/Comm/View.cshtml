@@ -42,7 +42,7 @@
                         <div class="menu-item mb-2"><a href="@Url.Action("Index","Comm", new { folder = "All" })" class="menu-link"><span class="menu-icon"><i class="ki-outline ki-sms fs-2 me-3"></i></span><span class="menu-title fw-bold">@Localizer["All"]</span><span class="badge badge-light-primary">@cAll</span></a></div>
                         <div class="menu-item mb-2"><a href="@Url.Action("Index","Comm", new { folder = "Outbox" })" class="menu-link"><span class="menu-icon"><i class="ki-outline ki-time fs-2 me-3"></i></span><span class="menu-title fw-bold">@Localizer["Outbox"]</span>@if (cOut > 0){<span class="badge badge-light-info">@cOut</span>}</a></div>
                         <div class="menu-item mb-2"><a href="@Url.Action("Index","Comm", new { folder = "Sent" })" class="menu-link"><span class="menu-icon"><i class="ki-outline ki-send fs-2 me-3"></i></span><span class="menu-title fw-bold">@Localizer["Sent"]</span>@if (cSent > 0){<span class="badge badge-light-primary">@cSent</span>}</a></div>
-                        <div class="menu-item"><a href="@Url.Action("Index","Comm", new { folder = "Failed" })" class="menu-link"><span class="menu-icon"><i class="ki-outline ki-cross-circle fs-2 me-3"></i></span><span class="menu-title fw-bold">@Localizer["Failed"]</span>@if (cFail > 0){<span class="badge badge-light-danger">@cFail</span>}</a></div>
+                        <div class="menu-item"><a href="@Url.Action("Index","Comm", new { folder = "Failed" })" class="menu-link"><span class="menu-icon"><i class="ki-outline ki-minus-circle fs-2 me-3"></i></span><span class="menu-title fw-bold">@Localizer["Failed"]</span>@if (cFail > 0){<span class="badge badge-light-danger">@cFail</span>}</a></div>
                     </div>
                 </div></div>
             </div>
@@ -352,7 +352,7 @@
                                                         <i class="ki-outline ki-question fs-5"></i>@Localizer["Tentative"]
                                                     </button>
                                                     <button type="button" class="btn @(cur == "DECLINED" ? "btn-danger" : "btn-light-danger") cb-rsvp" data-r="DECLINED">
-                                                        <i class="ki-outline ki-cross fs-5"></i>@Localizer["Decline"]
+                                                        <i class="ki-outline ki-minus-circle fs-5"></i>@Localizer["Decline"]
                                                     </button>
                                                 </div>
                                             }
