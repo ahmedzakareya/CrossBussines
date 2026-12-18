@@ -53,15 +53,17 @@
                         <div class="text-muted fs-7">@dayName · <span dir="ltr" style="unicode-bidi:isolate">@day.ToString("yyyy-MM-dd")</span>@(day == today ? T(" · اليوم", " · today") : "")</div>
                     </div>
                 </div>
-                <form method="get" id="dlForm" class="d-flex flex-wrap align-items-center gap-3">
+                <form method="get" id="dlForm" class="d-flex flex-nowrap align-items-center gap-2">
                     @if (seesAll && employees.Count > 0)
                     {
-                        <select name="employeeId" id="dlEmp" class="form-select form-select-solid form-select-sm w-250px" data-control="select2" data-placeholder="@T("اختر الموظف", "Choose the employee")" aria-label="@T("الموظف", "Employee")">
-                            @foreach (var e in employees)
-                            {
-                                <option value="@e.Id" selected="@(e.Id == person.Id)">@e.Name</option>
-                            }
-                        </select>
+                        <div class="w-250px flex-shrink-0 me-2">
+                            <select name="employeeId" id="dlEmp" class="form-select form-select-solid form-select-sm w-100" data-control="select2" data-placeholder="@T("اختر الموظف", "Choose the employee")" aria-label="@T("الموظف", "Employee")">
+                                @foreach (var e in employees)
+                                {
+                                    <option value="@e.Id" selected="@(e.Id == person.Id)">@e.Name</option>
+                                }
+                            </select>
+                        </div>
                     }
                     <a href="@Url(day.AddDays(-1))" class="btn btn-sm btn-icon btn-light" title="@T("اليوم السابق", "Previous day")" aria-label="@T("اليوم السابق", "Previous day")"><i class="ki-outline ki-arrow-@(isAr ? "right" : "left") fs-4"></i></a>
                     <input type="text" name="date" id="dlDate" value="@day.ToString("yyyy-MM-dd")" dir="ltr" class="form-control form-control-solid form-control-sm w-125px text-center" aria-label="@T("اليوم", "Day")" />
