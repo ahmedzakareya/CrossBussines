@@ -21,12 +21,12 @@
                     <option value="">@SR["Category (all)"]</option>
                     @foreach (var c in categories) { <option value="@c.ID">@c.Name</option> }
                 </select></div>
-            <div class="col-md-2"><label class="fw-semibold fs-7 text-muted mb-1">@SR["Adjustment"]</label>
+            <div class="col-md-3"><label class="fw-semibold fs-7 text-muted mb-1">@SR["Adjustment"]</label>
                 <select id="f_type" class="form-select form-select-solid" data-hide-search="true">
                     <option value="Percent">@SR["Percentage %"]</option>
                     <option value="Amount">@SR["Fixed amount"]</option>
                 </select></div>
-            <div class="col-md-3"><label class="fw-semibold fs-7 text-muted mb-1">@SR["Value"]</label>
+            <div class="col-md-2"><label class="fw-semibold fs-7 text-muted mb-1">@SR["Value"]</label>
                 <input type="number" step="any" id="f_value" class="form-control form-control-solid" value="5" /></div>
             <div class="col-md-3"><label class="fw-semibold fs-7 text-muted mb-1">@SR["Price rounding"]</label>
                 <select id="f_round" class="form-select form-select-solid" data-hide-search="true">
