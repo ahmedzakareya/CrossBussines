@@ -47,7 +47,7 @@ namespace CrossBuy.BL.Hr
 		/// Approves (within the yearly cap) or rejects one employee's month. Re-deciding replaces the earlier decision.
 		public async Task<(bool Ok, string? Ar, string? En)> DecideAsync(int companyId, int employeeId, int year, int month, bool approve, string? note, int? byEmployeeId, CancellationToken ct = default)
 		{
-			if (await _db.Payslips.AsNoTracking().AnyAsync(p => p.CompanyID == companyId && p.Year == year && p.Month == month, ct))
+			if (await _db.Payslips.AsNoTracking().AnyAsync(p => p.CompanyID == companyId && p.Year == year && p.Month == month && p.ReversedAt == null, ct))
 				return (false, "رواتب هذا الشهر رُحّلت بالفعل؛ لا يمكن تغيير اعتماد عمله الإضافي", "This month's payroll is already posted; its overtime decision can no longer change");
 			var row = (await MonthAsync(companyId, year, month, ct)).FirstOrDefault(r => r.EmployeeId == employeeId);
 			if (row == null) return (false, "لا يوجد عمل إضافي مسجل لهذا الموظف في الشهر", "No overtime is recorded for this employee in the month");

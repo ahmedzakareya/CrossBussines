@@ -392,7 +392,7 @@ namespace CrossBuy.Controllers
 			var emp = CurrentEmployee();
 			if (emp == null) return RedirectToAction("Login");
 			var slips = await _db.Payslips.AsNoTracking()
-				.Where(p => p.EmployeeID == emp.ID)
+				.Where(p => p.EmployeeID == emp.ID && p.ReversedAt == null)
 				.OrderByDescending(p => p.Year).ThenByDescending(p => p.Month).ToListAsync();
 			ViewBag.EmployeeName = CrossBuy.BL.EmployeeNames.Of(emp.FullName, emp.FullNameEn);
 			return View(slips);

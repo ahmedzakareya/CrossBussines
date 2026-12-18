@@ -1008,6 +1008,26 @@
       "gatesCorePath": "Yes for purchase returns and work-order partial receipts: from the code commit PayableService and ManufService read the two columns through AccountingSettings (CrossDbContext maps them), so without the slice every read of AccountingSettings fails with Invalid column name. Apply the slice BEFORE the code.",
       "requiredByPublishedCode": "Yes - from the commit 'Accounting policies: purchase-return cost and work-order partial receipts become company settings (SQL-109)', which maps the two columns.",
       "note": "ADDS two columns to dbo.AccountingSettings, each NOT NULL with a named DEFAULT equal to today's behaviour, so every existing company keeps what it had: PurchaseReturnCostBasis nvarchar(20) DEFAULT N'Average' CHECK IN (Average, Invoice) and WoPartialReceiptCost nvarchar(20) DEFAULT N'DayEstimate' CHECK IN (DayEstimate, FirstReceipt). The CHECKs are added through EXEC because the columns are new in the same batch. Read-back THROWS 52571 (a column, default or check missing or of the wrong shape); the guard THROWS 52570. No existing column or row changed. Requires sqlcmd -I."
+    },
+    {
+      "sliceId": "SQL-110",
+      "slice": "hr_payroll_policy_settings.sql",
+      "tree": "CANONICAL",
+      "owner": "HR (SYSTEM-GAPS-MASTER section 8 P0-3; owner 2026-12-18: a policy choice is a company setting)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-19 (-S ., behind a DB_NAME() and machine guard, run twice: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). Rolled-back dry run on local CrossBuyDB2 (CrossBuyDev lacks EmployeeLoanDeductions, which the companion slice needs): run twice, a value outside the CHECK refused 547, nothing after the rollback, @@TRANCOUNT 0. Plain T-SQL only (nothing newer than SQL Server 2016). sha256 134cb74083e2bf084fb5b8b2ae8c0db0925a1fb3e743ce4fbbd6bea84d82da56, 4215 bytes, LF, no BOM, ASCII.",
+      "gatesCorePath": "Yes for every read of AccountingSettings (purchase returns, work orders, payroll): from the code commit CrossDbContext maps the two columns, so without the slice those reads fail with Invalid column name. Apply the slice BEFORE the code, after SQL-109.",
+      "requiredByPublishedCode": "Yes - from the commit 'HR section 8 P0-3: the payroll post is one transaction, a posted month is reversed and never deleted, and two payroll policies become company settings (SQL-110, SQL-111)'.",
+      "note": "ADDS two columns to dbo.AccountingSettings, each NOT NULL with a named DEFAULT equal to today's behaviour: PayrollPostingDetail nvarchar(20) DEFAULT N'Grouped' CHECK IN (Grouped, PerEmployee) and PayrollRerunAfterReversal nvarchar(20) DEFAULT N'Allowed' CHECK IN (Allowed, Blocked). The CHECKs are added through EXEC because the columns are new in the same batch. Read-back THROWS 53111; the guard THROWS 53110. No existing column or row changed. Requires sqlcmd -I."
+    },
+    {
+      "sliceId": "SQL-111",
+      "slice": "hr_p0_payroll_reversal.sql",
+      "tree": "CANONICAL",
+      "owner": "HR (SYSTEM-GAPS-MASTER section 8 P0-3: a posted payroll run is reversed, never deleted)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-19 (-S ., behind a DB_NAME() and machine guard, run twice: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). Rolled-back dry run on local CrossBuyDB2 (CrossBuyDev lacks EmployeeLoanDeductions): run, then a payslip marked reversed and a live copy of the same employee-month inserted, the slice re-run cleanly (the duplicate check counts live rows only), a second live payslip refused 2601; after the rollback the old key is back, no new column, @@TRANCOUNT 0. No trigger on either table. Plain T-SQL, STRING_AGG in the read-back (SQL Server 2017+; live is 2022). sha256 2cd154d8429d3803b129ed06f2c000877d0f26e0e1e8d48f8e4c21e6448f91cb, 10359 bytes, LF, no BOM, ASCII.",
+      "gatesCorePath": "Yes for payroll: from the code commit PostPayrollRunAsync inserts payslips beside a reversed run's and every payslip and loan-deduction read filters ReversedAt, so without the slice the payroll screens, the payslips, the bank and insurance files and the loan balances fail with Invalid column name. Apply the slice BEFORE the code.",
+      "requiredByPublishedCode": "Yes - from the commit 'HR section 8 P0-3: the payroll post is one transaction, a posted month is reversed and never deleted, and two payroll policies become company settings (SQL-110, SQL-111)'.",
+      "note": "ADDS dbo.Payslips ReversedAt datetime2 NULL, ReversedByEmployeeId int NULL, ReversalEntryId int NULL and dbo.EmployeeLoanDeductions ReversedAt datetime2 NULL, ReversalEntryId int NULL. DROPS the unfiltered keys UX_Payslip_Emp_Period and UX_EmployeeLoanDeductions_Loan_Period (by name AND parent) and CREATES UX_Payslips_Live_Period (CompanyID, Year, Month, EmployeeID) and UX_EmployeeLoanDeductions_Live_Period (LoanID, Year, Month), unique WHERE ReversedAt IS NULL. REFUSES 53101 when live rows already duplicate a period key (lists them; never cleans up); 53100 a table missing; 53102 a reversal column of another type; read-back 53103. Reports disabled triggers before any THROW. Run with sqlcmd -I -b (QUOTED_IDENTIFIER ON for the filtered indexes)."
     }
   ]
 }

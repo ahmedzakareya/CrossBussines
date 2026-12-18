@@ -63,7 +63,7 @@ namespace CrossBuy.Controllers
 
 		private DateTime? LatestPostedMonth(int companyId)
 		{
-			var p = Db.Payslips.AsNoTracking().Where(x => x.CompanyID == companyId).OrderByDescending(x => x.Year).ThenByDescending(x => x.Month)
+			var p = Db.Payslips.AsNoTracking().Where(x => x.CompanyID == companyId && x.ReversedAt == null).OrderByDescending(x => x.Year).ThenByDescending(x => x.Month)
 				.Select(x => new { x.Year, x.Month }).FirstOrDefault();
 			return p == null ? null : new DateTime(p.Year, p.Month, 1);
 		}

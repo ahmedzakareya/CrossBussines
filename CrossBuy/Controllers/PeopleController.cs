@@ -397,7 +397,7 @@ namespace CrossBuy.Controllers
 					.Where(r => r.EmployeeID == emp.ID).OrderByDescending(r => r.ID).ToListAsync(),
 				Pending = await _context.EmployeeRequests.AsNoTracking().Include(r => r.ApprovalSteps)
 					.Where(r => r.Status == 0 && r.CurrentApproverEmployeeID == emp.ID).OrderByDescending(r => r.ID).ToListAsync(),
-				HasPayslip = await _context.Payslips.AsNoTracking().AnyAsync(s => s.EmployeeID == emp.ID),
+				HasPayslip = await _context.Payslips.AsNoTracking().AnyAsync(s => s.EmployeeID == emp.ID && s.ReversedAt == null),
 			};
 			var ids = vm.Pending.Select(r => r.EmployeeID)
 				.Concat(vm.Mine.Concat(vm.Pending).SelectMany(r => r.ApprovalSteps.Select(s => s.ApproverEmployeeID))).Distinct().ToList();
@@ -619,7 +619,7 @@ namespace CrossBuy.Controllers
 			var emp = CurrentEmployee();
 			if (emp == null) return RedirectToAction("Login", "Account");
 			var slips = await _context.Payslips.AsNoTracking()
-				.Where(s => s.EmployeeID == emp.ID)
+				.Where(s => s.EmployeeID == emp.ID && s.ReversedAt == null)
 				.OrderByDescending(s => s.Year).ThenByDescending(s => s.Month).ToListAsync();
 			var companyId = slips.FirstOrDefault()?.CompanyID ?? await _context.Employee.Where(e => e.ID == emp.ID).Select(e => e.EmpCompanyID).FirstOrDefaultAsync();
 			ViewBag.Currency = (await new CrossBuy.BL.Hr.HrRulePackService(_context).EffectiveAsync(companyId))?.Rules.Currency;   // the pack's currency, not a constant
@@ -631,7 +631,7 @@ namespace CrossBuy.Controllers
 			var emp = CurrentEmployee();
 			if (emp == null) return RedirectToAction("Login", "Account");
 			// security: an employee can only open their OWN payslip
-			var slip = await _context.Payslips.AsNoTracking().FirstOrDefaultAsync(s => s.ID == id && s.EmployeeID == emp.ID);
+			var slip = await _context.Payslips.AsNoTracking().FirstOrDefaultAsync(s => s.ID == id && s.EmployeeID == emp.ID && s.ReversedAt == null);
 			if (slip == null) return RedirectToAction(nameof(Payslips));
 			ViewBag.Currency = (await new CrossBuy.BL.Hr.HrRulePackService(_context).EffectiveAsync(slip.CompanyID))?.Rules.Currency;   // the pack's currency, not a constant
 			return View(slip);

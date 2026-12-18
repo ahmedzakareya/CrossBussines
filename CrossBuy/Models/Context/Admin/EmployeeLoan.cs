@@ -33,5 +33,8 @@ namespace CrossBuy.Models.Context.Admin
 		public decimal Amount { get; set; }
 		public int? JournalEntryId { get; set; }
 		public DateTime CreatedAt { get; set; }
+		// GAPS section 8 P0-3: set when the payroll run that took this deduction is reversed; the loan's balance counts it no more.
+		public DateTime? ReversedAt { get; set; }
+		public int? ReversalEntryId { get; set; }
 	}
 }

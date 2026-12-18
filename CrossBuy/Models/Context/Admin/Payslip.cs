@@ -25,6 +25,11 @@ namespace CrossBuy.Models.Context.Admin
 		public decimal LoanDeduction { get; set; }
 		public decimal SickLeaveDeduction { get; set; }   // the unpaid part of tiered leave days this month       // HR4: loan/advance instalments taken by this payslip
 		public int? JournalEntryId { get; set; }
+		// GAPS section 8 P0-3: a reversed run's payslips are kept and marked, never deleted (deploy/sql/hr_p0_payroll_reversal.sql).
+		// Every reader takes ReversedAt == null; the live period key is filtered the same way.
+		public DateTime? ReversedAt { get; set; }
+		public int? ReversedByEmployeeId { get; set; }
+		public int? ReversalEntryId { get; set; }
 		public DateTime? CreatedAt { get; set; }
 	}
 }

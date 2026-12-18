@@ -186,7 +186,7 @@ namespace CrossBuy.BL
 				{
 					if (left <= 0) break;
 					var take = Math.Min(r.Outstanding, left); left -= take;
-					var existing = await _context.EmployeeLoanDeductions.FirstOrDefaultAsync(d => d.LoanID == r.Loan.ID && d.Year == y && d.Month == m);
+					var existing = await _context.EmployeeLoanDeductions.FirstOrDefaultAsync(d => d.LoanID == r.Loan.ID && d.Year == y && d.Month == m && d.ReversedAt == null);
 					if (existing != null) existing.Amount += take;   // the month's payroll already took an instalment: one row per loan per month
 					else _context.EmployeeLoanDeductions.Add(new EmployeeLoanDeduction { CompanyID = companyId, LoanID = r.Loan.ID, Year = y, Month = m, Amount = take, JournalEntryId = entry?.ID, CreatedAt = DateTime.UtcNow });
 					if (take >= r.Outstanding) { var l = await _context.EmployeeLoans.FirstAsync(x => x.ID == r.Loan.ID); l.Status = "Settled"; }

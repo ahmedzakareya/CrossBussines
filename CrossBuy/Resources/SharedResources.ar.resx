@@ -10768,4 +10768,31 @@
   <data name="Labour posted to a project is credited from this salaries account." xml:space="preserve">
     <value>يُقيَّد حساب الرواتب هذا دائنًا بتكلفة العمالة المرحَّلة إلى مشروع.</value>
   </data>
+  <data name="This month's payroll was reversed, and the company's payroll policy does not allow running it again." xml:space="preserve">
+    <value>عُكس مسير رواتب هذا الشهر، وسياسة الرواتب في الشركة لا تسمح بتشغيله مرة أخرى.</value>
+  </data>
+  <data name="Write the reason for the reversal" xml:space="preserve">
+    <value>اكتب سبب العكس</value>
+  </data>
+  <data name="Another payroll action on this month is running. Try again in a moment." xml:space="preserve">
+    <value>إجراء آخر على رواتب هذا الشهر قيد التنفيذ. حاول مرة أخرى بعد لحظات.</value>
+  </data>
+  <data name="Payroll for this period has already been posted (entry {0})" xml:space="preserve">
+    <value>رُحّلت رواتب هذه الفترة من قبل (القيد {0})</value>
+  </data>
+  <data name="Payslips for this month already exist without a posted payroll entry. Nothing was posted; ask accounting to look at them." xml:space="preserve">
+    <value>توجد قسائم رواتب لهذا الشهر دون قيد رواتب مرحَّل. لم يُرحَّل شيء؛ اطلب من المحاسبة مراجعتها.</value>
+  </data>
+  <data name="This month has no posted payroll to reverse" xml:space="preserve">
+    <value>لا يوجد لهذا الشهر مسير رواتب مرحَّل لعكسه</value>
+  </data>
+  <data name="This month's salaries were already paid, or its tax or insurance remitted. Reverse those entries first." xml:space="preserve">
+    <value>صُرفت رواتب هذا الشهر أو سُدِّدت ضريبته أو تأميناته. اعكس تلك القيود أولًا.</value>
+  </data>
+  <data name="The payroll month was reversed. Its payslips are kept, marked reversed." xml:space="preserve">
+    <value>عُكس مسير رواتب الشهر، وبقيت قسائمه محفوظة مع وسمها بأنها معكوسة.</value>
+  </data>
+  <data name="The payroll policies were saved. They apply to payroll posted from now on." xml:space="preserve">
+    <value>حُفظت سياسات الرواتب، وتُطبَّق على الرواتب التي تُرحَّل من الآن فصاعدًا.</value>
+  </data>
 </root>

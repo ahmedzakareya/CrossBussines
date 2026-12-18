@@ -82,7 +82,8 @@ internal sealed class LedgerRows : IJournalEntryService
         var o = await _db.JournalEntries.Include(e => e.Lines).FirstAsync(e => e.ID == entryId);
         var (ok, err, mirror) = await WriteAsync(new JournalEntryInput
         {
-            CompanyID = o.CompanyID, EntryDate = o.EntryDate, JournalType = o.JournalType, SourceType = o.SourceType, SourceId = o.SourceId,
+            // as JournalEntryService.ReverseAsync stamps it: the mirror is a "Reversal" of the original, never a second document entry
+            CompanyID = o.CompanyID, EntryDate = o.EntryDate, JournalType = "Reversing", SourceType = "Reversal", SourceId = o.ID,
             Description = "Reversal: " + o.Description, DescriptionEn = "Reversal: " + o.DescriptionEn, BranchId = o.BranchId,
             Lines = o.Lines.Select(l => new JournalLineInput { AccountId = l.AccountId, Debit = l.Credit, Credit = l.Debit, CostCenterId = l.CostCenterId, ProjectId = l.ProjectId, BranchId = l.BranchId }).ToList(),
         }, "Posted");

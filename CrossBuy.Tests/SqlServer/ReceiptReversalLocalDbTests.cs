@@ -85,7 +85,9 @@ public sealed class ReceiptReversalLocalDbTests
             Assert.NotNull(reversalId);
             Assert.Equal("Reversed", (string)(await Q($"SELECT Status FROM dbo.Receipts WHERE ID = {rc}"))!);
             Assert.Equal("Reversed", (string)(await Q($"SELECT Status FROM dbo.JournalEntries WHERE ID = {je}"))!);
-            Assert.Equal(2, (int)(await Q($"SELECT COUNT(*) FROM dbo.JournalEntries WHERE SourceType = N'Receipt' AND SourceId = {rc}"))!);
+            // the receipt keeps its one entry; the mirror is a "Reversal" of that entry, as JournalEntryService stamps it
+            Assert.Equal(1, (int)(await Q($"SELECT COUNT(*) FROM dbo.JournalEntries WHERE SourceType = N'Receipt' AND SourceId = {rc}"))!);
+            Assert.Equal(1, (int)(await Q($"SELECT COUNT(*) FROM dbo.JournalEntries WHERE SourceType = N'Reversal' AND SourceId = {je} AND ID = {reversalId}"))!);
             Assert.Equal(0m, (decimal)(await Q($@"SELECT SUM(l.Debit - l.Credit) FROM dbo.JournalEntryLines l WHERE l.JournalEntryId IN ({je}, {reversalId})"))!);
             // what it settled is open again, by rows added (none deleted)
             Assert.Equal(settledBefore, await SettledOfCustomer());
@@ -94,7 +96,8 @@ public sealed class ReceiptReversalLocalDbTests
 
             // once only
             Assert.Equal("Only a posted receipt can be reversed", (await ar.ReverseReceiptAsync(Company, rc, "again", null)).error);
-            Assert.Equal(2, (int)(await Q($"SELECT COUNT(*) FROM dbo.JournalEntries WHERE SourceType = N'Receipt' AND SourceId = {rc}"))!);
+            Assert.Equal(1, (int)(await Q($"SELECT COUNT(*) FROM dbo.JournalEntries WHERE SourceType = N'Receipt' AND SourceId = {rc}"))!);
+            Assert.Equal(1, (int)(await Q($"SELECT COUNT(*) FROM dbo.JournalEntries WHERE SourceType = N'Reversal' AND SourceId = {je}"))!);
 
             // a cheque receipt goes back through the cheque register, not here
             Assert.Equal((true, (string?)null), await ar.CreateReceiptAsync(Company, customer, today, 5m, "Cheque", cash, "RR cheque", null));

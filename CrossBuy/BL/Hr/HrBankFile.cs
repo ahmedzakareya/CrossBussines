@@ -158,7 +158,7 @@ namespace CrossBuy.BL.Hr
 		/// The month's lines from the POSTED payslips, each checked for what the bank needs.
 		public async Task<List<HrBankFileLine>> LinesAsync(int companyId, int year, int month, CancellationToken ct = default)
 		{
-			var slips = await _db.Payslips.AsNoTracking().Where(p => p.CompanyID == companyId && p.Year == year && p.Month == month && p.Net > 0)
+			var slips = await _db.Payslips.AsNoTracking().Where(p => p.CompanyID == companyId && p.Year == year && p.Month == month && p.Net > 0 && p.ReversedAt == null)
 				.Join(_db.Employee.AsNoTracking(), p => p.EmployeeID, e => e.ID, (p, e) => new
 				{
 					p.EmployeeID, e.FullName, e.FullNameEn, e.CivilIdNumber, e.Iban, e.BankName,

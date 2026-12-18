@@ -54,7 +54,7 @@ namespace CrossBuy.BL.Hr
 			var loans = await _db.EmployeeLoans.AsNoTracking().Where(l => l.CompanyID == companyId && (employeeId == null || l.EmployeeID == employeeId))
 				.OrderByDescending(l => l.ID).ToListAsync(ct);
 			var ids = loans.Select(l => l.ID).ToList();
-			var paid = (await _db.EmployeeLoanDeductions.AsNoTracking().Where(d => ids.Contains(d.LoanID)).Select(d => new { d.LoanID, d.Amount }).ToListAsync(ct))
+			var paid = (await _db.EmployeeLoanDeductions.AsNoTracking().Where(d => ids.Contains(d.LoanID) && d.ReversedAt == null).Select(d => new { d.LoanID, d.Amount }).ToListAsync(ct))
 				.GroupBy(d => d.LoanID).ToDictionary(g => g.Key, g => g.Sum(x => x.Amount));
 			return loans.Select(l => new LoanRow(l, paid.TryGetValue(l.ID, out var p) ? p : 0)).ToList();
 		}
@@ -151,7 +151,7 @@ namespace CrossBuy.BL.Hr
 			var rows = (await ListAsync(companyId, null, ct))
 				.Where(r => r.Loan.Status == "Active" && r.Outstanding > 0 && r.Loan.FirstYear * 12 + r.Loan.FirstMonth <= period).ToList();
 			var ids = rows.Select(r => r.Loan.ID).ToList();
-			var done = (await _db.EmployeeLoanDeductions.AsNoTracking().Where(d => ids.Contains(d.LoanID) && d.Year == year && d.Month == month)
+			var done = (await _db.EmployeeLoanDeductions.AsNoTracking().Where(d => ids.Contains(d.LoanID) && d.Year == year && d.Month == month && d.ReversedAt == null)
 				.Select(d => d.LoanID).ToListAsync(ct)).ToHashSet();
 			return rows.Where(r => !done.Contains(r.Loan.ID)).GroupBy(r => r.Loan.EmployeeID)
 				.ToDictionary(g => g.Key, g => g.OrderBy(r => r.Loan.ID).ToList());

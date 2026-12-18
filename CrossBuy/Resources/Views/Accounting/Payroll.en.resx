@@ -145,4 +145,52 @@
   <data name="Journal: Dr salaries expense (split by cost center) / Cr payroll payable (+ tax &amp; SI if any)." xml:space="preserve">
     <value>Journal: Dr salaries expense (split by cost center) / Cr payroll payable (+ tax &amp; SI if any).</value>
   </data>
+  <data name="Reverse this payroll month" xml:space="preserve">
+    <value>Reverse this payroll month</value>
+  </data>
+  <data name="The entry is reversed by a mirror entry and the payslips are kept, marked reversed. Refused once the month's salaries were paid or its tax or insurance remitted." xml:space="preserve">
+    <value>The entry is reversed by a mirror entry and the payslips are kept, marked reversed. Refused once the month's salaries were paid or its tax or insurance remitted.</value>
+  </data>
+  <data name="Reverse this month's payroll? The payslips stay, marked reversed." xml:space="preserve">
+    <value>Reverse this month's payroll? The payslips stay, marked reversed.</value>
+  </data>
+  <data name="Reason for the reversal" xml:space="preserve">
+    <value>Reason for the reversal</value>
+  </data>
+  <data name="Reverse payroll" xml:space="preserve">
+    <value>Reverse payroll</value>
+  </data>
+  <data name="Payroll policies" xml:space="preserve">
+    <value>Payroll policies</value>
+  </data>
+  <data name="Save the payroll policies? They apply to payroll posted from now on." xml:space="preserve">
+    <value>Save the payroll policies? They apply to payroll posted from now on.</value>
+  </data>
+  <data name="Payroll entry detail" xml:space="preserve">
+    <value>Payroll entry detail</value>
+  </data>
+  <data name="Grouped by cost center and branch (default)" xml:space="preserve">
+    <value>Grouped by cost center and branch (default)</value>
+  </data>
+  <data name="One line per employee" xml:space="preserve">
+    <value>One line per employee</value>
+  </data>
+  <data name="How the payroll entry debits salaries and employer insurance." xml:space="preserve">
+    <value>How the payroll entry debits salaries and employer insurance.</value>
+  </data>
+  <data name="A reversed month" xml:space="preserve">
+    <value>A reversed month</value>
+  </data>
+  <data name="Can be run again (default)" xml:space="preserve">
+    <value>Can be run again (default)</value>
+  </data>
+  <data name="Stays closed" xml:space="preserve">
+    <value>Stays closed</value>
+  </data>
+  <data name="Whether a month whose payroll was reversed can be posted again." xml:space="preserve">
+    <value>Whether a month whose payroll was reversed can be posted again.</value>
+  </data>
+  <data name="Save payroll policies" xml:space="preserve">
+    <value>Save payroll policies</value>
+  </data>
 </root>

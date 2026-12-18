@@ -113,7 +113,7 @@ namespace CrossBuy.BL.Reporting
 			var b = new ReportDataSetBuilder(query.RequestedColumns.Count > 0 ? query.RequestedColumns : query.Definition.Columns);
 			var id = query.Parameters.GetInt(HrPayslipDatasetCodes.IdParameter);
 			if (id is not int slipId || query.Context.CompanyId <= 0) return b.Build(totalRowCount: 0);
-			var s = await _db.Payslips.AsNoTracking().FirstOrDefaultAsync(p => p.ID == slipId && p.CompanyID == query.Context.CompanyId, ct);
+			var s = await _db.Payslips.AsNoTracking().FirstOrDefaultAsync(p => p.ID == slipId && p.CompanyID == query.Context.CompanyId && p.ReversedAt == null, ct);
 			if (s == null || !MayRead(query.Context, s.CompanyID, s.EmployeeID)) return b.Build(totalRowCount: 0);
 
 			bool ar = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";

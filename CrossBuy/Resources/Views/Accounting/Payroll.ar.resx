@@ -145,4 +145,52 @@
   <data name="Journal: Dr salaries expense (split by cost center) / Cr payroll payable (+ tax &amp; SI if any)." xml:space="preserve">
     <value>القيد: مدين مصروف الرواتب (موزّع على مراكز التكلفة) / دائن رواتب مستحقة (+ ضرائب وتأمينات إن وُجدت).</value>
   </data>
+  <data name="Reverse this payroll month" xml:space="preserve">
+    <value>عكس مسير رواتب هذا الشهر</value>
+  </data>
+  <data name="The entry is reversed by a mirror entry and the payslips are kept, marked reversed. Refused once the month's salaries were paid or its tax or insurance remitted." xml:space="preserve">
+    <value>يُعكس القيد بقيد مقابل، وتبقى القسائم محفوظة مع وسمها بأنها معكوسة. ويُرفض العكس إذا صُرفت رواتب الشهر أو سُدِّدت ضريبته أو تأميناته.</value>
+  </data>
+  <data name="Reverse this month's payroll? The payslips stay, marked reversed." xml:space="preserve">
+    <value>عكس رواتب هذا الشهر؟ ستبقى القسائم محفوظة مع وسمها بأنها معكوسة.</value>
+  </data>
+  <data name="Reason for the reversal" xml:space="preserve">
+    <value>سبب العكس</value>
+  </data>
+  <data name="Reverse payroll" xml:space="preserve">
+    <value>عكس الرواتب</value>
+  </data>
+  <data name="Payroll policies" xml:space="preserve">
+    <value>سياسات الرواتب</value>
+  </data>
+  <data name="Save the payroll policies? They apply to payroll posted from now on." xml:space="preserve">
+    <value>حفظ سياسات الرواتب؟ تُطبَّق على الرواتب التي تُرحَّل من الآن فصاعدًا.</value>
+  </data>
+  <data name="Payroll entry detail" xml:space="preserve">
+    <value>تفصيل قيد الرواتب</value>
+  </data>
+  <data name="Grouped by cost center and branch (default)" xml:space="preserve">
+    <value>مجمَّع حسب مركز التكلفة والفرع (الافتراضي)</value>
+  </data>
+  <data name="One line per employee" xml:space="preserve">
+    <value>سطر لكل موظف</value>
+  </data>
+  <data name="How the payroll entry debits salaries and employer insurance." xml:space="preserve">
+    <value>طريقة قيد الرواتب وحصة صاحب العمل من التأمينات في الجانب المدين.</value>
+  </data>
+  <data name="A reversed month" xml:space="preserve">
+    <value>الشهر المعكوس</value>
+  </data>
+  <data name="Can be run again (default)" xml:space="preserve">
+    <value>يمكن تشغيله مرة أخرى (الافتراضي)</value>
+  </data>
+  <data name="Stays closed" xml:space="preserve">
+    <value>يبقى مغلقًا</value>
+  </data>
+  <data name="Whether a month whose payroll was reversed can be posted again." xml:space="preserve">
+    <value>هل يمكن ترحيل رواتب شهر عُكس مسيره مرة أخرى.</value>
+  </data>
+  <data name="Save payroll policies" xml:space="preserve">
+    <value>حفظ سياسات الرواتب</value>
+  </data>
 </root>

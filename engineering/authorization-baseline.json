@@ -2,8 +2,8 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1490,
-    "attributeProtected": 974,
+    "mutating": 1492,
+    "attributeProtected": 976,
     "inBodyProtected": 469,
     "anonymousByDesign": 19,
     "gaps": 28

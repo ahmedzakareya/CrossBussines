@@ -96,6 +96,8 @@ namespace CrossBuy.BL
 	{
 		Task<PayrollRunPreview> PreviewPayrollAsync(int companyId, int year, int month);
 		Task<(bool ok, string? error, int? entryId)> PostPayrollRunAsync(int companyId, int year, int month, int? userId);
+		// GAPS section 8 P0-3: reverse a posted payroll month (its entry through ReverseAsync; payslips and loan deductions marked, kept)
+		Task<(bool ok, string? error, int? reversalId)> ReversePayrollRunAsync(int companyId, int year, int month, string? reason, int? userId);
 		Task<PayrollDisbursementView> GetDisbursementViewAsync(int companyId, int year, int month);
 		Task<(bool ok, string? error)> DisbursePayrollAsync(int companyId, int year, int month, int payFromGlAccountId, DateTime date, int? userId);
 		Task<(bool ok, string? error)> RemitStatutoryAsync(int companyId, int year, int month, string component, int payFromGlAccountId, DateTime date, int? userId);
@@ -150,9 +152,12 @@ namespace CrossBuy.BL
 
 			// already posted?
 			var src = SourceIdFor(year, month);
-			var existing = await _context.JournalEntries.AsNoTracking()
-				.FirstOrDefaultAsync(e => e.CompanyID == companyId && e.SourceType == "Payroll" && e.SourceId == src);
+			var existing = await PostedPayrollEntryAsync(companyId, year, month);   // §8 P0-3: a reversed run is not "posted"
 			if (existing != null) { p.AlreadyPosted = true; p.PostedEntryNo = existing.EntryNo; }
+			// a reversed month runs again only where the company's payroll policy allows it
+			else if (await PayrollReversedAsync(companyId, year, month)
+				&& (await PayrollPolicyAsync(companyId)).rerun == Models.Context.Accounting.AccountingSettings.PayrollRerunBlocked)
+			{ p.Refusal = L["This month's payroll was reversed, and the company's payroll policy does not allow running it again."].Value; return p; }
 
 			// §8 P0-1: every figure at the company currency's precision (KWD 3), not a fixed 2
 			CrossBuy.BL.Hr.HrMoney money;
@@ -264,7 +269,7 @@ namespace CrossBuy.BL
 			if (cumulativeTax && month > 1)
 			{
 				var earlier = await _context.Payslips.AsNoTracking()
-					.Where(s => s.CompanyID == companyId && s.Year == year && s.Month < month)
+					.Where(s => s.CompanyID == companyId && s.Year == year && s.Month < month && s.ReversedAt == null)
 					.ToListAsync();
 				// Only payslips whose payroll entry is STILL Posted: a reversed payroll's payslips stay behind, and their tax
 				// was never withheld. A reversed month then counts as a gap below, like a month never posted.
@@ -421,19 +426,21 @@ namespace CrossBuy.BL
 				return (false, "The posting rule Payroll / EmployeeLoans is not defined, so the loan deductions cannot be posted.", null);
 
 			var lines = new List<JournalLineInput>();
+			// the company's payroll policy: grouped lines (default) or one line per employee
+			var perEmployee = (await PayrollPolicyAsync(companyId)).detail == Models.Context.Accounting.AccountingSettings.PayrollPerEmployee;
 
 			// Dr salaries expense (earnings + overtime − late/absence penalties), grouped by cost center and branch (item 17)
-			foreach (var g in pre.Employees.GroupBy(x => new { x.CostCenterId, x.BranchId }))
+			foreach (var g in pre.Employees.GroupBy(x => new { x.CostCenterId, x.BranchId, Emp = perEmployee ? x.EmployeeId : 0 }))
 			{
 				var amt = R(g.Sum(x => x.EarningExpense));
-				if (amt > 0) lines.Add(new JournalLineInput { AccountId = salaryAcc.Value, Debit = amt, Credit = 0, CostCenterId = g.Key.CostCenterId, BranchId = g.Key.BranchId, Description = "Salaries and wages (including overtime and attendance deductions)" });
+				if (amt > 0) lines.Add(new JournalLineInput { AccountId = salaryAcc.Value, Debit = amt, Credit = 0, CostCenterId = g.Key.CostCenterId, BranchId = g.Key.BranchId, Description = perEmployee ? "Salaries and wages - " + g.First().Name : "Salaries and wages (including overtime and attendance deductions)" });
 			}
 			// Dr employer social insurance, grouped by cost center
 			if (pre.TotalSiCompany > 0 && siExpAcc != null)
-				foreach (var g in pre.Employees.GroupBy(x => new { x.CostCenterId, x.BranchId }))
+				foreach (var g in pre.Employees.GroupBy(x => new { x.CostCenterId, x.BranchId, Emp = perEmployee ? x.EmployeeId : 0 }))
 				{
 					var amt = R(g.Sum(x => x.SiCompany));
-					if (amt > 0) lines.Add(new JournalLineInput { AccountId = siExpAcc.Value, Debit = amt, Credit = 0, CostCenterId = g.Key.CostCenterId, BranchId = g.Key.BranchId, Description = "Social insurance - employer share" });
+					if (amt > 0) lines.Add(new JournalLineInput { AccountId = siExpAcc.Value, Debit = amt, Credit = 0, CostCenterId = g.Key.CostCenterId, BranchId = g.Key.BranchId, Description = perEmployee ? "Social insurance - employer share - " + g.First().Name : "Social insurance - employer share" });
 				}
 
 			// Credits
@@ -458,11 +465,22 @@ namespace CrossBuy.BL
 				Lines = lines,
 			};
 
+			// §8 P0-3: ONE transaction around the journal, the payslips, the loan rows and the event (the journal service
+			// joins it), so a failure anywhere leaves nothing posted. One writer per company and month (an app lock held to
+			// the end of the transaction), and "already posted" is read again UNDER that lock: two clicks, two tabs or the
+			// API cannot both pass the unlocked check in the preview and post the month twice.
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
+			if (!await PayrollLockAsync(companyId, year, month)) return (false, L["Another payroll action on this month is running. Try again in a moment."].Value, null);
+			var postedNow = await PostedPayrollEntryAsync(companyId, year, month);
+			if (postedNow != null) return (false, Microsoft.Extensions.Localization.StringLocalizerExtensions.GetString(L, "Payroll for this period has already been posted (entry {0})", postedNow.EntryNo ?? "").Value, null);
+			if (await _context.Payslips.AsNoTracking().AnyAsync(s => s.CompanyID == companyId && s.Year == year && s.Month == month && s.ReversedAt == null))
+				return (false, L["Payslips for this month already exist without a posted payroll entry. Nothing was posted; ask accounting to look at them."].Value, null);
+
 			var (ok, err, entry) = await _journals.CreateAndPostAsync(input, userId);
 			if (!ok) return (false, err, null);
 
-			// persist payslips (one per employee) — snapshot incl. attendance adjustments
-			await _context.Payslips.Where(s => s.CompanyID == companyId && s.Year == year && s.Month == month).ExecuteDeleteAsync();
+			// persist payslips (one per employee) — snapshot incl. attendance adjustments. INSERT only: a payslip is never
+			// deleted (§8 P0-3, reverse-never-delete); the period key on Payslips refuses a second live one.
 			foreach (var x in pre.Employees)
 				_context.Payslips.Add(new Payslip
 				{
@@ -497,7 +515,80 @@ namespace CrossBuy.BL
 				});
 				await etx.CommitAsync();
 			}
+			await tx.CommitAsync();
 			return (true, null, entry!.ID);
+		}
+
+		/// The period's POSTED payroll entry, or null. A reversed entry (Status Reversed) is history: the month can run again.
+		private Task<CrossBuy.Models.Context.Accounting.JournalEntry?> PostedPayrollEntryAsync(int companyId, int year, int month)
+		{
+			var src = SourceIdFor(year, month);
+			return _context.JournalEntries.AsNoTracking()
+				.FirstOrDefaultAsync(e => e.CompanyID == companyId && e.SourceType == "Payroll" && e.SourceId == src && e.Status == "Posted");
+		}
+
+		/// The company's two payroll policies (AccountingSettings), defaulting to today's behaviour when no row exists.
+		private async Task<(string detail, string rerun)> PayrollPolicyAsync(int companyId)
+		{
+			var s = await _context.AccountingSettings.AsNoTracking().Where(x => x.CompanyID == companyId)
+				.Select(x => new { x.PayrollPostingDetail, x.PayrollRerunAfterReversal }).FirstOrDefaultAsync();
+			return (s?.PayrollPostingDetail ?? Models.Context.Accounting.AccountingSettings.PayrollGrouped, s?.PayrollRerunAfterReversal ?? Models.Context.Accounting.AccountingSettings.PayrollRerunAllowed);
+		}
+
+		/// The month's payroll entry was reversed (and none is posted now: the caller checks that first).
+		private Task<bool> PayrollReversedAsync(int companyId, int year, int month)
+		{
+			var src = SourceIdFor(year, month);
+			return _context.JournalEntries.AsNoTracking().AnyAsync(e => e.CompanyID == companyId && e.SourceType == "Payroll" && e.SourceId == src && e.Status == "Reversed");
+		}
+
+		// GAPS section 8 P0-3: reverse a posted payroll month. Reverse, never delete: the entry is reversed through
+		// JournalEntryService.ReverseAsync, and the run's payslips and loan deductions are MARKED reversed and kept. One
+		// transaction, under the same per-month lock as the post. Refused once the month's net pay was disbursed or its tax or
+		// insurance remitted: those entries would be left paying a liability that no longer exists, so they go first.
+		public async Task<(bool ok, string? error, int? reversalId)> ReversePayrollRunAsync(int companyId, int year, int month, string? reason, int? userId)
+		{
+			if (string.IsNullOrWhiteSpace(reason)) return (false, L["Write the reason for the reversal"].Value, null);
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
+			if (!await PayrollLockAsync(companyId, year, month)) return (false, L["Another payroll action on this month is running. Try again in a moment."].Value, null);
+			var entry = await PostedPayrollEntryAsync(companyId, year, month);
+			if (entry == null) return (false, L["This month has no posted payroll to reverse"].Value, null);
+			var src = SourceIdFor(year, month);
+			if (await _context.JournalEntries.AsNoTracking().AnyAsync(e => e.CompanyID == companyId && e.SourceId == src && e.Status == "Posted"
+					&& (e.SourceType == "PayrollPay" || e.SourceType == "PayrollRemitTax" || e.SourceType == "PayrollRemitSI")))
+				return (false, L["This month's salaries were already paid, or its tax or insurance remitted. Reverse those entries first."].Value, null);
+
+			var (ok, err, reversalId) = await _journals.ReverseAsync(entry.ID, userId, reason.Trim(), null, companyId);
+			if (!ok) return (false, err, null);
+
+			var now = DateTime.UtcNow;
+			var slips = await _context.Payslips.Where(s => s.CompanyID == companyId && s.Year == year && s.Month == month && s.ReversedAt == null).ToListAsync();
+			foreach (var s in slips) { s.ReversedAt = now; s.ReversedByEmployeeId = userId; s.ReversalEntryId = reversalId; }
+			var deductions = await _context.EmployeeLoanDeductions.Where(d => d.CompanyID == companyId && d.JournalEntryId == entry.ID && d.ReversedAt == null).ToListAsync();
+			foreach (var d in deductions) { d.ReversedAt = now; d.ReversalEntryId = reversalId; }
+			await _context.SaveChangesAsync();
+			// a loan the reversed run had finished owes again: it is open again
+			var loanIds = deductions.Select(d => d.LoanID).Distinct().ToList();
+			if (loanIds.Count > 0)
+			{
+				foreach (var l in await _context.EmployeeLoans.Where(l => loanIds.Contains(l.ID) && l.CompanyID == companyId && l.Status == "Settled").ToListAsync())
+					l.Status = "Active";
+				await _context.SaveChangesAsync();
+			}
+			await tx.CommitAsync();
+			return (true, null, reversalId);
+		}
+
+		/// One payroll writer per company and month: an exclusive app lock owned by the CALLER's transaction, so it is held
+		/// until that transaction commits or rolls back. sp_getapplock does not throw on a timeout, it returns a negative
+		/// code, so the code is read and a timeout refuses instead of posting unlocked.
+		private async Task<bool> PayrollLockAsync(int companyId, int year, int month)
+		{
+			var resource = "payroll:" + companyId + ":" + SourceIdFor(year, month);
+			var code = await _context.Database.SqlQuery<int>(
+				$"DECLARE @r int; EXEC @r = sp_getapplock @Resource = {resource}, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 15000; SELECT @r AS [Value]")
+				.ToListAsync();
+			return code.Count == 1 && code[0] >= 0;
 		}
 
 		// ---------------- HR-4: payroll disbursement & statutory remittance ----------------

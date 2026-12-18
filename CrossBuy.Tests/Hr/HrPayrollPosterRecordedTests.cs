@@ -21,7 +21,7 @@ namespace CrossBuy.Tests.Hr
 		private static string Controller() => File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Controllers", "AccountingController.cs"));
 
 		[Theory]
-		[InlineData("PostPayrollRunAsync")] [InlineData("DisbursePayrollAsync")] [InlineData("RemitStatutoryAsync")]
+		[InlineData("PostPayrollRunAsync")] [InlineData("DisbursePayrollAsync")] [InlineData("RemitStatutoryAsync")] [InlineData("ReversePayrollRunAsync")]
 		public void Every_payroll_money_action_passes_the_signed_in_employee(string call)
 		{
 			var calls = Regex.Matches(Controller(), @"_posting\." + call + @"\(([^;]*)\);");

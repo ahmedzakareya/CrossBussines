@@ -155,7 +155,7 @@ namespace CrossBuy.BL.Reporting
 			var rows = new List<(string Item, string Value)>();
 			if (req.LetterType == "Salary")
 			{
-				var slip = await _db.Payslips.AsNoTracking().Where(p => p.EmployeeID == req.EmployeeID && p.CompanyID == req.CompanyID)
+				var slip = await _db.Payslips.AsNoTracking().Where(p => p.EmployeeID == req.EmployeeID && p.CompanyID == req.CompanyID && p.ReversedAt == null)
 					.OrderByDescending(p => p.Year).ThenByDescending(p => p.Month).FirstOrDefaultAsync(ct);
 				var cur = (await new HrRulePackService(_db).EffectiveAsync(req.CompanyID, ct))?.Rules.Currency ?? "";
 				int dec = cur is "KWD" or "BHD" or "OMR" or "JOD" ? 3 : 2;

@@ -47,7 +47,7 @@ namespace CrossBuy.BL.Hr
 
 		/// Whether the month's payroll is posted (any payslip exists for it).
 		public static Task<bool> PostedAsync(CrossDbContext db, int company, DateTime month, CancellationToken ct = default) =>
-			db.Payslips.AsNoTracking().AnyAsync(p => p.CompanyID == company && p.Year == month.Year && p.Month == month.Month, ct);
+			db.Payslips.AsNoTracking().AnyAsync(p => p.CompanyID == company && p.Year == month.Year && p.Month == month.Month && p.ReversedAt == null, ct);
 
 		/// The file's lines: employees with a contribution, as export lines (Net = the total contribution, which the trailer
 		/// totals; Wage / EmployeeShare / EmployerShare / TotalShare as named amounts).
@@ -62,7 +62,7 @@ namespace CrossBuy.BL.Hr
 				var pack = (await new HrRulePackService(db).EffectiveAsync(company, ct))?.Rules;
 				var nationals = await HrInsurance.NationalCountryIdsAsync(db, pack, ct);
 				var slips = await db.Payslips.AsNoTracking()
-					.Where(p => p.CompanyID == company && p.Year == month.Year && p.Month == month.Month && p.SiEmployee + p.SiCompany > 0)
+					.Where(p => p.CompanyID == company && p.Year == month.Year && p.Month == month.Month && p.SiEmployee + p.SiCompany > 0 && p.ReversedAt == null)
 					.Join(db.Employee.AsNoTracking(), p => p.EmployeeID, e => e.ID, (p, e) => new
 					{
 						p.EmployeeID, e.FullName, e.FullNameEn, e.CivilIdNumber, e.CountryID, Wage = p.BaseSalary + p.Allowances, p.SiEmployee, p.SiCompany,

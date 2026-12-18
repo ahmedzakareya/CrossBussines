@@ -74,7 +74,7 @@ namespace CrossBuy.Controllers
 			// Pay is payroll data: shown only to payroll-view.
 			bool canSeePay = ctx != null && await HrAccess.CanAsync(ctx, CrossBuy.BL.HrActions.PayrollView, null);
 			var pays = !canSeePay ? new List<ProfilePay>() : (await Db.Payslips.AsNoTracking()
-				.Where(p => p.EmployeeID == e.ID && p.CompanyID == gate.CompanyId)
+				.Where(p => p.EmployeeID == e.ID && p.CompanyID == gate.CompanyId && p.ReversedAt == null)
 				.OrderByDescending(p => p.Year).ThenByDescending(p => p.Month).Take(6).ToListAsync(ct))
 				.Select(p => new ProfilePay(p.Year, p.Month, p.GrossEarnings, p.GrossEarnings - p.Net, p.Net)).ToList();
 

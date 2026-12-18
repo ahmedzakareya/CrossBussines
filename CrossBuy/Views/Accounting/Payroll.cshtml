@@ -59,17 +59,42 @@
                             }
                             else if (Model.Employees.Count > 0)
                             {
-                                <form asp-action="PostPayroll" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Post the payroll journal?"]">
-                                    @Html.AntiForgeryToken()
-                                    <input type="hidden" name="year" value="@Model.Year" />
-                                    <input type="hidden" name="month" value="@Model.Month" />
-                                    <button class="btn btn-sm btn-primary"><i class="ki-outline ki-check fs-3"></i>@Localizer["Post journal"]</button>
-                                </form>
+                                <button type="submit" form="prPostForm" class="btn btn-sm btn-primary"><i class="ki-outline ki-check fs-3"></i>@Localizer["Post journal"]</button>
                             }
                         </div>
                     </form>
+                    @if (!Model.AlreadyPosted && Model.Employees.Count > 0 && ViewBag.CanPostPayroll == true)
+                    {
+                        <form id="prPostForm" asp-action="PostPayroll" method="post" class="d-none" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Post the payroll journal?"]">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="year" value="@Model.Year" />
+                            <input type="hidden" name="month" value="@Model.Month" />
+                        </form>
+                    }
                 </div>
             </div>
+
+            @if (Model.AlreadyPosted && ViewBag.CanPostPayroll == true)
+            {
+                var eReason = TempData["PayrollErr_Reason"] as string;
+                <div class="card mb-5">
+                    <div class="card-header border-0 pt-6"><div class="card-title flex-column"><h3 class="fw-bold m-0">@Localizer["Reverse this payroll month"]</h3>
+                        <div class="text-muted fs-7 fw-semibold mt-1">@Localizer["The entry is reversed by a mirror entry and the payslips are kept, marked reversed. Refused once the month's salaries were paid or its tax or insurance remitted."]</div></div></div>
+                    <div class="card-body pt-2">
+                        <form asp-action="ReversePayroll" method="post" data-cb-confirm data-cb-action="generic" data-cb-text="@Localizer["Reverse this month's payroll? The payslips stay, marked reversed."]" class="d-flex flex-wrap align-items-start gap-3">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="year" value="@Model.Year" />
+                            <input type="hidden" name="month" value="@Model.Month" />
+                            <div class="flex-grow-1 mw-600px">
+                                <label class="required fw-semibold fs-7 mb-1" for="prReason">@Localizer["Reason for the reversal"]</label>
+                                <input id="prReason" name="reason" class="form-control form-control-sm form-control-solid@(eReason != null ? " is-invalid" : "")" required maxlength="400" />
+                                @if (eReason != null) { <div class="invalid-feedback d-block">@eReason</div> }
+                            </div>
+                            <button class="btn btn-sm btn-light-danger mt-6"><i class="ki-outline ki-arrow-circle-left fs-4"></i>@Localizer["Reverse payroll"]</button>
+                        </form>
+                    </div>
+                </div>
+            }
 
             <div class="card">
                 <div class="card-header border-0 pt-6">
@@ -137,6 +162,45 @@
                     }
                 </div>
             </div>
+
+            @if (ViewBag.CanPostPayroll == true)
+            {
+                var pd = (string)(ViewBag.PayrollPostingDetail ?? "Grouped");
+                var pr = (string)(ViewBag.PayrollRerunAfterReversal ?? "Allowed");
+                var eDetail = TempData["PayrollPolicyErr_Detail"] as string;
+                var eRerun = TempData["PayrollPolicyErr_Rerun"] as string;
+                <div class="card mt-5">
+                    <div class="card-header border-0 pt-6"><div class="card-title"><h3 class="fw-bold m-0">@Localizer["Payroll policies"]</h3></div></div>
+                    <div class="card-body pt-2">
+                        <form asp-action="SavePayrollPolicies" method="post" data-cb-confirm data-cb-action="save" data-cb-text="@Localizer["Save the payroll policies? They apply to payroll posted from now on."]">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="year" value="@Model.Year" />
+                            <input type="hidden" name="month" value="@Model.Month" />
+                            <div class="row g-5">
+                                <div class="col-md-6">
+                                    <label class="required fw-semibold fs-6 mb-2" for="payrollPostingDetail">@Localizer["Payroll entry detail"]</label>
+                                    <select id="payrollPostingDetail" name="payrollPostingDetail" class="form-select form-select-solid@(eDetail != null ? " is-invalid" : "")" required>
+                                        <option value="Grouped" selected="@(pd == "Grouped")">@Localizer["Grouped by cost center and branch (default)"]</option>
+                                        <option value="PerEmployee" selected="@(pd == "PerEmployee")">@Localizer["One line per employee"]</option>
+                                    </select>
+                                    @if (eDetail != null) { <div class="invalid-feedback d-block">@eDetail</div> }
+                                    <div class="text-muted fs-8 mt-2">@Localizer["How the payroll entry debits salaries and employer insurance."]</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="required fw-semibold fs-6 mb-2" for="payrollRerunAfterReversal">@Localizer["A reversed month"]</label>
+                                    <select id="payrollRerunAfterReversal" name="payrollRerunAfterReversal" class="form-select form-select-solid@(eRerun != null ? " is-invalid" : "")" required>
+                                        <option value="Allowed" selected="@(pr == "Allowed")">@Localizer["Can be run again (default)"]</option>
+                                        <option value="Blocked" selected="@(pr == "Blocked")">@Localizer["Stays closed"]</option>
+                                    </select>
+                                    @if (eRerun != null) { <div class="invalid-feedback d-block">@eRerun</div> }
+                                    <div class="text-muted fs-8 mt-2">@Localizer["Whether a month whose payroll was reversed can be posted again."]</div>
+                                </div>
+                            </div>
+                            <div class="d-flex justify-content-end mt-5"><button class="btn btn-sm btn-light-primary">@Localizer["Save payroll policies"]</button></div>
+                        </form>
+                    </div>
+                </div>
+            }
         </div>
     </div>
 </div>

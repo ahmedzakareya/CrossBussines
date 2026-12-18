@@ -26,6 +26,8 @@ metadata:
 8. إن ظهر في المسير تنبيه «لم يبدأ بعد» فهؤلاء موظفون نشطون يبدأ عملهم بعد نهاية الشهر، فلا يدخلون مسيره ولا يُصرف لهم شيء. وراتب الشهر الأخير لمن انتهت خدمته يُصرف في مسير ذلك الشهر، فلا يُدخَل في «التسوية النهائية» ضمن المستحقات الأخرى.
 9. تُختار طريقة الضريبة في «حزمة قواعد الدولة» من «طريقة استقطاع ضريبة الدخل الشهرية»: «كل شهر مستقلًا (دخل الشهر × 12)» وهي الافتراضية، أو «تراكميًا منذ بداية السنة» فيساوي ما استُقطع حتى ديسمبر الضريبةَ الدقيقة على دخل السنة الفعلي.
 10. في الطريقة التراكمية يظهر تحت ضريبة كل موظف في المسير سطر «منذ بداية السنة … · سابقًا …». وإن ظهرت شارة «محتجز زيادة» فقد استُقطع في الأشهر السابقة أكثر مما يستحق الآن، فضريبة هذا الشهر صفر، والاسترداد قرار منفصل. وإن ظهر تنبيه «أشهر سابقة بلا مسير مُرحَّل» فدخل تلك الأشهر غير محسوب، فرحِّل مسيراتها أولًا.
+11. لعكس شهر مرحَّل افتح المحاسبة ثم «الرواتب» ثم «قيد الرواتب»، واختر الشهر، ثم اكتب «سبب العكس» في بطاقة «عكس مسير رواتب هذا الشهر» واضغط «عكس الرواتب» وأكِّد. يُعكس القيد بقيد مقابل، وتبقى القسائم محفوظة مع وسمها بأنها معكوسة. ويُرفض العكس إذا صُرفت رواتب الشهر أو سُدِّدت ضريبته أو تأميناته، فاعكس تلك القيود أولًا.
+12. في بطاقة «سياسات الرواتب» أسفل الشاشة نفسها خياران للشركة: «تفصيل قيد الرواتب» (مجمَّع حسب مركز التكلفة والفرع، وهو الافتراضي، أو سطر لكل موظف)، و«الشهر المعكوس» (يمكن تشغيله مرة أخرى، وهو الافتراضي، أو يبقى مغلقًا). يُطبَّق الاختيار على الرواتب التي تُرحَّل بعده فقط.
 
 ## English
 
@@ -39,6 +41,8 @@ metadata:
 8. A «Not started yet» notice on the run lists active employees whose employment starts after the month ends: they are not in its payroll and are paid nothing. A leaver's final-month salary is paid by that month's payroll, so it is not entered on «Final settlement» as an other entitlement.
 9. The tax method is chosen on «Country rule pack» under «Monthly income-tax withholding method»: «Each month on its own (month × 12)», the default, or «Cumulative, year to date», under which the total withheld by December equals the exact tax on the year's actual income.
 10. Under the cumulative method each employee's tax on the run shows a line «YTD … · before …». An «Over-withheld» badge means earlier months withheld more than is now due: this month's tax is zero, and a refund is a separate decision. An «Earlier months with no posted payroll» notice means those months' income is not counted, so post their payrolls first.
+11. To reverse a posted month, open Accounting, then «Payroll», then «Payroll run», choose the month, write the «Reason for the reversal» on the «Reverse this payroll month» card and press «Reverse payroll», then confirm. The entry is reversed by a mirror entry and the payslips are kept, marked reversed. It is refused once the month's salaries were paid or its tax or insurance remitted: reverse those entries first.
+12. The «Payroll policies» card at the bottom of the same screen holds two company choices: «Payroll entry detail» (grouped by cost center and branch, the default, or one line per employee) and «A reversed month» (can be run again, the default, or stays closed). A choice applies to payroll posted after it only.
 
 **Where:** Human Resources › Leave & attendance › Payroll run, and › Country rule pack
 (Arabic: الموارد البشرية › الإجازات والحضور › مسير الرواتب، و › حزمة قواعد الدولة).
@@ -53,7 +57,8 @@ The same figures are posted from Accounting › Payroll › Payroll run (الم�
 - Applying a template or saving the rules needs the HR right to manage the organization (organization-manage).
   Seeing the payroll run needs payroll-view; posting it needs payroll-manage.
 - Every amount on both payroll screens uses the decimals of the company's currency (three for KWD), never a fixed two.
-- A month that is already posted shows «Posted» with its entry number and cannot change afterwards.
+- A month that is already posted shows «Posted» with its entry number and cannot be posted twice. It changes only by a
+  reversal (Accounting › Payroll › Payroll run, payroll-manage), never by an edit or a delete; its payslips stay, marked reversed.
 - A part month is paid on the pack's part-month basis; a leaver is included up to the termination date of a final
   settlement that ends inside the month. Overtime is still priced on the full monthly wage.
 - Under both tax methods overtime is taxable income, and late/absence penalties and the unpaid sick-leave cut reduce

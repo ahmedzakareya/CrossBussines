@@ -8908,4 +8908,31 @@
   <data name="Labour posted to a project is credited from this salaries account." xml:space="preserve">
     <value>La main-d'œuvre imputée à un projet est créditée depuis ce compte de salaires.</value>
   </data>
+  <data name="This month's payroll was reversed, and the company's payroll policy does not allow running it again." xml:space="preserve">
+    <value>La paie de ce mois a été extournée, et la politique de paie de l'entreprise ne permet pas de la relancer.</value>
+  </data>
+  <data name="Write the reason for the reversal" xml:space="preserve">
+    <value>Indiquez le motif de l'extourne</value>
+  </data>
+  <data name="Another payroll action on this month is running. Try again in a moment." xml:space="preserve">
+    <value>Une autre opération de paie sur ce mois est en cours. Réessayez dans un instant.</value>
+  </data>
+  <data name="Payroll for this period has already been posted (entry {0})" xml:space="preserve">
+    <value>La paie de cette période a déjà été comptabilisée (écriture {0})</value>
+  </data>
+  <data name="Payslips for this month already exist without a posted payroll entry. Nothing was posted; ask accounting to look at them." xml:space="preserve">
+    <value>Des bulletins existent déjà pour ce mois sans écriture de paie comptabilisée. Rien n'a été comptabilisé ; demandez à la comptabilité de les examiner.</value>
+  </data>
+  <data name="This month has no posted payroll to reverse" xml:space="preserve">
+    <value>Ce mois n'a aucune paie comptabilisée à extourner</value>
+  </data>
+  <data name="This month's salaries were already paid, or its tax or insurance remitted. Reverse those entries first." xml:space="preserve">
+    <value>Les salaires de ce mois ont déjà été versés, ou son impôt ou ses cotisations reversés. Extournez d'abord ces écritures.</value>
+  </data>
+  <data name="The payroll month was reversed. Its payslips are kept, marked reversed." xml:space="preserve">
+    <value>La paie du mois a été extournée. Ses bulletins sont conservés et marqués comme extournés.</value>
+  </data>
+  <data name="The payroll policies were saved. They apply to payroll posted from now on." xml:space="preserve">
+    <value>Les politiques de paie ont été enregistrées. Elles s'appliquent à la paie comptabilisée à partir de maintenant.</value>
+  </data>
 </root>

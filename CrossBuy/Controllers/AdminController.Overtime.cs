@@ -25,7 +25,7 @@ namespace CrossBuy.Controllers
 			var svc = new CrossBuy.BL.Hr.HrOvertimeService(Db, AttSvc);
 			var (req, cap, reference) = await svc.SettingsAsync(gate.CompanyId, ct);
 			var rows = await svc.MonthAsync(gate.CompanyId, m.Year, m.Month, ct);
-			bool posted = await Db.Payslips.AsNoTracking().AnyAsync(p => p.CompanyID == gate.CompanyId && p.Year == m.Year && p.Month == m.Month, ct);
+			bool posted = await Db.Payslips.AsNoTracking().AnyAsync(p => p.CompanyID == gate.CompanyId && p.Year == m.Year && p.Month == m.Month && p.ReversedAt == null, ct);
 			return View(new OvertimePageModel(m, req, cap, reference, rows.Count, rows.Sum(r => r.Measured),
 				rows.Where(r => r.Decision?.Status == "Approved").Sum(r => r.Decision!.TotalMinutes), rows.Count(r => r.Decision == null && r.Measured > 0), true, posted));
 		}
@@ -46,7 +46,7 @@ namespace CrossBuy.Controllers
 			var pageRows = Page(all, ref page, ref pageSize);
 			var ctx = await BusinessContexts.TryGetCurrentAsync();
 			var photos = ctx == null ? new Dictionary<int, string>() : await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(Db, ctx, pageRows.Select(r => r.EmployeeId).Distinct(), ct);
-			bool posted = await Db.Payslips.AsNoTracking().AnyAsync(p => p.CompanyID == gate.CompanyId && p.Year == m.Year && p.Month == m.Month, ct);
+			bool posted = await Db.Payslips.AsNoTracking().AnyAsync(p => p.CompanyID == gate.CompanyId && p.Year == m.Year && p.Month == m.Month && p.ReversedAt == null, ct);
 			return PartialView("_OvertimeRows", new OvertimeRowsModel(pageRows, photos, m, cap, true, posted));
 		}
 

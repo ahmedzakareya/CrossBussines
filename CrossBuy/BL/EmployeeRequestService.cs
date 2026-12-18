@@ -84,7 +84,7 @@ namespace CrossBuy.BL
 
 
 		public Task<Payslip?> LatestPayslipAsync(int employeeId) =>
-			_context.Payslips.AsNoTracking().Where(s => s.EmployeeID == employeeId)
+			_context.Payslips.AsNoTracking().Where(s => s.EmployeeID == employeeId && s.ReversedAt == null)
 				.OrderByDescending(s => s.Year).ThenByDescending(s => s.Month).FirstOrDefaultAsync();
 
 		// ---- HR9 (2026-11-09): profile changes an employee proposes and their chain approves ----

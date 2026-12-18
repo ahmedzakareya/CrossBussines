@@ -100,6 +100,11 @@ namespace CrossBuy.Tests
                 "the RESOLVED company and the customer (dunning:{companyId}:{customerId}), passed as a parameter, held to the " +
                 "transaction, so two senders (or the daily run) cannot write the same reminder twice and another company never " +
                 "waits on it. The reminders themselves are then read through EF with an explicit CompanyID predicate."),
+            ("BL/AccountingPostingService.cs", 1,
+                "sp_getapplock only - it reads and writes NO rows. HR section 8 P0-3 (payroll post and reversal): the lock resource " +
+                "names the RESOLVED company and the month (payroll:{companyId}:{yyyymm}), passed as a parameter, held to the " +
+                "transaction, so two posts (or a post and a reversal) of one month cannot both pass the re-check, and another " +
+                "company never waits on it. The posted entry and the payslips are then read through EF with an explicit CompanyID."),
             ("BL/Hospital/HospitalOutpatientService.cs", 1,
                 "sp_getapplock only - it reads and writes NO rows. The lock resource names the RESOLVED company and the " +
                 "day (hospital-queue-{CompanyId}-{yyyyMMdd}), passed as a parameter, so two desks of one company cannot " +

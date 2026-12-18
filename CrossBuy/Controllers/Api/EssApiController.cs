@@ -56,7 +56,7 @@ namespace CrossBuy.Controllers.Api
 		public async Task<IActionResult> Payslips()
 		{
 			var me = await MeAsync(); if (me == null) return NotFound(NotAuthorised);
-			var rows = await _db.Payslips.AsNoTracking().Where(p => p.EmployeeID == me.EmployeeId && p.CompanyID == me.CompanyId)
+			var rows = await _db.Payslips.AsNoTracking().Where(p => p.EmployeeID == me.EmployeeId && p.CompanyID == me.CompanyId && p.ReversedAt == null)
 				.OrderByDescending(p => p.Year).ThenByDescending(p => p.Month)
 				.Select(p => new { id = p.ID, year = p.Year, month = p.Month, net = p.Net }).ToListAsync();
 			return Ok(new { success = true, currency = await CurrencyAsync(me.CompanyId), data = rows });
@@ -67,7 +67,7 @@ namespace CrossBuy.Controllers.Api
 		public async Task<IActionResult> Payslip(int id)
 		{
 			var me = await MeAsync(); if (me == null) return NotFound(NotAuthorised);
-			var p = await _db.Payslips.AsNoTracking().FirstOrDefaultAsync(x => x.ID == id && x.EmployeeID == me.EmployeeId && x.CompanyID == me.CompanyId);
+			var p = await _db.Payslips.AsNoTracking().FirstOrDefaultAsync(x => x.ID == id && x.EmployeeID == me.EmployeeId && x.CompanyID == me.CompanyId && x.ReversedAt == null);
 			if (p == null) return NotFound(NotAuthorised);
 			// where the net is paid: the employee's bank and the last four of their IBAN (the reference shows "… ···· 4471")
 			var _bank = await _db.Employee.AsNoTracking().Where(e => e.ID == me.EmployeeId).Select(e => new { e.BankName, e.Iban }).FirstOrDefaultAsync();

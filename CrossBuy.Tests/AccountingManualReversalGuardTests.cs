@@ -84,6 +84,7 @@ namespace CrossBuy.Tests
 			["Controllers/AccountingController.cs::ReverseJournal"] = "guarded: id from the request, a person picks the entry",
 			["Controllers/Api/AccountingApiController.cs::Reverse"] = "guarded: id from the route, a caller picks the entry",
 			["BL/RecurringJournalService.cs::RunReversalsAsync"] = "guarded: r.JournalEntryId, from a schedule a person set on any posted entry",
+			["BL/AccountingPostingService.cs::ReversePayrollRunAsync"] = "document: entry.ID from PostedPayrollEntryAsync, the month's own posted payroll entry (the caller picks a month, never an entry)",
 			["BL/ChequeService.cs::BounceAsync"] = "document: c.ClearingEntryID and rc.JournalEntryId, the bounced cheque's clearing entry and its receipt's entry",
 			["BL/ClosingService.cs::ReopenYearAsync"] = "document: closing.JournalEntryId, the fiscal year's own closing entry",
 			["BL/IssuedChequeService.cs::VoidAsync"] = "document: c.IssueEntryId, the voided cheque's own issue entry",

@@ -1553,7 +1553,7 @@ namespace CrossBuy.Controllers
 		/// The latest month that has payslips (for the payslip and disbursement screens), else the current month.
 		private async Task<(int Year, int Month)> LatestPayrollPeriodAsync(int co)
 		{
-			var last = await _context.Payslips.AsNoTracking().Where(s => s.CompanyID == co)
+			var last = await _context.Payslips.AsNoTracking().Where(s => s.CompanyID == co && s.ReversedAt == null)
 				.OrderByDescending(s => s.Year).ThenByDescending(s => s.Month).Select(s => new { s.Year, s.Month }).FirstOrDefaultAsync();
 			return last == null ? (DateTime.Today.Year, DateTime.Today.Month) : (last.Year, last.Month);
 		}
@@ -1569,6 +1569,10 @@ namespace CrossBuy.Controllers
 			var y = year ?? DateTime.Today.Year;      // HR6: the month in hand, not a compiled-in 2026/1
 			var m = month ?? DateTime.Today.Month;
 			ViewBag.CanPostPayroll = await PayrollHrAllowsAsync(CrossBuy.BL.HrActions.PayrollManage);
+			var paySet = await _context.AccountingSettings.AsNoTracking().Where(x => x.CompanyID == co)
+				.Select(x => new { x.PayrollPostingDetail, x.PayrollRerunAfterReversal }).FirstOrDefaultAsync();
+			ViewBag.PayrollPostingDetail = paySet?.PayrollPostingDetail ?? Models.Context.Accounting.AccountingSettings.PayrollGrouped;
+			ViewBag.PayrollRerunAfterReversal = paySet?.PayrollRerunAfterReversal ?? Models.Context.Accounting.AccountingSettings.PayrollRerunAllowed;
 			var preview = await _posting.PreviewPayrollAsync(co, y, m);
 			return View(preview);
 		}
@@ -1584,6 +1588,53 @@ namespace CrossBuy.Controllers
 			if (!await PayrollHrAllowsAsync(CrossBuy.BL.HrActions.PayrollManage)) return PayrollRefused(true);
 			var (ok, err, _) = await _posting.PostPayrollRunAsync(co, year, month, _access.CurrentEmployeeId());   // §8 P0-4: the poster is recorded on the entry and the event
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The payroll entry was posted and payslips issued successfully"].Value : err;
+			return RedirectToAction(nameof(Payroll), new { year, month });
+		}
+
+		// GAPS section 8 P0-3: reverse a posted payroll month. Same two gates as the post; the reason is required.
+		[SessionValidation]
+		[HttpPost]
+		[ValidateAntiForgeryToken]
+		[CrossBuy.Models.AccPerm("manage")]
+		public async Task<IActionResult> ReversePayroll(int year, int month, string? reason)
+		{
+			var co = await CompanyIdAsync();
+			if (co == 0) return CompanyRefusedView();
+			if (!await PayrollHrAllowsAsync(CrossBuy.BL.HrActions.PayrollManage)) return PayrollRefused(true);
+			if (string.IsNullOrWhiteSpace(reason))
+			{
+				TempData["PayrollErr_Reason"] = L["Write the reason for the reversal"].Value;
+				return RedirectToAction(nameof(Payroll), new { year, month });
+			}
+			var (ok, err, _) = await _posting.ReversePayrollRunAsync(co, year, month, reason, _access.CurrentEmployeeId());
+			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The payroll month was reversed. Its payslips are kept, marked reversed."].Value : err;
+			return RedirectToAction(nameof(Payroll), new { year, month });
+		}
+
+		// GAPS section 8 P0-3: the company's two payroll policies (owner 2026-12-18: a policy choice is a company setting).
+		[SessionValidation]
+		[HttpPost]
+		[ValidateAntiForgeryToken]
+		[CrossBuy.Models.AccPerm("manage")]
+		public async Task<IActionResult> SavePayrollPolicies(int year, int month, string? payrollPostingDetail, string? payrollRerunAfterReversal)
+		{
+			var co = await CompanyIdAsync();
+			if (co == 0) return CompanyRefusedView();
+			if (!await PayrollHrAllowsAsync(CrossBuy.BL.HrActions.PayrollManage)) return PayrollRefused(true);
+			var badDetail = payrollPostingDetail is not (Models.Context.Accounting.AccountingSettings.PayrollGrouped or Models.Context.Accounting.AccountingSettings.PayrollPerEmployee);
+			var badRerun = payrollRerunAfterReversal is not (Models.Context.Accounting.AccountingSettings.PayrollRerunAllowed or Models.Context.Accounting.AccountingSettings.PayrollRerunBlocked);
+			if (badDetail || badRerun)
+			{
+				if (badDetail) TempData["PayrollPolicyErr_Detail"] = L["Choose one of the listed options"].Value;
+				if (badRerun) TempData["PayrollPolicyErr_Rerun"] = L["Choose one of the listed options"].Value;
+				return RedirectToAction(nameof(Payroll), new { year, month });
+			}
+			var s = await _context.AccountingSettings.FirstOrDefaultAsync(x => x.CompanyID == co);
+			if (s == null) { s = new Models.Context.Accounting.AccountingSettings { CompanyID = co, CreatedAt = DateTime.UtcNow }; _context.AccountingSettings.Add(s); }
+			s.PayrollPostingDetail = payrollPostingDetail!;
+			s.PayrollRerunAfterReversal = payrollRerunAfterReversal!;
+			await _context.SaveChangesAsync();
+			TempData["AccMsg"] = L["The payroll policies were saved. They apply to payroll posted from now on."].Value;
 			return RedirectToAction(nameof(Payroll), new { year, month });
 		}
 
@@ -1687,7 +1738,7 @@ namespace CrossBuy.Controllers
 			var (ly, lm) = await LatestPayrollPeriodAsync(co);   // HR6: the latest posted month, not 2026/1
 			var y = year ?? ly; var m = month ?? lm;
 			ViewBag.Year = y; ViewBag.Month = m;
-			return View(await _context.Payslips.AsNoTracking().Where(s => s.CompanyID == co && s.Year == y && s.Month == m).OrderBy(s => s.EmployeeName).ToListAsync());
+			return View(await _context.Payslips.AsNoTracking().Where(s => s.CompanyID == co && s.Year == y && s.Month == m && s.ReversedAt == null).OrderBy(s => s.EmployeeName).ToListAsync());
 		}
 
 		[SessionValidation][HttpGet]
@@ -1696,7 +1747,7 @@ namespace CrossBuy.Controllers
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 			if (!await PayrollHrAllowsAsync(CrossBuy.BL.HrActions.PayrollView)) return PayrollRefused(false);
-			var slip = await _context.Payslips.AsNoTracking().FirstOrDefaultAsync(s => s.ID == id && s.CompanyID == co);
+			var slip = await _context.Payslips.AsNoTracking().FirstOrDefaultAsync(s => s.ID == id && s.CompanyID == co && s.ReversedAt == null);
 			if (slip == null) { TempData["AccErr"] = L["Payslip not found"].Value; return RedirectToAction(nameof(Payslips)); }
 			ViewBag.Currency = await PayrollCurrencyAsync(co);
 			return View(slip);

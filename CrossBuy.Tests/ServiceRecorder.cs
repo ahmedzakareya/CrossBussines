@@ -80,6 +80,9 @@ namespace CrossBuy.Tests
         public Task<(bool ok, string? error, int? entryId)> PostPayrollRunAsync(int companyId, int year, int month, int? userId)
         { Record("PostPayrollRun", companyId, userId); return Task.FromResult((true, (string?)null, (int?)7)); }
 
+        public Task<(bool ok, string? error, int? reversalId)> ReversePayrollRunAsync(int companyId, int year, int month, string? reason, int? userId)
+            => throw Unexpected(nameof(ReversePayrollRunAsync));
+
         public Task<PayrollRunPreview> PreviewPayrollAsync(int companyId, int year, int month)
         { Record("PreviewPayroll", companyId); return Task.FromResult(new PayrollRunPreview()); }
 

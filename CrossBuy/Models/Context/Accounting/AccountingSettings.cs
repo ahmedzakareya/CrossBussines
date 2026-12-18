@@ -25,5 +25,14 @@ namespace CrossBuy.Models.Context.Accounting
 		// estimate (default); FirstReceipt = every later receipt reuses the cost its first receipt was booked at.
 		public string WoPartialReceiptCost { get; set; } = WoCostDayEstimate;
 		public const string WoCostDayEstimate = "DayEstimate", WoCostFirstReceipt = "FirstReceipt";
+
+		// GAPS section 8 P0-3 (deploy/sql/hr_payroll_policy_settings.sql). How the payroll entry debits salaries and employer
+		// insurance: Grouped by cost center and branch (default, today) or one line PerEmployee.
+		public string PayrollPostingDetail { get; set; } = PayrollGrouped;
+		public const string PayrollGrouped = "Grouped", PayrollPerEmployee = "PerEmployee";
+
+		// Whether a month whose payroll run was reversed may be run and posted again: Allowed (default) or Blocked.
+		public string PayrollRerunAfterReversal { get; set; } = PayrollRerunAllowed;
+		public const string PayrollRerunAllowed = "Allowed", PayrollRerunBlocked = "Blocked";
 	}
 }
