@@ -140,7 +140,7 @@
                                             <form asp-action="DismissMatch" method="post" class="d-inline-block ms-2" data-cb-confirm data-cb-action="delete" data-cb-title="@T("رفض هذا المرشّح؟", "Dismiss this candidate?")">
                                                 @Html.AntiForgeryToken()
                                                 <input type="hidden" name="suggestionId" value="@c.SuggestionId" />
-                                                <button type="submit" class="btn btn-sm btn-light-danger"><i class="ki-outline ki-cross fs-5"></i>@T("رفض", "Dismiss")</button>
+                                                <button type="submit" class="btn btn-sm btn-light-danger"><i class="ki-outline ki-minus-circle fs-5"></i>@T("رفض", "Dismiss")</button>
                                             </form>
                                         </td>
                                     </tr>

@@ -39,7 +39,7 @@
                 <input type="hidden" name="TaskId" value="@taskId" />
                 <div class="modal-header">
                     <h2 class="fw-bold m-0">@T("تسليم المهمة لزميل", "Hand the task over")</h2>
-                    <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")"><i class="ki-outline ki-cross fs-1"></i></button>
+                    <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button>
                 </div>
                 <div class="modal-body py-6 px-lg-10">
                     <div class="text-muted fs-7 mb-4">@T("تبقى المهمة معك حتى يقبلها المستلم. اختر من سيستلم بعد أن ترى حمل عمله الحالي.", "The task stays with you until the receiver accepts. Choose the receiver after seeing their current load.")</div>
@@ -76,7 +76,7 @@
     <div class="modal-dialog modal-dialog-centered mw-500px">
         <div class="modal-content">
             <div class="modal-header"><h2 class="fw-bold m-0">@T("الاعتذار عن الاستلام", "Decline the handover")</h2>
-                <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")"><i class="ki-outline ki-cross fs-1"></i></button></div>
+                <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
             <div class="modal-body">
                 <label class="form-label required" for="hoReason">@T("السبب (يراه المرسل)", "Reason (the sender will see it)")</label>
                 <textarea id="hoReason" rows="3" maxlength="500" class="form-control form-control-solid"></textarea>

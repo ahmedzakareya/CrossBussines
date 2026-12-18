@@ -214,7 +214,7 @@
                            white label (white on #DC2626, 4.83 PASS), so no new colour enters here -
                            cb-btn-flat only removes the lift. *@
                         <button type="submit" class="btn btn-sm btn-danger cb-btn-flat text-nowrap">
-                            <i class="ki-outline ki-cross-circle fs-5"></i>@T("إيقاف وتسجيل", "Stop & log")</button>
+                            <i class="ki-outline ki-minus-circle fs-5"></i>@T("إيقاف وتسجيل", "Stop & log")</button>
                     </form>
                 </div>
             </div>
@@ -633,7 +633,7 @@
                                         @if (running != null && running.TaskId == t.Id)
                                         {
                                             <form asp-action="StopTimer" method="post">@Html.AntiForgeryToken()<input type="hidden" name="scope" value="@scope" />
-                                                <div class="menu-item px-3"><button type="submit" class="menu-link px-3 w-100 text-start bg-transparent border-0 text-danger"><i class="ki-outline ki-cross-circle fs-6 me-2"></i>@T("إيقاف المؤقّت", "Stop timer")</button></div>
+                                                <div class="menu-item px-3"><button type="submit" class="menu-link px-3 w-100 text-start bg-transparent border-0 text-danger"><i class="ki-outline ki-minus-circle fs-6 me-2"></i>@T("إيقاف المؤقّت", "Stop timer")</button></div>
                                             </form>
                                         }
                                         else if (t.Status != "Done")
@@ -719,7 +719,7 @@
                 <input type="hidden" name="scope" value="@scope" />
                 <div class="modal-header">
                     <h3 class="modal-title" id="taskModalTitle">@T("مهمة جديدة", "New task")</h3>
-                    <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-2"></i></button>
+                    <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-2"></i></button>
                 </div>
                 <div class="modal-body">
                     @* TWO TITLES, one row. TaskItems.TitleEn existed in the entity and in the database with
@@ -882,7 +882,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h3 class="modal-title">@T("سجل الوقت", "Timesheet") — <span id="tsTaskTitle" class="text-muted fs-5"></span></h3>
-                <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-2"></i></button>
+                <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-2"></i></button>
             </div>
             <div class="modal-body">
                 <!--begin::Manual add-->
@@ -945,7 +945,7 @@
                 <input type="hidden" name="Sort" value="@curSort" />
                 <div class="modal-header">
                     <h3 class="modal-title">@T("حفظ العرض الحالي", "Save the current view")</h3>
-                    <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")"><i class="ki-outline ki-cross fs-2"></i></button>
+                    <button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-2"></i></button>
                 </div>
                 <div class="modal-body">
                     <div class="fs-7 text-muted mb-4" id="svSummary"></div>

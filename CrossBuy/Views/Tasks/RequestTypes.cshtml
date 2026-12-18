@@ -94,7 +94,7 @@
             <form id="rtForm" novalidate>
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="code" id="rtCode" />
-                <div class="modal-header"><h3 class="fw-bold m-0" id="rtTitle"></h3><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+                <div class="modal-header"><h3 class="fw-bold m-0" id="rtTitle"></h3><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
                 <div class="modal-body">
                     <div class="form-check form-switch form-check-custom form-check-solid mb-2">
                         <input class="form-check-input" type="checkbox" id="rtReq" />

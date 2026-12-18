@@ -38,7 +38,7 @@
                 @Html.AntiForgeryToken()
                 <div class="modal-header py-4">
                     <h3 class="modal-title fs-5">@T("مهمة فرعية جديدة", "New sub-task")</h3>
-                    <div class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div>
+                    <div class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div>
                 </div>
                 <div class="modal-body">
                     <div class="mb-5">

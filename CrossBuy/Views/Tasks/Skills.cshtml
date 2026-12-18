@@ -236,7 +236,7 @@
                 <input type="hidden" name="type" value="@typeCode" />
                 <div class="modal-header">
                     <h2 class="fw-bold m-0">@T("قرار المدير", "The manager's word")</h2>
-                    <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")"><i class="ki-outline ki-cross fs-1"></i></button>
+                    <button type="button" class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" aria-label="@T("إغلاق", "Close")" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button>
                 </div>
                 <div class="modal-body py-8 px-lg-10">
                     <div class="text-muted fs-7 mb-5">@T("النوع:", "Type:") <span class="fw-bold text-gray-800">@typeName</span></div>

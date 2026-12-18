@@ -198,7 +198,7 @@
             <form id="auForm" novalidate>
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="Id" id="auId" />
-                <div class="modal-header"><h3 class="fw-bold m-0" id="auTitle"></h3><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+                <div class="modal-header"><h3 class="fw-bold m-0" id="auTitle"></h3><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
                 <div class="modal-body">
                     <div class="row g-4 mb-2">
                         <div class="col-md-6">

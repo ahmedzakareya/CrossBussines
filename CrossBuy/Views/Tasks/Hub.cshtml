@@ -239,8 +239,8 @@
                     }
                 </ul>
                 <span class="text-muted fs-7">@T($"{Model.Total} مهمة · من {fmtDay(Model.ServedFrom)} إلى {fmtDay(Model.ServedTo)}", $"{Model.Total} task(s) · {fmtDay(Model.ServedFrom)} to {fmtDay(Model.ServedTo)}")
-                    @if (f.Flag == "overdue") { <span class="badge badge-light-danger ms-2">@T("المتأخرة فقط", "Past due only") <a href="@With("flag", null)" class="text-danger ms-1" aria-label="@T("إزالة", "Remove")">×</a></span> }
-                    @if (f.Flag == "overrun") { <span class="badge badge-light-info ms-2">@T("المتجاوزة للمعتاد فقط", "Over the usual time only") <a href="@With("flag", null)" class="ms-1" aria-label="@T("إزالة", "Remove")">×</a></span> }
+                    @if (f.Flag == "overdue") { <span class="badge badge-light-danger ms-2">@T("المتأخرة فقط", "Past due only") <a href="@With("flag", null)" class="text-danger ms-1" title="@T("إزالة", "Remove")" aria-label="@T("إزالة", "Remove")"><i class="ki-outline ki-minus-circle fs-7"></i></a></span> }
+                    @if (f.Flag == "overrun") { <span class="badge badge-light-info ms-2">@T("المتجاوزة للمعتاد فقط", "Over the usual time only") <a href="@With("flag", null)" class="ms-1" title="@T("إزالة", "Remove")" aria-label="@T("إزالة", "Remove")"><i class="ki-outline ki-minus-circle fs-7"></i></a></span> }
                 </span>
             </div>
             <div class="card-body pt-0">

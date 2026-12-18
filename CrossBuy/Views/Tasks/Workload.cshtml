@@ -173,7 +173,7 @@
 <div class="modal fade" id="wlModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-650px">
         <div class="modal-content">
-            <div class="modal-header"><h3 class="fw-bold m-0" id="wlTitle"></h3><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+            <div class="modal-header"><h3 class="fw-bold m-0" id="wlTitle"></h3><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
             <div class="modal-body">
                 <table class="table table-row-dashed align-middle gy-2 mb-0 fs-7">
                     <thead class="fs-8 fw-bold text-muted" style="border-bottom:2px solid #0E4A9E;"><tr><th class="w-25px"><input type="checkbox" class="form-check-input" id="wlAll" aria-label="@T("تحديد الكل", "Select all")" /></th><th>@T("المهمة", "Task")</th><th>@T("الموعد", "Due")</th><th>@T("المقدَّر الباقي", "Estimate left")</th></tr></thead>
