@@ -2144,3 +2144,45 @@ body:has(.cm-fab) .app-main .app-content { padding-bottom: 104px; }
     left: 1.0625em !important;
     width: 2.875em !important;
 }
+
+/* ============================================================================================
+   WARNING WITHOUT AMBER (owner's standing ban on amber/yellow; Primary 2026-12-18).
+   The warning family was #F59E0B amber: 72 views reach it through btn-light-warning,
+   badge-light-warning, alert-warning, alert-light-warning, bg-light-warning, text-warning and
+   border-warning, and SweetAlert/Metronic icons read --bs-warning too. It now comes from the
+   sign-in palette's navy family: a slate-blue, quieter than the primary blue, so "take care"
+   still reads apart from "go" (primary) and from "stop" (danger red).
+   Measured contrast (WCAG):
+       #FFFFFF on #4B5B7E (btn-warning fill)               6.8   PASS
+       #3E4C6B on #EDF0F6 (light button, badge, alert)    7.5   PASS
+       #3E4C6B on #FFFFFF (text-warning)                  8.6   PASS
+   The fill is now DARK, so the dark label the contrast block above gives the warning buttons
+   (#071437, chosen for amber) is turned back to white here, for the filled states only.
+   ============================================================================================ */
+:root:not([data-bs-theme="dark"]),
+[data-bs-theme="light"] {
+    --bs-warning: #4B5B7E;
+    --bs-warning-rgb: 75, 91, 126;
+    --bs-warning-active: #3E4C6B;
+    --bs-warning-light: #EDF0F6;
+    --bs-warning-inverse: #ffffff;
+    --bs-warning-text-emphasis: #3E4C6B;
+    --bs-warning-bg-subtle: #EDF0F6;
+    --bs-warning-border-subtle: #C3CBDB;
+    --bs-text-warning: #3E4C6B;
+    --bs-warning-clarity: rgba(75, 91, 126, .2);
+    --cb-warning-strong: #3E4C6B;   /* was #B45309: the -strong utilities and badge glyphs follow */
+}
+.bg-light-warning-strong { background-color: rgba(62, 76, 107, .10) !important; }
+.btn.btn-warning,
+.btn-check:checked + .btn.btn-warning, .btn-check:active + .btn.btn-warning,
+.btn.btn-warning:focus:not(.btn-active), .btn.btn-warning:hover:not(.btn-active),
+.btn.btn-warning:active:not(.btn-active),
+.btn.btn-warning.active, .btn.btn-warning.show, .show > .btn.btn-warning,
+.btn-check:checked + .btn.btn-light-warning, .btn-check:active + .btn.btn-light-warning,
+.btn.btn-light-warning:focus:not(.btn-active), .btn.btn-light-warning:hover:not(.btn-active),
+.btn.btn-light-warning:active:not(.btn-active),
+.btn.btn-light-warning.active, .btn.btn-light-warning.show, .show > .btn.btn-light-warning {
+    color: #ffffff;
+}
+.btn.btn-light-warning { color: var(--bs-warning-text-emphasis); }
