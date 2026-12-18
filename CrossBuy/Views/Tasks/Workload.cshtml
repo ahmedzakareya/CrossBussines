@@ -42,6 +42,7 @@
     .wl-empty:hover { outline: 0; }
     .wl-today { background: var(--bs-primary-light); }
     .wl-photo { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; }
+    .wl-photo-sm { width: 28px !important; height: 28px !important; font-size: .7rem; }
     .wl-ini { width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--cb-blue-100); color: var(--bs-primary); font-weight: 700; font-size: .8rem; }
     .wl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 2px solid var(--bs-body-bg); position: absolute; bottom: 0; inset-inline-end: 0; }
     .wl-load { height: 5px; border-radius: 3px; background: var(--bs-gray-200); overflow: hidden; width: 110px; }
@@ -173,7 +174,7 @@
 </div>
 
 <div class="modal fade" id="wlModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-650px">
+    <div class="modal-dialog modal-dialog-centered mw-650px">
         <div class="modal-content">
             <div class="modal-header"><h3 class="fw-bold m-0" id="wlTitle"></h3><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
             <div class="modal-body">
@@ -186,7 +187,7 @@
                 <label class="form-label fw-semibold" for="wlTo">@T("انقل المحدَّد إلى", "Move the selected to")</label>
                 <select id="wlTo" class="form-select form-select-solid" data-placeholder="@T("اختر الموظف", "Choose the person")">
                     <option></option>
-                    @foreach (var p in people) { <option value="@p.Id">@p.Name@(p.Online ? T(" — متصل", " — online") : "")</option> }
+                    @foreach (var p in people) { <option value="@p.Id" data-photo="@p.Photo" data-ini="@p.Initials" data-online="@(p.Online ? "1" : "0")">@p.Name</option> }
                 </select>
                 <div class="wl-err" data-wl-err="to"></div>
                 <div class="wl-err" data-wl-err="ids"></div>
@@ -208,11 +209,21 @@
         var rowsEl = document.getElementById('wlRows'), to = document.getElementById('wlTo'), current = null;
         var token = function () { return modalEl.querySelector('input[name="__RequestVerificationToken"]').value; };
         if ($ && $.fn.select2) {
-            $(to).select2({ dropdownParent: $(modalEl), placeholder: to.dataset.placeholder, width: '100%' }).on('change', clear);
+            $(to).select2({ dropdownParent: $(modalEl).find('.modal-content'), placeholder: to.dataset.placeholder, width: '100%', templateResult: who, templateSelection: who }).on('change', clear);
             $('#wlTeam').on('change', function () { document.getElementById('wlFilter').submit(); });
         } else {
             to.addEventListener('change', clear);
             document.getElementById('wlTeam').addEventListener('change', function () { document.getElementById('wlFilter').submit(); });
+        }
+        function who(o) {
+            if (!o.id || !o.element) return o.text;
+            var d = o.element.dataset, box = document.createElement('span'), pic = document.createElement('span'), name = document.createElement('span');
+            box.className = 'd-inline-flex align-items-center gap-3'; pic.className = 'position-relative flex-shrink-0';
+            if (d.photo) { var img = document.createElement('img'); img.src = d.photo; img.alt = ''; img.className = 'wl-photo wl-photo-sm'; pic.appendChild(img); }
+            else { var ini = document.createElement('span'); ini.className = 'wl-ini wl-photo-sm'; ini.textContent = d.ini || ''; pic.appendChild(ini); }
+            var dot = document.createElement('span'); dot.className = 'wl-dot'; dot.style.background = d.online === '1' ? '#0E4A9E' : '#B5B5C3'; dot.title = d.online === '1' ? L('متصل', 'Online') : L('غير متصل', 'Offline'); pic.appendChild(dot);
+            name.className = 'fw-semibold text-gray-900'; name.textContent = o.text;
+            box.appendChild(pic); box.appendChild(name); return $(box);
         }
         function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
         function dur(m) { if (m == null) return '<span class="text-muted">' + L('بلا تقدير', 'unestimated') + '</span>'; if (m <= 0) return '0'; return m < 60 ? m + L(' د', 'm') : Math.floor(m / 60) + L(' س', 'h') + (m % 60 ? ' ' + (m % 60) + L(' د', 'm') : ''); }
