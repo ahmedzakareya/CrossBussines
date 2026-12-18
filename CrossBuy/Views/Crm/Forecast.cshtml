@@ -200,7 +200,7 @@
     </div></div>
 </div>
 <div class="modal fade" id="revModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content">
-    <div class="modal-header"><h2 class="fw-bold m-0" id="revTitle"></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><h2 class="fw-bold m-0" id="revTitle"></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-8 px-lg-10">
         <div class="mb-5" id="revAdjustBox"><label class="fw-semibold fs-7 text-gray-700 mb-2">@T["Forecast you sign off (leave it to keep theirs)"]</label>
             <input id="revAdjust" class="form-control form-control-solid num" inputmode="decimal" dir="ltr" />

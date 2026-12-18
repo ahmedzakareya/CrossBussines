@@ -93,7 +93,7 @@
                             <tr><td class="ps-4"><div class="d-flex align-items-center"><div class="symbol symbol-35px symbol-circle"><span class="symbol-label crm-initials fs-8">@Initials(c.NameEn ?? c.Name)</span></div>
                                     <div class="d-flex flex-column ms-3"><a href="@Url.Action("Contact","Crm", new { id = c.Id })" class="text-gray-900 text-hover-primary fw-bold">@N(c.Name, c.NameEn)</a><span class="text-muted fs-7">@N(c.Title ?? "", c.TitleEn)@if (c.IsPrimary) { <span class="badge badge-light-primary fs-9 ms-1">@T["Primary"]</span> }</span></div></div></td>
                                 <td><span class="num">@(c.Phone ?? "—")</span></td>
-                                <td>@foreach (var (k, label) in channels) { var st = c.Consent.TryGetValue(k, out var s) ? s.State : null; <span class="crm-consent @(st == "OptIn" ? "in" : st == "OptOut" ? "out" : "none")">@(st == "OptIn" ? "✓" : st == "OptOut" ? "✕" : "?") @label</span> }</td>
+                                <td>@foreach (var (k, label) in channels) { var st = c.Consent.TryGetValue(k, out var s) ? s.State : null; <span class="crm-consent @(st == "OptIn" ? "in" : st == "OptOut" ? "out" : "none")">@if (st == "OptIn") { <i class="ki-outline ki-check-circle fs-8"></i> } else if (st == "OptOut") { <i class="ki-outline ki-minus-circle fs-8"></i> } else { <text>?</text> } @label</span> }</td>
                                 <td class="text-end pe-4"><a href="@Url.Action("Contact","Crm", new { id = c.Id })" class="btn btn-sm btn-light-primary">@T["Open"]</a></td></tr>
                         }
                         @if (Model.Contacts.Count == 0) { <tr><td colspan="4" class="text-center text-muted py-10">@T["No contacts on this account yet."]</td></tr> }

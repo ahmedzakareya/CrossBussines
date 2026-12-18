@@ -103,7 +103,7 @@
     <form asp-action="SaveOpportunity" method="post" data-cb-confirm data-cb-action="save" data-cb-text="@Localizer["Save opportunity details?"]">@Html.AntiForgeryToken()
         <input type="hidden" name="id" id="f_id" value="0" />
         <input type="hidden" name="pipelineId" value="@ViewBag.DefaultPipelineId" />
-        <div class="modal-header"><h2 class="fw-bold" id="mTitle">@Localizer["New opportunity"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold" id="mTitle">@Localizer["New opportunity"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8"><div class="row">
             <div class="col-md-8 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Title"]</label><input name="title" id="f_title" class="form-control form-control-solid" required /></div>
             <div class="col-md-4 mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Stage"]</label><select name="stage" id="f_stage_m" class="form-select form-select-solid">@foreach (var s in stages) { <option value="@s">@Localizer[s]</option> }</select></div>

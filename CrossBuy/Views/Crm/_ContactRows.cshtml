@@ -21,7 +21,7 @@
         <td>@foreach (var (k, label) in channels)
             {
                 var st = c.Consent.TryGetValue(k, out var s) ? s.State : null;
-                <span class="crm-consent @(st == "OptIn" ? "in" : st == "OptOut" ? "out" : "none")" title="@(st == null ? T["Never asked"].Value : T["consent:" + st].Value)">@(st == "OptIn" ? "✓" : st == "OptOut" ? "✕" : "?") @label</span>
+                <span class="crm-consent @(st == "OptIn" ? "in" : st == "OptOut" ? "out" : "none")" title="@(st == null ? T["Never asked"].Value : T["consent:" + st].Value)">@if (st == "OptIn") { <i class="ki-outline ki-check-circle fs-8"></i> } else if (st == "OptOut") { <i class="ki-outline ki-minus-circle fs-8"></i> } else { <text>?</text> } @label</span>
             }</td>
         <td class="text-end pe-4"><a href="@Url.Action("Contact","Crm", new { id = c.Id })" class="btn btn-sm btn-light-primary">@T["Open"]</a></td>
     </tr>

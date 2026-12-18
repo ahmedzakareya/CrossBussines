@@ -37,7 +37,7 @@
 <div class="modal fade" id="mNew" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="SaveActivity" method="post" data-cb-confirm data-cb-action="save" data-cb-text="@Localizer["Save activity details?"]">@Html.AntiForgeryToken()
         <input type="hidden" name="id" id="f_id" value="0" />
-        <div class="modal-header"><h2 class="fw-bold" id="mTitle">@Localizer["New activity"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold" id="mTitle">@Localizer["New activity"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8"><div class="row">
             <div class="col-md-4 mb-4"><label class="fw-semibold fs-6 mb-2">@SR["Type"]</label><select name="type" id="f_type" class="form-select form-select-solid"><option value="Task">@Localizer["Task"]</option><option value="Call">@Localizer["Call"]</option><option value="Meeting">@Localizer["Meeting"]</option><option value="Email">@SR["Email"]</option></select></div>
             <div class="col-md-8 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Subject"]</label><input name="subject" id="f_subject" class="form-control form-control-solid" required /></div>

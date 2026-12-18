@@ -617,7 +617,7 @@ var CB_S2_ERROR = @Html.Raw(Json.Serialize(Localizer["The results could not be l
         btn.classList.toggle("btn-light-danger", running);
         btnText.textContent = running ? T.end : T.start;
         var ic = btn.querySelector("i");
-        if (ic) { ic.className = running ? "ki-outline ki-cross-square fs-4" : "ki-outline ki-play fs-4"; }
+        if (ic) { ic.className = running ? "ki-outline ki-minus-square fs-4" : "ki-outline ki-play fs-4"; }
     }
 
     // UTC, and deliberately WITHOUT the trailing Z: the model binder turns an offset-bearing

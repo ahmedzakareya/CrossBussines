@@ -84,7 +84,7 @@
                             var s = c.Consent.TryGetValue(k, out var st) ? st : null;
                             <tr data-channel="@k">
                                 <td class="ps-4"><div class="d-flex align-items-center gap-3"><span class="crm-ch" style="--ch:@color"><i class="ki-outline @icon fs-4"></i></span><span class="fw-bold">@label</span></div></td>
-                                <td data-col="state">@if (s == null) { <span class="crm-consent none">@T["Never asked"]</span> } else if (s.State == "OptIn") { <span class="crm-consent in">✓ @T["consent:OptIn"]</span> } else { <span class="crm-consent out">✕ @T["consent:OptOut"]</span> }</td>
+                                <td data-col="state">@if (s == null) { <span class="crm-consent none">@T["Never asked"]</span> } else if (s.State == "OptIn") { <span class="crm-consent in"><i class="ki-outline ki-check-circle fs-8"></i> @T["consent:OptIn"]</span> } else { <span class="crm-consent out"><i class="ki-outline ki-minus-circle fs-8"></i> @T["consent:OptOut"]</span> }</td>
                                 <td data-col="source" class="fs-7">@(s == null ? "—" : T["src:" + s.Source].Value)</td>
                                 <td data-col="at" class="fs-7 text-nowrap">@if (s != null) { <span class="num" data-utc="@Fmt(s.At)">@s.At.ToLocalTime().ToString("yyyy-MM-dd")</span> } else { <span>—</span> }</td>
                                 <td data-col="by">@(s == null ? new Microsoft.AspNetCore.Html.HtmlString("—") : Person(s.ByEmployeeId))</td>
@@ -127,7 +127,7 @@
 </div>
 
 <div class="modal fade" id="consentModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content">
-    <div class="modal-header"><h2 class="fw-bold m-0" id="consentTitle"></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><h2 class="fw-bold m-0" id="consentTitle"></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-8 px-lg-10">
         @Html.AntiForgeryToken()
         <div class="fw-semibold fs-7 text-gray-700 mb-2">@T["Decision"]</div>
@@ -152,7 +152,7 @@
 (function(){
   var isAr = @(isAr ? "true" : "false");
   var txt = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, string> {
-    ["in"] = "✓ " + T["consent:OptIn"].Value, ["out"] = "✕ " + T["consent:OptOut"].Value, ["you"] = T["You"].Value, ["now"] = T["just now"].Value,
+    ["in"] = T["consent:OptIn"].Value, ["out"] = T["consent:OptOut"].Value, ["you"] = T["You"].Value, ["now"] = T["just now"].Value,
     ["confirm"] = T["Record this decision? It is kept permanently in the consent history."].Value, ["title"] = T["Communication consent"].Value,
     ["failed"] = T["Could not save. Refresh the page and try again."].Value, ["done"] = T["Decision recorded"].Value }));
   var src = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(CrossBuy.Models.Context.Crm.CrmConsentVocabulary.StaffSources.ToDictionary(s => s, s => T["src:" + s].Value)));
@@ -180,7 +180,7 @@
     bootstrap.Modal.getInstance(modal).hide();
     // repaint this channel's row and the history, nothing else
     var row = document.querySelector('tr[data-channel="'+current+'"]');
-    row.querySelector('[data-col="state"]').innerHTML = '<span class="crm-consent '+(state==='OptIn'?'in':'out')+'">'+(state==='OptIn'?txt.in:txt.out)+'</span>';
+    row.querySelector('[data-col="state"]').innerHTML = '<span class="crm-consent '+(state==='OptIn'?'in':'out')+'">'+(state==='OptIn'?'<i class="ki-outline ki-check-circle fs-8"></i> '+txt.in:'<i class="ki-outline ki-minus-circle fs-8"></i> '+txt.out)+'</span>';
     row.querySelector('[data-col="source"]').textContent = src[source] || source;
     row.querySelector('[data-col="at"]').textContent = txt.now;
     row.querySelector('[data-col="by"]').textContent = txt.you;
@@ -189,7 +189,7 @@
     var label = row.querySelector('.fw-bold').textContent;
     var div = document.createElement('div'); div.className='py-3 crm-row-sep';
     div.innerHTML = '<div class="d-flex flex-stack"><span class="fw-bold fs-7"></span><span class="text-muted fs-8">'+txt.now+'</span></div><div class="text-muted fs-8"></div>';
-    div.querySelector('.fw-bold').innerHTML = label + ' · <span class="'+(state==='OptIn'?'text-success':'text-danger')+'">'+(state==='OptIn'?txt.in.slice(2):txt.out.slice(2))+'</span>';
+    div.querySelector('.fw-bold').innerHTML = label + ' · <span class="'+(state==='OptIn'?'text-success':'text-danger')+'">'+(state==='OptIn'?txt.in:txt.out)+'</span>';
     div.querySelector('.text-muted.fs-8:last-child').textContent = (src[source]||source) + ' · ' + txt.you;
     if (note) { var n=document.createElement('div'); n.className='fs-7 text-gray-700 mt-1'; n.textContent=note; div.appendChild(n); }
     hist.prepend(div);

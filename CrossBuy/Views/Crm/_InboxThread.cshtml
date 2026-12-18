@@ -75,7 +75,7 @@
         }
         @if (Model.ConsentState != null)
         {
-            <div class="mt-3"><span class="crm-consent @(Model.ConsentState == "OptIn" ? "in" : "out")">@(Model.ConsentState == "OptIn" ? "✓" : "✕") @chName</span></div>
+            <div class="mt-3"><span class="crm-consent @(Model.ConsentState == "OptIn" ? "in" : "out")">@if (Model.ConsentState == "OptIn") { <i class="ki-outline ki-check-circle fs-8"></i> } else { <i class="ki-outline ki-minus-circle fs-8"></i> } @chName</span></div>
         }
     }
     else
