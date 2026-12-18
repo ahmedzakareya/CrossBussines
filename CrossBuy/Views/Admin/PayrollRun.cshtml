@@ -107,6 +107,18 @@
                 </div>
             }
 
+            @if (p.TaxGapMonths.Count > 0)
+            {
+                @* §8 item 5b: cumulative tax reads the year's posted payslips; an unposted earlier month is income it cannot see *@
+                <div class="hr-notice mb-5">
+                    <i class="ki-outline ki-information-5 fs-2"></i>
+                    <div class="flex-grow-1">
+                        <div class="fw-bold">@L("أشهر سابقة بلا مسير مُرحَّل", "Earlier months with no posted payroll") — <span class="hr-num">@p.TaxGapMonths.Count</span></div>
+                        <div class="fs-7">@L("الضريبة التراكمية تُحتسب من المسيرات المرحَّلة لهذه السنة، فدخل هذه الأشهر غير محسوب فيها: ", "Cumulative tax is computed from this year's posted payrolls, so the income of these months is not in it: ")<span class="hr-num">@string.Join(isAr ? "، " : ", ", p.TaxGapMonths.Select(m => m.ToString(inv)))</span></div>
+                    </div>
+                </div>
+            }
+
             <div class="card mb-5">
                 <div class="card-header border-0 pt-6 flex-wrap gap-3">
                     <div class="card-title flex-column m-0">

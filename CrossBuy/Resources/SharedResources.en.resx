@@ -7619,5 +7619,8 @@
   <data name="The part-month basis must be calendar days or wage days" xml:space="preserve">
     <value>The part-month basis must be calendar days or wage days</value>
   </data>
+  <data name="The tax withholding method must be annualised monthly or cumulative" xml:space="preserve">
+    <value>The tax withholding method must be annualised monthly or cumulative</value>
+  </data>
 </root>
 

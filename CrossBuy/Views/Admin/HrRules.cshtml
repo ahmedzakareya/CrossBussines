@@ -205,6 +205,12 @@
                                             <option value="calendar" selected="@(!CrossBuy.BL.Hr.HrProration.IsWageDays(r))">@L("الأيام التقويمية", "Calendar days")</option>
                                             <option value="wageDays" selected="@CrossBuy.BL.Hr.HrProration.IsWageDays(r)">@L("أيام العمل ÷ أيام الأجر في الشهر", "Working days ÷ wage days per month")</option>
                                         </select></td></tr>
+                                    @* §8 item 5b: the income-tax withholding method is country law, so it is pack data *@
+                                    <tr><td class="ps-4">@L("طريقة استقطاع ضريبة الدخل الشهرية", "Monthly income-tax withholding method")</td><td class="pe-4 text-end">
+                                        <select name="TaxWithholdingMethod" class="form-select form-select-solid form-select-sm w-auto d-inline-block" @ro>
+                                            <option value="annualisedMonthly" selected="@(!CrossBuy.BL.Hr.HrTaxWithholding.IsCumulative(r))">@L("كل شهر مستقلًا (دخل الشهر × 12)", "Each month on its own (month × 12)")</option>
+                                            <option value="cumulative" selected="@CrossBuy.BL.Hr.HrTaxWithholding.IsCumulative(r)">@L("تراكميًا منذ بداية السنة", "Cumulative, year to date")</option>
+                                        </select></td></tr>
                                     <tr><td class="ps-4">@L("المرجع", "Reference")</td><td class="pe-4">@{ Txt("Gratuity.Reference", r.Gratuity.Reference); }<div class="mt-2 d-flex justify-content-end">@{ Counsel("Gratuity.Counsel", r.Gratuity.Counsel); }</div></td></tr>
                                 </tbody></table>
                             </div>

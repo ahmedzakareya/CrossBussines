@@ -10696,4 +10696,7 @@
   <data name="The part-month basis must be calendar days or wage days" xml:space="preserve">
     <value>يجب أن يكون أساس احتساب الشهر الجزئي الأيام التقويمية أو أيام الأجر</value>
   </data>
+  <data name="The tax withholding method must be annualised monthly or cumulative" xml:space="preserve">
+    <value>يجب أن تكون طريقة استقطاع الضريبة شهرية مستقلة أو تراكمية</value>
+  </data>
 </root>

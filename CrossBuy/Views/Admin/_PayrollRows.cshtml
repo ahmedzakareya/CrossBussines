@@ -29,7 +29,17 @@
         <td class="text-end hr-num text-danger">@Money(e.LatePenalty + e.AbsencePenalty)</td>
         <td class="text-end hr-num text-danger">@Money(e.SickLeaveDeduction)</td>
         <td class="text-end hr-num">@Money(e.SiEmployee)</td>
-        <td class="text-end hr-num">@Money(e.Tax)</td>
+        <td class="text-end hr-num">@Money(e.Tax)@if (e.TaxCumulative)
+            {
+                @* §8 item 5b: under the pack's "cumulative" method, how this month's tax was reached *@
+                <div class="text-muted fs-9 text-nowrap" title="@(isAr ? "الضريبة التراكمية: الدخل الخاضع منذ بداية السنة، وما استُقطع في الأشهر السابقة" : "Cumulative tax: taxable income for the year to date, and what earlier months withheld")">
+                    @(isAr ? "منذ بداية السنة" : "YTD") <bdi>@Money(e.TaxYtdTaxable)</bdi> · @(isAr ? "سابقًا" : "before") <bdi>@Money(e.TaxPriorWithheld)</bdi>
+                </div>
+                @if (e.TaxOverWithheld > 0)
+                {
+                    <span class="badge badge-light-primary fs-9" title="@(isAr ? "استُقطع في الأشهر السابقة أكثر مما يستحق الآن، فضريبة هذا الشهر صفر. الاسترداد قرار منفصل." : "Earlier months withheld more than is now due, so this month's tax is zero. A refund is a separate decision.")">@(isAr ? "محتجز زيادة" : "Over-withheld") <bdi>@Money(e.TaxOverWithheld)</bdi></span>
+                }
+            }</td>
         <td class="text-end hr-num">@Money(e.LoanDeduction)</td>
         <td class="text-end hr-num fw-bold pe-4">@e.Net.ToString("N" + Model.Decimals, inv)</td>
     </tr>

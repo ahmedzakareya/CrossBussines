@@ -31,6 +31,13 @@ namespace CrossBuy.BL
 		public decimal SiEmployee { get; set; }
 		public decimal SiCompany { get; set; }
 		public decimal Tax { get; set; }
+		// §8 item 5b: how Tax was reached (HrPayrollTax). TaxableIncome = this month's taxable income (overtime in,
+		// penalties and the unpaid sick cut out). The Ytd* figures are filled only under the pack's "cumulative" method.
+		public decimal TaxableIncome { get; set; }
+		public bool TaxCumulative { get; set; }
+		public decimal TaxYtdTaxable { get; set; }
+		public decimal TaxPriorWithheld { get; set; }
+		public decimal TaxOverWithheld { get; set; }
 		public decimal Net { get; set; }
 		// HR4: loan/advance instalments taken this month (already subtracted from Net), and which loans they repay
 		public decimal LoanDeduction { get; set; }
@@ -66,6 +73,9 @@ namespace CrossBuy.BL
 		public decimal TotalLoanDeduction { get; set; }   // HR4: loan instalments deducted this month
 		public decimal TotalSickLeaveDeduction { get; set; }   // tiered leave: the unpaid part of approved days
 		public List<PayrollNotStarted> NotStarted { get; set; } = new();   // §8 item 5a: shown, not paid
+		/// §8 item 5b: under the "cumulative" method, the earlier months of the year with no posted payroll for the company.
+		/// Their income is missing from the year to date, so the screen says so instead of under-withholding in silence.
+		public List<int> TaxGapMonths { get; set; } = new();
 	}
 
 	// HR-4: accrued vs paid view of a payroll period (net to staff + statutory tax/SI to authorities)
@@ -243,6 +253,26 @@ namespace CrossBuy.BL
 				return defaultCc?.ID;   // fallback to the company's first cost center
 			}
 
+			// §8 item 5b: the tax inputs that do not vary by employee. The withholding METHOD is the pack's (country law);
+			// the exemption and the SI exclusion are the company's payroll settings, as before.
+			var excludesSi = paySettings?.TaxBaseExcludesEmployeeSI ?? false;
+			var exemption = paySettings?.PersonalExemptionAnnual ?? 0m;
+			var cumulativeTax = taxBrackets.Count > 0 && CrossBuy.BL.Hr.HrTaxWithholding.IsCumulative(rulePack);
+			// Year to date, from the payslips this company already POSTED for the earlier months of the year: their taxable
+			// income (the same rule, read from the stored columns) and the tax they withheld. Read only when cumulative.
+			var priorTax = new Dictionary<int, (decimal Taxable, decimal Withheld)>();
+			if (cumulativeTax && month > 1)
+			{
+				var earlier = await _context.Payslips.AsNoTracking()
+					.Where(s => s.CompanyID == companyId && s.Year == year && s.Month < month)
+					.ToListAsync();
+				var inRun = empIds.ToHashSet();
+				foreach (var g in earlier.Where(s => inRun.Contains(s.EmployeeID)).GroupBy(s => s.EmployeeID))
+					priorTax[g.Key] = (g.Sum(s => CrossBuy.BL.Hr.HrPayrollTax.TaxableOfPayslip(s, excludesSi)), g.Sum(s => s.Tax));
+				var postedMonths = earlier.Select(s => s.Month).ToHashSet();
+				p.TaxGapMonths = Enumerable.Range(1, month - 1).Where(m => !postedMonths.Contains(m)).ToList();
+			}
+
 			foreach (var e in employees)
 			{
 				if (!payOf.TryGetValue(e.ID, out var pay) || pay.Total <= 0) continue;
@@ -274,22 +304,8 @@ namespace CrossBuy.BL
 					siEmp = R(insurable * sp.SocialInsuranceEmployeeShare / 100m);
 					siCo = R(insurable * sp.SocialInsuranceCompanyShare / 100m);
 				}
-				// income tax: progressive annual schedule if brackets exist; otherwise legacy flat rate
-				decimal tax = 0m;
-				if (sp.IsTaxApplicable)
-				{
-					if (taxBrackets.Count > 0)
-					{
-						var annualTaxable = gross * 12m
-							- ((paySettings?.TaxBaseExcludesEmployeeSI ?? false) ? siEmp * 12m : 0m)
-							- (paySettings?.PersonalExemptionAnnual ?? 0m);
-						tax = R(ProgressiveAnnualTax(annualTaxable, taxBrackets) / 12m);
-					}
-					else
-					{
-						tax = R(gross * sp.TaxRate / 100m);
-					}
-				}
+				// §8 item 5b: income tax is computed further down, AFTER overtime, penalties and the sick cut are known -
+				// it used to sit here, so overtime was never taxed and a penalty never reduced taxable income.
 				var ccId = ResolveCostCenter(e.DepartmentID);
 
 				// attendance adjustments (only if this employee is actually being tracked this month)
@@ -318,6 +334,16 @@ namespace CrossBuy.BL
 					absPen = R(absDays * sp.AbsencePenaltyPerDay);
 				}
 				var sickDed = leaveCuts.TryGetValue(e.ID, out var cut) ? R(cut.Amount) : 0m;
+				// §8 item 5b: income tax on what the month actually pays (HrPayrollTax.TaxableMonth), by the pack's withholding
+				// method: progressive brackets if the company has them (each month annualised, or year to date), else the
+				// policy's flat rate. Both methods tax overtime and let penalties and the sick cut reduce taxable income.
+				var taxable = CrossBuy.BL.Hr.HrPayrollTax.TaxableMonth(gross, otPay, latePen, absPen, sickDed, siEmp, excludesSi);
+				var taxR = !sp.IsTaxApplicable ? CrossBuy.BL.Hr.HrTaxResult.None(taxable)
+					: taxBrackets.Count == 0 ? CrossBuy.BL.Hr.HrPayrollTax.Flat(sp.TaxRate, taxable, money)
+					: cumulativeTax ? CrossBuy.BL.Hr.HrPayrollTax.CumulativeMonth(taxBrackets, exemption, month, taxable,
+						priorTax.TryGetValue(e.ID, out var pt) ? pt.Taxable : 0m, priorTax.TryGetValue(e.ID, out var pw) ? pw.Withheld : 0m, money)
+					: CrossBuy.BL.Hr.HrPayrollTax.Annualised(taxBrackets, exemption, taxable, money);
+				var tax = taxR.Tax;
 				var net = R(gross + otPay - siEmp - tax - latePen - absPen - sickDed);
 				// HR4: loan instalments, oldest loan first, within the cap of the wage and never past the net pay
 				var loanParts = new List<(int LoanId, decimal Amount)>();
@@ -339,6 +365,8 @@ namespace CrossBuy.BL
 					LateMinutes = lateMin, OvertimeMinutes = otMin, AbsentDays = absDays,
 					OvertimePay = otPay, LatePenalty = latePen, AbsencePenalty = absPen, SickLeaveDeduction = sickDed,
 					SiEmployee = siEmp, SiCompany = siCo, Tax = tax, Net = net,
+					TaxableIncome = taxR.TaxableMonth, TaxCumulative = taxR.Cumulative, TaxYtdTaxable = taxR.YtdTaxable,
+					TaxPriorWithheld = taxR.PriorWithheld, TaxOverWithheld = taxR.OverWithheld,
 					LoanDeduction = loanDed, LoanParts = loanParts,
 				});
 			}
