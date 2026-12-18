@@ -208,6 +208,18 @@ public class Calendar16ZoneTests
         Assert.Contains("CalendarZone.ForCompanyAsync", body, StringComparison.Ordinal);
     }
 
+    // ---- the page says whose clock it shows ---------------------------------------------------------------
+
+    [Fact]
+    public void The_timeline_says_its_hours_are_the_companys_not_the_servers()
+    {
+        var page = Security21PhaseZeroTests.Source.Read("CrossBuy/Views/Calendar/Timeline.cshtml");
+        Assert.DoesNotContain("server's local time", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("المحلي للخادم", page, StringComparison.Ordinal);
+        Assert.Contains("company's time zone", page, StringComparison.Ordinal);
+        Assert.Contains("(@zone.Id)", page, StringComparison.Ordinal);
+    }
+
     // ---- ranges read start – end in Arabic ---------------------------------------------------------------
 
     [Theory]

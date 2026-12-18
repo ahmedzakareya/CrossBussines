@@ -264,7 +264,7 @@
                     <span class="d-inline-flex align-items-center gap-2 fs-7 fw-semibold text-gray-700"><span class="cb-swatch past"></span>@T("انتهى", "Finished")</span>
                 }
                 <span class="d-inline-flex align-items-center gap-2 fs-7 fw-semibold text-gray-700"><span class="cb-swatch open"></span>@T("متفرغ", "Free")</span>
-                <span class="fs-8 text-gray-500">@T("الساعات ٠٧–١٩ بالتوقيت المحلي، كل خانة نصف ساعة", "Hours 07–19 local time, each cell is half an hour")</span>
+                <span class="fs-8 text-gray-500">@T("الساعات ٠٧–١٩ بتوقيت الشركة، كل خانة نصف ساعة", "Hours 07–19 company time, each cell is half an hour")</span>
             </div>
         </div>
         <div class="card-body pt-0">
@@ -345,8 +345,7 @@
                 </div>
             }
             <div class="text-muted fs-8 mt-3">
-                @T("↻ تعني موعدًا متكررًا. الساعات معروضة بالتوقيت المحلي للخادم.",
-                   "↻ marks a repeating occurrence. Hours are shown in the server's local time.")
+                @T("↻ تعني موعدًا متكررًا. الساعات معروضة بتوقيت الشركة", "↻ marks a repeating occurrence. Hours are shown in the company's time zone") <bdi dir="ltr">(@zone.Id)</bdi>.
             </div>
         </div>
     </div>
