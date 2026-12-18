@@ -33,7 +33,7 @@
                 </div>
             }
         </td>
-        <td class="text-muted">@(l.Phone ?? "—")</td>
+        <td class="text-muted text-nowrap">@if (l.Phone != null) { <bdi dir="ltr">@l.Phone</bdi> } else { @("—") }</td>
         <td>@if (string.IsNullOrEmpty(l.Source)) { <span class="text-muted">—</span> } else { <span class="badge badge-light-dark">@l.Source</span> }</td>
         <td class="text-end fw-bold">@l.EstimatedValue.ToString("N0")</td>
         <td class="text-center"><span class="badge badge-light-@cls(l.Status)">@nm(l.Status)</span></td>

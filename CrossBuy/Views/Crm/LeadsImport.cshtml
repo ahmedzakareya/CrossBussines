@@ -10,7 +10,7 @@
     var rv = Model.Review;
     var cols = CrmLeadImport.Columns;
     var ltrCols = new[] { CrmLeadImport.ColPhone, CrmLeadImport.ColEmail, CrmLeadImport.ColValue };
-    var confirmText = rv == null ? "" : T($"استيراد {rv.OkRows} عميلًا محتملًا؟ ستكون مالكهم، وحالتهم «جديد».", $"Import {rv.OkRows} leads? You will own them and their status will be New.");
+    var confirmText = rv == null ? "" : T($"استيراد الصفوف الجاهزة (العدد: {rv.OkRows})؟ ستكون مالك العملاء المحتملين المستوردين، وحالتهم «جديد».", $"Import the ready rows ({rv.OkRows})? You will own the imported leads and their status will be New.");
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
@@ -31,7 +31,7 @@
             <i class="ki-outline ki-information-5 fs-2tx me-4" style="color:#0E4A9E;"></i>
             <div class="fw-semibold">
                 <div class="fs-6 fw-bold text-gray-900">@T("كيف يعمل الاستيراد", "How the import works")</div>
-                <div class="fs-7 text-gray-700">@T($"نزّل القالب واملأه في Excel ثم ارفعه. يُفحص كل صف ويظهر سبب أي خطأ تحته، ولا يُحفظ شيء في هذه الخطوة. يُرفض الصف إذا كان هاتفه أو بريده مسجّلًا من قبل أو مكررًا في الملف. عند نجاح كل الصفوف أكّد الاستيراد: يُعاد الفحص ثم تُحفظ الصفوف كلها أو لا يُحفظ شيء. الحد الأقصى {CrmLeadImport.MaxRows} صف و2 ميجابايت، ولا يُخزَّن الملف.",
+                <div class="fs-7 text-gray-700">@T($"نزّل القالب واملأه في Excel ثم ارفعه. يُفحص كل صف ويظهر سبب أي خطأ تحته، ولا يُحفظ شيء في هذه الخطوة. يُرفض الصف إذا كان هاتفه أو بريده مسجّلًا من قبل أو مكررًا في الملف. عند نجاح كل الصفوف أكّد الاستيراد: يُعاد الفحص ثم تُحفظ الصفوف كلها أو لا يُحفظ شيء. الحد الأقصى لعدد الصفوف {CrmLeadImport.MaxRows}، ولحجم الملف 2 ميجابايت، ولا يُخزَّن الملف.",
                     $"Download the template, fill it in Excel and upload it. Every row is checked and its reasons are shown under it; nothing is saved at this step. A row is refused when its phone or email is already on file or repeated in the file. When every row passes, confirm: the rows are checked again and all of them are saved, or none. At most {CrmLeadImport.MaxRows} rows and 2 MB; the file is not stored.")</div>
             </div>
         </div>
@@ -103,7 +103,7 @@
                                 @Html.AntiForgeryToken()
                                 <input type="hidden" name="payload" value="@Model.Payload" />
                                 <input type="hidden" name="fileName" value="@Model.FileName" />
-                                <button type="submit" class="btn btn-primary"><i class="ki-outline ki-check-circle fs-3"></i>@T($"استيراد {rv.OkRows} عميلًا محتملًا", $"Import {rv.OkRows} leads")</button>
+                                <button type="submit" class="btn btn-primary"><i class="ki-outline ki-check-circle fs-3"></i>@T($"استيراد الصفوف الجاهزة ({rv.OkRows})", $"Import the ready rows ({rv.OkRows})")</button>
                             </form>
                         }
                         else
@@ -116,20 +116,14 @@
                     <table id="impTable" class="table align-middle gy-3">
                         <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
                             <th class="ps-4">@T("صف الملف", "Sheet row")</th>
-                            @foreach (var c in cols) { <th>@T(c.Ar, c.En)</th> }
                             <th class="min-w-250px">@T("فحص الصف", "Row check")</th>
+                            @foreach (var c in cols) { <th>@T(c.Ar, c.En)</th> }
                         </tr></thead>
                         <tbody>
                         @foreach (var r in rv.Rows.OrderBy(r => r.Ok ? 1 : 0).ThenBy(r => r.RowNo))
                         {
                             <tr data-err="@(r.Ok ? "0" : "1")" style="border-bottom:1px dashed #eef1f6;">
                                 <td class="ps-4 text-muted" data-order="@r.RowNo">@r.RowNo</td>
-                                @for (int i = 0; i < cols.Count; i++)
-                                {
-                                    var cell = r.Cell(i);
-                                    if (ltrCols.Contains(i)) { <td class="text-gray-800 text-nowrap"><bdi dir="ltr">@cell</bdi></td> }
-                                    else { <td class="text-gray-800" style="unicode-bidi:plaintext;">@(cell ?? "")</td> }
-                                }
                                 <td>
                                     @if (!r.Ok)
                                     {
@@ -138,6 +132,13 @@
                                     }
                                     else { <span class="badge badge-light-primary">@T("الصف جاهز", "Row ready")</span> }
                                 </td>
+                                @for (int i = 0; i < cols.Count; i++)
+                                {
+                                    var cell = r.Cell(i);
+                                    if (ltrCols.Contains(i)) { <td class="text-gray-800 text-nowrap"><bdi dir="ltr">@cell</bdi></td> }
+                                    else if (i == CrmLeadImport.ColNotes) { <td class="text-gray-700 fs-7 mw-200px text-truncate" title="@cell" style="unicode-bidi:plaintext;">@(cell ?? "")</td> }
+                                    else { <td class="text-gray-800 min-w-125px" style="unicode-bidi:plaintext;">@(cell ?? "")</td> }
+                                }
                             </tr>
                         }
                         </tbody>
