@@ -187,7 +187,9 @@ namespace CrossBuy.BL.Platform.Ai
 			if (!string.IsNullOrWhiteSpace(written)) b.Append('\n').Append(written!.Trim());
 			foreach (var line in (grounding ?? "").Split('\n').Select(l => l.TrimEnd('\r'))
 				.Where(l => l.StartsWith("- ", StringComparison.Ordinal)).Take(lines))
-				b.Append('\n').Append(line.Replace(NoteOpen, '«').Replace(NoteClose, '»'));
+				// The quoted value sits in a direction isolate (U+2068…U+2069) inside the marks: an Arabic title in an English
+				// line reversed its «…» on screen (live 2026-12-18). The marks stay outside, so they follow the line.
+				b.Append('\n').Append(line.Replace(NoteOpen.ToString(), "«\u2068").Replace(NoteClose.ToString(), "\u2069»"));
 			return b.ToString();
 		}
 	}

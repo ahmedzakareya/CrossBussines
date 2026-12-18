@@ -598,6 +598,165 @@ namespace CrossBuy.BL.Platform.Ai
 			"then", "afterwards", "also",
 		};
 
+		// ---- several jobs across screens, in order (AI-5) -------------------------------------------
+
+		/// <inheritdoc />
+		/// <remarks>
+		/// «افتح ملفًا لسالم ثم سجّل وصوله عند د. أحمد» is the registration screen's act and then the
+		/// front desk's. StepsAsync only ever cut a sentence into acts of the screen the person stood
+		/// on, so the second job fell into the first job's sentence.
+		///
+		/// THE CUT IS PROPOSED THE SAME WAY AND DECIDED BY A WIDER CATALOGUE: this screen's acts, then
+		/// the acts this caller may run on other screens — the same list ActElsewhereAsync offers, with
+		/// its stricter reading of an instruction. Each kept part is then placed: on this screen if one
+		/// of its acts names it, otherwise through ActElsewhereAsync, which also asks whether the
+		/// caller may read that screen and whether the second reader agrees. A part that fails that is
+		/// no step at all, and the whole sentence goes back to the single planner unchanged.
+		///
+		/// NOTHING IS PLANNED HERE. Placing a part is choosing a screen, not drafting a write.
+		/// </remarks>
+		public async Task<IReadOnlyList<PageStep>?> ChainAsync(string page, string question, CancellationToken ct = default)
+		{
+			if (string.IsNullOrWhiteSpace(question) || question.Length > 400) return null;
+			var here = await ActionsAsync(page, ct);
+			var elsewhere = await ElsewhereAsync(page, ct);
+			if (here.Count + elsewhere.Count == 0) return null;
+
+			var parts = SplitSteps(question, words =>
+				Choose(here, words).Act != null || Choose(elsewhere, words, elsewhere: true).Act != null);
+			if (parts == null) return null;
+
+			var steps = new List<PageStep>();
+			foreach (var part in parts)
+			{
+				string? at = null;
+				if (Choose(here, part).Act != null) at = page;
+				else if (await ActElsewhereAsync(page, part, ct) is { } there) at = there.Page;
+				if (at == null) return null;
+				steps.Add(new PageStep(steps.Count + 1, parts.Count, at, part));
+			}
+			return steps;
+		}
+
+		/// <inheritdoc />
+		/// <remarks>
+		/// A STEP IS PLANNED ONLY WHEN THE ONE BEFORE IT HAS RUN. Planned up front, «سجّل وصوله» would
+		/// be refused for a patient whose file does not exist yet, and a refusal drawn before the
+		/// first press is a card that lies by the time it is read.
+		///
+		/// WHAT THE STEP BEFORE MADE IS CARRIED AS ITS FILE NUMBER, and only when this step points
+		/// back to it (RefersBack) and its act is in the same module. A step that names somebody of
+		/// its own is left exactly as it was said.
+		///
+		/// The plan the person will confirm carries the steps behind it. Only a runnable plan is kept,
+		/// so a step that cannot run holds nothing, and the gate's refusal stops the chain.
+		/// </remarks>
+		public async Task<PagePlan> PlanStepAsync(PageStep step, IReadOnlyList<PageStep> then, PageDone? before,
+			CancellationToken ct = default)
+		{
+			var said = step.Said;
+			if (before is { Ok: true, Subject: { Length: > 0 } subject, Module: { Length: > 0 } from })
+			{
+				var open = await ActionsAsync(step.Page, ct);
+				var next = Choose(open, said).Act;
+				said = Carry(said, subject, from, next?.Module, w => Choose(open, w).Act != null);
+			}
+
+			var plan = await PlanAsync(step.Page, said, ct);
+			if (plan.Ready && then.Count > 0)
+			{
+				plan = plan with { Then = then, Step = step };
+				_plans.Keep(plan);
+			}
+			else if (!plan.Ready && then.Count > 0 && plan.Choices.Count > 0)
+			{
+				// A STEP WAITING ON A PICK IS A QUESTION, NOT A FAILURE, and the steps behind it wait with
+				// it. Each name on the card re-asks a sentence the server wrote; the chain is held under
+				// each of those sentences, for this signed-in person only, and comes back when one of them
+				// does (ResumeAsync). Held as a plan that is not runnable, so the run door refuses it.
+				foreach (var c in plan.Choices)
+					_plans.Keep(plan with { Id = ChoiceKey(c.Question), Then = then, Step = step });
+				plan = plan with { Then = then, Step = step };
+			}
+			return plan;
+		}
+
+		/// <inheritdoc />
+		public async Task<PagePlan?> ResumeAsync(string question, CancellationToken ct = default)
+		{
+			if (string.IsNullOrWhiteSpace(question) || question.Length > 400) return null;
+			var held = _plans.Take(ChoiceKey(question));
+			if (held?.Step is not { } step || held.Then.Count == 0) return null;
+
+			// The other names on the same card stop being a way back in: one pick continues the chain once.
+			foreach (var c in held.Choices) _plans.Take(ChoiceKey(c.Question));
+
+			var picked = step with { Said = question };
+			var plan = await PlanStepAsync(picked, held.Then, null, ct);
+			return plan with { Step = picked, Then = held.Then };
+		}
+
+		/// <summary>The key a held chain waits under: the pick's own sentence, hashed to fit the plan store.</summary>
+		public static string ChoiceKey(string question)
+		{
+			var bytes = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes((question ?? "").Trim()));
+			return "chain-" + Convert.ToHexString(bytes)[..40];
+		}
+
+		/// <summary>The step's words with the subject's file number added, when — and only when — it points back.</summary>
+		/// <param name="isAct">The step's own screen matcher, to read a pronoun glued to the act's first word.</param>
+		public static string Carry(string said, string subject, string fromModule, string? toModule, Func<string, bool> isAct)
+		{
+			if (string.IsNullOrWhiteSpace(said) || string.IsNullOrWhiteSpace(subject)) return said;
+			if (!string.Equals(fromModule, toModule, StringComparison.OrdinalIgnoreCase)) return said;
+			if (said.Contains(subject, StringComparison.OrdinalIgnoreCase)) return said;
+			return RefersBack(said, isAct) ? said + " " + subject : said;
+		}
+
+		/// <summary>Does this step point back at somebody already named — «له», «وصوله», "him" — rather than name its own?</summary>
+		/// <remarks>
+		/// CLOSED, ON PURPOSE. A pronoun word on the list, or the act's own first word with a pronoun
+		/// glued to it («سجّله», «احجزه») where the bare word still selects the act. Anything else is
+		/// left alone, because a file number added to a sentence that named another person would win
+		/// over that person: the desk reads a file number before any name.
+		/// </remarks>
+		public static bool RefersBack(string said, Func<string, bool> isAct)
+		{
+			var words = said.Replace('\n', ' ').Split(' ', StringSplitOptions.RemoveEmptyEntries)
+				.Select(w => w.Trim('،', ',', ';', '.', '؟', '?').Replace("\u0651", "")).Where(w => w.Length > 0).ToList();
+			if (words.Count == 0) return false;
+			if (words.Any(w => BackWords.Contains(w))) return true;
+			// «وصوله», «ملفه», «موعدها»: a noun with the pronoun glued on, after the act's own word.
+			foreach (var w in words.Skip(1))
+				foreach (var end in BackEndings)
+					if (w.Length > end.Length + 2 && w.EndsWith(end, StringComparison.Ordinal) && BackNouns.Contains(w[..^end.Length]))
+						return true;
+			// «سجّله ...»: the act's first word carries the pronoun.
+			var first = words[0];
+			foreach (var end in BackEndings)
+				if (first.Length > end.Length + 2 && first.EndsWith(end, StringComparison.Ordinal))
+				{
+					var bare = first[..^end.Length];
+					if (isAct(string.Join(' ', new[] { bare }.Concat(words.Skip(1))))) return true;
+				}
+			return false;
+		}
+
+		private static readonly string[] BackEndings = { "هم", "ها", "ه" };
+
+		private static readonly HashSet<string> BackWords = new(StringComparer.OrdinalIgnoreCase)
+		{
+			"له", "لها", "لهم", "ليه", "ليها", "معه", "معها", "عنده", "عندها", "نفسه", "نفسها",
+			"المريض", "المريضة", "العميل", "الموظف",
+			"him", "her", "them", "same", "patient",
+		};
+
+		/// Nouns that take the pronoun in these screens' sentences: «وصوله», «ملفه», «موعده».
+		private static readonly HashSet<string> BackNouns = new(StringComparer.Ordinal)
+		{
+			"وصول", "ملف", "موعد", "زيارة", "زيارت", "دخول", "حجز", "طلب", "فاتورت", "فاتورة",
+		};
+
 		// ---- planning: reads, never writes -----------------------------------------------------------
 
 		public async Task<PagePlan> PlanAsync(string page, string question, CancellationToken ct = default)
@@ -861,17 +1020,7 @@ namespace CrossBuy.BL.Platform.Ai
 			if (string.IsNullOrWhiteSpace(question)) return null;
 			page ??= "";
 
-			var elsewhere = new List<IPageAction>();
-			var seen = new HashSet<string>(StringComparer.Ordinal);
-			foreach (var other in _actions.Select(a => a.Page).Distinct(StringComparer.OrdinalIgnoreCase))
-			{
-				if (string.Equals(other, page, StringComparison.OrdinalIgnoreCase)) continue;
-				foreach (var a in await ActionsAsync(other, ct))
-					if (string.Equals(a.Page, other, StringComparison.OrdinalIgnoreCase)
-						&& !a.AlsoOn.Contains(page, StringComparer.OrdinalIgnoreCase)
-						&& seen.Add(a.Key))
-						elsewhere.Add(a);
-			}
+			var elsewhere = await ElsewhereAsync(page, ct);
 			if (elsewhere.Count == 0) return null;
 
 			var (act, _) = Choose(elsewhere, question, elsewhere: true);
@@ -885,6 +1034,23 @@ namespace CrossBuy.BL.Platform.Ai
 			if (_check != null && await _check.AgreesAsync(question, act, ct) == false) return null;
 
 			return new PageBelonging(surface.Page, surface.Title, surface.Where, surface.Url, 1) { Act = act.Key, ActTitle = act.Title };
+		}
+
+		/// <summary>The acts this caller may run on OTHER screens: each on its own page, none that is also on this one.</summary>
+		private async Task<IReadOnlyList<IPageAction>> ElsewhereAsync(string page, CancellationToken ct)
+		{
+			var elsewhere = new List<IPageAction>();
+			var seen = new HashSet<string>(StringComparer.Ordinal);
+			foreach (var other in _actions.Select(a => a.Page).Distinct(StringComparer.OrdinalIgnoreCase))
+			{
+				if (string.Equals(other, page, StringComparison.OrdinalIgnoreCase)) continue;
+				foreach (var a in await ActionsAsync(other, ct))
+					if (string.Equals(a.Page, other, StringComparison.OrdinalIgnoreCase)
+						&& !a.AlsoOn.Contains(page, StringComparer.OrdinalIgnoreCase)
+						&& seen.Add(a.Key))
+						elsewhere.Add(a);
+			}
+			return elsewhere;
 		}
 
 		/// <summary>Is this sentence about the screen's own state?</summary>
@@ -1377,6 +1543,12 @@ namespace CrossBuy.BL.Platform.Ai
 				// thinner — and the durable record below, which needs a company, refuses the act instead.
 			}
 
+			// THE STEPS WAITING BEHIND THIS PLAN GO BACK WITH EVERY EXIT, run or refused (AI-5). The caller
+			// plans the next one only after a run that succeeded; any other outcome stops the chain, and
+			// the person is told which steps were therefore not done rather than finding out later.
+			IReadOnlyList<PageStep> rest = Array.Empty<PageStep>();
+			string? module = null;
+
 			AiActRunStart Start(string? actKey, string? page, PagePlan? planned) =>
 				new(company ?? 0, employee, actKey ?? "", page ?? "", trail, AiActRunPlan.Json(planned));
 
@@ -1404,11 +1576,12 @@ namespace CrossBuy.BL.Platform.Ai
 						await _runs.RecordAsync(Start(actKey, page, planned), durable, done.Code);
 				}
 
-				return done;
+				return done with { Then = rest, Module = module };
 			}
 
 			var plan = _plans.Take(planId);
 			if (plan == null) return await Audit(null, null, new PageDone(false, PlanGone, "plan_expired"));
+			rest = plan.Then;
 
 			// A plan that is not runnable never reaches an act, whatever the browser sends.
 			if (!plan.Ready) return await Audit(plan.ActionKey, plan.Page, new PageDone(false, NotReady, "not_ready"), planned: plan);
@@ -1418,6 +1591,7 @@ namespace CrossBuy.BL.Platform.Ai
 				&& (string.Equals(a.Page, plan.Page, StringComparison.OrdinalIgnoreCase)
 					|| a.AlsoOn.Contains(plan.Page, StringComparer.OrdinalIgnoreCase)));
 			if (act == null) return await Audit(plan.ActionKey, plan.Page, new PageDone(false, NotUnderstood, "unknown_action"), planned: plan);
+			module = act.Module;
 
 			// RE-DERIVED, NOT REMEMBERED. The plan carries no authority; this is a fresh company
 			// resolution and a fresh question to the module's access service. A permission withdrawn

@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using CrossBuy.BL.Hospital;
 using CrossBuy.Models.Context.Hospital;
 using CrossBuy.Models.Platform;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CrossBuy.BL.Platform.Ai.Pages
@@ -539,10 +540,20 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				BirthDate = dob,
 			}, ctx.EmployeeId, DateTime.UtcNow, ct);
 
+			// THE NEW FILE NUMBER, for a next step that says «him» (AI-5). Read, not tracked, and from
+			// this company only; a number that cannot be read is simply not carried.
+			string? mrn = null;
+			if (r.Ok && r.Id is int made && made > 0)
+				mrn = await _sp.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>().HospitalPatients
+					.AsNoTracking()
+					.Where(x => x.ID == made && x.CompanyId == ctx.CompanyId)
+					.Select(x => x.Mrn)
+					.FirstOrDefaultAsync(ct);
+
 			return r.Ok
 				? new PageDone(true,
 					AskText.Of($"اتفتح ملف {name}.", $"{nameEn}'s file is open."),
-					null, r.Id, r.Id > 0 ? "/Hospital/Patient/" + r.Id : "/Hospital/Patients")
+					null, r.Id, r.Id > 0 ? "/Hospital/Patient/" + r.Id : "/Hospital/Patients") { Subject = mrn }
 				: new PageDone(false, AskText.Of(
 					$"الملف ما اتفتحش: {r.Error}", $"The file was not created: {r.Error}"), r.Error);
 		}

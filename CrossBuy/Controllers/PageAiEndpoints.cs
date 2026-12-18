@@ -323,22 +323,42 @@ namespace CrossBuy.Controllers
 			// «انقل الصفقة إلى التأهيل وسجّل مكالمة مع دلتا بكرة» is two acts of this screen. Each part is
 			// planned on its own — its own authority, its own fields — and drawn as its own card with its
 			// own confirm. Nothing is run together and nothing is saved before it is confirmed.
-			var steps = await assistant.StepsAsync(key, q, ct);
-			if (steps != null)
+			//
+			// IN ORDER, ONE AT A TIME, AND ACROSS SCREENS (AI-5). «افتح ملفًا لسالم ثم سجّل وصوله» is two
+			// screens' acts, and the second needs what the first makes. So only the FIRST step is planned
+			// now; the rest are listed, and each is planned after the one before it has run — carrying the
+			// new file number when the step points back at it. A step that fails stops the rest.
+			//
+			// A PERSON PICKED ON A STEP'S CARD comes back here as that pick's own sentence. When it was a
+			// step of a chain, the steps behind it were held for it, and they are still waiting.
+			if (await assistant.ResumeAsync(q, ct) is { Step: { } at } resumed)
+				return new
+				{
+					ok = true,
+					lang = Lang,
+					kind = "steps",
+					spoken = Ar ? "أتابع طلبك من هذه الخطوة." : "I am carrying on with your request from this step.",
+					steps = new[] { PlanShape(resumed, at.Number, at.Said) },
+					restNote = Ar ? "ثم بعد نجاح ما قبله:" : "Then, once the one before it succeeds:",
+					rest = resumed.Then.Select(s => new { step = s.Number, said = s.Said }).ToList(),
+				};
+
+			var chain = await assistant.ChainAsync(key, q, ct);
+			if (chain != null)
 			{
-				var shaped = new List<object>();
-				int n = 0;
-				foreach (var part in steps)
-					shaped.Add(PlanShape(await assistant.PlanAsync(key, part, ct), ++n, part));
+				var later = chain.Skip(1).ToList();
+				var first = await assistant.PlanStepAsync(chain[0], later, null, ct);
 				return new
 				{
 					ok = true,
 					lang = Lang,
 					kind = "steps",
 					spoken = Ar
-						? $"في طلبك {(steps.Count == 2 ? "عملان" : PageSayCount(steps.Count) + " أعمال")}. كل عمل في بطاقته، ولا يُحفظ أي منها قبل أن توافق عليه."
-						: $"Your request has {steps.Count} parts. Each is on its own card, and none is saved until you confirm it.",
-					steps = shaped,
+						? $"في طلبك {(chain.Count == 2 ? "عملان" : PageSayCount(chain.Count) + " أعمال")}. سأعرض عليك كل عمل في بطاقته بالترتيب، ولا يُحفظ أي عمل قبل موافقتك، وإن تعذّر عمل توقّفتُ عمّا بعده."
+						: $"Your request has {chain.Count} parts. I will show you each one on its own card, in order. Nothing is saved until you confirm it, and if one fails I stop before the rest.",
+					steps = new[] { PlanShape(first, 1, chain[0].Said) },
+					restNote = Ar ? "ثم بعد نجاح ما قبله:" : "Then, once the one before it succeeds:",
+					rest = later.Select(s => new { step = s.Number, said = s.Said }).ToList(),
 				};
 			}
 
@@ -768,7 +788,50 @@ namespace CrossBuy.Controllers
 		public static async Task<object> RunAsync(IPageAssistant assistant, string? planId, CancellationToken ct = default)
 		{
 			var done = await assistant.RunAsync(planId ?? "", ct);
-			return new { ok = done.Ok, lang = Lang, code = done.Code, message = Say(done.Message), id = done.Id, url = done.Url };
+
+			// ONE STEP OF SEVERAL (AI-5): the next is planned only now, after this one RAN; any other
+			// outcome stops the chain, and the steps that will not happen are named, not dropped.
+			object? next = null;
+			string? stopNote = null;
+			IReadOnlyList<PageStep> stopped = Array.Empty<PageStep>();
+			IReadOnlyList<PageStep> waiting = Array.Empty<PageStep>();
+			if (done.Then.Count > 0)
+			{
+				if (done.Ok)
+				{
+					var step = done.Then[0];
+					var planned = await assistant.PlanStepAsync(step, done.Then.Skip(1).ToList(), done, ct);
+					next = PlanShape(planned, step.Number, step.Said);
+					if (!planned.Ready && done.Then.Count > 1)
+					{
+						// Waiting on a pick, the steps behind it wait too (held by PlanStepAsync); anything else stops them.
+						var after = done.Then.Skip(1).ToList();
+						if (planned.Choices.Count > 0 && planned.Then.Count > 0)
+						{
+							waiting = after;
+							stopNote = Ar ? "اختر الشخص في هذه الخطوة، وتبقى الأعمال التالية تنتظر دورها:" : "Pick the person in this step; the ones after it stay waiting:";
+						}
+						else
+						{
+							stopped = after;
+							stopNote = Ar ? "هذه الخطوة تحتاج تصحيحًا، فلم أخطّط لما بعدها:" : "This step needs correcting, so I have not planned the ones after it:";
+						}
+					}
+				}
+				else
+				{
+					stopped = done.Then;
+					stopNote = Ar ? "توقّفتُ هنا، فلم يُنفَّذ ما بعد هذا العمل:" : "I stopped here, so these were not done:";
+				}
+			}
+
+			return new
+			{
+				ok = done.Ok, lang = Lang, code = done.Code, message = Say(done.Message), id = done.Id, url = done.Url,
+				next, stopNote,
+				stopped = stopped.Select(s => new { step = s.Number, said = s.Said }).ToList(),
+				waiting = waiting.Select(s => new { step = s.Number, said = s.Said }).ToList(),
+			};
 		}
 	}
 }

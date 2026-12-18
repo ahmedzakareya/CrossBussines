@@ -695,6 +695,17 @@
         return planHost;
     }
 
+    // The jobs of a several-step sentence that are not on a card: numbered as the person said them.
+    function stepList(items) {
+        var list = el('ol', 'cb-pai-facts mt-1 mb-0 ps-4');
+        (items || []).forEach(function (r) {
+            var li = el('li', 'cb-pai-sub', r.said || '');
+            if (r.step) li.value = r.step;
+            list.appendChild(li);
+        });
+        return list;
+    }
+
     function renderPlan(d) {
         var host = planCard();
         host.innerHTML = '';
@@ -776,9 +787,15 @@
         // SEVERAL JOBS IN ONE SENTENCE. One line saying so, then each job as its OWN plan card — its
         // own fields, its own problems under them, its own confirm. Nothing is saved together: the
         // owner's rule is that every save asks first and names what it saves.
+        // IN ORDER (AI-5): only the first card comes now; the jobs after it are listed under the line,
+        // and each arrives as its own card once the one before it has run.
         if (d.kind === 'steps') {
             var intro = el('div', 'cb-pai-answer');
             intro.appendChild(el('p', 'fs-6 fw-semibold text-gray-900 m-0', d.spoken || ''));
+            if (d.rest && d.rest.length) {
+                if (d.restNote) intro.appendChild(el('div', 'cb-pai-sub mt-2', d.restNote));
+                intro.appendChild(stepList(d.rest));
+            }
             host.appendChild(intro);
             (d.steps || []).forEach(function (s) { planHost = null; renderPlan(s); });
             planHost = null;
@@ -885,6 +902,24 @@
                     done.appendChild(el('i', 'ki-outline ' + (res && res.ok ? 'ki-check-circle' : 'ki-information-2') + ' fs-4'));
                     done.appendChild(el('span', '', (res && res.message) || S('nothing', res && res.lang)));
                     host.appendChild(done);
+                    // ONE STEP OF SEVERAL (AI-5): the steps that will not happen are named under the result,
+                    // never silently dropped.
+                    if (res && res.stopped && res.stopped.length) {
+                        var halt = el('div', 'cb-pai-find is-attn mt-2');
+                        halt.appendChild(el('i', 'ki-outline ki-information-2 fs-4'));
+                        var said = el('div', 'd-flex flex-column');
+                        said.appendChild(el('span', '', res.stopNote || ''));
+                        said.appendChild(stepList(res.stopped));
+                        halt.appendChild(said);
+                        host.appendChild(halt);
+                    }
+                    // Waiting on a pick in the next step: the steps after it are listed as waiting, not as stopped.
+                    if (res && res.waiting && res.waiting.length) {
+                        var wait = el('div', 'cb-pai-answer mt-2');
+                        wait.appendChild(el('div', 'cb-pai-sub', res.stopNote || ''));
+                        wait.appendChild(stepList(res.waiting));
+                        host.appendChild(wait);
+                    }
                     planHost = null;   // the turn is finished; the next one gets its own card
                     if (res && res.ok) {
                         load();
@@ -894,6 +929,8 @@
                         // reload (measured on Payments). One event; every cbServerList list listens.
                         document.dispatchEvent(new CustomEvent('cb:data-changed', { detail: { page: pageKey } }));
                     }
+                    // THE NEXT STEP, planned by the server only now that this one ran: its own card, its own confirm.
+                    if (res && res.next) renderPlan(res.next);
                 }).catch(function () {
                     go.disabled = false; cancel.disabled = false; go.textContent = S('confirm', d.lang);
                 });

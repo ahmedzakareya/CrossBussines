@@ -156,7 +156,9 @@ namespace CrossBuy.BL.Platform.Ai
 			// SEVERAL JOBS IN ONE SENTENCE are acts, every one of them: the plan door cuts the sentence
 			// and draws a card per job. Asked before the single-act planner, which would pick one job
 			// and hand it the whole sentence.
-			if (await _pages.StepsAsync(page, question, ct) is { Count: > 1 })
+			// Asked through ChainAsync, the same call the plan door makes, so a chain that crosses screens
+			// (AI-5) is an act here too and not a question the model paraphrases.
+			if (await _pages.ChainAsync(page, question, ct) is { Count: > 1 })
 				return new ChatOpening(ChatMove.Act, question, "", "", "");
 
 			// "HOW DO I DO THAT?" IS ASKED FIRST, BECAUSE IT IS NEITHER OF THE OTHER TWO.

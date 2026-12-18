@@ -146,10 +146,12 @@ namespace CrossBuy.Tests
                 .Where(d => d.EventId == eventId)
                 .OrderBy(d => d.Consumer).ToListAsync();
 
-            Assert.Equal(4, rows.Count);      // Timeline + Notification + AI + Task orchestration
+            // Timeline + Notification + AI + Task orchestration + Task automation (Tasks hub §10.17 added the fifth).
+            Assert.Equal(BusinessEventConsumers.Registered.Length, rows.Count);
             Assert.All(rows.Where(r => r.Consumer is BusinessEventConsumers.AiProjection or BusinessEventConsumers.NotificationProjection),
                        r => Assert.Equal(BusinessEventDispatchStatus.Done, r.Status));
-            Assert.All(rows.Where(r => r.Consumer is BusinessEventConsumers.TimelineProjection or BusinessEventConsumers.TaskOrchestration),
+            Assert.All(rows.Where(r => r.Consumer is BusinessEventConsumers.TimelineProjection or BusinessEventConsumers.TaskOrchestration
+                                        or BusinessEventConsumers.TaskAutomation),
                        r => Assert.Equal(BusinessEventDispatchStatus.Pending, r.Status));
             Assert.Single(rows, r => r.Consumer == BusinessEventConsumers.AiProjection);
             Assert.Single(rows, r => r.Consumer == BusinessEventConsumers.NotificationProjection);
@@ -172,6 +174,7 @@ namespace CrossBuy.Tests
                 {
                     BusinessEventConsumers.AiProjection,
                     BusinessEventConsumers.NotificationProjection,
+                    BusinessEventConsumers.TaskAutomation,
                     BusinessEventConsumers.TaskOrchestration,
                     BusinessEventConsumers.TimelineProjection,
                 }.OrderBy(c => c).ToArray(),

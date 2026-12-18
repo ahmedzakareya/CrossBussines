@@ -148,6 +148,18 @@ namespace CrossBuy.BL.Platform.Ai
 		/// The people a shared name could have meant. Pressing one re-asks with their file number.
 		public IReadOnlyList<PageChoice> Choices { get; init; } = Array.Empty<PageChoice>();
 
+		/// <summary>THE STEPS STILL WAITING BEHIND THIS ONE, when it is one step of several (AI-5).</summary>
+		/// <remarks>
+		/// Held on the server with the plan and never sent to the browser, for the same reason the
+		/// parameters are not: what runs next is what the person was shown, not what a page posts
+		/// back. Nothing in it is planned yet — each is planned only after the one before it RAN,
+		/// so a step can find what the step before it made, and a failure stops the rest.
+		/// </remarks>
+		public IReadOnlyList<PageStep> Then { get; init; } = Array.Empty<PageStep>();
+
+		/// <summary>Which step of a chain this plan is, when it is one. Server-side, like <see cref="Then"/>.</summary>
+		public PageStep? Step { get; init; }
+
 		/// Runnable only when every field is good. Computed, never set — a flag a planner could set
 		/// by hand is a flag that will one day be set by hand on a plan with a bad field in it.
 		public bool Ready
@@ -173,7 +185,31 @@ namespace CrossBuy.BL.Platform.Ai
 
 	/// The outcome of running a plan.
 	/// <param name="Url">Where the person should now be looking, when the act moved them somewhere.</param>
-	public sealed record PageDone(bool Ok, AskText Message, string? Code = null, int? Id = null, string? Url = null);
+	public sealed record PageDone(bool Ok, AskText Message, string? Code = null, int? Id = null, string? Url = null)
+	{
+		/// <summary>HOW THE NEXT STEP CAN NAME WHAT THIS ONE MADE — a file number, never a name.</summary>
+		/// <remarks>
+		/// «افتح ملفًا لسالم ثم سجّل وصوله»: the second step says «him», and the only honest way to
+		/// say who that is, is the number the first step was just given. It is the same move the
+		/// people-picker makes — the sentence re-asked with the file number added — so the next act
+		/// finds the record by its exact number and the person still sees who it is before saying
+		/// yes. Null for an act that made nothing a later step could name.
+		/// </remarks>
+		public string? Subject { get; init; }
+
+		/// <summary>The module of the act that ran. Stamped by the gate, never by the act.</summary>
+		public string? Module { get; init; }
+
+		/// <summary>The steps that were waiting behind this one. The gate hands them back, run or refused.</summary>
+		public IReadOnlyList<PageStep> Then { get; init; } = Array.Empty<PageStep>();
+	}
+
+	/// <summary>ONE PART OF A SENTENCE THAT ASKED FOR SEVERAL JOBS, and the screen it belongs to.</summary>
+	/// <param name="Number">Its place in the sentence, from 1.</param>
+	/// <param name="Of">How many parts the sentence had.</param>
+	/// <param name="Page">The screen whose act this part names — the one it is planned and gated on.</param>
+	/// <param name="Said">The words of this part, as the person wrote them.</param>
+	public sealed record PageStep(int Number, int Of, string Page, string Said);
 
 	/// <summary>A person on an answer — the shape a screen about people answers in.</summary>
 	public sealed record PagePerson(string Name, string? Detail, string? Photo, string? Initials, string? Url = null);
@@ -481,6 +517,30 @@ namespace CrossBuy.BL.Platform.Ai
 		/// <summary>The sentence cut into several acts of this screen, or null when it names one (or none).</summary>
 		/// <remarks>Every part is an act by the same closed matcher; each is planned and confirmed on its own.</remarks>
 		Task<IReadOnlyList<string>?> StepsAsync(string page, string question, CancellationToken ct = default);
+
+		/// <summary>The sentence cut into ordered steps, each on the screen whose act it names (AI-5).</summary>
+		/// <remarks>
+		/// Null when the sentence names one job, or when any part has no screen this caller may use —
+		/// then it is not a chain, and the single planner has it. The default keeps every part on this
+		/// screen, which is exactly what StepsAsync already promised.
+		/// </remarks>
+		async Task<IReadOnlyList<PageStep>?> ChainAsync(string page, string question, CancellationToken ct = default)
+		{
+			var parts = await StepsAsync(page, question, ct);
+			if (parts == null) return null;
+			var steps = new List<PageStep>();
+			foreach (var part in parts) steps.Add(new PageStep(steps.Count + 1, parts.Count, page, part));
+			return steps;
+		}
+
+		/// <summary>Plans one step of a chain, carrying what the step before it made, and keeps the rest behind it.</summary>
+		/// <remarks>Nothing is written. The default plans the words alone and carries nothing.</remarks>
+		Task<PagePlan> PlanStepAsync(PageStep step, IReadOnlyList<PageStep> then, PageDone? before,
+			CancellationToken ct = default) => PlanAsync(step.Page, step.Said, ct);
+
+		/// <summary>A person picked on a step's card: that step re-planned, with the steps behind it still waiting.</summary>
+		/// <remarks>Null when the sentence is not a pick this caller was offered on a step of a chain. The default holds no chains.</remarks>
+		Task<PagePlan?> ResumeAsync(string question, CancellationToken ct = default) => Task.FromResult<PagePlan?>(null);
 
 		/// Free text in, a PLAN out. Nothing is written.
 		Task<PagePlan> PlanAsync(string page, string question, CancellationToken ct = default);

@@ -131,7 +131,16 @@ namespace CrossBuy.Tests
 
 		[Fact]
 		public void The_fallback_shows_a_quoted_note_in_the_houses_quotation_marks()
-			=> Assert.Contains("«ملاحظة»", ReplyCheck.Fallback("", "- ZZ-1 · " + ReplyCheck.Quote("ملاحظة"), arabic: true));
+			=> Assert.Contains("«\u2068ملاحظة\u2069»", ReplyCheck.Fallback("", "- ZZ-1 · " + ReplyCheck.Quote("ملاحظة"), arabic: true), StringComparison.Ordinal);
+
+		[Fact]
+		public void An_arabic_value_in_an_english_fallback_is_isolated_so_its_marks_keep_their_place()
+		{
+			var en = ReplyCheck.Fallback("", "- " + ReplyCheck.Quote("ZZ مراجعة عقد التوريد") + " — new", arabic: false);
+			// Ordinal: a culture comparison ignores the invisible isolate marks, so it passed without them (mutant caught it).
+			Assert.Contains("- «\u2068ZZ مراجعة عقد التوريد\u2069» — new", en, StringComparison.Ordinal);
+			Assert.DoesNotContain(ReplyCheck.NoteOpen.ToString(), en);
+		}
 
 		// ---- what is shown instead -----------------------------------------------------------------------------
 
