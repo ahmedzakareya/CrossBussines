@@ -220,6 +220,13 @@ namespace CrossBuy.Controllers
 
 
 		[HttpPost]
+		// A MARKER ONLY (2026-12-18, approved by Primary): this action was already anonymous (no [Authorize] on
+		// the class, no fallback policy) and nothing about the request changes. It moves the staff sign-in out of
+		// the authorization-debt count into the declared-anonymous one, with its reason, where a reader sees it.
+		[CrossBuy.Models.Platform.AnonymousByDesign(
+			"This endpoint ESTABLISHES the staff session: a user arrives holding no identity and the sign-in " +
+			"cookie does not exist until this action issues it, so requiring one would lock everyone out. What " +
+			"stands in for authorization is the credential check itself, behind SignInThrottle and Identity lockout (§21 0.1).")]
 		public async Task<IActionResult> Login(LoginViewModel model, string returnUrl = null)
 
 		{

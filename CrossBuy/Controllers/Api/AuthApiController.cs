@@ -33,6 +33,12 @@ namespace CrossBuy.Controllers.Api
 
 		// POST /api/auth/login
 		[HttpPost("login")]
+		// A MARKER ONLY (2026-12-18, approved by Primary): already anonymous (no [Authorize] on the class, no
+		// fallback policy); behaviour is unchanged. Declared so the debt count holds only real gaps.
+		[CrossBuy.Models.Platform.AnonymousByDesign(
+			"This endpoint ISSUES the mobile app's bearer token: the app arrives holding no token and cannot obtain " +
+			"one any other way, so requiring an identity would make sign-in impossible. The credential check itself, " +
+			"behind the sign-in throttle and Identity lockout (§21 0.1), stands in for authorization.")]
 		public async Task<IActionResult> Login([FromBody] LoginRequest model)
 		{
 			if (model == null || string.IsNullOrWhiteSpace(model.UserName) || string.IsNullOrWhiteSpace(model.Password))

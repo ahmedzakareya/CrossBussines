@@ -130,20 +130,30 @@ namespace CrossBuy.Tests
             Assert.Contains("Renaming", rules, StringComparison.OrdinalIgnoreCase);
         }
 
-        // The two anonymous-by-design logins are the ONLY entries permitted to be classified as anything other
-        // than a gap. Anything else claiming AnonymousByDesign is an escape hatch and must be reviewed.
+        // The two sign-in doors used to be the ONLY entries classified as anything other than a gap. Since
+        // 2026-12-18 they are declared in SOURCE with [AnonymousByDesign] and a reason, so the analyzer counts them
+        // in the anonymous column and the baseline holds gaps only: an entry claiming AnonymousByDesign now is an
+        // escape hatch and must be reviewed, and each login must keep its declaration in source.
         [Fact]
-        public void Only_the_two_login_actions_are_classified_anonymous_by_design()
+        public void No_baseline_entry_is_classified_anonymous_by_design_and_the_two_logins_declare_it_in_source()
         {
             using var doc = Load("authorization-baseline.json");
 
             var anon = doc.RootElement.GetProperty("entries").EnumerateArray()
                 .Where(e => e.GetProperty("classification").GetString() == "AnonymousByDesign")
                 .Select(e => e.GetProperty("id").GetString())
-                .OrderBy(x => x, StringComparer.Ordinal)
                 .ToArray();
+            Assert.Empty(anon);
 
-            Assert.Equal(new[] { "AccountController.Login", "AuthApiController.Login" }, anon);
+            var web = Security21PhaseZeroTests.Source.Read("CrossBuy/Controllers/AccountController.cs");
+            var webLogin = web.IndexOf("public async Task<IActionResult> Login(LoginViewModel model", StringComparison.Ordinal);
+            Assert.True(webLogin > 0);
+            Assert.Contains("[CrossBuy.Models.Platform.AnonymousByDesign(", web[Math.Max(0, webLogin - 900)..webLogin], StringComparison.Ordinal);
+
+            var api = Security21PhaseZeroTests.Source.Read("CrossBuy/Controllers/Api/AuthApiController.cs");
+            var apiLogin = api.IndexOf("public async Task<IActionResult> Login([FromBody] LoginRequest model)", StringComparison.Ordinal);
+            Assert.True(apiLogin > 0);
+            Assert.Contains("[CrossBuy.Models.Platform.AnonymousByDesign(", api[Math.Max(0, apiLogin - 900)..apiLogin], StringComparison.Ordinal);
         }
 
         // ============================================================================================

@@ -5,8 +5,8 @@
     "mutating": 1489,
     "attributeProtected": 973,
     "inBodyProtected": 469,
-    "anonymousByDesign": 17,
-    "gaps": 30
+    "anonymousByDesign": 19,
+    "gaps": 28
   },
   "rules": [
     "This baseline may only SHRINK. CI rejects any commit that adds an entry.",
@@ -16,7 +16,7 @@
     "No blanket suppression. No project-wide disable switch.",
     "The 'gaps' figure and the entries list are the ENFORCED invariant and may only shrink. The mutating, attributeProtected and inBodyProtected figures are descriptive totals of the tree and legitimately grow when protected endpoints are added; frozenBaselineHistory records every such change with its reason."
   ],
-  "count": 30,
+  "count": 28,
   "entries": [
     {
       "id": "AccountController.ChangePassword",
@@ -28,20 +28,6 @@
       "file": "CrossBuy/Controllers/AccountController.cs",
       "inheritedGuard": "(none)",
       "classification": "AuthorizationGap",
-      "targetWave": "Wave 2",
-      "addedBy": "Stage-002A-Batch-00",
-      "reason": "Pre-existing Stage 1 debt, frozen baseline of 143"
-    },
-    {
-      "id": "AccountController.Login",
-      "controller": "AccountController",
-      "action": "Login",
-      "httpMethod": "POST",
-      "module": "Identity",
-      "isApi": false,
-      "file": "CrossBuy/Controllers/AccountController.cs",
-      "inheritedGuard": "(none)",
-      "classification": "AnonymousByDesign",
       "targetWave": "Wave 2",
       "addedBy": "Stage-002A-Batch-00",
       "reason": "Pre-existing Stage 1 debt, frozen baseline of 143"
@@ -70,20 +56,6 @@
       "file": "CrossBuy/Controllers/AnnouncementsController.cs",
       "inheritedGuard": "SessionValidation",
       "classification": "AuthorizationGap",
-      "targetWave": "Wave 3-6",
-      "addedBy": "Stage-002A-Batch-00",
-      "reason": "Pre-existing Stage 1 debt, frozen baseline of 143"
-    },
-    {
-      "id": "AuthApiController.Login",
-      "controller": "AuthApiController",
-      "action": "Login",
-      "httpMethod": "POST",
-      "module": "Other",
-      "isApi": true,
-      "file": "CrossBuy/Controllers/Api/AuthApiController.cs",
-      "inheritedGuard": "(none)",
-      "classification": "AnonymousByDesign",
       "targetWave": "Wave 3-6",
       "addedBy": "Stage-002A-Batch-00",
       "reason": "Pre-existing Stage 1 debt, frozen baseline of 143"
@@ -760,6 +732,27 @@
         "inBodyProtected": 469,
         "anonymousByDesign": 17,
         "gaps": 30
+      }
+    },
+    {
+      "stage": "The two sign-in doors declared anonymous in source (system-comparison tab, governance, 2026-12-18)",
+      "date": "2026-12-18",
+      "change": "AccountController.Login (POST) and AuthApiController.Login now carry [AnonymousByDesign] with their reason. Both were ALREADY anonymous - neither controller has [Authorize] and there is no fallback policy - so the attribute is a marker and no request behaves differently. They sat in this file as two entries classified AnonymousByDesign, which made 'gaps 30' read as thirty unprotected actions when two were deliberate public sign-ins. Declared in source, the analyzer counts them in the anonymous column; both entries leave the baseline, the only direction it may move.",
+      "gapEntriesRemoved": 2,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1489,
+        "attributeProtected": 973,
+        "inBodyProtected": 469,
+        "anonymousByDesign": 17,
+        "gaps": 30
+      },
+      "measured": {
+        "mutating": 1489,
+        "attributeProtected": 973,
+        "inBodyProtected": 469,
+        "anonymousByDesign": 19,
+        "gaps": 28
       }
     }
   ]
