@@ -21,8 +21,21 @@ namespace CrossBuy.BL
 		public bool NotRevalued { get; set; }
 	}
 
+	// §18 0.4: an open foreign document the revaluation cannot value honestly. Listed with its number, never posted.
+	public class FxRevalExcluded
+	{
+		public string PartyType { get; set; } = "";   // AR | AP
+		public string DocumentNo { get; set; } = "";
+		public string Party { get; set; } = "";
+		public string CurrencyCode { get; set; } = "";
+		public decimal ForeignOutstanding { get; set; }
+		public string Reason { get; set; } = "";       // FxRevalExcluded.NoRate | NoBookingCurrency | OtherBookingCurrency
+		public const string NoRate = "NoRate", NoBookingCurrency = "NoBookingCurrency", OtherBookingCurrency = "OtherBookingCurrency";
+	}
+
 	public class FxRevalPreview
 	{
+		public List<FxRevalExcluded> Excluded { get; set; } = new();
 		public DateTime AsOfDate { get; set; }
 		public string RateType { get; set; } = "Central";
 		public List<FxRevalLine> Lines { get; set; } = new();
@@ -83,11 +96,33 @@ namespace CrossBuy.BL
 				rateCache[curId] = eff; return eff;
 			}
 
+			// §18 0.4: a document is revalued only with the rate it was booked at, in today's functional currency. One
+			// with no stored rate (or 1 on a foreign currency: "?? 1" invented a base equal to the foreign amount), one
+			// whose entry does not record its functional currency (legacy: a USD bill could carry the EGP rate from when
+			// the company kept EGP books), or one booked in another functional currency is listed and left out.
+			List<Doc> Valuable(string side, List<Doc> docs, Dictionary<int, decimal> settled)
+			{
+				var keep = new List<Doc>();
+				foreach (var d in docs)
+				{
+					var rem = R(d.GrandTotal - (settled.TryGetValue(d.ID, out var s) ? s : 0m));
+					if (rem <= 0) continue;
+					string? why = d.ExchangeRate is not decimal r || r <= 0 || r == 1m ? FxRevalExcluded.NoRate
+						: d.BookedIn == null ? FxRevalExcluded.NoBookingCurrency
+						: d.BookedIn != functional ? FxRevalExcluded.OtherBookingCurrency : null;
+					if (why == null) { keep.Add(d); continue; }
+					p.Excluded.Add(new FxRevalExcluded { PartyType = side, DocumentNo = d.No ?? ("#" + d.ID), Party = d.Party, CurrencyCode = curByCode.GetValueOrDefault(d.CurrencyId!.Value, "?"), ForeignOutstanding = rem, Reason = why });
+				}
+				return keep;
+			}
+
 			// ---- AR: open foreign sales invoices (remaining foreign × rate diff) ----
 			var arInv = await (from i in _db.SalesInvoices.AsNoTracking()
 							   where i.CompanyID == companyId && i.Status == "Posted" && i.CurrencyId != null && i.CurrencyId != functional && i.InvoiceDate < end
 							   join c in _db.Customers.AsNoTracking() on i.CustomerId equals c.ID
-							   select new { i.ID, i.GrandTotal, i.CurrencyId, i.ExchangeRate, c.ControlAccountId, Party = (isEn && c.NameEn != null && c.NameEn != "") ? c.NameEn : c.Name }).ToListAsync();
+							   join e in _db.JournalEntries.AsNoTracking() on i.JournalEntryId equals (int?)e.ID into je
+							   from e in je.DefaultIfEmpty()
+							   select new Doc(i.ID, i.InvoiceNo, i.GrandTotal, i.CurrencyId, i.ExchangeRate, c.ControlAccountId, (isEn && c.NameEn != null && c.NameEn != "") ? c.NameEn : c.Name, e == null ? null : e.FunctionalCurrencyId)).ToListAsync();
 			// A settlement counts from its receipt's date; a counter row (receipt reversed, cheque bounced) from the day it
 			// was written, so an invoice settled on the date stays settled when the receipt is reversed later.
 			var arSettled = (await (from a in _db.ReceiptAllocations.AsNoTracking()
@@ -97,14 +132,14 @@ namespace CrossBuy.BL
 									select a)
 							 .GroupBy(a => a.SalesInvoiceId).Select(g => new { Inv = g.Key, F = g.Sum(x => x.ForeignAmount) }).ToListAsync())
 							 .ToDictionary(x => x.Inv, x => x.F);
-			foreach (var grp in arInv.GroupBy(x => new { x.CurrencyId, x.ControlAccountId, x.Party }))
+			foreach (var grp in Valuable("AR", arInv, arSettled).GroupBy(x => new { x.CurrencyId, x.ControlAccountId, x.Party }))
 			{
 				decimal outF = 0, bookBase = 0;
 				foreach (var i in grp)
 				{
 					var rem = R(i.GrandTotal - (arSettled.TryGetValue(i.ID, out var s) ? s : 0m));
 					if (rem <= 0) continue;
-					outF += rem; bookBase += R(rem * ((i.ExchangeRate ?? 1m)));
+					outF += rem; bookBase += R(rem * i.ExchangeRate!.Value);
 				}
 				if (outF <= 0) continue;
 				var cr = await ClosingRate(grp.Key.CurrencyId!.Value);
@@ -117,7 +152,9 @@ namespace CrossBuy.BL
 			var apInv = await (from i in _db.PurchaseInvoices.AsNoTracking()
 							   where i.CompanyID == companyId && i.Status == "Posted" && i.CurrencyId != null && i.CurrencyId != functional && i.InvoiceDate < end
 							   join v in _db.Vendors.AsNoTracking() on i.VendorId equals v.ID
-							   select new { i.ID, i.GrandTotal, i.CurrencyId, i.ExchangeRate, v.ControlAccountId, Party = (isEn && v.NameEn != null && v.NameEn != "") ? v.NameEn : v.Name }).ToListAsync();
+							   join e in _db.JournalEntries.AsNoTracking() on i.JournalEntryId equals (int?)e.ID into je
+							   from e in je.DefaultIfEmpty()
+							   select new Doc(i.ID, i.InvoiceNo, i.GrandTotal, i.CurrencyId, i.ExchangeRate, v.ControlAccountId, (isEn && v.NameEn != null && v.NameEn != "") ? v.NameEn : v.Name, e == null ? null : e.FunctionalCurrencyId)).ToListAsync();
 			var apSettled = (await (from a in _db.PaymentAllocations.AsNoTracking()
 									join y in _db.Payments.AsNoTracking() on a.PaymentId equals y.ID
 									where a.CompanyID == companyId && y.CompanyID == companyId
@@ -125,14 +162,14 @@ namespace CrossBuy.BL
 									select a)
 							 .GroupBy(a => a.PurchaseInvoiceId).Select(g => new { Inv = g.Key, F = g.Sum(x => x.ForeignAmount) }).ToListAsync())
 							 .ToDictionary(x => x.Inv, x => x.F);
-			foreach (var grp in apInv.GroupBy(x => new { x.CurrencyId, x.ControlAccountId, x.Party }))
+			foreach (var grp in Valuable("AP", apInv, apSettled).GroupBy(x => new { x.CurrencyId, x.ControlAccountId, x.Party }))
 			{
 				decimal outF = 0, bookBase = 0;
 				foreach (var i in grp)
 				{
 					var rem = R(i.GrandTotal - (apSettled.TryGetValue(i.ID, out var s) ? s : 0m));
 					if (rem <= 0) continue;
-					outF += rem; bookBase += R(rem * ((i.ExchangeRate ?? 1m)));
+					outF += rem; bookBase += R(rem * i.ExchangeRate!.Value);
 				}
 				if (outF <= 0) continue;
 				var cr = await ClosingRate(grp.Key.CurrencyId!.Value);
@@ -260,6 +297,8 @@ namespace CrossBuy.BL
 			 join e in _db.JournalEntries.AsNoTracking() on r.JournalEntryId equals e.ID
 			 where r.CompanyID == companyId && r.AsOfDate == day && r.Status == "Posted" && e.Status != "Reversed"
 			 select (int?)r.ID).FirstOrDefaultAsync();
+
+		private sealed record Doc(int ID, string? No, decimal GrandTotal, int? CurrencyId, decimal? ExchangeRate, int ControlAccountId, string Party, int? BookedIn);
 
 		public Task<List<FxRevaluationRun>> HistoryAsync(int companyId) =>
 			_db.FxRevaluationRuns.AsNoTracking().Where(r => r.CompanyID == companyId).OrderByDescending(r => r.ID).ToListAsync();

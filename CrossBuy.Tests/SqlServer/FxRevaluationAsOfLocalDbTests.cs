@@ -51,6 +51,8 @@ public sealed class FxRevaluationAsOfLocalDbTests
             var functional = await currency.GetFunctionalCurrencyIdAsync(Company, null);
             var foreignCur = await db.Currencies.AsNoTracking().Where(c => c.ID != functional).OrderBy(c => c.ID).Select(c => c.ID).FirstAsync();
             var control = await db.Customers.AsNoTracking().Where(c => c.CompanyID == Company).Select(c => c.ControlAccountId).FirstAsync();
+            // §18 0.4: a document is revalued only when its entry records today's functional currency
+            var bookedJe = await db.JournalEntries.AsNoTracking().Where(e => e.CompanyID == Company && e.FunctionalCurrencyId == functional).Select(e => e.ID).FirstAsync();
 
             // ---- AR: an invoice in March, a receipt and an invoice in April, the receipt reversed in May ----
             var cust = new Customer { CompanyID = Company, Name = tag, NameEn = tag, ControlAccountId = control, IsActive = true, CreatedAt = DateTime.UtcNow };
@@ -58,7 +60,7 @@ public sealed class FxRevaluationAsOfLocalDbTests
             SalesInvoice Inv(string no, DateTime d, decimal total, decimal rate) => new()
             {
                 CompanyID = Company, InvoiceNo = tag + no, InvoiceDate = d, CustomerId = cust.ID, CurrencyId = foreignCur,
-                SubTotal = total, GrandTotal = total, ExchangeRate = rate, GrandTotalBase = total * rate, Status = "Posted", CreatedAt = DateTime.UtcNow,
+                SubTotal = total, GrandTotal = total, ExchangeRate = rate, GrandTotalBase = total * rate, Status = "Posted", JournalEntryId = bookedJe, CreatedAt = DateTime.UtcNow,
             };
             var march = Inv("-1", new DateTime(2031, 3, 15), 1000m, 0.30m);
             var april = Inv("-2", new DateTime(2031, 4, 10), 500m, 0.31m);

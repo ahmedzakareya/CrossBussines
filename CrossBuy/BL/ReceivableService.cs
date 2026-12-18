@@ -328,6 +328,21 @@ namespace CrossBuy.BL
 			return await _rounding.RoundAsync(companyId, inv - rcpt - ret, null);   // HM-2 Batch 5: functional-currency round via the central helper (no static R)
 		}
 
+		// §18 0.4: the credit EXPOSURE. A cheque receipt posts at once (Dr 1106 / Cr AR), so a post-dated cheque in hand
+		// lowers the outstanding the day it is received: a customer paying in six-month cheques had unlimited credit.
+		// The exposure adds back the customer's cheques not cleared yet (their posted receipts). The outstanding itself
+		// stays the true AR balance for statements and screens.
+		private async Task<(decimal outstanding, decimal unclearedCheques)> CustomerExposureAsync(int companyId, int customerId)
+		{
+			var outstanding = await CustomerOutstandingAsync(companyId, customerId);
+			var cheques = await (from c in _context.ReceiptCheques.AsNoTracking()
+								 join r in _context.Receipts.AsNoTracking() on c.ReceiptID equals r.ID
+								 where c.CompanyID == companyId && r.CompanyID == companyId && r.CustomerId == customerId
+									   && c.Status == ReceiptCheque.InHand && r.Status == "Posted"
+								 select (decimal?)(r.AmountBase ?? r.Amount)).SumAsync() ?? 0m;
+			return (outstanding, await _rounding.RoundAsync(companyId, cheques, null));
+		}
+
 		private async Task<int?> InvoiceBranchAsync(int companyId, int? invoiceId) => invoiceId is not int id ? null
 			: await _context.SalesInvoices.AsNoTracking().Where(i => i.ID == id && i.CompanyID == companyId).Select(i => i.BranchId).FirstOrDefaultAsync();
 
@@ -396,18 +411,18 @@ namespace CrossBuy.BL
 			// P3-4: credit-limit enforcement (0/null limit = disabled) — compared in functional currency
 			if (cust.CreditLimit.HasValue && cust.CreditLimit.Value > 0)
 			{
-				var outstanding = await CustomerOutstandingAsync(companyId, customerId);
-				if (outstanding + grandBase > cust.CreditLimit.Value)
+				var (outstanding, cheques) = await CustomerExposureAsync(companyId, customerId);
+				if (outstanding + cheques + grandBase > cust.CreditLimit.Value)
 				{
 					try
 					{
 						await _notify.NotifyRoleAsync(companyId, "acc", new[] { "Accountant", "ChiefAccountant" },
 							"تجاوز حدّ ائتمان عميل", "Customer credit limit exceeded",
-							$"An invoice of {grandBase:N2} for customer {cust.Name} was rejected: the outstanding balance {outstanding:N2} exceeds the limit {cust.CreditLimit.Value:N2}", $"Invoice of {grandBase:N2} for {cust.Name} was blocked: outstanding {outstanding:N2} exceeds limit {cust.CreditLimit.Value:N2}",
+							$"An invoice of {grandBase:N2} for customer {cust.Name} was rejected: the outstanding balance {outstanding:N2} plus uncleared cheques {cheques:N2} exceeds the limit {cust.CreditLimit.Value:N2}", $"Invoice of {grandBase:N2} for {cust.Name} was blocked: outstanding {outstanding:N2} + uncleared cheques {cheques:N2} exceeds limit {cust.CreditLimit.Value:N2}",
 							"credit_block", customerId);
 					}
 					catch { /* notifications never block the business flow */ }
-					return (false, $"Credit limit exceeded: the current outstanding {outstanding:N2} + this invoice {grandBase:N2} = {(outstanding + grandBase):N2}, which exceeds the customer limit {cust.CreditLimit.Value:N2}", null);
+					return (false, $"Credit limit exceeded: the current outstanding {outstanding:N2} + uncleared cheques {cheques:N2} + this invoice {grandBase:N2} = {(outstanding + cheques + grandBase):N2}, which exceeds the customer limit {cust.CreditLimit.Value:N2}", null);
 				}
 			}
 

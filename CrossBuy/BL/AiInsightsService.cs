@@ -1,6 +1,7 @@
 using System.Text.Json;
 using CrossBuy.BL.Platform.Ai;
 using CrossBuy.Models.Context;
+using CrossBuy.Models.Context.Accounting;
 using CrossBuy.Models.Platform;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -242,6 +243,13 @@ namespace CrossBuy.BL
 				inflows.Add(new { date = inv.InvoiceDate.AddDays(terms ?? 0), amount = open });
 			}
 
+			// §18 0.4: CHEQUES ON THEIR DUE DATES. A receipt cheque settles its invoice the day it is received (into
+			// 1106, not cash) and an issued cheque settles its bill into the cheques-payable account (not cash), so the
+			// money appeared on no date at all. Each is placed on its due date, unless the company counts that account
+			// as cash, in which case it is already in the opening cash and is not added again.
+			var cheques = await ChequeFlowsAsync(_context, companyId, cashIds, ct);
+			foreach (var (date, amount) in cheques.inflows) inflows.Add(new { date, amount });
+
 			// RECEIPTS THAT SETTLE NOTHING NAMED. Money is in the bank but no allocation row says which
 			// invoice it cleared, so it cannot reduce any dated item without guessing which. It is
 			// reported as a figure of its own rather than spread oldest-first, which is what the
@@ -266,6 +274,7 @@ namespace CrossBuy.BL
 				.ToDictionary(g => g.Key, g => g.First().PaymentTermsDays);
 
 			var outflows = new List<object>();
+			foreach (var (date, amount) in cheques.outflows) outflows.Add(new { date, amount });
 			decimal apOnRecordedTerms = 0m, apOnAssumedTerms = 0m;
 			int apSkippedNoBaseAmount = 0;
 			foreach (var inv in pInv.OrderBy(i => i.InvoiceDate))
@@ -304,8 +313,31 @@ namespace CrossBuy.BL
 					arOnRecordedTerms, arOnAssumedTerms, apOnRecordedTerms, apOnAssumedTerms,
 					// Money recorded but not tied to a dated item, and items excluded for want of a
 					// base amount. Both are carried so the projection can state its own gaps.
-					arUnapplied, apUnapplied, arSkippedNoBaseAmount, apSkippedNoBaseAmount
+					arUnapplied, apUnapplied, arSkippedNoBaseAmount, apSkippedNoBaseAmount,
+					chequesInHandCount = cheques.inflows.Count, issuedChequesOutstandingCount = cheques.outflows.Count
 				}, ct);
+		}
+
+		// The cheques not settled in cash yet, each on its due date, in the functional currency: receipt cheques still in
+		// hand (their posted receipt's base amount) and issued cheques still outstanding. A cheque whose account the
+		// company counts as cash is left out, because the opening cash already holds it.
+		public static async Task<(List<(DateTime date, decimal amount)> inflows, List<(DateTime date, decimal amount)> outflows)> ChequeFlowsAsync(
+			CrossDbContext db, int companyId, IReadOnlyCollection<int> cashAccountIds, CancellationToken ct = default)
+		{
+			var holdingIsCash = await db.Accounts.AsNoTracking()
+				.AnyAsync(a => a.CompanyID == companyId && a.Code == ChequeService.HoldingAccountCode && cashAccountIds.Contains(a.ID), ct);
+			var inflows = holdingIsCash ? new List<(DateTime, decimal)>()
+				: (await (from c in db.ReceiptCheques.AsNoTracking()
+						  join r in db.Receipts.AsNoTracking() on c.ReceiptID equals r.ID
+						  where c.CompanyID == companyId && r.CompanyID == companyId && c.Status == ReceiptCheque.InHand
+								&& r.Status == "Posted" && r.AmountBase != null
+						  select new { c.DueDate, Amount = r.AmountBase!.Value }).ToListAsync(ct))
+					.Select(x => (x.DueDate.Date, x.Amount)).ToList();
+			var outflows = (await db.IssuedCheques.AsNoTracking()
+					.Where(c => c.CompanyID == companyId && c.Status == IssuedChequeStatuses.Outstanding && !cashAccountIds.Contains(c.PayableAccountId))
+					.Select(c => new { c.DueDate, c.Amount }).ToListAsync(ct))
+				.Select(x => (x.DueDate.Date, x.Amount)).ToList();
+			return (inflows, outflows);
 		}
 
 		public async Task<AiProxyResult> AnalyzeInventoryAsync(int companyId, int slowDays, CancellationToken ct = default)

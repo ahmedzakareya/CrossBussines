@@ -69,6 +69,36 @@
                     }
                 </div>
             </div>
+            @if (Model.Excluded.Count > 0)
+            {
+                string Why(string r) => r == FxRevalExcluded.NoRate ? (isAr ? "لا يمكن تقييمه: لا يوجد سعر مخزّن" : "Cannot be revalued: no stored rate")
+                    : r == FxRevalExcluded.NoBookingCurrency ? (isAr ? "لا يمكن تقييمه: عملة القيد غير مسجّلة" : "Cannot be revalued: the entry's currency is not recorded")
+                    : (isAr ? "لا يمكن تقييمه: قُيِّد بعملة وظيفية أخرى" : "Cannot be revalued: booked in another functional currency");
+                <div class="px-9 pb-6">
+                    <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-5 mb-4">
+                        <i class="ki-outline ki-information-5 fs-2tx text-danger me-4"></i>
+                        <div class="fw-semibold text-danger fs-6 align-self-center">@(isAr ? $"استُبعد {Model.Excluded.Count} مستندًا من إعادة التقييم، ولن يُرحَّل لها شيء:" : $"{Model.Excluded.Count} documents excluded from the revaluation; nothing is posted for them:")</div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-row-bordered align-middle gy-3 mb-0 fs-7">
+                            <thead class="fw-bold text-muted"><tr><th>@SR["Type"]</th><th>@(isAr ? "المستند" : "Document")</th><th>@Localizer["Party"]</th><th class="text-center">@Localizer["Cur"]</th><th class="text-end">@Localizer["Foreign bal."]</th><th>@(isAr ? "السبب" : "Reason")</th></tr></thead>
+                            <tbody class="fw-semibold text-gray-700">
+                            @foreach (var x in Model.Excluded)
+                            {
+                                <tr>
+                                    <td>@TypeName(x.PartyType)</td>
+                                    <td class="text-gray-900" dir="ltr">@x.DocumentNo</td>
+                                    <td>@x.Party</td>
+                                    <td class="text-center"><span class="badge badge-light fs-8 fw-semibold">@x.CurrencyCode</span></td>
+                                    <td class="text-end">@Money(x.ForeignOutstanding)</td>
+                                    <td class="text-danger">@Why(x.Reason)</td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            }
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-row-bordered align-middle gy-5 mb-0">
