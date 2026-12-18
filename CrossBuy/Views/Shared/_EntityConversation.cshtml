@@ -215,9 +215,9 @@
                 @* No endpoints named by the including view. Distinct from empty and from 503: this is a
                    wiring mistake in the caller, and it must not be readable as "no messages yet". *@
                 <div class="notice d-flex rounded border border-dashed p-6"
-                     style="background:#FEF3C7;border-color:#B45309 !important;">
+                     style="background:#EDF0F6;border-color:#4B5B7E !important;">
                     <span class="symbol symbol-45px me-5">
-                        <span class="symbol-label" style="background:#B45309;">
+                        <span class="symbol-label" style="background:#4B5B7E;">
                             <i class="ki-outline ki-information-5 fs-2x text-white"></i>
                         </span>
                     </span>
@@ -516,7 +516,7 @@
                    The tone is notice()'s own warning pair; the ACTION on it is primary, because a
                    warning-coloured button is not something this platform ships. *@
                 <div class="d-none rounded p-3 mb-3" id="cbConvTaskRecovery" role="alert"
-                     style="background:#FEF3C7;border:1px solid #B45309;">
+                     style="background:#EDF0F6;border:1px solid #4B5B7E;">
                     <div class="fs-8 text-gray-800" id="cbConvTaskRecoveryText"></div>
                     <button type="button" class="btn btn-sm btn-primary mt-3" id="cbConvTaskAttach">
                         <i class="ki-outline ki-paper-clip fs-5" aria-hidden="true"></i>@Localizer["Attach it to the message"]
@@ -851,7 +851,7 @@
     }
 
     function notice(title, tone, detail) {
-        var tones = { denied: ['#EEF2F6', '#334155'], off: ['#E7F0FF', '#0E4A9E'], warn: ['#FEF3C7', '#B45309'] };
+        var tones = { denied: ['#EEF2F6', '#334155'], off: ['#E7F0FF', '#0E4A9E'], warn: ['#EDF0F6', '#4B5B7E'] };
         var c = tones[tone] || tones.off;
         list.innerHTML =
             '<div class="notice d-flex rounded border border-dashed p-6" ' +

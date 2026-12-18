@@ -165,7 +165,7 @@
     }
 
     function notice(title, tone, detail) {
-        var tones = { denied: ['#EEF2F6', '#334155'], off: ['#E7F0FF', '#0E4A9E'], warn: ['#FEF3C7', '#B45309'] };
+        var tones = { denied: ['#EEF2F6', '#334155'], off: ['#E7F0FF', '#0E4A9E'], warn: ['#EDF0F6', '#4B5B7E'] };
         var c = tones[tone] || tones.off;
         host.innerHTML =
             '<div class="notice d-flex rounded border border-dashed p-6" ' +
