@@ -155,7 +155,7 @@
 {
     @* the blind count *@
     <div class="modal fade" id="countModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-8 text-center"><h1 class="mb-2">@T["Blind count"]</h1><div class="text-muted fw-semibold fs-6"><bdi data-title></bdi></div></div>
             <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5 mb-8">
@@ -175,7 +175,7 @@
 
     @* closing a discrepancy *@
     <div class="modal fade" id="resolveModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-8 text-center"><h1 class="mb-2">@T["Close the discrepancy"]</h1><div class="text-muted fw-semibold fs-6"><bdi data-title></bdi></div></div>
             <div class="d-flex flex-wrap flex-center mb-8">

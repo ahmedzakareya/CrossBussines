@@ -238,7 +238,7 @@
 {
     @* H127: the theme's form modals (demo39 utilities/modals/forms/new-target) *@
     <div class="modal fade" id="cycleModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Sterilisation cycle"]</h1><div class="text-muted fw-semibold fs-5">@T["Each kit is linked to its cycle, then to the patient it was used on"]</div></div>
             <div class="row g-6">
@@ -252,7 +252,7 @@
         </div>
     </div></div></div>
     <div class="modal fade" id="useModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["A kit used on a patient"]</h1><div class="text-muted fw-semibold fs-5"><bdi class="hp-num" data-use-what></bdi></div></div>
             <label class="d-block fs-6 fw-semibold mb-2 required">@T["Patient"]</label>
@@ -263,7 +263,7 @@
     </div></div></div>
     @* H169: the physical record of the run, before release *@
     <div class="modal fade" id="physModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Physical readings"]</h1><div class="text-muted fw-semibold fs-5"><bdi class="hp-num" data-phys-what></bdi> — @T["from the unit's printout or display"]</div></div>
             <div class="row g-6">

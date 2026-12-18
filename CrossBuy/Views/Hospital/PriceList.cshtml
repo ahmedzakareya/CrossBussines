@@ -264,7 +264,7 @@
 {
     @* the form modals — demo39 utilities/modals/forms/new-target *@
     <div class="modal fade" id="lineModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <form class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10" id="lineForm" autocomplete="off"><input type="hidden" name="id" />
             <div class="mb-8 text-center"><h1 class="mb-3" data-title></h1>
                 <div class="text-muted fw-semibold fs-5">@T["Own price"]</div></div>
@@ -280,7 +280,7 @@
     </div></div></div>
 
     <div class="modal fade" id="pickModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-8 text-center"><h1 class="mb-3">@T["Add items"]</h1>
                 <div class="text-muted fw-semibold fs-5"><bdi>@DisplayName.Of(l.Name, l.NameEn)</bdi></div></div>
@@ -321,7 +321,7 @@
     </div></div></div>
 
     <div class="modal fade" id="categoryModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Add a category"]</h1>
                 <div class="text-muted fw-semibold fs-5"><bdi>@DisplayName.Of(l.Name, l.NameEn)</bdi></div></div>
@@ -339,7 +339,7 @@
     @if (draft)
     {
         <div class="modal fade" id="editModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-750px"><div class="modal-content rounded">
-            <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+            <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
             <form class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10" id="editForm" autocomplete="off">
                 <div class="mb-10 text-center"><h1 class="mb-3">@T["Edit the list"]</h1>
                     <div class="text-muted fw-semibold fs-5">@T["Changing the rule sends every rule-priced line back to review."]</div></div>

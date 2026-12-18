@@ -58,7 +58,7 @@
                 @* H128: stat tiles (demo39 dashboards/logistics) *@
                 @foreach (var s in new[] {
                     (T["Waiting to go"].Value, f.Queued, "ki-time", "primary"), (T["Sent today"].Value, f.SentToday, "ki-send", "primary"),
-                    (T["Failed"].Value, f.Failed, "ki-cross-circle", f.Failed > 0 ? "danger" : "gray"), (T["Not reachable (30 days)"].Value, f.Skipped30, "ki-disconnect", "gray"),
+                    (T["Failed"].Value, f.Failed, "ki-minus-circle", f.Failed > 0 ? "danger" : "gray"), (T["Not reachable (30 days)"].Value, f.Skipped30, "ki-disconnect", "gray"),
                     (T["Asked for no messages"].Value, f.OptOuts, "ki-notification-bing", "gray") })
                 {
                     <div class="col-6 col-md"><div class="card card-flush h-100">

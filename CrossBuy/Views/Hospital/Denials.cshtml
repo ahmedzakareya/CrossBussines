@@ -62,7 +62,7 @@
                         </form>
                     </div>
                     <div class="card-body pt-2">
-                        @if (cause != "") {<div class="mb-4"><a href="@Link(1, null, "")" class="badge badge-light-primary fs-7">@T["dc:" + cause] <i class="ki-outline ki-cross fs-7 ms-1"></i></a></div>}
+                        @if (cause != "") {<div class="mb-4"><a href="@Link(1, null, "")" class="badge badge-light-primary fs-7">@T["dc:" + cause] <i class="ki-outline ki-minus-circle fs-7 ms-1"></i></a></div>}
                         @if (Model.Rows.Count == 0)
                         {
                             <div class="text-center py-15"><i class="ki-outline ki-shield-tick fs-3tx text-gray-300 mb-4"></i><div class="text-gray-600 fw-semibold fs-6">@T["No denial here."]</div></div>
@@ -137,7 +137,7 @@
 </div>
 
 <div class="modal fade" id="denModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
-    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body px-10 pt-0 pb-10">
         <div class="mb-8 text-center"><h1 class="mb-3">@T["Work the denial"]</h1></div>
         <div class="row g-5">

@@ -224,7 +224,7 @@
 @if (Model.Ready && canManage)
 {
     <div class="modal fade" id="tplModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["New template"]</h1><div class="text-muted fw-semibold fs-5">@T["Clinicians build their templates without code"]</div></div>
             <div class="row g-6">
@@ -240,7 +240,7 @@
 @if (editable)
 {
     <div class="modal fade" id="addModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Add a field"]</h1><div class="text-muted fw-semibold fs-5">@T["Every field comes from the dictionary; publishing makes a new version and never changes an old visit."]</div></div>
             <div class="row g-6">
@@ -253,7 +253,7 @@
         </div>
     </div></div></div>
     <div class="modal fade" id="pubModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Publish v{0}", ver!.Version]</h1><div class="text-muted fw-semibold fs-5">@T["Once published, this version is frozen; visits already taken keep the version they were taken on."]</div></div>
             <label class="fs-6 fw-semibold mb-2 form-label required">@T["What changed in this version"]</label><textarea rows="2" maxlength="300" class="form-control form-control-solid" dir="rtl" id="pubNote"></textarea>
@@ -265,7 +265,7 @@
 @if (ver != null)
 {
     <div class="modal fade" id="prevModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-750px"><div class="modal-content rounded">
-        <div class="modal-header border-0 pb-0 align-items-start"><div class="text-center flex-grow-1"><h1 class="mb-3">@Nm(sel!.Template.Name, sel.Template.NameEn) <span class="badge badge-light-primary fs-7 fw-bold hp-num align-middle" dir="ltr">v@(ver.Version)</span></h1><div class="text-muted fw-semibold fs-5">@T["How the doctor sees the form"]</div></div><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header border-0 pb-0 align-items-start"><div class="text-center flex-grow-1"><h1 class="mb-3">@Nm(sel!.Template.Name, sel.Template.NameEn) <span class="badge badge-light-primary fs-7 fw-bold hp-num align-middle" dir="ltr">v@(ver.Version)</span></h1><div class="text-muted fw-semibold fs-5">@T["How the doctor sees the form"]</div></div><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body px-10 px-lg-15 pt-8 pb-10" id="prev">
             @foreach (var s in sections)
             {

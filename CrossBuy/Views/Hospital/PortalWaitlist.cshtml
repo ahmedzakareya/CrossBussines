@@ -172,7 +172,7 @@
                         {
                             "Sent" => ("ki-sms", "primary", string.Format(T["Offer emailed to {0}"].Value, who) + (n == 1 ? " " + T["(first in line)"].Value : "")),
                             "Taken" => ("ki-check-circle", "primary", string.Format(T["{0} took the slot; their later appointment was released"].Value, who)),
-                            "Declined" => ("ki-cross-circle", "danger", string.Format(T["{0} kept their appointment — passed to the next"].Value, who)),
+                            "Declined" => ("ki-minus-circle", "danger", string.Format(T["{0} kept their appointment — passed to the next"].Value, who)),
                             "Passed" => ("ki-send", "primary", T["The desk passed the offer to the next"].Value),
                             _ => ("ki-time", "primary", T["The offer lapsed unanswered — passed to the next"].Value),
                         };

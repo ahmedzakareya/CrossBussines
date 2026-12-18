@@ -39,7 +39,7 @@
             }
             @if (canManage && o.Status is HospitalWorkOrderStatus.Open or HospitalWorkOrderStatus.Assigned)
             {
-                <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" data-wo-cancel="@o.ID" data-ask="@string.Format(T["Why is {0} cancelled?"].Value, "⁨" + o.OrderNo + "⁩")" title="@T["Cancel"]" data-bs-toggle="tooltip"><i class="ki-outline ki-cross-circle fs-3"></i></button>
+                <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" data-wo-cancel="@o.ID" data-ask="@string.Format(T["Why is {0} cancelled?"].Value, "⁨" + o.OrderNo + "⁩")" title="@T["Cancel"]" data-bs-toggle="tooltip"><i class="ki-outline ki-minus-circle fs-3"></i></button>
             }
         </div></td>
     </tr>

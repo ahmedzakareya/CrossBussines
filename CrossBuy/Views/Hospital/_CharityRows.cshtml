@@ -28,7 +28,7 @@
             {
                 <div class="d-flex justify-content-end gap-2">
                     <button type="button" class="btn btn-sm btn-icon btn-light-primary" title="@T["Approve"]" data-charity-decide="@g.ID" data-approve="1" data-ask="@string.Format(T["Approve waiver {0} of {1} {2}? It posts to the fund and the patient owes that much less."].Value, g.GrantNo, g.Amount.ToString("N3", inv), cur)"><i class="ki-outline ki-check fs-3"></i></button>
-                    <button type="button" class="btn btn-sm btn-icon btn-light-danger" title="@T["Refuse"]" data-charity-decide="@g.ID" data-approve="0" data-ask="@string.Format(T["Why is waiver {0} refused?"].Value, g.GrantNo)"><i class="ki-outline ki-cross fs-3"></i></button>
+                    <button type="button" class="btn btn-sm btn-icon btn-light-danger" title="@T["Refuse"]" data-charity-decide="@g.ID" data-approve="0" data-ask="@string.Format(T["Why is waiver {0} refused?"].Value, g.GrantNo)"><i class="ki-outline ki-minus-circle fs-3"></i></button>
                 </div>
             }
             else if (g.Status == HospitalCharityStatus.Requested && me == g.RequestedByEmployeeId)

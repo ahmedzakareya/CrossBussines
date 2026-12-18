@@ -241,7 +241,7 @@
                                         }
                                         <div class="separator separator-dashed my-4"></div>
                                         <div class="fs-7 fw-semibold @(Model.ConsentSigned ? "text-primary" : "text-danger")">
-                                            <i class="ki-outline @(Model.ConsentSigned ? "ki-check-circle text-primary" : "ki-cross-circle text-danger") fs-5 me-1"></i>@(Model.ConsentSigned ? T["General consent signed"] : T["General consent not signed"])
+                                            <i class="ki-outline @(Model.ConsentSigned ? "ki-check-circle text-primary" : "ki-minus-circle text-danger") fs-5 me-1"></i>@(Model.ConsentSigned ? T["General consent signed"] : T["General consent not signed"])
                                         </div>
                                     </div>
                                 </div>
@@ -492,7 +492,7 @@
 @await Html.PartialAsync("_ReportPreviewModal", (object)(DisplayName.Of(Model.Name, Model.NameEn)))
 
 <div class="modal fade" id="hpConsentSignModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-    <div class="modal-header"><h3 class="modal-title" data-cs-title></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>
+    <div class="modal-header"><h3 class="modal-title" data-cs-title></h3><button type="button" class="btn btn-icon btn-sm btn-active-light-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>
     <div class="modal-body text-center"><img data-cs-img alt="" class="mw-100 border border-gray-300 rounded" style="max-height:260px" />
         <div class="text-muted fs-9 mt-4">SHA-256</div><div class="fs-9 hp-num text-gray-700 text-break" dir="ltr" data-cs-sha></div></div>
 </div></div></div>

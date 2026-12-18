@@ -250,7 +250,7 @@
                                     @foreach (var i in mine)
                                     {
                                         bool err = i.Severity == HospitalScrubSeverity.Error;
-                                        <div class="d-flex align-items-center gap-2 fs-7"><i class="ki-outline @(err ? "ki-cross-circle text-danger" : "ki-information-5 text-primary") fs-3"></i>
+                                        <div class="d-flex align-items-center gap-2 fs-7"><i class="ki-outline @(err ? "ki-minus-circle text-danger" : "ki-information-5 text-primary") fs-3"></i>
                                             <span class="badge @(err ? "badge-danger" : "badge-light-primary") fs-8 fw-bold">@T[err ? "scrub:error" : "scrub:warning"]</span><span class="text-gray-800 fw-semibold" dir="auto">@Issue(i)</span></div>
                                     }
                                 </div>
@@ -287,7 +287,7 @@
                                         @if (canBill && !draft && l.Status == HospitalClaimLineStatus.Pending)
                                         {
                                             <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary me-1" title="@T["Accepted"]" data-bs-toggle="tooltip" data-accept="@l.ID" data-full="@Plain(l.InsurerAmount)" data-ask="@string.Format(T["The payer accepted {0}: enter the amount it pays."].Value, what)"><i class="ki-outline ki-check fs-3"></i></button>
-                                            <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["Rejected"]" data-bs-toggle="tooltip" data-reject="@l.ID" data-ask="@string.Format(T["The payer rejected {0}: enter its rejection code."].Value, what)" data-ask2="@T["And the payer's reason:"]"><i class="ki-outline ki-cross fs-3"></i></button>
+                                            <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["Rejected"]" data-bs-toggle="tooltip" data-reject="@l.ID" data-ask="@string.Format(T["The payer rejected {0}: enter its rejection code."].Value, what)" data-ask2="@T["And the payer's reason:"]"><i class="ki-outline ki-minus-circle fs-3"></i></button>
                                         }
                                         else if (canBill && l.Status == HospitalClaimLineStatus.Accepted && l.RecoupedAmount == null)
                                         {
@@ -312,7 +312,7 @@
 {
     @* H200: the payer's answer — a FHIR ClaimResponse file, pasted or chosen *@
     <div class="modal fade" id="hp_answer_modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content">
-        <div class="modal-header"><h2 class="fw-bold">@T["Load the payer's answer"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@T["Load the payer's answer"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-8 px-lg-10">
             <div class="text-gray-600 fs-7 mb-5">@T["The payer's FHIR ClaimResponse file. Each item is recorded on its claim line through the same checks and postings as an answer typed by hand; anything unclear is left as it was and named."]</div>
             <input type="file" class="form-control form-control-solid mb-4" accept=".json,application/json,application/fhir+json" data-answer-file />
@@ -327,7 +327,7 @@
 {
     @* H210: the payer's claim sheet — which columns, in which order, under which headers *@
     <div class="modal fade" id="hp_sheet_modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-750px"><div class="modal-content">
-        <div class="modal-header"><h2 class="fw-bold mb-0">@T["The payer's claim sheet"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold mb-0">@T["The payer's claim sheet"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body px-10">
             <div class="text-muted fs-7 mb-5">@T["Tick the columns the payer's TPA takes, put them in its order and write its headers. One row per claim line."] <span class="badge badge-light-info fs-8 d-none" data-sheet-std>@T["Standard sheet: not saved for this payer yet"]</span></div>
             <div class="d-flex gap-2 mb-5 d-none" data-sheet-copy-row>

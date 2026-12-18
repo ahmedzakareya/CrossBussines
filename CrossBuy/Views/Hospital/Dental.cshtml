@@ -177,7 +177,7 @@
 {
     @* H127: the theme's form modals (demo39 utilities/modals/forms/new-target) *@
     <div class="modal fade" id="bookModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Chair booking"]</h1><div class="text-muted fw-semibold fs-5">@T["Each slot is as long as its procedure: exam 30 min, hygiene 45, root canal 60, surgery 90"]</div></div>
             <div class="row g-6">
@@ -202,7 +202,7 @@
 @if (canManage)
 {
     <div class="modal fade" id="chairsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-750px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-8 text-center"><h1 class="mb-3">@T["Chairs"]</h1><div class="text-muted fw-semibold fs-5">@T["The chair is the room"]</div></div>
             <div class="table-responsive mb-8"><table class="table align-middle gs-0 gy-3 mb-0">
@@ -246,7 +246,7 @@
 {
     @* dental phase 0b: what each procedure uses, and the store it leaves from *@
     <div class="modal fade" id="kitsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-750px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-8 text-center"><h1 class="mb-3">@T["Consumables"]</h1><div class="text-muted fw-semibold fs-5">@T["When a procedure is marked done, its kit leaves the dental store and its cost is booked"]</div></div>
             <div class="mb-8"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Dental store"]</label>
@@ -272,7 +272,7 @@
 
     @* dental phase 1c: the standard dental catalogue, ticked and priced by the clinic *@
     <div class="modal fade" id="stdModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-900px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-8 text-center"><h1 class="mb-3">@T["Standard procedures"]</h1><div class="text-muted fw-semibold fs-5">@T["The standard dental catalogue: tick what the clinic offers and give each its price"]</div>
                 <div class="text-muted fs-7 mt-2">@T["Each comes with its CDT code, its chair time and how it is done; you can change any of it later in the catalogue"]</div></div>

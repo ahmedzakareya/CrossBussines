@@ -95,7 +95,7 @@
                                         @if (canConsult && internalRef && r.Status == HospitalReferralStatus.Sent)
                                         {
                                             <button type="button" class="btn btn-sm btn-icon btn-primary" title="@T["Accept"]" data-bs-toggle="tooltip" data-ref-move="Accepted" data-id="@r.ID"><i class="ki-outline ki-check fs-3"></i></button>
-                                            <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-1" title="@T["Decline"]" data-bs-toggle="tooltip" data-ref-move="Declined" data-id="@r.ID"><i class="ki-outline ki-cross-circle fs-3"></i></button>
+                                            <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-1" title="@T["Decline"]" data-bs-toggle="tooltip" data-ref-move="Declined" data-id="@r.ID"><i class="ki-outline ki-minus-circle fs-3"></i></button>
                                         }
                                         @if (canConsult && ((internalRef && r.Status == HospitalReferralStatus.Accepted) || (!internalRef && r.Status == HospitalReferralStatus.Sent)))
                                         {<button type="button" class="btn btn-sm btn-icon btn-primary ms-1" title="@(internalRef ? T["Reply"] : T["Record the facility's reply"])" data-bs-toggle="tooltip" data-ref-move="Completed" data-internal="@(internalRef ? "1" : "0")" data-id="@r.ID"><i class="ki-outline ki-message-text-2 fs-3"></i></button>}
@@ -123,7 +123,7 @@
 @if (ready && canConsult)
 {
     <div class="modal fade" id="refModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-8 text-center"><h1 class="mb-3">@T["New referral"]</h1><div class="text-muted fw-semibold fs-6">@T["What is asked stays as it was sent; the answer comes back on the referral."]</div></div>
             <div class="row g-4">

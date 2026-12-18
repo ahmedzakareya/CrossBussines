@@ -133,7 +133,7 @@
 @if (canConsult)
 {
     <div class="modal fade" id="opModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
-        <div class="modal-header"><h2 class="fw-bold">@T["Add a photo"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@T["Add a photo"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-8 px-lg-10">
             <div class="mb-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["Photo"]</label>
                 <input type="file" class="form-control form-control-solid" accept="image/jpeg,image/png,image/webp" data-op="file" />

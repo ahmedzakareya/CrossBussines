@@ -344,7 +344,7 @@
             var fullBtn = document.getElementById('qdFull');
             function isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
             function paintFull() { var on = isFull(), t = fullBtn.getAttribute(on ? 'data-off' : 'data-on');
-                fullBtn.querySelector('i').className = 'ki-outline ' + (on ? 'ki-cross-square' : 'ki-maximize') + ' fs-1 text-white';
+                fullBtn.querySelector('i').className = 'ki-outline ' + (on ? 'ki-minus-square' : 'ki-maximize') + ' fs-1 text-white';
                 fullBtn.title = t; fullBtn.setAttribute('aria-label', t); }
             fullBtn.addEventListener('click', function () {
                 if (isFull()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); }

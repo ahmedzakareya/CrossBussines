@@ -18,7 +18,7 @@
     var tiles = new (string Label, int N, string Note, string Icon, bool Alert, string Filter)[] {
         (T["Waiting for the committee"].Value, Model.Pending, T["oldest first"].Value, "ki-time", Model.Pending > 0, HospitalFormularyRequestStatus.Pending),
         (T["Approved"].Value, Model.Approved30, T["in the last 30 days"].Value, "ki-check-circle", false, HospitalFormularyRequestStatus.Approved),
-        (T["Refused"].Value, Model.Refused30, T["in the last 30 days"].Value, "ki-cross-circle", false, HospitalFormularyRequestStatus.Refused) };
+        (T["Refused"].Value, Model.Refused30, T["in the last 30 days"].Value, "ki-minus-circle", false, HospitalFormularyRequestStatus.Refused) };
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 
@@ -86,7 +86,7 @@
 {
     <div class="modal fade" id="frDecide" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
         <div class="modal-header"><h2 class="fw-bold mb-0">@T["The committee's decision"] <bdi class="text-primary hp-num ms-1" data-fr-no></bdi></h2>
-            <div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+            <div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-8 px-lg-10">
             <div class="text-gray-700 fs-6 mb-6" data-fr-what></div>
             <div class="d-flex gap-4 mb-7" data-kt-buttons="true">

@@ -111,7 +111,7 @@
 
 @* H233: an analyte's reference ranges by sex and age band; the most specific that fits the patient is used *@
 <div class="modal fade" id="hp_ranges" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-900px"><div class="modal-content">
-    <div class="modal-header"><h2 class="fw-bold mb-0">@T["Ranges by age and sex"] — <span data-rg-name></span></h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><h2 class="fw-bold mb-0">@T["Ranges by age and sex"] — <span data-rg-name></span></h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-8 px-lg-10">
         <div class="text-muted fs-7 mb-5">@T["The most specific range that fits the patient wins: their sex before both, then the narrowest age band. None fits: the analyte's own limits."]</div>
         <div class="table-responsive"><table class="table align-middle gs-0 gy-3 fs-7 mb-0">

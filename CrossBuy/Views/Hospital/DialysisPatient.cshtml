@@ -43,7 +43,7 @@
         {
             <div class="d-flex gap-2">
                 @if (active) {<button type="button" class="btn btn-sm btn-primary" data-plan-open><i class="ki-outline ki-pencil fs-4"></i>@T["Change the plan"]</button>
-                    <button type="button" class="btn btn-sm btn-light-danger" data-plan-stop="@p!.ID"><i class="ki-outline ki-cross-circle fs-4"></i>@T["Stop the plan"]</button>}
+                    <button type="button" class="btn btn-sm btn-light-danger" data-plan-stop="@p!.ID"><i class="ki-outline ki-minus-circle fs-4"></i>@T["Stop the plan"]</button>}
                 else {<button type="button" class="btn btn-sm btn-primary" data-plan-open><i class="ki-outline ki-notepad-edit fs-4"></i>@T["New dialysis plan"]</button>}
             </div>
         }
@@ -90,7 +90,7 @@
                         <div class="card-body pt-0"></div></div></div>
                     <div class="col-4"><div class="card card-flush h-100">
                         <div class="card-header pt-5 flex-nowrap gap-3"><div class="card-title d-flex flex-column"><span class="fs-2hx fw-bold lh-1 hp-num text-@(Model.Missed30 > 0 ? "danger" : "gray-900")">@Model.Missed30</span><span class="text-gray-500 pt-1 fw-semibold fs-6">@T["Missed in 30 days"]</span></div>
-                            <div class="card-toolbar"><div class="symbol symbol-45px"><span class="symbol-label bg-light-@(Model.Missed30 > 0 ? "danger" : "primary")"><i class="ki-outline ki-cross-circle fs-2 text-@(Model.Missed30 > 0 ? "danger" : "primary")"></i></span></div></div></div>
+                            <div class="card-toolbar"><div class="symbol symbol-45px"><span class="symbol-label bg-light-@(Model.Missed30 > 0 ? "danger" : "primary")"><i class="ki-outline ki-minus-circle fs-2 text-@(Model.Missed30 > 0 ? "danger" : "primary")"></i></span></div></div></div>
                         <div class="card-body pt-0"></div></div></div>
                     <div class="col-4"><div class="card card-flush h-100">
                         <div class="card-header pt-5 flex-nowrap gap-3"><div class="card-title d-flex flex-column"><span class="fs-2hx fw-bold lh-1 hp-num text-@(ktTone == "danger" ? "danger" : "gray-900")" dir="ltr">@(Model.AvgKtV?.ToString("0.00", inv) ?? "—")</span><span class="text-gray-500 pt-1 fw-semibold fs-6">@T["Kt/V, mean of the last three"]</span></div>

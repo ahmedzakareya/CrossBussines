@@ -319,12 +319,12 @@
                     <div class="d-flex flex-wrap justify-content-end gap-2">
                         @if (draft && mayRequest)
                         {
-                            <button type="button" class="btn btn-sm btn-light-danger" data-req-move="Cancelled" data-reason="1"><i class="ki-outline ki-cross fs-4"></i>@T["Cancel request"]</button>
+                            <button type="button" class="btn btn-sm btn-light-danger" data-req-move="Cancelled" data-reason="1"><i class="ki-outline ki-minus-circle fs-4"></i>@T["Cancel request"]</button>
                             <button type="button" class="btn btn-sm btn-primary" data-req-move="Submitted"><i class="ki-outline ki-send fs-4"></i>@T["Send to the store"]</button>
                         }
                         @if (mayApprove && (submitted || st == HospitalRequisitionStatus.Approved || st == HospitalRequisitionStatus.Picking))
                         {
-                            <button type="button" class="btn btn-sm btn-light-danger" data-req-move="Cancelled" data-reason="1"><i class="ki-outline ki-cross fs-4"></i>@T["Cancel request"]</button>
+                            <button type="button" class="btn btn-sm btn-light-danger" data-req-move="Cancelled" data-reason="1"><i class="ki-outline ki-minus-circle fs-4"></i>@T["Cancel request"]</button>
                         }
                         @if (submitted && mayApprove) { <button type="button" class="btn btn-sm btn-primary" data-req-move="Approved"><i class="ki-outline ki-check fs-4"></i>@T["Approve quantities"]</button> }
                         @if (st == HospitalRequisitionStatus.Approved && mayApprove) { <button type="button" class="btn btn-sm btn-primary" data-req-move="Picking"><i class="ki-outline ki-basket fs-4"></i>@T["Start picking"]</button> }
@@ -339,7 +339,7 @@
 @if (ready && requestUnits.Count > 0)
 {
     <div class="modal fade" id="reqNewModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-8">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["New requisition"]</h1></div>
             
@@ -365,7 +365,7 @@
 @if (consReady && mayStore)
 {
     <div class="modal fade" id="consModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-8">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Receive implants"]</h1></div>
             <div class="row g-4">
@@ -387,7 +387,7 @@
 @if (cdMayRecord && cdItems.Count > 0)
 {
     <div class="modal fade" id="cdModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-8">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Record a dose or waste"]</h1></div>
             <div class="row g-4">
@@ -421,7 +421,7 @@
 @if (cdReady && canManage)
 {
     <div class="modal fade" id="cdItemsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-8">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Controlled items"]</h1></div>
             

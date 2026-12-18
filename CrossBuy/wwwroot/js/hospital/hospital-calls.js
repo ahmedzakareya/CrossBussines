@@ -750,7 +750,7 @@
 	function onRecClosed(m) {
 		var c = current; if (!c || !c.rec || c.rec.id !== m.recId) return;
 		if (c.rec.overlay) c.rec.overlay.remove();
-		if (c.rec.mine && m.refused) { trail(c, 'ki-cross-circle', t('recRefusedBy', c.peer.name), true); toast(t('recRefusedToast', c.peer.name)); }
+		if (c.rec.mine && m.refused) { trail(c, 'ki-minus-circle', t('recRefusedBy', c.peer.name), true); toast(t('recRefusedToast', c.peer.name)); }
 		c.rec = null; recChip(c);
 	}
 	function onRecStart(m) {

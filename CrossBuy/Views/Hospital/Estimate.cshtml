@@ -35,12 +35,12 @@
         <div class="d-flex align-items-center gap-2 gap-lg-3 d-print-none">
             @if (canBill && e.Status == HospitalEstimateStatus.Draft)
             {
-                <button type="button" class="btn btn-sm btn-light-danger" data-step="Cancel" data-kind="danger" data-ask="@string.Format(T["Cancel estimate {0}? It stays on record, cancelled."].Value, e.EstimateNo)"><i class="ki-outline ki-cross-circle fs-4"></i>@T["Cancel estimate"]</button>
+                <button type="button" class="btn btn-sm btn-light-danger" data-step="Cancel" data-kind="danger" data-ask="@string.Format(T["Cancel estimate {0}? It stays on record, cancelled."].Value, e.EstimateNo)"><i class="ki-outline ki-minus-circle fs-4"></i>@T["Cancel estimate"]</button>
                 <button type="button" class="btn btn-sm btn-primary" data-step="Issue" data-ask="@string.Format(T["Issue {0} to {1}? It no longer changes, and the payer is asked for approval when its contract needs it."].Value, e.EstimateNo, who)"><i class="ki-outline ki-send fs-4"></i>@T["Issue estimate"]</button>
             }
             else if (canBill && e.Status == HospitalEstimateStatus.Issued)
             {
-                <button type="button" class="btn btn-sm btn-light-danger" data-step="Cancel" data-kind="danger" data-ask="@string.Format(T["Cancel estimate {0}? It stays on record, cancelled."].Value, e.EstimateNo)"><i class="ki-outline ki-cross-circle fs-4"></i>@T["Cancel estimate"]</button>
+                <button type="button" class="btn btn-sm btn-light-danger" data-step="Cancel" data-kind="danger" data-ask="@string.Format(T["Cancel estimate {0}? It stays on record, cancelled."].Value, e.EstimateNo)"><i class="ki-outline ki-minus-circle fs-4"></i>@T["Cancel estimate"]</button>
             }
         </div>
     </div></div>

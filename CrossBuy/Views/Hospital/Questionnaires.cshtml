@@ -60,7 +60,7 @@
                                 <td class="text-end text-nowrap">@if (canConsult)
                                     {
                                         if (x.Status == HospitalQuestionnaireStatus.Completed && x.ReviewedAt == null) {<button type="button" class="btn btn-sm btn-light-primary" data-qs-review="@x.ID">@T["Mark as reviewed"]</button>}
-                                        else if (x.Status == HospitalQuestionnaireStatus.Pending) {<button type="button" class="btn btn-sm btn-icon btn-light" title="@T["Withdraw"]" data-bs-toggle="tooltip" data-qs-cancel="@x.ID"><i class="ki-outline ki-cross-square fs-3"></i></button>}
+                                        else if (x.Status == HospitalQuestionnaireStatus.Pending) {<button type="button" class="btn btn-sm btn-icon btn-light" title="@T["Withdraw"]" data-bs-toggle="tooltip" data-qs-cancel="@x.ID"><i class="ki-outline ki-minus-square fs-3"></i></button>}
                                     }</td>
                             </tr>
                         }
@@ -83,7 +83,7 @@
 @if (canConsult && Model.Ready)
 {
 <div class="modal fade" id="qsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content rounded">
-    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body px-10 pt-0 pb-10">
         <div class="mb-8 text-center"><h1 class="mb-3">@T["Send a questionnaire"]</h1><div class="text-muted fw-semibold fs-6">@T["The patient answers it on the portal."]</div></div>
         <div class="mb-5"><label class="required fs-6 fw-semibold mb-2">@T["Patient"]</label><select class="form-select form-select-solid" data-qs="patient" data-placeholder="@T["Choose the patient"]"><option></option></select></div>

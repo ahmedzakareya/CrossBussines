@@ -216,7 +216,7 @@
         var row = document.querySelector('[data-check="' + k + '"]'); if (!row) return;
         results[k] = ok;
         row.querySelector('.hc-check').className = 'hc-check ' + (ok ? 'ok' : 'bad');
-        row.querySelector('.hc-check').innerHTML = '<i class="ki-outline ' + (ok ? 'ki-check' : 'ki-cross') + ' fs-4"></i>';
+        row.querySelector('.hc-check').innerHTML = '<i class="ki-outline ' + (ok ? 'ki-check' : 'ki-minus-circle') + ' fs-4"></i>';
         var b = row.querySelector('[data-val]'); b.textContent = val || ''; b.className = 'badge fw-bold fs-8 ' + (ok ? 'badge-light-primary' : 'badge-light-danger');
         var n = Object.keys(results).length, good = Object.keys(results).filter(function (x) { return results[x]; }).length;
         if (n === 6) document.getElementById('hcReady').textContent = W.ready.replace('{0}', good).replace('{1}', 6);

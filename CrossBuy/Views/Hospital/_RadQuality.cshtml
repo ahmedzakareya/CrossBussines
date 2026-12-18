@@ -69,7 +69,7 @@ else
     @if (canCategorize)
     {
         <div class="modal fade" id="rqCat" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
-            <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+            <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
             <div class="modal-body px-10 pt-0 pb-10">
                 <div class="mb-8 text-center"><h1 class="mb-3">@T["Category and follow-up"]</h1></div>
                 <div class="mb-5"><label class="required fs-6 fw-semibold mb-2">@T["Category"]</label>
@@ -88,7 +88,7 @@ else
     @if (ionising && canRad && o.ScanStartedAt != null)
     {
         <div class="modal fade" id="rqDose" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content rounded">
-            <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+            <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
             <div class="modal-body px-10 pt-0 pb-10">
                 <div class="mb-8 text-center"><h1 class="mb-3">@T["Radiation dose"]</h1><div class="text-muted fw-semibold fs-6">@T["From the scanner's dose report."]</div></div>
                 <div class="mb-5"><label class="required fs-6 fw-semibold mb-2">@T["Body region"]</label><select class="form-select form-select-solid" data-rq="region">@foreach (var r in HospitalRadQualityRules.Regions.Keys) {<option value="@r" selected="@(d?.Region == r)">@T["dr:" + r]</option>}</select></div>

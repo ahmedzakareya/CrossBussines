@@ -226,7 +226,7 @@
 @if (running && canTreat)
 {
     <div class="modal fade" id="obsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content">
-        <div class="modal-header"><h2 class="fw-bold m-0">@T["Record a reading"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold m-0">@T["Record a reading"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-lg-10"><div class="row g-4">
             <div class="col-4"><label class="form-label">@T["Systolic"]</label><input type="number" class="form-control form-control-solid" dir="ltr" data-o="sbp" /></div>
             <div class="col-4"><label class="form-label">@T["Diastolic"]</label><input type="number" class="form-control form-control-solid" dir="ltr" data-o="dbp" /></div>
@@ -241,7 +241,7 @@
     </div></div></div>
 
     <div class="modal fade" id="finishModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
-        <div class="modal-header"><h2 class="fw-bold m-0">@T["Finish the session"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold m-0">@T["Finish the session"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-lg-10"><div class="row g-4">
             <div class="col-4"><label class="form-label required">@T["Weight after (kg)"]</label><input type="number" step="0.1" class="form-control form-control-solid" dir="ltr" data-f="postWeightKg" /></div>
             <div class="col-4"><label class="form-label">@T["Systolic"]</label><input type="number" class="form-control form-control-solid" dir="ltr" data-f="postSbp" /></div>

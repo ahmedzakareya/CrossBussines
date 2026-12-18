@@ -108,7 +108,7 @@
                 <div class="fs-2hx fw-bold text-gray-900" id="hcToday"><bdi class="hp-num" dir="ltr">@Model.Stats.Today</bdi></div>
                 <div class="text-muted fs-8 mt-1" id="hcAvg">@T["Average length"] <bdi class="hp-num" dir="ltr">@HospitalCallRules.Duration(Model.Stats.AverageSeconds)</bdi></div></div></div></div>
             <div class="col-sm-6 col-xl-3"><div class="card card-flush h-100"><div class="card-body py-5">
-                <div class="d-flex flex-stack"><div class="text-muted fw-semibold fs-7 mb-1">@T["Missed (calls)"]</div><i class="ki-outline ki-cross-circle fs-2 text-gray-400"></i></div>
+                <div class="d-flex flex-stack"><div class="text-muted fw-semibold fs-7 mb-1">@T["Missed (calls)"]</div><i class="ki-outline ki-minus-circle fs-2 text-gray-400"></i></div>
                 <div id="hcMissed" class="fs-2hx fw-bold @(Model.Stats.MissedWaiting > 0 ? "text-danger" : "text-gray-900")"><bdi class="hp-num" dir="ltr">@Model.Stats.MissedWaiting</bdi></div>
                 <div class="text-muted fs-8 mt-1">@T["Waiting for a call back"]</div></div></div></div>
         </div>
@@ -190,7 +190,7 @@
                                 {
                                     var c = r.Call; bool missed = c.Status == HospitalCallStatus.Missed && !r.Outgoing;
                                     bool failed = c.Status is HospitalCallStatus.Missed or HospitalCallStatus.Declined or HospitalCallStatus.Cancelled;
-                                    var dirIcon = missed || (failed && !r.Outgoing) ? "ki-cross-circle" : r.Outgoing ? "ki-arrow-up-right" : "ki-arrow-down-left";
+                                    var dirIcon = missed || (failed && !r.Outgoing) ? "ki-minus-circle" : r.Outgoing ? "ki-arrow-up-right" : "ki-arrow-down-left";
                                     recs.TryGetValue(c.ID, out var rec);
                                     <tr>
                                         @if (c.IsGroup && gparts.TryGetValue(c.ID, out var gp))
@@ -257,7 +257,7 @@
 </div>
 
 <div class="modal fade" id="hcConsult" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
-    <div class="modal-header"><h2 class="fw-bold m-0">@T["Consult call about a patient"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><h2 class="fw-bold m-0">@T["Consult call about a patient"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-8 px-lg-10">
         <div class="mb-6"><label class="fw-semibold fs-7 text-gray-700 mb-2 required">@T["Patient"]</label>
             <div class="position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute top-50 translate-middle-y ms-4"></i>
@@ -277,7 +277,7 @@
 </div></div></div>
 
 <div class="modal fade" id="hcPlayer" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-700px"><div class="modal-content">
-    <div class="modal-header"><h2 class="fw-bold m-0 d-flex align-items-center gap-2"><span class="text-danger">@Html.Raw(Svg("rec", 20))</span>@T["Call recording"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><h2 class="fw-bold m-0 d-flex align-items-center gap-2"><span class="text-danger">@Html.Raw(Svg("rec", 20))</span>@T["Call recording"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10" id="hcPlayerBody"></div>
     <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Close"]</button></div>
 </div></div></div>

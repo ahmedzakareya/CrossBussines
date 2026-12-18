@@ -10,7 +10,7 @@
     or the first box). With send, the promise resolves with r only once the step is saved.
 *@
 <div class="modal fade" id="hpScanPair" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content">
-    <div class="modal-header"><h2 class="fw-bold m-0 fs-4" data-sp-title></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><h2 class="fw-bold m-0 fs-4" data-sp-title></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10">
         <div class="mb-5"><label class="form-label"><i class="ki-outline ki-user-square fs-5 me-1"></i><span data-sp-first-label></span></label>
             <input class="form-control form-control-solid hp-num" dir="ltr" autocomplete="off" maxlength="120" data-sp-first />

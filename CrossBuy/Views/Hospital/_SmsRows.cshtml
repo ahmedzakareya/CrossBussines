@@ -32,6 +32,6 @@
             @if (m.SentAt is DateTime sa) {<div class="text-muted fs-8 mt-1 hp-num text-nowrap" dir="ltr">@At(sa)</div>}
             @if (m.Error != null) {<div class="text-muted fs-8 mt-1">@T[m.Error]</div>}
             @if (m.Attempts > 0 && m.Status != HospitalSmsStatus.Sent) {<div class="text-muted fs-8">@T["Tries"]&nbsp;<span class="hp-num">@m.Attempts</span></div>}</td>
-        <td class="text-end pe-4">@if (canBook && HospitalSmsRules.CanCancel(m.Status)) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["Cancel"]" data-bs-toggle="tooltip" data-sms-cancel="@m.ID" data-ask="@string.Format(T["Cancel {0}? It will not be sent."].Value, "⁨" + m.MessageNo + "⁩")"><i class="ki-outline ki-cross-circle fs-3"></i></button> }</td>
+        <td class="text-end pe-4">@if (canBook && HospitalSmsRules.CanCancel(m.Status)) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["Cancel"]" data-bs-toggle="tooltip" data-sms-cancel="@m.ID" data-ask="@string.Format(T["Cancel {0}? It will not be sent."].Value, "⁨" + m.MessageNo + "⁩")"><i class="ki-outline ki-minus-circle fs-3"></i></button> }</td>
     </tr>
 }

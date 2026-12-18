@@ -102,7 +102,7 @@
                                         {
                                             @if (mohConnected) {<button type="button" class="btn btn-sm btn-primary ms-1" data-nt-moh="@r.ID"><i class="ki-outline ki-send fs-4"></i>@T["Send to the Ministry"]</button>}
                                             <button type="button" class="btn btn-sm btn-icon btn-light-primary ms-1" title="@T["Record the report to the Ministry"]" data-bs-toggle="tooltip" data-nt-close="Reported" data-id="@r.ID" data-no="@r.ReportNo"><i class="ki-outline ki-notepad-edit fs-3"></i></button>
-                                            <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-1" title="@T["Not a case to report"]" data-bs-toggle="tooltip" data-nt-close="Dismissed" data-id="@r.ID" data-no="@r.ReportNo"><i class="ki-outline ki-cross-circle fs-3"></i></button>
+                                            <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-1" title="@T["Not a case to report"]" data-bs-toggle="tooltip" data-nt-close="Dismissed" data-id="@r.ID" data-no="@r.ReportNo"><i class="ki-outline ki-minus-circle fs-3"></i></button>
                                         }
                                     </td>
                                 </tr>
@@ -164,7 +164,7 @@
 @if (canManage && ready)
 {
     <div class="modal fade" id="ndModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 pt-0 pb-10">
             <div class="mb-8 text-center"><h1 class="mb-3">@T["A notifiable disease"]</h1><div class="text-muted fw-semibold fs-6">@T["The most specific code wins: A05.1 before A05."]</div></div>
             <div class="row g-4">

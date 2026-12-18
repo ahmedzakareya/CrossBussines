@@ -77,7 +77,7 @@
                                     @if (canConsult && r.Status == HospitalPortalRefillStatus.Open)
                                     {
                                         <button type="button" class="btn btn-sm btn-icon btn-light-primary me-1" title="@T["Approve"]" data-bs-toggle="tooltip" data-refill-decide="@r.ID" data-approve="1"><i class="ki-outline ki-check fs-3"></i></button>
-                                        <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["Decline"]" data-bs-toggle="tooltip" data-refill-decide="@r.ID" data-approve="0"><i class="ki-outline ki-cross fs-3"></i></button>
+                                        <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["Decline"]" data-bs-toggle="tooltip" data-refill-decide="@r.ID" data-approve="0"><i class="ki-outline ki-minus-circle fs-3"></i></button>
                                     }
                                 </td>
                             </tr>

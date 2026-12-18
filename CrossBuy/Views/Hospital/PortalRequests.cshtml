@@ -88,7 +88,7 @@
                                             {
                                                 <button type="button" class="btn btn-sm btn-primary" data-book="@q.ID" data-dept="@q.DepartmentId" data-who="@who"><i class="ki-outline ki-calendar-add fs-4"></i>@T["Book it"]</button>
                                             }
-                                            <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["Decline"]" data-bs-toggle="tooltip" data-decline="@q.ID" data-who="@who"><i class="ki-outline ki-cross-circle fs-3"></i></button>
+                                            <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["Decline"]" data-bs-toggle="tooltip" data-decline="@q.ID" data-who="@who"><i class="ki-outline ki-minus-circle fs-3"></i></button>
                                         }
                                     </td>
                                 </tr>
@@ -102,7 +102,7 @@
 </div>
 
 <div class="modal fade" id="bookModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content">
-    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
         <div class="mb-10 text-center"><h1 class="mb-3">@T["Book it"]</h1><div class="text-gray-500 fw-semibold fs-5" data-b-who></div></div>
         <div class="mb-5"><label class="fs-6 fw-semibold mb-2 required">@T["Doctor"]</label>
@@ -121,7 +121,7 @@
 @if (canRegister)
 {
     <div class="modal fade" id="verifyModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-8 text-center"><h1 class="mb-3">@T["Match to a file"]</h1><div class="text-gray-500 fw-semibold fs-5" data-v-who></div></div>
             <div class="text-gray-700 fw-semibold fs-6 mb-5">@T["Check the person's identity, then choose their patient file (register one first if they have none). The account becomes verified and its open requests are for that file."]</div>

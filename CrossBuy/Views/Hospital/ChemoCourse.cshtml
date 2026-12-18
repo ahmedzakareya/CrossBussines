@@ -49,7 +49,7 @@
         {
             <div class="d-flex gap-2">
                 @if (!more) {<button type="button" class="btn btn-sm btn-primary" data-end="complete"><i class="ki-outline ki-check-circle fs-4"></i>@T["Complete the course"]</button>}
-                <button type="button" class="btn btn-sm btn-light-danger" data-end="stop"><i class="ki-outline ki-cross-circle fs-4"></i>@T["Stop the course"]</button>
+                <button type="button" class="btn btn-sm btn-light-danger" data-end="stop"><i class="ki-outline ki-minus-circle fs-4"></i>@T["Stop the course"]</button>
             </div>
         }
     </div></div>
@@ -192,7 +192,7 @@
 @if (more && canTreat)
 {
     <div class="modal fade" id="holdModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Hold the cycle"]</h1><div class="text-muted fw-semibold fs-6">@T["Cycle {0}", Model.Given + 1] · <span class="badge hp-code hp-num">@c.CourseNo</span></div></div>
             <div class="row g-6">

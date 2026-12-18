@@ -165,7 +165,7 @@
 @if (canConsult && Model.Pictures.Count > 0)
 {
     <div class="modal fade" id="cephModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
-        <div class="modal-header"><h2 class="fw-bold">@T["New tracing"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold">@T["New tracing"]</h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-8 px-lg-10">
             <div class="mb-6"><label class="d-block fs-6 fw-semibold mb-2 required">@T["X-ray"]</label>
                 <select class="form-select form-select-solid" data-cn="image">@foreach (var p in Model.Pictures) {<option value="@p.Id">@p.AccessionNo · @Nm(p.OrderName, p.OrderNameEn) · @p.FileName · @p.UploadedAt.ToString("yyyy-MM-dd")</option>}</select>

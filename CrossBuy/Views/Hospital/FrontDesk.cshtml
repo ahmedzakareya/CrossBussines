@@ -43,7 +43,7 @@
         (T["Arrived"].Value, Model.Arrived.ToString(), string.Format(T["{0}% of the day"].Value, Pct(Model.Arrived, Model.Expected)), "ki-entrance-left", "primary", "Arrived"),
         (T["Waiting now"].Value, Model.WaitingNow.ToString(), Model.MaxWaitMinutes is int mx && Model.WaitingNow > 0 ? string.Format(T["the longest {0}"].Value, Mins(mx)) : T["nobody waiting"].Value, "ki-timer", Model.WaitingNow > 0 ? "danger" : "primary", HospitalDeskStage.Waiting),
         (T["With the doctor"].Value, Model.WithDoctor.ToString(), T["Average wait"].Value + " " + Mins(Model.AvgWaitMinutes), "ki-pulse", "primary", HospitalDeskStage.WithDoctor),
-        (T["No-shows"].Value, Model.NoShow.ToString(), string.Format(T["{0}% of the day"].Value, Pct(Model.NoShow, Model.Expected)), "ki-cross-circle", Model.NoShow > 0 ? "danger" : "primary", HospitalDeskStage.NoShow),
+        (T["No-shows"].Value, Model.NoShow.ToString(), string.Format(T["{0}% of the day"].Value, Pct(Model.NoShow, Model.Expected)), "ki-minus-circle", Model.NoShow > 0 ? "danger" : "primary", HospitalDeskStage.NoShow),
         (T["Late"].Value, Model.Late.ToString(), T["15 minutes past their time"].Value, "ki-time", Model.Late > 0 ? "danger" : "primary", "Late"),
         (T["Collected today"].Value, Money(collected), cur + " · " + string.Format(T["{0} receipts"].Value, me.ReceiptsToday), "ki-wallet", "primary", null),
         (T["Insurance to verify"].Value, Model.ToVerify.ToString(), T["before the doctor"].Value, "ki-shield-search", Model.ToVerify > 0 ? "danger" : "primary", "Unverified") };
@@ -408,7 +408,7 @@
 <div class="modal fade" id="desk_modal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered mw-850px"><div class="modal-content">
         <div class="modal-header"><h2 class="fw-bold m-0" data-desk-modal-title></h2>
-            <div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+            <div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-8 px-lg-10" data-desk-modal-body></div>
     </div></div>
 </div>

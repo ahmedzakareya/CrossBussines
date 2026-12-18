@@ -216,7 +216,7 @@
         m.id = 'hp_dicom'; m.tabIndex = -1; m.setAttribute('aria-hidden', 'true');
         m.innerHTML = '<div class="modal-dialog modal-fullscreen"><div class="modal-content">'
             + '<div class="modal-header py-4"><h3 class="modal-title fw-bold d-flex align-items-center gap-2"><i class="ki-outline ki-picture fs-2 text-primary"></i><span data-dcm-title></span></h3>'
-            + '<div class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" aria-label="close"><i class="ki-outline ki-cross fs-1"></i></div></div>'
+            + '<div class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" title="' + (document.documentElement.dir === 'rtl' ? 'إغلاق' : 'Close') + '" aria-label="' + (document.documentElement.dir === 'rtl' ? 'إغلاق' : 'Close') + '"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>'
             + '<div class="modal-body py-4" data-dcm-root></div></div></div>';
         document.body.appendChild(m);
         return m;

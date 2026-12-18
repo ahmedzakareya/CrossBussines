@@ -81,7 +81,7 @@
                                 {
                                     <div class="d-flex gap-1 flex-shrink-0">
                                         <button type="button" class="btn btn-sm btn-light-primary py-1 px-3" data-icc-titrate="@i.ID" data-dose="@D(i.Dose)" data-min="@D(i.MinDose)" data-max="@D(i.MaxDose)" data-step="@D(i.MaxStep)" data-unit="@i.DoseUnit">@T["Titrate"]</button>
-                                        <button type="button" class="btn btn-sm btn-icon btn-light" title="@T["Stop"]" data-bs-toggle="tooltip" data-icc-stop="@i.ID"><i class="ki-outline ki-cross-square fs-3"></i></button>
+                                        <button type="button" class="btn btn-sm btn-icon btn-light" title="@T["Stop"]" data-bs-toggle="tooltip" data-icc-stop="@i.ID"><i class="ki-outline ki-minus-square fs-3"></i></button>
                                     </div>
                                 }
                             </div>
@@ -135,7 +135,7 @@
 else if (Model.Ready && canRecord)
 {
     <div class="modal fade" id="icuGcsModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body px-10 pt-0 pb-10">
             <div class="mb-8 text-center"><h1 class="mb-3">@T["Glasgow Coma Scale"]</h1></div>
             @foreach (var (key, label, max) in new[] { ("eye", T["Eye opening"].Value, 4), ("verbal", T["Verbal response"].Value, 5), ("motor", T["Motor response"].Value, 6) })
@@ -149,7 +149,7 @@ else if (Model.Ready && canRecord)
     </div></div></div>
 
     <div class="modal fade" id="icuApacheModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-750px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body px-10 pt-0 pb-10">
             <div class="mb-6 text-center"><h1 class="mb-3">APACHE II</h1><div class="text-muted fw-semibold fs-6">@T["The worst value of the first 24 hours; an empty value counts as normal."]</div></div>
             <div class="row g-4">
@@ -169,7 +169,7 @@ else if (Model.Ready && canRecord)
     </div></div></div>
 
     <div class="modal fade" id="icuInfModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body px-10 pt-0 pb-10">
             <div class="mb-6 text-center"><h1 class="mb-3">@T["Start an infusion"]</h1><div class="text-muted fw-semibold fs-6">@T["The protocol bounds every later titration."]</div></div>
             <div class="row g-4">
@@ -188,7 +188,7 @@ else if (Model.Ready && canRecord)
     </div></div></div>
 
     <div class="modal fade" id="icuTitModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-450px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body px-10 pt-0 pb-10">
             <div class="mb-6 text-center"><h1 class="mb-3">@T["Titrate"]</h1><div class="text-muted fw-semibold fs-6 hp-num" dir="ltr" data-tit="info"></div></div>
             <div class="mb-4"><label class="required fs-6 fw-semibold mb-2">@T["New dose"]</label><input type="number" step="any" class="form-control form-control-solid hp-num" dir="ltr" data-tit="dose" /></div>
@@ -198,7 +198,7 @@ else if (Model.Ready && canRecord)
     </div></div></div>
 
     <div class="modal fade" id="icuDevModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-450px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body px-10 pt-0 pb-10">
             <div class="mb-6 text-center"><h1 class="mb-3">@T["Insert a device"]</h1></div>
             <div class="mb-4"><label class="required fs-6 fw-semibold mb-2">@T["Device"]</label><select class="form-select form-select-solid" data-dev="kind">@foreach (var k in HospitalIcuDeviceKind.All) {<option value="@k">@T["dev:" + k]</option>}</select></div>

@@ -20,7 +20,7 @@
 			'<div class="symbol symbol-45px symbol-circle">' + (p.photo ? '<img src="' + esc(p.photo) + '" alt="" style="object-fit:cover" />' : '<span class="symbol-label fw-bold bg-light-primary text-primary">' + esc(initials(p.name)) + '</span>') + '</div>' +
 			'<div class="d-flex flex-column"><span class="fs-8 fw-semibold text-gray-500">' + esc(t.title) + '</span>' +
 			'<span class="fw-bold fs-4 text-gray-900" style="unicode-bidi:plaintext">' + esc(p.name) + '</span><span class="text-gray-500 fs-8">' + esc(p.mrn) + '</span></div></div>' +
-			'<button type="button" class="btn btn-sm btn-icon btn-active-light-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></button></div>';
+			'<button type="button" class="btn btn-sm btn-icon btn-active-light-primary" data-bs-dismiss="modal" title="' + (document.documentElement.dir === 'rtl' ? 'إغلاق' : 'Close') + '" aria-label="' + (document.documentElement.dir === 'rtl' ? 'إغلاق' : 'Close') + '"><i class="ki-outline ki-exit-right cb-close fs-1"></i></button></div>';
 
 		var body = '<div class="modal-body py-6">';
 		if (d.done) body += '<div class="d-flex align-items-center gap-3 p-4 mb-6 rounded bg-light-primary">' + duo('check-circle', 2, 'fs-2x text-primary') +

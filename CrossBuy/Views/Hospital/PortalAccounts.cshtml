@@ -138,7 +138,7 @@
                                                     items.Add(("invite", "ki-send", r.State == HospitalPortalAccountState.NoSignIn ? T["Send the invitation"].Value : T["Resend the invitation"].Value, false));
                                                 if (!off && r.State is HospitalPortalAccountState.Active or HospitalPortalAccountState.Unverified or HospitalPortalAccountState.Locked) items.Add(("reset", "ki-key", T["Send a password-reset link"].Value, false));
                                                 if (r.State == HospitalPortalAccountState.Locked) items.Add(("unlock", "ki-lock-2", T["Unlock"].Value, false));
-                                                items.Add(off ? ("enable", "ki-check-circle", T["Re-enable the account"].Value, false) : ("disable", "ki-cross-circle", T["Disable the account"].Value, true));
+                                                items.Add(off ? ("enable", "ki-check-circle", T["Re-enable the account"].Value, false) : ("disable", "ki-minus-circle", T["Disable the account"].Value, true));
                                             }
                                             @foreach (var it in items)
                                             {
@@ -194,7 +194,7 @@
 @if (ready)
 {
     <div class="modal fade" id="paNewModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Open a portal account"]</h1><div class="text-gray-500 fw-semibold fs-5">@T["Staff never see or set a password"]</div></div>
             <div class="row g-5">
@@ -216,7 +216,7 @@
 
 @* H251: a family proxy's scope and end date *@
 <div class="modal fade" id="proxyModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-450px"><div class="modal-content rounded">
-    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body px-10 pt-0 pb-10">
         <div class="mb-8 text-center"><h1 class="mb-3">@T["Proxy access"]</h1><div class="text-muted fw-semibold fs-6" data-proxy-name></div></div>
         <div class="mb-5"><label class="required fs-6 fw-semibold mb-2">@T["The account may see"]</label><select class="form-select form-select-solid" data-proxy-scope>@foreach (var sc in HospitalPortalProxyScope.All) {<option value="@sc">@T["proxy:" + sc]</option>}</select></div>
@@ -277,7 +277,7 @@
             var nm = document.getElementById('paNewModal');
             if (nm) { picker(nm.querySelector('[data-pa-patient]')); picker(nm.querySelector('[data-pa-family]')); }
             function drawFamily() {
-                nm.querySelector('[data-pa-family-list]').innerHTML = family.map(function (f, i) { return '<span class="badge badge-light-primary fs-7 me-2 mb-2">' + f.text.replace(/</g, '&lt;') + ' · ' + f.relText + ' <a href="#" class="ms-2" data-pa-family-del="' + i + '">×</a></span>'; }).join('');
+                nm.querySelector('[data-pa-family-list]').innerHTML = family.map(function (f, i) { return '<span class="badge badge-light-primary fs-7 me-2 mb-2">' + f.text.replace(/</g, '&lt;') + ' · ' + f.relText + ' <a href="#" class="ms-2" data-pa-family-del="' + i + '" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إزالة" : "Remove")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إزالة" : "Remove")"><i class="ki-outline ki-minus-circle fs-6 text-primary"></i></a></span>'; }).join('');
             }
             document.addEventListener('input', function (e) {
                 var s = e.target.closest('[data-pa-search]'); if (!s) return;

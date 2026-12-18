@@ -49,7 +49,7 @@
         <div class="d-flex align-items-center gap-2 gap-lg-3 d-print-none">
             <a href="@Url.Action("FhirExchange")" class="btn btn-sm btn-light btn-active-light-primary"><i class="ki-outline ki-message-text-2 fs-4"></i>@T["Payer messages (FHIR)"]</a>
             <a href="@Url.Action("Drg")" class="btn btn-sm btn-light btn-active-light-primary"><i class="ki-outline ki-chart-simple fs-4"></i>@T["DRG coding"]</a>
-            <a href="@Url.Action("Denials")" class="btn btn-sm btn-light btn-active-light-primary"><i class="ki-outline ki-cross-circle fs-4"></i>@T["Denial work-queue"]</a>
+            <a href="@Url.Action("Denials")" class="btn btn-sm btn-light btn-active-light-primary"><i class="ki-outline ki-minus-circle fs-4"></i>@T["Denial work-queue"]</a>
             <a href="@Url.Action("Payers")" class="btn btn-sm btn-light btn-active-light-primary"><i class="ki-outline ki-shield-tick fs-4"></i>@T["Payers & contracts"]</a>
             @if (canBill)
             {
@@ -97,7 +97,7 @@
                 <ul class="nav nav-stretch nav-line-tabs nav-line-tabs-2x border-transparent fs-5 fw-bold">
                     <li class="nav-item"><a class="nav-link text-active-primary pb-4 me-6 @(tab == "pa" ? "active" : "")" data-bs-toggle="tab" href="#ins_pa"><i class="ki-outline ki-shield-tick fs-3 me-2"></i>@T["Pre-authorisations"] <span class="badge badge-light-primary ms-2 hp-num">@Model.Count</span></a></li>
                     <li class="nav-item"><a class="nav-link text-active-primary pb-4 me-6 @(tab == "cl" ? "active" : "")" data-bs-toggle="tab" href="#ins_cl"><i class="ki-outline ki-send fs-3 me-2"></i>@T["Claim batches"] <span class="badge badge-light-primary ms-2 hp-num">@batches.Count</span></a></li>
-                    <li class="nav-item"><a class="nav-link text-active-primary pb-4 @(tab == "rj" ? "active" : "")" data-bs-toggle="tab" href="#ins_rj"><i class="ki-outline ki-cross-circle fs-3 me-2"></i>@T["Rejections"] <span class="badge badge-light-danger ms-2 hp-num">@rejections.Count</span></a></li>
+                    <li class="nav-item"><a class="nav-link text-active-primary pb-4 @(tab == "rj" ? "active" : "")" data-bs-toggle="tab" href="#ins_rj"><i class="ki-outline ki-minus-circle fs-3 me-2"></i>@T["Rejections"] <span class="badge badge-light-danger ms-2 hp-num">@rejections.Count</span></a></li>
                 </ul>
             </div>
             <div class="card-body pt-6"><div class="tab-content">
@@ -211,7 +211,7 @@
 {
     @* the form modals — demo39 utilities/modals/forms/new-target *@
     <div class="modal fade" id="paModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["New approval request"]</h1>
                 <div class="text-muted fw-semibold fs-5">@T["Pre-authorisations"]</div></div>
@@ -224,7 +224,7 @@
     </div></div></div>
 
     <div class="modal fade" id="batchModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Build month batch"]</h1>
                 <div class="text-muted fw-semibold fs-5">@T["The month's closed bills of the payer's covered patients, not claimed yet, are gathered into its draft batch."]</div></div>
@@ -240,7 +240,7 @@
 }
 
 <div class="modal fade" id="paReviewModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-900px"><div class="modal-content rounded">
-    <div class="modal-header"><h2 class="fw-bold mb-0">@T["Prior approval request"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header"><h2 class="fw-bold mb-0">@T["Prior approval request"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body px-8 py-7" data-pa-body></div>
 </div></div></div>   @* H272at *@
 

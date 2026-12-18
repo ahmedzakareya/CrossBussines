@@ -422,7 +422,7 @@
 				var x = g.members[id];
 				return '<div class="d-flex align-items-center gap-3 mb-4">' + face(x.card, 35) + '<div class="flex-grow-1 min-w-0"><div class="fw-bold text-gray-900 fs-7 text-truncate">' + esc(x.card.name) + '</div><div class="text-muted fs-8 text-truncate">' + esc(x.card.title || '') + '</div></div>' +
 					(+id === g.hostId ? '<span class="badge badge-light-primary fw-bold fs-8">' + esc(t('grpHost')) + '</span>' : stateBadge(x.state)) +
-					(host && (x.state === 'joined' || x.state === 'ringing') ? '<button type="button" class="btn btn-icon btn-sm btn-light" title="' + esc(t('grpRemove')) + '" data-rm="' + id + '"><i class="ki-outline ki-cross fs-5"></i></button>' : '') + '</div>';
+					(host && (x.state === 'joined' || x.state === 'ringing') ? '<button type="button" class="btn btn-icon btn-sm btn-light" title="' + esc(t('grpRemove')) + '" data-rm="' + id + '"><i class="ki-outline ki-minus-circle fs-5"></i></button>' : '') + '</div>';
 			}).join('');
 		side.innerHTML =
 			'<div class="p-6 border-bottom"><div class="d-flex flex-stack mb-1"><div class="fw-bold fs-5 text-gray-900">' + esc(t('grpPeople')) + '</div><span class="badge badge-light-primary fs-8">' + esc(t('grpUpTo', g.cap)) + '</span></div>' +
@@ -671,7 +671,7 @@
 	function onRecClosed(m) {
 		if (!g || !g.rec || g.rec.id !== m.recId) return;
 		if (g.rec.overlay) g.rec.overlay.remove();
-		if (m.refused) { trail('ki-cross-circle', t('recRefusedBy', m.byName || ''), true); toast(t('recRefusedToast', m.byName || '')); }
+		if (m.refused) { trail('ki-minus-circle', t('recRefusedBy', m.byName || ''), true); toast(t('recRefusedToast', m.byName || '')); }
 		g.rec = null; recChip(); paintBar();
 	}
 	function onRecStart(m) {
@@ -758,7 +758,7 @@
 			list.sort(function (a, b) { return (rank[a.state] - rank[b.state]) || a.name.localeCompare(b.name); });
 			var el = document.createElement('div'); el.className = 'cbc-overlay'; el.style.zIndex = 2070;
 			el.innerHTML = '<div class="cbc-card text-start" style="max-width:520px"><div class="p-6 border-bottom d-flex flex-stack"><div><div class="fw-bold fs-4 text-gray-900">' + esc(t('addPeople')) + '</div>' +
-				'<div class="text-muted fs-7">' + esc(t('grpPickSub', room)) + '</div></div><button type="button" class="btn btn-icon btn-sm btn-light" data-x><i class="ki-outline ki-cross fs-2"></i></button></div>' +
+				'<div class="text-muted fs-7">' + esc(t('grpPickSub', room)) + '</div></div><button type="button" class="btn btn-icon btn-sm btn-light" data-x title="' + (document.documentElement.dir === 'rtl' ? 'إغلاق' : 'Close') + '" aria-label="' + (document.documentElement.dir === 'rtl' ? 'إغلاق' : 'Close') + '"><i class="ki-outline ki-exit-right cb-close fs-2"></i></button></div>' +
 				'<div class="p-4"><input class="form-control form-control-solid mb-3" data-q placeholder="' + esc(t('grpSearch')) + '" />' +
 				'<div style="max-height:380px;overflow-y:auto" data-list>' + list.map(function (p) {
 					var dis = p.state !== 'on';

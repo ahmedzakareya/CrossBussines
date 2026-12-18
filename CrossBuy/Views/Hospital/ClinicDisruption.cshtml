@@ -17,7 +17,7 @@
     int nKeep = Model.Rows.Count(r => r.R.Plan == HospitalDisruptionPlan.Keep), nMove = Model.Rows.Count(r => r.R.Plan == HospitalDisruptionPlan.Move), nCancel = Model.Rows.Count(r => r.R.Plan == HospitalDisruptionPlan.Cancel);
     int nCall = Model.Rows.Count(r => r.ToCall);
     var tiles = new[] { (T["Affected patients"].Value, Model.Rows.Count, "ki-people", false), (T["Kept and informed"].Value, nKeep, "ki-check", false),
-        (T["Moved"].Value, nMove, "ki-calendar-edit", false), (T["Cancelled"].Value, nCancel, "ki-cross-circle", false), (T["To call"].Value, nCall, "ki-phone", nCall > 0) };
+        (T["Moved"].Value, nMove, "ki-calendar-edit", false), (T["Cancelled"].Value, nCancel, "ki-minus-circle", false), (T["To call"].Value, nCall, "ki-phone", nCall > 0) };
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()

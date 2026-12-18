@@ -125,7 +125,7 @@
 @if (ready && canLib)
 {
     <div class="modal fade" id="regModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-900px"><div class="modal-content">
-        <div class="modal-header border-0 pb-0"><h2 class="fw-bold m-0" id="regTitle">@T["New regimen"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header border-0 pb-0"><h2 class="fw-bold m-0" id="regTitle">@T["New regimen"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-lg-10"><div class="row g-4">
             <div class="col-3"><label class="form-label required">@T["Code"]</label><input type="text" maxlength="30" class="form-control form-control-solid" dir="ltr" data-r="code" placeholder="AC" /></div>
             <div class="col-5"><label class="form-label required">@T["Name"]</label><input type="text" maxlength="150" class="form-control form-control-solid" data-r="name" /></div>

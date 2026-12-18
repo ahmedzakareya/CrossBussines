@@ -74,7 +74,7 @@
                                 <td class="text-end text-nowrap">@if (canClose && r.F.Status == HospitalRadFollowUpStatus.Open)
                                     {
                                         <button type="button" class="btn btn-sm btn-light-primary" data-rfu-done="@r.F.ID">@T["Answered"]</button>
-                                        <button type="button" class="btn btn-sm btn-icon btn-light ms-1" title="@T["Close with a reason"]" data-bs-toggle="tooltip" data-rfu-close="@r.F.ID"><i class="ki-outline ki-cross-square fs-3"></i></button>
+                                        <button type="button" class="btn btn-sm btn-icon btn-light ms-1" title="@T["Close with a reason"]" data-bs-toggle="tooltip" data-rfu-close="@r.F.ID"><i class="ki-outline ki-minus-square fs-3"></i></button>
                                     }</td>
                             </tr>
                         }

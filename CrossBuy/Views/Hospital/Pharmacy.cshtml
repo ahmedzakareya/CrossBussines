@@ -307,13 +307,13 @@
                                     <textarea class="form-control form-control-solid mb-5" rows="3" maxlength="400" data-note placeholder="@T["Pharmacist's note (optional)"]"></textarea>
                                     <div class="d-flex gap-3">
                                         <button type="button" class="btn btn-primary flex-grow-1" data-step="Verify" data-id="@d.ID" data-confirm="@string.Format(T["Mark prescription {0} as reviewed?"].Value, d.RxNo)">@Duo("verify", "fs-3")@T["Approve the prescription"]</button>
-                                        <button type="button" class="btn btn-light-danger" data-reject="@d.ID" data-ask="@string.Format(T["Why is prescription {0} refused? It will not be dispensed."].Value, d.RxNo)"><i class="ki-outline ki-cross-circle fs-4"></i>@T["Refuse the prescription"]</button>
+                                        <button type="button" class="btn btn-light-danger" data-reject="@d.ID" data-ask="@string.Format(T["Why is prescription {0} refused? It will not be dispensed."].Value, d.RxNo)"><i class="ki-outline ki-minus-circle fs-4"></i>@T["Refuse the prescription"]</button>
                                     </div>
                                 }
                                 else if (refused)
                                 {
                                     <div class="notice d-flex rounded border border-dashed border-danger bg-light-danger p-5">
-                                        <i class="ki-outline ki-cross-circle fs-2tx text-danger me-4"></i>
+                                        <i class="ki-outline ki-minus-circle fs-2tx text-danger me-4"></i>
                                         <div class="fw-semibold"><h4 class="text-gray-900 fw-bold mb-1">@T["Refused by the pharmacist"]</h4>
                                             <div class="fs-7 text-gray-800 mb-1"><bdi>@d.RejectReason</bdi></div>
                                             <div class="fs-8 text-gray-600">@Who(d.RejectedByEmployeeId) · <span class="hp-num" data-fmt data-utc="@d.RejectedAt?.ToString("o")">@d.RejectedAt?.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span></div></div>
@@ -471,7 +471,7 @@
                                     <div class="text-danger fs-7 fw-bold"><i class="ki-outline ki-time fs-6 text-danger me-1"></i>@T["Partly dispensed"] — @T["The rest is owed to the patient: give it when the stock arrives."]</div>
                                 }
                                 <div class="d-flex gap-3">
-                                    <button type="button" class="btn btn-light-danger" data-reject="@d.ID" data-ask="@string.Format(T["Why is prescription {0} refused? It will not be dispensed."].Value, d.RxNo)"><i class="ki-outline ki-cross-circle fs-4"></i>@T["Refuse the prescription"]</button>
+                                    <button type="button" class="btn btn-light-danger" data-reject="@d.ID" data-ask="@string.Format(T["Why is prescription {0} refused? It will not be dispensed."].Value, d.RxNo)"><i class="ki-outline ki-minus-circle fs-4"></i>@T["Refuse the prescription"]</button>
                                     <button type="button" class="btn btn-primary btn-lg" data-step="Dispense" data-id="@d.ID" data-patient="@d.PatientId" data-confirm="@string.Format(T["Dispense {0} to {1}? The stock leaves the pharmacy store and the items are charged on the bill."].Value, d.RxNo, DisplayName.Of(p.Name, p.NameEn))">@Duo("basket", "fs-2")@(d.Status == HospitalDispenseStatus.Partial ? T["Dispense what is owed"] : T["Dispense and charge"])</button>
                                 </div>
                             }
@@ -518,7 +518,7 @@
                                         {
                                             <div class="d-flex gap-1">
                                                 <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-8" data-outcome="Accepted" data-iv="@iv.ID"><i class="ki-outline ki-check fs-7"></i>@T["Prescriber accepted"]</button>
-                                                <button type="button" class="btn btn-sm btn-light-danger py-1 px-3 fs-8" data-outcome="Declined" data-iv="@iv.ID"><i class="ki-outline ki-cross fs-7"></i>@T["Prescriber declined"]</button>
+                                                <button type="button" class="btn btn-sm btn-light-danger py-1 px-3 fs-8" data-outcome="Declined" data-iv="@iv.ID"><i class="ki-outline ki-minus-circle fs-7"></i>@T["Prescriber declined"]</button>
                                             </div>
                                         }
                                         else {<span class="badge badge-light-@(iv.Outcome == HospitalInterventionOutcome.Accepted ? "primary" : iv.Outcome == HospitalInterventionOutcome.Declined ? "danger" : "secondary") fs-8 fw-bold">@T["ivo:" + iv.Outcome]</span>}
@@ -532,7 +532,7 @@
                     @if (canPharmacy)
                     {
                         <div class="modal fade" id="ivModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
-                            <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+                            <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
                             <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
                                 <div class="mb-8 text-center"><h1 class="mb-2">@T["Record an intervention"]</h1><div class="text-muted fw-semibold fs-6"><bdi class="hp-num">@d.RxNo</bdi> · @DisplayName.Of(p.Name, p.NameEn)</div></div>
                                 <div class="row g-6">
@@ -558,7 +558,7 @@
 @if (canManage)
 {
     <div class="modal fade" id="pharmacySettings" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-15">
             <div class="mb-13 text-center"><h1 class="mb-3">@T["Pharmacy settings"]</h1>
                 <div class="text-muted fw-semibold fs-5">@T["Medicines are dispensed from one warehouse of the inventory. Choose it in the pharmacy settings before dispensing."]</div></div>

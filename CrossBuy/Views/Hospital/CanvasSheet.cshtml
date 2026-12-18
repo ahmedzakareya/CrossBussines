@@ -242,7 +242,7 @@
             @* H127: the theme's form modal (demo39 utilities/modals/forms/new-target) around the photo; the photo and its points are untouched *@
             <div class="modal fade" id="ms_modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content rounded">
                 <div class="modal-header pb-0 border-0 justify-content-end">
-                    <div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+                    <div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
                 <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
                     <div class="mb-8 text-center"><h1 class="mb-3">@T["Measure on the photo"] <span class="text-gray-500 fs-4 fw-semibold" data-ms-title></span></h1>
                         <div class="text-muted fw-semibold fs-6">@T["Lay a ruler beside the lesion, in the same plane, when taking the photo. The server computes the size from your points; the margin is one pixel at each end."]</div></div>
@@ -405,7 +405,7 @@
             </div>
             @* H127: the theme's form modal (demo39 utilities/modals/forms/new-target) *@
             <div class="modal fade" id="pd_modal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
-                <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+                <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
                 <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-15">
                     <div class="mb-10 text-center"><h1 class="mb-3" id="pd_title">@T["Add a relative"]</h1>
                         <div class="text-muted fw-semibold fs-5">@T["Standard NSGC symbols (2022 revision)"]</div></div>
@@ -450,7 +450,7 @@
                             int disc = id == "od" ? 120 : 180, mac = id == "od" ? 168 : 132, far = id == "od" ? 240 : 60, mid = id == "od" ? 170 : 130;
                             <div class="col-md-6"><div class="text-center mb-3"><span class="badge badge-light-@(side == "R" ? "primary" : "info") fs-6 fw-bold px-4 py-2">@lbl</span></div><div class="cv-wrap"><svg id="@id" data-side="@side" viewBox="0 0 300 300">
                                 <circle cx="150" cy="150" r="140" fill="#FFF7ED" stroke="#9CA3AF" /><circle cx="150" cy="150" r="105" fill="none" stroke="#D1D5DB" stroke-dasharray="4 4" /><circle cx="150" cy="150" r="60" fill="none" stroke="#E5E7EB" stroke-dasharray="2 4" />
-                                <circle cx="@disc" cy="150" r="13" fill="#FDE68A" stroke="#D97706" /><circle cx="@mac" cy="152" r="5" fill="#9A3412" opacity=".5" />
+                                <circle cx="@disc" cy="150" r="13" fill="#EDF0F6" stroke="#4B5B7E" /><circle cx="@mac" cy="152" r="5" fill="#9A3412" opacity=".5" />
                                 <path d="M@(disc) 140 Q@(mid) 90 @(far) 70" stroke="#DC2626" fill="none" stroke-width="2" /><path d="M@(disc) 160 Q@(mid) 210 @(far) 232" stroke="#2563EB" fill="none" stroke-width="2" />
                                 <g class="fm"></g></svg></div></div>
                         }

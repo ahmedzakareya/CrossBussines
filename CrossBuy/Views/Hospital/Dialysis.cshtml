@@ -88,7 +88,7 @@
 @if (ready && canTreat)
 {
     <div class="modal fade" id="startModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content">
-        <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Start a session"]</h2><div class="text-muted fs-7 mt-1" id="startWho"></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Start a session"]</h2><div class="text-muted fs-7 mt-1" id="startWho"></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-lg-10"><div class="row g-4">
             <div class="col-6"><label class="form-label required">@T["Weight before (kg)"]</label><input type="number" step="0.1" min="20" max="260" class="form-control form-control-solid" dir="ltr" data-s="preWeightKg" /></div>
             <div class="col-6"><label class="form-label">@T["Dry weight (kg)"]</label><input type="text" class="form-control form-control-solid bg-light" dir="ltr" id="startDry" readonly /></div>

@@ -194,7 +194,7 @@
             + "<div><div class=\"fs-4 fw-bold text-gray-900\">" + System.Net.WebUtility.HtmlEncode(title) + "</div>"
             + (string.IsNullOrEmpty(hint) ? "" : "<div class=\"fs-7 text-muted fw-semibold\">" + System.Net.WebUtility.HtmlEncode(hint) + "</div>") + "</div></div>");
     <div class="modal fade" id="payerModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-1000px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10" data-payer-form>
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Contract"]</h1>
                 <div class="text-muted fw-semibold fs-5">@T["Each contract sets the discount, co-pay, price list and services needing approval"]</div></div>
@@ -243,7 +243,7 @@
 {
     @* H15: the payer's dental benefit — the cover per dental category and the yearly dental limit *@
     <div class="modal fade" id="dentalModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Dental benefit"]</h1>
                 <div class="text-muted fw-semibold fs-5" data-db-who></div></div>
@@ -269,7 +269,7 @@
     </div></div></div>
 
     <div class="modal fade" id="policyModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
-        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10" data-policy-form>
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Patient policy"]</h1>
                 <div class="text-muted fw-semibold fs-5">@T["A patient is covered when the policy and the contract are both valid on the day"]</div></div>

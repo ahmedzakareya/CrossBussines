@@ -102,7 +102,7 @@
                                         @if (v.Status == HospitalDeviceVitalStatus.Pending)
                                         {
                                             <button type="button" class="btn btn-sm btn-icon btn-primary" title="@T["Chart it"]" data-bs-toggle="tooltip" data-mv-accept="@v.ID" data-who="@DisplayName.Of(r.Patient ?? "", r.PatientEn)"><i class="ki-outline ki-check fs-3"></i></button>
-                                            <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-1" title="@T["Discard reading"]" data-bs-toggle="tooltip" data-mv-discard="@v.ID"><i class="ki-outline ki-cross-circle fs-3"></i></button>
+                                            <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-1" title="@T["Discard reading"]" data-bs-toggle="tooltip" data-mv-discard="@v.ID"><i class="ki-outline ki-minus-circle fs-3"></i></button>
                                         }
                                     </td>
                                 </tr>
@@ -124,7 +124,7 @@
 </div>
 
 <div class="modal fade" id="mvModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-750px"><div class="modal-content rounded">
-    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
         <div class="mb-8 text-center"><h1 class="mb-3">@T["Receive a message"]</h1><div class="text-muted fw-semibold fs-6">@T["Paste the monitor's HL7 message, or open the file its gateway wrote."]</div></div>
         <input type="file" class="form-control form-control-solid mb-4" accept=".hl7,.txt,.msg" data-mv-file />
@@ -134,7 +134,7 @@
 </div></div></div>
 
 <div class="modal fade" id="acceptModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content rounded">
-    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
         <div class="mb-6 text-center"><h1 class="mb-3">@T["Chart the monitor's reading"]</h1><div class="text-muted fw-semibold fs-6" data-acc-who></div></div>
         <label class="fs-6 fw-semibold mb-2 required">@T["Consciousness (ACVPU)"]</label>
