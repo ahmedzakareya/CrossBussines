@@ -266,6 +266,13 @@ namespace CrossBuy.BL
 				var earlier = await _context.Payslips.AsNoTracking()
 					.Where(s => s.CompanyID == companyId && s.Year == year && s.Month < month)
 					.ToListAsync();
+				// Only payslips whose payroll entry is STILL Posted: a reversed payroll's payslips stay behind, and their tax
+				// was never withheld. A reversed month then counts as a gap below, like a month never posted.
+				var entryIds = earlier.Where(s => s.JournalEntryId != null).Select(s => s.JournalEntryId!.Value).Distinct().ToList();
+				var postedEntries = (await _context.JournalEntries.AsNoTracking()
+					.Where(j => j.CompanyID == companyId && entryIds.Contains(j.ID) && j.Status == "Posted")
+					.Select(j => j.ID).ToListAsync()).ToHashSet();
+				earlier = earlier.Where(s => CrossBuy.BL.Hr.HrPayrollTax.StillPosted(s, postedEntries)).ToList();
 				var inRun = empIds.ToHashSet();
 				foreach (var g in earlier.Where(s => inRun.Contains(s.EmployeeID)).GroupBy(s => s.EmployeeID))
 					priorTax[g.Key] = (g.Sum(s => CrossBuy.BL.Hr.HrPayrollTax.TaxableOfPayslip(s, excludesSi)), g.Sum(s => s.Tax));
@@ -381,6 +388,8 @@ namespace CrossBuy.BL
 			p.TotalNet = R(p.Employees.Sum(x => x.Net));
 			p.TotalLoanDeduction = R(p.Employees.Sum(x => x.LoanDeduction));
 			p.TotalSickLeaveDeduction = R(p.Employees.Sum(x => x.SickLeaveDeduction));
+			// §8 item 15: report the gap months only if someone in this run was taxed cumulatively.
+			p.TaxGapMonths = CrossBuy.BL.Hr.HrPayrollTax.GapMonthsToReport(p.TaxGapMonths, p.Employees.Select(x => x.TaxCumulative));
 			return p;
 		}
 

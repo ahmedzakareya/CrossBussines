@@ -143,6 +143,67 @@ namespace CrossBuy.Tests.Hr
 			Assert.Equal(HrPayrollTax.TaxableMonth(5_000m, 600m, 50m, 100m, 200m, 550m, false), HrPayrollTax.TaxableOfPayslip(s, false));
 		}
 
+		// ---- which earlier payslips count (Primary's question on b5b4136c) ----
+
+		[Fact]
+		public void Only_a_payslip_whose_payroll_entry_is_still_posted_counts_toward_the_year()
+		{
+			var posted = new HashSet<int> { 101 };
+			var stillPosted = new CrossBuy.Models.Context.Admin.Payslip { Month = 1, JournalEntryId = 101, Tax = 375m };
+			var reversed = new CrossBuy.Models.Context.Admin.Payslip { Month = 2, JournalEntryId = 102, Tax = 375m };   // 102 was reversed
+			var noEntry = new CrossBuy.Models.Context.Admin.Payslip { Month = 3, JournalEntryId = null, Tax = 375m };
+			Assert.True(HrPayrollTax.StillPosted(stillPosted, posted));
+			Assert.False(HrPayrollTax.StillPosted(reversed, posted));
+			Assert.False(HrPayrollTax.StillPosted(noEntry, posted));
+		}
+
+		[Fact]
+		public void The_year_to_date_reads_only_payslips_of_entries_still_posted()
+		{
+			var src = Src("CrossBuy/BL/AccountingPostingService.cs");
+			Assert.Contains("j.Status == \"Posted\"", src);
+			Assert.Contains("HrPayrollTax.StillPosted(s, postedEntries)", src);
+			// the filter runs BEFORE the sums and the gap months are taken from the filtered list
+			var filter = src.IndexOf("HrPayrollTax.StillPosted(s, postedEntries)", StringComparison.Ordinal);
+			var sums = src.IndexOf("HrPayrollTax.TaxableOfPayslip(s, excludesSi)", StringComparison.Ordinal);
+			var gaps = src.IndexOf("var postedMonths = earlier.Select(s => s.Month)", StringComparison.Ordinal);
+			Assert.True(filter > 0 && sums > filter && gaps > filter, "reversed payslips must be dropped before the year to date is summed");
+		}
+
+		// ---- §8 item 15: the gap notice only when someone is taxed cumulatively ----
+
+		[Fact]
+		public void Gap_months_are_reported_only_when_someone_in_the_run_is_taxed_cumulatively()
+		{
+			var gaps = new List<int> { 2, 3, 4 };
+			Assert.Empty(HrPayrollTax.GapMonthsToReport(gaps, new[] { false, false, false }));   // nobody taxed (Kuwait)
+			Assert.Empty(HrPayrollTax.GapMonthsToReport(gaps, Array.Empty<bool>()));             // nobody in the run
+			Assert.Equal(gaps, HrPayrollTax.GapMonthsToReport(gaps, new[] { false, true, false }));
+			Assert.Empty(HrPayrollTax.GapMonthsToReport(new List<int>(), new[] { true }));      // no gap, nothing to say
+		}
+
+		[Fact]
+		public void The_preview_filters_the_gap_months_after_every_line_is_taxed()
+		{
+			var src = Src("CrossBuy/BL/AccountingPostingService.cs");
+			var call = src.IndexOf("HrPayrollTax.GapMonthsToReport(p.TaxGapMonths, p.Employees.Select(x => x.TaxCumulative))", StringComparison.Ordinal);
+			var lastTotal = src.IndexOf("p.TotalSickLeaveDeduction = R(", StringComparison.Ordinal);
+			Assert.True(lastTotal > 0 && call > lastTotal, "the gap months must be filtered after the lines exist");
+		}
+
+		// ---- §8 item 14: the accounting payslip prints through Report Studio ----
+
+		[Fact]
+		public void The_accounting_payslip_prints_through_report_studio()
+		{
+			var view = Src("CrossBuy/Views/Accounting/Payslip.cshtml");
+			Assert.DoesNotContain("window.print", view);
+			Assert.Contains("_ReportPrintMenu", view);
+			Assert.Contains("ReportScreenKeys.HrPayslip", view);
+			Assert.DoesNotContain("Localizer[\"EGP\"]", view);
+			Assert.DoesNotContain("Localizer[\"EGP\"]", Src("CrossBuy/Views/Accounting/PayrollDisbursement.cshtml"));
+		}
+
 		// ---- the pack field ----
 
 		[Fact]

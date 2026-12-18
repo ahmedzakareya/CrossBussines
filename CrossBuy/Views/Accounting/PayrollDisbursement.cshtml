@@ -36,7 +36,7 @@
                         <div class="card-header"><div class="card-title"><h2>@Localizer["Net salaries"]</h2></div>
                             <div class="card-toolbar">@if (Model.Disbursed) { <span class="badge badge-light-primary">@SR["Paid"]</span> } else { <span class="badge" style="background:#f1f3f7;color:#7e8299;">@Localizer["Due"]</span> }</div></div>
                         <div class="card-body pt-2">
-                            <div class="fs-2hx fw-bold text-gray-900 mb-1">@Money(Model.Net) <span class="fs-6 text-muted">@Localizer["EGP"]</span></div>
+                            <div class="fs-2hx fw-bold text-gray-900 mb-1">@Money(Model.Net) <span class="fs-6 text-muted">@(ViewBag.Currency as string)</span></div>
                             <div class="text-muted fs-7 mb-5">@Localizer["Dr 2103 Payroll payable / Cr bank or cash"]</div>
                             @if (!Model.Disbursed)
                             {
@@ -60,7 +60,7 @@
                         <div class="card-header"><div class="card-title"><h2>@Localizer["Income tax"]</h2></div>
                             <div class="card-toolbar">@if (Model.TaxRemitted) { <span class="badge badge-light-primary">@Localizer["Remitted"]</span> } else { <span class="badge" style="background:#f1f3f7;color:#7e8299;">@Localizer["Due"]</span> }</div></div>
                         <div class="card-body pt-2">
-                            <div class="fs-2hx fw-bold text-gray-900 mb-1">@Money(Model.Tax) <span class="fs-6 text-muted">@Localizer["EGP"]</span></div>
+                            <div class="fs-2hx fw-bold text-gray-900 mb-1">@Money(Model.Tax) <span class="fs-6 text-muted">@(ViewBag.Currency as string)</span></div>
                             <div class="text-muted fs-7 mb-5">@Localizer["Dr 210205 Tax payable / Cr bank"]</div>
                             @if (!Model.TaxRemitted)
                             {
@@ -84,7 +84,7 @@
                         <div class="card-header"><div class="card-title"><h2>@Localizer["Social insurance"]</h2></div>
                             <div class="card-toolbar">@if (Model.SiRemitted) { <span class="badge badge-light-primary">@Localizer["Remitted"]</span> } else { <span class="badge" style="background:#f1f3f7;color:#7e8299;">@Localizer["Due"]</span> }</div></div>
                         <div class="card-body pt-2">
-                            <div class="fs-2hx fw-bold text-gray-900 mb-1">@Money(Model.Si) <span class="fs-6 text-muted">@Localizer["EGP"]</span></div>
+                            <div class="fs-2hx fw-bold text-gray-900 mb-1">@Money(Model.Si) <span class="fs-6 text-muted">@(ViewBag.Currency as string)</span></div>
                             <div class="text-muted fs-7 mb-5">@Localizer["Dr 210204 SI payable / Cr bank (both shares)"]</div>
                             @if (!Model.SiRemitted)
                             {

@@ -51,6 +51,19 @@ namespace CrossBuy.BL.Hr
 		public static decimal TaxableOfPayslip(CrossBuy.Models.Context.Admin.Payslip s, bool excludesEmployeeSi)
 			=> Math.Max(0m, s.GrossEarnings - s.LatePenalty - s.AbsencePenalty - s.SickLeaveDeduction - (excludesEmployeeSi ? s.SiEmployee : 0m));
 
+		/// Whether a payslip of an earlier month still counts toward the year to date. A payslip is only ever written after
+		/// its payroll entry posted (PostPayrollAsync, after CreateAndPostAsync succeeds), but that entry can later be
+		/// REVERSED, and the payslip stays behind: its tax was then never withheld. So a payslip counts only while its
+		/// entry is still Posted. postedEntryIds = the ids of the entries that are Posted right now.
+		public static bool StillPosted(CrossBuy.Models.Context.Admin.Payslip s, IReadOnlySet<int> postedEntryIds)
+			=> s.JournalEntryId is int id && postedEntryIds.Contains(id);
+
+		/// The earlier months with no posted payroll matter only to an employee whose tax this run worked out cumulatively.
+		/// When nobody in the run is taxed that way (no tax-applicable salary policy, e.g. a Kuwait company), there is
+		/// nothing for the gap to distort, so none are reported and the payroll run shows no notice.
+		public static List<int> GapMonthsToReport(IReadOnlyCollection<int> gapMonths, IEnumerable<bool> linesTaxedCumulatively)
+			=> linesTaxedCumulatively.Any(c => c) ? gapMonths.ToList() : new List<int>();
+
 		/// "annualisedMonthly": this month's taxable income x 12, less the annual exemption, on the annual brackets, / 12.
 		public static HrTaxResult Annualised(IReadOnlyList<PayrollTaxBracket> brackets, decimal exemptionAnnual, decimal taxableMonth, HrMoney money)
 		{

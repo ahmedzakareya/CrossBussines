@@ -12,7 +12,7 @@
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
         <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@Localizer["Payslip"]</h1></div>
-        <div class="d-flex gap-2"><a href="@Url.Action("Payslips","Accounting", new { year=Model.Year, month=Model.Month })" class="btn btn-light btn-sm">@SR["Back"]</a><button type="button" class="btn btn-primary btn-sm" onclick="window.print()"><i class="ki-outline ki-printer fs-3"></i>@SR["Print"]</button></div>
+        <div class="d-flex gap-2"><a href="@Url.Action("Payslips","Accounting", new { year=Model.Year, month=Model.Month })" class="btn btn-light btn-sm">@SR["Back"]</a>@* §8 item 14: printing goes through Report Studio (the registered Hr.Payslip report, as on People > Payslip), never the browser's own print *@@await Html.PartialAsync("_ReportPrintMenu", new CrossBuy.BL.Reporting.ReportPrintMenuModel { ScreenKey = CrossBuy.BL.Reporting.ReportScreenKeys.HrPayslip, DocumentId = Model.ID.ToString(), DocumentTitle = "PS-" + Model.Year + "-" + Model.ID.ToString("D5") })</div>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         <div class="card" id="slip"><div class="card-body p-10">
@@ -43,7 +43,7 @@
             </div>
             <div class="d-flex flex-stack bg-light-primary rounded p-6 mt-8">
                 <span class="fw-bold fs-3 text-gray-900">@Localizer["Net pay"]</span>
-                <span class="fw-bolder fs-2 text-primary">@M(Model.Net) <span class="fs-6 text-muted">@Localizer["EGP"]</span></span>
+                <span class="fw-bolder fs-2 text-primary">@M(Model.Net) <span class="fs-6 text-muted">@(ViewBag.Currency as string)</span></span>
             </div>
             <div class="text-muted fs-8 mt-4">@Localizer["Employer social insurance"]: @M(Model.SiCompany) — @Localizer["not deducted from employee"]. @Localizer["Journal entry"]: #@Model.JournalEntryId</div>
         </div></div>

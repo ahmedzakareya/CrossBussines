@@ -100,6 +100,10 @@ namespace CrossBuy.Controllers
 
 		// Multi-Currency helpers shared by the create-document screens
 		private async Task<List<Models.Context.Accounting.Currency>> CurrencyListAsync() => await _context.Currencies.AsNoTracking().OrderBy(c => c.Code).ToListAsync();
+		// HR: the payroll screens label money in the currency of the company's country rule pack, the same source the payroll
+		// run, loans and the Report Studio payslip read; never a fixed label (the payslip used to say EGP on a KWD company).
+		private async Task<string> PayrollCurrencyAsync(int co) =>
+			(await new CrossBuy.BL.Hr.HrRulePackService(_context).EffectiveAsync(co, HttpContext.RequestAborted))?.Rules.Currency ?? "";
 		// The company is now a PARAMETER on these three helpers rather than a constant they read: a
 		// helper that resolves its own company could silently disagree with the action that called it.
 		private Task<int> FunctionalCurrencyIdAsync(int companyId) => _currency.GetFunctionalCurrencyIdAsync(companyId, null);
@@ -1597,6 +1601,7 @@ namespace CrossBuy.Controllers
 			var boxes = await _banks.GetCashBoxesAsync(co);
 			ViewBag.PaySources = banks.Select(b => new PaySourceOption { GlAccountId = b.GlAccountId, Name = b.BankName })
 				.Concat(boxes.Select(c => new PaySourceOption { GlAccountId = c.GlAccountId, Name = c.Name })).ToList();
+			ViewBag.Currency = await PayrollCurrencyAsync(co);
 			return View(await _posting.GetDisbursementViewAsync(co, y, m));
 		}
 
@@ -1693,6 +1698,7 @@ namespace CrossBuy.Controllers
 			if (!await PayrollHrAllowsAsync(CrossBuy.BL.HrActions.PayrollView)) return PayrollRefused(false);
 			var slip = await _context.Payslips.AsNoTracking().FirstOrDefaultAsync(s => s.ID == id && s.CompanyID == co);
 			if (slip == null) { TempData["AccErr"] = L["Payslip not found"].Value; return RedirectToAction(nameof(Payslips)); }
+			ViewBag.Currency = await PayrollCurrencyAsync(co);
 			return View(slip);
 		}
 
