@@ -9,7 +9,6 @@
     string T(string ar, string en) => isAr ? ar : en;
     var rv = Model.Review;
     var cols = CrmLeadImport.Columns;
-    var ltrCols = new[] { CrmLeadImport.ColPhone, CrmLeadImport.ColEmail, CrmLeadImport.ColValue };
     var confirmText = rv == null ? "" : T($"استيراد الصفوف الجاهزة (العدد: {rv.OkRows})؟ ستكون مالك العملاء المحتملين المستوردين، وحالتهم «جديد».", $"Import the ready rows ({rv.OkRows})? You will own the imported leads and their status will be New.");
 }
 <div class="d-flex flex-column flex-column-fluid">
@@ -112,6 +111,8 @@
                         }
                     </div>
                 </div>
+                @* a long file must scroll INSIDE the card: the DataTables wrapper sits between the table and table-responsive *@
+                <style>#impTable_wrapper{overflow-x:auto;} #impTable th{white-space:nowrap;}</style>
                 <div class="card-body pt-0"><div class="table-responsive">
                     <table id="impTable" class="table align-middle gy-3">
                         <thead><tr class="fw-bold fs-8 text-uppercase text-muted text-nowrap" style="border-bottom:2px solid #0E4A9E;">
@@ -135,9 +136,10 @@
                                 @for (int i = 0; i < cols.Count; i++)
                                 {
                                     var cell = r.Cell(i);
-                                    if (ltrCols.Contains(i)) { <td class="text-gray-800 text-nowrap"><bdi dir="ltr">@cell</bdi></td> }
+                                    if (i == CrmLeadImport.ColPhone || i == CrmLeadImport.ColValue) { <td class="text-gray-800 text-nowrap"><bdi dir="ltr">@cell</bdi></td> }
+                                    else if (i == CrmLeadImport.ColEmail) { <td class="text-gray-800 text-break mw-175px"><bdi dir="ltr">@cell</bdi></td> }
                                     else if (i == CrmLeadImport.ColNotes) { <td class="text-gray-700 fs-7 mw-200px text-truncate" title="@cell" style="unicode-bidi:plaintext;">@(cell ?? "")</td> }
-                                    else { <td class="text-gray-800 min-w-125px" style="unicode-bidi:plaintext;">@(cell ?? "")</td> }
+                                    else { <td class="text-gray-800 text-break mw-150px" style="unicode-bidi:plaintext;">@(cell ?? "")</td> }
                                 }
                             </tr>
                         }
