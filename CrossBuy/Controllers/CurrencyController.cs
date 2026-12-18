@@ -36,9 +36,36 @@ namespace CrossBuy.Controllers
 		private Task<bool> HasPostingsAsync(int companyId) => _context.JournalEntries.AnyAsync(e => e.CompanyID == companyId);
 
 		// ---------------- Currencies ----------------
+		// GAPS §18 0.1. The currency table is PLATFORM data: it has no CompanyID, and every company's rounding reads
+		// its DecimalPlaces (CurrencyRounding). It was editable by any company's "manage" holder, so one accountant
+		// setting KWD to 2 decimals cut the fils off every Kuwaiti company. Now only a platform administrator
+		// (SuperAdmin / PlatformOps, the same test as the company directory) may add or edit a currency, and the
+		// code and decimals of a currency IN USE cannot change at all, whoever asks.
+		private bool IsPlatformAdministrator() => CrossBuy.BL.Platform.CompanyDirectoryScope.SeesAll(User);
+		private static string Say(string ar, string en) => System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? ar : en;
+
+		// IN USE = something in ANY company is denominated in it. Read only from tables the company query filter does
+		// not narrow (journal lines, branches, companies, bank accounts), so another company's use is never missed;
+		// EGP is always in use because the rate tables pivot through it.
+		public static async Task<HashSet<int>> CurrenciesInUseAsync(CrossDbContext db)
+		{
+			var ids = new HashSet<int>();
+			ids.UnionWith(await db.JournalEntryLines.AsNoTracking().Where(l => l.CurrencyId != null).Select(l => l.CurrencyId!.Value).Distinct().ToListAsync());
+			ids.UnionWith(await db.Branches.AsNoTracking().Where(b => b.FunctionalCurrencyId != null).Select(b => b.FunctionalCurrencyId!.Value).Distinct().ToListAsync());
+			ids.UnionWith(await db.Companies.AsNoTracking().Where(c => c.DefaultCurrencyId != null).Select(c => c.DefaultCurrencyId!.Value).Distinct().ToListAsync());
+			ids.UnionWith(await db.BankAccounts.AsNoTracking().Where(b => b.CurrencyId != null).Select(b => b.CurrencyId!.Value).Distinct().ToListAsync());
+			ids.UnionWith(await db.Currencies.AsNoTracking().Where(c => c.Code == "EGP").Select(c => c.ID).ToListAsync());
+			ids.Remove(0);
+			return ids;
+		}
+
 		[HttpGet]
-		public async Task<IActionResult> Currencies() =>
-			View(await _context.Currencies.AsNoTracking().OrderBy(c => c.Code).ToListAsync());
+		public async Task<IActionResult> Currencies()
+		{
+			ViewBag.CanEdit = IsPlatformAdministrator();
+			ViewBag.InUse = await CurrenciesInUseAsync(_context);
+			return View(await _context.Currencies.AsNoTracking().OrderBy(c => c.Code).ToListAsync());
+		}
 
 		[HttpGet]
 		public async Task<IActionResult> CurrenciesData()   // for any ajax consumers (kept simple)
@@ -48,6 +75,12 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken][AccPerm("manage")]
 		public async Task<IActionResult> SaveCurrency(int id, string code, string? symbol, string name, string? nameEn, byte decimalPlaces)
 		{
+			if (!IsPlatformAdministrator())
+			{
+				TempData["AccErr"] = Say("العملات بيانات مشتركة بين كل الشركات، فلا يضيفها أو يعدّلها إلا مدير المنصة.",
+					"Currencies are shared by every company, so only a platform administrator may add or edit one.");
+				return RedirectToAction(nameof(Currencies));
+			}
 			code = (code ?? "").Trim().ToUpperInvariant();
 			if (code.Length < 2 || string.IsNullOrWhiteSpace(name))
 			{ TempData["AccErr"] = L["The code and name are required"].Value; return RedirectToAction(nameof(Currencies)); }
@@ -60,6 +93,12 @@ namespace CrossBuy.Controllers
 				// code stays unique; block rename onto another currency's code
 				if (await _context.Currencies.AnyAsync(x => x.ID != id && x.Code == code))
 				{ TempData["AccErr"] = L["The currency code is already in use"].Value; return RedirectToAction(nameof(Currencies)); }
+				if ((c.Code != code || c.DecimalPlaces != decimalPlaces) && (await CurrenciesInUseAsync(_context)).Contains(c.ID))
+				{
+					TempData["AccErr"] = Say($"العملة {c.Code} مستخدمة في قيود أو إعدادات، فلا يتغيّر رمزها ولا عدد منازلها العشرية؛ وإلا تغيّر تقريب كل مبلغ سُجّل بها.",
+						$"{c.Code} is in use in entries or settings, so its code and decimals cannot change; that would change how every amount recorded in it is rounded.");
+					return RedirectToAction(nameof(Currencies));
+				}
 				c.Code = code; c.Symbol = symbol; c.Name = name; c.NameEn = nameEn; c.DecimalPlaces = decimalPlaces;
 			}
 			else

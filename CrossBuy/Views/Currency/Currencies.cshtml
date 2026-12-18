@@ -5,6 +5,8 @@
 @{
     Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
     var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    bool canEdit = ViewBag.CanEdit == true;
+    var inUse = ViewBag.InUse as HashSet<int> ?? new HashSet<int>();
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
@@ -16,7 +18,7 @@
                 <li class="breadcrumb-item text-muted">@Localizer["Currencies"]</li>
             </ul>
         </div>
-        <button class="btn btn-sm btn-primary" onclick="curNew()"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New currency"]</button>
+        @if (canEdit) { <button class="btn btn-sm btn-primary" onclick="curNew()"><i class="ki-outline ki-notepad-edit fs-2"></i>@Localizer["New currency"]</button> }
     </div></div>
 
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
@@ -45,9 +47,13 @@
                         <td class="fw-semibold text-gray-800">@(isAr ? c.Name : (c.NameEn ?? c.Name))</td>
                         <td class="text-center"><span class="badge badge-light-primary">@c.DecimalPlaces</span></td>
                         <td class="text-end">
+                            @if (inUse.Contains(c.ID)) { <span class="badge badge-light-secondary fs-8 me-2">@(isAr ? "مستخدمة" : "In use")</span> }
+                            @if (canEdit)
+                            {
                             <button class="btn btn-icon btn-light-primary btn-sm"
-                                    data-id="@c.ID" data-code="@c.Code" data-symbol="@c.Symbol" data-name="@c.Name" data-nameen="@c.NameEn" data-dp="@c.DecimalPlaces"
+                                    data-id="@c.ID" data-code="@c.Code" data-symbol="@c.Symbol" data-name="@c.Name" data-nameen="@c.NameEn" data-dp="@c.DecimalPlaces" data-inuse="@(inUse.Contains(c.ID) ? "1" : "0")"
                                     onclick="curEdit(this)"><i class="ki-outline ki-pencil fs-6"></i></button>
+                            }
                         </td>
                     </tr>
                 }
@@ -62,13 +68,14 @@
 <div class="modal fade" id="mNew" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <form asp-action="SaveCurrency" method="post" data-cb-confirm data-cb-action="save" data-cb-text="@Localizer["Save currency?"]">@Html.AntiForgeryToken()
         <input type="hidden" name="id" id="f_id" value="0" />
-        <div class="modal-header"><h2 class="fw-bold" id="mTitle">@Localizer["New currency"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-header"><h2 class="fw-bold" id="mTitle">@Localizer["New currency"]</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(isAr ? "إغلاق" : "Close")" aria-label="@(isAr ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-8"><div class="row">
             <div class="col-6 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Code (ISO)"]</label><input name="code" id="f_code" class="form-control form-control-solid" maxlength="5" required /></div>
             <div class="col-6 mb-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Symbol"]</label><input name="symbol" id="f_symbol" class="form-control form-control-solid" /></div>
             <div class="col-12 mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Name (AR)"]</label><input name="name" id="f_name" class="form-control form-control-solid" required /></div>
             <div class="col-8 mb-2"><label class="fw-semibold fs-6 mb-2">@Localizer["Name (EN)"]</label><input name="nameEn" id="f_nameen" class="form-control form-control-solid" /></div>
             <div class="col-4 mb-2"><label class="required fw-semibold fs-6 mb-2">@Localizer["Decimals"]</label><input name="decimalPlaces" id="f_dp" type="number" min="0" max="4" value="2" class="form-control form-control-solid" required /></div>
+            <div id="f_inuse_note" class="col-12 text-muted fs-7 d-none">@(isAr ? "هذه العملة مستخدمة في قيود أو إعدادات، فلا يتغيّر رمزها ولا عدد منازلها العشرية." : "This currency is in use in entries or settings, so its code and decimals cannot change.")</div>
         </div></div>
         <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Cancel"]</button><button class="btn btn-primary">@SR["Save"]</button></div>
     </form>
@@ -82,13 +89,17 @@
         rows.forEach(function(r){ r.style.display=(!q||(r.getAttribute('data-s')||'').toLowerCase().indexOf(q)!==-1)?'':'none'; }); });
 })();
 var modal; function v(id,val){document.getElementById(id).value=(val==null?'':val);}
+// a currency in use keeps its code and decimals (the server refuses a change too)
+function lockInUse(on){ ['f_code','f_dp'].forEach(function(id){ var el=document.getElementById(id); if(on) el.setAttribute('readonly','readonly'); else el.removeAttribute('readonly'); });
+    document.getElementById('f_inuse_note').classList.toggle('d-none',!on); }
 function curNew(){ document.getElementById('mTitle').textContent='@Localizer["New currency"]';
     v('f_id','0');v('f_code','');v('f_symbol','');v('f_name','');v('f_nameen','');v('f_dp','2');
-    document.getElementById('f_code').removeAttribute('readonly');
+    lockInUse(false);
     modal=modal||new bootstrap.Modal(document.getElementById('mNew')); modal.show(); }
 function curEdit(b){ document.getElementById('mTitle').textContent='@Localizer["Edit currency"]';
     v('f_id',b.getAttribute('data-id'));v('f_code',b.getAttribute('data-code'));v('f_symbol',b.getAttribute('data-symbol'));
     v('f_name',b.getAttribute('data-name'));v('f_nameen',b.getAttribute('data-nameen'));v('f_dp',b.getAttribute('data-dp'));
+    lockInUse(b.getAttribute('data-inuse')==='1');
     modal=modal||new bootstrap.Modal(document.getElementById('mNew')); modal.show(); }
 </script>
 }
