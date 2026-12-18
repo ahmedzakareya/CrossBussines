@@ -218,6 +218,9 @@ public class Calendar16ZoneTests
         Assert.DoesNotContain("المحلي للخادم", page, StringComparison.Ordinal);
         Assert.Contains("company's time zone", page, StringComparison.Ordinal);
         Assert.Contains("(@zone.Id)", page, StringComparison.Ordinal);
+        // the legend uses the grid's own Latin digits, never Arabic-Indic ones
+        Assert.DoesNotContain("٠٧–١٩", page, StringComparison.Ordinal);
+        Assert.Contains("الساعات \u200e07–19\u200e بتوقيت الشركة", page, StringComparison.Ordinal);
     }
 
     // ---- ranges read start – end in Arabic ---------------------------------------------------------------
