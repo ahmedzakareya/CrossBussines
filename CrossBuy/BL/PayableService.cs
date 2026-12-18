@@ -963,7 +963,7 @@ namespace CrossBuy.BL
 				var invRate = (inv.ExchangeRate.HasValue && inv.ExchangeRate.Value > 0) ? inv.ExchangeRate.Value : 1m;
 				var apBase = Rf(take * invRate);           // AP cleared at the INVOICE rate (functional) — matches GrandTotalBase
 				apBaseTotal += apBase; left = Rd(left - take);
-				allocs.Add(new PaymentAllocation { CompanyID = companyId, PaymentId = pay.ID, PurchaseInvoiceId = inv.ID, ForeignAmount = take, InvoiceRate = R4(invRate), PaymentRate = R4(rate), ApBase = apBase, FxDiff = apBase - Rf(take * rate), CreatedAt = DateTime.UtcNow });
+				allocs.Add(new PaymentAllocation { CompanyID = companyId, PaymentId = pay.ID, PurchaseInvoiceId = inv.ID, ForeignAmount = take, InvoiceRate = CurrencyService.RoundRate(invRate), PaymentRate = CurrencyService.RoundRate(rate),   /* §18 0.3: 8 places, as stored */ ApBase = apBase, FxDiff = apBase - Rf(take * rate), CreatedAt = DateTime.UtcNow });
 			}
 			if (left > 0) apBaseTotal += Rf(left * rate);   // unallocated (advance) → AP at payment rate, no FX
 

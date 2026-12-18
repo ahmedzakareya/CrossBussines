@@ -1,6 +1,7 @@
 using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Accounting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace CrossBuy.BL
 {
@@ -28,9 +29,17 @@ namespace CrossBuy.BL
 	public class CurrencyService : ICurrencyService
 	{
 		private readonly CrossDbContext _db;
-		public CurrencyService(CrossDbContext db) { _db = db; }
+		private readonly ILogger<CurrencyService>? _log;
+		public CurrencyService(CrossDbContext db, ILogger<CurrencyService>? log = null) { _db = db; _log = log; }
 
 		private static decimal R4(decimal v) => Math.Round(v, 4, MidpointRounding.AwayFromZero);
+		// §18 0.3: a RATE keeps 8 places, as every rate column stores (decimal(19,8)). It was rounded to 4 through the
+		// EGP pivot: USD->KWD 0.30705 became 0.3071, and every settlement and revaluation multiplied by that.
+		// The ONE rounding of a rate: the receipt and payment allocations use it too.
+		public static decimal RoundRate(decimal v) => Math.Round(v, 8, MidpointRounding.AwayFromZero);
+		private static decimal R8(decimal v) => RoundRate(v);
+		// The reference rate a missing type falls back to; no other type is ever substituted.
+		public const string ReferenceRateType = "Central";
 
 		private Task<int> EgpIdAsync() => EgpIdAsync(_db);
 		private static Task<int> EgpIdAsync(CrossDbContext db) =>
@@ -68,12 +77,17 @@ namespace CrossBuy.BL
 				.Where(r => r.CurrencyId == currencyId && r.RateType == rateType && r.RateDate <= d)
 				.OrderByDescending(r => r.RateDate).ThenByDescending(r => r.ID)
 				.Select(r => (decimal?)r.Rate).FirstOrDefaultAsync();
-			// fall back to any rate type on/before the date if the requested type is absent
-			if (rate == null)
+			// §18 0.3: a missing type falls back to the Central (reference) rate ONLY. It used to take the newest rate of
+			// ANY type, so a request for one type could silently be priced at a Buy or a Sell rate. Each use is logged.
+			if (rate == null && rateType != ReferenceRateType)
+			{
 				rate = await _db.ExchangeRates.AsNoTracking()
-					.Where(r => r.CurrencyId == currencyId && r.RateDate <= d)
+					.Where(r => r.CurrencyId == currencyId && r.RateType == ReferenceRateType && r.RateDate <= d)
 					.OrderByDescending(r => r.RateDate).ThenByDescending(r => r.ID)
 					.Select(r => (decimal?)r.Rate).FirstOrDefaultAsync();
+				if (rate != null)
+					_log?.LogWarning("Exchange rate type {RateType} is missing for currency {CurrencyId} on {Date:yyyy-MM-dd}; the {Reference} rate was used.", rateType, currencyId, d, ReferenceRateType);
+			}
 			return rate.HasValue ? (rate.Value, true) : (0m, false);
 		}
 
@@ -84,12 +98,22 @@ namespace CrossBuy.BL
 				return (R4(amount), 1m);
 
 			var (fromRate, f1) = await GetRateToEgpAsync(fromCurrencyId, date, rateType);
-			if (!f1) throw new InvalidOperationException($"There is no exchange rate for the source currency on {date:yyyy-MM-dd} ({rateType}).");
+			if (!f1) throw new InvalidOperationException(await NoRateAsync(fromCurrencyId, date, rateType));
 			var (funcRate, f2) = await GetRateToEgpAsync(functionalCurrencyId, date, rateType);
-			if (!f2 || funcRate == 0m) throw new InvalidOperationException($"There is no exchange rate for the functional currency on {date:yyyy-MM-dd} ({rateType}).");
+			if (!f2 || funcRate == 0m) throw new InvalidOperationException(await NoRateAsync(functionalCurrencyId, date, rateType));
 
-			var effectiveRate = R4(fromRate / funcRate);   // from → functional
+			var effectiveRate = R8(fromRate / funcRate);   // from → functional (8 places, as stored)
 			return (R4(amount * fromRate / funcRate), effectiveRate);
+		}
+
+		// The refusal names the currency, the type and the date, in the user's language.
+		private async Task<string> NoRateAsync(int currencyId, DateTime date, string rateType)
+		{
+			var code = await _db.Currencies.AsNoTracking().Where(c => c.ID == currencyId).Select(c => c.Code).FirstOrDefaultAsync() ?? currencyId.ToString();
+			var day = date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+			return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar"
+				? $"لا يوجد سعر صرف للعملة {code} من النوع {rateType} (ولا سعر مركزي) في {day} أو قبله. أدخل السعر في المحاسبة أولاً."
+				: $"There is no exchange rate for {code} of type {rateType} (nor a Central rate) on or before {day}. Enter the rate in Accounting first.";
 		}
 
 		// HM-D23: sales that PROCEEDED with a stale rate (Warn), counted since boot — surfaced by inv-test-integrity (never fails).

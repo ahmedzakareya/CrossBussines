@@ -940,7 +940,7 @@ namespace CrossBuy.BL
 				var invRate = (inv.ExchangeRate.HasValue && inv.ExchangeRate.Value > 0) ? inv.ExchangeRate.Value : 1m;
 				var arBase = Rf(take * invRate);           // AR cleared at the INVOICE rate (functional) — matches GrandTotalBase
 				arBaseTotal += arBase; left = Rd(left - take);
-				allocs.Add(new ReceiptAllocation { CompanyID = companyId, ReceiptId = rc.ID, SalesInvoiceId = inv.ID, ForeignAmount = take, InvoiceRate = R4(invRate), ReceiptRate = R4(rate), ArBase = arBase, FxDiff = Rf(take * rate) - arBase, CreatedAt = DateTime.UtcNow });
+				allocs.Add(new ReceiptAllocation { CompanyID = companyId, ReceiptId = rc.ID, SalesInvoiceId = inv.ID, ForeignAmount = take, InvoiceRate = CurrencyService.RoundRate(invRate), ReceiptRate = CurrencyService.RoundRate(rate),   /* §18 0.3: 8 places, as stored */ ArBase = arBase, FxDiff = Rf(take * rate) - arBase, CreatedAt = DateTime.UtcNow });
 			}
 			if (left > 0) arBaseTotal += Rf(left * rate);   // unallocated (advance / no open invoice) → AR at receipt rate, no FX
 
