@@ -126,4 +126,37 @@
   </data>
 <data name="Customer document uploader" xml:space="preserve"><value>Customer document uploader</value></data>
 <data name="Customer document publisher" xml:space="preserve"><value>Customer document publisher</value></data>
+  <data name="Accounting policies" xml:space="preserve">
+    <value>Accounting policies</value>
+  </data>
+  <data name="Save the accounting policies? They apply to new documents only." xml:space="preserve">
+    <value>Save the accounting policies? They apply to new documents only.</value>
+  </data>
+  <data name="Purchase return cost" xml:space="preserve">
+    <value>Purchase return cost</value>
+  </data>
+  <data name="Moving average cost (default)" xml:space="preserve">
+    <value>Moving average cost (default)</value>
+  </data>
+  <data name="The original invoice's cost" xml:space="preserve">
+    <value>The original invoice's cost</value>
+  </data>
+  <data name="The cost returned goods leave stock at, and so the amount the supplier is debited." xml:space="preserve">
+    <value>The cost returned goods leave stock at, and so the amount the supplier is debited.</value>
+  </data>
+  <data name="Work order partial receipts" xml:space="preserve">
+    <value>Work order partial receipts</value>
+  </data>
+  <data name="Each receipt at that day's estimate (default)" xml:space="preserve">
+    <value>Each receipt at that day's estimate (default)</value>
+  </data>
+  <data name="Every receipt at the first receipt's cost" xml:space="preserve">
+    <value>Every receipt at the first receipt's cost</value>
+  </data>
+  <data name="Either way the order's last receipt clears work in progress to zero; the choice moves value between finished stock and the variance line." xml:space="preserve">
+    <value>Either way the order's last receipt clears work in progress to zero; the choice moves value between finished stock and the variance line.</value>
+  </data>
+  <data name="Save policies" xml:space="preserve">
+    <value>Save policies</value>
+  </data>
 </root>

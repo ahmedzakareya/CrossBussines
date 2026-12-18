@@ -126,4 +126,37 @@
   </data>
 <data name="Customer document uploader" xml:space="preserve"><value>Chargement des documents clients</value></data>
 <data name="Customer document publisher" xml:space="preserve"><value>Publication des documents clients</value></data>
+  <data name="Accounting policies" xml:space="preserve">
+    <value>Politiques comptables</value>
+  </data>
+  <data name="Save the accounting policies? They apply to new documents only." xml:space="preserve">
+    <value>Enregistrer les politiques comptables ? Elles s'appliquent aux nouveaux documents uniquement.</value>
+  </data>
+  <data name="Purchase return cost" xml:space="preserve">
+    <value>Coût du retour d'achat</value>
+  </data>
+  <data name="Moving average cost (default)" xml:space="preserve">
+    <value>Coût moyen pondéré (par défaut)</value>
+  </data>
+  <data name="The original invoice's cost" xml:space="preserve">
+    <value>Le coût de la facture d'origine</value>
+  </data>
+  <data name="The cost returned goods leave stock at, and so the amount the supplier is debited." xml:space="preserve">
+    <value>Le coût auquel les marchandises retournées sortent du stock, et donc le montant débité au fournisseur.</value>
+  </data>
+  <data name="Work order partial receipts" xml:space="preserve">
+    <value>Réceptions partielles des ordres de fabrication</value>
+  </data>
+  <data name="Each receipt at that day's estimate (default)" xml:space="preserve">
+    <value>Chaque réception à l'estimation du jour (par défaut)</value>
+  </data>
+  <data name="Every receipt at the first receipt's cost" xml:space="preserve">
+    <value>Chaque réception au coût de la première réception</value>
+  </data>
+  <data name="Either way the order's last receipt clears work in progress to zero; the choice moves value between finished stock and the variance line." xml:space="preserve">
+    <value>Dans les deux cas, la dernière réception de l'ordre solde les en-cours à zéro ; le choix déplace la valeur entre le stock fini et la ligne d'écart.</value>
+  </data>
+  <data name="Save policies" xml:space="preserve">
+    <value>Enregistrer les politiques</value>
+  </data>
 </root>

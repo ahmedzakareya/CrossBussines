@@ -126,4 +126,37 @@
   </data>
 <data name="Customer document uploader" xml:space="preserve"><value>رفع مستندات العملاء</value></data>
 <data name="Customer document publisher" xml:space="preserve"><value>نشر مستندات العملاء</value></data>
+  <data name="Accounting policies" xml:space="preserve">
+    <value>السياسات المحاسبية</value>
+  </data>
+  <data name="Save the accounting policies? They apply to new documents only." xml:space="preserve">
+    <value>حفظ السياسات المحاسبية؟ تُطبَّق على المستندات الجديدة فقط.</value>
+  </data>
+  <data name="Purchase return cost" xml:space="preserve">
+    <value>تكلفة مرتجع المشتريات</value>
+  </data>
+  <data name="Moving average cost (default)" xml:space="preserve">
+    <value>متوسط التكلفة المتحرك (الافتراضي)</value>
+  </data>
+  <data name="The original invoice's cost" xml:space="preserve">
+    <value>تكلفة الفاتورة الأصلية</value>
+  </data>
+  <data name="The cost returned goods leave stock at, and so the amount the supplier is debited." xml:space="preserve">
+    <value>التكلفة التي تخرج بها البضاعة المرتجعة من المخزون، وبها يُحسب المبلغ المخصوم من المورد.</value>
+  </data>
+  <data name="Work order partial receipts" xml:space="preserve">
+    <value>الاستلام الجزئي لأوامر التشغيل</value>
+  </data>
+  <data name="Each receipt at that day's estimate (default)" xml:space="preserve">
+    <value>كل استلام بتقدير يومه (الافتراضي)</value>
+  </data>
+  <data name="Every receipt at the first receipt's cost" xml:space="preserve">
+    <value>كل استلام بتكلفة الاستلام الأول</value>
+  </data>
+  <data name="Either way the order's last receipt clears work in progress to zero; the choice moves value between finished stock and the variance line." xml:space="preserve">
+    <value>في الحالتين يُصفّي آخر استلام للأمر الإنتاج تحت التشغيل إلى الصفر؛ والاختيار ينقل القيمة بين مخزون المنتج التام وسطر الفروق.</value>
+  </data>
+  <data name="Save policies" xml:space="preserve">
+    <value>حفظ السياسات</value>
+  </data>
 </root>

@@ -10699,4 +10699,37 @@
   <data name="The tax withholding method must be annualised monthly or cumulative" xml:space="preserve">
     <value>يجب أن تكون طريقة استقطاع الضريبة شهرية مستقلة أو تراكمية</value>
   </data>
+  <data name="Choose one of the listed options" xml:space="preserve">
+    <value>اختر أحد الخيارات المعروضة</value>
+  </data>
+  <data name="The accounting policies were saved. They apply to new documents only." xml:space="preserve">
+    <value>حُفظت السياسات المحاسبية، وتُطبَّق على المستندات الجديدة فقط.</value>
+  </data>
+  <data name="Choose the original invoice" xml:space="preserve">
+    <value>اختر الفاتورة الأصلية</value>
+  </data>
+  <data name="The original invoice was not found" xml:space="preserve">
+    <value>لم يُعثر على الفاتورة الأصلية</value>
+  </data>
+  <data name="The original invoice belongs to another supplier" xml:space="preserve">
+    <value>الفاتورة الأصلية تخص موردًا آخر</value>
+  </data>
+  <data name="The original invoice is not posted" xml:space="preserve">
+    <value>الفاتورة الأصلية غير مرحّلة</value>
+  </data>
+  <data name="An item on the return is not on the original invoice" xml:space="preserve">
+    <value>في المرتجع صنف غير موجود في الفاتورة الأصلية</value>
+  </data>
+  <data name="The returned quantity is more than what is left of the original invoice" xml:space="preserve">
+    <value>الكمية المرتجعة أكبر من المتبقي في الفاتورة الأصلية</value>
+  </data>
+  <data name="Supplier not found" xml:space="preserve">
+    <value>لم يُعثر على المورد</value>
+  </data>
+  <data name="The return must contain at least one item line (with a warehouse)" xml:space="preserve">
+    <value>يجب أن يحتوي المرتجع على سطر صنف واحد على الأقل (مع مخزن)</value>
+  </data>
+  <data name="Could not issue the goods out of stock" xml:space="preserve">
+    <value>تعذّر صرف البضاعة من المخزون</value>
+  </data>
 </root>

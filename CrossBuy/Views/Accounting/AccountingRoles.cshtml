@@ -45,6 +45,38 @@
                         </form>
                     </div>
                 </div>
+                <div class="card card-flush mb-5">
+                    <div class="card-header"><div class="card-title"><h2>@Localizer["Accounting policies"]</h2></div></div>
+                    <div class="card-body pt-2">
+                        @{
+                            var rb = (string)(ViewBag.ReturnCostBasis ?? "Average");
+                            var wb = (string)(ViewBag.WoPartialReceiptCost ?? "DayEstimate");
+                            var eReturn = TempData["AccPolicyErr_Return"] as string;
+                            var eWo = TempData["AccPolicyErr_Wo"] as string;
+                        }
+                        <form asp-action="SaveAccPolicies" method="post" data-cb-confirm data-cb-action="save" data-cb-text="@Localizer["Save the accounting policies? They apply to new documents only."]">@Html.AntiForgeryToken()
+                            <div class="mb-5">
+                                <label class="required fw-semibold fs-6 mb-2" for="purchaseReturnCostBasis">@Localizer["Purchase return cost"]</label>
+                                <select id="purchaseReturnCostBasis" name="purchaseReturnCostBasis" class="form-select form-select-solid@(eReturn != null ? " is-invalid" : "")" required>
+                                    <option value="Average" selected="@(rb == "Average")">@Localizer["Moving average cost (default)"]</option>
+                                    <option value="Invoice" selected="@(rb == "Invoice")">@Localizer["The original invoice's cost"]</option>
+                                </select>
+                                @if (eReturn != null) { <div class="invalid-feedback d-block">@eReturn</div> }
+                                <div class="text-muted fs-8 mt-2">@Localizer["The cost returned goods leave stock at, and so the amount the supplier is debited."]</div>
+                            </div>
+                            <div class="mb-5">
+                                <label class="required fw-semibold fs-6 mb-2" for="woPartialReceiptCost">@Localizer["Work order partial receipts"]</label>
+                                <select id="woPartialReceiptCost" name="woPartialReceiptCost" class="form-select form-select-solid@(eWo != null ? " is-invalid" : "")" required>
+                                    <option value="DayEstimate" selected="@(wb == "DayEstimate")">@Localizer["Each receipt at that day's estimate (default)"]</option>
+                                    <option value="FirstReceipt" selected="@(wb == "FirstReceipt")">@Localizer["Every receipt at the first receipt's cost"]</option>
+                                </select>
+                                @if (eWo != null) { <div class="invalid-feedback d-block">@eWo</div> }
+                                <div class="text-muted fs-8 mt-2">@Localizer["Either way the order's last receipt clears work in progress to zero; the choice moves value between finished stock and the variance line."]</div>
+                            </div>
+                            <button class="btn btn-light-primary w-100">@Localizer["Save policies"]</button>
+                        </form>
+                    </div>
+                </div>
                 <div class="card card-flush"><div class="card-body py-5">
                     <div class="text-gray-700 fw-semibold fs-7">
                         <div class="mb-2"><span class="badge badge-light-primary me-2">@Localizer["Chief"]</span>@Localizer["Full access incl. period close, large-entry approval & roles."]</div>

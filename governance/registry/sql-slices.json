@@ -998,6 +998,16 @@
       "gatesCorePath": "No for posting, stock and the ledger. Yes for HR > Onboarding (Hr/Onboarding/{employeeId}) and its service: the EF model has mapped the four tables since 578c471d, so every onboarding read or write fails with SQL 208 until the slice is applied.",
       "requiredByPublishedCode": "Yes - since 578c471d 'HR: employee onboarding', which maps EmployeeOnboardings, EmployeeOnboardingItems, OnboardingTemplates and OnboardingTemplateItems.",
       "note": "Supersedes CrossBuy/deploy/sql/hr_onboarding.sql (same shapes, column for column and index for index; that file said 'NOT EXECUTED BY THIS BATCH' and was never applied). Four NEW tables: OnboardingTemplates (filtered unique: one default per company), OnboardingTemplateItems (FK to template, cascade; unique TemplateID+ItemKey), EmployeeOnboardings (FK to Employee; unique CompanyID+EmployeeID), EmployeeOnboardingItems (FK to plan, cascade; filtered overdue and doc-type indexes). RequiredDocumentTypeID and EmployeeOnboardings.TemplateID carry no FK on purpose. One transaction, XACT_ABORT, LOCK_TIMEOUT 60000; reports disabled triggers on Employee; column census (name, type, length, nullability, no unknown column). THROW 52560-52566. Requires sqlcmd -I."
+    },
+    {
+      "sliceId": "SQL-109",
+      "slice": "accounting_policy_settings.sql",
+      "tree": "CANONICAL",
+      "owner": "Accounting (SYSTEM-GAPS-MASTER section 13 0.2 purchase-return cost and section 14 0.3b partial-receipt costing; owner 2026-12-18: a policy choice is a company setting)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-19 (-S ., behind a DB_NAME() and machine guard, run three times: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). Rolled-back dry run on CrossBuyDev twice: both columns inside the transaction, a value outside each CHECK refused 547, nothing after the rollback, @@TRANCOUNT 0. Plain T-SQL only (nothing newer than SQL Server 2016). sha256 a8fcfb412ce6dba4b8c79e70d64b35b542a1d3d3a89e3b3a07839835c3e600f7, 4201 bytes, LF, no BOM, ASCII.",
+      "gatesCorePath": "Yes for purchase returns and work-order partial receipts: from the code commit PayableService and ManufService read the two columns through AccountingSettings (CrossDbContext maps them), so without the slice every read of AccountingSettings fails with Invalid column name. Apply the slice BEFORE the code.",
+      "requiredByPublishedCode": "Yes - from the commit 'Accounting policies: purchase-return cost and work-order partial receipts become company settings (SQL-109)', which maps the two columns.",
+      "note": "ADDS two columns to dbo.AccountingSettings, each NOT NULL with a named DEFAULT equal to today's behaviour, so every existing company keeps what it had: PurchaseReturnCostBasis nvarchar(20) DEFAULT N'Average' CHECK IN (Average, Invoice) and WoPartialReceiptCost nvarchar(20) DEFAULT N'DayEstimate' CHECK IN (DayEstimate, FirstReceipt). The CHECKs are added through EXEC because the columns are new in the same batch. Read-back THROWS 52571 (a column, default or check missing or of the wrong shape); the guard THROWS 52570. No existing column or row changed. Requires sqlcmd -I."
     }
   ]
 }

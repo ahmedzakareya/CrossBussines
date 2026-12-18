@@ -2798,8 +2798,11 @@ namespace CrossBuy.Controllers
 			if (co == 0) return CompanyRefusedView();
 			List<PurchaseLineInput> lines;
 			try { lines = JsonSerializer.Deserialize<List<PurchaseLineInput>>(linesJson ?? "[]", new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); } catch { lines = new(); }
+			// Gaps §13 0.2: a purchase return is always against an invoice of this supplier (its cap, and its cost when the
+			// company chose invoice cost, come from it).
+			if (originalInvoiceId == null) { TempData["AccErr"] = L["Choose the original invoice"].Value; return RedirectToAction(nameof(NewPurchaseReturn)); }
 			var (ok, err, _) = await _ap.CreatePurchaseReturnAsync(co, vendorId, originalInvoiceId, returnDate, lines, notes, null);
-			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The purchase return was recorded and a debit note issued"].Value : err;
+			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The purchase return was recorded and a debit note issued"].Value : L[err ?? ""].Value;
 			return ok ? RedirectToAction(nameof(PurchaseReturns)) : RedirectToAction(nameof(NewPurchaseReturn));
 		}
 
@@ -2829,8 +2832,9 @@ namespace CrossBuy.Controllers
 			if (co == 0) return CompanyRefusedView();
 			List<PurchaseLineInput> lines;
 			try { lines = JsonSerializer.Deserialize<List<PurchaseLineInput>>(linesJson ?? "[]", new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); } catch { lines = new(); }
+			if (originalInvoiceId == null) { TempData["AccErr"] = L["Choose the original invoice"].Value; return RedirectToAction(nameof(EditPurchaseReturn), new { id }); }
 			var (ok, err, _) = await _ap.EditPurchaseReturnAsync(co, id, vendorId, originalInvoiceId, returnDate, lines, notes, null);
-			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The purchase return was updated"].Value : err;
+			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The purchase return was updated"].Value : L[err ?? ""].Value;
 			return ok ? RedirectToAction(nameof(PurchaseReturns)) : RedirectToAction(nameof(EditPurchaseReturn), new { id });
 		}
 
@@ -3444,7 +3448,11 @@ namespace CrossBuy.Controllers
 		{
             var scope = await _company.ResolveAsync();
             if (!scope.Ok) return NotFound();
-			ViewBag.Threshold = await _context.AccountingSettings.AsNoTracking().Where(x => x.CompanyID == scope.CompanyId).Select(x => x.ApprovalThreshold).FirstOrDefaultAsync();
+			var accSet = await _context.AccountingSettings.AsNoTracking().Where(x => x.CompanyID == scope.CompanyId)
+				.Select(x => new { x.ApprovalThreshold, x.PurchaseReturnCostBasis, x.WoPartialReceiptCost }).FirstOrDefaultAsync();
+			ViewBag.Threshold = accSet?.ApprovalThreshold ?? 0m;
+			ViewBag.ReturnCostBasis = accSet?.PurchaseReturnCostBasis ?? Models.Context.Accounting.AccountingSettings.ReturnCostAverage;
+			ViewBag.WoPartialReceiptCost = accSet?.WoPartialReceiptCost ?? Models.Context.Accounting.AccountingSettings.WoCostDayEstimate;
 			var accIsAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
 			ViewBag.Employees = (await _context.Employee.AsNoTracking().Where(e => e.EmpCompanyID == scope.CompanyId && e.IsActive)
 					.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToListAsync())
@@ -3487,6 +3495,30 @@ namespace CrossBuy.Controllers
 			s.ApprovalThreshold = approvalThreshold < 0 ? 0 : approvalThreshold;
 			await _context.SaveChangesAsync();
 			TempData["AccMsg"] = L["The approval threshold was saved"].Value;
+			return RedirectToAction(nameof(AccountingRoles));
+		}
+
+		// Accounting policies (owner 2026-12-18: a policy choice is a company setting). Each applies to documents made
+		// AFTER the save; nothing already posted is touched. A value outside the list is refused under its own field.
+		[SessionValidation][HttpPost][ValidateAntiForgeryToken][AccPerm("manage")]
+		public async Task<IActionResult> SaveAccPolicies(string? purchaseReturnCostBasis, string? woPartialReceiptCost)
+		{
+            var scope = await _company.ResolveAsync();
+            if (!scope.Ok) return NotFound();
+			var badReturn = purchaseReturnCostBasis is not (Models.Context.Accounting.AccountingSettings.ReturnCostAverage or Models.Context.Accounting.AccountingSettings.ReturnCostInvoice);
+			var badWo = woPartialReceiptCost is not (Models.Context.Accounting.AccountingSettings.WoCostDayEstimate or Models.Context.Accounting.AccountingSettings.WoCostFirstReceipt);
+			if (badReturn || badWo)
+			{
+				if (badReturn) TempData["AccPolicyErr_Return"] = L["Choose one of the listed options"].Value;
+				if (badWo) TempData["AccPolicyErr_Wo"] = L["Choose one of the listed options"].Value;
+				return RedirectToAction(nameof(AccountingRoles));
+			}
+			var s = await _context.AccountingSettings.FirstOrDefaultAsync(x => x.CompanyID == scope.CompanyId);
+			if (s == null) { s = new Models.Context.Accounting.AccountingSettings { CompanyID = scope.CompanyId, CreatedAt = DateTime.UtcNow }; _context.AccountingSettings.Add(s); }
+			s.PurchaseReturnCostBasis = purchaseReturnCostBasis!;
+			s.WoPartialReceiptCost = woPartialReceiptCost!;
+			await _context.SaveChangesAsync();
+			TempData["AccMsg"] = L["The accounting policies were saved. They apply to new documents only."].Value;
 			return RedirectToAction(nameof(AccountingRoles));
 		}
 

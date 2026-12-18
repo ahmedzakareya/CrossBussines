@@ -11,5 +11,19 @@ namespace CrossBuy.Models.Context.Accounting
 		// than MaxAgeDays vs the DOCUMENT date: "Warn" (proceed + on-screen notice + counted) or "Reject" (block the sale).
 		public int RateMaxAgeDays { get; set; }
 		public string RateStaleBehavior { get; set; } = "Warn";
+
+		// Policy choices (owner 2026-12-18: a policy is a company setting, not a fixed answer). Each defaults to the
+		// behaviour the product had before the setting existed; changing one never rewrites a posted document.
+		// deploy/sql/accounting_policy_settings.sql (CHECK-constrained to the values below).
+
+		// GAPS §13 0.2: the cost a purchase return leaves stock at. Average = the moving average (default);
+		// Invoice = the cost the original invoice received the goods at.
+		public string PurchaseReturnCostBasis { get; set; } = ReturnCostAverage;
+		public const string ReturnCostAverage = "Average", ReturnCostInvoice = "Invoice";
+
+		// GAPS §14 0.3b: the unit cost of a work order's partial receipts. DayEstimate = each receipt at that day's
+		// estimate (default); FirstReceipt = every later receipt reuses the cost its first receipt was booked at.
+		public string WoPartialReceiptCost { get; set; } = WoCostDayEstimate;
+		public const string WoCostDayEstimate = "DayEstimate", WoCostFirstReceipt = "FirstReceipt";
 	}
 }

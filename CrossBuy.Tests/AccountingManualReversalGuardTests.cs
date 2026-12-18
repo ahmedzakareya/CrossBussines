@@ -93,6 +93,7 @@ namespace CrossBuy.Tests
 			["BL/PayableService.cs::EditPurchaseReturnAsync"] = "document: m.JournalEntryId and ret.JournalEntryId, the edited return's own stock and credit entries",
 			["BL/PosOrderService.cs::VoidPaidOrderAsync"] = "document: inv/rc/o.TipJournalEntryId and loyalty entries sourced to the order, all the voided order's own",
 			["BL/ReceivableService.cs::EditSalesInvoiceCoreAsync"] = "document: inv.JournalEntryId, the edited invoice's own entry",
+			["BL/ReceivableService.cs::ReverseReceiptAsync"] = "document: rc.JournalEntryId, the reversed receipt's own entry (the receipt id is the caller's; the entry is never chosen)",
 			["BL/ReceivableService.cs::EditSalesReturnAsync"] = "document: m.JournalEntryId and ret.JournalEntryId, the edited return's own stock and credit entries",
 			["Controllers/AccountingController.KwLevies.cs::KwLevyReverse"] = "document: id is a LEVY id, passed to KwLevyService.ReverseAsync, which reverses that levy's own entry",
 		};

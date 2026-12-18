@@ -471,13 +471,25 @@ namespace CrossBuy.BL
 		{
 			var wo = await _db.ManufWorkOrders.AsNoTracking().FirstOrDefaultAsync(w => w.CompanyID == companyId && w.ID == id);
 			if (wo == null) return (false, "Work order not found", 0);
-			var (m, l, o) = await ComputeStandardUnitCostAsync(companyId, wo.ItemId);
+			// GAPS §14 0.3b, the company's choice (AccountingSettings.WoPartialReceiptCost): every partial receipt at that
+			// day's estimate (default, the behaviour before the setting), or every later receipt of the order at the unit
+			// cost its FIRST receipt was booked at (its stock movement, the record its ledger line was made from). Either
+			// way the final receipt's variance clears WIP to zero; what changes is the stock value and the variance line.
+			decimal? firstReceiptCost = null;
+			if (await _db.AccountingSettings.AsNoTracking().Where(s => s.CompanyID == companyId).Select(s => s.WoPartialReceiptCost).FirstOrDefaultAsync()
+				== Models.Context.Accounting.AccountingSettings.WoCostFirstReceipt)
+				firstReceiptCost = await _db.StockMovements.AsNoTracking()
+					.Where(mv => mv.CompanyID == companyId && mv.SourceType == "WorkOrder" && mv.SourceId == wo.ID && mv.ItemId == wo.ItemId && mv.Direction == 1)
+					.OrderBy(mv => mv.ID).Select(mv => (decimal?)mv.UnitCost).FirstOrDefaultAsync();
+			decimal unitCost;
+			if (firstReceiptCost.HasValue) unitCost = firstReceiptCost.Value;
+			else { var (m, l, o) = await ComputeStandardUnitCostAsync(companyId, wo.ItemId); unitCost = m + l + o; }
 
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			var oldStatus = wo.Status;
 			var producedBefore = wo.ProducedQty;
 
-			var (ok, error, produced) = await _stock.ProducePartialAsync(companyId, id, qty, m + l + o, finalize, date, userId);
+			var (ok, error, produced) = await _stock.ProducePartialAsync(companyId, id, qty, unitCost, finalize, date, userId);
 			if (!ok) return (false, error, 0);
 
 			var after = await ReloadAsync(companyId, id);

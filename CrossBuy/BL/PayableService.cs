@@ -718,7 +718,52 @@ namespace CrossBuy.BL
 		public async Task<PurchaseReturn?> GetPurchaseReturnAsync(int companyId, int id) =>
 			await _context.PurchaseReturns.AsNoTracking().Include(r => r.Lines).FirstOrDefaultAsync(r => r.ID == id && r.CompanyID == companyId);
 
-		// Lines must reference items+warehouse. Valued at AVG cost (preserves 1103=stock). Stock-out posts Dr GRNI/Cr Inventory;
+		// Gaps §13 0.2: a return against an invoice never takes more than is left of it, nor an item it never had, nor another
+		// supplier's invoice. WHICH COST it leaves at is the company's choice (AccountingSettings.PurchaseReturnCostBasis):
+		// the moving average (default, the behaviour before the setting) or that invoice's own cost. Per item: the functional
+		// cost per base unit the invoice received the goods at
+		// (its lines' LineTotal — net of discount, excl. tax — × the invoice's own rate, exactly as the receipt valued them),
+		// and the quantity still returnable (invoiced − returned by the other POSTED returns against it).
+		// Null invoice ⇒ null basis: the caller gave no invoice (a programmatic disposal) and the old average-cost path stands.
+		private async Task<(string? error, Dictionary<int, (decimal unitCost, decimal left)>? basis)> ReturnBasisAsync(
+			int companyId, int vendorId, int? invoiceId, int? excludeReturnId, List<PurchaseLineInput> itemLines)
+		{
+			if (invoiceId is not int id) return (null, null);
+			var inv = await _context.PurchaseInvoices.AsNoTracking().Include(i => i.Lines).FirstOrDefaultAsync(i => i.ID == id && i.CompanyID == companyId);
+			if (inv == null) return ("The original invoice was not found", null);
+			if (inv.VendorId != vendorId) return ("The original invoice belongs to another supplier", null);
+			if (inv.Status != "Posted") return ("The original invoice is not posted", null);
+			var fdp = await _rounding.DecimalsAsync(companyId, null);
+			decimal Rf(decimal v) => Math.Round(v, fdp, MidpointRounding.AwayFromZero);
+			var rate = inv.ExchangeRate is decimal r && r > 0 ? r : 1m;
+			int? invId = id; int excl = excludeReturnId ?? 0;
+			var otherReturns = _context.PurchaseReturns.AsNoTracking()
+				.Where(pr => pr.CompanyID == companyId && pr.OriginalInvoiceId == invId && pr.Status == "Posted" && pr.ID != excl).Select(pr => pr.ID);
+			var returned = (await _context.PurchaseReturnLines.AsNoTracking().Where(rl => otherReturns.Contains(rl.PurchaseReturnId))
+				.Select(rl => new { rl.ItemId, rl.Qty }).ToListAsync())
+				.GroupBy(x => x.ItemId).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+			var basis = new Dictionary<int, (decimal unitCost, decimal left)>();
+			foreach (var g in inv.Lines.Where(l => l.ItemId != null && l.Qty > 0).GroupBy(l => l.ItemId!.Value))
+			{
+				var qty = g.Sum(l => l.Qty);
+				// each line's unit cost exactly as the receipt stamped it (Rf(base / qty)), weighted by quantity across lines
+				basis[g.Key] = (g.Sum(l => Rf(Rf(l.LineTotal * rate) / l.Qty) * l.Qty) / qty, qty - returned.GetValueOrDefault(g.Key));
+			}
+			foreach (var want in itemLines.GroupBy(l => l.ItemId!.Value))
+			{
+				if (!basis.TryGetValue(want.Key, out var b)) return ("An item on the return is not on the original invoice", null);
+				if (want.Sum(l => l.Qty) > b.left) return ("The returned quantity is more than what is left of the original invoice", null);
+			}
+			return (null, basis);
+		}
+
+		// The company's return-cost policy (§13 0.2). Read once per return; a change applies to the next return only.
+		private async Task<bool> ReturnsAtInvoiceCostAsync(int companyId) =>
+			await _context.AccountingSettings.AsNoTracking().Where(s => s.CompanyID == companyId)
+				.Select(s => s.PurchaseReturnCostBasis).FirstOrDefaultAsync() == Models.Context.Accounting.AccountingSettings.ReturnCostInvoice;
+
+		// Lines must reference items+warehouse. Valued at the moving average, or - when the company chose it - at the original
+		// invoice's cost (§13 0.2; a FIFO item still leaves at its layer cost, §13 0.5). Stock-out posts Dr GRNI/Cr Inventory;
 		// the debit note posts Dr AP / Cr GRNI / Cr VAT-input → GRNI nets to zero.
 		public async Task<(bool ok, string? error, PurchaseReturn? ret)> CreatePurchaseReturnAsync(
 			int companyId, int vendorId, int? originalInvoiceId, DateTime date, List<PurchaseLineInput> lines, string? notes, int? userId)
@@ -727,6 +772,11 @@ namespace CrossBuy.BL
 			if (ven == null) return (false, "Supplier not found", null);
 			var itemLines = (lines ?? new()).Where(l => l.ItemId != null && l.WarehouseId != null && l.Qty > 0).ToList();
 			if (itemLines.Count == 0) return (false, "The return must contain at least one item line (with a warehouse)", null);
+			// §13 0.2: ONE transaction — a refusal anywhere (stock, cap, journal) leaves no return, no movement and no entry behind.
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
+			var (berr, basis) = await ReturnBasisAsync(companyId, vendorId, originalInvoiceId, null, itemLines);
+			if (berr != null) return (false, berr, null);
+			var atInvoiceCost = await ReturnsAtInvoiceCostAsync(companyId);
 			var returnBranchId = await InvoiceBranchAsync(companyId, originalInvoiceId);   // item 17b: a return carries its invoice's branch
 			var grniAcc = await AccIdAsync(companyId, "210203");
 			var vatIn = await AccIdAsync(companyId, "110401");
@@ -748,13 +798,10 @@ namespace CrossBuy.BL
 				var (sok, serr, mv) = await _stock.PostMovementAsync(companyId, new MovementRequest
 				{
 					Date = date, ItemId = l.ItemId!.Value, WarehouseId = l.WarehouseId!.Value, Direction = -1,
-					Qty = l.Qty, SourceType = "PurchaseReturn", SourceId = ret.ID, PostToGl = true, BranchId = returnBranchId, Notes = $"Purchase return {ret.ReturnNo}"
+					Qty = l.Qty, SourceType = "PurchaseReturn", SourceId = ret.ID, PostToGl = true, BranchId = returnBranchId, Notes = $"Purchase return {ret.ReturnNo}",
+					OutCostOverride = atInvoiceCost ? basis?[l.ItemId.Value].unitCost : null,
 				}, userId?.ToString());
-				if (!sok || mv == null)
-				{
-					_context.PurchaseReturns.Remove(ret); await _context.SaveChangesAsync();
-					return (false, serr ?? "Could not issue the goods out of stock", null);
-				}
+				if (!sok || mv == null) return (false, serr ?? "Could not issue the goods out of stock", null);   // tx rolls the return back
 				var lineCost = Rf(mv.TotalCost);
 				var lineVat = Rf(lineCost * l.TaxRate / 100m);
 				costTotal += lineCost; vatTotal += lineVat;
@@ -778,7 +825,7 @@ namespace CrossBuy.BL
 				CompanyID = companyId, EntryDate = date, JournalType = "Auto", SourceType = "PurchaseReturn", SourceId = ret.ID, BranchId = returnBranchId,
 				Description = $"إشعار مدين {ret.ReturnNo} - {ven.Name}", DescriptionEn = $"Debit note {ret.ReturnNo}", Lines = jlines,
 			}, userId);
-			if (!ok) return (false, err, null);   // stock already out; JE failed → report (caller can void)
+			if (!ok) return (false, err, null);   // JE refused → the tx takes the stock movement and the return back with it
 			ret.JournalEntryId = entry!.ID;
 			await _context.SaveChangesAsync();
 			// Platform Kernel: this writer has no transaction of its own, so the fact gets one (or joins the caller's).
@@ -801,6 +848,7 @@ namespace CrossBuy.BL
 				});
 				await etx.CommitAsync();
 			}
+			await tx.CommitAsync();
 			return (true, null, ret);
 		}
 
@@ -815,6 +863,10 @@ namespace CrossBuy.BL
 			if (ven == null) return (false, "Supplier not found", null);
 			var itemLines = (lines ?? new()).Where(l => l.ItemId != null && l.WarehouseId != null && l.Qty > 0).ToList();
 			if (itemLines.Count == 0) return (false, "The return must contain at least one item line (with a warehouse)", null);
+			// §13 0.2: the edited return is held to the same invoice rules; its own old lines do not count against the cap.
+			var (berr, basis) = await ReturnBasisAsync(companyId, vendorId, originalInvoiceId, returnId, itemLines);
+			if (berr != null) return (false, berr, null);
+			var atInvoiceCost = await ReturnsAtInvoiceCostAsync(companyId);
 			var returnBranchId = await InvoiceBranchAsync(companyId, originalInvoiceId);   // item 17b: a return carries its invoice's branch
 			var grniAcc = await AccIdAsync(companyId, "210203");
 			var vatIn = await AccIdAsync(companyId, "110401");
@@ -853,7 +905,8 @@ namespace CrossBuy.BL
 				var (sok, serr, mv) = await _stock.PostMovementAsync(companyId, new MovementRequest
 				{
 					Date = date, ItemId = l.ItemId!.Value, WarehouseId = l.WarehouseId!.Value, Direction = -1,
-					Qty = l.Qty, SourceType = "PurchaseReturn", SourceId = ret.ID, PostToGl = true, BranchId = returnBranchId, Notes = $"Purchase return {ret.ReturnNo} (edited)"
+					Qty = l.Qty, SourceType = "PurchaseReturn", SourceId = ret.ID, PostToGl = true, BranchId = returnBranchId, Notes = $"Purchase return {ret.ReturnNo} (edited)",
+					OutCostOverride = atInvoiceCost ? basis?[l.ItemId.Value].unitCost : null,
 				}, userId?.ToString());
 				if (!sok || mv == null) return (false, serr ?? "Could not issue the goods out of stock", null);
 				var lineCost = Rf(mv.TotalCost); var lineVat = Rf(lineCost * l.TaxRate / 100m);
