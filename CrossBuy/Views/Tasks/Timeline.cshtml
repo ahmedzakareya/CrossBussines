@@ -56,8 +56,9 @@
         @* GANTT LOOK. A bar is a light status tint with a coloured edge on its starting side and dark text, so a
            screen of overdue work reads as a pattern, not a wall of red. Every colour is a theme token. *@
         #tlChart .vis-item.vis-range { --tl-fill: var(--cb-blue-25); --tl-edge: var(--cb-blue-300);
-            border: 0; border-inline-start: 3px solid var(--tl-edge); border-radius: .45rem;
-            border-start-start-radius: 2px; border-end-start-radius: 2px;
+            border: 0; border-inline-start: 3px solid var(--tl-edge);
+            @* The theme rounds every vis bar .75rem with !important, which bends the edge into a bracket. *@
+            border-radius: 2px .45rem .45rem 2px !important;
             color: var(--bs-gray-900); font-size: .8rem; font-weight: 600; cursor: pointer; background: var(--tl-fill); }
         #tlChart .vis-item .vis-item-content { padding: .4rem .65rem; box-sizing: border-box; overflow: hidden; }
         #tlChart .vis-item .vis-item-content > span { display: flex; align-items: center; gap: .35rem; min-width: 0; }
@@ -65,6 +66,7 @@
         #tlChart .vis-item .tl-flag { color: var(--bs-danger); font-size: .95rem; flex-shrink: 0; }
         @* vis shifts a label with translateX, which does not move it in RTL; fitLabels() below places it instead. *@
         #tlChart .vis-item.vis-range .vis-item-content { transform: none !important; }
+        [dir=rtl] #tlChart .vis-item.vis-range { border-radius: .45rem 2px 2px .45rem !important; }
         #tlChart .vis-item.tl-new { --tl-fill: var(--cb-blue-25); --tl-edge: var(--cb-blue-300); }
         #tlChart .vis-item.tl-doing { --tl-fill: var(--cb-blue-100); --tl-edge: var(--bs-primary); }
         #tlChart .vis-item.tl-blocked { --tl-edge: var(--bs-gray-600);
@@ -80,6 +82,8 @@
         #tlChart .vis-time-axis .vis-text.vis-major { color: var(--bs-gray-800); font-weight: 700; }
         #tlChart .vis-labelset .vis-label { border-bottom-color: var(--bs-gray-200); }
         #tlChart .vis-foreground .vis-group { border-bottom-color: var(--bs-gray-200); }
+        @* A person with many tasks has a tall row; the name stays at its top instead of the theme's centre. *@
+        #tlChart .vis-labelset .vis-label { align-items: flex-start !important; }
         #tlChart .vis-labelset .vis-label .vis-inner { display: flex; align-items: center; gap: .65rem; padding: .75rem 1rem; white-space: nowrap; }
         .tl-who { display: flex; flex-direction: column; line-height: 1.25; }
         .tl-who b { font-weight: 700; color: var(--bs-gray-900); font-size: .92rem; }
