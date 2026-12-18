@@ -131,16 +131,23 @@ namespace CrossBuy.Tests
 
 		[Fact]
 		public void The_fallback_shows_a_quoted_note_in_the_houses_quotation_marks()
-			=> Assert.Contains("«\u2068ملاحظة\u2069»", ReplyCheck.Fallback("", "- ZZ-1 · " + ReplyCheck.Quote("ملاحظة"), arabic: true), StringComparison.Ordinal);
+			=> Assert.Contains("\u2067«ملاحظة»\u2069", ReplyCheck.Fallback("", "- ZZ-1 · " + ReplyCheck.Quote("ملاحظة"), arabic: true), StringComparison.Ordinal);
 
 		[Fact]
-		public void An_arabic_value_in_an_english_fallback_is_isolated_so_its_marks_keep_their_place()
+		public void An_arabic_value_in_an_english_fallback_reads_right_to_left_with_its_marks_inside()
 		{
 			var en = ReplyCheck.Fallback("", "- " + ReplyCheck.Quote("ZZ مراجعة عقد التوريد") + " — new", arabic: false);
 			// Ordinal: a culture comparison ignores the invisible isolate marks, so it passed without them (mutant caught it).
-			Assert.Contains("- «\u2068ZZ مراجعة عقد التوريد\u2069» — new", en, StringComparison.Ordinal);
-			Assert.DoesNotContain(ReplyCheck.NoteOpen.ToString(), en);
+			// Live 2026-12-18: a first-strong isolate OUTSIDE the marks read "Z" and changed nothing on screen; the marks go
+			// inside a right-to-left isolate, so the title reads as on the Arabic screen.
+			Assert.Contains("- \u2067«ZZ مراجعة عقد التوريد»\u2069 — new", en, StringComparison.Ordinal);
+			Assert.DoesNotContain(ReplyCheck.NoteOpen.ToString(), en, StringComparison.Ordinal);
 		}
+
+		[Fact]
+		public void A_latin_value_keeps_a_first_strong_isolate_with_its_marks_inside()
+			=> Assert.Contains("- \u2068«Renew the cleaning contract»\u2069 — جديدة",
+				ReplyCheck.Fallback("", "- " + ReplyCheck.Quote("Renew the cleaning contract") + " — جديدة", arabic: true), StringComparison.Ordinal);
 
 		// ---- what is shown instead -----------------------------------------------------------------------------
 

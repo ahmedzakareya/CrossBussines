@@ -481,7 +481,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		{
 			AskText.Of("من القائمة: المستشفى ← المالية والتأمين ← «الفوترة والخزينة».",
 				"From the menu: Hospital → Finance & insurance → “Billing & cashier”."),
-			AskText.Of("افتح الفاتورة وتأكد إن كل الخدمات اتضافت.",
+			AskText.Of("افتح الفاتورة وتأكّد من أن كل الخدمات أُضيفت.",
 				"Open the bill and check that every service has been added to it."),
 			AskText.Of("لا تُقفل الفاتورة وعليها باقٍ غير مسدَّد أو تغطية تأمين ما زالت معلّقة.",
 				"A bill does not close while an amount is still outstanding or an insurance approval is still pending."),

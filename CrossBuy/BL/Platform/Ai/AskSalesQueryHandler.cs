@@ -28,10 +28,11 @@ namespace CrossBuy.BL.Platform.Ai
 			"Any sales question: revenue, cost, margin or quantity, grouped by item, customer or month",
 			"Questions sur les ventes : chiffre d'affaires, coût, marge ou quantité, par article, client ou mois");
 
-		public override AskText Example => AskText.Of("إيه الإيراد لكل شهر؟", "What is the revenue by month?", "Quel est le chiffre d'affaires par mois ?");
+		public override AskText Example => AskText.Of("ما الإيراد لكل شهر؟", "What is the revenue by month?", "Quel est le chiffre d'affaires par mois ?");
 
 		public override IReadOnlyCollection<string> Keywords { get; } = new[]
 		{
+			"إيه الإيراد لكل شهر؟", // the colloquial example, kept for matching; the shown Example is Fusha (2026-12-18)
 			"المبيعات", "مبيعات", "الايراد", "ايراد", "الايرادات", "ايرادات", "الدخل",
 			"بعنا كام", "بيعنا كام", "مبيعاتنا", "ايه مبيعات", "تحليل المبيعات",
 			"sales", "revenue", "turnover", "how much did we sell", "sales analysis",

@@ -33,10 +33,11 @@ namespace CrossBuy.BL.Platform.Ai
 			"Questions sur les dépenses : montants regroupés par compte, centre de coûts ou mois");
 
 		public override AskText Example => AskText.Of(
-			"إيه المصروفات حسب الحساب؟", "What are the expenses by account?", "Quel est le montant des dépenses par compte ?");
+			"ما المصروفات حسب الحساب؟", "What are the expenses by account?", "Quel est le montant des dépenses par compte ?");
 
 		public override IReadOnlyCollection<string> Keywords { get; } = new[]
 		{
+			"إيه المصروفات حسب الحساب؟", // the colloquial example, kept for matching; the shown Example is Fusha (2026-12-18)
 			"المصروفات", "مصروفات", "المصاريف", "مصاريف", "ايه المصروفات", "المصروفات حسب الحساب",
 			"المصروفات حسب النوع", "بنود المصروفات", "صرفنا كام", "احنا بنصرف على ايه",
 			"اكبر بند مصروف", "اكتر حاجة بنصرف عليها", "المصروفات حسب مركز التكلفة",

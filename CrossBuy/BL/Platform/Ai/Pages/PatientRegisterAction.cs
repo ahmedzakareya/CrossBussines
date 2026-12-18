@@ -552,10 +552,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 			return r.Ok
 				? new PageDone(true,
-					AskText.Of($"اتفتح ملف {name}.", $"{nameEn}'s file is open."),
+					AskText.Of($"فُتح ملف {name}.", $"{nameEn}'s file is open."),
 					null, r.Id, r.Id > 0 ? "/Hospital/Patient/" + r.Id : "/Hospital/Patients") { Subject = mrn }
 				: new PageDone(false, AskText.Of(
-					$"الملف ما اتفتحش: {r.Error}", $"The file was not created: {r.Error}"), r.Error);
+					$"لم يُفتح الملف: {r.Error}", $"The file was not created: {r.Error}"), r.Error);
 		}
 	}
 }

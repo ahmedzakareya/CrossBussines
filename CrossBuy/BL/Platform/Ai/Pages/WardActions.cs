@@ -341,7 +341,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				"Open the ward and choose “Shift handover”."),
 			AskText.Of("اكتب ما يجب أن تعرفه الوردية القادمة: الحالات غير المستقرة، والمعلّق، وما يحتاج متابعة في وقت معيّن.",
 				"Write what the next shift must know: the unstable patients, what is outstanding, and anything that needs following up at a particular time."),
-			AskText.Of("احفظ. الملاحظة بتظهر لممرضي الوردية الجاية على نفس الجناح، وبتتسجّل باسمك ووقتك.",
+			AskText.Of("احفظ. تظهر الملاحظة لممرضي الوردية التالية في الجناح نفسه، وتُسجَّل باسمك ووقتك.",
 				"Save. The note appears to the next shift's nurses on this ward, recorded with your name and the time."),
 		};
 

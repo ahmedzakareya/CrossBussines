@@ -28,10 +28,11 @@ namespace CrossBuy.BL.Platform.Ai
 			"Questions sur les prescriptions des patients hospitalisés : nombre par médicament, voie d'administration ou statut");
 
 		public override AskText Example => AskText.Of(
-			"إيه الأدوية الأكثر وصفًا؟", "Which medicines are prescribed most?", "Quels médicaments sont les plus prescrits ?");
+			"ما الأدوية الأكثر وصفًا؟", "Which medicines are prescribed most?", "Quels médicaments sont les plus prescrits ?");
 
 		public override IReadOnlyCollection<string> Keywords { get; } = new[]
 		{
+			"إيه الأدوية الأكثر وصفًا؟", // the colloquial example, kept for matching; the shown Example is Fusha (2026-12-18)
 			"الادوية", "ادوية", "قائمة الادوية", "الاوامر الدوائية", "اوامر الدواء",
 			"الادوية الاكثر وصفا", "اكتر دواء بيتوصف", "كام امر دوائي", "الوصفات",
 			"الادوية حسب طريقة الاعطاء", "العلاج الموصوف", "ايه الادوية",

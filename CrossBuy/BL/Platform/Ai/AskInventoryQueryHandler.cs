@@ -38,10 +38,11 @@ namespace CrossBuy.BL.Platform.Ai
 			"Questions sur les mouvements de stock : entrées, sorties, solde net ou coût, par entrepôt, article, type de mouvement ou mois");
 
 		public override AskText Example => AskText.Of(
-			"إيه الوارد لكل مخزن؟", "What came in by warehouse?", "Quelles sont les quantités entrées par entrepôt ?");
+			"ما الوارد لكل مخزن؟", "What came in by warehouse?", "Quelles sont les quantités entrées par entrepôt ?");
 
 		public override IReadOnlyCollection<string> Keywords { get; } = new[]
 		{
+			"إيه الوارد لكل مخزن؟", // the colloquial example, kept for matching; the shown Example is Fusha (2026-12-18)
 			"حركة المخزون", "حركات المخزون", "الوارد والمنصرف", "الوارد", "المنصرف",
 			"الوارد لكل مخزن", "المخزون حسب المخزن", "حركة المخازن", "ايه اتحرك",
 			"اكتر صنف اتحرك", "انواع الحركات", "حركات حسب النوع", "صرفنا كام من المخزن",

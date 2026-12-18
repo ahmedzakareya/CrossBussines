@@ -31,10 +31,11 @@ namespace CrossBuy.BL.Platform.Ai
 			"Questions sur les demandes de remboursement : montants réclamés et acceptés, et nombre de lignes par statut ou payeur");
 
 		public override AskText Example => AskText.Of(
-			"إيه حالة المطالبات؟", "What is the state of the claims?", "Quel est le statut des demandes de remboursement ?");
+			"ما حالة المطالبات؟", "What is the state of the claims?", "Quel est le statut des demandes de remboursement ?");
 
 		public override IReadOnlyCollection<string> Keywords { get; } = new[]
 		{
+			"إيه حالة المطالبات؟", // the colloquial example, kept for matching; the shown Example is Fusha (2026-12-18)
 			"المطالبات", "مطالبات", "مطالبات التامين", "حالة المطالبات", "ملف المطالبات",
 			"المبلغ المطالب به", "قيمة المطالبات", "المطالبات حسب جهة الدفع",
 			"claims", "insurance claims", "claim status", "claimed amount",

@@ -530,7 +530,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				"From the menu: Hospital → Patients & front desk → “Front desk”."),
 			AskText.Of("يجب أن يكون للمريض ملف بالفعل. فإن كانت هذه أول مرة يأتي فيها، فافتح له ملفًا أولاً من «تسجيل مريض».",
 				"The patient must already have a file. If this is their first visit, open one first from “Register patient”."),
-			AskText.Of("اختار الطبيب بالاسم — الزيارة الفورية بتتحجز على طبيب بعينه لأنها بتاخد وقت من جدوله.",
+			AskText.Of("اختر الطبيب بالاسم؛ فالزيارة الفورية تُحجز على طبيب بعينه لأنها تأخذ وقتًا من جدوله.",
 				"Name the doctor — a walk-in is booked against one doctor because it takes a slot out of that doctor's day."),
 			AskText.Of("يعطيك النظام أقرب وقت شاغر لديه. فإن لم يوجد وقت، فلن يخترع واحدًا.",
 				"The system offers the earliest genuinely free slot that doctor has. If there is none, it will not invent one."),

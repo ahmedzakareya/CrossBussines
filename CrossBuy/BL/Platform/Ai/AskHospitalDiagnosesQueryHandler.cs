@@ -28,10 +28,11 @@ namespace CrossBuy.BL.Platform.Ai
 			"Questions sur les diagnostics consignés lors des consultations : les plus fréquents et leur répartition par service, praticien et mois");
 
 		public override AskText Example => AskText.Of(
-			"ايه اكتر التشخيصات عندنا", "What are our commonest diagnoses", "Quels sont les diagnostics les plus fréquents ?");
+			"ما أكثر التشخيصات لدينا؟", "What are our commonest diagnoses", "Quels sont les diagnostics les plus fréquents ?");
 
 		public override IReadOnlyCollection<string> Keywords { get; } = new[]
 		{
+			"ايه اكتر التشخيصات عندنا", // the colloquial example, kept for matching; the shown Example is Fusha (2026-12-18)
 			// "الكشوف" and "الكشف" are deliberately NOT here. They read as a count of VISITS far
 			// more often than as a question about what was diagnosed, and this surface would
 			// answer such a question with 85 for 68 visits. They belong to the appointments

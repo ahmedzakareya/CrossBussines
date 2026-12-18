@@ -176,6 +176,16 @@ namespace CrossBuy.BL.Platform.Ai
 		// ---- what is shown instead ----------------------------------------------------------------------------
 
 		/// <summary>
+		/// A quoted value as the fallback shows it: the marks INSIDE a direction isolate, right-to-left (U+2067) when the
+		/// value holds Arabic letters, else first-strong (U+2068). Live 2026-12-18: an Arabic title in an English line put
+		/// its « beside "ZZ" and its » where the Arabic began; a first-strong isolate OUTSIDE the marks changed nothing,
+		/// for it read "Z" and chose left-to-right. With the marks inside an RTL isolate the title reads as it does on the
+		/// Arabic screen.
+		/// </summary>
+		public static string Shown(string value)
+			=> (value.Any(c => c >= '\u0600' && c <= '\u06FF') ? "\u2067" : "\u2068") + "«" + value + "»" + "\u2069";
+
+		/// <summary>
 		/// The reply shown when the check fails: one calm sentence, then the records' own values in the list the
 		/// assistant already writes («- …»). Never a word of the model's text.
 		/// </summary>
@@ -187,9 +197,7 @@ namespace CrossBuy.BL.Platform.Ai
 			if (!string.IsNullOrWhiteSpace(written)) b.Append('\n').Append(written!.Trim());
 			foreach (var line in (grounding ?? "").Split('\n').Select(l => l.TrimEnd('\r'))
 				.Where(l => l.StartsWith("- ", StringComparison.Ordinal)).Take(lines))
-				// The quoted value sits in a direction isolate (U+2068…U+2069) inside the marks: an Arabic title in an English
-				// line reversed its «…» on screen (live 2026-12-18). The marks stay outside, so they follow the line.
-				b.Append('\n').Append(line.Replace(NoteOpen.ToString(), "«\u2068").Replace(NoteClose.ToString(), "\u2069»"));
+				b.Append('\n').Append(Quoted.Replace(line, m => Shown(m.Value[1..^1])));
 			return b.ToString();
 		}
 	}

@@ -376,7 +376,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				"From the menu: Hospital → Emergency → “Emergency board”."),
 			AskText.Of("افتح الحالة من اللوح.",
 				"Open the case from the board."),
-			AskText.Of("اختار المرحلة الجديدة (فرز، كشف، ملاحظة، خروج…) والطبيب لو المرحلة محتاجاه.",
+			AskText.Of("اختر المرحلة الجديدة (فرز، كشف، ملاحظة، خروج…) والطبيب إن احتاجت المرحلة إليه.",
 				"Choose the new stage (triage, assessment, observation, discharge…) and the doctor if that stage needs one."),
 			AskText.Of("يتحدّث اللوح لكل الموجودين فورًا، ويبدأ وقت المرحلة من الآن.",
 				"The board updates for everybody immediately, and the clock on the new stage starts now."),

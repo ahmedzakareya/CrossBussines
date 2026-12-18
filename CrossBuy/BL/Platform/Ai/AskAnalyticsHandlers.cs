@@ -52,10 +52,11 @@ namespace CrossBuy.BL.Platform.Ai
 			"Items holding stock that have not moved for a while, in the warehouses you may see",
 			"Les articles en stock qui n'ont pas bougé récemment, dans les entrepôts auxquels vous avez accès");
 
-		public AskText Example => AskText.Of("إيه الأصناف الراكدة؟", "Which items are not moving?", "Quels articles ne se vendent plus ?");
+		public AskText Example => AskText.Of("ما الأصناف الراكدة؟", "Which items are not moving?", "Quels articles ne se vendent plus ?");
 
 		public IReadOnlyCollection<string> Keywords { get; } = new[]
 		{
+			"إيه الأصناف الراكدة؟", // the colloquial example, kept for matching; the shown Example is Fusha (2026-12-18)
 			"الاصناف الراكدة", "الأصناف الراكدة", "اصناف راكدة", "راكد", "الراكد",
 			"البضاعة الراكدة", "المخزون الراكد", "مخزون ميت", "بضاعة ميتة", "اصناف واقفة",
 			"ايه اللي مش بيتحرك", "الاصناف اللي مش بتتباع", "اصناف بطيئة الحركة", "بطيء الحركة",
