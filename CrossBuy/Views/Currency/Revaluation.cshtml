@@ -9,7 +9,10 @@
     var asOf = (DateTime)(ViewBag.AsOf);
     var rateType = (string)(ViewBag.RateType ?? "Central");
     var history = ViewBag.History as List<FxRevaluationRun> ?? new();
-    string TypeName(string t) => t == "AR" ? Localizer["Receivable"].Value : Localizer["Payable"].Value;
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string D(DateTime d) => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    // §18 0.2: bank lines were labelled "Payable".
+    string TypeName(string t) => t == "AR" ? Localizer["Receivable"].Value : t == "AP" ? Localizer["Payable"].Value : (isAr ? "بنك" : "Bank");
 }
 <div class="d-flex flex-column flex-column-fluid">
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack">
@@ -80,17 +83,30 @@
                         @foreach (var l in Model.Lines)
                         {
                             <tr>
-                                <td class="ps-9"><span class="badge badge-light-@(l.PartyType=="AR"?"success":"danger")">@TypeName(l.PartyType)</span></td>
-                                <td class="fw-bold text-gray-900">@l.Party</td>
+                                <td class="ps-9"><span class="badge badge-light-@(l.PartyType=="AR"?"primary":l.PartyType=="AP"?"danger":"dark")">@TypeName(l.PartyType)</span></td>
+                                <td class="fw-bold text-gray-900">@l.Party
+                                    @if (l.StatementTo is DateTime st)
+                                    {
+                                        <div class="fs-8 fw-semibold text-muted">@(isAr ? "الرصيد الأجنبي من كشف الحساب المنتهي في " : "Foreign balance from the statement ending ")<span dir="ltr">@D(st)</span></div>
+                                    }
+                                </td>
                                 <td class="text-center"><span class="badge badge-light fs-8 fw-semibold">@l.CurrencyCode</span></td>
+                                @if (l.NotRevalued)
+                                {
+                                    <td colspan="5" class="text-danger fs-7 fw-semibold">@(isAr ? "لم يُعَد تقييمه: لا يوجد كشف حساب بنكي حتى " : "Not revalued: no bank statement on or before ")<span dir="ltr">@D(asOf)</span></td>
+                                    <td class="text-end pe-9 text-muted">—</td>
+                                }
+                                else
+                                {
                                 <td class="text-end text-gray-800">@Money(l.ForeignOutstanding)</td>
                                 <td class="text-end text-muted">@Money(l.BookBase)</td>
                                 <td class="text-center">@l.ClosingRate.ToString("0.####")</td>
                                 <td class="text-end text-gray-800">@Money(l.RevaluedBase)</td>
                                 <td class="text-end pe-9 fw-bold @(l.Diff>=0?"":"text-danger")" style="@(l.Diff>=0?"color:#0E4A9E":"")">@Money(l.Diff)</td>
+                                }
                             </tr>
                         }
-                        @if (!Model.HasAny) { <tr><td colspan="8" class="text-center text-muted py-10">@Localizer["No open foreign balances at this date"]</td></tr> }
+                        @if (Model.Lines.Count == 0) { <tr><td colspan="8" class="text-center text-muted py-10">@Localizer["No open foreign balances at this date"]</td></tr> }
                         </tbody>
                         @if (Model.HasAny)
                         {

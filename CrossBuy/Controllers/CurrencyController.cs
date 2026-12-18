@@ -30,7 +30,9 @@ namespace CrossBuy.Controllers
 		// Same correction, same reasoning and same resolver as AccountingController's CORRECTION-005.
 		private readonly CrossBuy.BL.Platform.IRequestCompanyResolver _company;
 
-		public CurrencyController(CrossDbContext context, ICurrencyService currency, IFxRevaluationService reval, IStringLocalizer<CrossBuy.SharedResources> localizer, CrossBuy.BL.Platform.IRequestCompanyResolver company) { _context = context; _currency = currency; _reval = reval; L = localizer; _company = company; }
+		public CurrencyController(CrossDbContext context, ICurrencyService currency, IFxRevaluationService reval, IStringLocalizer<CrossBuy.SharedResources> localizer, CrossBuy.BL.Platform.IRequestCompanyResolver company, IAccountingAccessService? access = null) { _context = context; _currency = currency; _reval = reval; L = localizer; _company = company; _access = access; }
+		// §18 0.2: who posts a revaluation (it was posted with no actor).
+		private readonly IAccountingAccessService? _access;
 
 		// whether THIS company's books already have postings → functional currency becomes immutable
 		private Task<bool> HasPostingsAsync(int companyId) => _context.JournalEntries.AnyAsync(e => e.CompanyID == companyId);
@@ -223,7 +225,7 @@ namespace CrossBuy.Controllers
 
 			// POSTING A REVALUATION WRITES JOURNAL ENTRIES. A constant here did not merely show the wrong
 			// company's numbers — it would have posted into its books.
-			var (ok, err, _) = await _reval.PostAsync(scope.CompanyId, asOf, rateType, null);
+			var (ok, err, _) = await _reval.PostAsync(scope.CompanyId, asOf, rateType, _access?.CurrentEmployeeId()?.ToString());
 			TempData[ok ? "AccMsg" : "AccErr"] = ok ? L["The revaluation and its automatic reversing entry have been posted"].Value : err;
 			return RedirectToAction(nameof(Revaluation), new { asOf = asOf.ToString("yyyy-MM-dd"), rateType });
 		}
