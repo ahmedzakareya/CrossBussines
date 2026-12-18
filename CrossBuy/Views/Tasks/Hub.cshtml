@@ -337,7 +337,7 @@
                         else
                         {
                         <div class="table-responsive">
-                        <table class="table table-row-dashed align-middle fs-7 mb-0">
+                        <table class="table table-row-dashed align-middle fs-7 mb-0" data-cb-pager="8">
                             <thead class="th-head"><tr class="text-gray-500 fw-bold fs-8 text-uppercase text-nowrap">
                                 <th>@T("الشخص", "Person")</th><th class="text-center">@T("أنجز", "Done")</th><th class="text-center">@T("الوسيط", "Median")</th>
                                 <th class="text-center">@T("الإيقاع", "Pace")</th><th class="text-center">@T("بعد الموعد", "After due")</th><th class="text-center">@T("مفتوحة", "Open")</th>
@@ -381,7 +381,8 @@
                         else
                         {
                             @Html.AntiForgeryToken()
-                            @foreach (var r in Model.Queue.Take(12))
+                            <div data-cb-pager="6">
+                            @foreach (var r in Model.Queue)
                             {
                                 bool mine = r.AssigneeTeamId is int tid && myTeams.Contains(tid);
                                 <div class="d-flex align-items-center gap-3 py-3 border-bottom border-gray-200 border-bottom-dashed">
@@ -396,7 +397,7 @@
                                     }
                                 </div>
                             }
-                            @if (Model.Queue.Count > 12) { <div class="text-muted fs-8 mt-3">@T($"وغيرها {Model.Queue.Count - 12} في الطوابير.", $"And {Model.Queue.Count - 12} more in the queues.")</div> }
+                            </div>
                         }
                     </div>
                 </div>
@@ -420,7 +421,7 @@
                 else
                 {
                 <div class="table-responsive">
-                <table class="table table-row-dashed align-middle fs-7 mb-0">
+                <table class="table table-row-dashed align-middle fs-7 mb-0" data-cb-pager="10">
                     <thead class="th-head"><tr class="text-gray-500 fw-bold fs-8 text-uppercase text-nowrap">
                         <th>@T("اليوم", "Day")</th><th>@T("الشخص", "Person")</th><th>@T("الفعل", "Action")</th><th>@T("على", "On")</th><th class="text-center">@T("المرات", "Times")</th>
                     </tr></thead>
@@ -447,6 +448,8 @@
 </div>
 
 @section Scripts {
+@* The people, queue and activity panels are paged in the page by the shared row pager. *@
+<script src="~/js/crossbuy-row-pager.js" asp-append-version="true"></script>
 <script>
     (function () {
         var L = function (ar, en) { return @(isAr ? "ar" : "en"); };
