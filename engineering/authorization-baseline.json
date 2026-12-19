@@ -2,8 +2,8 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1492,
-    "attributeProtected": 976,
+    "mutating": 1493,
+    "attributeProtected": 977,
     "inBodyProtected": 469,
     "anonymousByDesign": 19,
     "gaps": 28
@@ -750,6 +750,27 @@
       "measured": {
         "mutating": 1489,
         "attributeProtected": 973,
+        "inBodyProtected": 469,
+        "anonymousByDesign": 19,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Four protected settings endpoints, recorded (Primary tab, 2026-12-19)",
+      "date": "2026-12-19",
+      "change": "Four mutating endpoints were added, each attribute-protected, and the debt did not move: AccountingController.SaveAccPolicies [AccPerm manage] (650f2aa3), AccountingController.ReversePayroll and SavePayrollPolicies [AccPerm manage] plus payroll-manage in body (093656a3), and AdminController.SaveModuleRoleMode [PlatformOps(requireElevated)] plus the platform-security check in body (Q8, module role enforcement). The two earlier commits raised the header by +1 and +2 WITHOUT this record, so Batch00EvidenceGuardTests.The_frozen_phase_0_figures_still_reconcile failed from 650f2aa3 onward; this record closes that. Measured by CrossBuy.Analyzers.Tests ReconciliationTests (16/16): 977 + 469 + 19 + 28 = 1493. No entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1489,
+        "attributeProtected": 973,
+        "inBodyProtected": 469,
+        "anonymousByDesign": 19,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1493,
+        "attributeProtected": 977,
         "inBodyProtected": 469,
         "anonymousByDesign": 19,
         "gaps": 28

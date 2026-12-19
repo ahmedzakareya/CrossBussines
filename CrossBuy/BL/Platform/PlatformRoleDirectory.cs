@@ -40,6 +40,12 @@ namespace CrossBuy.BL.Platform
         // Per company AND per scope, so configuring HR in company 1 does not close HR in company 2, and does
         // not close Projects in company 1 either.
         Task<bool> AnyConfiguredAsync(int companyId, string scope, CancellationToken cancellationToken = default);
+
+        // Q8: has the platform administrator made roles REQUIRED for this company and scope? An active
+        // Disabled row written by ModuleRoleEnforcement. The default answers "no" — today's behaviour — so
+        // a test double that never heard of the setting keeps the module as it was.
+        Task<bool> EnforcedAsync(int companyId, string scope, CancellationToken cancellationToken = default)
+            => Task.FromResult(false);
     }
 
     // One grant. ScopeBranchId is null for a company-wide grant.
@@ -91,6 +97,21 @@ namespace CrossBuy.BL.Platform
             // rule for it. That is the deny-by-omission the design intends, and it is asserted by a test so
             // the day a portal principal is supported, the change is deliberate.
             return rows.Select(r => new RoleGrant(r.Role, r.ScopeBranchId)).ToList();
+        }
+
+        public async Task<bool> EnforcedAsync(
+            int companyId, string scope, CancellationToken cancellationToken = default)
+        {
+            RequireKnownScope(scope);
+            if (companyId <= 0) return false;
+            // Only the setting's own rows count. A Disabled row from the behaviour-preserving seed answers a
+            // per-action question for the policy reader; it must not switch a whole module to enforced.
+            return await _db.BootstrapAccessPolicies.AsNoTracking()
+                .AnyAsync(p => p.CompanyID == companyId
+                            && p.Scope == scope
+                            && p.IsActive
+                            && p.State == BootstrapPolicyStates.Disabled
+                            && p.SourceSystem == BootstrapPolicySources.PolicyWriter, cancellationToken);
         }
 
         public async Task<bool> AnyConfiguredAsync(

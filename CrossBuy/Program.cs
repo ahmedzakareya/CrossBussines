@@ -443,6 +443,8 @@ builder.Services.AddScoped<CrossBuy.BL.Platform.IRequestCompanyResolver, CrossBu
 builder.Services.AddScoped<CrossBuy.BL.Platform.IPlatformRoleDirectory, CrossBuy.BL.Platform.PlatformRoleDirectory>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.IOrgHierarchy, CrossBuy.BL.Platform.OrgHierarchy>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.IBootstrapAccessPolicyReader, CrossBuy.BL.Platform.BootstrapAccessPolicyReader>();
+// Q8: per-module role enforcement, a company setting only platform security may change.
+builder.Services.AddScoped<CrossBuy.BL.Platform.IModuleRoleEnforcement, CrossBuy.BL.Platform.ModuleRoleEnforcement>();
 
 // Each access service behind the concrete type, its module interface, and IModuleAccessService — the
 // last is what AccountingApiAuthorization resolves by scope, and what ApiPermAttribute asks for HR.

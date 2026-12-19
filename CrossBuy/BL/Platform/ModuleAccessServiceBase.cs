@@ -111,7 +111,9 @@ namespace CrossBuy.BL.Platform
             // ---- the module's own decision ----
             var grants = await _roles.RolesAsync(context, Scope, cancellationToken);
             bool bootstrapOpen = grants.Count == 0
-                && !await _roles.AnyConfiguredAsync(context.CompanyId, Scope, cancellationToken);
+                && !await _roles.AnyConfiguredAsync(context.CompanyId, Scope, cancellationToken)
+                // Q8: the platform administrator made roles required for this module and company.
+                && !await _roles.EnforcedAsync(context.CompanyId, Scope, cancellationToken);
 
             if (bootstrapOpen)
                 // Logged every time, at Information, because it is TEMPORARY COMPATIBILITY and not the
