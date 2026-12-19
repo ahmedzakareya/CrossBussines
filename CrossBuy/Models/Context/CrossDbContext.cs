@@ -570,6 +570,21 @@ namespace CrossBuy.Models.Context
 			// database-only column and deliberately not mapped.
 			// SQL Server only: SQLite has no sequences (the test hosts build their schema from this model)
 			if (Database.IsSqlServer()) builder.HasSequence<long>("AccountingFieldAuditIds").StartsAt(1).IncrementsBy(50);
+			// GAPS §21 0.7/0.11: dbo.SecurityAuditLog (slice security_audit_log.sql). Its trigger refuses UPDATE and DELETE;
+			// HasTrigger keeps EF from an OUTPUT clause the trigger would reject on insert.
+			builder.Entity<CrossBuy.Models.Context.Platform.SecurityAuditEntry>(e =>
+			{
+				e.ToTable("SecurityAuditLog", t => t.HasTrigger("TR_SecurityAuditLog_AppendOnly"));
+				e.HasKey(x => x.ID);
+				e.Property(x => x.ID).ValueGeneratedOnAdd();
+				e.Property(x => x.OccurredAt).HasColumnType("datetime2(3)");
+				e.Property(x => x.Category).HasMaxLength(40).IsRequired();
+				e.Property(x => x.Scope).HasMaxLength(40);
+				e.Property(x => x.Detail).HasMaxLength(1000);
+				e.Property(x => x.Reason).HasMaxLength(400);
+				e.Property(x => x.IpAddress).HasMaxLength(64);
+				e.HasIndex(x => new { x.CompanyID, x.OccurredAt }).HasDatabaseName("IX_SecurityAuditLog_Company_Time").IsDescending(false, true);
+			});
 			builder.Entity<CrossBuy.Models.Context.Accounting.AccountingFieldAudit>(e =>
 			{
 				e.ToTable("AccountingFieldAudits", t => { t.HasTrigger("TR_AccountingFieldAudits_AppendOnly"); t.HasTrigger("TR_AccountingFieldAudits_RecordedByServer"); });
@@ -1078,6 +1093,7 @@ namespace CrossBuy.Models.Context
         public DbSet<Accounting.AssetCategory> AssetCategories { get; set; }
         public DbSet<Accounting.FixedAsset> FixedAssets { get; set; }
         public DbSet<Accounting.AccountingFieldAudit> AccountingFieldAudits { get; set; }   // item 21: append-only
+        public DbSet<Platform.SecurityAuditEntry> SecurityAuditLog { get; set; }   // GAPS §21 0.7/0.11: append-only
         public DbSet<Accounting.DepreciationRun> DepreciationRuns { get; set; }
         public DbSet<Accounting.DepreciationLine> DepreciationLines { get; set; }
         public DbSet<Accounting.FixedAssetAdjustment> FixedAssetAdjustments { get; set; }   // item 16 (SQL-92)

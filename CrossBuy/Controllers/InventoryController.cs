@@ -3593,7 +3593,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost][ValidateAntiForgeryToken][InvPerm("manage")]
-		public async Task<IActionResult> AssignRole(int employeeId, string role, int? scopeBranchId)
+		public async Task<IActionResult> AssignRole(int employeeId, string role, int? scopeBranchId, string? reason)
 		{
 			// EXPLICIT REFUSAL, because this action INSERTS. Most actions on this controller hand `co` to a service
 			// that looks a row up by it, so an unresolved company (0) simply matches nothing and the operation fails
@@ -3603,10 +3603,24 @@ namespace CrossBuy.Controllers
 
 			var allowed = new[] { "InventoryManager", "WarehouseKeeper", "PurchasingOfficer", "InventoryAuditor" };
 			if (employeeId <= 0 || !allowed.Contains(role)) { TempData["InvErr"] = L["Invalid data"].Value; return RedirectToAction(nameof(InventoryRoles)); }
+			// The employee must belong to this company (an outsider is answered like a nonexistent id), as on the
+			// Accounting and CRM screens.
+			if (!await _context.Employee.AsNoTracking().AnyAsync(e => e.ID == employeeId && e.EmpCompanyID == co)) { TempData["InvErr"] = L["Invalid data"].Value; return RedirectToAction(nameof(InventoryRoles)); }
+			// GAPS §21 0.7: no self-grant, a reason, and a SecurityAuditLog row in the same save.
+			var actor = _access.CurrentEmployeeId();
+			var (roleField, roleError) = CrossBuy.BL.Platform.ModuleRoleAudit.Refusal(actor, employeeId, reason, true);
+			if (roleField != null)
+			{
+				TempData["RoleErr_" + roleField] = roleError!.ForCulture(System.Globalization.CultureInfo.CurrentUICulture);
+				TempData["RoleReason"] = reason;
+				return RedirectToAction(nameof(InventoryRoles));
+			}
 			var exists = await _context.InventoryUserRoles.AnyAsync(r => r.CompanyID == co && r.EmployeeId == employeeId && r.Role == role && r.ScopeBranchId == scopeBranchId);
 			if (!exists)
 			{
-				_context.InventoryUserRoles.Add(new InventoryUserRole { CompanyID = co, EmployeeId = employeeId, Role = role, ScopeBranchId = role == "WarehouseKeeper" ? scopeBranchId : null, CreatedAt = DateTime.UtcNow });
+				var branch = role == "WarehouseKeeper" ? scopeBranchId : null;
+				_context.InventoryUserRoles.Add(new InventoryUserRole { CompanyID = co, EmployeeId = employeeId, Role = role, ScopeBranchId = branch, CreatedAt = DateTime.UtcNow });
+				_context.SecurityAuditLog.Add(CrossBuy.BL.Platform.ModuleRoleAudit.Entry(co, true, "Inventory", actor, employeeId, role, branch, reason, HttpContext.Connection.RemoteIpAddress?.ToString()));
 				await _context.SaveChangesAsync();
 			}
 			TempData["InvMsg"] = L["Role assigned"].Value;
@@ -3614,10 +3628,25 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost][ValidateAntiForgeryToken][InvPerm("manage")]
-		public async Task<IActionResult> RemoveRole(int id)
+		public async Task<IActionResult> RemoveRole(int id, string? reason)
 		{
 			var r = await _context.InventoryUserRoles.FirstOrDefaultAsync(x => x.ID == id && x.CompanyID == co);
-			if (r != null) { _context.InventoryUserRoles.Remove(r); await _context.SaveChangesAsync(); }
+			if (r != null)
+			{
+				// GAPS §21 0.7: a reason, and the removed row kept in SecurityAuditLog in the same save.
+				var actor = _access.CurrentEmployeeId();
+				var (roleField, roleError) = CrossBuy.BL.Platform.ModuleRoleAudit.Refusal(actor, r.EmployeeId, reason, false);
+				if (roleField != null)
+				{
+					TempData["RoleErr_" + roleField] = roleError!.ForCulture(System.Globalization.CultureInfo.CurrentUICulture);
+					TempData["RoleReason"] = reason;
+					TempData["RoleErr_RemoveId"] = id;
+					return RedirectToAction(nameof(InventoryRoles));
+				}
+				_context.InventoryUserRoles.Remove(r);
+				_context.SecurityAuditLog.Add(CrossBuy.BL.Platform.ModuleRoleAudit.Entry(co, false, "Inventory", actor, r.EmployeeId, r.Role, r.ScopeBranchId, reason, HttpContext.Connection.RemoteIpAddress?.ToString()));
+				await _context.SaveChangesAsync();
+			}
 			TempData["InvMsg"] = L["Role removed"].Value;
 			return RedirectToAction(nameof(InventoryRoles));
 		}

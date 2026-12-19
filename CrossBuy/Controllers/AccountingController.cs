@@ -3519,17 +3519,27 @@ namespace CrossBuy.Controllers
 		}
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken][AccPerm("manage")]
-		public async Task<IActionResult> AssignAccRole(int employeeId, string role)
+		public async Task<IActionResult> AssignAccRole(int employeeId, string role, string? reason)
 		{
             var scope = await _company.ResolveAsync();
             if (!scope.Ok) return NotFound();
 			var allowed = new[] { "ChiefAccountant", "Accountant", "Cashier", "Auditor", AccountingActions.CustomerDocumentUploader, AccountingActions.CustomerDocumentPublisher };
 			if (employeeId <= 0 || !allowed.Contains(role)) { TempData["AccErr"] = L["Invalid data"].Value; return RedirectToAction(nameof(AccountingRoles)); }
 			if (!await _context.Employee.AsNoTracking().AnyAsync(e => e.ID == employeeId && e.EmpCompanyID == scope.CompanyId)) return NotFound();
+			// GAPS §21 0.7: no self-grant, a reason, and a SecurityAuditLog row in the same save.
+			var actor = _access.CurrentEmployeeId();
+			var (roleField, roleError) = CrossBuy.BL.Platform.ModuleRoleAudit.Refusal(actor, employeeId, reason, true);
+			if (roleField != null)
+			{
+				TempData["RoleErr_" + roleField] = roleError!.ForCulture(System.Globalization.CultureInfo.CurrentUICulture);
+				TempData["RoleReason"] = reason;
+				return RedirectToAction(nameof(AccountingRoles));
+			}
             bool exists = await _context.AccountingUserRoles.AnyAsync(r => r.CompanyID == scope.CompanyId && r.EmployeeId == employeeId && r.Role == role);
 			if (!exists)
 			{
 				_context.AccountingUserRoles.Add(new Models.Context.Accounting.AccountingUserRole { CompanyID = scope.CompanyId, EmployeeId = employeeId, Role = role, CreatedAt = DateTime.UtcNow });
+				_context.SecurityAuditLog.Add(CrossBuy.BL.Platform.ModuleRoleAudit.Entry(scope.CompanyId, true, "Accounting", actor, employeeId, role, null, reason, HttpContext.Connection.RemoteIpAddress?.ToString()));
 				await _context.SaveChangesAsync();
 			}
 			TempData["AccMsg"] = L["Role assigned"].Value;
@@ -3574,12 +3584,27 @@ namespace CrossBuy.Controllers
 		}
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken][AccPerm("manage")]
-		public async Task<IActionResult> RemoveAccRole(int id)
+		public async Task<IActionResult> RemoveAccRole(int id, string? reason)
 		{
             var scope = await _company.ResolveAsync();
             if (!scope.Ok) return NotFound();
 			var r = await _context.AccountingUserRoles.FirstOrDefaultAsync(x => x.ID == id && x.CompanyID == scope.CompanyId);
-			if (r != null) { _context.AccountingUserRoles.Remove(r); await _context.SaveChangesAsync(); }
+			if (r != null)
+			{
+				// GAPS §21 0.7: a reason, and the removed row kept in SecurityAuditLog in the same save.
+				var actor = _access.CurrentEmployeeId();
+				var (roleField, roleError) = CrossBuy.BL.Platform.ModuleRoleAudit.Refusal(actor, r.EmployeeId, reason, false);
+				if (roleField != null)
+				{
+					TempData["RoleErr_" + roleField] = roleError!.ForCulture(System.Globalization.CultureInfo.CurrentUICulture);
+					TempData["RoleReason"] = reason;
+					TempData["RoleErr_RemoveId"] = id;
+					return RedirectToAction(nameof(AccountingRoles));
+				}
+				_context.AccountingUserRoles.Remove(r);
+				_context.SecurityAuditLog.Add(CrossBuy.BL.Platform.ModuleRoleAudit.Entry(scope.CompanyId, false, "Accounting", actor, r.EmployeeId, r.Role, null, reason, HttpContext.Connection.RemoteIpAddress?.ToString()));
+				await _context.SaveChangesAsync();
+			}
 			TempData["AccMsg"] = L["Role deleted"].Value;
 			return RedirectToAction(nameof(AccountingRoles));
 		}

@@ -1028,6 +1028,16 @@
       "gatesCorePath": "Yes for payroll: from the code commit PostPayrollRunAsync inserts payslips beside a reversed run's and every payslip and loan-deduction read filters ReversedAt, so without the slice the payroll screens, the payslips, the bank and insurance files and the loan balances fail with Invalid column name. Apply the slice BEFORE the code.",
       "requiredByPublishedCode": "Yes - from the commit 'HR section 8 P0-3: the payroll post is one transaction, a posted month is reversed and never deleted, and two payroll policies become company settings (SQL-110, SQL-111)'.",
       "note": "ADDS dbo.Payslips ReversedAt datetime2 NULL, ReversedByEmployeeId int NULL, ReversalEntryId int NULL and dbo.EmployeeLoanDeductions ReversedAt datetime2 NULL, ReversalEntryId int NULL. DROPS the unfiltered keys UX_Payslip_Emp_Period and UX_EmployeeLoanDeductions_Loan_Period (by name AND parent) and CREATES UX_Payslips_Live_Period (CompanyID, Year, Month, EmployeeID) and UX_EmployeeLoanDeductions_Live_Period (LoanID, Year, Month), unique WHERE ReversedAt IS NULL. REFUSES 53101 when live rows already duplicate a period key (lists them; never cleans up); 53100 a table missing; 53102 a reversal column of another type; read-back 53103. Reports disabled triggers before any THROW. Run with sqlcmd -I -b (QUOTED_IDENTIFIER ON for the filtered indexes)."
+    },
+    {
+      "sliceId": "SQL-112",
+      "slice": "security_audit_log.sql",
+      "tree": "CANONICAL",
+      "owner": "Administration & security (SYSTEM-GAPS-MASTER section 21 items 0.7 and 0.11: a durable, append-only security record)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-19 (-S ., behind a DB_NAME() and machine guard, run twice: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). Three rolled-back dry runs on local CrossBuyDB2: run twice, then an UPDATE refused 53122, a DELETE refused 53122, CompanyID 0 refused 547; the table absent after each rollback. sha256 d8b5b8490e6cb514e2472b1a1e87cf58de90ce8c409980c6bee11ddbea2edd07, 5900 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "Yes for the Accounting, Inventory and CRM role screens: from the code commit every role assigned or removed there writes one dbo.SecurityAuditLog row in the same save; without the table those saves fail (SQL 208).",
+      "requiredByPublishedCode": "Yes - from the commit 'Security section 21 0.7' (SecurityAuditEntry mapped to dbo.SecurityAuditLog with HasTrigger TR_SecurityAuditLog_AppendOnly). Deploy this slice BEFORE that code.",
+      "note": "ADDS dbo.SecurityAuditLog (ID bigint identity PK; CompanyID int NOT NULL CHECK > 0; OccurredAt datetime2(3); Category nvarchar(40); Scope nvarchar(40) NULL; ActorEmployeeId, SubjectEmployeeId int NULL; Detail nvarchar(1000) NULL; Reason nvarchar(400) NULL; IpAddress nvarchar(64) NULL), IX_SecurityAuditLog_Company_Time (CompanyID, OccurredAt DESC) and TR_SecurityAuditLog_AppendOnly (AFTER UPDATE, DELETE: THROW 53122). No data written. Read-back THROWs 53121 on any difference."
     }
   ]
 }

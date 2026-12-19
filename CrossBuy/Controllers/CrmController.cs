@@ -1621,7 +1621,7 @@ public partial class CrmController : Controller
 		}
 
 		[HttpPost][ValidateAntiForgeryToken][CrossBuy.Models.CrmPerm("manage")]
-		public async Task<IActionResult> AssignCrmRole(int employeeId, string role)
+		public async Task<IActionResult> AssignCrmRole(int employeeId, string role, string? reason)
 		{
 			var (okCo, cid, denyCo) = await ResolveCompanyAsync();
 			if (!okCo) return denyCo;
@@ -1632,19 +1632,48 @@ public partial class CrmController : Controller
 			// perfectly ordinary afterwards. An outsider id is answered exactly like a nonexistent one.
 			bool ours = await _context.Employee.AsNoTracking().AnyAsync(e => e.ID == employeeId && e.EmpCompanyID == cid);
 			if (!ours) { this.ToastError(L["Invalid data"].Value); return RedirectToAction(nameof(CrmRoles)); }
+			// GAPS §21 0.7: no self-grant, a reason, and a SecurityAuditLog row in the same save.
+			var actor = _access.CurrentEmployeeId();
+			var (roleField, roleError) = CrossBuy.BL.Platform.ModuleRoleAudit.Refusal(actor, employeeId, reason, true);
+			if (roleField != null)
+			{
+				TempData["RoleErr_" + roleField] = roleError!.ForCulture(System.Globalization.CultureInfo.CurrentUICulture);
+				TempData["RoleReason"] = reason;
+				return RedirectToAction(nameof(CrmRoles));
+			}
 			bool exists = await _context.CrmUserRoles.AnyAsync(r => r.CompanyID == cid && r.EmployeeId == employeeId && r.Role == role);
-			if (!exists) { _context.CrmUserRoles.Add(new Models.Context.Crm.CrmUserRole { CompanyID = cid, EmployeeId = employeeId, Role = role, CreatedAt = DateTime.UtcNow }); await _context.SaveChangesAsync(); }
+			if (!exists)
+			{
+				_context.CrmUserRoles.Add(new Models.Context.Crm.CrmUserRole { CompanyID = cid, EmployeeId = employeeId, Role = role, CreatedAt = DateTime.UtcNow });
+				_context.SecurityAuditLog.Add(CrossBuy.BL.Platform.ModuleRoleAudit.Entry(cid, true, "Crm", actor, employeeId, role, null, reason, HttpContext.Connection.RemoteIpAddress?.ToString()));
+				await _context.SaveChangesAsync();
+			}
 			this.ToastSuccess(L["Role assigned"].Value);
 			return RedirectToAction(nameof(CrmRoles));
 		}
 
 		[HttpPost][ValidateAntiForgeryToken][CrossBuy.Models.CrmPerm("manage")]
-		public async Task<IActionResult> RemoveCrmRole(int id)
+		public async Task<IActionResult> RemoveCrmRole(int id, string? reason)
 		{
 			var (okCo, cid, denyCo) = await ResolveCompanyAsync();
 			if (!okCo) return denyCo;
 			var r = await _context.CrmUserRoles.FirstOrDefaultAsync(x => x.ID == id && x.CompanyID == cid);
-			if (r != null) { _context.CrmUserRoles.Remove(r); await _context.SaveChangesAsync(); }
+			if (r != null)
+			{
+				// GAPS §21 0.7: a reason, and the removed row kept in SecurityAuditLog in the same save.
+				var actor = _access.CurrentEmployeeId();
+				var (roleField, roleError) = CrossBuy.BL.Platform.ModuleRoleAudit.Refusal(actor, r.EmployeeId, reason, false);
+				if (roleField != null)
+				{
+					TempData["RoleErr_" + roleField] = roleError!.ForCulture(System.Globalization.CultureInfo.CurrentUICulture);
+					TempData["RoleReason"] = reason;
+					TempData["RoleErr_RemoveId"] = id;
+					return RedirectToAction(nameof(CrmRoles));
+				}
+				_context.CrmUserRoles.Remove(r);
+				_context.SecurityAuditLog.Add(CrossBuy.BL.Platform.ModuleRoleAudit.Entry(cid, false, "Crm", actor, r.EmployeeId, r.Role, null, reason, HttpContext.Connection.RemoteIpAddress?.ToString()));
+				await _context.SaveChangesAsync();
+			}
 			this.ToastSuccess(L["Role deleted"].Value);
 			return RedirectToAction(nameof(CrmRoles));
 		}

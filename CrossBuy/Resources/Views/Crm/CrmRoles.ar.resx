@@ -124,4 +124,13 @@
   <data name="Open" xml:space="preserve">
     <value>مفتوحة</value>
   </data>
+  <data name="Reason for the change" xml:space="preserve">
+    <value>سبب التغيير</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>السبب</value>
+  </data>
+  <data name="Kept in the security log with your name and the time." xml:space="preserve">
+    <value>يُحفظ في سجل الأمان مع اسمك والوقت.</value>
+  </data>
 </root>

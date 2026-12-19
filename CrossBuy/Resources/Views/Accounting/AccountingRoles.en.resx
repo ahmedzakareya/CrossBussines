@@ -162,4 +162,16 @@
   <data name="Assigned roles" xml:space="preserve">
     <value>Assigned roles</value>
   </data>
+  <data name="Reason for the change" xml:space="preserve">
+    <value>Reason for the change</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="Kept in the security log with your name and the time." xml:space="preserve">
+    <value>Kept in the security log with your name and the time.</value>
+  </data>
+  <data name="Assign role?" xml:space="preserve">
+    <value>Assign the role? It is recorded in the security log.</value>
+  </data>
 </root>

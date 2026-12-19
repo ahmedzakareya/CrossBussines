@@ -50,10 +50,11 @@
             <div class="col-lg-5">
                 <div class="card card-flush"><div class="card-header"><div class="card-title"><h2>@Localizer["Assign role"]</h2></div></div>
                     <div class="card-body">
+                        @{ var rmId = TempData["RoleErr_RemoveId"] as int?; var eEmp = rmId == null ? TempData["RoleErr_Employee"] as string : null; var eReason = rmId == null ? TempData["RoleErr_Reason"] as string : null; var eRemove = rmId != null ? (TempData["RoleErr_Reason"] as string ?? TempData["RoleErr_Employee"] as string) : null; var keptReason = rmId == null ? TempData["RoleReason"] as string : null; }
                         <form asp-action="AssignCrmRole" method="post" data-cb-confirm data-cb-action="save" data-cb-text="@Localizer["Assign role?"]">@Html.AntiForgeryToken()
                             <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@SR["Employee"]</label>
                                 <select name="employeeId" class="form-select form-select-solid" data-control="select2" required><option value="">@Localizer["Select"]</option>
-                                    @foreach (var e in employees) { <option value="@e.ID">@CrossBuy.BL.EmployeeNames.Of(e.FullName, e.FullNameEn)</option> }</select></div>
+                                    @foreach (var e in employees) { <option value="@e.ID">@CrossBuy.BL.EmployeeNames.Of(e.FullName, e.FullNameEn)</option> }</select>@if (eEmp != null) { <div class="invalid-feedback d-block">@eEmp</div> }</div>
                             <div class="mb-4"><label class="required fw-semibold fs-6 mb-2">@Localizer["Role"]</label>
                                 <select name="role" class="form-select form-select-solid">@foreach (var r in roles) { <option value="@r.v">@(isAr ? r.ar : r.en)</option> }</select>
                                 @* WHAT EACH ROLE SEES, beside the control that chooses one. It
@@ -74,6 +75,7 @@
                                         </div>
                                     }
                                 </div></div>
+                            <div class="mb-4"><label class="required fw-semibold fs-6 mb-2" for="roleReason">@Localizer["Reason for the change"]</label><input id="roleReason" name="reason" class="form-control form-control-solid @(eReason != null ? "is-invalid" : "")" maxlength="400" required value="@keptReason" />@if (eReason != null) { <div class="invalid-feedback d-block">@eReason</div> }<div class="form-text">@Localizer["Kept in the security log with your name and the time."]</div></div>
                             <button class="btn btn-primary"><i class="ki-outline ki-check fs-3"></i>@Localizer["Assign"]</button>
                         </form>
                     </div>
@@ -91,7 +93,7 @@
                                 <tr style="border-bottom:1px dashed #eef1f6;">
                                     <td class="ps-4 fw-bold text-gray-800">@a.EmployeeName</td>
                                     <td><span class="badge fw-bold" style="background:#E7F0FF;color:#0E4A9E;">@roleName((string)a.Role)</span></td>
-                                    <td class="text-end pe-4"><form asp-action="RemoveCrmRole" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Remove role?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@a.ID" /><button class="btn btn-icon btn-light-danger btn-sm"><i class="ki-outline ki-trash fs-6"></i></button></form></td>
+                                    <td class="text-end pe-4"><form asp-action="RemoveCrmRole" method="post" class="d-inline-flex align-items-center gap-2" data-cb-confirm data-cb-action="delete" data-cb-text="@Localizer["Remove role?"]">@Html.AntiForgeryToken()<input type="hidden" name="id" value="@a.ID" /><input name="reason" class="form-control form-control-sm w-150px @(rmId == a.ID ? "is-invalid" : "")" maxlength="400" required placeholder="@Localizer["Reason"]" aria-label="@Localizer["Reason"]" /><button class="btn btn-icon btn-light-danger btn-sm"><i class="ki-outline ki-trash fs-6"></i></button></form>@if (rmId == a.ID && eRemove != null) { <div class="invalid-feedback d-block text-end">@eRemove</div> }</td>
                                 </tr>
                             }
                             @if (!assignments.Any()) { <tr><td colspan="3" class="text-center text-muted py-8">@Localizer["No roles assigned — CRM open to all"]</td></tr> }

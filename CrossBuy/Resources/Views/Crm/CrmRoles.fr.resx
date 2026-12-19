@@ -91,4 +91,13 @@
   <data name="No roles assigned — CRM open to all" xml:space="preserve">
     <value>Aucun rôle attribué — CRM ouvert à tous</value>
   </data>
+  <data name="Reason for the change" xml:space="preserve">
+    <value>Motif du changement</value>
+  </data>
+  <data name="Reason" xml:space="preserve">
+    <value>Motif</value>
+  </data>
+  <data name="Kept in the security log with your name and the time." xml:space="preserve">
+    <value>Conservé dans le journal de sécurité avec votre nom et l'heure.</value>
+  </data>
 </root>
