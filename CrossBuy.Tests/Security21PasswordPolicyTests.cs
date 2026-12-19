@@ -126,4 +126,19 @@ public class Security21PasswordPolicyTests
         Assert.Contains("BeginTransactionAsync", reset);
         Assert.Contains("Category = PasswordPolicy.AuditCategory", reset);
     }
+
+    [Fact]
+    public void Ending_an_employees_sessions_needs_another_employee_and_a_reason_and_is_audited()
+    {
+        Assert.Equal(AdminController.ResetFieldEmployee, AdminController.EndSessionsRefusal(7, 7, "lost the phone").Field);
+        Assert.Equal(AdminController.ResetFieldEmployee, AdminController.EndSessionsRefusal(null, 7, "lost the phone").Field);
+        Assert.Equal(AdminController.ResetFieldReason, AdminController.EndSessionsRefusal(5, 7, "no").Field);
+        Assert.Null(AdminController.EndSessionsRefusal(5, 7, "lost the phone").Error);
+        var end = Src("Controllers", "AdminController.EndSessions.cs");
+        Assert.Contains("HrGateAsync(CrossBuy.BL.HrActions.EmployeeManage, subjectEmployeeId: employeeId)", end);
+        Assert.Contains("[ValidateAntiForgeryToken]", end);
+        Assert.Contains("UpdateSecurityStampAsync(user)", end);
+        Assert.Contains("Category = SessionsEndedCategory", end);
+        Assert.Contains("BeginTransactionAsync", end);
+    }
 }

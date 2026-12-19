@@ -1287,12 +1287,15 @@ body[dir="rtl"] .er-review-row,
                                 <div><div class="text-muted">@L("البريد", "Email")</div><div class="fw-bold hr-num">@(string.IsNullOrWhiteSpace(Model.Email) ? "—" : Model.Email)</div></div>
                             </div>
                         </div>
+                        <div class="d-flex flex-wrap gap-2">
                         <a href="@Url.Action("EmployeeProfile", "Admin", new { id = Model.ID })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-profile-circle fs-4"></i>@L("ملف الموظف", "Employee file")</a>
                         @if (!string.IsNullOrEmpty(Model.UserId))
                         {
                             @* GAPS §21 0.10: an HR manager issues a temporary password; the employee changes it at the next sign-in. *@
                             <button type="button" id="btnResetPassword" class="btn btn-sm btn-light-primary" data-employee-id="@Model.ID"><i class="ki-outline ki-key fs-4"></i>@L("إعادة تعيين كلمة المرور", "Reset password")</button>
+                            <button type="button" id="btnEndSessions" class="btn btn-sm btn-light-primary" data-employee-id="@Model.ID"><i class="ki-outline ki-exit-right fs-4"></i>@L("إنهاء كل الجلسات", "End all sessions")</button>
                         }
+                        </div>
                     </div>
                 </div>
             }
@@ -1871,6 +1874,62 @@ body[dir="rtl"] .er-review-row,
                     + '<div class="fs-2 fw-bold text-primary" dir="ltr" style="letter-spacing:.06em">' + esc(r.value.tempPassword) + '</div></div>',
                 confirmButtonText: T.close, buttonsStyling: false, customClass: { confirmButton: 'btn btn-primary' }
             });
+        });
+    });
+})();
+</script>
+<script>
+// End all of an employee's sessions: a reason, the themed confirm, then a short acknowledgement.
+(function () {
+    var btn = document.getElementById('btnEndSessions');
+    if (!btn) return;
+    var T = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new {
+        title = L("إنهاء كل الجلسات", "End all sessions"),
+        intro = L("تُغلق جلسات الموظف على كل المتصفحات خلال دقيقة، ويُرفض تطبيق الهاتف فورًا، فيدخل من جديد بكلمة مروره. استخدمه عند فقد جهاز أو لإيقاف الوصول الآن.", "The employee's sessions in every browser close within a minute and the phone app is refused at once; they sign in again with their password. Use it for a lost device or to stop access now."),
+        reason = L("سبب الإنهاء", "Reason"),
+        go = L("إنهاء الجلسات", "End sessions"),
+        cancel = L("إلغاء", "Cancel"),
+        done = L("أُنهيت جلسات الموظف وسُجّل ذلك في سجل الأمان.", "The employee's sessions were ended and the action is in the security log."),
+        close = L("تم", "Done"),
+        failed = L("تعذّر الإرسال، حاول مرة أخرى.", "The request could not be sent; try again.")
+    }));
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+    btn.addEventListener('click', function () {
+        Swal.fire({
+            title: T.title,
+            html: '<div class="text-start"><p class="fs-6 text-gray-700 mb-5">' + esc(T.intro) + '</p>'
+                + '<label class="required fw-semibold fs-6 mb-2" for="cbEndReason">' + esc(T.reason) + '</label>'
+                + '<textarea id="cbEndReason" class="form-control form-control-solid" rows="3" maxlength="400"></textarea>'
+                + '<div id="cbEndReasonErr" class="invalid-feedback d-block"></div>'
+                + '<div id="cbEndEmployeeErr" class="invalid-feedback d-block"></div></div>',
+            showCancelButton: true, confirmButtonText: T.go, cancelButtonText: T.cancel,
+            buttonsStyling: false, customClass: { confirmButton: 'btn btn-primary', cancelButton: 'btn btn-light' },
+            showLoaderOnConfirm: true,
+            didOpen: function () { var h = Swal.getHtmlContainer(); if (h) { h.style.maxHeight = 'none'; h.style.overflow = 'visible'; } },
+            preConfirm: function () {
+                var reasonEl = document.getElementById('cbEndReason');
+                document.getElementById('cbEndReasonErr').textContent = '';
+                document.getElementById('cbEndEmployeeErr').textContent = '';
+                reasonEl.classList.remove('is-invalid');
+                var body = new URLSearchParams();
+                body.append('employeeId', btn.getAttribute('data-employee-id'));
+                body.append('reason', reasonEl.value);
+                body.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+                return fetch('@Url.Action("EndEmployeeSessions", "Admin")', { method: 'POST', body: body, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (res && res.ok) return res;
+                        var reasonField = res && res.field === 'Reason';
+                        document.getElementById(reasonField ? 'cbEndReasonErr' : 'cbEndEmployeeErr').textContent = (res && res.message) || T.failed;
+                        if (reasonField) reasonEl.classList.add('is-invalid');
+                        return false;
+                    })
+                    .catch(function () { document.getElementById('cbEndEmployeeErr').textContent = T.failed; return false; });
+            }
+        }).then(function (r) {
+            if (!r.isConfirmed || !r.value) return;
+            Swal.fire({ title: T.title, html: '<p class="fs-6 text-gray-700">' + esc(T.done) + '</p>',
+                confirmButtonText: T.close, buttonsStyling: false, customClass: { confirmButton: 'btn btn-primary' } });
         });
     });
 })();
