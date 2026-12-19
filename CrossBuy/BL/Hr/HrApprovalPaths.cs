@@ -72,40 +72,72 @@ namespace CrossBuy.BL.Hr
 		public Task<List<HrApprovalPath>> ListAsync(int companyId, CancellationToken ct = default) =>
 			_db.HrApprovalPaths.AsNoTracking().Where(p => p.CompanyID == companyId).OrderBy(p => p.Kind).ThenBy(p => p.LeaveTypeID).ToListAsync(ct);
 
-		public async Task<(bool Ok, string? Ar, string? En)> SaveAsync(int companyId, HrApprovalPath input, int? byEmployeeId, CancellationToken ct = default)
+		/// GAPS §20 0.2: the field a reason refusal belongs under.
+		public const string FieldReason = CrossBuy.BL.Platform.ControlChangeAudit.FieldReason;
+
+		/// Saves a path. A change asks for a reason (5..400) and writes one SecurityAuditLog row (old -> new) in the same
+		/// save; a save that changes nothing asks for nothing. Field is set when the refusal belongs under a field.
+		public async Task<(bool Ok, string? Ar, string? En, string? Field)> SaveAsync(int companyId, HrApprovalPath input, int? byEmployeeId,
+			string? reason = null, string? ip = null, CancellationToken ct = default)
 		{
-			if (!HrApprovalKinds.All.Contains(input.Kind)) return (false, "نوع طلب غير معروف", "Unknown request kind");
+			if (!HrApprovalKinds.All.Contains(input.Kind)) return (false, "نوع طلب غير معروف", "Unknown request kind", null);
 			if (input.Kind != HrApprovalKinds.Leave) { input.LeaveTypeID = null; input.DirectOnlyUpToDays = 0; }
-			if (input.ManagerLevels is < 0 or > 20 || input.DirectOnlyUpToDays is < 0 or > 365 || input.SlaDays is < 0 or > 90) return (false, "القيم خارج النطاق", "Values are out of range");
-			if (input.LeaveTypeID is int lt && !await _db.LeaveTypes.AsNoTracking().AnyAsync(t => t.ID == lt, ct)) return (false, "نوع الإجازة غير موجود", "Leave type not found");
+			if (input.ManagerLevels is < 0 or > 20 || input.DirectOnlyUpToDays is < 0 or > 365 || input.SlaDays is < 0 or > 90) return (false, "القيم خارج النطاق", "Values are out of range", null);
+			if (input.LeaveTypeID is int lt && !await _db.LeaveTypes.AsNoTracking().AnyAsync(t => t.ID == lt, ct)) return (false, "نوع الإجازة غير موجود", "Leave type not found", null);
 			if (input.FinalApproverEmployeeID is int f && f > 0)
 			{
 				if (!await _db.Employee.AsNoTracking().AnyAsync(e => e.ID == f && e.EmpCompanyID == companyId && e.IsActive, ct))
-					return (false, "المعتمِد النهائي يجب أن يكون موظفاً نشطاً في الشركة", "The final approver must be an active employee of the company");
+					return (false, "المعتمِد النهائي يجب أن يكون موظفاً نشطاً في الشركة", "The final approver must be an active employee of the company", null);
 			}
 			else input.FinalApproverEmployeeID = null;
 
 			var row = input.ID > 0
 				? await _db.HrApprovalPaths.FirstOrDefaultAsync(p => p.ID == input.ID && p.CompanyID == companyId, ct)
 				: await _db.HrApprovalPaths.FirstOrDefaultAsync(p => p.CompanyID == companyId && p.Kind == input.Kind && p.LeaveTypeID == input.LeaveTypeID, ct);
-			if (input.ID > 0 && row == null) return (false, "المسار غير موجود", "Path not found");
+			if (input.ID > 0 && row == null) return (false, "المسار غير موجود", "Path not found", null);
+			var changes = CrossBuy.BL.Platform.ControlChangeAudit.Diff(Describe(row, input));
 			if (row == null) { row = new HrApprovalPath { CompanyID = companyId }; _db.HrApprovalPaths.Add(row); }
 			else if (await _db.HrApprovalPaths.AnyAsync(p => p.CompanyID == companyId && p.ID != row.ID && p.Kind == input.Kind && p.LeaveTypeID == input.LeaveTypeID, ct))
-				return (false, "يوجد مسار آخر لنفس النوع", "Another path already covers this kind");
+				return (false, "يوجد مسار آخر لنفس النوع", "Another path already covers this kind", null);
+			if (changes.Count == 0) return (true, null, null, null);
+			if (CrossBuy.BL.Platform.ControlChangeAudit.ReasonRefusal(reason) is { } bad) return (false, bad.Ar, bad.En, FieldReason);
+			_db.SecurityAuditLog.Add(CrossBuy.BL.Platform.ControlChangeAudit.Entry(companyId, "HrApprovalPath", byEmployeeId, null, changes, reason, ip));
 			row.Kind = input.Kind; row.LeaveTypeID = input.LeaveTypeID; row.ManagerLevels = input.ManagerLevels;
 			row.DirectOnlyUpToDays = input.DirectOnlyUpToDays; row.FinalApproverEmployeeID = input.FinalApproverEmployeeID; row.SlaDays = input.SlaDays;
 			row.IsActive = input.IsActive; row.UpdatedAt = DateTime.UtcNow; row.UpdatedByEmployeeID = byEmployeeId;
 			await _db.SaveChangesAsync(ct);
-			return (true, null, null);
+			return (true, null, null, null);
 		}
 
-		public async Task<bool> DeleteAsync(int companyId, int id, CancellationToken ct = default)
+		/// Every field of a path as (field, old, new); `before` null for a new path, `after` null for a removed one.
+		public static CrossBuy.BL.Platform.ControlChangeAudit.Change[] Describe(HrApprovalPath? before, HrApprovalPath? after)
+		{
+			static string? I(int? v) => v?.ToString(System.Globalization.CultureInfo.InvariantCulture);
+			return new CrossBuy.BL.Platform.ControlChangeAudit.Change[]
+			{
+				new("Kind", before?.Kind, after?.Kind),
+				new("LeaveType", I(before?.LeaveTypeID), I(after?.LeaveTypeID)),
+				new("ManagerLevels", I(before?.ManagerLevels), I(after?.ManagerLevels)),
+				new("DirectOnlyUpToDays", I(before?.DirectOnlyUpToDays), I(after?.DirectOnlyUpToDays)),
+				new("FinalApprover", I(before?.FinalApproverEmployeeID), I(after?.FinalApproverEmployeeID)),
+				new("SlaDays", I(before?.SlaDays), I(after?.SlaDays)),
+				new("Active", before == null ? null : before.IsActive ? "yes" : "no", after == null ? null : after.IsActive ? "yes" : "no"),
+			};
+		}
+
+		/// Removes a path. The removal asks for a reason and the security log keeps the whole path as it was, so a
+		/// deleted path is never a path nobody can see again.
+		public async Task<(bool Ok, string? Ar, string? En, string? Field)> DeleteAsync(int companyId, int id, int? byEmployeeId = null,
+			string? reason = null, string? ip = null, CancellationToken ct = default)
 		{
 			var row = await _db.HrApprovalPaths.FirstOrDefaultAsync(p => p.ID == id && p.CompanyID == companyId, ct);
-			if (row == null) return false;
+			if (row == null) return (false, "المسار غير موجود", "Path not found", null);
+			if (CrossBuy.BL.Platform.ControlChangeAudit.ReasonRefusal(reason) is { } bad) return (false, bad.Ar, bad.En, FieldReason);
+			_db.SecurityAuditLog.Add(CrossBuy.BL.Platform.ControlChangeAudit.Entry(companyId, "HrApprovalPath", byEmployeeId, null,
+				CrossBuy.BL.Platform.ControlChangeAudit.Diff(Describe(row, null)), reason, ip));
 			_db.HrApprovalPaths.Remove(row);
 			await _db.SaveChangesAsync(ct);
-			return true;
+			return (true, null, null, null);
 		}
 	}
 }

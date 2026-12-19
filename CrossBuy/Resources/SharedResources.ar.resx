@@ -10936,4 +10936,22 @@
   <data name="A rep van needs a keeper: the rep who drives it" xml:space="preserve">
     <value>سيارة المندوب تحتاج أميناً: المندوب الذي يقودها</value>
   </data>
+  <data name="You do not have permission to approve documents" xml:space="preserve">
+    <value>ليست لديك صلاحية لاعتماد المستندات</value>
+  </data>
+  <data name="The approval decision could not be saved" xml:space="preserve">
+    <value>تعذّر حفظ قرار الاعتماد، ولم يتغيّر شيء</value>
+  </data>
+  <data name="Reason for the change" xml:space="preserve">
+    <value>سبب التغيير</value>
+  </data>
+  <data name="Why are these settings changing?" xml:space="preserve">
+    <value>لماذا تتغير هذه الإعدادات؟</value>
+  </data>
+  <data name="These settings decide who must approve what. Any change is kept in the security log with your name, the old and new values and this reason." xml:space="preserve">
+    <value>هذه الإعدادات تحدد مَن يعتمد ماذا. أي تغيير فيها يُحفظ في سجل الأمان باسمك، مع القيم القديمة والجديدة وهذا السبب.</value>
+  </data>
+  <data name="Nothing was saved: write the reason for the change" xml:space="preserve">
+    <value>لم يُحفظ شيء: اكتب سبب التغيير</value>
+  </data>
 </root>

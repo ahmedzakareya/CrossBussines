@@ -9,6 +9,11 @@
     string Levels(int n) => n <= 0 ? L("كل المديرين حتى رئيس الوحدة", "Every manager up to the unit head")
         : n == 1 ? L("المدير المباشر", "Direct manager") : L($"أول {n} مستويات من المديرين", $"The first {n} manager levels");
     var configured = Model.Rows.Select(r => r.Path.Kind + ":" + r.Path.LeaveTypeID).ToHashSet();
+    // GAPS §20 0.2: a refused save or removal comes back with its error under the reason and what was typed
+    var reasonErr = TempData["PathErr_Reason"] as string;
+    var pathTyped = TempData["PathTyped"] as string;
+    var delErr = TempData["PathDelErr"] as string;
+    var delTyped = TempData["PathDelTyped"] as string;
 }
 <link href="~/css/hr.css" rel="stylesheet" asp-append-version="true" />
 
@@ -63,11 +68,7 @@
                             <div class="card-toolbar gap-2">
                                 <button type="button" class="btn btn-sm btn-light" data-path-edit data-id="@p.ID" data-kind="@p.Kind" data-leave="@p.LeaveTypeID" data-levels="@p.ManagerLevels"
                                         data-direct="@p.DirectOnlyUpToDays" data-final="@p.FinalApproverEmployeeID" data-sla="@p.SlaDays" data-active="@(p.IsActive ? "1" : "0")"><i class="ki-outline ki-pencil fs-5"></i>@L("تعديل", "Edit")</button>
-                                <form asp-action="DeleteApprovalPath" method="post" class="d-inline" data-cb-confirm data-cb-action="generic"
-                                      data-cb-text="@L("حذف المسار؟ يعود هذا النوع إلى سلسلة المديرين كاملة.", "Remove the path? This kind goes back to the full manager chain.")">
-                                    @Html.AntiForgeryToken()<input type="hidden" name="id" value="@p.ID" />
-                                    <button class="btn btn-sm btn-light-danger"><i class="ki-outline ki-trash fs-5"></i>@L("حذف", "Remove")</button>
-                                </form>
+                                <button type="button" class="btn btn-sm btn-light-danger" data-path-del data-id="@p.ID"><i class="ki-outline ki-trash fs-5"></i>@L("حذف", "Remove")</button>
                             </div>
                         }
                     </div>
@@ -96,7 +97,7 @@
                 <div class="card mb-5 d-none" id="path_form_card">
                     <div class="card-header min-h-60px"><div class="card-title fw-bold" id="path_form_title">@L("مسار جديد", "New path")</div></div>
                     <div class="card-body">
-                        <form asp-action="SaveApprovalPath" method="post" id="path_form">
+                        <form asp-action="SaveApprovalPath" method="post" id="path_form" data-cb-confirm data-cb-action="save" data-cb-text="@L("حفظ المسار؟ يُحفظ التغيير وسببه في سجل الأمان.", "Save the path? The change and its reason are kept in the security log.")">
                             @Html.AntiForgeryToken()
                             <input type="hidden" name="id" value="0" />
                             <div class="row g-5">
@@ -142,6 +143,11 @@
                                     </label>
                                 </div>
                             </div>
+                            <div class="mt-5">
+                                <label class="fw-semibold fs-6 mb-2 required">@L("سبب التغيير", "Reason for the change")</label>
+                                <textarea name="reason" rows="2" maxlength="400" class="form-control form-control-solid @(reasonErr != null ? "is-invalid" : "")" placeholder="@L("لماذا يتغير المسار؟ يُحفظ في سجل الأمان.", "Why is the path changing? It is kept in the security log.")"></textarea>
+                                @if (reasonErr != null) { <div class="invalid-feedback d-block">@reasonErr</div> }
+                            </div>
                             <div class="d-flex justify-content-end gap-2 mt-6">
                                 <button type="button" class="btn btn-light" data-path-cancel>@L("إلغاء", "Cancel")</button>
                                 <button type="submit" class="btn btn-primary"><i class="ki-outline ki-check fs-4"></i>@L("حفظ", "Save")</button>
@@ -174,6 +180,18 @@
 @await Html.PartialAsync("_PersonSelect")
 @if (Model.CanEdit)
 {
+    <div class="modal fade" id="pathDel" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form asp-action="DeleteApprovalPath" method="post" data-cb-confirm data-cb-action="delete" data-cb-text="@L("حذف المسار؟ يعود هذا النوع إلى سلسلة المديرين كاملة، ويُحفظ المسار المحذوف وسببه في سجل الأمان.", "Remove the path? This kind goes back to the full manager chain; the removed path and the reason are kept in the security log.")">
+            @Html.AntiForgeryToken()<input type="hidden" name="id" id="pathDelId" />
+            <div class="modal-header"><h2 class="fw-bold fs-4">@L("حذف مسار الموافقة", "Remove the approval path")</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@L("إغلاق", "Close")"><i class="ki-outline ki-exit-right fs-2"></i></div></div>
+            <div class="modal-body">
+                <label class="fw-semibold fs-6 mb-2 required">@L("سبب الحذف", "Reason for the removal")</label>
+                <textarea name="reason" id="pathDelReason" rows="3" maxlength="400" class="form-control form-control-solid @(delErr != null ? "is-invalid" : "")"></textarea>
+                @if (delErr != null) { <div class="invalid-feedback d-block">@delErr</div> }
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@L("إلغاء", "Cancel")</button><button type="submit" class="btn btn-danger"><i class="ki-outline ki-trash fs-4"></i>@L("حذف", "Remove")</button></div>
+        </form>
+    </div></div></div>
     <script>
         (function () {
             var card = document.getElementById('path_form_card'), form = document.getElementById('path_form');
@@ -187,6 +205,7 @@
                 form.querySelector('[name="directOnlyUpToDays"]').value = d.direct || 0;
                 form.querySelector('[name="slaDays"]').value = d.sla || 0;
                 form.querySelector('[name="isActive"]').checked = d.active !== '0';
+                form.querySelector('[name="reason"]').value = d.reason || '';
                 title.textContent = d.id ? '@L("تعديل المسار", "Edit path")' : '@L("مسار جديد", "New path")';
                 leaveOnly(); card.classList.remove('d-none'); card.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }
@@ -196,6 +215,13 @@
             if (window.CB && CB.onSelectChange) CB.onSelectChange(form.querySelector('[name="kind"]'), leaveOnly);
             else if (window.jQuery) jQuery(form.querySelector('[name="kind"]')).on('change', leaveOnly);
             leaveOnly();
+            // removal: one modal, filled from the row; it asks for the reason the security log keeps
+            var del = document.getElementById('pathDel');
+            function openDel(id, reason) { document.getElementById('pathDelId').value = id; document.getElementById('pathDelReason').value = reason || ''; bootstrap.Modal.getOrCreateInstance(del).show(); }
+            document.querySelectorAll('[data-path-del]').forEach(function (b) { b.addEventListener('click', function () { openDel(b.dataset.id, ''); }); });
+            @if (pathTyped != null) { <text>open(@Html.Raw(pathTyped));</text> }
+            @* the layout loads bootstrap after this view's body: reopen the removal once the page is whole *@
+            @if (delTyped != null) { <text>document.addEventListener('DOMContentLoaded', function () { var t = @Html.Raw(delTyped); openDel(t.id, t.reason); });</text> }
         })();
     </script>
 }

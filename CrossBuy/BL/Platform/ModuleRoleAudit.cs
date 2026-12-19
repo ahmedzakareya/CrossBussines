@@ -21,11 +21,8 @@ namespace CrossBuy.BL.Platform
                 return (FieldEmployee, AskText.Of("تعذّر تحديد من يجري التغيير؛ سجّل الدخول من جديد.", "Who is making the change could not be resolved; sign in again.", "Impossible d'identifier l'auteur du changement ; reconnectez-vous."));
             if (granting && actorEmployeeId == targetEmployeeId)
                 return (FieldEmployee, AskText.Of("لا يُسند الموظف دورًا لنفسه؛ يُسنده مدير آخر.", "Nobody assigns a role to himself; another manager assigns it.", "Personne ne s'attribue un rôle ; un autre responsable l'attribue."));
-            var r = (reason ?? "").Trim();
-            if (r.Length < 5)
-                return (FieldReason, AskText.Of("اكتب سبب التغيير (خمسة أحرف على الأقل)؛ يُحفظ في سجل الأمان.", "Write the reason for the change (at least five characters); it is kept in the security log.", "Indiquez le motif du changement (cinq caractères au moins) ; il est conservé dans le journal de sécurité."));
-            if (r.Length > 400)
-                return (FieldReason, AskText.Of("السبب أطول من 400 حرف.", "The reason is longer than 400 characters.", "Le motif dépasse 400 caractères."));
+            // one wording for every reason the security log keeps (GAPS §20 0.2 reuses it for control settings)
+            if (ControlChangeAudit.ReasonRefusal(reason) is AskText bad) return (FieldReason, bad);
             return (null, null);
         }
 

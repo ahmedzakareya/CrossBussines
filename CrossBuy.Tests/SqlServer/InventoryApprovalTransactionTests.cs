@@ -347,7 +347,7 @@ namespace CrossBuy.Tests.SqlServer
 			var (ok, err) = await svc.ApproveAsync(id, Approver, null);
 
 			Assert.False(ok);
-			Assert.Contains("تعذّر حفظ قرار الاعتماد", err!, StringComparison.Ordinal);
+			Assert.Equal(InventoryApprovalService.DecisionNotSaved, err);   // English constant, localized by the screen (GAPS §20 0.3)
 
 			// All three, and the first is the one that used to be wrong.
 			Assert.Equal(0, await ConsequenceCountAsync(docType));

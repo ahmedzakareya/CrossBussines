@@ -9076,4 +9076,22 @@
   <data name="A rep van needs a keeper: the rep who drives it" xml:space="preserve">
     <value>Un véhicule de vendeur doit avoir un gardien : le vendeur qui le conduit</value>
   </data>
+  <data name="You do not have permission to approve documents" xml:space="preserve">
+    <value>Vous n&#x27;avez pas l&#x27;autorisation d&#x27;approuver les documents</value>
+  </data>
+  <data name="The approval decision could not be saved" xml:space="preserve">
+    <value>La décision d&#x27;approbation n&#x27;a pas pu être enregistrée</value>
+  </data>
+  <data name="Reason for the change" xml:space="preserve">
+    <value>Motif du changement</value>
+  </data>
+  <data name="Why are these settings changing?" xml:space="preserve">
+    <value>Pourquoi ces paramètres changent-ils ?</value>
+  </data>
+  <data name="These settings decide who must approve what. Any change is kept in the security log with your name, the old and new values and this reason." xml:space="preserve">
+    <value>Ces paramètres décident qui doit approuver quoi. Tout changement est conservé dans le journal de sécurité avec votre nom, les anciennes et nouvelles valeurs et ce motif.</value>
+  </data>
+  <data name="Nothing was saved: write the reason for the change" xml:space="preserve">
+    <value>Rien n&#x27;a été enregistré : indiquez le motif du changement</value>
+  </data>
 </root>

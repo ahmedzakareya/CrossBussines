@@ -93,6 +93,23 @@ namespace CrossBuy.BL
 			CrossBuy.BL.Construction.IConstructionPurchaseApprovalService constructionPurchases)
 			: this(db, stock, proc, notify, context, modules, events) { _constructionPurchases = constructionPurchases; }
 
+		// GAPS §20 0.3 — the greediest constructor, so DI lands here: the amount is rounded to the company's
+		// functional currency (ICurrencyRounding), not to a hard-coded 2 decimals. The threshold and every estimate
+		// that reaches it are in that currency (transfers, counts and write-offs at cost; purchase orders from the
+		// screen carry no other currency). Hand-built test fixtures on the shorter constructors keep the amount as given.
+		public InventoryApprovalService(CrossDbContext db, IStockService stock, IProcurementService proc,
+			INotificationService notify, CrossBuy.BL.Platform.IBusinessContextAccessor context,
+			IEnumerable<CrossBuy.BL.Platform.IModuleAccessService> modules,
+			CrossBuy.BL.Platform.IBusinessEventService events,
+			CrossBuy.BL.Construction.IConstructionPurchaseApprovalService constructionPurchases,
+			ICurrencyRounding rounding)
+			: this(db, stock, proc, notify, context, modules, events, constructionPurchases) { _rounding = rounding; }
+
+		private readonly ICurrencyRounding? _rounding;
+
+		public const string NoApprovalRight = "You do not have permission to approve documents";
+		public const string DecisionNotSaved = "The approval decision could not be saved";
+
 		private async Task<(bool handled, bool ok, string? error)> ConstructionDecision(int id, int employee, string? note, bool approve)
 		{
 			if (_constructionPurchases == null) return (false, false, null);
@@ -212,7 +229,7 @@ namespace CrossBuy.BL
 			int companyId = await CurrentCompanyIdAsync();
 			var ap = new InventoryApproval
 			{
-				CompanyID = companyId, DocType = docType, Amount = Math.Round(amount, 2), PayloadJson = JsonSerializer.Serialize(payload),
+				CompanyID = companyId, DocType = docType, Amount = _rounding == null ? amount : await _rounding.RoundAsync(companyId, amount, null), PayloadJson = JsonSerializer.Serialize(payload),
 				Status = "Pending", RequestedByEmployeeId = requestedBy, RequestedAt = DateTime.UtcNow
 			};
 			_db.InventoryApprovals.Add(ap);
@@ -232,9 +249,10 @@ namespace CrossBuy.BL
 			var managers = await _db.InventoryUserRoles.AsNoTracking()
 				.Where(r => r.CompanyID == companyId && r.Role == "InventoryManager" && r.EmployeeId != reqId)
 				.Select(r => r.EmployeeId).Distinct().ToListAsync();
+			var shown = ap.Amount.ToString("N" + (_rounding == null ? 2 : await _rounding.DecimalsAsync(companyId, null)), System.Globalization.CultureInfo.InvariantCulture);
 			foreach (var m in managers)
 				await _notify.NotifyAsync(m, "طلب اعتماد مخزون", "Inventory approval request",
-					$"مستند {DocTypeName(docType)} بقيمة {ap.Amount:N2} بانتظار اعتمادك", $"{docType} of {ap.Amount:N2} awaits your approval", "InventoryApproval", ap.ID);
+					$"مستند {DocTypeName(docType)} بقيمة {shown} بانتظار اعتمادك", $"{docType} of {shown} awaits your approval", "InventoryApproval", ap.ID);
 			return ap.ID;
 		}
 
@@ -352,7 +370,7 @@ namespace CrossBuy.BL
 			// AUTHORIZATION FIRST, before the row is even read. Asking after would let an unauthorized caller
 			// tell an existing approval from a missing one by the error text, which turns a refusal into a
 			// queue probe.
-			if (!await CanDecideAsync(companyId)) return (false, "ليست لديك صلاحية لاعتماد المستندات");
+			if (!await CanDecideAsync(companyId)) return (false, NoApprovalRight);
 
 			var ap = await _db.InventoryApprovals.FirstOrDefaultAsync(a => a.ID == id && a.CompanyID == companyId);
 			if (ap == null) return (false, "Order not found");
@@ -425,7 +443,9 @@ namespace CrossBuy.BL
 				// approval stays Pending against a world in which the document was never created - and the
 				// retry that follows produces exactly one, not a second.
 				await tx.RollbackAsync();
-				return (false, "تعذّر حفظ قرار الاعتماد: " + ex.Message);
+				// the reason stays in the exception for the log; the screen says the decision was not saved, in its language
+				System.Diagnostics.Trace.TraceError("Inventory approval {0} not saved: {1}", id, ex);
+				return (false, DecisionNotSaved);
 			}
 
 			// AFTER THE COMMIT, DELIBERATELY. A notification is a statement that something happened; sending
@@ -454,7 +474,7 @@ namespace CrossBuy.BL
 			// The SAME authority approving needs. An actor who may not approve may not reject either: both
 			// are the terminal decision on the document, and letting the weaker one through would let an
 			// unauthorized actor destroy a pending purchase order instead of creating one.
-			if (!await CanDecideAsync(companyId)) return (false, "ليست لديك صلاحية لاعتماد المستندات");
+			if (!await CanDecideAsync(companyId)) return (false, NoApprovalRight);
 
 			var ap = await _db.InventoryApprovals.FirstOrDefaultAsync(a => a.ID == id && a.CompanyID == companyId);
 			if (ap == null) return (false, "Order not found");

@@ -7859,5 +7859,23 @@
   <data name="A rep van needs a keeper: the rep who drives it" xml:space="preserve">
     <value>A rep van needs a keeper: the rep who drives it</value>
   </data>
+  <data name="You do not have permission to approve documents" xml:space="preserve">
+    <value>You do not have permission to approve documents</value>
+  </data>
+  <data name="The approval decision could not be saved" xml:space="preserve">
+    <value>The approval decision could not be saved</value>
+  </data>
+  <data name="Reason for the change" xml:space="preserve">
+    <value>Reason for the change</value>
+  </data>
+  <data name="Why are these settings changing?" xml:space="preserve">
+    <value>Why are these settings changing?</value>
+  </data>
+  <data name="These settings decide who must approve what. Any change is kept in the security log with your name, the old and new values and this reason." xml:space="preserve">
+    <value>These settings decide who must approve what. Any change is kept in the security log with your name, the old and new values and this reason.</value>
+  </data>
+  <data name="Nothing was saved: write the reason for the change" xml:space="preserve">
+    <value>Nothing was saved: write the reason for the change</value>
+  </data>
 </root>
 

@@ -3697,12 +3697,22 @@ namespace CrossBuy.Controllers
 		{
 			var s = await _context.InventorySettings.AsNoTracking().FirstOrDefaultAsync(x => x.CompanyID == co)
 				?? new InventorySettings { CompanyID = co, InterBranchTransferMode = "CostCenterPosting" };
+			// a refused save comes back with what was typed (GAPS §20 0.2: the reason was missing)
+			if (TempData["SetTyped"] is string typed && System.Text.Json.JsonDocument.Parse(typed).RootElement is var t)
+			{
+				string str(string k) => t.TryGetProperty(k, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.String ? v.GetString() ?? "" : "";
+				decimal dec(string k) => t.TryGetProperty(k, out var v) && v.ValueKind == System.Text.Json.JsonValueKind.Number ? v.GetDecimal() : 0m;
+				s.InterBranchTransferMode = str("interBranchTransferMode"); s.WriteOffMode = str("writeOffMode"); s.ApprovalThreshold = dec("approvalThreshold");
+				s.MinMarginPct = dec("minMarginPct"); s.MinMarginMode = str("minMarginMode"); s.MaxLineDiscountPct = dec("maxLineDiscountPct");
+				s.DiscountApprovalMode = str("discountApprovalMode");
+				ViewBag.TypedReason = str("reason");
+			}
 			return View(s);
 		}
 
 		[HttpPost][ValidateAntiForgeryToken]
 		[InvPerm("manage")]
-		public async Task<IActionResult> SaveSettings(string interBranchTransferMode, string writeOffMode, decimal approvalThreshold, decimal minMarginPct, string minMarginMode, decimal maxLineDiscountPct, string discountApprovalMode)
+		public async Task<IActionResult> SaveSettings(string interBranchTransferMode, string writeOffMode, decimal approvalThreshold, decimal minMarginPct, string minMarginMode, decimal maxLineDiscountPct, string discountApprovalMode, string? reason)
 		{
 			// Same reason as AssignRole: the `s == null` branch below INSERTS and stamps `CompanyID = co`, so an
 			// unresolved company would create a settings row owned by nobody — and inventory settings decide
@@ -3710,6 +3720,7 @@ namespace CrossBuy.Controllers
 			if (co == 0) return CompanyRefusedView();
 
 			var s = await _context.InventorySettings.FirstOrDefaultAsync(x => x.CompanyID == co);
+			var before = s == null ? null : new { s.InterBranchTransferMode, s.WriteOffMode, s.ApprovalThreshold, s.MinMarginPct, s.MinMarginMode, s.MaxLineDiscountPct, s.DiscountApprovalMode };
 			if (s == null) { s = new InventorySettings { CompanyID = co, CreatedAt = DateTime.UtcNow }; _context.InventorySettings.Add(s); }
 			s.InterBranchTransferMode = interBranchTransferMode == "NoGL" ? "NoGL" : "CostCenterPosting";
 			s.WriteOffMode = writeOffMode == "AdjustmentReason" ? "AdjustmentReason" : "SeparateDocument";
@@ -3718,6 +3729,29 @@ namespace CrossBuy.Controllers
 			s.MinMarginMode = (minMarginMode == "Warn" || minMarginMode == "Block") ? minMarginMode : "Off";
 			s.MaxLineDiscountPct = maxLineDiscountPct < 0 ? 0 : maxLineDiscountPct;
 			s.DiscountApprovalMode = (discountApprovalMode == "Warn" || discountApprovalMode == "Block") ? discountApprovalMode : "Off";
+			// GAPS §20 0.2: these settings decide who must approve what. A change asks for a reason and leaves one
+			// SecurityAuditLog row in the same save; a save that changes nothing asks for nothing.
+			string inv(decimal v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
+			var changes = CrossBuy.BL.Platform.ControlChangeAudit.Diff(
+				new("ApprovalThreshold", before == null ? null : inv(before.ApprovalThreshold), inv(s.ApprovalThreshold)),
+				new("InterBranchTransferMode", before?.InterBranchTransferMode, s.InterBranchTransferMode),
+				new("WriteOffMode", before?.WriteOffMode, s.WriteOffMode),
+				new("MinMarginPct", before == null ? null : inv(before.MinMarginPct), inv(s.MinMarginPct)),
+				new("MinMarginMode", before?.MinMarginMode, s.MinMarginMode),
+				new("MaxLineDiscountPct", before == null ? null : inv(before.MaxLineDiscountPct), inv(s.MaxLineDiscountPct)),
+				new("DiscountApprovalMode", before?.DiscountApprovalMode, s.DiscountApprovalMode));
+			if (changes.Count > 0)
+			{
+				if (CrossBuy.BL.Platform.ControlChangeAudit.ReasonRefusal(reason) is { } bad)
+				{
+					TempData["SetErr_Reason"] = bad.ForCulture(System.Globalization.CultureInfo.CurrentUICulture);
+					TempData["SetTyped"] = System.Text.Json.JsonSerializer.Serialize(new { interBranchTransferMode, writeOffMode, approvalThreshold, minMarginPct, minMarginMode, maxLineDiscountPct, discountApprovalMode, reason });
+					TempData["InvErr"] = L["Nothing was saved: write the reason for the change"].Value;
+					return RedirectToAction(nameof(Settings));
+				}
+				_context.SecurityAuditLog.Add(CrossBuy.BL.Platform.ControlChangeAudit.Entry(co, "InventorySettings", _access.CurrentEmployeeId(), null,
+					changes, reason, HttpContext.Connection.RemoteIpAddress?.ToString()));
+			}
 			await _context.SaveChangesAsync();
 			TempData["InvMsg"] = L["Inventory settings saved"].Value;
 			return RedirectToAction(nameof(Settings));

@@ -44,7 +44,7 @@
                     <div class="card-header"><div class="card-title d-flex align-items-center gap-3"><span class="symbol symbol-35px"><span class="symbol-label" style="background:#E7F0FF;"><i class="ki-outline ki-shield-tick fs-2" style="color:#0E4A9E;"></i></span></span><h2 class="m-0">@Localizer["Approvals"]</h2></div></div>
                     <div class="card-body pt-2">
                         <label class="fw-semibold fs-6 mb-2">@Localizer["Document approval threshold"]</label>
-                        <input name="approvalThreshold" type="number" step="0.01" min="0" class="form-control form-control-solid w-250px" value="@Model.ApprovalThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
+                        <input name="approvalThreshold" type="number" step="any" min="0" class="form-control form-control-solid w-250px" value="@Model.ApprovalThreshold.ToString(System.Globalization.CultureInfo.InvariantCulture)" />
                         <div class="text-muted fs-7 mt-3">@Localizer["Documents above this value require approval (used by the approvals task)."]</div>
                     </div>
                 </div>
@@ -90,6 +90,17 @@
                             </div>
                         </div>
                         <div class="text-muted fs-7">@Localizer["On saving a sales order/invoice: if any line's discount exceeds this ceiling, Warn allows + notifies, and Block rejects unless the user has manage authority (approval). Discount% = discount amount ÷ (price×qty)."]</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="card card-flush">
+                    <div class="card-header"><div class="card-title d-flex align-items-center gap-3"><span class="symbol symbol-35px"><span class="symbol-label" style="background:#E7F0FF;"><i class="ki-outline ki-security-user fs-2" style="color:#0E4A9E;"></i></span></span><h2 class="m-0">@SR["Reason for the change"]</h2></div></div>
+                    <div class="card-body pt-2">
+                        @{ var reasonErr = TempData["SetErr_Reason"] as string; }
+                        <textarea name="reason" rows="2" maxlength="400" class="form-control form-control-solid @(reasonErr != null ? "is-invalid" : "")" placeholder="@SR["Why are these settings changing?"]">@(ViewBag.TypedReason as string)</textarea>
+                        @if (reasonErr != null) { <div class="invalid-feedback d-block">@reasonErr</div> }
+                        <div class="text-muted fs-7 mt-2">@SR["These settings decide who must approve what. Any change is kept in the security log with your name, the old and new values and this reason."]</div>
                     </div>
                 </div>
             </div>

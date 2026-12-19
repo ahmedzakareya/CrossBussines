@@ -473,6 +473,10 @@ namespace CrossBuy.Controllers
 			{
 				_context.ApprovalDelegations.Add(new CrossBuy.Models.Context.Admin.ApprovalDelegation { CompanyID = company, FromEmployeeID = self.Value, ToEmployeeID = toEmployeeId,
 					StartDate = startDate.Date, EndDate = endDate.Date, Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(), IsActive = true, CreatedAt = DateTime.UtcNow });
+				// GAPS §20 0.2: who may sign in whose place is a control; the security log keeps it, in the same save
+				_context.SecurityAuditLog.Add(CrossBuy.BL.Platform.ControlChangeAudit.Entry(company, "Delegation", self.Value, toEmployeeId,
+					CrossBuy.BL.Platform.ControlChangeAudit.Diff(DelegationFields(null, toEmployeeId, startDate.Date, endDate.Date, true)),
+					reason, HttpContext.Connection.RemoteIpAddress?.ToString()));
 				await _context.SaveChangesAsync();
 				TempData["ReqMsg"] = ar ? "سُجّل التفويض: الطلبات الجديدة خلال الفترة تذهب إلى من فوّضته." : "Delegation saved: new requests in the period go to your delegate.";
 			}
@@ -485,8 +489,29 @@ namespace CrossBuy.Controllers
 			var self = await SelfServiceSubjectAsync();
 			if (self == null) return RedirectToAction(nameof(Dashboard));
 			var d = await _context.ApprovalDelegations.FirstOrDefaultAsync(x => x.ID == id && x.FromEmployeeID == self.Value);
-			if (d != null) { d.IsActive = false; await _context.SaveChangesAsync(); }
+			if (d != null && d.IsActive)
+			{
+				d.IsActive = false;
+				_context.SecurityAuditLog.Add(CrossBuy.BL.Platform.ControlChangeAudit.Entry(d.CompanyID, "Delegation", self.Value, d.ToEmployeeID,
+					CrossBuy.BL.Platform.ControlChangeAudit.Diff(new CrossBuy.BL.Platform.ControlChangeAudit.Change("Active", "yes", "no"),
+						new("Delegate", d.ToEmployeeID.ToString(System.Globalization.CultureInfo.InvariantCulture), d.ToEmployeeID.ToString(System.Globalization.CultureInfo.InvariantCulture) + " (ended)")),
+					d.Reason, HttpContext.Connection.RemoteIpAddress?.ToString()));
+				await _context.SaveChangesAsync();
+			}
 			return RedirectToAction(nameof(Delegation));
+		}
+
+		/// GAPS §20 0.2: a new delegation as (field, old, new) for the security log.
+		internal static CrossBuy.BL.Platform.ControlChangeAudit.Change[] DelegationFields(int? before, int to, DateTime start, DateTime end, bool active)
+		{
+			var inv = System.Globalization.CultureInfo.InvariantCulture;
+			return new CrossBuy.BL.Platform.ControlChangeAudit.Change[]
+			{
+				new("Delegate", before?.ToString(inv), to.ToString(inv)),
+				new("From", null, start.ToString("yyyy-MM-dd", inv)),
+				new("To", null, end.ToString("yyyy-MM-dd", inv)),
+				new("Active", null, active ? "yes" : "no"),
+			};
 		}
 
 		[HttpPost][ValidateAntiForgeryToken]

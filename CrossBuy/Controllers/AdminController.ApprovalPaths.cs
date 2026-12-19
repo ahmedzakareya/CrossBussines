@@ -44,30 +44,45 @@ namespace CrossBuy.Controllers
 		[HttpPost]
 		[ValidateAntiForgeryToken]
 		public async Task<IActionResult> SaveApprovalPath(int id, string kind, int? leaveTypeId, int managerLevels, int directOnlyUpToDays,
-			int? finalApproverEmployeeId, int slaDays = 0, bool isActive = true, CancellationToken ct = default)
+			int? finalApproverEmployeeId, int slaDays = 0, bool isActive = true, string? reason = null, CancellationToken ct = default)
 		{
 			var gate = await HrGateAsync(CrossBuy.BL.HrActions.OrganizationManage);
 			if (!gate.Ok) return HrDenied(nameof(ApprovalPaths));
-			var (ok, ar, en) = await new CrossBuy.BL.Hr.HrApprovalPathService(Db).SaveAsync(gate.CompanyId, new CrossBuy.Models.Context.Admin.HrApprovalPath
+			var (ok, ar, en, field) = await new CrossBuy.BL.Hr.HrApprovalPathService(Db).SaveAsync(gate.CompanyId, new CrossBuy.Models.Context.Admin.HrApprovalPath
 			{
 				ID = id, Kind = kind ?? "", LeaveTypeID = leaveTypeId is > 0 ? leaveTypeId : null, ManagerLevels = managerLevels,
 				DirectOnlyUpToDays = directOnlyUpToDays, FinalApproverEmployeeID = finalApproverEmployeeId, SlaDays = slaDays, IsActive = isActive,
-			}, gate.EmployeeId, ct);
+			}, gate.EmployeeId, reason, HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
 			bool isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+			if (!ok && field != null)
+			{
+				// GAPS §20 0.2: the refusal goes under its field and the form reopens with what was typed
+				TempData["PathErr_" + field] = isAr ? ar : en;
+				TempData["PathTyped"] = System.Text.Json.JsonSerializer.Serialize(new { id, kind, leave = leaveTypeId, levels = managerLevels, direct = directOnlyUpToDays,
+					final = finalApproverEmployeeId, sla = slaDays, active = isActive ? "1" : "0", reason });
+				return RedirectToAction(nameof(ApprovalPaths));
+			}
 			TempData[ok ? "HrMsg" : "HrErr"] = ok ? (isAr ? "حُفظ مسار الموافقة" : "Approval path saved") : (isAr ? ar : en);
 			return RedirectToAction(nameof(ApprovalPaths));
 		}
 
 		[HttpPost]
 		[ValidateAntiForgeryToken]
-		public async Task<IActionResult> DeleteApprovalPath(int id, CancellationToken ct = default)
+		public async Task<IActionResult> DeleteApprovalPath(int id, string? reason = null, CancellationToken ct = default)
 		{
 			var gate = await HrGateAsync(CrossBuy.BL.HrActions.OrganizationManage);
 			if (!gate.Ok) return HrDenied(nameof(ApprovalPaths));
 			bool isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-			var ok = await new CrossBuy.BL.Hr.HrApprovalPathService(Db).DeleteAsync(gate.CompanyId, id, ct);
+			var (ok, ar, en, field) = await new CrossBuy.BL.Hr.HrApprovalPathService(Db).DeleteAsync(gate.CompanyId, id, gate.EmployeeId, reason,
+				HttpContext.Connection.RemoteIpAddress?.ToString(), ct);
+			if (!ok && field != null)
+			{
+				TempData["PathDelErr"] = isAr ? ar : en;
+				TempData["PathDelTyped"] = System.Text.Json.JsonSerializer.Serialize(new { id, reason });
+				return RedirectToAction(nameof(ApprovalPaths));
+			}
 			TempData[ok ? "HrMsg" : "HrErr"] = ok ? (isAr ? "حُذف المسار؛ يعود النوع إلى سلسلة المديرين كاملة" : "Path removed; the kind goes back to the full manager chain")
-				: (isAr ? "المسار غير موجود" : "Path not found");
+				: (isAr ? ar : en);
 			return RedirectToAction(nameof(ApprovalPaths));
 		}
 	}
