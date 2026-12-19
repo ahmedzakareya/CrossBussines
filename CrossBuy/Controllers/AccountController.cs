@@ -434,7 +434,15 @@ namespace CrossBuy.Controllers
 			var user = await _signInManager.UserManager.GetUserAsync(User);
 			if (user == null) return RedirectToAction("Login");
 			var res = await _signInManager.UserManager.ChangePasswordAsync(user, currentPassword ?? "", newPassword);
-			if (res.Succeeded) TempData["PwMsg"] = IsAr ? "تم تغيير كلمة المرور بنجاح" : "Password changed successfully.";
+			if (res.Succeeded)
+			{
+				// GAPS §21 0.6: the new password moved the security stamp, which ends every OTHER session of this
+				// user within a minute. This one is the user's own: its cookie and its recorded stamp move with it.
+				await _signInManager.RefreshSignInAsync(user);
+				HttpContext.Session.SetString(CrossBuy.BL.Platform.SessionRecheck.StampKey,
+					CrossBuy.BL.Platform.SessionRecheck.Pack(user.Id, user.SecurityStamp));
+				TempData["PwMsg"] = IsAr ? "تم تغيير كلمة المرور بنجاح" : "Password changed successfully.";
+			}
 			else TempData["PwErr"] = string.Join(" · ", res.Errors.Select(e => e.Description));
 			return RedirectToAction(nameof(Settings));
 		}

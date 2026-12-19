@@ -109,9 +109,71 @@
 					}
 					return;
 				}
+
+				// GAPS §21 0.6: a session outlives nothing it was built on. At most once a minute the account
+				// behind the blob is read again; a disabled user or employee, or a moved security stamp, ends it.
+				if (!await StillValidAsync(context))
+				{
+					context.Response.Redirect("/Account/Login");
+					return;
+				}
 			}
 
 			await _next(context);
+		}
+
+		private static async Task<bool> StillValidAsync(HttpContext context)
+		{
+			var session = context.Session;
+			var now = DateTime.UtcNow;
+			if (!CrossBuy.BL.Platform.SessionRecheck.Due(now, session.GetString(CrossBuy.BL.Platform.SessionRecheck.CheckedAtKey))) return true;
+
+			var userId = CrossBuy.BL.Platform.SessionRecheck.UserIdOf(session.GetString("Employee"));
+			CrossBuy.BL.Platform.SessionRecheck.Account account;
+			if (userId == null)
+				account = new(false, false, false, false, null);   // a blob naming nobody cannot be checked: it ends
+			else
+			{
+				var services = context.RequestServices;
+				var users = services.GetService(typeof(Microsoft.AspNetCore.Identity.UserManager<CrossBuy.Models.Context.Admin.Users>))
+					as Microsoft.AspNetCore.Identity.UserManager<CrossBuy.Models.Context.Admin.Users>;
+				var db = services.GetService(typeof(CrossBuy.Models.Context.CrossDbContext)) as CrossBuy.Models.Context.CrossDbContext;
+				if (users == null || db == null) return true;
+				try
+				{
+					var user = await users.FindByIdAsync(userId);
+					// IgnoreQueryFilters: the question is about THIS user's own row, whichever company it sits in.
+					var employeeActive = user != null && await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AnyAsync(
+						Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.IgnoreQueryFilters(db.Employee),
+						e => e.UserId == userId && e.IsActive);
+					account = new(user != null, user?.IsActive == true, user?.IsEndUser == true, employeeActive, user?.SecurityStamp);
+				}
+				catch
+				{
+					// A database that cannot be reached is not an authorization decision; the next request asks again.
+					return true;
+				}
+			}
+
+			var recorded = userId == null ? null
+				: CrossBuy.BL.Platform.SessionRecheck.StampFor(session.GetString(CrossBuy.BL.Platform.SessionRecheck.StampKey), userId);
+			var outcome = CrossBuy.BL.Platform.SessionRecheck.Decide(account, recorded);
+			if (outcome == CrossBuy.BL.Platform.SessionRecheck.Outcome.End)
+			{
+				// Only the staff keys: a cashier lane in the same browser keeps its own state.
+				session.Remove("Employee");
+				session.Remove(CrossBuy.BL.Platform.SessionRecheck.CheckedAtKey);
+				session.Remove(CrossBuy.BL.Platform.SessionRecheck.StampKey);
+				if (context.User?.Identity?.IsAuthenticated == true
+					&& context.RequestServices.GetService(typeof(Microsoft.AspNetCore.Identity.SignInManager<CrossBuy.Models.Context.Admin.Users>))
+						is Microsoft.AspNetCore.Identity.SignInManager<CrossBuy.Models.Context.Admin.Users> signIn)
+					await signIn.SignOutAsync();
+				return false;
+			}
+			if (recorded == null)
+				session.SetString(CrossBuy.BL.Platform.SessionRecheck.StampKey, CrossBuy.BL.Platform.SessionRecheck.Pack(userId!, account.Stamp));
+			session.SetString(CrossBuy.BL.Platform.SessionRecheck.CheckedAtKey, now.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));
+			return true;
 		}
 
 		// Rebuild the session blob for a request that is already authenticated.
