@@ -256,6 +256,9 @@ namespace CrossBuy.Controllers.Api
 			if (key is { Length: > 64 }) return BadRequest(new { success = false, message = "The order key is longer than 64 characters" });
 			if (await ReplayAsync(ctx.CompanyId, key, ct) is IActionResult replay) return replay;
 			var visits = new SalesRepRouteService(_db);
+			// GAPS §19 van sales: a rep who keeps a van sells out of it unless the phone named another warehouse
+			if (ctx.EmployeeId is int seller)
+				dto.WarehouseId = SalesRepVanService.PickWarehouse(dto.WarehouseId, await new SalesRepVanService(_db).VanOfAsync(ctx.CompanyId, seller, ct));
 			if (dto.VisitId is int checkVisit)
 			{
 				if (ctx.EmployeeId is not int me) return StatusCode(403, new { success = false, message = "You do not have permission to perform this action" });
@@ -451,6 +454,25 @@ namespace CrossBuy.Controllers.Api
 			var accounts = (await CollectAccountsAsync(right.CompanyId, right.ByRoute, rep, ct))
 				.Select(a => new { id = a.ID, code = a.Code, name = Pick(a.Name, a.NameEn) });
 			return Ok(new { success = true, data = accounts });
+		}
+
+		// GET /api/rep/van?q=&page= — the signed-in rep's van and what it holds (GAPS §19 van sales). Inventory "read".
+		// A rep with no van gets van = null; only the caller's own van is ever read.
+		[HttpGet("van")]
+		public async Task<IActionResult> Van(string? q, int page = 1, CancellationToken ct = default)
+		{
+			var (ctx, rep) = await RepAsync(ct);
+			if (ctx == null || !await _access.CanAsync("read")) return StatusCode(403, new { success = false, message = "You do not have permission to perform this action" });
+			var svc = new SalesRepVanService(_db);
+			var van = await svc.VanOfAsync(ctx.CompanyId, rep, ct);
+			if (van == null) return Ok(new { success = true, van = (object?)null, data = Array.Empty<object>(), total = 0 });
+			var w = await _db.Warehouses.AsNoTracking().Where(x => x.ID == van.Value).Select(x => new { x.ID, x.Code, x.Name, x.NameEn }).FirstAsync(ct);
+			var (rows, total) = await svc.StockAsync(ctx.CompanyId, van.Value, q, page, 50, ct);
+			return Ok(new
+			{
+				success = true, van = new { id = w.ID, code = w.Code, name = Pick(w.Name, w.NameEn) }, total,
+				data = rows.Select(r => new { itemId = r.ItemId, code = r.Code, name = Pick(r.Name, r.NameEn), qty = r.Qty }),
+			});
 		}
 	}
 }

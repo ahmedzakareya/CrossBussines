@@ -130,6 +130,34 @@ namespace CrossBuy.Controllers
 			return View(all.Skip((page - 1) * pageSize).Take(pageSize).ToList());
 		}
 
+		// ---------------- vans (GAPS §19 PHASE 1: van sales) ----------------
+		// Read-only screens: loading, unloading and the end-of-day count go through the transfer and stock-count screens.
+		[HttpGet][InvPerm("manage")]
+		public async Task<IActionResult> Vans(string? q, int page = 1)
+		{
+			const int pageSize = 20;
+			var (rows, total) = await new SalesRepVanService(_db).ListAsync(co, q, page, pageSize, HttpContext.RequestAborted);
+			ViewBag.Q = q; ViewBag.Page = Math.Max(1, page); ViewBag.Total = total; ViewBag.PageSize = pageSize;
+			ViewBag.Main = await _db.Warehouses.AsNoTracking().Where(w => w.CompanyID == co && w.IsActive && w.WarehouseType == "Main").OrderBy(w => w.Code).Select(w => (int?)w.ID).FirstOrDefaultAsync();
+			return View(rows);
+		}
+
+		[HttpGet][InvPerm("manage")]
+		public async Task<IActionResult> VanStock(int id, string? q, int page = 1)
+		{
+			var van = await _db.Warehouses.AsNoTracking().Where(w => w.ID == id && w.CompanyID == co && w.WarehouseType == WarehouseService.VanType)
+				.Select(w => new { w.ID, w.Code, w.Name, w.NameEn, w.KeeperEmployeeId }).FirstOrDefaultAsync();
+			if (van == null) { TempData["InvErr"] = L("السيارة غير موجودة", "Van not found"); return RedirectToAction(nameof(Vans)); }
+			const int pageSize = 25;
+			var (rows, total) = await new SalesRepVanService(_db).StockAsync(co, id, q, page, pageSize, HttpContext.RequestAborted);
+			ViewBag.Van = (van.ID, van.Code, IsAr || string.IsNullOrWhiteSpace(van.NameEn) ? van.Name : van.NameEn);
+			var keeper = van.KeeperEmployeeId is int k ? await _db.Employee.AsNoTracking().Where(e => e.ID == k).Select(e => new { e.ID, e.FullName, e.FullNameEn, e.ProfileImage }).FirstOrDefaultAsync() : null;
+			ViewBag.Keeper = keeper == null ? null : ((int Id, string Name, string? Photo)?)(keeper.ID, EmployeeNames.Of(keeper.FullName, keeper.FullNameEn, keeper.ID), keeper.ProfileImage);
+			ViewBag.Q = q; ViewBag.Page = Math.Max(1, page); ViewBag.Total = total; ViewBag.PageSize = pageSize;
+			ViewBag.Main = await _db.Warehouses.AsNoTracking().Where(w => w.CompanyID == co && w.IsActive && w.WarehouseType == "Main").OrderBy(w => w.Code).Select(w => (int?)w.ID).FirstOrDefaultAsync();
+			return View(rows);
+		}
+
 		// ---------------- monthly targets (GAPS §19 PHASE 1) ----------------
 		private static DateTime ParseMonth(string? month) =>
 			DateTime.TryParseExact(month, "yyyy-MM", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var m)

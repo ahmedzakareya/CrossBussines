@@ -106,4 +106,7 @@
   <data name="Virtual" xml:space="preserve">
     <value>افتراضي</value>
   </data>
+  <data name="Van" xml:space="preserve">
+    <value>سيارة مندوب</value>
+  </data>
 </root>

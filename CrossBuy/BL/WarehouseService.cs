@@ -44,12 +44,18 @@ namespace CrossBuy.BL
 		private readonly CrossDbContext _context;
 		public WarehouseService(CrossDbContext context) { _context = context; }
 
+		/// GAPS §19: a sales rep's van is a warehouse of this type; its keeper is the rep, whose phone orders it supplies.
+		public const string VanType = "Van";
+		public const string VanNeedsKeeper = "A rep van needs a keeper: the rep who drives it";
+
 		public async Task<List<Warehouse>> GetWarehousesAsync(int companyId) =>
 			await _context.Warehouses.AsNoTracking().Where(w => w.CompanyID == companyId).OrderBy(w => w.Code).ToListAsync();
 
 		public async Task<(bool ok, string? error)> CreateWarehouseAsync(int companyId, Warehouse w, string? userId)
 		{
 			if (string.IsNullOrWhiteSpace(w.Code) || string.IsNullOrWhiteSpace(w.Name)) return (false, "Code and name are required");
+			if (w.WarehouseType == VanType && w.KeeperEmployeeId == null) return (false, VanNeedsKeeper);
+			w.NameEn = w.NameEn?.Trim() ?? "";   // NOT NULL column; an empty English name falls back to the Arabic at every read
 			if (await _context.Warehouses.AnyAsync(x => x.CompanyID == companyId && x.Code == w.Code)) return (false, "That warehouse code is already in use");
 			w.CompanyID = companyId; w.IsActive = true; w.CreatedBy = userId; w.CreatedAt = DateTime.UtcNow;
 			_context.Warehouses.Add(w);
@@ -61,6 +67,8 @@ namespace CrossBuy.BL
 		{
 			var ex = await _context.Warehouses.FirstOrDefaultAsync(x => x.ID == id && x.CompanyID == companyId);
 			if (ex == null) return (false, "المخزن غير موجود");
+			if (w.WarehouseType == VanType && w.KeeperEmployeeId == null) return (false, VanNeedsKeeper);
+			w.NameEn = w.NameEn?.Trim() ?? "";   // NOT NULL column; an empty English name falls back to the Arabic at every read
 			if (await _context.Warehouses.AnyAsync(x => x.CompanyID == companyId && x.Code == w.Code && x.ID != id)) return (false, "كود المخزن مستخدم من قبل");
 			ex.Code = w.Code; ex.Name = w.Name; ex.NameEn = w.NameEn; ex.WarehouseType = w.WarehouseType;
 			ex.BranchHierarchicalId = w.BranchHierarchicalId; ex.KeeperEmployeeId = w.KeeperEmployeeId;

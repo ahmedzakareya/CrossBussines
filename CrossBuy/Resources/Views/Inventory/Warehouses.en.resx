@@ -106,4 +106,7 @@
   <data name="Virtual" xml:space="preserve">
     <value>Virtual</value>
   </data>
+  <data name="Van" xml:space="preserve">
+    <value>Rep van</value>
+  </data>
 </root>

@@ -2861,8 +2861,9 @@ namespace CrossBuy.Controllers
 			return View(await _context.StockTransfers.AsNoTracking().Where(t => t.CompanyID == co).OrderByDescending(t => t.ID).ToListAsync());
 		}
 
-		[HttpGet] public async Task<IActionResult> NewTransfer()
+		[HttpGet] public async Task<IActionResult> NewTransfer(int? from, int? to)
 		{
+			ViewBag.From = from; ViewBag.To = to;   // GAPS §19: the vans screen opens a load (main -> van) or an unload (van -> main)
 			// line items searched on-demand via ItemPickData (no full-catalog preload)
 			ViewBag.Warehouses = await _warehouses.GetWarehousesAsync(co);
 			ViewBag.Units = await _items.GetUnitsAsync(co);

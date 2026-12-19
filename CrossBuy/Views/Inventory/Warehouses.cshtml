@@ -10,7 +10,7 @@
     var emps = ViewBag.Employees as List<Employee> ?? new();
     var types = new (string v, string en)[] {
         ("Main","Main"),("Transit","Transit"),("Quarantine","Quarantine"),
-        ("Scrap","Scrap"),("Consignment","Consignment"),("Virtual","Virtual") };
+        ("Scrap","Scrap"),("Consignment","Consignment"),("Virtual","Virtual"),("Van","Van") };   // Van: a sales rep's van, its keeper is the rep (GAPS §19)
     string TypeName(string v) => types.FirstOrDefault(t => t.v == v) is var t && t.v != null ? t.en : v;
 }
 <div class="d-flex flex-column flex-column-fluid">
@@ -54,9 +54,9 @@
 {
     var isEdit = mode == "Edit";
     var whAction = isEdit ? "EditWarehouse" : "CreateWarehouse";
-    string? cbConfirm = isEdit ? "" : null;
+    string? cbConfirm = "";   // every save asks first (house rule), the new warehouse too
     <div class="modal fade" id="m@(mode)" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
-        <form asp-action="@whAction" method="post" data-cb-confirm="@cbConfirm" data-cb-action="edit" data-cb-text="@Localizer["Save changes?"]">@Html.AntiForgeryToken()
+        <form asp-action="@whAction" method="post" data-cb-confirm="@cbConfirm" data-cb-action="@(isEdit ? "edit" : "save")" data-cb-text="@Localizer["Save changes?"]">@Html.AntiForgeryToken()
             @if (isEdit) { <input type="hidden" name="id" id="e_id" /> }
             <div class="modal-header"><h2 class="fw-bold">@(isEdit ? Localizer["Edit warehouse"] : Localizer["New warehouse"])</h2><div class="btn btn-icon btn-sm" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
             <div class="modal-body py-6 px-8">

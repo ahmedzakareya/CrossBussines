@@ -7856,5 +7856,8 @@
   <data name="Only an empty cash box changes hands, so no one answers for cash someone else collected." xml:space="preserve">
     <value>Only an empty cash box changes hands, so no one answers for cash someone else collected.</value>
   </data>
+  <data name="A rep van needs a keeper: the rep who drives it" xml:space="preserve">
+    <value>A rep van needs a keeper: the rep who drives it</value>
+  </data>
 </root>
 

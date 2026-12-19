@@ -10933,4 +10933,7 @@
   <data name="Only an empty cash box changes hands, so no one answers for cash someone else collected." xml:space="preserve">
     <value>لا تنتقل الخزينة إلى غيره إلا وهي فارغة، حتى لا يُسأل أحد عن نقدية حصّلها غيره.</value>
   </data>
+  <data name="A rep van needs a keeper: the rep who drives it" xml:space="preserve">
+    <value>سيارة المندوب تحتاج أميناً: المندوب الذي يقودها</value>
+  </data>
 </root>

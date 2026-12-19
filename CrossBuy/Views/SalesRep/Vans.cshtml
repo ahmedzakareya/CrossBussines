@@ -1,0 +1,87 @@
+@model List<CrossBuy.BL.SalesRepVanService.VanRow>
+@* GAPS §19 PHASE 1: the reps' vans as warehouses. Read-only: loading, unloading and the count use the stock screens. *@
+@{
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string L(string ar, string en) => isAr ? ar : en;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string? q = ViewBag.Q;
+    int page = ViewBag.Page, total = ViewBag.Total, size = ViewBag.PageSize;
+    int? main = ViewBag.Main;
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+    string money(decimal v) => v.ToString("N3", inv);
+    string qty(decimal v) => v.ToString("0.###", inv);
+    string pageUrl(int p) => Url.Action("Vans", "SalesRep", new { q, page = p })!;
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@L("سيارات المندوبين", "Rep vans")</h1>
+        <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="@Url.Action("Visits","SalesRep")" class="text-muted text-hover-primary">@L("زيارات المندوبين", "Rep visits")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@L("سيارات المندوبين", "Rep vans")</li></ul></div>
+        <a href="@Url.Action("Warehouses","Inventory")" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-delivery fs-3"></i>@L("المخازن", "Warehouses")</a>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+            <i class="ki-outline ki-information-5 fs-2tx me-4" style="color:#0E4A9E;"></i>
+            <div class="fw-semibold">
+                <div class="fs-6 fw-bold text-gray-900">@L("كيف تعمل السيارة كمخزن", "How a van works as a warehouse")</div>
+                <div class="fs-7 text-gray-700">@L("السيارة مخزن من نوع «سيارة مندوب» أمينه هو المندوب. التحميل تحويل من المخزن إلى السيارة، والتفريغ تحويل منها، وكلاهما يمرّ بحدّ الموافقة المعتاد. طلبيات المندوب من هاتفه تخرج من سيارته ما لم يختر مخزناً آخر. وفي آخر اليوم يُجرد ما في السيارة فيُرحَّل العجز أو الزيادة.",
+                    "A van is a warehouse of type Rep van whose keeper is the rep. Loading is a transfer from the warehouse to the van and unloading a transfer out of it; both pass the usual approval limit. The rep's phone orders come out of the van unless another warehouse is chosen. At the end of the day the van is counted and the shortage or excess is posted.")</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <div class="card-title">
+                    <form method="get" class="d-flex align-items-center position-relative">
+                        <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                        <input type="text" name="q" value="@q" class="form-control form-control-solid w-300px ps-12" placeholder="@L("السيارة أو اسم المندوب", "Van or rep name")" autocomplete="off" />
+                    </form>
+                </div>
+                <div class="card-toolbar"><span class="badge badge-light-primary fs-7">@total</span></div>
+            </div>
+            <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gs-0 gy-4 fs-7" style="font-variant-numeric:tabular-nums;">
+                <thead><tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule">
+                    <th>@L("المندوب", "Rep")</th><th>@L("السيارة", "Van")</th><th class="text-end">@L("أصناف", "Items")</th><th class="text-end">@L("الكمية", "Quantity")</th><th class="text-end">@L("القيمة بالتكلفة", "Value at cost")</th>
+                    <th>@L("آخر تحميل", "Last load")</th><th>@L("آخر تفريغ", "Last unload")</th><th class="text-end"></th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-15"><i class="ki-outline ki-delivery fs-3x text-muted mb-4 d-block"></i>@L("لا سيارات بعد: أنشئ مخزناً من نوع «سيارة مندوب» واجعل المندوب أمينه.", "No vans yet: create a warehouse of type Rep van and make the rep its keeper.")</td></tr>
+                }
+                @foreach (var r in Model)
+                {
+                    var who = r.KeeperId is int kid ? CrossBuy.BL.EmployeeNames.Of(r.Keeper, r.KeeperEn, kid) : "—";
+                    var van = isAr || string.IsNullOrWhiteSpace(r.NameEn) ? r.Name : r.NameEn!;
+                    <tr>
+                        <td><div class="d-flex align-items-center gap-3">
+                            <div class="symbol symbol-40px symbol-circle flex-shrink-0">@if (!string.IsNullOrEmpty(r.Photo)) { <img src="@Url.Content("~/People/Photo/" + r.KeeperId)" alt="" /> } else { <span class="symbol-label bg-light-primary text-primary fw-bold">@(who.Length > 0 ? who.Substring(0, 1) : "?")</span> }</div>
+                            <span class="fw-bold text-gray-900 text-nowrap">@who</span></div></td>
+                        <td><a href="@Url.Action("VanStock","SalesRep", new { id = r.WarehouseId })" class="fw-semibold text-gray-800 text-hover-primary">@van</a><div class="text-muted fs-8"><bdi dir="ltr">@r.Code</bdi></div></td>
+                        <td class="text-end">@(r.Items > 0 ? r.Items.ToString() : "—")</td>
+                        <td class="text-end" dir="ltr">@(r.Qty != 0 ? qty(r.Qty) : "—")</td>
+                        <td class="text-end fw-bold" dir="ltr">@(r.Value != 0 ? money(r.Value) : "—")</td>
+                        <td>@if (r.LastLoad is DateTime ld) { <div dir="ltr" class="text-nowrap" style="text-align:start">@ld.ToString("yyyy-MM-dd", inv)</div><div class="text-muted fs-8" dir="ltr" style="text-align:start">@money(r.LastLoadValue)</div> } else { <span class="text-muted">—</span> }</td>
+                        <td>@if (r.LastUnload is DateTime ud) { <div dir="ltr" class="text-nowrap" style="text-align:start">@ud.ToString("yyyy-MM-dd", inv)</div><div class="text-muted fs-8" dir="ltr" style="text-align:start">@money(r.LastUnloadValue)</div> } else { <span class="text-muted">—</span> }</td>
+                        <td class="text-end text-nowrap">
+                            <a href="@Url.Action("NewTransfer","Inventory", new { from = main, to = r.WarehouseId })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-arrow-down fs-4"></i>@L("تحميل", "Load")</a>
+                            <a href="@Url.Action("NewTransfer","Inventory", new { from = r.WarehouseId, to = main })" class="btn btn-sm btn-light"><i class="ki-outline ki-arrow-up fs-4"></i>@L("تفريغ", "Unload")</a>
+                            <a href="@Url.Action("NewCount","Inventory", new { warehouseId = r.WarehouseId })" class="btn btn-sm btn-light"><i class="ki-outline ki-clipboard fs-4"></i>@L("جرد", "Count")</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+            @if (pages > 1)
+            {
+                <ul class="pagination justify-content-end mt-4">
+                    <li class="page-item previous @(page <= 1 ? "disabled" : "")"><a class="page-link" href="@pageUrl(page - 1)"><i class="previous"></i></a></li>
+                    @for (var p = 1; p <= pages; p++) { <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="@pageUrl(p)">@p</a></li> }
+                    <li class="page-item next @(page >= pages ? "disabled" : "")"><a class="page-link" href="@pageUrl(page + 1)"><i class="next"></i></a></li>
+                </ul>
+            }
+            </div>
+        </div>
+    </div></div>
+</div>

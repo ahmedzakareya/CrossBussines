@@ -9073,4 +9073,7 @@
   <data name="Only an empty cash box changes hands, so no one answers for cash someone else collected." xml:space="preserve">
     <value>Seule une caisse vide change de mains, pour que personne ne réponde d'espèces encaissées par un autre.</value>
   </data>
+  <data name="A rep van needs a keeper: the rep who drives it" xml:space="preserve">
+    <value>Un véhicule de vendeur doit avoir un gardien : le vendeur qui le conduit</value>
+  </data>
 </root>
