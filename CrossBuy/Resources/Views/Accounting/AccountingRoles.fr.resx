@@ -174,4 +174,16 @@
   <data name="Assign role?" xml:space="preserve">
     <value>Attribuer le rôle ? C'est consigné dans le journal de sécurité.</value>
   </data>
+  <data name="Collection by sales reps" xml:space="preserve">
+    <value>Encaissement par les commerciaux</value>
+  </data>
+  <data name="Only with the payments right (default)" xml:space="preserve">
+    <value>Uniquement avec le droit de paiement (par défaut)</value>
+  </data>
+  <data name="The rep, from customers on his own routes" xml:space="preserve">
+    <value>Le commercial, auprès des clients de ses tournées</value>
+  </data>
+  <data name="The payments right also opens supplier payments, payroll and transfers. With the second choice a rep collects without it: only from customers on his active routes, into a cash box in his own custody, with the approval threshold applied." xml:space="preserve">
+    <value>Le droit de paiement ouvre aussi les paiements fournisseurs, la paie et les virements. Avec le second choix, le commercial encaisse sans lui : uniquement auprès des clients de ses tournées actives, dans une caisse sous sa garde, avec le seuil d'approbation appliqué.</value>
+  </data>
 </root>

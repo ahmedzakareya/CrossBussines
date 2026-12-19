@@ -174,4 +174,16 @@
   <data name="Assign role?" xml:space="preserve">
     <value>Assign the role? It is recorded in the security log.</value>
   </data>
+  <data name="Collection by sales reps" xml:space="preserve">
+    <value>Collection by sales reps</value>
+  </data>
+  <data name="Only with the payments right (default)" xml:space="preserve">
+    <value>Only with the payments right (default)</value>
+  </data>
+  <data name="The rep, from customers on his own routes" xml:space="preserve">
+    <value>The rep, from customers on his own routes</value>
+  </data>
+  <data name="The payments right also opens supplier payments, payroll and transfers. With the second choice a rep collects without it: only from customers on his active routes, into a cash box in his own custody, with the approval threshold applied." xml:space="preserve">
+    <value>The payments right also opens supplier payments, payroll and transfers. With the second choice a rep collects without it: only from customers on his active routes, into a cash box in his own custody, with the approval threshold applied.</value>
+  </data>
 </root>

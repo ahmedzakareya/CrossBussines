@@ -463,6 +463,10 @@ namespace CrossBuy.Controllers.Api
 			if (dto == null) return BadRequest(new { success = false, message = "Invalid data" });
 			var auth = await _guard.AuthorizeAsync(PermPay, dto.CompanyID, cancellationToken);
 			if (!auth.Ok) return auth.Error!;
+			// GAPS §19 0.3 / §18 0.6: the screen's approval threshold, which this door skipped (the phone posts here).
+			if (AccountingApproval.NeedsChief(await AccountingApproval.ThresholdAsync(_context, auth.CompanyId, cancellationToken), dto.Amount)
+				&& !await AccountingApproval.IsChiefAsync(_context, auth.CompanyId, auth.EmployeeId, cancellationToken))
+				return BadRequest(new { success = false, message = "The amount exceeds the approval threshold; the chief accountant is required" });
 
 			var (ok, err) = await _ar.CreateReceiptAsync(
 				auth.CompanyId, dto.CustomerId, dto.ReceiptDate, dto.Amount, dto.Method, dto.CashAccountId, null, auth.EmployeeId);

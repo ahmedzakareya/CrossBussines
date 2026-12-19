@@ -19,8 +19,15 @@ namespace CrossBuy.Controllers.Api
 	//   * PRICES ARE THE SERVER'S. The rep sends item + quantity only. Each line is priced by IPricingService.GetPriceAsync
 	//     for THAT customer (price list, promotion), then checked by the same margin floor (CheckMarginAsync, Block
 	//     rejects) and discount ceiling (EvaluateLineDiscountsAsync) the web form runs. A phone cannot type a price.
-	//   * TAX is the company's default active VAT TaxCode (0 when it has none). The web form's literal 14% default is
-	//     not copied.
+	//   * TAX is the item's own active VAT TaxCode (Item.DefaultTaxCodeId), else the company's default active VAT TaxCode
+	//     (0 when it has none) - GAPS §19 0.5: an exempt item is no longer charged the default rate. Amounts round
+	//     through ICurrencyRounding in the functional currency, not at a fixed 3 places.
+	//   * COLLECTING (GAPS §19 0.1-0.3): POST /api/rep/collect and /api/rep/cheque post the receipt AND record it on the
+	//     visit in ONE transaction, dated today by the server, under the approval threshold. Who may collect is the
+	//     company's choice (AccountingSettings.RepCollectionRight): the accounting "pay" right (default), or the rep
+	//     whose active route visits that customer, into a cash box in his own custody. The phone no longer types a
+	//     "collected" amount: /visits/{id}/collected answers 410.
+	//   * an ORDER carries the rep and the phone's ClientKey (unique per company): a retry returns the first order.
 	//   * the credit limit is enforced at INVOICING (ReceivableService); the order only reports the headroom so the rep
 	//     can see it before saving.
 	[ApiController]
@@ -38,10 +45,48 @@ namespace CrossBuy.Controllers.Api
 		private readonly IPricingService _pricing;
 		private readonly IChartOfAccountsService _coa;
 		private readonly ICurrencyService _currency;
+		private readonly ICurrencyRounding _rounding;
 
 		public RepApiController(CrossDbContext db, IAccountingApiAuthorization guard, IInventoryAccessService access, IBusinessContextAccessor context,
-			IReceivableService ar, ISellingService sell, IPricingService pricing, IChartOfAccountsService coa, ICurrencyService currency)
-		{ _db = db; _guard = guard; _access = access; _context = context; _ar = ar; _sell = sell; _pricing = pricing; _coa = coa; _currency = currency; }
+			IReceivableService ar, ISellingService sell, IPricingService pricing, IChartOfAccountsService coa, ICurrencyService currency, ICurrencyRounding rounding)
+		{ _db = db; _guard = guard; _access = access; _context = context; _ar = ar; _sell = sell; _pricing = pricing; _coa = coa; _currency = currency; _rounding = rounding; }
+
+		// ---------------- WHO MAY COLLECT (GAPS §19 0.1) ----------------
+		/// The pure rule: "pay" always may (today); without it, only when the company chose OwnRoute and the customer is on
+		/// one of the caller's active routes (for the account list: when the caller has any active route).
+		public static bool MayCollect(bool holdsPay, string? companyChoice, bool onOwnRoute) =>
+			holdsPay || (companyChoice == Models.Context.Accounting.AccountingSettings.RepCollectOwnRoute && onOwnRoute);
+
+		private sealed record CollectRight(bool Ok, bool ByRoute, int CompanyId, int? EmployeeId, IActionResult? Error);
+
+		private async Task<CollectRight> CollectRightAsync(int? customerId, CancellationToken ct)
+		{
+			var pay = await _guard.AuthorizeAsync("pay", null, ct);
+			if (pay.Ok) return new(true, false, pay.CompanyId, pay.EmployeeId, null);
+			var (ctx, rep) = await RepAsync(ct);
+			if (ctx == null) return new(false, false, 0, null, pay.Error);
+			var choice = await _db.AccountingSettings.AsNoTracking().Where(s => s.CompanyID == ctx.CompanyId).Select(s => s.RepCollectionRight).FirstOrDefaultAsync(ct);
+			var onRoute = await _db.SalesRepRoutes.AsNoTracking()
+				.Where(r => r.CompanyID == ctx.CompanyId && r.RepEmployeeID == rep && r.IsActive)
+				.AnyAsync(r => customerId == null || r.Stops.Any(s => s.CustomerID == customerId), ct);
+			return MayCollect(false, choice, onRoute) ? new(true, true, ctx.CompanyId, rep, null) : new(false, false, 0, null, pay.Error);
+		}
+
+		/// Where a collection may go: with "pay", the company's cash and bank accounts (the cash flag - CashFlowCategory
+		/// "Cash" or a cash box - not the "1101" code prefix); by route, only an active cash box in the rep's own custody.
+		private async Task<List<Models.Context.Accounting.Account>> CollectAccountsAsync(int companyId, bool byRoute, int? rep, CancellationToken ct)
+		{
+			var ids = byRoute
+				? (await _db.CashBoxes.AsNoTracking().Where(c => c.CompanyID == companyId && c.IsActive && c.CustodianEmployeeId == rep).Select(c => c.GlAccountId).ToListAsync(ct)).ToHashSet()
+				: await CrossBuy.BL.CashAccounts.IdsAsync(_db, companyId, ct);
+			return await _db.Accounts.AsNoTracking().Where(a => a.CompanyID == companyId && a.IsPostable && a.IsActive && ids.Contains(a.ID))
+				.OrderBy(a => a.Code).ToListAsync(ct);
+		}
+
+		private async Task<string?> ThresholdRefusalAsync(int companyId, int? employeeId, decimal amount, CancellationToken ct) =>
+			AccountingApproval.NeedsChief(await AccountingApproval.ThresholdAsync(_db, companyId, ct), amount)
+			&& !await AccountingApproval.IsChiefAsync(_db, companyId, employeeId, ct)
+				? "The amount exceeds the approval threshold; the chief accountant is required" : null;
 
 		// The functional currency's code: orders are priced, and balances kept, in it.
 		private async Task<string> CurrencyCodeAsync(int companyId)
@@ -127,22 +172,43 @@ namespace CrossBuy.Controllers.Api
 			await _db.TaxCodes.AsNoTracking().Where(t => t.CompanyID == companyId && t.IsActive && t.IsDefault && t.Kind == "VAT")
 				.Select(t => (decimal?)t.Rate).FirstOrDefaultAsync() ?? 0m;
 
+		/// The item's own active VAT rate when it names one, else the company default.
+		public static decimal RateFor(int? itemTaxCodeId, IReadOnlyDictionary<int, decimal> activeVatRates, decimal companyDefault) =>
+			itemTaxCodeId is int id && activeVatRates.TryGetValue(id, out var r) ? r : companyDefault;
+
 		public sealed class OrderLineDto { public int ItemId { get; set; } public decimal Qty { get; set; } }
-		public sealed class OrderDto { public int CustomerId { get; set; } public int? WarehouseId { get; set; } public string? Notes { get; set; } public List<OrderLineDto> Lines { get; set; } = new(); public int? VisitId { get; set; } }
+		public sealed class OrderDto { public int CustomerId { get; set; } public int? WarehouseId { get; set; } public string? Notes { get; set; } public List<OrderLineDto> Lines { get; set; } = new(); public int? VisitId { get; set; }
+			/// GAPS §19 0.4: the phone's own key for this order (up to 64 characters); the same key twice returns the first order.
+			public string? ClientKey { get; set; } }
+
+		private async Task<IActionResult?> ReplayAsync(int companyId, string? key, CancellationToken ct)
+		{
+			if (key == null) return null;
+			var first = await _db.SalesOrders.AsNoTracking().Where(o => o.CompanyID == companyId && o.ClientKey == key)
+				.Select(o => new { o.ID, o.OrderNo, o.GrandTotal }).FirstOrDefaultAsync(ct);
+			return first == null ? null : Ok(new { success = true, id = first.ID, orderNo = first.OrderNo, total = first.GrandTotal, replayed = true });
+		}
 
 		// Prices every line for the customer (server-side), so the preview and the saved order are the same computation.
 		private async Task<(List<SoLineInput> lines, List<object> view, decimal total, string? block, string? warn)> PriceAsync(int companyId, OrderDto dto)
 		{
 			var date = DateTime.Today;
-			var vat = await DefaultVatAsync(companyId);
+			var defaultVat = await DefaultVatAsync(companyId);
 			var ids = dto.Lines.Select(l => l.ItemId).Distinct().ToList();
 			var items = await _db.Items.AsNoTracking().Where(i => ids.Contains(i.ID) && i.CompanyID == companyId).ToDictionaryAsync(i => i.ID);
+			// GAPS §19 0.5: each item's own VAT code (active, this company), else the default.
+			var codeIds = items.Values.Where(i => i.DefaultTaxCodeId != null).Select(i => i.DefaultTaxCodeId!.Value).Distinct().ToList();
+			var rates = await _db.TaxCodes.AsNoTracking().Where(t => codeIds.Contains(t.ID) && t.CompanyID == companyId && t.IsActive && t.Kind == "VAT")
+				.ToDictionaryAsync(t => t.ID, t => t.Rate);
+			var dp = await _rounding.DecimalsAsync(companyId, null);
+			decimal R(decimal v) => Math.Round(v, dp, MidpointRounding.AwayFromZero);
 			var lines = new List<SoLineInput>(); var view = new List<object>(); decimal total = 0; var warns = new List<string>();
 			foreach (var l in dto.Lines.Where(x => x.Qty > 0).GroupBy(x => x.ItemId).Select(g => new OrderLineDto { ItemId = g.Key, Qty = g.Sum(x => x.Qty) }))
 			{
 				if (!items.TryGetValue(l.ItemId, out var it)) return (lines, view, 0, "Unknown item", null);
+				var vat = RateFor(it.DefaultTaxCodeId, rates, defaultVat);
 				var p = await _pricing.GetPriceAsync(companyId, it.ID, dto.CustomerId, null, null, l.Qty, date);
-				decimal disc = Math.Round(l.Qty * p.UnitPrice * p.DiscountPercent / 100m, 3);
+				decimal disc = R(l.Qty * p.UnitPrice * p.DiscountPercent / 100m);
 				var mc = await _pricing.CheckMarginAsync(companyId, it.ID, l.Qty > 0 ? p.UnitPrice - disc / l.Qty : p.UnitPrice, null, null, date);
 				if (!(mc.Mode == "Off" || mc.Ok || mc.Skipped))
 				{
@@ -151,7 +217,7 @@ namespace CrossBuy.Controllers.Api
 					warns.Add(msg);
 				}
 				var net = l.Qty * p.UnitPrice - disc;
-				var lineTotal = net + Math.Round(net * vat / 100m, 3);
+				var lineTotal = R(net) + R(R(net) * vat / 100m);
 				total += lineTotal;
 				lines.Add(new SoLineInput { ItemId = it.ID, ItemDescription = it.Name, Qty = l.Qty, UoMId = it.BaseUoMId, UnitPrice = p.UnitPrice, DiscountAmount = disc, TaxRate = vat });
 				view.Add(new { itemId = it.ID, name = Pick(it.Name, it.NameEn), code = it.ItemCode, qty = l.Qty, unitPrice = p.UnitPrice, discount = disc, taxRate = vat, total = lineTotal, priceSource = p.Source });
@@ -186,14 +252,39 @@ namespace CrossBuy.Controllers.Api
 			if (dto == null || dto.Lines == null || dto.Lines.Count == 0) return BadRequest(new { success = false, message = "The sales order must contain at least one line" });
 			if (!await _db.Customers.AsNoTracking().AnyAsync(x => x.ID == dto.CustomerId && x.CompanyID == ctx.CompanyId && x.IsActive, ct)) return NotFound(new { success = false });
 			if (dto.WarehouseId is > 0 && !await _access.CanUseWarehouseAsync(dto.WarehouseId.Value)) return StatusCode(403, new { success = false, message = "You do not have permission to perform this action" });
+			var key = string.IsNullOrWhiteSpace(dto.ClientKey) ? null : dto.ClientKey.Trim();
+			if (key is { Length: > 64 }) return BadRequest(new { success = false, message = "The order key is longer than 64 characters" });
+			if (await ReplayAsync(ctx.CompanyId, key, ct) is IActionResult replay) return replay;
+			var visits = new SalesRepRouteService(_db);
+			if (dto.VisitId is int checkVisit)
+			{
+				if (ctx.EmployeeId is not int me) return StatusCode(403, new { success = false, message = "You do not have permission to perform this action" });
+				var (vok, verr) = await visits.CheckWorkableAsync(ctx.CompanyId, me, checkVisit, dto.CustomerId, DateTime.Now, ct);
+				if (!vok) return BadRequest(new { success = false, message = verr });
+			}
 			var (lines, _, _, block, warn) = await PriceAsync(ctx.CompanyId, dto);
 			if (block != null) return BadRequest(new { success = false, message = block });
-			var (ok, err, so) = await _sell.CreateSalesOrderAsync(ctx.CompanyId, dto.CustomerId, dto.WarehouseId, DateTime.Today, null, dto.Notes, lines, null);
-			if (!ok || so == null) return BadRequest(new { success = false, message = err });
-			// taken at a visit: the order's value is the visit's — and the day's achievement against the route's target
-			if (dto.VisitId is int visitId && ctx.EmployeeId is int rep)
-				await new SalesRepRouteService(_db).RecordOrderAsync(ctx.CompanyId, rep, visitId, so.ID, so.GrandTotal, ct);
-			return Ok(new { success = true, id = so.ID, orderNo = so.OrderNo, total = so.GrandTotal, warning = warn });
+			// GAPS §19 0.4: the order, its rep and key, and the visit's link stand or fall together.
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			try
+			{
+				var (ok, err, so) = await _sell.CreateSalesOrderAsync(ctx.CompanyId, dto.CustomerId, dto.WarehouseId, DateTime.Today, null, dto.Notes, lines, null);
+				if (!ok || so == null) { await tx.RollbackAsync(); return BadRequest(new { success = false, message = err }); }
+				so.RepEmployeeID = ctx.EmployeeId;
+				so.ClientKey = key;
+				await _db.SaveChangesAsync(ct);
+				// taken at a visit: the order's value is the visit's — and the day's achievement against the route's target
+				if (dto.VisitId is int visitId && ctx.EmployeeId is int rep)
+					await visits.RecordOrderAsync(ctx.CompanyId, rep, visitId, so.ID, so.GrandTotal, ct);
+				await tx.CommitAsync();
+				return Ok(new { success = true, id = so.ID, orderNo = so.OrderNo, total = so.GrandTotal, warning = warn });
+			}
+			catch (DbUpdateException) when (key != null)
+			{
+				// the same key arrived twice at once: the unique index kept one; answer with it
+				await tx.RollbackAsync();
+				return await ReplayAsync(ctx.CompanyId, key, ct) ?? StatusCode(409, new { success = false, message = "The order could not be saved; try again" });
+			}
 		}
 
 		// ---------------- TODAY'S VISITS (the prototype's "rep" page) ----------------
@@ -257,18 +348,49 @@ namespace CrossBuy.Controllers.Api
 			return ok ? Ok(new { success = true, arrivedAt = v!.ArrivedAt, status = v.Status }) : NotFound(new { success = false, message = err });
 		}
 
-		public sealed class CollectedDto { public decimal Amount { get; set; } }
-
-		// POST /api/rep/visits/{id}/collected — a collection made at the visit (the receipt was posted by the accounting API)
+		// POST /api/rep/visits/{id}/collected — RETIRED (GAPS §19 0.2). It added whatever amount the phone typed to the visit,
+		// with no receipt behind it. A collection is now recorded by the server inside the receipt's own transaction
+		// (POST /api/rep/collect, POST /api/rep/cheque with visitId). Nothing is written here.
 		[HttpPost("visits/{id:int}/collected")]
-		public async Task<IActionResult> Collected(int id, [FromBody] CollectedDto dto, CancellationToken ct = default)
+		public async Task<IActionResult> Collected(int id, CancellationToken ct = default)
 		{
-			var auth = await _guard.AuthorizeAsync("read", null, ct);   // the same gate as the rest of the rep API
+			var auth = await _guard.AuthorizeAsync("read", null, ct);   // the same gate as before; it now writes nothing
 			if (!auth.Ok) return auth.Error!;
-			var (ctx, rep) = await RepAsync(ct);
-			if (ctx == null || dto == null) return StatusCode(403, new { success = false, message = "You do not have permission to perform this action" });
-			var (ok, err) = await new SalesRepRouteService(_db).RecordCollectionAsync(ctx.CompanyId, rep, id, dto.Amount, ct);
-			return ok ? Ok(new { success = true }) : BadRequest(new { success = false, message = err });
+			return StatusCode(StatusCodes.Status410Gone, new { success = false, message = "Collections are recorded with the receipt: use /api/rep/collect or /api/rep/cheque with the visit id" });
+		}
+
+		public sealed class CollectDto { public int CustomerId { get; set; } public decimal Amount { get; set; } public int CashAccountId { get; set; } public int? VisitId { get; set; } public string? Notes { get; set; } }
+
+		// POST /api/rep/collect — cash from a customer: the receipt voucher, dated today by the server, and at a visit the
+		// visit's collection, in one transaction (GAPS §19 0.1-0.3).
+		[HttpPost("collect")]
+		public async Task<IActionResult> Collect([FromBody] CollectDto dto, CancellationToken ct = default)
+		{
+			if (dto == null || dto.Amount <= 0) return BadRequest(new { success = false, message = "The amount must be positive" });
+			var right = await CollectRightAsync(dto.CustomerId, ct);
+			if (!right.Ok) return right.Error ?? StatusCode(403, new { success = false, message = "You do not have permission to perform this action" });
+			if (!await _db.Customers.AsNoTracking().AnyAsync(c => c.ID == dto.CustomerId && c.CompanyID == right.CompanyId && c.IsActive, ct)) return NotFound(new { success = false });
+			if (await ThresholdRefusalAsync(right.CompanyId, right.EmployeeId, dto.Amount, ct) is string over) return BadRequest(new { success = false, message = over });
+			var (_, rep) = await RepAsync(ct);
+			if (!(await CollectAccountsAsync(right.CompanyId, right.ByRoute, rep, ct)).Any(a => a.ID == dto.CashAccountId))
+				return BadRequest(new { success = false, message = "Choose one of the listed cash accounts" });
+			var visits = new SalesRepRouteService(_db);
+			if (dto.VisitId is int checkVisit)
+			{
+				var (vok, verr) = await visits.CheckWorkableAsync(right.CompanyId, rep, checkVisit, dto.CustomerId, DateTime.Now, ct);
+				if (!vok) return BadRequest(new { success = false, message = verr });
+			}
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			var (ok, err) = await _ar.CreateReceiptAsync(right.CompanyId, dto.CustomerId, DateTime.Today, dto.Amount, "Cash", dto.CashAccountId,
+				string.IsNullOrWhiteSpace(dto.Notes) ? null : dto.Notes.Trim(), right.EmployeeId);
+			if (!ok) { await tx.RollbackAsync(); return BadRequest(new { success = false, message = err }); }
+			if (dto.VisitId is int visitId)
+			{
+				var (cok, cerr) = await visits.RecordCollectionAsync(right.CompanyId, rep, visitId, dto.Amount, ct);
+				if (!cok) { await tx.RollbackAsync(); return BadRequest(new { success = false, message = cerr }); }
+			}
+			await tx.CommitAsync();
+			return Ok(new { success = true });
 		}
 
 		public sealed class CloseDto { public bool Skipped { get; set; } public string? Outcome { get; set; } }
@@ -292,14 +414,28 @@ namespace CrossBuy.Controllers.Api
 		[HttpPost("cheque")]
 		public async Task<IActionResult> Cheque([FromBody] ChequeDto dto, [FromServices] IJournalEntryService journals, CancellationToken ct = default)
 		{
-			var auth = await _guard.AuthorizeAsync("pay", null, ct);
-			if (!auth.Ok) return auth.Error!;
 			if (dto == null) return BadRequest(new { success = false, message = "Invalid data" });
-			var (ok, err, rc) = await new ChequeService(_db, _ar, journals, _currency).ReceiveAsync(auth.CompanyId, dto.CustomerId, DateTime.Today, dto.Amount,
-				dto.ChequeNo, dto.DueDate, dto.Bank, null, auth.EmployeeId, User?.Identity?.Name, ct);
-			if (!ok) return BadRequest(new { success = false, message = err });
-			var (ctx, rep) = await RepAsync(ct);
-			if (dto.VisitId is int v && ctx != null) await new SalesRepRouteService(_db).RecordCollectionAsync(ctx.CompanyId, rep, v, dto.Amount, ct);
+			var right = await CollectRightAsync(dto.CustomerId, ct);   // GAPS §19 0.1
+			if (!right.Ok) return right.Error ?? StatusCode(403, new { success = false, message = "You do not have permission to perform this action" });
+			if (await ThresholdRefusalAsync(right.CompanyId, right.EmployeeId, dto.Amount, ct) is string over) return BadRequest(new { success = false, message = over });
+			var (_, rep) = await RepAsync(ct);
+			var visits = new SalesRepRouteService(_db);
+			if (dto.VisitId is int checkVisit)
+			{
+				var (vok, verr) = await visits.CheckWorkableAsync(right.CompanyId, rep, checkVisit, dto.CustomerId, DateTime.Now, ct);
+				if (!vok) return BadRequest(new { success = false, message = verr });
+			}
+			// GAPS §19 0.2: the cheque's receipt and the visit's collection in one transaction.
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			var (ok, err, rc) = await new ChequeService(_db, _ar, journals, _currency).ReceiveAsync(right.CompanyId, dto.CustomerId, DateTime.Today, dto.Amount,
+				dto.ChequeNo, dto.DueDate, dto.Bank, null, right.EmployeeId, User?.Identity?.Name, ct);
+			if (!ok) { await tx.RollbackAsync(); return BadRequest(new { success = false, message = err }); }
+			if (dto.VisitId is int v)
+			{
+				var (cok, cerr) = await visits.RecordCollectionAsync(right.CompanyId, rep, v, dto.Amount, ct);
+				if (!cok) { await tx.RollbackAsync(); return BadRequest(new { success = false, message = cerr }); }
+			}
+			await tx.CommitAsync();
 			return Ok(new { success = true, receiptNo = rc!.ReceiptNo });
 		}
 
@@ -308,10 +444,11 @@ namespace CrossBuy.Controllers.Api
 		[HttpGet("cash-accounts")]
 		public async Task<IActionResult> CashAccounts(CancellationToken ct = default)
 		{
-			var auth = await _guard.AuthorizeAsync("pay", null, ct);
-			if (!auth.Ok) return auth.Error!;
-			var accounts = (await _coa.GetFlatAsync(auth.CompanyId, postableOnly: true)).Where(a => a.Code.StartsWith("1101"))
-				.Select(a => new { id = a.Id, code = a.Code, name = Pick(a.Name, a.NameEn) });
+			var right = await CollectRightAsync(null, ct);   // GAPS §19 0.1
+			if (!right.Ok) return right.Error ?? StatusCode(403, new { success = false, message = "You do not have permission to perform this action" });
+			var (_, rep) = await RepAsync(ct);
+			var accounts = (await CollectAccountsAsync(right.CompanyId, right.ByRoute, rep, ct))
+				.Select(a => new { id = a.ID, code = a.Code, name = Pick(a.Name, a.NameEn) });
 			return Ok(new { success = true, data = accounts });
 		}
 	}

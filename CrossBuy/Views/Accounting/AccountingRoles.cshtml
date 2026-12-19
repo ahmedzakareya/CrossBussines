@@ -55,6 +55,8 @@
                             var wb = (string)(ViewBag.WoPartialReceiptCost ?? "DayEstimate");
                             var eReturn = TempData["AccPolicyErr_Return"] as string;
                             var eWo = TempData["AccPolicyErr_Wo"] as string;
+                            var rc = (string)(ViewBag.RepCollectionRight ?? "Pay");
+                            var eRep = TempData["AccPolicyErr_Rep"] as string;
                         }
                         <form asp-action="SaveAccPolicies" method="post" data-cb-confirm data-cb-action="save" data-cb-text="@Localizer["Save the accounting policies? They apply to new documents only."]">@Html.AntiForgeryToken()
                             <div class="mb-5">
@@ -74,6 +76,15 @@
                                 </select>
                                 @if (eWo != null) { <div class="invalid-feedback d-block">@eWo</div> }
                                 <div class="text-muted fs-8 mt-2">@Localizer["Either way the order's last receipt clears work in progress to zero; the choice moves value between finished stock and the variance line."]</div>
+                            </div>
+                            <div class="mb-5">
+                                <label class="required fw-semibold fs-6 mb-2" for="repCollectionRight">@Localizer["Collection by sales reps"]</label>
+                                <select id="repCollectionRight" name="repCollectionRight" class="form-select form-select-solid@(eRep != null ? " is-invalid" : "")" required>
+                                    <option value="Pay" selected="@(rc == "Pay")">@Localizer["Only with the payments right (default)"]</option>
+                                    <option value="OwnRoute" selected="@(rc == "OwnRoute")">@Localizer["The rep, from customers on his own routes"]</option>
+                                </select>
+                                @if (eRep != null) { <div class="invalid-feedback d-block">@eRep</div> }
+                                <div class="text-muted fs-8 mt-2">@Localizer["The payments right also opens supplier payments, payroll and transfers. With the second choice a rep collects without it: only from customers on his active routes, into a cash box in his own custody, with the approval threshold applied."]</div>
                             </div>
                             <button class="btn btn-light-primary w-100">@Localizer["Save policies"]</button>
                         </form>

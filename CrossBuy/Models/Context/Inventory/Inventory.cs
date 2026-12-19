@@ -400,6 +400,11 @@ namespace CrossBuy.Models.Context.Inventory
 		public string? Notes { get; set; }
 		public string? CreatedBy { get; set; }
 		public DateTime? CreatedAt { get; set; }
+		// GAPS §19 0.4 (deploy/sql/sales_rep_phase0.sql): the rep who took the order on the phone, and the phone's own key
+		// for it - unique per company, so a retry on a weak network returns the first order instead of saving a second.
+		public int? RepEmployeeID { get; set; }
+		[System.ComponentModel.DataAnnotations.MaxLength(64)]
+		public string? ClientKey { get; set; }
 		public ICollection<SalesOrderLine> Lines { get; set; } = new List<SalesOrderLine>();
 	}
 

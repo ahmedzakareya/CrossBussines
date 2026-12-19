@@ -1038,6 +1038,16 @@
       "gatesCorePath": "Yes for the Accounting, Inventory and CRM role screens: from the code commit every role assigned or removed there writes one dbo.SecurityAuditLog row in the same save; without the table those saves fail (SQL 208).",
       "requiredByPublishedCode": "Yes - from the commit 'Security section 21 0.7' (SecurityAuditEntry mapped to dbo.SecurityAuditLog with HasTrigger TR_SecurityAuditLog_AppendOnly). Deploy this slice BEFORE that code.",
       "note": "ADDS dbo.SecurityAuditLog (ID bigint identity PK; CompanyID int NOT NULL CHECK > 0; OccurredAt datetime2(3); Category nvarchar(40); Scope nvarchar(40) NULL; ActorEmployeeId, SubjectEmployeeId int NULL; Detail nvarchar(1000) NULL; Reason nvarchar(400) NULL; IpAddress nvarchar(64) NULL), IX_SecurityAuditLog_Company_Time (CompanyID, OccurredAt DESC) and TR_SecurityAuditLog_AppendOnly (AFTER UPDATE, DELETE: THROW 53122). No data written. Read-back THROWs 53121 on any difference."
+    },
+    {
+      "sliceId": "SQL-113",
+      "slice": "sales_rep_phase0.sql",
+      "tree": "CANONICAL",
+      "owner": "Sales representatives (SYSTEM-GAPS-MASTER section 19 PHASE 0 items 0.1 and 0.4: who may collect, and the order's rep and idempotency key)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-19 (-S ., behind a DB_NAME() and machine guard, run twice: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). A rolled-back dry run on local CrossBuyDB2: run twice, then RepCollectionRight 'Anyone' refused 547, a duplicate ClientKey in one company refused 2601, RepEmployeeID -5 refused 547; the columns absent after the rollback. sha256 7599c01be9066858a45d077561d93681484bdbb324aa9c54f23d3cd647aeb11b, 5102 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "Yes for every AccountingSettings read and every SalesOrders read or write: from the code commit EF maps the three columns, and without them those queries fail (SQL 207).",
+      "requiredByPublishedCode": "Yes - from the commit 'GAPS 19 PHASE 0' (AccountingSettings.RepCollectionRight, SalesOrder.RepEmployeeID and ClientKey mapped). Deploy this slice BEFORE that code.",
+      "note": "ADDS AccountingSettings.RepCollectionRight nvarchar(20) NOT NULL DEFAULT N'Pay' with CK_AccountingSettings_RepCollectionRight IN ('Pay','OwnRoute'); SalesOrders.RepEmployeeID int NULL with FK_SalesOrders_RepEmployee -> Employee(ID); SalesOrders.ClientKey nvarchar(64) NULL with UX_SalesOrders_Company_ClientKey UNIQUE (CompanyID, ClientKey) WHERE ClientKey IS NOT NULL. No data written. Read-back THROWs 52591 on any difference."
     }
   ]
 }

@@ -2,9 +2,9 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1496,
+    "mutating": 1497,
     "attributeProtected": 977,
-    "inBodyProtected": 471,
+    "inBodyProtected": 472,
     "anonymousByDesign": 20,
     "gaps": 28
   },
@@ -835,6 +835,27 @@
         "mutating": 1496,
         "attributeProtected": 977,
         "inBodyProtected": 471,
+        "anonymousByDesign": 20,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Sales-rep collection, recorded (GAPS 19 phase 0, 2026-12-19)",
+      "date": "2026-12-19",
+      "change": "One mutating endpoint was added, protected in body: RepApiController.Collect (POST /api/rep/collect, GAPS 19) checks the company collection right (the pay permission, or OwnRoute: a customer on one of the caller's active route stops into a cash box in the caller's custody) before it writes a cash receipt and the visit's collected total in one transaction; the typed /visits/{id}/collected endpoint keeps its read guard and now answers 410. Measured by CrossBuy.Analyzers.Tests ReconciliationTests: 977 + 472 + 20 + 28 = 1497. No gap entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1496,
+        "attributeProtected": 977,
+        "inBodyProtected": 471,
+        "anonymousByDesign": 20,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1497,
+        "attributeProtected": 977,
+        "inBodyProtected": 472,
         "anonymousByDesign": 20,
         "gaps": 28
       }

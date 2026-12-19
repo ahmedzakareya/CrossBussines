@@ -27,13 +27,36 @@ namespace CrossBuy.BL
 		public sealed record StopInput(int CustomerId, int Seq, TimeSpan? PlannedTime, int DaysMask);
 
 		// ------------------------------------------------------------------ the rep's day
+		// GAPS §19 0.6 — a visit is worked on its own day. The evening shift may still finish yesterday's visits until
+		// GraceHours after midnight; nothing earlier, nothing in the future. A closed visit (done or skipped) stays closed.
+		public const int GraceHours = 3;
+		public static bool IsWorkable(DateTime visitDate, DateTime now) =>
+			visitDate.Date == now.Date || (visitDate.Date == now.Date.AddDays(-1) && now.Hour < GraceHours);
+		public static bool IsClosed(string? status) => status is SalesRepVisit.Done or SalesRepVisit.Skipped;
+
+		/// Before an order or a collection is saved against a visit: the caller's own visit, today's (or within the
+		/// grace window), for the same customer, and not skipped. A Done visit may take a second order or collection.
+		public async Task<(bool ok, string? error)> CheckWorkableAsync(int companyId, int repEmployeeId, int visitId, int customerId, DateTime now, CancellationToken ct = default)
+		{
+			var v = await _db.SalesRepVisits.AsNoTracking().FirstOrDefaultAsync(x => x.ID == visitId && x.CompanyID == companyId && x.RepEmployeeID == repEmployeeId, ct);
+			if (v == null) return (false, "Visit not found");
+			if (!IsWorkable(v.VisitDate, now)) return (false, "This visit is not today's; it can no longer change");
+			if (v.CustomerID != customerId) return (false, "The visit is for another customer");
+			if (v.Status == SalesRepVisit.Skipped) return (false, "The visit was skipped; it is closed");
+			return (true, null);
+		}
+
 		/// The rep's visits for <paramref name="day"/>, generating them from the active routes first (idempotent).
+		/// GAPS §19 0.6: only TODAY is generated; another day is read as it stands.
 		public async Task<List<SalesRepVisit>> DayAsync(int companyId, int repEmployeeId, DateTime day, CancellationToken ct = default)
+			=> await DayAsync(companyId, repEmployeeId, day, day.Date == DateTime.Today, ct);
+
+		public async Task<List<SalesRepVisit>> DayAsync(int companyId, int repEmployeeId, DateTime day, bool generate, CancellationToken ct = default)
 		{
 			day = day.Date;
 			var routes = await _db.SalesRepRoutes.AsNoTracking().Include(r => r.Stops)
 				.Where(r => r.CompanyID == companyId && r.RepEmployeeID == repEmployeeId && r.IsActive).ToListAsync(ct);
-			if (routes.Count > 0)
+			if (generate && routes.Count > 0)
 			{
 				var have = await _db.SalesRepVisits.AsNoTracking()
 					.Where(v => v.CompanyID == companyId && v.RepEmployeeID == repEmployeeId && v.VisitDate == day && v.RouteID != null)
@@ -77,6 +100,7 @@ namespace CrossBuy.BL
 		{
 			var v = await MineAsync(companyId, repEmployeeId, visitId, ct);
 			if (v == null) return (false, "Visit not found", null);
+			if (!IsWorkable(v.VisitDate, DateTime.Now)) return (false, "This visit is not today's; it can no longer change", null);
 			if (v.Status == SalesRepVisit.Planned) { v.Status = SalesRepVisit.Arrived; v.ArrivedAt = DateTime.UtcNow; await _db.SaveChangesAsync(ct); }
 			return (true, null, v);
 		}
@@ -86,7 +110,7 @@ namespace CrossBuy.BL
 		{
 			var v = await MineAsync(companyId, repEmployeeId, visitId, ct);
 			if (v == null) return;
-			v.SalesOrderID = salesOrderId;
+			v.SalesOrderID ??= salesOrderId;   // GAPS §19: the first order stays linked; a second adds its value, it does not replace the link
 			v.OrderTotal += total;
 			v.ArrivedAt ??= DateTime.UtcNow;
 			v.Status = SalesRepVisit.Done;
@@ -113,6 +137,10 @@ namespace CrossBuy.BL
 		{
 			var v = await MineAsync(companyId, repEmployeeId, visitId, ct);
 			if (v == null) return (false, "Visit not found");
+			// GAPS §19 0.6: one way only, and on the visit's own day. A done visit is not re-closed as skipped (its order stays).
+			if (!IsWorkable(v.VisitDate, DateTime.Now)) return (false, "This visit is not today's; it can no longer change");
+			if (IsClosed(v.Status)) return (false, "The visit is already closed");
+			if (skipped && v.SalesOrderID != null) return (false, "An order was taken at this visit; it cannot be skipped");
 			if (skipped && string.IsNullOrWhiteSpace(outcome)) return (false, "Say why the visit was skipped");
 			v.Status = skipped ? SalesRepVisit.Skipped : SalesRepVisit.Done;
 			v.Outcome = string.IsNullOrWhiteSpace(outcome) ? v.Outcome : outcome.Trim();
