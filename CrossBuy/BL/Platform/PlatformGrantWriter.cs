@@ -98,10 +98,14 @@ namespace CrossBuy.BL.Platform
             IEnumerable<IModuleAccessService> modules,
             IPlatformAdminIdentity identity,
             IPlatformPermissionVocabularyRegistry vocabulary,
-            ILogger<PlatformGrantWriter> log)
+            ILogger<PlatformGrantWriter> log,
+            // GAPS §21 0.11 — filled by DI; null where a test builds the writer by hand (the log line still carries the denial).
+            ISecurityAuditSink? durable = null)
         {
             _db = db; _events = events; _roles = roles; _modules = modules; _identity = identity; _vocabulary = vocabulary; _log = log;
+            _durable = durable;
         }
+        private readonly ISecurityAuditSink? _durable;
 
         // ONE clock per operation, matching PlatformRoleDirectory's policy: two validity comparisons inside one
         // decision must not straddle a tick.
@@ -886,6 +890,8 @@ namespace CrossBuy.BL.Platform
                 "GRANT ADMINISTRATION DENIED: actor {Actor}, company {Company}, scope {Scope}, role {Role}, " +
                 "action {Action} — {Reason}",
                 actor?.EmployeeId, companyId, scope, role, adminAction, reason);
+            // GAPS §21 0.11: and a SecurityAuditLog row, written in a scope of its own (see SecurityAuditSink).
+            _durable?.Write(SecurityAuditCategories.ForGrantDenied(companyId, actor?.EmployeeId, scope, role, adminAction, reason, reasonCode));
 
             return Task.FromResult(PlatformGrantResult.Denied(reason, reasonCode));
         }

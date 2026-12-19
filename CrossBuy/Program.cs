@@ -386,7 +386,9 @@ var certificationRuntime = CrossBuy.BL.Platform.CertificationDataContract.IsCert
 // describe this one process.
 builder.Services.AddSingleton(new CrossBuy.BL.Platform.CertificationRuntimeState(certificationRuntime));
 
-builder.Services.AddSingleton<CrossBuy.BL.Platform.ICompanyBypassAudit, CrossBuy.BL.Platform.LoggingCompanyBypassAudit>();
+builder.Services.AddSingleton<CrossBuy.BL.Platform.ISecurityAuditSink, CrossBuy.BL.Platform.SecurityAuditSink>();   // GAPS §21 0.11
+builder.Services.AddSingleton<CrossBuy.BL.Platform.ICompanyBypassAudit>(sp => new CrossBuy.BL.Platform.LoggingCompanyBypassAudit(
+    sp.GetRequiredService<ILogger<CrossBuy.BL.Platform.LoggingCompanyBypassAudit>>(), sp.GetRequiredService<CrossBuy.BL.Platform.ISecurityAuditSink>()));
 builder.Services.AddSingleton<CrossBuy.BL.Platform.ICompanyBypassPolicy, CrossBuy.BL.Platform.CompanyBypassPolicy>();
 builder.Services.AddSingleton<CrossBuy.BL.Platform.IRuntimeInstanceInfo, CrossBuy.BL.Platform.RuntimeInstanceInfo>();
 // Stage 0 Batch B — single-worker-process control. The gate holds ONE application lock for the

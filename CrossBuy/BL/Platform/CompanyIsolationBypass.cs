@@ -159,9 +159,18 @@ namespace CrossBuy.BL.Platform
     public sealed class LoggingCompanyBypassAudit : ICompanyBypassAudit
     {
         private readonly ILogger<LoggingCompanyBypassAudit> _log;
+        private readonly ISecurityAuditSink? _durable;
         public LoggingCompanyBypassAudit(ILogger<LoggingCompanyBypassAudit> log) { _log = log; }
+        // GAPS §21 0.11: with a sink, refusals and the person-opened grants also leave a SecurityAuditLog row.
+        public LoggingCompanyBypassAudit(ILogger<LoggingCompanyBypassAudit> log, ISecurityAuditSink durable) { _log = log; _durable = durable; }
 
         public void Granted(CompanyBypassGrant grant)
+        {
+            Log(grant);
+            if (_durable != null && SecurityAuditCategories.PersistGrant(grant.Kind)) _durable.Write(SecurityAuditCategories.ForGrant(grant));
+        }
+
+        private void Log(CompanyBypassGrant grant)
             // Information, not Debug: a cross-company read is an event an auditor must be able to find.
             => _log.LogInformation(
                 "Company-isolation bypass GRANTED: kind={Kind} crossCompany={Cross} actor={Actor} user={User} " +
@@ -170,10 +179,13 @@ namespace CrossBuy.BL.Platform
                 grant.ScopeCompanyId, grant.PinnedCompanyId, grant.CorrelationId, grant.GrantedAtUtc, grant.Reason);
 
         public void Refused(CompanyBypassKind kind, BusinessContext? context, string reason)
+        {
             // Warning: a refused bypass is exactly what an auditor wants to see, as with the monitor's retry.
-            => _log.LogWarning(
+            _log.LogWarning(
                 "Company-isolation bypass REFUSED: kind={Kind} actor={Actor} source={Source} scopeCompany={Company} reason={Reason}",
                 kind, context?.EmployeeId, context?.Source, context?.CompanyId, reason);
+            _durable?.Write(SecurityAuditCategories.ForRefusal(kind, context, reason));
+        }
 
         public void Released(CompanyBypassGrant grant, TimeSpan held)
             => _log.LogInformation(
