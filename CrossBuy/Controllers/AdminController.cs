@@ -1330,9 +1330,10 @@ namespace CrossBuy.Controllers
 							UserName = model.Email, Email = model.Email, EmailConfirmed = true,
 							IsActive = true, IsEndUser = true,
 						};
-						tempPassword = "Cb@" + Guid.NewGuid().ToString("N").Substring(0, 8) + "9";   // meets Identity complexity
+						tempPassword = CrossBuy.BL.Platform.PasswordPolicy.Temporary();   // GAPS §21 0.10: random, changed at first sign-in
 						var cr = await userManager.CreateAsync(newUser, tempPassword);
 						if (!cr.Succeeded) return Json(new { success = false, message = string.Join("; ", cr.Errors.Select(e => e.Description)) });
+						await userManager.AddClaimAsync(newUser, new System.Security.Claims.Claim(CrossBuy.BL.Platform.PasswordPolicy.MustChangeClaim, "1"));
 						try { await userManager.AddToRoleAsync(newUser, "Employee"); } catch { /* role optional */ }
 						model.UserId = newUser.Id;
 					}

@@ -115,7 +115,20 @@ builder.Services.AddDbContext<CrossDbContext>((sp, options) =>
 
 builder.Services.AddIdentity<Users, IdentityRole>()
     .AddEntityFrameworkStores<CrossDbContext>()
-    .AddDefaultTokenProviders();
+    .AddDefaultTokenProviders()
+    // GAPS §21 0.10: one password rule (CrossBuy.BL.Platform.PasswordPolicy): length and a blocklist, no composition.
+    .AddPasswordValidator<CrossBuy.BL.Platform.CrossBuyPasswordValidator>();
+builder.Services.Configure<IdentityOptions>(o =>
+{
+    // Identity's own composition rules are switched off: they are what produced "Admin@123". The length floor lives
+    // in the validator above (Security:Passwords:MinimumLength, default 15), so there is one message, not two.
+    o.Password.RequireDigit = false;
+    o.Password.RequireLowercase = false;
+    o.Password.RequireUppercase = false;
+    o.Password.RequireNonAlphanumeric = false;
+    o.Password.RequiredUniqueChars = 1;
+    o.Password.RequiredLength = 1;
+});
 
 builder.Services.ConfigureApplicationCookie(options =>
 {

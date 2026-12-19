@@ -1288,6 +1288,11 @@ body[dir="rtl"] .er-review-row,
                             </div>
                         </div>
                         <a href="@Url.Action("EmployeeProfile", "Admin", new { id = Model.ID })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-profile-circle fs-4"></i>@L("ملف الموظف", "Employee file")</a>
+                        @if (!string.IsNullOrEmpty(Model.UserId))
+                        {
+                            @* GAPS §21 0.10: an HR manager issues a temporary password; the employee changes it at the next sign-in. *@
+                            <button type="button" id="btnResetPassword" class="btn btn-sm btn-light-primary" data-employee-id="@Model.ID"><i class="ki-outline ki-key fs-4"></i>@L("إعادة تعيين كلمة المرور", "Reset password")</button>
+                        }
                     </div>
                 </div>
             }
@@ -1806,6 +1811,70 @@ body[dir="rtl"] .er-review-row,
 </div>
 
 @section Scripts {
+<script>
+// GAPS §21 0.10 — reset an employee's password: a reason, the themed confirm, the temporary password shown once.
+(function () {
+    var btn = document.getElementById('btnResetPassword');
+    if (!btn) return;
+    var T = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new {
+        title = L("إعادة تعيين كلمة المرور", "Reset password"),
+        intro = L("تُصدر كلمة مرور مؤقتة تظهر مرة واحدة، ويُطلب من الموظف تغييرها عند دخوله التالي. تُغلق جلساته المفتوحة خلال دقيقة.", "A temporary password is issued and shown once; the employee must change it at the next sign-in. Open sessions close within a minute."),
+        reason = L("سبب إعادة التعيين", "Reason for the reset"),
+        go = L("إصدار كلمة مؤقتة", "Issue temporary password"),
+        cancel = L("إلغاء", "Cancel"),
+        done = L("كلمة المرور المؤقتة", "Temporary password"),
+        once = L("سلّمها للموظف الآن؛ لا تظهر مرة أخرى. سيُطلب منه تغييرها عند الدخول.", "Hand it to the employee now; it is not shown again. They must change it when they sign in."),
+        user = L("اسم المستخدم", "User name"),
+        close = L("تم", "Done"),
+        failed = L("تعذّر الإرسال، حاول مرة أخرى.", "The request could not be sent; try again.")
+    }));
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]; }); }
+    btn.addEventListener('click', function () {
+        Swal.fire({
+            title: T.title,
+            html: '<div class="text-start"><p class="fs-6 text-gray-700 mb-5">' + esc(T.intro) + '</p>'
+                + '<label class="required fw-semibold fs-6 mb-2" for="cbResetReason">' + esc(T.reason) + '</label>'
+                + '<textarea id="cbResetReason" class="form-control form-control-solid" rows="3" maxlength="400"></textarea>'
+                + '<div id="cbResetReasonErr" class="invalid-feedback d-block"></div>'
+                + '<div id="cbResetEmployeeErr" class="invalid-feedback d-block"></div></div>',
+            showCancelButton: true, confirmButtonText: T.go, cancelButtonText: T.cancel,
+            buttonsStyling: false, customClass: { confirmButton: 'btn btn-primary', cancelButton: 'btn btn-light' },
+            showLoaderOnConfirm: true,
+            // the theme caps this container at 200px, which hid the error under the reason field
+            didOpen: function () { var h = Swal.getHtmlContainer(); if (h) { h.style.maxHeight = 'none'; h.style.overflow = 'visible'; } },
+            preConfirm: function () {
+                var reasonEl = document.getElementById('cbResetReason');
+                document.getElementById('cbResetReasonErr').textContent = '';
+                document.getElementById('cbResetEmployeeErr').textContent = '';
+                reasonEl.classList.remove('is-invalid');
+                var body = new URLSearchParams();
+                body.append('employeeId', btn.getAttribute('data-employee-id'));
+                body.append('reason', reasonEl.value);
+                body.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+                return fetch('@Url.Action("ResetEmployeePassword", "Admin")', { method: 'POST', body: body, headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (res && res.ok) return res;
+                        var reasonField = res && res.field === 'Reason';
+                        document.getElementById(reasonField ? 'cbResetReasonErr' : 'cbResetEmployeeErr').textContent = (res && res.message) || T.failed;
+                        if (reasonField) reasonEl.classList.add('is-invalid');
+                        return false;
+                    })
+                    .catch(function () { document.getElementById('cbResetEmployeeErr').textContent = T.failed; return false; });
+            }
+        }).then(function (r) {
+            if (!r.isConfirmed || !r.value) return;
+            Swal.fire({
+                title: T.done,
+                html: '<div class="text-start"><p class="fs-6 text-gray-700 mb-4">' + esc(T.once) + '</p>'
+                    + '<div class="mb-2"><span class="text-muted">' + esc(T.user) + ':</span> <code dir="ltr">' + esc(r.value.userName) + '</code></div>'
+                    + '<div class="fs-2 fw-bold text-primary" dir="ltr" style="letter-spacing:.06em">' + esc(r.value.tempPassword) + '</div></div>',
+                confirmButtonText: T.close, buttonsStyling: false, customClass: { confirmButton: 'btn btn-primary' }
+            });
+        });
+    });
+})();
+</script>
 <partial name="_ValidationScriptsPartial" />
 <link rel="stylesheet" href="~/Backend-assets/plugins/custom/jstree/jstree.bundle.css">
 <script src="~/Backend-assets/plugins/custom/jstree/jstree.bundle.js"></script>

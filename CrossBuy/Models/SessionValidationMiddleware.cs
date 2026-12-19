@@ -117,6 +117,17 @@
 					context.Response.Redirect("/Account/Login");
 					return;
 				}
+
+				// GAPS §21 0.10: a session signed in with a temporary password reaches the password screen and nothing
+				// else until the password is changed. A page is sent there; any other request is refused.
+				if (context.Session.GetString(CrossBuy.BL.Platform.PasswordPolicy.MustChangeSessionKey) == "1"
+					&& path != "/account/settings" && path != "/account/changepassword")
+				{
+					var ajax = context.Request.Headers["X-Requested-With"] == "XMLHttpRequest";
+					if (HttpMethods.IsGet(context.Request.Method) && !ajax) context.Response.Redirect("/Account/Settings");
+					else context.Response.StatusCode = StatusCodes.Status403Forbidden;
+					return;
+				}
 			}
 
 			await _next(context);
@@ -130,6 +141,7 @@
 
 			var userId = CrossBuy.BL.Platform.SessionRecheck.UserIdOf(session.GetString("Employee"));
 			CrossBuy.BL.Platform.SessionRecheck.Account account;
+			var mustChange = false;
 			if (userId == null)
 				account = new(false, false, false, false, null);   // a blob naming nobody cannot be checked: it ends
 			else
@@ -147,6 +159,9 @@
 						Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.IgnoreQueryFilters(db.Employee),
 						e => e.UserId == userId && e.IsActive);
 					account = new(user != null, user?.IsActive == true, user?.IsEndUser == true, employeeActive, user?.SecurityStamp);
+					// GAPS §21 0.10: the must-change mark is read with the account, so a session restored from a
+					// remembered cookie is held at the password screen like a fresh sign-in.
+					mustChange = user != null && (await users.GetClaimsAsync(user)).Any(c => c.Type == CrossBuy.BL.Platform.PasswordPolicy.MustChangeClaim);
 				}
 				catch
 				{
@@ -170,6 +185,8 @@
 					await signIn.SignOutAsync();
 				return false;
 			}
+			if (mustChange) session.SetString(CrossBuy.BL.Platform.PasswordPolicy.MustChangeSessionKey, "1");
+			else session.Remove(CrossBuy.BL.Platform.PasswordPolicy.MustChangeSessionKey);
 			if (recorded == null)
 				session.SetString(CrossBuy.BL.Platform.SessionRecheck.StampKey, CrossBuy.BL.Platform.SessionRecheck.Pack(userId!, account.Stamp));
 			session.SetString(CrossBuy.BL.Platform.SessionRecheck.CheckedAtKey, now.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture));

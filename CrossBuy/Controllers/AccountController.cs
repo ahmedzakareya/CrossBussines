@@ -289,6 +289,13 @@ namespace CrossBuy.Controllers
 					throttle.RecordSuccess(model.UserName);
 					HttpContext.Session.SetString("Employee", JsonSerializer.Serialize(employeeViewModel));
 
+					// GAPS §21 0.10: a temporary password is changed before anything else is opened.
+					if ((await _signInManager.UserManager.GetClaimsAsync(user)).Any(c => c.Type == CrossBuy.BL.Platform.PasswordPolicy.MustChangeClaim))
+					{
+						HttpContext.Session.SetString(CrossBuy.BL.Platform.PasswordPolicy.MustChangeSessionKey, "1");
+						return Json(new { success = true, redirectUrl = Url.Action("Settings", "Account") });
+					}
+
 					// إن كان المستخدم قد جاء من صفحة معيّنة (انتهت جلسته) نعيده إليها، وإلا نذهب لصفحة الاختيار
 					var redirectUrl = (!string.IsNullOrEmpty(returnUrl) && Url.IsLocalUrl(returnUrl))
 						? returnUrl
@@ -441,15 +448,28 @@ namespace CrossBuy.Controllers
 		{
 			var emp = CurrentEmployee();
 			if (emp == null) return RedirectToAction("Login");
-			if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 6)
-			{ TempData["PwErr"] = IsAr ? "كلمة المرور الجديدة قصيرة جدًا (6 أحرف على الأقل)" : "New password is too short (min 6)."; return RedirectToAction(nameof(Settings)); }
-			if (newPassword != confirmPassword)
-			{ TempData["PwErr"] = IsAr ? "تأكيد كلمة المرور غير مطابق" : "Password confirmation does not match."; return RedirectToAction(nameof(Settings)); }
+			// GAPS §21 0.10: each refusal goes under its own field (PwErrField = current | new | confirm).
+			IActionResult Refuse(string fieldName, string message)
+			{ TempData["PwErr"] = message; TempData["PwErrField"] = fieldName; return RedirectToAction(nameof(Settings)); }
 			var user = await _signInManager.UserManager.GetUserAsync(User);
 			if (user == null) return RedirectToAction("Login");
-			var res = await _signInManager.UserManager.ChangePasswordAsync(user, currentPassword ?? "", newPassword);
+			if (string.IsNullOrEmpty(currentPassword))
+				return Refuse("current", IsAr ? "اكتب كلمة المرور الحالية." : "Enter the current password.");
+			var config = HttpContext.RequestServices.GetService(typeof(Microsoft.Extensions.Configuration.IConfiguration)) as Microsoft.Extensions.Configuration.IConfiguration;
+			var policy = CrossBuy.BL.Platform.PasswordPolicy.Refusal(newPassword, user.UserName, user.Email, CrossBuy.BL.Platform.PasswordPolicy.MinimumLength(config));
+			if (policy != null) return Refuse("new", policy.ForCulture(System.Globalization.CultureInfo.CurrentUICulture));
+			if (newPassword == currentPassword)
+				return Refuse("new", IsAr ? "اختر كلمة مرور غير الحالية." : "Choose a password other than the current one.");
+			if (newPassword != confirmPassword)
+				return Refuse("confirm", IsAr ? "تأكيد كلمة المرور غير مطابق" : "Password confirmation does not match.");
+			var res = await _signInManager.UserManager.ChangePasswordAsync(user, currentPassword, newPassword);
+			if (!res.Succeeded && res.Errors.Any(e => e.Code == "PasswordMismatch"))
+				return Refuse("current", IsAr ? "كلمة المرور الحالية غير صحيحة." : "The current password is not correct.");
 			if (res.Succeeded)
 			{
+				var mustChange = (await _signInManager.UserManager.GetClaimsAsync(user)).Where(c => c.Type == CrossBuy.BL.Platform.PasswordPolicy.MustChangeClaim).ToList();
+				if (mustChange.Count > 0) await _signInManager.UserManager.RemoveClaimsAsync(user, mustChange);
+				HttpContext.Session.Remove(CrossBuy.BL.Platform.PasswordPolicy.MustChangeSessionKey);
 				// GAPS §21 0.6: the new password moved the security stamp, which ends every OTHER session of this
 				// user within a minute. This one is the user's own: its cookie and its recorded stamp move with it.
 				await _signInManager.RefreshSignInAsync(user);
@@ -457,7 +477,7 @@ namespace CrossBuy.Controllers
 					CrossBuy.BL.Platform.SessionRecheck.Pack(user.Id, user.SecurityStamp));
 				TempData["PwMsg"] = IsAr ? "تم تغيير كلمة المرور بنجاح" : "Password changed successfully.";
 			}
-			else TempData["PwErr"] = string.Join(" · ", res.Errors.Select(e => e.Description));
+			else return Refuse("new", string.Join(" · ", res.Errors.Select(e => e.Description)));
 			return RedirectToAction(nameof(Settings));
 		}
 

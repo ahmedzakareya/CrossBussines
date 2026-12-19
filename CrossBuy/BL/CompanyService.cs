@@ -485,7 +485,7 @@ namespace CrossBuy.BL
 											IsEndUser = true,
 										};
 
-										adminTempPassword = "Cb@" + Guid.NewGuid().ToString("N").Substring(0, 8) + "9";
+										adminTempPassword = CrossBuy.BL.Platform.PasswordPolicy.Temporary();   // GAPS §21 0.10: random, changed at first sign-in
 										var created = await userManager.CreateAsync(adminUser, adminTempPassword);
 
 										if (!created.Succeeded)
@@ -495,6 +495,7 @@ namespace CrossBuy.BL
 										}
 										else
 										{
+											await userManager.AddClaimAsync(adminUser, new System.Security.Claims.Claim(CrossBuy.BL.Platform.PasswordPolicy.MustChangeClaim, "1"));
 											// "Admin" is the own-company administration tier
 											// (GrantAdminIdentityRoles.CompanyAdministration) — exactly the authority a
 											// company needs over itself, and NOT the cross-company tier.
