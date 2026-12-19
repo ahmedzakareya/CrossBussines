@@ -1,0 +1,90 @@
+@model List<CrossBuy.BL.Platform.SecurityAuditReader.Row>
+@* GAPS §21: the security log, read-only. Platform security only (the Security Console's gate). No assistant panel by
+   design: the assistant's gate is a module permission, and a security log must not open to a module right. *@
+@{
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string L(string ar, string en) => isAr ? ar : en;
+    ViewData["Title"] = L("سجل الأمان", "Security log");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string? q = ViewBag.Q, kind = ViewBag.Kind;
+    DateTime? from = ViewBag.From, to = ViewBag.To;
+    int page = ViewBag.Page, total = ViewBag.Total, size = ViewBag.PageSize;
+    var kinds = ViewBag.KindsPresent as List<string> ?? new();
+    var pages = Math.Max(1, (int)Math.Ceiling(total / (double)size));
+    string pageUrl(int p) => Url.Action("SecurityLog", "Admin", new { q, kind, from = from?.ToString("yyyy-MM-dd", inv), to = to?.ToString("yyyy-MM-dd", inv), page = p })!;
+    string kindName(string c) { var k = CrossBuy.BL.Platform.SecurityAuditReader.KindName(c); return isAr ? k.Ar : k.En; }
+    // refusals read in the danger colour, grants and changes in the brand blue, the rest neutral
+    string kindColor(string c) => c is "BypassRefused" or "GrantDenied" ? "danger" : c is "RoleGranted" or "BypassGranted" or "ControlChanged" ? "primary" : "info";
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@L("سجل الأمان", "Security log")</h1>
+        <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="/SecurityConsole" class="text-muted text-hover-primary">@L("إدارة المنصة", "Platform administration")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@L("سجل الأمان", "Security log")</li></ul></div>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        <div class="notice d-flex rounded border border-dashed p-6 mb-5" style="background:#E7F0FF;border-color:#0E4A9E !important;">
+            <i class="ki-outline ki-shield-tick fs-2tx me-4" style="color:#0E4A9E;"></i>
+            <div class="fw-semibold">
+                <div class="fs-6 fw-bold text-gray-900">@L("سجل لا يُعدَّل ولا يُحذف", "A log nobody can edit or delete")</div>
+                <div class="fs-7 text-gray-700">@L("كل منح أو سحب لدور، وكل تغيير في حدود الاعتماد ومساراته والتفويضات، وكل إعادة تعيين لكلمة مرور أو إنهاء لجلسات، وكل محاولة وصول مرفوضة، تُسجَّل هنا مع من فعلها ومتى ولماذا ومن أي عنوان. قاعدة البيانات نفسها ترفض تعديل السطر أو حذفه.",
+                    "Every role granted or removed, every change to an approval limit, path or delegation, every password reset or ended session, and every refused access is recorded here with who did it, when, why and from which address. The database itself refuses to edit or delete a line.")</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header border-0 pt-6">
+                <form method="get" class="d-flex flex-wrap align-items-center gap-3 w-100">
+                    <div class="position-relative">
+                        <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 top-50 translate-middle-y"></i>
+                        <input type="text" name="q" value="@q" class="form-control form-control-solid w-250px ps-12" placeholder="@L("شخص، سبب، تفاصيل أو عنوان", "Person, reason, detail or address")" autocomplete="off" />
+                    </div>
+                    <div class="w-200px"><select name="kind" class="form-select form-select-solid" data-control="select2" data-hide-search="true" data-placeholder="@L("كل الأنواع", "All kinds")" onchange="this.form.submit()">
+                        <option value="">@L("كل الأنواع", "All kinds")</option>
+                        @foreach (var k in kinds) { <option value="@k" selected="@(k == kind)">@kindName(k)</option> }
+                    </select></div>
+                    <input type="date" name="from" value="@(from?.ToString("yyyy-MM-dd", inv))" class="form-control form-control-solid w-125px px-3" title="@L("من", "From")" />
+                    <input type="date" name="to" value="@(to?.ToString("yyyy-MM-dd", inv))" class="form-control form-control-solid w-125px px-3" title="@L("إلى", "To")" />
+                    <button class="btn btn-light-primary"><i class="ki-outline ki-filter fs-4"></i>@L("تصفية", "Filter")</button>
+                    <span class="badge badge-light-primary fs-7 ms-auto">@total</span>
+                </form>
+            </div>
+            <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gs-0 gy-4 fs-7">
+                <thead><tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule">
+                    <th class="w-125px">@L("الوقت", "When")</th><th class="min-w-175px">@L("من", "Who")</th><th>@L("النوع", "Kind")</th>
+                    <th>@L("ما تغيّر", "What changed")</th><th class="min-w-150px">@L("السبب", "Reason")</th>
+                </tr></thead>
+                <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-15"><i class="ki-outline ki-shield-search fs-3x text-muted mb-4 d-block"></i>@L("لا أحداث تطابق ما اخترت.", "No events match your choice.")</td></tr>
+                }
+                @foreach (var r in Model)
+                {
+                    var who = r.ActorId is int aid ? CrossBuy.BL.EmployeeNames.Of(r.Actor, r.ActorEn, aid) : L("النظام", "The system");
+                    var subj = r.SubjectId is int sid ? CrossBuy.BL.EmployeeNames.Of(r.Subject, r.SubjectEn, sid) : null;
+                    <tr>
+                        <td><div dir="ltr" class="text-nowrap" style="text-align:start">@r.OccurredAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", inv)</div></td>
+                        <td><div class="d-flex align-items-center gap-3">
+                            <div class="symbol symbol-35px symbol-circle flex-shrink-0">@if (r.ActorId is int pid && !string.IsNullOrEmpty(r.ActorPhoto)) { <img src="@Url.Content("~/People/Photo/" + pid)" alt="" /> } else { <span class="symbol-label bg-light-primary text-primary fw-bold">@(who.Length > 0 ? who.Substring(0, 1) : "?")</span> }</div>
+                            <div><div class="fw-bold text-gray-900">@who</div>@if (subj != null) { <div class="text-muted fs-8">@L("على: ", "Subject: ")@subj</div> }</div></div></td>
+                        <td><span class="badge badge-light-@kindColor(r.Category) text-nowrap">@kindName(r.Category)</span>@if (!string.IsNullOrEmpty(r.Scope)) { <div class="text-muted fs-8 mt-1"><bdi dir="ltr">@r.Scope</bdi></div> }</td>
+                        <td><div dir="ltr" class="text-gray-800 fs-8" style="text-align:start;word-break:break-word">@(r.Detail?.Replace(" -> ", " → ") ?? "—")</div></td>
+                        <td>@(string.IsNullOrWhiteSpace(r.Reason) ? "—" : r.Reason)@if (!string.IsNullOrEmpty(r.Ip)) { <div class="text-muted fs-8" dir="ltr" style="text-align:@(isAr ? "right" : "left")">@r.Ip</div> }</td>
+                    </tr>
+                }
+                </tbody>
+            </table></div>
+            @if (pages > 1)
+            {
+                <ul class="pagination justify-content-end mt-4">
+                    <li class="page-item previous @(page <= 1 ? "disabled" : "")"><a class="page-link" href="@pageUrl(page - 1)"><i class="previous"></i></a></li>
+                    @for (var p = Math.Max(1, page - 4); p <= Math.Min(pages, page + 4); p++) { <li class="page-item @(p == page ? "active" : "")"><a class="page-link" href="@pageUrl(p)">@p</a></li> }
+                    <li class="page-item next @(page >= pages ? "disabled" : "")"><a class="page-link" href="@pageUrl(page + 1)"><i class="next"></i></a></li>
+                </ul>
+            }
+            </div>
+        </div>
+    </div></div>
+</div>

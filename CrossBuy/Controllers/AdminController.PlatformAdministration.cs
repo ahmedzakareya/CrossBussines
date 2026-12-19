@@ -12,6 +12,7 @@ public partial class AdminController
     private static List<CrossBuy.Models.Menu.MenuCategory> PlatformAdministrationNavigation()=>new() {
         new() {LabelAr="إدارة المنصة",LabelEn="Platform administration",Items=new() {
             new() {LabelAr="الصلاحيات",LabelEn="Security Console",Controller="Admin",Action="SecurityConsole"},
+            new() {LabelAr="سجل الأمان",LabelEn="Security log",Controller="Admin",Action="SecurityLog"},
             new() {LabelAr="البيانات الأساسية",LabelEn="Master data",Controller="Admin",Action="MasterDataConsole"},
             new() {LabelAr="الدعم",LabelEn="Support workspace",Controller="Crm",Action="SupportWorkspace"}
         }} };
@@ -50,6 +51,22 @@ public partial class AdminController
         }
         else TempData["MrSaved"]=scope;
         return Redirect("/SecurityConsole#module-roles");
+    }
+    // GAPS §21: the security log, read-only, for the signed-in company. The same gate as the Security Console: platform
+    // security reads it, nobody else - not even a module administrator, whose own changes are in it.
+    [SessionValidation][HttpGet("/SecurityLog")]
+    public async Task<IActionResult> SecurityLog(string? q, string? kind, DateTime? from, DateTime? to, int page = 1, CancellationToken ct = default)
+    {
+        var services=HttpContext.RequestServices;
+        var context=await services.GetRequiredService<IBusinessContextAccessor>().TryGetCurrentAsync(ct);
+        if(context is null || !await PlatformAdministrationReader.CanReadAsync(context,services.GetRequiredService<IPlatformAdminIdentity>(),ct)) return Forbid();
+        ViewBag.SidebarMenu=PlatformAdministrationNavigation();
+        var reader=new SecurityAuditReader(services.GetRequiredService<CrossDbContext>());
+        var (p,size)=SecurityAuditReader.Clamp(page,25);
+        var (rows,total)=await reader.ListAsync(context.CompanyId,q,kind,from,to,p,size,ct);
+        ViewBag.Q=q;ViewBag.Kind=kind;ViewBag.From=from;ViewBag.To=to;ViewBag.Page=p;ViewBag.PageSize=size;ViewBag.Total=total;
+        ViewBag.KindsPresent=await reader.KindsPresentAsync(context.CompanyId,ct);
+        return View("~/Views/PlatformAdministration/SecurityLog.cshtml",rows);
     }
     [SessionValidation][HttpGet("/MasterData")]
     public async Task<IActionResult> MasterDataConsole(CancellationToken ct=default)
