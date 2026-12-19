@@ -175,6 +175,7 @@
             </div>
             <div class="card-toolbar gap-2">
                 <span class="text-muted fs-7">@T("المهام المعروضة:", "Tasks shown:") @Model.Count</span>
+                <span class="text-muted fs-8">@T("للتكبير والتصغير: Ctrl مع عجلة الفأرة", "Zoom: Ctrl + mouse wheel")</span>
                 @if (noDue > 0) { <span class="badge badge-light-primary">@T("بلا تاريخ استحقاق (لا تظهر هنا):", "No due date (not shown here):") @noDue</span> }
                 <div class="btn-group btn-group-sm" role="group">
                     <button type="button" class="btn btn-light-primary" data-zoom="7">@T("أسبوع", "Week")</button>
@@ -262,6 +263,9 @@
         rtl: AR, stack: true, orientation: 'top', zoomMin: 1000 * 60 * 60 * 24, zoomMax: 1000 * 60 * 60 * 24 * 400,
         start: winStart, end: winEnd,
         margin: { item: { horizontal: 2, vertical: 8 }, axis: 10 }, groupHeightMode: 'auto', maxHeight: 640, locale: AR ? 'ar' : 'en',
+        // Rows taller than 640px scroll inside the chart (the people column scrolls with them); the wheel
+        // scrolls, and Ctrl + wheel zooms, so reading down a long list never zooms the axis by accident.
+        verticalScroll: true, zoomKey: 'ctrlKey',
         tooltip: { followMouse: true }, selectable: true, editable: false
     });
     tl.on('click', function (p) { if (p.item && p.item !== 'tl-today') location.href = '/Tasks/Detail/' + p.item; });
