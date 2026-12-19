@@ -73,4 +73,35 @@ public class Section20ApprovalPhase0Tests
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(people, @"ControlChangeAudit\.Entry\(\s*\w+(\.CompanyID)?, ""Delegation""").Count);
         Assert.Contains("ControlChangeAudit.Entry(", Code("CrossBuy", "Controllers", "InventoryController.cs"));
     }
+
+    // 0.4: a Kuwait-style calendar (Fri+Sat rest, 08:00-16:00 UTC) with one official holiday on Tue 2026-12-22
+    private static CrossBuy.BL.TasksHub.TaskWorkCalendar Kw() => new(true, TimeSpan.FromHours(8), TimeSpan.FromHours(16), TimeZoneInfo.Utc,
+        new[] { DayOfWeek.Friday, DayOfWeek.Saturday }, new[] { (new DateTime(2026, 12, 22), false) });
+
+    [Fact]  // 0.4: a weekend no longer burns the limit
+    public void A_weekend_does_not_count_against_the_limit()
+    {
+        var thu = new DateTime(2026, 12, 17, 10, 0, 0, DateTimeKind.Utc);           // Thursday 10:00
+        Assert.Equal(new DateTime(2026, 12, 20, 10, 0, 0), Kw().DueAfterWorkingDays(thu, 1));   // Sunday 10:00, not Friday
+        Assert.False(CrossBuy.BL.Hr.HrApprovalEscalation.Overdue(Kw(), thu, new DateTime(2026, 12, 19, 23, 0, 0), 1));
+        Assert.True(CrossBuy.BL.Hr.HrApprovalEscalation.Overdue(Kw(), thu, new DateTime(2026, 12, 20, 10, 0, 0), 1));
+    }
+
+    [Fact]  // 0.4: a holiday is skipped and a clock started on a rest day starts at the next opening
+    public void Holidays_and_rest_day_starts_are_skipped()
+    {
+        var mon = new DateTime(2026, 12, 21, 9, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(new DateTime(2026, 12, 23, 9, 0, 0), Kw().DueAfterWorkingDays(mon, 1));    // Tuesday is a holiday
+        var fri = new DateTime(2026, 12, 18, 13, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(new DateTime(2026, 12, 21, 8, 0, 0), Kw().DueAfterWorkingDays(fri, 1));    // from Sunday 08:00, one day on
+    }
+
+    [Fact]  // 0.4: the calendar off keeps calendar days, exactly as before
+    public void Calendar_off_keeps_calendar_days()
+    {
+        var t = new DateTime(2026, 12, 17, 10, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(t.AddDays(2), CrossBuy.BL.TasksHub.TaskWorkCalendar.Off.DueAfterWorkingDays(t, 2));
+        Assert.False(CrossBuy.BL.Hr.HrApprovalEscalation.Overdue(CrossBuy.BL.TasksHub.TaskWorkCalendar.Off, t, t.AddDays(5), 0));
+        Assert.DoesNotContain("TimeSpan.FromDays(path.SlaDays)", Code("CrossBuy", "BL", "Hr", "HrApprovalEscalation.cs"));
+    }
 }

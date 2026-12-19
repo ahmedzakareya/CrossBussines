@@ -40,10 +40,19 @@ namespace CrossBuy.BL.Hr
 			await _db.TaskAutoLogs.AsNoTracking().Where(l => l.CompanyId == companyId && l.RuleKey.StartsWith(prefix))
 				.OrderByDescending(l => l.CreatedAt).Select(l => (DateTime?)l.CreatedAt).FirstOrDefaultAsync(ct);
 
+		/// GAPS §20 0.4: the limit counts the company's WORKING days (its work calendar: the HR rule pack's rest days and
+		/// the official holidays), so a weekend no longer burns it. With the work calendar off it stays calendar days, as
+		/// before. A returned request is closed; sending it again makes a new request whose clock starts afresh.
+		public static bool Overdue(CrossBuy.BL.TasksHub.TaskWorkCalendar calendar, DateTime sinceUtc, DateTime nowUtc, int slaDays) =>
+			slaDays > 0 && nowUtc >= calendar.DueAfterWorkingDays(sinceUtc, slaDays);
+
 		public async Task<ApprovalEscalationSummary> SweepAsync(int companyId, DateTime nowUtc, CancellationToken ct = default)
 		{
 			var paths = await _db.HrApprovalPaths.AsNoTracking().Where(p => p.CompanyID == companyId && p.IsActive && p.SlaDays > 0).ToListAsync(ct);
 			if (paths.Count == 0) return new(0, 0, 0);
+			var calendar = await CrossBuy.BL.TasksHub.TaskWorkCalendar.LoadAsync(_db, companyId, ct);
+			// the unit the notices name: working days when the work calendar counts them
+			string dAr = calendar.Enabled ? "يوم عمل" : "يوم", dEn = calendar.Enabled ? "working-day" : "day";
 			var svc = new HrApprovalPathService(_db);
 			int examined = 0, escalated = 0, reminded = 0;
 			var companyEmployees = _db.Employee.Where(e => e.EmpCompanyID == companyId).Select(e => e.ID);
@@ -60,7 +69,7 @@ namespace CrossBuy.BL.Hr
 					if (path is not { SlaDays: > 0 } || step == null) continue;
 					var since = req.CurrentLevel <= 1 ? req.CreatedAt : req.ApprovalSteps.FirstOrDefault(s => s.Level == req.CurrentLevel - 1)?.DecisionAt ?? req.CreatedAt;
 					if (await LastEscalationAsync(companyId, $"HrApprovalSla:L:{req.ID}:", ct) is DateTime last && (since == null || last > since)) since = last;
-					if (since is not DateTime t || nowUtc - t < TimeSpan.FromDays(path.SlaDays)) continue;
+					if (since is not DateTime t || !Overdue(calendar, t, nowUtc, path.SlaDays)) continue;
 					var key = LeaveKey(req.ID, step.ID, step.ApproverEmployeeID);
 					if (await _db.TaskAutoLogs.AnyAsync(l => l.CompanyId == companyId && l.RuleKey == key, ct)) continue;
 					examined++;
@@ -73,18 +82,18 @@ namespace CrossBuy.BL.Hr
 					{
 						escalated++;
 						await _notifications.NotifyAsync(now, "طلب إجازة متأخر صُعِّد إليك", "An overdue leave request was escalated to you",
-							$"طلب إجازة {who.Ar} تجاوز مهلة {path.SlaDays} يوم دون قرار، فصُعِّد إليك.",
-							$"{who.En}'s leave request passed its {path.SlaDays}-day limit without a decision and was escalated to you.", "leave_submitted", req.ID);
+							$"طلب إجازة {who.Ar} تجاوز مهلة {path.SlaDays} {dAr} دون قرار، فصُعِّد إليك.",
+							$"{who.En}'s leave request passed its {path.SlaDays}-{dEn} limit without a decision and was escalated to you.", "leave_submitted", req.ID);
 						await _notifications.NotifyAsync(waiting, "صُعِّد طلب إجازة لتأخره", "A leave request was escalated for delay",
-							$"طلب إجازة {who.Ar} تجاوز مهلة {path.SlaDays} يوم، فانتقل إلى المستوى الأعلى.",
-							$"{who.En}'s leave request passed its {path.SlaDays}-day limit and moved up a level.", "leave_advanced", req.ID);
+							$"طلب إجازة {who.Ar} تجاوز مهلة {path.SlaDays} {dAr}، فانتقل إلى المستوى الأعلى.",
+							$"{who.En}'s leave request passed its {path.SlaDays}-{dEn} limit and moved up a level.", "leave_advanced", req.ID);
 					}
 					else
 					{
 						reminded++;
 						await _notifications.NotifyAsync(waiting, "طلب إجازة متأخر بانتظارك", "A leave request is overdue",
-							$"طلب إجازة {who.Ar} تجاوز مهلة {path.SlaDays} يوم وما زال بانتظار قرارك.",
-							$"{who.En}'s leave request passed its {path.SlaDays}-day limit and still awaits your decision.", "leave_submitted", req.ID);
+							$"طلب إجازة {who.Ar} تجاوز مهلة {path.SlaDays} {dAr} وما زال بانتظار قرارك.",
+							$"{who.En}'s leave request passed its {path.SlaDays}-{dEn} limit and still awaits your decision.", "leave_submitted", req.ID);
 					}
 				}
 			}
@@ -102,7 +111,7 @@ namespace CrossBuy.BL.Hr
 					if (path is not { SlaDays: > 0 } || step == null) continue;
 					var since = req.CurrentLevel <= 1 ? req.CreatedAt : req.ApprovalSteps.FirstOrDefault(s => s.Level == req.CurrentLevel - 1)?.DecisionAt ?? req.CreatedAt;
 					if (await LastEscalationAsync(companyId, $"HrApprovalSla:R:{req.ID}:", ct) is DateTime last && (since == null || last > since)) since = last;
-					if (since is not DateTime t || nowUtc - t < TimeSpan.FromDays(path.SlaDays)) continue;
+					if (since is not DateTime t || !Overdue(calendar, t, nowUtc, path.SlaDays)) continue;
 					var key = RequestKey(req.ID, step.ID, step.ApproverEmployeeID);
 					if (await _db.TaskAutoLogs.AnyAsync(l => l.CompanyId == companyId && l.RuleKey == key, ct)) continue;
 					examined++;
@@ -116,15 +125,15 @@ namespace CrossBuy.BL.Hr
 					{
 						escalated++;
 						await _notifications.NotifyAsync(now, $"طلب {kind.Ar} متأخر صُعِّد إليك", $"An overdue {kind.En.ToLowerInvariant()} request was escalated to you",
-							$"طلب {kind.Ar} من {who.Ar} تجاوز مهلة {path.SlaDays} يوم دون قرار، فصُعِّد إليك.",
-							$"{who.En}'s {kind.En.ToLowerInvariant()} request passed its {path.SlaDays}-day limit and was escalated to you.", "emp_request_submitted", req.ID);
+							$"طلب {kind.Ar} من {who.Ar} تجاوز مهلة {path.SlaDays} {dAr} دون قرار، فصُعِّد إليك.",
+							$"{who.En}'s {kind.En.ToLowerInvariant()} request passed its {path.SlaDays}-{dEn} limit and was escalated to you.", "emp_request_submitted", req.ID);
 					}
 					else
 					{
 						reminded++;
 						await _notifications.NotifyAsync(waiting, $"طلب {kind.Ar} متأخر بانتظارك", $"A {kind.En.ToLowerInvariant()} request is overdue",
-							$"طلب {kind.Ar} من {who.Ar} تجاوز مهلة {path.SlaDays} يوم وما زال بانتظار قرارك.",
-							$"{who.En}'s {kind.En.ToLowerInvariant()} request passed its {path.SlaDays}-day limit and still awaits your decision.", "emp_request_submitted", req.ID);
+							$"طلب {kind.Ar} من {who.Ar} تجاوز مهلة {path.SlaDays} {dAr} وما زال بانتظار قرارك.",
+							$"{who.En}'s {kind.En.ToLowerInvariant()} request passed its {path.SlaDays}-{dEn} limit and still awaits your decision.", "emp_request_submitted", req.ID);
 					}
 				}
 			}

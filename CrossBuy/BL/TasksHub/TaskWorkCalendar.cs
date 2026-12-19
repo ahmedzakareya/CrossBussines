@@ -78,6 +78,16 @@ namespace CrossBuy.BL.TasksHub
 			return NextWorkingDay(d).Add(date.TimeOfDay);
 		}
 
+		/// GAPS §20 0.4: the UTC instant a limit of `days` WORKING days runs out, counted from `fromUtc`. A clock started on
+		/// a rest day or a holiday starts at the next working day's opening. Disabled: fromUtc + days, exactly as before.
+		public DateTime DueAfterWorkingDays(DateTime fromUtc, int days)
+		{
+			if (!Enabled) return fromUtc.AddDays(days);
+			var local = ToLocal(fromUtc);
+			if (!IsWorkingDay(local.Date)) local = NextWorkingDay(local.Date) + DayStart;
+			return ToUtc(AddWorkingDays(local, days));
+		}
+
 		private DateTime ToLocal(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone);
 		private DateTime ToUtc(DateTime local) => TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), Zone);
 
