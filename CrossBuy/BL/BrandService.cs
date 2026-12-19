@@ -57,9 +57,31 @@ namespace CrossBuy.BL
 		public Task<Brand?> GetBrandAsync(int companyId, int id) =>
 			_db.Brands.AsNoTracking().FirstOrDefaultAsync(b => b.ID == id && b.CompanyId == companyId);
 
+		// GAPS §22 0.2: the logo is public (the storefront and receipts show it from our own origin), so it is accepted only
+		// when its own first bytes say JPG, PNG or WebP - never by its name or declared type - and only up to 2 MB; the
+		// stored name takes the extension of what the bytes are. An SVG or HTML file named .png is refused, not served.
+		public const string LogoRefused = "The logo must be a JPG, PNG or WebP image of at most 2 MB";
+		public const long MaxLogoBytes = 2 * 1024 * 1024;
+
+		/// The extension to store a logo under, from its first bytes; null = not a logo we accept.
+		public static string? LogoExtension(ReadOnlySpan<byte> head, long length) =>
+			length <= 0 || length > MaxLogoBytes ? null
+				: CrossBuy.BL.Hr.HrFileRules.SniffImage(head) is { } t && t.Ext is ".jpg" or ".png" or ".webp" ? t.Ext : null;
+
 		public async Task<(bool ok, string? error, int id)> SaveBrandAsync(Brand dto, IFormFile? logo, string? webRootPath, bool removeLogo = false)
 		{
 			if (string.IsNullOrWhiteSpace(dto.Code) || string.IsNullOrWhiteSpace(dto.Name)) return (false, "Code and name are required", 0);
+			string? logoExt = null;
+			if (logo != null && logo.Length > 0)
+			{
+				var head = new byte[12];
+				int read;
+				await using (var s = logo.OpenReadStream()) read = await s.ReadAsync(head.AsMemory(0, 12));
+				// the name and declared type must say image too (UploadTypePolicy), and the bytes must agree (LogoExtension)
+				logoExt = CrossBuy.BL.Platform.UploadTypePolicy.IsAcceptedImage(System.IO.Path.GetExtension(logo.FileName ?? ""), logo.ContentType)
+					? LogoExtension(head.AsSpan(0, read), logo.Length) : null;
+				if (logoExt == null) return (false, LogoRefused, 0);
+			}
 			var dup = await _db.Brands.AnyAsync(b => b.CompanyId == dto.CompanyId && b.Code == dto.Code && b.ID != dto.ID);
 			if (dup) return (false, "That brand code is already in use", 0);
 
@@ -74,12 +96,11 @@ namespace CrossBuy.BL
 			e.ReceiptFooterAr = dto.ReceiptFooterAr; e.ReceiptFooterEn = dto.ReceiptFooterEn;
 
 			// §4 item 5: a brand logo is a raster image (the folder is public: the storefront shows it)
-			if (logo != null && logo.Length > 0 && !string.IsNullOrEmpty(webRootPath)
-				&& CrossBuy.BL.Platform.UploadTypePolicy.IsAcceptedImage(System.IO.Path.GetExtension(logo.FileName ?? ""), logo.ContentType))
+			if (logo != null && logoExt != null && !string.IsNullOrEmpty(webRootPath))
 			{
 				var dir = System.IO.Path.Combine(webRootPath, "uploads", "brands");
 				if (!System.IO.Directory.Exists(dir)) System.IO.Directory.CreateDirectory(dir);
-				var fileName = Guid.NewGuid().ToString("N") + System.IO.Path.GetExtension(logo.FileName);
+				var fileName = Guid.NewGuid().ToString("N") + logoExt;
 				using (var stream = System.IO.File.Create(System.IO.Path.Combine(dir, fileName))) await logo.CopyToAsync(stream);
 				e.LogoPath = "/uploads/brands/" + fileName;
 			}

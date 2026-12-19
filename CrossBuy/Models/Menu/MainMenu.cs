@@ -883,7 +883,7 @@
 			{
 				new() { LabelAr = "الشركات", LabelEn = "Companies", Action = "CompaniesList", Controller = "Service" },
 				new() { LabelAr = "الفروع", LabelEn = "Branches", Action = "BranchesList", Controller = "Service" },
-				new() { LabelAr = "العلامات التجارية", LabelEn = "Brands", Action = "Brands", Controller = "Brand" },
+				new() { LabelAr = "العلامات التجارية", LabelEn = "Brands", Action = "Brands", Controller = "Brand", Perm = "company-admin" },   // GAPS §22 0.1
 					// Business event monitor MOVED to MainMenu.Platform() so it is reachable from every layout,
 					// not only the backend one, and so it appears exactly once. Do not re-add it here.
 				// POS-A2: restaurant setup moved OUT to its own "Restaurant" system (MainMenu.Restaurant()); no longer scattered here.

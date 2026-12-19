@@ -187,6 +187,7 @@ namespace CrossBuy.Tests
             ["AiVoiceController.cs"] = "audio.CopyToAsync(ms",
             ["HospitalController.Scribe.cs"] = "audio.CopyToAsync(ms",
             ["HospitalController.EClaims.cs"] = "XlsxHeaders",
+            ["CrmController.Import.cs"] = "EndsWith(\".xlsx\"",                  // CRM leads import: an .xlsx read in memory, never stored
             // development seeding only
             ["Api/DevSeedController.cs"] = "IFormFile MakeFile()",
         };

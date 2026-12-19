@@ -118,5 +118,20 @@
         {
             <p class="text-muted text-center p-50">@Localizer["No products yet."]</p>
         }
+        @{ var storePages = (int)Math.Ceiling(Model.Total / (double)Math.Max(1, Model.PageSize)); }
+        @if (storePages > 1)
+        {
+            @* GAPS §22 0.6: one page of products at a time (the theme's own pagination) *@
+            <div class="pagination-area mt-20 mb-20">
+                <nav aria-label="pages"><ul class="pagination justify-content-start">
+                    @if (Model.Page > 1) { <li class="page-item"><a class="page-link" href="@Url.Action("Store", "Home", new { page = Model.Page - 1 })"><i class="fi-rs-arrow-small-left"></i></a></li> }
+                    @for (var sp = Math.Max(1, Model.Page - 3); sp <= Math.Min(storePages, Model.Page + 3); sp++)
+                    {
+                        <li class="page-item @(sp == Model.Page ? "active" : "")"><a class="page-link" href="@Url.Action("Store", "Home", new { page = sp })">@sp</a></li>
+                    }
+                    @if (Model.Page < storePages) { <li class="page-item"><a class="page-link" href="@Url.Action("Store", "Home", new { page = Model.Page + 1 })"><i class="fi-rs-arrow-small-right"></i></a></li> }
+                </ul></nav>
+            </div>
+        }
     </div>
 </section>

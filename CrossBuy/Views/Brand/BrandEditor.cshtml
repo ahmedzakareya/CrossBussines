@@ -52,7 +52,7 @@
                         <div class="image-input-wrapper w-150px h-125px" style="background-size:contain;background-repeat:no-repeat;background-position:center;background-image:url('@(string.IsNullOrEmpty(Model.LogoPath) ? Url.Content("~/Backend-assets/media/svg/files/blank-image.svg") : Model.LogoPath)')"></div>
                         <label class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="change" data-bs-toggle="tooltip" title="@Localizer["Change logo"]">
                             <i class="ki-outline ki-pencil fs-7"></i>
-                            <input type="file" name="logo" accept=".png, .jpg, .jpeg, .svg" />
+                            <input type="file" name="logo" accept=".png, .jpg, .jpeg, .webp" />
                             <input type="hidden" name="logo_remove" />
                         </label>
                         <span class="btn btn-icon btn-circle btn-active-color-primary w-25px h-25px bg-body shadow" data-kt-image-input-action="cancel" data-bs-toggle="tooltip" title="@SR["Cancel"]" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-2"></i></span>

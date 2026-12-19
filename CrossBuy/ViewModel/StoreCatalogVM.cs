@@ -44,6 +44,10 @@ namespace CrossBuy.ViewModel
 	{
 		public List<StoreCategoryVM> Categories { get; set; } = new();
 		public List<StoreProductVM> Products { get; set; } = new();
+		// GAPS §22 0.6: one page of products
+		public int Page { get; set; } = 1;
+		public int Total { get; set; }
+		public int PageSize { get; set; } = CrossBuy.BL.StoreCatalogService.PageSize;
 	}
 
 	// Single product-detail page (route /Store/Product/{id}). DISPLAY ONLY — read from the real Item (STORE-*) master row.

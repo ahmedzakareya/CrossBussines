@@ -35,6 +35,10 @@ namespace CrossBuy.Controllers
 			return _companyId.Value;
 		}
 
+		// GAPS §22 0.1: every action, the list included, needs the brand-management tier (BrandAccess).
+		private bool MayManage() => CrossBuy.BL.Platform.BrandAccess.MayManage(User);
+		private IActionResult ManageRefused() => Forbid();
+
 		private IActionResult CompanyRefused()
 		{
 			TempData["BrandErr"] = L["You do not have permission to perform this action"].Value;
@@ -44,6 +48,7 @@ namespace CrossBuy.Controllers
 		[HttpGet]
 		public async Task<IActionResult> Brands(string? q, string? status)
 		{
+			if (!MayManage()) return ManageRefused();
 			var co = await CompanyIdAsync();
 			// Brands is this controller's own refusal target, so an unresolved caller cannot be redirected
 			// here without looping. It is told instead, and the company floor (0) yields the empty list.
@@ -56,6 +61,7 @@ namespace CrossBuy.Controllers
 		[HttpGet]
 		public async Task<IActionResult> BrandEditor(int? id)
 		{
+			if (!MayManage()) return ManageRefused();
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefused();
 			var model = (id.HasValue && id.Value > 0 ? await _brands.GetBrandAsync(co, id.Value) : null)
@@ -66,19 +72,21 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> SaveBrand(Brand model, IFormFile? logo, string? logo_remove)
 		{
+			if (!MayManage()) return ManageRefused();
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefused();
 			// Stamped from the RESOLVED company, never from the posted model: a caller could otherwise
 			// hand us another company's id and have it saved.
 			model.CompanyId = co;
 			var (ok, err, id) = await _brands.SaveBrandAsync(model, logo, _env.WebRootPath, logo_remove == "1");
-			TempData[ok ? "BrandMsg" : "BrandErr"] = ok ? L["Brand saved"].Value : err;
+			TempData[ok ? "BrandMsg" : "BrandErr"] = ok ? L["Brand saved"].Value : L[err ?? ""].Value;
 			return ok ? RedirectToAction(nameof(Brands)) : RedirectToAction(nameof(BrandEditor), new { id = model.ID });
 		}
 
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> DeleteBrand(int id)
 		{
+			if (!MayManage()) return ManageRefused();
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefused();
 			var (ok, err) = await _brands.DeleteBrandAsync(co, id);
@@ -89,6 +97,7 @@ namespace CrossBuy.Controllers
 		[HttpPost][ValidateAntiForgeryToken]
 		public async Task<IActionResult> ActivateDefaultBrand()
 		{
+			if (!MayManage()) return ManageRefused();
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefused();
 			var (brandId, linked) = await _brands.EnsureDefaultBrandAsync(co);

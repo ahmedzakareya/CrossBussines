@@ -101,7 +101,7 @@
         }
         catch { /* Navigation fails closed; destination services retain their independent authorization. */ }
     }
-    bool ItemVisible(MenuItem i) => i.Perm switch { "manage" => canManage, "acc-manage" => canAccManage, "crm-manage" => canCrmManage, "platform-ops" => canPlatformOps, "report" => ReportVisible(i), "projects-budget-view" => canProjectBudgetView, "projects-budget-manage" => canProjectBudgetManage, "projects-sitereport-read" => canProjectSiteReportRead, "construction-purchase" => canConstructionPurchase, _ => true };
+    bool ItemVisible(MenuItem i) => i.Perm switch { "company-admin" => CrossBuy.BL.Platform.BrandAccess.MayManage(User), "manage" => canManage, "acc-manage" => canAccManage, "crm-manage" => canCrmManage, "platform-ops" => canPlatformOps, "report" => ReportVisible(i), "projects-budget-view" => canProjectBudgetView, "projects-budget-manage" => canProjectBudgetManage, "projects-sitereport-read" => canProjectSiteReportRead, "construction-purchase" => canConstructionPurchase, _ => true };
 
     // The URL a menu row points at. Route values go through Url.Action so the ROUTE decides whether each one
     // lands in the path (Reports/Viewer/{id}) or the query (Reports?favorites=true) - a URL assembled by hand

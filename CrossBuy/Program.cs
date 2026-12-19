@@ -1620,6 +1620,18 @@ builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IAiRetentionPolicyRegistry
 // counts to one and permits everything. They read IConfiguration for their NUMBERS only; none of them
 // can approve a provider, and none is on the local-loopback path.
 builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IAiRateLimiter, CrossBuy.BL.Platform.Ai.AiRateLimiter>();
+// GAPS §22 0.6: the anonymous storefront pages are throttled per client address (StoreThrottle); every other path is
+// unlimited here. A global limiter keyed on the path, so it does not depend on where routing sits in this pipeline.
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.GlobalLimiter = System.Threading.RateLimiting.PartitionedRateLimiter.Create<HttpContext, string>(ctx =>
+        CrossBuy.BL.StoreThrottle.Applies(ctx.Request.Path)
+            ? System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter("store:" + (ctx.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+                _ => new System.Threading.RateLimiting.FixedWindowRateLimiterOptions
+                { PermitLimit = CrossBuy.BL.StoreThrottle.PermitPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 })
+            : System.Threading.RateLimiting.RateLimitPartition.GetNoLimiter("other"));
+});
 builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IAiPricingProvider, CrossBuy.BL.Platform.Ai.AiConfiguredPricingProvider>();
 builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IAiUsageGuard, CrossBuy.BL.Platform.Ai.AiUsageGuard>();
 builder.Services.AddSingleton<CrossBuy.BL.Platform.Ai.IAiProviderSwitchboard, CrossBuy.BL.Platform.Ai.AiProviderSwitchboard>();
@@ -1814,6 +1826,7 @@ app.UseStaticFiles(new Microsoft.AspNetCore.Builder.StaticFileOptions
         }
     }
 });
+app.UseRateLimiter();   // GAPS §22 0.6: after static files (never throttled), before the storefront actions
 app.UseRouting();
 app.UseCors("MobileCors");
 // "Comm" is an ACTIVE feature - MainMenu registers an Email entry (Controller = "Comm", Action =

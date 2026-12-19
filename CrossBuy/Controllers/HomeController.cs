@@ -37,22 +37,32 @@ namespace CrossBuy.Controllers
             return View();
         }
 
+        // GAPS §22 0.5: a closed store (Store:Enabled = false, or no store company configured) is refused by the public
+        // scope; that refusal is now a 404, not an unhandled exception (a 500). The refusal is still audited by the scope.
+        private IDisposable? OpenStore(string reason)
+        {
+            try { return _isolation.BeginPublicCatalogRead(reason); }
+            catch (CrossBuy.Models.Platform.CompanyBypassDeniedException e) when (e.Kind == CrossBuy.Models.Platform.CompanyBypassKind.PublicCompanyRead) { return null; }
+        }
+
         public IActionResult Privacy()
         {
             return View();
         }
         // E-commerce storefront catalog (display only) — reads the real Items + ItemCategories from the DB.
         [AllowAnonymous]   // public storefront — end users browse without the staff/admin login
-        public async Task<IActionResult> Store()
+        public async Task<IActionResult> Store(int page = 1)
         {
             ViewBag.WelcomeMessage = CrossBuy.Resources.SharedResources.WelcomeMessage;
             // Explicit public catalogue scope — pinned to the configured company, read-only, not cross-company.
-            using var publicScope = _isolation.BeginPublicCatalogRead("Anonymous storefront: catalogue home.");
+            using var publicScope = OpenStore("Anonymous storefront: catalogue home.");
+            if (publicScope == null) return NotFound();
             var vm = new CrossBuy.ViewModel.StoreCatalogVM
             {
                 Categories = await _catalog.GetCategoriesAsync(StoreCompanyId),
-                Products = await _catalog.GetProductsAsync(StoreCompanyId)
             };
+            (vm.Products, vm.Total) = await _catalog.GetProductsPageAsync(StoreCompanyId, page);
+            vm.Page = Math.Max(1, page);
             ViewData["StoreMeta"] = await _catalog.GetStoreMetaAsync(StoreCompanyId);
             return View(vm);
         }

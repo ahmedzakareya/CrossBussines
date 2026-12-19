@@ -26,12 +26,21 @@ namespace CrossBuy.Controllers
             _catalog = catalog; _ids = ids; _isolation = isolation;
         }
 
+        // GAPS §22 0.5: a closed store (Store:Enabled = false, or no store company configured) is refused by the public
+        // scope; that refusal is now a 404, not an unhandled exception (a 500). The refusal is still audited by the scope.
+        private IDisposable? OpenStore(string reason)
+        {
+            try { return _isolation.BeginPublicCatalogRead(reason); }
+            catch (CrossBuy.Models.Platform.CompanyBypassDeniedException e) when (e.Kind == CrossBuy.Models.Platform.CompanyBypassKind.PublicCompanyRead) { return null; }
+        }
+
         // GET /Store/Product/{id} — id is the ENCRYPTED token (never a raw DB id)
         public async Task<IActionResult> Product(string id)
         {
             var realId = _ids.Unprotect(id);
             if (realId == null) return NotFound();
-            using var publicScope = _isolation.BeginPublicCatalogRead("Anonymous storefront: product page.");
+            using var publicScope = OpenStore("Anonymous storefront: product page.");
+            if (publicScope == null) return NotFound();
 			var vm = await _catalog.GetProductAsync(StoreCompanyId, realId.Value);
             if (vm == null) return NotFound();
             ViewData["StoreMeta"] = await _catalog.GetStoreMetaAsync(StoreCompanyId);
@@ -43,7 +52,8 @@ namespace CrossBuy.Controllers
         {
             var realId = _ids.Unprotect(id);
             if (realId == null) return NotFound();
-            using var publicScope = _isolation.BeginPublicCatalogRead("Anonymous storefront: category page.");
+            using var publicScope = OpenStore("Anonymous storefront: category page.");
+            if (publicScope == null) return NotFound();
 			var vm = await _catalog.GetCategoryAsync(StoreCompanyId, realId.Value);
             if (vm == null) return NotFound();
             ViewData["StoreMeta"] = await _catalog.GetStoreMetaAsync(StoreCompanyId);
