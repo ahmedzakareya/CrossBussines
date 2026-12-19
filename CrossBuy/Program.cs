@@ -1211,6 +1211,7 @@ builder.Services.AddHostedService<CrossBuy.BL.Platform.Ai.AssistantAgentsHostedS
 // Auto-replenishment — the scheduled arm of suggested purchasing, its assistant, and the night worker.
 builder.Services.AddScoped<CrossBuy.BL.IAutoReplenishService, CrossBuy.BL.AutoReplenishService>();
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.AutoReplenishPage>();
+builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.SalesRepsPage>();   // GAPS §19: the field force
 builder.Services.AddHostedService<CrossBuy.BL.AutoReplenishWorker>();
 // Menu engineering (restaurant) — its on-screen assistant.
 builder.Services.AddScoped<CrossBuy.BL.Platform.Ai.IPageAi, CrossBuy.BL.Platform.Ai.Pages.MenuEngineeringPage>();

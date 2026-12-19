@@ -1,6 +1,7 @@
 @model List<CrossBuy.BL.SalesRepRouteService.BoardRow>
 @{
     Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.SalesRepsPage.PageKey;
     var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     string L(string ar, string en) => isAr ? ar : en;
     var reps = ViewBag.Reps as List<(int, string)> ?? new();

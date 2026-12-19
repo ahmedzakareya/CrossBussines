@@ -2,6 +2,7 @@
 @* GAPS §19 PHASE 1: what one rep van holds, item by item. *@
 @{
     Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.SalesRepsPage.PageKey;
     var isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
     string L(string ar, string en) => isAr ? ar : en;
     var inv = System.Globalization.CultureInfo.InvariantCulture;

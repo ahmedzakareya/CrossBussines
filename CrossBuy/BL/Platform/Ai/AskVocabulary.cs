@@ -313,6 +313,10 @@ namespace CrossBuy.BL.Platform.Ai
 		/// THE SCHEDULED NIGHT BUYER — is auto-replenishment on, and what would it draft if it ran.
 		public const string AutoReplenish = "auto.replenish";
 
+		/// THE FIELD SALES FORCE — the reps' visits, their month against its targets, the cash still in
+		/// their hands and the stock in their vans (GAPS §19).
+		public const string SalesReps = "sales.reps";
+
 		private static readonly VocabConcept[] All =
 		{
 			// ARRIVAL. "وصل" and "وصول" do not share a stem under a light stemmer, so both are here;
@@ -1097,6 +1101,14 @@ namespace CrossBuy.BL.Platform.Ai
 				"هل التعبئة شغالة", "اوامر الشراء التلقائية", "التعبئة مفعلة", "الجدولة",
 				"auto replenishment", "auto replenish", "scheduled ordering", "automatic purchase orders",
 				"is auto replenish on", "nightly buyer",
+			}, Asks: true),
+
+			// SALES REPS. The field force as one subject: visits, targets, cash with the reps, vans.
+			new(SalesReps, new[]
+			{
+				"المندوبين", "المندوبون", "مندوب المبيعات", "مندوبي المبيعات", "أداء المندوبين", "زيارات المندوبين",
+				"أهداف المندوبين", "نقدية المندوبين", "نقدية مع المندوبين", "سيارات المندوبين", "مخزون السيارات",
+				"sales reps", "sales rep", "rep performance", "rep visits", "rep targets", "cash with reps", "rep vans", "van stock",
 			}, Asks: true),
 		};
 
