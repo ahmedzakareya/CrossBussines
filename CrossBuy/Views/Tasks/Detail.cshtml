@@ -102,16 +102,7 @@
                 @if (!string.IsNullOrWhiteSpace(esc.ManagerName))
                 {
                     @T("صُعِّدت هذه المهمة إلى المدير المباشر:", "This task was escalated to the direct manager:")
-                    @* The manager as a person: photo, or initials when there is none, then the name. *@
-                    var escIni = string.Concat(esc.ManagerName!.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => w[0]));
-                    <span class="d-inline-flex align-items-center gap-2 align-middle mx-1">
-                        @if (esc.ManagerEmployeeId is int escMgr)
-                        {
-                            <span class="symbol symbol-30px symbol-circle flex-shrink-0"><img src="/People/Photo/@escMgr" alt="" data-ini="@escIni"
-                                onerror="var s=document.createElement('span');s.className='symbol-label fs-8 fw-bold bg-light-primary text-primary';s.textContent=this.dataset.ini;this.replaceWith(s);" /></span>
-                        }
-                        <span class="fw-semibold text-gray-900" dir="auto">@esc.ManagerName</span>
-                    </span>
+                    <partial name="_EscalationManager" model="esc" />
                 }
                 else
                 {
@@ -120,7 +111,7 @@
                 @if (esc.EscalatedAtUtc.HasValue)
                 {
                     <text> — </text>
-                    <span class="fw-semibold">@esc.EscalatedAtUtc.Value.ToString("yyyy-MM-dd HH:mm")</span>
+                    <span class="fw-semibold" dir="ltr">@esc.EscalatedAtUtc.Value.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</span>
                 }
                 </div>
               </div>

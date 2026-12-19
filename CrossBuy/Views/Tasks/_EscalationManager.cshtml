@@ -1,0 +1,15 @@
+@model CrossBuy.BL.TasksCalendar.TaskEscalationStatus
+@* The manager an escalation went to, shown as a person: photo (initials when there is none), then the name.
+   Used by the escalation notice on Tasks/Detail and Tasks/Summary. *@
+@{
+    var name = Model.ManagerName ?? "";
+    var ini = string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => w[0]));
+}
+<span class="d-inline-flex align-items-center gap-2 align-middle mx-1">
+    @if (Model.ManagerEmployeeId is int mgr)
+    {
+        <span class="symbol symbol-30px symbol-circle flex-shrink-0"><img src="/People/Photo/@mgr" alt="" data-ini="@ini"
+            onerror="var s=document.createElement('span');s.className='symbol-label fs-8 fw-bold bg-light-primary text-primary';s.textContent=this.dataset.ini;this.replaceWith(s);" /></span>
+    }
+    <span class="fw-semibold text-gray-900" dir="auto">@name</span>
+</span>
