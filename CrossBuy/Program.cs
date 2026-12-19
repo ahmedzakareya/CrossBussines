@@ -1405,6 +1405,23 @@ var authBuilder = builder.Services.AddAuthentication(
                     ctx.Token = accessToken;
                 }
                 return Task.CompletedTask;
+            },
+            // GAPS §21 0.5: a signature and an expiry are not an account. Every request re-reads the user, the
+            // employee and the security stamp, so disabling either or moving the stamp ends the token at once.
+            OnTokenValidated = async ctx =>
+            {
+                var userId = CrossBuy.BL.Platform.MobileTokenCheck.UserIdOf(ctx.Principal);
+                if (string.IsNullOrEmpty(userId)) { ctx.Fail("token names no user"); return; }
+                var services = ctx.HttpContext.RequestServices;
+                var users = services.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<CrossBuy.Models.Context.Admin.Users>>();
+                var db = services.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>();
+                var user = await users.FindByIdAsync(userId);
+                var employeeActive = user != null && await db.Employee.IgnoreQueryFilters()
+                    .AnyAsync(e => e.UserId == userId && e.IsActive);
+                var refusal = CrossBuy.BL.Platform.MobileTokenCheck.Refusal(
+                    ctx.Principal?.FindFirst(CrossBuy.BL.Platform.MobileTokenCheck.StampClaim)?.Value,
+                    user != null, user?.IsActive == true, user?.IsEndUser == true, employeeActive, user?.SecurityStamp);
+                if (refusal != null) ctx.Fail(refusal);
             }
         };
     });

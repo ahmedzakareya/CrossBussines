@@ -27,7 +27,9 @@ namespace CrossBuy.BL
 				new Claim(ClaimTypes.NameIdentifier, user.Id),
 				new Claim("employeeId", employeeId.ToString()),
 				new Claim(ClaimTypes.Name, user.UserName ?? string.Empty),
-				new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString())
+				new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+				// GAPS §21 0.5: the stamp digest the bearer validation compares on every request
+				new Claim(CrossBuy.BL.Platform.MobileTokenCheck.StampClaim, CrossBuy.BL.Platform.MobileTokenCheck.Digest(user.SecurityStamp))
 			};
 
 			var hours = int.TryParse(jwt["ExpireHours"], out var h) ? h : 168;
