@@ -315,7 +315,7 @@ License: For each use you must have a valid license purchased only from above li
 									<!--end::Menu item-->
 									<!--begin::Menu item-->
 								<div class="menu-item px-5">
-									<a href="../Account/Logout" class="menu-link px-5">@CrossBuy.Resources.SharedResources.Logout</a>
+									<form method="post" action="/Account/Logout" class="m-0">@Html.AntiForgeryToken()<button type="submit" class="menu-link px-5 w-100 border-0 bg-transparent text-start">@CrossBuy.Resources.SharedResources.Logout</button></form>
 								</div>
 									<!--end::Menu item-->
 
@@ -332,11 +332,7 @@ License: For each use you must have a valid license purchased only from above li
 								   template "authentication/layouts/corporate/sign-in.html", which does not exist here, so
 								   clicking it 404’d - and it carried no accessible name, announcing only as "link".
 								   Same repair the Inventory layout already has. *@
-								<a href="@Url.Action("Logout", "Account")" class="btn btn-icon btn-custom btn-color-gray-600 btn-active-color-primary w-35px h-35px w-md-40px h-md-40px"
-								   aria-label="@CrossBuy.Resources.SharedResources.Logout"
-								   title="@CrossBuy.Resources.SharedResources.Logout">
-									<i class="ki-outline ki-exit-right fs-1" aria-hidden="true"></i>
-								</a>								<!--end::Link-->
+								<form method="post" action="/Account/Logout" class="m-0 d-inline-flex">@Html.AntiForgeryToken()<button type="submit" class="btn btn-icon btn-custom btn-color-gray-600 btn-active-color-primary w-35px h-35px w-md-40px h-md-40px" aria-label="@CrossBuy.Resources.SharedResources.Logout" title="@CrossBuy.Resources.SharedResources.Logout"><i class="ki-outline ki-exit-right fs-1" aria-hidden="true"></i></button></form>								<!--end::Link-->
 							</div>
 							<!--end::Action-->
 							<!--begin::Header menu toggle-->

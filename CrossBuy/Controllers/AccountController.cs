@@ -228,6 +228,9 @@ namespace CrossBuy.Controllers
 
 
 		[HttpPost]
+		// GAPS §21 0.8: the sign-in form carries the token (the form tag helper writes it); a POST without it is refused,
+		// so another site cannot sign a visitor into an account of its choosing.
+		[ValidateAntiForgeryToken]
 		// A MARKER ONLY (2026-12-18, approved by Primary): this action was already anonymous (no [Authorize] on
 		// the class, no fallback policy) and nothing about the request changes. It moves the staff sign-in out of
 		// the authorization-debt count into the declared-anonymous one, with its reason, where a reader sees it.
@@ -369,9 +372,20 @@ namespace CrossBuy.Controllers
 			return View();
 		}
 
-		//[HttpPost]
-		//[ValidateAntiForgeryToken]
+		// GAPS §21 0.8: a GET signs nobody out - a link another site planted, or an old bookmark, lands on a page that asks.
+		[HttpGet("/Account/Logout")]
+		public IActionResult LogoutConfirm()
+		{
+			if (User?.Identity?.IsAuthenticated != true && string.IsNullOrEmpty(HttpContext.Session.GetString("Employee")))
+				return RedirectToAction("Login", "Account");
+			return View("Logout");
+		}
 
+		[HttpPost("/Account/Logout")]
+		[ValidateAntiForgeryToken]
+		[CrossBuy.Models.Platform.AnonymousByDesign(
+			"Signing out takes authority away and grants none: it ends whatever session the caller holds, and a caller " +
+			"holding none is sent to the sign-in page. The antiforgery token is what stops another site from doing it for them.")]
 		public async Task<IActionResult> Logout()
         {
             await _signInManager.SignOutAsync();

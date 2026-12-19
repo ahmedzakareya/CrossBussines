@@ -1,0 +1,30 @@
+@using System.Globalization
+@{
+    // GAPS §21 0.8: signing out is a POST with an antiforgery token. A plain GET (an old bookmark, a link another
+    // site planted) signs nobody out; it lands here and asks. Same shell as the 403 page.
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    ViewBag.SidebarMenu = new List<CrossBuy.Models.Menu.MenuCategory>();
+    var arabic = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    ViewData["Title"] = arabic ? "تسجيل الخروج" : "Sign out";
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div class="app-container container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-8 col-lg-6">
+                <div class="card shadow-sm my-10">
+                    <div class="card-body text-center py-15 px-10">
+                        <div class="symbol symbol-100px symbol-circle mb-8">
+                            <span class="symbol-label bg-light-primary"><i class="ki-outline ki-exit-right fs-3x text-primary"></i></span>
+                        </div>
+                        <h1 class="fw-bold text-gray-900 mb-4">@(arabic ? "هل تريد تسجيل الخروج؟" : "Do you want to sign out?")</h1>
+                        <p class="fs-5 text-gray-600 mb-10">@(arabic ? "ستُغلق جلستك على هذا المتصفح." : "Your session in this browser will be closed.")</p>
+                        <form method="post" action="/Account/Logout" class="d-flex justify-content-center gap-3">@Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-primary"><i class="ki-outline ki-exit-right fs-3"></i>@(arabic ? "تسجيل الخروج" : "Sign out")</button>
+                            <a href="/" class="btn btn-light">@(arabic ? "رجوع" : "Back")</a>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

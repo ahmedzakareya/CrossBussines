@@ -53,6 +53,7 @@ namespace CrossBuy.Controllers.Api
 	//
 	//     curl "…/api/uat/provision?key=uat123&password=<generated per run>"   # create UAT accounts, once
 	//     curl -c cj -d "UserName=uat.admin&Password=…" "…/Account/Login"      # the REAL Identity path
+	//     #   (since GAPS 21 0.8 the POST needs the form's __RequestVerificationToken and its cookie: GET /Account/Login with -b/-c cj first)
 	//
 	// THERE IS NO PASSWORDLESS SIGN-IN ON THIS CONTROLLER. One existed and was removed — see the REMOVED
 	// note above `provision`. This harness can prepare an account; it cannot authenticate one.

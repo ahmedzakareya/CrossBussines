@@ -2,10 +2,10 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1493,
+    "mutating": 1494,
     "attributeProtected": 977,
     "inBodyProtected": 469,
-    "anonymousByDesign": 19,
+    "anonymousByDesign": 20,
     "gaps": 28
   },
   "rules": [
@@ -773,6 +773,27 @@
         "attributeProtected": 977,
         "inBodyProtected": 469,
         "anonymousByDesign": 19,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Sign-out became an antiforgery POST, recorded (GAPS 21 0.8, 2026-12-19)",
+      "date": "2026-12-19",
+      "change": "Signing out became a POST: AccountController.Logout is now [HttpPost(\"/Account/Logout\")][ValidateAntiForgeryToken] and carries [AnonymousByDesign] (it ends whatever session the caller holds and grants nothing); a GET of the same path only shows a page that asks (LogoutConfirm, not mutating). The twelve staff sign-out links became POST forms with the token. Measured by CrossBuy.Analyzers.Tests ReconciliationTests: 977 + 469 + 20 + 28 = 1494. No gap entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1493,
+        "attributeProtected": 977,
+        "inBodyProtected": 469,
+        "anonymousByDesign": 19,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1494,
+        "attributeProtected": 977,
+        "inBodyProtected": 469,
+        "anonymousByDesign": 20,
         "gaps": 28
       }
     }

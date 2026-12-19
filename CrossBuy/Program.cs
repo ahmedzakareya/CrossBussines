@@ -1351,7 +1351,9 @@ builder.Services.AddSession(options =>
 	// the same login cookie must work whether the dev hits Kestrel (http://localhost:5000) or
 	// IIS Express (https://localhost:44368) — a Secure-only cookie set on HTTPS is dropped on HTTP
 	// (and vice-versa), forcing a re-login when switching instances. None + Lax keeps it usable on both.
-	options.Cookie.SecurePolicy = CookieSecurePolicy.None;
+	// GAPS §21 0.8: outside development the session cookie is HTTPS-only. In development it follows the request,
+	// so an http Kestrel and an https IIS Express each keep their own (switching between them signs in again).
+	options.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
 	options.Cookie.SameSite = SameSiteMode.Lax;
 });
 // ================================================================================================
@@ -1751,6 +1753,15 @@ var app = builder.Build();
     else
         app.Logger.LogInformation("[AI-SKILLS] {Loaded} skills loaded, none refused.", aiSkills.Skills.Count);
 }
+
+// GAPS §21 0.8: HSTS outside development (localhost is exempt by default), and the security headers on every
+// response that did not set its own (SecurityHeaders explains the frame rule for the embeddable endpoints).
+if (!app.Environment.IsDevelopment()) app.UseHsts();
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.OnStarting(() => { CrossBuy.BL.Platform.SecurityHeaders.Apply(ctx.Response.Headers); return Task.CompletedTask; });
+    await next();
+});
 
 app.UseSwagger();
 app.UseSwaggerUI(c =>
