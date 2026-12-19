@@ -123,12 +123,83 @@ namespace CrossBuy.Controllers
 			{
 				Planned = all.Sum(r => r.Planned), Done = all.Sum(r => r.Done), Skipped = all.Sum(r => r.Skipped), Open = all.Sum(r => r.Open),
 				Productive = all.Sum(r => r.Productive), Orders = all.Sum(r => r.Orders), OrderValue = all.Sum(r => r.OrderValue),
-				Lines = all.Sum(r => r.Lines), Collected = all.Sum(r => r.Collected), Target = all.Sum(r => r.Target),
+				Lines = all.Sum(r => r.Lines), Collected = all.Sum(r => r.Collected), Target = all.Sum(r => r.Target), CollectionTarget = all.Sum(r => r.CollectionTarget),
 			};
 			ViewBag.Currency = await _db.Currencies.AsNoTracking().Where(c => c.ID == _db.Companies.Where(x => x.CompanyID == co).Select(x => x.DefaultCurrencyId).FirstOrDefault())
 				.Select(c => c.Code).FirstOrDefaultAsync() ?? "";
 			return View(all.Skip((page - 1) * pageSize).Take(pageSize).ToList());
 		}
+
+		// ---------------- monthly targets (GAPS §19 PHASE 1) ----------------
+		private static DateTime ParseMonth(string? month) =>
+			DateTime.TryParseExact(month, "yyyy-MM", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var m)
+				? m : new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+		[HttpGet][InvPerm("manage")]
+		public async Task<IActionResult> Targets(string? month, string? q, int page = 1)
+		{
+			var m = ParseMonth(month);
+			var all = await Svc.TargetsAsync(co, m, IsAr, HttpContext.RequestAborted);
+			if (!string.IsNullOrWhiteSpace(q)) all = all.Where(r => r.Rep.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+			const int pageSize = 20;
+			var pages = Math.Max(1, (int)Math.Ceiling(all.Count / (double)pageSize));
+			page = Math.Clamp(page, 1, pages);
+			await LoadPickListsAsync();
+			ViewBag.Month = m; ViewBag.Q = q; ViewBag.Page = page; ViewBag.Pages = pages; ViewBag.Total = all.Count;
+			ViewBag.Open = SalesRepRouteService.IsOpenMonth(m, DateTime.Today);
+			ViewBag.Currency = await _db.Currencies.AsNoTracking().Where(c => c.ID == _db.Companies.Where(x => x.CompanyID == co).Select(x => x.DefaultCurrencyId).FirstOrDefault())
+				.Select(c => c.Code).FirstOrDefaultAsync() ?? "";
+			return View(all.Skip((page - 1) * pageSize).Take(pageSize).ToList());
+		}
+
+		public sealed class TargetForm { public int RepId { get; set; } public string? Sales { get; set; } public string? Collection { get; set; } }
+
+		[HttpPost][ValidateAntiForgeryToken][InvPerm("manage")]
+		public async Task<IActionResult> SaveTargets(string month, string? q, int page, List<TargetForm>? rows)
+		{
+			var m = ParseMonth(month);
+			var list = (rows ?? new()).Where(r => r.RepId > 0).ToList();
+			var errors = new Dictionary<string, string>();
+			var input = new List<SalesRepRouteService.TargetInput>();
+			decimal? num(string? v) => string.IsNullOrWhiteSpace(v) ? 0m
+				: decimal.TryParse(v.Trim(), System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : null;
+			foreach (var r in list)
+			{
+				var s = num(r.Sales); var c = num(r.Collection);
+				if (s == null) errors["s" + r.RepId] = L("أدخل رقماً", "Enter a number");
+				if (c == null) errors["c" + r.RepId] = L("أدخل رقماً", "Enter a number");
+				input.Add(new(r.RepId, s ?? 0m, c ?? 0m));
+			}
+			if (errors.Count == 0)
+				foreach (var (k, v) in await Svc.SaveTargetsAsync(co, m, input, DateTime.Today, User?.Identity?.Name, HttpContext.RequestAborted))
+					errors[k] = TranslateTarget(v);
+			if (errors.Count > 0)
+			{
+				TempData["TgErr"] = System.Text.Json.JsonSerializer.Serialize(errors);
+				TempData["TgTyped"] = System.Text.Json.JsonSerializer.Serialize(list.ToDictionary(r => r.RepId.ToString(), r => new[] { r.Sales ?? "", r.Collection ?? "" }));
+				TempData["InvErr"] = errors.TryGetValue("month", out var me) ? me : L("لم يُحفظ شيء: صحّح الحقول المعلَّمة بالأحمر", "Nothing was saved: correct the fields marked in red");
+			}
+			else TempData["InvMsg"] = L("حُفظت الأهداف", "Targets saved");
+			return RedirectToAction(nameof(Targets), new { month = m.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture), q, page });
+		}
+
+		[HttpPost][ValidateAntiForgeryToken][InvPerm("manage")]
+		public async Task<IActionResult> CopyTargets(string month)
+		{
+			var m = ParseMonth(month);
+			var (n, err) = await Svc.CopyPreviousTargetsAsync(co, m, DateTime.Today, User?.Identity?.Name, HttpContext.RequestAborted);
+			TempData[err == null ? "InvMsg" : "InvErr"] = err == null ? L($"نُسخت أهداف الشهر السابق: {n}", $"Copied last month's targets: {n}") : TranslateTarget(err);
+			return RedirectToAction(nameof(Targets), new { month = m.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture) });
+		}
+
+		private static string TranslateTarget(string err) => err switch
+		{
+			SalesRepRouteService.TargetNegative => L("الهدف لا يكون أقل من صفر", err),
+			SalesRepRouteService.TargetTooLarge => L("الهدف لا يزيد على 1,000,000,000", err),
+			SalesRepRouteService.TargetPastMonth => L("أهداف الشهر الماضي تبقى كما كانت: اختر هذا الشهر أو شهراً بعده", err),
+			SalesRepRouteService.TargetNothingToCopy => L("لا أهداف في الشهر السابق لنسخها", err),
+			_ => Translate(err),
+		};
 
 		[HttpPost][ValidateAntiForgeryToken][InvPerm("manage")]
 		public async Task<IActionResult> AddVisit(int repEmployeeId, int customerId, DateTime date, string? time)

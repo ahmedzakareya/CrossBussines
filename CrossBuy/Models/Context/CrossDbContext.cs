@@ -207,7 +207,7 @@ namespace CrossBuy.Models.Context
 				["PosPromotions.DiscountAmount"] = (18, 3), ["PosPromotions.MinBasket"] = (18, 3),
 				["PosPromotions.RewardQty"] = (18, 3), ["PosPromotions.TriggerQty"] = (18, 3),
 				["SalesRepRoutes.DailyTarget"] = (18, 3), ["SalesRepVisits.Collected"] = (18, 3),
-				["SalesRepVisits.OrderTotal"] = (18, 3),
+				["SalesRepVisits.OrderTotal"] = (18, 3), ["SalesRepTargets.SalesTarget"] = (18, 3), ["SalesRepTargets.CollectionTarget"] = (18, 3),
 				// hospital amounts at 4 decimals but precision 18, not the 19 default
 				["HospitalCharityGrants.Amount"] = (18, 4), ["HospitalDentalCorrections.Fee"] = (18, 4),
 				["HospitalDentalCorrections.Reversed"] = (18, 4), ["HospitalWorkOrders.Cost"] = (18, 4),
@@ -1202,6 +1202,7 @@ namespace CrossBuy.Models.Context
         public DbSet<Inventory.SalesRepRoute> SalesRepRoutes { get; set; }
         public DbSet<Inventory.SalesRepRouteStop> SalesRepRouteStops { get; set; }
         public DbSet<Inventory.SalesRepVisit> SalesRepVisits { get; set; }
+        public DbSet<Inventory.SalesRepTarget> SalesRepTargets { get; set; }   // GAPS §19 phase 1: monthly targets
         // cheques under collection (deploy/sql/cheques_under_collection.sql)
         public DbSet<Accounting.ReceiptCheque> ReceiptCheques { get; set; }
         public DbSet<Inventory.SalesOrderLine> SalesOrderLines { get; set; }

@@ -2186,3 +2186,10 @@ body:has(.cm-fab) .app-main .app-content { padding-bottom: 104px; }
     color: #ffffff;
 }
 .btn.btn-light-warning { color: var(--bs-warning-text-emphasis); }
+
+/* Toast close button: the theme paints a cross through a CSS mask; house rule is no cross glyph.
+   crossbuy-confirm.js sets closeHtml to the exit icon - drop the mask so that icon is what shows. */
+.toastr .toastr-close-button { -webkit-mask-image: none !important; mask-image: none !important; background: transparent !important;
+  font-size: inherit; width: auto; height: auto; color: #FFFFFF; opacity: .85; }
+.toastr .toastr-close-button:hover { opacity: 1; }
+.toastr .toastr-close-button i { color: inherit; font-size: 1.35rem; }

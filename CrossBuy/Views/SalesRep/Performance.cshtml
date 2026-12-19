@@ -20,6 +20,7 @@
     <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
         <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@L("أداء المندوبين", "Rep performance")</h1>
         <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="@Url.Action("Visits","SalesRep")" class="text-muted text-hover-primary">@L("زيارات المندوبين", "Rep visits")</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted" dir="ltr">@from.ToString("yyyy-MM-dd", inv) → @to.ToString("yyyy-MM-dd", inv)</li></ul></div>
+        <a href="@Url.Action("Targets","SalesRep", new { month = to.ToString("yyyy-MM", inv) })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-chart-line-up fs-3"></i>@L("أهداف المندوبين", "Rep targets")</a>
     </div></div>
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
 
@@ -41,7 +42,7 @@
                     (L("تحقيق الهدف", "Target achieved"), pct(sum.Achievement), L("من هدف ", "of a target of ") + money(sum.Target) + " " + cur),
                     (L("نسبة الزيارات المنتجة", "Strike rate"), pct(sum.StrikeRate), L($"زيارات بطلبية: {sum.Productive} من {sum.Done} تمت", $"{sum.Productive} of {sum.Done} visits done produced an order")),
                     (L("الالتزام بالخطة", "Plan compliance"), pct(sum.Compliance), L($"تمت {sum.Done} من {sum.Planned} مخطّطة، ولم تتم: {sum.Skipped}", $"{sum.Done} of {sum.Planned} planned visits, {sum.Skipped} skipped")),
-                    (L("المحصّل في الزيارات", "Collected at visits"), money(sum.Collected) + " " + cur, L("سندات قبض سجّلها الخادم", "receipts the server recorded")),
+                    (L("المحصّل في الزيارات", "Collected at visits"), money(sum.Collected) + " " + cur, sum.CollectionTarget > 0 ? L("من هدف ", "of a target of ") + money(sum.CollectionTarget) + " · " + pct(sum.CollectionAchievement) : L("سندات قبض سجّلها الخادم", "receipts the server recorded")),
                 };
             }
             @foreach (var tile in tiles)
@@ -57,7 +58,7 @@
         <div class="card card-flush">
             <div class="card-header align-items-center py-5">
                 <div class="card-title flex-column"><span class="fs-4 fw-bold text-gray-900">@L("المندوبون في الفترة", "Reps in the period")</span>
-                    <span class="text-muted fs-7 mt-1">@L("الهدف هو الهدف اليومي لمسارات المندوب النشطة عن كل يوم له فيه زيارات", "The target is the rep's active routes' daily target on each day the rep had visits")</span></div>
+                    <span class="text-muted fs-7 mt-1">@L("الهدف: حصة الفترة من هدف الشهر بعدد أيامها، وفي شهر بلا هدف: الهدف اليومي للمسارات عن كل يوم فيه زيارات", "The target: the period's share of the month's target by days; in a month without one, the routes' daily target on each day with visits")</span></div>
                 <div class="card-toolbar"><span class="badge badge-light-primary fs-7">@total</span></div>
             </div>
             <div class="card-body pt-0"><div class="table-responsive"><table class="table align-middle gs-0 gy-4 fs-7">
@@ -96,7 +97,7 @@
                                 <div class="progress h-6px bg-light-primary"><div class="progress-bar bg-primary" role="progressbar" style="width:@bar%"></div></div>
                             }
                             else { <span class="text-muted">—</span> }</td>
-                        <td class="text-end cb-tabular" dir="ltr">@(r.Collected > 0 ? money(r.Collected) : "—")</td>
+                        <td class="text-end cb-tabular" dir="ltr">@(r.Collected > 0 ? money(r.Collected) : "—")@if (r.CollectionTarget > 0) { <div class="text-muted fs-8" dir="@(isAr ? "rtl" : "ltr")">@L("من ", "of ")<bdi dir="ltr">@money(r.CollectionTarget)</bdi></div><div class="fs-8 fw-bold">@pct(r.CollectionAchievement)</div> }</td>
                     </tr>
                 }
                 </tbody>

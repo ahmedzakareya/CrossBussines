@@ -39,6 +39,7 @@
         if (CB._toastrReady) return true;
         window.toastr.options = {
             closeButton: true,
+            closeHtml: '<button type="button" aria-label="Close"><i class="ki-outline ki-exit-right fs-4"></i></button>',   // house rule: no cross glyph
             progressBar: true,
             newestOnTop: true,
             preventDuplicates: true,

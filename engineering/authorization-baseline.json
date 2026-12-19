@@ -2,8 +2,8 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1500,
-    "attributeProtected": 980,
+    "mutating": 1502,
+    "attributeProtected": 982,
     "inBodyProtected": 472,
     "anonymousByDesign": 20,
     "gaps": 28
@@ -897,6 +897,27 @@
       "measured": {
         "mutating": 1500,
         "attributeProtected": 980,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 20,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Monthly rep targets, recorded (GAPS 19 phase 1, 2026-12-20)",
+      "date": "2026-12-20",
+      "change": "Two mutating endpoints were added, protected by attribute: SalesRepController.SaveTargets and SalesRepController.CopyTargets, both [InvPerm(\"manage\")] like every other SalesRep screen (routes, visits, performance). Both carry [ValidateAntiForgeryToken]; they write only dbo.SalesRepTargets of the resolved company. Measured by CrossBuy.Analyzers.Tests ReconciliationTests: 982 + 472 + 20 + 28 = 1502. No gap entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1500,
+        "attributeProtected": 980,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 20,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1502,
+        "attributeProtected": 982,
         "inBodyProtected": 472,
         "anonymousByDesign": 20,
         "gaps": 28

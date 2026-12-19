@@ -57,4 +57,21 @@ namespace CrossBuy.Models.Context.Inventory
 		public string? CreatedBy { get; set; }
 		public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 	}
+
+	/// A rep's targets for one month (deploy/sql/sales_rep_targets.sql). A month without one keeps the routes' daily
+	/// target, counted on each day the rep had visits.
+	public class SalesRepTarget
+	{
+		public int ID { get; set; }
+		public int CompanyID { get; set; }
+		public int RepEmployeeID { get; set; }
+		/// The first day of the month.
+		public DateTime PeriodMonth { get; set; }
+		public decimal SalesTarget { get; set; }
+		public decimal CollectionTarget { get; set; }
+		public string? CreatedBy { get; set; }
+		public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+		public string? UpdatedBy { get; set; }
+		public DateTime? UpdatedAt { get; set; }
+	}
 }

@@ -288,8 +288,9 @@ namespace CrossBuy.BL
 		/// - Lines per order and drop size: over the rep's live orders (taken at a visit or carrying the rep).
 		/// - Target: the rep's daily target on each day the rep had visits.
 		public sealed record RepPerformance(int RepId, string Rep, string? RepPhoto, int Planned, int Done, int Skipped, int Open,
-			int Productive, int Orders, decimal OrderValue, int Lines, decimal Collected, decimal Target)
+			int Productive, int Orders, decimal OrderValue, int Lines, decimal Collected, decimal Target, decimal CollectionTarget = 0m)
 		{
+			public decimal? CollectionAchievement => CollectionTarget <= 0 ? null : Math.Round(Collected / CollectionTarget * 100m, 1);
 			public decimal? Compliance => Planned == 0 ? null : Math.Round((decimal)Done / Planned * 100m, 1);
 			public decimal? StrikeRate => Done == 0 ? null : Math.Round((decimal)Productive / Done * 100m, 1);
 			public decimal? LinesPerOrder => Orders == 0 ? null : Math.Round((decimal)Lines / Orders, 1);
@@ -298,7 +299,8 @@ namespace CrossBuy.BL
 		}
 
 		/// The pure calculation, kept apart from the queries so it can be tested without a database.
-		public static RepPerformance Compute(int repId, string rep, string? photo, IReadOnlyList<PerfVisit> visits, IReadOnlyList<PerfOrder> liveOrders, decimal dailyTarget)
+		public static RepPerformance Compute(int repId, string rep, string? photo, IReadOnlyList<PerfVisit> visits, IReadOnlyList<PerfOrder> liveOrders, decimal dailyTarget,
+			(decimal Sales, decimal Collection)? periodTarget = null)
 		{
 			var live = liveOrders.Select(o => o.Id).ToHashSet();
 			var done = visits.Count(v => v.Status == SalesRepVisit.Done);
@@ -306,7 +308,8 @@ namespace CrossBuy.BL
 			var days = visits.Select(v => v.Day.Date).Distinct().Count();
 			return new RepPerformance(repId, rep, photo, visits.Count, done, visits.Count(v => v.Status == SalesRepVisit.Skipped),
 				visits.Count(v => v.Status is SalesRepVisit.Planned or SalesRepVisit.Arrived), productive,
-				liveOrders.Count, liveOrders.Sum(o => o.Value), liveOrders.Sum(o => o.Lines), visits.Sum(v => v.Collected), dailyTarget * days);
+				liveOrders.Count, liveOrders.Sum(o => o.Value), liveOrders.Sum(o => o.Lines), visits.Sum(v => v.Collected),
+				periodTarget?.Sales ?? dailyTarget * days, periodTarget?.Collection ?? 0m);
 		}
 
 		/// Every rep with visits or orders in the period (or one rep), best achievement first.
@@ -326,7 +329,12 @@ namespace CrossBuy.BL
 				.Select(o => new { o.ID, o.RepEmployeeID, o.GrandTotal, Lines = o.Lines.Count() }).ToListAsync(ct);
 			var visitRep = visits.Where(v => v.SalesOrderID != null).GroupBy(v => v.SalesOrderID!.Value).ToDictionary(g => g.Key, g => g.First().RepEmployeeID);
 			int? ownerOf(int id, int? rep) => rep ?? (visitRep.TryGetValue(id, out var r) ? r : null);
-			var repIds = visits.Select(v => v.RepEmployeeID).Concat(orders.Select(o => ownerOf(o.ID, o.RepEmployeeID)).Where(r => r != null).Select(r => r!.Value)).Distinct().ToList();
+			var m0 = new DateTime(f.Year, f.Month, 1);
+			var monthly = await _db.SalesRepTargets.AsNoTracking()
+				.Where(x => x.CompanyID == companyId && x.PeriodMonth >= m0 && x.PeriodMonth <= t && (repEmployeeId == null || x.RepEmployeeID == repEmployeeId))
+				.Select(x => new { x.RepEmployeeID, x.PeriodMonth, x.SalesTarget, x.CollectionTarget }).ToListAsync(ct);
+			var repIds = visits.Select(v => v.RepEmployeeID).Concat(orders.Select(o => ownerOf(o.ID, o.RepEmployeeID)).Where(r => r != null).Select(r => r!.Value))
+				.Concat(monthly.Select(x => x.RepEmployeeID)).Distinct().ToList();
 			if (repIds.Count == 0) return new();
 			var targets = await _db.SalesRepRoutes.AsNoTracking().Where(r => r.CompanyID == companyId && r.IsActive && repIds.Contains(r.RepEmployeeID))
 				.GroupBy(r => r.RepEmployeeID).Select(g => new { g.Key, T = g.Sum(r => r.DailyTarget) }).ToDictionaryAsync(x => x.Key, x => x.T, ct);
@@ -338,9 +346,128 @@ namespace CrossBuy.BL
 				var name = e == null ? "" : (ar || string.IsNullOrWhiteSpace(e.FullNameEn) ? e.FullName : e.FullNameEn!);
 				var pv = visits.Where(v => v.RepEmployeeID == rep).Select(v => new PerfVisit(v.Status, v.SalesOrderID, v.Collected, v.VisitDate)).ToList();
 				var po = orders.Where(o => ownerOf(o.ID, o.RepEmployeeID) == rep).Select(o => new PerfOrder(o.ID, o.GrandTotal, o.Lines)).ToList();
-				list.Add(Compute(rep, name, e?.ProfileImage, pv, po, targets.GetValueOrDefault(rep)));
+				var mt = monthly.Where(x => x.RepEmployeeID == rep).ToDictionary(x => x.PeriodMonth.Date, x => new MonthTarget(x.SalesTarget, x.CollectionTarget));
+				var daily = targets.GetValueOrDefault(rep);
+				list.Add(Compute(rep, name, e?.ProfileImage, pv, po, daily, PeriodTarget(f, t, mt, daily, pv.Select(v => v.Day))));
 			}
 			return list.OrderByDescending(r => r.Achievement ?? -1).ThenByDescending(r => r.OrderValue).ThenBy(r => r.Rep).ToList();
+		}
+
+		// ------------------------------------------------------------------ monthly targets (GAPS §19 PHASE 1)
+		public sealed record MonthTarget(decimal Sales, decimal Collection);
+		public const string TargetNegative = "A target cannot be below zero";
+		public const string TargetTooLarge = "A target cannot be more than 1,000,000,000";
+		public const string TargetPastMonth = "A past month's targets stay as they were: choose this month or a later one";
+		public const string TargetRepNotFound = "Choose an active employee of this company as the rep";
+		public const string TargetNothingToCopy = "Last month has no targets to copy";
+
+		public static string? CheckTarget(decimal value) => value < 0 ? TargetNegative : value > 1_000_000_000m ? TargetTooLarge : null;
+
+		/// A month's targets may be set from the current month on; a past month keeps what it was measured against.
+		public static bool IsOpenMonth(DateTime month, DateTime today) => new DateTime(month.Year, month.Month, 1) >= new DateTime(today.Year, today.Month, 1);
+
+		/// The targets for a period, month by month:
+		/// - a month with a monthly target counts its share of the month (days of the period in it / days in the month);
+		/// - a month without one keeps the old rule: the routes' daily target on each day the rep had visits.
+		/// The collection target exists only where a monthly target sets it.
+		public static (decimal Sales, decimal Collection) PeriodTarget(DateTime from, DateTime to, IReadOnlyDictionary<DateTime, MonthTarget> monthly,
+			decimal dailyTarget, IEnumerable<DateTime> visitDays)
+		{
+			var f = from.Date; var t = to.Date;
+			if (t < f) (f, t) = (t, f);
+			var days = visitDays.Select(d => d.Date).Distinct().ToList();
+			decimal sales = 0m, collection = 0m;
+			for (var m = new DateTime(f.Year, f.Month, 1); m <= t; m = m.AddMonths(1))
+			{
+				var mEnd = m.AddMonths(1).AddDays(-1);
+				var a = f > m ? f : m; var b = t < mEnd ? t : mEnd;
+				if (monthly.TryGetValue(m, out var mt))
+				{
+					var share = (decimal)((b - a).Days + 1) / DateTime.DaysInMonth(m.Year, m.Month);
+					sales += mt.Sales * share; collection += mt.Collection * share;
+				}
+				else sales += dailyTarget * days.Count(d => d >= a && d <= b);
+			}
+			return (Math.Round(sales, 3, MidpointRounding.AwayFromZero), Math.Round(collection, 3, MidpointRounding.AwayFromZero));
+		}
+
+		public sealed record TargetRow(int RepId, string Rep, string? RepPhoto, int Routes, decimal DailyTarget, decimal? Sales, decimal? Collection,
+			decimal? LastSalesTarget, decimal LastOrders, decimal LastCollected);
+		public sealed record TargetInput(int RepId, decimal Sales, decimal Collection);
+
+		/// The reps for a month: everyone with an active route, everyone with a target this month or last month.
+		public async Task<List<TargetRow>> TargetsAsync(int companyId, DateTime month, bool ar, CancellationToken ct = default)
+		{
+			var m = new DateTime(month.Year, month.Month, 1); var prev = m.AddMonths(-1);
+			var routes = await _db.SalesRepRoutes.AsNoTracking().Where(r => r.CompanyID == companyId && r.IsActive)
+				.GroupBy(r => r.RepEmployeeID).Select(g => new { g.Key, N = g.Count(), T = g.Sum(r => r.DailyTarget) }).ToDictionaryAsync(x => x.Key, ct);
+			var rows = await _db.SalesRepTargets.AsNoTracking().Where(x => x.CompanyID == companyId && (x.PeriodMonth == m || x.PeriodMonth == prev))
+				.Select(x => new { x.RepEmployeeID, x.PeriodMonth, x.SalesTarget, x.CollectionTarget }).ToListAsync(ct);
+			var ids = routes.Keys.Concat(rows.Select(x => x.RepEmployeeID)).Distinct().ToList();
+			if (ids.Count == 0) return new();
+			var emps = await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID) && e.EmpCompanyID == companyId)
+				.Select(e => new { e.ID, e.FullName, e.FullNameEn, e.ProfileImage }).ToDictionaryAsync(e => e.ID, ct);
+			var last = (await PerformanceAsync(companyId, prev, m.AddDays(-1), null, ar, ct)).ToDictionary(r => r.RepId);
+			return ids.Where(emps.ContainsKey).Select(id =>
+			{
+				var e = emps[id];
+				var cur = rows.FirstOrDefault(x => x.RepEmployeeID == id && x.PeriodMonth == m);
+				var old = rows.FirstOrDefault(x => x.RepEmployeeID == id && x.PeriodMonth == prev);
+				var lp = last.GetValueOrDefault(id);
+				var rt = routes.GetValueOrDefault(id);
+				return new TargetRow(id, ar || string.IsNullOrWhiteSpace(e.FullNameEn) ? e.FullName : e.FullNameEn!, e.ProfileImage,
+					rt?.N ?? 0, rt?.T ?? 0m, cur?.SalesTarget, cur?.CollectionTarget, old?.SalesTarget, lp?.OrderValue ?? 0m, lp?.Collected ?? 0m);
+			}).OrderBy(r => r.Rep).ToList();
+		}
+
+		/// Saves a month's targets in one go: any refusal saves nothing. Errors are keyed by field: "s{rep}" for the
+		/// sales target, "c{rep}" for the collection target, "r{rep}" for the rep, "month" for the month.
+		/// Both targets at zero removes the rep's month, which falls back to the routes' daily target.
+		public async Task<Dictionary<string, string>> SaveTargetsAsync(int companyId, DateTime month, IReadOnlyList<TargetInput> input, DateTime today, string? user, CancellationToken ct = default)
+		{
+			var errors = new Dictionary<string, string>();
+			var m = new DateTime(month.Year, month.Month, 1);
+			if (!IsOpenMonth(m, today)) { errors["month"] = TargetPastMonth; return errors; }
+			var ids = input.Select(i => i.RepId).Distinct().ToList();
+			var valid = await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID) && e.EmpCompanyID == companyId && e.IsActive).Select(e => e.ID).ToListAsync(ct);
+			foreach (var i in input)
+			{
+				if (!valid.Contains(i.RepId)) errors["r" + i.RepId] = TargetRepNotFound;
+				if (CheckTarget(i.Sales) is string se) errors["s" + i.RepId] = se;
+				if (CheckTarget(i.Collection) is string ce) errors["c" + i.RepId] = ce;
+			}
+			if (errors.Count > 0) return errors;
+			var existing = await _db.SalesRepTargets.Where(x => x.CompanyID == companyId && x.PeriodMonth == m && ids.Contains(x.RepEmployeeID)).ToListAsync(ct);
+			foreach (var i in input.GroupBy(i => i.RepId).Select(g => g.Last()))
+			{
+				var row = existing.FirstOrDefault(x => x.RepEmployeeID == i.RepId);
+				if (i.Sales == 0m && i.Collection == 0m) { if (row != null) _db.SalesRepTargets.Remove(row); continue; }
+				if (row == null)
+					_db.SalesRepTargets.Add(new SalesRepTarget { CompanyID = companyId, RepEmployeeID = i.RepId, PeriodMonth = m,
+						SalesTarget = i.Sales, CollectionTarget = i.Collection, CreatedBy = user, CreatedAt = DateTime.UtcNow });
+				else if (row.SalesTarget != i.Sales || row.CollectionTarget != i.Collection)
+				{ row.SalesTarget = i.Sales; row.CollectionTarget = i.Collection; row.UpdatedBy = user; row.UpdatedAt = DateTime.UtcNow; }
+			}
+			await _db.SaveChangesAsync(ct);
+			return errors;
+		}
+
+		/// Copies last month's targets to the reps that have none this month. Returns how many were copied.
+		public async Task<(int Copied, string? Error)> CopyPreviousTargetsAsync(int companyId, DateTime month, DateTime today, string? user, CancellationToken ct = default)
+		{
+			var m = new DateTime(month.Year, month.Month, 1); var prev = m.AddMonths(-1);
+			if (!IsOpenMonth(m, today)) return (0, TargetPastMonth);
+			var have = await _db.SalesRepTargets.AsNoTracking().Where(x => x.CompanyID == companyId && x.PeriodMonth == m).Select(x => x.RepEmployeeID).ToListAsync(ct);
+			var from = await _db.SalesRepTargets.AsNoTracking()
+				.Where(x => x.CompanyID == companyId && x.PeriodMonth == prev && !have.Contains(x.RepEmployeeID)
+					&& _db.Employee.Any(e => e.ID == x.RepEmployeeID && e.EmpCompanyID == companyId && e.IsActive))
+				.ToListAsync(ct);
+			if (from.Count == 0) return (0, TargetNothingToCopy);
+			foreach (var x in from)
+				_db.SalesRepTargets.Add(new SalesRepTarget { CompanyID = companyId, RepEmployeeID = x.RepEmployeeID, PeriodMonth = m,
+					SalesTarget = x.SalesTarget, CollectionTarget = x.CollectionTarget, CreatedBy = user, CreatedAt = DateTime.UtcNow });
+			await _db.SaveChangesAsync(ct);
+			return (from.Count, null);
 		}
 	}
 }

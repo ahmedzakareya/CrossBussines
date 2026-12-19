@@ -1048,6 +1048,16 @@
       "gatesCorePath": "Yes for every AccountingSettings read and every SalesOrders read or write: from the code commit EF maps the three columns, and without them those queries fail (SQL 207).",
       "requiredByPublishedCode": "Yes - from the commit 'GAPS 19 PHASE 0' (AccountingSettings.RepCollectionRight, SalesOrder.RepEmployeeID and ClientKey mapped). Deploy this slice BEFORE that code.",
       "note": "ADDS AccountingSettings.RepCollectionRight nvarchar(20) NOT NULL DEFAULT N'Pay' with CK_AccountingSettings_RepCollectionRight IN ('Pay','OwnRoute'); SalesOrders.RepEmployeeID int NULL with FK_SalesOrders_RepEmployee -> Employee(ID); SalesOrders.ClientKey nvarchar(64) NULL with UX_SalesOrders_Company_ClientKey UNIQUE (CompanyID, ClientKey) WHERE ClientKey IS NOT NULL. No data written. Read-back THROWs 52591 on any difference."
+    },
+    {
+      "sliceId": "SQL-114",
+      "slice": "sales_rep_targets.sql",
+      "tree": "CANONICAL",
+      "owner": "Sales representatives (SYSTEM-GAPS-MASTER section 19 PHASE 1: a sales and collection target per rep per month)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-19 (-S ., behind a DB_NAME() and machine guard, run twice: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). A rolled-back dry run on local CrossBuyDB2: run twice, then PeriodMonth on day 2 refused 547, a negative target refused 547, a second row for the same rep and month refused 2601, RepEmployeeID -5 refused 547; the table absent after the rollback. sha256 11097e5ce9eab8a1e21876eaf251d3c461afb4395b4b7c9ba6bc23821add1144, 5840 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "Yes for the rep performance and rep targets screens: from the code commit they read dbo.SalesRepTargets, and without the table those pages fail (SQL 208). No document, posting or stock path reads it.",
+      "requiredByPublishedCode": "Yes - from the commit 'GAPS 19 phase 1: monthly rep targets' (SalesRepTarget mapped to dbo.SalesRepTargets). Deploy this slice BEFORE that code.",
+      "note": "ADDS dbo.SalesRepTargets (ID int identity PK; CompanyID int CHECK > 0; RepEmployeeID int FK Employee; PeriodMonth date CHECK DAY = 1; SalesTarget decimal(18,3) CHECK >= 0; CollectionTarget decimal(18,3) DEFAULT 0 CHECK >= 0; CreatedBy/At, UpdatedBy/At) and UX_SalesRepTargets_Company_Rep_Month UNIQUE (CompanyID, RepEmployeeID, PeriodMonth). No data written. Read-back THROWs 52601 on any difference."
     }
   ]
 }

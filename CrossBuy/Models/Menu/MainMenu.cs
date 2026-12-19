@@ -175,6 +175,7 @@
 				new() { LabelAr = "مسارات المندوبين", LabelEn = "Sales-rep routes", Action = "Routes", Controller = "SalesRep", Perm = "manage", Aliases = new() { "RouteEditor" } },
 				new() { LabelAr = "زيارات المندوبين", LabelEn = "Rep visits", Action = "Visits", Controller = "SalesRep", Perm = "manage" },
 				new() { LabelAr = "أداء المندوبين", LabelEn = "Rep performance", Action = "Performance", Controller = "SalesRep", Perm = "manage" },
+				new() { LabelAr = "أهداف المندوبين", LabelEn = "Rep targets", Action = "Targets", Controller = "SalesRep", Perm = "manage" },
 			}},
 			new() { LabelAr = "الحوكمة والإعداد", LabelEn = "Governance & setup", Icon = "ki-outline ki-shield-tick", Items = new()
 			{
