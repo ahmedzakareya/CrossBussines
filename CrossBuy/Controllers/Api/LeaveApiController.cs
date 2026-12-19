@@ -43,7 +43,7 @@ namespace CrossBuy.Controllers.Api
 		// names of all approvers referenced by the given requests' steps
 		private async Task<Dictionary<int, (string? ar, string? en)>> ApproverNamesAsync(IEnumerable<LeaveRequest> reqs)
 		{
-			var ids = reqs.SelectMany(r => r.ApprovalSteps.Select(s => s.ApproverEmployeeID))
+			var ids = reqs.SelectMany(r => r.ApprovalSteps.SelectMany(s => s.OnBehalfOfEmployeeID is int ob ? new[] { s.ApproverEmployeeID, ob } : new[] { s.ApproverEmployeeID }))
 				.Concat(reqs.Where(r => r.SubstituteEmployeeID.HasValue).Select(r => r.SubstituteEmployeeID!.Value)).Distinct().ToList();
 			if (ids.Count == 0) return new();
 			var rows = await _context.Employee.AsNoTracking()
@@ -89,6 +89,9 @@ namespace CrossBuy.Controllers.Api
 					statusEn = s.Status >= 0 && s.Status < StatusEn.Length ? StatusEn[s.Status] : null,
 					approverAr = names != null && names.TryGetValue(s.ApproverEmployeeID, out var n) ? n.ar : null,
 					approverEn = names != null && names.TryGetValue(s.ApproverEmployeeID, out var n2) ? n2.en : null,
+					// GAPS §20 0.1: set when a delegate holds or decided the step for someone
+					onBehalfOfAr = s.OnBehalfOfEmployeeID is int ob && names != null && names.TryGetValue(ob, out var o1) ? o1.ar : null,
+					onBehalfOfEn = s.OnBehalfOfEmployeeID is int ob2 && names != null && names.TryGetValue(ob2, out var o2) ? o2.en ?? o2.ar : null,
 					decisionAt = s.DecisionAt,
 					note = s.DecisionNote,
 				}).ToList()

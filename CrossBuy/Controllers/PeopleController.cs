@@ -265,7 +265,7 @@ namespace CrossBuy.Controllers
 
 			// approver display names for the approval-chain timeline
 			var approverIds = vm.Mine.Concat(vm.Pending)
-				.SelectMany(r => r.ApprovalSteps.Select(s => s.ApproverEmployeeID)).Distinct().ToList();
+				.SelectMany(r => r.ApprovalSteps.SelectMany(s => s.OnBehalfOfEmployeeID is int ob ? new[] { s.ApproverEmployeeID, ob } : new[] { s.ApproverEmployeeID })).Distinct().ToList();
 			if (approverIds.Count > 0)
 			{
 				vm.ApproverNames = await _context.Employee.AsNoTracking()
@@ -478,7 +478,9 @@ namespace CrossBuy.Controllers
 					CrossBuy.BL.Platform.ControlChangeAudit.Diff(DelegationFields(null, toEmployeeId, startDate.Date, endDate.Date, true)),
 					reason, HttpContext.Connection.RemoteIpAddress?.ToString()));
 				await _context.SaveChangesAsync();
-				TempData["ReqMsg"] = ar ? "سُجّل التفويض: الطلبات الجديدة خلال الفترة تذهب إلى من فوّضته." : "Delegation saved: new requests in the period go to your delegate.";
+				// GAPS §20 0.1: requests already waiting for me move to the delegate now, recorded on my behalf
+				await CrossBuy.BL.Hr.HrDelegationRouting.SyncAsync(_context, company, DateTime.Today, _notifications);
+				TempData["ReqMsg"] = ar ? "سُجّل التفويض: الطلبات المنتظرة والجديدة خلال الفترة تذهب إلى من فوّضته نيابةً عنك." : "Delegation saved: waiting and new requests in the period go to your delegate, on your behalf.";
 			}
 			return RedirectToAction(nameof(Delegation));
 		}
@@ -497,6 +499,8 @@ namespace CrossBuy.Controllers
 						new("Delegate", d.ToEmployeeID.ToString(System.Globalization.CultureInfo.InvariantCulture), d.ToEmployeeID.ToString(System.Globalization.CultureInfo.InvariantCulture) + " (ended)")),
 					d.Reason, HttpContext.Connection.RemoteIpAddress?.ToString()));
 				await _context.SaveChangesAsync();
+				// GAPS §20 0.1: what the delegate still holds for me comes back
+				await CrossBuy.BL.Hr.HrDelegationRouting.SyncAsync(_context, d.CompanyID, DateTime.Today, _notifications);
 			}
 			return RedirectToAction(nameof(Delegation));
 		}

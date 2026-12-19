@@ -21,7 +21,7 @@
             <div class="col-lg-5">
                 <div class="card card-flush"><div class="card-header"><div class="card-title"><h2>@L("تفويض جديد", "New delegation")</h2></div></div>
                     <div class="card-body pt-2">
-                        <form asp-action="CreateDelegation" method="post">@Html.AntiForgeryToken()
+                        <form asp-action="CreateDelegation" method="post" data-cb-confirm data-cb-action="save" data-cb-text="@L("تسجيل التفويض؟ تنتقل إليه الطلبات المنتظرة خلال الفترة نيابةً عنك، ويُحفظ ذلك في سجل الأمان.", "Save the delegation? Waiting requests move to your delegate for the period, on your behalf, and it is kept in the security log.")">@Html.AntiForgeryToken()
                             <label class="fw-semibold fs-6 mb-2 required">@L("فوّض إلى", "Delegate to")</label>
                             <select name="toEmployeeId" class="form-select form-select-solid mb-4" data-person-select required><option value=""></option>
                                 @foreach (var e in ViewBag.Colleagues as List<CrossBuy.Controllers.PeopleController.DelegateOption> ?? new()) { <option value="@e.Id" data-photo="@e.Photo" data-initials="@e.Initials">@e.Name</option> }

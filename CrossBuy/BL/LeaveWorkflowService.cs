@@ -54,7 +54,11 @@ namespace CrossBuy.BL
 	/// reference - are ABSENCE OF EVIDENCE, and absence of evidence was being treated as proof of a
 	/// root. So the root is now proven positively or it is not a root.
 	public sealed record ApproverChain(
-		List<int> Approvers, bool HierarchyDefect, int DroppedNodes, bool RequesterIsVerifiedRoot = false);
+		List<int> Approvers, bool HierarchyDefect, int DroppedNodes, bool RequesterIsVerifiedRoot = false)
+	{
+		/// GAPS §20 0.1: delegate -> the approver they stand in for, for each approver a delegation replaced.
+		public IReadOnlyDictionary<int, int> OnBehalfOf { get; init; } = new Dictionary<int, int>();
+	}
 
 	public class LeaveWorkflowService : ILeaveWorkflowService
 	{
@@ -335,14 +339,15 @@ namespace CrossBuy.BL
 			// longer indistinguishable. The climb above is untouched - this reads the tree, it does not
 			// change how the tree is walked.
 			// HR9 (2026-11-09): approval delegation — the last step, on the chain the climb produced.
-			chain = await ApplyDelegationsAsync(chain, employeeId, companyId.Value);
-			return new ApproverChain(chain, defect, dropped, IsUnitHead(employeeId));
+			var onBehalf = new Dictionary<int, int>();
+			chain = await ApplyDelegationsAsync(chain, employeeId, companyId.Value, onBehalf);
+			return new ApproverChain(chain, defect, dropped, IsUnitHead(employeeId)) { OnBehalfOf = onBehalf };
 		}
 
 		// An approver with an active delegation today is replaced by their delegate — only when the delegate is an active
 		// employee of the SAME company, is not the requester (separation of duties holds through a delegation too), and is
 		// not already in the chain (no one approves twice). Anything else keeps the original approver.
-		private async Task<List<int>> ApplyDelegationsAsync(List<int> chain, int requesterId, int companyId)
+		private async Task<List<int>> ApplyDelegationsAsync(List<int> chain, int requesterId, int companyId, Dictionary<int, int>? onBehalf = null)
 		{
 			if (chain.Count == 0) return chain;
 			var today = DateTime.Today;
@@ -358,7 +363,7 @@ namespace CrossBuy.BL
 			{
 				var d = dels.FirstOrDefault(x => x.FromEmployeeID == a);
 				var who = d != null && d.ToEmployeeID != requesterId && eligible.Contains(d.ToEmployeeID) && !chain.Contains(d.ToEmployeeID) ? d.ToEmployeeID : a;
-				if (!result.Contains(who)) result.Add(who);
+				if (!result.Contains(who)) { result.Add(who); if (who != a && onBehalf != null) onBehalf[who] = a; }
 			}
 			return result;
 		}
@@ -535,6 +540,7 @@ namespace CrossBuy.BL
 						LeaveRequestID = req.ID,
 						Level = i + 1,
 						ApproverEmployeeID = chain[i],
+						OnBehalfOfEmployeeID = chainResult.OnBehalfOf.TryGetValue(chain[i], out var forWhom) ? forWhom : null,
 						Status = 0,
 						CreatedAt = DateTime.UtcNow,
 						CreatedBy = employeeId,

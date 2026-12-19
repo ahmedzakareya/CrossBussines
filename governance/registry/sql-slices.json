@@ -1058,6 +1058,16 @@
       "gatesCorePath": "Yes for the rep performance and rep targets screens: from the code commit they read dbo.SalesRepTargets, and without the table those pages fail (SQL 208). No document, posting or stock path reads it.",
       "requiredByPublishedCode": "Yes - from the commit 'GAPS 19 phase 1: monthly rep targets' (SalesRepTarget mapped to dbo.SalesRepTargets). Deploy this slice BEFORE that code.",
       "note": "ADDS dbo.SalesRepTargets (ID int identity PK; CompanyID int CHECK > 0; RepEmployeeID int FK Employee; PeriodMonth date CHECK DAY = 1; SalesTarget decimal(18,3) CHECK >= 0; CollectionTarget decimal(18,3) DEFAULT 0 CHECK >= 0; CreatedBy/At, UpdatedBy/At) and UX_SalesRepTargets_Company_Rep_Month UNIQUE (CompanyID, RepEmployeeID, PeriodMonth). No data written. Read-back THROWs 52601 on any difference."
+    },
+    {
+      "sliceId": "SQL-115",
+      "slice": "approval_steps_on_behalf_of.sql",
+      "tree": "CANONICAL",
+      "owner": "Approvals (SYSTEM-GAPS-MASTER section 20 PHASE 0 item 0.1: a step a delegate holds remembers whose step it is)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-20 (-S ., behind a DB_NAME() and machine guard, run twice: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). A rolled-back dry run on local CrossBuyDB2: run twice, then a step on behalf of its own approver refused 547 (both tables), OnBehalfOfEmployeeID -5 refused 547; the column absent after the rollback. sha256 d70a1a965e6ad07ca0667f7d3f7193944728dd1558205f1f618de30289a22341, 3818 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "Yes for HR approvals: from the code commit the leave and employee-request steps map OnBehalfOfEmployeeID, so without the columns creating, deciding or reading a leave or employee request fails (SQL 207). No posting or stock path reads it.",
+      "requiredByPublishedCode": "Yes - from the commit 'GAPS 20 0.1: delegation routes waiting steps' (OnBehalfOfEmployeeID mapped on LeaveApprovalStep and EmployeeRequestStep). Deploy this slice BEFORE that code.",
+      "note": "ADDS dbo.LeaveApprovalSteps.OnBehalfOfEmployeeID and dbo.EmployeeRequestSteps.OnBehalfOfEmployeeID (int NULL, FK Employee, CHECK <> ApproverEmployeeID). No data written. Read-back THROWs 52611 on any difference."
     }
   ]
 }

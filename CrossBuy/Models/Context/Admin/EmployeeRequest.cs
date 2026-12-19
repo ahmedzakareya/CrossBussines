@@ -52,7 +52,10 @@ namespace CrossBuy.Models.Context.Admin
 		public int EmployeeRequestID { get; set; }
 		public int Level { get; set; }                   // 1 = first (direct manager)
 		public int ApproverEmployeeID { get; set; }
+		/// GAPS §20 0.1 (SQL-115): set while a delegate holds this step — whose step it is. Null = the approver's own.
+		public int? OnBehalfOfEmployeeID { get; set; }
 		public int Status { get; set; } = 0;             // 0 pending / 1 approved / 2 rejected
+
 		public DateTime? DecisionAt { get; set; }
 		public string? DecisionNote { get; set; }
 		public DateTime? CreatedAt { get; set; }

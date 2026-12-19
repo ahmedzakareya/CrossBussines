@@ -191,6 +191,19 @@ namespace CrossBuy.BL.Hr
 						async companyId =>
 						{
 							using var scope = WorkerScope.ForCompany(_scopes, companyId);
+							// GAPS §20 0.1: a delegation that starts or ends today moves waiting steps first, so the SLA
+							// clock below reads who holds each step now. Its own try: a fault here never costs the sweep.
+							try
+							{
+								var moved = await HrDelegationRouting.SyncAsync(scope.ServiceProvider.GetRequiredService<CrossDbContext>(), companyId, DateTime.Today,
+									scope.ServiceProvider.GetRequiredService<INotificationService>(), stoppingToken);
+								if (moved.Moved + moved.Returned > 0)
+									_log.LogInformation("Approval delegation, company {CompanyId}: {Moved} step(s) moved to delegates, {Returned} returned", companyId, moved.Moved, moved.Returned);
+							}
+							catch (Exception ex) when (ex is not OperationCanceledException)
+							{
+								_log.LogError(ex, "Approval delegation routing failed for company {CompanyId}", companyId);
+							}
 							var sweep = ActivatorUtilities.CreateInstance<HrApprovalEscalation>(scope.ServiceProvider);
 							var r = await sweep.SweepAsync(companyId, DateTime.UtcNow, stoppingToken);
 							if (r.Escalated > 0 || r.Reminded > 0)

@@ -38,6 +38,9 @@
             sb.Append($"<span class=\"badge badge-light-{stepColor[s.Status]} {(cur ? "border border-primary border-2" : "")}\">");
             sb.Append($"<i class=\"ki-outline {stepIcon[s.Status]} fs-8 me-1\"></i>");
             sb.Append($"{Localizer["L"].Value}{s.Level}: {System.Net.WebUtility.HtmlEncode(nm ?? "—")}");
+            // GAPS §20 0.1: a delegate's step says whose step it is
+            if (s.OnBehalfOfEmployeeID is int ob && names.TryGetValue(ob, out var obn))
+                sb.Append($"<span class=\"fw-normal ms-1\">({System.Net.WebUtility.HtmlEncode(isAr ? $"نيابةً عن {obn.Ar}" : $"on behalf of {obn.En ?? obn.Ar}")})</span>");
             sb.Append("</span>");
         }
         sb.Append("</div>");

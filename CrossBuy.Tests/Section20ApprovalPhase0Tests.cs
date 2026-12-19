@@ -104,4 +104,42 @@ public class Section20ApprovalPhase0Tests
         Assert.False(CrossBuy.BL.Hr.HrApprovalEscalation.Overdue(CrossBuy.BL.TasksHub.TaskWorkCalendar.Off, t, t.AddDays(5), 0));
         Assert.DoesNotContain("TimeSpan.FromDays(path.SlaDays)", Code("CrossBuy", "BL", "Hr", "HrApprovalEscalation.cs"));
     }
+
+    [Fact]  // 0.5: no out-of-turn decision exists to mark: the API gate lets a leave-approve holder through, but both
+            // services decide (approve, reject, return) for the stored current approver only, so the request is refused
+    public void Only_the_current_approver_can_decide_or_return()
+    {
+        Assert.Contains("if (req.CurrentApproverEmployeeID != me) return false;", Code("CrossBuy", "BL", "LeaveWorkflowService.cs"));
+        Assert.Contains("if (req.CurrentApproverEmployeeID != me) return null;", Code("CrossBuy", "BL", "EmployeeRequestService.cs"));
+        var leave = Code("CrossBuy", "BL", "LeaveWorkflowService.cs");
+        int core = leave.IndexOf("DecideCoreAsync(int requestId", StringComparison.Ordinal);
+        Assert.True(core > 0 && leave.IndexOf("MayDecideAsync(req, approverEmployeeId", core, StringComparison.Ordinal) > core);
+    }
+
+    [Fact]  // 0.1: a delegate never takes the requester's own request, nor a second step of one request
+    public void A_delegate_takes_a_step_only_when_the_chain_guards_hold()
+    {
+        Assert.True(CrossBuy.BL.Hr.HrDelegationRouting.MayTake(7, 3, new[] { 9 }));
+        Assert.False(CrossBuy.BL.Hr.HrDelegationRouting.MayTake(3, 3, new[] { 9 }));
+        Assert.False(CrossBuy.BL.Hr.HrDelegationRouting.MayTake(9, 3, new[] { 9 }));
+        Assert.False(CrossBuy.BL.Hr.HrDelegationRouting.MayTake(0, 3, Array.Empty<int>()));
+    }
+
+    [Fact]  // 0.1: a held step goes back only when no delegation in force hands it to its holder
+    public void A_held_step_goes_back_when_its_delegation_is_over()
+    {
+        var inForce = new Dictionary<int, int> { [5] = 7 };
+        Assert.False(CrossBuy.BL.Hr.HrDelegationRouting.ShouldReturn(5, 7, inForce));
+        Assert.True(CrossBuy.BL.Hr.HrDelegationRouting.ShouldReturn(5, 8, inForce));
+        Assert.True(CrossBuy.BL.Hr.HrDelegationRouting.ShouldReturn(5, 7, new Dictionary<int, int>()));
+    }
+
+    [Fact]  // 0.1: every door that changes a delegation, and the hourly worker, routes the waiting steps
+    public void Delegation_routing_runs_on_save_on_end_and_every_hour()
+    {
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(Code("CrossBuy", "Controllers", "PeopleController.cs"), @"HrDelegationRouting\.SyncAsync\(").Count);
+        Assert.Contains("HrDelegationRouting.SyncAsync(", Code("CrossBuy", "BL", "Hr", "HrApprovalEscalation.cs"));
+        Assert.Contains("OnBehalfOfEmployeeID = chainResult.OnBehalfOf", Code("CrossBuy", "BL", "LeaveWorkflowService.cs"));
+        Assert.Contains("OnBehalfOfEmployeeID = chainResult.OnBehalfOf", Code("CrossBuy", "BL", "EmployeeRequestService.cs"));
+    }
 }

@@ -273,6 +273,7 @@ namespace CrossBuy.BL
 					_context.EmployeeRequestSteps.Add(new EmployeeRequestStep
 					{
 						EmployeeRequestID = draft.ID, Level = i + 1, ApproverEmployeeID = chain[i], Status = 0,
+						OnBehalfOfEmployeeID = chainResult.OnBehalfOf.TryGetValue(chain[i], out var forWhom) ? forWhom : null,
 						CreatedAt = DateTime.UtcNow, CreatedBy = draft.EmployeeID
 					});
 				await _context.SaveChangesAsync();
