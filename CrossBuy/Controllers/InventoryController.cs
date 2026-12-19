@@ -2755,6 +2755,44 @@ namespace CrossBuy.Controllers
 			return RedirectToAction(nameof(SalesOrders));
 		}
 
+		// GAPS §19: the customer withdrew the order. The reason is required and lands on the order's conversation; a
+		// delivered or invoiced order is refused (reverse the delivery first). A refusal about the reason is shown in red
+		// under the reason field, and the window opens again with what was typed.
+		[HttpPost][ValidateAntiForgeryToken]
+		[InvPerm("doc")]
+		public async Task<IActionResult> CancelSalesOrder(int id, string? reason, CancellationToken ct = default)
+		{
+			// The conversation's own gate ("doc" on this order's family) also proves the order is this company's.
+			var gate = await QuotationConversationGateAsync(id, "doc", ct, CrossBuy.BL.Platform.EntityRegistry.SalesOrder);
+			if (!gate.Ok || gate.Context == null) { TempData["InvErr"] = L["Document not found"].Value; return RedirectToAction(nameof(SalesOrders)); }
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_context);
+			var (ok, err) = await _sell.CancelSalesOrderAsync(co, id, reason, User?.Identity?.Name);
+			if (!ok)
+			{
+				await tx.RollbackAsync();
+				if (err == SellingService.CancelReasonRefusal) { TempData["DocCancelErr"] = L[err].Value; TempData["DocCancelReason"] = reason; }
+				else TempData["InvErr"] = L[err ?? "Document not found"].Value;
+				return RedirectToAction(nameof(SalesOrderDetails), new { id });
+			}
+			// The reason lands on the order's conversation through the platform's comment service (body policy, audit
+			// row, notifications), which joins this transaction: the status and the reason commit together.
+			var comm = TryQuotationConversation();
+			if (comm != null)
+			{
+				var reference = new CrossBuy.Models.Communication.CommEntityRef(gate.EntityCode, id);
+				var allowed = await comm.Value.Surface.EvaluateAsync(reference, CrossBuy.BL.Communication.CommCapabilities.Comments);
+				if (allowed.Allowed)
+					await comm.Value.Comments.AddAsync(gate.Context, new CrossBuy.Models.Communication.CommCommentRequest
+					{
+						Entity = reference,
+						Body = string.Format(L["Cancelled the order. Reason: {0}"].Value, reason!.Trim()),
+					}, ct);
+			}
+			await tx.CommitAsync();
+			TempData["InvMsg"] = L["Sales order cancelled"].Value;
+			return RedirectToAction(nameof(SalesOrderDetails), new { id });
+		}
+
 		[HttpGet] public IActionResult Deliveries() => View();   // shell; rows via DeliveriesData
 
 		// ONE QUERY FOR THE SCREEN AND THE FILE - see PurchaseOrdersFiltered.
@@ -2811,7 +2849,7 @@ namespace CrossBuy.Controllers
 			List<DeliveryLineInput> lines;
 			try { lines = System.Text.Json.JsonSerializer.Deserialize<List<DeliveryLineInput>>(linesJson ?? "[]", new System.Text.Json.JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new(); } catch { lines = new(); }
 			var (ok, err, _) = await _sell.CreateDeliveryAsync(co, customerId, warehouseId, soId, deliveryDate, notes, lines, null);
-			if (!ok) { TempData["InvErr"] = err; return RedirectToAction(nameof(NewDelivery), new { soId }); }
+			if (!ok) { TempData["InvErr"] = L[err ?? ""].Value; return RedirectToAction(nameof(NewDelivery), new { soId }); }
 			TempData["InvMsg"] = L["Delivery note posted; stock deducted and cost recorded"].Value;
 			return RedirectToAction(nameof(Deliveries));
 		}
@@ -3053,6 +3091,8 @@ namespace CrossBuy.Controllers
 				// The screen is bound to its reports in ReportScreenBindings; naming it here is all
 				// the shared view needs to offer every layout that exists for this document.
 				PrintScreenKey = CrossBuy.BL.Reporting.ReportScreenKeys.InventorySalesOrderDetail };
+			if (d.Status is not ("Cancelled" or "Closed") && !d.Lines.Any(l => l.DeliveredQty > 0))
+				vm.Cancel = new DocCancel { Action = nameof(CancelSalesOrder), Id = d.ID };
 			vm.Header.Add(new() { Label = "العميل", LabelEn = "Customer", Value = cust });
 			vm.Header.Add(new() { Label = "المخزن", LabelEn = "Warehouse", Value = d.WarehouseId == null ? "—" : wh.GetValueOrDefault(d.WarehouseId.Value, "—") });
 			vm.Header.Add(new() { Label = "تاريخ التسليم", LabelEn = "Expected", Value = DtN(d.ExpectedDate) });

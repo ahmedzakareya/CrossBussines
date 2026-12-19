@@ -310,6 +310,7 @@ namespace CrossBuy.Controllers.Api
 			var day = (date ?? DateTime.Today).Date;
 			var visits = await svc.DayAsync(ctx.CompanyId, rep, day, ct);
 			var route = await svc.RouteOfAsync(ctx.CompanyId, rep, ct);
+			var live = await svc.LiveOrderValuesAsync(ctx.CompanyId, visits.Where(v => v.SalesOrderID != null).Select(v => v.SalesOrderID!.Value), ct);   // a cancelled order counts for nothing
 			var custIds = visits.Select(v => v.CustomerID).Distinct().ToList();
 			var custs = await _db.Customers.AsNoTracking().Where(c => custIds.Contains(c.ID) && c.CompanyID == ctx.CompanyId).ToDictionaryAsync(c => c.ID, ct);
 			var me = await _db.Employee.AsNoTracking().Where(e => e.ID == rep).Select(e => new { e.FullName, e.FullNameEn }).FirstOrDefaultAsync(ct);
@@ -321,7 +322,7 @@ namespace CrossBuy.Controllers.Api
 				{
 					id = v.ID, customerId = v.CustomerID, customer = c == null ? "" : Pick(c.Name, c.NameEn), address = c?.Address,
 					plannedTime = v.PlannedTime?.ToString(@"hh\:mm"), status = v.Status, arrivedAt = v.ArrivedAt, completedAt = v.CompletedAt,
-					orderTotal = v.OrderTotal, collected = v.Collected, outcome = v.Outcome,
+					orderTotal = SalesRepRouteService.Achieved(v, live), collected = v.Collected, outcome = v.Outcome,
 					outstanding = c == null ? 0 : await _ar.CustomerOutstandingAsync(ctx.CompanyId, c.ID),
 				});
 			}
@@ -330,7 +331,7 @@ namespace CrossBuy.Controllers.Api
 				success = true, currency = await CurrencyCodeAsync(ctx.CompanyId), date = day,
 				rep = me == null ? "" : Pick(me.FullName, me.FullNameEn),
 				route = route == null ? null : new { id = route.ID, name = Pick(route.Name, route.NameEn), target = route.DailyTarget },
-				achieved = visits.Sum(v => v.OrderTotal), collected = visits.Sum(v => v.Collected),
+				achieved = visits.Sum(v => SalesRepRouteService.Achieved(v, live)), collected = visits.Sum(v => v.Collected),
 				left = visits.Count(v => v.Status is SalesRepVisit.Planned or SalesRepVisit.Arrived),
 				visits = rows,
 			});

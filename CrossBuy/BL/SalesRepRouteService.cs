@@ -236,6 +236,7 @@ namespace CrossBuy.BL
 			foreach (var rep in reps) await DayAsync(companyId, rep, day, ct);
 			var visits = await _db.SalesRepVisits.AsNoTracking().Where(v => v.CompanyID == companyId && v.VisitDate == day.Date && (repEmployeeId == null || v.RepEmployeeID == repEmployeeId))
 				.OrderBy(v => v.RepEmployeeID).ThenBy(v => v.PlannedTime == null).ThenBy(v => v.PlannedTime).ThenBy(v => v.Seq).ToListAsync(ct);
+			var live = await LiveOrderValuesAsync(companyId, visits.Where(v => v.SalesOrderID != null).Select(v => v.SalesOrderID!.Value), ct);
 			var empIds = visits.Select(v => v.RepEmployeeID).Distinct().ToList();
 			var custIds = visits.Select(v => v.CustomerID).Distinct().ToList();
 			var routeIds = visits.Where(v => v.RouteID != null).Select(v => v.RouteID!.Value).Distinct().ToList();
@@ -247,7 +248,7 @@ namespace CrossBuy.BL
 			{
 				var e = emps.FirstOrDefault(x => x.ID == v.RepEmployeeID); var c = custs.FirstOrDefault(x => x.ID == v.CustomerID); var r = routes.FirstOrDefault(x => x.ID == v.RouteID);
 				return new BoardRow(v.ID, v.RepEmployeeID, e == null ? "" : pick(e.FullName, e.FullNameEn), e?.ProfileImage, c == null ? "" : pick(c.Name, c.NameEn), v.PlannedTime, v.Status,
-					v.ArrivedAt, v.OrderTotal, v.Collected, v.Outcome, r == null ? null : pick(r.Name, r.NameEn));
+					v.ArrivedAt, Achieved(v, live), v.Collected, v.Outcome, r == null ? null : pick(r.Name, r.NameEn));
 			}).ToList();
 		}
 
@@ -260,6 +261,86 @@ namespace CrossBuy.BL
 			_db.SalesRepVisits.Add(new SalesRepVisit { CompanyID = companyId, RepEmployeeID = repEmployeeId, CustomerID = customerId, VisitDate = day.Date, PlannedTime = time, Seq = 999, CreatedBy = user });
 			await _db.SaveChangesAsync(ct);
 			return (true, null);
+		}
+
+		// ------------------------------------------------------------------ live order values (GAPS §19 1.x)
+		/// The value each order still carries: a cancelled order counts for nothing, so the day's achievement and the
+		/// performance figures never include it (the visit keeps the figure it was taken at, for history).
+		public async Task<Dictionary<int, decimal>> LiveOrderValuesAsync(int companyId, IEnumerable<int> orderIds, CancellationToken ct = default)
+		{
+			var ids = orderIds.Distinct().ToList();
+			if (ids.Count == 0) return new();
+			return await _db.SalesOrders.AsNoTracking().Where(o => o.CompanyID == companyId && ids.Contains(o.ID) && o.Status != "Cancelled")
+				.Select(o => new { o.ID, o.GrandTotal }).ToDictionaryAsync(o => o.ID, o => o.GrandTotal, ct);
+		}
+
+		/// A visit's achievement: its order's live value, or nothing when the order was cancelled (or none was taken).
+		public static decimal Achieved(SalesRepVisit v, IReadOnlyDictionary<int, decimal> live) =>
+			v.SalesOrderID is int id && live.TryGetValue(id, out var value) ? value : 0m;
+
+		// ------------------------------------------------------------------ rep performance (GAPS §19 PHASE 1: KPIs)
+		public sealed record PerfVisit(string Status, int? SalesOrderId, decimal Collected, DateTime Day);
+		public sealed record PerfOrder(int Id, decimal Value, int Lines);
+
+		/// One rep's figures for a period.
+		/// - Compliance: visits done out of the visits planned for the period.
+		/// - Strike rate: visits done that produced a live (not cancelled) order, out of the visits done.
+		/// - Lines per order and drop size: over the rep's live orders (taken at a visit or carrying the rep).
+		/// - Target: the rep's daily target on each day the rep had visits.
+		public sealed record RepPerformance(int RepId, string Rep, string? RepPhoto, int Planned, int Done, int Skipped, int Open,
+			int Productive, int Orders, decimal OrderValue, int Lines, decimal Collected, decimal Target)
+		{
+			public decimal? Compliance => Planned == 0 ? null : Math.Round((decimal)Done / Planned * 100m, 1);
+			public decimal? StrikeRate => Done == 0 ? null : Math.Round((decimal)Productive / Done * 100m, 1);
+			public decimal? LinesPerOrder => Orders == 0 ? null : Math.Round((decimal)Lines / Orders, 1);
+			public decimal? DropSize => Orders == 0 ? null : OrderValue / Orders;
+			public decimal? Achievement => Target <= 0 ? null : Math.Round(OrderValue / Target * 100m, 1);
+		}
+
+		/// The pure calculation, kept apart from the queries so it can be tested without a database.
+		public static RepPerformance Compute(int repId, string rep, string? photo, IReadOnlyList<PerfVisit> visits, IReadOnlyList<PerfOrder> liveOrders, decimal dailyTarget)
+		{
+			var live = liveOrders.Select(o => o.Id).ToHashSet();
+			var done = visits.Count(v => v.Status == SalesRepVisit.Done);
+			var productive = visits.Count(v => v.Status == SalesRepVisit.Done && v.SalesOrderId is int id && live.Contains(id));
+			var days = visits.Select(v => v.Day.Date).Distinct().Count();
+			return new RepPerformance(repId, rep, photo, visits.Count, done, visits.Count(v => v.Status == SalesRepVisit.Skipped),
+				visits.Count(v => v.Status is SalesRepVisit.Planned or SalesRepVisit.Arrived), productive,
+				liveOrders.Count, liveOrders.Sum(o => o.Value), liveOrders.Sum(o => o.Lines), visits.Sum(v => v.Collected), dailyTarget * days);
+		}
+
+		/// Every rep with visits or orders in the period (or one rep), best achievement first.
+		public async Task<List<RepPerformance>> PerformanceAsync(int companyId, DateTime from, DateTime to, int? repEmployeeId, bool ar, CancellationToken ct = default)
+		{
+			var f = from.Date; var t = to.Date;
+			var visits = await _db.SalesRepVisits.AsNoTracking()
+				.Where(v => v.CompanyID == companyId && v.VisitDate >= f && v.VisitDate <= t && (repEmployeeId == null || v.RepEmployeeID == repEmployeeId))
+				.Select(v => new { v.RepEmployeeID, v.Status, v.SalesOrderID, v.Collected, v.VisitDate }).ToListAsync(ct);
+			var visitOrderIds = visits.Where(v => v.SalesOrderID != null).Select(v => v.SalesOrderID!.Value).Distinct().ToList();
+			var tEnd = t.AddDays(1);
+			// The rep's live orders: those carrying the rep in the period, and those taken at the rep's visits in the period.
+			var orders = await _db.SalesOrders.AsNoTracking()
+				.Where(o => o.CompanyID == companyId && o.Status != "Cancelled"
+					&& ((o.RepEmployeeID != null && (repEmployeeId == null || o.RepEmployeeID == repEmployeeId) && o.OrderDate >= f && o.OrderDate < tEnd)
+						|| visitOrderIds.Contains(o.ID)))
+				.Select(o => new { o.ID, o.RepEmployeeID, o.GrandTotal, Lines = o.Lines.Count() }).ToListAsync(ct);
+			var visitRep = visits.Where(v => v.SalesOrderID != null).GroupBy(v => v.SalesOrderID!.Value).ToDictionary(g => g.Key, g => g.First().RepEmployeeID);
+			int? ownerOf(int id, int? rep) => rep ?? (visitRep.TryGetValue(id, out var r) ? r : null);
+			var repIds = visits.Select(v => v.RepEmployeeID).Concat(orders.Select(o => ownerOf(o.ID, o.RepEmployeeID)).Where(r => r != null).Select(r => r!.Value)).Distinct().ToList();
+			if (repIds.Count == 0) return new();
+			var targets = await _db.SalesRepRoutes.AsNoTracking().Where(r => r.CompanyID == companyId && r.IsActive && repIds.Contains(r.RepEmployeeID))
+				.GroupBy(r => r.RepEmployeeID).Select(g => new { g.Key, T = g.Sum(r => r.DailyTarget) }).ToDictionaryAsync(x => x.Key, x => x.T, ct);
+			var emps = await _db.Employee.AsNoTracking().Where(e => repIds.Contains(e.ID)).Select(e => new { e.ID, e.FullName, e.FullNameEn, e.ProfileImage }).ToDictionaryAsync(e => e.ID, ct);
+			var list = new List<RepPerformance>();
+			foreach (var rep in repIds)
+			{
+				var e = emps.GetValueOrDefault(rep);
+				var name = e == null ? "" : (ar || string.IsNullOrWhiteSpace(e.FullNameEn) ? e.FullName : e.FullNameEn!);
+				var pv = visits.Where(v => v.RepEmployeeID == rep).Select(v => new PerfVisit(v.Status, v.SalesOrderID, v.Collected, v.VisitDate)).ToList();
+				var po = orders.Where(o => ownerOf(o.ID, o.RepEmployeeID) == rep).Select(o => new PerfOrder(o.ID, o.GrandTotal, o.Lines)).ToList();
+				list.Add(Compute(rep, name, e?.ProfileImage, pv, po, targets.GetValueOrDefault(rep)));
+			}
+			return list.OrderByDescending(r => r.Achievement ?? -1).ThenByDescending(r => r.OrderValue).ThenBy(r => r.Rep).ToList();
 		}
 	}
 }

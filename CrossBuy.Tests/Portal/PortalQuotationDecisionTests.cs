@@ -75,6 +75,8 @@ namespace CrossBuy.Tests.Portal
             List<CrossBuy.BL.DeliveryLineInput> lines, string? userId) => throw new NotSupportedException();
         public Task<(bool ok, string? error, int? invoiceId)> ConvertToInvoiceAsync(
             int companyId, int soId, string? userId) => throw new NotSupportedException();
+        public Task<(bool ok, string? error)> CancelSalesOrderAsync(
+            int companyId, int soId, string? reason, string? userId) => throw new NotSupportedException();
         public Task<List<Quotation>> GetQuotationsAsync(int companyId) => throw new NotSupportedException();
         public Task<Quotation?> GetQuotationAsync(int companyId, int id) => throw new NotSupportedException();
         public Task<(bool ok, string? error, Quotation? q)> CreateQuotationAsync(

@@ -2709,4 +2709,46 @@
   <data name="The payroll policies were saved. They apply to payroll posted from now on." xml:space="preserve">
     <value>The payroll policies were saved. They apply to payroll posted from now on.</value>
   </data>
+  <data name="Cancel order" xml:space="preserve">
+    <value>Cancel order</value>
+  </data>
+  <data name="Cancel this order? It stays on record as cancelled." xml:space="preserve">
+    <value>Cancel this order? It stays on record as cancelled.</value>
+  </data>
+  <data name="The order stays on record as cancelled. It can no longer be delivered or invoiced, and it no longer counts in the sales-rep figures." xml:space="preserve">
+    <value>The order stays on record as cancelled. It can no longer be delivered or invoiced, and it no longer counts in the sales-rep figures.</value>
+  </data>
+  <data name="Reason for cancelling" xml:space="preserve">
+    <value>Reason for cancelling</value>
+  </data>
+  <data name="Keep the order" xml:space="preserve">
+    <value>Keep the order</value>
+  </data>
+  <data name="Cancelled the order. Reason: {0}" xml:space="preserve">
+    <value>Cancelled the order. Reason: {0}</value>
+  </data>
+  <data name="Sales order cancelled" xml:space="preserve">
+    <value>Sales order cancelled</value>
+  </data>
+  <data name="Write the reason for cancelling (5 to 400 characters)" xml:space="preserve">
+    <value>Write the reason for cancelling (5 to 400 characters)</value>
+  </data>
+  <data name="Goods were delivered against this order: reverse the delivery before cancelling it" xml:space="preserve">
+    <value>Goods were delivered against this order: reverse the delivery before cancelling it</value>
+  </data>
+  <data name="The sales order is already cancelled" xml:space="preserve">
+    <value>The sales order is already cancelled</value>
+  </data>
+  <data name="The sales order has already been converted to an invoice" xml:space="preserve">
+    <value>The sales order has already been converted to an invoice</value>
+  </data>
+  <data name="Sales order not found" xml:space="preserve">
+    <value>Sales order not found</value>
+  </data>
+  <data name="A cancelled sales order cannot be delivered" xml:space="preserve">
+    <value>A cancelled sales order cannot be delivered</value>
+  </data>
+  <data name="Yes, cancel the order" xml:space="preserve">
+    <value>Yes, cancel the order</value>
+  </data>
 </root>

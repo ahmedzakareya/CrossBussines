@@ -103,6 +103,33 @@ namespace CrossBuy.Controllers
 			return View(await Svc.BoardAsync(co, day, repId, IsAr, HttpContext.RequestAborted));
 		}
 
+		// ---------------- rep performance (GAPS §19 PHASE 1: KPIs) ----------------
+		[HttpGet][InvPerm("manage")]
+		public async Task<IActionResult> Performance(DateTime? from, DateTime? to, int? repId, string? q, int page = 1, int pageSize = 25)
+		{
+			var t = (to ?? DateTime.Today).Date;
+			var f = (from ?? new DateTime(t.Year, t.Month, 1)).Date;
+			if (f > t) (f, t) = (t, f);
+			if ((t - f).TotalDays > 366) f = t.AddDays(-366);   // one year at most per view
+			await LoadPickListsAsync();
+			var all = await Svc.PerformanceAsync(co, f, t, repId, IsAr, HttpContext.RequestAborted);
+			if (!string.IsNullOrWhiteSpace(q)) all = all.Where(r => r.Rep.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+			pageSize = pageSize is < 5 or > 100 ? 25 : pageSize;
+			var pages = Math.Max(1, (int)Math.Ceiling(all.Count / (double)pageSize));
+			page = Math.Clamp(page, 1, pages);
+			ViewBag.From = f; ViewBag.To = t; ViewBag.RepId = repId; ViewBag.Q = q; ViewBag.Page = page; ViewBag.Pages = pages; ViewBag.Total = all.Count;
+			ViewBag.Totals = SalesRepRouteService.Compute(0, "", null,
+				Array.Empty<SalesRepRouteService.PerfVisit>(), Array.Empty<SalesRepRouteService.PerfOrder>(), 0m) with
+			{
+				Planned = all.Sum(r => r.Planned), Done = all.Sum(r => r.Done), Skipped = all.Sum(r => r.Skipped), Open = all.Sum(r => r.Open),
+				Productive = all.Sum(r => r.Productive), Orders = all.Sum(r => r.Orders), OrderValue = all.Sum(r => r.OrderValue),
+				Lines = all.Sum(r => r.Lines), Collected = all.Sum(r => r.Collected), Target = all.Sum(r => r.Target),
+			};
+			ViewBag.Currency = await _db.Currencies.AsNoTracking().Where(c => c.ID == _db.Companies.Where(x => x.CompanyID == co).Select(x => x.DefaultCurrencyId).FirstOrDefault())
+				.Select(c => c.Code).FirstOrDefaultAsync() ?? "";
+			return View(all.Skip((page - 1) * pageSize).Take(pageSize).ToList());
+		}
+
 		[HttpPost][ValidateAntiForgeryToken][InvPerm("manage")]
 		public async Task<IActionResult> AddVisit(int repEmployeeId, int customerId, DateTime date, string? time)
 		{

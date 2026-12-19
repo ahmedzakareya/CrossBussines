@@ -10795,4 +10795,46 @@
   <data name="The payroll policies were saved. They apply to payroll posted from now on." xml:space="preserve">
     <value>حُفظت سياسات الرواتب، وتُطبَّق على الرواتب التي تُرحَّل من الآن فصاعدًا.</value>
   </data>
+  <data name="Cancel order" xml:space="preserve">
+    <value>إلغاء الأمر</value>
+  </data>
+  <data name="Cancel this order? It stays on record as cancelled." xml:space="preserve">
+    <value>إلغاء هذا الأمر؟ سيبقى في السجل بحالة «ملغى».</value>
+  </data>
+  <data name="The order stays on record as cancelled. It can no longer be delivered or invoiced, and it no longer counts in the sales-rep figures." xml:space="preserve">
+    <value>يبقى الأمر في السجل بحالة «ملغى»، فلا يمكن بعدها تسليمه ولا تحويله إلى فاتورة، ولا يُحتسب في أرقام المندوبين.</value>
+  </data>
+  <data name="Reason for cancelling" xml:space="preserve">
+    <value>سبب الإلغاء</value>
+  </data>
+  <data name="Keep the order" xml:space="preserve">
+    <value>الإبقاء على الأمر</value>
+  </data>
+  <data name="Cancelled the order. Reason: {0}" xml:space="preserve">
+    <value>ألغيتُ الأمر. السبب: {0}</value>
+  </data>
+  <data name="Sales order cancelled" xml:space="preserve">
+    <value>أُلغي أمر البيع</value>
+  </data>
+  <data name="Write the reason for cancelling (5 to 400 characters)" xml:space="preserve">
+    <value>اكتب سبب الإلغاء (من 5 إلى 400 حرف)</value>
+  </data>
+  <data name="Goods were delivered against this order: reverse the delivery before cancelling it" xml:space="preserve">
+    <value>سُلِّمت بضاعة على هذا الأمر: اعكس التسليم قبل إلغائه</value>
+  </data>
+  <data name="The sales order is already cancelled" xml:space="preserve">
+    <value>أمر البيع ملغى بالفعل</value>
+  </data>
+  <data name="The sales order has already been converted to an invoice" xml:space="preserve">
+    <value>حُوِّل أمر البيع إلى فاتورة بالفعل</value>
+  </data>
+  <data name="Sales order not found" xml:space="preserve">
+    <value>أمر البيع غير موجود</value>
+  </data>
+  <data name="A cancelled sales order cannot be delivered" xml:space="preserve">
+    <value>لا يمكن تسليم أمر بيع ملغى</value>
+  </data>
+  <data name="Yes, cancel the order" xml:space="preserve">
+    <value>نعم، ألغِ الأمر</value>
+  </data>
 </root>

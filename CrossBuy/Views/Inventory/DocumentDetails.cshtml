@@ -75,6 +75,10 @@
                                     {
                                         <a href="@Url.Action("JournalEntry","Accounting", new { id = Model.JournalEntryId })" class="btn btn-sm btn-primary"><i class="ki-outline ki-document fs-5" aria-hidden="true"></i>@Localizer["Journal entry"]</a>
                                     }
+                                    @if (Model.Cancel != null)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-light-danger" data-bs-toggle="modal" data-bs-target="#cbDocCancel"><i class="ki-outline ki-information-5 fs-5" aria-hidden="true"></i>@SR["Cancel order"]</button>
+                                    }
                                     <a href="@Url.Action(Model.BackAction,"Inventory")" class="btn btn-sm btn-bg-light btn-active-color-primary">@SR["Back"]</a>
                                 </div>
                             </div>
@@ -189,6 +193,34 @@
         </div>
 
 </div>
+
+@* GAPS §19: withdraw a document that may still be withdrawn. The reason is required and is written to the
+   document's conversation; a refusal about it comes back in red under the field and the window reopens. *@
+@if (Model.Cancel != null)
+{
+    var cancelErr = TempData["DocCancelErr"] as string;
+    var cancelReason = TempData["DocCancelReason"] as string;
+    <div class="modal fade" id="cbDocCancel" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-550px"><div class="modal-content">
+        <form method="post" action="@Url.Action(Model.Cancel.Action, "Inventory")" data-cb-confirm data-cb-action="delete" data-cb-title="@SR["Cancel order"]" data-cb-text="@SR["Cancel this order? It stays on record as cancelled."]" data-cb-confirm-text="@SR["Yes, cancel the order"]" data-cb-cancel-text="@SR["Keep the order"]">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="id" value="@Model.Cancel.Id" />
+            <div class="modal-header"><h3 class="modal-title">@SR["Cancel order"] <bdi dir="ltr">@Model.DocNo</bdi></h3>
+                <div class="btn btn-icon btn-sm btn-active-light-primary ms-2" data-bs-dismiss="modal" aria-label="@SR["Close"]"><i class="ki-outline ki-arrow-left fs-2"></i></div></div>
+            <div class="modal-body">
+                <div class="text-muted fs-7 mb-5">@SR["The order stays on record as cancelled. It can no longer be delivered or invoiced, and it no longer counts in the sales-rep figures."]</div>
+                <label class="required fw-semibold fs-6 mb-2" for="cbCancelReason">@SR["Reason for cancelling"]</label>
+                <textarea id="cbCancelReason" name="reason" rows="3" maxlength="400" class="form-control form-control-solid @(cancelErr != null ? "is-invalid" : "")">@cancelReason</textarea>
+                @if (cancelErr != null) { <div class="invalid-feedback d-block">@cancelErr</div> }
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@SR["Keep the order"]</button>
+                <button type="submit" class="btn btn-danger">@SR["Cancel order"]</button></div>
+        </form>
+    </div></div></div>
+    @if (cancelErr != null)
+    {
+        <script>document.addEventListener('DOMContentLoaded', function () { if (window.bootstrap) new bootstrap.Modal(document.getElementById('cbDocCancel')).show(); });</script>
+    }
+}
 
 @* The shared report dialog — see Views/Shared/_ReportPreviewModal.cshtml. *@
 @if (!string.IsNullOrWhiteSpace(Model.PrintScreenKey) && Model.DocumentId is > 0)

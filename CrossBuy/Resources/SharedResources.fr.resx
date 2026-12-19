@@ -8935,4 +8935,46 @@
   <data name="The payroll policies were saved. They apply to payroll posted from now on." xml:space="preserve">
     <value>Les politiques de paie ont été enregistrées. Elles s'appliquent à la paie comptabilisée à partir de maintenant.</value>
   </data>
+  <data name="Cancel order" xml:space="preserve">
+    <value>Annuler la commande</value>
+  </data>
+  <data name="Cancel this order? It stays on record as cancelled." xml:space="preserve">
+    <value>Annuler cette commande ? Elle reste enregistrée comme annulée.</value>
+  </data>
+  <data name="The order stays on record as cancelled. It can no longer be delivered or invoiced, and it no longer counts in the sales-rep figures." xml:space="preserve">
+    <value>La commande reste enregistrée comme annulée. Elle ne peut plus être livrée ni facturée et ne compte plus dans les chiffres des représentants.</value>
+  </data>
+  <data name="Reason for cancelling" xml:space="preserve">
+    <value>Motif de l'annulation</value>
+  </data>
+  <data name="Keep the order" xml:space="preserve">
+    <value>Conserver la commande</value>
+  </data>
+  <data name="Cancelled the order. Reason: {0}" xml:space="preserve">
+    <value>Commande annulée. Motif : {0}</value>
+  </data>
+  <data name="Sales order cancelled" xml:space="preserve">
+    <value>Commande client annulée</value>
+  </data>
+  <data name="Write the reason for cancelling (5 to 400 characters)" xml:space="preserve">
+    <value>Indiquez le motif de l'annulation (5 à 400 caractères)</value>
+  </data>
+  <data name="Goods were delivered against this order: reverse the delivery before cancelling it" xml:space="preserve">
+    <value>Des marchandises ont été livrées sur cette commande : annulez la livraison avant d'annuler la commande</value>
+  </data>
+  <data name="The sales order is already cancelled" xml:space="preserve">
+    <value>La commande client est déjà annulée</value>
+  </data>
+  <data name="The sales order has already been converted to an invoice" xml:space="preserve">
+    <value>La commande client a déjà été convertie en facture</value>
+  </data>
+  <data name="Sales order not found" xml:space="preserve">
+    <value>Commande client introuvable</value>
+  </data>
+  <data name="A cancelled sales order cannot be delivered" xml:space="preserve">
+    <value>Une commande client annulée ne peut pas être livrée</value>
+  </data>
+  <data name="Yes, cancel the order" xml:space="preserve">
+    <value>Oui, annuler la commande</value>
+  </data>
 </root>

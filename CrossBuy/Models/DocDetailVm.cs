@@ -34,8 +34,12 @@ namespace CrossBuy.Models
         public List<List<string>> Rows { get; set; } = new();      // line rows (cells line up with Columns)
         public List<DocKv> Totals { get; set; } = new();           // footer totals
         public bool Danger { get; set; }                           // tint (e.g. write-off)
+        // A document that may still be withdrawn names its cancel action here (GAPS §19: sales orders). The shared view
+        // then offers a "Cancel" button opening a window that asks for the reason; null renders nothing.
+        public DocCancel? Cancel { get; set; }
     }
 
     public class DocKv { public string Label = ""; public string LabelEn = ""; public string Value = ""; }
+    public class DocCancel { public string Action = ""; public int Id; }
     public class DocCol { public string Label = ""; public string LabelEn = ""; public bool Num; }   // Num = right-aligned numeric
 }

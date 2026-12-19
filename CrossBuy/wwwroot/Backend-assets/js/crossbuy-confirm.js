@@ -204,6 +204,7 @@
     //   data-cb-title              override title
     //   data-cb-text / data-cb-html  override body
     //   data-cb-confirm-text       override confirm button label
+    //   data-cb-cancel-text        override the dismiss button label (when «Cancel» would read as the action itself)
     //   data-cb-url                AJAX endpoint (button/link); if absent the
     //                              element's form is submitted (or link followed)
     //   data-cb-id / data-cb-name=value  extra POST fields (data-cb-* become fields)
@@ -217,6 +218,7 @@
         if (el.hasAttribute('data-cb-text')) o.text = el.getAttribute('data-cb-text');
         if (el.hasAttribute('data-cb-html')) o.html = el.getAttribute('data-cb-html');
         if (el.hasAttribute('data-cb-confirm-text')) o.confirmText = el.getAttribute('data-cb-confirm-text');
+        if (el.hasAttribute('data-cb-cancel-text')) o.cancelText = el.getAttribute('data-cb-cancel-text');
         if (el.hasAttribute('data-cb-success')) o.successText = el.getAttribute('data-cb-success');
         if (el.hasAttribute('data-cb-error')) o.errorText = el.getAttribute('data-cb-error');
         return o;
@@ -227,7 +229,7 @@
             var a = el.attributes[i];
             if (a.name.indexOf('data-cb-') === 0) {
                 var key = a.name.slice('data-cb-'.length);
-                if (['confirm', 'action', 'title', 'text', 'html', 'confirm-text',
+                if (['confirm', 'action', 'title', 'text', 'html', 'confirm-text', 'cancel-text',
                      'url', 'method', 'reload', 'success', 'error', 'confirm-if', 'confirm-unless', 'add-name'].indexOf(key) === -1) {
                     data[key] = a.value;
                 }

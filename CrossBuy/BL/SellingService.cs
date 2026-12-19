@@ -35,6 +35,8 @@ namespace CrossBuy.BL
 		Task<DeliveryNote?> GetDeliveryAsync(int companyId, int id);
 		Task<(bool ok, string? error, DeliveryNote? dn)> CreateDeliveryAsync(int companyId, int? customerId, int warehouseId, int? soId, DateTime date, string? notes, List<DeliveryLineInput> lines, string? userId);
 		Task<(bool ok, string? error, int? invoiceId)> ConvertToInvoiceAsync(int companyId, int soId, string? userId);
+		/// GAPS §19: the customer withdrew the order. Kept on record as Cancelled with the reason; refused once goods left or it was invoiced.
+		Task<(bool ok, string? error)> CancelSalesOrderAsync(int companyId, int soId, string? reason, string? userId);
 		// quotations (P3-2)
 		Task<List<Quotation>> GetQuotationsAsync(int companyId);
 		Task<Quotation?> GetQuotationAsync(int companyId, int id);
@@ -253,6 +255,8 @@ namespace CrossBuy.BL
 		{
 			if (warehouseId <= 0) return (false, "Warehouse is required", null);
 			if (lines == null || lines.Count == 0) return (false, "The delivery note must contain at least one line", null);
+			if (soId is int sid && await _context.SalesOrders.AnyAsync(o => o.ID == sid && o.CompanyID == companyId && o.Status == "Cancelled"))
+				return (false, "A cancelled sales order cannot be delivered", null);
 
 			// HM-2 Batch 5: TotalCost is a FUNCTIONAL cost (Σ movement TotalCost) → round to functional dp via the central helper (EGP no-op; no static R).
 			int __fdp = await _rounding.DecimalsAsync(companyId, null);
@@ -303,6 +307,34 @@ namespace CrossBuy.BL
 			}
 			catch { /* notifications never block the business flow */ }
 			return (true, null, dn);
+		}
+
+		public const string CancelReasonRefusal = "Write the reason for cancelling (5 to 400 characters)";
+		public const string CancelDeliveredRefusal = "Goods were delivered against this order: reverse the delivery before cancelling it";
+
+		/// The refusal, if any, before a sales order may be cancelled. Pure, so it is tested without a database.
+		public static string? CancelRefusal(string status, bool anyDelivered, string? reason)
+		{
+			if (status == "Cancelled") return "The sales order is already cancelled";
+			if (status == "Closed") return "The sales order has already been converted to an invoice";
+			if (anyDelivered) return CancelDeliveredRefusal;
+			var r = reason?.Trim() ?? "";
+			if (r.Length < 5 || r.Length > 400) return CancelReasonRefusal;
+			return null;
+		}
+
+		public async Task<(bool ok, string? error)> CancelSalesOrderAsync(int companyId, int soId, string? reason, string? userId)
+		{
+			var so = await _context.SalesOrders.Include(s => s.Lines).FirstOrDefaultAsync(s => s.ID == soId && s.CompanyID == companyId);
+			if (so == null) return (false, "Sales order not found");
+			var delivered = so.Lines.Any(l => l.DeliveredQty > 0)
+				|| await _context.DeliveryNotes.AnyAsync(d => d.CompanyID == companyId && d.SalesOrderId == soId && d.Status == "Posted");
+			var refusal = CancelRefusal(so.Status, delivered, reason);
+			if (refusal != null) return (false, refusal);
+			so.Status = "Cancelled";
+			// The reason is written to the order's conversation by the caller, inside the same transaction.
+			await _context.SaveChangesAsync();
+			return (true, null);
 		}
 
 		// turns a SO into a sales invoice. If goods were delivered → revenue only (COGS already posted at delivery).
