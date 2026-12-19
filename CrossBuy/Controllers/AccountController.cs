@@ -94,8 +94,10 @@ namespace CrossBuy.Controllers
 				return SignInFailed(CrossBuy.Resources.SharedResources.ExternalSignInFailed, returnUrl);
 
 			// ---- 1. an identity already linked to an account ----------------------------------
+			// GAPS §21 0.4: never a persistent cookie and never past a second factor - an external sign-in is not
+			// "remember me", and a provider's word is not the product's own second step.
 			var signIn = await _signInManager.ExternalLoginSignInAsync(
-				info.LoginProvider, info.ProviderKey, isPersistent: true, bypassTwoFactor: true);
+				info.LoginProvider, info.ProviderKey, isPersistent: false, bypassTwoFactor: false);
 
 			Users user = null;
 			if (signIn.Succeeded)
@@ -116,6 +118,12 @@ namespace CrossBuy.Controllers
 				if (user == null)
 					return SignInFailed(CrossBuy.Resources.SharedResources.ExternalNoAccount, returnUrl);
 
+				// GAPS §21 0.4: an address is not proof of ownership. Only a domain the operator listed links on
+				// e-mail; any other first-time identity is refused as "not linked" and the administrator links it.
+				var config = HttpContext.RequestServices.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
+				if (!CrossBuy.BL.Platform.ExternalSignInPolicy.MayAutoLink(email, CrossBuy.BL.Platform.ExternalSignInPolicy.Domains(config)))
+					return SignInFailed(CrossBuy.Resources.SharedResources.ExternalNoAccount, returnUrl);
+
 				// The same two gates the password path applies, applied before the link is written -
 				// a disabled account must not become signable-in by arriving through another door.
 				if (!user.IsActive || !user.IsEndUser)
@@ -125,7 +133,7 @@ namespace CrossBuy.Controllers
 				if (!link.Succeeded)
 					return SignInFailed(CrossBuy.Resources.SharedResources.ExternalSignInFailed, returnUrl);
 
-				await _signInManager.SignInAsync(user, isPersistent: true);
+				await _signInManager.SignInAsync(user, isPersistent: false);
 			}
 
 			if (user == null || !user.IsActive || !user.IsEndUser)
