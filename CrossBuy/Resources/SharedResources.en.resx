@@ -7760,5 +7760,101 @@
   <data name="Yes, cancel the order" xml:space="preserve">
     <value>Yes, cancel the order</value>
   </data>
+  <data name="Rep cash handover" xml:space="preserve">
+    <value>Rep cash handover</value>
+  </data>
+  <data name="How the handover works" xml:space="preserve">
+    <value>How the handover works</value>
+  </data>
+  <data name="A rep collects into a cash box in their custody. At the end of the day count the cash and receive it here: it moves from the rep&#x27;s box to the cash or bank account you choose, as a posted cash transfer. If you count less than the box holds, the difference stays on the rep&#x27;s box until it is handed in or settled." xml:space="preserve">
+    <value>A rep collects into a cash box in their custody. At the end of the day count the cash and receive it here: it moves from the rep's box to the cash or bank account you choose, as a posted cash transfer. If you count less than the box holds, the difference stays on the rep's box until it is handed in or settled.</value>
+  </data>
+  <data name="Search by rep, box or account code" xml:space="preserve">
+    <value>Search by rep, box or account code</value>
+  </data>
+  <data name="Held by reps on this page: {0}" xml:space="preserve">
+    <value>Held by reps on this page: {0}</value>
+  </data>
+  <data name="Rep" xml:space="preserve">
+    <value>Rep</value>
+  </data>
+  <data name="Collected today" xml:space="preserve">
+    <value>Collected today</value>
+  </data>
+  <data name="Handed in today" xml:space="preserve">
+    <value>Handed in today</value>
+  </data>
+  <data name="Holds now" xml:space="preserve">
+    <value>Holds now</value>
+  </data>
+  <data name="Last handover" xml:space="preserve">
+    <value>Last handover</value>
+  </data>
+  <data name="Receive" xml:space="preserve">
+    <value>Receive</value>
+  </data>
+  <data name="Nothing to hand in" xml:space="preserve">
+    <value>Nothing to hand in</value>
+  </data>
+  <data name="No cash box is in anyone&#x27;s custody. Give a rep a cash box on the cash boxes screen." xml:space="preserve">
+    <value>No cash box is in anyone's custody. Give a rep a cash box on the cash boxes screen.</value>
+  </data>
+  <data name="Receive the rep&#x27;s cash" xml:space="preserve">
+    <value>Receive the rep's cash</value>
+  </data>
+  <data name="Post the handover? The amount moves from the rep&#x27;s box to the account you chose." xml:space="preserve">
+    <value>Post the handover? The amount moves from the rep's box to the account you chose.</value>
+  </data>
+  <data name="Amount counted" xml:space="preserve">
+    <value>Amount counted</value>
+  </data>
+  <data name="Received into" xml:space="preserve">
+    <value>Received into</value>
+  </data>
+  <data name="The rep&#x27;s cash was received and posted" xml:space="preserve">
+    <value>The rep's cash was received and posted</value>
+  </data>
+  <data name="Enter the amount you counted" xml:space="preserve">
+    <value>Enter the amount you counted</value>
+  </data>
+  <data name="The counted amount cannot be more than the rep holds ({0})" xml:space="preserve">
+    <value>The counted amount cannot be more than the rep holds ({0})</value>
+  </data>
+  <data name="Choose the cash or bank account that receives the cash" xml:space="preserve">
+    <value>Choose the cash or bank account that receives the cash</value>
+  </data>
+  <data name="This cash box is not in anyone&#x27;s custody" xml:space="preserve">
+    <value>This cash box is not in anyone's custody</value>
+  </data>
+  <data name="Notes are 200 characters at most" xml:space="preserve">
+    <value>Notes are 200 characters at most</value>
+  </data>
+  <data name="Choose an active employee of this company" xml:space="preserve">
+    <value>Choose an active employee of this company</value>
+  </data>
+  <data name="Hand in the cash first: the box still holds {0}" xml:space="preserve">
+    <value>Hand in the cash first: the box still holds {0}</value>
+  </data>
+  <data name="Cash box not found" xml:space="preserve">
+    <value>Cash box not found</value>
+  </data>
+  <data name="The custodian was saved" xml:space="preserve">
+    <value>The custodian was saved</value>
+  </data>
+  <data name="Change custodian" xml:space="preserve">
+    <value>Change custodian</value>
+  </data>
+  <data name="No custodian" xml:space="preserve">
+    <value>No custodian</value>
+  </data>
+  <data name="A sales rep collects into the cash box in their custody, and hands the cash in on the rep cash handover screen." xml:space="preserve">
+    <value>A sales rep collects into the cash box in their custody, and hands the cash in on the rep cash handover screen.</value>
+  </data>
+  <data name="Save the custodian of this cash box?" xml:space="preserve">
+    <value>Save the custodian of this cash box?</value>
+  </data>
+  <data name="Only an empty cash box changes hands, so no one answers for cash someone else collected." xml:space="preserve">
+    <value>Only an empty cash box changes hands, so no one answers for cash someone else collected.</value>
+  </data>
 </root>
 

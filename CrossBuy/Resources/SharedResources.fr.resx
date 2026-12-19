@@ -8977,4 +8977,100 @@
   <data name="Yes, cancel the order" xml:space="preserve">
     <value>Oui, annuler la commande</value>
   </data>
+  <data name="Rep cash handover" xml:space="preserve">
+    <value>Remise des espèces des représentants</value>
+  </data>
+  <data name="How the handover works" xml:space="preserve">
+    <value>Comment se fait la remise</value>
+  </data>
+  <data name="A rep collects into a cash box in their custody. At the end of the day count the cash and receive it here: it moves from the rep&#x27;s box to the cash or bank account you choose, as a posted cash transfer. If you count less than the box holds, the difference stays on the rep&#x27;s box until it is handed in or settled." xml:space="preserve">
+    <value>Le représentant encaisse dans une caisse dont il a la garde. En fin de journée, comptez les espèces et recevez-les ici : elles passent de la caisse du représentant au compte de caisse ou de banque choisi, par un virement interne comptabilisé. Si vous comptez moins que le solde, la différence reste sur la caisse du représentant jusqu'à sa remise ou son règlement.</value>
+  </data>
+  <data name="Search by rep, box or account code" xml:space="preserve">
+    <value>Rechercher par représentant, caisse ou code de compte</value>
+  </data>
+  <data name="Held by reps on this page: {0}" xml:space="preserve">
+    <value>Détenu par les représentants sur cette page : {0}</value>
+  </data>
+  <data name="Rep" xml:space="preserve">
+    <value>Représentant</value>
+  </data>
+  <data name="Collected today" xml:space="preserve">
+    <value>Encaissé aujourd'hui</value>
+  </data>
+  <data name="Handed in today" xml:space="preserve">
+    <value>Remis aujourd'hui</value>
+  </data>
+  <data name="Holds now" xml:space="preserve">
+    <value>Détient</value>
+  </data>
+  <data name="Last handover" xml:space="preserve">
+    <value>Dernière remise</value>
+  </data>
+  <data name="Receive" xml:space="preserve">
+    <value>Recevoir</value>
+  </data>
+  <data name="Nothing to hand in" xml:space="preserve">
+    <value>Rien à remettre</value>
+  </data>
+  <data name="No cash box is in anyone&#x27;s custody. Give a rep a cash box on the cash boxes screen." xml:space="preserve">
+    <value>Aucune caisse n'est confiée à quelqu'un. Confiez une caisse à un représentant depuis l'écran des caisses.</value>
+  </data>
+  <data name="Receive the rep&#x27;s cash" xml:space="preserve">
+    <value>Recevoir les espèces du représentant</value>
+  </data>
+  <data name="Post the handover? The amount moves from the rep&#x27;s box to the account you chose." xml:space="preserve">
+    <value>Comptabiliser la remise ? Le montant passe de la caisse du représentant au compte choisi.</value>
+  </data>
+  <data name="Amount counted" xml:space="preserve">
+    <value>Montant compté</value>
+  </data>
+  <data name="Received into" xml:space="preserve">
+    <value>Reçu dans</value>
+  </data>
+  <data name="The rep&#x27;s cash was received and posted" xml:space="preserve">
+    <value>Les espèces du représentant ont été reçues et comptabilisées</value>
+  </data>
+  <data name="Enter the amount you counted" xml:space="preserve">
+    <value>Saisissez le montant compté</value>
+  </data>
+  <data name="The counted amount cannot be more than the rep holds ({0})" xml:space="preserve">
+    <value>Le montant compté ne peut pas dépasser ce que détient le représentant ({0})</value>
+  </data>
+  <data name="Choose the cash or bank account that receives the cash" xml:space="preserve">
+    <value>Choisissez le compte de caisse ou de banque qui reçoit les espèces</value>
+  </data>
+  <data name="This cash box is not in anyone&#x27;s custody" xml:space="preserve">
+    <value>Cette caisse n'est confiée à personne</value>
+  </data>
+  <data name="Notes are 200 characters at most" xml:space="preserve">
+    <value>Les notes font 200 caractères au plus</value>
+  </data>
+  <data name="Choose an active employee of this company" xml:space="preserve">
+    <value>Choisissez un employé actif de cette société</value>
+  </data>
+  <data name="Hand in the cash first: the box still holds {0}" xml:space="preserve">
+    <value>Remettez d'abord les espèces : la caisse contient encore {0}</value>
+  </data>
+  <data name="Cash box not found" xml:space="preserve">
+    <value>Caisse introuvable</value>
+  </data>
+  <data name="The custodian was saved" xml:space="preserve">
+    <value>Le dépositaire a été enregistré</value>
+  </data>
+  <data name="Change custodian" xml:space="preserve">
+    <value>Changer de dépositaire</value>
+  </data>
+  <data name="No custodian" xml:space="preserve">
+    <value>Aucun dépositaire</value>
+  </data>
+  <data name="A sales rep collects into the cash box in their custody, and hands the cash in on the rep cash handover screen." xml:space="preserve">
+    <value>Le représentant encaisse dans la caisse dont il a la garde et remet les espèces depuis l'écran de remise des espèces.</value>
+  </data>
+  <data name="Save the custodian of this cash box?" xml:space="preserve">
+    <value>Enregistrer le dépositaire de cette caisse ?</value>
+  </data>
+  <data name="Only an empty cash box changes hands, so no one answers for cash someone else collected." xml:space="preserve">
+    <value>Seule une caisse vide change de mains, pour que personne ne réponde d'espèces encaissées par un autre.</value>
+  </data>
 </root>

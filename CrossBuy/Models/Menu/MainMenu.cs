@@ -392,6 +392,7 @@
 				new() { LabelAr = "سلف الموظفين", LabelEn = "Employee advances", Action = "EmployeeAdvances", Controller = "Accounting" },
 				new() { LabelAr = "خطابات الضمان والاعتمادات", LabelEn = "Guarantees and letters of credit", Action = "BankInstruments", Controller = "Accounting" },   // accounting Phase 1 item 12
 				new() { LabelAr = "تحويل نقدي", LabelEn = "Cash transfer", Action = "Transfer", Controller = "Accounting" },
+				new() { LabelAr = "تسليم نقدية المندوبين", LabelEn = "Rep cash handover", Action = "RepCashHandover", Controller = "Accounting" },   // GAPS §19 phase 1
 				new() { LabelAr = "تسوية بنكية", LabelEn = "Bank reconcile", Action = "Reconcile", Controller = "Accounting" },
 				new() { LabelAr = "كشوف البنك والمطابقة", LabelEn = "Bank statements and matching", Action = "BankStatements", Controller = "Accounting" },   // accounting Phase 1 item 9
 				new() { LabelAr = "الشيكات الصادرة", LabelEn = "Cheques issued", Action = "IssuedCheques", Controller = "Accounting" },   // accounting Phase 1 item 10

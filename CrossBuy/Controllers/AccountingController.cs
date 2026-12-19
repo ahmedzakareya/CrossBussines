@@ -2993,17 +2993,42 @@ namespace CrossBuy.Controllers
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 			ViewBag.CashAccounts = await CashAccountsAsync(co);
+			// GAPS §19: who holds each box (a sales rep collects into the box in their custody).
+			ViewBag.Employees = (await _context.Employee.AsNoTracking().Where(e => e.EmpCompanyID == co && e.IsActive)
+				.Select(e => new { e.ID, e.FullName, e.FullNameEn, e.ProfileImage }).ToListAsync())
+				.Select(e => (e.ID, Name: EmployeeNames.Of(e.FullName, e.FullNameEn, e.ID), Photo: e.ProfileImage)).OrderBy(e => e.Name).ToList();
 			return View(await _banks.GetCashBoxesAsync(co));
 		}
 
 		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
 			[CrossBuy.Models.AccPerm("manage")]
-		public async Task<IActionResult> CreateCashBox(string name, string? nameEn, int glAccountId)
+		public async Task<IActionResult> CreateCashBox(string name, string? nameEn, int glAccountId, int? custodianEmployeeId)
 		{
 			var co = await CompanyIdAsync();
 			if (co == 0) return CompanyRefusedView();
 			if (string.IsNullOrWhiteSpace(name) || glAccountId == 0) TempData["AccErr"] = L["The name and ledger account are required"].Value;
-			else { await _banks.CreateCashBoxAsync(co, name, nameEn, glAccountId, null); TempData["AccMsg"] = L["Cash box added"].Value; }
+			else if (!await new RepCashHandoverService(_context).IsEligibleCustodianAsync(co, custodianEmployeeId)) TempData["AccErr"] = L[RepCashHandoverService.CustodianNotEmployee].Value;
+			else { await _banks.CreateCashBoxAsync(co, name, nameEn, glAccountId, custodianEmployeeId); TempData["AccMsg"] = L["Cash box added"].Value; }
+			return RedirectToAction(nameof(CashBoxes));
+		}
+
+		// GAPS §19: give a cash box to an employee (a sales rep's custody), or take it back. Only an empty box changes
+		// hands. A refusal comes back in red under the custodian field when the box's window reopens.
+		[SessionValidation][HttpPost][ValidateAntiForgeryToken]
+			[CrossBuy.Models.AccPerm("manage")]
+		public async Task<IActionResult> SetCashBoxCustodian(int id, int? custodianEmployeeId, [FromServices] MoneyFormat fmt)
+		{
+			var co = await CompanyIdAsync();
+			if (co == 0) return CompanyRefusedView();
+			var refusal = await new RepCashHandoverService(_context).SetCustodianAsync(co, id, custodianEmployeeId is > 0 ? custodianEmployeeId : null);
+			if (refusal == null) TempData["AccMsg"] = L["The custodian was saved"].Value;
+			else
+			{
+				await fmt.LoadAsync();
+				var args = refusal.Args.Select(a => a is decimal m ? (object)m.ToString(fmt.N) : a).ToArray();
+				TempData["CbErr"] = id + "|" + L[refusal.Message, args].Value;
+				TempData["CbTyped"] = custodianEmployeeId?.ToString();
+			}
 			return RedirectToAction(nameof(CashBoxes));
 		}
 

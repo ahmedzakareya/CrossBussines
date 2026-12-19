@@ -10837,4 +10837,100 @@
   <data name="Yes, cancel the order" xml:space="preserve">
     <value>نعم، ألغِ الأمر</value>
   </data>
+  <data name="Rep cash handover" xml:space="preserve">
+    <value>تسليم نقدية المندوبين</value>
+  </data>
+  <data name="How the handover works" xml:space="preserve">
+    <value>كيف يتم التسليم</value>
+  </data>
+  <data name="A rep collects into a cash box in their custody. At the end of the day count the cash and receive it here: it moves from the rep&#x27;s box to the cash or bank account you choose, as a posted cash transfer. If you count less than the box holds, the difference stays on the rep&#x27;s box until it is handed in or settled." xml:space="preserve">
+    <value>يحصّل المندوب في خزينة في عهدته. في آخر اليوم عُدَّ النقدية واستلمها من هنا، فتنتقل من خزينة المندوب إلى حساب النقدية أو البنك الذي تختاره، في قيد تحويل نقدي مُرحَّل. وإذا عددتَ أقل مما في الخزينة يبقى الفرق في خزينة المندوب حتى يُسلَّم أو يُسوّى.</value>
+  </data>
+  <data name="Search by rep, box or account code" xml:space="preserve">
+    <value>ابحث باسم المندوب أو الخزينة أو رمز الحساب</value>
+  </data>
+  <data name="Held by reps on this page: {0}" xml:space="preserve">
+    <value>لدى المندوبين في هذه الصفحة: {0}</value>
+  </data>
+  <data name="Rep" xml:space="preserve">
+    <value>المندوب</value>
+  </data>
+  <data name="Collected today" xml:space="preserve">
+    <value>حُصِّل اليوم</value>
+  </data>
+  <data name="Handed in today" xml:space="preserve">
+    <value>سُلِّم اليوم</value>
+  </data>
+  <data name="Holds now" xml:space="preserve">
+    <value>لديه الآن</value>
+  </data>
+  <data name="Last handover" xml:space="preserve">
+    <value>آخر تسليم</value>
+  </data>
+  <data name="Receive" xml:space="preserve">
+    <value>استلام</value>
+  </data>
+  <data name="Nothing to hand in" xml:space="preserve">
+    <value>لا شيء للتسليم</value>
+  </data>
+  <data name="No cash box is in anyone&#x27;s custody. Give a rep a cash box on the cash boxes screen." xml:space="preserve">
+    <value>لا توجد خزينة في عهدة أحد. أعطِ المندوب خزينة من شاشة الخزائن.</value>
+  </data>
+  <data name="Receive the rep&#x27;s cash" xml:space="preserve">
+    <value>استلام نقدية المندوب</value>
+  </data>
+  <data name="Post the handover? The amount moves from the rep&#x27;s box to the account you chose." xml:space="preserve">
+    <value>ترحيل التسليم؟ ينتقل المبلغ من خزينة المندوب إلى الحساب الذي اخترته.</value>
+  </data>
+  <data name="Amount counted" xml:space="preserve">
+    <value>المبلغ المعدود</value>
+  </data>
+  <data name="Received into" xml:space="preserve">
+    <value>يُستلم في</value>
+  </data>
+  <data name="The rep&#x27;s cash was received and posted" xml:space="preserve">
+    <value>استُلمت نقدية المندوب ورُحِّل القيد</value>
+  </data>
+  <data name="Enter the amount you counted" xml:space="preserve">
+    <value>أدخل المبلغ الذي عددته</value>
+  </data>
+  <data name="The counted amount cannot be more than the rep holds ({0})" xml:space="preserve">
+    <value>لا يمكن أن يزيد المبلغ المعدود على ما لدى المندوب ({0})</value>
+  </data>
+  <data name="Choose the cash or bank account that receives the cash" xml:space="preserve">
+    <value>اختر حساب النقدية أو البنك الذي يستلم النقدية</value>
+  </data>
+  <data name="This cash box is not in anyone&#x27;s custody" xml:space="preserve">
+    <value>هذه الخزينة ليست في عهدة أحد</value>
+  </data>
+  <data name="Notes are 200 characters at most" xml:space="preserve">
+    <value>الملاحظات 200 حرف على الأكثر</value>
+  </data>
+  <data name="Choose an active employee of this company" xml:space="preserve">
+    <value>اختر موظفًا نشطًا في هذه الشركة</value>
+  </data>
+  <data name="Hand in the cash first: the box still holds {0}" xml:space="preserve">
+    <value>سلِّم النقدية أولًا: ما زال في الخزينة {0}</value>
+  </data>
+  <data name="Cash box not found" xml:space="preserve">
+    <value>الخزينة غير موجودة</value>
+  </data>
+  <data name="The custodian was saved" xml:space="preserve">
+    <value>حُفظ صاحب العهدة</value>
+  </data>
+  <data name="Change custodian" xml:space="preserve">
+    <value>تغيير صاحب العهدة</value>
+  </data>
+  <data name="No custodian" xml:space="preserve">
+    <value>بلا صاحب عهدة</value>
+  </data>
+  <data name="A sales rep collects into the cash box in their custody, and hands the cash in on the rep cash handover screen." xml:space="preserve">
+    <value>يحصّل المندوب في الخزينة التي في عهدته، ويسلّم النقدية من شاشة تسليم نقدية المندوبين.</value>
+  </data>
+  <data name="Save the custodian of this cash box?" xml:space="preserve">
+    <value>حفظ صاحب عهدة هذه الخزينة؟</value>
+  </data>
+  <data name="Only an empty cash box changes hands, so no one answers for cash someone else collected." xml:space="preserve">
+    <value>لا تنتقل الخزينة إلى غيره إلا وهي فارغة، حتى لا يُسأل أحد عن نقدية حصّلها غيره.</value>
+  </data>
 </root>

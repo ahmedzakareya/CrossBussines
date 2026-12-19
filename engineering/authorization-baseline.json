@@ -2,8 +2,8 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1498,
-    "attributeProtected": 978,
+    "mutating": 1500,
+    "attributeProtected": 980,
     "inBodyProtected": 472,
     "anonymousByDesign": 20,
     "gaps": 28
@@ -876,6 +876,27 @@
       "measured": {
         "mutating": 1498,
         "attributeProtected": 978,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 20,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Rep cash handover and cash-box custodian, recorded (GAPS 19 phase 1, 2026-12-19)",
+      "date": "2026-12-19",
+      "change": "Two mutating endpoints were added, protected by attribute: AccountingController.ReceiveRepCash ([AccPerm(\"pay\")], the permission of the cash transfer it posts through IBankService.TransferAsync) and AccountingController.SetCashBoxCustodian ([AccPerm(\"manage\")], as CreateCashBox; only an empty box changes hands). Both carry [ValidateAntiForgeryToken]. Measured by CrossBuy.Analyzers.Tests ReconciliationTests: 980 + 472 + 20 + 28 = 1500. No gap entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1498,
+        "attributeProtected": 978,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 20,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1500,
+        "attributeProtected": 980,
         "inBodyProtected": 472,
         "anonymousByDesign": 20,
         "gaps": 28
