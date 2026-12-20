@@ -17,7 +17,7 @@
     var total = Model.Lines.Sum(l => l.LineTotal);
     var gross = Model.Lines.Sum(l => l.Qty * l.UnitPrice);
     var roleTone = new Dictionary<string, string> { ["DecisionMaker"] = "primary", ["Approver"] = "success", ["Influencer"] = "info", ["Champion"] = "danger", ["User"] = "light" };
-    var actIcon = new Dictionary<string, (string, string)> { ["Call"] = ("ki-phone", "#7239EA"), ["Meeting"] = ("ki-calendar", "#DC2626"), ["Email"] = ("ki-sms", "#3A5795"), ["Task"] = ("ki-check-square", "#0F766E") };
+    var actIcon = new Dictionary<string, (string, string)> { ["Call"] = ("ki-phone", "#3A5795"), ["Meeting"] = ("ki-calendar", "#DC2626"), ["Email"] = ("ki-sms", "#3A5795"), ["Task"] = ("ki-check-square", "#3A5795") };
     var daysLeft = d.ExpectedCloseDate is DateTime cd ? (int)Math.Round((cd.Date - DateTime.Today).TotalDays) : (int?)null;
     var pending = Model.Approvals.FirstOrDefault(a => a.A.Status == "Pending");
     Microsoft.AspNetCore.Html.IHtmlContent Face(int? id, string? name, bool photo, int size = 30)
@@ -173,7 +173,7 @@
                             @if (Model.Timeline.Count == 0) { <div class="text-muted fs-7 py-6 text-center">@T["No activity recorded on this deal yet."]</div> }
                             @foreach (var a in Model.Timeline)
                             {
-                                var (ic, col) = actIcon.TryGetValue(a.Type, out var v) ? v : ("ki-check-square", "#0F766E");
+                                var (ic, col) = actIcon.TryGetValue(a.Type, out var v) ? v : ("ki-check-square", "#3A5795");
                                 <div class="crm-tl-item"><span class="crm-ch" style="--ch:@col"><i class="ki-outline @ic fs-4"></i></span>
                                     <div><div class="fw-semibold text-gray-900">@(!isAr && !string.IsNullOrWhiteSpace(a.SubjectEn) ? a.SubjectEn : a.Subject)</div>
                                         <div class="text-muted fs-8">@T["act:" + a.Type] · <span class="num">@(a.DueDate?.ToString("yyyy-MM-dd HH:mm") ?? a.CreatedAt?.ToLocalTime().ToString("yyyy-MM-dd"))</span>@(a.Done ? " · " + T["done"].Value : "")</div></div></div>
@@ -240,7 +240,7 @@
                     <div class="card-body pt-2">
                         @if (Model.NextStep is { } n)
                         {
-                            var (ic2, col2) = actIcon.TryGetValue(n.Type, out var v2) ? v2 : ("ki-check-square", "#0F766E");
+                            var (ic2, col2) = actIcon.TryGetValue(n.Type, out var v2) ? v2 : ("ki-check-square", "#3A5795");
                             <div class="d-flex gap-3 align-items-center"><span class="crm-ch" style="--ch:@col2"><i class="ki-outline @ic2 fs-4"></i></span>
                                 <div><div class="fw-bold text-gray-900">@n.Subject</div><div class="fs-8 @(n.Late ? "text-danger fw-bold" : "text-muted")"><span class="num">@n.Due?.ToString("yyyy-MM-dd HH:mm")</span>@(n.Late ? " · " + T["late"].Value : "")</div></div></div>
                         }

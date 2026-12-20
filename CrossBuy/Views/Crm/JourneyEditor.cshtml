@@ -54,7 +54,7 @@
     ["c_bought"] = T["cond:bought"].Value, ["c_replied"] = T["cond:replied"].Value, ["c_inSegment"] = T["cond:inSegment"].Value, ["c_waOptIn"] = T["cond:waOptIn"].Value, ["c_emailOptIn"] = T["cond:emailOptIn"].Value,
     ["notpl"] = T["Connect WhatsApp with approved templates first"].Value }));
   var conds = ['bought', 'replied', 'inSegment', 'waOptIn', 'emailOptIn'];
-  var icon = { email:'ki-sms', whatsapp:'ki-whatsapp', wait:'ki-time', branch:'ki-question-2', task:'ki-phone' }, col = { email:'#3A5795', whatsapp:'#25D366', wait:'#6B7280', branch:'#7239EA', task:'#0F766E' };
+  var icon = { email:'ki-sms', whatsapp:'ki-whatsapp', wait:'ki-time', branch:'ki-question-2', task:'ki-phone' }, col = { email:'#3A5795', whatsapp:'#3A5795', wait:'#6B7280', branch:'#3A5795', task:'#3A5795' };
   var host = document.getElementById('tree'), uid = 0, byUid = {}, listByUid = {};
   function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
   function norm(list){ list.forEach(function(n){ n.yes = n.yes || []; n.no = n.no || []; norm(n.yes); norm(n.no); }); }

@@ -20,7 +20,7 @@
         <td class="text-center">@c.Opps</td>
         <td class="text-center"><span class="badge fw-bold" style="background:#E7F0FF;color:#0E4A9E;">@c.Won</span></td>
         <td class="text-end fw-bold">@c.WonValue.ToString("N0")</td>
-        <td class="text-end fw-bold" style="color:@(c.RoiPct == null ? "#a1a5b7" : (c.RoiPct >= 0 ? "#1f7d57" : "#d92d20"))">@(c.RoiPct == null ? "—" : (c.RoiPct + "%"))</td>
+        <td class="text-end fw-bold" style="color:@(c.RoiPct == null ? "#a1a5b7" : (c.RoiPct >= 0 ? "#0E4A9E" : "#d92d20"))">@(c.RoiPct == null ? "—" : (c.RoiPct + "%"))</td>
         <td class="text-center"><span class="badge fw-bold" style="@stStyle(c.Status)">@nm(c.Status)</span></td>
         <td class="text-center pe-4">
             <a href="@Url.Action("CampaignDetail","Crm", new { id = c.Id })" class="btn btn-sm btn-icon btn-light-primary me-1" title="@Localizer["Members & ROI"]"><i class="ki-outline ki-chart-simple fs-6"></i></a>

@@ -4,7 +4,7 @@
     Layout = "~/Views/Shared/_LayoutAccounting.cshtml";
     var canManage = ViewBag.CanManage == true;
     var origin = Context.Request.Scheme + "://" + Context.Request.Host;
-    var ch = new Dictionary<string, (string, string)> { ["WhatsApp"] = ("ki-whatsapp", "#25D366"), ["WebChat"] = ("ki-message-text-2", "#0F766E"), ["Email"] = ("ki-sms", "#3A5795") };
+    var ch = new Dictionary<string, (string, string)> { ["WhatsApp"] = ("ki-whatsapp", "#3A5795"), ["WebChat"] = ("ki-message-text-2", "#3A5795"), ["Email"] = ("ki-sms", "#3A5795") };
     var dis = canManage ? "" : "disabled";
 }
 @section Styles { <link href="~/css/crm-identity.css" rel="stylesheet" asp-append-version="true" /> }

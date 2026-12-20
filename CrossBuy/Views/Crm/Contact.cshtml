@@ -8,8 +8,8 @@
     var c = Model.Contact;
     var canEdit = ViewBag.CanEdit == true;
     var canManage = ViewBag.CanManage == true;
-    var channels = new[] { ("WhatsApp", "ki-whatsapp", "#25D366", "WhatsApp"), ("Email", "ki-sms", "#3A5795", T["ch:Email"].Value), ("Sms", "ki-message-text-2", "#7239EA", "SMS"), ("Call", "ki-phone", "#0F766E", T["ch:Call"].Value) };
-    var actIcon = new Dictionary<string, (string, string)> { ["Call"] = ("ki-phone", "#7239EA"), ["Meeting"] = ("ki-calendar", "#DC2626"), ["Email"] = ("ki-sms", "#3A5795"), ["Task"] = ("ki-check-square", "#0F766E") };
+    var channels = new[] { ("WhatsApp", "ki-whatsapp", "#3A5795", "WhatsApp"), ("Email", "ki-sms", "#3A5795", T["ch:Email"].Value), ("Sms", "ki-message-text-2", "#3A5795", "SMS"), ("Call", "ki-phone", "#3A5795", T["ch:Call"].Value) };
+    var actIcon = new Dictionary<string, (string, string)> { ["Call"] = ("ki-phone", "#3A5795"), ["Meeting"] = ("ki-calendar", "#DC2626"), ["Email"] = ("ki-sms", "#3A5795"), ["Task"] = ("ki-check-square", "#3A5795") };
 }
 @section Styles { <link href="~/css/crm-identity.css" rel="stylesheet" asp-append-version="true" /> }
 @functions {
@@ -114,7 +114,7 @@
                         @if (Model.Timeline.Count == 0) { <div class="text-muted fs-7">@T["No activity recorded against this person yet."]</div> }
                         @foreach (var a in Model.Timeline)
                         {
-                            var (ic, col) = actIcon.TryGetValue(a.Type, out var v) ? v : ("ki-check-square", "#0F766E");
+                            var (ic, col) = actIcon.TryGetValue(a.Type, out var v) ? v : ("ki-check-square", "#3A5795");
                             <div class="crm-tl-item"><span class="crm-ch" style="--ch:@col"><i class="ki-outline @ic fs-4"></i></span>
                                 <div><div class="fw-semibold text-gray-900">@a.Subject</div>
                                     <div class="text-muted fs-8">@T["act:" + a.Type] · @(a.CreatedAt?.ToString("yyyy-MM-dd") ?? "")@(a.Done ? "" : " · " + T["(state) open"].Value)</div></div></div>

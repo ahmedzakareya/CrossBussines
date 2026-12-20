@@ -1,8 +1,8 @@
 @model List<CrossBuy.Models.Context.Crm.CrmJourneyEvent>
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.CrmResources> T
 @{
-    var dot = new Dictionary<string, string> { ["Entered"] = "#3A5795", ["Queued"] = "#3A5795", ["Sent"] = "#1F2D4D", ["Task"] = "#0F766E", ["Skipped"] = "#6B7280", ["Failed"] = "#DC2626",
-        ["Waiting"] = "#6B7280", ["Yes"] = "#1F2D4D", ["No"] = "#7239EA", ["Finished"] = "#1F2D4D", ["Exited"] = "#DC2626" };
+    var dot = new Dictionary<string, string> { ["Entered"] = "#3A5795", ["Queued"] = "#3A5795", ["Sent"] = "#1F2D4D", ["Task"] = "#3A5795", ["Skipped"] = "#6B7280", ["Failed"] = "#DC2626",
+        ["Waiting"] = "#6B7280", ["Yes"] = "#1F2D4D", ["No"] = "#3A5795", ["Finished"] = "#1F2D4D", ["Exited"] = "#DC2626" };
 }
 @if (Model.Count == 0) { <div class="text-muted">—</div> }
 @foreach (var ev in Model)

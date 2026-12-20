@@ -56,7 +56,7 @@
     ["Email"] = T["step:Email"].Value, ["WhatsApp"] = T["step:WhatsApp"].Value, ["Call"] = T["step:Call"].Value, ["Task"] = T["step:Task"].Value,
     ["day"] = T["Day"].Value, ["subject"] = T["Subject"].Value, ["title"] = T["Title"].Value, ["body"] = T["Message"].Value, ["notes"] = T["Notes for the owner"].Value,
     ["template"] = T["Approved template"].Value, ["remove"] = T["Remove"].Value, ["wait"] = T["wait"].Value, ["days"] = T["days"].Value, ["failed"] = T["Could not save. Refresh the page and try again."].Value }));
-  var icon = { Email:'ki-sms', WhatsApp:'ki-whatsapp', Call:'ki-phone', Task:'ki-check-square' }, col = { Email:'#3A5795', WhatsApp:'#25D366', Call:'#0F766E', Task:'#7239EA' };
+  var icon = { Email:'ki-sms', WhatsApp:'ki-whatsapp', Call:'ki-phone', Task:'ki-check-square' }, col = { Email:'#3A5795', WhatsApp:'#3A5795', Call:'#3A5795', Task:'#3A5795' };
   var box = document.getElementById('steps'), lastFocus = null;
   function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
   function read(){ return Array.prototype.map.call(box.querySelectorAll('.crm-step'), function(el){ return { day: +el.querySelector('[data-f=day]').value || 0, kind: el.getAttribute('data-kind'),

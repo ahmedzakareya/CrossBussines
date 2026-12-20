@@ -7,7 +7,7 @@
     var name = !isAr && !string.IsNullOrWhiteSpace(j.NameEn) ? j.NameEn : j.Name;
     var seg = !isAr && !string.IsNullOrWhiteSpace(Model.Segment.NameEn) ? Model.Segment.NameEn : Model.Segment.Name;
     int C(string k) => Model.Counts.GetValueOrDefault(k);
-    var icon = new Dictionary<string, (string i, string c)> { ["email"] = ("ki-sms", "#3A5795"), ["whatsapp"] = ("ki-whatsapp", "#25D366"), ["wait"] = ("ki-time", "#6B7280"), ["branch"] = ("ki-question-2", "#7239EA"), ["task"] = ("ki-phone", "#0F766E") };
+    var icon = new Dictionary<string, (string i, string c)> { ["email"] = ("ki-sms", "#3A5795"), ["whatsapp"] = ("ki-whatsapp", "#3A5795"), ["wait"] = ("ki-time", "#6B7280"), ["branch"] = ("ki-question-2", "#3A5795"), ["task"] = ("ki-phone", "#3A5795") };
     string E(string? s) => System.Net.WebUtility.HtmlEncode(s ?? "");
     string Flow(List<CrossBuy.BL.CrmIdentity.CrmJourneyRules.Node> list)
     {
@@ -49,7 +49,7 @@
                 (T["On it now"].Value, C("Active").ToString(), null, "ki-route", "#3A5795"),
                 (T["Finished"].Value, C("Finished").ToString(), null, "ki-flag", "#1F2D4D"),
                 (T["Left"].Value, (C("OptOut") + C("LeftSegment") + C("Removed") + C("Manual")).ToString(), C("OptOut") > 0 ? C("OptOut") + " " + T["withdrew consent"].Value : null, "ki-exit-right", "#6B7280"),
-                (T["Not sent: no consent"].Value, Model.ConsentSkips.ToString(), T["no message was sent to them"].Value, "ki-shield-tick", "#7239EA"),
+                (T["Not sent: no consent"].Value, Model.ConsentSkips.ToString(), T["no message was sent to them"].Value, "ki-shield-tick", "#3A5795"),
                 (T["Sales within 30 days of entering"].Value, Model.AttributedSales.ToString("N0"), Model.Buyers + " " + T["accounts bought"].Value, "ki-basket", "#1F2D4D") })
             {
                 <div class="col-6 col-md-4 col-xl-2"><div class="card h-100"><div class="card-body p-5"><div class="d-flex align-items-center gap-2 mb-2"><i class="ki-outline @ic fs-2" style="color:@fg"></i><span class="text-muted fw-semibold fs-8">@label</span></div>

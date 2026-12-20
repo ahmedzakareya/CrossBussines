@@ -51,8 +51,8 @@
                     (T["Target"].Value, Money(tot.Quota), tot.Quota == 0 ? T["No target set"].Value : null, "ki-flag", "#3A5795"),
                     (T["fc:Won"].Value, Money(tot.Won), tot.Attainment is int a ? a + "% " + T["of target"].Value : null, "ki-cup", "#1F2D4D"),
                     (T["Forecast (won + commit)"].Value, Money(tot.Forecast), tot.ForecastPercent is int f ? f + "% " + T["of target"].Value : null, "ki-check-square", "#3A5795"),
-                    (T["Upside (+ best case)"].Value, Money(tot.Upside), null, "ki-chart-line-up", "#0F766E"),
-                    (T["Pipeline coverage"].Value, tot.Coverage is decimal c ? c.ToString("0.0") + " " + T["fc:times"].Value : "—", tot.Gap > 0 ? T["of what is still missing"].Value + " " + Money(tot.Gap) : T["Target reached"].Value, "ki-chart-simple", "#7239EA"),
+                    (T["Upside (+ best case)"].Value, Money(tot.Upside), null, "ki-chart-line-up", "#3A5795"),
+                    (T["Pipeline coverage"].Value, tot.Coverage is decimal c ? c.ToString("0.0") + " " + T["fc:times"].Value : "—", tot.Gap > 0 ? T["of what is still missing"].Value + " " + Money(tot.Gap) : T["Target reached"].Value, "ki-chart-simple", "#3A5795"),
                 };
             }
             @foreach (var k in kpis)

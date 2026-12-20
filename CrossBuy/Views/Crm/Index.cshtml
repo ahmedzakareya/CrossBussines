@@ -362,7 +362,7 @@
     new ApexCharts(document.querySelector('#crm_trend_chart'), {
         chart: { type: 'area', height: 330, fontFamily: 'inherit', toolbar: { show: false } },
         series: [ { name: '@SR["Created opportunities"]', data: created }, { name: '@SR["Won"]', data: won } ],
-        colors: ['#009EF7', '#2f9e6e'],
+        colors: ['#009EF7', '#1F2D4D'],
         xaxis: { categories: months, labels: { style: { colors: '#99A1B7' } } },
         yaxis: { labels: { style: { colors: '#99A1B7' }, formatter: function (v) { return v.toLocaleString(); } } },
         stroke: { curve: 'smooth', width: 3 },

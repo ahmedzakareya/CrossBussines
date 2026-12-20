@@ -20,9 +20,9 @@
             @foreach (var (label, value, sub, ic, fg) in new[] {
                 (T["Open requests"].Value, m.Open.ToString(), (string?)null, "ki-support-24", "#3A5795"),
                 (T["Past their SLA now"].Value, m.Breached.ToString(), m.Unowned > 0 ? m.Unowned + " " + T["have no owner"].Value : T["Owners are told once a day, by themselves"].Value, "ki-time", m.Breached > 0 ? "#DC2626" : "#1F2D4D"),
-                (T["First reply on time"].Value, m.FirstResponseMetPercent is int f ? f + "%" : "—", T["last 90 days"].Value, "ki-message-text-2", "#0F766E"),
+                (T["First reply on time"].Value, m.FirstResponseMetPercent is int f ? f + "%" : "—", T["last 90 days"].Value, "ki-message-text-2", "#3A5795"),
                 (T["Satisfied customers"].Value, m.Csat30.SatisfiedPercent is int s ? s + "%" : "—", m.Csat30.Answers + " " + T["answers in 30 days"].Value + (m.Csat30.Average is decimal a ? " · " + a.ToString("0.0") + "/5" : ""), "ki-like", "#1F2D4D"),
-                (T["Opened from the portal"].Value, m.PortalOpened30.ToString(), T["last 30 days"].Value, "ki-screen", "#7239EA") })
+                (T["Opened from the portal"].Value, m.PortalOpened30.ToString(), T["last 30 days"].Value, "ki-screen", "#3A5795") })
             {
                 <div class="col-6 col-lg"><div class="card h-100"><div class="card-body p-5"><div class="d-flex align-items-center gap-2 mb-2"><i class="ki-outline @ic fs-2" style="color:@fg"></i><span class="text-muted fw-semibold fs-7">@label</span></div>
                     <div class="fw-bold fs-2x num lh-1">@value</div>@if (sub != null) { <div class="text-muted fs-8 mt-2">@sub</div> }</div></div></div>

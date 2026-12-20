@@ -2,7 +2,7 @@
 @inject Microsoft.Extensions.Localization.IStringLocalizer<CrossBuy.CrmResources> T
 @{
     string Initials(string? s) { var p = (s ?? "").Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries); return ((p.Length > 0 ? p[0][..1] : "") + (p.Length > 1 ? p[1][..1] : "")).ToUpperInvariant(); }
-    var ch = new Dictionary<string, (string, string)> { ["WhatsApp"] = ("ki-whatsapp", "#25D366"), ["WebChat"] = ("ki-message-text-2", "#0F766E"), ["Email"] = ("ki-sms", "#3A5795") };
+    var ch = new Dictionary<string, (string, string)> { ["WhatsApp"] = ("ki-whatsapp", "#3A5795"), ["WebChat"] = ("ki-message-text-2", "#3A5795"), ["Email"] = ("ki-sms", "#3A5795") };
     var selected = ViewBag.Selected as int?;
     string When(DateTime utc) { var l = utc.ToLocalTime(); return l.Date == DateTime.Today ? l.ToString("HH:mm") : l.Date == DateTime.Today.AddDays(-1) ? T["Yesterday"].Value : l.ToString("MM-dd"); }
 }
