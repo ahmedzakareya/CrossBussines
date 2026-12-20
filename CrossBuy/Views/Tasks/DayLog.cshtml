@@ -14,7 +14,10 @@
     string q = ViewBag.Q as string ?? "";
     bool seesAll = ViewBag.SeesAll == true;
     var person = ((int Id, string Name, string? Photo, string Initials))ViewBag.Person;
-    var employees = ViewBag.Employees as IReadOnlyList<TaskTeamPerson> ?? Array.Empty<TaskTeamPerson>();
+    // A binary built before a02f8201 still sends bare (Id, Name) pairs: draw them with initials until the restart.
+    var employees = ViewBag.Employees as IReadOnlyList<TaskTeamPerson>
+        ?? (ViewBag.Employees as List<(int Id, string Name)>)?.Select(e => new TaskTeamPerson(e.Id, e.Name, null, CrossBuy.BL.Hr.PersonTile.Initials(e.Name, null), false)).ToList()
+        ?? new List<TaskTeamPerson>();
     ViewData["Title"] = T("سجلّي اليومي", "My daily log");
     string Dur(int m) => m <= 0 ? "—" : (m >= 60 ? (isAr ? $"{m / 60} س {m % 60} د" : $"{m / 60}h {m % 60}m") : (isAr ? $"{m} د" : $"{m}m"));
     string dayName = isAr ? TaskWorkCalendar.DayAr(day.DayOfWeek) : day.DayOfWeek.ToString();
