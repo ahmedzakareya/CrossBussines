@@ -1078,6 +1078,16 @@
       "gatesCorePath": "No: only the external-consult screens and the consultant portal read these tables. No posting, stock or HR path reads them.",
       "requiredByPublishedCode": "Yes - from the commit 'Hospital: external consultants' (HospitalConsultant, HospitalConsultGrant, HospitalConsultOpinion, HospitalConsultSetting, HospitalConsultRead mapped). Deploy this slice BEFORE that code.",
       "note": "CREATES dbo.HospitalConsultants, dbo.HospitalConsultGrants, dbo.HospitalConsultOpinions, dbo.HospitalConsultSettings, dbo.HospitalConsultReads (every read the consultant made). No data written. Read-back THROWs 52621 on any difference."
+    },
+    {
+      "sliceId": "SQL-117",
+      "slice": "hospital_nerve_function.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (owner request 2026-12-20: «اعمل السودو سكان» - the Sudoscan nerve function test, hands and feet, device-linked)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-20 (-S ., behind a DB_NAME() and machine guard, run twice: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). A rolled-back dry run on local CrossBuyDB2: run twice, then a signed test with no readings refused 547, a conductance of 200 refused 547, a risk score of 101 refused 547, an unknown grade refused 547, an unknown patient refused 547; the table absent and the interface kinds back to four after the rollback. sha256 144f1154aa1399201d407dd458dce1766ad7a97d9863e83c7c309b36a226bef1, 4406 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: only the nerve function screen, its HL7 interface path and the consultant portal read this table. No posting, stock or HR path reads it.",
+      "requiredByPublishedCode": "Yes - from the commit 'Hospital SQL-117: nerve function test (Sudoscan)' (HospitalNerveStudy mapped; HospitalInterfaceKind.NerveResults). Deploy this slice BEFORE that code.",
+      "note": "CREATES dbo.HospitalNerveStudies; WIDENS CK_HospitalInterfaces_Kind to allow 'NerveResults' (drop and re-add WITH CHECK; existing rows all pass). No data written. Read-back THROWs 52632 on any difference."
     }
   ]
 }

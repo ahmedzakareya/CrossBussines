@@ -11521,4 +11521,51 @@
   <data name="consent:child" xml:space="preserve"><value>Un enfant</value></data>
   <data name="At least {0} characters: a phrase of several words works well" xml:space="preserve"><value>{0} caractères au moins : une phrase de plusieurs mots fait l’affaire</value></data>
   <data name="Share the file" xml:space="preserve"><value>Partager le dossier</value></data>
+  <data name="The test" xml:space="preserve"><value>L’examen</value></data>
+  <data name="Asymmetry" xml:space="preserve"><value>Asymétrie</value></data>
+  <data name="Autonomic risk" xml:space="preserve"><value>Risque autonome</value></data>
+  <data name="Autonomic risk score (%)" xml:space="preserve"><value>Score de risque de neuropathie autonome cardiaque (%)</value></data>
+  <data name="Every grade" xml:space="preserve"><value>Tous les grades</value></data>
+  <data name="Feet" xml:space="preserve"><value>Pieds</value></data>
+  <data name="Hands" xml:space="preserve"><value>Mains</value></data>
+  <data name="Feet (µS)" xml:space="preserve"><value>Pieds (µS)</value></data>
+  <data name="Hands (µS)" xml:space="preserve"><value>Mains (µS)</value></data>
+  <data name="Feet since the last test" xml:space="preserve"><value>Pieds depuis le dernier examen</value></data>
+  <data name="For example: type 2 diabetes for 8 years, numbness in the feet" xml:space="preserve"><value>Par exemple : diabète de type 2 depuis 8 ans, engourdissement des pieds</value></data>
+  <data name="If the device reports it" xml:space="preserve"><value>Si l’appareil l’indique</value></data>
+  <data name="L" xml:space="preserve"><value>G</value></data>
+  <data name="R" xml:space="preserve"><value>D</value></data>
+  <data name="Left foot (µS)" xml:space="preserve"><value>Pied gauche (µS)</value></data>
+  <data name="Right foot (µS)" xml:space="preserve"><value>Pied droit (µS)</value></data>
+  <data name="Left hand (µS)" xml:space="preserve"><value>Main gauche (µS)</value></data>
+  <data name="Right hand (µS)" xml:space="preserve"><value>Main droite (µS)</value></data>
+  <data name="Nerve function" xml:space="preserve"><value>Fonction nerveuse</value></data>
+  <data name="Nerve function tests" xml:space="preserve"><value>Examens de la fonction nerveuse</value></data>
+  <data name="Nerve function devices (Sudoscan): each test's hand and foot conductances (ORU^R01, the test number in OBR-2) are filed for the doctor to confirm." xml:space="preserve"><value>Appareils de fonction nerveuse (Sudoscan) : les conductances des mains et des pieds de chaque examen (ORU^R01, le numéro d’examen dans OBR-2) sont classées pour confirmation par le médecin.</value></data>
+  <data name="No test here." xml:space="preserve"><value>Aucun examen ici.</value></data>
+  <data name="Request a nerve function test" xml:space="preserve"><value>Demander un examen de la fonction nerveuse</value></data>
+  <data name="Request a test" xml:space="preserve"><value>Demander un examen</value></data>
+  <data name="Send the request for a nerve function test?" xml:space="preserve"><value>Envoyer la demande d’examen de la fonction nerveuse ?</value></data>
+  <data name="Sign the nerve function result for {0}? It cannot be changed after signing." xml:space="preserve"><value>Signer le résultat de l’examen nerveux de {0} ? Il ne pourra plus être modifié.</value></data>
+  <data name="Sign the result" xml:space="preserve"><value>Signer le résultat</value></data>
+  <data name="Someone else reported this test: open it again" xml:space="preserve"><value>Quelqu’un d’autre a signé cet examen : rouvrez-le</value></data>
+  <data name="Sweat-gland nerve function, hands and feet (Sudoscan)" xml:space="preserve"><value>Fonction nerveuse des glandes sudoripares, mains et pieds (Sudoscan)</value></data>
+  <data name="Tests" xml:space="preserve"><value>Examens</value></data>
+  <data name="The device measures the skin conductance of each hand and each foot in microsiemens (µS). The system works out the means, the left–right asymmetry and the grade: feet 70 or more and hands 60 or more are normal; feet under 50 or hands under 40 are severe; between is moderate." xml:space="preserve"><value>L’appareil mesure la conductance cutanée de chaque main et de chaque pied en microsiemens (µS). Le système calcule les moyennes, l’asymétrie gauche–droite et le grade : pieds à 70 ou plus et mains à 60 ou plus, normal ; pieds sous 50 ou mains sous 40, sévère ; entre les deux, modéré.</value></data>
+  <data name="The device's reading is filled in: check it against the printout, correct it if needed, then sign." xml:space="preserve"><value>La lecture de l’appareil est remplie : vérifiez-la avec l’impression, corrigez-la si besoin, puis signez.</value></data>
+  <data name="The nerve function table is not created yet (hospital_nerve_function.sql)." xml:space="preserve"><value>La table des examens nerveux n’est pas encore créée (hospital_nerve_function.sql).</value></data>
+  <data name="The risk score is 0 to 100" xml:space="preserve"><value>Le score de risque va de 0 à 100</value></data>
+  <data name="This test is already reported" xml:space="preserve"><value>Cet examen est déjà signé</value></data>
+  <data name="To be confirmed by the doctor" xml:space="preserve"><value>À confirmer par le médecin</value></data>
+  <data name="Waiting first, then the newest" xml:space="preserve"><value>En attente d’abord, puis les plus récents</value></data>
+  <data name="Write the reading (0 to 150 µS)" xml:space="preserve"><value>Saisissez la lecture (0 à 150 µS)</value></data>
+  <data name="{0} waiting to be signed" xml:space="preserve"><value>{0} en attente de signature</value></data>
+  <data name="{0} severe" xml:space="preserve"><value>{0} sévère(s)</value></data>
+  <data name="{0} tests" xml:space="preserve"><value>{0} examens</value></data>
+  <data name="ifk:NerveResults" xml:space="preserve"><value>Appareils de fonction nerveuse</value></data>
+  <data name="nvg:Normal" xml:space="preserve"><value>Normal</value></data>
+  <data name="nvg:Moderate" xml:space="preserve"><value>Atteinte modérée</value></data>
+  <data name="nvg:Severe" xml:space="preserve"><value>Atteinte sévère</value></data>
+  <data name="nvs:Requested" xml:space="preserve"><value>Demandé</value></data>
+  <data name="nvs:Reported" xml:space="preserve"><value>Signé</value></data>
 </root>

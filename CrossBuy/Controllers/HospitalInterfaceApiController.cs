@@ -65,6 +65,23 @@ namespace CrossBuy.Controllers
 
 		[AllowAnonymous]
 		[AnonymousByDesign(
+			"A nerve function device (Sudoscan) or its workstation has no login: it presents its interface key (X-Interface-Key; hashed, shown once). " +
+			"The key opens one NerveResults interface of one company; the hand and foot conductances are filed on the requested test the message " +
+			"names, as the device reading, AS the employee the interface acts for (consult rights checked on every message); the doctor still " +
+			"confirms and signs. A wrong, inactive or other-kind key gets a bare 401 and nothing is read.")]
+		[HttpPost("{code}/nerve")]
+		[RequestSizeLimit(1_000_000)]
+		public async Task<IActionResult> Nerve(string code, CancellationToken ct = default)
+		{
+			var open = await OpenAsync(code, HospitalInterfaceKind.NerveResults, ct);
+			if (open == null) return Unauthorized();
+			string raw;
+			using (var reader = new StreamReader(Request.Body, Encoding.UTF8)) raw = await reader.ReadToEndAsync(ct);
+			return Content(await HospitalInterfaceInbound.NerveAsync(HttpContext.RequestServices, open.Value.Ctx, raw, ct), "application/hl7-v2", Encoding.UTF8);
+		}
+
+		[AllowAnonymous]
+		[AnonymousByDesign(
 			"A modality worklist broker has no login: it presents its interface key (X-Interface-Key; hashed, shown once). The key opens " +
 			"one ImagingWorklist interface of one company, and the scheduled imaging orders are read AS the employee the interface acts " +
 			"for (radiology rights checked each time). It reads; it writes nothing but the interface's last-used time.")]

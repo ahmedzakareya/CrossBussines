@@ -12,7 +12,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string CardioResults = "CardioResults";
 		/// H248: another system reads the clinical record through the FHIR R4 API (Patient, Encounter, Observation, DiagnosticReport, AllergyIntolerance, MedicationRequest).
 		public const string ClinicalRead = "ClinicalRead";
-		public static readonly IReadOnlyList<string> All = new[] { LabResults, ImagingWorklist, CardioResults, ClinicalRead };
+		/// SQL-117: a nerve function device (Sudoscan) sends each test's hand and foot conductances (HL7 v2 ORU^R01).
+		public const string NerveResults = "NerveResults";
+		public static readonly IReadOnlyList<string> All = new[] { LabResults, ImagingWorklist, CardioResults, ClinicalRead, NerveResults };
 	}
 
 	// HOSPITAL H215 — a machine allowed to talk to the hospital without a person at a screen: its key (kept only as a

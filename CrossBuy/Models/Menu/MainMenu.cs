@@ -653,6 +653,7 @@
 				new() { LabelAr = "قائمة الطبيب", LabelEn = "Doctor worklist", Action = "Worklist", Controller = "Hospital" },
 				new() { LabelAr = "التحويلات", LabelEn = "Referrals", Action = "Referrals", Controller = "Hospital" },   // H203
 				new() { LabelAr = "الاستشاريون من الخارج", LabelEn = "External consultants", Action = "ExternalConsult", Controller = "Hospital" },   // SQL-116: a doctor abroad reads a consenting patient's record
+				new() { LabelAr = "فحوص وظائف الأعصاب", LabelEn = "Nerve function tests", Action = "NerveFunction", Controller = "Hospital" },   // SQL-117: Sudoscan, hands and feet
 				new() { LabelAr = "طلبات تجديد الأدوية", LabelEn = "Refill requests", Action = "PortalRefills", Controller = "Hospital" },
 			}},
 			// H93 — the specialty clinics, built on one dictionary and clinician-built templates (the approved prototype)

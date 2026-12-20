@@ -32,7 +32,8 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalConsultLab(int OrderId, string Name, string NameEn, DateTime At, bool Critical, IReadOnlyList<HospitalLabResult> Values);
 	public sealed record HospitalConsultImaging(int OrderId, string Name, string NameEn, string Modality, DateTime At, string? Findings, string? Impression, string? FindingsEn, string? ImpressionEn, string? Category, bool Critical);
 	public sealed record HospitalConsultRecord(HospitalConsultGrant Grant, HospitalConsultPatientHead Patient, IReadOnlyList<HospitalObservation> Observations,
-		IReadOnlyList<HospitalConsultVisit> Visits, IReadOnlyList<HospitalConsultLab> Labs, IReadOnlyList<HospitalConsultImaging> Imaging, IReadOnlyList<HospitalConsultOpinion> Opinions);
+		IReadOnlyList<HospitalConsultVisit> Visits, IReadOnlyList<HospitalConsultLab> Labs, IReadOnlyList<HospitalConsultImaging> Imaging, IReadOnlyList<HospitalConsultOpinion> Opinions,
+		IReadOnlyList<HospitalNerveStudy>? Nerves = null);
 
 	public sealed class HospitalConsultantInput
 	{
@@ -423,7 +424,9 @@ namespace CrossBuy.BL.Hospital
 				.ToListAsync(ct);
 
 			var opinions = await Opinions(co).AsNoTracking().Where(o => o.GrantId == g.ID).OrderByDescending(o => o.CreatedAt).ToListAsync(ct);
-			return new HospitalConsultRecord(g, p, obs, visits, labs, imaging, opinions);
+			// SQL-117: the signed nerve function tests (none when that slice is not applied)
+			var nerves = await new HospitalNerveService(_db, _access).SignedForPatientAsync(co, pid, ct);
+			return new HospitalConsultRecord(g, p, obs, visits, labs, imaging, opinions, nerves);
 		}
 
 		/// The patient of a live grant of theirs (for the photo), or null.

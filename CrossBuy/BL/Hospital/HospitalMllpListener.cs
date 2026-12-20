@@ -135,13 +135,21 @@ namespace CrossBuy.BL.Hospital
 			return HospitalInterfaceRules.Ack(HospitalInterfaceRules.ControlId(raw) ?? "", r.Ack, r.Detail, DateTime.UtcNow);
 		}
 
+		/// SQL-117: a nerve function device's readings filed on the requested test; the HL7 acknowledgement back.
+		public static async Task<string> NerveAsync(IServiceProvider sp, BusinessContext ctx, string raw, CancellationToken ct)
+		{
+			raw = Unframe(raw);
+			var r = await ActivatorUtilities.CreateInstance<HospitalNerveService>(sp).ImportAsync(ctx, raw, DateTime.UtcNow, ct);
+			return HospitalInterfaceRules.Ack(HospitalInterfaceRules.ControlId(raw) ?? "", r.Ack, r.Detail, DateTime.UtcNow);
+		}
+
 		/// One MLLP message on a configured port: refused (AR, nothing filed) unless the key still opens the interface.
 		public static async Task<string> MllpAsync(IServiceProvider sp, HospitalMllpListenerOptions l, string raw, CancellationToken ct)
 		{
-			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults, HospitalInterfaceKind.CardioResults }, ct);
+			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults, HospitalInterfaceKind.CardioResults, HospitalInterfaceKind.NerveResults }, ct);
 			if (open == null) return HospitalInterfaceRules.Ack(HospitalInterfaceRules.ControlId(raw) ?? "", "AR", "refused", DateTime.UtcNow);
-			return open.Value.I.Kind == HospitalInterfaceKind.CardioResults
-				? await EcgAsync(sp, open.Value.Ctx, raw, ct)
+			return open.Value.I.Kind == HospitalInterfaceKind.CardioResults ? await EcgAsync(sp, open.Value.Ctx, raw, ct)
+				: open.Value.I.Kind == HospitalInterfaceKind.NerveResults ? await NerveAsync(sp, open.Value.Ctx, raw, ct)
 				: await LabAsync(sp, open.Value.I, open.Value.Ctx, raw, ct);
 		}
 

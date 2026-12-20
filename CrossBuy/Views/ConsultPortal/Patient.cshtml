@@ -81,6 +81,7 @@
                     <li class="nav-item"><a class="nav-link text-active-primary" data-bs-toggle="tab" href="#cpVisits">@T["Visits"]</a></li>
                     <li class="nav-item"><a class="nav-link text-active-primary" data-bs-toggle="tab" href="#cpLabs">@T["Results"]</a></li>
                     <li class="nav-item"><a class="nav-link text-active-primary" data-bs-toggle="tab" href="#cpImaging">@T["Imaging"]</a></li>
+                    @if (Model.Nerves is { Count: > 0 }) {<li class="nav-item"><a class="nav-link text-active-primary" data-bs-toggle="tab" href="#cpNerve">@T["Nerve function"]</a></li>}
                 </ul>
             </div>
             <div class="card-body pt-4"><div class="tab-content">
@@ -145,6 +146,24 @@
                         </div>
                     }
                 </div>
+                @if (Model.Nerves is { Count: > 0 } nerves)
+                {
+                    <div class="tab-pane fade" id="cpNerve">
+                        <table class="table table-row-dashed align-middle gs-0 gy-3 mb-0 fs-7">
+                            <thead><tr class="text-muted fw-bold fs-8 text-uppercase"><th>@T["Time"]</th><th>@T["Hands (µS)"]</th><th>@T["Feet (µS)"]</th><th>@T["Grade"]</th><th>@T["Interpretation"]</th></tr></thead>
+                            <tbody>
+                                @foreach (var s in nerves)
+                                {
+                                    <tr><td class="text-nowrap pp-num" dir="ltr">@Local(s.ReportedAt ?? s.RequestedAt)</td>
+                                        <td class="text-nowrap pp-num" dir="ltr">@N(s.HandLeft, "0.0") · @N(s.HandRight, "0.0") <span class="text-muted">(@T["Mean"] @N(HospitalNerveRules.Mean(s.HandLeft, s.HandRight), "0.0"))</span></td>
+                                        <td class="text-nowrap pp-num" dir="ltr">@N(s.FootLeft, "0.0") · @N(s.FootRight, "0.0") <span class="text-muted">(@T["Mean"] @N(HospitalNerveRules.Mean(s.FootLeft, s.FootRight), "0.0"))</span></td>
+                                        <td class="text-nowrap"><span class="badge @(s.Grade == HospitalNerveGrade.Severe ? "badge-light-danger" : s.Grade == HospitalNerveGrade.Moderate ? "badge-light-info" : "badge-light-primary")">@T["nvg:" + s.Grade]</span>@if (s.CanRisk is int can) {<div class="text-muted fs-8 mt-1">@T["Autonomic risk"] <span class="pp-num">@can%</span></div>}</td>
+                                        <td style="white-space:pre-line">@s.Interpretation</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
             </div></div>
         </div>
     </div>

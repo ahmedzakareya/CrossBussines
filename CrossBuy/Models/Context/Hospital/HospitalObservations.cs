@@ -92,6 +92,7 @@ namespace CrossBuy.Models.Context.Hospital
 			HospitalDeviceVitalModel.Configure(b);   // H201: the bedside monitors' readings, waiting for a nurse
 			HospitalSurveillanceModel.Configure(b);   // H212: sepsis and VTE alerts the record raised by itself
 			HospitalExternalConsultModel.Configure(b);   // SQL-116: external consultants, their grants, opinions and reads
+			HospitalNerveModel.Configure(b);   // SQL-117: nerve function test (Sudoscan)
 			b.Entity<HospitalObservation>(e =>
 			{
 				e.ToTable("HospitalObservations");   // no DbSet: each names its table

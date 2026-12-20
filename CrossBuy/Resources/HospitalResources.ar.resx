@@ -11695,4 +11695,51 @@
   <data name="consent:child" xml:space="preserve"><value>أحد الأبناء</value></data>
   <data name="At least {0} characters: a phrase of several words works well" xml:space="preserve"><value>{0} حرفًا على الأقل: تصلح عبارة من عدة كلمات</value></data>
   <data name="Share the file" xml:space="preserve"><value>مشاركة الملف</value></data>
+  <data name="The test" xml:space="preserve"><value>الفحص</value></data>
+  <data name="Asymmetry" xml:space="preserve"><value>عدم التناظر</value></data>
+  <data name="Autonomic risk" xml:space="preserve"><value>خطر الاعتلال الذاتي</value></data>
+  <data name="Autonomic risk score (%)" xml:space="preserve"><value>درجة خطر اعتلال الأعصاب الذاتية للقلب (%)</value></data>
+  <data name="Every grade" xml:space="preserve"><value>كل الدرجات</value></data>
+  <data name="Feet" xml:space="preserve"><value>القدمان</value></data>
+  <data name="Hands" xml:space="preserve"><value>اليدان</value></data>
+  <data name="Feet (µS)" xml:space="preserve"><value>القدمان (ميكروسيمنز)</value></data>
+  <data name="Hands (µS)" xml:space="preserve"><value>اليدان (ميكروسيمنز)</value></data>
+  <data name="Feet since the last test" xml:space="preserve"><value>القدمان منذ الفحص السابق</value></data>
+  <data name="For example: type 2 diabetes for 8 years, numbness in the feet" xml:space="preserve"><value>مثال: سكري من النوع الثاني منذ ثماني سنوات، وتنميل في القدمين</value></data>
+  <data name="If the device reports it" xml:space="preserve"><value>إن أظهره الجهاز</value></data>
+  <data name="L" xml:space="preserve"><value>يسار</value></data>
+  <data name="R" xml:space="preserve"><value>يمين</value></data>
+  <data name="Left foot (µS)" xml:space="preserve"><value>القدم اليسرى (ميكروسيمنز)</value></data>
+  <data name="Right foot (µS)" xml:space="preserve"><value>القدم اليمنى (ميكروسيمنز)</value></data>
+  <data name="Left hand (µS)" xml:space="preserve"><value>اليد اليسرى (ميكروسيمنز)</value></data>
+  <data name="Right hand (µS)" xml:space="preserve"><value>اليد اليمنى (ميكروسيمنز)</value></data>
+  <data name="Nerve function" xml:space="preserve"><value>وظائف الأعصاب</value></data>
+  <data name="Nerve function tests" xml:space="preserve"><value>فحوص وظائف الأعصاب</value></data>
+  <data name="Nerve function devices (Sudoscan): each test's hand and foot conductances (ORU^R01, the test number in OBR-2) are filed for the doctor to confirm." xml:space="preserve"><value>أجهزة فحص وظائف الأعصاب (Sudoscan): تُحفظ قراءات اليدين والقدمين لكل فحص (ORU^R01، ورقم الفحص في OBR-2) ليؤكدها الطبيب.</value></data>
+  <data name="No test here." xml:space="preserve"><value>لا يوجد فحص هنا.</value></data>
+  <data name="Request a nerve function test" xml:space="preserve"><value>طلب فحص وظائف الأعصاب</value></data>
+  <data name="Request a test" xml:space="preserve"><value>طلب فحص</value></data>
+  <data name="Send the request for a nerve function test?" xml:space="preserve"><value>إرسال طلب فحص وظائف الأعصاب؟</value></data>
+  <data name="Sign the nerve function result for {0}? It cannot be changed after signing." xml:space="preserve"><value>توقيع نتيجة فحص وظائف الأعصاب للمريض {0}؟ لا يمكن تعديلها بعد التوقيع.</value></data>
+  <data name="Sign the result" xml:space="preserve"><value>توقيع النتيجة</value></data>
+  <data name="Someone else reported this test: open it again" xml:space="preserve"><value>وقّع شخص آخر هذا الفحص: افتحه من جديد</value></data>
+  <data name="Sweat-gland nerve function, hands and feet (Sudoscan)" xml:space="preserve"><value>وظيفة أعصاب الغدد العرقية في اليدين والقدمين (Sudoscan)</value></data>
+  <data name="Tests" xml:space="preserve"><value>الفحوص</value></data>
+  <data name="The device measures the skin conductance of each hand and each foot in microsiemens (µS). The system works out the means, the left–right asymmetry and the grade: feet 70 or more and hands 60 or more are normal; feet under 50 or hands under 40 are severe; between is moderate." xml:space="preserve"><value>يقيس الجهاز التوصيل الكهربائي للجلد في كل يد وكل قدم بالميكروسيمنز، ويحسب النظام المتوسطات وعدم التناظر بين اليسار واليمين والدرجة: القدمان 70 فأكثر واليدان 60 فأكثر طبيعي، والقدمان دون 50 أو اليدان دون 40 شديد، وما بينهما متوسط.</value></data>
+  <data name="The device's reading is filled in: check it against the printout, correct it if needed, then sign." xml:space="preserve"><value>قراءة الجهاز معبّأة: طابقها مع التقرير المطبوع، وصحّحها إن لزم، ثم وقّع.</value></data>
+  <data name="The nerve function table is not created yet (hospital_nerve_function.sql)." xml:space="preserve"><value>جدول فحوص وظائف الأعصاب لم يُنشأ بعد (hospital_nerve_function.sql).</value></data>
+  <data name="The risk score is 0 to 100" xml:space="preserve"><value>درجة الخطر من 0 إلى 100</value></data>
+  <data name="This test is already reported" xml:space="preserve"><value>هذا الفحص موقّع من قبل</value></data>
+  <data name="To be confirmed by the doctor" xml:space="preserve"><value>يؤكدها الطبيب</value></data>
+  <data name="Waiting first, then the newest" xml:space="preserve"><value>المنتظرة أولًا ثم الأحدث</value></data>
+  <data name="Write the reading (0 to 150 µS)" xml:space="preserve"><value>اكتب القراءة (من 0 إلى 150 ميكروسيمنز)</value></data>
+  <data name="{0} waiting to be signed" xml:space="preserve"><value>{0} بانتظار التوقيع</value></data>
+  <data name="{0} severe" xml:space="preserve"><value>{0} شديد</value></data>
+  <data name="{0} tests" xml:space="preserve"><value>{0} فحص</value></data>
+  <data name="ifk:NerveResults" xml:space="preserve"><value>أجهزة فحص وظائف الأعصاب</value></data>
+  <data name="nvg:Normal" xml:space="preserve"><value>طبيعي</value></data>
+  <data name="nvg:Moderate" xml:space="preserve"><value>اعتلال متوسط</value></data>
+  <data name="nvg:Severe" xml:space="preserve"><value>اعتلال شديد</value></data>
+  <data name="nvs:Requested" xml:space="preserve"><value>مطلوب</value></data>
+  <data name="nvs:Reported" xml:space="preserve"><value>موقّع</value></data>
 </root>

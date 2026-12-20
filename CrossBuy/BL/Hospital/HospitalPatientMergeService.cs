@@ -99,6 +99,7 @@ namespace CrossBuy.BL.Hospital
 			(typeof(HospitalMohSubmission), "HospitalMohSubmissions"),    // H225: what was sent to the Ministry follows its patient
 			(typeof(HospitalMicroCulture), "HospitalMicroCultures"),      // H230: cultures and their isolates follow the patient
 			(typeof(HospitalConsultGrant), "HospitalConsultGrants"),     // SQL-116: a patient shared with an external consultant follows the patient
+			(typeof(HospitalNerveStudy), "HospitalNerveStudies"),           // SQL-117: a nerve function test follows its patient
 			(typeof(HospitalMicroIsolate), "HospitalMicroIsolates"),
 			(typeof(HospitalAbxReview), "HospitalAbxReviews"),            // H235: stewardship decisions follow the patient
 			(typeof(HospitalErPathway), "HospitalErPathways"),            // H237: emergency pathways follow the patient
