@@ -12,6 +12,8 @@ namespace CrossBuy.BL
 		Task<List<StoreCategoryVM>> GetCategoriesAsync(int companyId);
 		Task<List<StoreProductVM>> GetProductsAsync(int companyId);
 		Task<(List<StoreProductVM> Rows, int Total)> GetProductsPageAsync(int companyId, int page, int pageSize = StoreCatalogService.PageSize);
+		/// GAPS §22 PHASE 1: search, category, sort and in-stock-only over the same published catalogue.
+		Task<(List<StoreProductVM> Rows, int Total)> SearchAsync(int companyId, StoreQuery query, int pageSize = StoreCatalogService.PageSize);
 		Task<StoreProductDetailVM?> GetProductAsync(int companyId, int id);
 		Task<StoreCategoryPageVM?> GetCategoryAsync(int companyId, int categoryId);
 		Task<StoreMetaVM> GetStoreMetaAsync(int companyId);
@@ -51,44 +53,98 @@ namespace CrossBuy.BL
 		/// GAPS §22 0.6: the store home shows one page of products, not the whole catalogue on every anonymous hit.
 		public const int PageSize = 20;
 
-		public async Task<(List<StoreProductVM> Rows, int Total)> GetProductsPageAsync(int companyId, int page, int pageSize = PageSize)
+		public Task<(List<StoreProductVM> Rows, int Total)> GetProductsPageAsync(int companyId, int page, int pageSize = PageSize) =>
+			SearchAsync(companyId, new StoreQuery { Page = page }, pageSize);
+
+		public async Task<(List<StoreProductVM> Rows, int Total)> SearchAsync(int companyId, StoreQuery query, int pageSize = PageSize)
 		{
-			page = Math.Max(1, page); pageSize = pageSize is < 1 or > 60 ? PageSize : pageSize;
-			var q = ProductsQuery(companyId, DisplayName.IsArabic);
+			var page = Math.Max(1, query.Page); pageSize = pageSize is < 1 or > 60 ? PageSize : pageSize;
+			int? categoryId = null;
+			if (!string.IsNullOrWhiteSpace(query.Cat))
+			{
+				categoryId = await CategoryIdBySlugAsync(companyId, query.Cat);
+				if (categoryId == null) return (new List<StoreProductVM>(), 0);   // an unknown category matches nothing, not everything
+			}
+			var q = ProductsQuery(companyId, DisplayName.IsArabic, query, categoryId);
 			var total = await q.CountAsync();
 			var list = await q.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
 			foreach (var p in list) p.Token = Slug(p.Token) ?? "";
+			await FillStockAsync(companyId, list);
 			return (list, total);
 		}
 
 		public async Task<List<StoreProductVM>> GetProductsAsync(int companyId)
 		{
-			var list = await ProductsQuery(companyId, DisplayName.IsArabic).ToListAsync();
+			var list = await ProductsQuery(companyId, DisplayName.IsArabic, null, null).ToListAsync();
 			foreach (var p in list) p.Token = Slug(p.Token) ?? "";
+			await FillStockAsync(companyId, list);
 			return list;
 		}
 
+		// GAPS §22 PHASE 1: a bundle has no stock of its own; every other Stockable item counts its StockBalances.
+		private static bool CountsStock(string itemType, bool isComposite, string? compositeType) =>
+			itemType == "Stockable" && !(isComposite && compositeType == "Bundle");
+
+		// Stock on hand summed over the company's warehouses, for the rows on this page only (one grouped read).
+		// StockBalance carries no company filter by design, so the company is named explicitly here.
+		private async Task FillStockAsync(int companyId, IEnumerable<StoreProductVM> rows)
+		{
+			var list = rows.ToList();
+			if (list.Count == 0) return;
+			var ids = list.Select(r => r.Id).Distinct().ToList();
+			var kinds = await _db.Items.AsNoTracking().Where(i => i.CompanyID == companyId && ids.Contains(i.ID))
+				.Select(i => new { i.ID, i.ItemType, i.IsComposite, i.CompositeType }).ToListAsync();
+			var stocked = kinds.Where(k => CountsStock(k.ItemType, k.IsComposite, k.CompositeType)).Select(k => k.ID).ToList();
+			var qty = stocked.Count == 0 ? new Dictionary<int, decimal>() : await _db.StockBalances.AsNoTracking()
+				.Where(b => b.CompanyID == companyId && stocked.Contains(b.ItemId))
+				.GroupBy(b => b.ItemId).Select(g => new { g.Key, Q = g.Sum(x => x.QtyOnHand) })
+				.ToDictionaryAsync(x => x.Key, x => x.Q);
+			foreach (var r in list)
+				r.StockQty = stocked.Contains(r.Id) ? (qty.TryGetValue(r.Id, out var v) ? v : 0m) : null;
+		}
+
 		// the culture is captured per call by the caller: it must not be frozen into a cached query
-		private IQueryable<StoreProductVM> ProductsQuery(int companyId, bool arabic) =>
-			(from p in _db.Items.AsNoTracking()
-				 where p.CompanyID == companyId && p.IsActive && p.ItemCode.StartsWith("STORE-") && p.SalesPrice > 0
-				 join c in _db.ItemCategories.AsNoTracking() on p.ItemCategoryId equals c.ID into cj
-				 from c in cj.DefaultIfEmpty()
-				 orderby p.ItemCode
-				 select new StoreProductVM
-				 {
-					 Id = p.ID,
-					 Token = p.ItemCode,
-					 Name = arabic ? p.Name : ((p.NameEn != null && p.NameEn != "") ? p.NameEn : p.Name),
-					 Category = c == null ? null : (arabic ? c.Name : ((c.NameEn != null && c.NameEn != "") ? c.NameEn : c.Name)),
-					 Price = p.SalesPrice ?? 0,
-					 OldPrice = p.StoreOldPrice,
-					 DefaultImage = p.ImagePath,
-					 HoverImage = p.StoreHoverImage,
-					 Badge = p.StoreBadge,
-					 Rating = p.StoreRating ?? 0,
-					 Vendor = p.StoreVendor
-				 });
+		private IQueryable<StoreProductVM> ProductsQuery(int companyId, bool arabic, StoreQuery? query, int? categoryId)
+		{
+			var items = _db.Items.AsNoTracking()
+				.Where(p => p.CompanyID == companyId && p.IsActive && p.ItemCode.StartsWith("STORE-") && p.SalesPrice > 0);
+			var term = query?.QOrNull;
+			if (term != null)
+				items = items.Where(p => p.Name.Contains(term) || (p.NameEn != null && p.NameEn.Contains(term)) || p.ItemCode.Contains(term));
+			if (categoryId != null)
+				items = items.Where(p => p.ItemCategoryId == categoryId);
+			if (query?.InStock == true)
+				items = items.Where(p => !(p.ItemType == "Stockable" && !(p.IsComposite && p.CompositeType == "Bundle"))
+					|| _db.StockBalances.Where(b => b.CompanyID == companyId && b.ItemId == p.ID).Sum(b => (decimal?)b.QtyOnHand) > 0);
+
+			var pc = from p in items
+					 join c in _db.ItemCategories.AsNoTracking() on p.ItemCategoryId equals c.ID into cj
+					 from c in cj.DefaultIfEmpty()
+					 select new { p, c };
+			pc = (query?.SortOrDefault ?? "featured") switch
+			{
+				"price-asc" => pc.OrderBy(x => x.p.SalesPrice).ThenBy(x => x.p.ItemCode),
+				"price-desc" => pc.OrderByDescending(x => x.p.SalesPrice).ThenBy(x => x.p.ItemCode),
+				"name" => arabic ? pc.OrderBy(x => x.p.Name).ThenBy(x => x.p.ItemCode)
+								 : pc.OrderBy(x => (x.p.NameEn != null && x.p.NameEn != "") ? x.p.NameEn : x.p.Name).ThenBy(x => x.p.ItemCode),
+				"newest" => pc.OrderByDescending(x => x.p.ID),
+				_ => pc.OrderBy(x => x.p.ItemCode),
+			};
+			return pc.Select(x => new StoreProductVM
+			{
+				Id = x.p.ID,
+				Token = x.p.ItemCode,
+				Name = arabic ? x.p.Name : ((x.p.NameEn != null && x.p.NameEn != "") ? x.p.NameEn : x.p.Name),
+				Category = x.c == null ? null : (arabic ? x.c.Name : ((x.c.NameEn != null && x.c.NameEn != "") ? x.c.NameEn : x.c.Name)),
+				Price = x.p.SalesPrice ?? 0,
+				OldPrice = x.p.StoreOldPrice,
+				DefaultImage = x.p.ImagePath,
+				HoverImage = x.p.StoreHoverImage,
+				Badge = x.p.StoreBadge,
+				Rating = x.p.StoreRating ?? 0,
+				Vendor = x.p.StoreVendor
+			});
+		}
 
 		// single product detail (display only): the Item + its category name + a few related storefront items + sidebar categories
 		public async Task<StoreProductDetailVM?> GetProductAsync(int companyId, int id)
@@ -152,6 +208,10 @@ namespace CrossBuy.BL
 								   Vendor = p.StoreVendor
 							   }).Take(4).ToListAsync();
 			foreach (var r in d.Related) r.Token = Slug(r.Token) ?? "";
+			await FillStockAsync(companyId, d.Related);
+			var own = new StoreProductVM { Id = d.Id };
+			await FillStockAsync(companyId, new[] { own });
+			d.StockQty = own.StockQty;
 
 			d.Categories = await GetCategoriesAsync(companyId);
 			return d;
@@ -186,6 +246,7 @@ namespace CrossBuy.BL
 								  }).ToListAsync();
 			cat.Token = Slug(cat.Token) ?? "";
 			foreach (var p in cat.Products) p.Token = Slug(p.Token) ?? "";
+			await FillStockAsync(companyId, cat.Products);
 
 			cat.Categories = await GetCategoriesAsync(companyId);
 			return cat;

@@ -51,7 +51,9 @@ namespace CrossBuy.Controllers
         }
         // E-commerce storefront catalog (display only) — reads the real Items + ItemCategories from the DB.
         [AllowAnonymous]   // public storefront — end users browse without the staff/admin login
-        public async Task<IActionResult> Store(int page = 1)
+        // GAPS §22 PHASE 1: search (q), category slug (cat), sort and in-stock-only, all optional and in the address,
+        // so a filtered list can be shared like any other link.
+        public async Task<IActionResult> Store(int page = 1, string? q = null, string? cat = null, string? sort = null, bool instock = false)
         {
             ViewBag.WelcomeMessage = CrossBuy.Resources.SharedResources.WelcomeMessage;
             // Explicit public catalogue scope — pinned to the configured company, read-only, not cross-company.
@@ -61,8 +63,9 @@ namespace CrossBuy.Controllers
             {
                 Categories = await _catalog.GetCategoriesAsync(StoreCompanyId),
             };
-            (vm.Products, vm.Total) = await _catalog.GetProductsPageAsync(StoreCompanyId, page);
-            vm.Page = Math.Max(1, page);
+            vm.Query = new CrossBuy.ViewModel.StoreQuery { Q = q, Cat = string.IsNullOrWhiteSpace(cat) ? null : cat.Trim(), Sort = sort, InStock = instock, Page = Math.Max(1, page) };
+            (vm.Products, vm.Total) = await _catalog.SearchAsync(StoreCompanyId, vm.Query);
+            vm.Page = vm.Query.Page;
             ViewData["StoreMeta"] = await _catalog.GetStoreMetaAsync(StoreCompanyId);
             return View(vm);
         }

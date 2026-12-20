@@ -38,10 +38,42 @@ namespace CrossBuy.ViewModel
 		public string? Badge { get; set; }
 		public decimal Rating { get; set; }
 		public string? Vendor { get; set; }
+		// GAPS §22 PHASE 1: stock on hand across the company's warehouses (StockBalances); null = not a stock item
+		// (service / non-stockable), which is always available. The page shows a badge, never the raw number above the low mark.
+		public decimal? StockQty { get; set; }
+		public string? StockState => StoreStock.State(StockQty);
+	}
+
+	// GAPS §22 PHASE 1: the stock badge. "low" shows "only N left" at or below LowAt.
+	public static class StoreStock
+	{
+		public const decimal LowAt = 5m;
+		public static string? State(decimal? qty) => qty == null ? null : qty <= 0 ? "out" : qty <= LowAt ? "low" : "in";
+	}
+
+	// The model of the shared stock badge partial. A wrapper, because a null model would make the partial inherit the page's.
+	public sealed record StoreStockBadge(decimal? Qty)
+	{
+		public string? State => StoreStock.State(Qty);
+	}
+
+	// GAPS §22 PHASE 1: what the shopper asked the catalogue for. Every field is optional; unknown values fall back.
+	public class StoreQuery
+	{
+		public string? Q { get; set; }        // search: name (AR/EN) or code
+		public string? Cat { get; set; }      // category slug
+		public string? Sort { get; set; }     // featured | price-asc | price-desc | name | newest
+		public bool InStock { get; set; }     // hide what cannot be bought now
+		public int Page { get; set; } = 1;
+		public static readonly string[] Sorts = { "featured", "price-asc", "price-desc", "name", "newest" };
+		public string SortOrDefault => Sort != null && Array.IndexOf(Sorts, Sort) >= 0 ? Sort : "featured";
+		public string? QOrNull => string.IsNullOrWhiteSpace(Q) ? null : Q.Trim().Length > 60 ? Q.Trim()[..60] : Q.Trim();
+		public bool Filtered => QOrNull != null || !string.IsNullOrWhiteSpace(Cat) || InStock || SortOrDefault != "featured";
 	}
 
 	public class StoreCatalogVM
 	{
+		public StoreQuery Query { get; set; } = new();
 		public List<StoreCategoryVM> Categories { get; set; } = new();
 		public List<StoreProductVM> Products { get; set; } = new();
 		// GAPS §22 0.6: one page of products
@@ -66,6 +98,10 @@ namespace CrossBuy.ViewModel
 		public string? Badge { get; set; }
 		public decimal Rating { get; set; }          // 0..5
 		public string? Vendor { get; set; }
+		// GAPS §22 PHASE 1: stock on hand across the company's warehouses (StockBalances); null = not a stock item
+		// (service / non-stockable), which is always available. The page shows a badge, never the raw number above the low mark.
+		public decimal? StockQty { get; set; }
+		public string? StockState => StoreStock.State(StockQty);
 		public List<string> Images { get; set; } = new();   // gallery: primary + extra ItemImages (fallback to default/hover)
 		public List<StoreProductVM> Related { get; set; } = new();
 		public List<StoreCategoryVM> Categories { get; set; } = new();   // sidebar widget

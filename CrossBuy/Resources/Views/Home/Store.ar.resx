@@ -97,4 +97,46 @@
   <data name="Best" xml:space="preserve">
     <value>الأكثر مبيعًا</value>
   </data>
+  <data name="Search products" xml:space="preserve">
+    <value>ابحث في المنتجات</value>
+  </data>
+  <data name="Category" xml:space="preserve">
+    <value>القسم</value>
+  </data>
+  <data name="All categories" xml:space="preserve">
+    <value>كل الأقسام</value>
+  </data>
+  <data name="Sort by" xml:space="preserve">
+    <value>الترتيب</value>
+  </data>
+  <data name="Featured" xml:space="preserve">
+    <value>المميزة أولًا</value>
+  </data>
+  <data name="Price: low to high" xml:space="preserve">
+    <value>السعر: من الأقل إلى الأعلى</value>
+  </data>
+  <data name="Price: high to low" xml:space="preserve">
+    <value>السعر: من الأعلى إلى الأقل</value>
+  </data>
+  <data name="Name" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="Newest" xml:space="preserve">
+    <value>الأحدث</value>
+  </data>
+  <data name="In stock only" xml:space="preserve">
+    <value>المتوفر فقط</value>
+  </data>
+  <data name="Search" xml:space="preserve">
+    <value>بحث</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>مسح</value>
+  </data>
+  <data name="{0} products found" xml:space="preserve">
+    <value>عدد المنتجات: {0}</value>
+  </data>
+  <data name="No products match your search." xml:space="preserve">
+    <value>لا توجد منتجات تطابق بحثك.</value>
+  </data>
 </root>

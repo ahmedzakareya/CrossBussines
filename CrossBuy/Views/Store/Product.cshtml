@@ -79,6 +79,7 @@
                                         <div class="font-xs">
                                             <ul class="float-start">
                                                 <li class="mb-5">@Localizer["SKU"]: @Model.Sku</li>
+                                                <li class="mb-5"><partial name="_StoreStock" model="new CrossBuy.ViewModel.StoreStockBadge(Model.StockQty)" /></li>
                                                 @if (!string.IsNullOrWhiteSpace(Model.Category))
                                                 {
                                                     <li class="mb-5">@Localizer["Category"]: <a href="@Url.Action("Store","Home")" class="text-brand">@Model.Category</a></li>
@@ -166,6 +167,7 @@
                                                         </div>
                                                         <div class="product-content-wrap">
                                                             <h2><a href="@Url.Action("Product","Store", new { id = r.Token })" tabindex="0">@r.Name</a></h2>
+                                                            <partial name="_StoreStock" model="new CrossBuy.ViewModel.StoreStockBadge(r.StockQty)" />
                                                             <div class="product-price">
                                                                 <span>@Money(r.Price) </span>
                                                                 @if (r.OldPrice.HasValue && r.OldPrice.Value > r.Price)

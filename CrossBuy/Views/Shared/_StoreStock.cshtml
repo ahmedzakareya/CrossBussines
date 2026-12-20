@@ -1,0 +1,11 @@
+@model CrossBuy.ViewModel.StoreStockBadge
+@inject IViewLocalizer Localizer
+@using Microsoft.AspNetCore.Mvc.Localization
+@* GAPS §22 PHASE 1: the storefront stock badge (StockBalances summed over the company's warehouses). Nothing for an item that
+   holds no stock of its own (service, non-stockable, bundle); the exact number only when few are left. *@
+@switch (Model.State)
+{
+    case "in": <span class="cb-stock cb-stock-in">@Localizer["In stock"]</span> break;
+    case "low": <span class="cb-stock cb-stock-low">@Localizer["Only {0} left", Model.Qty!.Value.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)]</span> break;
+    case "out": <span class="cb-stock cb-stock-out">@Localizer["Out of stock"]</span> break;
+}

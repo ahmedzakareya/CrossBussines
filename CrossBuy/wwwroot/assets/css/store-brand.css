@@ -231,3 +231,16 @@ a:hover { color: #1F2D4D; }
 .cart-dropdown-wrap .shopping-cart-footer .shopping-cart-button a:hover { background-color: #1F2D4D; color: #fff; }
 .sticky-bar.stick { border-bottom: 2px solid #3A5795; }
 .header-style-1.header-style-5 .header-bottom-bg-color .main-categori-wrap > a { background: #3A5795; color: #fff; }
+
+/* GAPS §22 PHASE 1: catalogue filter bar and stock badge */
+.cb-store-filter { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cb-store-filter input[type=search] { flex: 1 1 240px; height: 46px; border: 1px solid #C9D3EA; border-radius: 10px; padding: 0 14px; }
+.cb-store-filter select { flex: 0 1 200px; height: 46px; border: 1px solid #C9D3EA; border-radius: 10px; padding: 0 10px; background: #fff; color: #1F2D4D; }
+.cb-store-filter .cb-store-check { display: inline-flex; align-items: center; gap: 6px; margin: 0 6px; color: #1F2D4D; white-space: nowrap; }
+.cb-store-filter .cb-store-check input { width: 16px; height: 16px; }
+.cb-store-filter button[type=submit] { height: 46px; padding: 0 22px; border-radius: 10px; color: #fff; }
+.cb-store-filter .cb-store-clear { color: #3A5795; text-decoration: underline; }
+.cb-stock { display: inline-block; font-size: 12px; font-weight: 600; line-height: 1; padding: 5px 9px; border-radius: 6px; margin: 4px 0 6px; }
+.cb-stock-in { background: #E8EDF7; color: #3A5795; }
+.cb-stock-low { background: #1F2D4D; color: #fff; }
+.cb-stock-out { background: #EEF0F3; color: #5B6475; }

@@ -70,6 +70,7 @@
                                             <a href="@Url.Action("Category","Store", new { id = Model.Token })">@p.Category</a>
                                         </div>
                                         <h2><a href="@Url.Action("Product","Store", new { id = p.Token })">@p.Name</a></h2>
+                                        <partial name="_StoreStock" model="new CrossBuy.ViewModel.StoreStockBadge(p.StockQty)" />
                                         <div>
                                             <span class="font-small text-muted">@Localizer["By"] @p.Vendor</span>
                                         </div>
