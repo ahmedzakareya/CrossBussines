@@ -5,22 +5,22 @@
   "_reblessing": "Re-blessing is a deliberate act by the module owner, in a DEDICATED commit, never bundled with a feature change.",
   "inventory-views": {
     "glob": "CrossBuy/Views/Inventory/*.cshtml",
-    "aggregate": "f409604fded0cab359ef792628aa50dbb16528065f19eb5717e74fe7c33a606e",
+    "aggregate": "6acd9b259692a44dcc1e14a1dd66cec1775d6de6b7629d59d27255ed2beb8f30",
     "note": "78 views. THE visual authority."
   },
   "inventory-shell": {
     "glob": "CrossBuy/Views/Shared/_LayoutInventory.cshtml",
-    "aggregate": "bdb35c4893a643d6f0d870887da7f04329837c88795bb2e3ee3f1979109f9318",
+    "aggregate": "34c7acf6545b36bbb1a082234c463f7971a4ee960792878ca2510806a7a70b3d",
     "note": "The shell every governed module renders through."
   },
   "brand-stylesheet": {
     "glob": "CrossBuy/wwwroot/Backend-assets/css/crossbuy-brand.css",
-    "aggregate": "190a73e82d13c4b1e64f74db40b0f41eba21e24b71b21353b501712c67a436e7",
+    "aggregate": "13dae495bf1465f79d676fc072589a055bfcdb5288445cbf37d2c26bdad61a12",
     "note": "CrossBusiness blue identity; Calendar mobile styles scoped to #kt_calendar_app."
   },
   "tasks-views": {
     "glob": "CrossBuy/Views/Tasks/*.cshtml",
-    "aggregate": "4bf94ccc1984582d101b852d3dc6b5a3515f6cd057ddeccfb7505592e9e3a67d",
+    "aggregate": "49c0632225dc130f4031599da73fdd9508b036a070a497c374fcf5bf1137709c",
     "note": "8 views, all on the authority shell at record time."
   },
   "calendar-views": {
