@@ -2078,7 +2078,7 @@ body:has(.cm-fab) .app-main .app-content { padding-bottom: 104px; }
    One house close icon - ki-exit-right, mirrored under RTL - with «إغلاق»/"Close"; removing an
    item is ki-minus-circle with «إزالة»/"Remove". The theme draws four crosses of its own, by CSS:
    select2's chip remove and clear (an x SVG mask), Bootstrap's .btn-close (an x SVG background)
-   and SweetAlert's close (the text "&times;"). Each keeps its box and loses its cross.
+   and SweetAlert's close (a multiplication-sign character). Each keeps its box and loses its cross.
    ============================================================================================ */
 [dir="rtl"] .cb-close { display: inline-block; transform: scaleX(-1); }
 

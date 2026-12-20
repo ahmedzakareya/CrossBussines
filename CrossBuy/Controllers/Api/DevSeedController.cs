@@ -15767,11 +15767,11 @@ $@"<svg xmlns='http://www.w3.org/2000/svg' width='400' height='400' viewBox='0 0
 			void Chk(string n, bool c) { log.Add((c ? "PASS " : "FAIL ") + n); if (!c) allPass = false; }
 			string[] W = { "pos-waiter" }, K = { "pos-kitchen" }, C = { "pos-cashier" }, M = { "pos-manager" }, KW = { "pos-kitchen", "pos-waiter" };
 			// waiter: opens/adds/sends, but NOT pay, NOT kitchen-status
-			Chk("waiter → CanOrder ✔ / CanSell ✘ / IsKitchen ✘", a.CanOrder(W) && !a.CanSell(W) && !a.IsKitchen(W));
+			Chk("waiter → CanOrder / !CanSell / !IsKitchen", a.CanOrder(W) && !a.CanSell(W) && !a.IsKitchen(W));
 			// kitchen: KDS only — NOT order ops, NOT pay
-			Chk("kitchen → CanOrder ✘ / CanSell ✘ / IsKitchen ✔", !a.CanOrder(K) && !a.CanSell(K) && a.IsKitchen(K));
+			Chk("kitchen → !CanOrder / !CanSell / IsKitchen", !a.CanOrder(K) && !a.CanSell(K) && a.IsKitchen(K));
 			// cashier: order + pay, NOT kitchen-status
-			Chk("cashier → CanOrder ✔ / CanSell ✔ / IsKitchen ✘", a.CanOrder(C) && a.CanSell(C) && !a.IsKitchen(C));
+			Chk("cashier → CanOrder / CanSell / !IsKitchen", a.CanOrder(C) && a.CanSell(C) && !a.IsKitchen(C));
 			// manager: everything
 			Chk("manager → CanOrder ✔ / CanSell ✔ / IsKitchen ✔", a.CanOrder(M) && a.CanSell(M) && a.IsKitchen(M));
 			// login routing predicate (kitchen-only → KDS)
