@@ -63,7 +63,7 @@
                 <form method="get" id="dlForm" class="d-flex flex-nowrap align-items-center gap-2">
                     @if (seesAll && employees.Count > 0)
                     {
-                        <div class="w-250px flex-shrink-0 me-2">
+                        <div class="w-250px flex-shrink-0 me-2 position-relative">
                             <select name="employeeId" id="dlEmp" class="form-select form-select-solid form-select-sm w-100" data-placeholder="@T("اختر الموظف", "Choose the employee")" aria-label="@T("الموظف", "Employee")">
                                 @if (!employees.Any(e => e.Id == person.Id))
                                 {

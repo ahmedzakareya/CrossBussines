@@ -73,7 +73,7 @@
                             <i class="ki-outline ki-magnifier fs-3 position-absolute ms-4 top-50 translate-middle-y"></i>
                             <input type="search" name="q" value="@q" class="form-control form-control-solid form-control-sm w-250px ps-12" placeholder="@T("ابحث بالاسم", "Search by name")" aria-label="@T("ابحث بالاسم", "Search by name")" />
                         </div>
-                        <div class="w-200px flex-shrink-0">
+                        <div class="w-200px flex-shrink-0 position-relative">
                             <select name="team" class="form-select form-select-solid form-select-sm w-100" data-control="select2" data-allow-clear="true" data-placeholder="@T("كل الفرق", "All teams")" aria-label="@T("الفريق", "Team")" id="wlTeam">
                                 <option></option>
                                 @foreach (var t in teams) { <option value="@t.Id" selected="@(team == t.Id)">@(isAr ? t.NameAr : (t.NameEn ?? t.NameAr))</option> }
