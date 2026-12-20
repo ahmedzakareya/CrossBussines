@@ -10,8 +10,8 @@
     decimal amt(string s) => pipeline.FirstOrDefault(p => p.Stage == s)?.Amount ?? 0;
     int cnt(string s) => pipeline.FirstOrDefault(p => p.Stage == s)?.Count ?? 0;
     var campaigns = ViewBag.Campaigns as List<(int id, string name)> ?? new();
-    var stgHex = new Dictionary<string, string> { ["Prospecting"] = "#7239ea", ["Qualification"] = "#0d9edc", ["Proposal"] = "#4B5B7E", ["Negotiation"] = "#f1416c", ["Won"] = "#0E4A9E" };
-    string hex(string s) => stgHex.TryGetValue(s, out var h) ? h : "#7239ea";
+    var stgHex = new Dictionary<string, string> { ["Prospecting"] = "#3A5795", ["Qualification"] = "#3A5795", ["Proposal"] = "#3A5795", ["Negotiation"] = "#3A5795", ["Won"] = "#0E4A9E" };   // one brand colour; stages read by name (owner: no per-item rainbow)
+    string hex(string s) => stgHex.TryGetValue(s, out var h) ? h : "#3A5795";
     var sumStages = stages.Where(x => x != "Lost").ToList();
     var totalPipe = sumStages.Sum(x => amt(x));
     int share(string s) => totalPipe > 0 ? (int)Math.Round(amt(s) / totalPipe * 100) : 0;
