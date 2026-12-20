@@ -2,8 +2,8 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1502,
-    "attributeProtected": 982,
+    "mutating": 1511,
+    "attributeProtected": 991,
     "inBodyProtected": 472,
     "anonymousByDesign": 20,
     "gaps": 28
@@ -918,6 +918,27 @@
       "measured": {
         "mutating": 1502,
         "attributeProtected": 982,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 20,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "External consultants, recorded (owner request 2026-12-20: a doctor abroad reads a consenting patient's record)",
+      "date": "2026-12-20",
+      "change": "Nine mutating endpoints were added, all protected by attribute. HospitalController: ExternalConsultShare, ExternalConsultRevoke, ExternalConsultDecide ([HospitalPerm(\"consult\")]) and ExternalConsultant, ExternalConsultantActive, ExternalConsultSettings ([HospitalPerm(\"manage\")]). A new controller, ConsultPortalController, on the portal scheme ([PortalAuthorize] on the class): Login ([AllowAnonymous] + [AnonymousByDesign], the credential door, like PatientPortalController.Login), Logout and Opinion (the consultant found by the portal user id alone, a live grant of theirs). All nine carry [ValidateAntiForgeryToken]. Measured by CrossBuy.Analyzers.Tests ReconciliationTests: 991 + 472 + 20 + 28 = 1511; controllers 98 -> 99. No gap entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1502,
+        "attributeProtected": 982,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 20,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1511,
+        "attributeProtected": 991,
         "inBodyProtected": 472,
         "anonymousByDesign": 20,
         "gaps": 28

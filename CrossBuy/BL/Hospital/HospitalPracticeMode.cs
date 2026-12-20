@@ -34,7 +34,7 @@ namespace CrossBuy.BL.Hospital
 		{
 			"Reports",
 			"FrontDesk", "Patients", "RegisterPatient", "Intake", "Duplicates", "ConsentForms", "Appointments", "PortalRequests", "PortalWaitlist", "Sms",
-			"QueueDisplay", "QueueKiosk", "Referrals",
+			"QueueDisplay", "QueueKiosk", "Referrals", "ExternalConsult",
 			"Radiology", "RadiologySetup",
 			"Formulary", "DrugSafety",
 			"Cssd", "WorkOrders",

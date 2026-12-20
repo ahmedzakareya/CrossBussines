@@ -1,0 +1,174 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@model HospitalConsultRecord
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    ONE SHARED RECORD, READ-ONLY — what the treating doctor would read: the question, the patient's essentials, the ward's
+    vital signs (bedside monitors charted by the nurse included), the signed clinic and dental visits with their vitals,
+    diagnoses and medicines, the verified results and the signed imaging reports. Then the opinion, sent to the doctor.
+    The opening of this page is recorded (HospitalConsultReads).
+*@
+@{
+    Layout = "_Layout";
+    ViewBag.Page = "home";
+    var g = Model.Grant; var p = Model.Patient;
+    bool isAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+    string Pick(string? ar, string? en) => isAr ? (ar ?? en ?? "") : (en ?? ar ?? "");
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Local(DateTime utc) => HospitalNursingService.UtcToWard(utc).ToString("yyyy-MM-dd HH:mm", inv);
+    string N(decimal? v, string f = "0.#") => v is decimal d ? d.ToString(f, inv) : "—";
+    string I(int? v) => v?.ToString(inv) ?? "—";
+    ViewData["Title"] = DisplayName.Of(p.Name, p.NameEn);
+    ViewData["BandTitle"] = DisplayName.Of(p.Name, p.NameEn);
+    ViewData["BandDesc"] = p.Mrn + " · " + (p.Sex == HospitalPatientSex.Female ? T["Female"].Value : T["Male"].Value)
+        + (p.BirthDate is DateTime b ? " · " + string.Format(T["{0} years"].Value, (int)((DateTime.Today - b).TotalDays / 365.25)) : "");
+    ViewData["BandPhoto"] = p.Photo != null ? Url.Action("Photo", new { id = g.ID }) : null;
+    ViewData["BandInitials"] = HospitalUi.Initials(p.NameEn ?? p.Name);
+    string Risk(string? r) => r switch { HospitalNews2Risk.High => "badge-light-danger", HospitalNews2Risk.Medium => "badge-light-danger", HospitalNews2Risk.LowSingle => "badge-light-info", _ => "badge-light-primary" };
+    string Flag(string f) => f switch { HospitalLabFlag.Normal => "", HospitalLabFlag.CriticalLow or HospitalLabFlag.CriticalHigh => "text-danger fw-bolder", _ => "text-danger fw-bold" };
+}
+@section Figures {
+    <div class="d-flex flex-column"><span class="text-white fw-bolder fs-2x pp-num">@Model.Observations.Count</span><span class="text-white opacity-50 fw-bold fs-7">@T["Vital sign sets"]</span></div>
+    <div class="d-flex flex-column"><span class="text-white fw-bolder fs-2x pp-num">@Model.Labs.Count</span><span class="text-white opacity-50 fw-bold fs-7">@T["Verified results"]</span></div>
+    <div class="d-flex flex-column"><span class="text-white fw-bolder fs-2x pp-num">@Model.Imaging.Count</span><span class="text-white opacity-50 fw-bold fs-7">@T["Imaging reports"]</span></div>
+}
+<div class="row g-5 mt-n20">
+    <div class="col-xl-4">
+        <div class="card card-flush mb-5">
+            <div class="card-header pt-5"><h3 class="card-title fw-bold fs-4 text-gray-800">@T["The question"]</h3></div>
+            <div class="card-body pt-2">
+                <div class="fs-6 text-gray-800 mb-4" style="white-space:pre-line">@g.Question</div>
+                <div class="text-muted fs-7">@T["Open until"] <span class="pp-num" dir="ltr">@Local(g.ValidTo)</span> (@T["Hospital time"])</div>
+                <div class="text-muted fs-7">@T["Consent"]: <bdi>@g.ConsentBy</bdi> (@T["consent:" + g.ConsentRelation]) · <span class="pp-num" dir="ltr">@Local(g.ConsentAt)</span></div>
+            </div>
+        </div>
+        <div class="card card-flush mb-5">
+            <div class="card-header pt-5"><h3 class="card-title fw-bold fs-4 text-gray-800">@T["Essentials"]</h3></div>
+            <div class="card-body pt-2">
+                <div class="d-flex flex-stack py-2"><span class="text-muted fw-semibold">@T["Blood group"]</span><span class="fw-bold pp-num">@(p.BloodGroup ?? "—")</span></div>
+                <div class="separator separator-dashed"></div>
+                <div class="py-2"><div class="text-muted fw-semibold mb-1">@T["Allergies"]</div><div class="fw-bold @(string.IsNullOrWhiteSpace(p.Allergies) ? "text-gray-600" : "text-danger")">@(string.IsNullOrWhiteSpace(p.Allergies) ? T["None recorded"].Value : p.Allergies)</div></div>
+            </div>
+        </div>
+        <div class="card card-flush mb-5">
+            <div class="card-header pt-5"><h3 class="card-title fw-bold fs-4 text-gray-800">@T["Your opinion"]</h3></div>
+            <div class="card-body pt-2">
+                @foreach (var o in Model.Opinions)
+                {
+                    <div class="border border-dashed border-gray-300 rounded p-4 mb-4">
+                        <div class="d-flex flex-stack mb-2"><span class="text-muted fs-8 pp-num" dir="ltr">@Local(o.CreatedAt)</span>
+                            @if (o.Status == HospitalConsultOpinionStatus.Pending) {<span class="badge badge-light-primary">@T["With the doctor"]</span>}
+                            else if (o.Status == HospitalConsultOpinionStatus.Accepted) {<span class="badge badge-light-info">@T["Accepted"]</span>}
+                            else {<span class="badge badge-light-danger">@T["Declined"]</span>}</div>
+                        <div class="fs-7 text-gray-800" style="white-space:pre-line">@o.Body</div>
+                        @if (o.DecisionNote != null) {<div class="text-muted fs-8 mt-2">@T["The doctor's note"]: @o.DecisionNote</div>}
+                    </div>
+                }
+                <div data-cp-opinion>
+                    <textarea class="form-control form-control-solid" rows="6" maxlength="4000" data-n="body" placeholder="@T["Your reading of the record and your advice to the treating doctor"]"></textarea>
+                    <div class="text-danger fs-7 mt-1 d-none" data-err></div>
+                    <div class="d-grid mt-4"><button type="button" class="btn btn-primary" data-cp-send><i class="ki-outline ki-send fs-4"></i>@T["Send to the treating doctor"]</button></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-8">
+        <div class="card card-flush">
+            <div class="card-header pt-5">
+                <ul class="nav nav-stretch nav-line-tabs nav-line-tabs-2x border-transparent fs-6 fw-bold">
+                    <li class="nav-item"><a class="nav-link text-active-primary active" data-bs-toggle="tab" href="#cpVitals">@T["Vital signs"]</a></li>
+                    <li class="nav-item"><a class="nav-link text-active-primary" data-bs-toggle="tab" href="#cpVisits">@T["Visits"]</a></li>
+                    <li class="nav-item"><a class="nav-link text-active-primary" data-bs-toggle="tab" href="#cpLabs">@T["Results"]</a></li>
+                    <li class="nav-item"><a class="nav-link text-active-primary" data-bs-toggle="tab" href="#cpImaging">@T["Imaging"]</a></li>
+                </ul>
+            </div>
+            <div class="card-body pt-4"><div class="tab-content">
+                <div class="tab-pane fade show active" id="cpVitals">
+                    @if (Model.Observations.Count == 0) { <div class="text-center text-muted py-10">@T["No vital signs recorded on the ward."]</div> }
+                    else
+                    {
+                        <div class="table-responsive"><table class="table align-middle gs-0 gy-3 mb-0">
+                            <thead><tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule text-nowrap">
+                                <th>@T["Time"]</th><th>@T["Resp."]</th><th>SpO₂</th><th>@T["BP"]</th><th>@T["Pulse"]</th><th>@T["Temp."]</th><th>ACVPU</th><th>NEWS2</th></tr></thead>
+                            <tbody class="pp-num">
+                                @foreach (var o in Model.Observations)
+                                {
+                                    <tr><td class="text-nowrap" dir="ltr">@Local(o.TakenAt)</td><td>@I(o.RespRate)</td><td>@I(o.SpO2)@(o.OnOxygen ? " O₂" : "")</td>
+                                        <td dir="ltr">@(o.SystolicBp is int s ? s + "/" + I(o.DiastolicBp) : "—")</td><td>@I(o.HeartRate)</td><td>@N(o.TempC)</td><td>@(o.Consciousness ?? "—")</td>
+                                        <td>@if (o.News2 is int n) {<span class="badge @Risk(o.News2Risk)">@n</span>} else {<span class="text-muted">—</span>}</td></tr>
+                                }
+                            </tbody>
+                        </table></div>
+                    }
+                </div>
+                <div class="tab-pane fade" id="cpVisits">
+                    @if (Model.Visits.Count == 0) { <div class="text-center text-muted py-10">@T["No signed visit yet."]</div> }
+                    @foreach (var v in Model.Visits)
+                    {
+                        <div class="border border-dashed border-gray-300 rounded p-5 mb-5">
+                            <div class="d-flex flex-stack mb-3"><span class="fw-bold text-gray-800 pp-num" dir="ltr">@Local(v.At)</span>
+                                <span class="text-muted fs-7 pp-num" dir="ltr">@T["BP"] @(v.BpSys is int s ? s + "/" + I(v.BpDia) : "—") · @T["Pulse"] @I(v.HeartRate) · @T["Temp."] @N(v.TempC) · @T["Weight"] @N(v.WeightKg)</span></div>
+                            @foreach (var (label, text) in new[] { (T["Complaint"].Value, v.Complaint), (T["History"].Value, v.History), (T["Examination"].Value, v.Examination), (T["Plan"].Value, v.Plan) })
+                            {
+                                if (!string.IsNullOrWhiteSpace(text)) {<div class="mb-2"><span class="text-muted fw-semibold fs-7">@label:</span> <span class="fs-7 text-gray-800" style="white-space:pre-line">@text</span></div>}
+                            }
+                            @if (v.Diagnoses.Count > 0) {<div class="d-flex flex-wrap gap-2 mt-2">@foreach (var d in v.Diagnoses) {<span class="badge @(d.Primary ? "badge-light-primary" : "badge-light")"><span class="pp-num me-1">@d.Code</span>@Pick(d.Name, d.NameEn)</span>}</div>}
+                            @if (v.Medicines.Count > 0) {<div class="mt-3"><div class="text-muted fw-semibold fs-7 mb-1">@T["Medicines"]</div>@foreach (var m in v.Medicines) {<div class="fs-7 text-gray-800">· @Pick(m.Drug, m.DrugEn) <span class="text-muted">@Pick(m.Instructions, m.InstructionsEn)</span></div>}</div>}
+                        </div>
+                    }
+                </div>
+                <div class="tab-pane fade" id="cpLabs">
+                    @if (Model.Labs.Count == 0) { <div class="text-center text-muted py-10">@T["No verified result yet."]</div> }
+                    @foreach (var l in Model.Labs)
+                    {
+                        <div class="mb-6">
+                            <div class="d-flex flex-stack mb-2"><span class="fw-bold text-gray-800">@Pick(l.Name, l.NameEn) @if (l.Critical) {<span class="badge badge-light-danger ms-2">@T["Critical"]</span>}</span><span class="text-muted fs-7 pp-num" dir="ltr">@Local(l.At)</span></div>
+                            <table class="table table-row-dashed align-middle gs-0 gy-2 mb-0 fs-7"><tbody class="pp-num">
+                                @foreach (var r in l.Values)
+                                {
+                                    <tr><td class="text-gray-700">@Pick(r.Name, r.NameEn)</td><td class="@Flag(r.Flag)" dir="ltr">@(r.Value is decimal val ? val.ToString("0." + new string('#', Math.Max(1, r.Decimals)), inv) : r.TextValue) @r.Unit</td>
+                                        <td class="text-muted" dir="ltr">@(r.RefLow != null || r.RefHigh != null ? N(r.RefLow, "0.##") + " – " + N(r.RefHigh, "0.##") : "")</td><td class="@Flag(r.Flag)">@(r.Flag == HospitalLabFlag.Normal ? "" : r.Flag)</td></tr>
+                                }
+                            </tbody></table>
+                        </div>
+                    }
+                </div>
+                <div class="tab-pane fade" id="cpImaging">
+                    @if (Model.Imaging.Count == 0) { <div class="text-center text-muted py-10">@T["No signed imaging report yet."]</div> }
+                    @foreach (var r in Model.Imaging)
+                    {
+                        <div class="border border-dashed border-gray-300 rounded p-5 mb-5">
+                            <div class="d-flex flex-stack mb-3"><span class="fw-bold text-gray-800">@Pick(r.Name, r.NameEn) <span class="badge badge-light ms-2">@r.Modality</span>@if (r.Critical) {<span class="badge badge-light-danger ms-2">@T["Critical"]</span>}</span><span class="text-muted fs-7 pp-num" dir="ltr">@Local(r.At)</span></div>
+                            @if (Pick(r.Findings, r.FindingsEn) is { Length: > 0 } f) {<div class="mb-2"><span class="text-muted fw-semibold fs-7">@T["Findings"]:</span> <span class="fs-7 text-gray-800" style="white-space:pre-line">@f</span></div>}
+                            @if (Pick(r.Impression, r.ImpressionEn) is { Length: > 0 } im) {<div><span class="text-muted fw-semibold fs-7">@T["Impression"]:</span> <span class="fs-7 text-gray-900 fw-semibold" style="white-space:pre-line">@im</span></div>}
+                        </div>
+                    }
+                </div>
+            </div></div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script>
+        (function () {
+            var box = document.querySelector('[data-cp-opinion]'); if (!box) return;
+            var ask = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T["Send your opinion to the treating doctor? It cannot be changed after it is sent."].Value));
+            var yes = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T["Yes"].Value)), no = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T["No"].Value));
+            var sent = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T["Your opinion was sent"].Value));
+            var url = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("Opinion", new { id = Model.Grant.ID })));
+            var err = box.querySelector('[data-err]'), body = box.querySelector('[data-n=body]');
+            box.querySelector('[data-cp-send]').addEventListener('click', function () {
+                err.classList.add('d-none');
+                Swal.fire({ text: ask, icon: 'question', showCancelButton: true, buttonsStyling: false, confirmButtonText: yes, cancelButtonText: no,
+                    customClass: { confirmButton: 'btn btn-primary', cancelButton: 'btn btn-light' } }).then(function (r) {
+                    if (!r.isConfirmed) return;
+                    pp.post(url, { body: body.value }).then(function (res) {
+                        if (res && res.ok) { pp.toast('success', sent); setTimeout(function () { location.reload(); }, 600); return; }
+                        err.textContent = (res && res.error) || ''; err.classList.remove('d-none');
+                    });
+                });
+            });
+        })();
+    </script>
+}

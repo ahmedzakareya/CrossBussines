@@ -11392,4 +11392,133 @@
   <data name="Price of the medicines" xml:space="preserve"><value>Prix des médicaments</value></data>
   <data name="the insurer pays the rest on the bill" xml:space="preserve"><value>l'assureur paie le reste sur la facture</value></data>
   <data name="Journey step: close-bill {0}" xml:space="preserve"><value>Clôturer la visite et comptabiliser la facture {0}</value></data>
+  <data name="(required to decline)" xml:space="preserve"><value>(obligatoire pour refuser)</value></data>
+  <data name="A consultant may carry their own fee; a share keeps the fee of its day." xml:space="preserve"><value>Un consultant peut avoir son propre tarif ; un partage garde le tarif de son jour.</value></data>
+  <data name="Accept this opinion for {0}?" xml:space="preserve"><value>Accepter cet avis pour {0} ?</value></data>
+  <data name="Access" xml:space="preserve"><value>Accès</value></data>
+  <data name="Access for (days)" xml:space="preserve"><value>Accès pendant (jours)</value></data>
+  <data name="Add a consultant" xml:space="preserve"><value>Ajouter un consultant</value></data>
+  <data name="At most {0} days" xml:space="preserve"><value>{0} jours au plus</value></data>
+  <data name="Choose the consultant" xml:space="preserve"><value>Choisissez le consultant</value></data>
+  <data name="Choose who gave the consent" xml:space="preserve"><value>Choisissez qui a donné le consentement</value></data>
+  <data name="Consent given by" xml:space="preserve"><value>Consentement donné par</value></data>
+  <data name="Consultant" xml:space="preserve"><value>Consultant</value></data>
+  <data name="Consultant portal" xml:space="preserve"><value>Portail des consultants</value></data>
+  <data name="Consultant sign in" xml:space="preserve"><value>Connexion du consultant</value></data>
+  <data name="Consultant sign-in page" xml:space="preserve"><value>Page de connexion des consultants</value></data>
+  <data name="Consultants" xml:space="preserve"><value>Consultants</value></data>
+  <data name="Consultations are charged" xml:space="preserve"><value>Les consultations sont facturées</value></data>
+  <data name="Consultations are not charged" xml:space="preserve"><value>Les consultations ne sont pas facturées</value></data>
+  <data name="Country" xml:space="preserve"><value>Pays</value></data>
+  <data name="Decline this opinion for {0}?" xml:space="preserve"><value>Refuser cet avis pour {0} ?</value></data>
+  <data name="Default fee per consultation" xml:space="preserve"><value>Tarif par défaut par consultation</value></data>
+  <data name="Each patient is open to you until the time shown, for the question asked" xml:space="preserve"><value>Chaque patient vous est ouvert jusqu'à l'heure indiquée, pour la question posée</value></data>
+  <data name="Edit the consultant" xml:space="preserve"><value>Modifier le consultant</value></data>
+  <data name="End the access" xml:space="preserve"><value>Mettre fin à l'accès</value></data>
+  <data name="End {0}'s access now? The consultant can no longer open the record." xml:space="preserve"><value>Mettre fin maintenant à l'accès au dossier de {0} ? Le consultant ne pourra plus l'ouvrir.</value></data>
+  <data name="Ended by the doctor" xml:space="preserve"><value>Terminé par le médecin</value></data>
+  <data name="Essentials" xml:space="preserve"><value>Essentiel</value></data>
+  <data name="Examination" xml:space="preserve"><value>Examen</value></data>
+  <data name="External consultants" xml:space="preserve"><value>Consultants externes</value></data>
+  <data name="Fee and access rules" xml:space="preserve"><value>Règles de tarif et d'accès</value></data>
+  <data name="First password" xml:space="preserve"><value>Premier mot de passe</value></data>
+  <data name="History" xml:space="preserve"><value>Antécédents</value></data>
+  <data name="Hospital default" xml:space="preserve"><value>Par défaut de l'hôpital</value></data>
+  <data name="Hospital or institution" xml:space="preserve"><value>Hôpital ou établissement</value></data>
+  <data name="Hospital time" xml:space="preserve"><value>Heure de l'hôpital</value></data>
+  <data name="Live" xml:space="preserve"><value>En cours</value></data>
+  <data name="Live first, then ended" xml:space="preserve"><value>En cours d’abord, puis terminés</value></data>
+  <data name="Longest access (days)" xml:space="preserve"><value>Accès le plus long (jours)</value></data>
+  <data name="My shared patients" xml:space="preserve"><value>Mes patients partagés</value></data>
+  <data name="Name, specialty or country" xml:space="preserve"><value>Nom, spécialité ou pays</value></data>
+  <data name="No consultant yet." xml:space="preserve"><value>Aucun consultant pour le moment.</value></data>
+  <data name="No opinion has come back yet." xml:space="preserve"><value>Aucun avis n'est encore revenu.</value></data>
+  <data name="No patient is shared with you now." xml:space="preserve"><value>Aucun patient ne vous est partagé pour l'instant.</value></data>
+  <data name="No patient is shared yet." xml:space="preserve"><value>Aucun patient n'est encore partagé.</value></data>
+  <data name="No signed imaging report yet." xml:space="preserve"><value>Aucun compte rendu d'imagerie signé pour le moment.</value></data>
+  <data name="No signed visit yet." xml:space="preserve"><value>Aucune visite signée pour le moment.</value></data>
+  <data name="No verified result yet." xml:space="preserve"><value>Aucun résultat validé pour le moment.</value></data>
+  <data name="No vital signs recorded on the ward." xml:space="preserve"><value>Aucun signe vital enregistré dans le service.</value></data>
+  <data name="Open the record" xml:space="preserve"><value>Ouvrir le dossier</value></data>
+  <data name="Open until" xml:space="preserve"><value>Ouvert jusqu'au</value></data>
+  <data name="Opinion" xml:space="preserve"><value>Avis</value></data>
+  <data name="Opinions" xml:space="preserve"><value>Avis</value></data>
+  <data name="Own fee per consultation" xml:space="preserve"><value>Tarif propre par consultation</value></data>
+  <data name="Paid: {0} per consultation" xml:space="preserve"><value>Facturée : {0} par consultation</value></data>
+  <data name="Patient, MRN or consultant" xml:space="preserve"><value>Patient, dossier ou consultant</value></data>
+  <data name="Read" xml:space="preserve"><value>Lectures</value></data>
+  <data name="Read a patient's vital signs, visits, results and imaging from anywhere, and send your opinion to the treating doctor." xml:space="preserve"><value>Lisez les signes vitaux, les visites, les résultats et l'imagerie d'un patient où que vous soyez, et envoyez votre avis au médecin traitant.</value></data>
+  <data name="Reason for the change" xml:space="preserve"><value>Motif du changement</value></data>
+  <data name="Resp." xml:space="preserve"><value>Resp.</value></data>
+  <data name="Restore" xml:space="preserve"><value>Rétablir</value></data>
+  <data name="Restore {0}?" xml:space="preserve"><value>Rétablir {0} ?</value></data>
+  <data name="Save the fee and access rules?" xml:space="preserve"><value>Enregistrer les règles de tarif et d'accès ?</value></data>
+  <data name="Save this consultant?" xml:space="preserve"><value>Enregistrer ce consultant ?</value></data>
+  <data name="Send to the treating doctor" xml:space="preserve"><value>Envoyer au médecin traitant</value></data>
+  <data name="Send your opinion to the treating doctor? It cannot be changed after it is sent." xml:space="preserve"><value>Envoyer votre avis au médecin traitant ? Il ne peut plus être modifié après l'envoi.</value></data>
+  <data name="Share a patient" xml:space="preserve"><value>Partager un patient</value></data>
+  <data name="Share a patient with a consultant" xml:space="preserve"><value>Partager un patient avec un consultant</value></data>
+  <data name="Share this patient's record with the consultant for {0} days?" xml:space="preserve"><value>Partager le dossier de ce patient avec le consultant pendant {0} jours ?</value></data>
+  <data name="Shared now" xml:space="preserve"><value>Partagés maintenant</value></data>
+  <data name="Shared patients" xml:space="preserve"><value>Patients partagés</value></data>
+  <data name="Shared with consent, for a limited time, read-only" xml:space="preserve"><value>Partagé avec consentement, pour un temps limité, en lecture seule</value></data>
+  <data name="Shared with you now" xml:space="preserve"><value>Partagés avec vous maintenant</value></data>
+  <data name="Sign-in" xml:space="preserve"><value>Connexion</value></data>
+  <data name="Stop {0}? They can no longer sign in to the consultant portal." xml:space="preserve"><value>Arrêter {0} ? Il ne pourra plus se connecter au portail des consultants.</value></data>
+  <data name="Temp." xml:space="preserve"><value>Temp.</value></data>
+  <data name="The access lasts between 1 and {0} days" xml:space="preserve"><value>L'accès dure entre 1 et {0} jours</value></data>
+  <data name="The consultant reads the patient's record from abroad through their own portal: vital signs, clinic visits, verified results and signed imaging reports. Nothing is copied out of the hospital, every opening is kept, and the access ends by itself or when the doctor ends it." xml:space="preserve"><value>Le consultant lit le dossier du patient depuis l'étranger via son propre portail : signes vitaux, visites, résultats validés et comptes rendus d'imagerie signés. Rien n'est copié hors de l'hôpital, chaque ouverture est conservée, et l'accès prend fin de lui-même ou quand le médecin y met fin.</value></data>
+  <data name="The consultant's opinion" xml:space="preserve"><value>L'avis du consultant</value></data>
+  <data name="The doctor's note" xml:space="preserve"><value>La note du médecin</value></data>
+  <data name="The external consultants tables are not created yet (hospital_external_consult.sql)" xml:space="preserve"><value>Les tables des consultants externes ne sont pas encore créées (hospital_external_consult.sql)</value></data>
+  <data name="The external doctors this hospital works with" xml:space="preserve"><value>Les médecins externes avec lesquels l'hôpital travaille</value></data>
+  <data name="The fee is between 0 and 1,000,000" xml:space="preserve"><value>Le tarif est compris entre 0 et 1 000 000</value></data>
+  <data name="The longest access is between 1 and {0} days" xml:space="preserve"><value>L'accès le plus long est compris entre 1 et {0} jours</value></data>
+  <data name="The name is longer than 200 characters" xml:space="preserve"><value>Le nom dépasse 200 caractères</value></data>
+  <data name="The note is longer than 400 characters" xml:space="preserve"><value>La note dépasse 400 caractères</value></data>
+  <data name="The opinion is longer than 4000 characters" xml:space="preserve"><value>L'avis dépasse 4000 caractères</value></data>
+  <data name="The patient (or the person who speaks for them) agreed, to me, that this consultant reads the record for this question." xml:space="preserve"><value>Le patient (ou la personne qui parle pour lui) a accepté devant moi que ce consultant lise le dossier pour cette question.</value></data>
+  <data name="The patients a hospital shared with you, read where you are" xml:space="preserve"><value>Les patients qu'un hôpital vous a partagés, lus où que vous soyez</value></data>
+  <data name="The question" xml:space="preserve"><value>La question</value></data>
+  <data name="The question for the consultant" xml:space="preserve"><value>La question pour le consultant</value></data>
+  <data name="The question is longer than 1000 characters" xml:space="preserve"><value>La question dépasse 1000 caractères</value></data>
+  <data name="The reason is longer than 400 characters" xml:space="preserve"><value>Le motif dépasse 400 caractères</value></data>
+  <data name="The record is shared only with the consent of the patient or the person who speaks for them" xml:space="preserve"><value>Le dossier n'est partagé qu'avec le consentement du patient ou de la personne qui parle pour lui</value></data>
+  <data name="The request did not go through; try again" xml:space="preserve"><value>La demande n'a pas abouti ; réessayez</value></data>
+  <data name="Their sign-in to the consultant portal" xml:space="preserve"><value>Sa connexion au portail des consultants</value></data>
+  <data name="This access was already ended" xml:space="preserve"><value>Cet accès a déjà pris fin</value></data>
+  <data name="This consultant has no sign-in yet: give them one first" xml:space="preserve"><value>Ce consultant n'a pas encore de connexion : créez-en une d'abord</value></data>
+  <data name="This consultation is charged: the consultant's own fee, or {0}." xml:space="preserve"><value>Cette consultation est facturée : le tarif propre du consultant, ou {0}.</value></data>
+  <data name="This opinion was already decided" xml:space="preserve"><value>Une décision a déjà été prise sur cet avis</value></data>
+  <data name="This patient is already shared with this consultant" xml:space="preserve"><value>Ce patient est déjà partagé avec ce consultant</value></data>
+  <data name="Verified results" xml:space="preserve"><value>Résultats validés</value></data>
+  <data name="Vital sign sets" xml:space="preserve"><value>Relevés de signes vitaux</value></data>
+  <data name="Vital signs" xml:space="preserve"><value>Signes vitaux</value></data>
+  <data name="Waiting for the doctor" xml:space="preserve"><value>En attente du médecin</value></data>
+  <data name="Waiting for the treating doctor first" xml:space="preserve"><value>En attente du médecin traitant d'abord</value></data>
+  <data name="Waiting for your opinion" xml:space="preserve"><value>En attente de votre avis</value></data>
+  <data name="What should the consultant look at, and what do you want to know?" xml:space="preserve"><value>Que doit examiner le consultant, et que voulez-vous savoir ?</value></data>
+  <data name="When a doctor shares a patient with you, they appear here." xml:space="preserve"><value>Quand un médecin vous partage un patient, il apparaît ici.</value></data>
+  <data name="Who they are" xml:space="preserve"><value>Lien</value></data>
+  <data name="Write the consultant's name" xml:space="preserve"><value>Indiquez le nom du consultant</value></data>
+  <data name="Write the country the consultant works in" xml:space="preserve"><value>Indiquez le pays où exerce le consultant</value></data>
+  <data name="Write the question for the consultant (at least 10 characters)" xml:space="preserve"><value>Écrivez la question pour le consultant (10 caractères au moins)</value></data>
+  <data name="Write who gave the consent" xml:space="preserve"><value>Indiquez qui a donné le consentement</value></data>
+  <data name="Write why the access ends (at least 5 characters)" xml:space="preserve"><value>Indiquez pourquoi l'accès prend fin (5 caractères au moins)</value></data>
+  <data name="Write why the opinion is declined (at least 5 characters)" xml:space="preserve"><value>Indiquez pourquoi l'avis est refusé (5 caractères au moins)</value></data>
+  <data name="Write your opinion (at least 10 characters)" xml:space="preserve"><value>Écrivez votre avis (10 caractères au moins)</value></data>
+  <data name="Your opinion" xml:space="preserve"><value>Votre avis</value></data>
+  <data name="Your opinion was sent" xml:space="preserve"><value>Votre avis a été envoyé</value></data>
+  <data name="Your reading of the record and your advice to the treating doctor" xml:space="preserve"><value>Votre lecture du dossier et votre conseil au médecin traitant</value></data>
+  <data name="Your sign-in is given by the hospital that asks for your opinion. Every record you open is recorded." xml:space="preserve"><value>Votre connexion est donnée par l'hôpital qui demande votre avis. Chaque dossier que vous ouvrez est enregistré.</value></data>
+  <data name="no sign-in yet" xml:space="preserve"><value>pas encore de connexion</value></data>
+  <data name="Read {0} times" xml:space="preserve"><value>{0} fois</value></data>
+  <data name="{0} opinion(s)" xml:space="preserve"><value>{0} avis</value></data>
+  <data name="consent:self" xml:space="preserve"><value>Le patient lui-même</value></data>
+  <data name="consent:parent" xml:space="preserve"><value>Un parent</value></data>
+  <data name="consent:guardian" xml:space="preserve"><value>Le tuteur</value></data>
+  <data name="consent:spouse" xml:space="preserve"><value>Le conjoint</value></data>
+  <data name="consent:child" xml:space="preserve"><value>Un enfant</value></data>
+  <data name="At least {0} characters: a phrase of several words works well" xml:space="preserve"><value>{0} caractères au moins : une phrase de plusieurs mots fait l’affaire</value></data>
+  <data name="Share the file" xml:space="preserve"><value>Partager le dossier</value></data>
 </root>

@@ -1,0 +1,451 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    EXTERNAL CONSULTANTS (owner 2026-12-20: «دكتور في المانيا يقرا كل القراءات من الكويت»). A treating doctor shares one
+    patient with one external doctor — a question, a window, the consent written down — and reads back the opinion to
+    accept or decline. Three lists, each searched and paged on the server: the patients shared (live first), the
+    opinions (waiting first), the consultants. Every change asks first; a refusal stands under its field, the typed
+    values kept; the lists swap in place.
+*@
+@{
+    Layout = "~/Views/Shared/_LayoutHospital.cshtml";
+    ViewData["Title"] = T["External consultants"].Value;
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.ExternalConsultPage.PageKey;
+    bool ready = ViewBag.Ready == true;
+    bool canManage = ViewBag.CanManage == true;
+    string tab = ViewBag.Tab as string ?? "shared";
+    string? q = ViewBag.Q as string;
+    string state = ViewBag.State as string ?? "all";
+    var settings = ViewBag.Settings as HospitalConsultSetting ?? new HospitalConsultSetting();
+    int pending = ViewBag.Pending is int pn ? pn : 0;
+    var consultants = ViewBag.Consultants as IReadOnlyList<HospitalConsultant> ?? Array.Empty<HospitalConsultant>();
+    var grants = ViewBag.Grants as HospitalConsultPage<HospitalConsultGrantRow>;
+    var opinions = ViewBag.Opinions as HospitalConsultPage<HospitalConsultOpinionRow>;
+    var list = ViewBag.List as HospitalConsultPage<HospitalConsultantRow>;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var now = DateTime.UtcNow;
+    string Local(DateTime utc) => HospitalNursingService.UtcToWard(utc).ToString("yyyy-MM-dd HH:mm", inv);
+    string Link(int p) => Url.Action("ExternalConsult", new { tab, q, state, page = p })!;
+    string Money(decimal v) => v.ToString("#,0.###", inv);
+    string Rel(string r) => T["consent:" + r].Value;
+    string Pct(int page, int size, int i) => ((page - 1) * size + i + 1).ToString("00", inv);
+}
+<link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
+@Html.AntiForgeryToken()
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@T["External consultants"]</h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item text-muted">@T["Clinical"]</li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@T["External consultants"]</li>
+            </ul>
+        </div>
+        @if (ready)
+        {
+            <div class="d-flex align-items-center gap-2 d-print-none">
+                <a href="@Url.Action("Login", "ConsultPortal")" target="_blank" class="btn btn-sm btn-light"><i class="ki-outline ki-exit-up fs-4"></i>@T["Consultant sign-in page"]</a>
+                @if (canManage) { <button type="button" class="btn btn-sm btn-light-primary" data-ec-open="#ecRules"><i class="ki-outline ki-setting-2 fs-4"></i>@T["Fee and access rules"]</button> }
+                <button type="button" class="btn btn-sm btn-primary" data-ec-open="#ecShare"><i class="ki-outline ki-share fs-4"></i>@T["Share a patient"]</button>
+            </div>
+        }
+    </div></div>
+
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid" id="ecBody">
+        @if (!ready)
+        {
+            <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-5 mb-5">
+                <i class="ki-outline ki-information fs-2tx text-danger me-4"></i>
+                <div class="fw-semibold"><div class="fs-6 text-gray-700">@T[HospitalConsultRules.NoTables]</div></div>
+            </div>
+        }
+        else
+        {
+            <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5 mb-5">
+                <i class="ki-outline ki-shield-tick fs-2tx text-primary me-4"></i>
+                <div class="d-flex flex-stack flex-grow-1 flex-wrap flex-md-nowrap">
+                    <div class="mb-3 mb-md-0 fw-semibold pe-5">
+                        <h4 class="text-gray-900 fw-bold mb-1">@T["Shared with consent, for a limited time, read-only"]</h4>
+                        <div class="fs-6 text-gray-700">@T["The consultant reads the patient's record from abroad through their own portal: vital signs, clinic visits, verified results and signed imaging reports. Nothing is copied out of the hospital, every opening is kept, and the access ends by itself or when the doctor ends it."]</div>
+                    </div>
+                    <span class="badge badge-primary fs-7 fw-bold px-4 py-2 flex-shrink-0">@(settings.Paid ? string.Format(T["Paid: {0} per consultation"].Value, Money(settings.DefaultFee)) : T["Consultations are not charged"].Value)</span>
+                </div>
+            </div>
+
+            <ul class="nav nav-stretch nav-line-tabs nav-line-tabs-2x border-transparent fs-5 fw-bold mb-5">
+                <li class="nav-item"><a class="nav-link text-active-primary @(tab == "shared" ? "active" : "")" href="@Url.Action("ExternalConsult", new { tab = "shared" })">@T["Shared patients"]</a></li>
+                <li class="nav-item"><a class="nav-link text-active-primary @(tab == "opinions" ? "active" : "")" href="@Url.Action("ExternalConsult", new { tab = "opinions" })">@T["Opinions"] @if (pending > 0) {<span class="badge badge-circle badge-primary ms-2 hp-num">@pending</span>}</a></li>
+                <li class="nav-item"><a class="nav-link text-active-primary @(tab == "consultants" ? "active" : "")" href="@Url.Action("ExternalConsult", new { tab = "consultants" })">@T["Consultants"]</a></li>
+            </ul>
+
+            <div class="card card-flush mb-5">
+                <div class="card-header pt-5">
+                    <h3 class="card-title align-items-start flex-column">
+                        <span class="card-label fw-bold fs-4 text-gray-800">@(tab == "shared" ? T["Shared patients"] : tab == "opinions" ? T["Opinions"] : T["Consultants"])</span>
+                        <span class="text-gray-500 mt-1 fw-semibold fs-7">@(tab == "shared" ? T["Live first, then ended"] : tab == "opinions" ? T["Waiting for the treating doctor first"] : T["The external doctors this hospital works with"])</span>
+                    </h3>
+                    <div class="card-toolbar gap-2">
+                        <form method="get" action="@Url.Action("ExternalConsult")" class="d-flex align-items-center gap-2">
+                            <input type="hidden" name="tab" value="@tab" />
+                            @if (tab == "shared")
+                            {
+                                <div class="w-150px"><select name="state" class="form-select form-select-sm form-select-solid" data-control="select2" data-hide-search="true" onchange="this.form.submit()">
+                                    <option value="all" selected="@(state == "all")">@T["All"]</option><option value="live" selected="@(state == "live")">@T["Live"]</option><option value="ended" selected="@(state == "ended")">@T["Ended"]</option></select></div>
+                            }
+                            <div class="d-flex align-items-center position-relative"><i class="ki-outline ki-magnifier fs-3 position-absolute ms-4"></i>
+                                <input type="text" name="q" value="@q" class="form-control form-control-solid form-control-sm w-225px ps-12" placeholder="@(tab == "consultants" ? T["Name, specialty or country"] : T["Patient, MRN or consultant"])" autocomplete="off" /></div>
+                            <button type="submit" class="btn btn-sm btn-light-primary">@T["Search"]</button>
+                        </form>
+                        @if (tab == "consultants" && canManage) { <button type="button" class="btn btn-sm btn-primary" data-ec-cons="0"><i class="ki-outline ki-user-tick fs-4"></i>@T["Add a consultant"]</button> }
+                    </div>
+                </div>
+                <div class="card-body pt-2">
+                    @if (tab == "shared" && grants != null)
+                    {
+                        if (grants.Total == 0) { <div class="text-center py-10"><i class="ki-outline ki-share fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No patient is shared yet."]</div></div> }
+                        else
+                        {
+                            <div class="table-responsive"><table class="table align-middle gs-0 gy-4 mb-0">
+                                <thead><tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule text-nowrap">
+                                    <th class="w-40px">#</th><th>@T["Patient"]</th><th>@T["Consultant"]</th><th>@T["Question"]</th><th>@T["Access"]</th><th>@T["Read"]</th><th class="text-end"></th>
+                                </tr></thead>
+                                <tbody>
+                                    @for (int i = 0; i < grants.Rows.Count; i++)
+                                    {
+                                        var r = grants.Rows[i]; var g = r.Grant; bool live = HospitalConsultRules.Live(g, now);
+                                        <tr>
+                                            <td class="text-gray-400 fw-semibold hp-num">@Pct(grants.Page, grants.PageSize, i)</td>
+                                            <td><div class="d-flex align-items-center">
+                                                <div class="symbol symbol-45px symbol-circle me-3 flex-shrink-0">@if (r.Photo != null) {<img src="@r.Photo" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.PatientEn)" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@HospitalUi.Initials(r.PatientEn)</span>}</div>
+                                                <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = g.PatientId })" class="text-gray-900 fw-bold text-hover-primary fs-6"><bdi>@DisplayName.Of(r.Patient, r.PatientEn)</bdi></a><bdi class="text-muted fw-semibold fs-7 hp-num text-nowrap">@r.Mrn</bdi></div>
+                                            </div></td>
+                                            <td><div class="d-flex align-items-center">
+                                                <div class="symbol symbol-40px symbol-circle me-3 flex-shrink-0"><span class="symbol-label fw-bold fs-8 bg-light-primary text-primary">@HospitalUi.Initials(r.ConsultantEn ?? r.Consultant)</span></div>
+                                                <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6 text-nowrap"><bdi>@DisplayName.Of(r.Consultant, r.ConsultantEn)</bdi></span><span class="text-muted fw-semibold fs-7">@(r.Country ?? "—")</span></div>
+                                            </div></td>
+                                            <td style="min-width:260px;max-width:340px"><div class="text-gray-800 fs-7" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden" title="@g.Question">@g.Question</div>
+                                                <div class="text-muted fs-8 mt-1">@T["Asked by"] @(r.RequestedBy ?? "—") · @T["Consent"]: <bdi>@g.ConsentBy</bdi> (@Rel(g.ConsentRelation))</div></td>
+                                            <td class="text-nowrap">@if (live) {<span class="badge badge-light-primary"><span class="bullet bullet-dot bg-primary me-2"></span>@T["Live"]</span>}
+                                                else if (g.RevokedAt != null) {<span class="badge badge-light-danger" title="@g.RevokeReason"><span class="bullet bullet-dot bg-danger me-2"></span>@T["Ended by the doctor"]</span>}
+                                                else {<span class="badge badge-light"><span class="bullet bullet-dot bg-gray-500 me-2"></span>@T["Expired"]</span>}
+                                                <div class="text-muted fs-8 mt-1 hp-num" dir="ltr">@Local(g.ValidFrom) → @Local(g.RevokedAt ?? g.ValidTo)</div>
+                                                @if (g.Fee is decimal fee) {<div class="text-muted fs-8">@T["Fee"]: <span class="hp-num">@Money(fee)</span></div>}</td>
+                                            <td class="text-nowrap"><span class="fw-bold hp-num">@string.Format(T["Read {0} times"].Value, r.Reads)</span>
+                                                <div class="text-muted fs-8 hp-num" dir="ltr">@(r.LastRead is DateTime lr ? Local(lr) : "—")</div>
+                                                @if (r.Opinions > 0) {<a class="fs-8 fw-bold" href="@Url.Action("ExternalConsult", new { tab = "opinions", q = r.Mrn })">@string.Format(T["{0} opinion(s)"].Value, r.Opinions)</a>}</td>
+                                            <td class="text-end text-nowrap">@if (live) {<button type="button" class="btn btn-sm btn-icon btn-light-danger" title="@T["End the access"]" data-bs-toggle="tooltip" data-ec-revoke="@g.ID" data-ec-name="@DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-lock-2 fs-4"></i></button>}</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table></div>
+                            @Pager(grants.Page, (grants.Total + grants.PageSize - 1) / grants.PageSize)
+                        }
+                    }
+                    else if (tab == "opinions" && opinions != null)
+                    {
+                        if (opinions.Total == 0) { <div class="text-center py-10"><i class="ki-outline ki-message-text-2 fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No opinion has come back yet."]</div></div> }
+                        else
+                        {
+                            <div class="table-responsive"><table class="table align-middle gs-0 gy-4 mb-0">
+                                <thead><tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule text-nowrap">
+                                    <th class="w-40px">#</th><th>@T["Patient"]</th><th>@T["Consultant"]</th><th>@T["Opinion"]</th><th>@T["State"]</th><th class="text-end"></th>
+                                </tr></thead>
+                                <tbody>
+                                    @for (int i = 0; i < opinions.Rows.Count; i++)
+                                    {
+                                        var r = opinions.Rows[i]; var o = r.Opinion;
+                                        <tr>
+                                            <td class="text-gray-400 fw-semibold hp-num">@Pct(opinions.Page, opinions.PageSize, i)</td>
+                                            <td><div class="d-flex align-items-center">
+                                                <div class="symbol symbol-45px symbol-circle me-3 flex-shrink-0">@if (r.Photo != null) {<img src="@r.Photo" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.PatientEn)" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@HospitalUi.Initials(r.PatientEn)</span>}</div>
+                                                <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.Grant.PatientId })" class="text-gray-900 fw-bold text-hover-primary fs-6"><bdi>@DisplayName.Of(r.Patient, r.PatientEn)</bdi></a><bdi class="text-muted fw-semibold fs-7 hp-num text-nowrap">@r.Mrn</bdi></div>
+                                            </div></td>
+                                            <td><div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6"><bdi>@DisplayName.Of(r.Consultant, r.ConsultantEn)</bdi></span><span class="text-muted fw-semibold fs-7">@(r.Country ?? "—") · <span class="hp-num" dir="ltr">@Local(o.CreatedAt)</span></span></div></td>
+                                            <td class="mw-400px"><div class="text-muted fs-8 mb-1">@T["Question"]: @r.Grant.Question</div><div class="text-gray-800 fs-7" style="white-space:pre-line">@o.Body</div>
+                                                @if (o.DecisionNote != null) {<div class="text-muted fs-8 mt-1">@T["Note"]: @o.DecisionNote</div>}</td>
+                                            <td class="text-nowrap">@if (o.Status == HospitalConsultOpinionStatus.Pending) {<span class="badge badge-light-primary"><span class="bullet bullet-dot bg-primary me-2"></span>@T["Waiting for the doctor"]</span>}
+                                                else if (o.Status == HospitalConsultOpinionStatus.Accepted) {<span class="badge badge-light-info"><span class="bullet bullet-dot bg-info me-2"></span>@T["Accepted"]</span>}
+                                                else {<span class="badge badge-light-danger"><span class="bullet bullet-dot bg-danger me-2"></span>@T["Declined"]</span>}
+                                                @if (r.DecidedBy != null) {<div class="text-muted fs-8 mt-1">@r.DecidedBy</div>}</td>
+                                            <td class="text-end text-nowrap">@if (o.Status == HospitalConsultOpinionStatus.Pending) {<button type="button" class="btn btn-sm btn-primary" data-ec-decide="@o.ID" data-ec-name="@DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-check-square fs-4"></i>@T["Decide"]</button>}</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table></div>
+                            @Pager(opinions.Page, (opinions.Total + opinions.PageSize - 1) / opinions.PageSize)
+                        }
+                    }
+                    else if (list != null)
+                    {
+                        if (list.Total == 0) { <div class="text-center py-10"><i class="ki-outline ki-profile-user fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No consultant yet."]</div></div> }
+                        else
+                        {
+                            <div class="table-responsive"><table class="table align-middle gs-0 gy-4 mb-0">
+                                <thead><tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule text-nowrap">
+                                    <th class="w-40px">#</th><th>@T["Consultant"]</th><th>@T["Where"]</th><th>@T["Sign-in"]</th><th>@T["Fee"]</th><th>@T["Shared now"]</th><th>@T["State"]</th><th class="text-end"></th>
+                                </tr></thead>
+                                <tbody>
+                                    @for (int i = 0; i < list.Rows.Count; i++)
+                                    {
+                                        var r = list.Rows[i]; var c = r.Consultant;
+                                        <tr>
+                                            <td class="text-gray-400 fw-semibold hp-num">@Pct(list.Page, list.PageSize, i)</td>
+                                            <td><div class="d-flex align-items-center">
+                                                <div class="symbol symbol-45px symbol-circle me-3 flex-shrink-0"><span class="symbol-label fw-bold fs-8 bg-light-primary text-primary">@HospitalUi.Initials(c.NameEn ?? c.Name)</span></div>
+                                                <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6"><bdi>@DisplayName.Of(c.Name, c.NameEn)</bdi></span><span class="text-muted fw-semibold fs-7">@(c.Specialty ?? "—")</span></div>
+                                            </div></td>
+                                            <td><div class="text-gray-800 fw-semibold fs-7">@(c.Country ?? "—")</div><div class="text-muted fs-8">@(c.Institution ?? "—")@if (c.LicenseNo != null) {<span> · <span class="hp-num">@c.LicenseNo</span></span>}</div></td>
+                                            <td><div class="text-gray-800 fw-bold fs-7 hp-num" dir="ltr">@(r.UserName ?? "—")</div><div class="text-muted fs-8 hp-num" dir="ltr">@(c.Email ?? "—")</div></td>
+                                            <td class="hp-num">@(c.Fee is decimal f ? Money(f) : T["Hospital default"].Value)</td>
+                                            <td class="fw-bold hp-num">@r.ActiveGrants</td>
+                                            <td>@if (c.IsActive) {<span class="badge badge-light-primary"><span class="bullet bullet-dot bg-primary me-2"></span>@T["Active"]</span>} else {<span class="badge badge-light-danger"><span class="bullet bullet-dot bg-danger me-2"></span>@T["Stopped"]</span>}</td>
+                                            <td class="text-end text-nowrap">@if (canManage)
+                                                {
+                                                    <button type="button" class="btn btn-sm btn-icon btn-light-primary me-1" title="@T["Edit"]" data-bs-toggle="tooltip" data-ec-cons="@c.ID"
+                                                        data-c='@System.Text.Json.JsonSerializer.Serialize(new { id = c.ID, name = c.Name, nameEn = c.NameEn, specialty = c.Specialty, institution = c.Institution, country = c.Country, licenseNo = c.LicenseNo, email = c.Email, phone = c.Phone, fee = c.Fee, hasSignIn = c.UserId != null })'><i class="ki-outline ki-notepad-edit fs-4"></i></button>
+                                                    <button type="button" class="btn btn-sm btn-icon @(c.IsActive ? "btn-light-danger" : "btn-light-primary")" title="@(c.IsActive ? T["Stop"] : T["Restore"])" data-bs-toggle="tooltip" data-ec-active="@c.ID" data-ec-to="@(!c.IsActive ? "true" : "false")" data-ec-name="@DisplayName.Of(c.Name, c.NameEn)"><i class="ki-outline @(c.IsActive ? "ki-lock-2" : "ki-lock-3") fs-4"></i></button>
+                                                }</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table></div>
+                            @Pager(list.Page, (list.Total + list.PageSize - 1) / list.PageSize)
+                        }
+                    }
+                </div>
+            </div>
+        }
+    </div></div>
+</div>
+
+@functions {
+    private Microsoft.AspNetCore.Html.IHtmlContent Pager(int page, int pages)
+    {
+        var sb = new System.Text.StringBuilder();
+        if (pages <= 1) return new Microsoft.AspNetCore.Html.HtmlString("");
+        string L(int p) => System.Net.WebUtility.HtmlEncode(Url.Action("ExternalConsult", new { tab = ViewBag.Tab, q = ViewBag.Q, state = ViewBag.State, page = p }));
+        sb.Append("<ul class=\"pagination mt-6\">");
+        sb.Append($"<li class=\"page-item previous {(page <= 1 ? "disabled" : "")}\"><a class=\"page-link\" href=\"{L(page - 1)}\"><i class=\"previous\"></i></a></li>");
+        for (int n = Math.Max(1, page - 3); n <= Math.Min(pages, page + 3); n++) sb.Append($"<li class=\"page-item {(n == page ? "active" : "")}\"><a class=\"page-link\" href=\"{L(n)}\">{n}</a></li>");
+        sb.Append($"<li class=\"page-item next {(page >= pages ? "disabled" : "")}\"><a class=\"page-link\" href=\"{L(page + 1)}\"><i class=\"next\"></i></a></li></ul>");
+        return new Microsoft.AspNetCore.Html.HtmlString(sb.ToString());
+    }
+}
+
+@if (ready)
+{
+    @* SHARE A PATIENT *@
+    <div class="modal fade" id="ecShare" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content">
+        <div class="modal-header"><h2 class="fw-bold">@T["Share a patient with a consultant"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@T["Close"]" aria-label="@T["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+        <div class="modal-body py-8 px-10" data-ec-form="share">
+            <div class="fv-row mb-6"><label class="required fs-6 fw-semibold mb-2">@T["Consultant"]</label>
+                <select class="form-select form-select-solid" data-n="consultantId" data-control="select2" data-dropdown-parent="#ecShare" data-placeholder="@T["Choose the consultant"]"><option></option>
+                    @foreach (var c in consultants) {<option value="@c.ID" disabled="@(c.UserId == null)">@DisplayName.Of(c.Name, c.NameEn) — @(c.Specialty ?? "") (@(c.Country ?? ""))@(c.UserId == null ? " · " + T["no sign-in yet"].Value : "")</option>}</select>
+                <div class="text-danger fs-7 mt-1 d-none" data-err="ConsultantId"></div></div>
+            <div class="fv-row mb-6"><label class="required fs-6 fw-semibold mb-2">@T["Patient"]</label>
+                <select class="form-select form-select-solid" data-n="patientId" data-ec-patient data-placeholder="@T["Search by name or MRN"]"><option></option></select>
+                <div class="text-danger fs-7 mt-1 d-none" data-err="PatientId"></div></div>
+            <div class="fv-row mb-6"><label class="required fs-6 fw-semibold mb-2">@T["The question for the consultant"]</label>
+                <textarea class="form-control form-control-solid" rows="3" maxlength="1000" data-n="question" placeholder="@T["What should the consultant look at, and what do you want to know?"]"></textarea>
+                <div class="text-danger fs-7 mt-1 d-none" data-err="Question"></div></div>
+            <div class="row g-5 mb-6">
+                <div class="col-md-4"><label class="required fs-6 fw-semibold mb-2">@T["Access for (days)"]</label>
+                    <input type="number" min="1" max="@settings.MaxDays" value="@Math.Min(7, settings.MaxDays)" class="form-control form-control-solid hp-num" data-n="days" />
+                    <div class="text-muted fs-8 mt-1">@string.Format(T["At most {0} days"].Value, settings.MaxDays)</div>
+                    <div class="text-danger fs-7 mt-1 d-none" data-err="Days"></div></div>
+                <div class="col-md-4"><label class="required fs-6 fw-semibold mb-2">@T["Consent given by"]</label>
+                    <input type="text" maxlength="200" class="form-control form-control-solid" data-n="consentBy" placeholder="@T["Full name"]" />
+                    <div class="text-danger fs-7 mt-1 d-none" data-err="ConsentBy"></div></div>
+                <div class="col-md-4"><label class="required fs-6 fw-semibold mb-2">@T["Who they are"]</label>
+                    <select class="form-select form-select-solid" data-n="consentRelation" data-control="select2" data-hide-search="true" data-dropdown-parent="#ecShare">@foreach (var r in HospitalConsentRelation.All) {<option value="@r">@Rel(r)</option>}</select>
+                    <div class="text-danger fs-7 mt-1 d-none" data-err="ConsentRelation"></div></div>
+            </div>
+            <label class="form-check form-check-custom form-check-solid align-items-start mb-2"><input class="form-check-input mt-1" type="checkbox" data-n="consentGiven" />
+                <span class="form-check-label fw-semibold text-gray-700">@T["The patient (or the person who speaks for them) agreed, to me, that this consultant reads the record for this question."]</span></label>
+            <div class="text-danger fs-7 mt-1 d-none" data-err="ConsentGiven"></div>
+            @if (settings.Paid) {<div class="notice bg-light-primary rounded border-primary border border-dashed p-4 mt-5 fs-7 text-gray-700">@string.Format(T["This consultation is charged: the consultant's own fee, or {0}."].Value, Money(settings.DefaultFee))</div>}
+            <div class="text-danger fs-7 mt-3 d-none" data-err=""></div>
+        </div>
+        <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-ec-send="share">@T["Share the file"]</button></div>
+    </div></div></div>
+
+    @* END AN ACCESS *@
+    <div class="modal fade" id="ecRevoke" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content">
+        <div class="modal-header"><h2 class="fw-bold">@T["End the access"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@T["Close"]" aria-label="@T["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+        <div class="modal-body py-8 px-10" data-ec-form="revoke">
+            <div class="fs-6 text-gray-700 mb-5" data-ec-who></div>
+            <label class="required fs-6 fw-semibold mb-2">@T["Why"]</label>
+            <textarea class="form-control form-control-solid" rows="3" maxlength="400" data-n="reason"></textarea>
+            <div class="text-danger fs-7 mt-1 d-none" data-err="Reason"></div><div class="text-danger fs-7 mt-1 d-none" data-err=""></div>
+        </div>
+        <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-danger" data-ec-send="revoke">@T["End the access"]</button></div>
+    </div></div></div>
+
+    @* DECIDE ON AN OPINION *@
+    <div class="modal fade" id="ecDecide" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content">
+        <div class="modal-header"><h2 class="fw-bold">@T["The consultant's opinion"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@T["Close"]" aria-label="@T["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+        <div class="modal-body py-8 px-10" data-ec-form="decide">
+            <div class="fs-6 text-gray-700 mb-5" data-ec-who></div>
+            <label class="fs-6 fw-semibold mb-2">@T["Note"] <span class="text-muted fs-8">@T["(required to decline)"]</span></label>
+            <textarea class="form-control form-control-solid" rows="3" maxlength="400" data-n="note"></textarea>
+            <div class="text-danger fs-7 mt-1 d-none" data-err="Note"></div><div class="text-danger fs-7 mt-1 d-none" data-err=""></div>
+        </div>
+        <div class="modal-footer flex-center"><button type="button" class="btn btn-light-danger" data-ec-send="decline">@T["Decline"]</button><button type="button" class="btn btn-primary" data-ec-send="accept">@T["Accept"]</button></div>
+    </div></div></div>
+
+    @if (canManage)
+    {
+        @* A CONSULTANT *@
+        <div class="modal fade" id="ecCons" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content">
+            <div class="modal-header"><h2 class="fw-bold" data-ec-title>@T["Add a consultant"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@T["Close"]" aria-label="@T["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+            <div class="modal-body py-8 px-10" data-ec-form="cons">
+                <div class="row g-5 mb-5">
+                    <div class="col-md-6"><label class="required fs-6 fw-semibold mb-2">@T["Name (Arabic)"]</label><input type="text" maxlength="200" class="form-control form-control-solid" data-n="name" /><div class="text-danger fs-7 mt-1 d-none" data-err="Name"></div></div>
+                    <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Name (English)"]</label><input type="text" maxlength="200" class="form-control form-control-solid" data-n="nameEn" dir="ltr" /></div>
+                    <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Specialty"]</label><input type="text" maxlength="200" class="form-control form-control-solid" data-n="specialty" /></div>
+                    <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Hospital or institution"]</label><input type="text" maxlength="200" class="form-control form-control-solid" data-n="institution" /></div>
+                    <div class="col-md-6"><label class="required fs-6 fw-semibold mb-2">@T["Country"]</label><input type="text" maxlength="100" class="form-control form-control-solid" data-n="country" /><div class="text-danger fs-7 mt-1 d-none" data-err="Country"></div></div>
+                    <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Licence number"]</label><input type="text" maxlength="100" class="form-control form-control-solid hp-num" data-n="licenseNo" dir="ltr" /></div>
+                    <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Email"]</label><input type="email" maxlength="200" class="form-control form-control-solid" data-n="email" dir="ltr" /><div class="text-danger fs-7 mt-1 d-none" data-err="Email"></div></div>
+                    <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Phone"]</label><input type="text" maxlength="40" class="form-control form-control-solid hp-num" data-n="phone" dir="ltr" /></div>
+                    <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Own fee per consultation"]</label><input type="number" min="0" step="0.001" class="form-control form-control-solid hp-num" data-n="fee" placeholder="@T["Hospital default"]" /><div class="text-danger fs-7 mt-1 d-none" data-err="Fee"></div></div>
+                </div>
+                <div data-ec-signin>
+                    <div class="separator separator-dashed my-5"></div>
+                    <div class="fs-6 fw-bold text-gray-800 mb-3">@T["Their sign-in to the consultant portal"]</div>
+                    <div class="row g-5">
+                        <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["User name"]</label><input type="text" maxlength="60" class="form-control form-control-solid" data-n="userName" dir="ltr" autocomplete="off" /><div class="text-danger fs-7 mt-1 d-none" data-err="UserName"></div></div>
+                        <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["First password"]</label><input type="password" class="form-control form-control-solid" data-n="password" dir="ltr" autocomplete="new-password" /><div class="text-muted fs-8 mt-1">@string.Format(T["At least {0} characters: a phrase of several words works well"].Value, ViewBag.PwMin is int pm ? pm : 15)</div><div class="text-danger fs-7 mt-1 d-none" data-err="Password"></div></div>
+                    </div>
+                </div>
+                <div class="text-danger fs-7 mt-3 d-none" data-err=""></div>
+            </div>
+            <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-ec-send="cons">@T["Save"]</button></div>
+        </div></div></div>
+
+        @* FEE AND ACCESS RULES *@
+        <div class="modal fade" id="ecRules" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-500px"><div class="modal-content">
+            <div class="modal-header"><h2 class="fw-bold">@T["Fee and access rules"]</h2><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@T["Close"]" aria-label="@T["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+            <div class="modal-body py-8 px-10" data-ec-form="rules">
+                <label class="form-check form-switch form-check-custom form-check-solid mb-6"><input class="form-check-input" type="checkbox" data-n="paid" @(settings.Paid ? "checked" : "") /><span class="form-check-label fw-semibold text-gray-700">@T["Consultations are charged"]</span></label>
+                <div class="mb-6"><label class="fs-6 fw-semibold mb-2">@T["Default fee per consultation"]</label><input type="number" min="0" step="0.001" class="form-control form-control-solid hp-num" data-n="defaultFee" value="@settings.DefaultFee.ToString("0.###", inv)" />
+                    <div class="text-muted fs-8 mt-1">@T["A consultant may carry their own fee; a share keeps the fee of its day."]</div><div class="text-danger fs-7 mt-1 d-none" data-err="DefaultFee"></div></div>
+                <div class="mb-6"><label class="fs-6 fw-semibold mb-2">@T["Longest access (days)"]</label><input type="number" min="1" max="@HospitalConsultRules.MaxAllowedDays" class="form-control form-control-solid hp-num" data-n="maxDays" value="@settings.MaxDays" /><div class="text-danger fs-7 mt-1 d-none" data-err="MaxDays"></div></div>
+                <div><label class="required fs-6 fw-semibold mb-2">@T["Reason for the change"]</label><textarea class="form-control form-control-solid" rows="2" maxlength="400" data-n="reason"></textarea><div class="text-danger fs-7 mt-1 d-none" data-err="Reason"></div></div>
+                <div class="text-danger fs-7 mt-3 d-none" data-err=""></div>
+            </div>
+            <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-ec-send="rules">@T["Save"]</button></div>
+        </div></div></div>
+    }
+}
+
+@section Scripts {
+    <script>
+        (function () {
+            var root = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Url.Action("ExternalConsult") + "/"));
+            var W = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new {
+                share = T["Share this patient's record with the consultant for {0} days?"].Value,
+                revoke = T["End {0}'s access now? The consultant can no longer open the record."].Value,
+                accept = T["Accept this opinion for {0}?"].Value,
+                decline = T["Decline this opinion for {0}?"].Value,
+                cons = T["Save this consultant?"].Value,
+                stop = T["Stop {0}? They can no longer sign in to the consultant portal."].Value,
+                restore = T["Restore {0}?"].Value,
+                rules = T["Save the fee and access rules?"].Value,
+                done = T["Saved"].Value,
+                add = T["Add a consultant"].Value, edit = T["Edit the consultant"].Value,
+                failed = T["The request did not go through; try again"].Value,
+            }));
+            var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+            function fmt(s) { var a = arguments; return s.replace(/\{(\d)\}/g, function (m, i) { return a[+i + 1]; }); }
+            function post(url, body) {
+                return fetch(root + url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
+                    .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
+            }
+            function modal(sel) { return bootstrap.Modal.getOrCreateInstance(document.querySelector(sel)); }
+            function clear(form) { form.querySelectorAll('[data-err]').forEach(function (e) { e.classList.add('d-none'); e.textContent = ''; }); }
+            function show(form, res) {
+                var box = form.querySelector('[data-err="' + (res.field || '') + '"]') || form.querySelector('[data-err=""]');
+                box.textContent = res.error || W.failed; box.classList.remove('d-none');
+            }
+            function v(form, k) { var el = form.querySelector('[data-n=' + k + ']'); return el.type === 'checkbox' ? el.checked : el.value.trim(); }
+            // the lists swap in place: the same page, read again
+            function refresh() {
+                return fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.text(); }).then(function (html) {
+                    var d = new DOMParser().parseFromString(html, 'text/html'), fresh = d.getElementById('ecBody');
+                    if (fresh) { document.getElementById('ecBody').innerHTML = fresh.innerHTML; if (window.KTComponents) KTComponents.init(); }
+                });
+            }
+            function run(sel, form, url, body, ask, opts) {
+                clear(form);
+                cbConfirm(ask, opts).then(function (ok) {
+                    if (!ok) return;
+                    post(url, body).then(function (res) {
+                        if (res && res.ok) { modal(sel).hide(); if (window.toastr) toastr.success(W.done); refresh(); }
+                        else show(form, res || {});
+                    });
+                });
+            }
+            document.addEventListener('click', function (e) {
+                var b = e.target.closest('[data-ec-open]'); if (b) { var m = document.querySelector(b.getAttribute('data-ec-open')); clear(m); modal(b.getAttribute('data-ec-open')).show(); return; }
+                b = e.target.closest('[data-ec-revoke]');
+                if (b) { var m = document.getElementById('ecRevoke'); m.dataset.id = b.getAttribute('data-ec-revoke'); m.dataset.name = b.getAttribute('data-ec-name'); m.querySelector('[data-ec-who]').textContent = b.getAttribute('data-ec-name'); clear(m); modal('#ecRevoke').show(); return; }
+                b = e.target.closest('[data-ec-decide]');
+                if (b) { var m = document.getElementById('ecDecide'); m.dataset.id = b.getAttribute('data-ec-decide'); m.dataset.name = b.getAttribute('data-ec-name'); m.querySelector('[data-ec-who]').textContent = b.getAttribute('data-ec-name'); clear(m); modal('#ecDecide').show(); return; }
+                b = e.target.closest('[data-ec-cons]');
+                if (b) {
+                    var m = document.getElementById('ecCons'), c = b.hasAttribute('data-c') ? JSON.parse(b.getAttribute('data-c')) : {};
+                    m.dataset.id = c.id || '';
+                    ['name', 'nameEn', 'specialty', 'institution', 'country', 'licenseNo', 'email', 'phone', 'fee', 'userName', 'password'].forEach(function (k) { var el = m.querySelector('[data-n=' + k + ']'); el.value = c[k] == null ? '' : c[k]; });
+                    m.querySelector('[data-ec-signin]').classList.toggle('d-none', !!c.hasSignIn);
+                    m.querySelector('[data-ec-title]').textContent = c.id ? W.edit : W.add;
+                    clear(m); modal('#ecCons').show(); return;
+                }
+                b = e.target.closest('[data-ec-active]');
+                if (b) {
+                    var to = b.getAttribute('data-ec-to') === 'true', name = b.getAttribute('data-ec-name');
+                    cbConfirm(fmt(to ? W.restore : W.stop, name), to ? undefined : { kind: 'danger' }).then(function (ok) {
+                        if (ok) post('Consultant/' + b.getAttribute('data-ec-active') + '/Active', { active: to }).then(function (res) { if (res && res.ok) refresh(); else if (window.toastr) toastr.error((res && res.error) || W.failed); });
+                    });
+                    return;
+                }
+                b = e.target.closest('[data-ec-send]'); if (!b) return;
+                var what = b.getAttribute('data-ec-send');
+                if (what === 'share') {
+                    var f = document.querySelector('[data-ec-form=share]');
+                    run('#ecShare', f, 'Share', { consultantId: +v(f, 'consultantId') || 0, patientId: +v(f, 'patientId') || 0, question: v(f, 'question'), days: +v(f, 'days') || 0,
+                        consentBy: v(f, 'consentBy'), consentRelation: v(f, 'consentRelation'), consentGiven: v(f, 'consentGiven') }, fmt(W.share, v(f, 'days')));
+                } else if (what === 'revoke') {
+                    var m = document.getElementById('ecRevoke'), f = m.querySelector('[data-ec-form]');
+                    run('#ecRevoke', f, 'Grant/' + m.dataset.id + '/Revoke', { reason: v(f, 'reason') }, fmt(W.revoke, m.dataset.name), { kind: 'danger' });
+                } else if (what === 'accept' || what === 'decline') {
+                    var m = document.getElementById('ecDecide'), f = m.querySelector('[data-ec-form]');
+                    run('#ecDecide', f, 'Opinion/' + m.dataset.id + '/Decide', { accept: what === 'accept', note: v(f, 'note') }, fmt(what === 'accept' ? W.accept : W.decline, m.dataset.name), what === 'decline' ? { kind: 'danger' } : undefined);
+                } else if (what === 'cons') {
+                    var m = document.getElementById('ecCons'), f = m.querySelector('[data-ec-form]'), fee = v(f, 'fee');
+                    run('#ecCons', f, 'Consultant', { id: m.dataset.id ? +m.dataset.id : null, name: v(f, 'name'), nameEn: v(f, 'nameEn'), specialty: v(f, 'specialty'), institution: v(f, 'institution'), country: v(f, 'country'),
+                        licenseNo: v(f, 'licenseNo'), email: v(f, 'email'), phone: v(f, 'phone'), fee: fee === '' ? null : +fee, userName: v(f, 'userName'), password: f.querySelector('[data-n=password]').value }, W.cons);
+                } else if (what === 'rules') {
+                    var f = document.querySelector('[data-ec-form=rules]');
+                    run('#ecRules', f, 'Settings', { paid: v(f, 'paid'), defaultFee: +v(f, 'defaultFee') || 0, maxDays: +v(f, 'maxDays') || 0, reason: v(f, 'reason') }, W.rules);
+                }
+            });
+            // the patient picker: the registry's search, each patient with their photo
+            var pick = document.querySelector('[data-ec-patient]');
+            if (pick && window.jQuery) {
+                jQuery(pick).select2({ dropdownParent: jQuery('#ecShare'), placeholder: pick.getAttribute('data-placeholder'), allowClear: true, minimumInputLength: 1,
+                    ajax: { url: root + 'Patients', delay: 250, data: function (p) { return { q: p.term }; }, processResults: function (d) { return { results: (d && d.results) || [] }; } },
+                    templateResult: function (p) {
+                        if (!p.id) return p.text;
+                        var s = document.createElement('span'); s.className = 'd-flex align-items-center';
+                        s.innerHTML = (p.photo ? '<img src="' + p.photo + '" class="rounded-circle me-2" style="width:28px;height:28px;object-fit:cover" alt="">' : '<span class="symbol symbol-28px symbol-circle me-2"><span class="symbol-label fs-9 fw-bold">' + (p.initials || '') + '</span></span>');
+                        s.appendChild(document.createTextNode(p.text)); return s;
+                    } });
+            }
+        })();
+    </script>
+}

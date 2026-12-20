@@ -1,0 +1,85 @@
+@using System.Globalization
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    EXTERNAL CONSULTANTS' SIGN-IN — the patient portal's sign-in page (Metronic demo30, the product token layer) with the
+    consultant's words. ONE refusal message for every failure. The hospital gives the sign-in; there is no self-registration.
+*@
+@{
+    Layout = null;
+    var isAr = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+}
+<!DOCTYPE html>
+<html lang="@(isAr ? "ar" : "en")" dir="@(isAr ? "rtl" : "ltr")">
+<head>
+    <title>@T["Consultant portal"] — @CrossBuy.BL.Platform.ProductIdentity.Name</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="shortcut icon" href="@Url.Content(CrossBuy.BL.Platform.ProductIdentity.Assets.FaviconIco)" asp-append-version="true" />
+    <link rel="stylesheet" href="~/Backend-assets/fonts/inter/inter.css" />
+    <link href="/portal-assets/plugins/global/plugins.bundle@(isAr ? ".rtl" : "").css" rel="stylesheet" type="text/css" asp-append-version="true" />
+    <link href="/portal-assets/css/style.bundle@(isAr ? ".rtl" : "").css" rel="stylesheet" type="text/css" asp-append-version="true" />
+    <link href="/Backend-assets/css/crossbuy-brand.css" rel="stylesheet" type="text/css" asp-append-version="true" />
+    <link href="/Backend-assets/css/crossbusiness-portal.css" rel="stylesheet" type="text/css" asp-append-version="true" />
+    @if (isAr)
+    {
+        <link href="/Backend-assets/fonts/cairo/cairo.css" rel="stylesheet" asp-append-version="true">
+        <style>html[lang="ar"] body, html[lang="ar"] .btn, html[lang="ar"] input, html[lang="ar"] h1 { font-family: 'Cairo', sans-serif; }</style>
+    }
+</head>
+<body id="kt_body" class="app-blank">
+    <script>document.documentElement.setAttribute("data-bs-theme", "light");</script>
+    <div class="d-flex flex-column flex-root" id="kt_app_root">
+        <div class="d-flex flex-column flex-lg-row flex-column-fluid">
+            <div class="d-flex flex-column flex-lg-row-fluid w-lg-50 p-10 order-2 order-lg-1">
+                <div class="d-flex flex-center flex-column flex-lg-row-fluid">
+                    <div class="w-lg-500px p-10">
+                        <form id="cpLoginForm" method="post" action="@Url.Action("Login")">
+                            @Html.AntiForgeryToken()
+                            <div class="text-center mb-11">
+                                <img alt="" class="h-40px mb-6" src="@Url.Content(CrossBuy.BL.Platform.ProductIdentity.Assets.LogoOnLight)" asp-append-version="true" />
+                                <h1 class="text-gray-900 fw-bolder mb-3">@T["Consultant sign in"]</h1>
+                                <div class="text-gray-500 fw-semibold fs-6">@T["The patients a hospital shared with you, read where you are"]</div>
+                            </div>
+                            <div class="alert alert-danger d-none" role="alert" data-cp-error></div>
+                            <div class="fv-row mb-8"><input type="text" name="userName" autocomplete="username" class="form-control bg-transparent" placeholder="@T["User name"]" /></div>
+                            <div class="fv-row mb-3"><input type="password" name="password" autocomplete="current-password" class="form-control bg-transparent" placeholder="@T["Password"]" /></div>
+                            <div class="d-flex flex-stack flex-wrap gap-3 fs-base fw-semibold mb-8">
+                                <div></div>
+                                <a href="@Url.Action("SetLanguage", "Account", new { culture = isAr ? "en" : "ar", returnUrl = Context.Request.Path + Context.Request.QueryString })" class="link-primary">@(isAr ? "English" : "العربية")</a>
+                            </div>
+                            <div class="d-grid mb-10"><button type="submit" class="btn btn-primary" data-cp-submit><span class="indicator-label">@T["Sign in"]</span></button></div>
+                            <div class="text-gray-500 text-center fw-semibold fs-7">@T["Your sign-in is given by the hospital that asks for your opinion. Every record you open is recorded."]</div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex flex-lg-row-fluid w-lg-50 bgi-size-cover bgi-position-center order-1 order-lg-2" style="background-color: @CrossBuy.BL.Platform.ProductIdentity.Palette.Primary;">
+                <div class="d-flex flex-column flex-center py-15 px-5 px-md-15 w-100">
+                    <img alt="" class="h-60px mb-8" src="@Url.Content(CrossBuy.BL.Platform.ProductIdentity.Assets.LogoOnDark)" asp-append-version="true" />
+                    <h1 class="text-white fs-2qx fw-bolder text-center mb-7">@T["Consultant portal"]</h1>
+                    <div class="text-white fs-base text-center opacity-75">@T["Read a patient's vital signs, visits, results and imaging from anywhere, and send your opinion to the treating doctor."]</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>var hostUrl = "/portal-assets/";</script>
+    <script src="/portal-assets/plugins/global/plugins.bundle.js"></script>
+    <script src="/Backend-assets/js/crossbuy-swal-defaults.js"></script>
+    <script src="/portal-assets/js/scripts.bundle.js"></script>
+    <script>
+        (function () {
+            var form = document.getElementById('cpLoginForm'), box = form.querySelector('[data-cp-error]'), btn = form.querySelector('[data-cp-submit]');
+            form.addEventListener('submit', function (e) {
+                e.preventDefault(); box.classList.add('d-none'); btn.disabled = true;
+                fetch(form.action, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: new FormData(form) })
+                    .then(function (r) { return r.json(); })
+                    .then(function (res) {
+                        if (res && res.success && res.redirectUrl) { window.location.href = res.redirectUrl; return; }
+                        box.textContent = (res && res.message) || ''; box.classList.remove('d-none'); btn.disabled = false;
+                    })
+                    .catch(function () { box.classList.remove('d-none'); btn.disabled = false; });
+            });
+        })();
+    </script>
+</body>
+</html>

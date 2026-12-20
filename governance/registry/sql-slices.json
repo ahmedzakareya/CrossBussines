@@ -1068,6 +1068,16 @@
       "gatesCorePath": "Yes for HR approvals: from the code commit the leave and employee-request steps map OnBehalfOfEmployeeID, so without the columns creating, deciding or reading a leave or employee request fails (SQL 207). No posting or stock path reads it.",
       "requiredByPublishedCode": "Yes - from the commit 'GAPS 20 0.1: delegation routes waiting steps' (OnBehalfOfEmployeeID mapped on LeaveApprovalStep and EmployeeRequestStep). Deploy this slice BEFORE that code.",
       "note": "ADDS dbo.LeaveApprovalSteps.OnBehalfOfEmployeeID and dbo.EmployeeRequestSteps.OnBehalfOfEmployeeID (int NULL, FK Employee, CHECK <> ApproverEmployeeID). No data written. Read-back THROWs 52611 on any difference."
+    },
+    {
+      "sliceId": "SQL-116",
+      "slice": "hospital_external_consult.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (owner request 2026-12-20: an external doctor abroad reads a consenting patient's record and writes an opinion)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-20 (-S ., behind a DB_NAME() and machine guard, run twice: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). A rolled-back dry run on local CrossBuyDB2: run twice, then a window ending before it starts refused 547, a negative fee refused 547, an accepted opinion with no decider refused 547, MaxDays 200 refused 547, a read of a grant that does not exist refused 547; the tables absent after the rollback. sha256 9a525a39e3481ac723426da11e51a53bc733ca029826166c57369e71db313f5d, 10487 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: only the external-consult screens and the consultant portal read these tables. No posting, stock or HR path reads them.",
+      "requiredByPublishedCode": "Yes - from the commit 'Hospital: external consultants' (HospitalConsultant, HospitalConsultGrant, HospitalConsultOpinion, HospitalConsultSetting, HospitalConsultRead mapped). Deploy this slice BEFORE that code.",
+      "note": "CREATES dbo.HospitalConsultants, dbo.HospitalConsultGrants, dbo.HospitalConsultOpinions, dbo.HospitalConsultSettings, dbo.HospitalConsultReads (every read the consultant made). No data written. Read-back THROWs 52621 on any difference."
     }
   ]
 }

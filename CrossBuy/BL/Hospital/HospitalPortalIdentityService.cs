@@ -119,12 +119,17 @@ namespace CrossBuy.BL.Hospital
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { return true; }
 		}
 
-		private async Task<(Users? User, string? Refusal)> CreateUserAsync(string userName, string? password, string? phone)
+		private Task<(Users? User, string? Refusal)> CreateUserAsync(string userName, string? password, string? phone) => CreateEndUserAsync(_users, userName, password, phone);
+
+		/// An end user (never staff) for an external door — the patient portal, and the external consultants' portal.
+		internal static async Task<(Users? User, string? Refusal)> CreateEndUserAsync(UserManager<Users> users, string userName, string? password, string? phone)
 		{
-			if (await _users.FindByNameAsync(userName) != null) return (null, "This user name is taken");
+			if (await users.FindByNameAsync(userName) != null) return (null, "This user name is taken");
 			if (string.IsNullOrEmpty(password)) return (null, "Choose a password");
 			var user = new Users { UserName = userName, PhoneNumber = phone, IsEndUser = true, IsActive = true };
-			var made = await _users.CreateAsync(user, password);
+			var made = await users.CreateAsync(user, password);
+			// GAPS §21 0.10: the house password rule refuses in its own words, already in the reader's language — say them
+			if (made.Errors.FirstOrDefault(e => e.Code == "CrossBuyPasswordPolicy") is { } policy) return (null, policy.Description);
 			if (!made.Succeeded)
 				return (null, made.Errors.Any(e => e.Code.StartsWith("Password", StringComparison.Ordinal)) ? "Choose a stronger password: at least 6 characters with a capital letter, a small letter, a digit and a symbol"
 					: made.Errors.Any(e => e.Code.Contains("UserName", StringComparison.Ordinal)) ? "This user name cannot be used" : "The sign-in could not be created");

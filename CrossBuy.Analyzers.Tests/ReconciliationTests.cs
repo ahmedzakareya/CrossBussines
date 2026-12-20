@@ -321,7 +321,10 @@ public class ReconciliationTests
     // H1 (Comm, Calendar, Tasks Hub, CRM, Construction, Hospital wings, Portal, Report Studio, AI layer...) brought
     // their own controllers. A COUNT, not debt: the authorization figures above are read from the baseline header,
     // and their analyzer reconciliation (gaps 28 / anonymous 19) passed in the same run that measured 98.
-    private const int FrozenControllers = 98;
+    // 98 -> 99 (2026-12-20, external consultants). ConsultPortalController: the external doctors' portal, on the
+    // portal scheme ([PortalAuthorize] on the class, its Login [AllowAnonymous] + [AnonymousByDesign] like the
+    // patient portal's). Mutating +9, attribute-protected +9, in-body / anonymous / gaps unchanged.
+    private const int FrozenControllers = 99;
 
     private static readonly Lazy<AuthorizationInventoryResult> Inventory = new(() =>
         AuthorizationInventory.Build(RealSourceCompilation.Value, CancellationToken.None));

@@ -11566,4 +11566,133 @@
   <data name="setask:two" xml:space="preserve"><value>طلب بندين من هذه المجموعة لـ {1}؟</value></data>
   <data name="setask:few" xml:space="preserve"><value>طلب {0} بنود من هذه المجموعة لـ {1}؟</value></data>
   <data name="setask:many" xml:space="preserve"><value>طلب {0} بندًا من هذه المجموعة لـ {1}؟</value></data>
+  <data name="(required to decline)" xml:space="preserve"><value>(مطلوبة عند الرفض)</value></data>
+  <data name="A consultant may carry their own fee; a share keeps the fee of its day." xml:space="preserve"><value>قد يكون للاستشاري أجره الخاص، وتحتفظ كل مشاركة بأجر يومها.</value></data>
+  <data name="Accept this opinion for {0}?" xml:space="preserve"><value>قبول هذا الرأي للمريض {0}؟</value></data>
+  <data name="Access" xml:space="preserve"><value>الإتاحة</value></data>
+  <data name="Access for (days)" xml:space="preserve"><value>مدة الإتاحة (بالأيام)</value></data>
+  <data name="Add a consultant" xml:space="preserve"><value>إضافة استشاري</value></data>
+  <data name="At most {0} days" xml:space="preserve"><value>{0} يومًا على الأكثر</value></data>
+  <data name="Choose the consultant" xml:space="preserve"><value>اختر الاستشاري</value></data>
+  <data name="Choose who gave the consent" xml:space="preserve"><value>اختر صفة من أعطى الموافقة</value></data>
+  <data name="Consent given by" xml:space="preserve"><value>أعطى الموافقة</value></data>
+  <data name="Consultant" xml:space="preserve"><value>الاستشاري</value></data>
+  <data name="Consultant portal" xml:space="preserve"><value>بوابة الاستشاريين</value></data>
+  <data name="Consultant sign in" xml:space="preserve"><value>دخول الاستشاري</value></data>
+  <data name="Consultant sign-in page" xml:space="preserve"><value>صفحة دخول الاستشاريين</value></data>
+  <data name="Consultants" xml:space="preserve"><value>الاستشاريون</value></data>
+  <data name="Consultations are charged" xml:space="preserve"><value>الاستشارات مدفوعة</value></data>
+  <data name="Consultations are not charged" xml:space="preserve"><value>الاستشارات غير مدفوعة</value></data>
+  <data name="Country" xml:space="preserve"><value>الدولة</value></data>
+  <data name="Decline this opinion for {0}?" xml:space="preserve"><value>رفض هذا الرأي للمريض {0}؟</value></data>
+  <data name="Default fee per consultation" xml:space="preserve"><value>الأجر الافتراضي للاستشارة</value></data>
+  <data name="Each patient is open to you until the time shown, for the question asked" xml:space="preserve"><value>كل مريض متاح لك حتى الموعد المبيَّن، وللسؤال المطروح</value></data>
+  <data name="Edit the consultant" xml:space="preserve"><value>تعديل بيانات الاستشاري</value></data>
+  <data name="End the access" xml:space="preserve"><value>إنهاء الإتاحة</value></data>
+  <data name="End {0}'s access now? The consultant can no longer open the record." xml:space="preserve"><value>إنهاء إتاحة ملف {0} الآن؟ لن يتمكن الاستشاري من فتح الملف بعد ذلك.</value></data>
+  <data name="Ended by the doctor" xml:space="preserve"><value>أنهاها الطبيب</value></data>
+  <data name="Essentials" xml:space="preserve"><value>الأساسيات</value></data>
+  <data name="Examination" xml:space="preserve"><value>الفحص</value></data>
+  <data name="External consultants" xml:space="preserve"><value>الاستشاريون من الخارج</value></data>
+  <data name="Fee and access rules" xml:space="preserve"><value>قواعد الأجر والإتاحة</value></data>
+  <data name="First password" xml:space="preserve"><value>كلمة المرور الأولى</value></data>
+  <data name="History" xml:space="preserve"><value>التاريخ المرضي</value></data>
+  <data name="Hospital default" xml:space="preserve"><value>افتراضي المستشفى</value></data>
+  <data name="Hospital or institution" xml:space="preserve"><value>المستشفى أو المؤسسة</value></data>
+  <data name="Hospital time" xml:space="preserve"><value>بتوقيت المستشفى</value></data>
+  <data name="Live" xml:space="preserve"><value>سارية</value></data>
+  <data name="Live first, then ended" xml:space="preserve"><value>السارية أولًا ثم المنتهية</value></data>
+  <data name="Longest access (days)" xml:space="preserve"><value>أطول مدة إتاحة (بالأيام)</value></data>
+  <data name="My shared patients" xml:space="preserve"><value>المرضى المشارَكون معي</value></data>
+  <data name="Name, specialty or country" xml:space="preserve"><value>الاسم أو التخصص أو الدولة</value></data>
+  <data name="No consultant yet." xml:space="preserve"><value>لا يوجد استشاري بعد.</value></data>
+  <data name="No opinion has come back yet." xml:space="preserve"><value>لم يصل أي رأي بعد.</value></data>
+  <data name="No patient is shared with you now." xml:space="preserve"><value>لا يوجد مريض مشارَك معك الآن.</value></data>
+  <data name="No patient is shared yet." xml:space="preserve"><value>لم يُشارَك أي مريض بعد.</value></data>
+  <data name="No signed imaging report yet." xml:space="preserve"><value>لا يوجد تقرير أشعة موقَّع بعد.</value></data>
+  <data name="No signed visit yet." xml:space="preserve"><value>لا توجد زيارة موقَّعة بعد.</value></data>
+  <data name="No verified result yet." xml:space="preserve"><value>لا توجد نتيجة معتمدة بعد.</value></data>
+  <data name="No vital signs recorded on the ward." xml:space="preserve"><value>لا توجد علامات حيوية مسجلة في القسم.</value></data>
+  <data name="Open the record" xml:space="preserve"><value>فتح الملف</value></data>
+  <data name="Open until" xml:space="preserve"><value>متاح حتى</value></data>
+  <data name="Opinion" xml:space="preserve"><value>الرأي</value></data>
+  <data name="Opinions" xml:space="preserve"><value>الآراء</value></data>
+  <data name="Own fee per consultation" xml:space="preserve"><value>أجره الخاص للاستشارة</value></data>
+  <data name="Paid: {0} per consultation" xml:space="preserve"><value>مدفوعة: {0} للاستشارة</value></data>
+  <data name="Patient, MRN or consultant" xml:space="preserve"><value>المريض أو رقم الملف أو الاستشاري</value></data>
+  <data name="Read" xml:space="preserve"><value>القراءة</value></data>
+  <data name="Read a patient's vital signs, visits, results and imaging from anywhere, and send your opinion to the treating doctor." xml:space="preserve"><value>اقرأ العلامات الحيوية للمريض وزياراته ونتائجه وأشعته من أي مكان، وأرسل رأيك إلى الطبيب المعالج.</value></data>
+  <data name="Reason for the change" xml:space="preserve"><value>سبب التغيير</value></data>
+  <data name="Resp." xml:space="preserve"><value>التنفس</value></data>
+  <data name="Restore" xml:space="preserve"><value>إعادة التفعيل</value></data>
+  <data name="Restore {0}?" xml:space="preserve"><value>إعادة تفعيل {0}؟</value></data>
+  <data name="Save the fee and access rules?" xml:space="preserve"><value>حفظ قواعد الأجر والإتاحة؟</value></data>
+  <data name="Save this consultant?" xml:space="preserve"><value>حفظ بيانات هذا الاستشاري؟</value></data>
+  <data name="Send to the treating doctor" xml:space="preserve"><value>إرسال إلى الطبيب المعالج</value></data>
+  <data name="Send your opinion to the treating doctor? It cannot be changed after it is sent." xml:space="preserve"><value>إرسال رأيك إلى الطبيب المعالج؟ لا يمكن تعديله بعد الإرسال.</value></data>
+  <data name="Share a patient" xml:space="preserve"><value>مشاركة مريض</value></data>
+  <data name="Share a patient with a consultant" xml:space="preserve"><value>مشاركة مريض مع استشاري</value></data>
+  <data name="Share this patient's record with the consultant for {0} days?" xml:space="preserve"><value>مشاركة ملف هذا المريض مع الاستشاري لمدة {0} يومًا؟</value></data>
+  <data name="Shared now" xml:space="preserve"><value>المشارَكون الآن</value></data>
+  <data name="Shared patients" xml:space="preserve"><value>المرضى المشارَكون</value></data>
+  <data name="Shared with consent, for a limited time, read-only" xml:space="preserve"><value>مشاركة بموافقة، لمدة محددة، للقراءة فقط</value></data>
+  <data name="Shared with you now" xml:space="preserve"><value>مشارَكون معك الآن</value></data>
+  <data name="Sign-in" xml:space="preserve"><value>الدخول</value></data>
+  <data name="Stop {0}? They can no longer sign in to the consultant portal." xml:space="preserve"><value>إيقاف {0}؟ لن يتمكن من الدخول إلى بوابة الاستشاريين.</value></data>
+  <data name="Temp." xml:space="preserve"><value>الحرارة</value></data>
+  <data name="The access lasts between 1 and {0} days" xml:space="preserve"><value>مدة الإتاحة بين يوم واحد و{0} يومًا</value></data>
+  <data name="The consultant reads the patient's record from abroad through their own portal: vital signs, clinic visits, verified results and signed imaging reports. Nothing is copied out of the hospital, every opening is kept, and the access ends by itself or when the doctor ends it." xml:space="preserve"><value>يقرأ الاستشاري ملف المريض من الخارج عبر بوابته الخاصة: العلامات الحيوية وزيارات العيادات والنتائج المعتمدة وتقارير الأشعة الموقَّعة. لا يُنسخ شيء خارج المستشفى، ويُسجَّل كل فتح للملف، وتنتهي الإتاحة من تلقاء نفسها أو حين ينهيها الطبيب.</value></data>
+  <data name="The consultant's opinion" xml:space="preserve"><value>رأي الاستشاري</value></data>
+  <data name="The doctor's note" xml:space="preserve"><value>ملاحظة الطبيب</value></data>
+  <data name="The external consultants tables are not created yet (hospital_external_consult.sql)" xml:space="preserve"><value>جداول الاستشاريين من الخارج لم تُنشأ بعد (hospital_external_consult.sql)</value></data>
+  <data name="The external doctors this hospital works with" xml:space="preserve"><value>الأطباء من الخارج الذين يتعامل معهم المستشفى</value></data>
+  <data name="The fee is between 0 and 1,000,000" xml:space="preserve"><value>الأجر بين 0 و1,000,000</value></data>
+  <data name="The longest access is between 1 and {0} days" xml:space="preserve"><value>أطول مدة إتاحة بين يوم واحد و{0} يومًا</value></data>
+  <data name="The name is longer than 200 characters" xml:space="preserve"><value>الاسم أطول من 200 حرف</value></data>
+  <data name="The note is longer than 400 characters" xml:space="preserve"><value>الملاحظة أطول من 400 حرف</value></data>
+  <data name="The opinion is longer than 4000 characters" xml:space="preserve"><value>الرأي أطول من 4000 حرف</value></data>
+  <data name="The patient (or the person who speaks for them) agreed, to me, that this consultant reads the record for this question." xml:space="preserve"><value>وافق المريض (أو من ينوب عنه) أمامي على أن يقرأ هذا الاستشاري ملفه لهذا السؤال.</value></data>
+  <data name="The patients a hospital shared with you, read where you are" xml:space="preserve"><value>المرضى الذين شاركهم معك المستشفى، تقرؤهم أينما كنت</value></data>
+  <data name="The question" xml:space="preserve"><value>السؤال</value></data>
+  <data name="The question for the consultant" xml:space="preserve"><value>السؤال الموجَّه إلى الاستشاري</value></data>
+  <data name="The question is longer than 1000 characters" xml:space="preserve"><value>السؤال أطول من 1000 حرف</value></data>
+  <data name="The reason is longer than 400 characters" xml:space="preserve"><value>السبب أطول من 400 حرف</value></data>
+  <data name="The record is shared only with the consent of the patient or the person who speaks for them" xml:space="preserve"><value>لا يُشارَك الملف إلا بموافقة المريض أو من ينوب عنه</value></data>
+  <data name="The request did not go through; try again" xml:space="preserve"><value>لم يكتمل الطلب؛ حاول مرة أخرى</value></data>
+  <data name="Their sign-in to the consultant portal" xml:space="preserve"><value>بيانات دخوله إلى بوابة الاستشاريين</value></data>
+  <data name="This access was already ended" xml:space="preserve"><value>انتهت هذه الإتاحة من قبل</value></data>
+  <data name="This consultant has no sign-in yet: give them one first" xml:space="preserve"><value>ليس لهذا الاستشاري بيانات دخول بعد: أنشئها له أولًا</value></data>
+  <data name="This consultation is charged: the consultant's own fee, or {0}." xml:space="preserve"><value>هذه الاستشارة مدفوعة: بأجر الاستشاري الخاص، أو {0}.</value></data>
+  <data name="This opinion was already decided" xml:space="preserve"><value>صدر القرار في هذا الرأي من قبل</value></data>
+  <data name="This patient is already shared with this consultant" xml:space="preserve"><value>هذا المريض مشارَك بالفعل مع هذا الاستشاري</value></data>
+  <data name="Verified results" xml:space="preserve"><value>نتائج معتمدة</value></data>
+  <data name="Vital sign sets" xml:space="preserve"><value>قراءات العلامات الحيوية</value></data>
+  <data name="Vital signs" xml:space="preserve"><value>العلامات الحيوية</value></data>
+  <data name="Waiting for the doctor" xml:space="preserve"><value>بانتظار الطبيب</value></data>
+  <data name="Waiting for the treating doctor first" xml:space="preserve"><value>ما ينتظر الطبيب المعالج أولًا</value></data>
+  <data name="Waiting for your opinion" xml:space="preserve"><value>بانتظار رأيك</value></data>
+  <data name="What should the consultant look at, and what do you want to know?" xml:space="preserve"><value>ما الذي ينبغي أن ينظر فيه الاستشاري، وما الذي تريد معرفته؟</value></data>
+  <data name="When a doctor shares a patient with you, they appear here." xml:space="preserve"><value>حين يشارك طبيب مريضًا معك يظهر هنا.</value></data>
+  <data name="Who they are" xml:space="preserve"><value>صفته</value></data>
+  <data name="Write the consultant's name" xml:space="preserve"><value>اكتب اسم الاستشاري</value></data>
+  <data name="Write the country the consultant works in" xml:space="preserve"><value>اكتب الدولة التي يعمل فيها الاستشاري</value></data>
+  <data name="Write the question for the consultant (at least 10 characters)" xml:space="preserve"><value>اكتب السؤال الموجَّه إلى الاستشاري (عشرة أحرف على الأقل)</value></data>
+  <data name="Write who gave the consent" xml:space="preserve"><value>اكتب اسم من أعطى الموافقة</value></data>
+  <data name="Write why the access ends (at least 5 characters)" xml:space="preserve"><value>اكتب سبب إنهاء الإتاحة (خمسة أحرف على الأقل)</value></data>
+  <data name="Write why the opinion is declined (at least 5 characters)" xml:space="preserve"><value>اكتب سبب رفض الرأي (خمسة أحرف على الأقل)</value></data>
+  <data name="Write your opinion (at least 10 characters)" xml:space="preserve"><value>اكتب رأيك (عشرة أحرف على الأقل)</value></data>
+  <data name="Your opinion" xml:space="preserve"><value>رأيك</value></data>
+  <data name="Your opinion was sent" xml:space="preserve"><value>أُرسل رأيك</value></data>
+  <data name="Your reading of the record and your advice to the treating doctor" xml:space="preserve"><value>قراءتك للملف ونصيحتك للطبيب المعالج</value></data>
+  <data name="Your sign-in is given by the hospital that asks for your opinion. Every record you open is recorded." xml:space="preserve"><value>يمنحك بيانات الدخول المستشفى الذي يطلب رأيك، ويُسجَّل كل ملف تفتحه.</value></data>
+  <data name="no sign-in yet" xml:space="preserve"><value>بلا بيانات دخول بعد</value></data>
+  <data name="Read {0} times" xml:space="preserve"><value>{0} مرة</value></data>
+  <data name="{0} opinion(s)" xml:space="preserve"><value>{0} رأي</value></data>
+  <data name="consent:self" xml:space="preserve"><value>المريض نفسه</value></data>
+  <data name="consent:parent" xml:space="preserve"><value>أحد الوالدين</value></data>
+  <data name="consent:guardian" xml:space="preserve"><value>الولي</value></data>
+  <data name="consent:spouse" xml:space="preserve"><value>الزوج أو الزوجة</value></data>
+  <data name="consent:child" xml:space="preserve"><value>أحد الأبناء</value></data>
+  <data name="At least {0} characters: a phrase of several words works well" xml:space="preserve"><value>{0} حرفًا على الأقل: تصلح عبارة من عدة كلمات</value></data>
+  <data name="Share the file" xml:space="preserve"><value>مشاركة الملف</value></data>
 </root>
