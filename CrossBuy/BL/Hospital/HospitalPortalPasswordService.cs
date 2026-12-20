@@ -101,6 +101,35 @@ namespace CrossBuy.BL.Hospital
 		}
 	}
 
+	/// Owner rule (a refusal shows in red under its own field): which input of a patient-portal form a refusal
+	/// belongs to. The keys are the untranslated refusals of RegisterAsync, CreateEndUserAsync and the password
+	/// reset. Null = no field owns it (the form keeps its box). Any other text on a form with a password is the
+	/// house password rule speaking in its own (already translated) words, so it belongs to the password.
+	public static class HospitalPortalFormRules
+	{
+		static readonly Dictionary<string, string?> Owner = new(StringComparer.Ordinal)
+		{
+			["Enter your name"] = "name",
+			["Enter your phone number"] = "phone",
+			["The civil ID is digits only"] = "nationalId",
+			["A user name has at least 4 characters"] = "userName",
+			["This user name is taken"] = "userName",
+			["This user name cannot be used"] = "userName",
+			["Choose a password"] = "password",
+			["The two passwords are not the same"] = "again",
+			["Registration online is not open: please visit the hospital"] = null,
+			["The sign-in could not be created"] = null,
+			["The password could not be set"] = null,
+			[HospitalInsuranceService.ConcurrentChange] = null,
+			["forbidden"] = null,
+			["not_found"] = null,
+			["expired"] = null,
+		};
+
+		public static string? FieldOf(string? refusal) =>
+			string.IsNullOrWhiteSpace(refusal) ? null : Owner.TryGetValue(refusal, out var field) ? field : "password";
+	}
+
 	public sealed class HospitalPortalPasswordService
 	{
 		private readonly CrossDbContext _db;

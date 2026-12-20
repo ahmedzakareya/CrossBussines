@@ -11568,4 +11568,8 @@
   <data name="nvg:Severe" xml:space="preserve"><value>Atteinte sévère</value></data>
   <data name="nvs:Requested" xml:space="preserve"><value>Demandé</value></data>
   <data name="nvs:Reported" xml:space="preserve"><value>Signé</value></data>
+  <data name="Enter your user name" xml:space="preserve"><value>Saisissez votre nom d'utilisateur</value></data>
+  <data name="Enter your password" xml:space="preserve"><value>Saisissez votre mot de passe</value></data>
+  <data name="Enter your user name or email" xml:space="preserve"><value>Saisissez votre nom d'utilisateur ou votre e-mail</value></data>
+  <data name="Type the password again" xml:space="preserve"><value>Saisissez de nouveau le mot de passe</value></data>
 </root>

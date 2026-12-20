@@ -52,8 +52,8 @@
                                 <div class="text-gray-500 fw-semibold fs-6">@T["Your appointments, your family's, in one place"]</div>
                             </div>
                             <div class="alert alert-danger d-none" role="alert" data-pp-error></div>
-                            <div class="fv-row mb-8"><input type="text" name="userName" autocomplete="username" class="form-control bg-transparent" placeholder="@T["User name"]" /></div>
-                            <div class="fv-row mb-3"><input type="password" name="password" autocomplete="current-password" class="form-control bg-transparent" placeholder="@T["Password"]" /></div>
+                            <div class="fv-row mb-8"><input type="text" name="userName" autocomplete="username" class="form-control bg-transparent" placeholder="@T["User name"]" data-cb-need="@T["Enter your user name"]" /></div>
+                            <div class="fv-row mb-3"><input type="password" name="password" autocomplete="current-password" class="form-control bg-transparent" placeholder="@T["Password"]" data-cb-need="@T["Enter your password"]" /></div>
                             <div class="d-flex flex-stack flex-wrap gap-3 fs-base fw-semibold mb-8">
                                 <label class="form-check form-check-custom form-check-sm"><input class="form-check-input" type="checkbox" name="rememberMe" value="true" /><span class="form-check-label text-gray-600">@T["Remember me"]</span></label>
                                 <a href="@Url.Action("SetLanguage", "Account", new { culture = isAr ? "en" : "ar", returnUrl = Context.Request.Path + Context.Request.QueryString })" class="link-primary">@(isAr ? "English" : "العربية")</a>
@@ -75,7 +75,7 @@
                                 <h1 class="text-gray-900 fw-bolder mb-3">@T["Forgot your password?"]</h1>
                                 <div class="text-gray-500 fw-semibold fs-6">@T["Type your user name or your email, and we will email you a link to set a new password"]</div>
                             </div>
-                            <div class="fv-row mb-8"><input type="text" name="who" autocomplete="username" class="form-control bg-transparent" placeholder="@T["User name or email"]" required /></div>
+                            <div class="fv-row mb-8"><input type="text" name="who" autocomplete="username" class="form-control bg-transparent" placeholder="@T["User name or email"]" data-cb-need="@T["Enter your user name or email"]" /></div>
                             <div class="d-grid mb-10"><button type="submit" class="btn btn-primary" data-pp-submit><span class="indicator-label">@T["Send the link"]</span></button></div>
                             <div class="text-gray-500 text-center fw-semibold fs-6"><a href="@Url.Action("Login")" class="link-primary">@T["Back to sign in"]</a></div>
                         </form>
@@ -99,8 +99,8 @@
                                 <div class="text-gray-500 fw-semibold fs-6">@string.Format(T["At least {0} characters: a phrase of several words works well"].Value, CrossBuy.BL.Platform.PasswordPolicy.MinimumLength(Context.RequestServices.GetService(typeof(Microsoft.Extensions.Configuration.IConfiguration)) as Microsoft.Extensions.Configuration.IConfiguration))</div>
                             </div>
                             <div class="alert alert-danger d-none" role="alert" data-pp-error></div>
-                            <div class="fv-row mb-8"><input type="password" name="password" autocomplete="new-password" class="form-control bg-transparent" placeholder="@T["New password"]" /></div>
-                            <div class="fv-row mb-8"><input type="password" name="again" autocomplete="new-password" class="form-control bg-transparent" placeholder="@T["Type it again"]" /></div>
+                            <div class="fv-row mb-8"><input type="password" name="password" autocomplete="new-password" class="form-control bg-transparent" placeholder="@T["New password"]" data-cb-need="@T["Choose a password"]" /></div>
+                            <div class="fv-row mb-8"><input type="password" name="again" autocomplete="new-password" class="form-control bg-transparent" placeholder="@T["Type it again"]" data-cb-need="@T["Type the password again"]" /></div>
                             <div class="d-grid mb-10"><button type="submit" class="btn btn-primary" data-pp-submit><span class="indicator-label">@T["Save the password"]</span></button></div>
                             <div class="text-gray-500 text-center fw-semibold fs-6"><a href="@Url.Action("Login")" class="link-primary">@T["Back to sign in"]</a></div>
                         </form>
@@ -190,15 +190,18 @@
     <script>var hostUrl = "/portal-assets/";</script>
     <script src="/portal-assets/plugins/global/plugins.bundle.js"></script>
     <script src="/Backend-assets/js/crossbuy-swal-defaults.js"></script>
+    <script src="/Backend-assets/js/crossbuy-field-errors.js"></script>
     <script src="/portal-assets/js/scripts.bundle.js"></script>
     <script>
         (function () {
-            // every form on the page: posted in place; the server's one message shown as it says it; then the next step
+            // every form on the page: posted in place; a refusal a field owns goes in red under that field (owner rule), any
+            // other in the form's box; then the next step
             document.querySelectorAll('[data-pp-form]').forEach(function (form) {
                 var box = form.querySelector('[data-pp-error]') || (form.parentElement && form.parentElement.querySelector('[data-pp-error]')), btn = form.querySelector('[data-pp-submit]'), then = form.getAttribute('data-pp-then');
                 var ask = form.getAttribute('data-pp-confirm');
                 form.addEventListener('submit', function (e) {
-                    e.preventDefault(); if (box) box.classList.add('d-none');
+                    e.preventDefault(); if (box) box.classList.add('d-none'); cbFieldError.clear(form);
+                    if (cbFieldError.firstEmpty(form)) return;
                     var go = function () { btn.disabled = true; send(); };
                     if (!ask) { go(); return; }
                     // every answer is confirmed first (the portal's own confirmation, as on "My appointments")
@@ -213,6 +216,8 @@
                             var next = (res && res.then) || then, block = form.closest('#ppOffer') || form;
                             if (res && res.success && next) { block.classList.add('d-none'); document.getElementById(next).classList.remove('d-none'); return; }
                             if (res && res.expired) { window.location.reload(); return; }
+                            btn.disabled = false;
+                            if (res && res.field && cbFieldError.show(form, res.field, res.message)) return;
                             if (box) { box.textContent = (res && res.message) ? res.message : ''; box.classList.remove('d-none'); }
                             btn.disabled = false;
                         })

@@ -11592,4 +11592,8 @@
   <data name="nvg:Severe" xml:space="preserve"><value>Severe dysfunction</value></data>
   <data name="nvs:Requested" xml:space="preserve"><value>Requested</value></data>
   <data name="nvs:Reported" xml:space="preserve"><value>Signed</value></data>
+  <data name="Enter your user name" xml:space="preserve"><value>Enter your user name</value></data>
+  <data name="Enter your password" xml:space="preserve"><value>Enter your password</value></data>
+  <data name="Enter your user name or email" xml:space="preserve"><value>Enter your user name or email</value></data>
+  <data name="Type the password again" xml:space="preserve"><value>Type the password again</value></data>
 </root>

@@ -101,7 +101,7 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> Login(string? userName, string? password, bool rememberMe = false, CancellationToken ct = default)
 		{
 			var hit = await Identity.CheckAsync(userName, password, ct);
-			if (hit == null) return base.Json(new { success = false, message = _t["The user name or the password is not right"].Value });
+			if (hit == null) return base.Json(new { success = false, message = _t["The user name or the password is not right"].Value, field = new[] { "userName", "password" } });
 			var identity = new ClaimsIdentity(new[] { new Claim(PortalAuthenticationDefaults.RequiredClaim, hit.Value.User.Id), new Claim(PasswordClaim, PasswordStamp(hit.Value.Account)) }, PortalAuthenticationDefaults.AuthenticationScheme);
 			await HttpContext.SignInAsync(PortalAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity),
 				new AuthenticationProperties { IsPersistent = rememberMe, IssuedUtc = DateTimeOffset.UtcNow });
@@ -159,7 +159,7 @@ namespace CrossBuy.Controllers
 			var r = await Password.ResetAsync(t, password, again, ChangedMail, DateTime.UtcNow, ct);
 			if (r.Ok) return base.Json(new { success = true });
 			if (r.Error == "expired") return base.Json(new { success = false, expired = true });
-			return base.Json(new { success = false, message = _t[r.Error!].Value });
+			return base.Json(new { success = false, message = _t[r.Error!].Value, field = HospitalPortalFormRules.FieldOf(r.Error) });
 		}
 
 		// ------------------------------------------------------------------------------------
@@ -224,7 +224,8 @@ namespace CrossBuy.Controllers
 		{
 			if (input == null) return NotFound(new { ok = false, code = "not_found" });
 			var r = await Identity.RegisterAsync(c, input, DateTime.UtcNow, ct);
-			return Json(r);
+			// owner rule: the refusal goes under the field it belongs to (HospitalPortalFormRules), not above the form
+			return r.Ok ? Json(r) : base.Json(new { ok = false, error = _t[r.Error!, r.Args ?? Array.Empty<object>()].Value, field = HospitalPortalFormRules.FieldOf(r.Error) });
 		}
 
 		// ====================================================================================

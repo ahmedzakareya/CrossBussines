@@ -11742,4 +11742,8 @@
   <data name="nvg:Severe" xml:space="preserve"><value>اعتلال شديد</value></data>
   <data name="nvs:Requested" xml:space="preserve"><value>مطلوب</value></data>
   <data name="nvs:Reported" xml:space="preserve"><value>موقّع</value></data>
+  <data name="Enter your user name" xml:space="preserve"><value>اكتب اسم المستخدم</value></data>
+  <data name="Enter your password" xml:space="preserve"><value>اكتب كلمة المرور</value></data>
+  <data name="Enter your user name or email" xml:space="preserve"><value>اكتب اسم المستخدم أو البريد الإلكتروني</value></data>
+  <data name="Type the password again" xml:space="preserve"><value>اكتب كلمة المرور مرة أخرى</value></data>
 </root>

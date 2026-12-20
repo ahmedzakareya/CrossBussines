@@ -76,18 +76,21 @@
             </div>
         </div>
     </div>
+    <script src="/Backend-assets/js/crossbuy-field-errors.js"></script>
     <script>
         (function () {
             var form = document.getElementById('ppRegForm'); if (!form) return;
             var box = document.getElementById('ppRegError'), btn = document.getElementById('ppRegSubmit');
             form.addEventListener('submit', function (e) {
-                e.preventDefault(); box.classList.add('d-none'); btn.disabled = true;
+                e.preventDefault(); box.classList.add('d-none'); cbFieldError.clear(form); btn.disabled = true;
                 var f = form.elements, body = { name: f.name.value, nameEn: f.nameEn.value || null, phone: f.phone.value, nationalId: f.nationalId.value || null, birthDate: f.birthDate.value || null, userName: f.userName.value, password: f.password.value };
                 fetch(@Json.Serialize(Url.Action("Register", new { c = company })), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': f.__RequestVerificationToken.value }, body: JSON.stringify(body) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                     .then(function (res) {
                         btn.disabled = false;
                         if (res.ok) { form.classList.add('d-none'); document.getElementById('ppRegDone').classList.remove('d-none'); return; }
+                        // owner rule: a refusal a field owns goes in red under that field; only the rest uses the box
+                        if (res.field && cbFieldError.show(form, res.field, res.error)) return;
                         box.textContent = res.error || ''; box.classList.remove('d-none');
                     });
             });
