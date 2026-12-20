@@ -325,4 +325,49 @@
   <data name="Add component" xml:space="preserve">
     <value>Ajouter un composant</value>
   </data>
+  <data name="Published in the online store" xml:space="preserve">
+    <value>Publié dans la boutique en ligne</value>
+  </data>
+  <data name="Shown to shoppers only when it is published and has a sales price." xml:space="preserve">
+    <value>Visible par les clients seulement s'il est publié et a un prix de vente.</value>
+  </data>
+  <data name="Enter a sales price before publishing." xml:space="preserve">
+    <value>Saisissez un prix de vente avant de publier.</value>
+  </data>
+  <data name="Display order" xml:space="preserve">
+    <value>Ordre d'affichage</value>
+  </data>
+  <data name="Lower shows first; empty shows after the ordered ones." xml:space="preserve">
+    <value>Le plus petit s'affiche en premier ; vide après les éléments ordonnés.</value>
+  </data>
+  <data name="Search-engine title (Arabic)" xml:space="preserve">
+    <value>Titre pour les moteurs de recherche (arabe)</value>
+  </data>
+  <data name="Search-engine title (English)" xml:space="preserve">
+    <value>Titre pour les moteurs de recherche (anglais)</value>
+  </data>
+  <data name="Search-engine description (Arabic)" xml:space="preserve">
+    <value>Description pour les moteurs de recherche (arabe)</value>
+  </data>
+  <data name="Search-engine description (English)" xml:space="preserve">
+    <value>Description pour les moteurs de recherche (anglais)</value>
+  </data>
+  <data name="Store description (Arabic)" xml:space="preserve">
+    <value>Description en boutique (arabe)</value>
+  </data>
+  <data name="Store description (English)" xml:space="preserve">
+    <value>Description en boutique (anglais)</value>
+  </data>
+  <data name="Sales restriction" xml:space="preserve">
+    <value>Restriction de vente</value>
+  </data>
+  <data name="Minimum buyer age" xml:space="preserve">
+    <value>Âge minimum de l'acheteur</value>
+  </data>
+  <data name="Leave empty if unrestricted" xml:space="preserve">
+    <value>Laisser vide si aucune restriction</value>
+  </data>
+  <data name="The cashier lane will refuse payment for a basket holding this item until the age is confirmed." xml:space="preserve">
+    <value>La caisse refusera le paiement d'un panier contenant cet article tant que l'âge n'est pas confirmé.</value>
+  </data>
 </root>

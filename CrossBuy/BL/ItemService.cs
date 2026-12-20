@@ -65,6 +65,15 @@ namespace CrossBuy.BL
 		public decimal? StoreRating { get; set; }
 		public string? StoreVendor { get; set; }
 		public string? StoreHoverImage { get; set; }
+		// GAPS §22 PHASE 1 (SQL-118)
+		public bool StorePublished { get; set; }
+		public int? StoreSortOrder { get; set; }
+		public string? StoreSeoTitle { get; set; }
+		public string? StoreSeoTitleEn { get; set; }
+		public string? StoreSeoDescription { get; set; }
+		public string? StoreSeoDescriptionEn { get; set; }
+		public string? StoreDescription { get; set; }
+		public string? StoreDescriptionEn { get; set; }
 		public bool IsActive { get; set; } = true;
 		// composite (kit/bundle)
 		public bool IsComposite { get; set; }
@@ -411,7 +420,23 @@ namespace CrossBuy.BL
 			if (string.IsNullOrWhiteSpace(x.Name)) return (false, "Item name is required");
 			if (x.ItemCategoryId <= 0) return (false, "Category is required");
 			if (x.BaseUoMId <= 0) return (false, "A base unit of measure is required");
+			// GAPS §22 PHASE 1: the store fields fit their columns (the form already stops typing at these lengths)
+			if (x.StoreSortOrder is < 0) return (false, "The store display order cannot be negative");
+			if ((x.StoreSeoTitle?.Trim().Length ?? 0) > 70 || (x.StoreSeoTitleEn?.Trim().Length ?? 0) > 70) return (false, "A search-engine title is at most 70 characters");
+			if ((x.StoreSeoDescription?.Trim().Length ?? 0) > 160 || (x.StoreSeoDescriptionEn?.Trim().Length ?? 0) > 160) return (false, "A search-engine description is at most 160 characters");
+			if ((x.StoreDescription?.Trim().Length ?? 0) > 4000 || (x.StoreDescriptionEn?.Trim().Length ?? 0) > 4000) return (false, "A store description is at most 4000 characters");
+			if (x.StorePublished && !(x.SalesPrice > 0)) return (false, "An item is published to the store only with a sales price");
 			return (true, null);
+		}
+
+		private static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
+
+		private static void ApplyStoreText(Item item, ItemInput x)
+		{
+			item.StorePublished = x.StorePublished; item.StoreSortOrder = x.StoreSortOrder;
+			item.StoreSeoTitle = Clean(x.StoreSeoTitle); item.StoreSeoTitleEn = Clean(x.StoreSeoTitleEn);
+			item.StoreSeoDescription = Clean(x.StoreSeoDescription); item.StoreSeoDescriptionEn = Clean(x.StoreSeoDescriptionEn);
+			item.StoreDescription = Clean(x.StoreDescription); item.StoreDescriptionEn = Clean(x.StoreDescriptionEn);
 		}
 
 		public async Task<(bool ok, string? error, Item? item)> CreateItemAsync(int companyId, ItemInput x, string? userId)
@@ -442,6 +467,7 @@ namespace CrossBuy.BL
 				ProductionMethod = string.IsNullOrWhiteSpace(x.ProductionMethod) ? "OrderBased" : x.ProductionMethod,
 				IsActive = x.IsActive, CreatedBy = userId, CreatedAt = DateTime.UtcNow,
 			};
+			ApplyStoreText(item, x);
 			_context.Items.Add(item);
 			await _context.SaveChangesAsync();
 			// register the primary barcode in the multi-barcode table too
@@ -475,6 +501,7 @@ namespace CrossBuy.BL
 			if (!string.IsNullOrEmpty(x.ImagePath)) item.ImagePath = x.ImagePath;
 			item.StoreOldPrice = x.StoreOldPrice; item.StoreBadge = x.StoreBadge; item.StoreRating = x.StoreRating; item.StoreVendor = x.StoreVendor;
 			if (!string.IsNullOrEmpty(x.StoreHoverImage)) item.StoreHoverImage = x.StoreHoverImage;
+			ApplyStoreText(item, x);
 			item.IsComposite = x.IsComposite; item.CompositeType = x.IsComposite ? x.CompositeType : null;
 			item.ProductionMethod = string.IsNullOrWhiteSpace(x.ProductionMethod) ? "OrderBased" : x.ProductionMethod;
 			item.IsActive = x.IsActive;

@@ -391,4 +391,49 @@
   <data name="Drag &amp; drop images onto the box above, or click ‘Add images’. You can add several at once." xml:space="preserve">
     <value>اسحب الصور وأفلتها على المربع بالأعلى، أو اضغط ‘إضافة صور’. تقدر تضيف أكثر من صورة مرة واحدة.</value>
   </data>
+  <data name="Published in the online store" xml:space="preserve">
+    <value>منشور في المتجر الإلكتروني</value>
+  </data>
+  <data name="Shown to shoppers only when it is published and has a sales price." xml:space="preserve">
+    <value>يظهر للمتسوقين فقط إذا كان منشورًا وله سعر بيع.</value>
+  </data>
+  <data name="Enter a sales price before publishing." xml:space="preserve">
+    <value>أدخل سعر البيع قبل النشر.</value>
+  </data>
+  <data name="Display order" xml:space="preserve">
+    <value>ترتيب العرض</value>
+  </data>
+  <data name="Lower shows first; empty shows after the ordered ones." xml:space="preserve">
+    <value>الأصغر يظهر أولًا، والفارغ يظهر بعد المرتَّبة.</value>
+  </data>
+  <data name="Search-engine title (Arabic)" xml:space="preserve">
+    <value>عنوان محركات البحث (بالعربية)</value>
+  </data>
+  <data name="Search-engine title (English)" xml:space="preserve">
+    <value>عنوان محركات البحث (بالإنجليزية)</value>
+  </data>
+  <data name="Search-engine description (Arabic)" xml:space="preserve">
+    <value>وصف محركات البحث (بالعربية)</value>
+  </data>
+  <data name="Search-engine description (English)" xml:space="preserve">
+    <value>وصف محركات البحث (بالإنجليزية)</value>
+  </data>
+  <data name="Store description (Arabic)" xml:space="preserve">
+    <value>الوصف في المتجر (بالعربية)</value>
+  </data>
+  <data name="Store description (English)" xml:space="preserve">
+    <value>الوصف في المتجر (بالإنجليزية)</value>
+  </data>
+  <data name="Sales restriction" xml:space="preserve">
+    <value>قيد البيع</value>
+  </data>
+  <data name="Minimum buyer age" xml:space="preserve">
+    <value>الحد الأدنى لعمر المشتري</value>
+  </data>
+  <data name="Leave empty if unrestricted" xml:space="preserve">
+    <value>اتركه فارغًا إن لم يكن هناك قيد</value>
+  </data>
+  <data name="The cashier lane will refuse payment for a basket holding this item until the age is confirmed." xml:space="preserve">
+    <value>سيرفض الكاشير دفع أي سلة فيها هذا الصنف حتى يُتحقَّق من عمر المشتري.</value>
+  </data>
 </root>

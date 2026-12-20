@@ -279,6 +279,27 @@
                                 <div class="col-md-3 mb-5"><label class="fw-semibold fs-6 mb-2">@Localizer["Rating (0-5)"]</label><input name="StoreRating" type="number" step="0.1" min="0" max="5" class="form-control form-control-solid" value="@num(Model.StoreRating)" /></div>
                                 <div class="col-md-3 mb-5"><label class="fw-semibold fs-6 mb-2">@Localizer["Vendor"]</label><input name="StoreVendor" class="form-control form-control-solid" value="@Model.StoreVendor" /></div>
                             </div>
+                            @* GAPS §22 PHASE 1 (SQL-118): published by its own switch; the shop's own words in Arabic and English *@
+                            <div class="row">
+                                <div class="col-md-6 mb-5">
+                                    <div class="form-check form-switch form-check-custom form-check-solid mt-2">
+                                        <input class="form-check-input" type="checkbox" name="StorePublished" id="f_store_pub" value="true" checked="@Model.StorePublished" />
+                                        <input type="hidden" name="StorePublished" value="false" />
+                                        <label class="form-check-label fw-semibold" for="f_store_pub">@Localizer["Published in the online store"]</label>
+                                    </div>
+                                    <div class="text-muted fs-8 mt-2">@Localizer["Shown to shoppers only when it is published and has a sales price."]</div>
+                                    <div class="text-danger fs-7 mt-1 d-none" id="f_store_pub_err">@Localizer["Enter a sales price before publishing."]</div>
+                                </div>
+                                <div class="col-md-3 mb-5"><label class="fw-semibold fs-6 mb-2" for="f_store_sort">@Localizer["Display order"]</label><input id="f_store_sort" name="StoreSortOrder" type="number" step="1" min="0" class="form-control form-control-solid" value="@Model.StoreSortOrder" /><div class="text-muted fs-8 mt-1">@Localizer["Lower shows first; empty shows after the ordered ones."]</div></div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-5"><label class="fw-semibold fs-6 mb-2">@Localizer["Search-engine title (Arabic)"]</label><input name="StoreSeoTitle" maxlength="70" dir="rtl" class="form-control form-control-solid cb-count" value="@Model.StoreSeoTitle" /><div class="fs-8 mt-1 text-muted cb-count-out"></div></div>
+                                <div class="col-md-6 mb-5"><label class="fw-semibold fs-6 mb-2">@Localizer["Search-engine title (English)"]</label><input name="StoreSeoTitleEn" maxlength="70" dir="ltr" class="form-control form-control-solid cb-count" value="@Model.StoreSeoTitleEn" /><div class="fs-8 mt-1 text-muted cb-count-out"></div></div>
+                                <div class="col-md-6 mb-5"><label class="fw-semibold fs-6 mb-2">@Localizer["Search-engine description (Arabic)"]</label><textarea name="StoreSeoDescription" maxlength="160" rows="2" dir="rtl" class="form-control form-control-solid cb-count">@Model.StoreSeoDescription</textarea><div class="fs-8 mt-1 text-muted cb-count-out"></div></div>
+                                <div class="col-md-6 mb-5"><label class="fw-semibold fs-6 mb-2">@Localizer["Search-engine description (English)"]</label><textarea name="StoreSeoDescriptionEn" maxlength="160" rows="2" dir="ltr" class="form-control form-control-solid cb-count">@Model.StoreSeoDescriptionEn</textarea><div class="fs-8 mt-1 text-muted cb-count-out"></div></div>
+                                <div class="col-md-6 mb-5"><label class="fw-semibold fs-6 mb-2">@Localizer["Store description (Arabic)"]</label><textarea name="StoreDescription" maxlength="4000" rows="5" dir="rtl" class="form-control form-control-solid cb-count">@Model.StoreDescription</textarea><div class="fs-8 mt-1 text-muted cb-count-out"></div></div>
+                                <div class="col-md-6 mb-5"><label class="fw-semibold fs-6 mb-2">@Localizer["Store description (English)"]</label><textarea name="StoreDescriptionEn" maxlength="4000" rows="5" dir="ltr" class="form-control form-control-solid cb-count">@Model.StoreDescriptionEn</textarea><div class="fs-8 mt-1 text-muted cb-count-out"></div></div>
+                            </div>
                             <div class="alert alert-light-primary d-flex align-items-center p-4"><i class="ki-outline ki-information-5 fs-2 me-3"></i><div>@Localizer["These fields are for the public storefront display only — they do not affect stock or accounting."]</div></div>
                             <!--end::Storefront-->
                             <!--begin::Product gallery (multiple images — display only)-->
@@ -504,6 +525,27 @@
   }
   var au = document.getElementById('addUnitRow'); if (au) au.addEventListener('click', function(){ addRow('unitRowTpl','unitsBody'); });
   var ac = document.getElementById('addCompRow'); if (ac) ac.addEventListener('click', function(){ addRow('compRowTpl','compBody'); });
+
+  // ---- GAPS §22 PHASE 1: store text counters, and no publishing without a sales price (said under the switch) ----
+  document.querySelectorAll('.cb-count').forEach(function(el){
+    var out = el.parentElement.querySelector('.cb-count-out');
+    function paint(){ if (out) out.textContent = el.value.length + ' / ' + el.getAttribute('maxlength'); }
+    el.addEventListener('input', paint); paint();
+  });
+  (function(){
+    var pub = document.getElementById('f_store_pub'), err = document.getElementById('f_store_pub_err');
+    var price = document.querySelector('input[name="SalesPrice"]'), f = document.getElementById('kt_item_form');
+    if (!pub || !err || !price || !f) return;
+    function bad(){ return pub.checked && !(parseFloat(price.value) > 0); }
+    function paint(){ var b = bad(); err.classList.toggle('d-none', !b); pub.classList.toggle('is-invalid', b); }
+    pub.addEventListener('change', paint); price.addEventListener('input', paint);
+    // on window, capture: it runs before crossbuy-confirm's document-level capture listener, so no confirm opens
+    window.addEventListener('submit', function(ev){
+      if (ev.target !== f || !bad()) return;
+      ev.preventDefault(); ev.stopImmediatePropagation(); paint();
+      pub.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, true);
+  })();
 
   // ---- delete row (delegated) ----
   document.addEventListener('click', function(ev){

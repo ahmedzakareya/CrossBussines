@@ -47,7 +47,7 @@ public sealed class StoreCatalogSearchLocalDbTests
             Skip.If(total < 3, "fewer than 3 published storefront items in company 1");
 
             // search by code finds exactly that item
-            var code = (string)(await LocalDb2.Scalar(conn, tx, "SELECT TOP 1 ItemCode FROM dbo.Items WHERE CompanyID = 1 AND ItemCode LIKE 'STORE-%' AND IsActive = 1 AND SalesPrice > 0 ORDER BY ID DESC"))!;
+            var code = (string)(await LocalDb2.Scalar(conn, tx, "SELECT TOP 1 ItemCode FROM dbo.Items WHERE CompanyID = 1 AND StorePublished = 1 AND IsActive = 1 AND SalesPrice > 0 ORDER BY ID DESC"))!;
             var (byCode, n) = await svc.SearchAsync(Company, new StoreQuery { Q = code });
             Assert.Equal(1, n);
             Assert.Equal(code.ToLowerInvariant(), byCode.Single().Token);
@@ -70,8 +70,13 @@ public sealed class StoreCatalogSearchLocalDbTests
             }
             Assert.Equal(0, (await svc.SearchAsync(Company, new StoreQuery { Cat = "no-such-cat" })).Total);
 
+            // featured order: the shop's display order comes first (rolled back)
+            var last = asc.Last().Id;
+            await LocalDb2.Scalar(conn, tx, "UPDATE dbo.Items SET StoreSortOrder = 0 WHERE ID = " + last + "; SELECT 1");
+            Assert.Equal(last, (await svc.SearchAsync(Company, new StoreQuery(), 60)).Rows.First().Id);
+
             // stock: put 3 on hand for one stockable item (rolled back) -> "low" with 3, and in-stock-only keeps it
-            var item = (int)(await LocalDb2.Scalar(conn, tx, "SELECT TOP 1 ID FROM dbo.Items WHERE CompanyID = 1 AND ItemCode LIKE 'STORE-%' AND IsActive = 1 AND SalesPrice > 0 AND ItemType = 'Stockable' AND IsComposite = 0 ORDER BY ID") ?? 0);
+            var item = (int)(await LocalDb2.Scalar(conn, tx, "SELECT TOP 1 ID FROM dbo.Items WHERE CompanyID = 1 AND StorePublished = 1 AND IsActive = 1 AND SalesPrice > 0 AND ItemType = 'Stockable' AND IsComposite = 0 ORDER BY ID") ?? 0);
             var wh = (int)(await LocalDb2.Scalar(conn, tx, "SELECT TOP 1 ID FROM dbo.Warehouses WHERE CompanyID = 1 ORDER BY ID") ?? 0);
             Skip.If(item == 0 || wh == 0, "no stockable storefront item or warehouse");
             await LocalDb2.Scalar(conn, tx, "DELETE FROM dbo.StockBalances WHERE CompanyID = 1 AND ItemId = " + item + "; SELECT 1");

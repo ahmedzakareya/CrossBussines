@@ -1088,6 +1088,16 @@
       "gatesCorePath": "No: only the nerve function screen, its HL7 interface path and the consultant portal read this table. No posting, stock or HR path reads it.",
       "requiredByPublishedCode": "Yes - from the commit 'Hospital SQL-117: nerve function test (Sudoscan)' (HospitalNerveStudy mapped; HospitalInterfaceKind.NerveResults). Deploy this slice BEFORE that code.",
       "note": "CREATES dbo.HospitalNerveStudies; WIDENS CK_HospitalInterfaces_Kind to allow 'NerveResults' (drop and re-add WITH CHECK; existing rows all pass). No data written. Read-back THROWs 52632 on any difference."
+    },
+    {
+      "sliceId": "SQL-118",
+      "slice": "store_published_and_seo.sql",
+      "tree": "CANONICAL",
+      "owner": "Online store (GAPS section 22 PHASE 1: a published flag per item with SEO title/description, a long AR/EN description and a display order)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-20 (-S ., behind a DB_NAME() and machine guard, run twice: idempotent; the first run published the 38 'STORE-%' items, the second wrote nothing). PARSEONLY exit 0 (a known-bad copy exits 1). A rolled-back dry run on local CrossBuyDB2: run twice, published 38 = 38 'STORE-%' codes with 0 mismatches, a negative display order refused 547, the column absent after the rollback. sha256 21f4a138e0ab04d4748a192809d62e957bbe356068f8adf04052605d2bb5446f, 4313 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: only the storefront reads (Home/Store, Store/Product, Store/Category) and the item form use these columns. The item save path (ItemService) writes them; no posting or stock path reads them.",
+      "requiredByPublishedCode": "Yes - from the commit 'GAPS section 22 PHASE 1: published flag + SEO' (Item.StorePublished and seven more mapped). Deploy this slice BEFORE that code, or every Items read fails with an invalid column.",
+      "note": "ADDS 8 nullable/defaulted columns to dbo.Items, CK_Items_StoreSortOrder (>= 0) and the filtered index IX_Items_StorePublished. Writes data ONCE, in the same transaction as the column is added: StorePublished = 1 for ItemCode LIKE 'STORE-%', so the public catalogue is the same before and after. Read-back THROWs 52641 on any difference."
     }
   ]
 }

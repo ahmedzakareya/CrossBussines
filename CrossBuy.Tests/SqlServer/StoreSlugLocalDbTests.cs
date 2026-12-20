@@ -34,9 +34,9 @@ public sealed class StoreSlugLocalDbTests
         try
         {
             await using var db = LocalDb2.Ctx(conn, tx, Company);
-            var item = (int)(await LocalDb2.Scalar(conn, tx, "SELECT TOP 1 ID FROM dbo.Items WHERE CompanyID = 1 AND ItemCode LIKE 'STORE-%' AND IsActive = 1 AND SalesPrice > 0 ORDER BY ID") ?? 0);
+            var item = (int)(await LocalDb2.Scalar(conn, tx, "SELECT TOP 1 ID FROM dbo.Items WHERE CompanyID = 1 AND StorePublished = 1 AND IsActive = 1 AND SalesPrice > 0 ORDER BY ID") ?? 0);
             var cat = (int)(await LocalDb2.Scalar(conn, tx, "SELECT TOP 1 ID FROM dbo.ItemCategories WHERE CompanyID = 1 AND StoreIcon IS NOT NULL AND Code IS NOT NULL ORDER BY ID") ?? 0);
-            var plain = (int)(await LocalDb2.Scalar(conn, tx, "SELECT TOP 1 ID FROM dbo.Items WHERE CompanyID = 1 AND ItemCode NOT LIKE 'STORE-%' ORDER BY ID") ?? 0);
+            var plain = (int)(await LocalDb2.Scalar(conn, tx, "SELECT TOP 1 ID FROM dbo.Items WHERE CompanyID = 1 AND StorePublished = 0 ORDER BY ID") ?? 0);
             Skip.If(item == 0 || cat == 0, "no storefront item or category in company 1");
             var svc = new StoreCatalogService(db, null!, null!, null!);   // the slug reads use the context only
 
@@ -72,7 +72,14 @@ public sealed class StoreSlugLocalDbTests
             // the list pages hand out the same slug
             var (rows, _) = await svc.GetProductsPageAsync(Company, 1, 60);
             Assert.All(rows, r => Assert.Equal(r.Token, r.Token.ToLowerInvariant()));
-            Assert.All(rows, r => Assert.StartsWith("store-", r.Token));
+            Assert.All(rows, r => Assert.False(string.IsNullOrEmpty(r.Token)));
+
+            // unpublishing takes the item off the store at once: no link, not in the list (SQL-118; rolled back)
+            await LocalDb2.Scalar(conn, tx, "UPDATE dbo.Items SET SalesPrice = 10, StorePublished = 0 WHERE ID = " + item + "; SELECT 1");
+            Assert.Null(await svc.ProductSlugAsync(Company, item));
+            Assert.DoesNotContain((await svc.GetProductsPageAsync(Company, 1, 60)).Rows, r => r.Id == item);
+            await LocalDb2.Scalar(conn, tx, "UPDATE dbo.Items SET StorePublished = 1 WHERE ID = " + item + "; SELECT 1");
+            Assert.Equal(slug, await svc.ProductSlugAsync(Company, item));
         }
         finally { await tx.RollbackAsync(); }
     }

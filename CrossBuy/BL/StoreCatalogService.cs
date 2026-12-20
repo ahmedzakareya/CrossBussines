@@ -43,7 +43,7 @@ namespace CrossBuy.BL
 				.OrderBy(c => c.ID)
 				.Select(c => new StoreCategoryVM { Id = c.ID, Token = c.Code, Name = arabic ? c.Name : ((c.NameEn != null && c.NameEn != "") ? c.NameEn : c.Name), Icon = c.StoreIcon,
 					// counted live: the stored StoreItemsCount was a seeded number that never followed the catalogue
-					ItemsCount = _db.Items.Count(i => i.CompanyID == companyId && i.IsActive && i.ItemCategoryId == c.ID && i.ItemCode.StartsWith("STORE-") && i.SalesPrice > 0) })
+					ItemsCount = _db.Items.Count(i => i.CompanyID == companyId && i.IsActive && i.ItemCategoryId == c.ID && i.StorePublished && i.SalesPrice > 0) })
 				.ToListAsync();
 			foreach (var c in list) c.Token = Slug(c.Token) ?? "";   // GAPS §22 0.4: the stable code, not a per-view encrypted id
 			return list;
@@ -107,7 +107,7 @@ namespace CrossBuy.BL
 		private IQueryable<StoreProductVM> ProductsQuery(int companyId, bool arabic, StoreQuery? query, int? categoryId)
 		{
 			var items = _db.Items.AsNoTracking()
-				.Where(p => p.CompanyID == companyId && p.IsActive && p.ItemCode.StartsWith("STORE-") && p.SalesPrice > 0);
+				.Where(p => p.CompanyID == companyId && p.IsActive && p.StorePublished && p.SalesPrice > 0);
 			var term = query?.QOrNull;
 			if (term != null)
 				items = items.Where(p => p.Name.Contains(term) || (p.NameEn != null && p.NameEn.Contains(term)) || p.ItemCode.Contains(term));
@@ -128,7 +128,8 @@ namespace CrossBuy.BL
 				"name" => arabic ? pc.OrderBy(x => x.p.Name).ThenBy(x => x.p.ItemCode)
 								 : pc.OrderBy(x => (x.p.NameEn != null && x.p.NameEn != "") ? x.p.NameEn : x.p.Name).ThenBy(x => x.p.ItemCode),
 				"newest" => pc.OrderByDescending(x => x.p.ID),
-				_ => pc.OrderBy(x => x.p.ItemCode),
+				// featured: the shop's display order first (empty after), then the code
+				_ => pc.OrderBy(x => x.p.StoreSortOrder == null ? 1 : 0).ThenBy(x => x.p.StoreSortOrder).ThenBy(x => x.p.ItemCode),
 			};
 			return pc.Select(x => new StoreProductVM
 			{
@@ -152,7 +153,7 @@ namespace CrossBuy.BL
 			var arabic = DisplayName.IsArabic;   // GAPS §22 0.3: English pages read the English names (Arabic when there is none)
 			int? categoryId = null;
 			var d = await (from p in _db.Items.AsNoTracking()
-						   where p.CompanyID == companyId && p.IsActive && p.ID == id && p.ItemCode.StartsWith("STORE-") && p.SalesPrice > 0
+						   where p.CompanyID == companyId && p.IsActive && p.ID == id && p.StorePublished && p.SalesPrice > 0
 						   join c in _db.ItemCategories.AsNoTracking() on p.ItemCategoryId equals c.ID into cj
 						   from c in cj.DefaultIfEmpty()
 						   select new StoreProductDetailVM
@@ -167,7 +168,11 @@ namespace CrossBuy.BL
 							   HoverImage = p.StoreHoverImage,
 							   Badge = p.StoreBadge,
 							   Rating = p.StoreRating ?? 0,
-							   Vendor = p.StoreVendor
+							   Vendor = p.StoreVendor,
+							   // GAPS §22 PHASE 1: the shop's own words, in the page language (the other one when it is empty)
+							   Description = arabic ? (p.StoreDescription ?? p.StoreDescriptionEn) : (p.StoreDescriptionEn ?? p.StoreDescription),
+							   SeoTitle = arabic ? (p.StoreSeoTitle ?? p.StoreSeoTitleEn) : (p.StoreSeoTitleEn ?? p.StoreSeoTitle),
+							   SeoDescription = arabic ? (p.StoreSeoDescription ?? p.StoreSeoDescriptionEn) : (p.StoreSeoDescriptionEn ?? p.StoreSeoDescription)
 						   }).FirstOrDefaultAsync();
 			if (d == null) return null;
 			categoryId = await _db.Items.AsNoTracking().Where(p => p.CompanyID == companyId && p.ID == id).Select(p => p.ItemCategoryId).FirstOrDefaultAsync();
@@ -189,7 +194,7 @@ namespace CrossBuy.BL
 
 			// related = other storefront items (prefer same category), max 4
 			d.Related = await (from p in _db.Items.AsNoTracking()
-							   where p.CompanyID == companyId && p.IsActive && p.ID != id && p.ItemCode.StartsWith("STORE-") && p.SalesPrice > 0
+							   where p.CompanyID == companyId && p.IsActive && p.ID != id && p.StorePublished && p.SalesPrice > 0
 							   join c in _db.ItemCategories.AsNoTracking() on p.ItemCategoryId equals c.ID into cj
 							   from c in cj.DefaultIfEmpty()
 							   orderby (categoryId != null && p.ItemCategoryId == categoryId) ? 0 : 1, p.ItemCode
@@ -228,7 +233,7 @@ namespace CrossBuy.BL
 			if (cat == null) return null;
 
 			cat.Products = await (from p in _db.Items.AsNoTracking()
-								  where p.CompanyID == companyId && p.IsActive && p.ItemCategoryId == categoryId && p.ItemCode.StartsWith("STORE-") && p.SalesPrice > 0
+								  where p.CompanyID == companyId && p.IsActive && p.ItemCategoryId == categoryId && p.StorePublished && p.SalesPrice > 0
 								  orderby p.ItemCode
 								  select new StoreProductVM
 								  {
@@ -260,7 +265,7 @@ namespace CrossBuy.BL
 			if (string.IsNullOrWhiteSpace(slug) || slug.Length > 60) return null;
 			var code = slug.Trim().ToUpperInvariant();
 			return await _db.Items.AsNoTracking()
-				.Where(p => p.CompanyID == companyId && p.ItemCode == code && p.ItemCode.StartsWith("STORE-") && p.SalesPrice > 0)
+				.Where(p => p.CompanyID == companyId && p.ItemCode == code && p.StorePublished && p.SalesPrice > 0)
 				.Select(p => (int?)p.ID).FirstOrDefaultAsync();
 		}
 
@@ -276,7 +281,7 @@ namespace CrossBuy.BL
 		}
 
 		public async Task<string?> ProductSlugAsync(int companyId, int id) =>
-			Slug(await _db.Items.AsNoTracking().Where(p => p.CompanyID == companyId && p.ID == id && p.ItemCode.StartsWith("STORE-") && p.SalesPrice > 0)
+			Slug(await _db.Items.AsNoTracking().Where(p => p.CompanyID == companyId && p.ID == id && p.StorePublished && p.SalesPrice > 0)
 				.Select(p => p.ItemCode).FirstOrDefaultAsync());
 
 		public async Task<string?> CategorySlugAsync(int companyId, int id) =>

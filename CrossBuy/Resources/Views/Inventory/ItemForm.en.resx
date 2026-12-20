@@ -325,4 +325,49 @@
   <data name="Add component" xml:space="preserve">
     <value>Add component</value>
   </data>
+  <data name="Published in the online store" xml:space="preserve">
+    <value>Published in the online store</value>
+  </data>
+  <data name="Shown to shoppers only when it is published and has a sales price." xml:space="preserve">
+    <value>Shown to shoppers only when it is published and has a sales price.</value>
+  </data>
+  <data name="Enter a sales price before publishing." xml:space="preserve">
+    <value>Enter a sales price before publishing.</value>
+  </data>
+  <data name="Display order" xml:space="preserve">
+    <value>Display order</value>
+  </data>
+  <data name="Lower shows first; empty shows after the ordered ones." xml:space="preserve">
+    <value>Lower shows first; empty shows after the ordered ones.</value>
+  </data>
+  <data name="Search-engine title (Arabic)" xml:space="preserve">
+    <value>Search-engine title (Arabic)</value>
+  </data>
+  <data name="Search-engine title (English)" xml:space="preserve">
+    <value>Search-engine title (English)</value>
+  </data>
+  <data name="Search-engine description (Arabic)" xml:space="preserve">
+    <value>Search-engine description (Arabic)</value>
+  </data>
+  <data name="Search-engine description (English)" xml:space="preserve">
+    <value>Search-engine description (English)</value>
+  </data>
+  <data name="Store description (Arabic)" xml:space="preserve">
+    <value>Store description (Arabic)</value>
+  </data>
+  <data name="Store description (English)" xml:space="preserve">
+    <value>Store description (English)</value>
+  </data>
+  <data name="Sales restriction" xml:space="preserve">
+    <value>Sales restriction</value>
+  </data>
+  <data name="Minimum buyer age" xml:space="preserve">
+    <value>Minimum buyer age</value>
+  </data>
+  <data name="Leave empty if unrestricted" xml:space="preserve">
+    <value>Leave empty if unrestricted</value>
+  </data>
+  <data name="The cashier lane will refuse payment for a basket holding this item until the age is confirmed." xml:space="preserve">
+    <value>The cashier lane will refuse payment for a basket holding this item until the age is confirmed.</value>
+  </data>
 </root>

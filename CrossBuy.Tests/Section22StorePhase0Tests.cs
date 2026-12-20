@@ -72,8 +72,11 @@ public class Section22StorePhase0Tests
     public void Unpriced_items_stay_off_and_a_closed_store_is_not_found()
     {
         var s = Code("CrossBuy", "BL", "StoreCatalogService.cs");
-        Assert.Equal(System.Text.RegularExpressions.Regex.Matches(s, @"StartsWith\(""STORE-""\)").Count,
-                     System.Text.RegularExpressions.Regex.Matches(s, @"StartsWith\(""STORE-""\) && \w\.SalesPrice > 0").Count);
+        // PHASE 1 (SQL-118): the store reads its own flag, never the code prefix, and every flag read also needs a price
+        Assert.DoesNotContain("StartsWith(\"STORE-\")", s);
+        var flagged = System.Text.RegularExpressions.Regex.Matches(s, @"\w\.StorePublished\b(?! =)").Count;
+        Assert.True(flagged >= 5, "the published flag is read at " + flagged + " places");
+        Assert.Equal(flagged, System.Text.RegularExpressions.Regex.Matches(s, @"\w\.StorePublished && \w\.SalesPrice > 0").Count);
         foreach (var f in new[] { "StoreController.cs", "HomeController.cs" })
         {
             var c = Code("CrossBuy", "Controllers", f);

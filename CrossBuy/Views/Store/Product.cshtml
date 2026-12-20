@@ -3,7 +3,8 @@
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
 @using System.Globalization
 @{
-    ViewData["Title"] = Model.Name;
+    ViewData["Title"] = string.IsNullOrWhiteSpace(Model.SeoTitle) ? Model.Name : Model.SeoTitle;
+    ViewData["MetaDescription"] = Model.SeoDescription;
     Layout = "~/Views/Shared/_mainLayout.cshtml";
     var inv = CultureInfo.InvariantCulture;
     // StoreMeta (store name + functional currency) from the controller, read as dynamic so the view still
@@ -109,6 +110,11 @@
                                     </ul>
                                     <div class="tab-content shop_info_tab entry-main-content">
                                         <div class="tab-pane fade show active" id="Description">
+                                            @if (!string.IsNullOrWhiteSpace(Model.Description))
+                                            {
+                                                @* plain text kept as the shop wrote it: line breaks stay, no HTML is rendered *@
+                                                <div class="cb-store-desc mt-20" style="white-space:pre-line">@Model.Description</div>
+                                            }
                                             <ul class="product-more-infor mt-30">
                                                 <li><span>@Localizer["SKU"]</span> @Model.Sku</li>
                                                 @if (!string.IsNullOrWhiteSpace(Model.Category))

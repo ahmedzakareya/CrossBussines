@@ -102,6 +102,9 @@ namespace CrossBuy.ViewModel
 		// (service / non-stockable), which is always available. The page shows a badge, never the raw number above the low mark.
 		public decimal? StockQty { get; set; }
 		public string? StockState => StoreStock.State(StockQty);
+		public string? Description { get; set; }      // GAPS §22 PHASE 1 (SQL-118): long description, page language first
+		public string? SeoTitle { get; set; }
+		public string? SeoDescription { get; set; }
 		public List<string> Images { get; set; } = new();   // gallery: primary + extra ItemImages (fallback to default/hover)
 		public List<StoreProductVM> Related { get; set; } = new();
 		public List<StoreCategoryVM> Categories { get; set; } = new();   // sidebar widget

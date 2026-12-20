@@ -100,6 +100,15 @@ namespace CrossBuy.Models.Context.Inventory
 		public decimal? StoreRating { get; set; }    // 0..5 (bar width = Rating*20 %)
 		public string? StoreVendor { get; set; }
 		public string? StoreHoverImage { get; set; } // hover image web path
+		// GAPS §22 PHASE 1 (SQL-118): published to the online store by its own flag, with the shop's own words
+		public bool StorePublished { get; set; }
+		public int? StoreSortOrder { get; set; }          // >= 0; empty = after the ordered ones
+		public string? StoreSeoTitle { get; set; }        // nvarchar(70)
+		public string? StoreSeoTitleEn { get; set; }
+		public string? StoreSeoDescription { get; set; }  // nvarchar(160)
+		public string? StoreSeoDescriptionEn { get; set; }
+		public string? StoreDescription { get; set; }     // nvarchar(4000)
+		public string? StoreDescriptionEn { get; set; }
 	}
 
 	// Additional storefront images for a product (gallery). Display only — additive, no inventory/GL impact.
