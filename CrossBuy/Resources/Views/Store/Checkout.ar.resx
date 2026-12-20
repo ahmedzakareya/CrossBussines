@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="Checkout" xml:space="preserve">
+    <value>إتمام الطلب</value>
+  </data>
+  <data name="Kuwait" xml:space="preserve">
+    <value>الكويت</value>
+  </data>
+  <data name="Saudi Arabia" xml:space="preserve">
+    <value>المملكة العربية السعودية</value>
+  </data>
+  <data name="United Arab Emirates" xml:space="preserve">
+    <value>الإمارات العربية المتحدة</value>
+  </data>
+  <data name="Bahrain" xml:space="preserve">
+    <value>البحرين</value>
+  </data>
+  <data name="Qatar" xml:space="preserve">
+    <value>قطر</value>
+  </data>
+  <data name="Oman" xml:space="preserve">
+    <value>عُمان</value>
+  </data>
+  <data name="Egypt" xml:space="preserve">
+    <value>مصر</value>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>الرئيسية</value>
+  </data>
+  <data name="Your cart" xml:space="preserve">
+    <value>سلة التسوق</value>
+  </data>
+  <data name="No account needed. We call you to confirm the order, and you pay in cash when it arrives." xml:space="preserve">
+    <value>لا حاجة إلى حساب. نتصل بك لتأكيد الطلب، وتدفع نقدًا عند استلامه.</value>
+  </data>
+  <data name="Delivery details" xml:space="preserve">
+    <value>بيانات التوصيل</value>
+  </data>
+  <data name="Full name" xml:space="preserve">
+    <value>الاسم الكامل</value>
+  </data>
+  <data name="Phone" xml:space="preserve">
+    <value>الهاتف</value>
+  </data>
+  <data name="E-mail (optional)" xml:space="preserve">
+    <value>البريد الإلكتروني (اختياري)</value>
+  </data>
+  <data name="Country" xml:space="preserve">
+    <value>الدولة</value>
+  </data>
+  <data name="City" xml:space="preserve">
+    <value>المدينة</value>
+  </data>
+  <data name="Area / block (optional)" xml:space="preserve">
+    <value>المنطقة / القطعة (اختياري)</value>
+  </data>
+  <data name="Street, building, floor and flat" xml:space="preserve">
+    <value>الشارع والمبنى والطابق والشقة</value>
+  </data>
+  <data name="Notes for the delivery (optional)" xml:space="preserve">
+    <value>ملاحظات للتوصيل (اختياري)</value>
+  </data>
+  <data name="Payment" xml:space="preserve">
+    <value>الدفع</value>
+  </data>
+  <data name="Cash on delivery" xml:space="preserve">
+    <value>الدفع نقدًا عند الاستلام</value>
+  </data>
+  <data name="Place order" xml:space="preserve">
+    <value>تأكيد الطلب</value>
+  </data>
+  <data name="Your order" xml:space="preserve">
+    <value>طلبك</value>
+  </data>
+  <data name="The cart could not be loaded. Reload the page to try again." xml:space="preserve">
+    <value>تعذّر تحميل السلة. أعد تحميل الصفحة وحاول مرة أخرى.</value>
+  </data>
+  <data name="Loading your cart…" xml:space="preserve">
+    <value>جارٍ تحميل السلة…</value>
+  </data>
+  <data name="Change the cart" xml:space="preserve">
+    <value>تعديل السلة</value>
+  </data>
+  <data name="This field is required." xml:space="preserve">
+    <value>هذا الحقل مطلوب.</value>
+  </data>
+  <data name="This is too long." xml:space="preserve">
+    <value>النص أطول من المسموح.</value>
+  </data>
+  <data name="Enter a phone number of 7 to 15 digits." xml:space="preserve">
+    <value>أدخل رقم هاتف من 7 إلى 15 رقمًا.</value>
+  </data>
+  <data name="Enter a valid e-mail address." xml:space="preserve">
+    <value>أدخل بريدًا إلكترونيًا صحيحًا.</value>
+  </data>
+  <data name="Choose a country we deliver to." xml:space="preserve">
+    <value>اختر دولة نوصل إليها.</value>
+  </data>
+  <data name="This checkout could not be read. Reload the page and try again." xml:space="preserve">
+    <value>تعذّرت قراءة الطلب. أعد تحميل الصفحة وحاول مرة أخرى.</value>
+  </data>
+  <data name="Your cart is empty." xml:space="preserve">
+    <value>سلتك فارغة.</value>
+  </data>
+  <data name="A cart holds at most 30 products." xml:space="preserve">
+    <value>تتسع السلة لثلاثين منتجًا على الأكثر.</value>
+  </data>
+  <data name="Your cart needs your attention before you can order." xml:space="preserve">
+    <value>تحتاج سلتك إلى مراجعتك قبل إتمام الطلب.</value>
+  </data>
+</root>

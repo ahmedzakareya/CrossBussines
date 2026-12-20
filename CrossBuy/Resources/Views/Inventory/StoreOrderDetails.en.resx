@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="Waiting" xml:space="preserve">
+    <value>Waiting</value>
+  </data>
+  <data name="Accepted" xml:space="preserve">
+    <value>Accepted</value>
+  </data>
+  <data name="Rejected" xml:space="preserve">
+    <value>Rejected</value>
+  </data>
+  <data name="Kuwait" xml:space="preserve">
+    <value>Kuwait</value>
+  </data>
+  <data name="Saudi Arabia" xml:space="preserve">
+    <value>Saudi Arabia</value>
+  </data>
+  <data name="United Arab Emirates" xml:space="preserve">
+    <value>United Arab Emirates</value>
+  </data>
+  <data name="Bahrain" xml:space="preserve">
+    <value>Bahrain</value>
+  </data>
+  <data name="Qatar" xml:space="preserve">
+    <value>Qatar</value>
+  </data>
+  <data name="Oman" xml:space="preserve">
+    <value>Oman</value>
+  </data>
+  <data name="Egypt" xml:space="preserve">
+    <value>Egypt</value>
+  </data>
+  <data name="Web order" xml:space="preserve">
+    <value>Web order</value>
+  </data>
+  <data name="Online store orders" xml:space="preserve">
+    <value>Online store orders</value>
+  </data>
+  <data name="What was ordered" xml:space="preserve">
+    <value>What was ordered</value>
+  </data>
+  <data name="Product" xml:space="preserve">
+    <value>Product</value>
+  </data>
+  <data name="Quantity" xml:space="preserve">
+    <value>Quantity</value>
+  </data>
+  <data name="Unit price" xml:space="preserve">
+    <value>Unit price</value>
+  </data>
+  <data name="Tax %" xml:space="preserve">
+    <value>Tax %</value>
+  </data>
+  <data name="Subtotal" xml:space="preserve">
+    <value>Subtotal</value>
+  </data>
+  <data name="Tax" xml:space="preserve">
+    <value>Tax</value>
+  </data>
+  <data name="Delivery fee" xml:space="preserve">
+    <value>Delivery fee</value>
+  </data>
+  <data name="Cash on delivery. Prices as the store showed them when the order was placed." xml:space="preserve">
+    <value>Cash on delivery. Prices as the store showed them when the order was placed.</value>
+  </data>
+  <data name="Shopper and delivery" xml:space="preserve">
+    <value>Shopper and delivery</value>
+  </data>
+  <data name="Shopper's note" xml:space="preserve">
+    <value>Shopper's note</value>
+  </data>
+  <data name="Placed on" xml:space="preserve">
+    <value>Placed on</value>
+  </data>
+  <data name="Decided on" xml:space="preserve">
+    <value>Decided on</value>
+  </data>
+  <data name="Sales order" xml:space="preserve">
+    <value>Sales order</value>
+  </data>
+  <data name="Deliver goods" xml:space="preserve">
+    <value>Deliver goods</value>
+  </data>
+  <data name="Sales orders" xml:space="preserve">
+    <value>Sales orders</value>
+  </data>
+  <data name="Reason for rejecting" xml:space="preserve">
+    <value>Reason for rejecting</value>
+  </data>
+  <data name="Accept the order" xml:space="preserve">
+    <value>Accept the order</value>
+  </data>
+  <data name="Creates the shopper as a customer (or uses the customer with the same phone) and a sales order for these lines and the delivery fee." xml:space="preserve">
+    <value>Creates the shopper as a customer (or uses the customer with the same phone) and a sales order for these lines and the delivery fee.</value>
+  </data>
+  <data name="Accept this web order and create its sales order?" xml:space="preserve">
+    <value>Accept this web order and create its sales order?</value>
+  </data>
+  <data name="Warehouse that ships it (optional)" xml:space="preserve">
+    <value>Warehouse that ships it (optional)</value>
+  </data>
+  <data name="Choose when delivering" xml:space="preserve">
+    <value>Choose when delivering</value>
+  </data>
+  <data name="Accept" xml:space="preserve">
+    <value>Accept</value>
+  </data>
+  <data name="Reject the order" xml:space="preserve">
+    <value>Reject the order</value>
+  </data>
+  <data name="Reject this web order?" xml:space="preserve">
+    <value>Reject this web order?</value>
+  </data>
+  <data name="Reason (kept with the order, not shown to the shopper)" xml:space="preserve">
+    <value>Reason (kept with the order, not shown to the shopper)</value>
+  </data>
+  <data name="Reject" xml:space="preserve">
+    <value>Reject</value>
+  </data>
+  <data name="Write the reason for rejecting this order." xml:space="preserve">
+    <value>Write the reason for rejecting this order.</value>
+  </data>
+  <data name="This is too long." xml:space="preserve">
+    <value>This is too long.</value>
+  </data>
+  <data name="This web order was already accepted or rejected." xml:space="preserve">
+    <value>This web order was already accepted or rejected.</value>
+  </data>
+  <data name="Web order not found." xml:space="preserve">
+    <value>Web order not found.</value>
+  </data>
+  <data name="Choose a warehouse of this company." xml:space="preserve">
+    <value>Choose a warehouse of this company.</value>
+  </data>
+  <data name="The order could not be accepted. Nothing was saved." xml:space="preserve">
+    <value>The order could not be accepted. Nothing was saved.</value>
+  </data>
+  <data name="The web order is accepted. Its sales order is ready for delivery." xml:space="preserve">
+    <value>The web order is accepted. Its sales order is ready for delivery.</value>
+  </data>
+  <data name="The web order is rejected." xml:space="preserve">
+    <value>The web order is rejected.</value>
+  </data>
+</root>

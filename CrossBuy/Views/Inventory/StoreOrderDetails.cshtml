@@ -1,0 +1,157 @@
+@using CrossBuy.Models.Context.Inventory
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model StoreOrder
+@inject CrossBuy.BL.MoneyFormat Fmt
+@{
+    // GAPS §22 PHASE 1: one web order. Waiting: accept (creates the customer and the sales order) or reject with a reason.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.SellingPage.PageKey;
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var isAr = (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar");
+    var warehouses = ViewBag.Warehouses as IEnumerable<Warehouse> ?? Enumerable.Empty<Warehouse>();
+    var soNo = ViewBag.SalesOrderNo as string;
+    var waiting = Model.Status == StoreOrderStatus.New;
+    await Fmt.LoadAsync();   // the company currency's decimals (KWD keeps its fils)
+    string M(decimal v) => v.ToString(Fmt.N);
+    string st(string s) => s switch { "New" => "primary", "Accepted" => "info", "Rejected" => "danger", _ => "secondary" };
+    string stName(string s) => s switch { "New" => Localizer["Waiting"].Value, "Accepted" => Localizer["Accepted"].Value, "Rejected" => Localizer["Rejected"].Value, _ => s };
+    string country(string c) => c switch
+    {
+        "KW" => Localizer["Kuwait"].Value, "SA" => Localizer["Saudi Arabia"].Value, "AE" => Localizer["United Arab Emirates"].Value,
+        "BH" => Localizer["Bahrain"].Value, "QA" => Localizer["Qatar"].Value, "OM" => Localizer["Oman"].Value, "EG" => Localizer["Egypt"].Value, _ => c,
+    };
+    var reasonErr = TempData["StoreOrderReasonErr"] as string;
+    var reasonBack = TempData["StoreOrderReason"] as string;
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack">
+        <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@Localizer["Web order"] @Model.OrderNo <span class="badge badge-light-@st(Model.Status) fs-7 ms-2 align-middle">@stName(Model.Status)</span></h1>
+        <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="@Url.Action("StoreOrders","Inventory")" class="text-muted text-hover-primary">@Localizer["Online store orders"]</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@Model.OrderNo</li></ul></div>
+        <a href="@Url.Action("StoreOrders","Inventory")" class="btn btn-light btn-sm">@SR["Back"]</a>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+
+        @if (TempData["StoreOrderErr"] is string err)
+        {
+            <div class="alert alert-light-danger d-flex align-items-center p-4 mb-5"><i class="ki-outline ki-information-5 fs-2 me-3"></i><div>@Localizer[err]</div></div>
+        }
+        @if (TempData["StoreOrderMsg"] is string msg)
+        {
+            <div class="alert alert-light-primary d-flex align-items-center p-4 mb-5"><i class="ki-outline ki-check-circle fs-2 me-3"></i><div>@Localizer[msg]</div></div>
+        }
+
+        <div class="row g-5">
+            <div class="col-xl-8">
+                <div class="card card-flush mb-5">
+                    <div class="card-header pt-5"><h3 class="card-title fw-bold text-gray-900">@Localizer["What was ordered"]</h3></div>
+                    <div class="card-body pt-2">
+                        <div class="table-responsive">
+                        <table class="table align-middle table-row-dashed fs-6 gy-3">
+                            <thead><tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0" style="border-bottom:2px solid #0E4A9E;">
+                                <th>#</th><th class="min-w-200px">@Localizer["Product"]</th><th class="text-end">@Localizer["Quantity"]</th><th class="text-end">@Localizer["Unit price"]</th><th class="text-end">@Localizer["Tax %"]</th><th class="text-end">@SR["Total"]</th>
+                            </tr></thead>
+                            <tbody class="fw-semibold text-gray-700">
+                                @foreach (var l in Model.Lines.OrderBy(x => x.LineNo))
+                                {
+                                    <tr><td class="text-muted">@l.LineNo</td><td>@l.ItemName<div class="text-muted fs-8">@l.ItemCode</div></td>
+                                        <td class="text-end">@l.Qty.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)</td><td class="text-end">@M(l.UnitPrice)</td>
+                                        <td class="text-end">@l.TaxRate.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)</td><td class="text-end fw-bold text-gray-800">@M(l.LineTotal)</td></tr>
+                                }
+                            </tbody>
+                        </table>
+                        </div>
+                        <div class="d-flex justify-content-end">
+                            <table class="table table-sm w-auto fs-6 mb-0">
+                                <tr><td class="text-muted pe-10">@Localizer["Subtotal"]</td><td class="text-end fw-semibold">@M(Model.SubTotal)</td></tr>
+                                <tr><td class="text-muted pe-10">@Localizer["Tax"]</td><td class="text-end fw-semibold">@M(Model.TaxTotal)</td></tr>
+                                <tr><td class="text-muted pe-10">@Localizer["Delivery fee"]</td><td class="text-end fw-semibold">@M(Model.ShippingFee)</td></tr>
+                                <tr><td class="fw-bold pe-10">@SR["Total"]</td><td class="text-end fw-bold text-primary fs-4">@M(Model.GrandTotal)</td></tr>
+                            </table>
+                        </div>
+                        <div class="text-muted fs-7 mt-3">@Localizer["Cash on delivery. Prices as the store showed them when the order was placed."]</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-xl-4">
+                <div class="card card-flush mb-5">
+                    <div class="card-header pt-5"><h3 class="card-title fw-bold text-gray-900">@Localizer["Shopper and delivery"]</h3></div>
+                    <div class="card-body pt-2 fs-6">
+                        <div class="fw-bold text-gray-900">@Model.CustomerName</div>
+                        <div dir="ltr" class="@(isAr ? "text-end" : "")">@Model.Phone</div>
+                        @if (!string.IsNullOrWhiteSpace(Model.Email)) { <div dir="ltr" class="text-muted @(isAr ? "text-end" : "")">@Model.Email</div> }
+                        <div class="separator my-4"></div>
+                        <div>@Model.AddressLine</div>
+                        <div class="text-muted">@string.Join(isAr ? "، " : ", ", new[] { Model.Area, Model.City, country(Model.Country) }.Where(x => !string.IsNullOrWhiteSpace(x)))</div>
+                        @if (!string.IsNullOrWhiteSpace(Model.Notes)) { <div class="separator my-4"></div><div class="text-muted fs-7">@Localizer["Shopper's note"]</div><div style="white-space:pre-line">@Model.Notes</div> }
+                        <div class="separator my-4"></div>
+                        <div class="text-muted fs-7">@Localizer["Placed on"] <span dir="ltr">@Model.CreatedAt.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</span> (UTC)</div>
+                        @if (Model.DecidedAt != null && !waiting) { <div class="text-muted fs-7">@Localizer["Decided on"] <span dir="ltr">@Model.DecidedAt.Value.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</span> (UTC)</div> }
+                    </div>
+                </div>
+
+                @if (Model.Status == StoreOrderStatus.Accepted && Model.SalesOrderId != null)
+                {
+                    <div class="card card-flush mb-5"><div class="card-body py-6">
+                        <div class="text-muted fs-7 mb-1">@Localizer["Sales order"]</div>
+                        <div class="fs-4 fw-bold text-gray-900 mb-4">@soNo</div>
+                        <a href="@Url.Action("NewDelivery","Inventory", new { soId = Model.SalesOrderId })" class="btn btn-primary btn-sm me-2"><i class="ki-outline ki-exit-right fs-4"></i>@Localizer["Deliver goods"]</a>
+                        <a href="@Url.Action("SalesOrders","Inventory")" class="btn btn-light btn-sm">@Localizer["Sales orders"]</a>
+                    </div></div>
+                }
+                @if (Model.Status == StoreOrderStatus.Rejected)
+                {
+                    <div class="card card-flush mb-5"><div class="card-body py-6">
+                        <div class="text-muted fs-7 mb-1">@Localizer["Reason for rejecting"]</div>
+                        <div style="white-space:pre-line">@Model.RejectReason</div>
+                    </div></div>
+                }
+
+                @if (waiting)
+                {
+                    <div class="card card-flush mb-5"><div class="card-body py-6">
+                        <h4 class="fw-bold text-gray-900 mb-2">@Localizer["Accept the order"]</h4>
+                        <p class="text-muted fs-7">@Localizer["Creates the shopper as a customer (or uses the customer with the same phone) and a sales order for these lines and the delivery fee."]</p>
+                        <form asp-action="AcceptStoreOrder" method="post" data-cb-confirm data-cb-action="save" data-cb-text="@Localizer["Accept this web order and create its sales order?"]">
+                            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
+                            <label class="fw-semibold fs-7 text-muted mb-1" for="f_wh">@Localizer["Warehouse that ships it (optional)"]</label>
+                            <select id="f_wh" name="warehouseId" class="form-select form-select-solid mb-4" data-control="select2" data-hide-search="true">
+                                <option value="">@Localizer["Choose when delivering"]</option>
+                                @foreach (var w in warehouses) { <option value="@w.ID">@(isAr ? w.Name : (string.IsNullOrWhiteSpace(w.NameEn) ? w.Name : w.NameEn))</option> }
+                            </select>
+                            <button type="submit" class="btn btn-primary w-100"><i class="ki-outline ki-check fs-3"></i>@Localizer["Accept"]</button>
+                        </form>
+                    </div></div>
+                    <div class="card card-flush mb-5"><div class="card-body py-6">
+                        <h4 class="fw-bold text-gray-900 mb-2">@Localizer["Reject the order"]</h4>
+                        <form asp-action="RejectStoreOrder" method="post" id="f_reject" data-cb-confirm data-cb-action="reject" data-cb-text="@Localizer["Reject this web order?"]">
+                            @Html.AntiForgeryToken()<input type="hidden" name="id" value="@Model.ID" />
+                            <label class="fw-semibold fs-7 text-muted mb-1" for="f_reason">@Localizer["Reason (kept with the order, not shown to the shopper)"] <span class="text-danger">*</span></label>
+                            <textarea id="f_reason" name="reason" rows="3" maxlength="@CrossBuy.BL.StoreOrderService.MaxReasonLength" class="form-control form-control-solid @(reasonErr != null ? "is-invalid" : "")">@reasonBack</textarea>
+                            <div id="f_reason_err" class="text-danger fs-7 mt-1 @(reasonErr == null ? "d-none" : "")">@(reasonErr == null ? Localizer[CrossBuy.BL.StoreOrderService.ErrReason].Value : Localizer[reasonErr].Value)</div>
+                            <button type="submit" class="btn btn-light-danger w-100 mt-4"><i class="ki-outline ki-minus-circle fs-3"></i>@Localizer["Reject"]</button>
+                        </form>
+                    </div></div>
+                }
+            </div>
+        </div>
+    </div></div>
+</div>
+
+@section Scripts {
+<script>
+/* The reason is checked BEFORE the themed confirm opens: a window capture listener runs ahead of crossbuy-confirm.js
+   (which listens on document), so an empty reason is shown in red under its box and no dialog appears. */
+(function () {
+    var f = document.getElementById('f_reject'); if (!f) { return; }
+    var box = document.getElementById('f_reason'), err = document.getElementById('f_reason_err');
+    window.addEventListener('submit', function (e) {
+        if (e.target !== f) { return; }
+        if (!box.value.trim()) {
+            e.preventDefault(); e.stopImmediatePropagation();
+            box.classList.add('is-invalid'); err.classList.remove('d-none'); box.focus();
+        }
+    }, true);
+    box.addEventListener('input', function () { if (box.value.trim()) { box.classList.remove('is-invalid'); err.classList.add('d-none'); } });
+})();
+</script>
+}

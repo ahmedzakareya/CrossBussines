@@ -142,6 +142,9 @@ namespace CrossBuy.Models.Context
 					  .OnDelete(DeleteBehavior.Restrict);
 			});
 
+			// GAPS §22 PHASE 1: one store-settings row per company, keyed by the company itself
+			builder.Entity<Inventory.StoreSetting>(e => e.HasKey(x => x.CompanyID));
+
 			// Notification — Restrict on recipient
 			builder.Entity<Notification>(entity =>
 			{
@@ -176,7 +179,7 @@ namespace CrossBuy.Models.Context
 				["ProgressBillings.RetentionPercent"] = (9, 4), ["ProgressBillings.TaxRate"] = (9, 4),
 				["ProjectProgresses.OverallPercent"] = (9, 4), ["ProjectProgressLines.ManualPercent"] = (9, 4),
 				["Projects.AdvancePercent"] = (9, 4), ["Projects.RetentionPercent"] = (9, 4),
-				["PurchaseOrderLines.TaxRate"] = (9, 4), ["SalesOrderLines.TaxRate"] = (9, 4),
+				["PurchaseOrderLines.TaxRate"] = (9, 4), ["SalesOrderLines.TaxRate"] = (9, 4), ["StoreOrderLines.TaxRate"] = (9, 4),
 				["SubcontractBillings.RetentionPercent"] = (9, 4), ["SubcontractBillings.TaxRate"] = (9, 4),
 				["Subcontracts.RetentionPercent"] = (9, 4),
 				// kitchen-dispatched quantity — decimal(18,3)
@@ -1206,6 +1209,10 @@ namespace CrossBuy.Models.Context
         // cheques under collection (deploy/sql/cheques_under_collection.sql)
         public DbSet<Accounting.ReceiptCheque> ReceiptCheques { get; set; }
         public DbSet<Inventory.SalesOrderLine> SalesOrderLines { get; set; }
+        // GAPS §22 PHASE 1 (deploy/sql/store_web_orders.sql, SQL-119): the online store's orders, before staff accept them
+        public DbSet<Inventory.StoreSetting> StoreSettings { get; set; }
+        public DbSet<Inventory.StoreOrder> StoreOrders { get; set; }
+        public DbSet<Inventory.StoreOrderLine> StoreOrderLines { get; set; }
         public DbSet<Inventory.Quotation> Quotations { get; set; }
         public DbSet<Inventory.QuotationLine> QuotationLines { get; set; }
         public DbSet<Inventory.DeliveryNote> DeliveryNotes { get; set; }

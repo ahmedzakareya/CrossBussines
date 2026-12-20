@@ -1,0 +1,118 @@
+@model CrossBuy.BL.StorePricedCart
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
+@using System.Globalization
+@{
+    // GAPS §22 PHASE 1: the cart as the SERVER priced it. Drawn into the cart and checkout pages by store-cart.js.
+    // Summary = the checkout's compact list (no quantity controls).
+    var summary = ViewData["Summary"] as bool? == true;
+    var meta = ViewData["StoreMeta"] as CrossBuy.ViewModel.StoreMetaVM;
+    string Money(decimal v) => meta != null ? meta.Money(v) : v.ToString("N" + Model.Decimals, CultureInfo.InvariantCulture);
+    string Qty(decimal v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+    var blank = Url.Content("~/assets/imgs/shop/thumbnail-1.jpg");
+    string LineError(CrossBuy.BL.StorePricedLine l) => l.ErrorArg == null ? Localizer[l.Error!].Value : Localizer[l.Error!, l.ErrorArg].Value;
+}
+<div data-cart-ok="@(Model.Ok ? "true" : "false")" data-cart-gone="@string.Join(",", Model.Gone)">
+    @if (Model.Gone.Count > 0)
+    {
+        <p class="cb-cart-notice" role="status">@Localizer["Some products are no longer on sale and were taken out of your cart."]</p>
+    }
+    @if (Model.Lines.Count == 0)
+    {
+        <div class="cb-cart-empty text-center">
+            <p class="font-lg mb-20">@Localizer["Your cart is empty."]</p>
+            <a class="btn" href="@Url.Action("Store","Home")">@Localizer["Continue shopping"]</a>
+        </div>
+    }
+    else if (summary)
+    {
+        <ul class="cb-cart-summary">
+            @foreach (var l in Model.Lines)
+            {
+                <li>
+                    <span class="cb-cart-summary-name">@l.Name <span class="text-muted">× @Qty(l.Qty)</span></span>
+                    <span class="cb-cart-summary-amount">@Money(l.LineTotal)</span>
+                    @if (l.Error != null) { <span class="cb-field-error d-block">@LineError(l)</span> }
+                </li>
+            }
+        </ul>
+    }
+    else
+    {
+        <div class="table-responsive shopping-summery">
+            <table class="table table-wishlist">
+                <thead>
+                    <tr class="main-heading">
+                        <th scope="col" colspan="2" class="start">@Localizer["Product"]</th>
+                        <th scope="col">@Localizer["Unit price"]</th>
+                        <th scope="col">@Localizer["Quantity"]</th>
+                        <th scope="col">@Localizer["Subtotal"]</th>
+                        <th scope="col" class="end">@Localizer["Remove"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{ var i = 0; }
+                    @foreach (var l in Model.Lines)
+                    {
+                        i++;
+                        var qid = "cb-cart-qty-" + i;
+                        <tr>
+                            <td class="image product-thumbnail"><a href="@Url.Action("Product","Store", new { id = l.Slug })"><img src="@(string.IsNullOrWhiteSpace(l.Image) ? blank : l.Image)" alt="@l.Name" /></a></td>
+                            <td class="product-des product-name">
+                                <h6 class="mb-5"><a class="product-name mb-10 text-heading" href="@Url.Action("Product","Store", new { id = l.Slug })">@l.Name</a></h6>
+                                <span class="font-xs text-muted">@l.Code</span>
+                                @if (l.TaxRate > 0) { <span class="font-xs text-muted d-block">@Localizer["Tax {0}%", l.TaxRate.ToString("0.##", CultureInfo.InvariantCulture)]</span> }
+                            </td>
+                            <td class="price" data-title="@Localizer["Unit price"]"><h4 class="text-body">@Money(l.UnitPrice)</h4></td>
+                            <td class="text-center detail-info" data-title="@Localizer["Quantity"]">
+                                <div class="detail-extralink mr-15">
+                                    <div class="detail-qty border radius">
+                                        <a href="#" class="qty-down" data-qty-step="-1" data-qty-target="@qid" aria-label="@Localizer["Fewer"]"><i class="fi-rs-angle-small-down"></i></a>
+                                        <input type="number" id="@qid" class="qty-val cb-qty-input" value="@Qty(l.Qty)" min="1" max="@Model.MaxQtyPerLine" step="1" inputmode="numeric" data-cart-qty="@l.Slug" aria-label="@Localizer["Quantity"]" />
+                                        <a href="#" class="qty-up" data-qty-step="1" data-qty-target="@qid" aria-label="@Localizer["More"]"><i class="fi-rs-angle-small-up"></i></a>
+                                    </div>
+                                </div>
+                                @if (l.Error != null) { <span class="cb-field-error d-block">@LineError(l)</span> }
+                            </td>
+                            <td class="price" data-title="@Localizer["Subtotal"]"><h4 class="text-brand">@Money(l.LineTotal)</h4></td>
+                            <td class="action text-center" data-title="@Localizer["Remove"]"><a href="#" class="text-body" data-cart-remove="@l.Slug" aria-label="@Localizer["Remove"] @l.Name"><i class="fi-rs-trash"></i></a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    @if (Model.Lines.Count > 0)
+    {
+        <div class="border p-md-4 cart-totals @(summary ? "mt-20" : "ml-30")">
+            <div class="table-responsive">
+                <table class="table no-border">
+                    <tbody>
+                        <tr><td class="cart_total_label"><h6 class="text-muted">@Localizer["Subtotal"]</h6></td><td class="cart_total_amount"><h4 class="text-brand text-end">@Money(Model.SubTotal)</h4></td></tr>
+                        @if (Model.TaxTotal > 0)
+                        {
+                            <tr><td class="cart_total_label"><h6 class="text-muted">@Localizer["Tax"]</h6></td><td class="cart_total_amount"><h5 class="text-heading text-end">@Money(Model.TaxTotal)</h5></td></tr>
+                        }
+                        <tr>
+                            <td class="cart_total_label"><h6 class="text-muted">@Localizer["Delivery"]</h6></td>
+                            <td class="cart_total_amount"><h5 class="text-heading text-end">@(Model.ShippingFee > 0 ? Money(Model.ShippingFee) : Localizer["Free"].Value)</h5></td>
+                        </tr>
+                        @if (Model.ShippingFee > 0 && Model.FreeShippingFrom != null)
+                        {
+                            <tr><td colspan="2" class="font-xs text-muted">@Localizer["Free delivery from {0}", Money(Model.FreeShippingFrom.Value)]</td></tr>
+                        }
+                        <tr><td class="cart_total_label"><h6 class="text-muted">@Localizer["Total"]</h6></td><td class="cart_total_amount"><h4 class="text-brand text-end">@Money(Model.GrandTotal)</h4></td></tr>
+                        <tr><td colspan="2" class="font-xs text-muted">@Localizer["Cash on delivery."]</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            @if (!Model.Ok)
+            {
+                <p class="cb-field-error">@Localizer[Model.Error ?? CrossBuy.BL.StoreOrderService.ErrCartChanged]</p>
+            }
+            @if (!summary)
+            {
+                <a href="@Url.Action("Checkout","Store")" class="btn mb-20 w-100 @(Model.Ok ? "" : "disabled")" aria-disabled="@(Model.Ok ? "false" : "true")">@Localizer["Proceed to checkout"]<i class="fi-rs-sign-out ml-15"></i></a>
+            }
+        </div>
+    }
+</div>

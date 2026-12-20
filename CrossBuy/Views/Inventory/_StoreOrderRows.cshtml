@@ -1,0 +1,25 @@
+@model List<CrossBuy.BL.StoreOrderRow>
+@inject CrossBuy.BL.MoneyFormat Fmt
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@{
+    await Fmt.LoadAsync();   // a row partial skips _ViewStart: without this the money would show 2 decimals, not the currency's
+    // Waiting = brand blue (it needs someone); accepted = the quieter info tone; rejected = red, the terminal refusal.
+    string st(string s) => s switch { "New" => "primary", "Accepted" => "info", "Rejected" => "danger", _ => "secondary" };
+    string stName(string s) => s switch { "New" => Localizer["Waiting"].Value, "Accepted" => Localizer["Accepted"].Value, "Rejected" => Localizer["Rejected"].Value, _ => s };
+}
+@foreach (var r in Model)
+{
+    <tr>
+        <td class="fw-bold text-gray-900"><a href="@Url.Action("StoreOrderDetails","Inventory", new { id = r.Id })" class="text-gray-900 text-hover-primary">@r.OrderNo</a>
+            @if (r.SalesOrderNo != null) { <div class="text-muted fs-8">@r.SalesOrderNo</div> }</td>
+        <td class="text-muted">@r.CreatedAt.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)</td>
+        <td>@r.CustomerName<div class="text-muted fs-8" dir="ltr">@r.Phone</div></td>
+        <td>@r.City</td>
+        <td class="text-end fw-bold text-gray-800">@r.GrandTotal.ToString(Fmt.N)</td>
+        <td class="text-center"><span class="badge badge-light-@st(r.Status)">@stName(r.Status)</span></td>
+        <td class="text-end">
+            <a href="@Url.Action("StoreOrderDetails","Inventory", new { id = r.Id })" class="btn btn-sm btn-light-primary">@(r.Status == "New" ? Localizer["Review"].Value : Localizer["View details"].Value)</a>
+        </td>
+    </tr>
+}

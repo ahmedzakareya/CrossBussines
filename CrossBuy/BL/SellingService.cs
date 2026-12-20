@@ -296,7 +296,8 @@ namespace CrossBuy.BL
 			if (soId != null)
 			{
 				var so = await _context.SalesOrders.Include(s => s.Lines).FirstOrDefaultAsync(s => s.ID == soId);
-				if (so != null) { so.Status = so.Lines.All(x => x.DeliveredQty >= x.Qty) ? "Delivered" : "Approved"; await _context.SaveChangesAsync(); }
+				// A line with no item (a delivery fee, a service charge) never ships, so it cannot hold the order open.
+				if (so != null) { so.Status = so.Lines.Where(x => x.ItemId != null).All(x => x.DeliveredQty >= x.Qty) ? "Delivered" : "Approved"; await _context.SaveChangesAsync(); }
 			}
 			try
 			{
@@ -401,6 +402,20 @@ namespace CrossBuy.BL
 						WarehouseId = null,
 					});
 				}
+
+				// A LINE WITH NO ITEM IS BILLED ONCE, ON THE FIRST INVOICE (GAPS §22 PHASE 1). A delivery fee or a service
+				// charge never ships, so the delivery path above can never reach it, and it was silently never billed. It
+				// goes on the order's first invoice - the one billed while no delivery of this order carries an invoice yet.
+				if (deliveries.All(d => d.InvoiceId == null))
+					foreach (var l in so.Lines.Where(x => x.ItemId == null && x.Qty > 0).OrderBy(x => x.LineNo))
+						lines.Add(new SalesLineInput
+						{
+							ItemDescription = l.ItemDescription ?? "",
+							Qty = l.Qty, UnitPrice = l.UnitPrice, DiscountAmount = l.DiscountAmount, TaxRate = l.TaxRate,
+							RevenueAccountId = revenue,
+							ItemId = null,
+							WarehouseId = null,
+						});
 			}
 			else
 			{
@@ -430,7 +445,7 @@ namespace CrossBuy.BL
 			// open so the rest can be delivered and billed; closing it was what stranded the remainder.
 			if (anyDelivery)
 			{
-				decimal ordered = so.Lines.Sum(x => x.Qty);
+				decimal ordered = so.Lines.Where(x => x.ItemId != null).Sum(x => x.Qty);   // goods only: a fee line never ships
 				var allDnIds = deliveries.Select(d => d.ID).ToList();
 				decimal shipped = await _context.DeliveryNoteLines.AsNoTracking()
 					.Where(x => allDnIds.Contains(x.DeliveryNoteId)).SumAsync(x => (decimal?)x.Qty) ?? 0m;

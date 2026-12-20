@@ -1098,6 +1098,16 @@
       "gatesCorePath": "No: only the storefront reads (Home/Store, Store/Product, Store/Category) and the item form use these columns. The item save path (ItemService) writes them; no posting or stock path reads them.",
       "requiredByPublishedCode": "Yes - from the commit 'GAPS section 22 PHASE 1: published flag + SEO' (Item.StorePublished and seven more mapped). Deploy this slice BEFORE that code, or every Items read fails with an invalid column.",
       "note": "ADDS 8 nullable/defaulted columns to dbo.Items, CK_Items_StoreSortOrder (>= 0) and the filtered index IX_Items_StorePublished. Writes data ONCE, in the same transaction as the column is added: StorePublished = 1 for ItemCode LIKE 'STORE-%', so the public catalogue is the same before and after. Read-back THROWs 52641 on any difference."
+    },
+    {
+      "sliceId": "SQL-119",
+      "slice": "store_web_orders.sql",
+      "tree": "CANONICAL",
+      "owner": "Online store (GAPS section 22 PHASE 1: the cart and the cash-on-delivery web order, accepted by staff into a sales order)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-20 (-S ., behind a DB_NAME() and machine guard, run twice: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). A rolled-back dry run on local CrossBuyDB2: run twice; a good order inserts; refused: a grand total that is not subtotal + tax + fee (547), a repeated client key (2601), an unknown country (547), Accepted without a sales order (547), Rejected without a reason (547), a zero quantity (547), an unknown item (547), a negative delivery fee (547); the tables absent after the rollback. sha256 e76efd52f5ca3c5483e09b9c1df140687a5bea816ae3c7b6e52a1ead333dfe2c, 6180 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: only the storefront cart/checkout/order pages and the Inventory 'Online store orders' and 'Store settings' screens use these tables. Accepting a web order calls the existing SellingService.CreateSalesOrderAsync and ReceivableService.CreateCustomerAsync; no posting or stock path reads them.",
+      "requiredByPublishedCode": "Yes - from the commit 'GAPS section 22 PHASE 1: cart and cash-on-delivery checkout' (StoreSetting, StoreOrder, StoreOrderLine mapped; the product page reads StoreSettings). Deploy this slice BEFORE that code, or the store product page and the new screens fail with an invalid object name.",
+      "note": "NEW TABLES ONLY: dbo.StoreSettings (PK CompanyID), dbo.StoreOrders (unique PublicKey, unique (CompanyID, ClientKey), filtered unique (CompanyID, OrderNo), FKs to Customers and SalesOrders, CHECKs on status, country, money and the accepted/rejected states), dbo.StoreOrderLines (FKs to StoreOrders and Items, unique (StoreOrderId, LineNo), CHECK on values). Writes no data. Read-back THROWs 52651 on any difference."
     }
   ]
 }

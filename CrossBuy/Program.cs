@@ -811,6 +811,7 @@ builder.Services.AddScoped<ITaskBillingService, TaskBillingService>();   // TM-5
 builder.Services.AddScoped<ITaskGeneratorService, TaskGeneratorService>();   // TM-7: auto-task rules
 builder.Services.AddScoped<ITaskScheduleMatcher, TaskScheduleMatcher>();   // TM-9-ب: scheduled-task matcher
 builder.Services.AddScoped<IStoreCatalogService, StoreCatalogService>();   // E-commerce Phase 1: storefront catalog (display only)
+builder.Services.AddScoped<IStoreOrderService, StoreOrderService>();   // GAPS §22 PHASE 1: cart + cash-on-delivery web orders, accepted by staff
 builder.Services.AddSingleton<IIdProtector, IdProtector>();                 // encrypts entity IDs in public storefront URLs
 builder.Services.AddScoped<ITaskReportService, TaskReportService>();   // TM-8: reports
 builder.Services.AddScoped<IChartOfAccountsService, ChartOfAccountsService>();

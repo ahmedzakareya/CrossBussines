@@ -200,6 +200,11 @@ namespace CrossBuy.BL.Platform
             ("CrmChannel", "web chat and the WhatsApp webhook name only the PublicKey; the company is resolved FROM this row"),
             ("CrmBookingLink", "the booking page and calendar feed name only a key or token; the company is resolved FROM this row"),
             ("CrmTicketSurvey", "the CSAT link names only its token; the company is resolved FROM this row"),
+            // GAPS §22 PHASE 1. The anonymous checkout writes the order under the read-only PublicCompanyRead scope, which
+            // may write no guarded entity; the row is the intake, like CrmWebForm's. Its company is the pinned store
+            // company, set by StoreOrderService and never by the request, and every read names CompanyID explicitly.
+            ("StoreOrder", "the anonymous checkout writes it under the read-only public scope; the company is the pinned store company"),
+            ("StoreSetting", "read by the anonymous checkout under the public scope; keyed by the pinned store company"),
         };
 
         // Applies the pilot filters.

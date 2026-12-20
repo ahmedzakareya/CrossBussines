@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="Waiting" xml:space="preserve">
+    <value>En attente</value>
+  </data>
+  <data name="Accepted" xml:space="preserve">
+    <value>Acceptée</value>
+  </data>
+  <data name="Rejected" xml:space="preserve">
+    <value>Refusée</value>
+  </data>
+  <data name="Kuwait" xml:space="preserve">
+    <value>Koweït</value>
+  </data>
+  <data name="Saudi Arabia" xml:space="preserve">
+    <value>Arabie saoudite</value>
+  </data>
+  <data name="United Arab Emirates" xml:space="preserve">
+    <value>Émirats arabes unis</value>
+  </data>
+  <data name="Bahrain" xml:space="preserve">
+    <value>Bahreïn</value>
+  </data>
+  <data name="Qatar" xml:space="preserve">
+    <value>Qatar</value>
+  </data>
+  <data name="Oman" xml:space="preserve">
+    <value>Oman</value>
+  </data>
+  <data name="Egypt" xml:space="preserve">
+    <value>Égypte</value>
+  </data>
+  <data name="Web order" xml:space="preserve">
+    <value>Commande web</value>
+  </data>
+  <data name="Online store orders" xml:space="preserve">
+    <value>Commandes de la boutique en ligne</value>
+  </data>
+  <data name="What was ordered" xml:space="preserve">
+    <value>Articles commandés</value>
+  </data>
+  <data name="Product" xml:space="preserve">
+    <value>Produit</value>
+  </data>
+  <data name="Quantity" xml:space="preserve">
+    <value>Quantité</value>
+  </data>
+  <data name="Unit price" xml:space="preserve">
+    <value>Prix unitaire</value>
+  </data>
+  <data name="Tax %" xml:space="preserve">
+    <value>TVA %</value>
+  </data>
+  <data name="Subtotal" xml:space="preserve">
+    <value>Sous-total</value>
+  </data>
+  <data name="Tax" xml:space="preserve">
+    <value>Taxe</value>
+  </data>
+  <data name="Delivery fee" xml:space="preserve">
+    <value>Frais de livraison</value>
+  </data>
+  <data name="Cash on delivery. Prices as the store showed them when the order was placed." xml:space="preserve">
+    <value>Paiement à la livraison. Prix tels qu'affichés lors de la commande.</value>
+  </data>
+  <data name="Shopper and delivery" xml:space="preserve">
+    <value>Client et livraison</value>
+  </data>
+  <data name="Shopper's note" xml:space="preserve">
+    <value>Note du client</value>
+  </data>
+  <data name="Placed on" xml:space="preserve">
+    <value>Passée le</value>
+  </data>
+  <data name="Decided on" xml:space="preserve">
+    <value>Décidée le</value>
+  </data>
+  <data name="Sales order" xml:space="preserve">
+    <value>Commande client</value>
+  </data>
+  <data name="Deliver goods" xml:space="preserve">
+    <value>Livrer</value>
+  </data>
+  <data name="Sales orders" xml:space="preserve">
+    <value>Commandes clients</value>
+  </data>
+  <data name="Reason for rejecting" xml:space="preserve">
+    <value>Motif du refus</value>
+  </data>
+  <data name="Accept the order" xml:space="preserve">
+    <value>Accepter la commande</value>
+  </data>
+  <data name="Creates the shopper as a customer (or uses the customer with the same phone) and a sales order for these lines and the delivery fee." xml:space="preserve">
+    <value>Crée le client (ou reprend celui qui a le même téléphone) et une commande client pour ces lignes et les frais de livraison.</value>
+  </data>
+  <data name="Accept this web order and create its sales order?" xml:space="preserve">
+    <value>Accepter cette commande web et créer sa commande client ?</value>
+  </data>
+  <data name="Warehouse that ships it (optional)" xml:space="preserve">
+    <value>Entrepôt d'expédition (facultatif)</value>
+  </data>
+  <data name="Choose when delivering" xml:space="preserve">
+    <value>À choisir à la livraison</value>
+  </data>
+  <data name="Accept" xml:space="preserve">
+    <value>Accepter</value>
+  </data>
+  <data name="Reject the order" xml:space="preserve">
+    <value>Refuser la commande</value>
+  </data>
+  <data name="Reject this web order?" xml:space="preserve">
+    <value>Refuser cette commande web ?</value>
+  </data>
+  <data name="Reason (kept with the order, not shown to the shopper)" xml:space="preserve">
+    <value>Motif (conservé, non affiché au client)</value>
+  </data>
+  <data name="Reject" xml:space="preserve">
+    <value>Refuser</value>
+  </data>
+  <data name="Write the reason for rejecting this order." xml:space="preserve">
+    <value>Indiquez le motif du refus.</value>
+  </data>
+  <data name="This is too long." xml:space="preserve">
+    <value>Ce texte est trop long.</value>
+  </data>
+  <data name="This web order was already accepted or rejected." xml:space="preserve">
+    <value>Cette commande web a déjà été acceptée ou refusée.</value>
+  </data>
+  <data name="Web order not found." xml:space="preserve">
+    <value>Commande web introuvable.</value>
+  </data>
+  <data name="Choose a warehouse of this company." xml:space="preserve">
+    <value>Choisissez un entrepôt de cette société.</value>
+  </data>
+  <data name="The order could not be accepted. Nothing was saved." xml:space="preserve">
+    <value>La commande n'a pas pu être acceptée. Rien n'a été enregistré.</value>
+  </data>
+  <data name="The web order is accepted. Its sales order is ready for delivery." xml:space="preserve">
+    <value>La commande web est acceptée. Sa commande client est prête à livrer.</value>
+  </data>
+  <data name="The web order is rejected." xml:space="preserve">
+    <value>La commande web est refusée.</value>
+  </data>
+</root>

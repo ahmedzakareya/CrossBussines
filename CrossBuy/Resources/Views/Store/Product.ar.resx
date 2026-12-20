@@ -118,4 +118,22 @@
   <data name="Best" xml:space="preserve">
     <value>الأكثر مبيعًا</value>
   </data>
+  <data name="Fewer" xml:space="preserve">
+    <value>أقل</value>
+  </data>
+  <data name="Quantity" xml:space="preserve">
+    <value>الكمية</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>أكثر</value>
+  </data>
+  <data name="Added to your cart." xml:space="preserve">
+    <value>أُضيف إلى سلتك.</value>
+  </data>
+  <data name="View cart" xml:space="preserve">
+    <value>عرض السلة</value>
+  </data>
+  <data name="Out of stock" xml:space="preserve">
+    <value>نفد من المخزون</value>
+  </data>
 </root>

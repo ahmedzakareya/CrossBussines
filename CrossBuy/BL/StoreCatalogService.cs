@@ -82,7 +82,7 @@ namespace CrossBuy.BL
 		}
 
 		// GAPS §22 PHASE 1: a bundle has no stock of its own; every other Stockable item counts its StockBalances.
-		private static bool CountsStock(string itemType, bool isComposite, string? compositeType) =>
+		internal static bool CountsStock(string itemType, bool isComposite, string? compositeType) =>
 			itemType == "Stockable" && !(isComposite && compositeType == "Bundle");
 
 		// Stock on hand summed over the company's warehouses, for the rows on this page only (one grouped read).

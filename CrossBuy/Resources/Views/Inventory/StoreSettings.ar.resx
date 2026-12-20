@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="Store settings" xml:space="preserve">
+    <value>إعدادات المتجر</value>
+  </data>
+  <data name="Online store orders" xml:space="preserve">
+    <value>طلبات المتجر الإلكتروني</value>
+  </data>
+  <data name="Save the store settings?" xml:space="preserve">
+    <value>هل تحفظ إعدادات المتجر؟</value>
+  </data>
+  <data name="Delivery" xml:space="preserve">
+    <value>التوصيل</value>
+  </data>
+  <data name="Delivery fee per order" xml:space="preserve">
+    <value>رسوم التوصيل لكل طلب</value>
+  </data>
+  <data name="0 = free delivery for every order." xml:space="preserve">
+    <value>صفر يعني أن التوصيل مجاني لكل الطلبات.</value>
+  </data>
+  <data name="Free delivery from an order of" xml:space="preserve">
+    <value>التوصيل مجاني للطلب الذي يبلغ</value>
+  </data>
+  <data name="Leave empty if delivery is never free." xml:space="preserve">
+    <value>اتركه فارغًا إن لم يكن التوصيل مجانيًا أبدًا.</value>
+  </data>
+  <data name="Ordering" xml:space="preserve">
+    <value>الطلب</value>
+  </data>
+  <data name="Most of one product in an order" xml:space="preserve">
+    <value>أقصى كمية من المنتج الواحد في الطلب</value>
+  </data>
+  <data name="Take orders beyond the stock on hand" xml:space="preserve">
+    <value>قبول طلبات تتجاوز المخزون المتاح</value>
+  </data>
+  <data name="Off: a product with no stock cannot be ordered, and an order cannot ask for more than is on hand." xml:space="preserve">
+    <value>عند الإيقاف: لا يمكن طلب منتج نفد مخزونه، ولا طلب كمية تزيد على المتاح.</value>
+  </data>
+  <data name="Payment is cash on delivery. Online card payment is a later step." xml:space="preserve">
+    <value>الدفع نقدًا عند الاستلام، والدفع بالبطاقة عبر الإنترنت خطوة لاحقة.</value>
+  </data>
+  <data name="The delivery fee cannot be negative." xml:space="preserve">
+    <value>لا يمكن أن تكون رسوم التوصيل سالبة.</value>
+  </data>
+  <data name="Free delivery starts at an amount above zero." xml:space="preserve">
+    <value>يبدأ التوصيل المجاني من مبلغ أكبر من صفر.</value>
+  </data>
+  <data name="Choose a number from 1 to 1000." xml:space="preserve">
+    <value>اختر رقمًا من 1 إلى 1000.</value>
+  </data>
+  <data name="The store settings are saved." xml:space="preserve">
+    <value>حُفظت إعدادات المتجر.</value>
+  </data>
+</root>

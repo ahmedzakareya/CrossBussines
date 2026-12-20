@@ -1,0 +1,110 @@
+@model CrossBuy.BL.StoreCheckoutInput
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
+@{
+    // GAPS §22 PHASE 1: the guest checkout, cash on delivery. A refusal is shown in red under the field it belongs to.
+    ViewData["Title"] = Localizer["Checkout"].Value;
+    Layout = "~/Views/Shared/_mainLayout.cshtml";
+    var res = ViewData["Result"] as CrossBuy.BL.StoreOrderResult;
+    string? Err(string field) => res != null && res.FieldErrors.TryGetValue(field, out var m) ? Localizer[m].Value : null;
+    var countries = new (string Code, string Name)[]
+    {
+        ("KW", Localizer["Kuwait"].Value), ("SA", Localizer["Saudi Arabia"].Value), ("AE", Localizer["United Arab Emirates"].Value),
+        ("BH", Localizer["Bahrain"].Value), ("QA", Localizer["Qatar"].Value), ("OM", Localizer["Oman"].Value), ("EG", Localizer["Egypt"].Value),
+    };
+}
+<main class="main">
+    <div class="page-header breadcrumb-wrap">
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="@Url.Action("Store","Home")" rel="nofollow">@Localizer["Home"]<i class="fi-rs-home mr-5"></i></a>
+                <span></span> <a href="@Url.Action("Cart","Store")">@Localizer["Your cart"]</a>
+                <span></span> @Localizer["Checkout"]
+            </div>
+        </div>
+    </div>
+    <div class="container mb-80 mt-50">
+        <div class="row">
+            <div class="col-lg-11 m-auto">
+                <h1 class="heading-2 mb-10">@Localizer["Checkout"]</h1>
+                <p class="text-muted mb-40">@Localizer["No account needed. We call you to confirm the order, and you pay in cash when it arrives."]</p>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-lg-7 m-auto">
+                <form method="post" asp-action="Checkout" data-store-checkout novalidate class="cb-checkout">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="cartJson" value="" />
+                    <input type="hidden" name="ClientKey" value="@Model.ClientKey" />
+                    <h4 class="mb-30">@Localizer["Delivery details"]</h4>
+                    <div class="row">
+                        <div class="form-group col-lg-6">
+                            <label for="f_name" class="cb-label">@Localizer["Full name"] <span class="cb-req">*</span></label>
+                            <input type="text" id="f_name" name="CustomerName" value="@Model.CustomerName" maxlength="@CrossBuy.BL.StoreOrderService.MaxNameLength" autocomplete="name" class="@(Err("CustomerName") != null ? "cb-invalid" : "")" />
+                            @if (Err("CustomerName") is string e1) { <span class="cb-field-error">@e1</span> }
+                        </div>
+                        <div class="form-group col-lg-6">
+                            <label for="f_phone" class="cb-label">@Localizer["Phone"] <span class="cb-req">*</span></label>
+                            <input type="tel" id="f_phone" name="Phone" value="@Model.Phone" maxlength="25" autocomplete="tel" dir="ltr" inputmode="tel" class="@(Err("Phone") != null ? "cb-invalid" : "")" />
+                            @if (Err("Phone") is string e2) { <span class="cb-field-error">@e2</span> }
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group col-lg-6">
+                            <label for="f_email" class="cb-label">@Localizer["E-mail (optional)"]</label>
+                            <input type="email" id="f_email" name="Email" value="@Model.Email" maxlength="@CrossBuy.BL.StoreOrderService.MaxEmailLength" autocomplete="email" dir="ltr" class="@(Err("Email") != null ? "cb-invalid" : "")" />
+                            @if (Err("Email") is string e3) { <span class="cb-field-error">@e3</span> }
+                        </div>
+                        <div class="form-group col-lg-6">
+                            <label for="f_country" class="cb-label">@Localizer["Country"] <span class="cb-req">*</span></label>
+                            <select id="f_country" name="Country" class="form-control @(Err("Country") != null ? "cb-invalid" : "")" autocomplete="country">
+                                @foreach (var c in countries)
+                                {
+                                    <option value="@c.Code" selected="@(string.Equals(Model.Country, c.Code, StringComparison.OrdinalIgnoreCase))">@c.Name</option>
+                                }
+                            </select>
+                            @if (Err("Country") is string e4) { <span class="cb-field-error">@e4</span> }
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="form-group col-lg-6">
+                            <label for="f_city" class="cb-label">@Localizer["City"] <span class="cb-req">*</span></label>
+                            <input type="text" id="f_city" name="City" value="@Model.City" maxlength="@CrossBuy.BL.StoreOrderService.MaxCityLength" autocomplete="address-level2" class="@(Err("City") != null ? "cb-invalid" : "")" />
+                            @if (Err("City") is string e5) { <span class="cb-field-error">@e5</span> }
+                        </div>
+                        <div class="form-group col-lg-6">
+                            <label for="f_area" class="cb-label">@Localizer["Area / block (optional)"]</label>
+                            <input type="text" id="f_area" name="Area" value="@Model.Area" maxlength="@CrossBuy.BL.StoreOrderService.MaxCityLength" autocomplete="address-level3" class="@(Err("Area") != null ? "cb-invalid" : "")" />
+                            @if (Err("Area") is string e6) { <span class="cb-field-error">@e6</span> }
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="f_addr" class="cb-label">@Localizer["Street, building, floor and flat"] <span class="cb-req">*</span></label>
+                        <input type="text" id="f_addr" name="AddressLine" value="@Model.AddressLine" maxlength="@CrossBuy.BL.StoreOrderService.MaxAddressLength" autocomplete="street-address" class="@(Err("AddressLine") != null ? "cb-invalid" : "")" />
+                        @if (Err("AddressLine") is string e7) { <span class="cb-field-error">@e7</span> }
+                    </div>
+                    <div class="form-group mb-30">
+                        <label for="f_notes" class="cb-label">@Localizer["Notes for the delivery (optional)"]</label>
+                        <textarea id="f_notes" name="Notes" rows="3" maxlength="@CrossBuy.BL.StoreOrderService.MaxNotesLength" class="@(Err("Notes") != null ? "cb-invalid" : "")">@Model.Notes</textarea>
+                        @if (Err("Notes") is string e8) { <span class="cb-field-error">@e8</span> }
+                    </div>
+                    <h4 class="mb-20">@Localizer["Payment"]</h4>
+                    <div class="cb-pay-option mb-30">
+                        <input class="form-check-input" type="radio" name="payment" id="f_cod" value="cod" checked />
+                        <label class="form-check-label" for="f_cod">@Localizer["Cash on delivery"]</label>
+                    </div>
+                    <button type="submit" class="btn btn-fill-out btn-block hover-up font-weight-bold" data-needs-cart disabled>@Localizer["Place order"]<i class="fi-rs-sign-out ml-15"></i></button>
+                    @if (res?.Error != null) { <p class="cb-field-error mt-15">@Localizer[res.Error]</p> }
+                </form>
+            </div>
+            <div class="col-lg-5">
+                <div class="border p-40 cart-totals mb-50 cb-checkout-summary">
+                    <h4 class="mb-20">@Localizer["Your order"]</h4>
+                    <div data-cart-lines="@Url.Action("CartLines","Store")" data-cart-summary data-cart-error="@Localizer["The cart could not be loaded. Reload the page to try again."]" aria-live="polite">
+                        <p class="text-muted">@Localizer["Loading your cart…"]</p>
+                    </div>
+                    <a href="@Url.Action("Cart","Store")" class="font-sm">@Localizer["Change the cart"]</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>

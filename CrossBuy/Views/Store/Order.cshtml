@@ -1,0 +1,93 @@
+@model CrossBuy.Models.Context.Inventory.StoreOrder
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
+@using System.Globalization
+@using CrossBuy.Models.Context.Inventory
+@{
+    // GAPS §22 PHASE 1: the shopper's own order, reached by its random link. Arriving from the checkout (?placed=1)
+    // empties this browser's cart. A rejection's reason is the shop's internal note, so it is not shown here.
+    ViewData["Title"] = Localizer["Order {0}", Model.OrderNo ?? ""].Value;
+    Layout = "~/Views/Shared/_mainLayout.cshtml";
+    var meta = ViewData["StoreMeta"] as CrossBuy.ViewModel.StoreMetaVM;
+    string Money(decimal v) => meta != null ? meta.Money(v) : v.ToString("N2", CultureInfo.InvariantCulture);
+    var placed = Context.Request.Query["placed"] == "1";
+    var (title, text, css) = Model.Status switch
+    {
+        StoreOrderStatus.Accepted => (Localizer["Your order is confirmed"].Value, Localizer["It is being prepared for delivery. You pay in cash when it arrives."].Value, "cb-order-accepted"),
+        StoreOrderStatus.Rejected => (Localizer["We could not fulfil this order"].Value, Localizer["Nothing is charged. You are welcome to order again, or call us."].Value, "cb-order-rejected"),
+        _ => (Localizer["Thank you, we have your order"].Value, Localizer["We will call you to confirm it. You pay in cash when it arrives."].Value, "cb-order-new"),
+    };
+    var countryName = Model.Country switch
+    {
+        "KW" => Localizer["Kuwait"].Value, "SA" => Localizer["Saudi Arabia"].Value, "AE" => Localizer["United Arab Emirates"].Value,
+        "BH" => Localizer["Bahrain"].Value, "QA" => Localizer["Qatar"].Value, "OM" => Localizer["Oman"].Value, "EG" => Localizer["Egypt"].Value,
+        _ => Model.Country,
+    };
+}
+@if (placed) { <span data-cart-placed hidden></span> }
+<main class="main">
+    <div class="page-header breadcrumb-wrap">
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="@Url.Action("Store","Home")" rel="nofollow">@Localizer["Home"]<i class="fi-rs-home mr-5"></i></a>
+                <span></span> @Localizer["Order {0}", Model.OrderNo ?? ""]
+            </div>
+        </div>
+    </div>
+    <div class="container mb-80 mt-50">
+        <div class="row">
+            <div class="col-lg-8 m-auto">
+                <div class="cb-order-head @css mb-40">
+                    <h1 class="heading-2 mb-10">@title</h1>
+                    <p class="font-lg mb-10">@text</p>
+                    <p class="text-muted mb-0">@Localizer["Order number"]: <strong dir="ltr">@Model.OrderNo</strong> · @Localizer["Placed on"] <span dir="ltr">@Model.CreatedAt.ToString("yyyy/MM/dd HH:mm", CultureInfo.InvariantCulture)</span> (UTC)</p>
+                    @if (placed) { <p class="font-sm mt-10 mb-0">@Localizer["Keep this page's link to follow your order."]</p> }
+                </div>
+                <div class="table-responsive shopping-summery mb-30">
+                    <table class="table table-wishlist">
+                        <thead>
+                            <tr class="main-heading">
+                                <th scope="col" class="start">@Localizer["Product"]</th>
+                                <th scope="col">@Localizer["Unit price"]</th>
+                                <th scope="col">@Localizer["Quantity"]</th>
+                                <th scope="col" class="end">@Localizer["Subtotal"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var l in Model.Lines.OrderBy(x => x.LineNo))
+                            {
+                                <tr>
+                                    <td class="product-des product-name"><h6 class="mb-5 text-heading">@l.ItemName</h6><span class="font-xs text-muted">@l.ItemCode</span></td>
+                                    <td class="price" data-title="@Localizer["Unit price"]">@Money(l.UnitPrice)</td>
+                                    <td data-title="@Localizer["Quantity"]">@l.Qty.ToString("0.##", CultureInfo.InvariantCulture)</td>
+                                    <td class="price" data-title="@Localizer["Subtotal"]">@Money(l.LineTotal)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="row">
+                    <div class="col-md-6 mb-30">
+                        <h5 class="mb-15">@Localizer["Delivery to"]</h5>
+                        <p class="mb-5">@Model.CustomerName · <span dir="ltr">@Model.Phone</span></p>
+                        <p class="mb-5">@Model.AddressLine</p>
+                        <p class="mb-0">@string.Join(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "، " : ", ", new[] { Model.Area, Model.City, countryName }.Where(x => !string.IsNullOrWhiteSpace(x)))</p>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="border p-md-4 cart-totals">
+                            <table class="table no-border mb-0">
+                                <tbody>
+                                    <tr><td class="cart_total_label"><h6 class="text-muted">@Localizer["Subtotal"]</h6></td><td class="cart_total_amount text-end">@Money(Model.SubTotal)</td></tr>
+                                    @if (Model.TaxTotal > 0) { <tr><td class="cart_total_label"><h6 class="text-muted">@Localizer["Tax"]</h6></td><td class="cart_total_amount text-end">@Money(Model.TaxTotal)</td></tr> }
+                                    <tr><td class="cart_total_label"><h6 class="text-muted">@Localizer["Delivery"]</h6></td><td class="cart_total_amount text-end">@(Model.ShippingFee > 0 ? Money(Model.ShippingFee) : Localizer["Free"].Value)</td></tr>
+                                    <tr><td class="cart_total_label"><h6 class="text-muted">@Localizer["Total"]</h6></td><td class="cart_total_amount text-end"><h4 class="text-brand">@Money(Model.GrandTotal)</h4></td></tr>
+                                    <tr><td colspan="2" class="font-xs text-muted">@Localizer["Cash on delivery."]</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <a class="btn mt-30" href="@Url.Action("Store","Home")">@Localizer["Continue shopping"]</a>
+            </div>
+        </div>
+    </div>
+</main>

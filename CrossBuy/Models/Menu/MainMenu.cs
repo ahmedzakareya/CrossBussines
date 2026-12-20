@@ -169,6 +169,8 @@
 				new() { LabelAr = "العروض والخصومات", LabelEn = "Promotions", Action = "Promotions", Controller = "Inventory" },
 					new() { LabelAr = "عروض الأسعار", LabelEn = "Quotations", Action = "Quotations", Controller = "Inventory" },
 				new() { LabelAr = "أوامر البيع", LabelEn = "Sales orders", Action = "SalesOrders", Controller = "Inventory" },
+				// GAPS §22 PHASE 1: the orders shoppers place on the online store, accepted here into sales orders
+				new() { LabelAr = "طلبات المتجر الإلكتروني", LabelEn = "Online store orders", Action = "StoreOrders", Controller = "Inventory", Aliases = new() { "StoreOrderDetails", "StoreSettings" } },
 				new() { LabelAr = "أذون الصرف", LabelEn = "Deliveries", Action = "Deliveries", Controller = "Inventory" },
 				new() { LabelAr = "فواتير المبيعات", LabelEn = "Sales invoices", Action = "SalesInvoices", Controller = "Accounting" },
 				// field sales (2026-11-18): the reps' routes and the day's visits — the web side of the mobile "today's visits"

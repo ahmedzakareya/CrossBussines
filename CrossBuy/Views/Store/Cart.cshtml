@@ -1,0 +1,26 @@
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
+@{
+    // GAPS §22 PHASE 1: the cart. Its lines are drawn by store-cart.js from /Store/CartLines (priced by the server).
+    ViewData["Title"] = Localizer["Your cart"].Value;
+    Layout = "~/Views/Shared/_mainLayout.cshtml";
+}
+<main class="main">
+    <div class="page-header breadcrumb-wrap">
+        <div class="container">
+            <div class="breadcrumb">
+                <a href="@Url.Action("Store","Home")" rel="nofollow">@Localizer["Home"]<i class="fi-rs-home mr-5"></i></a>
+                <span></span> @Localizer["Your cart"]
+            </div>
+        </div>
+    </div>
+    <div class="container mb-80 mt-50">
+        <div class="row">
+            <div class="col-lg-11 m-auto">
+                <h1 class="heading-2 mb-30">@Localizer["Your cart"]</h1>
+                <div data-cart-lines="@Url.Action("CartLines","Store")" data-cart-error="@Localizer["The cart could not be loaded. Reload the page to try again."]" aria-live="polite">
+                    <p class="text-muted">@Localizer["Loading your cart…"]</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>

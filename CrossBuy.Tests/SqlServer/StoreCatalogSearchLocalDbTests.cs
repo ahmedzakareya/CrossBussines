@@ -72,7 +72,9 @@ public sealed class StoreCatalogSearchLocalDbTests
 
             // featured order: the shop's display order comes first (rolled back)
             var last = asc.Last().Id;
-            await LocalDb2.Scalar(conn, tx, "UPDATE dbo.Items SET StoreSortOrder = 0 WHERE ID = " + last + "; SELECT 1");
+            // every other display order is cleared first (rolled back): a shop that already ordered an item first would
+            // otherwise tie with this one at 0 and win on its code
+            await LocalDb2.Scalar(conn, tx, "UPDATE dbo.Items SET StoreSortOrder = NULL WHERE CompanyID = 1 AND StoreSortOrder IS NOT NULL; UPDATE dbo.Items SET StoreSortOrder = 0 WHERE ID = " + last + "; SELECT 1");
             Assert.Equal(last, (await svc.SearchAsync(Company, new StoreQuery(), 60)).Rows.First().Id);
 
             // stock: put 3 on hand for one stockable item (rolled back) -> "low" with 3, and in-stock-only keeps it

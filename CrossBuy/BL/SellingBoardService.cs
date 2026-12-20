@@ -94,7 +94,7 @@ namespace CrossBuy.BL
 
 			var ids = orders.Select(o => o.ID).ToList();
 			var sums = (await _db.SalesOrderLines.AsNoTracking()
-					.Where(l => ids.Contains(l.SalesOrderId))
+					.Where(l => ids.Contains(l.SalesOrderId) && l.ItemId != null)   // goods only: a fee line never ships
 					.GroupBy(l => l.SalesOrderId)
 					.Select(g => new { Id = g.Key, Ordered = g.Sum(x => x.Qty), Delivered = g.Sum(x => x.DeliveredQty) })
 					.ToListAsync(ct))
@@ -163,7 +163,7 @@ namespace CrossBuy.BL
 			if (o == null) return null;
 
 			var s = await _db.SalesOrderLines.AsNoTracking()
-				.Where(l => l.SalesOrderId == id)
+				.Where(l => l.SalesOrderId == id && l.ItemId != null)   // goods only: a fee line never ships
 				.GroupBy(l => l.SalesOrderId)
 				.Select(g => new { Ordered = g.Sum(x => x.Qty), Delivered = g.Sum(x => x.DeliveredQty) })
 				.FirstOrDefaultAsync(ct);

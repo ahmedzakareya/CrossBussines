@@ -2,10 +2,10 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1515,
-    "attributeProtected": 994,
+    "mutating": 1519,
+    "attributeProtected": 997,
     "inBodyProtected": 472,
-    "anonymousByDesign": 21,
+    "anonymousByDesign": 22,
     "gaps": 28
   },
   "rules": [
@@ -983,6 +983,27 @@
         "attributeProtected": 994,
         "inBodyProtected": 472,
         "anonymousByDesign": 21,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Online store: cart and cash-on-delivery checkout (GAPS section 22 PHASE 1, SQL-119)",
+      "date": "2026-12-20",
+      "change": "Four mutating endpoints were added. StoreController.Checkout (POST Store/Checkout) is the guest checkout: [AllowAnonymous] on the class, [ValidateAntiForgeryToken] and [AnonymousByDesign] with its reason (a shopper orders without an account; the request writes only the web-order intake, priced on the server, in the configured store company; throttled by StoreThrottle; one order per checkout key). InventoryController.AcceptStoreOrder and .RejectStoreOrder carry [InvPerm(\"doc\")], and InventoryController.StoreSettings (POST) carries [InvPerm(\"manage\")], each with [ValidateAntiForgeryToken]. No gap entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1515,
+        "attributeProtected": 994,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 21,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1519,
+        "attributeProtected": 997,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 22,
         "gaps": 28
       }
     }

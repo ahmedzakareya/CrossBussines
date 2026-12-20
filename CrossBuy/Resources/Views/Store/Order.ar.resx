@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="Order {0}" xml:space="preserve">
+    <value>الطلب {0}</value>
+  </data>
+  <data name="Your order is confirmed" xml:space="preserve">
+    <value>تم تأكيد طلبك</value>
+  </data>
+  <data name="It is being prepared for delivery. You pay in cash when it arrives." xml:space="preserve">
+    <value>يجري تجهيزه للتوصيل، وتدفع نقدًا عند استلامه.</value>
+  </data>
+  <data name="We could not fulfil this order" xml:space="preserve">
+    <value>تعذّر علينا تنفيذ هذا الطلب</value>
+  </data>
+  <data name="Nothing is charged. You are welcome to order again, or call us." xml:space="preserve">
+    <value>لم يُحتسب عليك أي مبلغ. يسعدنا أن تطلب مرة أخرى أو أن تتصل بنا.</value>
+  </data>
+  <data name="Thank you, we have your order" xml:space="preserve">
+    <value>شكرًا لك، وصلنا طلبك</value>
+  </data>
+  <data name="We will call you to confirm it. You pay in cash when it arrives." xml:space="preserve">
+    <value>سنتصل بك لتأكيده، وتدفع نقدًا عند استلامه.</value>
+  </data>
+  <data name="Kuwait" xml:space="preserve">
+    <value>الكويت</value>
+  </data>
+  <data name="Saudi Arabia" xml:space="preserve">
+    <value>المملكة العربية السعودية</value>
+  </data>
+  <data name="United Arab Emirates" xml:space="preserve">
+    <value>الإمارات العربية المتحدة</value>
+  </data>
+  <data name="Bahrain" xml:space="preserve">
+    <value>البحرين</value>
+  </data>
+  <data name="Qatar" xml:space="preserve">
+    <value>قطر</value>
+  </data>
+  <data name="Oman" xml:space="preserve">
+    <value>عُمان</value>
+  </data>
+  <data name="Egypt" xml:space="preserve">
+    <value>مصر</value>
+  </data>
+  <data name="Home" xml:space="preserve">
+    <value>الرئيسية</value>
+  </data>
+  <data name="Order number" xml:space="preserve">
+    <value>رقم الطلب</value>
+  </data>
+  <data name="Placed on" xml:space="preserve">
+    <value>تاريخ الطلب</value>
+  </data>
+  <data name="Keep this page's link to follow your order." xml:space="preserve">
+    <value>احتفظ برابط هذه الصفحة لمتابعة طلبك.</value>
+  </data>
+  <data name="Product" xml:space="preserve">
+    <value>المنتج</value>
+  </data>
+  <data name="Unit price" xml:space="preserve">
+    <value>سعر الوحدة</value>
+  </data>
+  <data name="Quantity" xml:space="preserve">
+    <value>الكمية</value>
+  </data>
+  <data name="Subtotal" xml:space="preserve">
+    <value>المجموع الفرعي</value>
+  </data>
+  <data name="Delivery to" xml:space="preserve">
+    <value>التوصيل إلى</value>
+  </data>
+  <data name="Tax" xml:space="preserve">
+    <value>الضريبة</value>
+  </data>
+  <data name="Delivery" xml:space="preserve">
+    <value>التوصيل</value>
+  </data>
+  <data name="Free" xml:space="preserve">
+    <value>مجاني</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>الإجمالي</value>
+  </data>
+  <data name="Cash on delivery." xml:space="preserve">
+    <value>الدفع نقدًا عند الاستلام.</value>
+  </data>
+  <data name="Continue shopping" xml:space="preserve">
+    <value>مواصلة التسوق</value>
+  </data>
+</root>

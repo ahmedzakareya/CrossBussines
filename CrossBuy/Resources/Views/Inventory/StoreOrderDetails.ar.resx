@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="Waiting" xml:space="preserve">
+    <value>بانتظار القرار</value>
+  </data>
+  <data name="Accepted" xml:space="preserve">
+    <value>مقبول</value>
+  </data>
+  <data name="Rejected" xml:space="preserve">
+    <value>مرفوض</value>
+  </data>
+  <data name="Kuwait" xml:space="preserve">
+    <value>الكويت</value>
+  </data>
+  <data name="Saudi Arabia" xml:space="preserve">
+    <value>المملكة العربية السعودية</value>
+  </data>
+  <data name="United Arab Emirates" xml:space="preserve">
+    <value>الإمارات العربية المتحدة</value>
+  </data>
+  <data name="Bahrain" xml:space="preserve">
+    <value>البحرين</value>
+  </data>
+  <data name="Qatar" xml:space="preserve">
+    <value>قطر</value>
+  </data>
+  <data name="Oman" xml:space="preserve">
+    <value>عُمان</value>
+  </data>
+  <data name="Egypt" xml:space="preserve">
+    <value>مصر</value>
+  </data>
+  <data name="Web order" xml:space="preserve">
+    <value>طلب المتجر</value>
+  </data>
+  <data name="Online store orders" xml:space="preserve">
+    <value>طلبات المتجر الإلكتروني</value>
+  </data>
+  <data name="What was ordered" xml:space="preserve">
+    <value>ما طُلب</value>
+  </data>
+  <data name="Product" xml:space="preserve">
+    <value>المنتج</value>
+  </data>
+  <data name="Quantity" xml:space="preserve">
+    <value>الكمية</value>
+  </data>
+  <data name="Unit price" xml:space="preserve">
+    <value>سعر الوحدة</value>
+  </data>
+  <data name="Tax %" xml:space="preserve">
+    <value>نسبة الضريبة</value>
+  </data>
+  <data name="Subtotal" xml:space="preserve">
+    <value>المجموع الفرعي</value>
+  </data>
+  <data name="Tax" xml:space="preserve">
+    <value>الضريبة</value>
+  </data>
+  <data name="Delivery fee" xml:space="preserve">
+    <value>رسوم التوصيل</value>
+  </data>
+  <data name="Cash on delivery. Prices as the store showed them when the order was placed." xml:space="preserve">
+    <value>الدفع نقدًا عند الاستلام. الأسعار كما عرضها المتجر عند تقديم الطلب.</value>
+  </data>
+  <data name="Shopper and delivery" xml:space="preserve">
+    <value>المتسوّق والتوصيل</value>
+  </data>
+  <data name="Shopper's note" xml:space="preserve">
+    <value>ملاحظة المتسوّق</value>
+  </data>
+  <data name="Placed on" xml:space="preserve">
+    <value>تاريخ الطلب</value>
+  </data>
+  <data name="Decided on" xml:space="preserve">
+    <value>تاريخ القرار</value>
+  </data>
+  <data name="Sales order" xml:space="preserve">
+    <value>أمر البيع</value>
+  </data>
+  <data name="Deliver goods" xml:space="preserve">
+    <value>صرف البضاعة</value>
+  </data>
+  <data name="Sales orders" xml:space="preserve">
+    <value>أوامر البيع</value>
+  </data>
+  <data name="Reason for rejecting" xml:space="preserve">
+    <value>سبب الرفض</value>
+  </data>
+  <data name="Accept the order" xml:space="preserve">
+    <value>قبول الطلب</value>
+  </data>
+  <data name="Creates the shopper as a customer (or uses the customer with the same phone) and a sales order for these lines and the delivery fee." xml:space="preserve">
+    <value>ينشئ المتسوّق عميلًا (أو يستخدم العميل صاحب رقم الهاتف نفسه)، وينشئ أمر بيع بهذه البنود ورسوم التوصيل.</value>
+  </data>
+  <data name="Accept this web order and create its sales order?" xml:space="preserve">
+    <value>هل تقبل طلب المتجر هذا وتنشئ أمر البيع الخاص به؟</value>
+  </data>
+  <data name="Warehouse that ships it (optional)" xml:space="preserve">
+    <value>المخزن الذي يصرفه (اختياري)</value>
+  </data>
+  <data name="Choose when delivering" xml:space="preserve">
+    <value>يُحدَّد عند الصرف</value>
+  </data>
+  <data name="Accept" xml:space="preserve">
+    <value>قبول</value>
+  </data>
+  <data name="Reject the order" xml:space="preserve">
+    <value>رفض الطلب</value>
+  </data>
+  <data name="Reject this web order?" xml:space="preserve">
+    <value>هل ترفض طلب المتجر هذا؟</value>
+  </data>
+  <data name="Reason (kept with the order, not shown to the shopper)" xml:space="preserve">
+    <value>السبب (يُحفظ مع الطلب ولا يظهر للمتسوّق)</value>
+  </data>
+  <data name="Reject" xml:space="preserve">
+    <value>رفض</value>
+  </data>
+  <data name="Write the reason for rejecting this order." xml:space="preserve">
+    <value>اكتب سبب رفض هذا الطلب.</value>
+  </data>
+  <data name="This is too long." xml:space="preserve">
+    <value>النص أطول من المسموح.</value>
+  </data>
+  <data name="This web order was already accepted or rejected." xml:space="preserve">
+    <value>سبق قبول هذا الطلب أو رفضه.</value>
+  </data>
+  <data name="Web order not found." xml:space="preserve">
+    <value>طلب المتجر غير موجود.</value>
+  </data>
+  <data name="Choose a warehouse of this company." xml:space="preserve">
+    <value>اختر مخزنًا تابعًا لهذه الشركة.</value>
+  </data>
+  <data name="The order could not be accepted. Nothing was saved." xml:space="preserve">
+    <value>تعذّر قبول الطلب، ولم يُحفظ شيء.</value>
+  </data>
+  <data name="The web order is accepted. Its sales order is ready for delivery." xml:space="preserve">
+    <value>قُبل طلب المتجر، وأمر البيع الخاص به جاهز للصرف.</value>
+  </data>
+  <data name="The web order is rejected." xml:space="preserve">
+    <value>رُفض طلب المتجر.</value>
+  </data>
+</root>

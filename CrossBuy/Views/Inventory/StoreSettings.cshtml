@@ -1,0 +1,68 @@
+@inject Microsoft.AspNetCore.Mvc.Localization.IViewLocalizer Localizer
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.SharedResources> SR
+@model CrossBuy.Models.Context.Inventory.StoreSetting
+@{
+    // GAPS §22 PHASE 1: the online store's delivery fee and ordering policy - a company setting (owner rule: a policy
+    // choice is a setting). The defaults are what the store did before: no fee, and nothing ordered beyond the stock.
+    ViewData["PageAiKey"] = CrossBuy.BL.Platform.Ai.Pages.SellingPage.PageKey;
+    Layout = "~/Views/Shared/_LayoutInventory.cshtml";
+    var errors = ViewBag.Errors as Dictionary<string, string> ?? new();
+    string? Err(string f) => errors.TryGetValue(f, out var m) ? Localizer[m].Value : null;
+    var meta = ViewBag.Meta as CrossBuy.ViewModel.StoreMetaVM;
+    var cur = meta?.CurrencyLabel ?? "";
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var step = meta == null ? "0.01" : (1m / (decimal)Math.Pow(10, meta.Decimals)).ToString(inv);
+}
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack">
+        <div class="page-title d-flex flex-column justify-content-center gap-1"><h1 class="page-heading text-gray-900 fw-bold fs-3 m-0">@Localizer["Store settings"]</h1>
+        <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0"><li class="breadcrumb-item text-muted"><a href="@Url.Action("StoreOrders","Inventory")" class="text-muted text-hover-primary">@Localizer["Online store orders"]</a></li><li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li><li class="breadcrumb-item text-muted">@Localizer["Store settings"]</li></ul></div>
+        <a href="@Url.Action("StoreOrders","Inventory")" class="btn btn-light btn-sm">@SR["Back"]</a>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        @if (TempData["StoreOrderMsg"] is string msg)
+        {
+            <div class="alert alert-light-primary d-flex align-items-center p-4 mb-5"><i class="ki-outline ki-check-circle fs-2 me-3"></i><div>@Localizer[msg]</div></div>
+        }
+        <div class="card card-flush mw-800px">
+            <div class="card-body py-8">
+                <form asp-action="StoreSettings" method="post" data-cb-confirm data-cb-action="save" data-cb-text="@Localizer["Save the store settings?"]" novalidate>
+                    @Html.AntiForgeryToken()
+                    <h4 class="fw-bold text-gray-900 mb-5">@Localizer["Delivery"]</h4>
+                    <div class="row g-5 mb-8">
+                        <div class="col-md-6">
+                            <label class="fw-semibold fs-6 mb-2" for="f_fee">@Localizer["Delivery fee per order"] <span class="text-muted fs-7">@cur</span></label>
+                            <input type="number" id="f_fee" name="shippingFee" min="0" step="@step" value="@Model.ShippingFee.ToString("0.###", inv)" class="form-control form-control-solid @(Err("ShippingFee") != null ? "is-invalid" : "")" dir="ltr" />
+                            @if (Err("ShippingFee") is string e1) { <div class="text-danger fs-7 mt-1">@e1</div> }
+                            <div class="text-muted fs-7 mt-1">@Localizer["0 = free delivery for every order."]</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="fw-semibold fs-6 mb-2" for="f_free">@Localizer["Free delivery from an order of"] <span class="text-muted fs-7">@cur</span></label>
+                            <input type="number" id="f_free" name="freeShippingFrom" min="0" step="@step" value="@(Model.FreeShippingFrom?.ToString("0.###", inv))" class="form-control form-control-solid @(Err("FreeShippingFrom") != null ? "is-invalid" : "")" dir="ltr" />
+                            @if (Err("FreeShippingFrom") is string e2) { <div class="text-danger fs-7 mt-1">@e2</div> }
+                            <div class="text-muted fs-7 mt-1">@Localizer["Leave empty if delivery is never free."]</div>
+                        </div>
+                    </div>
+                    <h4 class="fw-bold text-gray-900 mb-5">@Localizer["Ordering"]</h4>
+                    <div class="row g-5 mb-8">
+                        <div class="col-md-6">
+                            <label class="fw-semibold fs-6 mb-2" for="f_max">@Localizer["Most of one product in an order"]</label>
+                            <input type="number" id="f_max" name="maxQtyPerLine" min="1" max="1000" step="1" value="@Model.MaxQtyPerLine" class="form-control form-control-solid @(Err("MaxQtyPerLine") != null ? "is-invalid" : "")" dir="ltr" />
+                            @if (Err("MaxQtyPerLine") is string e3) { <div class="text-danger fs-7 mt-1">@e3</div> }
+                        </div>
+                        <div class="col-md-6 d-flex align-items-center">
+                            <div class="form-check form-switch form-check-custom form-check-solid">
+                                <input class="form-check-input" type="checkbox" id="f_oos" name="sellOutOfStock" value="true" @(Model.SellOutOfStock ? "checked" : "") />
+                                <input type="hidden" name="sellOutOfStock" value="false" />
+                                <label class="form-check-label fw-semibold text-gray-800" for="f_oos">@Localizer["Take orders beyond the stock on hand"]</label>
+                            </div>
+                        </div>
+                        <div class="col-12 text-muted fs-7 mt-0">@Localizer["Off: a product with no stock cannot be ordered, and an order cannot ask for more than is on hand."]</div>
+                    </div>
+                    <div class="text-muted fs-7 mb-6">@Localizer["Payment is cash on delivery. Online card payment is a later step."]</div>
+                    <button type="submit" class="btn btn-primary"><i class="ki-outline ki-check fs-3"></i>@SR["Save"]</button>
+                </form>
+            </div>
+        </div>
+    </div></div>
+</div>

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+    <data name="Some products are no longer on sale and were taken out of your cart." xml:space="preserve">
+    <value>بعض المنتجات لم تعد معروضة للبيع، فأُخرجت من سلتك.</value>
+  </data>
+  <data name="Your cart is empty." xml:space="preserve">
+    <value>سلتك فارغة.</value>
+  </data>
+  <data name="Continue shopping" xml:space="preserve">
+    <value>مواصلة التسوق</value>
+  </data>
+  <data name="Product" xml:space="preserve">
+    <value>المنتج</value>
+  </data>
+  <data name="Unit price" xml:space="preserve">
+    <value>سعر الوحدة</value>
+  </data>
+  <data name="Quantity" xml:space="preserve">
+    <value>الكمية</value>
+  </data>
+  <data name="Subtotal" xml:space="preserve">
+    <value>المجموع الفرعي</value>
+  </data>
+  <data name="Remove" xml:space="preserve">
+    <value>إزالة</value>
+  </data>
+  <data name="Tax {0}%" xml:space="preserve">
+    <value>ضريبة {0}%</value>
+  </data>
+  <data name="Fewer" xml:space="preserve">
+    <value>أقل</value>
+  </data>
+  <data name="More" xml:space="preserve">
+    <value>أكثر</value>
+  </data>
+  <data name="Tax" xml:space="preserve">
+    <value>الضريبة</value>
+  </data>
+  <data name="Delivery" xml:space="preserve">
+    <value>التوصيل</value>
+  </data>
+  <data name="Free" xml:space="preserve">
+    <value>مجاني</value>
+  </data>
+  <data name="Free delivery from {0}" xml:space="preserve">
+    <value>التوصيل مجاني للطلب من {0}</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>الإجمالي</value>
+  </data>
+  <data name="Cash on delivery." xml:space="preserve">
+    <value>الدفع نقدًا عند الاستلام.</value>
+  </data>
+  <data name="Proceed to checkout" xml:space="preserve">
+    <value>إتمام الطلب</value>
+  </data>
+  <data name="A cart holds at most 30 products." xml:space="preserve">
+    <value>تتسع السلة لثلاثين منتجًا على الأكثر.</value>
+  </data>
+  <data name="Your cart needs your attention before you can order." xml:space="preserve">
+    <value>تحتاج سلتك إلى مراجعتك قبل إتمام الطلب.</value>
+  </data>
+  <data name="Choose a whole number of at least 1." xml:space="preserve">
+    <value>اختر عددًا صحيحًا لا يقل عن 1.</value>
+  </data>
+  <data name="At most {0} of one product per order." xml:space="preserve">
+    <value>{0} على الأكثر من المنتج الواحد في الطلب.</value>
+  </data>
+  <data name="Out of stock." xml:space="preserve">
+    <value>نفد من المخزون.</value>
+  </data>
+  <data name="Only {0} left in stock." xml:space="preserve">
+    <value>المتبقي في المخزون {0} فقط.</value>
+  </data>
+</root>

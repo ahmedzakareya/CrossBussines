@@ -117,6 +117,16 @@
                             @{ var cbStoreAr = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
                                var cbBack = Context.Request.Path + Context.Request.QueryString; }
                             <a class="cb-store-lang" href="@Url.Action("SetLanguage", "Account", new { culture = cbStoreAr ? "en" : "ar", returnUrl = cbBack })">@(cbStoreAr ? "English" : "\u0627\u0644\u0639\u0631\u0628\u064a\u0629")</a>
+                            @* GAPS §22 PHASE 1: the cart. The count is this browser's own (store-cart.js), so it is drawn by the script. *@
+                            <div class="header-action-2 cb-store-cart-link">
+                                <div class="header-action-icon-2">
+                                    <a class="mini-cart-icon" href="@Url.Action("Cart", "Store")" aria-label="@Localizer["Cart"]">
+                                        <img alt="" src="@Url.Content("~/assets/imgs/theme/icons/icon-cart.svg")" />
+                                        <span class="pro-count blue d-none" data-cart-count>0</span>
+                                    </a>
+                                    <a href="@Url.Action("Cart", "Store")"><span class="lable">@Localizer["Cart"]</span></a>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -135,6 +145,12 @@
                                     </ul>
                                 </nav>
                             </div>
+                        </div>
+                        <div class="header-action-icon-2 d-block d-lg-none cb-store-cart-link">
+                            <a class="mini-cart-icon" href="@Url.Action("Cart", "Store")" aria-label="@Localizer["Cart"]">
+                                <img alt="" src="@Url.Content("~/assets/imgs/theme/icons/icon-cart.svg")" />
+                                <span class="pro-count blue d-none" data-cart-count>0</span>
+                            </a>
                         </div>
                         <div class="header-action-icon-2 d-block d-lg-none">
                             <div class="burger-icon burger-icon-white">
@@ -247,6 +263,9 @@
     }
 
 
+
+    <script src="~/assets/js/store-cart.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
 
     <script>
         /* Quick view: copy the opening card's real product data into the modal. */

@@ -12,6 +12,10 @@
     dynamic meta = ViewData["StoreMeta"];
     string Money(decimal v) => meta != null ? (string)meta.Money(v) : v.ToString("N2", inv);
     var blank = Url.Content("~/assets/imgs/shop/thumbnail-1.jpg");
+    // GAPS §22 PHASE 1: an item with no stock is not offered unless the store sells beyond its stock (Store settings).
+    var storeSettings = ViewData["StoreSettings"] as CrossBuy.Models.Context.Inventory.StoreSetting;
+    var maxQty = storeSettings?.MaxQtyPerLine ?? 20;
+    var canOrder = Model.StockQty == null || Model.StockQty.Value >= 1 || storeSettings?.SellOutOfStock == true;
     string Img(string? p) => string.IsNullOrWhiteSpace(p) ? blank : p;
 }
 
@@ -76,6 +80,24 @@
                                                     </span>
                                                 }
                                             </div>
+                                        </div>
+                                        <div class="detail-extralink mb-30 cb-store-buy">
+                                            @if (canOrder)
+                                            {
+                                                <div class="detail-qty border radius">
+                                                    <a href="#" class="qty-down" data-qty-step="-1" data-qty-target="cb-buy-qty" aria-label="@Localizer["Fewer"]"><i class="fi-rs-angle-small-down"></i></a>
+                                                    <input type="number" id="cb-buy-qty" class="qty-val cb-qty-input" value="1" min="1" max="@maxQty" step="1" inputmode="numeric" aria-label="@Localizer["Quantity"]" />
+                                                    <a href="#" class="qty-up" data-qty-step="1" data-qty-target="cb-buy-qty" aria-label="@Localizer["More"]"><i class="fi-rs-angle-small-up"></i></a>
+                                                </div>
+                                                <div class="product-extra-link2">
+                                                    <button type="button" class="button button-add-to-cart" data-store-add="@CrossBuy.BL.StoreCatalogService.Slug(Model.Sku)" data-qty-input="cb-buy-qty" data-added-note="cb-added"><i class="fi-rs-shopping-cart"></i>@Localizer["Add to cart"]</button>
+                                                </div>
+                                                <p id="cb-added" class="cb-added-note d-none mt-15" role="status">@Localizer["Added to your cart."] <a href="@Url.Action("Cart","Store")">@Localizer["View cart"]</a></p>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="button button-add-to-cart" disabled>@Localizer["Out of stock"]</button>
+                                            }
                                         </div>
                                         <div class="font-xs">
                                             <ul class="float-start">
