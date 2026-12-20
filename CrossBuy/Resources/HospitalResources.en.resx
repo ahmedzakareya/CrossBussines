@@ -11596,4 +11596,32 @@
   <data name="Enter your password" xml:space="preserve"><value>Enter your password</value></data>
   <data name="Enter your user name or email" xml:space="preserve"><value>Enter your user name or email</value></data>
   <data name="Type the password again" xml:space="preserve"><value>Type the password again</value></data>
+  <data name="Not recognised" xml:space="preserve"><value>Not recognised</value></data>
+  <data name="Outside the device's range" xml:space="preserve"><value>Outside the device's range</value></data>
+  <data name="Not a final result" xml:space="preserve"><value>Not a final result</value></data>
+  <data name="The unit differs from the test's" xml:space="preserve"><value>The unit differs from the test's</value></data>
+  <data name="Paste the device's message" xml:space="preserve"><value>Paste the device's message</value></data>
+  <data name="This interface does not receive results" xml:space="preserve"><value>This interface does not receive results</value></data>
+  <data name="No nerve function test has this number" xml:space="preserve"><value>No nerve function test has this number</value></data>
+  <data name="The message names {0}: it would be filed there" xml:space="preserve"><value>The message names {0}: it would be filed there</value></data>
+  <data name="Test a message" xml:space="preserve"><value>Test a message</value></data>
+  <data name="Paste a message the device sent: each result line shows how it would be read. Nothing is saved." xml:space="preserve"><value>Paste a message the device sent: each result line shows how it would be read. Nothing is saved.</value></data>
+  <data name="The device's message (HL7)" xml:space="preserve"><value>The device's message (HL7)</value></data>
+  <data name="Read the message" xml:space="preserve"><value>Read the message</value></data>
+  <data name="Device code" xml:space="preserve"><value>Device code</value></data>
+  <data name="Device text" xml:space="preserve"><value>Device text</value></data>
+  <data name="Read as" xml:space="preserve"><value>Read as</value></data>
+  <data name="{0} lines read · {1} not read" xml:space="preserve"><value>{0} lines read · {1} not read</value></data>
+  <data name="The message has no result line (OBX)" xml:space="preserve"><value>The message has no result line (OBX)</value></data>
+  <data name="obx:HandLeft" xml:space="preserve"><value>Left hand (µS)</value></data>
+  <data name="obx:HandRight" xml:space="preserve"><value>Right hand (µS)</value></data>
+  <data name="obx:FootLeft" xml:space="preserve"><value>Left foot (µS)</value></data>
+  <data name="obx:FootRight" xml:space="preserve"><value>Right foot (µS)</value></data>
+  <data name="obx:CAN" xml:space="preserve"><value>Cardiac autonomic neuropathy risk (%)</value></data>
+  <data name="obx:TEXT" xml:space="preserve"><value>Device interpretation</value></data>
+  <data name="obx:HR" xml:space="preserve"><value>Heart rate</value></data>
+  <data name="obx:PR" xml:space="preserve"><value>PR interval</value></data>
+  <data name="obx:QRS" xml:space="preserve"><value>QRS duration</value></data>
+  <data name="obx:QT" xml:space="preserve"><value>QT interval</value></data>
+  <data name="obx:AXIS" xml:space="preserve"><value>QRS axis</value></data>
 </root>

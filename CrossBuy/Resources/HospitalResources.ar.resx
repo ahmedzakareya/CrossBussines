@@ -11746,4 +11746,32 @@
   <data name="Enter your password" xml:space="preserve"><value>اكتب كلمة المرور</value></data>
   <data name="Enter your user name or email" xml:space="preserve"><value>اكتب اسم المستخدم أو البريد الإلكتروني</value></data>
   <data name="Type the password again" xml:space="preserve"><value>اكتب كلمة المرور مرة أخرى</value></data>
+  <data name="Not recognised" xml:space="preserve"><value>غير معروف</value></data>
+  <data name="Outside the device's range" xml:space="preserve"><value>خارج مدى الجهاز</value></data>
+  <data name="Not a final result" xml:space="preserve"><value>ليست نتيجة نهائية</value></data>
+  <data name="The unit differs from the test's" xml:space="preserve"><value>الوحدة تخالف وحدة الفحص</value></data>
+  <data name="Paste the device's message" xml:space="preserve"><value>الصق رسالة الجهاز</value></data>
+  <data name="This interface does not receive results" xml:space="preserve"><value>هذه الواجهة لا تستقبل نتائج</value></data>
+  <data name="No nerve function test has this number" xml:space="preserve"><value>لا يوجد فحص وظائف أعصاب بهذا الرقم</value></data>
+  <data name="The message names {0}: it would be filed there" xml:space="preserve"><value>الرسالة تذكر {0}: وستُسجَّل عليه</value></data>
+  <data name="Test a message" xml:space="preserve"><value>اختبار رسالة</value></data>
+  <data name="Paste a message the device sent: each result line shows how it would be read. Nothing is saved." xml:space="preserve"><value>الصق رسالة أرسلها الجهاز: يظهر كل سطر نتيجة وكيف سيُقرأ. لا يُحفظ شيء.</value></data>
+  <data name="The device's message (HL7)" xml:space="preserve"><value>رسالة الجهاز (HL7)</value></data>
+  <data name="Read the message" xml:space="preserve"><value>اقرأ الرسالة</value></data>
+  <data name="Device code" xml:space="preserve"><value>رمز الجهاز</value></data>
+  <data name="Device text" xml:space="preserve"><value>وصف الجهاز</value></data>
+  <data name="Read as" xml:space="preserve"><value>يُقرأ على أنه</value></data>
+  <data name="{0} lines read · {1} not read" xml:space="preserve"><value>أسطر مقروءة: {0} · غير مقروءة: {1}</value></data>
+  <data name="The message has no result line (OBX)" xml:space="preserve"><value>لا يوجد في الرسالة سطر نتيجة (OBX)</value></data>
+  <data name="obx:HandLeft" xml:space="preserve"><value>اليد اليسرى (µS)</value></data>
+  <data name="obx:HandRight" xml:space="preserve"><value>اليد اليمنى (µS)</value></data>
+  <data name="obx:FootLeft" xml:space="preserve"><value>القدم اليسرى (µS)</value></data>
+  <data name="obx:FootRight" xml:space="preserve"><value>القدم اليمنى (µS)</value></data>
+  <data name="obx:CAN" xml:space="preserve"><value>خطر اعتلال الأعصاب القلبية الذاتية (%)</value></data>
+  <data name="obx:TEXT" xml:space="preserve"><value>نص تفسير الجهاز</value></data>
+  <data name="obx:HR" xml:space="preserve"><value>معدل القلب</value></data>
+  <data name="obx:PR" xml:space="preserve"><value>فترة PR</value></data>
+  <data name="obx:QRS" xml:space="preserve"><value>مدة QRS</value></data>
+  <data name="obx:QT" xml:space="preserve"><value>فترة QT</value></data>
+  <data name="obx:AXIS" xml:space="preserve"><value>محور QRS</value></data>
 </root>

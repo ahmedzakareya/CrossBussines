@@ -104,6 +104,18 @@ namespace CrossBuy.BL.Hospital
 			return null;
 		}
 
+		/// One OBX line as the import files it: the reading it carries, or why it is not taken (not recognised, or a value
+		/// outside what the device can give). The import and the interface screen's message tester both read through here.
+		public static HospitalObxReading Read(HospitalHl7Obx o)
+		{
+			var f = FieldOf(o.Code, o.Text);
+			if (f == null) return new(null, null, HospitalObxProblem.NotRecognised);
+			if (f == "TEXT") return new(f, null, null);
+			var d = Dec(o.Value);
+			if (f == "CAN") return d is decimal r && r >= 0 && r <= 100 ? new(f, Math.Round(r, 0, MidpointRounding.AwayFromZero), null) : new(f, null, HospitalObxProblem.OutOfRange);
+			return d is decimal e && e >= 0 && e <= MaxEsc ? new(f, d, null) : new(f, null, HospitalObxProblem.OutOfRange);
+		}
+
 		public static decimal? Dec(string v) => decimal.TryParse(v, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : null;
 	}
 
@@ -165,19 +177,18 @@ namespace CrossBuy.BL.Hospital
 			int known = 0; var unknown = new List<string>(); var text = new List<string>();
 			foreach (var o in msg.Results)
 			{
-				var f = HospitalNerveRules.FieldOf(o.Code, o.Text);
-				var d = HospitalNerveRules.Dec(o.Value);
-				bool esc = d is decimal e && e >= 0 && e <= HospitalNerveRules.MaxEsc;
-				switch (f)
+				var r = HospitalNerveRules.Read(o);
+				if (r.Problem != null) { unknown.Add(string.IsNullOrEmpty(o.Code) ? o.Text : o.Code); continue; }
+				switch (r.Field)
 				{
-					case "HandLeft" when esc: s.HandLeft = d; known++; break;
-					case "HandRight" when esc: s.HandRight = d; known++; break;
-					case "FootLeft" when esc: s.FootLeft = d; known++; break;
-					case "FootRight" when esc: s.FootRight = d; known++; break;
-					case "CAN" when d is decimal r && r >= 0 && r <= 100: s.CanRisk = (int)Math.Round(r, 0, MidpointRounding.AwayFromZero); known++; break;
-					case "TEXT": if (!string.IsNullOrWhiteSpace(o.Value)) text.Add(o.Value.Trim()); known++; break;
-					default: unknown.Add(string.IsNullOrEmpty(o.Code) ? o.Text : o.Code); break;
+					case "HandLeft": s.HandLeft = r.Number; break;
+					case "HandRight": s.HandRight = r.Number; break;
+					case "FootLeft": s.FootLeft = r.Number; break;
+					case "FootRight": s.FootRight = r.Number; break;
+					case "CAN": s.CanRisk = (int)r.Number!.Value; break;
+					case "TEXT": if (!string.IsNullOrWhiteSpace(o.Value)) text.Add(o.Value.Trim()); break;
 				}
+				known++;
 			}
 			if (known == 0) return new("AE", "No nerve function reading in the message" + (unknown.Count > 0 ? ": " + string.Join(", ", unknown.Take(5)) : ""), s.ID);
 			s.DeviceName = Clip(msg.Device, 60); s.DeviceInterpretation = Clip(string.Join(" · ", text), 1000); s.DeviceReadAt = nowUtc;

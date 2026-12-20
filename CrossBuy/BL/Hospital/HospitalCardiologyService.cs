@@ -49,6 +49,17 @@ namespace CrossBuy.BL.Hospital
 			return null;   // QTc is never taken from a machine: the system calculates it
 		}
 
+		/// One OBX line as the import files it: the measurement it carries, or why it is not taken. A value outside the
+		/// measurement's range still counts as recognised (the study keeps what it had). The import and the message tester share it.
+		public static HospitalObxReading Read(HospitalHl7Obx o)
+		{
+			var f = FieldOf(o.Code, o.Text);
+			if (f == null) return new(null, null, HospitalObxProblem.NotRecognised);
+			if (f == "TEXT") return new(f, null, null);
+			var (lo, hi) = f switch { "HR" => (15, 300), "PR" => (40, 600), "QRS" => (40, 300), "QT" => (200, 700), _ => (-180, 180) };
+			return Int(o.Value) is int v && v >= lo && v <= hi ? new(f, v, null) : new(f, null, HospitalObxProblem.OutOfRange);
+		}
+
 		public static int? Int(string v) => decimal.TryParse(v, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var d) ? (int)Math.Round(d) : null;
 	}
 
@@ -155,15 +166,18 @@ namespace CrossBuy.BL.Hospital
 			int known = 0; var unknown = new List<string>(); var text = new List<string>();
 			foreach (var o in msg.Results)
 			{
-				switch (HospitalEcgImportRules.FieldOf(o.Code, o.Text))
+				var r = HospitalEcgImportRules.Read(o);
+				if (r.Field == null) { unknown.Add(string.IsNullOrEmpty(o.Code) ? o.Text : o.Code); continue; }
+				known++;
+				int? n = r.Number is decimal d ? (int)d : null;
+				switch (r.Field)
 				{
-					case "HR": s.HeartRate = HospitalEcgImportRules.Int(o.Value) is int hr and >= 15 and <= 300 ? hr : s.HeartRate; known++; break;
-					case "PR": s.PrMs = HospitalEcgImportRules.Int(o.Value) is int pr and >= 40 and <= 600 ? pr : s.PrMs; known++; break;
-					case "QRS": s.QrsMs = HospitalEcgImportRules.Int(o.Value) is int qrs and >= 40 and <= 300 ? qrs : s.QrsMs; known++; break;
-					case "QT": s.QtMs = HospitalEcgImportRules.Int(o.Value) is int qt and >= 200 and <= 700 ? qt : s.QtMs; known++; break;
-					case "AXIS": s.Axis = HospitalEcgImportRules.Int(o.Value) is int ax and >= -180 and <= 180 ? ax : s.Axis; known++; break;
-					case "TEXT": if (!string.IsNullOrWhiteSpace(o.Value)) text.Add(o.Value.Trim()); known++; break;
-					default: unknown.Add(string.IsNullOrEmpty(o.Code) ? o.Text : o.Code); break;
+					case "HR": s.HeartRate = n ?? s.HeartRate; break;
+					case "PR": s.PrMs = n ?? s.PrMs; break;
+					case "QRS": s.QrsMs = n ?? s.QrsMs; break;
+					case "QT": s.QtMs = n ?? s.QtMs; break;
+					case "AXIS": s.Axis = n ?? s.Axis; break;
+					case "TEXT": if (!string.IsNullOrWhiteSpace(o.Value)) text.Add(o.Value.Trim()); break;
 				}
 			}
 			if (known == 0) return new("AE", "No ECG measurement in the message" + (unknown.Count > 0 ? ": " + string.Join(", ", unknown.Take(5)) : ""), s.ID);

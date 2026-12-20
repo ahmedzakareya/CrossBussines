@@ -58,6 +58,31 @@ namespace CrossBuy.Controllers
 			return r.Ok ? Json(new { ok = true, id = r.Id, key }) : Result(r);
 		}
 
+		// Device linking: a device's message pasted on the interface screen and read line by line, the way the import would
+		// read it. Nothing is saved, so no confirmation: the clinic checks a device's first real export in seconds.
+		[HttpPost("Interfaces/{id:int}/Test"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		public async Task<IActionResult> InterfaceTest(int id, [FromBody] HospitalHl7TestInput? input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			bool ar = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+			var t = await ActivatorUtilities.CreateInstance<HospitalHl7TesterService>(HttpContext.RequestServices).TestAsync(ctx, id, input?.Raw, ar, ct);
+			if (t == null) return NotFound(new { ok = false, code = "not_found" });
+			if (t.Refusal != null) return Json(new { ok = false, error = _t[t.Refusal].Value });
+			return Json(new
+			{
+				ok = true, device = t.Device, messageId = t.MessageId, orderNo = t.OrderNo, read = t.Read, notRead = t.NotRead,
+				order = t.OrderRefusal == null ? string.Format(_t["The message names {0}: it would be filed there"].Value, t.OrderNo ?? "") : _t[t.OrderRefusal].Value,
+				orderOk = t.OrderRefusal == null,
+				lines = t.Lines.Select(l => new
+				{
+					no = l.No, code = l.Code, text = l.Text, value = l.Value, units = l.Units, status = l.Status,
+					field = l.Field == null ? null : l.FieldName != null ? l.FieldName + " · " + l.Field : _t["obx:" + l.Field].Value,
+					problem = l.Problem == null ? null : _t[l.Problem].Value
+				})
+			});
+		}
+
 		[HttpPost("Interfaces/{id:int}/Toggle"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
 		public async Task<IActionResult> InterfaceToggle(int id, CancellationToken ct = default)
 		{

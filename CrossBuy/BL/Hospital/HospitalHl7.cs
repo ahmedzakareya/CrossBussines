@@ -18,6 +18,7 @@ namespace CrossBuy.BL.Hospital
 		public static (HospitalHl7Oru? Message, string? Refusal) ParseOru(string? raw)
 		{
 			if (string.IsNullOrWhiteSpace(raw)) return (null, "The message is empty");
+			raw = raw.Trim('\uFEFF', '\u000B', '\u001C', ' ', '\t', '\r', '\n');   // a BOM from a saved file, or MLLP's start/end bytes around a pasted message
 			var segments = raw.Replace("\r\n", "\r").Replace('\n', '\r').Split('\r', StringSplitOptions.RemoveEmptyEntries).Select(s => s.TrimStart()).Where(s => s.Length > 0).ToList();
 			var msh = segments.FirstOrDefault();
 			if (msh == null || !msh.StartsWith("MSH") || msh.Length < 8) return (null, "This is not an HL7 message (no MSH segment)");

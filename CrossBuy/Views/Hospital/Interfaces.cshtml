@@ -129,6 +129,7 @@
                                     <td><bdi class="hp-num text-muted" dir="ltr">…@i.KeyHint</bdi></td>
                                     <td><span class="badge badge-light-@(i.IsActive ? "primary" : "secondary") fs-8">@(i.IsActive ? T["On"] : T["Off"])</span></td>
                                     <td class="text-end pe-4 text-nowrap">
+                                        @if (HospitalHl7TesterRules.Takes(i.Kind)) {<button type="button" class="btn btn-sm btn-light-primary me-1" data-if-test="@i.ID" data-name="@i.Name"><i class="ki-outline ki-scan-barcode fs-4"></i>@T["Test a message"]</button>}
                                         <button type="button" class="btn btn-sm btn-light-primary" data-if-rotate="@i.ID" data-name="@i.Name"><i class="ki-outline ki-key fs-4"></i>@T["New key"]</button>
                                         <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary ms-1" title="@(i.IsActive ? T["Switch off"] : T["Switch on"])" data-bs-toggle="tooltip" data-if-toggle="@i.ID"><i class="ki-outline ki-switch fs-3"></i></button>
                                     </td>
@@ -173,15 +174,61 @@
     </div>
 </div></div></div>
 
+<div class="modal fade" id="ifTest" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-xl"><div class="modal-content rounded">
+    <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body px-10 pt-0 pb-10">
+        <div class="mb-6 text-center"><h1 class="mb-3">@T["Test a message"] · <span data-ift-name></span></h1><div class="text-muted fw-semibold fs-6">@T["Paste a message the device sent: each result line shows how it would be read. Nothing is saved."]</div></div>
+        <form data-ift-form novalidate>
+            <label class="fs-6 fw-semibold mb-2 required" for="iftRaw">@T["The device's message (HL7)"]</label>
+            <textarea id="iftRaw" name="raw" class="form-control form-control-solid font-monospace fs-7" dir="ltr" rows="8" maxlength="@HospitalHl7TesterRules.MaxLength" data-cb-need="@T["Paste the device's message"]" placeholder="MSH|^~\&amp;|SUDOSCAN|...&#10;OBR|1|NF-000001|...&#10;OBX|1|NM|...|..."></textarea>
+            <div class="text-center pt-6"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Close"]</button><button type="submit" class="btn btn-primary" data-ift-go><i class="ki-outline ki-scan-barcode fs-4"></i>@T["Read the message"]</button></div>
+        </form>
+        <div class="d-none mt-8" data-ift-out>
+            <div class="d-flex flex-wrap gap-3 align-items-center mb-4">
+                <span class="badge badge-light-primary fs-7" data-ift-device></span>
+                <span class="badge fs-7" data-ift-order></span>
+                <span class="text-muted fs-7 ms-auto" data-ift-count></span>
+            </div>
+            <div class="table-responsive"><table class="table table-row-dashed align-middle gs-0 gy-3 my-0">
+                <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">#</th><th>@T["Device code"]</th><th>@T["Device text"]</th><th>@T["Value"]</th><th class="pe-4 rounded-end">@T["Read as"]</th></tr></thead>
+                <tbody data-ift-rows></tbody>
+            </table></div>
+        </div>
+    </div>
+</div></div></div>
+
 @section Scripts {
+    <script src="~/Backend-assets/js/crossbuy-field-errors.js" asp-append-version="true"></script>
     <partial name="_HospitalPrompt" />
     <script>
         (function () {
             var tk = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tk) return;
             var token = tk.value, root = @Json.Serialize(Url.Content("~/Hospital/Interfaces")), mn = document.getElementById('ifNew'), mk = document.getElementById('ifKey');
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), copied: @Json.Serialize(T["Copied"].Value),
-                rotate: @Json.Serialize(T["Make a new key for {0}? The current key stops at once."].Value) };
+                rotate: @Json.Serialize(T["Make a new key for {0}? The current key stops at once."].Value),
+                count: @Json.Serialize(T["{0} lines read · {1} not read"].Value), noLines: @Json.Serialize(T["The message has no result line (OBX)"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
+            var mt = document.getElementById('ifTest'), tf = mt.querySelector('[data-ift-form]'), testId = null;
+            function esc(x) { var d = document.createElement('div'); d.textContent = x == null ? '' : String(x); return d.innerHTML; }
+            tf.addEventListener('submit', function (e) {
+                e.preventDefault(); cbFieldError.clear(tf);
+                if (cbFieldError.firstEmpty(tf)) return;
+                var go = tf.querySelector('[data-ift-go]'), out = mt.querySelector('[data-ift-out]'); go.disabled = true; out.classList.add('d-none');
+                post(root + '/' + testId + '/Test', { raw: tf.querySelector('[name="raw"]').value }).then(function (res) {
+                    go.disabled = false;
+                    if (!res.ok) { cbFieldError.show(tf, ['raw'], res.error || W.failed); return; }
+                    mt.querySelector('[data-ift-device]').textContent = (res.device || '?') + (res.messageId ? ' · ' + res.messageId : '');
+                    var ob = mt.querySelector('[data-ift-order]'); ob.textContent = res.order; ob.className = 'badge fs-7 badge-light-' + (res.orderOk ? 'primary' : 'danger');
+                    mt.querySelector('[data-ift-count]').textContent = W.count.replace('{0}', res.read).replace('{1}', res.notRead);
+                    mt.querySelector('[data-ift-rows]').innerHTML = res.lines.map(function (l) {
+                        var as = l.problem ? '<span class="badge badge-light-danger fs-8">' + esc(l.problem) + '</span>' + (l.field ? ' <span class="text-muted fs-8">' + esc(l.field) + '</span>' : '')
+                            : '<span class="badge badge-light-primary fs-8">' + esc(l.field) + '</span>';
+                        return '<tr><td class="ps-4 hp-num">' + l.no + '</td><td><bdi dir="ltr" class="font-monospace fs-7">' + esc(l.code) + '</bdi></td><td><bdi dir="ltr" class="fs-7">' + esc(l.text) + '</bdi></td>'
+                            + '<td><bdi dir="ltr" class="hp-num fs-7">' + esc(l.value) + (l.units ? ' ' + esc(l.units) : '') + '</bdi></td><td class="pe-4">' + as + '</td></tr>';
+                    }).join('') || '<tr><td colspan="5" class="text-center text-muted py-6">' + esc(W.noLines) + '</td></tr>';
+                    out.classList.remove('d-none');
+                });
+            });
             function showKey(key) { mk.querySelector('[data-if-key]').value = key; bootstrap.Modal.getOrCreateInstance(mk).show(); }
             document.addEventListener('click', function (e) {
                 var ms = e.target.closest('[data-moh-save]');
@@ -191,6 +238,12 @@
                     post(root + '/Moh', { url: c.querySelector('[data-moh-url]').value, key: c.querySelector('[data-moh-key]').value, clearKey: !!(clr && clr.checked), isEnabled: c.querySelector('[data-moh-on]').checked })
                         .then(function (res) { ms.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600); });
                     return;
+                }
+                var tt = e.target.closest('[data-if-test]');
+                if (tt) {   // device linking: the message tester
+                    testId = tt.getAttribute('data-if-test'); mt.querySelector('[data-ift-name]').textContent = tt.getAttribute('data-name');
+                    cbFieldError.clear(tf); mt.querySelector('[data-ift-out]').classList.add('d-none');
+                    bootstrap.Modal.getOrCreateInstance(mt).show(); return;
                 }
                 var t = e.target.closest('[data-if-new],[data-if-save],[data-if-rotate],[data-if-toggle],[data-if-copy],[data-if-done]'); if (!t) return;
                 if (t.hasAttribute('data-if-new')) { bootstrap.Modal.getOrCreateInstance(mn).show(); return; }

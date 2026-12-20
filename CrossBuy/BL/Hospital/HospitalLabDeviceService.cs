@@ -77,10 +77,13 @@ namespace CrossBuy.BL.Hospital
 			{
 				var mapped = maps.FirstOrDefault(m => string.Equals(m.DeviceCode, o.Code, StringComparison.OrdinalIgnoreCase))?.AnalyteId;
 				var a = analytes.FirstOrDefault(x => x.ID == mapped) ?? analytes.FirstOrDefault(x => string.Equals(x.Code, o.Code, StringComparison.OrdinalIgnoreCase));
-				if (!HospitalHl7.Files(o)) { skipped.Add(o.Code + " (not final)"); continue; }
-				if (a == null) { skipped.Add(o.Code + " (unknown code)"); continue; }
-				if (!HospitalLabDeviceRules.SameUnit(o.Units, a.Unit)) { skipped.Add(o.Code + " (unit " + o.Units + " → " + a.Unit + ")"); continue; }   // no comma inside: the list is comma-separated
-				values[a.ID] = o.Value; applied++;
+				switch (HospitalHl7TesterRules.LabProblem(o, a))   // the interface screen's message tester judges a line through the same rule
+				{
+					case HospitalObxProblem.NotFinal: skipped.Add(o.Code + " (not final)"); continue;
+					case HospitalObxProblem.NotRecognised: skipped.Add(o.Code + " (unknown code)"); continue;
+					case HospitalObxProblem.UnitDiffers: skipped.Add(o.Code + " (unit " + o.Units + " → " + a!.Unit + ")"); continue;   // no comma inside: the list is comma-separated
+				}
+				values[a!.ID] = o.Value; applied++;
 			}
 			if (applied > 0)
 			{
