@@ -210,3 +210,24 @@ textarea:focus { border: 1px solid #C9D3EA; }
 .product-cart-wrap .product-badges span.sale, .vendor-wrap .product-badges.product-badges-position span.sale { background-color: #5B79B8; }
 .product-cart-wrap .product-badges span.best, .vendor-wrap .product-badges.product-badges-position span.best { background-color: #2B3F6B; }
 .stock-status.out-stock { color: #1F2D4D; background: #EEF2FA; }
+
+/* No amber/yellow on a customer-facing page either (owner rule, 2026-12-20). The template's accent yellow #FDC040, the
+   "best" orange #f59758 and the warning/rating orange #ff9900 are re-declared here in the brand navy/blue. */
+a:hover { color: #1F2D4D; }
+.text-brand-2 { color: #3A5795 !important; }
+.text-warning { color: #3A5795 !important; }
+.bg-warning { background-color: #3A5795 !important; color: #fff !important; }
+.text-best { color: #3A5795; }
+.btn:hover, .button:hover { background-color: #1F2D4D; color: #fff; }
+.banner-big .btn:hover { background: #1F2D4D !important; color: #fff !important; }
+.product-cart-wrap .product-action-1 button:hover, .product-cart-wrap .product-action-1 a.action-btn:hover { color: #1F2D4D; }
+.product-cart-wrap .product-action-1 button:hover i, .product-cart-wrap .product-action-1 a.action-btn:hover i { color: #1F2D4D; }
+.product-cart-wrap .product-badges span.best { background-color: #1F2D4D; color: #fff; }
+.product-cart-wrap .product-content-wrap .rating-result::before { color: #3A5795; }
+.detail-info .product-price .save-price { color: #3A5795; }
+.post-thumb .entry-meta a { background-color: #3A5795; color: #fff; }
+.top-left-icon { background-color: #3A5795; color: #fff; }
+.vendor-wrap .product-badges.product-badges-position span.best { background-color: #1F2D4D; color: #fff; }
+.cart-dropdown-wrap .shopping-cart-footer .shopping-cart-button a:hover { background-color: #1F2D4D; color: #fff; }
+.sticky-bar.stick { border-bottom: 2px solid #3A5795; }
+.header-style-1.header-style-5 .header-bottom-bg-color .main-categori-wrap > a { background: #3A5795; color: #fff; }
