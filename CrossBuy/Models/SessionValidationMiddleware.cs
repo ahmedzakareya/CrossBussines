@@ -147,6 +147,7 @@
 			else
 			{
 				var services = context.RequestServices;
+				if (services == null) return true;   // nothing to read the account with: as when the identity services are absent
 				var users = services.GetService(typeof(Microsoft.AspNetCore.Identity.UserManager<CrossBuy.Models.Context.Admin.Users>))
 					as Microsoft.AspNetCore.Identity.UserManager<CrossBuy.Models.Context.Admin.Users>;
 				var db = services.GetService(typeof(CrossBuy.Models.Context.CrossDbContext)) as CrossBuy.Models.Context.CrossDbContext;
@@ -154,10 +155,10 @@
 				try
 				{
 					var user = await users.FindByIdAsync(userId);
-					// IgnoreQueryFilters: the question is about THIS user's own row, whichever company it sits in.
+					// Employee carries no company filter by design (CompanyQueryFilters.DeliberatelyUnfiltered: the company is
+					// resolved FROM it), so this reads THIS user's own row whichever company it sits in, with no bypass.
 					var employeeActive = user != null && await Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.AnyAsync(
-						Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.IgnoreQueryFilters(db.Employee),
-						e => e.UserId == userId && e.IsActive);
+						db.Employee, e => e.UserId == userId && e.IsActive);
 					account = new(user != null, user?.IsActive == true, user?.IsEndUser == true, employeeActive, user?.SecurityStamp);
 					// GAPS §21 0.10: the must-change mark is read with the account, so a session restored from a
 					// remembered cookie is held at the password screen like a fresh sign-in.

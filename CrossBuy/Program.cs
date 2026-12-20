@@ -1436,7 +1436,8 @@ var authBuilder = builder.Services.AddAuthentication(
                 var users = services.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<CrossBuy.Models.Context.Admin.Users>>();
                 var db = services.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>();
                 var user = await users.FindByIdAsync(userId);
-                var employeeActive = user != null && await db.Employee.IgnoreQueryFilters()
+                // Employee carries no company filter by design (the company is resolved FROM it): no bypass needed.
+                var employeeActive = user != null && await db.Employee
                     .AnyAsync(e => e.UserId == userId && e.IsActive);
                 var refusal = CrossBuy.BL.Platform.MobileTokenCheck.Refusal(
                     ctx.Principal?.FindFirst(CrossBuy.BL.Platform.MobileTokenCheck.StampClaim)?.Value,

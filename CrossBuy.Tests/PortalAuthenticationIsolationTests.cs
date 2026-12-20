@@ -74,7 +74,10 @@ namespace CrossBuy.Tests
         {
             // Non-vacuity for the test above: if the gate refused EVERYTHING, B would pass for the
             // wrong reason and nobody would notice until the product stopped working.
-            var (nextCalled, _) = await InvokeAsync("/Tasks/Index", employeeSession: "7");
+            // a real employee blob is an object naming its user; the bare "7" this test used before named nobody, and the
+            // session recheck (GAPS §21 0.6) ends such a session. No identity services are registered here, so the
+            // recheck cannot read the account and lets the request through, as it does when the database is unreachable.
+            var (nextCalled, _) = await InvokeAsync("/Tasks/Index", employeeSession: "{\"UserId\":\"u7\",\"ID\":7}");
 
             Assert.True(nextCalled);
         }

@@ -54,6 +54,9 @@ namespace CrossBuy.BL.Platform
             try
             {
                 using var doc = System.Text.Json.JsonDocument.Parse(employeeJson);
+                // a blob that is not an object (a bare number, a string, an array) names nobody: the session ends,
+                // it does not throw a 500 out of the middleware
+                if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Object) return null;
                 foreach (var p in doc.RootElement.EnumerateObject())
                     if (string.Equals(p.Name, "UserId", StringComparison.OrdinalIgnoreCase) && p.Value.ValueKind == System.Text.Json.JsonValueKind.String)
                         return string.IsNullOrWhiteSpace(p.Value.GetString()) ? null : p.Value.GetString();

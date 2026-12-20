@@ -62,6 +62,9 @@ public class Security21SessionRecheckTests
     [InlineData("{\"ID\":5,\"UserId\":\"\"}", null)]
     [InlineData("{\"ID\":5}", null)]
     [InlineData("not json", null)]
+    [InlineData("7", null)]
+    [InlineData("[\"abc\"]", null)]
+    [InlineData("\"abc\"", null)]
     [InlineData(null, null)]
     public void The_blob_names_its_user_or_nobody(string? json, string? userId)
         => Assert.Equal(userId, SessionRecheck.UserIdOf(json));
