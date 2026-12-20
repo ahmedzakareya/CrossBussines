@@ -10,7 +10,7 @@
     decimal amt(string s) => pipeline.FirstOrDefault(p => p.Stage == s)?.Amount ?? 0;
     int cnt(string s) => pipeline.FirstOrDefault(p => p.Stage == s)?.Count ?? 0;
     var campaigns = ViewBag.Campaigns as List<(int id, string name)> ?? new();
-    var stgHex = new Dictionary<string, string> { ["Prospecting"] = "#7239ea", ["Qualification"] = "#0d9edc", ["Proposal"] = "#f6c000", ["Negotiation"] = "#f1416c", ["Won"] = "#0E4A9E" };
+    var stgHex = new Dictionary<string, string> { ["Prospecting"] = "#7239ea", ["Qualification"] = "#0d9edc", ["Proposal"] = "#4B5B7E", ["Negotiation"] = "#f1416c", ["Won"] = "#0E4A9E" };
     string hex(string s) => stgHex.TryGetValue(s, out var h) ? h : "#7239ea";
     var sumStages = stages.Where(x => x != "Lost").ToList();
     var totalPipe = sumStages.Sum(x => amt(x));

@@ -215,7 +215,7 @@
                 {
                     <div class="card mb-5"><div class="card-header"><div class="card-title fw-bold">@SR["Status"]</div></div>
                         <div class="card-body">
-                            @{ var stColor = Model.Status == "Pending" ? "background:#fef3e2;color:#b96a00;" : (Model.Status == "Closed" ? "background:#f2f4f7;color:#475467;" : "background:#E7F0FF;color:#0E4A9E;"); }
+                            @{ var stColor = Model.Status == "Pending" ? "background:#EDF0F6;color:#3E4C6B;" : (Model.Status == "Closed" ? "background:#f2f4f7;color:#475467;" : "background:#E7F0FF;color:#0E4A9E;"); }
                             <div class="mb-4"><span class="badge fw-bold fs-6" style="@stColor">@stNm(Model.Status)</span></div>
                             <div class="d-flex flex-wrap gap-2">
                                 @foreach (var st in statuses)

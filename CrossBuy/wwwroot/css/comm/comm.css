@@ -429,7 +429,7 @@ button.cm-rec { border: 0; }
 /* approvals, saved */
 .cm-appr .cm-grp { background: linear-gradient(135deg, #FFE7E7, #FFF4F4); color: var(--cm-red); }
 .cm-apcard, .cm-saved { max-width: 640px; cursor: pointer; }
-.cm-findsec mark { background: #FFF1B8; padding: 0; border-radius: 3px; }
+.cm-findsec mark { background: #D6E0F5; padding: 0; border-radius: 3px; }
 
 /* speech to text: a voice message's words */
 .cm-transcript { margin-top: 6px; max-width: 320px; }

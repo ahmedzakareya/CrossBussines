@@ -16,7 +16,7 @@
         ["Cancelled"] = (Localizer["Cancelled"].Value, "danger"),
     };
     (string label, string color) sm(string k) => statusMeta.TryGetValue(k, out var v) ? v : (k, "secondary");
-    var hexByColor = new Dictionary<string, string> { ["success"] = "#50cd89", ["primary"] = "#1f7d57", ["warning"] = "#ffc700", ["secondary"] = "#a1a5b7", ["danger"] = "#f1416c" };
+    var hexByColor = new Dictionary<string, string> { ["success"] = "#0E4A9E", ["primary"] = "#637BAD", ["warning"] = "#4B5B7E", ["secondary"] = "#a1a5b7", ["danger"] = "#f1416c" };
 }
 
 <div class="d-flex flex-column flex-column-fluid">

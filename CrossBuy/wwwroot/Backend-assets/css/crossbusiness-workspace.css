@@ -61,12 +61,12 @@
     --cbw-blue-50:  #f4f8fe;
 
     /* Attention accent. Warm, used sparingly — never as a second primary. */
-    --cbw-accent:   #e08c2e;
+    --cbw-accent:   #637BAD;
 
     /* Semantic colours are SEPARATE from the accent: a status must never be mistaken for a brand
        flourish, and "primary" must never be mistaken for "good". */
     --cbw-ok:       #17845c;
-    --cbw-warn:     #a86a12;
+    --cbw-warn:     #3E4C6B;
     --cbw-critical: #c22a4d;
     --cbw-info:     var(--cbw-blue-600);
 
@@ -362,7 +362,7 @@
     font-size: .95rem;
 }
 .cbw-row-icon.is-ok       { background: rgba(23,132,92,.12);  color: var(--cbw-ok); }
-.cbw-row-icon.is-warn     { background: rgba(168,106,18,.12); color: var(--cbw-warn); }
+.cbw-row-icon.is-warn     { background: rgba(75,91,126,.12); color: var(--cbw-warn); }
 .cbw-row-icon.is-critical { background: rgba(194,42,77,.12);  color: var(--cbw-critical); }
 
 .cbw-row-main { min-width: 0; flex: 1 1 auto; }
@@ -387,7 +387,7 @@
     white-space: nowrap;
 }
 .cbw-chip.is-ok       { background: rgba(23,132,92,.12);  color: var(--cbw-ok); }
-.cbw-chip.is-warn     { background: rgba(168,106,18,.12); color: var(--cbw-warn); }
+.cbw-chip.is-warn     { background: rgba(75,91,126,.12); color: var(--cbw-warn); }
 .cbw-chip.is-critical { background: rgba(194,42,77,.12);  color: var(--cbw-critical); }
 .cbw-chip.is-info     { background: var(--cbw-blue-100);  color: var(--cbw-blue-600); }
 
@@ -472,7 +472,7 @@
 .cbw-state-denied .ki-outline { color: var(--cbw-ink-3); }
 
 /* TEMPORARY FAILURE — warn, and it invites a retry rather than a support call. */
-.cbw-state-failure { border-inline-start-color: var(--cbw-warn); background: rgba(168,106,18,.07); }
+.cbw-state-failure { border-inline-start-color: var(--cbw-warn); background: rgba(75,91,126,.07); }
 .cbw-state-failure .ki-outline { color: var(--cbw-warn); }
 
 /* PARTIAL — info, and it sits ABOVE real rows rather than replacing them. Margin is tightened because it is

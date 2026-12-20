@@ -7,7 +7,7 @@
     var priorities = new[] { ("Urgent", Localizer["Urgent"].Value), ("High", Localizer["High"].Value), ("Normal", Localizer["Normal"].Value), ("Low", Localizer["Low"].Value) };
     string prNm(string p) => priorities.FirstOrDefault(x => x.Item1 == p).Item2 ?? p;
     // brand-safe priority colours (match the Tickets screen): red urgent / amber high / green normal / gray low
-    string prStyle(string p) => p switch { "Urgent" => "background:#fdeaea;color:#d92d20;", "High" => "background:#fef3e2;color:#b96a00;", "Low" => "background:#f2f4f7;color:#475467;", _ => "background:#E7F0FF;color:#0E4A9E;" };
+    string prStyle(string p) => p switch { "Urgent" => "background:#fdeaea;color:#d92d20;", "High" => "background:#EDF0F6;color:#3E4C6B;", "Low" => "background:#f2f4f7;color:#475467;", _ => "background:#E7F0FF;color:#0E4A9E;" };
     string mins(int m) => m >= 60 ? (m / 60) + Localizer["hUnit"].Value + (m % 60 > 0 ? " " + (m % 60) + Localizer["mUnit"].Value : "") : m + Localizer["mUnit"].Value;
 }
 <div class="d-flex flex-column flex-column-fluid">

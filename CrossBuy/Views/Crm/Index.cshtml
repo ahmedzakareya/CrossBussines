@@ -96,7 +96,7 @@
                         (SR["Active leads"].Value, Model.LeadCount.ToString(), Raw(Model.LeadCount), "ki-user-square", "#E7F0FF", "#0E4A9E", Url.Action("Leads","Crm"), SR["Leads"].Value),
                         (SR["Open opportunities"].Value, Model.OpenOppCount.ToString(), Raw(Model.OpenOppCount), "ki-chart-line-up", "#E7F0FF", "#0E4A9E", Url.Action("Opportunities","Crm"), Money(Model.OpenValue)),
                         (SR["Won value"].Value, Money(Model.WonValue), Raw(Model.WonValue), "ki-medal-star", "#E7F0FF", "#0E4A9E", Url.Action("Opportunities","Crm"), Model.WonCount + " " + SR["Won"].Value),
-                        (SR["Open activities"].Value, Model.OpenActivities.ToString(), Raw(Model.OpenActivities), "ki-check-square", od?"#fdeaea":"#fef3e2", od?"#d92d20":"#b96a00", Url.Action("Activities","Crm"), od?SR["Overdue"].Value:SR["Activities"].Value),
+                        (SR["Open activities"].Value, Model.OpenActivities.ToString(), Raw(Model.OpenActivities), "ki-check-square", od?"#fdeaea":"#EDF0F6", od?"#d92d20":"#3E4C6B", Url.Action("Activities","Crm"), od?SR["Overdue"].Value:SR["Activities"].Value),
                         (SR["Open tickets"].Value, Model.OpenTickets.ToString(), Raw(Model.OpenTickets), "ki-questionnaire-tablet", alert?"#fdeaea":"#E7F0FF", alert?"#d92d20":"#0E4A9E", Url.Action("Tickets","Crm"), SR["Tickets"].Value),
                         (SR["Accounts"].Value, Model.AccountCount.ToString(), Raw(Model.AccountCount), "ki-briefcase", "#f2f4f7", "#475467", Url.Action("Accounts","Crm"), SR["Contacts"].Value+" "+Model.ContactCount),
                     };
