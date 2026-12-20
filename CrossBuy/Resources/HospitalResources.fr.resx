@@ -11605,4 +11605,14 @@
   <data name="Trend of the last {0} sets" xml:space="preserve"><value>Évolution des {0} dernières séries</value></data>
   <data name="From a monitor ({0})" xml:space="preserve"><value>D'un moniteur : {0}</value></data>
   <data name="Entered by hand ({0})" xml:space="preserve"><value>Saisies à la main : {0}</value></data>
+  <data name="Link health" xml:space="preserve"><value>État de la liaison</value></data>
+  <data name="Silent: no message for more than {0} h" xml:space="preserve"><value>Silencieux : aucun message depuis plus de {0} h</value></data>
+  <data name="Every message today was refused" xml:space="preserve"><value>Tous les messages du jour ont été refusés</value></data>
+  <data name="No message yet" xml:space="preserve"><value>Aucun message pour l'instant</value></data>
+  <data name="Silence alarm" xml:space="preserve"><value>Alerte de silence</value></data>
+  <data name="Alarm after {0} h" xml:space="preserve"><value>Alerte après {0} h</value></data>
+  <data name="Today: {0} · partly read: {1} · refused: {2}" xml:space="preserve"><value>Aujourd'hui : {0} · lus en partie : {1} · refusés : {2}</value></data>
+  <data name="A device link needs attention" xml:space="preserve"><value>Une liaison d'appareil demande votre attention</value></data>
+  <data name="Flag {0} when no message has come for this many hours (0 switches the alarm off):" xml:space="preserve"><value>Signaler {0} si aucun message n'arrive pendant ce nombre d'heures (0 désactive l'alerte) :</value></data>
+  <data name="Enter a number of hours from 0 to 720 (0 switches the alarm off)" xml:space="preserve"><value>Saisissez un nombre d'heures de 0 à 720 (0 désactive l'alerte)</value></data>
 </root>

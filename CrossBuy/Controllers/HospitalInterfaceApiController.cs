@@ -60,7 +60,7 @@ namespace CrossBuy.Controllers
 			if (open == null) return Unauthorized();
 			string raw;
 			using (var reader = new StreamReader(Request.Body, Encoding.UTF8)) raw = await reader.ReadToEndAsync(ct);
-			return Content(await HospitalInterfaceInbound.EcgAsync(HttpContext.RequestServices, open.Value.Ctx, raw, ct), "application/hl7-v2", Encoding.UTF8);   // H227: the path an MLLP port shares
+			return Content(await HospitalInterfaceInbound.EcgAsync(HttpContext.RequestServices, open.Value.I, open.Value.Ctx, raw, ct), "application/hl7-v2", Encoding.UTF8);   // H227: the path an MLLP port shares
 		}
 
 		[AllowAnonymous]
@@ -77,7 +77,7 @@ namespace CrossBuy.Controllers
 			if (open == null) return Unauthorized();
 			string raw;
 			using (var reader = new StreamReader(Request.Body, Encoding.UTF8)) raw = await reader.ReadToEndAsync(ct);
-			return Content(await HospitalInterfaceInbound.NerveAsync(HttpContext.RequestServices, open.Value.Ctx, raw, ct), "application/hl7-v2", Encoding.UTF8);
+			return Content(await HospitalInterfaceInbound.NerveAsync(HttpContext.RequestServices, open.Value.I, open.Value.Ctx, raw, ct), "application/hl7-v2", Encoding.UTF8);
 		}
 
 		[AllowAnonymous]

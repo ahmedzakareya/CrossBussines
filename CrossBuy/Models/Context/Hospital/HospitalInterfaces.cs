@@ -37,6 +37,32 @@ namespace CrossBuy.Models.Context.Hospital
 		public int Uses { get; set; }
 	}
 
+	/// Device linking (SQL-120): every message a results interface received, with the acknowledgement it got back, so the
+	/// interface screen shows at once a device that went silent or keeps being refused. No message body is kept.
+	public class HospitalInterfaceMessage
+	{
+		public long ID { get; set; }
+		public int CompanyId { get; set; }
+		public int InterfaceId { get; set; }
+		public DateTime ReceivedAt { get; set; }
+		public string Channel { get; set; } = HospitalInterfaceChannel.Https;
+		public string Ack { get; set; } = "AA";
+		public string? MessageId { get; set; }
+		public string? Detail { get; set; }
+	}
+
+	public static class HospitalInterfaceChannel { public const string Https = "HTTPS", Mllp = "MLLP"; }
+
+	/// SQL-120: the hours after which a silent interface is flagged (no row: never flagged, as before).
+	public class HospitalInterfaceWatch
+	{
+		public int InterfaceId { get; set; }
+		public int CompanyId { get; set; }
+		public int QuietAfterHours { get; set; }
+		public DateTime UpdatedAt { get; set; }
+		public int? UpdatedByEmployeeId { get; set; }
+	}
+
 	public static class HospitalInterfaceModel
 	{
 		public static void Configure(ModelBuilder b)
@@ -52,6 +78,23 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.KeyHint).HasMaxLength(8);
 				e.HasIndex(x => new { x.CompanyId, x.Code }).IsUnique();
 				e.HasIndex(x => x.KeyHash).IsUnique();
+			});
+			b.Entity<HospitalInterfaceMessage>(e =>
+			{
+				e.ToTable("HospitalInterfaceMessages");
+				e.Property(x => x.Channel).HasMaxLength(5);
+				e.Property(x => x.Ack).HasMaxLength(2);
+				e.Property(x => x.MessageId).HasMaxLength(60);
+				e.Property(x => x.Detail).HasMaxLength(500);
+				e.HasIndex(x => new { x.CompanyId, x.InterfaceId, x.ReceivedAt });
+				e.HasOne<HospitalInterface>().WithMany().HasForeignKey(x => x.InterfaceId).OnDelete(DeleteBehavior.Restrict);
+			});
+			b.Entity<HospitalInterfaceWatch>(e =>
+			{
+				e.ToTable("HospitalInterfaceWatches");
+				e.HasKey(x => x.InterfaceId);
+				e.Property(x => x.InterfaceId).ValueGeneratedNever();
+				e.HasOne<HospitalInterface>().WithMany().HasForeignKey(x => x.InterfaceId).OnDelete(DeleteBehavior.Restrict);
 			});
 		}
 	}

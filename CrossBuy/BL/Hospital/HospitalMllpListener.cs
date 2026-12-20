@@ -116,31 +116,52 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// An analyser's ORU^R01 through the laboratory's receive path; the HL7 acknowledgement back.
-		public static async Task<string> LabAsync(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct)
+		public static async Task<string> LabAsync(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel.Https)
 		{
 			raw = Unframe(raw);
 			var r = await ActivatorUtilities.CreateInstance<HospitalLabDeviceService>(sp).ReceiveAsync(ctx, raw, i.ActsAsEmployeeId, DateTime.UtcNow, ct);
 			string control = HospitalInterfaceRules.ControlId(raw) ?? "";
-			if (!r.Ok) return HospitalInterfaceRules.Ack(control, "AR", r.Error, DateTime.UtcNow);
+			if (!r.Ok) return await LoggedAsync(sp, i, channel, control, "AR", r.Error, ct);
 			var m = await sp.GetRequiredService<CrossDbContext>().Set<HospitalDeviceMessage>().AsNoTracking()
 				.Where(x => x.ID == r.Id && x.CompanyId == i.CompanyId).Select(x => new { x.Status, x.Detail }).FirstOrDefaultAsync(ct);
-			return HospitalInterfaceRules.Ack(control, HospitalInterfaceRules.AckCode(m?.Status ?? ""), m?.Detail, DateTime.UtcNow);
+			return await LoggedAsync(sp, i, channel, control, HospitalInterfaceRules.AckCode(m?.Status ?? ""), m?.Detail, ct);
 		}
 
 		/// An ECG cart's measurements filed on the requested study; the HL7 acknowledgement back.
-		public static async Task<string> EcgAsync(IServiceProvider sp, BusinessContext ctx, string raw, CancellationToken ct)
+		public static async Task<string> EcgAsync(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel.Https)
 		{
 			raw = Unframe(raw);
 			var r = await ActivatorUtilities.CreateInstance<HospitalCardiologyService>(sp).ImportAsync(ctx, raw, DateTime.UtcNow, ct);
-			return HospitalInterfaceRules.Ack(HospitalInterfaceRules.ControlId(raw) ?? "", r.Ack, r.Detail, DateTime.UtcNow);
+			return await LoggedAsync(sp, i, channel, HospitalInterfaceRules.ControlId(raw) ?? "", r.Ack, r.Detail, ct);
 		}
 
 		/// SQL-117: a nerve function device's readings filed on the requested test; the HL7 acknowledgement back.
-		public static async Task<string> NerveAsync(IServiceProvider sp, BusinessContext ctx, string raw, CancellationToken ct)
+		public static async Task<string> NerveAsync(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel.Https)
 		{
 			raw = Unframe(raw);
 			var r = await ActivatorUtilities.CreateInstance<HospitalNerveService>(sp).ImportAsync(ctx, raw, DateTime.UtcNow, ct);
-			return HospitalInterfaceRules.Ack(HospitalInterfaceRules.ControlId(raw) ?? "", r.Ack, r.Detail, DateTime.UtcNow);
+			return await LoggedAsync(sp, i, channel, HospitalInterfaceRules.ControlId(raw) ?? "", r.Ack, r.Detail, ct);
+		}
+
+		/// SQL-120: the acknowledgement, after one line in the interface's message log (what came, when, what it was told).
+		/// The log never decides the answer: if it cannot be written (its slice not applied, the database busy) the device
+		/// still gets its acknowledgement and the failure goes to the server log.
+		public static async Task<string> LoggedAsync(IServiceProvider sp, HospitalInterface i, string channel, string control, string ack, string? detail, CancellationToken ct)
+		{
+			var nowUtc = DateTime.UtcNow;
+			var db = sp.GetRequiredService<CrossDbContext>();
+			var row = HospitalInterfaceHealthRules.LogRow(i, channel, control, ack, detail, nowUtc);
+			try
+			{
+				db.Add(row);
+				await db.SaveChangesAsync(ct);
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException)
+			{
+				db.Entry(row).State = EntityState.Detached;
+				sp.GetService<ILoggerFactory>()?.CreateLogger("HospitalInterfaceLog").LogWarning(ex, "Hospital interface {Interface}: the message log line could not be written.", i.Code);
+			}
+			return HospitalInterfaceRules.Ack(control, ack, detail, nowUtc);
 		}
 
 		/// One MLLP message on a configured port: refused (AR, nothing filed) unless the key still opens the interface.
@@ -148,9 +169,10 @@ namespace CrossBuy.BL.Hospital
 		{
 			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults, HospitalInterfaceKind.CardioResults, HospitalInterfaceKind.NerveResults }, ct);
 			if (open == null) return HospitalInterfaceRules.Ack(HospitalInterfaceRules.ControlId(raw) ?? "", "AR", "refused", DateTime.UtcNow);
-			return open.Value.I.Kind == HospitalInterfaceKind.CardioResults ? await EcgAsync(sp, open.Value.Ctx, raw, ct)
-				: open.Value.I.Kind == HospitalInterfaceKind.NerveResults ? await NerveAsync(sp, open.Value.Ctx, raw, ct)
-				: await LabAsync(sp, open.Value.I, open.Value.Ctx, raw, ct);
+			var mllp = HospitalInterfaceChannel.Mllp;
+			return open.Value.I.Kind == HospitalInterfaceKind.CardioResults ? await EcgAsync(sp, open.Value.I, open.Value.Ctx, raw, ct, mllp)
+				: open.Value.I.Kind == HospitalInterfaceKind.NerveResults ? await NerveAsync(sp, open.Value.I, open.Value.Ctx, raw, ct, mllp)
+				: await LabAsync(sp, open.Value.I, open.Value.Ctx, raw, ct, mllp);
 		}
 
 		/// An MLLP frame passed on as it came: its start and end bytes dropped.

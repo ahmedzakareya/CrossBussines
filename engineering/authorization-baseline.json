@@ -2,8 +2,8 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1519,
-    "attributeProtected": 997,
+    "mutating": 1520,
+    "attributeProtected": 998,
     "inBodyProtected": 472,
     "anonymousByDesign": 22,
     "gaps": 28
@@ -1002,6 +1002,27 @@
       "measured": {
         "mutating": 1519,
         "attributeProtected": 997,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 22,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Hospital SQL-120: device link health",
+      "date": "2026-12-20",
+      "change": "One mutating endpoint was added: HospitalController.InterfaceQuiet (POST Hospital/Interfaces/{id}/Quiet, the silence alarm), [HospitalPerm(\"manage\")] with [ValidateAntiForgeryToken]. The device endpoints (Hl7, Ecg, Nerve) are unchanged in their guard: they now also write one log line after answering. No gap entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1519,
+        "attributeProtected": 997,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 22,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1520,
+        "attributeProtected": 998,
         "inBodyProtected": 472,
         "anonymousByDesign": 22,
         "gaps": 28

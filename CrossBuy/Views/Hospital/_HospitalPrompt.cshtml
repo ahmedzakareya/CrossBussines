@@ -2,8 +2,9 @@
 @*
     cbConfirm's twin for a step that needs one value typed (an approval reference, a rejection reason, a
     justification): the same house SweetAlert, never the browser's prompt(). window.cbPrompt(text,
-    { kind, title, ok, placeholder, textarea, value, number }) resolves to the trimmed text, or null when cancelled.
+    { kind, title, ok, placeholder, textarea, value, number, check }) resolves to the trimmed text, or null when cancelled.
     The value is required: the dialog refuses an empty answer.
+    check(value) may return a message, shown under the field, to refuse a value the form's own rule does not accept.
 *@
 @* The theme gives .form-control a full width and SweetAlert adds its own side margins: the field then runs out of
    the window. Inside the dialog the field is as wide as the dialog's content, never wider. *@
@@ -25,7 +26,7 @@
             inputAttributes: o.number ? { inputmode: 'decimal', dir: 'ltr', autocomplete: 'off' } : {},
             icon: o.kind === 'danger' ? 'warning' : 'question', iconColor: o.kind === 'danger' ? '#DC2626' : '#3A5795',
             showCancelButton: true, buttonsStyling: false, confirmButtonText: o.ok || okText, cancelButtonText: cancelText,
-            inputValidator: function (v) { return !v || !v.trim() ? need : o.number && !/^\d+([.,]\d+)?$/.test(v.trim()) ? (o.numberText || need) : null; },
+            inputValidator: function (v) { return !v || !v.trim() ? need : o.number && !/^\d+([.,]\d+)?$/.test(v.trim()) ? (o.numberText || need) : (o.check ? o.check(v.trim()) : null) || null; },
             customClass: { container: 'cb-confirm-top', input: 'form-control form-control-solid' + (o.number ? ' cb-num' : ''), confirmButton: 'btn fw-bold ' + (o.kind === 'danger' ? 'btn-danger' : 'btn-primary'), cancelButton: 'btn fw-bold btn-light' }
         }).then(function (r) { return r.isConfirmed ? String(r.value).trim() : null; });
     };

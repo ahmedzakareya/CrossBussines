@@ -109,6 +109,14 @@
                 </form>
             </div>
             <div class="card-body pt-2">
+                @{ var silent = Model.Where(r => r.Health?.State is HospitalInterfaceHealthState.Silent or HospitalInterfaceHealthState.Failing).Select(r => r.Interface.Name).ToList(); }
+                @if (silent.Count > 0)
+                {
+                    <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-5 mb-6">
+                        <i class="ki-outline ki-information-5 fs-2tx text-danger me-4"></i>
+                        <div class="d-flex flex-column"><div class="fs-6 fw-bold text-gray-900">@T["A device link needs attention"]</div><div class="fs-7 text-gray-700">@string.Join(" · ", silent)</div></div>
+                    </div>
+                }
                 @if (Model.Count == 0)
                 {
                     <div class="text-center py-10"><i class="ki-outline ki-technology-2 fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No interface yet."]</div></div>
@@ -116,7 +124,7 @@
                 else
                 {
                     <div class="table-responsive"><table class="table table-row-dashed align-middle gs-0 gy-4 my-0">
-                        <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Interface"]</th><th>@T["Kind"]</th><th>@T["Acts for"]</th><th>@T["Last used"]</th><th>@T["Interface key"]</th><th>@T["State"]</th><th class="text-end pe-4 rounded-end"></th></tr></thead>
+                        <thead><tr class="fw-bold text-muted bg-light"><th class="ps-4 rounded-start">@T["Interface"]</th><th>@T["Kind"]</th><th>@T["Acts for"]</th><th>@T["Last used"]</th><th>@T["Link health"]</th><th>@T["Interface key"]</th><th>@T["State"]</th><th class="text-end pe-4 rounded-end"></th></tr></thead>
                         <tbody>
                             @foreach (var row in Model)
                             {
@@ -126,6 +134,28 @@
                                     <td><span class="badge badge-light-primary fs-8">@T["ifk:" + i.Kind]</span></td>
                                     <td>@await Html.PartialAsync("_HospitalFace", row.ActsAs)</td>
                                     <td class="fs-7">@if (i.LastUsedAt is DateTime lu) {<span class="hp-num" dir="ltr">@HospitalNursingService.UtcToWard(lu).ToString("yyyy-MM-dd HH:mm", inv)</span><span class="text-muted fs-8"> · @T["{0} uses", i.Uses]</span>} else {<span class="text-muted">@T["Never"]</span>}</td>
+                                    <td class="fs-7">
+                                        @if (row.Health is HospitalInterfaceHealth h)
+                                        {
+                                            var (cls, label) = h.State switch
+                                            {
+                                                HospitalInterfaceHealthState.Silent => ("badge-light-danger", T.GetString("Silent: no message for more than {0} h", h.QuietAfterHours ?? 0).Value),
+                                                HospitalInterfaceHealthState.Failing => ("badge-light-danger", T["Every message today was refused"].Value),
+                                                HospitalInterfaceHealthState.Waiting => ("badge-light", T["No message yet"].Value),
+                                                HospitalInterfaceHealthState.Off => ("badge-light", T["Off"].Value),
+                                                _ => ("badge-light-primary", T["Working"].Value)
+                                            };
+                                            <div class="d-flex align-items-center gap-2 mb-1"><span class="badge @cls fs-8">@if (cls == "badge-light-danger") {<i class="ki-outline ki-information-5 fs-7 text-danger me-1"></i>}@label</span>
+                                                <button type="button" class="btn btn-sm btn-icon btn-color-gray-500 btn-active-color-primary w-25px h-25px" title="@T["Silence alarm"]" data-bs-toggle="tooltip" data-if-quiet="@i.ID" data-hours="@(h.QuietAfterHours ?? 0)" data-name="@i.Name"><i class="ki-outline ki-notification-on fs-5"></i></button>
+                                                @if (h.QuietAfterHours is int qh) {<span class="text-muted fs-8">@T["Alarm after {0} h", qh]</span>}</div>
+                                            <div class="text-muted fs-8 hp-num">@T["Today: {0} · partly read: {1} · refused: {2}", h.Today, h.TodayPartial, h.TodayRefused]</div>
+                                            @if (h.Problem != null || h.ProblemAt != null)
+                                            {
+                                                <div class="fs-8 text-danger text-truncate mw-250px" title="@T[h.Problem ?? ""]"><span class="fw-bold" dir="ltr">@h.ProblemAck</span> · <span class="hp-num" dir="ltr">@(h.ProblemAt is DateTime pa ? HospitalNursingService.UtcToWard(pa).ToString("MM-dd HH:mm", inv) : "")</span> · @T[h.Problem ?? ""]</div>
+                                            }
+                                        }
+                                        else if (HospitalHl7TesterRules.Takes(i.Kind)) {<span class="text-muted">—</span>}
+                                    </td>
                                     <td><bdi class="hp-num text-muted" dir="ltr">…@i.KeyHint</bdi></td>
                                     <td><span class="badge badge-light-@(i.IsActive ? "primary" : "secondary") fs-8">@(i.IsActive ? T["On"] : T["Off"])</span></td>
                                     <td class="text-end pe-4 text-nowrap">
@@ -206,7 +236,9 @@
             var token = tk.value, root = @Json.Serialize(Url.Content("~/Hospital/Interfaces")), mn = document.getElementById('ifNew'), mk = document.getElementById('ifKey');
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), copied: @Json.Serialize(T["Copied"].Value),
                 rotate: @Json.Serialize(T["Make a new key for {0}? The current key stops at once."].Value),
-                count: @Json.Serialize(T["{0} lines read · {1} not read"].Value), noLines: @Json.Serialize(T["The message has no result line (OBX)"].Value) };
+                count: @Json.Serialize(T["{0} lines read · {1} not read"].Value),
+                quietTitle: @Json.Serialize(T["Silence alarm"].Value), quietAsk: @Json.Serialize(T["Flag {0} when no message has come for this many hours (0 switches the alarm off):"].Value),
+                quietRule: @Json.Serialize(T["Enter a number of hours from 0 to 720 (0 switches the alarm off)"].Value), noLines: @Json.Serialize(T["The message has no result line (OBX)"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             var mt = document.getElementById('ifTest'), tf = mt.querySelector('[data-ift-form]'), testId = null;
             function esc(x) { var d = document.createElement('div'); d.textContent = x == null ? '' : String(x); return d.innerHTML; }
@@ -237,6 +269,15 @@
                     ms.disabled = true;
                     post(root + '/Moh', { url: c.querySelector('[data-moh-url]').value, key: c.querySelector('[data-moh-key]').value, clearKey: !!(clr && clr.checked), isEnabled: c.querySelector('[data-moh-on]').checked })
                         .then(function (res) { ms.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600); });
+                    return;
+                }
+                var tq = e.target.closest('[data-if-quiet]');
+                if (tq) {   // SQL-120: the silence alarm (0 switches it off)
+                    cbPrompt(W.quietAsk.replace('{0}', tq.getAttribute('data-name')), { title: W.quietTitle, number: true, value: tq.getAttribute('data-hours'), numberText: W.quietRule,
+                        check: function (v) { return /^\d+$/.test(v) && +v <= 720 ? null : W.quietRule; } }).then(function (v) {
+                        if (v == null) return;
+                        post(root + '/' + tq.getAttribute('data-if-quiet') + '/Quiet', { hours: parseInt(v, 10) }).then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600); });
+                    });
                     return;
                 }
                 var tt = e.target.closest('[data-if-test]');

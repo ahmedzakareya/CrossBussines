@@ -83,6 +83,15 @@ namespace CrossBuy.Controllers
 			});
 		}
 
+		// SQL-120: the hours after which a silent results interface is flagged on this screen (0 switches it off).
+		[HttpPost("Interfaces/{id:int}/Quiet"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		public async Task<IActionResult> InterfaceQuiet(int id, [FromBody] HospitalInterfaceQuietInput? input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await IfSvc.SetQuietAsync(ctx, id, input?.Hours, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
 		[HttpPost("Interfaces/{id:int}/Toggle"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
 		public async Task<IActionResult> InterfaceToggle(int id, CancellationToken ct = default)
 		{

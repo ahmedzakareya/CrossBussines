@@ -27,7 +27,53 @@ namespace CrossBuy.BL.Hospital
 		public string? Kind { get; set; }
 	}
 
-	public sealed record HospitalInterfaceRow(HospitalInterface Interface, HospitalFace? ActsAs);
+	public sealed record HospitalInterfaceRow(HospitalInterface Interface, HospitalFace? ActsAs, HospitalInterfaceHealth? Health = null);
+
+	/// Device linking (SQL-120): how a results interface is doing. Counts are since the ward's midnight; the last problem is
+	/// the latest message that was not accepted whole (AE: partly read, AR: refused), with what the device was told.
+	public sealed record HospitalInterfaceHealth(DateTime? LastAt, int Today, int TodayAccepted, int TodayPartial, int TodayRefused,
+		DateTime? ProblemAt, string? ProblemAck, string? Problem, int? QuietAfterHours, string State);
+
+	public sealed class HospitalInterfaceQuietInput { public int? Hours { get; set; } }
+
+	public static class HospitalInterfaceHealthState
+	{
+		public const string Off = "Off", Waiting = "Waiting", Silent = "Silent", Failing = "Failing", Working = "Working";
+	}
+
+	public static class HospitalInterfaceHealthRules
+	{
+		public const int MaxQuietHours = 720;
+
+		/// Off: switched off. Silent: the alarm is set and nothing came within it (or never). Waiting: nothing yet, no alarm.
+		/// Failing: everything today was refused. Working: otherwise.
+		public static string State(bool active, DateTime? lastAt, int? quietAfterHours, int today, int todayRefused, DateTime nowUtc) =>
+			!active ? HospitalInterfaceHealthState.Off
+			: quietAfterHours is int h && h > 0 && (lastAt == null || nowUtc - lastAt.Value > TimeSpan.FromHours(h)) ? HospitalInterfaceHealthState.Silent
+			: lastAt == null ? HospitalInterfaceHealthState.Waiting
+			: today > 0 && todayRefused == today ? HospitalInterfaceHealthState.Failing
+			: HospitalInterfaceHealthState.Working;
+
+		/// The start of the ward's day, in UTC.
+		public static DateTime WardDayStartUtc(DateTime nowUtc)
+		{
+			var ward = HospitalNursingService.UtcToWard(nowUtc);
+			return nowUtc - (ward - ward.Date);
+		}
+
+		/// 0 switches the alarm off; otherwise 1..720 hours.
+		public static string? QuietRefusal(int? hours) =>
+			hours is null or < 0 or > MaxQuietHours ? "Enter a number of hours from 0 to 720 (0 switches the alarm off)" : null;
+
+		public static HospitalInterfaceMessage LogRow(HospitalInterface i, string channel, string? control, string ack, string? detail, DateTime nowUtc) => new()
+		{
+			CompanyId = i.CompanyId, InterfaceId = i.ID, ReceivedAt = nowUtc,
+			Channel = channel == HospitalInterfaceChannel.Mllp ? HospitalInterfaceChannel.Mllp : HospitalInterfaceChannel.Https,
+			Ack = ack is "AA" or "AE" or "AR" ? ack : "AR",
+			MessageId = string.IsNullOrEmpty(control) ? null : control.Length <= 60 ? control : control[..60],
+			Detail = string.IsNullOrEmpty(detail) ? null : detail.Length <= 500 ? detail : detail[..500],
+		};
+	}
 	public sealed record HospitalWorklistItem(string Accession, string Mrn, string Patient, string Modality, string Exam, DateTime OrderedAt, string Priority, string Hl7);
 
 	public static class HospitalInterfaceRules
@@ -117,9 +163,60 @@ namespace CrossBuy.BL.Hospital
 				int total = await query.CountAsync(ct);
 				var rows = await query.OrderBy(x => x.Code).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync(ct);
 				var faces = await HospitalFaces.OfEmployeesAsync(_db, ctx.CompanyId, rows.Select(r => (int?)r.ActsAsEmployeeId), ct);
-				return (rows.Select(r => new HospitalInterfaceRow(r, faces.GetValueOrDefault(r.ActsAsEmployeeId))).ToList(), total, true);
+				var health = await HealthAsync(ctx.CompanyId, rows.Where(r => HospitalHl7TesterRules.Takes(r.Kind)).ToList(), DateTime.UtcNow, ct);
+				return (rows.Select(r => new HospitalInterfaceRow(r, faces.GetValueOrDefault(r.ActsAsEmployeeId), health.GetValueOrDefault(r.ID))).ToList(), total, true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalInterfaceRow>(), 0, false); }
+		}
+
+		/// SQL-120: each results interface's health from its message log (none when the slice is not applied: the list
+		/// still shows, without the health column's figures).
+		private async Task<Dictionary<int, HospitalInterfaceHealth>> HealthAsync(int co, IReadOnlyList<HospitalInterface> rows, DateTime nowUtc, CancellationToken ct)
+		{
+			var res = new Dictionary<int, HospitalInterfaceHealth>();
+			if (rows.Count == 0) return res;
+			var ids = rows.Select(r => r.ID).ToList();
+			var since = HospitalInterfaceHealthRules.WardDayStartUtc(nowUtc);
+			try
+			{
+				var msgs = _db.Set<HospitalInterfaceMessage>().AsNoTracking().Where(m => m.CompanyId == co && ids.Contains(m.InterfaceId));
+				var last = await msgs.GroupBy(m => m.InterfaceId).Select(g => new { Id = g.Key, At = g.Max(m => m.ReceivedAt) }).ToListAsync(ct);
+				var today = await msgs.Where(m => m.ReceivedAt >= since).GroupBy(m => new { m.InterfaceId, m.Ack }).Select(g => new { g.Key.InterfaceId, g.Key.Ack, N = g.Count() }).ToListAsync(ct);
+				var problems = new Dictionary<int, HospitalInterfaceMessage>();
+				foreach (var id in ids)
+				{
+					var p = await msgs.Where(m => m.InterfaceId == id && m.Ack != "AA").OrderByDescending(m => m.ReceivedAt).ThenByDescending(m => m.ID).FirstOrDefaultAsync(ct);
+					if (p != null) problems[id] = p;
+				}
+				var watch = await _db.Set<HospitalInterfaceWatch>().AsNoTracking().Where(w => w.CompanyId == co && ids.Contains(w.InterfaceId)).ToDictionaryAsync(w => w.InterfaceId, w => w.QuietAfterHours, ct);
+				foreach (var r in rows)
+				{
+					DateTime? lastAt = last.FirstOrDefault(x => x.Id == r.ID)?.At;
+					int N(string ack) => today.Where(x => x.InterfaceId == r.ID && x.Ack == ack).Sum(x => x.N);
+					int aa = N("AA"), ae = N("AE"), ar = N("AR"), all = aa + ae + ar;
+					int? quiet = watch.TryGetValue(r.ID, out var h) ? h : null;
+					var p = problems.GetValueOrDefault(r.ID);
+					res[r.ID] = new(lastAt, all, aa, ae, ar, p?.ReceivedAt, p?.Ack, p?.Detail, quiet,
+						HospitalInterfaceHealthRules.State(r.IsActive, lastAt, quiet, all, ar, nowUtc));
+				}
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { res.Clear(); }
+			return res;
+		}
+
+		/// SQL-120: the hours after which this interface is flagged silent; 0 switches the alarm off.
+		public async Task<HospitalResult> SetQuietAsync(BusinessContext ctx, int id, int? hours, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return HospitalResult.Fail("forbidden");
+			if (HospitalInterfaceHealthRules.QuietRefusal(hours) is string why) return HospitalResult.Fail(why);
+			var i = await Interfaces(ctx.CompanyId).AsNoTracking().FirstOrDefaultAsync(x => x.ID == id, ct);
+			if (i == null || !HospitalHl7TesterRules.Takes(i.Kind)) return HospitalResult.Fail("not_found");
+			var w = await _db.Set<HospitalInterfaceWatch>().FirstOrDefaultAsync(x => x.InterfaceId == id && x.CompanyId == ctx.CompanyId, ct);
+			if (hours == 0) { if (w != null) _db.Remove(w); }
+			else if (w == null) _db.Add(new HospitalInterfaceWatch { InterfaceId = id, CompanyId = ctx.CompanyId, QuietAfterHours = hours!.Value, UpdatedAt = nowUtc, UpdatedByEmployeeId = employeeId });
+			else { w.QuietAfterHours = hours!.Value; w.UpdatedAt = nowUtc; w.UpdatedByEmployeeId = employeeId; }
+			await _db.SaveChangesAsync(ct);
+			return HospitalResult.Success(id);
 		}
 
 		/// A new interface acting for the administrator who adds it; its key comes back ONCE.

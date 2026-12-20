@@ -11603,4 +11603,14 @@
   <data name="Trend of the last {0} sets" xml:space="preserve"><value>Trend of the last {0} sets</value></data>
   <data name="From a monitor ({0})" xml:space="preserve"><value>From a monitor ({0})</value></data>
   <data name="Entered by hand ({0})" xml:space="preserve"><value>Entered by hand ({0})</value></data>
+  <data name="Link health" xml:space="preserve"><value>Link health</value></data>
+  <data name="Silent: no message for more than {0} h" xml:space="preserve"><value>Silent: no message for more than {0} h</value></data>
+  <data name="Every message today was refused" xml:space="preserve"><value>Every message today was refused</value></data>
+  <data name="No message yet" xml:space="preserve"><value>No message yet</value></data>
+  <data name="Silence alarm" xml:space="preserve"><value>Silence alarm</value></data>
+  <data name="Alarm after {0} h" xml:space="preserve"><value>Alarm after {0} h</value></data>
+  <data name="Today: {0} · partly read: {1} · refused: {2}" xml:space="preserve"><value>Today: {0} · partly read: {1} · refused: {2}</value></data>
+  <data name="A device link needs attention" xml:space="preserve"><value>A device link needs attention</value></data>
+  <data name="Flag {0} when no message has come for this many hours (0 switches the alarm off):" xml:space="preserve"><value>Flag {0} when no message has come for this many hours (0 switches the alarm off):</value></data>
+  <data name="Enter a number of hours from 0 to 720 (0 switches the alarm off)" xml:space="preserve"><value>Enter a number of hours from 0 to 720 (0 switches the alarm off)</value></data>
 </root>

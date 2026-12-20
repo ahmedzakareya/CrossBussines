@@ -1108,6 +1108,16 @@
       "gatesCorePath": "No: only the storefront cart/checkout/order pages and the Inventory 'Online store orders' and 'Store settings' screens use these tables. Accepting a web order calls the existing SellingService.CreateSalesOrderAsync and ReceivableService.CreateCustomerAsync; no posting or stock path reads them.",
       "requiredByPublishedCode": "Yes - from the commit 'GAPS section 22 PHASE 1: cart and cash-on-delivery checkout' (StoreSetting, StoreOrder, StoreOrderLine mapped; the product page reads StoreSettings). Deploy this slice BEFORE that code, or the store product page and the new screens fail with an invalid object name.",
       "note": "NEW TABLES ONLY: dbo.StoreSettings (PK CompanyID), dbo.StoreOrders (unique PublicKey, unique (CompanyID, ClientKey), filtered unique (CompanyID, OrderNo), FKs to Customers and SalesOrders, CHECKs on status, country, money and the accepted/rejected states), dbo.StoreOrderLines (FKs to StoreOrders and Items, unique (StoreOrderId, LineNo), CHECK on values). Writes no data. Read-back THROWs 52651 on any difference."
+    },
+    {
+      "sliceId": "SQL-120",
+      "slice": "hospital_interface_messages.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (owner 2026-12-20: device linking comes first - the link health view on Diagnostics > Machine interfaces)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-20 (-S ., behind a DB_NAME() and server-name guard, run twice: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). A rolled-back dry run on local CrossBuyDB2: run twice, then an unknown acknowledgement refused 547, an unknown channel refused 547, an unknown interface refused 547, a silence alarm of 0 and of 721 hours refused 547, a valid row accepted; both tables absent after the rollback. sha256 45b6ff03632f6fd7a15518b2f9b2d99eebfc958d9b9202f049ae38d3ca3f4dfe, 3664 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: only the hospital interface paths (writing one log line after each results message, never deciding the acknowledgement) and the interface screen read these tables. No posting, stock or HR path reads them.",
+      "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-120: device link health'. Without the slice the devices are answered exactly as before (the log write fails, is caught and goes to the server log) and the interface screen shows no health figures; deploy this slice BEFORE that code so the log starts at once.",
+      "note": "CREATES dbo.HospitalInterfaceMessages (no message body kept) and dbo.HospitalInterfaceWatches. HospitalInterfaces is not altered. No data written. Read-back THROWs 52661 on any difference."
     }
   ]
 }
