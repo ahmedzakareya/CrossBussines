@@ -2,8 +2,8 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1514,
-    "attributeProtected": 993,
+    "mutating": 1515,
+    "attributeProtected": 994,
     "inBodyProtected": 472,
     "anonymousByDesign": 21,
     "gaps": 28
@@ -960,6 +960,27 @@
       "measured": {
         "mutating": 1514,
         "attributeProtected": 993,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 21,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Hospital device linking: the interface screen's message tester (commit ca14045d)",
+      "date": "2026-12-20",
+      "change": "One mutating endpoint was added: HospitalController.InterfaceTest (POST Hospital/Interfaces/{id}/Test), [HospitalPerm(\"manage\")] with [ValidateAntiForgeryToken]. It reads a pasted device message and saves nothing. Counted at HEAD 9ba3964a: no other committed controller change since b9912246 adds or removes a mutating action (StoreController.Store gained GET query parameters only). No gap entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1514,
+        "attributeProtected": 993,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 21,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1515,
+        "attributeProtected": 994,
         "inBodyProtected": 472,
         "anonymousByDesign": 21,
         "gaps": 28

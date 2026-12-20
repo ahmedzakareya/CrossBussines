@@ -64,12 +64,27 @@ else
             if (!root) return;
             var cfg = JSON.parse(root.querySelector('[data-vt-data]').textContent), P = cfg.points, W = cfg.words;
             function css(n, f) { var v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v || f; }
+            // ward time is carried as if it were UTC, so it is read back with the UTC getters (no browser zone)
+            function two(n) { return (n < 10 ? '0' : '') + n; }
+            function when(t, full) { var d = new Date(Number(t)); return (full ? d.getUTCFullYear() + '-' + two(d.getUTCMonth() + 1) + '-' + two(d.getUTCDate()) : two(d.getUTCDate()) + '/' + two(d.getUTCMonth() + 1)) + ' ' + two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()); }
+            // each sign keeps a minimum height, so a steady patient is a flat line, not noise blown up to fill the box
+            var MIN = { hr: 20, spo2: 6, rr: 8, bp: 40, temp: 1 };
+            function span(list) {
+                var v = []; list.forEach(function (s) { s.data.forEach(function (d) { if (d.y != null) v.push(Number(d.y)); }); });
+                var lo = Math.min.apply(null, v), hi = Math.max.apply(null, v), need = MIN[curK] || 0, gap = Math.max(0, need - (hi - lo)) / 2;
+                return { min: lo - gap, max: hi + gap };
+            }
+            var curK = null;
+            var first = P.length ? P[0].t : 0, last = P.length ? P[P.length - 1].t : 0;
+            var pad = Math.max((last - first) * 0.08, 1800000);   // a margin, so the first and last points clear the axis labels
+            function tick(t) { var d = new Date(Number(t)); return last - first <= 36 * 3600000 ? two(d.getUTCHours()) + ':' + two(d.getUTCMinutes()) : two(d.getUTCDate()) + '/' + two(d.getUTCMonth() + 1); }
             function esc(x) { var e = document.createElement('div'); e.textContent = x == null ? '' : String(x); return e.innerHTML; }
             function series(k, by) { return P.filter(function (p) { return p[by || k] != null; }).map(function (p) { return { x: p.t, y: p[k] }; }); }
             function draw(el) {
                 if (el.getAttribute('data-done') || !el.offsetWidth || !window.ApexCharts) return;
                 el.setAttribute('data-done', '1');
                 var k = el.getAttribute('data-vt-chart'), primary = css('--bs-primary', '#1b84ff'), surface = css('--bs-body-bg', '#ffffff'), muted = css('--bs-gray-500', '#99a1b7'), grid = css('--bs-gray-200', '#f1f1f4');
+                curK = k;
                 var list = k === 'bp' ? [{ name: W.sys, data: series('sys') }, { name: W.dia, data: series('dia', 'sys') }] : [{ name: el.getAttribute('aria-label'), data: series(k) }];
                 // a filled point came from a monitor, a hollow one by hand (shape, not colour)
                 var discrete = [];
@@ -81,13 +96,13 @@ else
                     stroke: { width: 2, curve: 'straight', dashArray: k === 'bp' ? [0, 5] : [0] },
                     markers: { size: 4, strokeWidth: 2, strokeColors: primary, colors: [surface], discrete: discrete, hover: { sizeOffset: 2 } },
                     legend: { show: k === 'bp', position: 'top', horizontalAlign: 'left', fontSize: '11px', labels: { colors: muted }, markers: { width: 14, height: 2, radius: 0 } },
-                    grid: { borderColor: grid, strokeDashArray: 3, padding: { left: 4, right: 8, top: 0, bottom: 0 } },
-                    xaxis: { type: 'datetime', labels: { datetimeUTC: true, style: { colors: muted, fontSize: '10px' } }, axisBorder: { show: false }, axisTicks: { show: false }, tooltip: { enabled: false } },
-                    yaxis: { labels: { style: { colors: muted, fontSize: '10px' }, formatter: function (v) { return v == null ? '' : (k === 'temp' ? v.toFixed(1) : Math.round(v)); } }, tickAmount: 3 },
+                    grid: { borderColor: grid, strokeDashArray: 3, padding: { left: 14, right: 14, top: 0, bottom: 0 } },
+                    xaxis: { type: 'numeric', tickAmount: 2, min: first - pad, max: last + pad, labels: { rotate: 0, hideOverlappingLabels: true, style: { colors: muted, fontSize: '10px' }, formatter: function (v) { return tick(v); } }, axisBorder: { show: false }, axisTicks: { show: false }, tooltip: { enabled: false } },
+                    yaxis: { min: span(list).min, max: span(list).max, tickAmount: 4, labels: { style: { colors: muted, fontSize: '10px' }, formatter: function (v) { return v == null ? '' : (k === 'temp' ? v.toFixed(1) : Math.round(v)); } } },
                     tooltip: { shared: true, intersect: false, custom: function (o) {
                         var x = o.w.globals.seriesX[o.seriesIndex][o.dataPointIndex], d = P.filter(function (q) { return q.t === x; })[0];
                         var rows = list.map(function (s, i) { var v = o.series[i][o.dataPointIndex]; return v == null ? '' : '<div>' + esc(s.name) + ': <b class="hp-num">' + esc(k === 'temp' ? Number(v).toFixed(1) : v) + '</b></div>'; }).join('');
-                        return '<div class="px-3 py-2 fs-8 text-gray-800"><div class="fw-bold mb-1" dir="ltr">' + new Date(x).toISOString().slice(0, 16).replace('T', ' ') + '</div>' + rows
+                        return '<div class="px-3 py-2 fs-8 text-gray-800"><div class="fw-bold mb-1" dir="ltr">' + when(x, true) + '</div>' + rows
                             + '<div class="text-muted mt-1">' + esc(d && d.dev ? W.device.replace('{0}', d.dev) : W.hand) + '</div></div>'; } },
                     dataLabels: { enabled: false }
                 }).render();
