@@ -19,7 +19,7 @@ namespace CrossBuy.ViewModel
 	public class StoreCategoryVM
 	{
 		public int Id { get; set; }
-		public string Token { get; set; } = "";   // encrypted Id used in public URLs (raw Id never rendered)
+		public string Token { get; set; } = "";   // GAPS §22 0.4: the stable public slug (lower-case code); the raw Id is never rendered
 		public string Name { get; set; } = "";
 		public string? Icon { get; set; }
 		public int ItemsCount { get; set; }
@@ -28,7 +28,7 @@ namespace CrossBuy.ViewModel
 	public class StoreProductVM
 	{
 		public int Id { get; set; }
-		public string Token { get; set; } = "";   // encrypted Id used in public URLs (raw Id never rendered)
+		public string Token { get; set; } = "";   // GAPS §22 0.4: the stable public slug (lower-case code); the raw Id is never rendered
 		public string Name { get; set; } = "";
 		public string? Category { get; set; }
 		public decimal Price { get; set; }
@@ -76,7 +76,7 @@ namespace CrossBuy.ViewModel
 	public class StoreCategoryPageVM
 	{
 		public int Id { get; set; }
-		public string Token { get; set; } = "";   // encrypted Id used in public URLs (raw Id never rendered)
+		public string Token { get; set; } = "";   // GAPS §22 0.4: the stable public slug (lower-case code); the raw Id is never rendered
 		public string Name { get; set; } = "";
 		public string? Icon { get; set; }
 		public List<StoreProductVM> Products { get; set; } = new();

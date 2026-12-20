@@ -34,26 +34,38 @@ namespace CrossBuy.Controllers
             catch (CrossBuy.Models.Platform.CompanyBypassDeniedException e) when (e.Kind == CrossBuy.Models.Platform.CompanyBypassKind.PublicCompanyRead) { return null; }
         }
 
-        // GET /Store/Product/{id} — id is the ENCRYPTED token (never a raw DB id)
+        // GET /Store/Product/{id} — GAPS §22 0.4: id is the product's stable slug (its code, lower-case), so a link can be shared,
+        // bookmarked and indexed and survives a Data Protection key rotation. A link from before (an encrypted token) still
+        // opens: it is answered with a permanent redirect to the slug, so old shares and search results move over by themselves.
         public async Task<IActionResult> Product(string id)
         {
-            var realId = _ids.Unprotect(id);
-            if (realId == null) return NotFound();
             using var publicScope = OpenStore("Anonymous storefront: product page.");
             if (publicScope == null) return NotFound();
+            var realId = await _catalog.ProductIdBySlugAsync(StoreCompanyId, id);
+            if (realId == null)
+            {
+                var legacy = _ids.Unprotect(id);
+                var slug = legacy == null ? null : await _catalog.ProductSlugAsync(StoreCompanyId, legacy.Value);
+                return slug == null ? NotFound() : RedirectToActionPermanent(nameof(Product), new { id = slug });
+            }
 			var vm = await _catalog.GetProductAsync(StoreCompanyId, realId.Value);
             if (vm == null) return NotFound();
             ViewData["StoreMeta"] = await _catalog.GetStoreMetaAsync(StoreCompanyId);
             return View(vm);
         }
 
-        // GET /Store/Category/{id} — id is the ENCRYPTED token; products of one featured category (theme shop-grid design)
+        // GET /Store/Category/{id} — the category's stable slug (its code); an old encrypted token redirects, as above
         public async Task<IActionResult> Category(string id)
         {
-            var realId = _ids.Unprotect(id);
-            if (realId == null) return NotFound();
             using var publicScope = OpenStore("Anonymous storefront: category page.");
             if (publicScope == null) return NotFound();
+            var realId = await _catalog.CategoryIdBySlugAsync(StoreCompanyId, id);
+            if (realId == null)
+            {
+                var legacy = _ids.Unprotect(id);
+                var slug = legacy == null ? null : await _catalog.CategorySlugAsync(StoreCompanyId, legacy.Value);
+                return slug == null ? NotFound() : RedirectToActionPermanent(nameof(Category), new { id = slug });
+            }
 			var vm = await _catalog.GetCategoryAsync(StoreCompanyId, realId.Value);
             if (vm == null) return NotFound();
             ViewData["StoreMeta"] = await _catalog.GetStoreMetaAsync(StoreCompanyId);

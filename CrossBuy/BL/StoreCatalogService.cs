@@ -15,6 +15,12 @@ namespace CrossBuy.BL
 		Task<StoreProductDetailVM?> GetProductAsync(int companyId, int id);
 		Task<StoreCategoryPageVM?> GetCategoryAsync(int companyId, int categoryId);
 		Task<StoreMetaVM> GetStoreMetaAsync(int companyId);
+		/// GAPS §22 0.4: a stable public link. A product's slug is its item code (unique per company by UX_Items_Company_Code);
+		/// a category's is its code. Both are shown on the page anyway, so the link reveals nothing the page does not.
+		Task<int?> ProductIdBySlugAsync(int companyId, string? slug);
+		Task<int?> CategoryIdBySlugAsync(int companyId, string? slug);
+		Task<string?> ProductSlugAsync(int companyId, int id);
+		Task<string?> CategorySlugAsync(int companyId, int id);
 	}
 
 	public class StoreCatalogService : IStoreCatalogService
@@ -33,11 +39,11 @@ namespace CrossBuy.BL
 			var list = await _db.ItemCategories.AsNoTracking()
 				.Where(c => c.CompanyID == companyId && c.IsActive && c.StoreIcon != null)
 				.OrderBy(c => c.ID)
-				.Select(c => new StoreCategoryVM { Id = c.ID, Name = arabic ? c.Name : ((c.NameEn != null && c.NameEn != "") ? c.NameEn : c.Name), Icon = c.StoreIcon,
+				.Select(c => new StoreCategoryVM { Id = c.ID, Token = c.Code, Name = arabic ? c.Name : ((c.NameEn != null && c.NameEn != "") ? c.NameEn : c.Name), Icon = c.StoreIcon,
 					// counted live: the stored StoreItemsCount was a seeded number that never followed the catalogue
 					ItemsCount = _db.Items.Count(i => i.CompanyID == companyId && i.IsActive && i.ItemCategoryId == c.ID && i.ItemCode.StartsWith("STORE-") && i.SalesPrice > 0) })
 				.ToListAsync();
-			foreach (var c in list) c.Token = _ids.Protect(c.Id);   // encrypt Id for the URL (in memory — can't run in SQL)
+			foreach (var c in list) c.Token = Slug(c.Token) ?? "";   // GAPS §22 0.4: the stable code, not a per-view encrypted id
 			return list;
 		}
 
@@ -51,14 +57,14 @@ namespace CrossBuy.BL
 			var q = ProductsQuery(companyId, DisplayName.IsArabic);
 			var total = await q.CountAsync();
 			var list = await q.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync();
-			foreach (var p in list) p.Token = _ids.Protect(p.Id);
+			foreach (var p in list) p.Token = Slug(p.Token) ?? "";
 			return (list, total);
 		}
 
 		public async Task<List<StoreProductVM>> GetProductsAsync(int companyId)
 		{
 			var list = await ProductsQuery(companyId, DisplayName.IsArabic).ToListAsync();
-			foreach (var p in list) p.Token = _ids.Protect(p.Id);
+			foreach (var p in list) p.Token = Slug(p.Token) ?? "";
 			return list;
 		}
 
@@ -72,6 +78,7 @@ namespace CrossBuy.BL
 				 select new StoreProductVM
 				 {
 					 Id = p.ID,
+					 Token = p.ItemCode,
 					 Name = arabic ? p.Name : ((p.NameEn != null && p.NameEn != "") ? p.NameEn : p.Name),
 					 Category = c == null ? null : (arabic ? c.Name : ((c.NameEn != null && c.NameEn != "") ? c.NameEn : c.Name)),
 					 Price = p.SalesPrice ?? 0,
@@ -133,6 +140,7 @@ namespace CrossBuy.BL
 							   select new StoreProductVM
 							   {
 								   Id = p.ID,
+								   Token = p.ItemCode,
 								   Name = arabic ? p.Name : ((p.NameEn != null && p.NameEn != "") ? p.NameEn : p.Name),
 								   Category = c == null ? null : (arabic ? c.Name : ((c.NameEn != null && c.NameEn != "") ? c.NameEn : c.Name)),
 								   Price = p.SalesPrice ?? 0,
@@ -143,7 +151,7 @@ namespace CrossBuy.BL
 								   Rating = p.StoreRating ?? 0,
 								   Vendor = p.StoreVendor
 							   }).Take(4).ToListAsync();
-			foreach (var r in d.Related) r.Token = _ids.Protect(r.Id);
+			foreach (var r in d.Related) r.Token = Slug(r.Token) ?? "";
 
 			d.Categories = await GetCategoriesAsync(companyId);
 			return d;
@@ -155,7 +163,7 @@ namespace CrossBuy.BL
 			var arabic = DisplayName.IsArabic;   // GAPS §22 0.3
 			var cat = await _db.ItemCategories.AsNoTracking()
 				.Where(c => c.CompanyID == companyId && c.ID == categoryId && c.StoreIcon != null)
-				.Select(c => new StoreCategoryPageVM { Id = c.ID, Name = arabic ? c.Name : ((c.NameEn != null && c.NameEn != "") ? c.NameEn : c.Name), Icon = c.StoreIcon })
+				.Select(c => new StoreCategoryPageVM { Id = c.ID, Token = c.Code, Name = arabic ? c.Name : ((c.NameEn != null && c.NameEn != "") ? c.NameEn : c.Name), Icon = c.StoreIcon })
 				.FirstOrDefaultAsync();
 			if (cat == null) return null;
 
@@ -165,6 +173,7 @@ namespace CrossBuy.BL
 								  select new StoreProductVM
 								  {
 									  Id = p.ID,
+									  Token = p.ItemCode,
 									  Name = arabic ? p.Name : ((p.NameEn != null && p.NameEn != "") ? p.NameEn : p.Name),
 									  Category = cat.Name,
 									  Price = p.SalesPrice ?? 0,
@@ -175,12 +184,44 @@ namespace CrossBuy.BL
 									  Rating = p.StoreRating ?? 0,
 									  Vendor = p.StoreVendor
 								  }).ToListAsync();
-			cat.Token = _ids.Protect(cat.Id);
-			foreach (var p in cat.Products) p.Token = _ids.Protect(p.Id);
+			cat.Token = Slug(cat.Token) ?? "";
+			foreach (var p in cat.Products) p.Token = Slug(p.Token) ?? "";
 
 			cat.Categories = await GetCategoriesAsync(companyId);
 			return cat;
 		}
+		// GAPS §22 0.4 — stable links. Lower-case for a tidy address; the lookup is case-insensitive (the column collation is CI,
+		// and the slug is upper-cased again before comparing, so a CS collation would match too).
+		public static string? Slug(string? code) => string.IsNullOrWhiteSpace(code) ? null : code.Trim().ToLowerInvariant();
+
+		public async Task<int?> ProductIdBySlugAsync(int companyId, string? slug)
+		{
+			if (string.IsNullOrWhiteSpace(slug) || slug.Length > 60) return null;
+			var code = slug.Trim().ToUpperInvariant();
+			return await _db.Items.AsNoTracking()
+				.Where(p => p.CompanyID == companyId && p.ItemCode == code && p.ItemCode.StartsWith("STORE-") && p.SalesPrice > 0)
+				.Select(p => (int?)p.ID).FirstOrDefaultAsync();
+		}
+
+		// ItemCategories.Code carries no unique key, so a repeated code resolves to the oldest storefront category: one
+		// answer every time, never a random one.
+		public async Task<int?> CategoryIdBySlugAsync(int companyId, string? slug)
+		{
+			if (string.IsNullOrWhiteSpace(slug) || slug.Length > 60) return null;
+			var code = slug.Trim().ToUpperInvariant();
+			return await _db.ItemCategories.AsNoTracking()
+				.Where(c => c.CompanyID == companyId && c.Code == code && c.StoreIcon != null)
+				.OrderBy(c => c.ID).Select(c => (int?)c.ID).FirstOrDefaultAsync();
+		}
+
+		public async Task<string?> ProductSlugAsync(int companyId, int id) =>
+			Slug(await _db.Items.AsNoTracking().Where(p => p.CompanyID == companyId && p.ID == id && p.ItemCode.StartsWith("STORE-") && p.SalesPrice > 0)
+				.Select(p => p.ItemCode).FirstOrDefaultAsync());
+
+		public async Task<string?> CategorySlugAsync(int companyId, int id) =>
+			Slug(await _db.ItemCategories.AsNoTracking().Where(c => c.CompanyID == companyId && c.ID == id && c.StoreIcon != null)
+				.Select(c => c.Code).FirstOrDefaultAsync());
+
 			// store name + functional currency for the public pages (display only)
 		public async Task<StoreMetaVM> GetStoreMetaAsync(int companyId)
 		{
