@@ -11774,4 +11774,9 @@
   <data name="obx:QRS" xml:space="preserve"><value>مدة QRS</value></data>
   <data name="obx:QT" xml:space="preserve"><value>فترة QT</value></data>
   <data name="obx:AXIS" xml:space="preserve"><value>محور QRS</value></data>
+  <data name="Monitor: {0}" xml:space="preserve"><value>جهاز المراقبة: {0}</value></data>
+  <data name="Entered by hand" xml:space="preserve"><value>أُدخلت يدويًا</value></data>
+  <data name="Trend of the last {0} sets" xml:space="preserve"><value>اتجاه آخر القراءات المسجلة (العدد: {0})</value></data>
+  <data name="From a monitor ({0})" xml:space="preserve"><value>من جهاز المراقبة: {0}</value></data>
+  <data name="Entered by hand ({0})" xml:space="preserve"><value>أُدخلت يدويًا: {0}</value></data>
 </root>

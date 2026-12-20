@@ -11600,4 +11600,9 @@
   <data name="obx:QRS" xml:space="preserve"><value>Durée QRS</value></data>
   <data name="obx:QT" xml:space="preserve"><value>Intervalle QT</value></data>
   <data name="obx:AXIS" xml:space="preserve"><value>Axe QRS</value></data>
+  <data name="Monitor: {0}" xml:space="preserve"><value>Moniteur : {0}</value></data>
+  <data name="Entered by hand" xml:space="preserve"><value>Saisie à la main</value></data>
+  <data name="Trend of the last {0} sets" xml:space="preserve"><value>Évolution des {0} dernières séries</value></data>
+  <data name="From a monitor ({0})" xml:space="preserve"><value>D'un moniteur : {0}</value></data>
+  <data name="Entered by hand ({0})" xml:space="preserve"><value>Saisies à la main : {0}</value></data>
 </root>

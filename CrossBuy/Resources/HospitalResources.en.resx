@@ -11624,4 +11624,9 @@
   <data name="obx:QRS" xml:space="preserve"><value>QRS duration</value></data>
   <data name="obx:QT" xml:space="preserve"><value>QT interval</value></data>
   <data name="obx:AXIS" xml:space="preserve"><value>QRS axis</value></data>
+  <data name="Monitor: {0}" xml:space="preserve"><value>Monitor: {0}</value></data>
+  <data name="Entered by hand" xml:space="preserve"><value>Entered by hand</value></data>
+  <data name="Trend of the last {0} sets" xml:space="preserve"><value>Trend of the last {0} sets</value></data>
+  <data name="From a monitor ({0})" xml:space="preserve"><value>From a monitor ({0})</value></data>
+  <data name="Entered by hand ({0})" xml:space="preserve"><value>Entered by hand ({0})</value></data>
 </root>

@@ -86,22 +86,7 @@
             </div>
             <div class="card-body pt-4"><div class="tab-content">
                 <div class="tab-pane fade show active" id="cpVitals">
-                    @if (Model.Observations.Count == 0) { <div class="text-center text-muted py-10">@T["No vital signs recorded on the ward."]</div> }
-                    else
-                    {
-                        <div class="table-responsive"><table class="table align-middle gs-0 gy-3 mb-0">
-                            <thead><tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule text-nowrap">
-                                <th>@T["Time"]</th><th>@T["Resp."]</th><th>SpO₂</th><th>@T["BP"]</th><th>@T["Pulse"]</th><th>@T["Temp."]</th><th>ACVPU</th><th>NEWS2</th></tr></thead>
-                            <tbody class="pp-num">
-                                @foreach (var o in Model.Observations)
-                                {
-                                    <tr><td class="text-nowrap" dir="ltr">@Local(o.TakenAt)</td><td>@I(o.RespRate)</td><td>@I(o.SpO2)@(o.OnOxygen ? " O₂" : "")</td>
-                                        <td dir="ltr">@(o.SystolicBp is int s ? s + "/" + I(o.DiastolicBp) : "—")</td><td>@I(o.HeartRate)</td><td>@N(o.TempC)</td><td>@(o.Consciousness ?? "—")</td>
-                                        <td>@if (o.News2 is int n) {<span class="badge @Risk(o.News2Risk)">@n</span>} else {<span class="text-muted">—</span>}</td></tr>
-                                }
-                            </tbody>
-                        </table></div>
-                    }
+                    <partial name="_HospitalVitalTrend" model="@(Model.Vitals ?? new HospitalVitalTrend(Model.Observations, new Dictionary<int, string>()))" />
                 </div>
                 <div class="tab-pane fade" id="cpVisits">
                     @if (Model.Visits.Count == 0) { <div class="text-center text-muted py-10">@T["No signed visit yet."]</div> }

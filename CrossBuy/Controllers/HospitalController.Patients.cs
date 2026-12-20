@@ -150,6 +150,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Visits = await _consult.PatientEncountersAsync(ctx, p.ID, ct);
 			ViewBag.Lab = await _lab.HistoryAsync(ctx, p.ID, false, ct);
 			ViewBag.Rad = await _rad.HistoryAsync(ctx, p.ID, false, ct);
+			if (ViewBag.CanClinical == true) ViewBag.Vitals = await HospitalVitalTrendRules.LoadAsync(_db, ctx.CompanyId, p.ID, ct);   // device linking: the vital-signs trend, monitors shown
 			ViewBag.Bills = await _billing.BillsAsync(ctx, null, p.ID, DateTime.UtcNow, ct);
 			// printing from the patient's file: the latest bill (invoice / receipt), the latest visit that prescribed
 			// something (prescription) and the latest dental plan (claim form) — all Report Studio layouts

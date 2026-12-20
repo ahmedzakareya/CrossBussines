@@ -1,0 +1,100 @@
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@model HospitalVitalTrend
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@*
+    DEVICE LINKING — the vital-signs trend, shared by the doctor's patient file and the consultant's record. One small
+    chart per sign (each on its own scale, one time line), then the table as the exact view. A filled point came from a
+    bedside monitor and was accepted by the nurse; a hollow point was entered by hand. The source is also named in the
+    tooltip and in the table, so it is never told by colour alone.
+*@
+@{
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var pts = HospitalVitalTrendRules.Points(Model);
+    string Risk(string? r) => r is HospitalNews2Risk.High or HospitalNews2Risk.Medium ? "badge-light-danger" : r is HospitalNews2Risk.LowSingle ? "badge-light-info" : "badge-light";
+    string I(int? v) => v?.ToString(inv) ?? "—";
+    long Ms(DateTime wardAt) => (long)(DateTime.SpecifyKind(wardAt, DateTimeKind.Utc) - DateTime.UnixEpoch).TotalMilliseconds;
+    var data = pts.Select(p => new { t = Ms(p.WardAt), hr = p.HeartRate, spo2 = p.SpO2, rr = p.RespRate, sys = p.Systolic, dia = p.Diastolic, temp = p.TempC, dev = p.Device }).ToList();
+    var words = new
+    {
+        hr = T["Pulse"].Value, spo2 = "SpO₂ (%)", rr = T["Resp."].Value, bp = T["BP"].Value, temp = T["Temp."].Value + " (°C)",
+        sys = T["Systolic"].Value, dia = T["Diastolic"].Value, device = T["Monitor: {0}"].Value, hand = T["Entered by hand"].Value
+    };
+}
+@if (pts.Count == 0)
+{
+    <div class="text-center text-muted py-10">@T["No vital signs recorded on the ward."]</div>
+}
+else
+{
+    <div data-vt>
+        <div class="d-flex flex-wrap align-items-center gap-5 mb-4 fs-7 text-gray-700">
+            <span class="fw-bold text-gray-900">@T["Trend of the last {0} sets", pts.Count]</span>
+            <span class="d-inline-flex align-items-center gap-2"><span class="d-inline-block rounded-circle bg-primary" style="width:9px;height:9px"></span>@T["From a monitor ({0})", Model.FromDevices]</span>
+            <span class="d-inline-flex align-items-center gap-2"><span class="d-inline-block rounded-circle border border-2 border-primary" style="width:9px;height:9px"></span>@T["Entered by hand ({0})", pts.Count - Model.FromDevices]</span>
+        </div>
+        <div class="row g-4 mb-6">
+            @foreach (var (key, title) in new[] { ("hr", words.hr), ("spo2", words.spo2), ("rr", words.rr), ("bp", words.bp), ("temp", words.temp) })
+            {
+                <div class="col-md-6 col-xxl-4"><div class="border border-dashed border-gray-300 rounded p-3">
+                    <div class="fw-bold fs-7 text-gray-800 mb-1">@title</div>
+                    <div data-vt-chart="@key" style="height:150px" role="img" aria-label="@title"></div>
+                </div></div>
+            }
+        </div>
+        <script type="application/json" data-vt-data>@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new { points = data, words }))</script>
+        <div class="table-responsive"><table class="table align-middle gs-0 gy-3 mb-0">
+            <thead><tr class="text-start text-muted fw-bold fs-8 text-uppercase gs-0 cb-thead-rule text-nowrap">
+                <th>@T["Time"]</th><th>@T["Resp."]</th><th>SpO₂</th><th>@T["BP"]</th><th>@T["Pulse"]</th><th>@T["Temp."]</th><th>ACVPU</th><th>NEWS2</th><th>@T["Source"]</th></tr></thead>
+            <tbody class="hp-num pp-num">
+                @foreach (var o in Model.Observations)
+                {
+                    var dev = Model.DeviceOf(o);
+                    <tr><td class="text-nowrap" dir="ltr">@HospitalNursingService.UtcToWard(o.TakenAt).ToString("yyyy-MM-dd HH:mm", inv)</td><td>@I(o.RespRate)</td><td>@I(o.SpO2)@(o.OnOxygen ? " O₂" : "")</td>
+                        <td dir="ltr">@(o.SystolicBp is int s ? s + "/" + I(o.DiastolicBp) : "—")</td><td>@I(o.HeartRate)</td><td>@(o.TempC?.ToString("0.0", inv) ?? "—")</td><td>@(o.Consciousness ?? "—")</td>
+                        <td>@if (o.News2 is int n) {<span class="badge @Risk(o.News2Risk)">@n</span>} else {<span class="text-muted">—</span>}</td>
+                        <td class="fs-8">@if (dev != null) {<span class="badge badge-light-primary"><i class="ki-outline ki-technology-2 fs-7 text-primary me-1"></i><bdi dir="ltr">@dev</bdi></span>} else {<span class="text-muted">@T["Entered by hand"]</span>}</td></tr>
+                }
+            </tbody>
+        </table></div>
+    </div>
+    <script>
+        (function () {
+            var root = document.currentScript.previousElementSibling; while (root && !root.hasAttribute('data-vt')) root = root.previousElementSibling;
+            if (!root) return;
+            var cfg = JSON.parse(root.querySelector('[data-vt-data]').textContent), P = cfg.points, W = cfg.words;
+            function css(n, f) { var v = getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v || f; }
+            function esc(x) { var e = document.createElement('div'); e.textContent = x == null ? '' : String(x); return e.innerHTML; }
+            function series(k, by) { return P.filter(function (p) { return p[by || k] != null; }).map(function (p) { return { x: p.t, y: p[k] }; }); }
+            function draw(el) {
+                if (el.getAttribute('data-done') || !el.offsetWidth || !window.ApexCharts) return;
+                el.setAttribute('data-done', '1');
+                var k = el.getAttribute('data-vt-chart'), primary = css('--bs-primary', '#1b84ff'), surface = css('--bs-body-bg', '#ffffff'), muted = css('--bs-gray-500', '#99a1b7'), grid = css('--bs-gray-200', '#f1f1f4');
+                var list = k === 'bp' ? [{ name: W.sys, data: series('sys') }, { name: W.dia, data: series('dia', 'sys') }] : [{ name: el.getAttribute('aria-label'), data: series(k) }];
+                // a filled point came from a monitor, a hollow one by hand (shape, not colour)
+                var discrete = [];
+                list.forEach(function (s, si) { s.data.forEach(function (d, di) { var p = P.filter(function (q) { return q.t === d.x; })[0];
+                    discrete.push({ seriesIndex: si, dataPointIndex: di, size: 4, strokeColor: primary, fillColor: p && p.dev ? primary : surface }); }); });
+                new ApexCharts(el, {
+                    chart: { type: 'line', height: 150, toolbar: { show: false }, zoom: { enabled: false }, animations: { enabled: false }, fontFamily: 'inherit', parentHeightOffset: 0 },
+                    series: list, colors: [primary, primary],
+                    stroke: { width: 2, curve: 'straight', dashArray: k === 'bp' ? [0, 5] : [0] },
+                    markers: { size: 4, strokeWidth: 2, strokeColors: primary, colors: [surface], discrete: discrete, hover: { sizeOffset: 2 } },
+                    legend: { show: k === 'bp', position: 'top', horizontalAlign: 'left', fontSize: '11px', labels: { colors: muted }, markers: { width: 14, height: 2, radius: 0 } },
+                    grid: { borderColor: grid, strokeDashArray: 3, padding: { left: 4, right: 8, top: 0, bottom: 0 } },
+                    xaxis: { type: 'datetime', labels: { datetimeUTC: true, style: { colors: muted, fontSize: '10px' } }, axisBorder: { show: false }, axisTicks: { show: false }, tooltip: { enabled: false } },
+                    yaxis: { labels: { style: { colors: muted, fontSize: '10px' }, formatter: function (v) { return v == null ? '' : (k === 'temp' ? v.toFixed(1) : Math.round(v)); } }, tickAmount: 3 },
+                    tooltip: { shared: true, intersect: false, custom: function (o) {
+                        var x = o.w.globals.seriesX[o.seriesIndex][o.dataPointIndex], d = P.filter(function (q) { return q.t === x; })[0];
+                        var rows = list.map(function (s, i) { var v = o.series[i][o.dataPointIndex]; return v == null ? '' : '<div>' + esc(s.name) + ': <b class="hp-num">' + esc(k === 'temp' ? Number(v).toFixed(1) : v) + '</b></div>'; }).join('');
+                        return '<div class="px-3 py-2 fs-8 text-gray-800"><div class="fw-bold mb-1" dir="ltr">' + new Date(x).toISOString().slice(0, 16).replace('T', ' ') + '</div>' + rows
+                            + '<div class="text-muted mt-1">' + esc(d && d.dev ? W.device.replace('{0}', d.dev) : W.hand) + '</div></div>'; } },
+                    dataLabels: { enabled: false }
+                }).render();
+            }
+            function all() { root.querySelectorAll('[data-vt-chart]').forEach(draw); }
+            if (document.readyState === 'complete') all(); else window.addEventListener('load', all);
+            document.addEventListener('shown.bs.tab', all);
+        })();
+    </script>
+}

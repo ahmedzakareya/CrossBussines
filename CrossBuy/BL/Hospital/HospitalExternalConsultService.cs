@@ -33,7 +33,7 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalConsultImaging(int OrderId, string Name, string NameEn, string Modality, DateTime At, string? Findings, string? Impression, string? FindingsEn, string? ImpressionEn, string? Category, bool Critical);
 	public sealed record HospitalConsultRecord(HospitalConsultGrant Grant, HospitalConsultPatientHead Patient, IReadOnlyList<HospitalObservation> Observations,
 		IReadOnlyList<HospitalConsultVisit> Visits, IReadOnlyList<HospitalConsultLab> Labs, IReadOnlyList<HospitalConsultImaging> Imaging, IReadOnlyList<HospitalConsultOpinion> Opinions,
-		IReadOnlyList<HospitalNerveStudy>? Nerves = null);
+		IReadOnlyList<HospitalNerveStudy>? Nerves = null, HospitalVitalTrend? Vitals = null);
 
 	public sealed class HospitalConsultantInput
 	{
@@ -400,7 +400,8 @@ namespace CrossBuy.BL.Hospital
 			_db.Add(new HospitalConsultRead { CompanyId = co, GrantId = g.ID, At = nowUtc, Ip = HospitalConsultRules.ClipOrNull(ip, 45) });
 			await _db.SaveChangesAsync(ct);
 
-			var obs = await _db.Set<HospitalObservation>().AsNoTracking().Where(o => o.CompanyId == co && o.PatientId == pid).OrderByDescending(o => o.TakenAt).Take(50).ToListAsync(ct);
+			var vitals = await HospitalVitalTrendRules.LoadAsync(_db, co, pid, ct);   // device linking: each set with the monitor it came from
+			var obs = vitals.Observations;
 
 			var enc = await _db.Set<HospitalEncounter>().AsNoTracking().Where(e => e.CompanyId == co && e.PatientId == pid && e.Status == HospitalEncounterStatus.Signed)
 				.OrderByDescending(e => e.SignedAt).Take(20).ToListAsync(ct);
@@ -426,7 +427,7 @@ namespace CrossBuy.BL.Hospital
 			var opinions = await Opinions(co).AsNoTracking().Where(o => o.GrantId == g.ID).OrderByDescending(o => o.CreatedAt).ToListAsync(ct);
 			// SQL-117: the signed nerve function tests (none when that slice is not applied)
 			var nerves = await new HospitalNerveService(_db, _access).SignedForPatientAsync(co, pid, ct);
-			return new HospitalConsultRecord(g, p, obs, visits, labs, imaging, opinions, nerves);
+			return new HospitalConsultRecord(g, p, obs, visits, labs, imaging, opinions, nerves, vitals);
 		}
 
 		/// The patient of a live grant of theirs (for the photo), or null.

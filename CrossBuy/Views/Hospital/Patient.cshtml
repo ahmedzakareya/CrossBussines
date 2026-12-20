@@ -42,6 +42,7 @@
     var visits = (ViewBag.Visits as IReadOnlyList<HospitalEncounterSummary>) ?? Array.Empty<HospitalEncounterSummary>();
     var bills = (ViewBag.Bills as IReadOnlyList<HospitalBillRow>) ?? Array.Empty<HospitalBillRow>();
     var rad = (ViewBag.Rad as HospitalRadHistory) ?? new HospitalRadHistory(Array.Empty<HospitalRadOrder>(), 0, false);
+    var vitals = (ViewBag.Vitals as HospitalVitalTrend) ?? HospitalVitalTrend.Empty;   // device linking
     var lab = (ViewBag.Lab as HospitalLabHistory) ?? new HospitalLabHistory(Array.Empty<(HospitalLabOrder, IReadOnlyList<HospitalLabResult>)>(), 0, false);
     var billCurrency = ViewBag.Currency as HospitalCurrency;
     string BM(decimal v) => billCurrency == null ? v.ToString("N2") : billCurrency.Format(v);
@@ -188,6 +189,7 @@
                     <li class="nav-item"><a class="nav-link text-active-primary pb-3" data-bs-toggle="tab" href="#pfVisits">@T["Visits"] <span class="badge badge-light-primary ms-1 hp-num">@visits.Count</span></a></li>
                     @if (canClinical)
                     {
+                        <li class="nav-item"><a class="nav-link text-active-primary pb-3" data-bs-toggle="tab" href="#pfVitals">@T["Vital signs"] <span class="badge badge-light-primary ms-1 hp-num">@vitals.Observations.Count</span></a></li>
                         <li class="nav-item"><a class="nav-link text-active-primary pb-3" data-bs-toggle="tab" href="#pfLab">@T["Lab results"] <span class="badge badge-light-primary ms-1 hp-num">@lab.Verified.Count</span></a></li>
                         <li class="nav-item"><a class="nav-link text-active-primary pb-3" data-bs-toggle="tab" href="#pfRad">@T["Imaging"] <span class="badge badge-light-primary ms-1 hp-num">@rad.Signed.Count</span></a></li>
                     }
@@ -276,6 +278,7 @@
 
                     @if (canClinical)
                     {
+                        <div class="tab-pane fade" id="pfVitals"><div class="card card-flush"><div class="card-body pt-6"><partial name="_HospitalVitalTrend" model="vitals" /></div></div></div>
                         <div class="tab-pane fade" id="pfLab"><partial name="_HospitalLabResults" model="lab" /></div>
                         <div class="tab-pane fade" id="pfRad"><partial name="_HospitalRadResults" model="rad" /></div>
                     }
