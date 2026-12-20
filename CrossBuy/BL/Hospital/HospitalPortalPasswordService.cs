@@ -86,6 +86,12 @@ namespace CrossBuy.BL.Hospital
 
 		public static bool LooksLikeEmail(string? s) => !string.IsNullOrWhiteSpace(s) && s.Length <= 256 && System.Text.RegularExpressions.Regex.IsMatch(s.Trim(), @"^[^@\s]+@[^@\s]+\.[^@\s]+$");
 
+		/// GAPS §21 0.10: why Identity refused a portal password, in words the patient can act on. The house rule
+		/// (CrossBuyPasswordPolicy) speaks for itself, already in the reader's language; anything else gets the caller's
+		/// fallback. Never the retired «6 characters with a capital letter…» sentence. Null when it was accepted.
+		public static string? IdentityRefusal(IdentityResult made, string fallback) =>
+			made.Succeeded ? null : made.Errors.FirstOrDefault(e => e.Code == "CrossBuyPasswordPolicy")?.Description ?? fallback;
+
 		/// Why these two entries cannot be the new password before Identity's own rules are asked, or null.
 		public static string? EntryRefusal(string? password, string? again)
 		{
@@ -170,8 +176,7 @@ namespace CrossBuy.BL.Hospital
 			if (acc == null || user == null || !user.IsActive) return HospitalResult.Fail("expired");
 			// Identity's own reset: its password rules, a new security stamp
 			var made = await _users.ResetPasswordAsync(user, await _users.GeneratePasswordResetTokenAsync(user), password!);
-			if (!made.Succeeded)
-				return HospitalResult.Fail(made.Errors.Any(e => e.Code.StartsWith("Password", StringComparison.Ordinal)) ? "Choose a stronger password: at least 6 characters with a capital letter, a small letter, a digit and a symbol" : "The password could not be set");
+			if (HospitalPortalPasswordRules.IdentityRefusal(made, "The password could not be set") is string refused) return HospitalResult.Fail(refused);
 			var row = await Resets.FirstAsync(x => x.ID == link.ID, ct);
 			row.UsedAt = nowUtc;
 			acc.PasswordChangedAt = nowUtc;

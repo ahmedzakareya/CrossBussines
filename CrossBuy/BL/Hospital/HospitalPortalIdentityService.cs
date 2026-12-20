@@ -131,8 +131,7 @@ namespace CrossBuy.BL.Hospital
 			// GAPS §21 0.10: the house password rule refuses in its own words, already in the reader's language — say them
 			if (made.Errors.FirstOrDefault(e => e.Code == "CrossBuyPasswordPolicy") is { } policy) return (null, policy.Description);
 			if (!made.Succeeded)
-				return (null, made.Errors.Any(e => e.Code.StartsWith("Password", StringComparison.Ordinal)) ? "Choose a stronger password: at least 6 characters with a capital letter, a small letter, a digit and a symbol"
-					: made.Errors.Any(e => e.Code.Contains("UserName", StringComparison.Ordinal)) ? "This user name cannot be used" : "The sign-in could not be created");
+				return (null, made.Errors.Any(e => e.Code.Contains("UserName", StringComparison.Ordinal)) ? "This user name cannot be used" : "The sign-in could not be created");
 			return (user, null);
 		}
 	}

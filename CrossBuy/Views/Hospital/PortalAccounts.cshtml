@@ -179,7 +179,7 @@
                         string.Format(T["{0} wrong attempts lock the account for {1} minutes"].Value, HospitalPortalPasswordRules.MaxFailures, HospitalPortalPasswordRules.LockMinutes),
                         T["One message for every failed sign-in — it never tells whether the name exists"].Value,
                         T["\"Forgot password\" answers the same whether the account exists or not"].Value,
-                        T["At least 6 characters with a capital letter, a small letter, a digit and a symbol"].Value })
+                        string.Format(T["At least {0} characters: a phrase of several words works well"].Value, CrossBuy.BL.Platform.PasswordPolicy.MinimumLength(Context.RequestServices.GetService(typeof(Microsoft.Extensions.Configuration.IConfiguration)) as Microsoft.Extensions.Configuration.IConfiguration)) })
                     {
                         <div class="d-flex align-items-center py-3 border-bottom border-gray-300 border-bottom-dashed">
                             <div class="symbol symbol-35px me-4 flex-shrink-0"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-shield-tick fs-3 text-primary"></i></span></div>

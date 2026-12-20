@@ -96,7 +96,7 @@
                             <div class="text-center mb-11">
                                 <img alt="" class="h-40px mb-6" src="@Url.Content(CrossBuy.BL.Platform.ProductIdentity.Assets.LogoOnLight)" asp-append-version="true" />
                                 <h1 class="text-gray-900 fw-bolder mb-3">@T["Set a new password"]</h1>
-                                <div class="text-gray-500 fw-semibold fs-6">@T["At least 6 characters with a capital letter, a small letter, a digit and a symbol"]</div>
+                                <div class="text-gray-500 fw-semibold fs-6">@string.Format(T["At least {0} characters: a phrase of several words works well"].Value, CrossBuy.BL.Platform.PasswordPolicy.MinimumLength(Context.RequestServices.GetService(typeof(Microsoft.Extensions.Configuration.IConfiguration)) as Microsoft.Extensions.Configuration.IConfiguration))</div>
                             </div>
                             <div class="alert alert-danger d-none" role="alert" data-pp-error></div>
                             <div class="fv-row mb-8"><input type="password" name="password" autocomplete="new-password" class="form-control bg-transparent" placeholder="@T["New password"]" /></div>
