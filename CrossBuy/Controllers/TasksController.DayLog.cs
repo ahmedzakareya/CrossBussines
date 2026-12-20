@@ -55,7 +55,8 @@ namespace CrossBuy.Controllers
 			ViewBag.Day = day; ViewBag.Today = today; ViewBag.Q = q; ViewBag.Page = page; ViewBag.Pages = pages;
 			ViewBag.SeesAll = seesAll;
 			ViewBag.Person = (person?.ID ?? who, EmployeeNames.Of(person?.FullName, person?.FullNameEn), CrossBuy.BL.Hr.PersonTile.Photo(person?.ProfileImage), CrossBuy.BL.Hr.PersonTile.Initials(person?.FullName, person?.FullNameEn));
-			ViewBag.Employees = seesAll ? await _tasks.ActiveEmployeesAsync(gate.CompanyId) : new List<(int Id, string Name)>();
+			// The picker shows each person with their photo (or initials) and presence, online people first: the same list the workload page uses.
+			ViewBag.Employees = seesAll ? await TeamAdmin.PeopleAsync(gate.CompanyId, ct) : Array.Empty<TaskTeamPerson>();
 			return View();
 		}
 	}

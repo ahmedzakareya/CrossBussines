@@ -14,7 +14,7 @@
     string q = ViewBag.Q as string ?? "";
     bool seesAll = ViewBag.SeesAll == true;
     var person = ((int Id, string Name, string? Photo, string Initials))ViewBag.Person;
-    var employees = ViewBag.Employees as List<(int Id, string Name)> ?? new();
+    var employees = ViewBag.Employees as IReadOnlyList<TaskTeamPerson> ?? Array.Empty<TaskTeamPerson>();
     ViewData["Title"] = T("سجلّي اليومي", "My daily log");
     string Dur(int m) => m <= 0 ? "—" : (m >= 60 ? (isAr ? $"{m / 60} س {m % 60} د" : $"{m / 60}h {m % 60}m") : (isAr ? $"{m} د" : $"{m}m"));
     string dayName = isAr ? TaskWorkCalendar.DayAr(day.DayOfWeek) : day.DayOfWeek.ToString();
@@ -29,6 +29,10 @@
     .dl-kpi { border: 1px dashed var(--bs-gray-300); border-radius: .75rem; padding: 1rem 1.25rem; height: 100%; }
     .dl-kpi .v { font-size: 1.6rem; font-weight: 700; color: var(--bs-gray-900); font-variant-numeric: tabular-nums; unicode-bidi: isolate; }
     .dl-muted-row td { color: var(--bs-gray-600); }
+    .dl-pic { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; background: var(--cb-blue-100); color: var(--bs-primary); font-weight: 700; font-size: .7rem; }
+    .select2-selection .dl-pic { width: 22px; height: 22px; font-size: .6rem; }
+    .dl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; border: 2px solid var(--bs-body-bg); position: absolute; bottom: 0; inset-inline-end: 0; background: var(--bs-gray-400); }
+    .dl-dot.on { background: var(--bs-primary); }
 </style>
 <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2">
     <div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
@@ -57,10 +61,15 @@
                     @if (seesAll && employees.Count > 0)
                     {
                         <div class="w-250px flex-shrink-0 me-2">
-                            <select name="employeeId" id="dlEmp" class="form-select form-select-solid form-select-sm w-100" data-control="select2" data-placeholder="@T("اختر الموظف", "Choose the employee")" aria-label="@T("الموظف", "Employee")">
+                            <select name="employeeId" id="dlEmp" class="form-select form-select-solid form-select-sm w-100" data-placeholder="@T("اختر الموظف", "Choose the employee")" aria-label="@T("الموظف", "Employee")">
+                                @if (!employees.Any(e => e.Id == person.Id))
+                                {
+                                    @* a person no longer active still opens on their own day *@
+                                    <option value="@person.Id" selected data-photo="@person.Photo" data-ini="@person.Initials" data-online="0">@person.Name</option>
+                                }
                                 @foreach (var e in employees)
                                 {
-                                    <option value="@e.Id" selected="@(e.Id == person.Id)">@e.Name</option>
+                                    <option value="@e.Id" selected="@(e.Id == person.Id)" data-photo="@e.Photo" data-ini="@e.Initials" data-online="@(e.Online ? "1" : "0")">@e.Name</option>
                                 }
                             </select>
                         </div>
@@ -173,7 +182,22 @@
         var AR = document.documentElement.lang === 'ar' || (document.documentElement.getAttribute('dir') || '') === 'rtl';
         if (window.flatpickr) flatpickr(date, { dateFormat: 'Y-m-d', maxDate: '@today.ToString("yyyy-MM-dd")', allowInput: false, locale: AR && flatpickr.l10ns && flatpickr.l10ns.ar ? 'ar' : 'default', onChange: function () { form.submit(); } });
         var emp = document.getElementById('dlEmp');
-        if (emp) { if (window.jQuery && jQuery.fn.select2) jQuery(emp).on('change', function () { form.submit(); }); else emp.addEventListener('change', function () { form.submit(); }); }
+        function L(a, e) { return AR ? a : e; }
+        // Each person as photo (or initials), presence dot and name: built as DOM text, never markup.
+        function who(o) {
+            if (!o.id || !o.element) return o.text;
+            var d = o.element.dataset, box = document.createElement('span'), pic = document.createElement('span'), name = document.createElement('span');
+            box.className = 'd-inline-flex align-items-center gap-3'; pic.className = 'position-relative flex-shrink-0 d-inline-flex';
+            if (d.photo) { var img = document.createElement('img'); img.src = d.photo; img.alt = ''; img.className = 'dl-pic'; pic.appendChild(img); }
+            else { var ini = document.createElement('span'); ini.className = 'dl-pic'; ini.textContent = d.ini || ''; pic.appendChild(ini); }
+            var dot = document.createElement('span'); dot.className = 'dl-dot' + (d.online === '1' ? ' on' : ''); dot.title = d.online === '1' ? L('متصل', 'Online') : L('غير متصل', 'Offline'); pic.appendChild(dot);
+            name.className = 'fw-semibold text-gray-900 text-truncate'; name.textContent = o.text;
+            box.appendChild(pic); box.appendChild(name); return window.jQuery ? jQuery(box) : box;
+        }
+        if (emp) {
+            if (window.jQuery && jQuery.fn.select2) jQuery(emp).select2({ placeholder: emp.dataset.placeholder, width: '100%', dir: AR ? 'rtl' : 'ltr', templateResult: who, templateSelection: who }).on('change', function () { form.submit(); });
+            else emp.addEventListener('change', function () { form.submit(); });
+        }
     })();
 </script>
 }
