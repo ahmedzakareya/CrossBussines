@@ -16,6 +16,7 @@ namespace CrossBuy.Controllers
 	public class HospitalFhirApiController : Controller
 	{
 		private HospitalFhirApiService Api => ActivatorUtilities.CreateInstance<HospitalFhirApiService>(HttpContext.RequestServices);
+		private CrossBuy.Models.Context.CrossDbContext Db => HttpContext.RequestServices.GetRequiredService<CrossBuy.Models.Context.CrossDbContext>();   // SQL-123: the access log
 
 		private string? Key()
 		{
@@ -60,6 +61,7 @@ namespace CrossBuy.Controllers
 			var ctx = await OpenAsync(code, ct);
 			if (ctx == null) return Unauthorized();
 			var p = await Api.PatientAsync(ctx, id, ct);
+			if (p != null) await HospitalAccessTrail.ReadAsync(Db, ctx.CompanyId, ctx.EmployeeId, HospitalAccessArea.Fhir, p.ID, DateTime.UtcNow, ct);   // SQL-123
 			return p == null ? Fhir(HospitalFhirResources.Outcome("not-found", "No such patient"), 404) : Fhir(HospitalFhirResources.Patient(p));
 		}
 
@@ -70,6 +72,7 @@ namespace CrossBuy.Controllers
 			var ctx = await OpenAsync(code, ct);
 			if (ctx == null) return Unauthorized();
 			var list = await Api.FindPatientsAsync(ctx, identifier, ct);
+			await HospitalAccessTrail.ReadAsync(Db, ctx.CompanyId, ctx.EmployeeId, HospitalAccessArea.Fhir, list.Select(x => x.ID), DateTime.UtcNow, ct);   // SQL-123
 			return Fhir(HospitalFhirResources.Bundle(list.Select(HospitalFhirResources.Patient), Request.Path + Request.QueryString));
 		}
 
@@ -83,6 +86,7 @@ namespace CrossBuy.Controllers
 			if (!int.TryParse(pid, out var id)) return Fhir(HospitalFhirResources.Outcome("required", "Search by patient (?patient=Patient/{id})"), 400);
 			var p = await Api.PatientAsync(ctx, id, ct);
 			if (p == null) return Fhir(HospitalFhirResources.Bundle(Array.Empty<JsonObject>(), Request.Path + Request.QueryString));
+			await HospitalAccessTrail.ReadAsync(Db, ctx.CompanyId, ctx.EmployeeId, HospitalAccessArea.Fhir, p.ID, DateTime.UtcNow, ct);   // SQL-123
 			IEnumerable<JsonObject> rows = type switch
 			{
 				"Encounter" => await Api.EncountersAsync(ctx, id, ct),

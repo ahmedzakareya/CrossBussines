@@ -1138,6 +1138,16 @@
       "gatesCorePath": "Yes, softly: the hospital cashier (bill payment) and the deposit desk read the limit before taking CASH; with no limit set (every company after the slice) they behave exactly as before. No posting rule changes: a refused payment posts nothing.",
       "requiredByPublishedCode": "Hard - from the commit 'Hospital SQL-122: the cash limit'. HospitalBillingSettings is read by EF with the new column, so the billing settings, the cashier and the deposit desk fail without it (Invalid column name). Deploy this slice BEFORE that code.",
       "note": "ADDS HospitalBillingSettings.CashLimit decimal(18,3) NULL and CK_HospitalBillingSettings_CashLimit (NULL or >= 0). No data written: no company has a limit until it sets one. Read-back THROWs 52681 on any difference."
+    },
+    {
+      "sliceId": "SQL-123",
+      "slice": "hospital_access_areas.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (assessment report, Phase A: the access log covered the patient file only - who read a patient's lab, radiology, pharmacy and FHIR results)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-21 (-S ., behind a DB_NAME() and server-name guard, run twice: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). A rolled-back dry run on local CrossBuyDB2: run twice, then an unknown area refused 547, 'lab' and NULL accepted; the column absent after the rollback. sha256 e75a6b5121b985332652cc7ddfa8612112f26b89a8615a37321d30c4bf42394f, 2045 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: the line is written after a read and never decides it - if it cannot be written the screen still opens. The privacy monitor counts file openings only (Area NULL), so its baseline is unchanged.",
+      "requiredByPublishedCode": "Hard - from the commit 'Hospital SQL-123: who read a patient's results'. HospitalPatientAccessLogs is read by EF with the new column, so the access log, the patient file's access tab and the privacy monitor fail without it (Invalid column name). Deploy this slice BEFORE that code.",
+      "note": "ADDS HospitalPatientAccessLogs.Area varchar(12) NULL and CK_HospitalPatientAccessLogs_Area (NULL or lab/radiology/pharmacy/fhir). No data written: existing lines stay NULL (file openings). Read-back THROWs 52691 on any difference."
     }
   ]
 }

@@ -29,7 +29,7 @@ namespace CrossBuy.BL.Hospital
 		public async Task<int> ScanAsync(BusinessContext ctx, DateTime nowUtc, CancellationToken ct = default)
 		{
 			var from = nowUtc.AddDays(-WindowDays - 30);
-			var logs = await _db.HospitalPatientAccessLogs.AsNoTracking().Where(l => l.CompanyId == ctx.CompanyId && l.EmployeeId != null && l.At >= from && l.Action == HospitalPatientAccessActions.Open)
+			var logs = await _db.HospitalPatientAccessLogs.AsNoTracking().Where(l => l.CompanyId == ctx.CompanyId && l.EmployeeId != null && l.At >= from && l.Action == HospitalPatientAccessActions.Open && l.Area == null)
 				.OrderByDescending(l => l.At).Take(50000).Select(l => new { Emp = l.EmployeeId!.Value, l.PatientId, l.At }).ToListAsync(ct);
 			if (logs.Count == 0) return 0;
 			var windowStart = nowUtc.AddDays(-WindowDays);

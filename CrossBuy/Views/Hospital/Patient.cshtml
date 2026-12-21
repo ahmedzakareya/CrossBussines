@@ -473,7 +473,7 @@
                                                 <td><div class="d-flex align-items-center">
                                                     <div class="symbol symbol-30px symbol-circle me-3">@if (photo != null) {<img src="@photo" alt="@who" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@Initials(who)</span>}</div>
                                                     <span class="text-gray-800 fw-bold">@who</span></div></td>
-                                                <td>@T["access:" + a.Action]</td>
+                                                <td>@T["access:" + a.Action]@if (a.Area != null) {<span class="badge badge-light fs-8 ms-2">@T["pala:" + a.Area]</span>}</td>
                                                 <td class="text-end"><span class="hp-num" data-utc="@a.At.ToString("o")">@a.At.ToString("yyyy-MM-dd HH:mm")</span></td>
                                             </tr>
                                         }

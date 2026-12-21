@@ -32,6 +32,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Selected = pick == null ? null : await _pharmacy.RxAsync(ctx, pick.Value, DateTime.UtcNow, ct);
 			if (ViewBag.Selected is HospitalRxView sel)
 			{
+				await HospitalAccessTrail.ReadAsync(_db, ctx.CompanyId, ctx.EmployeeId, HospitalAccessArea.Pharmacy, sel.Patient.ID, DateTime.UtcNow, ct);   // SQL-123: who read this prescription
 				// H136: what the review weighs, and what the pharmacist raised
 				ViewBag.Clinical = await ReviewSvc.ClinicalAsync(ctx, sel.Patient, DateTime.UtcNow, ct);
 				ViewBag.Interventions = await ReviewSvc.InterventionsAsync(ctx, sel.Dispense.ID, ct);

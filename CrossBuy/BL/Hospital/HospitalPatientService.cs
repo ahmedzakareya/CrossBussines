@@ -54,7 +54,7 @@ namespace CrossBuy.BL.Hospital
 	/// Why a file looks like the one being typed: the same ID, the same mobile, or the same name.
 	public sealed record HospitalSimilarPatient(int Id, string Mrn, string Name, string NameEn, string? NationalId, string? Phone, string Reason);
 
-	public sealed record HospitalPatientAccessView(DateTime At, string Action, int? EmployeeId);
+	public sealed record HospitalPatientAccessView(DateTime At, string Action, int? EmployeeId, string? Area = null);
 
 	public sealed class HospitalPatientService
 	{
@@ -134,7 +134,7 @@ namespace CrossBuy.BL.Hospital
 			=> await _db.HospitalPatientAccessLogs.AsNoTracking()
 				.Where(a => a.CompanyId == ctx.CompanyId && a.PatientId == patientId)
 				.OrderByDescending(a => a.At).ThenByDescending(a => a.ID).Take(take)
-				.Select(a => new HospitalPatientAccessView(a.At, a.Action, a.EmployeeId))
+				.Select(a => new HospitalPatientAccessView(a.At, a.Action, a.EmployeeId, a.Area))
 				.ToListAsync(ct);
 
 		/// Opens a file for reading and records that it was opened. Null when the file is not the

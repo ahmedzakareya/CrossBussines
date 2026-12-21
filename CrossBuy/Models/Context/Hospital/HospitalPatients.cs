@@ -43,6 +43,17 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string Update = "update";
 	}
 
+	/// SQL-123: where a patient's results were read, beside the file itself (no area).
+	public static class HospitalAccessArea
+	{
+		public const string Lab = "lab";
+		public const string Radiology = "radiology";
+		public const string Pharmacy = "pharmacy";
+		/// another system through the FHIR API (the line names the employee its interface acts for)
+		public const string Fhir = "fhir";
+		public static readonly IReadOnlyList<string> All = new[] { Lab, Radiology, Pharmacy, Fhir };
+	}
+
 	public class HospitalPatient
 	{
 		public int ID { get; set; }
@@ -103,6 +114,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public int PatientId { get; set; }
 		public int? EmployeeId { get; set; }
 		public string Action { get; set; } = HospitalPatientAccessActions.Open;
+		/// SQL-123: null = the patient file; otherwise the area the results were read in (HospitalAccessArea).
+		public string? Area { get; set; }
 		public DateTime At { get; set; }
 	}
 
@@ -131,7 +144,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.HasIndex(x => new { x.CompanyId, x.NationalId }).IsUnique().HasFilter("[NationalId] IS NOT NULL");
 				e.HasIndex(x => new { x.CompanyId, x.Phone });
 			});
-			b.Entity<HospitalPatientAccessLog>(e => e.HasIndex(x => new { x.CompanyId, x.PatientId, x.At }));
+			b.Entity<HospitalPatientAccessLog>(e => { e.HasIndex(x => new { x.CompanyId, x.PatientId, x.At }); e.Property(x => x.Area).HasMaxLength(12).IsUnicode(false); });
 			b.Entity<HospitalPatientMerge>(e =>
 			{
 				e.ToTable("HospitalPatientMerges");   // H57 (hospital_h57_patient_merge.sql)

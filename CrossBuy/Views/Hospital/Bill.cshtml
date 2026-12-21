@@ -472,7 +472,9 @@
             var urls = { search: @Json.Serialize(Url.Action("SearchServices")), add: @Json.Serialize(Url.Action("AddBillLine", new { id = b.ID })), remove: @Json.Serialize(Url.Action("RemoveBillLine", new { id = 0 })),
                 collect: @Json.Serialize(Url.Action("CollectPayment", new { id = b.ID })), close: @Json.Serialize(Url.Action("CloseBill", new { id = b.ID })) };
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), choose: @Json.Serialize(T["Choose a service first"].Value),
-                confirmClose: @Json.Serialize(T["Close this bill and post it to the ledger? It cannot be changed afterwards."].Value) };
+                confirmClose: @Json.Serialize(T["Close this bill and post it to the ledger? It cannot be changed afterwards."].Value),
+                collectAsk: @Json.Serialize(T["Collect {0} by {1}?"].Value), cur: @Json.Serialize(cur),
+                pm: @Json.Serialize(HospitalPaymentMethods.All.ToDictionary(m => m, m => T["pm:" + m].Value)) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             // In place, never a reload: the server renders the bill again and it is swapped.
@@ -503,9 +505,17 @@
                 } else if ((t = e.target.closest('[data-remove]'))) {
                     post(urls.remove.replace(/0\/Remove$/, t.getAttribute('data-remove') + '/Remove')).then(function (res) { if (!res.ok) { toast('error', res.error || W.failed); return; } refresh(); });
                 } else if ((t = e.target.closest('[data-collect]'))) {
-                    var m = document.querySelector('[name=pm]:checked');
-                    t.disabled = true;
-                    post(urls.collect, { amount: +(document.querySelector('[data-amount]').value || 0), method: m ? m.value : 'Cash' }).then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); refresh(); });
+                    // confirm first; a refusal (the cash limit, more than is due, no shift) in red under the amount, never a toast
+                    var m = document.querySelector('[name=pm]:checked'), amt = document.querySelector('[data-amount]'), payBtn = t, how = m ? m.value : 'Cash';
+                    var row = amt.closest('.mb-6') || amt.parentNode;
+                    row.querySelectorAll('[data-bs-err]').forEach(function (x) { x.remove(); });
+                    cbConfirm(W.collectAsk.replace('{0}', '\u2066' + (amt.value || '0') + ' ' + W.cur + '\u2069').replace('{1}', W.pm[how] || how)).then(function (ok) {
+                        if (!ok) return;
+                        payBtn.disabled = true;
+                        post(urls.collect, { amount: +(amt.value || 0), method: how }).then(function (res) { payBtn.disabled = false;
+                            if (!res.ok) { var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-bs-err', ''); d.textContent = res.error || W.failed; row.appendChild(d); amt.focus(); return; }
+                            toast('success', W.saved); refresh(); });
+                    });
                 } else if ((t = e.target.closest('[data-close]'))) {
                     var closeBtn = t;
                     cbConfirm(W.confirmClose).then(function (ok) {

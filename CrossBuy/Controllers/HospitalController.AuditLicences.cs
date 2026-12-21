@@ -15,16 +15,16 @@ namespace CrossBuy.Controllers
 		private HospitalLicenceService LicenceSvc => _licenceSvc ??= ActivatorUtilities.CreateInstance<HospitalLicenceService>(HttpContext.RequestServices);
 
 		[HttpGet("Privacy/AccessLog"), HospitalPerm(HospitalActions.Manage)]
-		public async Task<IActionResult> AccessLog(string? who, string? patient, DateTime? fromDate, DateTime? toDate, string? action, int page = 1, CancellationToken ct = default)
+		public async Task<IActionResult> AccessLog(string? who, string? patient, DateTime? fromDate, DateTime? toDate, string? action, int page = 1, CancellationToken ct = default, string? area = null)
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null) return RedirectToAction("Index", "Home");
 			Chrome();
 			const int size = 25;
 			var (f, t) = HospitalAccessAuditRules.Range(fromDate, toDate, DeskClock(DateTime.UtcNow).NowLocal);
-			var d = await AuditSvc.PageAsync(ctx, who, patient, f, t, action, page, size, ct);
+			var d = await AuditSvc.PageAsync(ctx, who, patient, f, t, action, page, size, ct, area);
 			if (d == null) return Forbid();
-			ViewBag.Who = who; ViewBag.PatientQ = patient; ViewBag.FromDate = f; ViewBag.ToDate = t; ViewBag.Action = action ?? "";
+			ViewBag.Who = who; ViewBag.PatientQ = patient; ViewBag.FromDate = f; ViewBag.ToDate = t; ViewBag.Action = action ?? ""; ViewBag.Area = area ?? "";
 			ViewBag.Page = Math.Max(1, page); ViewBag.Pages = Math.Max(1, (d.Total + size - 1) / size);
 			return View(d);
 		}

@@ -43,6 +43,7 @@ namespace CrossBuy.Controllers
 			if (ctx == null) return RedirectToAction("Index", "Home");
 			var v = await _lab.OrderAsync(ctx, id, ct);
 			if (v == null) return NotFound();
+			await HospitalAccessTrail.ReadAsync(_db, ctx.CompanyId, ctx.EmployeeId, HospitalAccessArea.Lab, v.Patient.ID, DateTime.UtcNow, ct);   // SQL-123: who read these results
 			Chrome();
 			ViewBag.CanLab = await _access.CanAsync(ctx, HospitalActions.Lab, null, ct);
 			ViewBag.CanVerify = await _access.CanAsync(ctx, HospitalActions.LabVerify, null, ct);

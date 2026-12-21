@@ -11,9 +11,9 @@
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
     ViewData["Title"] = T["Access log"].Value;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
-    string who = ViewBag.Who as string ?? "", pq = ViewBag.PatientQ as string ?? "", act = ViewBag.Action as string ?? "";
+    string who = ViewBag.Who as string ?? "", pq = ViewBag.PatientQ as string ?? "", act = ViewBag.Action as string ?? "", area = ViewBag.Area as string ?? "";
     DateTime fd = (DateTime)ViewBag.FromDate, td = (DateTime)ViewBag.ToDate; int page = (int)ViewBag.Page, pages = (int)ViewBag.Pages;
-    string Link(int p) => Url.Action("AccessLog", new { who, patient = pq, fromDate = fd.ToString("yyyy-MM-dd", inv), toDate = td.ToString("yyyy-MM-dd", inv), action = act, page = p })!;
+    string Link(int p) => Url.Action("AccessLog", new { who, patient = pq, fromDate = fd.ToString("yyyy-MM-dd", inv), toDate = td.ToString("yyyy-MM-dd", inv), action = act, area, page = p })!;
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 
@@ -33,11 +33,13 @@
         <div class="card card-flush mb-5"><div class="card-body py-6">
             <form class="row g-4 align-items-end" method="get" action="@Url.Action("AccessLog")">
                 <div class="col-md-3"><label class="fs-7 fw-semibold mb-2">@T["Member of staff"]</label><input type="text" name="who" value="@who" class="form-control form-control-sm form-control-solid" placeholder="@T["Name"]" /></div>
-                <div class="col-md-3"><label class="fs-7 fw-semibold mb-2">@T["Patient"]</label><input type="text" name="patient" value="@pq" class="form-control form-control-sm form-control-solid" placeholder="@T["Name or MRN"]" /></div>
+                <div class="col-md-2"><label class="fs-7 fw-semibold mb-2">@T["Patient"]</label><input type="text" name="patient" value="@pq" class="form-control form-control-sm form-control-solid" placeholder="@T["Name or MRN"]" /></div>
                 <div class="col-md-2"><label class="fs-7 fw-semibold mb-2">@T["From"]</label><input type="date" name="fromDate" value="@fd.ToString("yyyy-MM-dd", inv)" class="form-control form-control-sm form-control-solid" /></div>
                 <div class="col-md-2"><label class="fs-7 fw-semibold mb-2">@T["To"]</label><input type="date" name="toDate" value="@td.ToString("yyyy-MM-dd", inv)" class="form-control form-control-sm form-control-solid" /></div>
                 <div class="col-md-1"><label class="fs-7 fw-semibold mb-2">@T["Action"]</label>
                     <select name="action" class="form-select form-select-sm form-select-solid"><option value="">@T["All"]</option>@foreach (var a in new[] { HospitalPatientAccessActions.Open, HospitalPatientAccessActions.Create, HospitalPatientAccessActions.Update }) {<option value="@a" selected="@(act == a)">@T["pal:" + a]</option>}</select></div>
+                <div class="col-md-1"><label class="fs-7 fw-semibold mb-2">@T["Read in"]</label>
+                    <select name="area" class="form-select form-select-sm form-select-solid"><option value="">@T["All"]</option><option value="file" selected="@(area == "file")">@T["pala:file"]</option>@foreach (var ar in HospitalAccessArea.All) {<option value="@ar" selected="@(area == ar)">@T["pala:" + ar]</option>}</select></div>
                 <div class="col-md-1"><button type="submit" class="btn btn-sm btn-primary w-100">@T["Search"]</button></div>
             </form>
             <div class="d-flex flex-wrap gap-8 mt-6 fs-7 text-gray-600">
@@ -63,7 +65,7 @@
                         <tr>
                             <td><span class="fs-7 fw-semibold text-gray-800 hp-num" dir="ltr" data-fmt data-utc="@DateTime.SpecifyKind(r.At, DateTimeKind.Utc).ToString("o")">@r.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm", inv)</span></td>
                             <td><div class="d-flex align-items-center gap-2">@HospitalUi.Avatar(r.Employee?.Photo, en, 30)<a href="@Url.Action("AccessLog", new { who = r.Employee?.Name, fromDate = fd.ToString("yyyy-MM-dd", inv), toDate = td.ToString("yyyy-MM-dd", inv) })" class="fs-7 fw-bold text-gray-800 text-hover-primary">@en</a></div></td>
-                            <td><span class="badge badge-light-@(r.Action == HospitalPatientAccessActions.Open ? "primary" : "info") fs-8">@T["pal:" + r.Action]</span></td>
+                            <td><span class="badge badge-light-@(r.Action == HospitalPatientAccessActions.Open ? "primary" : "info") fs-8">@T["pal:" + r.Action]</span>@if (r.Area != null) {<span class="badge badge-light fs-8 ms-1">@T["pala:" + r.Area]</span>}</td>
                             <td><div class="d-flex align-items-center gap-2">@HospitalUi.Avatar(r.PatientPhoto, DisplayName.Of(r.PatientName, r.PatientNameEn), 30)<div><a href="@Url.Action("AccessLog", new { patient = r.Mrn, fromDate = fd.ToString("yyyy-MM-dd", inv), toDate = td.ToString("yyyy-MM-dd", inv) })" class="fs-7 fw-bold text-gray-800 text-hover-primary">@DisplayName.Of(r.PatientName, r.PatientNameEn)</a><div class="text-muted fs-8 hp-num" dir="ltr">@r.Mrn</div></div></div></td>
                         </tr>
                     }

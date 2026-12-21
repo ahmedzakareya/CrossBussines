@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CrossBuy.BL.Hospital
 {
-	public sealed record HospitalAccessRow(long Id, DateTime At, string Action, int PatientId, string PatientName, string? PatientNameEn, string? PatientPhoto, string Mrn, HospitalFace? Employee, int? EmployeeId);
+	public sealed record HospitalAccessRow(long Id, DateTime At, string Action, int PatientId, string PatientName, string? PatientNameEn, string? PatientPhoto, string Mrn, HospitalFace? Employee, int? EmployeeId, string? Area = null);
 	public sealed record HospitalAccessPage(IReadOnlyList<HospitalAccessRow> Rows, int Total, int People, int Files);
 
 	// ==========================================================================================
@@ -32,7 +32,7 @@ namespace CrossBuy.BL.Hospital
 		private readonly IHospitalAccessService _access;
 		public HospitalAccessAuditService(CrossDbContext db, IHospitalAccessService access) { _db = db; _access = access; }
 
-		public async Task<HospitalAccessPage?> PageAsync(BusinessContext ctx, string? who, string? patient, DateTime fromLocal, DateTime toLocal, string? action, int page, int size, CancellationToken ct = default)
+		public async Task<HospitalAccessPage?> PageAsync(BusinessContext ctx, string? who, string? patient, DateTime fromLocal, DateTime toLocal, string? action, int page, int size, CancellationToken ct = default, string? area = null)
 		{
 			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct)) return null;
 			// the log keeps UTC; the range is the ward's days
@@ -45,6 +45,9 @@ namespace CrossBuy.BL.Hospital
 						where l.CompanyId == ctx.CompanyId && l.At >= fromUtc && l.At < toUtc
 						select new { l, p.Name, p.NameEn, p.PhotoPath, p.Mrn, Emp = e == null ? null : e.FullName, EmpEn = e == null ? null : e.FullNameEn };
 			if (action is HospitalPatientAccessActions.Open or HospitalPatientAccessActions.Create or HospitalPatientAccessActions.Update) query = query.Where(x => x.l.Action == action);
+			// SQL-123: "file" = the patient file itself; an area = the results read there
+			if (area == "file") query = query.Where(x => x.l.Area == null);
+			else if (area != null && HospitalAccessArea.All.Contains(area)) query = query.Where(x => x.l.Area == area);
 			if (!string.IsNullOrWhiteSpace(who)) { var w = who.Trim(); query = query.Where(x => (x.Emp ?? "").Contains(w) || (x.EmpEn ?? "").Contains(w)); }
 			if (!string.IsNullOrWhiteSpace(patient)) { var s = patient.Trim(); query = query.Where(x => x.Name.Contains(s) || (x.NameEn ?? "").Contains(s) || x.Mrn.Contains(s)); }
 			int total = await query.CountAsync(ct);
@@ -53,7 +56,7 @@ namespace CrossBuy.BL.Hospital
 			var rows = await query.OrderByDescending(x => x.l.At).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync(ct);
 			var faces = await HospitalFaces.OfEmployeesAsync(_db, ctx.CompanyId, rows.Select(r => r.l.EmployeeId), ct);
 			return new HospitalAccessPage(rows.Select(r => new HospitalAccessRow(r.l.ID, r.l.At, r.l.Action, r.l.PatientId, r.Name, r.NameEn, r.PhotoPath, r.Mrn,
-				r.l.EmployeeId is int e ? faces.GetValueOrDefault(e) : null, r.l.EmployeeId)).ToList(), total, people, files);
+				r.l.EmployeeId is int e ? faces.GetValueOrDefault(e) : null, r.l.EmployeeId, r.l.Area)).ToList(), total, people, files);
 		}
 	}
 }

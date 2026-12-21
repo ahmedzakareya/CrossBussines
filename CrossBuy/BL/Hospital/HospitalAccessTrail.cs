@@ -1,0 +1,57 @@
+using CrossBuy.Models.Context;
+using CrossBuy.Models.Context.Hospital;
+using Microsoft.EntityFrameworkCore;
+
+namespace CrossBuy.BL.Hospital
+{
+	// ==========================================================================================
+	// HOSPITAL SQL-123 — who READ a patient's results, not only who opened the file (assessment report, Phase A: the
+	// access log covered three screens). A laboratory order, a radiology order, a prescription at the pharmacy and every
+	// FHIR read by another system now leave a line in the same access log, with the area it was read in:
+	//   · the same person reading the same patient in the same area within 10 minutes is one line (a page that
+	//     refreshes, a FHIR client paging through a bundle);
+	//   · the line never decides the read: if it cannot be written (its slice not applied, the database busy) the
+	//     screen still opens and the failure goes nowhere — the read is not refused because the log failed;
+	//   · the privacy monitor still counts file openings only (Area empty), so its baseline is as before.
+	// ==========================================================================================
+	public static class HospitalAccessTrailRules
+	{
+		public static readonly TimeSpan Quiet = TimeSpan.FromMinutes(10);
+
+		/// The patients still to log: each once, and not one this person read in this area within the quiet time.
+		public static IReadOnlyList<int> ToLog(IEnumerable<int> patients, IEnumerable<int> readLately) =>
+			patients.Where(p => p > 0).Distinct().Except(readLately).ToList();
+	}
+
+	public static class HospitalAccessTrail
+	{
+		/// One line per patient read in an area (lab, radiology, pharmacy, fhir), unless the same person read them there
+		/// in the last 10 minutes. Never throws: the read goes on whatever the log does.
+		public static async Task ReadAsync(CrossDbContext db, int companyId, int? employeeId, string area, IEnumerable<int> patientIds, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!HospitalAccessArea.All.Contains(area)) return;
+			var ids = patientIds.Where(p => p > 0).Distinct().Take(200).ToList();
+			if (ids.Count == 0) return;
+			var rows = new List<HospitalPatientAccessLog>();
+			try
+			{
+				var since = nowUtc - HospitalAccessTrailRules.Quiet;
+				var lately = await db.HospitalPatientAccessLogs.AsNoTracking()
+					.Where(l => l.CompanyId == companyId && l.EmployeeId == employeeId && l.Area == area && l.At >= since && ids.Contains(l.PatientId))
+					.Select(l => l.PatientId).Distinct().ToListAsync(ct);
+				foreach (var p in HospitalAccessTrailRules.ToLog(ids, lately))
+					rows.Add(new HospitalPatientAccessLog { CompanyId = companyId, PatientId = p, EmployeeId = employeeId, Action = HospitalPatientAccessActions.Open, Area = area, At = nowUtc });
+				if (rows.Count == 0) return;
+				db.HospitalPatientAccessLogs.AddRange(rows);
+				await db.SaveChangesAsync(ct);
+			}
+			catch (Exception ex) when (ex is not OperationCanceledException)
+			{
+				foreach (var r in rows) db.Entry(r).State = EntityState.Detached;
+			}
+		}
+
+		public static Task ReadAsync(CrossDbContext db, int companyId, int? employeeId, string area, int patientId, DateTime nowUtc, CancellationToken ct = default) =>
+			ReadAsync(db, companyId, employeeId, area, new[] { patientId }, nowUtc, ct);
+	}
+}

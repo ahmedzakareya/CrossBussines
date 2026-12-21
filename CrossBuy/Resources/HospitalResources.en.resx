@@ -11658,4 +11658,11 @@
   <data name="The cash limit is zero or more" xml:space="preserve"><value>The cash limit is zero or more</value></data>
   <data name="Cash on one bill is limited to {0}: {1} more can be taken in cash, the rest by card or transfer" xml:space="preserve"><value>Cash on one bill is limited to {0}: {1} more can be taken in cash, the rest by card or transfer</value></data>
   <data name="Cash deposits are limited to {0} a patient a day: {1} more can be taken in cash today, the rest by card or transfer" xml:space="preserve"><value>Cash deposits are limited to {0} a patient a day: {1} more can be taken in cash today, the rest by card or transfer</value></data>
+  <data name="Read in" xml:space="preserve"><value>Read in</value></data>
+  <data name="pala:file" xml:space="preserve"><value>Patient file</value></data>
+  <data name="pala:lab" xml:space="preserve"><value>Laboratory</value></data>
+  <data name="pala:radiology" xml:space="preserve"><value>Radiology</value></data>
+  <data name="pala:pharmacy" xml:space="preserve"><value>Pharmacy</value></data>
+  <data name="pala:fhir" xml:space="preserve"><value>Another system (FHIR)</value></data>
+  <data name="Collect {0} by {1}?" xml:space="preserve"><value>Collect {0} by {1}?</value></data>
 </root>
