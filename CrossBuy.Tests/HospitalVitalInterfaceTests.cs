@@ -77,6 +77,18 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void The_link_log_keeps_a_reason_each_screen_can_say_in_its_language()
+		{
+			var stored = HospitalDeviceVitalRules.Pack(HospitalDeviceVitalRules.LeftRange, "RR", 300) + "; " + HospitalDeviceVitalRules.Pack(HospitalDeviceVitalRules.LeftUnit, "SpO2", "mmHg");
+			var ar = new Dictionary<string, string> { [HospitalDeviceVitalRules.LeftRange] = "{0}: القيمة {1} خارج النطاق", [HospitalDeviceVitalRules.LeftUnit] = "{0}: بوحدة {1}" };
+			Assert.Equal(new[] { "\u2066RR\u2069: القيمة \u2066300\u2069 خارج النطاق", "\u2066SpO2\u2069: بوحدة \u2066mmHg\u2069" }, HospitalDeviceVitalRules.Said(stored, k => ar[k]));
+			Assert.Equal(new[] { "The message holds no vital signs" }, HospitalDeviceVitalRules.Said("The message holds no vital signs", k => k));   // a lab or ECG reason: a key alone
+			Assert.Empty(HospitalDeviceVitalRules.Said(null, k => k));
+			// the monitor's own reply stays plain English
+			Assert.Equal("RR: 300 is out of range; SpO2: in mmHg", HospitalDeviceVitalRules.Plain(stored));
+		}
+
+		[Fact]
 		public void The_kind_is_offered_tested_and_watched()
 		{
 			Assert.Contains(HospitalInterfaceKind.VitalSigns, HospitalInterfaceKind.All);

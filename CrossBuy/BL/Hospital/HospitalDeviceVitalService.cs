@@ -121,6 +121,17 @@ namespace CrossBuy.BL.Hospital
 		/// The field a parameter fills on the interface screen (the oximeter's pulse is not the ECG's PR interval).
 		public static string Field(string p) => p == "PR" ? "PULSE" : p;
 
+		/// A stored detail said in the reader's language: each packed reason translated, each value kept left-to-right.
+		public static IEnumerable<string> Said(string? detail, Func<string, string> t)
+		{
+			if (string.IsNullOrEmpty(detail)) yield break;
+			foreach (var part in detail.Split("; "))
+			{
+				var (k, a) = Unpack(part);
+				yield return a.Length == 0 ? t(k) : string.Format(t(k), a.Select(x => (object)("\u2066" + x + "\u2069")).ToArray());
+			}
+		}
+
 		/// A stored detail in plain English (each packed reason formatted), for an acknowledgement a machine reads.
 		public static string? Plain(string? detail) =>
 			string.IsNullOrEmpty(detail) ? null

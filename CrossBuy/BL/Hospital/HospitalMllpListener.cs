@@ -159,17 +159,17 @@ namespace CrossBuy.BL.Hospital
 			var v = await sp.GetRequiredService<CrossDbContext>().Set<HospitalDeviceVital>().AsNoTracking()
 				.Where(x => x.ID == r.Id && x.CompanyId == i.CompanyId).Select(x => new { x.Status, x.Detail }).FirstOrDefaultAsync(ct);
 			var (code, text) = HospitalDeviceVitalRules.Ack(v?.Status ?? "", v?.Detail);
-			return await LoggedAsync(sp, i, channel, control, code, text, ct);
+			return await LoggedAsync(sp, i, channel, control, code, text, ct, v?.Detail);   // the monitor reads English; the log keeps the key and its values
 		}
 
 		/// SQL-120: the acknowledgement, after one line in the interface's message log (what came, when, what it was told).
 		/// The log never decides the answer: if it cannot be written (its slice not applied, the database busy) the device
 		/// still gets its acknowledgement and the failure goes to the server log.
-		public static async Task<string> LoggedAsync(IServiceProvider sp, HospitalInterface i, string channel, string control, string ack, string? detail, CancellationToken ct)
+		public static async Task<string> LoggedAsync(IServiceProvider sp, HospitalInterface i, string channel, string control, string ack, string? detail, CancellationToken ct, string? said = null)
 		{
 			var nowUtc = DateTime.UtcNow;
 			var db = sp.GetRequiredService<CrossDbContext>();
-			var row = HospitalInterfaceHealthRules.LogRow(i, channel, control, ack, detail, nowUtc);
+			var row = HospitalInterfaceHealthRules.LogRow(i, channel, control, ack, said ?? detail, nowUtc);   // the log keeps what the screen can say in its reader's language
 			try
 			{
 				db.Add(row);

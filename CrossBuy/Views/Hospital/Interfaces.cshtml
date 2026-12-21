@@ -153,7 +153,7 @@
                                             <div class="text-muted fs-8 hp-num">@T["Today: {0} · partly read: {1} · refused: {2}", h.Today, h.TodayPartial, h.TodayRefused]</div>
                                             @if (h.Problem != null || h.ProblemAt != null)
                                             {
-                                                <div class="fs-8 text-danger text-truncate mw-250px" title="@T[h.Problem ?? ""]"><span class="fw-bold" dir="ltr">@h.ProblemAck</span> · <span class="hp-num" dir="ltr">@(h.ProblemAt is DateTime pa ? HospitalNursingService.UtcToWard(pa).ToString("MM-dd HH:mm", inv) : "")</span> · @T[h.Problem ?? ""]</div>
+                                                <div class="fs-8 text-danger text-truncate mw-250px" title="@string.Join("; ", HospitalDeviceVitalRules.Said(h.Problem, k => T[k].Value))"><span class="fw-bold" dir="ltr">@h.ProblemAck</span> · <span class="hp-num" dir="ltr">@(h.ProblemAt is DateTime pa ? HospitalNursingService.UtcToWard(pa).ToString("MM-dd HH:mm", inv) : "")</span> · @string.Join("; ", HospitalDeviceVitalRules.Said(h.Problem, k => T[k].Value))</div>
                                             }
                                         }
                                         else if (HospitalHl7TesterRules.Takes(i.Kind)) {<span class="text-muted">—</span>}
