@@ -11799,4 +11799,13 @@
   <data name="obx:TEMP" xml:space="preserve"><value>درجة الحرارة (°م)</value></data>
   <data name="Add the interface {0}?" xml:space="preserve"><value>إضافة الواجهة {0}؟</value></data>
   <data name="Save the Ministry gateway settings?" xml:space="preserve"><value>حفظ إعدادات بوابة الوزارة؟</value></data>
+  <data name="Cash limit" xml:space="preserve"><value>حد النقد</value></data>
+  <data name="The most taken in cash" xml:space="preserve"><value>أقصى مبلغ يُقبض نقدًا</value></data>
+  <data name="A bill takes at most this much in cash in all, and a patient's deposits at most this much in cash a day; the rest is taken by card or transfer. Empty: no limit." xml:space="preserve"><value>تقبل الفاتورة الواحدة نقدًا هذا المبلغ على الأكثر في مجموعها، وتقبل عرابين المريض نقدًا هذا المبلغ على الأكثر في اليوم، ويُقبض الباقي بالبطاقة أو التحويل. إن تُرك فارغًا فلا حد.</value></data>
+  <data name="The legal limit in {0}: {1} ({2})." xml:space="preserve"><value>الحد القانوني في {0}: {1} ({2}).</value></data>
+  <data name="Ministerial Decision 110/2026 (in force since 13 July 2026)" xml:space="preserve"><value>القرار الوزاري 110/2026 (نافذ منذ 13 يوليو 2026)</value></data>
+  <data name="Use it" xml:space="preserve"><value>اعتمد هذا الحد</value></data>
+  <data name="The cash limit is zero or more" xml:space="preserve"><value>حد النقد صفر أو أكثر</value></data>
+  <data name="Cash on one bill is limited to {0}: {1} more can be taken in cash, the rest by card or transfer" xml:space="preserve"><value>النقد في الفاتورة الواحدة محدود بـ {0}: يمكن قبض {1} أخرى نقدًا، ويُقبض الباقي بالبطاقة أو التحويل</value></data>
+  <data name="Cash deposits are limited to {0} a patient a day: {1} more can be taken in cash today, the rest by card or transfer" xml:space="preserve"><value>العرابين النقدية محدودة بـ {0} للمريض في اليوم: يمكن قبض {1} أخرى نقدًا اليوم، ويُقبض الباقي بالبطاقة أو التحويل</value></data>
 </root>

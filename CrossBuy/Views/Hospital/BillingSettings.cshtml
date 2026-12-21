@@ -115,6 +115,31 @@
                         <div class="text-gray-500 fw-semibold fs-7 mt-3">@T["Up to this percent a plan discount applies at once; above it a manager other than the one who asked approves it. Empty: every discount needs approval."]</div>
                     </div>
                 </div>
+                @* SQL-122: the cash limit, where the country sets one *@
+                @{
+                    var country = ViewBag.Country as string[];
+                    var known = HospitalCashLimitRules.Known(country?[0]);
+                    bool arUi = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+                    string countryName = country == null ? "" : (arUi && !string.IsNullOrEmpty(country[1]) ? country[1] : country[0]) ?? "";
+                }
+                <div class="card card-flush mb-5">
+                    <div class="card-header pt-5">
+                        <h3 class="card-title align-items-start flex-column"><span class="card-label fw-bold text-gray-800">@T["Cash limit"]</span></h3>
+                        <div class="card-toolbar"><div class="symbol symbol-45px"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-dollar fs-2 text-primary"></i></span></div></div>
+                    </div>
+                    <div class="card-body pt-2 fv-row">
+                        <label class="fs-6 fw-semibold mb-2">@T["The most taken in cash"]</label>
+                        <div class="input-group input-group-solid"><input name="cashLimit" type="number" min="0" step="0.001" value="@(Model.CashLimit?.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" class="form-control form-control-solid hp-num" dir="ltr" /><span class="input-group-text">@(currency?.Code ?? "")</span></div>
+                        <div class="text-gray-500 fw-semibold fs-7 mt-3">@T["A bill takes at most this much in cash in all, and a patient's deposits at most this much in cash a day; the rest is taken by card or transfer. Empty: no limit."]</div>
+                        @if (known is (decimal kAmount, string kSource))
+                        {
+                            <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+                                <span class="fs-7 text-gray-700">@T["The legal limit in {0}: {1} ({2}).", countryName, kAmount.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture), T[kSource]]</span>
+                                <button type="button" class="btn btn-sm btn-light-primary" data-cash-use="@kAmount.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)"><i class="ki-outline ki-check fs-4"></i>@T["Use it"]</button>
+                            </div>
+                        }
+                    </div>
+                </div>
                 <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5">
                     <i class="ki-outline ki-information fs-2tx text-primary me-4"></i>
                     <div class="fw-semibold">
@@ -256,13 +281,13 @@
                 form.querySelectorAll('[data-bs-err]').forEach(function (x) { x.remove(); });
                 cbConfirm(@Json.Serialize(T["Save the billing settings?"].Value)).then(function (ok) { if (!ok) return; b.disabled = true;
                 var body = { vatRatePercent: +(form.elements.vatRatePercent.value || 0), cashAccountId: n('cashAccountId'), bankAccountId: n('bankAccountId'), receivableAccountId: n('receivableAccountId'),
-                    revenueAccountId: n('revenueAccountId'), vatAccountId: n('vatAccountId'), cashOverShortAccountId: n('cashOverShortAccountId'), fxDifferenceAccountId: n('fxDifferenceAccountId'), patientDepositAccountId: n('patientDepositAccountId'), dentalLabExpenseAccountId: n('dentalLabExpenseAccountId'), dentalDiscountLimitPct: n('dentalDiscountLimitPct') };
+                    revenueAccountId: n('revenueAccountId'), vatAccountId: n('vatAccountId'), cashOverShortAccountId: n('cashOverShortAccountId'), fxDifferenceAccountId: n('fxDifferenceAccountId'), patientDepositAccountId: n('patientDepositAccountId'), dentalLabExpenseAccountId: n('dentalLabExpenseAccountId'), dentalDiscountLimitPct: n('dentalDiscountLimitPct'), cashLimit: n('cashLimit') };
                 fetch(@Json.Serialize(Url.Action("SaveBillingSettings")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                     .then(function (res) { b.disabled = false;
                         if (res.ok) { if (window.toastr) toastr.success(@Json.Serialize(T["Saved"].Value)); return; }
                         // a refusal in red under the field it is about (never a toast); one about the accounts goes under the accounts
-                        var at = { 'The tax rate is 0 to 100%': 'vatRatePercent', 'The limit is 0 to 100%': 'dentalDiscountLimitPct' }[res.key];
+                        var at = { 'The tax rate is 0 to 100%': 'vatRatePercent', 'The limit is 0 to 100%': 'dentalDiscountLimitPct', 'The cash limit is zero or more': 'cashLimit' }[res.key];
                         var f = at ? form.elements[at] : form.querySelector('select'), host = (f && (f.closest('.fv-row') || f.closest('.card-body'))) || form;
                         var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-bs-err', ''); d.textContent = res.error || @Json.Serialize(T["The change could not be saved"].Value);
                         host.appendChild(d); d.scrollIntoView({ block: 'center', behavior: 'smooth' }); });
@@ -306,6 +331,8 @@
                 sel.setAttribute('data-was', sel.value);
                 if (window.jQuery) jQuery(sel).on('change', function () { payerChanged(sel); }); else sel.addEventListener('change', function () { payerChanged(sel); });
             });
+            // SQL-122: the country's legal cash limit fills the field; it is saved with the settings, after the confirmation
+            document.querySelectorAll('[data-cash-use]').forEach(function (b) { b.addEventListener('click', function () { form.elements.cashLimit.value = b.getAttribute('data-cash-use'); form.elements.cashLimit.focus(); }); });
         })();
     </script>
 }

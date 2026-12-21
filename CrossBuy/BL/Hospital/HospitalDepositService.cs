@@ -101,6 +101,14 @@ namespace CrossBuy.BL.Hospital
 			int? debit = method == HospitalPaymentMethods.Cash ? s.CashAccountId : s.BankAccountId;
 			if (debit == null) return HospitalResult.Fail("Map the cash, bank and receivable accounts in billing settings");
 			if (s.PatientDepositAccountId == null) return HospitalResult.Fail("Map the patient deposits account in billing settings");
+			// SQL-122: where the country limits cash, a patient's cash deposits in one ward day stay within it
+			if (method == HospitalPaymentMethods.Cash && s.CashLimit != null)
+			{
+				var dayStart = HospitalInterfaceHealthRules.WardDayStartUtc(nowUtc);
+				var cashToday = await Deposits(ctx).AsNoTracking().Where(x => x.PatientId == patientId && x.Method == HospitalPaymentMethods.Cash && x.ReceivedAt >= dayStart)
+					.SumAsync(x => (decimal?)x.Amount, ct) ?? 0m;
+				if (HospitalCashLimitRules.Refusal(s.CashLimit, cashToday, amount, deposit: true) is (string capKey, object[] capArgs)) return HospitalResult.Fail(capKey, capArgs);
+			}
 			note = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
 			if (note?.Length > 300) note = note[..300];
 

@@ -1128,6 +1128,16 @@
       "gatesCorePath": "No: only the hospital interface screen (creating an interface of the new kind) and the machine paths of that kind read it. No posting, stock or HR path reads it.",
       "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-121: bedside monitors as a machine interface'. Without the slice the screen offers the new kind but saving one fails at the database (CHECK 547); every other kind works as before. Deploy this slice BEFORE that code.",
       "note": "WIDENS CK_HospitalInterfaces_Kind to take 'VitalSigns' (drop and re-add WITH CHECK, every earlier kind kept). No table created, no data written. Read-back THROWs 52671 on any difference."
+    },
+    {
+      "sliceId": "SQL-122",
+      "slice": "hospital_cash_limit.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (owner 2026-12-20: the cash limit follows the country and is a setting - Kuwait limits a health facility to 10 KWD in cash, Ministerial Decision 110/2026)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-21 (-S ., behind a DB_NAME() and server-name guard, run twice: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). A rolled-back dry run on local CrossBuyDB2: run twice, then a negative limit refused 547, 10 and NULL accepted; the column absent after the rollback. sha256 6c9fdc11ebdf19ef7299de0cbed310c7e8a7bdb415590aa713dabfab4a7fe277, 2023 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "Yes, softly: the hospital cashier (bill payment) and the deposit desk read the limit before taking CASH; with no limit set (every company after the slice) they behave exactly as before. No posting rule changes: a refused payment posts nothing.",
+      "requiredByPublishedCode": "Hard - from the commit 'Hospital SQL-122: the cash limit'. HospitalBillingSettings is read by EF with the new column, so the billing settings, the cashier and the deposit desk fail without it (Invalid column name). Deploy this slice BEFORE that code.",
+      "note": "ADDS HospitalBillingSettings.CashLimit decimal(18,3) NULL and CK_HospitalBillingSettings_CashLimit (NULL or >= 0). No data written: no company has a limit until it sets one. Read-back THROWs 52681 on any difference."
     }
   ]
 }

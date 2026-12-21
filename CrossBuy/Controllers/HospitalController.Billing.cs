@@ -111,6 +111,8 @@ namespace CrossBuy.Controllers
 			ViewBag.Payers = (await InsuranceSvc.PayersAsync(ctx, DateTime.UtcNow, ct)).Select(p => p.Payer).Where(p => p.IsActive).ToList();
 			ViewBag.BloodMap = await BloodSvc.ProductServicesAsync(ctx, ct);   // H51
 			ViewBag.Services = await _billing.ServicesAsync(ctx, null, true, ct);
+			// SQL-122: the company's country, to name its legal cash limit when one is known
+			ViewBag.Country = await _db.Companies.AsNoTracking().Where(c => c.CompanyID == ctx.CompanyId).Select(c => new[] { c.Country.CountryName, c.Country.CountryNameAr }).FirstOrDefaultAsync(ct);
 			return View(await _billing.SettingsAsync(ctx, ct));
 		}
 

@@ -11625,4 +11625,13 @@
   <data name="obx:TEMP" xml:space="preserve"><value>Température (°C)</value></data>
   <data name="Add the interface {0}?" xml:space="preserve"><value>Ajouter l’interface {0} ?</value></data>
   <data name="Save the Ministry gateway settings?" xml:space="preserve"><value>Enregistrer les paramètres de la passerelle du ministère ?</value></data>
+  <data name="Cash limit" xml:space="preserve"><value>Plafond des espèces</value></data>
+  <data name="The most taken in cash" xml:space="preserve"><value>Montant maximal encaissé en espèces</value></data>
+  <data name="A bill takes at most this much in cash in all, and a patient's deposits at most this much in cash a day; the rest is taken by card or transfer. Empty: no limit." xml:space="preserve"><value>Une facture accepte au plus ce montant en espèces au total, et les acomptes d’un patient au plus ce montant en espèces par jour ; le reste par carte ou virement. Vide : aucun plafond.</value></data>
+  <data name="The legal limit in {0}: {1} ({2})." xml:space="preserve"><value>Le plafond légal en {0} : {1} ({2}).</value></data>
+  <data name="Ministerial Decision 110/2026 (in force since 13 July 2026)" xml:space="preserve"><value>Décision ministérielle 110/2026 (en vigueur depuis le 13 juillet 2026)</value></data>
+  <data name="Use it" xml:space="preserve"><value>L’appliquer</value></data>
+  <data name="The cash limit is zero or more" xml:space="preserve"><value>Le plafond des espèces est de zéro ou plus</value></data>
+  <data name="Cash on one bill is limited to {0}: {1} more can be taken in cash, the rest by card or transfer" xml:space="preserve"><value>Les espèces sur une facture sont plafonnées à {0} : encore {1} en espèces, le reste par carte ou virement</value></data>
+  <data name="Cash deposits are limited to {0} a patient a day: {1} more can be taken in cash today, the rest by card or transfer" xml:space="preserve"><value>Les acomptes en espèces sont plafonnés à {0} par patient et par jour : encore {1} en espèces aujourd’hui, le reste par carte ou virement</value></data>
 </root>

@@ -50,6 +50,7 @@ namespace CrossBuy.BL.Hospital
 		public int? PatientDepositAccountId { get; set; }   // H143
 		public int? DentalLabExpenseAccountId { get; set; }   // dental phase 0a
 		public decimal? DentalDiscountLimitPct { get; set; }   // dental phase 3c
+		public decimal? CashLimit { get; set; }   // SQL-122
 	}
 
 	/// A bill line as the screen shows it, with its money worked out. Accommodation lines of an open
@@ -120,6 +121,7 @@ namespace CrossBuy.BL.Hospital
 			if (!await Can(ctx, HospitalActions.Manage, ct)) return HospitalResult.Fail("forbidden");
 			if (input.VatRatePercent is < 0 or > 100) return HospitalResult.Fail("The tax rate is 0 to 100%");
 			if (HospitalDentalDiscountRules.LimitRefusal(input.DentalDiscountLimitPct) is string lim) return HospitalResult.Fail(lim);
+			if (HospitalCashLimitRules.LimitRefusal(input.CashLimit) is string cap) return HospitalResult.Fail(cap);
 			var ids = new[] { input.CashAccountId, input.BankAccountId, input.ReceivableAccountId, input.RevenueAccountId, input.VatAccountId, input.CashOverShortAccountId, input.FxDifferenceAccountId, input.PatientDepositAccountId, input.DentalLabExpenseAccountId }
 				.Where(i => i != null).Select(i => i!.Value).Distinct().ToList();
 			var found = await _db.Accounts.AsNoTracking().Where(a => a.CompanyID == ctx.CompanyId && a.IsActive && a.IsPostable && ids.Contains(a.ID)).Select(a => a.ID).ToListAsync(ct);
@@ -129,7 +131,7 @@ namespace CrossBuy.BL.Hospital
 			if (row == null) { row = new HospitalBillingSettings { CompanyId = ctx.CompanyId }; _db.HospitalBillingSettings.Add(row); }
 			row.VatRatePercent = input.VatRatePercent; row.CashAccountId = input.CashAccountId; row.BankAccountId = input.BankAccountId;
 			row.ReceivableAccountId = input.ReceivableAccountId; row.RevenueAccountId = input.RevenueAccountId; row.VatAccountId = input.VatAccountId;
-			row.CashOverShortAccountId = input.CashOverShortAccountId; row.FxDifferenceAccountId = input.FxDifferenceAccountId; row.PatientDepositAccountId = input.PatientDepositAccountId; row.DentalLabExpenseAccountId = input.DentalLabExpenseAccountId; row.DentalDiscountLimitPct = input.DentalDiscountLimitPct; row.UpdatedAt = DateTime.UtcNow; row.UpdatedByEmployeeId = employeeId;
+			row.CashOverShortAccountId = input.CashOverShortAccountId; row.FxDifferenceAccountId = input.FxDifferenceAccountId; row.PatientDepositAccountId = input.PatientDepositAccountId; row.DentalLabExpenseAccountId = input.DentalLabExpenseAccountId; row.DentalDiscountLimitPct = input.DentalDiscountLimitPct; row.CashLimit = input.CashLimit is decimal cl ? Math.Round(cl, 3) : null; row.UpdatedAt = DateTime.UtcNow; row.UpdatedByEmployeeId = employeeId;
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(row.ID);
 		}
@@ -731,6 +733,13 @@ namespace CrossBuy.BL.Hospital
 				baseAmount = Math.Round(amountIn * today, dec, MidpointRounding.AwayFromZero);
 				receivable = Math.Round(amountIn * closing, dec, MidpointRounding.AwayFromZero);
 				if (baseAmount != receivable && s.FxDifferenceAccountId == null) return HospitalResult.Fail("Map the exchange-difference account in billing settings");
+			}
+			// SQL-122: where the country limits cash, the bill's cash in all (in the facility's currency) stays within it
+			if (method == HospitalPaymentMethods.Cash && s.CashLimit != null)
+			{
+				var cashAlready = await _db.HospitalPayments.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.BillId == v.Bill.ID && p.Method == HospitalPaymentMethods.Cash)
+					.SumAsync(p => (decimal?)(p.BaseAmount ?? p.Amount), ct) ?? 0m;
+				if (HospitalCashLimitRules.Refusal(s.CashLimit, cashAlready, baseAmount, deposit: false) is (string capKey, object[] capArgs)) return HospitalResult.Fail(capKey, capArgs);
 			}
 			var postLines = new List<HospitalLedgerLine>();
 
