@@ -757,8 +757,15 @@ def read(image: bytes, suffix: str) -> dict:
     # HANDWRITING. Windows found no line: the page is likely written by hand, which it hardly reads. QARI-OCR, the
     # local handwriting model, reads it instead - and its text then stands in for Windows' everywhere below. A PDF
     # gets it too (a handwritten page scanned to PDF), unless the PDF carries its own typed text.
+    #
+    # A SECOND OPINION WHEN WINDOWS' LINE LOOKS MISREAD (2026-12-21). Windows Server's OCR found a line on a handwritten
+    # page that this machine's Windows 11 did not: its figures were right (30 x 12 = 360) but its words were noise
+    # («المشاتٌ لِنوبِ De41» for «لابتوب Dell»), and because a line WAS found the handwriting model was never asked.
+    # Now it is also asked when every line Windows found reads like misread handwriting (_misread). Its reading is
+    # taken only when it finds lines of its own; Windows' words stay on each line as alternatives for the matcher.
     handwriting = False
-    if not lines and not pdf_rows and image:
+    second_opinion = bool(lines) and not pdf_rows and not text_table and image and _misread(lines)
+    if (not lines or second_opinion) and not pdf_rows and image:
         from app.ml import qari
         if qari.available():
             mime = "image/png" if suffix == ".png" or straightened else "image/bmp" if suffix == ".bmp" else "image/jpeg"
@@ -766,7 +773,13 @@ def read(image: bytes, suffix: str) -> dict:
             if qtext:
                 q_rows = qari.rows(qtext)
                 q_lines = _table(q_rows, _qty_first(q_rows), multi=True) or _labelled(qtext)
-                if q_lines or len(qtext) > 40:
+                if second_opinion:
+                    if q_lines:
+                        _keep_windows_words(q_lines, lines)
+                        handwriting = True
+                        lines = q_lines
+                        ar_rows, en_rows, more_ar, more_en = q_rows, [], [], []
+                elif q_lines or len(qtext) > 40:
                     handwriting = True
                     lines = q_lines
                     ar_rows, en_rows, more_ar, more_en = q_rows, [], [], []
@@ -899,6 +912,43 @@ def read(image: bytes, suffix: str) -> dict:
             "sure": sure, "loose": loose, "angle": angle, "straightened": straightened, "pdfText": bool(text_table),
             "boxes": boxes, "picture": picture,
             "seconds": round(time.time() - started, 1)}
+
+
+_HARAKAT = re.compile(r"[\u064B-\u0652]")
+_MIXED = re.compile(r"(?=\S*[A-Za-z])(?=\S*\d)\S+|\S*[A-Za-z][+*#@]\S*|\S*[+*#@][A-Za-z]\S*")
+
+
+def _misread_words(description: str) -> bool:
+    """Words that read like Windows misreading handwriting, never like a printed item name.
+
+    * Arabic carrying vowel marks («المشاتٌ لِنوبِ»): a printed invoice almost never writes them, and Windows puts them on
+      handwriting it cannot read.
+    * a Latin word glued to digits or symbols («De41», «q+H2», «ugL11») where a name was written. Code shapes a printed
+      line really carries are let through: capitals then digits («G7», «X200», «A-4») and digits then a unit («512GB»).
+      And one odd word is not enough for the page: _misread needs EVERY line to look this way.
+    """
+    if _HARAKAT.search(description or ""):
+        return True
+    return any(_MIXED.fullmatch(w) and not re.fullmatch(r"[A-Z]{1,4}-?\d{1,6}|\d+[A-Za-z]{1,3}", w)
+               for w in (description or "").split())
+
+
+def _misread(lines: list[dict]) -> bool:
+    """True when EVERY line Windows found has misread-looking words - a printed table with one code in it stays Windows'."""
+    return bool(lines) and all(_misread_words(str(l.get("description") or "")) for l in lines)
+
+
+def _keep_windows_words(q_lines: list[dict], w_lines: list[dict]) -> None:
+    """Windows' words for the same figures ride along on the model's line as alternatives (qty x price in either order)."""
+    def key(l):
+        return (*sorted((round(float(l.get("qty") or 0), 3), round(float(l.get("unitPrice") or 0), 3))), round(float(l.get("total") or 0), 3))
+    by = {}
+    for w in w_lines:
+        by.setdefault(key(w), []).append(str(w.get("description") or ""))
+    for q in q_lines:
+        alts = [d for d in by.get(key(q), []) if d and d != q.get("description")]
+        if alts:
+            q["alts"] = (q.get("alts") or []) + [a for a in alts if a not in (q.get("alts") or [])][:3]
 
 
 def _latin_cells(rows: list[str]) -> list[str]:
