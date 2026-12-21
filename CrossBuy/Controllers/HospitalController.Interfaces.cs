@@ -72,7 +72,7 @@ namespace CrossBuy.Controllers
 			return Json(new
 			{
 				ok = true, device = t.Device, messageId = t.MessageId, orderNo = t.OrderNo, read = t.Read, notRead = t.NotRead,
-				order = t.OrderRefusal == null ? string.Format(_t["The message names {0}: it would be filed there"].Value, t.OrderNo ?? "") : Said(t.OrderRefusal),
+				order = t.OrderRefusal == null ? string.Format(_t["The message names {0}: it would be filed there"].Value, "\u2066" + (t.OrderNo ?? "") + "\u2069") : Said(t.OrderRefusal),
 				orderOk = t.OrderRefusal == null,
 				lines = t.Lines.Select(l => new
 				{
@@ -84,7 +84,7 @@ namespace CrossBuy.Controllers
 		}
 
 		// a refusal kept as its key and values (HospitalDeviceVitalRules.Pack), said in the reader's language
-		private string Said(string packed) { var (k, a) = HospitalDeviceVitalRules.Unpack(packed); return a.Length == 0 ? _t[k].Value : string.Format(_t[k].Value, a); }
+		private string Said(string packed) { var (k, a) = HospitalDeviceVitalRules.Unpack(packed); return a.Length == 0 ? _t[k].Value : string.Format(_t[k].Value, a.Select(x => (object)("\u2066" + x + "\u2069")).ToArray()); }   // each value kept left-to-right inside Arabic
 
 		// SQL-120: the hours after which a silent results interface is flagged on this screen (0 switches it off).
 		[HttpPost("Interfaces/{id:int}/Quiet"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
