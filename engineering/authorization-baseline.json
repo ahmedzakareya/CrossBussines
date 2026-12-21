@@ -2,10 +2,10 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1520,
+    "mutating": 1521,
     "attributeProtected": 998,
     "inBodyProtected": 472,
-    "anonymousByDesign": 22,
+    "anonymousByDesign": 23,
     "gaps": 28
   },
   "rules": [
@@ -1025,6 +1025,27 @@
         "attributeProtected": 998,
         "inBodyProtected": 472,
         "anonymousByDesign": 22,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Hospital SQL-121: bedside monitors as a machine interface",
+      "date": "2026-12-21",
+      "change": "One mutating endpoint was added: HospitalInterfaceApiController.Vitals (POST {code}/vitals), [AllowAnonymous] + [AnonymousByDesign] exactly like its Hl7, Ecg and Nerve siblings: the monitor has no login and presents its interface key (hashed, shown once); the key opens one VitalSigns interface of one company and each set is received AS the employee the interface acts for, admission rights checked on every message; it waits for a nurse before it is charted. No gap entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1520,
+        "attributeProtected": 998,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 22,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1521,
+        "attributeProtected": 998,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
         "gaps": 28
       }
     }

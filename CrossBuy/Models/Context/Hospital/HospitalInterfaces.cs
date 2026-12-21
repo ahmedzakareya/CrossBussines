@@ -14,7 +14,10 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string ClinicalRead = "ClinicalRead";
 		/// SQL-117: a nerve function device (Sudoscan) sends each test's hand and foot conductances (HL7 v2 ORU^R01).
 		public const string NerveResults = "NerveResults";
-		public static readonly IReadOnlyList<string> All = new[] { LabResults, ImagingWorklist, CardioResults, ClinicalRead, NerveResults };
+		/// SQL-121: a bedside monitor (or its central station) sends each set of vital signs (HL7 v2 ORU^R01); the set waits
+		/// on Inpatient > Bedside monitors for a nurse to accept, as a pasted one does.
+		public const string VitalSigns = "VitalSigns";
+		public static readonly IReadOnlyList<string> All = new[] { LabResults, ImagingWorklist, CardioResults, ClinicalRead, NerveResults, VitalSigns };
 	}
 
 	// HOSPITAL H215 — a machine allowed to talk to the hospital without a person at a screen: its key (kept only as a

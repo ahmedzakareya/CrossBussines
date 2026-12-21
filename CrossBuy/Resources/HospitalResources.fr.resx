@@ -11615,4 +11615,12 @@
   <data name="A device link needs attention" xml:space="preserve"><value>Une liaison d'appareil demande votre attention</value></data>
   <data name="Flag {0} when no message has come for this many hours (0 switches the alarm off):" xml:space="preserve"><value>Signaler {0} si aucun message n'arrive pendant ce nombre d'heures (0 désactive l'alerte) :</value></data>
   <data name="Enter a number of hours from 0 to 720 (0 switches the alarm off)" xml:space="preserve"><value>Saisissez un nombre d'heures de 0 à 720 (0 désactive l'alerte)</value></data>
+  <data name="ifk:VitalSigns" xml:space="preserve"><value>Moniteurs de chevet (signes vitaux)</value></data>
+  <data name="Bedside monitors: each set of vital signs (ORU^R01, the bed in PV1-3 and the file number in PID-3) waits on Inpatient &gt; Bedside monitors for a nurse to accept it." xml:space="preserve"><value>Moniteurs de chevet : chaque série de signes vitaux (ORU^R01, le lit en PV1-3 et le numéro de dossier en PID-3) attend dans Hospitalisation &gt; Moniteurs de chevet qu’une infirmière l’accepte.</value></data>
+  <data name="obx:PULSE" xml:space="preserve"><value>Fréquence du pouls (oxymètre)</value></data>
+  <data name="obx:SPO2" xml:space="preserve"><value>Saturation en oxygène (%)</value></data>
+  <data name="obx:RR" xml:space="preserve"><value>Fréquence respiratoire</value></data>
+  <data name="obx:SBP" xml:space="preserve"><value>Pression systolique</value></data>
+  <data name="obx:DBP" xml:space="preserve"><value>Pression diastolique</value></data>
+  <data name="obx:TEMP" xml:space="preserve"><value>Température (°C)</value></data>
 </root>

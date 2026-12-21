@@ -68,8 +68,8 @@ namespace CrossBuy.Tests
 			string root = d?.FullName ?? throw new InvalidOperationException("repo root not found");
 			string Src(string p) => File.ReadAllText(Path.Combine(root, p));
 			var inbound = Src("CrossBuy/BL/Hospital/HospitalMllpListener.cs");
-			Assert.Equal(4, System.Text.RegularExpressions.Regex.Matches(inbound, @"return await LoggedAsync\(sp, i, channel,").Count);   // lab refused + lab answered + ECG + nerve
-			Assert.DoesNotContain("return HospitalInterfaceRules.Ack(HospitalInterfaceRules.ControlId(raw)", inbound);
+			Assert.Equal(6, System.Text.RegularExpressions.Regex.Matches(inbound, @"return await LoggedAsync\(sp, i, channel,").Count);   // lab refused + lab answered + ECG + nerve + monitor refused + monitor answered
+			Assert.Single(System.Text.RegularExpressions.Regex.Matches(inbound, @"return HospitalInterfaceRules\.Ack\(HospitalInterfaceRules\.ControlId\(raw\)"));   // only a key that opens nothing is answered unlogged: there is no interface to log against
 			Assert.Contains("CREATE TABLE dbo.HospitalInterfaceMessages", Src("CrossBuy/deploy/sql/hospital_interface_messages.sql"));
 			Assert.Contains("\"sliceId\": \"SQL-120\"", Src("governance/registry/sql-slices.json"));
 			Assert.Contains("data-if-quiet", Src("CrossBuy/Views/Hospital/Interfaces.cshtml"));

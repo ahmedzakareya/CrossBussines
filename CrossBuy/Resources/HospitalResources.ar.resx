@@ -11789,4 +11789,12 @@
   <data name="A device link needs attention" xml:space="preserve"><value>ربط جهاز يحتاج إلى متابعة</value></data>
   <data name="Flag {0} when no message has come for this many hours (0 switches the alarm off):" xml:space="preserve"><value>نبّه على {0} إذا لم تصل منه رسالة خلال هذا العدد من الساعات (0 يوقف التنبيه):</value></data>
   <data name="Enter a number of hours from 0 to 720 (0 switches the alarm off)" xml:space="preserve"><value>اكتب عدد ساعات من 0 إلى 720 (0 يوقف التنبيه)</value></data>
+  <data name="ifk:VitalSigns" xml:space="preserve"><value>أجهزة مراقبة المرضى (العلامات الحيوية)</value></data>
+  <data name="Bedside monitors: each set of vital signs (ORU^R01, the bed in PV1-3 and the file number in PID-3) waits on Inpatient &gt; Bedside monitors for a nurse to accept it." xml:space="preserve"><value>أجهزة مراقبة المرضى: كل مجموعة علامات حيوية (ORU^R01، والسرير في PV1-3 ورقم الملف في PID-3) تنتظر في التنويم &gt; أجهزة المراقبة حتى تعتمدها الممرضة.</value></data>
+  <data name="obx:PULSE" xml:space="preserve"><value>معدل النبض (مقياس الأكسجين)</value></data>
+  <data name="obx:SPO2" xml:space="preserve"><value>تشبع الأكسجين (%)</value></data>
+  <data name="obx:RR" xml:space="preserve"><value>معدل التنفس</value></data>
+  <data name="obx:SBP" xml:space="preserve"><value>الضغط الانقباضي</value></data>
+  <data name="obx:DBP" xml:space="preserve"><value>الضغط الانبساطي</value></data>
+  <data name="obx:TEMP" xml:space="preserve"><value>درجة الحرارة (°م)</value></data>
 </root>

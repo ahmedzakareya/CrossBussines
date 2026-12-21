@@ -82,6 +82,23 @@ namespace CrossBuy.Controllers
 
 		[AllowAnonymous]
 		[AnonymousByDesign(
+			"A bedside monitor or its central station has no login: it presents its interface key (X-Interface-Key; hashed, shown once). " +
+			"The key opens one VitalSigns interface of one company; each set of vital signs is placed on the patient by the bed and file number " +
+			"the message names, AS the employee the interface acts for (admission rights checked on every message), and waits for a nurse to " +
+			"accept it before it is charted. A wrong, inactive or other-kind key gets a bare 401 and nothing is read.")]
+		[HttpPost("{code}/vitals")]
+		[RequestSizeLimit(1_000_000)]
+		public async Task<IActionResult> Vitals(string code, CancellationToken ct = default)
+		{
+			var open = await OpenAsync(code, HospitalInterfaceKind.VitalSigns, ct);
+			if (open == null) return Unauthorized();
+			string raw;
+			using (var reader = new StreamReader(Request.Body, Encoding.UTF8)) raw = await reader.ReadToEndAsync(ct);
+			return Content(await HospitalInterfaceInbound.VitalsAsync(HttpContext.RequestServices, open.Value.I, open.Value.Ctx, raw, ct), "application/hl7-v2", Encoding.UTF8);
+		}
+
+		[AllowAnonymous]
+		[AnonymousByDesign(
 			"A modality worklist broker has no login: it presents its interface key (X-Interface-Key; hashed, shown once). The key opens " +
 			"one ImagingWorklist interface of one company, and the scheduled imaging orders are read AS the employee the interface acts " +
 			"for (radiology rights checked each time). It reads; it writes nothing but the interface's last-used time.")]

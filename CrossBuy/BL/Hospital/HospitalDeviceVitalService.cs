@@ -85,6 +85,56 @@ namespace CrossBuy.BL.Hospital
 			return DateTime.SpecifyKind(t, DateTimeKind.Local).ToUniversalTime();
 		}
 
+		/// One result line as Parse reads it: the parameter it names and its value (temperature in °C), or why it is passed
+		/// over — a code no monitor parameter has, a struck or deleted result, a value that is not a number, a unit not read.
+		public static (string? P, decimal? Value, string? Problem) Read(HospitalHl7Obx o)
+		{
+			var p = Parameter(o.Code, o.Text);
+			if (p == null) return (null, null, HospitalObxProblem.NotRecognised);
+			if (o.Status is "X" or "D" or "W") return (p, null, HospitalObxProblem.NotFinal);
+			if (!decimal.TryParse(o.Value.Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var val)) return (p, null, HospitalObxProblem.NotRecognised);
+			bool unitOk = p switch { "HR" or "PR" or "RR" => PerMinute(o.Units), "SPO2" => Percent(o.Units), "SBP" or "DBP" => MmHg(o.Units), _ => true };
+			if (p == "TEMP") { if (Celsius(val, o.Units) is decimal c) val = c; else unitOk = false; }
+			return unitOk ? (p, val, null) : (p, null, HospitalObxProblem.UnitDiffers);
+		}
+
+		/// The result lines of a monitor's message as they came (no other check), for the interface screen's tester.
+		public static IReadOnlyList<HospitalHl7Obx> Results(string? raw)
+		{
+			var list = new List<HospitalHl7Obx>();
+			if (string.IsNullOrWhiteSpace(raw)) return list;
+			var segs = raw.Trim('\uFEFF', '\u000B', '\u001C').Replace("\r\n", "\r").Replace('\n', '\r').Split('\r', StringSplitOptions.RemoveEmptyEntries).Select(s => s.TrimStart()).Where(s => s.Length > 0).ToList();
+			var msh = segs.FirstOrDefault();
+			if (msh == null || !msh.StartsWith("MSH") || msh.Length < 8) return list;
+			char fs = msh[3], cs = msh[4];
+			string Comp(string field, int n) { var c = field.Split(cs); return c.Length > n - 1 ? c[n - 1].Trim() : ""; }
+			foreach (var s in segs.Skip(1))
+			{
+				var f = s.Split(fs);
+				if (f[0] != "OBX") continue;
+				string Fld(int n) => f.Length > n ? f[n] : "";
+				list.Add(new HospitalHl7Obx(Comp(Fld(3), 1), Comp(Fld(3), 2), Fld(5).Trim(), Comp(Fld(6), 1) is { Length: > 0 } u ? u : null, Fld(11).Trim().ToUpperInvariant()));
+			}
+			return list;
+		}
+
+		/// The field a parameter fills on the interface screen (the oximeter's pulse is not the ECG's PR interval).
+		public static string Field(string p) => p == "PR" ? "PULSE" : p;
+
+		/// A stored detail in plain English (each packed reason formatted), for an acknowledgement a machine reads.
+		public static string? Plain(string? detail) =>
+			string.IsNullOrEmpty(detail) ? null
+			: string.Join("; ", detail.Split("; ").Select(d => { var (k, a) = Unpack(d); return a.Length == 0 ? k : string.Format(CultureInfo.InvariantCulture, k, a); }));
+
+		/// The HL7 acknowledgement of a set as it was stored: waiting for a nurse AA (AE when some values were left out,
+		/// with which), the same message again AA, refused AR with why.
+		public static (string Code, string? Text) Ack(string status, string? detail) => status switch
+		{
+			HospitalDeviceVitalStatus.Pending => string.IsNullOrEmpty(detail) ? ("AA", null) : ("AE", Plain(detail)),
+			HospitalDeviceVitalStatus.Duplicate => ("AA", null),
+			_ => ("AR", Plain(detail)),
+		};
+
 		/// The vital signs in a monitor's message, or why it cannot be read.
 		public static (HospitalVitalSet? Set, string? Refusal) Parse(string? raw)
 		{
@@ -114,15 +164,12 @@ namespace CrossBuy.BL.Hospital
 					case "OBR": obrWhen ??= Time(Comp(Fld(7), 1)); break;
 					case "OBX":
 					{
-						string code = Comp(Fld(3), 1), text = Comp(Fld(3), 2), units = Comp(Fld(6), 1), status = Fld(11).Trim().ToUpperInvariant();
-						var p = Parameter(code, text);
-						if (p == null || status is "X" or "D" or "W") break;
-						if (!decimal.TryParse(Fld(5).Trim(), NumberStyles.Number, CultureInfo.InvariantCulture, out var val)) break;
+						string units = Comp(Fld(6), 1);
+						var (p, val, problem) = Read(new HospitalHl7Obx(Comp(Fld(3), 1), Comp(Fld(3), 2), Fld(5), units, Fld(11).Trim().ToUpperInvariant()));
+						if (p == null || problem is HospitalObxProblem.NotFinal or HospitalObxProblem.NotRecognised) break;
 						when ??= Time(Comp(Fld(14), 1));
-						bool unitOk = p switch { "HR" or "PR" or "RR" => PerMinute(units), "SPO2" => Percent(units), "SBP" or "DBP" => MmHg(units), _ => true };
-						if (p == "TEMP") { if (Celsius(val, units) is decimal c) val = c; else unitOk = false; }
-						if (!unitOk) { left.Add(Pack(LeftUnit, Name(p), units)); break; }
-						if (!v.ContainsKey(p)) v[p] = val;
+						if (problem == HospitalObxProblem.UnitDiffers) { left.Add(Pack(LeftUnit, Name(p), units)); break; }
+						if (!v.ContainsKey(p)) v[p] = val!.Value;
 						break;
 					}
 				}

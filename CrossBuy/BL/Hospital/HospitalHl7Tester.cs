@@ -36,7 +36,7 @@ namespace CrossBuy.BL.Hospital
 		public const int MaxLength = 20000;
 
 		public static bool Takes(string? kind) =>
-			kind is HospitalInterfaceKind.NerveResults or HospitalInterfaceKind.CardioResults or HospitalInterfaceKind.LabResults;
+			kind is HospitalInterfaceKind.NerveResults or HospitalInterfaceKind.CardioResults or HospitalInterfaceKind.LabResults or HospitalInterfaceKind.VitalSigns;
 
 		public static string? RawRefusal(string? raw) =>
 			string.IsNullOrWhiteSpace(raw) ? "Paste the device's message" : raw.Length > MaxLength ? "The message is too long" : null;
@@ -46,6 +46,23 @@ namespace CrossBuy.BL.Hospital
 		{
 			Func<HospitalHl7Obx, HospitalObxReading> read = kind == HospitalInterfaceKind.CardioResults ? HospitalEcgImportRules.Read : HospitalNerveRules.Read;
 			return results.Select((o, i) => { var r = read(o); return new HospitalHl7TestLine(i + 1, o.Code, o.Text, o.Value, o.Units, o.Status, r.Field, null, r.Problem); }).ToList();
+		}
+
+		/// SQL-121: a monitor's lines, each read by the monitor rule; a value the set left out as no body can show it is
+		/// outside the range (the oximeter's pulse stands aside when the ECG gives the heart rate: it is read, not used).
+		public static IReadOnlyList<HospitalHl7TestLine> VitalLines(IReadOnlyList<HospitalHl7Obx> results, HospitalVitalSet? set)
+		{
+			bool Kept(string p) => set != null && p switch
+			{
+				"HR" or "PR" => set.HeartRate != null, "SPO2" => set.SpO2 != null, "RR" => set.RespRate != null,
+				"SBP" => set.SystolicBp != null, "DBP" => set.DiastolicBp != null, _ => set.TempC != null,
+			};
+			return results.Select((o, i) =>
+			{
+				var (p, _, problem) = HospitalDeviceVitalRules.Read(o);
+				if (p != null && problem == null && !Kept(p)) problem = HospitalObxProblem.OutOfRange;
+				return new HospitalHl7TestLine(i + 1, o.Code, o.Text, o.Value, o.Units, o.Status, p == null ? null : HospitalDeviceVitalRules.Field(p), null, problem);
+			}).ToList();
 		}
 
 		/// A lab analyser's line, as the lab import decides it: a final result, a known test (by the device's code map or
@@ -69,6 +86,7 @@ namespace CrossBuy.BL.Hospital
 			if (itf == null) return null;
 			if (!HospitalHl7TesterRules.Takes(itf.Kind)) return new("This interface does not receive results", null, null, null, null, Array.Empty<HospitalHl7TestLine>());
 			if (HospitalHl7TesterRules.RawRefusal(raw) is string empty) return new(empty, null, null, null, null, Array.Empty<HospitalHl7TestLine>());
+			if (itf.Kind == HospitalInterfaceKind.VitalSigns) return await VitalsAsync(ctx.CompanyId, raw!, ct);
 			var (msg, why) = HospitalHl7.ParseOru(raw);
 			if (msg == null) return new(why, null, null, null, null, Array.Empty<HospitalHl7TestLine>());
 			int co = ctx.CompanyId;
@@ -104,6 +122,40 @@ namespace CrossBuy.BL.Hospital
 				return new HospitalHl7TestLine(i + 1, o.Code, o.Text, o.Value, o.Units, o.Status, a?.Code, a == null ? null : (arabic ? a.Name : a.NameEn), problem);
 			}).ToList();
 			return new(null, msg.Device, msg.MessageId, order?.AccessionNo ?? orderNo, lab, lines);
+		}
+
+		/// A monitor's message: the patient it would be placed on (bed and file number, the same checks the receive path
+		/// makes) and how each line is read. The refusal is packed with its values (HospitalDeviceVitalRules.Pack).
+		private async Task<HospitalHl7Test> VitalsAsync(int co, string raw, CancellationToken ct)
+		{
+			var results = HospitalDeviceVitalRules.Results(raw);
+			var (set, why) = HospitalDeviceVitalRules.Parse(raw.Trim('\uFEFF', '\u000B', '\u001C'));
+			if (set == null && results.Count == 0) return new(why, null, null, null, null, Array.Empty<HospitalHl7TestLine>());
+			var lines = HospitalHl7TesterRules.VitalLines(results, set);
+			if (set == null) return new(null, null, null, null, why, lines);
+			int? bedAdm = null, mrnAdm = null; bool bedKnown = false, mrnKnown = false;
+			if (set.BedCode != null)
+			{
+				var bed = await _db.HospitalBeds.AsNoTracking().Where(b => b.CompanyId == co && b.Code == set.BedCode).Select(b => (int?)b.ID).FirstOrDefaultAsync(ct);
+				bedKnown = bed != null;
+				if (bed != null)
+					bedAdm = await (from s in _db.HospitalBedStays.AsNoTracking()
+									join a in _db.HospitalAdmissions.AsNoTracking() on s.AdmissionId equals a.ID
+									where s.CompanyId == co && s.BedId == bed && s.EndedAt == null && a.Status == HospitalAdmissionStatus.Active
+									select (int?)a.ID).FirstOrDefaultAsync(ct);
+			}
+			if (set.Mrn != null)
+			{
+				var pid = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == co && p.Mrn == set.Mrn).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct);
+				mrnKnown = pid != null;
+				if (pid != null)
+					mrnAdm = await _db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == co && a.PatientId == pid && a.Status == HospitalAdmissionStatus.Active).Select(a => (int?)a.ID).FirstOrDefaultAsync(ct);
+			}
+			string who = string.Join(" · ", new[] { set.BedCode, set.Mrn }.Where(x => !string.IsNullOrEmpty(x)));
+			string? refuse = HospitalDeviceVitalRules.WhoRefusal(set.BedCode, set.Mrn, bedAdm, bedKnown, mrnAdm, mrnKnown) is string w
+				? HospitalDeviceVitalRules.Pack(w, set.BedCode ?? "", set.Mrn ?? "")
+				: set.TakenAt is DateTime t && t > DateTime.UtcNow.AddMinutes(5) ? "The reading is dated in the future" : null;
+			return new(null, set.Device, set.MessageId, who, refuse, lines);
 		}
 	}
 }

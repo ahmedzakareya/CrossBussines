@@ -1118,6 +1118,16 @@
       "gatesCorePath": "No: only the hospital interface paths (writing one log line after each results message, never deciding the acknowledgement) and the interface screen read these tables. No posting, stock or HR path reads them.",
       "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-120: device link health'. Without the slice the devices are answered exactly as before (the log write fails, is caught and goes to the server log) and the interface screen shows no health figures; deploy this slice BEFORE that code so the log starts at once.",
       "note": "CREATES dbo.HospitalInterfaceMessages (no message body kept) and dbo.HospitalInterfaceWatches. HospitalInterfaces is not altered. No data written. Read-back THROWs 52661 on any difference."
+    },
+    {
+      "sliceId": "SQL-121",
+      "slice": "hospital_interface_vitals.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (owner 2026-12-20: device linking comes first - bedside monitors send their vital signs as a machine interface, HTTPS or MLLP)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-21 (-S ., behind a DB_NAME() and server-name guard, run twice: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). A rolled-back dry run on local CrossBuyDB2: run twice, then an unknown kind refused 547, a VitalSigns and a NerveResults interface accepted; nothing left after the rollback and the old check unchanged. sha256 f053d3ccc8676c28103400fe53dc4c72f127eb6f1b99636e1acdcebeb6dfb59d, 1997 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: only the hospital interface screen (creating an interface of the new kind) and the machine paths of that kind read it. No posting, stock or HR path reads it.",
+      "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-121: bedside monitors as a machine interface'. Without the slice the screen offers the new kind but saving one fails at the database (CHECK 547); every other kind works as before. Deploy this slice BEFORE that code.",
+      "note": "WIDENS CK_HospitalInterfaces_Kind to take 'VitalSigns' (drop and re-add WITH CHECK, every earlier kind kept). No table created, no data written. Read-back THROWs 52671 on any difference."
     }
   ]
 }
