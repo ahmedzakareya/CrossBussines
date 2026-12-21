@@ -143,12 +143,17 @@ namespace CrossBuy.BL.Hospital
 			return await LoggedAsync(sp, i, channel, HospitalInterfaceRules.ControlId(raw) ?? "", r.Ack, r.Detail, ct);
 		}
 
+		/// The monitors' service as the Monitors screen builds it: its observation service is not in the container, so it is
+		/// made here and handed over (asking the container for it fails every message with a 500).
+		public static HospitalDeviceVitalService DeviceVitals(IServiceProvider sp) =>
+			ActivatorUtilities.CreateInstance<HospitalDeviceVitalService>(sp, ActivatorUtilities.CreateInstance<HospitalObservationService>(sp));
+
 		/// SQL-121: a bedside monitor's set of vital signs, through the same receive path as one pasted on Inpatient > Bedside monitors
 		/// (placed on the patient by bed and file number, then waiting for a nurse); the HL7 acknowledgement back.
 		public static async Task<string> VitalsAsync(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel.Https)
 		{
 			raw = Unframe(raw);
-			var r = await ActivatorUtilities.CreateInstance<HospitalDeviceVitalService>(sp).ReceiveAsync(ctx, raw, i.ActsAsEmployeeId, DateTime.UtcNow, ct);
+			var r = await DeviceVitals(sp).ReceiveAsync(ctx, raw, i.ActsAsEmployeeId, DateTime.UtcNow, ct);
 			string control = HospitalInterfaceRules.ControlId(raw) ?? "";
 			if (!r.Ok) return await LoggedAsync(sp, i, channel, control, "AR", r.Error, ct);
 			var v = await sp.GetRequiredService<CrossDbContext>().Set<HospitalDeviceVital>().AsNoTracking()

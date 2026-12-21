@@ -84,6 +84,23 @@ namespace CrossBuy.Tests
 			Assert.False(HospitalHl7TesterRules.Takes(HospitalInterfaceKind.ImagingWorklist));
 		}
 
+		// stand-ins: the services are only built, never used
+		public class NoAccess : System.Reflection.DispatchProxy { protected override object? Invoke(System.Reflection.MethodInfo? m, object?[]? a) => throw new NotSupportedException(); }
+
+		[Fact]
+		public void The_inbound_path_can_build_the_monitors_service()
+		{
+			var services = new Microsoft.Extensions.DependencyInjection.ServiceCollection();
+			Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, typeof(CrossBuy.Models.Context.CrossDbContext),
+				System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(CrossBuy.Models.Context.CrossDbContext)));
+			Microsoft.Extensions.DependencyInjection.ServiceCollectionServiceExtensions.AddSingleton(services, typeof(CrossBuy.BL.IHospitalAccessService),
+				System.Reflection.DispatchProxy.Create<CrossBuy.BL.IHospitalAccessService, NoAccess>());
+			using var sp = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(services);
+			Assert.NotNull(HospitalInterfaceInbound.DeviceVitals(sp));
+			// the trap it avoids: the container has no observation service of its own
+			Assert.Throws<InvalidOperationException>(() => Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<HospitalDeviceVitalService>(sp));
+		}
+
 		[Fact]
 		public void Both_doors_take_the_kind_and_the_database_allows_every_kind()
 		{
