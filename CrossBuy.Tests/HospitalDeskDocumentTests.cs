@@ -87,6 +87,7 @@ namespace CrossBuy.Tests
 		[InlineData(HospitalDocumentDatasetCodes.PathReport)]   // H216
 		[InlineData(HospitalDocumentDatasetCodes.EndoReport)]   // H219
 		[InlineData(HospitalDocumentDatasetCodes.CardioReport)]   // H219
+		[InlineData(HospitalDocumentDatasetCodes.NerveReport)]   // SQL-117
 		[InlineData(HospitalDocumentDatasetCodes.PathLabels)]   // H222
 		public void Each_designed_paper_passes_the_studio_validator_whole_and_fits_its_paper(string code)
 		{
@@ -117,6 +118,7 @@ namespace CrossBuy.Tests
 		[InlineData(HospitalDocumentDatasetCodes.PathReport)]   // H216
 		[InlineData(HospitalDocumentDatasetCodes.EndoReport)]   // H219
 		[InlineData(HospitalDocumentDatasetCodes.CardioReport)]   // H219
+		[InlineData(HospitalDocumentDatasetCodes.NerveReport)]   // SQL-117
 		[InlineData(HospitalDocumentDatasetCodes.PathLabels)]   // H222
 		public void No_text_is_given_less_height_than_its_font_needs_and_nothing_overlaps_its_neighbour_below(string code)
 		{

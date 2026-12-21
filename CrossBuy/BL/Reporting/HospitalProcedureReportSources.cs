@@ -1,3 +1,4 @@
+using CrossBuy.BL.Hospital;
 using CrossBuy.Models.Context;
 using CrossBuy.Models.Context.Hospital;
 using Microsoft.EntityFrameworkCore;
@@ -112,6 +113,77 @@ namespace CrossBuy.BL.Reporting
 				  + (string.IsNullOrWhiteSpace(s.Pericardium) ? "" : "\n" + (ar ? "التامور: " : "Pericardium: ") + s.Pericardium);
 			header["Interpretation"] = s.Interpretation;
 			header["Critical"] = s.Critical ? (ar ? "نتيجة حرجة: " : "CRITICAL: ") + s.CriticalWhy?.Replace(";", " · ") : null;
+			header["SignedAt"] = s.ReportedAt?.ToLocalTime();
+			builder.AddRow(header);
+			return builder.Build(totalRowCount: 1);
+		}
+	}
+
+	/// SQL-117 — the words of a signed nerve function test, as the report prints them (pure: the tests read them).
+	public static class HospitalNerveReportText
+	{
+		private static string N(decimal? v) => v is decimal d ? d.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) : "—";
+		public static string GradeName(string? g, bool ar) => g switch
+		{
+			HospitalNerveGrade.Normal => ar ? "طبيعي" : "Normal",
+			HospitalNerveGrade.Moderate => ar ? "اعتلال متوسط" : "Moderate dysfunction",
+			HospitalNerveGrade.Severe => ar ? "اعتلال شديد" : "Severe dysfunction",
+			_ => "—",
+		};
+
+		/// Two lines: the hands, then the feet - left, right, mean and left-right asymmetry.
+		public static string Readings(HospitalNerveStudy s, bool ar)
+		{
+			string Line(string arName, string enName, decimal? l, decimal? r) =>
+				(ar ? arName + ": يسار " + N(l) + " · يمين " + N(r) + " · المتوسط " + N(HospitalNerveRules.Mean(l, r)) + " · عدم التماثل " + HospitalNerveRules.Asymmetry(l, r) + "%"
+					: enName + ": left " + N(l) + " · right " + N(r) + " · mean " + N(HospitalNerveRules.Mean(l, r)) + " · asymmetry " + HospitalNerveRules.Asymmetry(l, r) + "%");
+			return Line("اليدان", "Hands", s.HandLeft, s.HandRight) + "\n" + Line("القدمان", "Feet", s.FootLeft, s.FootRight);
+		}
+
+		/// The grade kept with the signed report, each side's grade, the cardiac autonomic risk, and the cut-offs used.
+		public static string Result(HospitalNerveStudy s, bool ar)
+		{
+			string feet = GradeName(HospitalNerveRules.FeetGrade(s), ar), hands = GradeName(HospitalNerveRules.HandsGrade(s), ar);
+			var line1 = ar ? GradeName(s.Grade, ar) + " (القدمان: " + feet + " · اليدان: " + hands + ")" : GradeName(s.Grade, ar) + " (feet: " + feet + " · hands: " + hands + ")";
+			var can = s.CanRisk is int c ? "\n" + (ar ? "خطر اعتلال الأعصاب القلبية الذاتية: " : "Cardiac autonomic neuropathy risk: ") + c + "%" : "";
+			var cut = "\n" + (ar
+				? $"حدود الشركة المصنعة: القدمان {N(HospitalNerveRules.FeetNormalFrom)} فأكثر طبيعي وأقل من {N(HospitalNerveRules.FeetSevereBelow)} شديد؛ اليدان {N(HospitalNerveRules.HandsNormalFrom)} فأكثر طبيعي وأقل من {N(HospitalNerveRules.HandsSevereBelow)} شديد"
+				: $"Manufacturer's cut-offs: feet {N(HospitalNerveRules.FeetNormalFrom)} or more normal, below {N(HospitalNerveRules.FeetSevereBelow)} severe; hands {N(HospitalNerveRules.HandsNormalFrom)} or more normal, below {N(HospitalNerveRules.HandsSevereBelow)} severe");
+			return line1 + can + cut;
+		}
+	}
+
+	public sealed class HospitalNerveReportSource : IReportDataSource
+	{
+		private readonly CrossDbContext _db;
+		public HospitalNerveReportSource(CrossDbContext db) { _db = db; }
+		public string Key => HospitalDocumentDatasetCodes.NerveReport;
+
+		public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
+		{
+			ArgumentNullException.ThrowIfNull(query);
+			var ctx = query.Context; var ct = cancellationToken;
+			var builder = new ReportDataSetBuilder(query.RequestedColumns.Count > 0 ? query.RequestedColumns : query.Definition.Columns);
+			if (ctx.CompanyId <= 0) return builder.Build(totalRowCount: 0);
+			var id = query.Parameters.GetInt("NerveStudyId");
+			if (id is not > 0) return builder.Build(totalRowCount: 0);
+			// only a SIGNED test prints: a device reading the doctor has not confirmed is never a report
+			var s = await _db.Set<HospitalNerveStudy>().AsNoTracking().FirstOrDefaultAsync(x => x.ID == id.Value && x.CompanyId == ctx.CompanyId && x.Status == HospitalNerveStatus.Reported, ct);
+			if (s == null) return builder.Build(totalRowCount: 0);
+			var patient = await _db.HospitalPatients.AsNoTracking().FirstOrDefaultAsync(x => x.ID == s.PatientId && x.CompanyId == ctx.CompanyId, ct);
+			if (patient == null) return builder.Build(totalRowCount: 0);
+			bool ar = AccountingSourceHelpers.Arabic(query);
+			var doc = await HospitalProcedureRows.PractitionerOfAsync(_db, ctx.CompanyId, s.ReportedByEmployeeId, ct);
+
+			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, doc, s.StudyNo, s.ReportedAt ?? s.RequestedAt, s.RequestedAt, ct);
+			header["LineNo"] = 1;
+			header["Study"] = ar ? "التوصيل الكهروكيميائي للجلد (Sudoscan)" : "Electrochemical skin conductance (Sudoscan)";
+			header["Indication"] = s.Indication;
+			header["Readings"] = HospitalNerveReportText.Readings(s, ar);
+			header["Result"] = HospitalNerveReportText.Result(s, ar);
+			header["Interpretation"] = s.Interpretation;
+			header["Device"] = string.IsNullOrEmpty(s.DeviceName) ? (ar ? "أُدخلت القراءات من مطبوعة الجهاز" : "Readings typed from the device printout")
+				: (ar ? "قراءة الجهاز " : "Device reading ") + s.DeviceName + (s.DeviceReadAt is DateTime at ? " · " + HospitalNursingService.UtcToWard(at).ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) : "");
 			header["SignedAt"] = s.ReportedAt?.ToLocalTime();
 			builder.AddRow(header);
 			return builder.Build(totalRowCount: 1);

@@ -667,6 +667,13 @@ namespace CrossBuy.BL.Reporting
 			("التفسير", "Interpretation", "Interpretation", 5, false), ("نتيجة حرجة", "Critical finding", "Critical", 1, true),
 		});
 
+		/// SQL-117 — the NERVE FUNCTION TEST REPORT (Sudoscan; one A4 page).
+		public static ReportVisualLayout NerveReport() => ClinicalReport("تقرير فحص وظائف الأعصاب", "Nerve function test report", new[]
+		{
+			("الفحص", "Study", "Study", 1, false), ("دواعي الفحص", "Indication", "Indication", 2, false), ("القراءات (ميكروسيمنز)", "Readings (µS)", "Readings", 3, false),
+			("النتيجة", "Result", "Result", 3, false), ("التفسير", "Interpretation", "Interpretation", 5, false), ("الجهاز", "Device", "Device", 1, false),
+		});
+
 		/// H222 — the BLOCK / SLIDE LABEL: one label per row (a DETAIL band one label high), the code large beside its QR,
 		/// what it is (block or slide), the patient and the file number, the case — on the laboratory's 100 × 60 stock.
 		public static ReportVisualLayout PathLabel()
@@ -709,6 +716,7 @@ namespace CrossBuy.BL.Reporting
 			HospitalDocumentDatasetCodes.PathReport => PathReport(),   // H216
 			HospitalDocumentDatasetCodes.EndoReport => EndoReport(),   // H219
 			HospitalDocumentDatasetCodes.CardioReport => CardioReport(),   // H219
+			HospitalDocumentDatasetCodes.NerveReport => NerveReport(),   // SQL-117
 			HospitalDocumentDatasetCodes.PathLabels => PathLabel(),   // H222
 			_ => null,
 		};

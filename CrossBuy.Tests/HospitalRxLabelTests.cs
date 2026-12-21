@@ -139,6 +139,7 @@ namespace CrossBuy.Tests
 		[InlineData(HospitalDocumentDatasetCodes.PathReport)]   // H216
 		[InlineData(HospitalDocumentDatasetCodes.EndoReport)]   // H219
 		[InlineData(HospitalDocumentDatasetCodes.CardioReport)]   // H219
+		[InlineData(HospitalDocumentDatasetCodes.NerveReport)]   // SQL-117
 		[InlineData(HospitalDocumentDatasetCodes.PathLabels)]   // H222
 		public void No_one_piece_paper_carries_the_running_footer(string code)
 		{

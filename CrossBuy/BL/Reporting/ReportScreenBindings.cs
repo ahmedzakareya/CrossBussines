@@ -92,6 +92,7 @@ namespace CrossBuy.BL.Reporting
         public const string HospitalPathology = "Hospital.Pathology";           // H216: a signed pathology report
         public const string HospitalEndoscopy = "Hospital.Endoscopy";           // H219: an endoscopy report
         public const string HospitalCardiology = "Hospital.Cardiology";         // H219: a cardiac study report
+        public const string HospitalNerveFunction = "Hospital.NerveFunction";   // SQL-117: a nerve function test report
         public const string HospitalPathLabels = "Hospital.PathLabels";         // H222: a case's block and slide labels
         public const string HospitalCompounding = "Hospital.Compounding";       // H153: a preparation's bag label
         public const string HospitalBirth = "Hospital.Birth";           // H58
@@ -225,6 +226,7 @@ namespace CrossBuy.BL.Reporting
             new() { ScreenKey = ReportScreenKeys.HospitalPathology, ReportCode = HospitalDocumentDatasetCodes.PathReport, IdParameter = "PathCaseId", SortOrder = 10 },   // H216
             new() { ScreenKey = ReportScreenKeys.HospitalEndoscopy, ReportCode = HospitalDocumentDatasetCodes.EndoReport, IdParameter = "EndoscopyId", SortOrder = 10 },   // H219
             new() { ScreenKey = ReportScreenKeys.HospitalCardiology, ReportCode = HospitalDocumentDatasetCodes.CardioReport, IdParameter = "CardioStudyId", SortOrder = 10 },   // H219
+            new() { ScreenKey = ReportScreenKeys.HospitalNerveFunction, ReportCode = HospitalDocumentDatasetCodes.NerveReport, IdParameter = "NerveStudyId", SortOrder = 10 },   // SQL-117
             new() { ScreenKey = ReportScreenKeys.HospitalPathLabels, ReportCode = HospitalDocumentDatasetCodes.PathLabels, IdParameter = "PathCaseId", SortOrder = 10 },   // H222
             new() { ScreenKey = ReportScreenKeys.HospitalCompounding, ReportCode = HospitalDocumentDatasetCodes.CompoundLabel, IdParameter = "CompoundingId", SortOrder = 10 },   // H153
             new() { ScreenKey = ReportScreenKeys.HospitalBirth, ReportCode = HospitalDocumentDatasetCodes.BirthNotice, IdParameter = "BirthId", SortOrder = 10 },   // H58

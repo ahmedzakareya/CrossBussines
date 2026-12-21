@@ -87,6 +87,7 @@ namespace CrossBuy.Tests
             HospitalDocumentDatasetCodes.PathReport,         // H216
             HospitalDocumentDatasetCodes.EndoReport,         // H219
             HospitalDocumentDatasetCodes.CardioReport,       // H219
+            HospitalDocumentDatasetCodes.NerveReport,        // SQL-117
             HospitalDocumentDatasetCodes.PathLabels,         // H222
         };
 

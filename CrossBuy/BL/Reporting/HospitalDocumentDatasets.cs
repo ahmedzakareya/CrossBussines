@@ -58,6 +58,7 @@ namespace CrossBuy.BL.Reporting
         /// H219: an endoscopy report, and a cardiac study (ECG / echo) report, each as ONE row.
         public const string EndoReport = "Hospital.EndoReport";
         public const string CardioReport = "Hospital.CardioReport";
+        public const string NerveReport = "Hospital.NerveReport";   // SQL-117: a signed nerve function test (Sudoscan)
         /// H222: a pathology case's block and slide labels, one row per label.
         public const string PathLabels = "Hospital.PathLabels";
         public const string CategoryKey = "hospital.reporting";
@@ -133,6 +134,7 @@ namespace CrossBuy.BL.Reporting
             HospitalDocumentDatasetCodes.PathReport,       // H216
             HospitalDocumentDatasetCodes.EndoReport,       // H219
             HospitalDocumentDatasetCodes.CardioReport,     // H219
+            HospitalDocumentDatasetCodes.NerveReport,      // SQL-117
             HospitalDocumentDatasetCodes.PathLabels,       // H222
         };
 
@@ -696,6 +698,25 @@ namespace CrossBuy.BL.Reporting
             },
             Params("CardioStudyId", "رقم الفحص الداخلي", "Study id")), "DocumentNo", "DocumentDate", "PatientName", "PatientMrn", "DoctorName");
 
+        /// SQL-117: a signed nerve function test (Sudoscan) - the four conductances, the means and the left-right
+        /// asymmetry, the grade with the manufacturer's cut-offs, the cardiac autonomic risk score, the doctor's reading.
+        public static ReportDatasetDefinition NerveReport() => Show(Doc(HospitalDocumentDatasetCodes.NerveReport,
+            "تقرير فحص وظائف الأعصاب", "Nerve function test report",
+            "تقرير فحص التوصيل الكهروكيميائي للجلد (Sudoscan): قراءات اليدين والقدمين، والمتوسط وعدم التماثل، والدرجة بحدود الشركة المصنعة، وخطر الاعتلال القلبي الذاتي، وتفسير الطبيب.",
+            "An electrochemical skin conductance (Sudoscan) report: the hand and foot readings, the means and asymmetry, the grade by the manufacturer's cut-offs, the cardiac autonomic risk, and the doctor's reading.",
+            new[] { F("LineNo", "م", "#", ReportFieldType.Integer, 10, false, ReportAlign.Center) },
+            new[]
+            {
+                F("Study", "الفحص", "Study", width: 60, visible: true),
+                F("Indication", "دواعي الفحص", "Indication", width: 140),
+                F("Readings", "القراءات", "Readings", width: 140, visible: true),
+                F("Result", "النتيجة", "Result", width: 140, visible: true),
+                F("Interpretation", "التفسير", "Interpretation", width: 140, visible: true),
+                F("Device", "الجهاز", "Device", width: 100),
+                F("SignedAt", "تاريخ التوقيع", "Signed", ReportFieldType.DateTime),
+            },
+            Params("NerveStudyId", "رقم الفحص الداخلي", "Test id")), "DocumentNo", "DocumentDate", "PatientName", "PatientMrn", "DoctorName");
+
         /// H222: the block and slide labels of a pathology case.
         public static ReportDatasetDefinition PathLabels() => Show(Doc(HospitalDocumentDatasetCodes.PathLabels,
             "ملصقات القوالب والشرائح", "Block and slide labels",
@@ -783,6 +804,7 @@ namespace CrossBuy.BL.Reporting
             yield return PathReport();       // H216
             yield return EndoReport();       // H219
             yield return CardioReport();     // H219
+            yield return NerveReport();      // SQL-117
             yield return PathLabels();       // H222
             yield return CompoundLabel();    // H153
             yield return DentalClaim();
