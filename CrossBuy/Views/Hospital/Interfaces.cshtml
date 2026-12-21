@@ -81,12 +81,12 @@
                         <div class="row g-5">
                             <div class="col-md-6">
                                 <label class="fs-6 fw-semibold mb-2">@T["Gateway address"]</label>
-                                <input class="form-control form-control-solid" dir="ltr" maxlength="300" placeholder="https://" value="@moh.Url" data-moh-url />
+                                <input class="form-control form-control-solid" dir="ltr" maxlength="300" placeholder="https://" value="@moh.Url" name="url" data-moh-url />
                                 <div class="text-muted fs-7 mt-1">@T["The Ministry's endpoint, or the integrator's in front of it."]</div>
                             </div>
                             <div class="col-md-6">
                                 <label class="fs-6 fw-semibold mb-2">@T["Key"]</label>
-                                <input class="form-control form-control-solid" dir="ltr" type="password" autocomplete="new-password" maxlength="500" data-moh-key
+                                <input class="form-control form-control-solid" dir="ltr" type="password" autocomplete="new-password" maxlength="500" name="key" data-moh-key
                                        placeholder="@(moh.HasKey ? T["A key is saved: leave empty to keep it"].Value : T["The key the Ministry issued"].Value)" />
                                 @if (moh.HasKey) {<label class="form-check form-check-custom form-check-solid form-check-sm mt-3"><input class="form-check-input" type="checkbox" data-moh-clear /><span class="form-check-label fs-7">@T["Remove the saved key"]</span></label>}
                             </div>
@@ -188,9 +188,9 @@
     <div class="modal-body px-10 pt-0 pb-10">
         <div class="mb-8 text-center"><h1 class="mb-3">@T["Add an interface"]</h1><div class="text-muted fw-semibold fs-6">@T["It will act with your rights; its key is shown once."]</div></div>
         <div class="row g-4">
-            <div class="col-md-5"><label class="fs-6 fw-semibold mb-2 required">@T["Interface code"]</label><input class="form-control form-control-solid" maxlength="30" dir="ltr" data-if="code" placeholder="COBAS-1" /></div>
-            <div class="col-md-7"><label class="fs-6 fw-semibold mb-2 required">@T["Kind"]</label><select class="form-select form-select-solid" data-if="kind">@foreach (var k in HospitalInterfaceKind.All) {<option value="@k">@T["ifk:" + k]</option>}</select></div>
-            <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Name"]</label><input class="form-control form-control-solid" maxlength="100" data-if="name" /></div>
+            <div class="col-md-5"><label class="fs-6 fw-semibold mb-2 required">@T["Interface code"]</label><input class="form-control form-control-solid" maxlength="30" dir="ltr" name="code" data-if="code" placeholder="COBAS-1" data-cb-need="@(T["Write a code of letters, digits and dashes"])" /></div>
+            <div class="col-md-7"><label class="fs-6 fw-semibold mb-2 required">@T["Kind"]</label><select class="form-select form-select-solid" name="kind" data-if="kind">@foreach (var k in HospitalInterfaceKind.All) {<option value="@k">@T["ifk:" + k]</option>}</select></div>
+            <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Name"]</label><input class="form-control form-control-solid" maxlength="100" name="name" data-if="name" data-cb-need="@(T["Write the interface's name"])" /></div>
         </div>
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-if-save>@T["Save"]</button></div>
     </div>
@@ -238,6 +238,9 @@
             var token = tk.value, root = @Json.Serialize(Url.Content("~/Hospital/Interfaces")), mn = document.getElementById('ifNew'), mk = document.getElementById('ifKey');
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), copied: @Json.Serialize(T["Copied"].Value),
                 rotate: @Json.Serialize(T["Make a new key for {0}? The current key stops at once."].Value),
+                addAsk: @Json.Serialize(T["Add the interface {0}?"].Value), mohAsk: @Json.Serialize(T["Save the Ministry gateway settings?"].Value),
+                codeRule: @Json.Serialize(T["Write a code of letters, digits and dashes"].Value), nameRule: @Json.Serialize(T["Write the interface's name"].Value),
+                kindRule: @Json.Serialize(T["Choose what the interface does"].Value), keyLong: @Json.Serialize(T["The key is too long"].Value),
                 count: @Json.Serialize(T["{0} lines read · {1} not read"].Value),
                 quietTitle: @Json.Serialize(T["Silence alarm"].Value), quietAsk: @Json.Serialize(T["Flag {0} when no message has come for this many hours (0 switches the alarm off):"].Value),
                 quietRule: @Json.Serialize(T["Enter a number of hours from 0 to 720 (0 switches the alarm off)"].Value), noLines: @Json.Serialize(T["The message has no result line (OBX)"].Value) };
@@ -268,9 +271,16 @@
                 var ms = e.target.closest('[data-moh-save]');
                 if (ms) {   // H229
                     var c = document.querySelector('[data-moh]'), clr = c.querySelector('[data-moh-clear]');
-                    ms.disabled = true;
-                    post(root + '/Moh', { url: c.querySelector('[data-moh-url]').value, key: c.querySelector('[data-moh-key]').value, clearKey: !!(clr && clr.checked), isEnabled: c.querySelector('[data-moh-on]').checked })
-                        .then(function (res) { ms.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600); });
+                    cbFieldError.clear(c);
+                    cbConfirm(W.mohAsk).then(function (ok) {
+                        if (!ok) return; ms.disabled = true;
+                        post(root + '/Moh', { url: c.querySelector('[data-moh-url]').value, key: c.querySelector('[data-moh-key]').value, clearKey: !!(clr && clr.checked), isEnabled: c.querySelector('[data-moh-on]').checked })
+                            .then(function (res) {
+                                ms.disabled = false;
+                                if (!res.ok) { if (!res.error || !cbFieldError.show(c, [res.error === W.keyLong ? 'key' : 'url'], res.error)) toastr.error(res.error || W.failed); return; }
+                                toastr.success(W.saved); setTimeout(function () { location.reload(); }, 600);
+                            });
+                    });
                     return;
                 }
                 var tq = e.target.closest('[data-if-quiet]');
@@ -293,9 +303,18 @@
                 if (t.hasAttribute('data-if-copy')) { var k = mk.querySelector('[data-if-key]'); k.select(); (navigator.clipboard ? navigator.clipboard.writeText(k.value) : Promise.resolve(document.execCommand('copy'))).then(function () { toastr.success(W.copied); }); return; }
                 if (t.hasAttribute('data-if-done')) { location.reload(); return; }
                 if (t.hasAttribute('data-if-save')) {
-                    var v = function (n) { return mn.querySelector('[data-if="' + n + '"]').value; };
-                    t.disabled = true;
-                    post(root, { code: v('code'), name: v('name'), kind: v('kind') }).then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(mn).hide(); showKey(res.key); });
+                    var v = function (n) { return mn.querySelector('[data-if="' + n + '"]').value; }, box = mn.querySelector('.modal-body');
+                    cbFieldError.clear(box);
+                    if (cbFieldError.firstEmpty(box)) return;
+                    if (!/^[\p{L}\p{N}_-]{2,30}$/u.test(v('code').trim())) { cbFieldError.show(box, ['code'], W.codeRule); return; }
+                    cbConfirm(W.addAsk.replace('{0}', v('name').trim())).then(function (ok) {
+                        if (!ok) return; t.disabled = true;
+                        post(root, { code: v('code'), name: v('name'), kind: v('kind') }).then(function (res) {
+                            t.disabled = false;
+                            if (!res.ok) { var f = res.error === W.nameRule ? 'name' : res.error === W.kindRule ? 'kind' : 'code'; if (!res.error || !cbFieldError.show(box, [f], res.error)) toastr.error(res.error || W.failed); return; }
+                            bootstrap.Modal.getOrCreateInstance(mn).hide(); showKey(res.key);
+                        });
+                    });
                     return;
                 }
                 if (t.hasAttribute('data-if-rotate')) {

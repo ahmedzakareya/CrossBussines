@@ -11647,4 +11647,6 @@
   <data name="obx:SBP" xml:space="preserve"><value>Systolic pressure</value></data>
   <data name="obx:DBP" xml:space="preserve"><value>Diastolic pressure</value></data>
   <data name="obx:TEMP" xml:space="preserve"><value>Temperature (°C)</value></data>
+  <data name="Add the interface {0}?" xml:space="preserve"><value>Add the interface {0}?</value></data>
+  <data name="Save the Ministry gateway settings?" xml:space="preserve"><value>Save the Ministry gateway settings?</value></data>
 </root>

@@ -11797,4 +11797,6 @@
   <data name="obx:SBP" xml:space="preserve"><value>الضغط الانقباضي</value></data>
   <data name="obx:DBP" xml:space="preserve"><value>الضغط الانبساطي</value></data>
   <data name="obx:TEMP" xml:space="preserve"><value>درجة الحرارة (°م)</value></data>
+  <data name="Add the interface {0}?" xml:space="preserve"><value>إضافة الواجهة {0}؟</value></data>
+  <data name="Save the Ministry gateway settings?" xml:space="preserve"><value>حفظ إعدادات بوابة الوزارة؟</value></data>
 </root>
