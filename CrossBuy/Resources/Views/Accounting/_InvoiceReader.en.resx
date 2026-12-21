@@ -259,4 +259,19 @@
   <data name="Choose the account for the shipping line after filling" xml:space="preserve">
     <value>Choose the account for the shipping line after filling</value>
   </data>
+  <data name="Mark the written part" xml:space="preserve">
+    <value>Mark the written part</value>
+  </data>
+  <data name="Drag over the picture around the written part only, leaving out logos, shadows and anything else. Handwriting reads much better this way." xml:space="preserve">
+    <value>Drag over the picture around the written part only, leaving out logos, shadows and anything else. Handwriting reads much better this way.</value>
+  </data>
+  <data name="Choose another picture" xml:space="preserve">
+    <value>Choose another picture</value>
+  </data>
+  <data name="Read the whole picture" xml:space="preserve">
+    <value>Read the whole picture</value>
+  </data>
+  <data name="Read the marked part" xml:space="preserve">
+    <value>Read the marked part</value>
+  </data>
 </root>

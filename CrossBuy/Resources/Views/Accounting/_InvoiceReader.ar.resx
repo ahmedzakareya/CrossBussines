@@ -259,4 +259,19 @@
   <data name="Choose the account for the shipping line after filling" xml:space="preserve">
     <value>اختر حساب سطر الشحن بعد ملء الفاتورة</value>
   </data>
+  <data name="Mark the written part" xml:space="preserve">
+    <value>حدّد الجزء المكتوب</value>
+  </data>
+  <data name="Drag over the picture around the written part only, leaving out logos, shadows and anything else. Handwriting reads much better this way." xml:space="preserve">
+    <value>اسحب على الصورة حول الجزء المكتوب فقط، دون الشعار أو الظل أو أي شيء آخر؛ فبهذا يُقرأ خط اليد أفضل بكثير.</value>
+  </data>
+  <data name="Choose another picture" xml:space="preserve">
+    <value>اختر صورة أخرى</value>
+  </data>
+  <data name="Read the whole picture" xml:space="preserve">
+    <value>اقرأ الصورة كاملة</value>
+  </data>
+  <data name="Read the marked part" xml:space="preserve">
+    <value>اقرأ الجزء المحدّد</value>
+  </data>
 </root>

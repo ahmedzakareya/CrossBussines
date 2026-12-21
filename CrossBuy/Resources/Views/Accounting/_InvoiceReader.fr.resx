@@ -259,4 +259,19 @@
   <data name="Choose the account for the shipping line after filling" xml:space="preserve">
     <value>Choisissez le compte de la ligne de frais de port après le remplissage</value>
   </data>
+  <data name="Mark the written part" xml:space="preserve">
+    <value>Délimitez la partie écrite</value>
+  </data>
+  <data name="Drag over the picture around the written part only, leaving out logos, shadows and anything else. Handwriting reads much better this way." xml:space="preserve">
+    <value>Faites glisser sur l'image autour de la partie écrite seulement, sans logo, ombre ni autre élément. L'écriture manuscrite est ainsi bien mieux lue.</value>
+  </data>
+  <data name="Choose another picture" xml:space="preserve">
+    <value>Choisir une autre image</value>
+  </data>
+  <data name="Read the whole picture" xml:space="preserve">
+    <value>Lire l'image entière</value>
+  </data>
+  <data name="Read the marked part" xml:space="preserve">
+    <value>Lire la partie délimitée</value>
+  </data>
 </root>

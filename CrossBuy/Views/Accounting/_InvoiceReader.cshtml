@@ -38,6 +38,26 @@
                     <div id="cbriErr" class="text-danger fs-7 fw-semibold mt-2 d-none"></div>
                 </div>
 
+                @* ---- step 1b: mark the written part (a picture only) ----
+                   A phone photo of a page carries a logo, a shadow, the desk: the handwriting model reads the words far
+                   better from the written part alone (owner's notebook page: «لكب توب الDe» whole, «لَبَوبِ Dell» cut).
+                   The person marks it by dragging; nothing is guessed. The whole picture stays one click away. *@
+                <div id="cbriCrop" class="d-none">
+                    <div class="fs-5 fw-bold text-gray-800">@Localizer["Mark the written part"]</div>
+                    <div class="text-muted fs-7 mt-1 mb-4">@Localizer["Drag over the picture around the written part only, leaving out logos, shadows and anything else. Handwriting reads much better this way."]</div>
+                    <div class="text-center bg-light rounded p-3">
+                        <span id="cbriCropWrap" class="position-relative d-inline-block mw-100" style="touch-action:none;user-select:none;cursor:crosshair">
+                            <img id="cbriCropImg" alt="" class="d-block mw-100" style="max-height:min(480px,50vh)" draggable="false" />
+                            <span id="cbriSel" class="position-absolute d-none border border-2 border-primary" style="background:rgba(27,132,255,.12);pointer-events:none"></span>
+                        </span>
+                    </div>
+                    <div class="d-flex flex-wrap justify-content-end gap-3 mt-5">
+                        <button type="button" id="cbriPickAgain" class="btn btn-light">@Localizer["Choose another picture"]</button>
+                        <button type="button" id="cbriReadAll" class="btn btn-light-primary">@Localizer["Read the whole picture"]</button>
+                        <button type="button" id="cbriReadSel" class="btn btn-primary" disabled>@Localizer["Read the marked part"]</button>
+                    </div>
+                </div>
+
                 @* ---- step 2: reading ---- *@
                 <div id="cbriWait" class="d-none text-center py-10">
                     <span class="spinner-border text-primary mb-5" role="status"></span>
@@ -318,6 +338,7 @@
             }, 1000);
         }
         document.getElementById('cbriPick').classList.toggle('d-none', n !== 1);
+        document.getElementById('cbriCrop').classList.toggle('d-none', n !== 4);
         document.getElementById('cbriWait').classList.toggle('d-none', n !== 2);
         document.getElementById('cbriDone').classList.toggle('d-none', n !== 3);
         document.getElementById('cbriAgain').classList.toggle('d-none', n !== 3);
@@ -364,12 +385,22 @@
             return;
         }
         if (picUrl) URL.revokeObjectURL(picUrl);
-        picUrl = URL.createObjectURL(file);
+        picUrl = null;
+        if (isPdf) { picUrl = URL.createObjectURL(file); send(file, true); return; }
+        // A PICTURE FIRST ASKS FOR ITS WRITTEN PART (step 1b); a PDF has no picture to mark here
+        cropFile = file;
+        if (cropSrc) URL.revokeObjectURL(cropSrc);
+        cropSrc = URL.createObjectURL(file);
+        clearSel();
+        document.getElementById('cbriCropImg').src = cropSrc;
+        step(4);
+    });
+    function send(file, isPdf) {
         step(2);
         // A PICTURE SMALL ENOUGH TRAVELS AS IT IS: re-encoding a screenshot as JPEG blurs its thin text and changed
         // what was read (a date's day). Only a large one - a phone photo - is shrunk.
         // A PDF is sent as it is: a browser cannot shrink one, and the reader renders it itself.
-        (isPdf || (file.size <= 1400000 && /^image\/(png|jpeg)$/.test(file.type)) ? Promise.resolve(file) : shrink(file, 2000, 0.88))
+        return (isPdf || (file.size <= 1400000 && /^image\/(png|jpeg)$/.test(file.type)) ? Promise.resolve(file) : shrink(file, 2000, 0.88))
             .then(function (b) { return !isPdf && b.size > 1400000 ? shrink(file, 1600, 0.75) : b; })
             .then(function (b) {
                 if (b.size > 1400000) { fail(T.tooLarge); return; }
@@ -377,6 +408,55 @@
                 return post(URL_READ, fd);
             })
             .catch(function () { fail(T.notImage); });
+    }
+
+    // ---- step 1b: the person drags a frame round the written part ----
+    var cropFile = null, cropSrc = null, sel = null, drag = null;
+    var cWrap = document.getElementById('cbriCropWrap'), cImg = document.getElementById('cbriCropImg'),
+        cSel = document.getElementById('cbriSel'), cRead = document.getElementById('cbriReadSel');
+    function clearSel() { sel = null; drag = null; cSel.classList.add('d-none'); cRead.disabled = true; }
+    function at(e) {
+        var r = cImg.getBoundingClientRect();
+        return { x: Math.max(0, Math.min(r.width, e.clientX - r.left)), y: Math.max(0, Math.min(r.height, e.clientY - r.top)) };
+    }
+    function drawSel(a, b) {
+        var x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), w = Math.abs(a.x - b.x), h = Math.abs(a.y - b.y);
+        cSel.style.left = x + 'px'; cSel.style.top = y + 'px'; cSel.style.width = w + 'px'; cSel.style.height = h + 'px';
+        cSel.classList.remove('d-none');
+        return { x: x, y: y, w: w, h: h };
+    }
+    cWrap.addEventListener('pointerdown', function (e) {
+        if (!cImg.naturalWidth) return;
+        e.preventDefault(); cWrap.setPointerCapture(e.pointerId);
+        drag = at(e); sel = null; cRead.disabled = true; drawSel(drag, drag);
+    });
+    cWrap.addEventListener('pointermove', function (e) { if (drag) drawSel(drag, at(e)); });
+    cWrap.addEventListener('pointerup', function (e) {
+        if (!drag) return;
+        var s = drawSel(drag, at(e)); drag = null;
+        // a click, not a drag: no frame
+        if (s.w < 20 || s.h < 20) { clearSel(); return; }
+        sel = s; cRead.disabled = false;
+    });
+    document.getElementById('cbriPickAgain').addEventListener('click', function () { clearSel(); step(1); document.getElementById('cbriFile').click(); });
+    document.getElementById('cbriReadAll').addEventListener('click', function () {
+        if (!cropFile) return;
+        picUrl = URL.createObjectURL(cropFile); send(cropFile, false);
+    });
+    cRead.addEventListener('click', function () {
+        if (!cropFile || !sel) return;
+        // the frame in the picture's own pixels: the picture on screen is scaled to fit
+        var k = cImg.naturalWidth / cImg.getBoundingClientRect().width;
+        var sx = Math.round(sel.x * k), sy = Math.round(sel.y * k),
+            sw = Math.min(cImg.naturalWidth - sx, Math.round(sel.w * k)), sh = Math.min(cImg.naturalHeight - sy, Math.round(sel.h * k));
+        var c = document.createElement('canvas'); c.width = sw; c.height = sh;
+        var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, sw, sh);
+        g.drawImage(cImg, sx, sy, sw, sh, 0, 0, sw, sh);
+        c.toBlob(function (b) {
+            if (!b) { fail(T.notImage); return; }
+            // the part that was read is the picture shown beside the reading: its frames fall on it
+            picUrl = URL.createObjectURL(b); send(b, false);
+        }, 'image/jpeg', 0.92);
     });
     function post(url, fd) {
         var tok = document.querySelector('#f input[name=__RequestVerificationToken]') || document.querySelector('input[name=__RequestVerificationToken]');
