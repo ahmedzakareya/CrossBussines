@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text;
 using CrossBuy.BL.Hospital;
+using CrossBuy.BL.Platform;
+using CrossBuy.Models.Platform;
 using Xunit;
 
 namespace CrossBuy.Tests
@@ -12,6 +14,40 @@ namespace CrossBuy.Tests
 	// ==========================================================================================
 	public class HospitalMllpTests
 	{
+		private sealed class Ctxs : IBusinessContextAccessor, IBusinessContextFactory
+		{
+			public BusinessContext? Http, Bound; public int Workers;
+			public Task<BusinessContext> GetCurrentAsync(CancellationToken c = default) => Task.FromResult(Bound ?? Http ?? throw new BusinessContextUnresolvedException("none"));
+			public Task<BusinessContext?> TryGetCurrentAsync(CancellationToken c = default) => Task.FromResult(Bound ?? Http);
+			public Task<BusinessContext> ForHttpAsync(CancellationToken c = default) => throw new NotSupportedException();
+			public Task<BusinessContext?> TryForHttpAsync(CancellationToken c = default) => Task.FromResult(Http);
+			public BusinessContext ForWorker(int companyId, Guid? id = null) { Workers++; return Bound ??= BusinessContext.ForWorker(companyId, id); }
+			public BusinessContext ForSystem(int companyId, Guid? id = null) => throw new NotSupportedException();
+			public BusinessContext ForExternalPortal(int companyId, string userId, int? portalUserId = null, Guid? id = null) => throw new NotSupportedException();
+			public BusinessContext? ScopeBoundContext => Bound;
+			public Task<BusinessContext?> ForEmployeeAsync(int employeeId, int? fallback = null, CancellationToken c = default) => throw new NotSupportedException();
+		}
+
+		[Fact]
+		public async Task A_device_with_no_session_gets_its_company_bound_so_lab_events_resolve()
+		{
+			var c = new Ctxs();   // MLLP/ASTM: no request; HTTPS: no one signed in
+			await HospitalInterfaceInbound.BindAsync(c, c, 7, default);
+			Assert.Equal(1, c.Workers);
+			Assert.Equal(7, (await c.GetCurrentAsync()).CompanyId);   // what BusinessEventService.RecordAsync asks for
+			await HospitalInterfaceInbound.BindAsync(c, c, 7, default);
+			Assert.Equal(1, c.Workers);                               // bound once
+		}
+
+		[Fact]
+		public async Task A_signed_in_scope_keeps_its_own_context()
+		{
+			var c = new Ctxs { Http = new BusinessContext { CompanyId = 1, EmployeeId = 5 } };
+			await HospitalInterfaceInbound.BindAsync(c, c, 1, default);
+			Assert.Equal(0, c.Workers);
+			Assert.Equal(5, (await c.GetCurrentAsync()).EmployeeId);
+		}
+
 		private static List<byte> Bytes(string s) => Encoding.UTF8.GetBytes(s).ToList();
 
 		[Fact]

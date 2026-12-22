@@ -111,6 +111,16 @@ namespace CrossBuy.BL.Hospital
 	/// The one path an interface message is filed through, over HTTPS (HospitalInterfaceApiController) or MLLP.
 	public static class HospitalInterfaceInbound
 	{
+		/// A device has no session: over MLLP or ASTM there is no request at all, over HTTPS no one signed in. The
+		/// laboratory's steps record their business events through the scope's context, so with nothing bound every
+		/// filed result failed (BusinessContextUnresolvedException). The interface's company is bound to the scope as
+		/// a worker's — the service itself still checks the device's employee (ctx), as before. A scope that already
+		/// resolves a context (a signed-in screen) keeps its own.
+		public static async Task BindAsync(IBusinessContextAccessor accessor, IBusinessContextFactory factory, int companyId, CancellationToken ct)
+		{
+			if (await accessor.TryGetCurrentAsync(ct) == null) factory.ForWorker(companyId);
+		}
+
 		/// The interface a key opens for one of the given kinds, and the context of the employee it acts for (null: refused).
 		public static async Task<(HospitalInterface I, BusinessContext Ctx)?> OpenAsync(IServiceProvider sp, string? code, string? key, IReadOnlyList<string> kinds, CancellationToken ct)
 		{
@@ -119,8 +129,11 @@ namespace CrossBuy.BL.Hospital
 			{
 				var i = await svc.ByKeyAsync(code, key, kind, DateTime.UtcNow, ct);
 				if (i == null) continue;
-				var ctx = await sp.GetRequiredService<IBusinessContextFactory>().ForEmployeeAsync(i.ActsAsEmployeeId, null, ct);
-				return ctx == null || ctx.CompanyId != i.CompanyId ? null : (i, ctx);
+				var factory = sp.GetRequiredService<IBusinessContextFactory>();
+				var ctx = await factory.ForEmployeeAsync(i.ActsAsEmployeeId, null, ct);
+				if (ctx == null || ctx.CompanyId != i.CompanyId) return null;
+				await BindAsync(sp.GetRequiredService<IBusinessContextAccessor>(), factory, i.CompanyId, ct);
+				return (i, ctx);
 			}
 			return null;
 		}
