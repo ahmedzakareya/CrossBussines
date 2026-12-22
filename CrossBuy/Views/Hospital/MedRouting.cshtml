@@ -251,7 +251,8 @@
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 cancel: @Json.Serialize(T["Cancel the delivery of {0}? Write why:"].Value), send: @Json.Serialize(T["Send {0}?"].Value),
-                ret: @Json.Serialize(T["The store already issued {0}: cancelling returns it to the store, batch by batch. Write why:"].Value), returned: @Json.Serialize(T["Cancelled — the dose is back in the store"].Value) };
+                ret: @Json.Serialize(T["The store already issued {0}: cancelling returns it to the store, batch by batch. Write why:"].Value), returned: @Json.Serialize(T["Cancelled — the dose is back in the store"].Value),
+                stepAsk: @Json.Serialize(T["Record the step «{0}» for {1}?"].Value) };
             var root = @Json.Serialize(Url.Action("MedRouting"));
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) {
@@ -309,11 +310,15 @@
             });
             sEl.querySelector('[data-s-save]').addEventListener('click', function (e) {
                 var btn = e.currentTarget, w = sEl.querySelector('[data-s-witness]').value;
-                btn.disabled = true;
                 err(null);
+                // every save asks first: the step and the medicine, in the theme's confirmation
+                var ask = W.stepAsk.replace('{0}', sEl.querySelector('[data-s-label]').textContent.trim()).replace('{1}', sEl.querySelector('[data-s-what]').textContent.trim());
+                cbConfirm(ask).then(function (ok) { if (!ok) return;
+                btn.disabled = true;
                 post(root + '/' + step.id + '/Step', { stage: step.next, witnessEmployeeId: w ? Number(w) : null, wristband: sEl.querySelector('[data-s-band]').value.trim() || null,
                     pack: sEl.querySelector('[data-s-pack]').value.trim() || null, scanOverride: sEl.querySelector('[data-s-override]').value.trim() || null })
                     .then(function (res) { if (!res.ok) { btn.disabled = false; err(res.error || W.failed); return; } done(btn, sEl)(res); });
+                });
             });
             // a refusal stays in the dialog, in red under the fields, until the next try
             function err(m) { var e = sEl.querySelector('[data-s-err]'); e.textContent = m || ''; e.classList.toggle('d-none', !m); }

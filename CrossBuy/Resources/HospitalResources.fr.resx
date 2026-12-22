@@ -11907,4 +11907,5 @@
   <data name="This file could not be read as an STL scan" xml:space="preserve"><value>Ce fichier n’a pas pu être lu comme un scan STL</value></data>
   <data name="This browser cannot draw 3D (WebGL is off)" xml:space="preserve"><value>Ce navigateur ne peut pas afficher la 3D (WebGL est désactivé)</value></data>
   <data name="Drag to turn the scan, right-drag or Shift-drag to move it, the wheel to zoom." xml:space="preserve"><value>Faites glisser pour tourner le scan, clic droit ou Maj pour le déplacer, la molette pour zoomer.</value></data>
+  <data name="Record the step «{0}» for {1}?" xml:space="preserve"><value>Enregistrer l’étape « {0} » pour {1} ?</value></data>
 </root>
