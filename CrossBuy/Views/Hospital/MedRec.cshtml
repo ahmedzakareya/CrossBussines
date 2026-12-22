@@ -261,14 +261,25 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, adm = @m.AdmissionId, base = @Json.Serialize(Url.Content("~/Hospital/Admissions/"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
-                add: @Json.Serialize(T["Add {0} to the list?"].Value), remove: @Json.Serialize(T["Take {0} off the list?"].Value), decide: @Json.Serialize(T["Record the decision for this medicine?"].Value),
+                add: @Json.Serialize(T["Add {0} to the list?"].Value), remove: @Json.Serialize(T["Take {0} off the list?"].Value), decide: @Json.Serialize(T["Record «{1}» for {0}?"].Value),
                 signA: @Json.Serialize(T["Sign the admission reconciliation? It cannot change after."].Value), signD: @Json.Serialize(T["Sign the discharge reconciliation? It cannot change after."].Value),
                 summary: @Json.Serialize(T["Write the home list into the discharge summary? Its medicines field is replaced."].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             // in place, never a reload: the page is drawn again and its content swapped
             function swap() { return fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.text(); }).then(function (html) {
                 var f = new DOMParser().parseFromString(html, 'text/html').getElementById('kt_app_content'); if (f) document.getElementById('kt_app_content').innerHTML = f.innerHTML; }); }
-            function done(btn) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); swap(); }; }
+            // a refusal in red under the control that asked (the decision row, the add form, the sign button), never a toast
+            function errFor(btn) {
+                var host = btn.closest('[data-decide],[data-line-form]') || btn.closest('td') || btn.parentElement, inside = host.tagName === 'TD';
+                var e = inside ? host.querySelector(':scope > [data-mr-err]') : host.nextElementSibling;
+                if (!e || !e.hasAttribute('data-mr-err')) {
+                    e = document.createElement('div'); e.setAttribute('data-mr-err', ''); e.className = 'text-danger fs-7 fw-semibold mt-2 d-none';
+                    if (inside) host.appendChild(e); else host.after(e);
+                }
+                return e;
+            }
+            function say(e, m) { e.textContent = m || ''; e.classList.toggle('d-none', !m); }
+            function done(btn) { var err = errFor(btn); say(err, ''); return function (res) { if (btn) btn.disabled = false; if (!res.ok) { say(err, res.error || W.failed); return; } toastr.success(W.saved); swap(); }; }
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-line-add],[data-remove],[data-decide-save],[data-complete],[data-to-summary]'); if (!t) return;
                 if (t.hasAttribute('data-line-add')) {
@@ -284,7 +295,9 @@
                 if (t.hasAttribute('data-decide-save')) {
                     var d = t.closest('[data-decide]'), line = d.getAttribute('data-line'), order = d.getAttribute('data-order');
                     var body = { admissionId: adm, stage: d.getAttribute('data-stage'), lineId: line ? Number(line) : null, medOrderId: order ? Number(order) : null, decision: d.querySelector('[data-d]').value, reason: d.querySelector('[data-r]').value.trim() || null };
-                    cbConfirm(W.decide).then(function (ok) { if (!ok) return; t.disabled = true; post(base + 'MedRec/Decide', body).then(done(t)); });
+                    var dSel = d.querySelector('[data-d]'), dName = d.closest('tr') && d.closest('tr').querySelector('.fw-bold.fs-6');
+                    var ask = W.decide.replace('{0}', dName ? dName.textContent.trim() : '').replace('{1}', dSel.options[dSel.selectedIndex].textContent.trim());
+                    cbConfirm(ask).then(function (ok) { if (!ok) return; t.disabled = true; post(base + 'MedRec/Decide', body).then(done(t)); });
                     return;
                 }
                 if (t.hasAttribute('data-complete')) {
