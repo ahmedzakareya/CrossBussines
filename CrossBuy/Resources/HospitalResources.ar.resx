@@ -12063,4 +12063,5 @@
   <data name="The reason is up to 300 characters" xml:space="preserve"><value>السبب 300 حرف على الأكثر</value></data>
   <data name="{0} given" xml:space="preserve"><value>أُعطي {0}</value></data>
   <data name="Save the bay {0}?" xml:space="preserve"><value>حفظ المكان {0}؟</value></data>
+  <data name="Move the visit to disposition first" xml:space="preserve"><value>انقل الزيارة إلى مرحلة القرار أولاً</value></data>
 </root>
