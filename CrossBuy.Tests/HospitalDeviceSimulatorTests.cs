@@ -55,6 +55,31 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void A_range_open_on_one_side_still_gives_a_normal_value_and_keeps_the_laboratorys_wording()
+		{
+			// CRP "below 5", HDL "above 40": a laboratory often defines only one limit; a test with no limit has nothing to draw from
+			Assert.Null(HospitalDeviceSimulatorRules.Analyte("X", null, null, null, 0));
+			Assert.Null(HospitalDeviceSimulatorRules.Analyte("X", null, 5m, 5m, 0));
+			Assert.Null(HospitalDeviceSimulatorRules.Analyte("X", null, null, 0m, 0));
+			var crp = HospitalDeviceSimulatorRules.Analyte("CRP", "mg/L", null, 5m, 1)!;
+			var hdl = HospitalDeviceSimulatorRules.Analyte("HDL", "mg/dL", 40m, null, 0)!;
+			var wbc = HospitalDeviceSimulatorRules.Analyte("WBC", "10*9/L", 4m, 11m, 1)!;
+			Assert.Equal((0m, 5m, "<5.0"), (crp.Low, crp.High, crp.Range));
+			Assert.Equal((40m, 60m, ">40"), (hdl.Low, hdl.High, hdl.Range));
+			Assert.Equal((4m, 11m, (string?)null), (wbc.Low, wbc.High, wbc.Range));
+			var analytes = new[] { crp, hdl, wbc };
+			for (int seed = 0; seed < 100; seed++)
+			{
+				var raw = HospitalDeviceSimulatorRules.Lab("SIM-12345678", "MRN-100003", "LAB-000017", "Mixed", analytes, Now, new Random(seed));
+				var (m, why) = HospitalHl7.ParseOru(raw);
+				Assert.Null(why);
+				for (int i = 0; i < analytes.Length; i++)
+					Assert.InRange(decimal.Parse(m!.Results[i].Value, System.Globalization.CultureInfo.InvariantCulture), analytes[i].Low, analytes[i].High);
+				Assert.Contains("|mg/L|<5.0|N|", raw); Assert.Contains("|mg/dL|>40|N|", raw); Assert.Contains("|10*9/L|4.0-11.0|N|", raw);
+			}
+		}
+
+		[Fact]
 		public void A_simulated_ecg_is_read_by_the_ecg_import_rule_line_by_line_and_never_sends_a_qtc()
 		{
 			var raw = HospitalDeviceSimulatorRules.Ecg("SIM-AAAABBBB", "MRN-100003", "ECG-000004", Now, new Random(7));

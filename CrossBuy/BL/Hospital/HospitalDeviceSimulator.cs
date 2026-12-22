@@ -29,8 +29,9 @@ namespace CrossBuy.BL.Hospital
 		};
 	}
 
-	/// The analyte a simulated analyser answers for: its code, unit and range, as the laboratory defined it.
-	public sealed record HospitalSimAnalyte(string Code, string? Unit, decimal Low, decimal High, int Decimals);
+	/// The analyte a simulated analyser answers for: its code, unit and the span its value is drawn from; Range is the
+	/// reference range as the laboratory wrote it (a one-sided range keeps its own form, "<5" or ">40").
+	public sealed record HospitalSimAnalyte(string Code, string? Unit, decimal Low, decimal High, int Decimals, string? Range = null);
 
 	// ==========================================================================================
 	// HOSPITAL SQL-126 — SIMULATED DEVICES (owner 2026-12-22: "every demonstration of the system has the device linking
@@ -54,6 +55,17 @@ namespace CrossBuy.BL.Hospital
 		/// Only a monitor, an analyser or an ECG cart can be simulated (a worklist broker or a reader sends no result).
 		public static string? CreateRefusal(bool simulated, string? interfaceKind) =>
 			simulated && HospitalSimulatedKind.Of(interfaceKind) == null ? "A simulated device can be a monitor, a laboratory analyser or an ECG cart" : null;
+
+		/// The span a simulated value is drawn from, for a reference range the laboratory may have left open on one side:
+		/// only an upper limit (CRP below 5) draws from 0 to it, only a lower limit (HDL above 40) from it to half as much
+		/// again; no limit at all has nothing a normal value could be drawn from.
+		public static HospitalSimAnalyte? Analyte(string code, string? unit, decimal? low, decimal? high, int decimals)
+		{
+			if (low is decimal l && high is decimal h) return h > l ? new HospitalSimAnalyte(code, unit, l, h, decimals) : null;
+			if (high is decimal hi && hi > 0) return new HospitalSimAnalyte(code, unit, 0m, hi, decimals, "<" + N(hi, decimals));
+			if (low is decimal lo && lo > 0) return new HospitalSimAnalyte(code, unit, lo, lo * 1.5m, decimals, ">" + N(lo, decimals));
+			return null;
+		}
 
 		public static string ControlId(Random rng) => ControlPrefix + rng.Next(0x10000000, int.MaxValue).ToString("X8", CultureInfo.InvariantCulture);
 
@@ -92,7 +104,7 @@ namespace CrossBuy.BL.Hospital
 			foreach (var a in analytes)
 			{
 				decimal span = a.High - a.Low, v = a.Low + span * (decimal)(0.15 + rng.NextDouble() * 0.7);
-				string range = N(a.Low, a.Decimals) + "-" + N(a.High, a.Decimals);
+				string range = Clean(a.Range ?? N(a.Low, a.Decimals) + "-" + N(a.High, a.Decimals));
 				sb.Append($"OBX|{++n}|NM|{Clean(a.Code)}^{Clean(a.Code)}||{N(v, a.Decimals)}|{Clean(a.Unit ?? "")}|{range}|N|||F\r");
 			}
 			return sb.ToString();
@@ -180,9 +192,9 @@ namespace CrossBuy.BL.Hospital
 				var o = await _db.HospitalLabOrders.AsNoTracking().Where(x => x.CompanyId == companyId && x.PatientId == patientId && waiting.Contains(x.Status))
 					.OrderByDescending(x => x.OrderedAt).Select(x => new { x.AccessionNo, x.ServiceId, x.NameEn }).FirstOrDefaultAsync(ct);
 				if (o == null) return HospitalResult.Fail(NoLabOrder);
-				var analytes = (await _db.HospitalLabAnalytes.AsNoTracking().Where(a => a.CompanyId == companyId && a.ServiceId == o.ServiceId && a.IsActive && a.RefLow != null && a.RefHigh != null)
+				var analytes = (await _db.HospitalLabAnalytes.AsNoTracking().Where(a => a.CompanyId == companyId && a.ServiceId == o.ServiceId && a.IsActive)
 					.OrderBy(a => a.SortOrder).Select(a => new { a.Code, a.Unit, a.RefLow, a.RefHigh, a.Decimals }).ToListAsync(ct))
-					.Where(a => a.RefHigh > a.RefLow).Select(a => new HospitalSimAnalyte(a.Code, a.Unit, a.RefLow!.Value, a.RefHigh!.Value, a.Decimals)).ToList();
+					.Select(a => HospitalDeviceSimulatorRules.Analyte(a.Code, a.Unit, a.RefLow, a.RefHigh, a.Decimals)).OfType<HospitalSimAnalyte>().ToList();
 				if (analytes.Count == 0) return HospitalResult.Fail(NoNumbers);
 				raw = HospitalDeviceSimulatorRules.Lab(control, p.Mrn, o.AccessionNo, o.NameEn, analytes, nowUtc, rng);
 			}
