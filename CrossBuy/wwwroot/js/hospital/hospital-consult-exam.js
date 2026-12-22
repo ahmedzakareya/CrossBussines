@@ -1,0 +1,321 @@
+// ==========================================================================================
+// HOSPITAL SQL-124 — the remote exam room (Views/Shared/_HospitalExamRoom.cshtml). WebRTC peer to peer; the server only
+// passes the set-up messages (POST signal, GET poll every second) and the results feed (GET feed).
+//   · The HOSPITAL side ("D") owns every offer: it offers when the consultant says hello, and again each time it adds or
+//     stops a source (renegotiation on the same connection). Before each offer it names its streams ("tracks"): which is
+//     the room camera, the device screen, the device video, the stethoscope. The consultant only answers — no glare.
+//   · Each source is its own stream, so the consultant gets each as its own picture or sound: the chosen one large, the
+//     others as tiles (a click brings one up). The large picture is always muted; the tiles carry the sound.
+//   · The stethoscope opens with the browser's voice filters OFF (stethConstraints): they take heart and lung sounds
+//     for noise and fade them out within seconds.
+//   · The device screen is sent tuned for detail (text and traces stay sharp), the device video tuned for motion.
+// ==========================================================================================
+(function () {
+    var R = window.cbExamRoom; if (!R) return;
+    var C = R.cfg, W = R.words, H = C.side === 'D';
+    var root = document.querySelector('[data-exam]'); if (!root) return;
+    var main = root.querySelector('[data-exam-main]'), tilesBox = root.querySelector('[data-exam-tiles]'), state = root.querySelector('[data-exam-state]'),
+        label = root.querySelector('[data-exam-label]'), guide = root.querySelector('[data-exam-guide]'), srcErr = root.querySelector('[data-exam-src-err]');
+    var pc = null, after = 0, queued = [], stopped = false, offering = false, again = false;
+    var sources = {};   // this side's sources: kind -> { stream, senders, tile }
+    var remote = {};    // the other side's streams: stream id -> { stream, tile }
+    var names = {};     // the hospital side's names for its streams: stream id -> kind
+    var shown = null, pinned = false;
+
+    function say(t, tone) { state.textContent = t; state.className = 'badge fs-7 fw-bold badge-' + (tone || 'light'); }
+    function post(url, body) {
+        return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': C.token }, body: JSON.stringify(body || {}) })
+            .then(function (r) { return r.json().catch(function () { return {}; }); });
+    }
+    function send(kind, payload) { return post(C.signal, { kind: kind, payload: payload == null ? null : JSON.stringify(payload) }); }
+
+    // heart and lung sounds are not a voice: echo cancellation, noise suppression and automatic gain take them for noise
+    // and fade them out within seconds — each is switched off by name (Firefox ties the three to echoCancellation, Chrome does not)
+    function stethConstraints(id) { return { audio: { deviceId: { exact: id }, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }; }
+
+    // ------------------------------------------------------------------ tiles and the large picture
+    function kindOf(key) { return key.indexOf('local:') === 0 ? key.slice(6) : (names[key] || (H ? 'consultant' : 'camera')); }
+    function caption(key) {
+        var k = kindOf(key);
+        if (key.indexOf('local:') === 0) return W.you + ' · ' + (W[k] || k);
+        return k === 'consultant' ? W.other : (W[k] || W.other);
+    }
+    function streamOf(key) { return key.indexOf('local:') === 0 ? (sources[key.slice(6)] || {}).stream : (remote[key] || {}).stream; }
+    function hasVideo(s) { return !!s && s.getVideoTracks().length > 0; }
+
+    function makeTile(key, stream, mine) {
+        var t = document.createElement('div');
+        t.className = 'position-relative rounded overflow-hidden border border-2';
+        t.style.cssText = 'width:168px;height:104px;background:#1e293b;cursor:pointer;border-color:transparent';
+        var v = document.createElement('video'); v.autoplay = true; v.playsInline = true; v.muted = !!mine; v.srcObject = stream;
+        v.style.cssText = 'width:100%;height:100%;object-fit:cover';
+        var icon = document.createElement('div'); icon.className = 'position-absolute top-0 start-0 end-0 bottom-0 d-flex align-items-center justify-content-center';
+        icon.innerHTML = '<i class="ki-outline ki-heart fs-2x text-white"></i>';
+        var cap = document.createElement('span'); cap.className = 'badge badge-dark position-absolute bottom-0 start-0 m-2 fs-8';
+        t.appendChild(v); t.appendChild(icon); t.appendChild(cap);
+        t.addEventListener('click', function () { if (hasVideo(streamOf(key))) { pinned = true; show(key); } });
+        tilesBox.appendChild(t);
+        var tile = { el: t, video: v, icon: icon, cap: cap };
+        refreshTile(key, tile);
+        return tile;
+    }
+    function refreshTile(key, tile) {
+        if (!tile) return;
+        tile.cap.textContent = caption(key);
+        tile.icon.classList.toggle('d-none', hasVideo(streamOf(key)));
+        tile.el.style.borderColor = key === shown ? 'var(--bs-primary)' : 'transparent';
+    }
+    function refreshAll() {
+        Object.keys(sources).forEach(function (k) { refreshTile('local:' + k, sources[k].tile); });
+        Object.keys(remote).forEach(function (id) { refreshTile(id, remote[id].tile); });
+    }
+    function show(key) {
+        var s = streamOf(key);
+        if (!hasVideo(s)) return;
+        shown = key; main.srcObject = s;
+        var k = kindOf(key);
+        label.textContent = caption(key);
+        guide.classList.toggle('d-none', !(k === 'screen' || k === 'device'));
+        refreshAll();
+    }
+    // what the large picture shows when the reader has not chosen: for the consultant the device first, then its screen,
+    // then the room; for the hospital the consultant, else its own camera
+    function choose() {
+        if (pinned && shown && hasVideo(streamOf(shown))) return;
+        var keys = Object.keys(remote).filter(function (id) { return hasVideo(remote[id].stream); });
+        var order = H ? ['consultant', 'camera'] : ['device', 'screen', 'camera'];
+        for (var i = 0; i < order.length; i++) {
+            var hit = keys.filter(function (id) { return kindOf(id) === order[i]; })[0];
+            if (hit) { if (hit !== shown) show(hit); return; }
+        }
+        if (keys.length) { if (keys[0] !== shown) show(keys[0]); return; }
+        if (sources.camera && hasVideo(sources.camera.stream)) { if (shown !== 'local:camera') show('local:camera'); return; }
+        shown = null; main.srcObject = null; label.textContent = ''; guide.classList.add('d-none');
+    }
+
+    function ensureRemote(stream) {
+        var r = remote[stream.id];
+        if (r) { refreshTile(stream.id, r.tile); choose(); return; }
+        r = remote[stream.id] = { stream: stream, tile: null };
+        r.tile = makeTile(stream.id, stream, false);
+        stream.onaddtrack = function () { refreshTile(stream.id, r.tile); choose(); };
+        stream.onremovetrack = function () { if (stream.getTracks().length === 0) dropRemote(stream.id); else { refreshTile(stream.id, r.tile); choose(); } };
+        choose();
+    }
+    function dropRemote(id) {
+        var r = remote[id]; if (!r) return;
+        r.tile.el.remove(); delete remote[id];
+        if (shown === id) { shown = null; pinned = false; }
+        choose();
+    }
+
+    // ------------------------------------------------------------------ the connection
+    function fresh() {
+        if (pc) { try { pc.close(); } catch (e) { } }
+        pc = new RTCPeerConnection({ iceServers: C.ice || [] });
+        var any = false;
+        Object.keys(sources).forEach(function (k) {
+            var s = sources[k]; s.senders = s.stream.getTracks().map(function (t) { any = true; return pc.addTrack(t, s.stream); });
+        });
+        if (!any) { pc.addTransceiver('audio', { direction: 'recvonly' }); pc.addTransceiver('video', { direction: 'recvonly' }); }
+        pc.onicecandidate = function (e) { if (e.candidate) send('ice', e.candidate.toJSON()); };
+        pc.ontrack = function (e) { ensureRemote(e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track])); };
+        pc.onconnectionstatechange = function () {
+            if (!pc) return;
+            if (pc.connectionState === 'connected') say(W.live, 'primary');
+            else if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') say(W.left, 'light');
+        };
+        Object.keys(remote).forEach(dropRemote);
+        queued = []; offering = false; again = false;
+        return pc;
+    }
+    function announce() {
+        var map = {};
+        Object.keys(sources).forEach(function (k) { map[sources[k].stream.id] = k; });
+        return send('tracks', map);
+    }
+    // the hospital side offers; a change while an offer waits for its answer is offered again after it
+    async function offer(re) {
+        if (!H || !pc || stopped) return;
+        if (offering) { again = true; return; }
+        offering = true;
+        try {
+            await announce();
+            var o = await pc.createOffer(); await pc.setLocalDescription(o);
+            await send('offer', { d: pc.localDescription.toJSON(), re: !!re });
+        } catch (e) { offering = false; }
+    }
+    function flush() { queued.splice(0).forEach(function (c) { pc.addIceCandidate(c).catch(function () { }); }); }
+
+    async function handle(s) {
+        var body = s.payload ? JSON.parse(s.payload) : null;
+        if (s.kind === 'bye') { finish(); return; }
+        if (s.kind === 'hello') {
+            if (H) { fresh(); say(W.connecting, 'info'); await offer(false); }
+            else if (!pc || pc.connectionState !== 'connected') send('hello');   // the hospital joined after me: hello again
+            return;
+        }
+        if (s.kind === 'tracks' && !H) {
+            names = body || {};
+            Object.keys(remote).forEach(function (id) { if (!names[id]) dropRemote(id); });   // a source the hospital stopped
+            refreshAll(); choose();
+            return;
+        }
+        if (s.kind === 'offer' && !H && body && body.d) {
+            if (!body.re || !pc || pc.connectionState === 'closed') { fresh(); say(W.connecting, 'info'); }
+            await pc.setRemoteDescription(body.d);
+            var a = await pc.createAnswer(); await pc.setLocalDescription(a);
+            send('answer', pc.localDescription.toJSON());
+            flush();
+            return;
+        }
+        if (s.kind === 'answer' && H && pc && pc.signalingState === 'have-local-offer') {
+            await pc.setRemoteDescription(body); flush();
+            offering = false;
+            if (again) { again = false; offer(true); }
+            return;
+        }
+        if (s.kind === 'ice') { if (pc && pc.remoteDescription) pc.addIceCandidate(body).catch(function () { }); else queued.push(body); }
+    }
+    async function poll() {
+        if (stopped) return;
+        try {
+            var r = await fetch(C.poll + (C.poll.indexOf('?') < 0 ? '?' : '&') + 'after=' + after, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            var d = await r.json();
+            for (var i = 0; i < (d.signals || []).length; i++) { var s = d.signals[i]; after = Math.max(after, s.id); await handle(s); }
+            if (d.ended && !stopped) finish();
+        } catch (e) { }
+        if (!stopped) setTimeout(poll, 1000);
+    }
+    function finish() {
+        if (stopped) return;
+        stopped = true; say(W.ended, 'danger');
+        if (pc) { try { pc.close(); } catch (e) { } }
+        Object.keys(sources).forEach(function (k) { sources[k].stream.getTracks().forEach(function (t) { t.stop(); }); });
+        if (C.done) setTimeout(function () { location.href = C.done; }, 2500);
+    }
+
+    // ------------------------------------------------------------------ this side's sources
+    function addSource(kind, stream) {
+        if (sources[kind]) dropSource(kind, true);
+        var src = sources[kind] = { stream: stream, senders: [], tile: null };
+        if (pc && pc.connectionState !== 'closed') src.senders = stream.getTracks().map(function (t) { return pc.addTrack(t, stream); });
+        src.tile = makeTile('local:' + kind, stream, true);
+        // the browser's own "stop sharing" ends the track: the source goes with it
+        stream.getTracks().forEach(function (t) { t.addEventListener('ended', function () { if (sources[kind] === src) dropSource(kind); }); });
+        setButton(kind, true);
+        choose();
+        if (kind !== 'camera') offer(true);
+    }
+    function dropSource(kind, quiet) {
+        var src = sources[kind]; if (!src) return;
+        src.stream.getTracks().forEach(function (t) { t.stop(); });
+        if (pc && pc.connectionState !== 'closed') src.senders.forEach(function (x) { try { pc.removeTrack(x); } catch (e) { } });
+        if (src.tile) src.tile.el.remove();
+        delete sources[kind];
+        if (shown === 'local:' + kind) { shown = null; pinned = false; }
+        setButton(kind, false);
+        choose();
+        if (!quiet) offer(true);
+    }
+    function setButton(kind, on) {
+        var b = root.querySelector('[data-exam-src="' + kind + '"]'); if (!b) return;
+        b.classList.toggle('btn-light-primary', !on); b.classList.toggle('btn-light-danger', on);
+        b.querySelector('[data-exam-src-label]').textContent = on ? W.stop : (kind === 'screen' ? W.share : W.send);
+    }
+    function fail(msg) { if (!srcErr) return; srcErr.textContent = msg; srcErr.classList.remove('d-none'); }
+
+    async function open(kind) {
+        if (srcErr) srcErr.classList.add('d-none');
+        try {
+            var s;
+            if (kind === 'screen') {
+                s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15 } }, audio: false });
+                s.getVideoTracks().forEach(function (t) { try { t.contentHint = 'detail'; } catch (e) { } });
+            } else {
+                var pick = root.querySelector('[data-exam-pick="' + kind + '"]');
+                var id = pick && pick.value; if (!id) { fail(W.none); return; }
+                if (kind === 'device') {
+                    s = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: id }, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } }, audio: false });
+                    s.getVideoTracks().forEach(function (t) { try { t.contentHint = 'motion'; } catch (e) { } });
+                } else {
+                    try { s = await navigator.mediaDevices.getUserMedia(stethConstraints(id)); }
+                    catch (e) { s = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: id }, echoCancellation: false } }); }   // a browser that refuses one of the three
+                    s.getAudioTracks().forEach(function (t) { try { t.contentHint = 'music'; } catch (e) { } });
+                }
+            }
+            addSource(kind, s);
+        } catch (e) { if (!(e && e.name === 'NotAllowedError' && kind === 'screen')) fail(W.failed); }
+    }
+
+    async function fillPickers() {
+        if (!H || !navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+        var list = await navigator.mediaDevices.enumerateDevices();
+        var camId = sources.camera ? (sources.camera.stream.getVideoTracks()[0] || { getSettings: function () { return {}; } }).getSettings().deviceId : null;
+        function fill(kind, items, skip) {
+            var sel = root.querySelector('[data-exam-pick="' + kind + '"]'); if (!sel) return;
+            sel.innerHTML = '';
+            items.filter(function (d) { return d.deviceId && d.deviceId !== skip && d.deviceId !== 'default' && d.deviceId !== 'communications'; }).forEach(function (d, i) {
+                var o = document.createElement('option'); o.value = d.deviceId; o.textContent = d.label || ((W[kind] || kind) + ' ' + (i + 1)); sel.appendChild(o);
+            });
+            if (!sel.options.length) { var o = document.createElement('option'); o.value = ''; o.textContent = W.none; sel.appendChild(o); }
+        }
+        fill('device', list.filter(function (d) { return d.kind === 'videoinput'; }), camId);
+        fill('steth', list.filter(function (d) { return d.kind === 'audioinput'; }), null);
+    }
+
+    // ------------------------------------------------------------------ the results that reached the record
+    var feedBox = root.querySelector('[data-exam-feed]'), feedEmpty = root.querySelector('[data-exam-feed-empty]');
+    function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    async function feed() {
+        if (stopped || !C.feed) return;
+        try {
+            var r = await fetch(C.feed, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            var d = await r.json();
+            var items = (d && d.items) || [];
+            feedEmpty.classList.toggle('d-none', items.length > 0);
+            feedBox.innerHTML = '';
+            items.forEach(function (it) {
+                var row = el('div', 'd-flex align-items-start gap-3 py-3 border-bottom border-gray-200');
+                row.appendChild(el('span', 'badge badge-light-primary fs-8 flex-shrink-0', W[it.kind] || it.kind));
+                var mid = el('div', 'flex-grow-1 min-w-0');
+                var head = el('div', 'd-flex align-items-center gap-2 flex-wrap');
+                head.appendChild(el('span', 'fw-bold text-gray-800 fs-7', it.title));
+                var at = el('span', 'text-muted fs-8 hp-num', it.at); at.setAttribute('dir', 'ltr'); head.appendChild(at);
+                if (it.critical) head.appendChild(el('span', 'badge badge-light-danger fs-8', W.critical));
+                if (it.state && W[it.state]) head.appendChild(el('span', 'badge badge-light fs-8', W[it.state]));
+                mid.appendChild(head);
+                var tx = el('div', 'text-gray-700 fs-7 mt-1', it.text); tx.setAttribute('dir', 'auto'); mid.appendChild(tx);
+                row.appendChild(mid);
+                feedBox.appendChild(row);
+            });
+        } catch (e) { }
+        if (!stopped) setTimeout(feed, 8000);
+    }
+
+    // ------------------------------------------------------------------ controls
+    root.querySelector('[data-exam-mute]').addEventListener('click', function () {
+        var c = sources.camera; if (!c) return;
+        c.stream.getAudioTracks().forEach(function (t) { t.enabled = !t.enabled; }); this.classList.toggle('btn-danger'); this.classList.toggle('btn-light');
+    });
+    root.querySelector('[data-exam-cam]').addEventListener('click', function () {
+        var c = sources.camera; if (!c) return;
+        c.stream.getVideoTracks().forEach(function (t) { t.enabled = !t.enabled; }); this.classList.toggle('btn-danger'); this.classList.toggle('btn-light');
+    });
+    root.querySelector('[data-exam-leave]').addEventListener('click', function () {
+        if (H && C.end) {
+            (window.cbConfirm ? cbConfirm(W.confirm, { kind: 'danger' }) : Promise.resolve(true)).then(function (ok) {
+                if (!ok) return;
+                post(C.end).then(function () { finish(); if (C.done) location.href = C.done; });
+            });
+        } else { finish(); if (C.done) location.href = C.done; }
+    });
+    root.querySelectorAll('[data-exam-src]').forEach(function (b) {
+        b.addEventListener('click', function () { var k = b.getAttribute('data-exam-src'); if (sources[k]) dropSource(k); else open(k); });
+    });
+
+    (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true, video: true }) : Promise.reject())
+        .then(function (s) { addSource('camera', s); }, function () { say(W.nocam, 'light'); })
+        .then(fillPickers, fillPickers)
+        .then(function () { send('hello'); if (sources.camera) say(W.waiting, 'light'); poll(); feed(); });
+})();

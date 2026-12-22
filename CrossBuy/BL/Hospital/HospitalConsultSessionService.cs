@@ -1,0 +1,271 @@
+using System.Globalization;
+using System.Text.Json;
+using CrossBuy.Models.Context;
+using CrossBuy.Models.Context.Hospital;
+using CrossBuy.Models.Platform;
+using Microsoft.EntityFrameworkCore;
+
+namespace CrossBuy.BL.Hospital
+{
+	// ==========================================================================================
+	// HOSPITAL SQL-124 — REMOTE EXAM SESSIONS: a live exam over our own video call, on a live consult grant (owner
+	// 2026-12-22). The model file says what it is; here are its rules:
+	//   · The treating doctor (`consult`) starts it from a LIVE grant whose consultant is active; a grant has at most one
+	//     live session — starting again opens the same one.
+	//   · The consultant joins only a session on a grant of their own that is still live; the hospital side may hold it
+	//     open on any hospital computer with `consult` (the doctor's desk, or the device's own PC to share its screen).
+	//   · The session ends when the doctor ends it, or BY ITSELF the moment the grant ends or is revoked: the next set-up
+	//     message or poll finds it so, closes it and says so to both sides.
+	//   · The server passes the set-up messages only (offer, answer, network candidates, which stream is which); a side
+	//     reads only the other side's; a message is at most 20 000 characters.
+	//   · While it is live both sides see the patient's results that reached the record since it began: monitor sets
+	//     (waiting or charted), verified lab results, signed imaging reports.
+	// ==========================================================================================
+	public sealed record HospitalExamRoom(HospitalConsultSession Session, HospitalConsultGrant Grant, string Patient, string PatientEn, string Mrn, string? Photo,
+		string Consultant, string? ConsultantEn, string? Country, string? Specialty);
+
+	/// One result that reached the record during the session: a monitor set, a verified lab order, a signed imaging report.
+	public sealed record HospitalExamFeedItem(string Kind, int Id, DateTime At, string Title, string TitleEn, string Text, string? TextEn, bool Critical, string? State);
+
+	public static class HospitalConsultSessionRules
+	{
+		public const int MaxPayload = 20000;
+		public const int MaxStreams = 8;
+		public const string NoTables = "The remote exam tables are not created yet (hospital_consult_exam_sessions.sql)";
+		public const string SessionEnded = "This exam session has ended";
+		public const string AccessEnded = "The consultant's access to this patient has ended: share the patient again to hold an exam";
+		public const string ConsultantStopped = "This consultant is stopped: restore them before an exam";
+		/// The relay password handed to a browser lasts the length of a long exam, not a day.
+		public static readonly TimeSpan RelayTtl = TimeSpan.FromHours(4);
+
+		public static string? StartRefusal(HospitalConsultGrant? g, bool consultantActive, DateTime nowUtc) =>
+			g == null ? "not_found"
+			: !HospitalConsultRules.Live(g, nowUtc) ? AccessEnded
+			: !consultantActive ? ConsultantStopped
+			: null;
+
+		public static string? JoinRefusal(HospitalConsultSession s, HospitalConsultGrant g, DateTime nowUtc) =>
+			s.Status == HospitalConsultSessionStatus.Ended ? SessionEnded
+			: !HospitalConsultRules.Live(g, nowUtc) ? AccessEnded
+			: null;
+
+		/// A live session whose grant has ended under it: close it now (the next message or poll does).
+		public static bool ShouldClose(HospitalConsultSession s, HospitalConsultGrant g, DateTime nowUtc) =>
+			s.Status == HospitalConsultSessionStatus.Live && !HospitalConsultRules.Live(g, nowUtc);
+
+		public static string? SignalRefusal(HospitalConsultSession s, HospitalConsultGrant g, string side, string? kind, string? payload, DateTime nowUtc)
+		{
+			if (JoinRefusal(s, g, nowUtc) is string why) return why;
+			if (string.IsNullOrEmpty(kind) || !HospitalConsultSessionSignalKind.All.Contains(kind)) return "not_found";
+			if ((payload?.Length ?? 0) > MaxPayload) return "The message is too long";
+			// the hospital side alone names streams and offers; the consultant answers (no glare, and nobody abroad
+			// can claim a stream is the device's) — bye is the doctor's End, never a message
+			if (side == HospitalConsultSessionSide.Consultant && kind is HospitalConsultSessionSignalKind.Offer or HospitalConsultSessionSignalKind.Tracks) return "not_found";
+			if (kind == HospitalConsultSessionSignalKind.Bye) return "not_found";
+			if (kind == HospitalConsultSessionSignalKind.Tracks && TracksOf(payload) == null) return "not_found";
+			return null;
+		}
+
+		/// The hospital side's names for its streams: {"<stream id>":"camera|screen|device|steth"}; null when malformed.
+		public static IReadOnlyDictionary<string, string>? TracksOf(string? payload)
+		{
+			if (string.IsNullOrWhiteSpace(payload)) return null;
+			try
+			{
+				using var doc = JsonDocument.Parse(payload);
+				if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
+				var map = new Dictionary<string, string>(StringComparer.Ordinal);
+				foreach (var p in doc.RootElement.EnumerateObject())
+				{
+					if (p.Name.Length is 0 or > 100 || p.Value.ValueKind != JsonValueKind.String) return null;
+					var kind = p.Value.GetString()!;
+					if (!HospitalExamSource.All.Contains(kind)) return null;
+					map[p.Name] = kind;
+				}
+				return map.Count <= MaxStreams ? map : null;
+			}
+			catch (JsonException) { return null; }
+		}
+
+		public static string Other(string side) => side == HospitalConsultSessionSide.Doctor ? HospitalConsultSessionSide.Consultant : HospitalConsultSessionSide.Doctor;
+
+		/// A monitor set in one line, by the universal abbreviations: "HR 88 · SpO2 97% · RR 16 · BP 120/80 · T 37.1 °C".
+		public static string VitalsLine(HospitalDeviceVital v)
+		{
+			var inv = CultureInfo.InvariantCulture;
+			var parts = new List<string>();
+			if (v.HeartRate is int hr) parts.Add("HR " + hr.ToString(inv));
+			if (v.SpO2 is int o2) parts.Add("SpO2 " + o2.ToString(inv) + "%");
+			if (v.RespRate is int rr) parts.Add("RR " + rr.ToString(inv));
+			if (v.SystolicBp is int sys) parts.Add("BP " + sys.ToString(inv) + "/" + (v.DiastolicBp?.ToString(inv) ?? "–"));
+			if (v.TempC is decimal t) parts.Add("T " + t.ToString("0.0", inv) + " °C");
+			return string.Join(" · ", parts);
+		}
+
+		/// A lab order's values in one line: "Hb 9.1 g/dL (L) · WBC 11.2 (H)"; the English or the Arabic analyte names.
+		public static string LabLine(IEnumerable<HospitalLabResult> values, bool english)
+		{
+			var inv = CultureInfo.InvariantCulture;
+			return string.Join(" · ", values.Select(r =>
+			{
+				string name = english ? (string.IsNullOrWhiteSpace(r.NameEn) ? r.Name : r.NameEn) : (string.IsNullOrWhiteSpace(r.Name) ? r.NameEn : r.Name);
+				string val = r.Value is decimal d ? d.ToString("F" + Math.Clamp(r.Decimals, 0, 4), inv) : (r.TextValue ?? "");
+				string unit = string.IsNullOrWhiteSpace(r.Unit) ? "" : " " + r.Unit;
+				string flag = r.Flag == HospitalLabFlag.Normal ? "" : " (" + r.Flag + ")";
+				return name + " " + val + unit + flag;
+			}));
+		}
+	}
+
+	public sealed class HospitalConsultSessionService
+	{
+		private readonly CrossDbContext _db;
+		public HospitalConsultSessionService(CrossDbContext db) { _db = db; }
+
+		private IQueryable<HospitalConsultSession> Sessions(int co) => _db.Set<HospitalConsultSession>().Where(x => x.CompanyId == co);
+		private IQueryable<HospitalConsultGrant> Grants(int co) => _db.Set<HospitalConsultGrant>().Where(x => x.CompanyId == co);
+
+		/// The tables exist (SQL-124 applied).
+		public async Task<bool> ReadyAsync(int companyId, CancellationToken ct = default)
+		{
+			try { await Sessions(companyId).AsNoTracking().AnyAsync(ct); return true; }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return false; }
+		}
+
+		/// Starts the exam on a live grant, or opens the one already live on it.
+		public async Task<HospitalResult> StartAsync(BusinessContext ctx, int grantId, int employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			int co = ctx.CompanyId;
+			var g = await Grants(co).AsNoTracking().FirstOrDefaultAsync(x => x.ID == grantId, ct);
+			bool active = g != null && await _db.Set<HospitalConsultant>().AsNoTracking().AnyAsync(c => c.CompanyId == co && c.ID == g.ConsultantId && c.IsActive, ct);
+			if (HospitalConsultSessionRules.StartRefusal(g, active, nowUtc) is string why) return HospitalResult.Fail(why);
+			var live = await Sessions(co).AsNoTracking().Where(s => s.GrantId == grantId && s.Status == HospitalConsultSessionStatus.Live).Select(s => (int?)s.ID).FirstOrDefaultAsync(ct);
+			if (live is int open) return HospitalResult.Success(open);
+			var s = new HospitalConsultSession { CompanyId = co, GrantId = grantId, Status = HospitalConsultSessionStatus.Live, StartedAt = nowUtc, StartedByEmployeeId = employeeId };
+			_db.Add(s);
+			try { await _db.SaveChangesAsync(ct); }
+			catch (DbUpdateException)
+			{
+				// two doctors pressed Start together: the filtered unique index let one in — open that one
+				_db.Entry(s).State = EntityState.Detached;
+				var other = await Sessions(co).AsNoTracking().Where(x => x.GrantId == grantId && x.Status == HospitalConsultSessionStatus.Live).Select(x => (int?)x.ID).FirstOrDefaultAsync(ct);
+				return other is int id ? HospitalResult.Success(id) : HospitalResult.Fail("not_found");
+			}
+			return HospitalResult.Success(s.ID);
+		}
+
+		public async Task<HospitalExamRoom?> RoomAsync(int companyId, int sessionId, CancellationToken ct = default)
+		{
+			var r = await (from s in Sessions(companyId).AsNoTracking()
+						   join g in Grants(companyId).AsNoTracking() on s.GrantId equals g.ID
+						   join p in _db.HospitalPatients.AsNoTracking() on g.PatientId equals p.ID
+						   join c in _db.Set<HospitalConsultant>().AsNoTracking() on g.ConsultantId equals c.ID
+						   where s.ID == sessionId && p.CompanyId == companyId && c.CompanyId == companyId
+						   select new { s, g, p.Name, p.NameEn, p.Mrn, p.PhotoPath, C = c.Name, CEn = c.NameEn, c.Country, c.Specialty }).FirstOrDefaultAsync(ct);
+			return r == null ? null : new HospitalExamRoom(r.s, r.g, r.Name, r.NameEn, r.Mrn, r.PhotoPath, r.C, r.CEn, r.Country, r.Specialty);
+		}
+
+		/// The consultant's view of a session: only on a grant of theirs (ended or not: the page then says it ended).
+		public async Task<HospitalExamRoom?> ConsultantRoomAsync(HospitalConsultant me, int sessionId, CancellationToken ct = default)
+		{
+			var room = await RoomAsync(me.CompanyId, sessionId, ct);
+			return room != null && room.Grant.ConsultantId == me.ID ? room : null;
+		}
+
+		/// The live session of each grant (for the shared-patients lists); empty before the slice.
+		public async Task<Dictionary<int, int>> LiveByGrantAsync(int companyId, IReadOnlyCollection<int> grantIds, CancellationToken ct = default)
+		{
+			if (grantIds.Count == 0) return new();
+			try
+			{
+				return await Sessions(companyId).AsNoTracking().Where(s => grantIds.Contains(s.GrantId) && s.Status == HospitalConsultSessionStatus.Live)
+					.ToDictionaryAsync(s => s.GrantId, s => s.ID, ct);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return new(); }
+		}
+
+		/// The consultant opened the room: the first time is kept.
+		public async Task MarkConsultantJoinedAsync(int companyId, int sessionId, DateTime nowUtc, CancellationToken ct = default) =>
+			await Sessions(companyId).Where(s => s.ID == sessionId && s.ConsultantJoinedAt == null).ExecuteUpdateAsync(u => u.SetProperty(s => s.ConsultantJoinedAt, nowUtc), ct);
+
+		/// Closes a live session whose grant ended under it; true when it is (now or already) ended.
+		private async Task<bool> SettleAsync(HospitalExamRoom room, DateTime nowUtc, CancellationToken ct)
+		{
+			if (room.Session.Status == HospitalConsultSessionStatus.Ended) return true;
+			if (!HospitalConsultSessionRules.ShouldClose(room.Session, room.Grant, nowUtc)) return false;
+			await Sessions(room.Session.CompanyId).Where(s => s.ID == room.Session.ID && s.Status == HospitalConsultSessionStatus.Live)
+				.ExecuteUpdateAsync(u => u.SetProperty(s => s.Status, HospitalConsultSessionStatus.Ended).SetProperty(s => s.EndedAt, nowUtc)
+					.SetProperty(s => s.EndReason, HospitalConsultSessionEnd.Access), ct);
+			return true;
+		}
+
+		public async Task<HospitalResult> SignalAsync(HospitalExamRoom room, string side, string? kind, string? payload, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (await SettleAsync(room, nowUtc, ct)) return HospitalResult.Fail(room.Session.Status == HospitalConsultSessionStatus.Ended ? HospitalConsultSessionRules.SessionEnded : HospitalConsultSessionRules.AccessEnded);
+			if (HospitalConsultSessionRules.SignalRefusal(room.Session, room.Grant, side, kind, payload, nowUtc) is string why) return HospitalResult.Fail(why);
+			_db.Add(new HospitalConsultSessionSignal { CompanyId = room.Session.CompanyId, SessionId = room.Session.ID, FromSide = side, Kind = kind!, Payload = payload, At = nowUtc });
+			await _db.SaveChangesAsync(ct);
+			return HospitalResult.Success(room.Session.ID);
+		}
+
+		/// The other side's messages after the last one this side read, and whether the session is over.
+		public async Task<(bool Ended, IReadOnlyList<HospitalConsultSessionSignal> Signals)> PollAsync(HospitalExamRoom room, string side, long after, DateTime nowUtc, CancellationToken ct = default)
+		{
+			bool ended = await SettleAsync(room, nowUtc, ct);
+			string other = HospitalConsultSessionRules.Other(side);
+			var list = await _db.Set<HospitalConsultSessionSignal>().AsNoTracking()
+				.Where(s => s.CompanyId == room.Session.CompanyId && s.SessionId == room.Session.ID && s.FromSide == other && s.ID > after)
+				.OrderBy(s => s.ID).Take(50).ToListAsync(ct);
+			return (ended, list);
+		}
+
+		/// The doctor ends it for both sides.
+		public async Task<HospitalResult> EndAsync(HospitalExamRoom room, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (room.Session.Status == HospitalConsultSessionStatus.Ended) return HospitalResult.Fail(HospitalConsultSessionRules.SessionEnded);
+			_db.Add(new HospitalConsultSessionSignal { CompanyId = room.Session.CompanyId, SessionId = room.Session.ID, FromSide = HospitalConsultSessionSide.Doctor, Kind = HospitalConsultSessionSignalKind.Bye, At = nowUtc });
+			await _db.SaveChangesAsync(ct);
+			int n = await Sessions(room.Session.CompanyId).Where(s => s.ID == room.Session.ID && s.Status == HospitalConsultSessionStatus.Live)
+				.ExecuteUpdateAsync(u => u.SetProperty(s => s.Status, HospitalConsultSessionStatus.Ended).SetProperty(s => s.EndedAt, nowUtc)
+					.SetProperty(s => s.EndedByEmployeeId, employeeId).SetProperty(s => s.EndReason, HospitalConsultSessionEnd.Doctor), ct);
+			return n == 1 ? HospitalResult.Success(room.Session.ID) : HospitalResult.Fail(HospitalConsultSessionRules.SessionEnded);
+		}
+
+		/// What reached the patient's record since the session began, newest first (at most 30): monitor sets, verified
+		/// lab orders, signed imaging reports — the same kinds of result the consultant's record shows.
+		public async Task<IReadOnlyList<HospitalExamFeedItem>> FeedAsync(HospitalExamRoom room, CancellationToken ct = default)
+		{
+			int co = room.Session.CompanyId, pid = room.Grant.PatientId;
+			DateTime since = room.Session.StartedAt;
+			var items = new List<HospitalExamFeedItem>();
+
+			var sets = await _db.Set<HospitalDeviceVital>().AsNoTracking()
+				.Where(v => v.CompanyId == co && v.PatientId == pid && v.ReceivedAt >= since
+					&& v.Status != HospitalDeviceVitalStatus.Refused && v.Status != HospitalDeviceVitalStatus.Duplicate).OrderByDescending(v => v.ReceivedAt).Take(20).ToListAsync(ct);
+			items.AddRange(sets.Select(v => new HospitalExamFeedItem("vitals", v.ID, v.TakenAt ?? v.ReceivedAt, v.Device, v.Device,
+				HospitalConsultSessionRules.VitalsLine(v), null, false, v.Status)));
+
+			var labs = await _db.Set<HospitalLabOrder>().AsNoTracking()
+				.Where(o => o.CompanyId == co && o.PatientId == pid && o.Status == HospitalLabStatus.Verified && o.VerifiedAt >= since)
+				.OrderByDescending(o => o.VerifiedAt).Take(20).ToListAsync(ct);
+			var ids = labs.Select(o => o.ID).ToList();
+			var values = ids.Count == 0 ? new List<HospitalLabResult>()
+				: await _db.Set<HospitalLabResult>().AsNoTracking().Where(r => r.CompanyId == co && ids.Contains(r.LabOrderId)).OrderBy(r => r.SortOrder).ToListAsync(ct);
+			items.AddRange(labs.Select(o =>
+			{
+				var mine = values.Where(v => v.LabOrderId == o.ID).ToList();
+				return new HospitalExamFeedItem("lab", o.ID, o.VerifiedAt ?? o.OrderedAt, o.Name, o.NameEn,
+					HospitalConsultSessionRules.LabLine(mine, false), HospitalConsultSessionRules.LabLine(mine, true), o.IsCritical, null);
+			}));
+
+			var imaging = await _db.Set<HospitalRadOrder>().AsNoTracking()
+				.Where(o => o.CompanyId == co && o.PatientId == pid && o.Status == HospitalRadStatus.Signed && o.SignedAt >= since)
+				.OrderByDescending(o => o.SignedAt).Take(20)
+				.Select(o => new { o.ID, o.Name, o.NameEn, o.SignedAt, o.OrderedAt, o.Impression, o.ImpressionEn, o.IsCritical }).ToListAsync(ct);
+			items.AddRange(imaging.Select(o => new HospitalExamFeedItem("imaging", o.ID, o.SignedAt ?? o.OrderedAt, o.Name, o.NameEn,
+				o.Impression ?? "", o.ImpressionEn, o.IsCritical, null)));
+
+			return items.OrderByDescending(i => i.At).Take(30).ToList();
+		}
+	}
+}

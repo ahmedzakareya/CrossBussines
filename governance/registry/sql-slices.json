@@ -1158,6 +1158,16 @@
       "gatesCorePath": "Softly, on the ward: the blood bank board shows each issued bag's three sets (done, due, missed) and lets the nurse record them, end the bag, or record a suspected reaction - which stops the bag and notifies whoever issued it and whoever asked for it. Nothing blocks the start: a missing set before it shows as missed. No posting rule changes.",
       "requiredByPublishedCode": "Hard - from the commit 'Hospital SQL-125: watching a transfusion'. HospitalBloodUnits is read by EF with the three new columns and the board reads HospitalTransfusionChecks, so the blood bank screen and the bedside start fail without it (Invalid column name / object). Deploy this slice BEFORE that code.",
       "note": "CREATES HospitalTransfusionChecks (FKs to HospitalBloodUnits and HospitalPatients; CHECK Phase IN Before/Start15/End/Reaction; CHECK a reaction names its signs; index CompanyId, UnitId). ADDS HospitalBloodUnits.TransfusionEndedAt datetime2 NULL, TransfusionEndedByEmployeeId int NULL, TransfusionStopped bit NOT NULL DEFAULT 0. No data written. Read-back THROWs 52701 on any difference."
+    },
+    {
+      "sliceId": "SQL-124",
+      "slice": "hospital_consult_exam_sessions.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (remote exam: a consultant abroad examines a patient here over our own call - camera, device screen, device video and the digital stethoscope - and the results stay in our record)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-22 (-S ., run twice: idempotent). PARSEONLY exit 0 (a known-bad copy exits 1). A rolled-back dry run on local CrossBuyDB2: a second live session on one grant refused 2601, an Ended row without its time refused 547, an unknown signal kind refused 547; an ended session beside a live one and a tracks signal accepted; the tables absent after the rollback. sha256 ffd74dac20048b9e2b9d7e7aff64ae89a924a14ed9eb1018c9cc92011241949b, 6240 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: the exam is a new screen. Until the tables exist the shared-consultants tab and the consultant portal show no exam buttons (the live-exam read catches 207/208) and starting one answers that the exam tables are not set up.",
+      "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-124: remote exam sessions'. Without the slice the remote exam cannot start; nothing else changes.",
+      "note": "CREATES HospitalConsultSessions (one live session per grant: UX_HospitalConsultSessions_LiveGrant filtered on Status = N'Live') and HospitalConsultSessionSignals (the call's set-up messages, Payload at most 20000 chars). FKs to HospitalConsultGrants and Employee; no data written. Read-back THROWs 52701 on any difference."
     }
   ]
 }

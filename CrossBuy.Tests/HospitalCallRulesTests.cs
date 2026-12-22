@@ -194,6 +194,7 @@ namespace CrossBuy.Tests
 			{
 				"RolesAsync" => Task.FromResult<IReadOnlyList<CrossBuy.BL.Platform.RoleGrant>>(Array.Empty<CrossBuy.BL.Platform.RoleGrant>()),
 				"AnyConfiguredAsync" => Task.FromResult(false),
+				"EnforcedAsync" => Task.FromResult(false),   // Q8 (17289755): no module role enforcement switched on
 				"EmployeeIdsForRoleAsync" => Task.FromResult<IReadOnlyList<int>>(Array.Empty<int>()),
 				_ => throw new NotSupportedException(m.Name),
 			};

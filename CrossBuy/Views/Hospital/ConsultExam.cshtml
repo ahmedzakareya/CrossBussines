@@ -1,0 +1,84 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@model HospitalExamRoom
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Af
+@*
+    SQL-124 — the remote exam, the hospital's side: the room (shared partial) with the exam devices, and beside it the
+    patient, the consultant and the question; a refusal (ended, access ended) replaces the room.
+*@
+@{
+    Layout = "~/Views/Shared/_LayoutHospital.cshtml";
+    ViewData["Title"] = T["Remote exam"].Value;
+    var s = Model.Session; var g = Model.Grant; string? refusal = ViewBag.Refusal as string; bool relay = ViewBag.Relay is true;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Local(DateTime utc) => HospitalNursingService.UtcToWard(utc).ToString("yyyy-MM-dd HH:mm", inv);
+}
+<link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
+@Html.AntiForgeryToken()
+
+<div class="d-flex flex-column flex-column-fluid">
+    <div id="kt_app_toolbar" class="app-toolbar pt-6 pb-2"><div class="app-container container-fluid d-flex flex-stack flex-wrap gap-3">
+        <div class="page-title d-flex flex-column justify-content-center gap-1">
+            <h1 class="page-heading text-gray-900 fw-bold fs-3 m-0 d-flex align-items-center gap-3">@T["Remote exam"]
+                <span class="badge badge-light-@(s.Status == HospitalConsultSessionStatus.Ended ? "secondary" : "primary") fs-7 fw-bold">@T["exam-status:" + s.Status]</span></h1>
+            <ul class="breadcrumb breadcrumb-separatorless fw-semibold fs-7 my-0">
+                <li class="breadcrumb-item"><a href="@Url.Action("ExternalConsult")" class="text-muted text-hover-primary">@T["External consultants"]</a></li>
+                <li class="breadcrumb-item"><span class="bullet bg-gray-500 w-5px h-2px"></span></li>
+                <li class="breadcrumb-item text-muted">@T["Remote exam"]</li>
+            </ul>
+        </div>
+        <a href="@Url.Action("Patient", new { id = g.PatientId })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-folder fs-4"></i>@T["Patient file"]</a>
+    </div></div>
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        <div class="row g-5">
+            <div class="col-xxl-9">
+                @if (refusal != null)
+                {
+                    <div class="notice d-flex bg-light rounded border border-dashed p-6"><i class="ki-outline ki-information-5 fs-2tx text-gray-500 me-4"></i><div class="fs-6 fw-semibold text-gray-700">@T[refusal]</div></div>
+                }
+                else
+                {
+                    if (!relay)
+                    {
+                        <div class="notice d-flex bg-light rounded border border-dashed p-5 mb-5"><i class="ki-outline ki-information-5 fs-2x text-gray-500 me-4"></i>
+                            <div class="fs-7 fw-semibold text-gray-700">@T["No relay (TURN) is set in the call settings: a consultant outside the hospital network may not connect. IT sets it in Communication > Call settings."]</div></div>
+                    }
+                    @await Html.PartialAsync("_HospitalExamRoom", new CrossBuy.Views.Hospital.HospitalExamRoomModel
+                    {
+                        SignalUrl = Url.Action("ConsultExamSignal", new { id = s.ID })!, PollUrl = Url.Action("ConsultExamPoll", new { id = s.ID })!,
+                        FeedUrl = Url.Action("ConsultExamFeed", new { id = s.ID })!, EndUrl = Url.Action("ConsultExamEnd", new { id = s.ID }),
+                        DoneUrl = Url.Action("ExternalConsult")!, Side = HospitalConsultSessionSide.Doctor, Ice = (IReadOnlyList<object>)ViewBag.Ice, Relay = relay,
+                        Token = Af.GetAndStoreTokens(Context).RequestToken ?? "",
+                    })
+                }
+            </div>
+            <div class="col-xxl-3">
+                <div class="card card-flush"><div class="card-body">
+                    <div class="text-muted fs-8 mb-1">@T["Patient"]</div>
+                    <a href="@Url.Action("Patient", new { id = g.PatientId })" class="fs-5 fw-bold text-gray-900 text-hover-primary d-flex align-items-center gap-2">@HospitalUi.Avatar(Model.Photo, Model.PatientEn, 40)<span>@DisplayName.Of(Model.Patient, Model.PatientEn)</span></a>
+                    <bdi class="text-muted fs-7 hp-num" dir="ltr">@Model.Mrn</bdi>
+                    <div class="separator separator-dashed my-5"></div>
+                    <div class="text-muted fs-8 mb-1">@T["Consultant"]</div>
+                    <div class="fw-bold text-gray-900">@DisplayName.Of(Model.Consultant, Model.ConsultantEn ?? Model.Consultant)</div>
+                    <div class="text-muted fs-7">@Model.Specialty@(Model.Country != null ? " · " + Model.Country : "")</div>
+                    <div class="separator separator-dashed my-5"></div>
+                    <div class="text-muted fs-8 mb-1">@T["Question"]</div>
+                    <div class="text-gray-800 fs-7">@g.Question</div>
+                    <div class="separator separator-dashed my-5"></div>
+                    <div class="text-muted fs-8 mb-1">@T["Started"]</div>
+                    <div class="fw-bold hp-num" dir="ltr">@Local(s.StartedAt)</div>
+                    <div class="text-muted fs-8 mt-3 mb-1">@T["Open until"]</div>
+                    <div class="fw-bold hp-num" dir="ltr">@Local(g.ValidTo)</div>
+                    <div class="separator separator-dashed my-5"></div>
+                    <div class="text-muted fs-8">@T["The picture and the sound go between the two sides only and are not kept. The device results reach the record through its interfaces; the consultant's opinion comes back to External consultants for you to accept."]</div>
+                </div></div>
+            </div>
+        </div>
+    </div></div>
+</div>
+
+@section Scripts {
+    <partial name="_HospitalPrompt" />
+}

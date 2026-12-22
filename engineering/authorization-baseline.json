@@ -2,8 +2,8 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1523,
-    "attributeProtected": 1000,
+    "mutating": 1527,
+    "attributeProtected": 1004,
     "inBodyProtected": 472,
     "anonymousByDesign": 23,
     "gaps": 28
@@ -1065,6 +1065,27 @@
       "measured": {
         "mutating": 1523,
         "attributeProtected": 1000,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Hospital SQL-124: remote exam sessions",
+      "date": "2026-12-22",
+      "change": "Four mutating endpoints were added, all protected by attribute and all carrying [ValidateAntiForgeryToken]. HospitalController: ConsultExamStart, ConsultExamSignal and ConsultExamEnd ([HospitalPerm(\"consult\")]: the treating side starts the exam on a live grant, sends its call set-up messages and ends it). ConsultPortalController.ExamSignal, on the portal scheme ([PortalAuthorize] on the class): the consultant found by the portal user id alone, on a live grant of theirs, refused offer, tracks and bye (only the hospital side names streams and ends the exam). No new controller. No gap entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1523,
+        "attributeProtected": 1000,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1527,
+        "attributeProtected": 1004,
         "inBodyProtected": 472,
         "anonymousByDesign": 23,
         "gaps": 28

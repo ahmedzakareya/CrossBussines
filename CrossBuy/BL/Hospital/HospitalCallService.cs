@@ -101,6 +101,29 @@ namespace CrossBuy.BL.Hospital
 				.Where(u => u.StartsWith("stun:", StringComparison.OrdinalIgnoreCase) || u.StartsWith("turn:", StringComparison.OrdinalIgnoreCase) || u.StartsWith("turns:", StringComparison.OrdinalIgnoreCase))
 				.Where(u => u.Length <= 120).Distinct().Take(6).ToList();
 
+		/// The ICE servers a browser may use, as RTCPeerConnection takes them: the hospital's STUN addresses; its TURN
+		/// addresses with a password valid for `ttl` (only when the secret is set — a TURN address without one is useless);
+		/// a TURN address also answers STUN on its port. `who` names the holder inside the TURN user name. Empty = none set.
+		public static List<object> IceServers(string? turnUrls, string? turnSecret, int who, DateTime nowUtc, TimeSpan ttl)
+		{
+			var urls = ParseUrls(turnUrls);
+			var stun = urls.Where(u => u.StartsWith("stun:", StringComparison.OrdinalIgnoreCase)).ToList();
+			var turn = urls.Where(u => !u.StartsWith("stun:", StringComparison.OrdinalIgnoreCase)).ToList();
+			var servers = new List<object>();
+			if (stun.Count > 0) servers.Add(new { urls = stun });
+			if (turn.Count > 0 && !string.IsNullOrEmpty(turnSecret))
+			{
+				var (user, cred) = TurnCredential(turnSecret, who, nowUtc, ttl);
+				servers.Add(new { urls = turn, username = user, credential = cred });
+				if (stun.Count == 0) servers.Add(new { urls = turn.Where(u => u.StartsWith("turn:", StringComparison.OrdinalIgnoreCase)).Select(u => "stun:" + u[5..].Split('?')[0]).ToList() });
+			}
+			return servers;
+		}
+
+		/// A relay is usable: at least one TURN address and its secret.
+		public static bool HasRelay(string? turnUrls, string? turnSecret) =>
+			!string.IsNullOrEmpty(turnSecret) && ParseUrls(turnUrls).Any(u => !u.StartsWith("stun:", StringComparison.OrdinalIgnoreCase));
+
 		/// The status a call moves to when an action happens, or null when that action is not allowed now.
 		public static string? Next(string status, string action, bool byCaller) => (status, action) switch
 		{

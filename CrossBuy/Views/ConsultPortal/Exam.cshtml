@@ -1,0 +1,37 @@
+@using CrossBuy.BL
+@using CrossBuy.BL.Hospital
+@using CrossBuy.Models.Context.Hospital
+@model HospitalExamRoom
+@inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Af
+@*
+    SQL-124 — the remote exam, the consultant's side: the hospital's sources (room camera, device screen, device video,
+    stethoscope), the results that reached the record since the exam began, and the way to the record to write the opinion.
+*@
+@{
+    Layout = "_Layout";
+    ViewBag.Page = "home";
+    var s = Model.Session; var g = Model.Grant; string? refusal = ViewBag.Refusal as string;
+    ViewData["Title"] = T["Remote exam"].Value;
+    ViewData["BandTitle"] = DisplayName.Of(Model.Patient, Model.PatientEn);
+    ViewData["BandDesc"] = g.Question;
+}
+@section Figures {
+    <div class="d-flex flex-column"><span class="text-white fw-bolder fs-2 pp-num">@Model.Mrn</span><span class="text-white opacity-50 fw-bold fs-7">@T["MRN"]</span></div>
+}
+<div class="card card-flush mt-n20"><div class="card-body p-6">
+    @if (refusal != null)
+    {
+        <div class="notice d-flex bg-light rounded border border-dashed p-6"><i class="ki-outline ki-information-5 fs-2tx text-gray-500 me-4"></i><div class="fs-6 fw-semibold text-gray-700">@T[refusal]</div></div>
+        <a href="@Url.Action("Index")" class="btn btn-sm btn-light-primary mt-5">@T["My shared patients"]</a>
+    }
+    else
+    {
+        @await Html.PartialAsync("_HospitalExamRoom", new CrossBuy.Views.Hospital.HospitalExamRoomModel
+        {
+            SignalUrl = Url.Action("ExamSignal", new { id = s.ID })!, PollUrl = Url.Action("ExamPoll", new { id = s.ID })!, FeedUrl = Url.Action("ExamFeed", new { id = s.ID })!,
+            DoneUrl = Url.Action("Index")!, RecordUrl = Url.Action("Patient", new { id = g.ID }), Side = HospitalConsultSessionSide.Consultant,
+            Ice = (IReadOnlyList<object>)ViewBag.Ice, Relay = ViewBag.Relay is true, Token = Af.GetAndStoreTokens(Context).RequestToken ?? "",
+        })
+    }
+</div></div>

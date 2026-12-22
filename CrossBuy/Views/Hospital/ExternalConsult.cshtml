@@ -22,6 +22,7 @@
     int pending = ViewBag.Pending is int pn ? pn : 0;
     var consultants = ViewBag.Consultants as IReadOnlyList<HospitalConsultant> ?? Array.Empty<HospitalConsultant>();
     var grants = ViewBag.Grants as HospitalConsultPage<HospitalConsultGrantRow>;
+    var exams = ViewBag.LiveExams as Dictionary<int, int> ?? new Dictionary<int, int>();   // SQL-124: grant -> its live exam
     var opinions = ViewBag.Opinions as HospitalConsultPage<HospitalConsultOpinionRow>;
     var list = ViewBag.List as HospitalConsultPage<HospitalConsultantRow>;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -137,7 +138,11 @@
                                             <td class="text-nowrap"><span class="fw-bold hp-num">@string.Format(T["Read {0} times"].Value, r.Reads)</span>
                                                 <div class="text-muted fs-8 hp-num" dir="ltr">@(r.LastRead is DateTime lr ? Local(lr) : "—")</div>
                                                 @if (r.Opinions > 0) {<a class="fs-8 fw-bold" href="@Url.Action("ExternalConsult", new { tab = "opinions", q = r.Mrn })">@string.Format(T["{0} opinion(s)"].Value, r.Opinions)</a>}</td>
-                                            <td class="text-end text-nowrap">@if (live) {<button type="button" class="btn btn-sm btn-icon btn-light-danger" title="@T["End the access"]" data-bs-toggle="tooltip" data-ec-revoke="@g.ID" data-ec-name="@DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-lock-2 fs-4"></i></button>}</td>
+                                            <td class="text-end text-nowrap">@if (live) {
+                                                    // SQL-124: a live exam on this grant is rejoined; otherwise one is started (asked first)
+                                                    if (exams.TryGetValue(g.ID, out var examId)) {<a href="@Url.Action("ConsultExam", new { id = examId })" class="btn btn-sm btn-primary me-1"><i class="ki-outline ki-screen fs-4"></i>@T["Join the exam"]</a>}
+                                                    else {<button type="button" class="btn btn-sm btn-light-primary me-1" data-ec-exam="@g.ID" data-ec-name="@DisplayName.Of(r.Patient, r.PatientEn)" data-ec-cons-name="@DisplayName.Of(r.Consultant, r.ConsultantEn)"><i class="ki-outline ki-screen fs-4"></i>@T["Start a remote exam"]</button>}
+                                                }@if (live) {<button type="button" class="btn btn-sm btn-icon btn-light-danger" title="@T["End the access"]" data-bs-toggle="tooltip" data-ec-revoke="@g.ID" data-ec-name="@DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-lock-2 fs-4"></i></button>}</td>
                                         </tr>
                                     }
                                 </tbody>
@@ -350,6 +355,7 @@
             var W = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(new {
                 share = T["Share this patient's record with the consultant for {0} days?"].Value,
                 revoke = T["End {0}'s access now? The consultant can no longer open the record."].Value,
+                exam = T["Start a remote exam for {0} with {1}? The consultant can join it from their portal."].Value,
                 accept = T["Accept this opinion for {0}?"].Value,
                 decline = T["Decline this opinion for {0}?"].Value,
                 cons = T["Save this consultant?"].Value,
@@ -392,6 +398,13 @@
             }
             document.addEventListener('click', function (e) {
                 var b = e.target.closest('[data-ec-open]'); if (b) { var m = document.querySelector(b.getAttribute('data-ec-open')); clear(m); modal(b.getAttribute('data-ec-open')).show(); return; }
+                b = e.target.closest('[data-ec-exam]');
+                if (b) {
+                    cbConfirm(fmt(W.exam, b.getAttribute('data-ec-name'), b.getAttribute('data-ec-cons-name'))).then(function (ok) {
+                        if (ok) post('Grant/' + b.getAttribute('data-ec-exam') + '/Exam').then(function (res) { if (res && res.ok && res.url) location.href = res.url; else if (window.toastr) toastr.error((res && res.error) || W.failed); });
+                    });
+                    return;
+                }
                 b = e.target.closest('[data-ec-revoke]');
                 if (b) { var m = document.getElementById('ecRevoke'); m.dataset.id = b.getAttribute('data-ec-revoke'); m.dataset.name = b.getAttribute('data-ec-name'); m.querySelector('[data-ec-who]').textContent = b.getAttribute('data-ec-name'); clear(m); modal('#ecRevoke').show(); return; }
                 b = e.target.closest('[data-ec-decide]');

@@ -11707,4 +11707,46 @@
   <data name="This transfusion has ended" xml:space="preserve"><value>This transfusion has ended</value></data>
   <data name="These observations are already recorded" xml:space="preserve"><value>These observations are already recorded</value></data>
   <data name="Only a running transfusion is ended" xml:space="preserve"><value>Only a running transfusion is ended</value></data>
+  <data name="For guidance only: read the original from the record or the archive" xml:space="preserve"><value>For guidance only: read the original from the record or the archive</value></data>
+  <data name="End the exam for both sides" xml:space="preserve"><value>End the exam for both sides</value></data>
+  <data name="Leave the exam" xml:space="preserve"><value>Leave the exam</value></data>
+  <data name="Exam devices" xml:space="preserve"><value>Exam devices</value></data>
+  <data name="Each source reaches the consultant as its own picture or sound, beside the room camera" xml:space="preserve"><value>Each source reaches the consultant as its own picture or sound, beside the room camera</value></data>
+  <data name="Device screen" xml:space="preserve"><value>Device screen</value></data>
+  <data name="Share the screen of the device&#x27;s computer (the ECG, the ultrasound, the monitor&#x27;s station)" xml:space="preserve"><value>Share the screen of the device's computer (the ECG, the ultrasound, the monitor's station)</value></data>
+  <data name="Share the screen" xml:space="preserve"><value>Share the screen</value></data>
+  <data name="Device video" xml:space="preserve"><value>Device video</value></data>
+  <data name="The device&#x27;s own video output through a capture card: the browser lists it as a camera" xml:space="preserve"><value>The device's own video output through a capture card: the browser lists it as a camera</value></data>
+  <data name="Digital stethoscope" xml:space="preserve"><value>Digital stethoscope</value></data>
+  <data name="Its own sound channel, with the voice filters off so heart and lung sounds are not cut" xml:space="preserve"><value>Its own sound channel, with the voice filters off so heart and lung sounds are not cut</value></data>
+  <data name="Results during this exam" xml:space="preserve"><value>Results during this exam</value></data>
+  <data name="What the devices sent to the record since the exam began" xml:space="preserve"><value>What the devices sent to the record since the exam began</value></data>
+  <data name="No result yet: they appear here as the devices send them" xml:space="preserve"><value>No result yet: they appear here as the devices send them</value></data>
+  <data name="Open the record and write the opinion" xml:space="preserve"><value>Open the record and write the opinion</value></data>
+  <data name="The exam session has ended" xml:space="preserve"><value>The exam session has ended</value></data>
+  <data name="End the exam for both sides?" xml:space="preserve"><value>End the exam for both sides?</value></data>
+  <data name="No such device is connected" xml:space="preserve"><value>No such device is connected</value></data>
+  <data name="The device could not be opened" xml:space="preserve"><value>The device could not be opened</value></data>
+  <data name="exam:camera" xml:space="preserve"><value>exam:camera</value></data>
+  <data name="exam:screen" xml:space="preserve"><value>exam:screen</value></data>
+  <data name="exam:device" xml:space="preserve"><value>exam:device</value></data>
+  <data name="exam:steth" xml:space="preserve"><value>exam:steth</value></data>
+  <data name="The consultant" xml:space="preserve"><value>The consultant</value></data>
+  <data name="The hospital" xml:space="preserve"><value>The hospital</value></data>
+  <data name="Monitor" xml:space="preserve"><value>Monitor</value></data>
+  <data name="Waiting for the nurse" xml:space="preserve"><value>Waiting for the nurse</value></data>
+  <data name="Charted" xml:space="preserve"><value>Charted</value></data>
+  <data name="Discarded" xml:space="preserve"><value>Discarded</value></data>
+  <data name="Remote exam" xml:space="preserve"><value>Remote exam</value></data>
+  <data name="exam-status:Live" xml:space="preserve"><value>exam-status:Live</value></data>
+  <data name="exam-status:Ended" xml:space="preserve"><value>exam-status:Ended</value></data>
+  <data name="No relay (TURN) is set in the call settings: a consultant outside the hospital network may not connect. IT sets it in Communication &gt; Call settings." xml:space="preserve"><value>No relay (TURN) is set in the call settings: a consultant outside the hospital network may not connect. IT sets it in Communication &gt; Call settings.</value></data>
+  <data name="The picture and the sound go between the two sides only and are not kept. The device results reach the record through its interfaces; the consultant&#x27;s opinion comes back to External consultants for you to accept." xml:space="preserve"><value>The picture and the sound go between the two sides only and are not kept. The device results reach the record through its interfaces; the consultant's opinion comes back to External consultants for you to accept.</value></data>
+  <data name="The remote exam tables are not created yet (hospital_consult_exam_sessions.sql)" xml:space="preserve"><value>The remote exam tables are not created yet (hospital_consult_exam_sessions.sql)</value></data>
+  <data name="This exam session has ended" xml:space="preserve"><value>This exam session has ended</value></data>
+  <data name="The consultant&#x27;s access to this patient has ended: share the patient again to hold an exam" xml:space="preserve"><value>The consultant's access to this patient has ended: share the patient again to hold an exam</value></data>
+  <data name="This consultant is stopped: restore them before an exam" xml:space="preserve"><value>This consultant is stopped: restore them before an exam</value></data>
+  <data name="Join the exam" xml:space="preserve"><value>Join the exam</value></data>
+  <data name="Start a remote exam" xml:space="preserve"><value>Start a remote exam</value></data>
+  <data name="Start a remote exam for {0} with {1}? The consultant can join it from their portal." xml:space="preserve"><value>Start a remote exam for {0} with {1}? The consultant can join it from their portal.</value></data>
 </root>

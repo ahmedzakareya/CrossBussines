@@ -47,6 +47,9 @@ namespace CrossBuy.Controllers
 
 		private string? Ip => HttpContext.Connection.RemoteIpAddress?.ToString();
 
+		private HospitalConsultSessionService? _exams;
+		private HospitalConsultSessionService Exams => _exams ??= ActivatorUtilities.CreateInstance<HospitalConsultSessionService>(HttpContext.RequestServices);
+
 		[HttpGet("Login")]
 		[AllowAnonymous]
 		public IActionResult Login() => View();
@@ -80,7 +83,9 @@ namespace CrossBuy.Controllers
 		public async Task<IActionResult> Index(CancellationToken ct = default)
 		{
 			if (await MeAsync(ct) is not { } me) return RedirectToAction(nameof(Login));
-			return View(await Svc.MyGrantsAsync(me, DateTime.UtcNow, ct));
+			var grants = await Svc.MyGrantsAsync(me, DateTime.UtcNow, ct);
+			ViewBag.LiveExams = await Exams.LiveByGrantAsync(me.CompanyId, grants.Select(g => g.Grant.ID).ToList(), ct);   // SQL-124: «join the exam»
+			return View(grants);
 		}
 
 		/// One shared record, read-only; the opening is kept. A grant that is not theirs, ended or revoked is the same 404.
@@ -115,6 +120,57 @@ namespace CrossBuy.Controllers
 			if (f is not { } file) return NotFound();
 			Response.Headers["Cache-Control"] = "private, max-age=600";
 			return File(file.Content, file.ContentType);
+		}
+		// ------------------------------------------------------------------ SQL-124: the remote exam, the consultant's side
+		// A session on a grant of theirs only (anything else is the same 404). They answer the hospital's offer, send their
+		// own camera and voice, and read the results that reached the record since it began. They cannot end it for the
+		// hospital (they leave); it ends by itself when their access ends.
+
+		[HttpGet("Exam/{id:int}")]
+		public async Task<IActionResult> Exam(int id, CancellationToken ct = default)
+		{
+			if (await MeAsync(ct) is not { } me) return RedirectToAction(nameof(Login));
+			var room = await Exams.ConsultantRoomAsync(me, id, ct);
+			if (room == null) return NotFound();
+			var now = DateTime.UtcNow;
+			string? refusal = HospitalConsultSessionRules.JoinRefusal(room.Session, room.Grant, now);
+			if (refusal == null) await Exams.MarkConsultantJoinedAsync(me.CompanyId, id, now, ct);
+			ViewBag.Refusal = refusal;
+			var calls = ActivatorUtilities.CreateInstance<HospitalCallService>(HttpContext.RequestServices);
+			var (ice, relay) = CrossBuy.Views.Hospital.HospitalExamRoomModel.IceFor(await calls.SettingsAsync(me.CompanyId, ct),
+				HttpContext.RequestServices.GetService<Microsoft.Extensions.Configuration.IConfiguration>(), me.ID, now);
+			ViewBag.Ice = ice; ViewBag.Relay = relay;
+			return View(room);
+		}
+
+		[HttpPost("Exam/{id:int}/Signal"), ValidateAntiForgeryToken]
+		public async Task<IActionResult> ExamSignal(int id, [FromBody] HospitalController.HospitalExamSignalInput input, CancellationToken ct = default)
+		{
+			if (await MeAsync(ct) is not { } me) return Unauthorized();
+			var room = input == null ? null : await Exams.ConsultantRoomAsync(me, id, ct);
+			if (room == null) return NotFound(new { ok = false, code = "not_found" });
+			var r = await Exams.SignalAsync(room, HospitalConsultSessionSide.Consultant, input!.Kind, input.Payload, DateTime.UtcNow, ct);
+			return r.Ok ? Json(new { ok = true }) : r.Error == "not_found" ? NotFound(new { ok = false, code = "not_found" }) : Json(new { ok = false, error = _t[r.Error!].Value });
+		}
+
+		[HttpGet("Exam/{id:int}/Poll")]
+		public async Task<IActionResult> ExamPoll(int id, long after = 0, CancellationToken ct = default)
+		{
+			if (await MeAsync(ct) is not { } me) return Unauthorized();
+			var room = await Exams.ConsultantRoomAsync(me, id, ct);
+			if (room == null) return NotFound(new { ok = false, code = "not_found" });
+			var (ended, s) = await Exams.PollAsync(room, HospitalConsultSessionSide.Consultant, after, DateTime.UtcNow, ct);
+			return Json(new { ok = true, ended, signals = s.Select(x => new { id = x.ID, kind = x.Kind, payload = x.Payload }) });
+		}
+
+		[HttpGet("Exam/{id:int}/Feed")]
+		public async Task<IActionResult> ExamFeed(int id, CancellationToken ct = default)
+		{
+			if (await MeAsync(ct) is not { } me) return Unauthorized();
+			var room = await Exams.ConsultantRoomAsync(me, id, ct);
+			// the results are part of the record: only while the access is live
+			if (room == null || !HospitalConsultRules.Live(room.Grant, DateTime.UtcNow)) return NotFound(new { ok = false, code = "not_found" });
+			return Json(new { ok = true, items = HospitalController.ExamFeedJson(await Exams.FeedAsync(room, ct)) });
 		}
 	}
 

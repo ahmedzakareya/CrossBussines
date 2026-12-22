@@ -68,19 +68,8 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || ctx.EmployeeId is not int me) return NotFound(new { ok = false, code = "not_found" });
 			var s = await CallSvc.SettingsAsync(ctx.CompanyId, ct);
-			var urls = HospitalCallRules.ParseUrls(s.TurnUrls);
-			var stun = urls.Where(u => u.StartsWith("stun:", StringComparison.OrdinalIgnoreCase)).ToList();
-			var turn = urls.Where(u => !u.StartsWith("stun:", StringComparison.OrdinalIgnoreCase)).ToList();
-			var servers = new List<object>();
-			if (stun.Count > 0) servers.Add(new { urls = stun });
-			if (turn.Count > 0 && !string.IsNullOrEmpty(s.TurnSecret))
-			{
-				var (user, cred) = HospitalCallRules.TurnCredential(s.TurnSecret, me, DateTime.UtcNow, TimeSpan.FromHours(12));
-				servers.Add(new { urls = turn, username = user, credential = cred });
-				// a TURN address also answers STUN on the same port
-				if (stun.Count == 0) servers.Add(new { urls = turn.Where(u => u.StartsWith("turn:", StringComparison.OrdinalIgnoreCase)).Select(u => "stun:" + u[5..].Split('?')[0]).ToList() });
-			}
-			return Json(new { ok = true, iceServers = servers, relay = turn.Count > 0 && !string.IsNullOrEmpty(s.TurnSecret) });
+			var servers = HospitalCallRules.IceServers(s.TurnUrls, s.TurnSecret, me, DateTime.UtcNow, TimeSpan.FromHours(12));
+			return Json(new { ok = true, iceServers = servers, relay = HospitalCallRules.HasRelay(s.TurnUrls, s.TurnSecret) });
 		}
 
 		[HospitalReceptionAllowed]

@@ -1,0 +1,129 @@
+using CrossBuy.BL;
+using CrossBuy.BL.Hospital;
+using CrossBuy.Models;
+using CrossBuy.Models.Context.Hospital;
+using CrossBuy.Models.Platform;
+using Microsoft.AspNetCore.Mvc;
+
+namespace CrossBuy.Views.Hospital
+{
+	/// SQL-124: what the remote exam room needs — where to send and read the set-up messages and the results, which side
+	/// this is, the ICE servers (with a relay password when IT has set a relay), and the anti-forgery token.
+	public sealed class HospitalExamRoomModel
+	{
+		public string SignalUrl { get; init; } = "";
+		public string PollUrl { get; init; } = "";
+		public string FeedUrl { get; init; } = "";
+		public string? EndUrl { get; init; }
+		public string DoneUrl { get; init; } = "";
+		public string? RecordUrl { get; init; }
+		public string Side { get; init; } = HospitalConsultSessionSide.Doctor;
+		public IReadOnlyList<object> Ice { get; init; } = Array.Empty<object>();
+		public bool Relay { get; init; }
+		public string Token { get; init; } = "";
+
+		/// The hospital's STUN/TURN from the call settings; without any, the STUN servers of Hospital:TeleIceServers.
+		public static (IReadOnlyList<object> Servers, bool Relay) IceFor(HospitalCallSettings s, Microsoft.Extensions.Configuration.IConfiguration? config, int who, DateTime nowUtc)
+		{
+			var servers = HospitalCallRules.IceServers(s.TurnUrls, s.TurnSecret, who, nowUtc, HospitalConsultSessionRules.RelayTtl);
+			if (servers.Count == 0) servers.Add(new { urls = HospitalTeleRoomModel.IceFrom(config).ToList() });
+			return (servers, HospitalCallRules.HasRelay(s.TurnUrls, s.TurnSecret));
+		}
+	}
+}
+
+namespace CrossBuy.Controllers
+{
+	// ==========================================================================================
+	// HOSPITAL SQL-124 — REMOTE EXAM SESSIONS, the hospital side (owner 2026-12-22). The treating doctor (`consult`) starts
+	// an exam on a live consult grant from Diagnostics > External consultants; the room is opened by the doctor's desk or
+	// by the device's own computer (to share its screen), both with `consult`. Every rule is the service's.
+	// ==========================================================================================
+	public partial class HospitalController
+	{
+		private HospitalConsultSessionService? _examSvc;
+		private HospitalConsultSessionService ExamSvc => _examSvc ??= ActivatorUtilities.CreateInstance<HospitalConsultSessionService>(HttpContext.RequestServices);
+
+		public sealed class HospitalExamSignalInput { public string? Kind { get; set; } public string? Payload { get; set; } }
+
+		/// Starts the exam on a live grant (or opens the one already live) and says where the room is.
+		[HttpPost("ExternalConsult/Grant/{id:int}/Exam"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> ConsultExamStart(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || ctx.EmployeeId is not int me) return NotFound(new { ok = false, code = "not_found" });
+			if (!await ExamSvc.ReadyAsync(ctx.CompanyId, ct)) return Result(HospitalResult.Fail(HospitalConsultSessionRules.NoTables));
+			var r = await ExamSvc.StartAsync(ctx, id, me, DateTime.UtcNow, ct);
+			if (!r.Ok) return Result(r);
+			return Json(new { ok = true, id = r.Id, url = Url.Action(nameof(ConsultExam), new { id = r.Id }) });
+		}
+
+		[HttpGet("ConsultExam/{id:int}")]
+		[HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> ConsultExam(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || ctx.EmployeeId is not int me) return RedirectToAction("Index", "Home");
+			Chrome();
+			var room = await ExamSvc.RoomAsync(ctx.CompanyId, id, ct);
+			if (room == null) return NotFound();
+			var now = DateTime.UtcNow;
+			ViewBag.Refusal = HospitalConsultSessionRules.JoinRefusal(room.Session, room.Grant, now);
+			var (ice, relay) = CrossBuy.Views.Hospital.HospitalExamRoomModel.IceFor(await CallSvc.SettingsAsync(ctx.CompanyId, ct),
+				HttpContext.RequestServices.GetService<Microsoft.Extensions.Configuration.IConfiguration>(), me, now);
+			ViewBag.Ice = ice; ViewBag.Relay = relay;
+			return View(room);
+		}
+
+		[HttpPost("ConsultExam/{id:int}/Signal"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> ConsultExamSignal(int id, [FromBody] HospitalExamSignalInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			var room = ctx == null || input == null ? null : await ExamSvc.RoomAsync(ctx.CompanyId, id, ct);
+			if (room == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await ExamSvc.SignalAsync(room, HospitalConsultSessionSide.Doctor, input!.Kind, input.Payload, DateTime.UtcNow, ct));
+		}
+
+		[HttpGet("ConsultExam/{id:int}/Poll"), HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> ConsultExamPoll(int id, long after = 0, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			var room = ctx == null ? null : await ExamSvc.RoomAsync(ctx.CompanyId, id, ct);
+			if (room == null) return NotFound(new { ok = false, code = "not_found" });
+			var (ended, s) = await ExamSvc.PollAsync(room, HospitalConsultSessionSide.Doctor, after, DateTime.UtcNow, ct);
+			return Json(new { ok = true, ended, signals = s.Select(x => new { id = x.ID, kind = x.Kind, payload = x.Payload }) });
+		}
+
+		[HttpGet("ConsultExam/{id:int}/Feed"), HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> ConsultExamFeed(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			var room = ctx == null ? null : await ExamSvc.RoomAsync(ctx.CompanyId, id, ct);
+			if (room == null) return NotFound(new { ok = false, code = "not_found" });
+			return Json(new { ok = true, items = ExamFeedJson(await ExamSvc.FeedAsync(room, ct)) });
+		}
+
+		[HttpPost("ConsultExam/{id:int}/End"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> ConsultExamEnd(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			var room = ctx == null ? null : await ExamSvc.RoomAsync(ctx.CompanyId, id, ct);
+			if (room == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await ExamSvc.EndAsync(room, ctx!.EmployeeId, DateTime.UtcNow, ct));
+		}
+
+		/// The feed as the room shows it, in the reader's language; times in the hospital's.
+		internal static IEnumerable<object> ExamFeedJson(IReadOnlyList<HospitalExamFeedItem> items)
+		{
+			bool en = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName != "ar";
+			var inv = System.Globalization.CultureInfo.InvariantCulture;
+			return items.Select(i => new
+			{
+				kind = i.Kind, id = i.Id, critical = i.Critical, state = i.State,
+				at = HospitalNursingService.UtcToWard(i.At).ToString("HH:mm", inv),
+				title = en ? DisplayName.Or(i.TitleEn, i.Title) : DisplayName.Or(i.Title, i.TitleEn),
+				text = en ? DisplayName.Or(i.TextEn, i.Text) : DisplayName.Or(i.Text, i.TextEn),
+			});
+		}
+	}
+}

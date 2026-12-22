@@ -46,7 +46,12 @@ namespace CrossBuy.Controllers
 			ViewBag.Settings = await External.SettingsAsync(ctx, ct);
 			ViewBag.Pending = await External.PendingOpinionsAsync(ctx, ct);
 			ViewBag.Consultants = await External.ActiveConsultantsAsync(ctx, ct);
-			if (tab == "shared") ViewBag.Grants = await External.GrantsAsync(ctx, q, state, page, now, ct);
+			if (tab == "shared")
+			{
+				var grants = await External.GrantsAsync(ctx, q, state, page, now, ct);
+				ViewBag.Grants = grants;
+				ViewBag.LiveExams = await ExamSvc.LiveByGrantAsync(ctx.CompanyId, grants.Rows.Select(r => r.Grant.ID).ToList(), ct);   // SQL-124
+			}
 			else if (tab == "opinions") ViewBag.Opinions = await External.OpinionsAsync(ctx, q, page, ct);
 			else ViewBag.List = await External.ConsultantsAsync(ctx, q, page, now, ct);
 			return View();

@@ -17,6 +17,7 @@
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     string Local(DateTime utc) => HospitalNursingService.UtcToWard(utc).ToString("yyyy-MM-dd HH:mm", inv);
     var rows = Model ?? Array.Empty<(HospitalConsultGrant, string, string, string, string?, int)>();
+    var exams = ViewBag.LiveExams as Dictionary<int, int> ?? new Dictionary<int, int>();   // SQL-124: grant -> the exam the hospital holds open now
 }
 @section Figures {
     <div class="d-flex flex-column"><span class="text-white fw-bolder fs-2x pp-num">@rows.Count</span><span class="text-white opacity-50 fw-bold fs-7">@T["Shared with you now"]</span></div>
@@ -51,7 +52,7 @@
                             <td class="mw-400px"><div class="text-gray-800 fs-7">@r.Grant.Question</div></td>
                             <td class="text-nowrap"><span class="pp-num" dir="ltr">@Local(r.Grant.ValidTo)</span><div class="text-muted fs-8">@T["Hospital time"]</div></td>
                             <td>@if (r.Opinions > 0) {<span class="badge badge-light-primary"><span class="bullet bullet-dot bg-primary me-2"></span>@T["Sent"]</span>} else {<span class="badge badge-light"><span class="bullet bullet-dot bg-gray-500 me-2"></span>@T["Not yet"]</span>}</td>
-                            <td class="text-end text-nowrap"><a href="@Url.Action("Patient", new { id = r.Grant.ID })" class="btn btn-sm btn-primary"><i class="ki-outline ki-document fs-4"></i>@T["Open the record"]</a></td>
+                            <td class="text-end text-nowrap">@if (exams.TryGetValue(r.Grant.ID, out var examId)) {<a href="@Url.Action("Exam", new { id = examId })" class="btn btn-sm btn-primary me-1"><i class="ki-outline ki-screen fs-4"></i>@T["Join the exam"]</a>}<a href="@Url.Action("Patient", new { id = r.Grant.ID })" class="btn btn-sm btn-primary"><i class="ki-outline ki-document fs-4"></i>@T["Open the record"]</a></td>
                         </tr>
                     }
                 </tbody>
