@@ -188,6 +188,8 @@
                         }
                     </div>
                     <div class="card-body pt-2">
+                        @* an attach refusal in red right under the «Attach images» button, never a toast *@
+                        <div class="text-danger fs-7 fw-semibold mb-4 d-none" data-rad-upload-err></div>
                         @if (images.Count == 0) { <div class="text-center py-10"><i class="ki-outline ki-picture fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No images attached yet"]</div></div> }
                         else
                         {
@@ -378,10 +380,14 @@
                 var t = e.target.closest('[data-rad-upload]'); if (!t || !t.files.length) return;
                 var fd = new FormData(); for (var i = 0; i < t.files.length; i++) fd.append('files', t.files[i]);
                 fd.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+                var upErr = document.querySelector('[data-rad-upload-err]');
+                function upSay(m) { if (upErr) { upErr.textContent = m || ''; upErr.classList.toggle('d-none', !m); } }
+                upSay('');
                 cbConfirm(@Json.Serialize(T["Attach these images to the exam?"].Value)).then(function (ok) {
                     if (!ok) { t.value = ''; return; }
                     fetch(@Json.Serialize(Url.Content("~/Hospital/Radiology/")) + t.getAttribute('data-rad-upload') + '/Images', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest' }, body: fd })
-                        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }).then(done(null));
+                        .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
+                        .then(function (res) { t.value = ''; if (!res.ok) { upSay(res.error || W.failed); return; } done(null)(res); });
                 });
             });
             document.addEventListener('click', function (e) {
