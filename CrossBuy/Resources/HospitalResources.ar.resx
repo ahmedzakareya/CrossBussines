@@ -12082,4 +12082,5 @@
   <data name="Drag to turn the scan, right-drag or Shift-drag to move it, the wheel to zoom." xml:space="preserve"><value>اسحب لتدوير المسح، واسحب بالزر الأيمن أو مع Shift لتحريكه، واستخدم العجلة للتكبير.</value></data>
   <data name="Record the step «{0}» for {1}?" xml:space="preserve"><value>هل تسجّل خطوة «{0}» لـ {1}؟</value></data>
   <data name="Record «{1}» for {0}?" xml:space="preserve"><value>هل تسجّل القرار «{1}» للدواء {0}؟</value></data>
+  <data name="Counted to discharge — stored when the bill closes" xml:space="preserve"><value>محسوبة حتى الخروج — تُثبَّت عند إغلاق الفاتورة</value></data>
 </root>

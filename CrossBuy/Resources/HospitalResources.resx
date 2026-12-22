@@ -11907,4 +11907,5 @@
   <data name="Drag to turn the scan, right-drag or Shift-drag to move it, the wheel to zoom." xml:space="preserve"><value>Drag to turn the scan, right-drag or Shift-drag to move it, the wheel to zoom.</value></data>
   <data name="Record the step «{0}» for {1}?" xml:space="preserve"><value>Record the step «{0}» for {1}?</value></data>
   <data name="Record «{1}» for {0}?" xml:space="preserve"><value>Record «{1}» for {0}?</value></data>
+  <data name="Counted to discharge — stored when the bill closes" xml:space="preserve"><value>Counted to discharge — stored when the bill closes</value></data>
 </root>

@@ -11909,4 +11909,5 @@
   <data name="Drag to turn the scan, right-drag or Shift-drag to move it, the wheel to zoom." xml:space="preserve"><value>Faites glisser pour tourner le scan, clic droit ou Maj pour le déplacer, la molette pour zoomer.</value></data>
   <data name="Record the step «{0}» for {1}?" xml:space="preserve"><value>Enregistrer l’étape « {0} » pour {1} ?</value></data>
   <data name="Record «{1}» for {0}?" xml:space="preserve"><value>Enregistrer « {1} » pour {0} ?</value></data>
+  <data name="Counted to discharge — stored when the bill closes" xml:space="preserve"><value>Comptée jusqu’à la sortie — enregistrée à la clôture de la facture</value></data>
 </root>
