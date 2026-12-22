@@ -12045,14 +12045,14 @@
   <data name="The doctor has no free minute left today" xml:space="preserve"><value>لم يبق للطبيب وقت متاح اليوم</value></data>
   <data name="Open the visit note" xml:space="preserve"><value>فتح ملاحظة الزيارة</value></data>
   <data name="Visit note signed" xml:space="preserve"><value>ملاحظة الزيارة موقّعة</value></data>
-  <data name="Working diagnosis" xml:space="preserve"><value>التشخيص العامل</value></data>
+  <data name="Working diagnosis" xml:space="preserve"><value>التشخيص المبدئي</value></data>
   <data name="Current diagnosis" xml:space="preserve"><value>التشخيص الحالي</value></data>
   <data name="New diagnosis" xml:space="preserve"><value>التشخيص الجديد</value></data>
   <data name="Why it changes" xml:space="preserve"><value>سبب التغيير</value></data>
   <data name="Save the diagnosis" xml:space="preserve"><value>حفظ التشخيص</value></data>
   <data name="Only a doctor changes the diagnosis, while the stay is open." xml:space="preserve"><value>لا يغيّر التشخيصَ إلا طبيب، ما دامت الإقامة مفتوحة.</value></data>
   <data name="Earlier diagnoses" xml:space="preserve"><value>التشخيصات السابقة</value></data>
-  <data name="Change the working diagnosis?" xml:space="preserve"><value>تغيير التشخيص العامل؟</value></data>
+  <data name="Change the working diagnosis?" xml:space="preserve"><value>تغيير التشخيص المبدئي؟</value></data>
   <data name="Enter the diagnosis" xml:space="preserve"><value>اكتب التشخيص</value></data>
   <data name="The diagnosis is unchanged" xml:space="preserve"><value>التشخيص لم يتغيّر</value></data>
   <data name="Say why the diagnosis changes" xml:space="preserve"><value>اذكر سبب تغيير التشخيص</value></data>
@@ -12062,4 +12062,5 @@
   <data name="The diagnosis is up to 400 characters" xml:space="preserve"><value>التشخيص 400 حرف على الأكثر</value></data>
   <data name="The reason is up to 300 characters" xml:space="preserve"><value>السبب 300 حرف على الأكثر</value></data>
   <data name="{0} given" xml:space="preserve"><value>أُعطي {0}</value></data>
+  <data name="Save the bay {0}?" xml:space="preserve"><value>حفظ المكان {0}؟</value></data>
 </root>

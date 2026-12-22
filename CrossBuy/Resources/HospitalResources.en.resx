@@ -11913,4 +11913,5 @@
   <data name="The diagnosis is up to 400 characters" xml:space="preserve"><value>The diagnosis is up to 400 characters</value></data>
   <data name="The reason is up to 300 characters" xml:space="preserve"><value>The reason is up to 300 characters</value></data>
   <data name="{0} given" xml:space="preserve"><value>{0} given</value></data>
+  <data name="Save the bay {0}?" xml:space="preserve"><value>Save the bay {0}?</value></data>
 </root>

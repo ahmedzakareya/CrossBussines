@@ -303,7 +303,7 @@
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), triageQ: @Json.Serialize(T["Save the triage at {0}?"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 arrive: @Json.Serialize(T["Register the arrival of {0}?"].Value), unknown: @Json.Serialize(T["an unknown patient"].Value), need: @Json.Serialize(T["Enter the presenting complaint"].Value),
                 move: @Json.Serialize(T["Move {0} to {1}?"].Value), close: @Json.Serialize(T["Close the visit of {0} as \"{1}\"? It leaves the board."].Value),
-                identify: @Json.Serialize(T["Link this visit to the file of {0}?"].Value), bay: @Json.Serialize(T["Place {0} in bay {1}?"].Value) };
+                identify: @Json.Serialize(T["Link this visit to the file of {0}?"].Value), bay: @Json.Serialize(T["Place {0} in bay {1}?"].Value), baySave: @Json.Serialize(T["Save the bay {0}?"].Value) };
             var stageText = @Json.Serialize(HospitalErStage.Board.ToDictionary(s => s, s => T["er:" + s].Value));
             var root = @Json.Serialize(Url.Action("Emergency")), patients = @Json.Serialize(Url.Action("SearchPatients"));
             function toast(k, m) { if (window.toastr) toastr[k](m); }
@@ -318,7 +318,14 @@
                     if (f) document.getElementById('kt_app_content').innerHTML = f.innerHTML;
                 });
             }
-            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return false; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); return true; }; }
+            // every refusal in red under the control that was used, never a toast (owner rule)
+            function errFor(btn) {
+                var host = btn.closest('[data-v-moves]') || btn, e = host.nextElementSibling;
+                if (!e || !e.hasAttribute('data-v-err')) { e = document.createElement('div'); e.className = 'text-danger fs-7 fw-semibold mt-2 d-none'; e.setAttribute('data-v-err', ''); host.after(e); }
+                return e;
+            }
+            function say(e, m) { e.textContent = m || ''; e.classList.toggle('d-none', !m); }
+            function done(btn, modal) { var err = btn ? errFor(btn) : null; if (err) say(err, ''); return function (res) { if (btn) btn.disabled = false; if (!res.ok) { if (err) say(err, res.error || W.failed); else toast('error', res.error || W.failed); return false; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); return true; }; }
             function picker(el, parent) {
                 if (!el || !window.$ || !$.fn.select2) return;
                 $(el).select2({ width: '100%', dir: isAr ? 'rtl' : 'ltr', dropdownParent: $(parent), placeholder: el.getAttribute('data-placeholder'), allowClear: true,
@@ -334,7 +341,9 @@
                     var btn = e.currentTarget, pid = aPatient.value ? Number(aPatient.value) : null;
                     var body = { patientId: pid, unknownLabel: aEl.querySelector('[data-a-unknown]').value.trim() || null, arrivalMode: aEl.querySelector('[data-a-mode]').value,
                         complaint: aEl.querySelector('[data-a-complaint]').value.trim(), esi: (aEl.querySelector('[name=a-esi]:checked') || {}).value ? 1 : null };
-                    if (!body.complaint) { toast('error', W.need); return; }
+                    var cErr = errFor(aEl.querySelector('[data-a-complaint]'));
+                    if (!body.complaint) { say(cErr, W.need); return; }
+                    say(cErr, '');
                     var who = pid ? $(aPatient).find('option:selected').text() : (body.unknownLabel || W.unknown);
                     cbConfirm(W.arrive.replace('{0}', who), { kind: body.esi === 1 ? 'danger' : 'primary' }).then(function (ok) {
                         if (!ok) return; btn.disabled = true; post(root + '/Arrive', body).then(done(btn, aEl));
@@ -348,6 +357,7 @@
             document.addEventListener('click', function (e) {
                 var c = e.target.closest('[data-card]'); if (!c) return;
                 cur = JSON.parse(c.getAttribute('data-card'));
+                vEl.querySelectorAll('[data-v-err]').forEach(function (x) { x.remove(); });
                 vEl.querySelector('[data-v-who]').textContent = cur.who; vEl.querySelector('[data-v-no]').textContent = cur.no;
                 vEl.querySelectorAll('[name=v-esi]').forEach(function (r) { r.checked = Number(r.value) === cur.esi; });
                 var map = { bpSystolic: cur.bp, bpDiastolic: cur.bpd, heartRate: cur.hr, spO2: cur.spo2, respRate: cur.rr, temperatureC: cur.t, painScore: cur.pain, note: cur.note };
@@ -407,14 +417,16 @@
                 var t = e.target.closest('[data-save-bay]'); if (!t) return;
                 var tr = t.closest('tr'), body = { id: tr.getAttribute('data-id') ? Number(tr.getAttribute('data-id')) : null };
                 tr.querySelectorAll('[data-k]').forEach(function (i) { var k = i.getAttribute('data-k'); body[k] = i.type === 'checkbox' ? i.checked : (k === 'sortOrder' ? Number(i.value || 0) : i.value); });
-                t.disabled = true;
+                var bErr = errFor(t); say(bErr, '');
+                cbConfirm(W.baySave.replace('{0}', body.code || body.name || '')).then(function (ok) { if (!ok) return; t.disabled = true;
                 post(root + '/Bay', body).then(function (res) {
-                    t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved);
+                    t.disabled = false; if (!res.ok) { say(bErr, res.error || W.failed); return; } toast('success', W.saved);
                     // never a reload: the page is rendered again, the board and the bay lists swapped in place
                     fetch(location.href, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.text(); }).then(function (html) {
                         var doc = new DOMParser().parseFromString(html, 'text/html');
                         [['#kt_app_content'], ['#baysModal .modal-body'], ['[data-v-bay]']].forEach(function (s) { var f = doc.querySelector(s[0]), m = document.querySelector(s[0]); if (f && m) m.innerHTML = f.innerHTML; });
                     });
+                });
                 });
             });
         })();
