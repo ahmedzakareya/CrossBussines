@@ -23,11 +23,14 @@
     var shown = null, pinned = false;
 
     function say(t, tone) { state.textContent = t; state.className = 'badge fs-7 fw-bold badge-' + (tone || 'light'); }
-    function post(url, body) {
-        return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': C.token }, body: JSON.stringify(body || {}) })
+    // quiet: the call's own set-up messages run all the time; the «please wait» card is for a save, not for them
+    function post(url, body, quiet) {
+        var h = { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': C.token };
+        if (quiet) h['X-No-Busy'] = '1';
+        return fetch(url, { method: 'POST', headers: h, body: JSON.stringify(body || {}) })
             .then(function (r) { return r.json().catch(function () { return {}; }); });
     }
-    function send(kind, payload) { return post(C.signal, { kind: kind, payload: payload == null ? null : JSON.stringify(payload) }); }
+    function send(kind, payload) { return post(C.signal, { kind: kind, payload: payload == null ? null : JSON.stringify(payload) }, true); }
 
     // heart and lung sounds are not a voice: echo cancellation, noise suppression and automatic gain take them for noise
     // and fade them out within seconds — each is switched off by name (Firefox ties the three to echoCancellation, Chrome does not)
@@ -178,6 +181,17 @@
         }
         if (s.kind === 'ice') { if (pc && pc.remoteDescription) pc.addIceCandidate(body).catch(function () { }); else queued.push(body); }
     }
+    // a page opened into a session already under way starts after the other side's last message: replaying old
+    // greetings, offers and answers would answer a call that is gone. Its own hello then starts a fresh handshake.
+    async function catchUp() {
+        for (var n = 0; n < 40; n++) {
+            var r = await fetch(C.poll + (C.poll.indexOf('?') < 0 ? '?' : '&') + 'after=' + after, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            var d = await r.json(), list = d.signals || [];
+            list.forEach(function (s) { after = Math.max(after, s.id); });
+            if (d.ended) { finish(); return; }
+            if (list.length < 50) return;
+        }
+    }
     async function poll() {
         if (stopped) return;
         try {
@@ -318,5 +332,6 @@
     (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? navigator.mediaDevices.getUserMedia({ audio: true, video: true }) : Promise.reject())
         .then(function (s) { addSource('camera', s); }, function () { say(W.nocam, 'light'); })
         .then(fillPickers, fillPickers)
-        .then(function () { send('hello'); if (sources.camera) say(W.waiting, 'light'); poll(); feed(); });
+        .then(function () { return catchUp().catch(function () { }); })
+        .then(function () { if (stopped) return; send('hello'); if (sources.camera) say(W.waiting, 'light'); poll(); feed(); });
 })();

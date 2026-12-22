@@ -201,6 +201,11 @@ namespace CrossBuy.Tests
 			foreach (var off in new[] { "echoCancellation: false", "noiseSuppression: false", "autoGainControl: false" }) Assert.Contains(off, m.Groups[1].Value);
 			Assert.Contains("getUserMedia(stethConstraints(id))", js);
 			Assert.Contains("contentHint = 'detail'", js);   // the device screen stays sharp
+			// a page opened into a session under way skips the old messages before its hello (2026-12-22: a re-opened room
+			// replayed stale offers and answers and stayed on «Connecting…»), and the call's messages never raise the wait card
+			Assert.Contains("return catchUp().catch(", js);
+			Assert.Contains("h['X-No-Busy'] = '1'", js);
+			Assert.Contains("JSON.stringify(payload) }, true); }", js);
 		}
 	}
 }
