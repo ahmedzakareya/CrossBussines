@@ -167,6 +167,26 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void Every_token_key_reads_as_words_in_english()
+		{
+			// "exam:camera" and the like are keys, not words: the neutral and English values must say what they mean
+			// (2026-12-22: the six exam keys first shipped with the key as their English value, and the English room read "exam:screen")
+			string? dir = null;
+			for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null && dir == null; d = d.Parent)
+				if (Directory.Exists(Path.Combine(d.FullName, "CrossBuy", "Resources"))) dir = Path.Combine(d.FullName, "CrossBuy", "Resources");
+			Assert.NotNull(dir);
+			foreach (var file in new[] { "HospitalResources.resx", "HospitalResources.en.resx" })
+			{
+				var doc = System.Xml.Linq.XDocument.Load(Path.Combine(dir!, file));
+				var raw = doc.Root!.Elements("data")
+					.Select(e => (Name: (string)e.Attribute("name")!, Value: (string?)e.Element("value") ?? ""))
+					.Where(x => System.Text.RegularExpressions.Regex.IsMatch(x.Name, "^[a-z][a-z0-9-]*:[A-Za-z0-9_-]+$") && x.Value == x.Name)
+					.Select(x => x.Name).ToList();
+				Assert.True(raw.Count == 0, file + " reads keys as words: " + string.Join(", ", raw));
+			}
+		}
+
+		[Fact]
 		public void The_stethoscope_opens_with_every_voice_filter_off()
 		{
 			string? js = null;

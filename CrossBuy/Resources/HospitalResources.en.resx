@@ -11727,10 +11727,10 @@
   <data name="End the exam for both sides?" xml:space="preserve"><value>End the exam for both sides?</value></data>
   <data name="No such device is connected" xml:space="preserve"><value>No such device is connected</value></data>
   <data name="The device could not be opened" xml:space="preserve"><value>The device could not be opened</value></data>
-  <data name="exam:camera" xml:space="preserve"><value>exam:camera</value></data>
-  <data name="exam:screen" xml:space="preserve"><value>exam:screen</value></data>
-  <data name="exam:device" xml:space="preserve"><value>exam:device</value></data>
-  <data name="exam:steth" xml:space="preserve"><value>exam:steth</value></data>
+  <data name="exam:camera" xml:space="preserve"><value>Room camera</value></data>
+  <data name="exam:screen" xml:space="preserve"><value>Device screen</value></data>
+  <data name="exam:device" xml:space="preserve"><value>Device video</value></data>
+  <data name="exam:steth" xml:space="preserve"><value>Stethoscope</value></data>
   <data name="The consultant" xml:space="preserve"><value>The consultant</value></data>
   <data name="The hospital" xml:space="preserve"><value>The hospital</value></data>
   <data name="Monitor" xml:space="preserve"><value>Monitor</value></data>
@@ -11738,8 +11738,8 @@
   <data name="Charted" xml:space="preserve"><value>Charted</value></data>
   <data name="Discarded" xml:space="preserve"><value>Discarded</value></data>
   <data name="Remote exam" xml:space="preserve"><value>Remote exam</value></data>
-  <data name="exam-status:Live" xml:space="preserve"><value>exam-status:Live</value></data>
-  <data name="exam-status:Ended" xml:space="preserve"><value>exam-status:Ended</value></data>
+  <data name="exam-status:Live" xml:space="preserve"><value>Live</value></data>
+  <data name="exam-status:Ended" xml:space="preserve"><value>Ended</value></data>
   <data name="No relay (TURN) is set in the call settings: a consultant outside the hospital network may not connect. IT sets it in Communication &gt; Call settings." xml:space="preserve"><value>No relay (TURN) is set in the call settings: a consultant outside the hospital network may not connect. IT sets it in Communication &gt; Call settings.</value></data>
   <data name="The picture and the sound go between the two sides only and are not kept. The device results reach the record through its interfaces; the consultant&#x27;s opinion comes back to External consultants for you to accept." xml:space="preserve"><value>The picture and the sound go between the two sides only and are not kept. The device results reach the record through its interfaces; the consultant's opinion comes back to External consultants for you to accept.</value></data>
   <data name="The remote exam tables are not created yet (hospital_consult_exam_sessions.sql)" xml:space="preserve"><value>The remote exam tables are not created yet (hospital_consult_exam_sessions.sql)</value></data>
