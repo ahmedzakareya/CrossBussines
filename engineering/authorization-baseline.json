@@ -3,9 +3,9 @@
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
     "mutating": 1529,
-    "attributeProtected": 1005,
+    "attributeProtected": 1006,
     "inBodyProtected": 472,
-    "anonymousByDesign": 24,
+    "anonymousByDesign": 23,
     "gaps": 28
   },
   "rules": [
@@ -1115,7 +1115,7 @@
     {
       "stage": "Hospital SQL-127: patient portal sign-in code",
       "date": "2026-12-22",
-      "change": "One mutating endpoint was added, anonymous by design and carrying [ValidateAntiForgeryToken]: PatientPortalController.LoginCode ([AllowAnonymous][AnonymousByDesign]): the second step of the patient portal sign-in, where the company turns it on. It takes only the ticket the first step gave the browser (stored hashed, 10 minutes, once) and the code emailed to the account; five wrong codes end the ticket, and the user is checked again (active, end user, not locked out) before signing in. No company, patient or account id comes from the request. No gap entry added or removed, no diagnostic suppressed.",
+      "change": "One mutating endpoint was added, carrying [ValidateAntiForgeryToken], [AllowAnonymous] and [AnonymousByDesign] with its reason: PatientPortalController.LoginCode. Measured by CrossBuy.Analyzers.Tests ReconciliationTests on af291acb, it counts as ATTRIBUTE-protected, not anonymous: the analyzer credits the class-level [PortalAuthorize] and does not read [AllowAnonymous], exactly as it already counts PatientPortalController.Login (POST). The figures below are the analyzer's (corrected from a hand count of 1005/24 in af291acb). the second step of the patient portal sign-in, where the company turns it on. It takes only the ticket the first step gave the browser (stored hashed, 10 minutes, once) and the code emailed to the account; five wrong codes end the ticket, and the user is checked again (active, end user, not locked out) before signing in. No company, patient or account id comes from the request. No gap entry added or removed, no diagnostic suppressed.",
       "gapEntriesRemoved": 0,
       "gapEntriesAdded": 0,
       "previous": {
@@ -1127,9 +1127,9 @@
       },
       "measured": {
         "mutating": 1529,
-        "attributeProtected": 1005,
+        "attributeProtected": 1006,
         "inBodyProtected": 472,
-        "anonymousByDesign": 24,
+        "anonymousByDesign": 23,
         "gaps": 28
       }
     }
