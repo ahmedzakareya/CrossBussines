@@ -10874,7 +10874,7 @@
   <data name="Bone" xml:space="preserve"><value>Os</value></data>
   <data name="Brain" xml:space="preserve"><value>Cerveau</value></data>
   <data name="Open in the image viewer" xml:space="preserve"><value>Ouvrir dans la visionneuse</value></data>
-  <data name="DICOM up to 60 MB, or JPEG, PNG or WebP up to 15 MB; click an image to read it in the viewer" xml:space="preserve"><value>DICOM jusqu'à 60 Mo, ou JPEG, PNG ou WebP jusqu'à 15 Mo ; cliquez sur une image pour la lire dans la visionneuse</value></data>
+  <data name="DICOM or an STL scan up to 60 MB, or JPEG, PNG or WebP up to 15 MB; click an image or scan to open it in the viewer" xml:space="preserve"><value>DICOM ou scan STL jusqu'à 60 Mo, ou JPEG, PNG ou WebP jusqu'à 15 Mo ; cliquez sur une image ou un scan pour l'ouvrir dans la visionneuse</value></data>
   <data name="Only JPEG, PNG, WebP or DICOM images are attached" xml:space="preserve"><value>Seules les images JPEG, PNG, WebP ou DICOM sont jointes</value></data>
   <data name="A DICOM file is up to 60 MB" xml:space="preserve"><value>Un fichier DICOM fait au plus 60 Mo</value></data>
   <data name="DICOM study - view it at the hospital" xml:space="preserve"><value>Examen DICOM — à consulter à l'hôpital</value></data>

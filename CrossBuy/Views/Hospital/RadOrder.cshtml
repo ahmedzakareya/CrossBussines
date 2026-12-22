@@ -179,7 +179,7 @@
                     <div class="card-header pt-5">
                         <h3 class="card-title align-items-start flex-column">
                             <span class="card-label fw-bold text-gray-800">@T["Images"] <span class="badge badge-light-primary fs-7 fw-bold hp-num ms-1">@HospitalRadImageRules.Groups(images).Count</span></span>
-                            <span class="text-gray-500 mt-1 fw-semibold fs-7">@(signed ? T["Locked with the signed report"] : T["DICOM up to 60 MB, or JPEG, PNG or WebP up to 15 MB; click an image to read it in the viewer"])</span>
+                            <span class="text-gray-500 mt-1 fw-semibold fs-7">@(signed ? T["Locked with the signed report"] : T["DICOM or an STL scan up to 60 MB, or JPEG, PNG or WebP up to 15 MB; click an image or scan to open it in the viewer"])</span>
                         </h3>
                         @if (canAttach)
                         {

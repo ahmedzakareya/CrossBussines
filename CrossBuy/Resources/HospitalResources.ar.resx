@@ -11025,7 +11025,7 @@
   <data name="Bone" xml:space="preserve"><value>العظام</value></data>
   <data name="Brain" xml:space="preserve"><value>الدماغ</value></data>
   <data name="Open in the image viewer" xml:space="preserve"><value>فتح في عارض الصور</value></data>
-  <data name="DICOM up to 60 MB, or JPEG, PNG or WebP up to 15 MB; click an image to read it in the viewer" xml:space="preserve"><value>ملفات DICOM حتى 60 ميجابايت، أو صور بصيغة JPEG أو PNG أو WebP حتى 15 ميجابايت؛ اضغط على الصورة لقراءتها في العارض</value></data>
+  <data name="DICOM or an STL scan up to 60 MB, or JPEG, PNG or WebP up to 15 MB; click an image or scan to open it in the viewer" xml:space="preserve"><value>ملفات DICOM أو مسح STL حتى 60 ميجابايت، أو صور بصيغة JPEG أو PNG أو WebP حتى 15 ميجابايت؛ اضغط على الصورة أو المسح لفتحه في العارض</value></data>
   <data name="Only JPEG, PNG, WebP or DICOM images are attached" xml:space="preserve"><value>تُرفق صور JPEG أو PNG أو WebP أو ملفات DICOM فقط</value></data>
   <data name="A DICOM file is up to 60 MB" xml:space="preserve"><value>الحد الأقصى لملف DICOM هو 60 ميجابايت</value></data>
   <data name="DICOM study - view it at the hospital" xml:space="preserve"><value>صور أشعة طبية (DICOM) — تُعرض في المستشفى</value></data>
