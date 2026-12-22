@@ -32,6 +32,11 @@ namespace CrossBuy.BL.Hospital
 		public string? Note { get; set; }
 		/// H73: why the order is still right past a stopping alert (an interaction or a dose above its limit).
 		public string? OverrideReason { get; set; }
+		/// SQL-129: a verbal or telephone order taken by a nurse (Verbal, Phone; null = the doctor writes it), the doctor
+		/// who gave it, and the nurse's tick that she read it back and the doctor confirmed it.
+		public string? Mode { get; set; }
+		public int? PrescriberEmployeeId { get; set; }
+		public bool ReadBack { get; set; }
 	}
 
 	public sealed class HospitalMarInput
@@ -58,8 +63,10 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalWardPatient(int AdmissionId, int PatientId, string Name, string NameEn, string Mrn, string? Photo, string Bed, string? Allergies,
 		IReadOnlyList<HospitalMarLine> Lines, IReadOnlyList<HospitalNursingTask> Tasks);
 
+	/// VerbalOrders, VerbalSignHours (SQL-129): whether nurses take verbal orders here, and the doctor's signing window.
 	public sealed record HospitalNursingBoard(HospitalWardOption Ward, IReadOnlyList<HospitalWardPatient> Patients, IReadOnlyList<int> Hours,
-		int DueNow, int Overdue, int TasksDue, string Shift, DateTime ShiftDate, HospitalShiftHandover? Handover, IReadOnlyDictionary<int, string> People);
+		int DueNow, int Overdue, int TasksDue, string Shift, DateTime ShiftDate, HospitalShiftHandover? Handover, IReadOnlyDictionary<int, string> People,
+		bool VerbalOrders = false, int VerbalSignHours = 24);
 
 	public sealed class HospitalNursingService
 	{
@@ -74,6 +81,22 @@ namespace CrossBuy.BL.Hospital
 		private IQueryable<HospitalMarEntry> Mar(BusinessContext ctx) => _db.Set<HospitalMarEntry>().Where(m => m.CompanyId == ctx.CompanyId);
 		private IQueryable<HospitalNursingTask> Tasks(BusinessContext ctx) => _db.Set<HospitalNursingTask>().Where(t => t.CompanyId == ctx.CompanyId);
 		private static string? Clip(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(max, s.Trim().Length)];
+
+		/// SQL-129: whether nurses take verbal orders, and the doctor's signing window; a database without the slice: none.
+		public async Task<(bool Allowed, int Hours)> VerbalPolicyAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			try
+			{
+				var p = await _db.HospitalPharmacySettings.AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId).Select(s => new { s.VerbalOrders, s.VerbalSignHours }).FirstOrDefaultAsync(ct);
+				return p == null ? (false, 24) : (p.VerbalOrders, p.VerbalSignHours);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (false, 24); }
+		}
+
+		/// SQL-129: the doctors a verbal order can come from — the hospital's practitioners who have an employee account.
+		public async Task<IReadOnlyList<(int EmployeeId, string Name, string? NameEn)>> PrescribersAsync(BusinessContext ctx, CancellationToken ct = default)
+			=> (await _db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.IsActive && p.EmployeeId != null).OrderBy(p => p.Name)
+				.Select(p => new { p.EmployeeId, p.Name, p.NameEn }).ToListAsync(ct)).GroupBy(p => p.EmployeeId!.Value).Select(g => (g.Key, g.First().Name, g.First().NameEn)).ToList();
 
 		/// Ward clock → UTC. The ward runs on the server's zone, as every hospital screen's "today" does.
 		public static DateTime WardToUtc(DateTime wardTime) => DateTime.SpecifyKind(wardTime, DateTimeKind.Local).ToUniversalTime();
@@ -103,7 +126,9 @@ namespace CrossBuy.BL.Hospital
 							  orderby b.Code
 							  select new { s.AdmissionId, p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, p.Allergies, Bed = b.Code }).ToListAsync(ct);
 			var admissions = here.Select(h => h.AdmissionId).ToList();
-			var orders = await Orders(ctx).AsNoTracking().Where(o => admissions.Contains(o.AdmissionId) && (o.Status == HospitalMedOrderStatus.Active || o.StoppedAt >= dayStartUtc))
+			// SQL-129: a stopped verbal order the doctor has not signed stays on the board until it is signed
+			var orders = await Orders(ctx).AsNoTracking().Where(o => admissions.Contains(o.AdmissionId) && (o.Status == HospitalMedOrderStatus.Active || o.StoppedAt >= dayStartUtc
+					|| (o.OrderMode != null && o.SignedAt == null)))
 				.OrderBy(o => o.CreatedAt).ToListAsync(ct);
 			var orderIds = orders.Select(o => o.ID).ToList();
 			var entries = await Mar(ctx).AsNoTracking().Where(m => orderIds.Contains(m.OrderId) && ((m.DueAt >= dayStartUtc && m.DueAt < dayEndUtc) || (m.DueAt == null && m.RecordedAt >= dayStartUtc))).ToListAsync(ct);
@@ -134,10 +159,12 @@ namespace CrossBuy.BL.Hospital
 			var shiftDate = HospitalNursingRules.ShiftDate(wardNow);
 			var handover = await _db.Set<HospitalShiftHandover>().AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId && x.WardId == wardId && x.ShiftDate == shiftDate && x.Shift == shift, ct);
 			var ids = entries.SelectMany(m => new[] { m.RecordedByEmployeeId, m.WitnessEmployeeId }).Concat(tasks.Select(t => t.DoneByEmployeeId)).Append(handover?.UpdatedByEmployeeId)
+				.Concat(orders.Where(o => o.OrderMode != null).SelectMany(o => new[] { o.OrderedByEmployeeId, o.ReceivedByEmployeeId, o.SignedByEmployeeId }))   // SQL-129
 				.Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
 			var people = await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
 				.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);
-			return new HospitalNursingBoard(ward, patients, hoursUsed.ToList(), dueNow, overdue, tasksDue, shift, shiftDate, handover, people);
+			var (verbal, signHours) = await VerbalPolicyAsync(ctx, ct);
+			return new HospitalNursingBoard(ward, patients, hoursUsed.ToList(), dueNow, overdue, tasksDue, shift, shiftDate, handover, people, verbal, signHours);
 		}
 
 		/// The colleagues who can witness a controlled drug: the company's active employees, the recorder excluded on save.
@@ -152,9 +179,17 @@ namespace CrossBuy.BL.Hospital
 
 		public async Task<HospitalResult> AddOrderAsync(BusinessContext ctx, HospitalMedOrderInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
-			if (!await Can(ctx, HospitalActions.Consult, ct)) return HospitalResult.Fail("forbidden");
+			// SQL-129: the doctor writes an order (`consult`); a nurse takes a verbal one (`admit`) where the hospital allows it
+			bool verbal = input.Mode != null;
+			if (!await Can(ctx, verbal ? HospitalActions.Admit : HospitalActions.Consult, ct)) return HospitalResult.Fail("forbidden");
 			var refusal = HospitalNursingRules.OrderRefusal(input.Drug, input.Dose, input.Route, input.Hours, input.AsNeeded);
 			if (refusal != null) return HospitalResult.Fail(refusal);
+			if (verbal)
+			{
+				var (allowed, _) = await VerbalPolicyAsync(ctx, ct);
+				bool doctor = input.PrescriberEmployeeId is int pe && await _db.HospitalPractitioners.AnyAsync(p => p.CompanyId == ctx.CompanyId && p.IsActive && p.EmployeeId == pe, ct);
+				if (HospitalVerbalOrderRules.Refusal(allowed, input.Mode, input.PrescriberEmployeeId, doctor, employeeId, input.ReadBack) is string vr) return HospitalResult.Fail(vr);
+			}
 			var adm = await AdmissionAsync(ctx, input.AdmissionId, ct);
 			if (adm == null) return HospitalResult.Fail("not_found");
 			if (input.ItemId is int item && !await _db.Items.AnyAsync(i => i.ID == item && i.CompanyID == ctx.CompanyId, ct))
@@ -165,10 +200,27 @@ namespace CrossBuy.BL.Hospital
 				Route = input.Route, Hours = input.AsNeeded ? null : HospitalNursingRules.FormatHours(HospitalNursingRules.ParseHours(input.Hours)!), AsNeeded = input.AsNeeded,
 				Controlled = input.Controlled, Note = Clip(input.Note, 300), StartAt = nowUtc, OrderedByEmployeeId = employeeId, CreatedAt = nowUtc,
 			};
+			if (verbal)
+			{
+				// the order is the doctor's; the nurse took it and read it back
+				o.OrderMode = input.Mode; o.OrderedByEmployeeId = input.PrescriberEmployeeId; o.ReceivedByEmployeeId = employeeId; o.ReadBackAt = nowUtc;
+			}
 			// GAP-2: the dose kept as numbers too ("٥٠٠ مجم" → 500 mg); the text stays as the doctor wrote it
 			if (HospitalDrugSafetyRules.ParseDose(input.Dose) is var (amount, unit)) { o.DoseAmount = amount; o.DoseUnit = unit; }
 			_db.Set<HospitalMedOrder>().Add(o);
 			await _db.SaveChangesAsync(ct); return HospitalResult.Success(o.ID);
+		}
+
+		/// SQL-129: the doctor who gave a verbal order signs it (once).
+		public async Task<HospitalResult> SignOrderAsync(BusinessContext ctx, int orderId, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await Can(ctx, HospitalActions.Consult, ct)) return HospitalResult.Fail("forbidden");
+			var o = await Orders(ctx).AsNoTracking().FirstOrDefaultAsync(x => x.ID == orderId, ct);
+			if (o == null) return HospitalResult.Fail("not_found");
+			if (HospitalVerbalOrderRules.SignRefusal(o, employeeId) is string why) return HospitalResult.Fail(why);
+			int n = await Orders(ctx).Where(x => x.ID == orderId && x.OrderMode != null && x.SignedAt == null && x.OrderedByEmployeeId == employeeId)
+				.ExecuteUpdateAsync(u => u.SetProperty(x => x.SignedAt, (DateTime?)nowUtc).SetProperty(x => x.SignedByEmployeeId, employeeId), ct);
+			return n == 1 ? HospitalResult.Success(orderId) : HospitalResult.Fail(HospitalVerbalOrderRules.AlreadySigned);
 		}
 
 		public async Task<HospitalResult> StopOrderAsync(BusinessContext ctx, int orderId, int? employeeId, DateTime nowUtc, CancellationToken ct = default)

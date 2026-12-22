@@ -72,6 +72,14 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? OrderedByEmployeeId { get; set; }
 		public int? StoppedByEmployeeId { get; set; }
 		public DateTime CreatedAt { get; set; }
+		/// SQL-129: a VERBAL order (Verbal, Phone; null = written by the doctor). The nurse who took it, the moment she read
+		/// it back and the doctor confirmed it, and the doctor's own signature afterwards. OrderedByEmployeeId is then the
+		/// doctor who gave it, never the nurse.
+		public string? OrderMode { get; set; }
+		public int? ReceivedByEmployeeId { get; set; }
+		public DateTime? ReadBackAt { get; set; }
+		public DateTime? SignedAt { get; set; }
+		public int? SignedByEmployeeId { get; set; }
 	}
 
 	public class HospitalMarEntry
@@ -129,6 +137,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.HasIndex(x => new { x.CompanyId, x.AdmissionId, x.Status });
 				e.Property(x => x.DoseAmount).HasPrecision(12, 3);   // GAP-2
 				e.Property(x => x.DoseUnit).HasMaxLength(10);
+				e.Property(x => x.OrderMode).HasMaxLength(8).IsUnicode(false);   // SQL-129
 			});
 			b.Entity<HospitalMarEntry>(e =>
 			{

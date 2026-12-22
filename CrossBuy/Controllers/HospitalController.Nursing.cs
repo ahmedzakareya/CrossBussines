@@ -34,8 +34,13 @@ namespace CrossBuy.Controllers
 			ViewBag.Staff = await NursingSvc.StaffAsync(ctx, ct);
 			ViewBag.CanAdmit = await _access.CanAsync(ctx, HospitalActions.Admit, null, ct);
 			ViewBag.CanConsult = await _access.CanAsync(ctx, HospitalActions.Consult, null, ct);
+			// SQL-129: a nurse takes a verbal order where the hospital allows it - the order form then opens for her too
+			var (verbal, _) = await NursingSvc.VerbalPolicyAsync(ctx, ct);
+			ViewBag.CanVerbal = verbal && ViewBag.CanAdmit == true;
+			ViewBag.MyEmployeeId = ctx.EmployeeId;
+			if (ViewBag.CanVerbal == true) ViewBag.Prescribers = await NursingSvc.PrescribersAsync(ctx, ct);
 			// H270: the order picks the pharmacy's medicine (its item: the pack scan at the bedside matches through it)
-			if (ViewBag.CanConsult == true) ViewBag.Formulary = await _pharmacy.MedicinesAsync(ctx, ct);   // H272: medicines only, never a glove or a kit
+			if (ViewBag.CanConsult == true || ViewBag.CanVerbal == true) ViewBag.Formulary = await _pharmacy.MedicinesAsync(ctx, ct);   // H272: medicines only, never a glove or a kit
 			var board = pick == null ? null : await NursingSvc.BoardAsync(ctx, pick.Value, DateTime.UtcNow, ct);
 			// H76: each patient's isolation and the devices in place, beside the name
 			if (board != null) ViewBag.Ic = await HospitalInfectionService.BadgesAsync(_db, ctx.CompanyId, board.Patients.Select(p => (p.AdmissionId, p.PatientId)).ToList(), DateTime.UtcNow, ct);
@@ -79,6 +84,30 @@ namespace CrossBuy.Controllers
 
 		[HttpPost("Nursing/Order"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
 		public async Task<IActionResult> NursingOrder([FromBody] HospitalMedOrderInput input, CancellationToken ct = default)
+		{
+			if (input != null) { input.Mode = null; input.PrescriberEmployeeId = null; input.ReadBack = false; }   // the doctor's own order
+			return await PlaceMedOrderAsync(input, ct);
+		}
+
+		/// SQL-129: a verbal or telephone order, taken by a nurse from the doctor named on it and read back; the doctor signs it later.
+		[HttpPost("Nursing/VerbalOrder"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		public async Task<IActionResult> NursingVerbalOrder([FromBody] HospitalMedOrderInput input, CancellationToken ct = default)
+		{
+			if (input != null && input.Mode == null) return Result(HospitalResult.Fail(HospitalVerbalOrderRules.ChooseMode));
+			return await PlaceMedOrderAsync(input, ct);
+		}
+
+		/// SQL-129: the doctor who gave a verbal order signs it.
+		[HttpPost("Nursing/Order/{id:int}/Sign"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> NursingSignOrder(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await NursingSvc.SignOrderAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
+		/// The order's path, the doctor's and the verbal one alike: the pharmacy's list, the safety alerts, then the order.
+		private async Task<IActionResult> PlaceMedOrderAsync(HospitalMedOrderInput? input, CancellationToken ct)
 		{
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });

@@ -11802,4 +11802,31 @@
   <data name="The skin incision is already recorded" xml:space="preserve"><value>L'incision est déjà enregistrée</value></data>
   <data name="Complete the time out before the skin incision" xml:space="preserve"><value>Terminez le temps de pause avant l'incision</value></data>
   <data name="Analysers that speak ASTM (LIS2-A2) connect the same way, to a port opened for ASTM: each order's results take the laboratory's own path." xml:space="preserve"><value>Les analyseurs qui parlent ASTM (LIS2-A2) se connectent de la même façon, sur un port ouvert pour ASTM : les résultats de chaque demande suivent le circuit du laboratoire.</value></data>
+  <data name="Verbal order" xml:space="preserve"><value>Prescription orale</value></data>
+  <data name="om:Verbal" xml:space="preserve"><value>Orale</value></data>
+  <data name="om:Phone" xml:space="preserve"><value>Par téléphone</value></data>
+  <data name="Taken by {0}" xml:space="preserve"><value>Reçue par {0}</value></data>
+  <data name="Signed by {0}" xml:space="preserve"><value>Signée par {0}</value></data>
+  <data name="Signature overdue: {0}" xml:space="preserve"><value>Signature en retard : {0}</value></data>
+  <data name="Awaiting the signature of {0}" xml:space="preserve"><value>En attente de la signature de {0}</value></data>
+  <data name="Sign the order" xml:space="preserve"><value>Signer la prescription</value></data>
+  <data name="How the order was given" xml:space="preserve"><value>Mode de prescription</value></data>
+  <data name="Written by me" xml:space="preserve"><value>Rédigée par moi</value></data>
+  <data name="The doctor who gave the order" xml:space="preserve"><value>Le médecin prescripteur</value></data>
+  <data name="I wrote the order down and read it back to the doctor, who confirmed it" xml:space="preserve"><value>J'ai noté la prescription et l'ai relue au médecin, qui l'a confirmée</value></data>
+  <data name="Record the verbal order {0} for {1}, given by {2}? The doctor signs it afterwards." xml:space="preserve"><value>Enregistrer la prescription orale {0} pour {1}, donnée par {2} ? Le médecin la signera ensuite.</value></data>
+  <data name="Sign the verbal order {0}? You confirm it is the order you gave." xml:space="preserve"><value>Signer la prescription orale {0} ? Vous confirmez qu'il s'agit de votre prescription.</value></data>
+  <data name="Nurses take verbal and telephone orders" xml:space="preserve"><value>Les infirmiers reçoivent les prescriptions orales et téléphoniques</value></data>
+  <data name="The nurse writes the order down, reads it back to the doctor, and the doctor signs it afterwards." xml:space="preserve"><value>L'infirmier note la prescription, la relit au médecin, et le médecin la signe ensuite.</value></data>
+  <data name="The doctor signs a verbal order within (hours)" xml:space="preserve"><value>Le médecin signe une prescription orale sous (heures)</value></data>
+  <data name="Save the pharmacy settings?" xml:space="preserve"><value>Enregistrer les paramètres de la pharmacie ?</value></data>
+  <data name="Verbal orders are not taken in this hospital (pharmacy settings)" xml:space="preserve"><value>Les prescriptions orales ne sont pas admises dans cet hôpital (paramètres de la pharmacie)</value></data>
+  <data name="Choose how the order was given" xml:space="preserve"><value>Choisissez le mode de prescription</value></data>
+  <data name="Choose the doctor who gave the order" xml:space="preserve"><value>Choisissez le médecin prescripteur</value></data>
+  <data name="The doctor who gives the order does not take it: write it as your own order" xml:space="preserve"><value>Le médecin prescripteur ne la reçoit pas : rédigez-la comme votre propre prescription</value></data>
+  <data name="Read the order back to the doctor and tick that they confirmed it" xml:space="preserve"><value>Relisez la prescription au médecin et cochez qu'il l'a confirmée</value></data>
+  <data name="This order was written by the doctor: it needs no signature" xml:space="preserve"><value>Cette prescription a été rédigée par le médecin : elle n'a pas besoin de signature</value></data>
+  <data name="This order is already signed" xml:space="preserve"><value>Cette prescription est déjà signée</value></data>
+  <data name="Only the doctor who gave the order signs it" xml:space="preserve"><value>Seul le médecin prescripteur la signe</value></data>
+  <data name="The doctor signs within 1 to 168 hours" xml:space="preserve"><value>Le médecin signe dans un délai de 1 à 168 heures</value></data>
 </root>

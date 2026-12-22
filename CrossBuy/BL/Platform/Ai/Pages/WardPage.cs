@@ -117,6 +117,16 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				.OrderBy(x => x.D.DueAt)
 				.ToList();
 
+		/// SQL-129: verbal and telephone orders the prescribing doctor has not signed yet, oldest first.
+		internal static List<(HospitalWardPatient P, HospitalMedOrder O)> UnsignedVerbal(HospitalNursingBoard b) =>
+			b.Patients
+				.SelectMany(p => p.Lines.Select(l => l.Order).Where(o => o.OrderMode != null && o.SignedAt == null).Select(o => (P: p, O: o)))
+				.OrderBy(x => x.O.CreatedAt)
+				.ToList();
+
+		private static string Who(HospitalNursingBoard b, int? employeeId) =>
+			employeeId is int id && b.People.TryGetValue(id, out var n) ? n : "—";
+
 		internal static List<(HospitalWardPatient P, HospitalNursingTask T)> OpenTasks(HospitalNursingBoard b, DateTime nowUtc) =>
 			b.Patients
 				.SelectMany(p => p.Tasks.Where(t => t.DoneAt == null).Select(t => (P: p, T: t)))
@@ -149,6 +159,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var tasks = OpenTasks(board, now);
 			var lateTasks = tasks.Where(x => x.T.DueAt <= now).ToList();
 			var allergic = board.Patients.Where(p => !string.IsNullOrWhiteSpace(p.Allergies)).ToList();
+			var unsigned = UnsignedVerbal(board);   // SQL-129
+			var lateSign = unsigned.Where(x => HospitalVerbalOrderRules.SignLate(x.O, board.VerbalSignHours, now)).ToList();
 
 			static string N(int v) => v.ToString(CultureInfo.InvariantCulture);
 
@@ -160,6 +172,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				new("tasks", AskText.Of("مهام مفتوحة", "Open tasks"), N(tasks.Count), lateTasks.Count > 0),
 				new("lateTasks", AskText.Of("مهام فات موعدها", "Tasks past due"), N(lateTasks.Count), lateTasks.Count > 0),
 				new("allergies", AskText.Of("مرضى لديهم حساسية", "Patients with allergies"), N(allergic.Count), allergic.Count > 0),
+				new("verbalUnsigned", AskText.Of("أوامر شفهية تنتظر توقيع الطبيب", "Verbal orders awaiting the doctor's signature"), N(unsigned.Count), lateSign.Count > 0),
 				new("shift", AskText.Of("الوردية", "Shift"), isAr ? ShiftText(board.Shift).Ar : ShiftText(board.Shift).En),
 				new("handover", AskText.Of("تسليم الوردية", "Shift handover"),
 					board.Handover == null || string.IsNullOrWhiteSpace(board.Handover.Note)
@@ -181,6 +194,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				findings.Add(new PageFinding(AskText.Of(
 					$"فات موعدها: {PageSay.Ar(lateTasks.Count, Tasks)}؛ أقدمها «{lateTasks[0].T.Title}» لـ{lateTasks[0].P.Name}.",
 					$"Past due: {PageSay.En(lateTasks.Count, "task", "tasks")}; the oldest is “{lateTasks[0].T.Title}” for {NameEn(lateTasks[0].P)}.")));
+			if (lateSign.Count > 0)
+				findings.Add(new PageFinding(AskText.Of(
+					$"أوامر شفهية فات موعد توقيعها: {lateSign.Count.ToString(CultureInfo.InvariantCulture)}؛ أقدمها {lateSign[0].O.Drug} لـ{lateSign[0].P.Name}، وعلى الطبيب {Who(board, lateSign[0].O.OrderedByEmployeeId)} أن يوقّعه.",
+					$"Verbal orders past their signing time: {lateSign.Count.ToString(CultureInfo.InvariantCulture)}; the oldest is {lateSign[0].O.Drug} for {NameEn(lateSign[0].P)}, to be signed by Dr {Who(board, lateSign[0].O.OrderedByEmployeeId)}.")));
 			if (board.Handover == null || string.IsNullOrWhiteSpace(board.Handover.Note))
 				findings.Add(new PageFinding(AskText.Of(
 					$"لم يُكتب تسليم {ShiftText(board.Shift).Ar} بعد.",

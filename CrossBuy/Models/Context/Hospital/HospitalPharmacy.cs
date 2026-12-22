@@ -47,6 +47,10 @@ namespace CrossBuy.Models.Context.Hospital
 		public int NearExpiryDays { get; set; } = 60;
 		/// H134: the store a recalled or suspect batch is moved into, out of reach of dispensing (hospital_h134_recalls.sql).
 		public int? QuarantineWarehouseId { get; set; }
+		/// SQL-129: whether a nurse may take a verbal or telephone medication order (off: only the doctor writes orders, as before),
+		/// and the hours the doctor has to sign it.
+		public bool VerbalOrders { get; set; }
+		public int VerbalSignHours { get; set; } = 24;
 	}
 
 	public class HospitalDispense

@@ -13,6 +13,9 @@
     var wards = (ViewBag.Wards as IReadOnlyList<HospitalWardOption>) ?? Array.Empty<HospitalWardOption>();
     var staff = (ViewBag.Staff as IReadOnlyList<(int Id, string Name, string? Photo, string? NameEn)>) ?? Array.Empty<(int, string, string?, string?)>();
     bool canAdmit = ViewBag.CanAdmit == true, canConsult = ViewBag.CanConsult == true;
+    bool canVerbal = ViewBag.CanVerbal == true;   // SQL-129: the nurse takes a verbal order where the hospital allows it
+    int? myEmployee = ViewBag.MyEmployeeId as int?;
+    var prescribers = (ViewBag.Prescribers as IReadOnlyList<(int EmployeeId, string Name, string? NameEn)>) ?? Array.Empty<(int, string, string?)>();
     var b = Model;
     string Person(int? id) => id is int i && b != null && b.People.TryGetValue(i, out var n) ? n : "—";
     string Dot(HospitalMarDose d) => d.State switch
@@ -151,6 +154,7 @@
                                                     {
                                                         <div class="d-flex flex-wrap gap-2 mt-3">
                                                             @if (canConsult) {<button type="button" class="btn btn-sm btn-primary" data-new-order="@p.AdmissionId" data-who="@who"><i class="ki-outline ki-capsule fs-4"></i>@T["Medication order"]</button>}
+                                                            else if (canVerbal) {<button type="button" class="btn btn-sm btn-primary" data-new-order="@p.AdmissionId" data-who="@who"><i class="ki-outline ki-call fs-4"></i>@T["Verbal order"]</button>}
                                                             <div class="dropdown">
                                                                 <button type="button" class="btn btn-sm btn-light-primary dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">@T["More"]</button>
                                                                 <ul class="dropdown-menu dropdown-menu-end py-2 min-w-200px">
@@ -188,6 +192,26 @@
                                                         <div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label @(o.Controlled ? "bg-light-danger" : "bg-light-primary")"><i class="ki-outline ki-capsule fs-3 @(o.Controlled ? "text-danger" : "text-primary")"></i></span></div>
                                                         <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6"><bdi>@o.Drug</bdi></span>
                                                             <span class="text-gray-500 fw-semibold fs-7"><bdi class="hp-num">@o.Dose</bdi> · @T["route:" + o.Route] · @if (o.AsNeeded) {@T["As needed"]} else {<bdi class="hp-num" dir="ltr">@o.Hours</bdi>}</span>
+                                                            @if (o.OrderMode != null)
+                                                            {
+                                                                bool late = HospitalVerbalOrderRules.SignLate(o, b!.VerbalSignHours, DateTime.UtcNow);
+                                                                var dueAt = HospitalVerbalOrderRules.SignDue(o, b.VerbalSignHours);
+                                                                <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                                                                    @if (o.SignedAt != null)
+                                                                    {
+                                                                        <span class="badge badge-light-primary fs-8 fw-bold" title="@T["Taken by {0}", Person(o.ReceivedByEmployeeId)]"><i class="ki-outline ki-check fs-8 text-primary me-1"></i>@T["om:" + o.OrderMode] · @T["Signed by {0}", Person(o.SignedByEmployeeId)]</span>
+                                                                    }
+                                                                    else
+                                                                    {
+                                                                        <span class="badge @(late ? "badge-light-danger" : "badge-light-primary") fs-8 fw-bold" title="@T["Taken by {0}", Person(o.ReceivedByEmployeeId)]">@T["om:" + o.OrderMode] · @(late ? T["Signature overdue: {0}", Person(o.OrderedByEmployeeId)] : T["Awaiting the signature of {0}", Person(o.OrderedByEmployeeId)]) · <bdi class="hp-num ms-1" dir="ltr" data-fmt data-utc="@dueAt.ToString("o")">@HospitalNursingService.UtcToWard(dueAt).ToString("dd/MM HH:mm", System.Globalization.CultureInfo.InvariantCulture)</bdi></span>
+                                                                        if (canConsult && myEmployee != null && myEmployee == o.OrderedByEmployeeId)
+                                                                        {
+                                                                            <button type="button" class="btn btn-sm btn-primary py-1 px-3 fs-8" data-sign-order="@o.ID" data-what="@o.Drug @o.Dose"><i class="ki-outline ki-pencil fs-6"></i>@T["Sign the order"]</button>
+                                                                        }
+                                                                    }
+                                                                </div>
+                                                                <div class="text-danger fs-7 fw-semibold mt-1 d-none" data-sign-err="@o.ID"></div>
+                                                            }
                                                             @if (o.Controlled || stopped || o.ItemId == null) {<div class="d-flex flex-wrap gap-1 mt-1">@if (o.Controlled) {<span class="badge badge-light-danger fs-8 fw-bold">@T["Controlled — two signatures"]</span>}@if (o.ItemId == null) {<span class="badge badge-light-info fs-8 fw-bold" title="@o.Note">@T["Outside the pharmacy's list"]</span>}@if (stopped) {<span class="badge badge-light fs-8 fw-bold">@T["Stopped"]</span>}</div>}
                                                             @{ string? nextDose = null;
                                                                if (!o.AsNeeded && !stopped)
@@ -363,12 +387,30 @@
     <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-d-save><i class="ki-outline ki-check fs-4"></i>@T["Record the dose"]</button></div>
 </div></div></div>
 
-@if (canConsult)
+@if (canConsult || canVerbal)
 {
     <div class="modal fade" id="orderModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content">
         <div class="modal-header"><h2 class="fw-bold m-0">@T["Medication order"] <span class="text-muted fs-6" data-o-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body py-6 px-lg-10" data-o-form>
             <div class="row g-4">
+                @if (canVerbal)
+                {
+                    @* SQL-129: how the order was given - the doctor's own, or verbal / by telephone, taken by the nurse and read back *@
+                    <div class="col-12"><label class="form-label required">@T["How the order was given"]</label>
+                        <div class="d-flex flex-wrap gap-6" data-o-mode-wrap>
+                            @if (canConsult) {<label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="radio" name="o-mode" value="" checked /><span class="form-check-label fw-semibold">@T["Written by me"]</span></label>}
+                            <label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="radio" name="o-mode" value="Verbal" @(canConsult ? "" : "checked") /><span class="form-check-label fw-semibold">@T["om:Verbal"]</span></label>
+                            <label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="radio" name="o-mode" value="Phone" /><span class="form-check-label fw-semibold">@T["om:Phone"]</span></label>
+                        </div></div>
+                    <div class="col-12 @(canConsult ? "d-none" : "")" data-o-verbal><div class="row g-4">
+                        <div class="col-12"><label class="form-label required">@T["The doctor who gave the order"]</label>
+                            <select class="form-select form-select-solid" data-o-prescriber data-control="select2" data-dropdown-parent="#orderModal" data-placeholder="@T["The doctor who gave the order"]"><option value=""></option>
+                                @foreach (var d in prescribers) { <option value="@d.EmployeeId">@DisplayName.Of(d.Name, d.NameEn)</option> }
+                            </select></div>
+                        <div class="col-12"><label class="form-check form-check-custom form-check-solid align-items-start"><input class="form-check-input mt-1" type="checkbox" data-o-readback />
+                            <span class="form-check-label fw-semibold text-gray-800">@T["I wrote the order down and read it back to the doctor, who confirmed it"]</span></label></div>
+                    </div></div>
+                }
                 @* H270: picked from the pharmacy's medicines (the item links the pack scan at the bedside); a drug the pharmacy
                    does not stock can still be typed — it is then given with the reason the pack could not be scanned *@
                 <div class="col-12"><label class="form-label required">@T["Drug"]</label>
@@ -558,6 +600,9 @@
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 record: @Json.Serialize(T["Record \"{1}\" for {0}?"].Value), stop: @Json.Serialize(T["Stop the order {0}? Its future doses are no longer given."].Value),
                 done: @Json.Serialize(T["Mark \"{0}\" done?"].Value), order: @Json.Serialize(T["Write the order {0} for {1}?"].Value),
+                verbal: @Json.Serialize(T["Record the verbal order {0} for {1}, given by {2}? The doctor signs it afterwards."].Value),
+                sign: @Json.Serialize(T["Sign the verbal order {0}? You confirm it is the order you gave."].Value),
+                needPrescriber: @Json.Serialize(T["Choose the doctor who gave the order"].Value), needReadBack: @Json.Serialize(T["Read the order back to the doctor and tick that they confirmed it"].Value),
                 noMed: @Json.Serialize(T["No medicine of the pharmacy's list has this name — for one outside it, use the switch below"].Value),
                 pickMed: @Json.Serialize(T["Choose a medicine of the pharmacy's list"].Value), outsideNeeds: @Json.Serialize(T["A drug outside the pharmacy's list needs its name and reason"].Value),
                 extraWhy: @Json.Serialize(T["Why this dose is given outside its hours"].Value), extraEg: @Json.Serialize(T["e.g. first dose now, as the doctor ordered"].Value),
@@ -621,7 +666,9 @@
             // H270: an as-needed order has no fixed hours (the owner's walk-through hit the refusal after typing them) -
             // the hours box empties and locks while "as needed" is on, so the form cannot ask for what the rule refuses
             function prnHours() { var prn = oEl.querySelector('[data-k=asNeeded]').checked, h = oEl.querySelector('[data-k=hours]'); if (prn) h.value = ''; h.disabled = prn; }
-            oEl.querySelector('[data-k=asNeeded]').addEventListener('change', prnHours);
+            if (oEl) oEl.querySelector('[data-k=asNeeded]').addEventListener('change', prnHours);
+            function verbalShown() { var m = oEl.querySelector('[name=o-mode]:checked'), w = oEl.querySelector('[data-o-verbal]'); if (w) w.classList.toggle('d-none', !(m && m.value)); }
+            if (oEl) oEl.addEventListener('change', function (e) { if (e.target.name === 'o-mode') verbalShown(); });
             // H270: the drug picker - a medicine of the pharmacy's list only (its item links the pack scan); a drug outside the
             // list is the explicit switch under it, with its name and its reason (the owner: words the search did not find
             // must not become an order)
@@ -652,6 +699,19 @@
                     oEl.querySelector('[data-o-outside-name]').value = ''; oEl.querySelector('[data-o-outside-reason]').value = ''; };
             })();
             document.addEventListener('click', function (e) {
+                var sg = e.target.closest('[data-sign-order]');
+                if (sg) {
+                    var se = document.querySelector('[data-sign-err="' + sg.getAttribute('data-sign-order') + '"]'); if (se) se.classList.add('d-none');
+                    cbConfirm(W.sign.replace('{0}', sg.getAttribute('data-what'))).then(function (ok) {
+                        if (!ok) return; sg.disabled = true;
+                        post(root + '/Order/' + sg.getAttribute('data-sign-order') + '/Sign').then(function (res) {
+                            sg.disabled = false;
+                            if (!res.ok) { if (se) { se.textContent = res.error || W.failed; se.classList.remove('d-none'); } else toast('error', res.error || W.failed); return; }
+                            toast('success', W.saved); swap();
+                        });
+                    });
+                    return;
+                }
                 var t = e.target.closest('[data-dose],[data-stop-order],[data-new-order],[data-task-add],[data-handover-save]'); if (!t) return;
                 if (t.hasAttribute('data-dose')) {
                     dose = { orderId: Number(t.getAttribute('data-dose')), dueAt: t.getAttribute('data-due') || null, controlled: t.getAttribute('data-controlled') === '1', what: t.getAttribute('data-what'), extra: t.getAttribute('data-extra') === '1' };
@@ -676,6 +736,8 @@
                     oEl.querySelector('[data-o-who]').textContent = orderFor.who;
                     oEl.querySelectorAll('[data-k]').forEach(function (i) { if (i.type === 'checkbox') i.checked = false; else if (i.tagName !== 'SELECT') i.value = ''; });
                     if (window.__orderReset) window.__orderReset();
+                    var vr = oEl.querySelector('[data-o-readback]'); if (vr) { vr.checked = false; jQuery(oEl.querySelector('[data-o-prescriber]')).val(null).trigger('change'); }
+                    var first = oEl.querySelector('[name=o-mode]'); if (first) { first.checked = true; verbalShown(); }
                     prnHours();
                     bootstrap.Modal.getOrCreateInstance(oEl).show(); return;
                 }
@@ -703,8 +765,14 @@
             // comes back; the doctor reads the alerts and writes why it is still right, and the order goes again with it.
             // A moderate interaction comes back with the saved order and is shown, never stopping it.
             var WA = { why: @Json.Serialize(T["Write why this order is still right (it is kept with the order)"].Value), go: @Json.Serialize(T["Order anyway"].Value) };
+            // SQL-129: a refusal about the verbal part in red under its field
+            var verbalField = { 'Choose the doctor who gave the order': '[data-o-prescriber]', 'The doctor who gives the order does not take it: write it as your own order': '[data-o-prescriber]',
+                'Read the order back to the doctor and tick that they confirmed it': '[data-o-readback]', 'Choose how the order was given': '[data-o-mode-wrap]' };
+            function oUnder(sel, msg) { var at = oEl.querySelector(sel); if (!at) return false; var host = at.closest('[class*="col-"]') || at.parentNode, d = document.createElement('div');
+                d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-o-err', ''); d.textContent = msg; host.appendChild(d); return true; }
             function placeOrder(body, btn) {
-                post(root + '/Order', body).then(function (res) {
+                post(root + (body.mode ? '/VerbalOrder' : '/Order'), body).then(function (res) {
+                    if (!res.ok && res.key && verbalField[res.key] && oUnder(verbalField[res.key], res.error)) { btn.disabled = false; return; }
                     if (!res.ok && res.code === 'clinical_alert') {
                         btn.disabled = false;
                         var list = (res.alerts || []).map(function (a) { return '• [' + a.severityText + '] ' + a.text; }).join('\n');
@@ -731,7 +799,18 @@
                     if (!nm || !why) return;
                     body.drug = nm; body.itemId = null; body.note = why + (body.note ? ' · ' + body.note : '');
                 } else if (!body.itemId) { under('[data-o-drug]', W.pickMed); return; }
-                cbConfirm(W.order.replace('{0}', (body.drug || '') + ' ' + (body.dose || '')).replace('{1}', orderFor.who)).then(function (ok) { if (!ok) return; btn.disabled = true; placeOrder(body, btn); });
+                // SQL-129: a verbal order names its doctor and is read back
+                var modeEl = oEl.querySelector('[name=o-mode]:checked'), ask = W.order.replace('{0}', (body.drug || '') + ' ' + (body.dose || '')).replace('{1}', orderFor.who);
+                body.mode = modeEl && modeEl.value ? modeEl.value : null;
+                if (body.mode) {
+                    var pr = oEl.querySelector('[data-o-prescriber]'), rb = oEl.querySelector('[data-o-readback]');
+                    body.prescriberEmployeeId = pr.value ? Number(pr.value) : null; body.readBack = rb.checked;
+                    if (!body.prescriberEmployeeId) under('[data-o-prescriber]', W.needPrescriber);
+                    if (!body.readBack) under('[data-o-readback]', W.needReadBack);
+                    if (!body.prescriberEmployeeId || !body.readBack) return;
+                    ask = W.verbal.replace('{0}', (body.drug || '') + ' ' + (body.dose || '')).replace('{1}', orderFor.who).replace('{2}', pr.options[pr.selectedIndex].text);
+                }
+                cbConfirm(ask).then(function (ok) { if (!ok) return; btn.disabled = true; placeOrder(body, btn); });
             });
         })();
     </script>

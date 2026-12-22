@@ -581,7 +581,21 @@
                 </select>
                 <div class="text-muted fs-7 mt-2">@T["A recalled batch is moved here from every store, out of reach of dispensing."]</div>
             </div>
-            <div class="text-center pt-5"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-save-settings>@T["Save"]</button></div>
+            @* SQL-129: verbal and telephone medication orders - off by default; when on, the nurse writes the order the doctor
+               gives aloud, reads it back, and the doctor signs it within the hours set here *@
+            <div class="d-flex flex-column mb-8 fv-row">
+                <label class="form-check form-switch form-check-custom form-check-solid align-items-start">
+                    <input class="form-check-input mt-1" type="checkbox" data-k="verbalOrders" @(settings.VerbalOrders ? "checked" : "") />
+                    <span class="form-check-label"><span class="fs-6 fw-semibold text-gray-800 d-block">@T["Nurses take verbal and telephone orders"]</span>
+                        <span class="text-muted fs-7">@T["The nurse writes the order down, reads it back to the doctor, and the doctor signs it afterwards."]</span></span>
+                </label>
+            </div>
+            <div class="d-flex flex-column mb-8 fv-row">
+                <label class="fs-6 fw-semibold mb-2">@T["The doctor signs a verbal order within (hours)"]</label>
+                <input type="number" min="1" max="168" class="form-control form-control-solid hp-num" data-k="verbalSignHours" value="@settings.VerbalSignHours" />
+                <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-err="verbalSignHours"></div>
+            </div>
+            <div class="text-center pt-5"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-save-settings data-confirm="@T["Save the pharmacy settings?"]">@T["Save"]</button></div>
         </div>
     </div></div></div>
 }
@@ -744,8 +758,12 @@
                 t.disabled = true;
                 if (t.hasAttribute('data-save-settings')) {
                     var m = document.getElementById('pharmacySettings'), w = m.querySelector('[data-k="warehouseId"]').value, qw = m.querySelector('[data-k="quarantineWarehouseId"]').value;
-                    post(base + '/Settings', { warehouseId: w ? +w : null, nearExpiryDays: +m.querySelector('[data-k="nearExpiryDays"]').value || 60, quarantineWarehouseId: qw ? +qw : null }).then(function (r) {
-                        t.disabled = false; if (!r.ok) { toast('error', r.error || W.failed); return; }
+                    var hErr = m.querySelector('[data-err="verbalSignHours"]'); hErr.classList.add('d-none');
+                    post(base + '/Settings', { warehouseId: w ? +w : null, nearExpiryDays: +m.querySelector('[data-k="nearExpiryDays"]').value || 60, quarantineWarehouseId: qw ? +qw : null,
+                        verbalOrders: m.querySelector('[data-k="verbalOrders"]').checked, verbalSignHours: Number(m.querySelector('[data-k="verbalSignHours"]').value || 0) }).then(function (r) {
+                        t.disabled = false;
+                        if (!r.ok && r.key === 'The doctor signs within 1 to 168 hours') { hErr.textContent = r.error; hErr.classList.remove('d-none'); return; }
+                        if (!r.ok) { toast('error', r.error || W.failed); return; }
                         bootstrap.Modal.getOrCreateInstance(m).hide(); toast('success', W.saved); swap();
                     });
                     return;

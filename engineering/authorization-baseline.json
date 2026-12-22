@@ -2,8 +2,8 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1531,
-    "attributeProtected": 1008,
+    "mutating": 1533,
+    "attributeProtected": 1010,
     "inBodyProtected": 472,
     "anonymousByDesign": 23,
     "gaps": 28
@@ -1149,6 +1149,27 @@
       "measured": {
         "mutating": 1531,
         "attributeProtected": 1008,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Hospital SQL-129: verbal and telephone medication orders",
+      "date": "2026-12-22",
+      "change": "Two mutating endpoints were added, protected by attribute and carrying [ValidateAntiForgeryToken]: HospitalController.NursingVerbalOrder ([HospitalPerm(\"admit\")]): the nurse records a verbal or telephone order in the prescribing doctor's name, read back, where the pharmacy settings allow it (the service also refuses when the setting is off, when the named prescriber is not a practitioner or is the nurse, and when the read-back is not ticked); HospitalController.NursingSignOrder ([HospitalPerm(\"consult\")]): the prescribing doctor signs that order, once (the service refuses any other doctor). No gap entry added or removed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1531,
+        "attributeProtected": 1008,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1533,
+        "attributeProtected": 1010,
         "inBodyProtected": 472,
         "anonymousByDesign": 23,
         "gaps": 28

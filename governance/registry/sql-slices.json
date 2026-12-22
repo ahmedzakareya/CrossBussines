@@ -1200,6 +1200,16 @@
       "note": "WIDENS CK_HospitalSurgeryChecks_Item (dropped and re-added WITH CHECK) to the 20 WHO items, ADDS HospitalTheatreSettings.FullWhoChecklist bit NOT NULL DEFAULT 0 (DF_HospitalTheatreSettings_FullWhoChecklist) and HospitalSurgeries.IncisionAt datetime2 NULL, IncisionByEmployeeId int NULL. No data written. Read-back THROWs 52731 on any difference."
     },
     {
+      "sliceId": "SQL-129",
+      "slice": "hospital_verbal_orders.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (verbal and telephone medication orders: the nurse writes the order the doctor gives aloud, reads it back, and the doctor signs it within the hours the hospital sets, where the hospital allows it)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-22 (-S ., run twice: idempotent). PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: OrderMode 'Phone' accepted, an unknown mode refused 547, VerbalSignHours 200 refused 547, the 1 existing settings row off (0) with 24 hours; the columns gone after the rollback. sha256 15ad4d9e59da1cedc431ce91c30c716ae9b5301cea000036553d18a9440adde3, 4721 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: five nullable columns on HospitalMedOrders and a flag that defaults to 0. With the flag off no nurse takes a verbal order and every order is written by its doctor as before.",
+      "requiredByPublishedCode": "Hard - from the commit 'Hospital SQL-129: verbal and telephone medication orders'. HospitalMedOrders and HospitalPharmacySettings are read by EF with the new columns, so the nursing station, the pharmacy queue and every medication order fail without it (Invalid column name). Deploy this slice BEFORE that code.",
+      "note": "ADDS HospitalMedOrders.OrderMode varchar(8) NULL (CK_HospitalMedOrders_OrderMode: NULL, 'Verbal' or 'Phone'), ReceivedByEmployeeId int NULL, ReadBackAt datetime2 NULL, SignedAt datetime2 NULL, SignedByEmployeeId int NULL; HospitalPharmacySettings.VerbalOrders bit NOT NULL DEFAULT 0 (DF_HospitalPharmacySettings_VerbalOrders) and VerbalSignHours int NOT NULL DEFAULT 24 (DF_HospitalPharmacySettings_VerbalSignHours; CK_HospitalPharmacySettings_VerbalSignHours 1 to 168). No data written. Read-back THROWs 52741 on any difference."
+    },
+    {
       "sliceId": "SQL-130",
       "slice": "hospital_astm_channel.sql",
       "tree": "CANONICAL",

@@ -7,6 +7,57 @@ namespace CrossBuy.BL.Hospital
 	// the tests pin them (CrossBuy.Tests/HospitalNursingRulesTests, database-free).
 	// ==========================================================================================
 
+	/// SQL-129: how a verbal medication order was given.
+	public static class HospitalOrderMode
+	{
+		public const string Verbal = "Verbal";
+		public const string Phone = "Phone";
+		public static readonly IReadOnlyList<string> All = new[] { Verbal, Phone };
+	}
+
+	/// SQL-129: verbal and telephone medication orders (The Joint Commission's read-back; CMS 482.24: the prescriber
+	/// authenticates the order within the time the hospital's policy sets). Pure.
+	public static class HospitalVerbalOrderRules
+	{
+		public const int MinHours = 1, MaxHours = 168;
+		public const string NotAllowed = "Verbal orders are not taken in this hospital (pharmacy settings)";
+		public const string ChooseMode = "Choose how the order was given";
+		public const string ChoosePrescriber = "Choose the doctor who gave the order";
+		public const string OwnOrder = "The doctor who gives the order does not take it: write it as your own order";
+		public const string NeedsReadBack = "Read the order back to the doctor and tick that they confirmed it";
+		public const string Written = "This order was written by the doctor: it needs no signature";
+		public const string AlreadySigned = "This order is already signed";
+		public const string NotTheirs = "Only the doctor who gave the order signs it";
+		public const string HoursRange = "The doctor signs within 1 to 168 hours";
+
+		/// Why a nurse cannot record this verbal order, or null. The prescriber is the doctor who gave it (an employee
+		/// who is one of the hospital's practitioners); the receiver is the nurse taking it.
+		public static string? Refusal(bool allowed, string? mode, int? prescriberEmployeeId, bool prescriberIsDoctor, int? receiverEmployeeId, bool readBack)
+		{
+			if (!allowed) return NotAllowed;
+			if (mode == null || !HospitalOrderMode.All.Contains(mode)) return ChooseMode;
+			if (prescriberEmployeeId == null || !prescriberIsDoctor) return ChoosePrescriber;
+			if (prescriberEmployeeId == receiverEmployeeId) return OwnOrder;
+			return readBack ? null : NeedsReadBack;
+		}
+
+		/// Why this employee cannot sign this order now, or null: a verbal order, not yet signed, by the doctor who gave it.
+		public static string? SignRefusal(HospitalMedOrder o, int? employeeId)
+		{
+			if (o.OrderMode == null) return Written;
+			if (o.SignedAt != null) return AlreadySigned;
+			return employeeId != null && employeeId == o.OrderedByEmployeeId ? null : NotTheirs;
+		}
+
+		/// When the doctor's signature is due.
+		public static DateTime SignDue(HospitalMedOrder o, int hours) => o.CreatedAt.AddHours(hours);
+
+		/// A verbal order still unsigned after its window (a stopped one too: the record still needs its signature).
+		public static bool SignLate(HospitalMedOrder o, int hours, DateTime nowUtc) => o.OrderMode != null && o.SignedAt == null && nowUtc > SignDue(o, hours);
+
+		public static string? HoursRefusal(int hours) => hours is < MinHours or > MaxHours ? HoursRange : null;
+	}
+
 	public static class HospitalNursingRules
 	{
 		/// A dose is "due" from this many minutes before its hour to this many after; later it is overdue.
