@@ -11793,4 +11793,36 @@
   <data name="After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone</value></data>
   <data name="Save the portal's general rules?" xml:space="preserve"><value>Save the portal's general rules?</value></data>
   <data name="Too many sign-in codes in one hour: try again later, or call the hospital" xml:space="preserve"><value>Too many sign-in codes in one hour: try again later, or call the hospital</value></data>
+  <data name="orc:SiteMarked" xml:space="preserve"><value>Site marked (or not applicable)</value></data>
+  <data name="orc:Oximeter" xml:space="preserve"><value>Pulse oximeter on the patient and working</value></data>
+  <data name="orc:Airway" xml:space="preserve"><value>Difficult airway or aspiration risk assessed; equipment and help available</value></data>
+  <data name="orc:BloodLoss" xml:space="preserve"><value>Risk of blood loss over 500 ml (7 ml/kg in children) assessed; access and fluids planned</value></data>
+  <data name="orc:TeamIntroduced" xml:space="preserve"><value>Every team member introduced by name and role</value></data>
+  <data name="orc:TeamConfirms" xml:space="preserve"><value>Surgeon, anaesthetist and nurse confirm the patient, the site and the procedure</value></data>
+  <data name="orc:SurgeonReview" xml:space="preserve"><value>Surgeon: critical steps, duration and expected blood loss reviewed</value></data>
+  <data name="orc:AnaesReview" xml:space="preserve"><value>Anaesthesia team: concerns particular to this patient reviewed</value></data>
+  <data name="orc:NursingReview" xml:space="preserve"><value>Nursing team: sterility confirmed, equipment concerns raised</value></data>
+  <data name="orc:Antibiotic" xml:space="preserve"><value>Antibiotic prophylaxis given within the last 60 minutes (or not applicable)</value></data>
+  <data name="orc:Imaging" xml:space="preserve"><value>Essential imaging displayed (or not applicable)</value></data>
+  <data name="orc:ProcedureNamed" xml:space="preserve"><value>Nurse confirms the name of the procedure performed</value></data>
+  <data name="orc:EquipmentIssues" xml:space="preserve"><value>Equipment problems to be addressed named (or none)</value></data>
+  <data name="orc:RecoveryReview" xml:space="preserve"><value>Surgeon, anaesthetist and nurse review the key concerns for recovery</value></data>
+  <data name="who:SignIn" xml:space="preserve"><value>Sign in</value></data>
+  <data name="who:TimeOut" xml:space="preserve"><value>Time out</value></data>
+  <data name="who:SignOut" xml:space="preserve"><value>Sign out</value></data>
+  <data name="Before the skin incision" xml:space="preserve"><value>Before the skin incision</value></data>
+  <data name="WHO checklist in full: sign in, time out, sign out" xml:space="preserve"><value>WHO checklist in full: sign in, time out, sign out</value></data>
+  <data name="Full WHO checklist" xml:space="preserve"><value>Full WHO checklist</value></data>
+  <data name="Skin incision" xml:space="preserve"><value>Skin incision</value></data>
+  <data name="Record the skin incision" xml:space="preserve"><value>Record the skin incision</value></data>
+  <data name="Record the skin incision now? The time out is complete." xml:space="preserve"><value>Record the skin incision now? The time out is complete.</value></data>
+  <data name="Use the WHO checklist in full (19 items, in three steps) for every operation?" xml:space="preserve"><value>Use the WHO checklist in full (19 items, in three steps) for every operation?</value></data>
+  <data name="Go back to the short checklist (6 items) for every operation?" xml:space="preserve"><value>Go back to the short checklist (6 items) for every operation?</value></data>
+  <data name="This item was confirmed at its step and can no longer be unticked" xml:space="preserve"><value>This item was confirmed at its step and can no longer be unticked</value></data>
+  <data name="The time out is done after induction, before the skin incision" xml:space="preserve"><value>The time out is done after induction, before the skin incision</value></data>
+  <data name="The sign out is done at the end of the operation" xml:space="preserve"><value>The sign out is done at the end of the operation</value></data>
+  <data name="The skin incision is recorded with the full WHO checklist" xml:space="preserve"><value>The skin incision is recorded with the full WHO checklist</value></data>
+  <data name="The skin incision is recorded once the operation has started" xml:space="preserve"><value>The skin incision is recorded once the operation has started</value></data>
+  <data name="The skin incision is already recorded" xml:space="preserve"><value>The skin incision is already recorded</value></data>
+  <data name="Complete the time out before the skin incision" xml:space="preserve"><value>Complete the time out before the skin incision</value></data>
 </root>

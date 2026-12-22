@@ -34,7 +34,8 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed record HospitalTheatreRoom(int Id, string Number, string Name, string NameEn);
 
-	public sealed record HospitalTheatreDay(DateTime Day, IReadOnlyList<HospitalTheatreRoom> Rooms, IReadOnlyList<HospitalTheatreCase> Cases, int Utilisation, int OnTime, int FirstCases);
+	/// FullChecklist (SQL-128): the company uses the WHO Surgical Safety Checklist in full.
+	public sealed record HospitalTheatreDay(DateTime Day, IReadOnlyList<HospitalTheatreRoom> Rooms, IReadOnlyList<HospitalTheatreCase> Cases, int Utilisation, int OnTime, int FirstCases, bool FullChecklist = false);
 
 	public static class HospitalTheatreRules
 	{
@@ -67,18 +68,19 @@ namespace CrossBuy.BL.Hospital
 			return null;
 		}
 
-		/// Why a case cannot make this move, or null. Starting needs the checklist's before-induction items and a free
-		/// theatre; closing needs every item; only a planned case is cancelled, and with a reason.
-		public static string? MoveRefusal(string from, string to, IReadOnlyCollection<string> checks, bool theatreBusy, string? reason)
+		/// Why a case cannot make this move, or null. Starting needs the checklist's before-induction items (the WHO sign
+		/// in, on the full list) and a free theatre; closing needs every item of the list the company uses; only a
+		/// planned case is cancelled, and with a reason.
+		public static string? MoveRefusal(string from, string to, IReadOnlyCollection<string> checks, bool theatreBusy, string? reason, bool full = false)
 		{
 			switch (from, to)
 			{
 				case (HospitalSurgeryStatus.Planned, HospitalSurgeryStatus.InProgress):
-					if (HospitalSurgeryChecklist.BeforeStart.Any(i => !checks.Contains(i))) return "Complete the checklist before induction";
+					if (HospitalSurgeryChecklist.Start(full).Any(i => !checks.Contains(i))) return "Complete the checklist before induction";
 					if (theatreBusy) return "Another operation is in progress in this theatre";
 					return null;
 				case (HospitalSurgeryStatus.InProgress, HospitalSurgeryStatus.Done):
-					return HospitalSurgeryChecklist.All.Any(i => !checks.Contains(i)) ? "Complete the checklist before the patient leaves the theatre" : null;
+					return HospitalSurgeryChecklist.Items(full).Any(i => !checks.Contains(i)) ? "Complete the checklist before the patient leaves the theatre" : null;
 				case (HospitalSurgeryStatus.Planned, HospitalSurgeryStatus.Cancelled):
 					return string.IsNullOrWhiteSpace(reason) ? "Write why the operation is cancelled" : null;
 				default:
@@ -86,11 +88,39 @@ namespace CrossBuy.BL.Hospital
 			}
 		}
 
-		/// Why this checklist item cannot be ticked or unticked now, or null.
-		public static string? CheckRefusal(string status, string item)
+		public const string StepPassed = "This item was confirmed at its step and can no longer be unticked";
+		public const string TimeOutAfterStart = "The time out is done after induction, before the skin incision";
+		public const string SignOutAfterStart = "The sign out is done at the end of the operation";
+
+		/// Why this checklist item cannot be ticked (on) or unticked (off) now, or null. On the full WHO list each step
+		/// keeps its order: the time out and the sign out are done once the operation has started, and a step's ticks
+		/// stay once the case has passed it (the sign in at induction, the time out at the skin incision).
+		public static string? CheckRefusal(string status, string item, bool full = false, DateTime? incisionAt = null, bool on = true)
 		{
-			if (!HospitalSurgeryChecklist.All.Contains(item)) return "not_found";
-			return HospitalSurgeryStatus.Holds(status) ? null : "The checklist closes with the operation";
+			if (!HospitalSurgeryChecklist.Items(full).Contains(item)) return "not_found";
+			if (!HospitalSurgeryStatus.Holds(status)) return "The checklist closes with the operation";
+			if (!full) return null;
+			bool started = status == HospitalSurgeryStatus.InProgress;
+			switch (HospitalSurgeryChecklist.PhaseOf(item, true))
+			{
+				case HospitalSurgeryChecklist.SignIn:
+					return started && !on ? StepPassed : null;
+				case HospitalSurgeryChecklist.TimeOut:
+					if (incisionAt != null && !on) return StepPassed;
+					return on && !started ? TimeOutAfterStart : null;
+				default:
+					return on && !started ? SignOutAfterStart : null;
+			}
+		}
+
+		/// Why the skin incision cannot be recorded now, or null: the full WHO list only, once the operation has started,
+		/// once, and after every time-out item.
+		public static string? IncisionRefusal(string status, DateTime? incisionAt, IReadOnlyCollection<string> checks, bool full)
+		{
+			if (!full) return "The skin incision is recorded with the full WHO checklist";
+			if (status != HospitalSurgeryStatus.InProgress) return "The skin incision is recorded once the operation has started";
+			if (incisionAt != null) return "The skin incision is already recorded";
+			return HospitalSurgeryChecklist.Incision(true).Any(i => !checks.Contains(i)) ? "Complete the time out before the skin incision" : null;
 		}
 
 		/// Booked minutes inside the working session, over what the theatres offer, as a whole percent.
@@ -155,6 +185,42 @@ namespace CrossBuy.BL.Hospital
 			HospitalConsentRules.CoveringCase(_db.Set<HospitalConsent>(), ctx.CompanyId, surgeryId).OrderByDescending(c => c.ID).Select(c => (string?)c.ConsentNo).FirstOrDefaultAsync(ct);
 
 		private Task<bool> Can(BusinessContext ctx, string action, CancellationToken ct) => _access.CanAsync(ctx, action, null, ct);
+
+		/// SQL-128: whether the company uses the WHO checklist in full; a database without the slice keeps the short list.
+		public async Task<bool> FullChecklistAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			try { return await _db.Set<HospitalTheatreSetting>().AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId).Select(x => (bool?)x.FullWhoChecklist).FirstOrDefaultAsync(ct) ?? false; }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return false; }
+		}
+
+		/// SQL-128: turns the full WHO checklist on or off for the company (`manage`).
+		public async Task<HospitalResult> SetChecklistAsync(BusinessContext ctx, bool full, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await Can(ctx, HospitalActions.Manage, ct)) return HospitalResult.Fail("forbidden");
+			try
+			{
+				var row = await _db.Set<HospitalTheatreSetting>().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId, ct)
+					?? _db.Set<HospitalTheatreSetting>().Add(new HospitalTheatreSetting { CompanyId = ctx.CompanyId }).Entity;
+				row.FullWhoChecklist = full; row.UpdatedAt = nowUtc;
+				await _db.SaveChangesAsync(ct);
+				return HospitalResult.Success(row.ID);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(NoTables); }
+		}
+
+		/// SQL-128: records the skin incision, once the WHO time out is complete (`consult`).
+		public async Task<HospitalResult> IncisionAsync(BusinessContext ctx, int surgeryId, int? employeeId, DateTime nowLocal, CancellationToken ct = default)
+		{
+			if (!await Can(ctx, HospitalActions.Consult, ct)) return HospitalResult.Fail("forbidden");
+			var c = await Cases(ctx).AsNoTracking().FirstOrDefaultAsync(s => s.ID == surgeryId, ct);
+			if (c == null) return HospitalResult.Fail("not_found");
+			var checks = await _db.Set<HospitalSurgeryCheck>().AsNoTracking().Where(k => k.CompanyId == ctx.CompanyId && k.SurgeryId == surgeryId).Select(k => k.Item).ToListAsync(ct);
+			if (HospitalTheatreRules.IncisionRefusal(c.Status, c.IncisionAt, checks, await FullChecklistAsync(ctx, ct)) is string why) return HospitalResult.Fail(why);
+			int n = await Cases(ctx).Where(s => s.ID == surgeryId && s.Status == HospitalSurgeryStatus.InProgress && s.IncisionAt == null)   // once
+				.ExecuteUpdateAsync(u => u.SetProperty(s => s.IncisionAt, (DateTime?)nowLocal).SetProperty(s => s.IncisionByEmployeeId, employeeId)
+					.SetProperty(s => s.UpdatedAt, DateTime.UtcNow).SetProperty(s => s.UpdatedByEmployeeId, employeeId), ct);
+			return n == 1 ? HospitalResult.Success(surgeryId) : HospitalResult.Fail("Someone else changed this operation: open it again");
+		}
 		private IQueryable<HospitalSurgery> Cases(BusinessContext ctx) => _db.Set<HospitalSurgery>().Where(s => s.CompanyId == ctx.CompanyId);
 		private static string? Clip(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : s.Trim()[..Math.Min(max, s.Trim().Length)];
 
@@ -193,7 +259,8 @@ namespace CrossBuy.BL.Hospital
 			}).ToList();
 			var live = shown.Where(c => c.Case.Status != HospitalSurgeryStatus.Cancelled).ToList();
 			var (onTime, started) = HospitalTheatreRules.FirstCaseOnTime(live.Select(c => (c.Case.RoomId, c.Case.StartMinute, c.Case.Status, c.Case.StartedAt)));
-			return (new HospitalTheatreDay(day.Date, rooms, shown, HospitalTheatreRules.Utilisation(live.Select(c => (c.Case.StartMinute, c.Case.DurationMinutes, c.Case.Status)), rooms.Count), onTime, started), true);
+			return (new HospitalTheatreDay(day.Date, rooms, shown, HospitalTheatreRules.Utilisation(live.Select(c => (c.Case.StartMinute, c.Case.DurationMinutes, c.Case.Status)), rooms.Count), onTime, started,
+				await FullChecklistAsync(ctx, ct)), true);
 		}
 
 		public async Task<HospitalResult> BookAsync(BusinessContext ctx, HospitalSurgeryInput input, int? employeeId, DateTime nowLocal, CancellationToken ct = default)
@@ -244,7 +311,7 @@ namespace CrossBuy.BL.Hospital
 			if (!await Can(ctx, HospitalActions.Consult, ct)) return HospitalResult.Fail("forbidden");
 			var c = await Cases(ctx).AsNoTracking().FirstOrDefaultAsync(s => s.ID == surgeryId, ct);
 			if (c == null) return HospitalResult.Fail("not_found");
-			if (HospitalTheatreRules.CheckRefusal(c.Status, item) is string why) return HospitalResult.Fail(why);
+			if (HospitalTheatreRules.CheckRefusal(c.Status, item, await FullChecklistAsync(ctx, ct), c.IncisionAt, on) is string why) return HospitalResult.Fail(why);
 			if (on && item == HospitalSurgeryChecklist.Consent && !await HasConsentAsync(ctx, surgeryId, ct)) return HospitalResult.Fail(HospitalConsentRules.NoCaseConsent);
 			var set = _db.Set<HospitalSurgeryCheck>();
 			if (!on)
@@ -268,7 +335,7 @@ namespace CrossBuy.BL.Hospital
 			if (c == null) return HospitalResult.Fail("not_found");
 			var checks = await _db.Set<HospitalSurgeryCheck>().AsNoTracking().Where(k => k.CompanyId == ctx.CompanyId && k.SurgeryId == surgeryId).Select(k => k.Item).ToListAsync(ct);
 			bool busy = input.To == HospitalSurgeryStatus.InProgress && await Cases(ctx).AnyAsync(s => s.RoomId == c.RoomId && s.Status == HospitalSurgeryStatus.InProgress && s.ID != surgeryId, ct);
-			if (HospitalTheatreRules.MoveRefusal(c.Status, input.To, checks, busy, input.Reason) is string why) return HospitalResult.Fail(why);
+			if (HospitalTheatreRules.MoveRefusal(c.Status, input.To, checks, busy, input.Reason, await FullChecklistAsync(ctx, ct)) is string why) return HospitalResult.Fail(why);
 			// H202: no induction without the pre-anaesthetic assessment, and fasting complete (or an emergency's written reason)
 			if (input.To == HospitalSurgeryStatus.InProgress && await HospitalAnaesthesiaService.StartRefusalAsync(_db, ctx, surgeryId, nowLocal, ct) is HospitalResult refused) return refused;
 			// H60: a tick made before consents existed (or a consent withdrawn since) does not start an operation

@@ -40,6 +40,44 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string Specimens = "Specimens";
 		public static readonly IReadOnlyList<string> BeforeStart = new[] { Identity, Consent, Anaesthesia, Allergies };
 		public static readonly IReadOnlyList<string> All = new[] { Identity, Consent, Anaesthesia, Allergies, Count, Specimens };
+
+		// SQL-128: the WHO Surgical Safety Checklist in full (WHO 2009, 19 items; consent is ticked on its own because it is
+		// checked against the signed form, so 20 rows), where the company turns it on. Three steps:
+		//   SIGN IN   before induction of anaesthesia (lets the case start)
+		//   TIME OUT  before the skin incision (lets the incision be recorded)
+		//   SIGN OUT  before the patient leaves the theatre (lets the case close)
+		// A tick means done, or not applicable where the WHO item allows it.
+		public const string SiteMarked = "SiteMarked";
+		public const string Oximeter = "Oximeter";
+		public const string Airway = "Airway";
+		public const string BloodLoss = "BloodLoss";
+		public const string TeamIntroduced = "TeamIntroduced";
+		public const string TeamConfirms = "TeamConfirms";
+		public const string SurgeonReview = "SurgeonReview";
+		public const string AnaesReview = "AnaesReview";
+		public const string NursingReview = "NursingReview";
+		public const string Antibiotic = "Antibiotic";
+		public const string Imaging = "Imaging";
+		public const string ProcedureNamed = "ProcedureNamed";
+		public const string EquipmentIssues = "EquipmentIssues";
+		public const string RecoveryReview = "RecoveryReview";
+
+		public const string SignIn = "SignIn", TimeOut = "TimeOut", SignOut = "SignOut";
+		public static readonly IReadOnlyList<string> FullSignIn = new[] { Identity, Consent, SiteMarked, Anaesthesia, Oximeter, Allergies, Airway, BloodLoss };
+		public static readonly IReadOnlyList<string> FullTimeOut = new[] { TeamIntroduced, TeamConfirms, SurgeonReview, AnaesReview, NursingReview, Antibiotic, Imaging };
+		public static readonly IReadOnlyList<string> FullSignOut = new[] { ProcedureNamed, Count, Specimens, EquipmentIssues, RecoveryReview };
+		public static readonly IReadOnlyList<string> Full = FullSignIn.Concat(FullTimeOut).Concat(FullSignOut).ToArray();
+
+		/// The list the company uses: the short one (as before) or the WHO list in full.
+		public static IReadOnlyList<string> Items(bool full) => full ? Full : All;
+		/// What must be ticked before induction.
+		public static IReadOnlyList<string> Start(bool full) => full ? FullSignIn : BeforeStart;
+		/// What must be ticked before the skin incision (nothing on the short list: it records no incision).
+		public static IReadOnlyList<string> Incision(bool full) => full ? FullTimeOut : Array.Empty<string>();
+		/// The step an item belongs to.
+		public static string PhaseOf(string item, bool full) =>
+			full ? (FullSignIn.Contains(item) ? SignIn : FullTimeOut.Contains(item) ? TimeOut : SignOut)
+				 : (BeforeStart.Contains(item) ? SignIn : SignOut);
 	}
 
 	public class HospitalSurgery
@@ -69,6 +107,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? BillLineId { get; set; }
 		/// H37: when the procedure's kit left the theatre store (null until it has — never twice).
 		public DateTime? KitIssuedAt { get; set; }
+		/// SQL-128: the skin incision, recorded once the WHO time out is complete (full checklist only).
+		public DateTime? IncisionAt { get; set; }
+		public int? IncisionByEmployeeId { get; set; }
 		public DateTime CreatedAt { get; set; }
 		public int? CreatedByEmployeeId { get; set; }
 		public DateTime? UpdatedAt { get; set; }
@@ -101,6 +142,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public int ID { get; set; }
 		public int CompanyId { get; set; }
 		public int? StoreWarehouseId { get; set; }
+		/// SQL-128: the WHO Surgical Safety Checklist in full (sign in, time out, sign out). Off: the short list, as before.
+		public bool FullWhoChecklist { get; set; }
 		public DateTime UpdatedAt { get; set; }
 	}
 

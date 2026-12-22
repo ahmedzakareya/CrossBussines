@@ -2,8 +2,8 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1529,
-    "attributeProtected": 1006,
+    "mutating": 1531,
+    "attributeProtected": 1008,
     "inBodyProtected": 472,
     "anonymousByDesign": 23,
     "gaps": 28
@@ -1128,6 +1128,27 @@
       "measured": {
         "mutating": 1529,
         "attributeProtected": 1006,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Hospital SQL-128: the WHO Surgical Safety Checklist in full",
+      "date": "2026-12-22",
+      "change": "Two mutating endpoints were added, protected by attribute and carrying [ValidateAntiForgeryToken]: HospitalController.TheatreIncision ([HospitalPerm(\"consult\")]): records the skin incision of a case in progress, once its WHO time out is complete; HospitalController.TheatreChecklist ([HospitalPerm(\"manage\")]): turns the WHO checklist in full on or off for the company. No gap entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1529,
+        "attributeProtected": 1006,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1531,
+        "attributeProtected": 1008,
         "inBodyProtected": 472,
         "anonymousByDesign": 23,
         "gaps": 28

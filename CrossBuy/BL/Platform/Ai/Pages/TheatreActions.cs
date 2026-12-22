@@ -280,7 +280,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				"لا توجد عملية مجدولة لم تبدأ.", "No planned operation is waiting to start."), ct);
 			if (problem != null) return Blocked(FieldCase, problem, choices);
 
-			var missing = TheatrePage.MissingBeforeStart(row!, IsAr);
+			var missing = TheatrePage.MissingBeforeStart(row!, IsAr, day!.FullChecklist);
 			var fields = new List<PagePlanField>
 			{
 				PatientField(row!), CaseField(row!, day!),
@@ -354,7 +354,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			// THE CLOSING HALF OF THE CHECKLIST — the count and the specimens. These are the two
 			// that stop something being left inside a patient, and they are checked here by name
 			// for the same reason the induction four are.
-			var missing = TheatrePage.MissingBeforeClose(row!, IsAr);
+			var missing = TheatrePage.MissingBeforeClose(row!, IsAr, day!.FullChecklist);
 			var fields = new List<PagePlanField>
 			{
 				PatientField(row!), CaseField(row!, day!),

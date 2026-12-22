@@ -84,17 +84,32 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			HospitalSurgeryChecklist.Allergies => AskText.Of("الحساسيات", "allergies"),
 			HospitalSurgeryChecklist.Count => AskText.Of("عدّ الأدوات والشاش", "instrument and swab count"),
 			HospitalSurgeryChecklist.Specimens => AskText.Of("العيّنات", "specimens"),
+			// SQL-128: the rest of the WHO list in full
+			HospitalSurgeryChecklist.SiteMarked => AskText.Of("تعليم موضع الجراحة", "site marking"),
+			HospitalSurgeryChecklist.Oximeter => AskText.Of("مقياس التأكسج النبضي", "pulse oximeter"),
+			HospitalSurgeryChecklist.Airway => AskText.Of("تقييم مجرى الهواء", "airway assessment"),
+			HospitalSurgeryChecklist.BloodLoss => AskText.Of("تقييم خطر فقد الدم", "blood loss risk"),
+			HospitalSurgeryChecklist.TeamIntroduced => AskText.Of("تعريف الفريق بنفسه", "team introductions"),
+			HospitalSurgeryChecklist.TeamConfirms => AskText.Of("تأكيد الفريق للمريض والموضع والإجراء", "team confirms patient, site and procedure"),
+			HospitalSurgeryChecklist.SurgeonReview => AskText.Of("مراجعة الجراح", "surgeon's review"),
+			HospitalSurgeryChecklist.AnaesReview => AskText.Of("مراجعة فريق التخدير", "anaesthesia review"),
+			HospitalSurgeryChecklist.NursingReview => AskText.Of("مراجعة التمريض والتعقيم", "nursing and sterility review"),
+			HospitalSurgeryChecklist.Antibiotic => AskText.Of("المضاد الحيوي الوقائي", "antibiotic prophylaxis"),
+			HospitalSurgeryChecklist.Imaging => AskText.Of("عرض الصور الأساسية", "essential imaging"),
+			HospitalSurgeryChecklist.ProcedureNamed => AskText.Of("تأكيد اسم الإجراء", "procedure name confirmed"),
+			HospitalSurgeryChecklist.EquipmentIssues => AskText.Of("مشكلات الأدوات", "equipment problems"),
+			HospitalSurgeryChecklist.RecoveryReview => AskText.Of("مراجعة متطلبات الإفاقة", "recovery review"),
 			_ => AskText.Of(item, item),
 		};
 
 		/// What a case is still missing before it may be induced — by NAME, in the list's order.
-		internal static List<string> MissingBeforeStart(HospitalTheatreCase c, bool isAr) =>
-			HospitalSurgeryChecklist.BeforeStart.Where(i => !c.Checks.Contains(i))
+		internal static List<string> MissingBeforeStart(HospitalTheatreCase c, bool isAr, bool full = false) =>
+			HospitalSurgeryChecklist.Start(full).Where(i => !c.Checks.Contains(i))
 				.Select(i => isAr ? CheckText(i).Ar : CheckText(i).En).ToList();
 
 		/// What it is still missing before the patient may leave the theatre.
-		internal static List<string> MissingBeforeClose(HospitalTheatreCase c, bool isAr) =>
-			HospitalSurgeryChecklist.All.Where(i => !c.Checks.Contains(i))
+		internal static List<string> MissingBeforeClose(HospitalTheatreCase c, bool isAr, bool full = false) =>
+			HospitalSurgeryChecklist.Items(full).Where(i => !c.Checks.Contains(i))
 				.Select(i => isAr ? CheckText(i).Ar : CheckText(i).En).ToList();
 
 		internal static string CaseName(HospitalTheatreCase c, bool isAr) =>
@@ -130,7 +145,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 
 			// A case that cannot be induced is the thing that stops a list, and it is invisible on a
 			// grid: the slot looks booked and ready.
-			var blocked = planned.Where(c => MissingBeforeStart(c, true).Count > 0).ToList();
+			var blocked = planned.Where(c => MissingBeforeStart(c, true, day.FullChecklist).Count > 0).ToList();
 			// A running case past its booked finish is what pushes everything behind it.
 			var over = running.Where(c => c.Case.StartMinute + c.Case.DurationMinutes < minute).ToList();
 
@@ -154,8 +169,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			// NAMED, NOT COUNTED — see the file header.
 			foreach (var c in blocked.OrderBy(c => c.Case.StartMinute).Take(3))
 				findings.Add(new PageFinding(AskText.Of(
-					$"لا تبدأ {Hhmm(c.Case.StartMinute)} — {PatientName(c, true)} ({CaseName(c, true)}): ناقص {string.Join("، ", MissingBeforeStart(c, true))}.",
-					$"Cannot start at {Hhmm(c.Case.StartMinute)} — {PatientName(c, false)} ({CaseName(c, false)}): missing {string.Join(", ", MissingBeforeStart(c, false))}.")));
+					$"لا تبدأ {Hhmm(c.Case.StartMinute)} — {PatientName(c, true)} ({CaseName(c, true)}): ناقص {string.Join("، ", MissingBeforeStart(c, true, day.FullChecklist))}.",
+					$"Cannot start at {Hhmm(c.Case.StartMinute)} — {PatientName(c, false)} ({CaseName(c, false)}): missing {string.Join(", ", MissingBeforeStart(c, false, day.FullChecklist))}.")));
 			foreach (var c in over.OrderBy(c => c.Case.StartMinute).Take(2))
 				findings.Add(new PageFinding(AskText.Of(
 					$"تجاوزت وقتها: {PatientName(c, true)} في {Room(day, c.Case.RoomId)} بـ{PageSay.Wait(minute - c.Case.StartMinute - c.Case.DurationMinutes).Ar}.",
@@ -227,13 +242,13 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			// THE CHECKLIST QUESTION NARROWS TO WHAT IS ACTUALLY BLOCKED, which is what was asked:
 			// "what is missing" means "on the cases it is missing from", not "on all of them".
 			if (asksChecks && !asksList)
-				rows = rows.Where(c => c.Case.Status == HospitalSurgeryStatus.Planned && MissingBeforeStart(c, true).Count > 0
-								  || c.Case.Status == HospitalSurgeryStatus.InProgress && MissingBeforeClose(c, true).Count > 0).ToList();
+				rows = rows.Where(c => c.Case.Status == HospitalSurgeryStatus.Planned && MissingBeforeStart(c, true, sched.FullChecklist).Count > 0
+								  || c.Case.Status == HospitalSurgeryStatus.InProgress && MissingBeforeClose(c, true, sched.FullChecklist).Count > 0).ToList();
 
 			var people = rows.OrderBy(c => c.Case.StartMinute).Take(25).Select(c =>
 			{
 				var missing = c.Case.Status == HospitalSurgeryStatus.InProgress
-					? MissingBeforeClose(c, isAr) : MissingBeforeStart(c, isAr);
+					? MissingBeforeClose(c, isAr, sched.FullChecklist) : MissingBeforeStart(c, isAr, sched.FullChecklist);
 				return new PagePerson(
 					Name: PatientName(c, isAr),
 					Detail: string.Join(" · ", new[]
@@ -257,7 +272,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				.OrderBy(c => c.Case.StartMinute).FirstOrDefault();
 			if (next != null)
 			{
-				var miss = MissingBeforeStart(next, isAr);
+				var miss = MissingBeforeStart(next, isAr, sched.FullChecklist);
 				facts.Add(isAr
 					? $"التالية: {Hhmm(next.Case.StartMinute)} — {PatientName(next, true)} في {Room(sched, next.Case.RoomId)}"
 						+ (miss.Count == 0 ? "، قائمة التحقق مكتملة." : $"، وناقص: {string.Join("، ", miss)}.")

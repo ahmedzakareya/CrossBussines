@@ -11942,4 +11942,36 @@
   <data name="After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>بعد كلمة المرور يكتب المريض رمزًا من ستة أرقام يُرسل إلى بريد الحساب؛ والحساب الذي لا بريد له يدخل بكلمة المرور وحدها</value></data>
   <data name="Save the portal's general rules?" xml:space="preserve"><value>هل تحفظ القواعد العامة للبوابة؟</value></data>
   <data name="Too many sign-in codes in one hour: try again later, or call the hospital" xml:space="preserve"><value>أُرسلت رموز دخول كثيرة خلال ساعة: حاول لاحقًا، أو اتصل بالمستشفى</value></data>
+  <data name="orc:SiteMarked" xml:space="preserve"><value>تعليم موضع الجراحة (أو لا ينطبق)</value></data>
+  <data name="orc:Oximeter" xml:space="preserve"><value>مقياس التأكسج النبضي على المريض ويعمل</value></data>
+  <data name="orc:Airway" xml:space="preserve"><value>تقييم صعوبة مجرى الهواء أو خطر الاستنشاق، والأدوات والمساعدة متاحة</value></data>
+  <data name="orc:BloodLoss" xml:space="preserve"><value>تقييم خطر فقد دم يزيد على 500 مل (7 مل/كغ للأطفال)، مع تخطيط المنافذ الوريدية والسوائل</value></data>
+  <data name="orc:TeamIntroduced" xml:space="preserve"><value>تعريف كل أعضاء الفريق بأسمائهم وأدوارهم</value></data>
+  <data name="orc:TeamConfirms" xml:space="preserve"><value>تأكيد الجراح وطبيب التخدير والممرض للمريض والموضع والإجراء</value></data>
+  <data name="orc:SurgeonReview" xml:space="preserve"><value>الجراح: مراجعة الخطوات الحرجة والمدة وفقد الدم المتوقع</value></data>
+  <data name="orc:AnaesReview" xml:space="preserve"><value>فريق التخدير: مراجعة ما يخص هذا المريض من مخاوف</value></data>
+  <data name="orc:NursingReview" xml:space="preserve"><value>فريق التمريض: تأكيد التعقيم وطرح ما يتعلق بالأدوات</value></data>
+  <data name="orc:Antibiotic" xml:space="preserve"><value>إعطاء المضاد الحيوي الوقائي خلال الستين دقيقة الأخيرة (أو لا ينطبق)</value></data>
+  <data name="orc:Imaging" xml:space="preserve"><value>عرض الصور الشعاعية الأساسية (أو لا ينطبق)</value></data>
+  <data name="orc:ProcedureNamed" xml:space="preserve"><value>تأكيد الممرض اسم الإجراء المُنفَّذ</value></data>
+  <data name="orc:EquipmentIssues" xml:space="preserve"><value>تسمية مشكلات الأدوات التي تحتاج إلى معالجة (أو لا يوجد)</value></data>
+  <data name="orc:RecoveryReview" xml:space="preserve"><value>مراجعة الجراح وطبيب التخدير والممرض أهم ما يلزم للإفاقة والمتابعة</value></data>
+  <data name="who:SignIn" xml:space="preserve"><value>التحقق قبل التخدير</value></data>
+  <data name="who:TimeOut" xml:space="preserve"><value>الوقفة قبل الشق الجراحي</value></data>
+  <data name="who:SignOut" xml:space="preserve"><value>التحقق قبل المغادرة</value></data>
+  <data name="Before the skin incision" xml:space="preserve"><value>قبل الشق الجراحي</value></data>
+  <data name="WHO checklist in full: sign in, time out, sign out" xml:space="preserve"><value>قائمة منظمة الصحة العالمية كاملة: قبل التخدير، والوقفة، وقبل المغادرة</value></data>
+  <data name="Full WHO checklist" xml:space="preserve"><value>قائمة منظمة الصحة العالمية كاملة</value></data>
+  <data name="Skin incision" xml:space="preserve"><value>الشق الجراحي</value></data>
+  <data name="Record the skin incision" xml:space="preserve"><value>سجّل الشق الجراحي</value></data>
+  <data name="Record the skin incision now? The time out is complete." xml:space="preserve"><value>هل تسجّل الشق الجراحي الآن؟ لقد اكتملت الوقفة.</value></data>
+  <data name="Use the WHO checklist in full (19 items, in three steps) for every operation?" xml:space="preserve"><value>هل تعتمد قائمة منظمة الصحة العالمية كاملة (19 بندًا على ثلاث مراحل) لكل العمليات؟</value></data>
+  <data name="Go back to the short checklist (6 items) for every operation?" xml:space="preserve"><value>هل تعود إلى القائمة المختصرة (6 بنود) لكل العمليات؟</value></data>
+  <data name="This item was confirmed at its step and can no longer be unticked" xml:space="preserve"><value>أُكِّد هذا البند في مرحلته، فلا يمكن إلغاء تأشيره</value></data>
+  <data name="The time out is done after induction, before the skin incision" xml:space="preserve"><value>تكون الوقفة بعد التخدير وقبل الشق الجراحي</value></data>
+  <data name="The sign out is done at the end of the operation" xml:space="preserve"><value>يكون التحقق قبل المغادرة في نهاية العملية</value></data>
+  <data name="The skin incision is recorded with the full WHO checklist" xml:space="preserve"><value>يُسجَّل الشق الجراحي مع قائمة منظمة الصحة العالمية الكاملة</value></data>
+  <data name="The skin incision is recorded once the operation has started" xml:space="preserve"><value>يُسجَّل الشق الجراحي بعد بدء العملية</value></data>
+  <data name="The skin incision is already recorded" xml:space="preserve"><value>الشق الجراحي مسجَّل من قبل</value></data>
+  <data name="Complete the time out before the skin incision" xml:space="preserve"><value>أكمل الوقفة قبل الشق الجراحي</value></data>
 </root>

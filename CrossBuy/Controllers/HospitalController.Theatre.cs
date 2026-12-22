@@ -135,5 +135,25 @@ namespace CrossBuy.Controllers
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
 			return Result(await TheatreSvc.CheckAsync(ctx, id, input.Item, input.On, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
+
+		/// SQL-128: the skin incision, recorded once the WHO time out is complete.
+		[HttpPost("Theatre/{id:int}/Incision"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> TheatreIncision(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await TheatreSvc.IncisionAsync(ctx, id, ctx.EmployeeId, DateTime.Now, ct));
+		}
+
+		public sealed class HospitalTheatreChecklistInput { public bool Full { get; set; } }
+
+		/// SQL-128: the company's checklist: the WHO Surgical Safety Checklist in full, or the short list.
+		[HttpPost("Theatre/Checklist"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		public async Task<IActionResult> TheatreChecklist([FromBody] HospitalTheatreChecklistInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await TheatreSvc.SetChecklistAsync(ctx, input.Full, DateTime.UtcNow, ct));
+		}
 	}
 }

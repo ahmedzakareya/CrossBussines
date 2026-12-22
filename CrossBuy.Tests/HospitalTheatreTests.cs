@@ -130,7 +130,8 @@ namespace CrossBuy.Tests
 		public void The_model_names_the_tables_its_slice_creates(Type entity, string table) => HospitalSliceParity.NamesItsTable(Model(), Slice(), entity, table);
 
 		[Theory, MemberData(nameof(Tables))]
-		public void Every_column_is_read_in_the_type_its_slice_creates(Type entity, string table) => HospitalSliceParity.ColumnsMatch(Model(), Slice() + HospitalSliceParity.Slice("hospital_h37_theatre_kits.sql"), entity, table);   // H37 adds KitIssuedAt
+		public void Every_column_is_read_in_the_type_its_slice_creates(Type entity, string table) => HospitalSliceParity.ColumnsMatch(Model(), Slice() + HospitalSliceParity.Slice("hospital_h37_theatre_kits.sql")
+			+ HospitalSliceParity.Slice("hospital_theatre_who_checklist.sql"), entity, table);   // H37 adds KitIssuedAt; SQL-128 IncisionAt, IncisionByEmployeeId
 
 		[Fact]
 		public void The_slice_checks_its_prerequisites_and_alters_no_existing_table()
@@ -146,6 +147,80 @@ namespace CrossBuy.Tests
 			foreach (var i in HospitalSurgeryChecklist.All) Assert.Contains($"N'{i}'", Slice());
 		}
 	
+		// ---------------- SQL-128: the WHO Surgical Safety Checklist in full ----------------
+
+		private const string P = HospitalSurgeryStatus.Planned, R = HospitalSurgeryStatus.InProgress;
+		private static readonly DateTime Cut = new(2026, 12, 22, 9, 30, 0);
+
+		[Fact]
+		public void The_full_list_is_the_WHO_three_steps_nineteen_items_with_consent_on_its_own()
+		{
+			Assert.Equal(8, HospitalSurgeryChecklist.FullSignIn.Count);    // WHO: 7, the first split into identity and consent
+			Assert.Equal(7, HospitalSurgeryChecklist.FullTimeOut.Count);
+			Assert.Equal(5, HospitalSurgeryChecklist.FullSignOut.Count);
+			Assert.Equal(20, HospitalSurgeryChecklist.Full.Distinct().Count());
+			Assert.All(HospitalSurgeryChecklist.Full, i => Assert.True(i.Length <= 20, i));            // HospitalSurgeryChecks.Item nvarchar(20)
+			Assert.All(HospitalSurgeryChecklist.All, i => Assert.Contains(i, HospitalSurgeryChecklist.Full));   // every short item stays a WHO item
+			// the short list is what it was
+			Assert.Same(HospitalSurgeryChecklist.All, HospitalSurgeryChecklist.Items(false));
+			Assert.Same(HospitalSurgeryChecklist.BeforeStart, HospitalSurgeryChecklist.Start(false));
+			Assert.Empty(HospitalSurgeryChecklist.Incision(false));
+		}
+
+		[Fact]
+		public void On_the_full_list_the_sign_in_starts_the_case_and_every_step_closes_it()
+		{
+			var signIn = HospitalSurgeryChecklist.FullSignIn.ToArray();
+			Assert.Equal("Complete the checklist before induction", HospitalTheatreRules.MoveRefusal(P, R, BeforeStart, false, null, full: true));   // the short four are not enough
+			Assert.Null(HospitalTheatreRules.MoveRefusal(P, R, signIn, false, null, full: true));
+			Assert.Equal("Complete the checklist before the patient leaves the theatre",
+				HospitalTheatreRules.MoveRefusal(R, HospitalSurgeryStatus.Done, signIn.Concat(HospitalSurgeryChecklist.FullSignOut).ToArray(), false, null, full: true));   // no time out
+			Assert.Null(HospitalTheatreRules.MoveRefusal(R, HospitalSurgeryStatus.Done, HospitalSurgeryChecklist.Full.ToArray(), false, null, full: true));
+		}
+
+		[Fact]
+		public void On_the_full_list_each_step_keeps_its_order_and_its_ticks()
+		{
+			// a WHO item is not on the short list
+			Assert.Equal("not_found", HospitalTheatreRules.CheckRefusal(P, HospitalSurgeryChecklist.Oximeter));
+			Assert.Null(HospitalTheatreRules.CheckRefusal(P, HospitalSurgeryChecklist.Oximeter, full: true));
+			// the time out and the sign out are done once the operation has started
+			Assert.Equal(HospitalTheatreRules.TimeOutAfterStart, HospitalTheatreRules.CheckRefusal(P, HospitalSurgeryChecklist.Antibiotic, full: true));
+			Assert.Null(HospitalTheatreRules.CheckRefusal(R, HospitalSurgeryChecklist.Antibiotic, full: true));
+			Assert.Equal(HospitalTheatreRules.SignOutAfterStart, HospitalTheatreRules.CheckRefusal(P, HospitalSurgeryChecklist.Count, full: true));
+			Assert.Null(HospitalTheatreRules.CheckRefusal(R, HospitalSurgeryChecklist.Count, full: true));
+			// the sign in stays once the case has started; the time out once the incision is recorded
+			Assert.Null(HospitalTheatreRules.CheckRefusal(P, HospitalSurgeryChecklist.Airway, full: true, on: false));
+			Assert.Equal(HospitalTheatreRules.StepPassed, HospitalTheatreRules.CheckRefusal(R, HospitalSurgeryChecklist.Airway, full: true, on: false));
+			Assert.Null(HospitalTheatreRules.CheckRefusal(R, HospitalSurgeryChecklist.Imaging, full: true, incisionAt: null, on: false));
+			Assert.Equal(HospitalTheatreRules.StepPassed, HospitalTheatreRules.CheckRefusal(R, HospitalSurgeryChecklist.Imaging, full: true, incisionAt: Cut, on: false));
+			// the sign out may be corrected until the case closes
+			Assert.Null(HospitalTheatreRules.CheckRefusal(R, HospitalSurgeryChecklist.Specimens, full: true, incisionAt: Cut, on: false));
+			// the short list keeps today's freedom: an item is unticked while the case is open
+			Assert.Null(HospitalTheatreRules.CheckRefusal(R, HospitalSurgeryChecklist.Identity, on: false));
+		}
+
+		[Fact]
+		public void The_skin_incision_is_recorded_once_after_the_time_out()
+		{
+			var timeOut = HospitalSurgeryChecklist.FullTimeOut.ToArray();
+			Assert.Equal("The skin incision is recorded with the full WHO checklist", HospitalTheatreRules.IncisionRefusal(R, null, timeOut, false));
+			Assert.Equal("The skin incision is recorded once the operation has started", HospitalTheatreRules.IncisionRefusal(P, null, timeOut, true));
+			Assert.Equal("Complete the time out before the skin incision", HospitalTheatreRules.IncisionRefusal(R, null, timeOut[..6], true));
+			Assert.Equal("The skin incision is already recorded", HospitalTheatreRules.IncisionRefusal(R, Cut, timeOut, true));
+			Assert.Null(HospitalTheatreRules.IncisionRefusal(R, null, timeOut, true));
+		}
+
+		[Fact]
+		public void Every_WHO_item_the_code_knows_its_slice_allows_and_the_slice_only_widens()
+		{
+			var sql = HospitalSliceParity.Slice("hospital_theatre_who_checklist.sql");
+			foreach (var i in HospitalSurgeryChecklist.Full) Assert.Contains($"N'{i}'", sql);
+			Assert.DoesNotContain("UPDATE ", sql, StringComparison.OrdinalIgnoreCase);
+			Assert.DoesNotContain("DELETE ", sql, StringComparison.OrdinalIgnoreCase);
+			Assert.Contains("ADD FullWhoChecklist bit NOT NULL CONSTRAINT DF_HospitalTheatreSettings_FullWhoChecklist DEFAULT 0", sql);
+		}
+
 		// ---------------- H37: the procedure kit ----------------
 
 		[Theory]
@@ -171,7 +246,7 @@ namespace CrossBuy.Tests
 			foreach (var (t, name) in new (Type, string)[] { (typeof(HospitalProcedureKit), "HospitalProcedureKits"), (typeof(HospitalTheatreSetting), "HospitalTheatreSettings") })
 			{
 				HospitalSliceParity.NamesItsTable(Model(), sql, t, name);
-				HospitalSliceParity.ColumnsMatch(Model(), sql, t, name);
+				HospitalSliceParity.ColumnsMatch(Model(), sql + HospitalSliceParity.Slice("hospital_theatre_who_checklist.sql"), t, name);   // SQL-128 adds FullWhoChecklist
 			}
 			Assert.Equal(1, System.Text.RegularExpressions.Regex.Matches(sql, "ALTER TABLE").Count);   // only KitIssuedAt
 			Assert.Contains("IF COL_LENGTH('dbo.HospitalSurgeries', 'KitIssuedAt') IS NULL ALTER TABLE dbo.HospitalSurgeries ADD KitIssuedAt datetime2 NULL;", sql);
