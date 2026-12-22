@@ -25,6 +25,25 @@ namespace CrossBuy.Controllers
 			return Result(await BedsideScanSvc.TransfuseAsync(ctx, id, input?.First, input?.Second, input?.ScanOverride, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
+		/// SQL-125: one set of observations for an issued bag (before, 15 minutes, after the end, or a suspected reaction —
+		/// which stops the bag and tells the blood bank and the doctor).
+		[HttpPost("BloodBank/Units/{id:int}/Checks"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		public async Task<IActionResult> BloodCheck(int id, [FromBody] HospitalTransfusionCheckInput? input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await ActivatorUtilities.CreateInstance<HospitalTransfusionMonitor>(HttpContext.RequestServices).RecordAsync(ctx, id, input ?? new(), ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
+		/// SQL-125: the bag has run through.
+		[HttpPost("BloodBank/Units/{id:int}/End"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		public async Task<IActionResult> BloodEnd(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await ActivatorUtilities.CreateInstance<HospitalTransfusionMonitor>(HttpContext.RequestServices).EndAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
 		/// H207: the mother's band and the baby's band, checked together.
 		[HttpPost("Vital/Births/{id:int}/Bands"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
 		public async Task<IActionResult> BirthBands(int id, [FromBody] HospitalScanPairInput? input, CancellationToken ct = default)

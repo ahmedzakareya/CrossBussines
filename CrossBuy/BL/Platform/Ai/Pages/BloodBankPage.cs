@@ -101,6 +101,11 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var waiting = open.Count(r => r.Row.Status == HospitalTransfusionStatus.Requested);
 			var incompatible = board.Requests.Count(r => r.Row.Status == HospitalTransfusionStatus.Incompatible);
 			int onShelf = board.Shelf.Values.Sum();
+			// SQL-125: the sets around each issued bag, and the bags stopped for a suspected reaction
+			var issuedBags = board.Requests.Where(r => r.Bags != null).SelectMany(r => r.Bags!.Select(b => (Row: r, Bag: b))).Where(x => x.Bag.Plan != null).ToList();
+			int setsDue = issuedBags.Sum(x => x.Bag.Plan!.Count(p => p.State == HospitalTransfusionState.Due));
+			int setsMissed = issuedBags.Sum(x => x.Bag.Plan!.Count(p => p.State == HospitalTransfusionState.Missed));
+			var stopped = issuedBags.Where(x => x.Bag.Stopped).ToList();
 
 			static string N(int v) => v.ToString(CultureInfo.InvariantCulture);
 
@@ -112,6 +117,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				new("open", AskText.Of("طلبات مفتوحة", "Open requests"), N(open.Count), open.Count > 0),
 				new("waiting", AskText.Of("تنتظر بدء التطابق", "Awaiting cross-match"), N(waiting), waiting > 0),
 				new("incompatible", AskText.Of("غير متطابقة", "Incompatible"), N(incompatible), incompatible > 0),
+				new("tx_stopped", AskText.Of("أكياس أُوقفت لاشتباه تفاعل", "Bags stopped for a suspected reaction"), N(stopped.Count), stopped.Count > 0),
+				new("tx_due", AskText.Of("قراءات نقل مستحقة الآن", "Transfusion observations due now"), N(setsDue), setsDue > 0),
+				new("tx_missed", AskText.Of("قراءات نقل فاتت", "Transfusion observations missed"), N(setsMissed), setsMissed > 0),
 			};
 			// The shelf by group, in the order the bank counts it.
 			foreach (var g in board.Shelf.OrderBy(k => k.Key, StringComparer.Ordinal))
@@ -119,6 +127,15 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 					board.Low.Contains(g.Key)));
 
 			var findings = new List<PageFinding>();
+			// SQL-125: a bag stopped for a suspected reaction comes before everything else — it is a patient, not a shelf
+			foreach (var x in stopped.Take(3))
+				findings.Add(new PageFinding(AskText.Of(
+					$"أُوقف نقل الكيس {x.Bag.UnitNo} للمريض {x.Row.Patient} لاشتباه تفاعل.",
+					$"Bag {x.Bag.UnitNo} for {NameEn(x.Row)} was stopped for a suspected reaction.")));
+			if (setsDue > 0)
+				findings.Add(new PageFinding(AskText.Of(
+					$"قراءات نقل دم مستحقة الآن: {setsDue}.",
+					$"Transfusion observations due now: {setsDue}.")));
 			// EXPIRY LEADS — see the file header.
 			if (board.Expired > 0)
 				findings.Add(new PageFinding(AskText.Of(
@@ -137,6 +154,10 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				findings.Add(new PageFinding(AskText.Of(
 					$"غير متطابقة وتحتاج قرارًا: {PageSay.Ar(incompatible, Requests)}.",
 					$"Incompatible and needing a decision: {PageSay.En(incompatible, "request", "requests")}.")));
+			if (setsMissed > 0)
+				findings.Add(new PageFinding(AskText.Of(
+					$"قراءات نقل دم فاتت وقتها: {setsMissed}.",
+					$"Transfusion observations that missed their time: {setsMissed}.")));
 			if (findings.Count == 0)
 				findings.Add(new PageFinding(AskText.Of(
 					"البنك منضبط: لا كيس منتهٍ، ولا فصيلة تحت حد الأمان.",

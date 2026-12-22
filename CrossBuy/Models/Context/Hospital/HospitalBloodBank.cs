@@ -40,6 +40,50 @@ namespace CrossBuy.Models.Context.Hospital
 		public static readonly IReadOnlyList<string> All = new[] { Requested, CrossMatching, Compatible, Incompatible, Issued, Cancelled };
 	}
 
+	/// SQL-125: the observations around each bag (BCSH, Administration of Blood Components): before the start,
+	/// 15 minutes after it, after its end, and whenever a reaction is suspected.
+	public static class HospitalTransfusionPhase
+	{
+		public const string Before = "Before";
+		public const string Start15 = "Start15";
+		public const string End = "End";
+		public const string Reaction = "Reaction";
+		public static readonly IReadOnlyList<string> All = new[] { Before, Start15, End, Reaction };
+	}
+
+	/// SQL-125: what the patient shows when a reaction is suspected (the guideline's list for patients to report), or other.
+	public static class HospitalTransfusionSymptom
+	{
+		public const string Shivering = "Shivering";
+		public const string Rash = "Rash";
+		public const string Flushing = "Flushing";
+		public const string Breathless = "Breathless";
+		public const string SitePain = "SitePain";
+		public const string LoinPain = "LoinPain";
+		public const string Other = "Other";
+		public static readonly IReadOnlyList<string> All = new[] { Shivering, Rash, Flushing, Breathless, SitePain, LoinPain, Other };
+	}
+
+	/// SQL-125: one set of observations for one bag — kept apart from the routine observations, as the guideline asks.
+	public class HospitalTransfusionCheck
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int UnitId { get; set; }
+		public int PatientId { get; set; }
+		public string Phase { get; set; } = HospitalTransfusionPhase.Before;
+		public int? Pulse { get; set; }
+		public int? SystolicBp { get; set; }
+		public int? DiastolicBp { get; set; }
+		public decimal? TempC { get; set; }
+		public int? RespRate { get; set; }
+		/// the reaction's symptoms, comma-separated (HospitalTransfusionSymptom)
+		public string? Symptoms { get; set; }
+		public string? Note { get; set; }
+		public DateTime TakenAt { get; set; }
+		public int? TakenByEmployeeId { get; set; }
+	}
+
 	public class HospitalBloodUnit
 	{
 		public int ID { get; set; }
@@ -60,6 +104,10 @@ namespace CrossBuy.Models.Context.Hospital
 		/// H207: when the transfusion was started at the bedside, and by whom — after the wristband and the bag were scanned.
 		public DateTime? TransfusedAt { get; set; }
 		public int? TransfusedByEmployeeId { get; set; }
+		/// SQL-125: when the bag's transfusion ended, by whom, and whether it was stopped for a suspected reaction.
+		public DateTime? TransfusionEndedAt { get; set; }
+		public int? TransfusionEndedByEmployeeId { get; set; }
+		public bool TransfusionStopped { get; set; }
 	}
 
 	public class HospitalTransfusionRequest
@@ -116,6 +164,15 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Status).HasMaxLength(20);
 				e.Property(x => x.Note).HasMaxLength(500);
 				e.Property(x => x.Reason).HasMaxLength(300);
+			});
+			b.Entity<HospitalTransfusionCheck>(e =>
+			{
+				e.ToTable("HospitalTransfusionChecks");   // SQL-125 (hospital_transfusion_checks.sql)
+				e.Property(x => x.Phase).HasMaxLength(12);
+				e.Property(x => x.TempC).HasColumnType("decimal(4,1)");
+				e.Property(x => x.Symptoms).HasMaxLength(120);
+				e.Property(x => x.Note).HasMaxLength(300);
+				e.HasIndex(x => new { x.CompanyId, x.UnitId });
 			});
 			b.Entity<HospitalBloodProductService>(e =>
 			{

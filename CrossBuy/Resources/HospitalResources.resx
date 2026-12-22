@@ -11639,4 +11639,46 @@
   <data name="pala:pharmacy" xml:space="preserve"><value>Pharmacy</value></data>
   <data name="pala:fhir" xml:space="preserve"><value>Another system (FHIR)</value></data>
   <data name="Collect {0} by {1}?" xml:space="preserve"><value>Collect {0} by {1}?</value></data>
+  <data name="End the transfusion of bag {0}?" xml:space="preserve"><value>End the transfusion of bag {0}?</value></data>
+  <data name="End transfusion" xml:space="preserve"><value>End transfusion</value></data>
+  <data name="Reactions: {0}" xml:space="preserve"><value>Reactions: {0}</value></data>
+  <data name="Record the reaction and stop the transfusion?" xml:space="preserve"><value>Record the reaction and stop the transfusion?</value></data>
+  <data name="Record these observations?" xml:space="preserve"><value>Record these observations?</value></data>
+  <data name="Saving a suspected reaction stops this bag's transfusion and tells the blood bank and the doctor who asked for it." xml:space="preserve"><value>Saving a suspected reaction stops this bag's transfusion and tells the blood bank and the doctor who asked for it.</value></data>
+  <data name="Stopped: suspected reaction" xml:space="preserve"><value>Stopped: suspected reaction</value></data>
+  <data name="Suspected reaction" xml:space="preserve"><value>Suspected reaction</value></data>
+  <data name="Transfusion observations" xml:space="preserve"><value>Transfusion observations</value></data>
+  <data name="What the patient shows" xml:space="preserve"><value>What the patient shows</value></data>
+  <data name="Which observations" xml:space="preserve"><value>Which observations</value></data>
+  <data name="tph:Before" xml:space="preserve"><value>Before the start (within the hour)</value></data>
+  <data name="tph:Start15" xml:space="preserve"><value>15 minutes after the start</value></data>
+  <data name="tph:End" xml:space="preserve"><value>After the end (within the hour)</value></data>
+  <data name="tph:Reaction" xml:space="preserve"><value>Suspected reaction</value></data>
+  <data name="tphs:Before" xml:space="preserve"><value>Before</value></data>
+  <data name="tphs:Start15" xml:space="preserve"><value>15 min</value></data>
+  <data name="tphs:End" xml:space="preserve"><value>After</value></data>
+  <data name="tst:Done" xml:space="preserve"><value>Done</value></data>
+  <data name="tst:Due" xml:space="preserve"><value>Due now</value></data>
+  <data name="tst:Missed" xml:space="preserve"><value>Missed</value></data>
+  <data name="tst:Waiting" xml:space="preserve"><value>Later</value></data>
+  <data name="txs:Shivering" xml:space="preserve"><value>Shivering</value></data>
+  <data name="txs:Rash" xml:space="preserve"><value>Rash</value></data>
+  <data name="txs:Flushing" xml:space="preserve"><value>Flushing</value></data>
+  <data name="txs:Breathless" xml:space="preserve"><value>Shortness of breath</value></data>
+  <data name="txs:SitePain" xml:space="preserve"><value>Pain at the site</value></data>
+  <data name="txs:LoinPain" xml:space="preserve"><value>Loin pain</value></data>
+  <data name="txs:Other" xml:space="preserve"><value>Another sign</value></data>
+  <data name="Choose which observations these are" xml:space="preserve"><value>Choose which observations these are</value></data>
+  <data name="Enter the pulse" xml:space="preserve"><value>Enter the pulse</value></data>
+  <data name="Enter the blood pressure" xml:space="preserve"><value>Enter the blood pressure</value></data>
+  <data name="Enter the temperature" xml:space="preserve"><value>Enter the temperature</value></data>
+  <data name="Enter the respiration" xml:space="preserve"><value>Enter the respiration</value></data>
+  <data name="Tick what the patient shows" xml:space="preserve"><value>Tick what the patient shows</value></data>
+  <data name="Write what the other sign is" xml:space="preserve"><value>Write what the other sign is</value></data>
+  <data name="The transfusion has started: the set before it is taken before the start" xml:space="preserve"><value>The transfusion has started: the set before it is taken before the start</value></data>
+  <data name="Start the transfusion first" xml:space="preserve"><value>Start the transfusion first</value></data>
+  <data name="End the transfusion first" xml:space="preserve"><value>End the transfusion first</value></data>
+  <data name="This transfusion has ended" xml:space="preserve"><value>This transfusion has ended</value></data>
+  <data name="These observations are already recorded" xml:space="preserve"><value>These observations are already recorded</value></data>
+  <data name="Only a running transfusion is ended" xml:space="preserve"><value>Only a running transfusion is ended</value></data>
 </root>

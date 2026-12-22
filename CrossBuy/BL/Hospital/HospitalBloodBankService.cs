@@ -20,7 +20,9 @@ namespace CrossBuy.BL.Hospital
 		string? Place, string? PlaceEn, IReadOnlyList<string> UnitNos, IReadOnlyList<HospitalBloodBag>? Bags = null);
 
 	/// H207: one bag of a request — its number, and when its transfusion was started at the bedside (null = not yet).
-	public sealed record HospitalBloodBag(int Id, string UnitNo, string Status, DateTime? TransfusedAt);
+	/// SQL-125: and its end (stopped = for a suspected reaction), where its three sets stand, and its suspected reactions.
+	public sealed record HospitalBloodBag(int Id, string UnitNo, string Status, DateTime? TransfusedAt, DateTime? EndedAt = null, bool Stopped = false,
+		IReadOnlyList<(string Phase, string State)>? Plan = null, int Reactions = 0);
 
 	public sealed record HospitalBloodBoard(IReadOnlyDictionary<string, int> Shelf, IReadOnlyList<string> Low, IReadOnlyList<HospitalBloodRequestRow> Requests,
 		IReadOnlyList<HospitalBloodUnit> Units, int Expired);
@@ -163,7 +165,11 @@ namespace CrossBuy.BL.Hospital
 				var reqs = await Requests(ctx).AsNoTracking().Where(r => r.Status == HospitalTransfusionStatus.Requested || r.Status == HospitalTransfusionStatus.CrossMatching || r.Status == HospitalTransfusionStatus.Compatible
 					|| r.RequestedAt >= since || r.IssuedAt >= since).OrderByDescending(r => r.ID).Take(50).ToListAsync(ct);
 				var rids = reqs.Select(r => r.ID).ToList();
-				var bags = await Units(ctx).AsNoTracking().Where(u => u.RequestId != null && rids.Contains(u.RequestId.Value)).Select(u => new { u.ID, u.RequestId, u.UnitNo, u.Status, u.TransfusedAt }).ToListAsync(ct);
+				var bags = await Units(ctx).AsNoTracking().Where(u => u.RequestId != null && rids.Contains(u.RequestId.Value)).Select(u => new { u.ID, u.RequestId, u.UnitNo, u.Status, u.TransfusedAt, u.TransfusionEndedAt, u.TransfusionStopped }).ToListAsync(ct);
+				// SQL-125: the sets taken around each issued bag
+				var issued = bags.Where(x => x.Status == HospitalBloodUnitStatus.Issued).Select(x => x.ID).ToList();
+				var checks = issued.Count == 0 ? new List<HospitalTransfusionCheck>()
+					: await _db.Set<HospitalTransfusionCheck>().AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && issued.Contains(c.UnitId)).ToListAsync(ct);
 				var pids = reqs.Select(r => r.PatientId).Distinct().ToList();
 				var pats = await _db.HospitalPatients.AsNoTracking().Where(p => pids.Contains(p.ID) && p.CompanyId == ctx.CompanyId)
 					.Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, p.BloodGroup }).ToDictionaryAsync(p => p.ID, ct);
@@ -180,7 +186,13 @@ namespace CrossBuy.BL.Hospital
 					string? place = pl == null ? null : pl.Kind == HospitalRoomKinds.Icu ? "ICU" : pl.Ward, placeEn = pl == null ? null : pl.Kind == HospitalRoomKinds.Icu ? "ICU" : pl.WardEn ?? pl.Ward;
 					var mine = bags.Where(b => b.RequestId == r.ID).OrderBy(b => b.UnitNo).ToList();
 					return new HospitalBloodRequestRow(r, p.Name, p.NameEn, p.Mrn, p.PhotoPath, p.BloodGroup, place, placeEn, mine.Select(b => b.UnitNo).ToList(),
-						mine.Select(b => new HospitalBloodBag(b.ID, b.UnitNo, b.Status, b.TransfusedAt)).ToList());
+						mine.Select(b =>
+						{
+							var taken = checks.Where(c => c.UnitId == b.ID).Select(c => (c.Phase, c.TakenAt)).ToList();
+							return new HospitalBloodBag(b.ID, b.UnitNo, b.Status, b.TransfusedAt, b.TransfusionEndedAt, b.TransfusionStopped,
+								b.Status == HospitalBloodUnitStatus.Issued ? HospitalTransfusionRules.Plan(b.TransfusedAt, b.TransfusionEndedAt, taken, nowUtc) : null,
+								taken.Count(x => x.Phase == HospitalTransfusionPhase.Reaction));
+						}).ToList());
 				}).ToList();
 				var expired = onShelf.Count(u => u.Status == HospitalBloodUnitStatus.Available && u.ExpiresOn.Date < today);
 				return (new HospitalBloodBoard(shelf, low, rows, onShelf, expired), true);

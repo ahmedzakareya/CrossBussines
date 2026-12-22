@@ -121,8 +121,29 @@
                                         @* H207: each issued bag — its transfusion starts at the bedside with the wristband and the bag scanned *@
                                         @if (st == HospitalTransfusionStatus.Issued && r.Bags != null) { foreach (var bg in r.Bags) {
                                             <div class="d-flex justify-content-end align-items-center gap-2 mt-1"><bdi class="text-gray-700 fs-8 hp-num" dir="ltr">@bg.UnitNo</bdi>
-                                                @if (bg.TransfusedAt is DateTime tx) {<span class="badge badge-light-primary fs-8">@T["Transfusing since"] <span class="hp-num ms-1" dir="ltr">@HospitalNursingService.UtcToWard(tx).ToString("HH:mm")</span></span>}
-                                                else if (canAdmit) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-2 fs-8" data-bb-transfuse="@bg.Id" data-what="@bg.UnitNo — @DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-drop fs-6"></i>@T["Start transfusion"]</button>}</div> } }</td>
+                                                @if (bg.Stopped) {<span class="badge badge-danger fs-8">@T["Stopped: suspected reaction"]</span>}
+                                                else if (bg.EndedAt is DateTime ended) {<span class="badge badge-light fs-8">@T["Ended"] <span class="hp-num ms-1" dir="ltr">@HospitalNursingService.UtcToWard(ended).ToString("HH:mm")</span></span>}
+                                                else if (bg.TransfusedAt is DateTime tx) {<span class="badge badge-light-primary fs-8">@T["Transfusing since"] <span class="hp-num ms-1" dir="ltr">@HospitalNursingService.UtcToWard(tx).ToString("HH:mm")</span></span>}
+                                                else if (canAdmit) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-2 fs-8" data-bb-transfuse="@bg.Id" data-what="@bg.UnitNo — @DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-drop fs-6"></i>@T["Start transfusion"]</button>}</div>
+                                            @* SQL-125: the sets around the bag (before / 15 minutes / after the end), and the reaction path *@
+                                            @if (bg.Plan != null) {
+                                                var next = bg.Plan.FirstOrDefault(x => x.State == HospitalTransfusionState.Due).Phase;
+                                                <div class="d-flex justify-content-end flex-wrap align-items-center gap-1 mt-1" data-bb-plan="@bg.Id">
+                                                    @foreach (var (ph, stt) in bg.Plan) {<span class="badge fs-9 @(stt == HospitalTransfusionState.Done ? "badge-light-primary" : stt == HospitalTransfusionState.Due ? "badge-light-danger" : stt == HospitalTransfusionState.Missed ? "badge-danger" : "badge-light")" title="@T["tph:" + ph] — @T["tst:" + stt]">@if (stt == HospitalTransfusionState.Done) {<i class="ki-outline ki-check fs-8 text-primary me-1"></i>}@T["tphs:" + ph] · @T["tst:" + stt]</span>}
+                                                    @if (bg.Reactions > 0) {<span class="badge badge-danger fs-9">@T["Reactions: {0}", bg.Reactions]</span>}
+                                                </div>
+                                                @if (canAdmit) {
+                                                    <div class="d-flex justify-content-end flex-wrap gap-1 mt-1">
+                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-2 fs-8" data-bb-check="@bg.Id" data-phase="@(next ?? (bg.TransfusedAt == null ? HospitalTransfusionPhase.Before : ""))" data-what="@bg.UnitNo — @DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-pulse fs-6"></i>@T["Observations"]</button>
+                                                        @if (bg.TransfusedAt != null && bg.EndedAt == null) {
+                                                            <button type="button" class="btn btn-sm btn-light py-1 px-2 fs-8" data-bb-end="@bg.Id" data-unit="@bg.UnitNo"><i class="ki-outline ki-check-square fs-6"></i>@T["End transfusion"]</button>
+                                                        }
+                                                        @if (bg.TransfusedAt != null) {
+                                                            <button type="button" class="btn btn-sm btn-light-danger py-1 px-2 fs-8" data-bb-check="@bg.Id" data-phase="@HospitalTransfusionPhase.Reaction" data-what="@bg.UnitNo — @DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-information-5 fs-6"></i>@T["Suspected reaction"]</button>
+                                                        }
+                                                    </div>
+                                                }
+                                            } } }</td>
                                     <td><span class="badge badge-light-@Kind(st) fs-7 fw-bold">@T["tx:" + st]</span>@if (r.Row.Reason != null) {<div class="text-muted fs-7 mt-1" dir="auto">@r.Row.Reason</div>}
                                         @if (st == HospitalTransfusionStatus.Issued) {<div class="fs-7 mt-1 @(r.Row.BillLineId == null ? "text-muted" : "text-primary")" data-bb-billed="@(r.Row.BillLineId != null ? 1 : 0)">@(r.Row.BillLineId == null ? T["Not charged"] : T["Charged to the bill"])</div>}</td>
                                     <td class="text-end pe-4"><div class="d-flex justify-content-end gap-2">
@@ -219,6 +240,27 @@
 }
 
 @section Scripts {
+    @* SQL-125: one set of observations for a bag; a suspected reaction stops it and tells the blood bank and the doctor *@
+    <div class="modal fade" id="bbCheckModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@T["Cancel"]"><i class="ki-outline ki-cross fs-1"></i></div></div>
+        <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
+            <div class="text-center mb-8"><h1 class="mb-2">@T["Transfusion observations"]</h1><div class="text-muted fw-semibold fs-6" dir="auto" data-c-what></div></div>
+            <div class="fv-row mb-6"><label class="required fs-6 fw-semibold mb-2">@T["Which observations"]</label>
+                <select class="form-select form-select-solid" data-c="phase">@foreach (var ph in HospitalTransfusionPhase.All) {<option value="@ph">@T["tph:" + ph]</option>}</select></div>
+            <div class="row g-5 mb-6">
+                <div class="col-md-4 fv-row"><label class="required fs-6 fw-semibold mb-2">@T["Pulse /min"]</label><input type="number" class="form-control form-control-solid hp-num" dir="ltr" min="20" max="250" data-c="pulse" /></div>
+                <div class="col-md-4 fv-row"><label class="required fs-6 fw-semibold mb-2">@T["Blood pressure"]</label>
+                    <div class="d-flex align-items-center gap-2" dir="ltr"><input type="number" class="form-control form-control-solid hp-num" min="40" max="300" data-c="sys" /><span class="text-muted">/</span><input type="number" class="form-control form-control-solid hp-num" min="20" max="200" data-c="dia" /></div></div>
+                <div class="col-md-4 fv-row"><label class="required fs-6 fw-semibold mb-2">@T["Temperature °C"]</label><input type="number" step="0.1" class="form-control form-control-solid hp-num" dir="ltr" min="30" max="45" data-c="temp" /></div>
+                <div class="col-md-4 fv-row" data-c-resp><label class="fs-6 fw-semibold mb-2" data-c-resp-label>@T["Respiration /min"]</label><input type="number" class="form-control form-control-solid hp-num" dir="ltr" min="0" max="80" data-c="rr" /></div>
+            </div>
+            <div class="fv-row mb-6 d-none" data-c-signs><label class="required fs-6 fw-semibold mb-3">@T["What the patient shows"]</label>
+                <div class="d-flex flex-wrap gap-5">@foreach (var s in HospitalTransfusionSymptom.All) {<label class="form-check form-check-custom form-check-solid form-check-sm"><input class="form-check-input" type="checkbox" value="@s" data-c-sign /><span class="form-check-label fw-semibold">@T["txs:" + s]</span></label>}</div>
+                <div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-4 mt-5"><i class="ki-outline ki-information-5 fs-2x text-danger me-3"></i><div class="fs-7 fw-semibold text-gray-800">@T["Saving a suspected reaction stops this bag's transfusion and tells the blood bank and the doctor who asked for it."]</div></div></div>
+            <div class="fv-row mb-2"><label class="fs-6 fw-semibold mb-2">@T["Note"]</label><textarea class="form-control form-control-solid" rows="2" maxlength="300" dir="auto" data-c="note"></textarea></div>
+            <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-bb-check-save><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button></div>
+        </div>
+    </div></div></div>
     <partial name="_HospitalPrompt" />
     <partial name="_HospitalScanPair" />
     <script>
@@ -249,6 +291,58 @@
                 hpScanPair(Object.assign({}, TX, { title: TX.title + ' — ' + b.getAttribute('data-what') })).then(function (r) {
                     if (!r) return; b.disabled = true;
                     post('/Units/' + b.getAttribute('data-bb-transfuse') + '/Transfuse', { first: r.first, second: r.second, scanOverride: r.override }).then(done(b));
+                });
+            });
+            // SQL-125: the sets around a bag, its end, and a suspected reaction
+            var CK = { ask: @Json.Serialize(T["Record these observations?"].Value), react: @Json.Serialize(T["Record the reaction and stop the transfusion?"].Value),
+                end: @Json.Serialize(T["End the transfusion of bag {0}?"].Value), need: @Json.Serialize(T["This field is required"].Value) };
+            var cm = document.getElementById('bbCheckModal'), ckUnit = null;
+            function cv(k) { return cm.querySelector('[data-c=' + k + ']'); }
+            function ckPhase() {
+                var ph = cv('phase').value, react = ph === 'Reaction', resp = ph === 'Before' || react;
+                cm.querySelector('[data-c-signs]').classList.toggle('d-none', !react);
+                cm.querySelector('[data-c-resp-label]').classList.toggle('required', resp);
+                cm.querySelector('[data-bb-check-save]').className = 'btn ' + (react ? 'btn-danger' : 'btn-primary');
+            }
+            function ckClear() { cm.querySelectorAll('[data-bs-err]').forEach(function (x) { x.remove(); }); }
+            function ckErr(el, msg) { var host = el.closest('.fv-row') || el.parentNode, d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-bs-err', ''); d.textContent = msg; host.appendChild(d); }
+            cv('phase').addEventListener('change', function () { ckClear(); ckPhase(); });
+            function num(k) { var v = cv(k).value; return v === '' ? null : +v; }
+            document.addEventListener('click', function (e) {
+                var b = e.target.closest('[data-bb-check]');
+                if (b) {
+                    ckUnit = b.getAttribute('data-bb-check'); ckClear();
+                    ['pulse', 'sys', 'dia', 'temp', 'rr', 'note'].forEach(function (k) { cv(k).value = ''; });
+                    cm.querySelectorAll('[data-c-sign]').forEach(function (x) { x.checked = false; });
+                    if (b.getAttribute('data-phase')) cv('phase').value = b.getAttribute('data-phase');
+                    cm.querySelector('[data-c-what]').textContent = b.getAttribute('data-what');
+                    ckPhase(); bootstrap.Modal.getOrCreateInstance(cm).show(); return;
+                }
+                var en = e.target.closest('[data-bb-end]');
+                if (en) { cbConfirm(CK.end.replace('{0}', '\u2066' + en.getAttribute('data-unit') + '\u2069')).then(function (ok) { if (!ok) return; en.disabled = true; post('/Units/' + en.getAttribute('data-bb-end') + '/End').then(done(en)); }); return; }
+                var sv = e.target.closest('[data-bb-check-save]'); if (!sv) return;
+                ckClear();
+                var ph = cv('phase').value, react = ph === 'Reaction', miss = false;
+                // the set the guideline asks for, under each empty field, before anything is sent
+                ['pulse', 'sys', 'temp'].concat(ph === 'Before' || react ? ['rr'] : []).forEach(function (k) { if (cv(k).value === '') { ckErr(cv(k), CK.need); miss = true; } });
+                if (cv('sys').value !== '' && cv('dia').value === '') { ckErr(cv('dia'), CK.need); miss = true; }
+                var signs = Array.prototype.map.call(cm.querySelectorAll('[data-c-sign]:checked'), function (x) { return x.value; });
+                if (react && signs.length === 0) { ckErr(cm.querySelector('[data-c-sign]'), CK.need); miss = true; }
+                if (miss) return;
+                cbConfirm(react ? CK.react : CK.ask).then(function (ok) {
+                    if (!ok) return; sv.disabled = true;
+                    post('/Units/' + ckUnit + '/Checks', { phase: ph, pulse: num('pulse'), systolicBp: num('sys'), diastolicBp: num('dia'), tempC: num('temp'), respRate: num('rr'), symptoms: signs, note: cv('note').value || null })
+                        .then(function (res) {
+                            sv.disabled = false;
+                            if (!res.ok) {
+                                // the refusal under the field it is about; one about the timing under the choice of set
+                                var at = { 'Enter the pulse': 'pulse', 'Pulse must be 20 to 250 a minute': 'pulse', 'Enter the blood pressure': 'sys', 'Blood pressure is out of range': 'sys',
+                                    'The diastolic pressure must be below the systolic': 'dia', 'Enter the temperature': 'temp', 'Temperature must be 30 to 45 °C': 'temp',
+                                    'Enter the respiration': 'rr', 'Respiration must be 0 to 80 a minute': 'rr', 'Write what the other sign is': 'note' }[res.key];
+                                ckErr(res.key === 'Tick what the patient shows' ? cm.querySelector('[data-c-sign]') : cv(at || 'phase'), res.error || W.failed); return;
+                            }
+                            bootstrap.Modal.getOrCreateInstance(cm).hide(); toast('success', W.saved); swap();
+                        });
                 });
             });
             shelf();

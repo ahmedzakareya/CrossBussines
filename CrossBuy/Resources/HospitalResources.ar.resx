@@ -11815,4 +11815,46 @@
   <data name="pala:pharmacy" xml:space="preserve"><value>الصيدلية</value></data>
   <data name="pala:fhir" xml:space="preserve"><value>نظام آخر (FHIR)</value></data>
   <data name="Collect {0} by {1}?" xml:space="preserve"><value>تحصيل {0} بطريقة {1}؟</value></data>
+  <data name="End the transfusion of bag {0}?" xml:space="preserve"><value>إنهاء نقل الكيس {0}؟</value></data>
+  <data name="End transfusion" xml:space="preserve"><value>إنهاء النقل</value></data>
+  <data name="Reactions: {0}" xml:space="preserve"><value>التفاعلات: {0}</value></data>
+  <data name="Record the reaction and stop the transfusion?" xml:space="preserve"><value>تسجيل التفاعل وإيقاف النقل؟</value></data>
+  <data name="Record these observations?" xml:space="preserve"><value>حفظ هذه القراءات؟</value></data>
+  <data name="Saving a suspected reaction stops this bag's transfusion and tells the blood bank and the doctor who asked for it." xml:space="preserve"><value>حفظ اشتباه التفاعل يوقف نقل هذا الكيس، ويُبلغ بنك الدم والطبيب الذي طلبه.</value></data>
+  <data name="Stopped: suspected reaction" xml:space="preserve"><value>أُوقف: اشتباه تفاعل</value></data>
+  <data name="Suspected reaction" xml:space="preserve"><value>اشتباه تفاعل</value></data>
+  <data name="Transfusion observations" xml:space="preserve"><value>قراءات نقل الدم</value></data>
+  <data name="What the patient shows" xml:space="preserve"><value>ما يظهر على المريض</value></data>
+  <data name="Which observations" xml:space="preserve"><value>أي قراءات</value></data>
+  <data name="tph:Before" xml:space="preserve"><value>قبل البدء (خلال ساعة)</value></data>
+  <data name="tph:Start15" xml:space="preserve"><value>بعد 15 دقيقة من البدء</value></data>
+  <data name="tph:End" xml:space="preserve"><value>بعد الانتهاء (خلال ساعة)</value></data>
+  <data name="tph:Reaction" xml:space="preserve"><value>اشتباه تفاعل</value></data>
+  <data name="tphs:Before" xml:space="preserve"><value>قبل</value></data>
+  <data name="tphs:Start15" xml:space="preserve"><value>15 دقيقة</value></data>
+  <data name="tphs:End" xml:space="preserve"><value>بعد</value></data>
+  <data name="tst:Done" xml:space="preserve"><value>تمّت</value></data>
+  <data name="tst:Due" xml:space="preserve"><value>مستحقة الآن</value></data>
+  <data name="tst:Missed" xml:space="preserve"><value>فاتت</value></data>
+  <data name="tst:Waiting" xml:space="preserve"><value>لاحقًا</value></data>
+  <data name="txs:Shivering" xml:space="preserve"><value>رعشة</value></data>
+  <data name="txs:Rash" xml:space="preserve"><value>طفح جلدي</value></data>
+  <data name="txs:Flushing" xml:space="preserve"><value>احمرار</value></data>
+  <data name="txs:Breathless" xml:space="preserve"><value>ضيق نفس</value></data>
+  <data name="txs:SitePain" xml:space="preserve"><value>ألم مكان النقل</value></data>
+  <data name="txs:LoinPain" xml:space="preserve"><value>ألم في الخاصرة</value></data>
+  <data name="txs:Other" xml:space="preserve"><value>علامة أخرى</value></data>
+  <data name="Choose which observations these are" xml:space="preserve"><value>اختر أي قراءات هذه</value></data>
+  <data name="Enter the pulse" xml:space="preserve"><value>أدخل النبض</value></data>
+  <data name="Enter the blood pressure" xml:space="preserve"><value>أدخل ضغط الدم</value></data>
+  <data name="Enter the temperature" xml:space="preserve"><value>أدخل الحرارة</value></data>
+  <data name="Enter the respiration" xml:space="preserve"><value>أدخل معدل التنفس</value></data>
+  <data name="Tick what the patient shows" xml:space="preserve"><value>حدّد ما يظهر على المريض</value></data>
+  <data name="Write what the other sign is" xml:space="preserve"><value>اكتب ما العلامة الأخرى</value></data>
+  <data name="The transfusion has started: the set before it is taken before the start" xml:space="preserve"><value>بدأ النقل: قراءات ما قبل البدء تؤخذ قبله</value></data>
+  <data name="Start the transfusion first" xml:space="preserve"><value>ابدأ النقل أولًا</value></data>
+  <data name="End the transfusion first" xml:space="preserve"><value>أنهِ النقل أولًا</value></data>
+  <data name="This transfusion has ended" xml:space="preserve"><value>انتهى هذا النقل</value></data>
+  <data name="These observations are already recorded" xml:space="preserve"><value>سُجّلت هذه القراءات من قبل</value></data>
+  <data name="Only a running transfusion is ended" xml:space="preserve"><value>لا يُنهى إلا نقل جارٍ</value></data>
 </root>

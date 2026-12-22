@@ -2,8 +2,8 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1521,
-    "attributeProtected": 998,
+    "mutating": 1523,
+    "attributeProtected": 1000,
     "inBodyProtected": 472,
     "anonymousByDesign": 23,
     "gaps": 28
@@ -1044,6 +1044,27 @@
       "measured": {
         "mutating": 1521,
         "attributeProtected": 998,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Hospital SQL-125: watching a transfusion",
+      "date": "2026-12-22",
+      "change": "Two mutating endpoints were added, both attribute-protected with [HospitalPerm(HospitalActions.Admit)] and [ValidateAntiForgeryToken] exactly like their sibling BloodTransfuse (the bedside start): HospitalController.BloodCheck (POST BloodBank/Units/{id}/Checks - one set of observations for an issued bag, or a suspected reaction that stops it) and HospitalController.BloodEnd (POST BloodBank/Units/{id}/End - the bag has run through). The service checks the admit right again and scopes every read and write to the company. No gap entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1521,
+        "attributeProtected": 998,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1523,
+        "attributeProtected": 1000,
         "inBodyProtected": 472,
         "anonymousByDesign": 23,
         "gaps": 28
