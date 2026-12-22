@@ -230,6 +230,39 @@ namespace CrossBuy.BL.Reporting
         }
     }
 
+    /// The HIMSS EMRAM evidence: the bedside scans and the medication orders of the period, counted by HospitalHimssRules.
+    public sealed class HospitalHimssEvidenceSource(CrossDbContext db) : HospitalRegisterSource(db)
+    {
+        public override string Key => HospitalReportCodes.HimssEvidence;
+        protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
+        {
+            var (from, toEx, f, t) = Period(q); int c = ctx.CompanyId;
+            var scans = (await Db.Set<HospitalBedsideScan>().AsNoTracking().Where(s => s.CompanyId == c && s.At >= f && s.At < t)
+                .Select(s => new { s.At, s.Kind, s.Outcome }).ToListAsync(ct)).Select(s => (Local(s.At)!.Value, s.Kind, s.Outcome));
+            var orders = (await Db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == c && o.CreatedAt >= f && o.CreatedAt < t)
+                .Select(o => new { o.CreatedAt, o.OrderMode }).ToListAsync(ct)).Select(o => (Local(o.CreatedAt)!.Value, o.OrderMode == null));
+            int order = 0;
+            return CrossBuy.BL.Hospital.HospitalHimssRules.Build(from, toEx, scans, orders).Select(x =>
+            {
+                var r = Row(); r["Order"] = ++order; r["Measure"] = Measure(ar, x.Measure);
+                r["Month"] = x.Month is { } m ? m.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture) : ar ? "الفترة كلها" : "Whole period";
+                r["Done"] = x.Done; r["Exceptions"] = x.Exceptions; r["Total"] = x.Done + x.Exceptions; r["Stopped"] = x.Stopped;
+                r["RatePct"] = x.Percent is double p ? (decimal)p : null; r["TargetPct"] = (decimal)CrossBuy.BL.Hospital.HospitalHimssRules.Target;
+                r["MeetsTarget"] = x.Met ? (ar ? "نعم" : "Yes") : (ar ? "لا" : "No");
+                return r;
+            }).ToList();
+        }
+
+        private static string Measure(bool ar, string m) => m switch
+        {
+            HospitalBedsideScanKind.Medication => ar ? "مسح الأدوية عند السرير" : "Medication administration scanned",
+            HospitalBedsideScanKind.Blood => ar ? "مسح نقل الدم" : "Blood products scanned",
+            HospitalBedsideScanKind.Specimen => ar ? "مسح سحب العينات" : "Specimen collection scanned",
+            HospitalBedsideScanKind.Baby => ar ? "مطابقة سوار الأم والمولود" : "Mother and baby bands scanned",
+            _ => ar ? "الأوامر الدوائية التي أدخلها الطبيب بنفسه (CPOE)" : "Medication orders entered by the prescriber (CPOE)",
+        };
+    }
+
     public sealed class HospitalCriticalValuesSource(CrossDbContext db) : HospitalRegisterSource(db)
     {
         public override string Key => HospitalReportCodes.CriticalValues;

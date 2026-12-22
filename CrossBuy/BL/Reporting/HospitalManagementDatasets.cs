@@ -31,6 +31,7 @@ namespace CrossBuy.BL.Reporting
         public const string RejectionReasons = "Hospital.RejectionReasons";
         public const string PendingApprovals = "Hospital.PendingApprovals";
         public const string PayerPerformance = "Hospital.PayerPerformance";
+        public const string HimssEvidence = "Hospital.HimssEvidence";   // the HIMSS EMRAM evidence (scans and CPOE over four months)
     }
 
     public static class HospitalReportGroups
@@ -79,6 +80,17 @@ namespace CrossBuy.BL.Reporting
             HelpTextAr = "التاريخ الذي تُحسب عنده الأعمار.", HelpTextEn = "The date the ages are counted to.",
         };
         private static ReportParameterDescriptor[] Period() => new[] { From(), To(), AccountingDatasets.CompanyParam() };
+
+        /// EMRAM reads the previous four months: the HIMSS report opens on them.
+        private static ReportParameterDescriptor[] FourMonths() => new[]
+        {
+            new ReportParameterDescriptor
+            {
+                Key = "From", TitleAr = "من تاريخ", TitleEn = "From", Type = ReportFieldType.Date, Required = true, DefaultValue = "today-120",
+                HelpTextAr = "بداية الفترة (شاملة). تقرأ HIMSS الأشهر الأربعة السابقة.", HelpTextEn = "Start of the period (inclusive). HIMSS reads the previous four months.",
+            },
+            To(), AccountingDatasets.CompanyParam(),
+        };
 
         private static ReportDatasetDefinition D(string code, string permission, string ar, string en, string descAr, string descEn,
             ReportDatasetField[] fields, ReportParameterDescriptor[]? parameters = null) => new()
@@ -130,6 +142,21 @@ namespace CrossBuy.BL.Reporting
                     F("TurnaroundMin", "الزمن الكلي (د)", "Turnaround (min)", ReportFieldType.Integer, 22),
                     F("Critical", "حرجة", "Critical", ReportFieldType.Integer, 14),
                 }), "OrderedAt"),
+            new HospitalManagementReport(HospitalReportGroups.Clinical, D(HospitalReportCodes.HimssEvidence, C,
+                "أدلة HIMSS EMRAM: المسح عند السرير والإدخال الإلكتروني للأوامر", "HIMSS EMRAM evidence: bedside scanning and order entry",
+                "شرط HIMSS للمرحلتين السادسة والسابعة: ٩٥٪ فأكثر على مدى الأشهر الأربعة السابقة. لكل مقياس صف لكل شهر وصف للفترة كلها: مسح الأدوية، ونقل الدم، وسحب العينات، وسوار الأم والمولود، والأوامر الدوائية التي أدخلها الطبيب بنفسه. النسبة = ما تم وفق المعيار ÷ (ما تم وفق المعيار + الاستثناءات). حليب الأم لا يتتبعه النظام.",
+                "HIMSS's hard stop for stages 6 and 7: 95 % or more over the previous four months. For each measure, a row per month and one for the whole period: medications, blood products, specimen collection, mother and baby bands, and medication orders entered by the prescriber. Rate = done to standard / (done to standard + exceptions). Human milk is not tracked.",
+                new[]
+                {
+                    F("Order", "الترتيب", "Order", ReportFieldType.Integer, 12, visible: false),
+                    F("Measure", "المقياس", "Measure", width: 60), F("Month", "الشهر", "Month", width: 24),
+                    F("Done", "تم وفق المعيار", "Done to standard", ReportFieldType.Integer, 20),
+                    F("Exceptions", "استثناءات (دون مسح / شفهي)", "Exceptions (no scan / verbal)", ReportFieldType.Integer, 24),
+                    F("Total", "الإجمالي", "Total", ReportFieldType.Integer, 18),
+                    F("Stopped", "أوقفها المسح", "Stopped by the scan", ReportFieldType.Integer, 20),
+                    F("RatePct", "النسبة ٪", "Rate %", ReportFieldType.Decimal, 18), F("TargetPct", "المستهدف ٪", "Target %", ReportFieldType.Decimal, 18),
+                    F("MeetsTarget", "يحقق المستهدف", "Meets the target", width: 20),
+                }, FourMonths()), "Order"),
             new HospitalManagementReport(HospitalReportGroups.Clinical, D(HospitalReportCodes.CriticalValues, C,
                 "القيم الحرجة وزمن الإبلاغ", "Critical values and call time",
                 "كل تنبيه بقيمة حرجة في الفترة: لمن أُرسل، ومتى أكّد الطبيب استلامه، وهل صُعّد.",
