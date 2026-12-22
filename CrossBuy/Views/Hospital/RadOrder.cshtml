@@ -68,6 +68,8 @@
     </div></div>
 
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        @* a refusal of a toolbar step (arrive, start, end, save, sign) in red right under the toolbar, never a toast *@
+        <div class="text-danger fs-6 fw-semibold mb-5 d-none" data-rad-bar-err></div>
         @* H127: the patient — demo39 account/overview profile header (photo · name and file number · details with icons) *@
         <div class="card mb-5"><div class="card-body pt-7 pb-4">
             <div class="d-flex flex-wrap flex-sm-nowrap align-items-center">
@@ -348,6 +350,20 @@
                       sign: @Json.Serialize(T["Sign this report? Once signed it reaches the doctor and the patient file and can no longer be changed."].Value),
                       signCritical: @Json.Serialize(T["Sign this report as CRITICAL? You will then choose the doctor to tell."].Value) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
+            // every refusal in red under the control that asked: the toolbar's line, the images line, or a line placed after the button's row
+            function errFor(btn) {
+                if (!btn) return null;
+                if (btn.closest('#kt_app_toolbar')) return document.querySelector('[data-rad-bar-err]');
+                if (btn.hasAttribute('data-rad-image-remove')) return document.querySelector('[data-rad-upload-err]');
+                var host = btn.closest('.d-flex,.text-center') || btn, e = host.nextElementSibling;
+                if (!e || !e.hasAttribute('data-rad-err')) {
+                    e = document.createElement('div'); e.setAttribute('data-rad-err', '');
+                    e.className = 'text-danger fs-7 fw-semibold d-none ' + (host.classList.contains('card-body') ? 'px-9 pb-5' : 'mt-2');
+                    host.after(e);
+                }
+                return e;
+            }
+            function say(e, m) { if (!e) { if (m) toast('error', m); return; } e.textContent = m || ''; e.classList.toggle('d-none', !m); if (m && e.scrollIntoView) e.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
             function post(step, body) {
                 return fetch(base + '/' + step, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
@@ -356,10 +372,10 @@
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-rt-apply]'); if (!t) return;
                 var pick = document.querySelector('[data-rt-pick]'); if (!pick) return;
-                t.disabled = true;
+                t.disabled = true; var err = errFor(t); say(err, '');
                 post('Template', { templateId: +pick.value }).then(function (res) {
                     t.disabled = false;
-                    if (!res.ok) { toast('error', res.error || W.failed); return; }
+                    if (!res.ok) { say(err, res.error || W.failed); return; }
                     [['findings', res.arabic], ['findingsEn', res.english]].forEach(function (x) {
                         var ta = document.querySelector('[data-k="' + x[0] + '"]'); if (!ta) return;
                         ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n\n' + x[1] : x[1];
@@ -416,11 +432,11 @@
                     m.querySelector('[data-tr=impressionEn]').value = t.getAttribute('data-ien') || '';
                     bootstrap.Modal.getOrCreateInstance(m).show(); return;
                 }
-                t.disabled = true;
+                t.disabled = true; var trErr = errFor(t); say(trErr, '');
                 post('Translate', { findingsEn: m.querySelector('[data-tr=findingsEn]').value || null, impressionEn: m.querySelector('[data-tr=impressionEn]').value || null })
-                    .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(m).hide(); toast('success', W.saved); swap(); });
+                    .then(function (res) { t.disabled = false; if (!res.ok) { say(trErr, res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(m).hide(); toast('success', W.saved); swap(); });
             });
-            function done(btn, msg) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', msg || W.saved); swap(); }; }
+            function done(btn, msg) { var err = errFor(btn); if (err) say(err, ''); return function (res) { if (btn) btn.disabled = false; if (!res.ok) { say(err, res.error || W.failed); return; } toast('success', msg || W.saved); swap(); }; }
             function report() {
                 var o = {}; document.querySelectorAll('[data-k]').forEach(function (i) { o[i.getAttribute('data-k')] = i.value || null; }); return o;
             }
@@ -433,10 +449,10 @@
                     var r = report(), critical = r.category === 'Critical';
                     cbConfirm(critical ? W.signCritical : W.sign, { kind: critical ? 'danger' : 'primary' }).then(function (ok) {
                         if (!ok) return;
-                        t.disabled = true;
+                        t.disabled = true; var sErr = errFor(t); say(sErr, '');
                         post('Sign', r).then(function (res) {
                             t.disabled = false;
-                            if (!res.ok) { toast('error', res.error || W.failed); return; }
+                            if (!res.ok) { say(sErr, res.error || W.failed); return; }
                             toast('success', W.signed);
                             if (critical) location.href = critUrl; else swap();
                         });
