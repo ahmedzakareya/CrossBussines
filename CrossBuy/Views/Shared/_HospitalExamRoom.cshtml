@@ -66,9 +66,9 @@
                             "lab" => (T["Laboratory analyser"], T["The results of the patient's test waiting in the laboratory"], "ki-test-tubes"),
                             _ => (T["ECG cart"], T["The measurements of the ECG requested for the patient: the cardiologist still reports it"], "ki-pulse"),
                         };
-                        <div class="d-flex flex-wrap align-items-center gap-3 py-3 border-bottom border-gray-200">
-                            <div class="flex-grow-1 min-w-200px"><div class="fw-bold text-gray-800">@title</div><div class="text-muted fs-7">@hint</div></div>
-                            <button type="button" class="btn btn-sm btn-light-primary" data-exam-sim-send="@k"><i class="ki-outline @icon fs-4"></i>@T["Send a reading"]</button>
+                        <div class="d-flex align-items-center gap-3 py-3 border-bottom border-gray-200">
+                            <div class="flex-grow-1 min-w-0"><div class="fw-bold text-gray-800">@title</div><div class="text-muted fs-7">@hint</div></div>
+                            <button type="button" class="btn btn-sm btn-light-primary flex-shrink-0 text-nowrap" data-exam-sim-send="@k"><i class="ki-outline @icon fs-4"></i>@T["Send a reading"]</button>
                         </div>
                         <div class="text-danger fs-7 mt-1 d-none" data-exam-sim-err="@k"></div>
                     }
