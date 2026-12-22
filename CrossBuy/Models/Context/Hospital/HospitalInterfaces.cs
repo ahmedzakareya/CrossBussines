@@ -56,7 +56,7 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? Detail { get; set; }
 	}
 
-	public static class HospitalInterfaceChannel { public const string Https = "HTTPS", Mllp = "MLLP", Simulated = "SIM"; }   // SQL-126: SIM, a simulated device
+	public static class HospitalInterfaceChannel { public const string Https = "HTTPS", Mllp = "MLLP", Simulated = "SIM", Astm = "ASTM"; }   // SQL-126: SIM, a simulated device; SQL-130: ASTM, an analyser speaking ASTM
 
 	/// SQL-120: the hours after which a silent interface is flagged (no row: never flagged, as before).
 	public class HospitalInterfaceWatch

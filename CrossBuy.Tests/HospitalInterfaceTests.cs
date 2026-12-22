@@ -75,7 +75,7 @@ namespace CrossBuy.Tests
 		public void The_table_matches_its_slice()
 		{
 			var model = HospitalSliceParity.Model(HospitalInterfaceModel.Configure);
-			var s = HospitalSliceParity.Slice("hospital_h215_interfaces.sql");
+			var s = HospitalSliceParity.Slice("hospital_h215_interfaces.sql") + HospitalSliceParity.Slice("hospital_simulated_devices.sql");   // SQL-126 adds IsSimulated
 			HospitalSliceParity.NamesItsTable(model, s, typeof(HospitalInterface), "HospitalInterfaces");
 			HospitalSliceParity.ColumnsMatch(model, s, typeof(HospitalInterface), "HospitalInterfaces");
 			foreach (var k in HospitalInterfaceKind.All) Assert.Contains("'" + k + "'", s + HospitalSliceParity.Slice("hospital_h221_ecg_device.sql") + HospitalSliceParity.Slice("hospital_h248_fhir_api.sql") + HospitalSliceParity.Slice("hospital_nerve_function.sql") + HospitalSliceParity.Slice("hospital_interface_vitals.sql"));   // H221 adds CardioResults, H248 ClinicalRead, SQL-117 NerveResults, SQL-121 VitalSigns

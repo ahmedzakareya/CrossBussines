@@ -27,6 +27,10 @@ namespace CrossBuy.BL.Hospital
 	// WHERE IT LISTENS. Loopback unless a Bind address is configured, and only the AllowedClients addresses when that
 	// list is given. No listener configured ⇒ nothing opens: registering the service changes nothing on its own.
 	// Frames are capped at 1 MB; an idle connection is closed after 5 minutes; at most 16 connections at once.
+	//
+	// SQL-130: a port may speak ASTM instead ("Protocol": "ASTM"): the E1381 link (ENQ, numbered frames with their
+	// checksum, EOT) and the E1394 records, for a laboratory analyser's interface only (HospitalAstm). Same key, same
+	// allowed clients, same limits; the message log says ASTM.
 	// ==========================================================================================
 	public sealed class HospitalMllpListenerOptions
 	{
@@ -35,12 +39,16 @@ namespace CrossBuy.BL.Hospital
 		public string Interface { get; set; } = "";
 		public string Key { get; set; } = "";
 		public List<string> AllowedClients { get; set; } = new();
+		public string Protocol { get; set; } = HospitalMllp.Hl7;   // SQL-130: HL7 (framed by MLLP) or ASTM
 	}
 
 	public static class HospitalMllp
 	{
 		public const byte Start = 0x0B, End = 0x1C, Cr = 0x0D;
 		public const int MaxFrame = 1_000_000;
+		public const string Hl7 = "HL7", Astm = "ASTM";
+
+		public static bool IsAstm(HospitalMllpListenerOptions l) => string.Equals(l.Protocol?.Trim(), Astm, StringComparison.OrdinalIgnoreCase);
 
 		/// The configured listeners that can open: a port, an interface and its key (the rest are reported and skipped).
 		public static (List<HospitalMllpListenerOptions> Ok, List<string> Skipped) Read(IConfiguration? config)
@@ -59,6 +67,8 @@ namespace CrossBuy.BL.Hospital
 				if (string.IsNullOrWhiteSpace(l.Interface) || string.IsNullOrWhiteSpace(l.Key)) { skipped.Add($"port {l.Port}: no interface or key"); continue; }
 				if (!IPAddress.TryParse(l.Bind, out _)) { skipped.Add($"port {l.Port}: bind '{l.Bind}' is not an address"); continue; }
 				if (ok.Any(o => o.Port == l.Port)) { skipped.Add($"port {l.Port}: configured twice"); continue; }
+				if (!string.IsNullOrWhiteSpace(l.Protocol) && !IsAstm(l) && !string.Equals(l.Protocol.Trim(), Hl7, StringComparison.OrdinalIgnoreCase))
+				{ skipped.Add($"port {l.Port}: protocol '{l.Protocol}' is neither HL7 nor ASTM"); continue; }
 				ok.Add(l);
 			}
 			return (ok, skipped);
@@ -195,6 +205,23 @@ namespace CrossBuy.BL.Hospital
 				: await LabAsync(sp, open.Value.I, open.Value.Ctx, raw, ct, mllp);
 		}
 
+		/// SQL-130: one ASTM message on a port configured for ASTM, for a laboratory analyser's interface only. Each order
+		/// becomes the HL7 result message the laboratory reads and is filed through LabAsync on the channel ASTM; a message
+		/// that cannot be read is logged with its reason. ASTM gets no answer about the content: the acknowledgements are
+		/// returned for the listener's own log.
+		public static async Task<IReadOnlyList<string>> AstmAsync(IServiceProvider sp, HospitalMllpListenerOptions l, string message, CancellationToken ct)
+		{
+			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults }, ct);
+			if (open == null) return new[] { "refused" };
+			var (i, ctx) = open.Value;
+			var (m, why) = HospitalAstm.Parse(message);
+			if (m == null) return new[] { await LoggedAsync(sp, i, HospitalInterfaceChannel.Astm, "", "AR", why, ct) };
+			var acks = new List<string>();
+			for (int k = 0; k < m.Orders.Count; k++)
+				acks.Add(await LabAsync(sp, i, ctx, HospitalAstm.ToHl7(m, k, DateTime.UtcNow), ct, HospitalInterfaceChannel.Astm));
+			return acks;
+		}
+
 		/// An MLLP frame passed on as it came: its start and end bytes dropped.
 		public static string Unframe(string raw) => raw.Trim('\v', '\x1c', '\r', '\n', ' ');
 	}
@@ -227,7 +254,7 @@ namespace CrossBuy.BL.Hospital
 			TcpListener tcp;
 			try { tcp = new TcpListener(IPAddress.Parse(l.Bind), l.Port); tcp.Start(); }
 			catch (Exception ex) { _log.LogError(ex, "Hospital MLLP: port {Port} on {Bind} could not be opened.", l.Port, l.Bind); return; }
-			_log.LogInformation("Hospital MLLP: listening on {Bind}:{Port} for interface {Interface}.", l.Bind, l.Port, l.Interface);
+			_log.LogInformation("Hospital MLLP: listening on {Bind}:{Port} for interface {Interface} ({Protocol}).", l.Bind, l.Port, l.Interface, HospitalMllp.IsAstm(l) ? HospitalMllp.Astm : HospitalMllp.Hl7);
 			try
 			{
 				while (!stop.IsCancellationRequested)
@@ -245,6 +272,7 @@ namespace CrossBuy.BL.Hospital
 
 		private async Task ServeAsync(HospitalMllpListenerOptions l, TcpClient client, CancellationToken stop)
 		{
+			if (HospitalMllp.IsAstm(l)) { await ServeAstmAsync(l, client, stop); return; }
 			var stream = client.GetStream();
 			var buffer = new List<byte>(); var chunk = new byte[8192]; var messages = new List<string>();
 			try
@@ -272,6 +300,42 @@ namespace CrossBuy.BL.Hospital
 							ack = HospitalInterfaceRules.Ack(HospitalInterfaceRules.ControlId(m) ?? "", "AR", "not filed", DateTime.UtcNow);
 						}
 						await stream.WriteAsync(HospitalMllp.Frame(ack), stop);
+					}
+				}
+			}
+			catch (OperationCanceledException) { }
+			catch (IOException) { }
+		}
+
+		/// SQL-130: an ASTM session — each frame answered at once (ACK or NAK), each message filed after its EOT.
+		private async Task ServeAstmAsync(HospitalMllpListenerOptions l, TcpClient client, CancellationToken stop)
+		{
+			var stream = client.GetStream();
+			var rx = new HospitalAstmReceiver(); var chunk = new byte[8192]; var messages = new List<string>();
+			try
+			{
+				while (!stop.IsCancellationRequested)
+				{
+					using var idle = CancellationTokenSource.CreateLinkedTokenSource(stop);
+					idle.CancelAfter(Idle);
+					int n = await stream.ReadAsync(chunk, idle.Token);
+					if (n == 0) return;
+					messages.Clear();
+					var reply = rx.Feed(chunk.AsSpan(0, n), messages);
+					if (reply.Length > 0) await stream.WriteAsync(reply, stop);
+					if (rx.Overflowed) { _log.LogWarning("Hospital ASTM: a message over 1 MB on port {Port}; connection closed.", l.Port); return; }
+					foreach (var m in messages)
+					{
+						try
+						{
+							using var scope = _scopes.CreateScope();
+							var acks = await HospitalInterfaceInbound.AstmAsync(scope.ServiceProvider, l, m, stop);
+							if (acks.Count == 1 && acks[0] == "refused") _log.LogWarning("Hospital ASTM: a message on port {Port} refused (the interface's key no longer opens it).", l.Port);
+						}
+						catch (Exception ex) when (ex is not OperationCanceledException)
+						{
+							_log.LogError(ex, "Hospital ASTM: a message on port {Port} could not be filed.", l.Port);
+						}
 					}
 				}
 			}

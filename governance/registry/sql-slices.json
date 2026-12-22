@@ -1198,6 +1198,16 @@
       "gatesCorePath": "No: the check is widened (every existing item stays allowed), a flag defaults to 0 and two nullable columns are added. With the flag off every case runs the short list exactly as before.",
       "requiredByPublishedCode": "Hard - from the commit 'Hospital SQL-128: the WHO Surgical Safety Checklist in full'. HospitalSurgeries is read by EF with IncisionAt and IncisionByEmployeeId, so the theatre schedule, the operative note and every theatre move fail without it (Invalid column name). Deploy this slice BEFORE that code.",
       "note": "WIDENS CK_HospitalSurgeryChecks_Item (dropped and re-added WITH CHECK) to the 20 WHO items, ADDS HospitalTheatreSettings.FullWhoChecklist bit NOT NULL DEFAULT 0 (DF_HospitalTheatreSettings_FullWhoChecklist) and HospitalSurgeries.IncisionAt datetime2 NULL, IncisionByEmployeeId int NULL. No data written. Read-back THROWs 52731 on any difference."
+    },
+    {
+      "sliceId": "SQL-130",
+      "slice": "hospital_astm_channel.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (laboratory analysers that speak ASTM - E1381 link, E1394 records - on a port of the device listener; each order filed through the laboratory's own receive path, logged on the channel ASTM)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-22 (-S ., run twice: idempotent). PARSEONLY exit 0. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: an ASTM message line accepted, an FTP one refused 547; the check back to HTTPS, MLLP, SIM after the rollback. sha256 d37cbbcf90669cc3a978258c3f8a71d9b619e3fec1e86f7847ecaaf14b2cd506, 2106 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one more allowed value in a log table's channel check. Nothing reads it to decide; the HL7, MLLP and simulated paths are unchanged.",
+      "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-130: analysers that speak ASTM'. Only a port configured with Protocol ASTM writes the channel ASTM; without this slice its message log line is refused and goes to the server log (the log never decides the answer: LoggedAsync), the results are still filed. Needs SQL-126 first.",
+      "note": "Widens CK_HospitalInterfaceMessages_Channel to HTTPS, MLLP, SIM, ASTM (dropped and re-added WITH CHECK). No data written. Guard THROWs 52750 without SQL-126; read-back THROWs 52751 on any difference."
     }
   ]
 }

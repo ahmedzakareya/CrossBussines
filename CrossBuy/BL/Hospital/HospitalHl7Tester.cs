@@ -87,6 +87,13 @@ namespace CrossBuy.BL.Hospital
 			if (!HospitalHl7TesterRules.Takes(itf.Kind)) return new("This interface does not receive results", null, null, null, null, Array.Empty<HospitalHl7TestLine>());
 			if (HospitalHl7TesterRules.RawRefusal(raw) is string empty) return new(empty, null, null, null, null, Array.Empty<HospitalHl7TestLine>());
 			if (itf.Kind == HospitalInterfaceKind.VitalSigns) return await VitalsAsync(ctx.CompanyId, raw!, ct);
+			if (itf.Kind == HospitalInterfaceKind.LabResults && HospitalAstm.Looks(raw))
+			{
+				// SQL-130: an analyser speaking ASTM — its first order read as the HL7 message the listener would file
+				var (astm, astmWhy) = HospitalAstm.Parse(raw);
+				if (astm == null) return new(astmWhy, null, null, null, null, Array.Empty<HospitalHl7TestLine>());
+				raw = HospitalAstm.ToHl7(astm, 0, DateTime.UtcNow);
+			}
 			var (msg, why) = HospitalHl7.ParseOru(raw);
 			if (msg == null) return new(why, null, null, null, null, Array.Empty<HospitalHl7TestLine>());
 			int co = ctx.CompanyId;

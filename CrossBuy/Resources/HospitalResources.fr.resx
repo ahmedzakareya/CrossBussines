@@ -11801,4 +11801,5 @@
   <data name="The skin incision is recorded once the operation has started" xml:space="preserve"><value>L'incision s'enregistre une fois l'opération commencée</value></data>
   <data name="The skin incision is already recorded" xml:space="preserve"><value>L'incision est déjà enregistrée</value></data>
   <data name="Complete the time out before the skin incision" xml:space="preserve"><value>Terminez le temps de pause avant l'incision</value></data>
+  <data name="Analysers that speak ASTM (LIS2-A2) connect the same way, to a port opened for ASTM: each order's results take the laboratory's own path." xml:space="preserve"><value>Les analyseurs qui parlent ASTM (LIS2-A2) se connectent de la même façon, sur un port ouvert pour ASTM : les résultats de chaque demande suivent le circuit du laboratoire.</value></data>
 </root>

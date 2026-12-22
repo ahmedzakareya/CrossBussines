@@ -25,7 +25,27 @@ namespace CrossBuy.BL.Hospital
 			applied == 0 ? HospitalDeviceMessageStatus.Refused : skipped == 0 ? HospitalDeviceMessageStatus.Accepted : HospitalDeviceMessageStatus.Partial;
 
 		public static bool SameUnit(string? device, string? analyte) =>
-			string.IsNullOrWhiteSpace(device) || string.IsNullOrWhiteSpace(analyte) || string.Equals(device.Trim(), analyte.Trim(), StringComparison.OrdinalIgnoreCase);
+			string.IsNullOrWhiteSpace(device) || string.IsNullOrWhiteSpace(analyte) || Unit(device) == Unit(analyte);
+
+		/// SQL-130: a unit as either hand writes it. The laboratory writes "x10⁹/L", an analyser "10*9/L", "10^9/L" or
+		/// "10E9/L": the same unit. Case and spaces never count; a superscript power, "*", "E" and a leading "x" before the
+		/// 10 are one notation; µ, μ and "mc" are one micro. Nothing else is equated: 10^3/uL is not taken for 10^9/L, and
+		/// mg/dL is not mmol/L (a different quantity stays a different unit; the analyte's unit decides).
+		public static string Unit(string unit)
+		{
+			var sb = new System.Text.StringBuilder(); bool sup = false;
+			foreach (var ch in unit.Trim())
+			{
+				int d = "⁰¹²³⁴⁵⁶⁷⁸⁹".IndexOf(ch);
+				if (d >= 0) { if (!sup) sb.Append('^'); sb.Append((char)('0' + d)); sup = true; continue; }
+				sup = false;
+				if (char.IsWhiteSpace(ch)) continue;
+				sb.Append(ch switch { '×' => 'x', 'µ' or 'μ' => 'u', _ => char.ToLowerInvariant(ch) });
+			}
+			var s = System.Text.RegularExpressions.Regex.Replace(sb.ToString(), @"^x(?=10)", "");
+			s = System.Text.RegularExpressions.Regex.Replace(s, @"(?<![0-9])10(?:\*\*|\*|e)(?=[0-9])", "10^");
+			return s.Replace("mcl", "ul").Replace("mcg", "ug");
+		}
 	}
 
 	public sealed class HospitalLabDeviceService

@@ -11974,4 +11974,5 @@
   <data name="The skin incision is recorded once the operation has started" xml:space="preserve"><value>يُسجَّل الشق الجراحي بعد بدء العملية</value></data>
   <data name="The skin incision is already recorded" xml:space="preserve"><value>الشق الجراحي مسجَّل من قبل</value></data>
   <data name="Complete the time out before the skin incision" xml:space="preserve"><value>أكمل الوقفة قبل الشق الجراحي</value></data>
+  <data name="Analysers that speak ASTM (LIS2-A2) connect the same way, to a port opened for ASTM: each order's results take the laboratory's own path." xml:space="preserve"><value>أجهزة التحليل التي تتصل بـ ASTM ‏(LIS2-A2) تتصل بالطريقة نفسها، بمنفذ يُفتح لـ ASTM: تسلك نتائج كل طلب مسار المختبر نفسه.</value></data>
 </root>
