@@ -22,6 +22,8 @@ namespace CrossBuy.BL.Hospital
 	{
 		/// GAP-1: a DICOM file is read by the built-in viewer, never by an <img>.
 		public bool IsDicom => ContentType == HospitalRadImageRules.Dicom;
+		/// Dental P2c: an intraoral surface scan (STL) is read by the built-in 3D viewer, never by an <img>.
+		public bool IsStl => ContentType == HospitalRadImageRules.Stl;
 	}
 
 	/// GAP-1b: what the order shows as one tile - a DICOM series (all its files, in their order), or one picture.
@@ -31,6 +33,7 @@ namespace CrossBuy.BL.Hospital
 		/// The file whose picture stands for the series: the middle one, as a radiologist would pick.
 		public HospitalRadImageRow Middle => Files[Files.Count / 2];
 		public bool IsDicom => First.IsDicom;
+		public bool IsStl => First.IsStl;
 	}
 
 	/// GAP-1b: the header facts a DICOM file is filed by. Frames > 1 is a multi-frame file (a cine, a tomosynthesis).
@@ -42,7 +45,30 @@ namespace CrossBuy.BL.Hospital
 		/// GAP-1: a DICOM file (one image, or a multi-frame study) is larger than a picture: up to 60 MB.
 		public const int DicomMaxBytes = 60 * 1024 * 1024;
 		public const string Dicom = "application/dicom";
-		public static readonly IReadOnlyList<string> Types = new[] { "image/jpeg", "image/png", "image/webp", Dicom };
+		/// Dental P2c: an intraoral surface scan (D0801-D0804), as every intraoral scanner exports it; up to 60 MB.
+		public const string Stl = "model/stl";
+		public const int StlMaxBytes = 60 * 1024 * 1024;
+		public static readonly IReadOnlyList<string> Types = new[] { "image/jpeg", "image/png", "image/webp", Dicom, Stl };
+
+		/// Dental P2c: an STL file has no magic number, so the WHOLE file is read: binary STL is an 80-byte header, a
+		/// triangle count, then exactly 50 bytes a triangle (its length proves it); ASCII STL opens with "solid", carries
+		/// "facet" and "vertex" lines, and closes with "endsolid". Anything else is not a scan, whatever its name says.
+		public static string? SniffStl(ReadOnlySpan<byte> all)
+		{
+			if (all.Length >= 84)
+			{
+				long n = BitConverter.ToUInt32(all.Slice(80, 4));
+				if (n > 0 && all.Length == 84 + 50 * n) return Stl;
+			}
+			int i = 0;
+			while (i < all.Length && all[i] is (byte)' ' or (byte)'\t' or (byte)'\r' or (byte)'\n') i++;
+			if (all.Length - i < 5 || !all.Slice(i, 5).SequenceEqual("solid"u8)) return null;
+			var head = all.Slice(i, Math.Min(4096, all.Length - i));
+			foreach (var b in head) if (b is < 9 or > 126 || b is > 13 and < 32) return null;   // ASCII text only
+			if (head.IndexOf("facet"u8) < 0 || head.IndexOf("vertex"u8) < 0) return null;
+			var tail = all.Slice(Math.Max(0, all.Length - 1024));
+			return tail.IndexOf("endsolid"u8) >= 0 ? Stl : null;
+		}
 
 		/// The type the bytes really are (their signature), or null — never the browser's word for it.
 		public static string? Sniff(ReadOnlySpan<byte> head)
@@ -60,7 +86,8 @@ namespace CrossBuy.BL.Hospital
 		public static string? UploadRefusal(string orderStatus, long size, string? sniffed)
 		{
 			if (orderStatus == HospitalRadStatus.Signed) return "A signed report's images are locked";
-			if (sniffed == null) return "Only JPEG, PNG, WebP or DICOM images are attached";
+			if (sniffed == null) return "Only JPEG, PNG, WebP, DICOM or STL files are attached";
+			if (sniffed == Stl) return size <= 0 || size > StlMaxBytes ? "An STL scan is up to 60 MB" : null;
 			if (sniffed == Dicom ? size <= 0 || size > DicomMaxBytes : size <= 0 || size > MaxBytes)
 				return sniffed == Dicom ? "A DICOM file is up to 60 MB" : "An image is up to 15 MB";
 			return null;
@@ -166,7 +193,8 @@ namespace CrossBuy.BL.Hospital
 			if (size is <= 0 or > HospitalRadImageRules.DicomMaxBytes) return HospitalResult.Fail(HospitalRadImageRules.UploadRefusal(status, size, HospitalRadImageRules.Dicom)!);
 			var buffer = new MemoryStream();
 			await content.CopyToAsync(buffer, ct);
-			var type = HospitalRadImageRules.Sniff(buffer.GetBuffer().AsSpan(0, (int)Math.Min(132, buffer.Length)));
+			var type = HospitalRadImageRules.Sniff(buffer.GetBuffer().AsSpan(0, (int)Math.Min(132, buffer.Length)))
+				?? HospitalRadImageRules.SniffStl(buffer.GetBuffer().AsSpan(0, (int)buffer.Length));   // dental P2c
 			if (HospitalRadImageRules.UploadRefusal(status, buffer.Length, type) is string why) return HospitalResult.Fail(why);
 			HospitalDicomHeader? head = null;
 			if (type == HospitalRadImageRules.Dicom)

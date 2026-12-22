@@ -377,7 +377,7 @@
                 toothImages(n);
             }
             // dental phase 2b: the tooth's images: every imaging order tagged with it (no latest-12 window), each file in the built-in viewer
-            var TI = { title: @Json.Serialize(T["Images of this tooth"].Value), none: @Json.Serialize(T["No image is tagged with this tooth yet."].Value),
+            var TI = { title: @Json.Serialize(T["Images of this tooth"].Value), open3d: @Json.Serialize(T["Open in the 3D viewer"].Value), none: @Json.Serialize(T["No image is tagged with this tooth yet."].Value),
                 hint: @Json.Serialize(T["An image's teeth are tagged in the X-rays & photos tab."].Value), count: @Json.Serialize(T["{0} imaging orders show this tooth"].Value),
                 open: @Json.Serialize(T["Open in the image viewer"].Value), noFiles: @Json.Serialize(T["No images attached yet"].Value),
                 loading: @Json.Serialize(T["Loading the images…"].Value), failed: @Json.Serialize(T["The images could not be loaded"].Value),
@@ -407,8 +407,15 @@
                             else {
                                 h += '<div class="row g-3">';
                                 o.groups.forEach(function (g) {
-                                    tiGroups.push({ key: g.key, title: o.accession + ' · ' + g.title, modality: g.modality, items: g.items });
                                     var mid = g.items.filter(function (x) { return x.id === g.mid; })[0] || g.items[0];
+                                    // dental P2c: an intraoral scan opens in the 3D viewer, outside the image viewer's series
+                                    if (g.isStl) {
+                                        h += '<div class="col-6"><button type="button" class="hp-dcm-tile" data-stl-open="' + esc(mid.url) + '" data-stl-title="' + esc(o.accession + ' · ' + g.title) + '" title="' + esc(TI.open3d) + '">' +
+                                            '<span class="d-flex flex-column align-items-center justify-content-center w-100 h-100"><i class="ki-outline ki-abstract-26 fs-3x text-white"></i><span class="badge badge-primary fs-8">3D · STL</span></span>' +
+                                            '</button><div class="text-gray-700 fs-8 mt-1 text-truncate"><bdi>' + esc(g.title) + '</bdi></div></div>';
+                                        return;
+                                    }
+                                    tiGroups.push({ key: g.key, title: o.accession + ' · ' + g.title, modality: g.modality, items: g.items });
                                     h += '<div class="col-6"><button type="button" class="hp-dcm-tile" data-ti-group="' + esc(g.key) + '" data-ti-mid="' + mid.id + '" title="' + esc(TI.open) + '">' +
                                         (g.isDicom ? '<canvas data-ti-thumb></canvas><span class="badge badge-primary fs-8">DICOM' + (g.items.length > 1 ? ' · ' + g.items.length : '') + '</span>' : '<img src="' + esc(mid.url) + '" alt="" loading="lazy" />') +
                                         '</button><div class="text-gray-700 fs-8 mt-1 text-truncate"><bdi>' + esc(g.title) + '</bdi></div></div>';
@@ -429,6 +436,8 @@
                     .catch(function () { if (seq === tiSeq && host.isConnected) host.querySelector('[data-ti-state]').textContent = TI.failed; });
             }
             document.addEventListener('click', function (e) {
+                var s = e.target.closest('[data-stl-open]');
+                if (s && window.CbStlViewer) { CbStlViewer.open({ url: s.getAttribute('data-stl-open'), title: window.HP_STL_WORDS.title + ' — ' + s.getAttribute('data-stl-title'), words: window.HP_STL_WORDS }); return; }
                 var b = e.target.closest('[data-ti-group]'); if (!b || !window.CbDicomViewer) return;
                 CbDicomViewer.open({ groups: tiGroups, start: b.getAttribute('data-ti-group'), words: window.HP_DCM_WORDS, title: window.HP_DCM_WORDS.title + ' — ' + TI.title });
             });

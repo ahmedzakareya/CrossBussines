@@ -354,7 +354,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			return null;
 		}
 
-		private static string Kind(HospitalRadImageGroup g, bool isAr) => g.IsDicom
+		private static string Kind(HospitalRadImageGroup g, bool isAr) => g.IsStl
+			? (isAr ? "مسح ثلاثي الأبعاد (STL)" : "3D scan (STL)")
+			: g.IsDicom
 			? (g.Modality ?? "DICOM") + " · " + (isAr ? PageSay.Ar(g.Files.Count, Files) : PageSay.En(g.Files.Count, "file", "files"))
 			: (isAr ? "صورة" : "picture");
 
@@ -362,20 +364,25 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		{
 			var images = ActivatorUtilities.CreateInstance<HospitalRadImageService>(_sp);
 			var how = AskText.Of(
-				"الإرفاق: الأشعة ← الطلب ← بطاقة «الصور» ← «إرفاق صور» (DICOM حتى 60 ميغابايت، أو صورة JPEG/PNG/WebP حتى 15). اضغط أي صورة لتفتح في العارض: النافذة/المستوى، إعدادات CT، التكبير، القياس بالمليمتر، والتنقل داخل السلسلة. الإرفاق مفتوح حتى توقيع التقرير، بصلاحية الأشعة أو كتابة التقرير.",
-				"To attach: Radiology → the order → “Images” card → “Attach images” (DICOM up to 60 MB, or a JPEG/PNG/WebP picture up to 15). Click any image to read it in the viewer: window/level, CT presets, zoom, measuring in mm, and scrolling through the series. Attaching stays open until the report is signed, with the rad or rad-report permission.");
+				"الإرفاق: الأشعة ← الطلب ← بطاقة «الصور» ← «إرفاق صور» (DICOM حتى 60 ميغابايت، أو مسح فموي ثلاثي الأبعاد STL حتى 60، أو صورة JPEG/PNG/WebP حتى 15). اضغط أي صورة لتفتح في العارض: النافذة/المستوى، إعدادات CT، التكبير، القياس بالمليمتر، والتنقل داخل السلسلة. الإرفاق مفتوح حتى توقيع التقرير، بصلاحية الأشعة أو كتابة التقرير.",
+				"To attach: Radiology → the order → “Images” card → “Attach images” (DICOM up to 60 MB, an intraoral 3D scan as STL up to 60, or a JPEG/PNG/WebP picture up to 15). Click any image to read it in the viewer: window/level, CT presets, zoom, measuring in mm, and scrolling through the series. Attaching stays open until the report is signed, with the rad or rad-report permission.");
 
 			// ONE ORDER, NAMED: its tiles, exactly as the order shows them.
 			if (await OrderNamedAsync(_sp, ctx, question, ct) is var (id, no, status))
 			{
 				var rows = (await images.OfOrdersAsync(ctx, new[] { id }, ct)).GetValueOrDefault(id) ?? Array.Empty<HospitalRadImageRow>();
 				var groups = HospitalRadImageRules.Groups(rows);
-				int dicom = rows.Count(r => r.IsDicom), pics = rows.Count - dicom, series = groups.Count(g => g.IsDicom);
+				int dicom = rows.Count(r => r.IsDicom), stl = rows.Count(r => r.IsStl), pics = rows.Count - dicom - stl, series = groups.Count(g => g.IsDicom);
 				return new PageAnswer
 				{
 					Answered = true,
 					Spoken = rows.Count == 0
 						? AskText.Of($"لا صور مرفقة بالطلب ⁦{no}⁩ بعد ({Stage(status).Ar}).", $"No images are attached to {no} yet ({Stage(status).En}).")
+						// dental P2c: an intraoral scan is neither a picture nor DICOM - said apart, opened in the 3D viewer
+						: stl > 0
+						? AskText.Of(
+							$"الطلب ⁦{no}⁩: {PageSay.Ar(rows.Count, Files)}، منها {(stl == 1 ? "مسح ثلاثي الأبعاد واحد" : stl == 2 ? "مسحان ثلاثيا الأبعاد" : stl.ToString(CultureInfo.InvariantCulture) + " مسوح ثلاثية الأبعاد")} (STL) يُفتح في العارض ثلاثي الأبعاد" + (dicom > 0 ? $"، وDICOM {PageSay.Ar(dicom, Files)}" : "") + (pics > 0 ? $"، وصور عادية {PageSay.Ar(pics, Files)}" : "") + ".",
+							$"{no}: {PageSay.En(rows.Count, "file", "files")}, of them {PageSay.En(stl, "3D scan", "3D scans")} (STL) that open in the 3D viewer" + (dicom > 0 ? $", {PageSay.En(dicom, "DICOM file", "DICOM files")}" : "") + (pics > 0 ? $", {PageSay.En(pics, "picture", "pictures")}" : "") + ".")
 						: pics == 0
 						? AskText.Of(
 							$"الطلب ⁦{no}⁩: {PageSay.Ar(rows.Count, Files)}، كلها DICOM في {PageSay.Ar(series, Series)}.",

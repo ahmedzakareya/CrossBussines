@@ -184,7 +184,7 @@
                         @if (canAttach)
                         {
                             <div class="card-toolbar"><label class="btn btn-sm btn-light-primary mb-0"><i class="ki-outline ki-picture fs-4"></i>@T["Attach images"]
-                                <input type="file" accept=".dcm,application/dicom,image/jpeg,image/png,image/webp" multiple class="d-none" data-rad-upload="@o.ID" /></label></div>
+                                <input type="file" accept=".dcm,application/dicom,image/jpeg,image/png,image/webp,.stl,model/stl" multiple class="d-none" data-rad-upload="@o.ID" /></label></div>
                         }
                     </div>
                     <div class="card-body pt-2">
@@ -198,9 +198,14 @@
                                     var files = g.Files.Select(f => new { id = f.Id, url = Url.Action("RadImage", new { id = f.Id }), name = f.Caption ?? f.FileName, type = f.ContentType, isDicom = f.IsDicom });
                                     var mid = Url.Action("RadImage", new { id = g.Middle.Id });
                                     <div class="col-6 col-md-4 col-xxl-3"><div class="position-relative">
+                                        @if (g.IsStl) {
+                                        @* Dental P2c: an intraoral scan opens in the 3D viewer, never in the image viewer's series *@
+                                        <button type="button" class="hp-dcm-tile" data-stl-open="@mid" data-stl-title="@g.Title" title="@T["Open in the 3D viewer"]"><span class="d-flex flex-column align-items-center justify-content-center w-100 h-100"><i class="ki-outline ki-abstract-26 fs-3x text-white"></i><span class="badge badge-primary fs-8">3D · STL</span></span></button>
+                                        } else {
                                         <button type="button" class="hp-dcm-tile" data-dcm-group="@g.Key" data-dcm-open="@g.First.Id" data-dcm-mid="@g.Middle.Id" data-dcm-title="@g.Title" data-dcm-modality="@g.Modality" data-dcm-files="@(System.Text.Json.JsonSerializer.Serialize(files))" title="@T["Open in the image viewer"]">
                                             @if (g.IsDicom) { <canvas data-dcm-thumb></canvas><span class="badge badge-primary fs-8">DICOM@(g.Files.Count > 1 ? " · " + g.Files.Count : "")</span> } else { <img src="@mid" alt="" loading="lazy" /> }
                                         </button>
+                                        }
                                         @if (canAttach) { <button type="button" class="btn btn-icon btn-sm btn-light-danger position-absolute top-0 end-0 m-2 w-25px h-25px" data-rad-image-remove="@string.Join(",", g.Files.Select(f => f.Id))" data-count="@g.Files.Count" title="@(g.Files.Count > 1 ? T["Remove the series"] : T["Remove"])"><i class="ki-outline ki-trash fs-6"></i></button> }
                                         <div class="text-gray-800 fw-bold fs-7 mt-2 text-truncate"><bdi>@g.Title</bdi></div>
                                         @if (g.Modality != null || g.Files.Count > 1) { <div class="text-gray-600 fw-semibold fs-8">@g.Modality@(g.Modality != null && g.Files.Count > 1 ? " · " : "")@if (g.Files.Count > 1) { <bdi class="hp-num">@g.Files.Count</bdi> @T["images in the series"] }</div> }
@@ -328,6 +333,8 @@
             }
             dcmThumbs();
             document.addEventListener('click', function (e) {
+                var s = e.target.closest('[data-stl-open]');
+                if (s) { CbStlViewer.open({ url: s.getAttribute('data-stl-open'), title: window.HP_STL_WORDS.title + ' — ' + s.getAttribute('data-stl-title'), words: window.HP_STL_WORDS }); return; }
                 var b = e.target.closest('[data-dcm-group]'); if (!b) return;
                 CbDicomViewer.open({ groups: dcmGroups(), start: b.getAttribute('data-dcm-group'), words: DCM, title: DCM.title + ' — ' + @Json.Serialize(o.AccessionNo) });
             });

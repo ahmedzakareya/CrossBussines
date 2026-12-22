@@ -29,7 +29,7 @@ namespace CrossBuy.Controllers
 					day = o.At.ToLocalTime().ToString("yyyy-MM-dd"), link = Url.Action("RadOrder", new { id = o.Id }),
 					groups = HospitalRadImageRules.Groups(o.Files).Select(g => new
 					{
-						key = o.Id + ":" + g.Key, title = g.Title, modality = g.Modality, isDicom = g.IsDicom, mid = g.Middle.Id,
+						key = o.Id + ":" + g.Key, title = g.Title, modality = g.Modality, isDicom = g.IsDicom, isStl = g.IsStl, mid = g.Middle.Id,
 						items = g.Files.Select(f => new { id = f.Id, url = Url.Action("RadImage", new { id = f.Id }), name = f.Caption ?? f.FileName, type = f.ContentType, isDicom = f.IsDicom })
 					})
 				})

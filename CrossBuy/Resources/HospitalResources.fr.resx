@@ -11891,4 +11891,20 @@
   <data name="{0} given" xml:space="preserve"><value>{0} administré(s)</value></data>
   <data name="Save the bay {0}?" xml:space="preserve"><value>Enregistrer le box {0} ?</value></data>
   <data name="Move the visit to disposition first" xml:space="preserve"><value>Passez d’abord la visite à la décision</value></data>
+  <data name="Only JPEG, PNG, WebP, DICOM or STL files are attached" xml:space="preserve"><value>Seuls les fichiers JPEG, PNG, WebP, DICOM ou STL sont joints</value></data>
+  <data name="An STL scan is up to 60 MB" xml:space="preserve"><value>Un scan STL fait au plus 60 Mo</value></data>
+  <data name="Open in the 3D viewer" xml:space="preserve"><value>Ouvrir dans la visionneuse 3D</value></data>
+  <data name="3D scan - view it at the hospital" xml:space="preserve"><value>Scan 3D - à consulter à l’hôpital</value></data>
+  <data name="3D scan viewer" xml:space="preserve"><value>Visionneuse de scan 3D</value></data>
+  <data name="Reset the view" xml:space="preserve"><value>Réinitialiser la vue</value></data>
+  <data name="Occlusal view" xml:space="preserve"><value>Vue occlusale</value></data>
+  <data name="Facial view" xml:space="preserve"><value>Vue vestibulaire</value></data>
+  <data name="Side view" xml:space="preserve"><value>Vue latérale</value></data>
+  <data name="Wireframe" xml:space="preserve"><value>Maillage</value></data>
+  <data name="mm" xml:space="preserve"><value>mm</value></data>
+  <data name="triangles" xml:space="preserve"><value>triangles</value></data>
+  <data name="Loading the scan…" xml:space="preserve"><value>Chargement du scan…</value></data>
+  <data name="This file could not be read as an STL scan" xml:space="preserve"><value>Ce fichier n’a pas pu être lu comme un scan STL</value></data>
+  <data name="This browser cannot draw 3D (WebGL is off)" xml:space="preserve"><value>Ce navigateur ne peut pas afficher la 3D (WebGL est désactivé)</value></data>
+  <data name="Drag to turn the scan, right-drag or Shift-drag to move it, the wheel to zoom." xml:space="preserve"><value>Faites glisser pour tourner le scan, clic droit ou Maj pour le déplacer, la molette pour zoomer.</value></data>
 </root>

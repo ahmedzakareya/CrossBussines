@@ -11915,4 +11915,20 @@
   <data name="{0} given" xml:space="preserve"><value>{0} given</value></data>
   <data name="Save the bay {0}?" xml:space="preserve"><value>Save the bay {0}?</value></data>
   <data name="Move the visit to disposition first" xml:space="preserve"><value>Move the visit to disposition first</value></data>
+  <data name="Only JPEG, PNG, WebP, DICOM or STL files are attached" xml:space="preserve"><value>Only JPEG, PNG, WebP, DICOM or STL files are attached</value></data>
+  <data name="An STL scan is up to 60 MB" xml:space="preserve"><value>An STL scan is up to 60 MB</value></data>
+  <data name="Open in the 3D viewer" xml:space="preserve"><value>Open in the 3D viewer</value></data>
+  <data name="3D scan - view it at the hospital" xml:space="preserve"><value>3D scan - view it at the hospital</value></data>
+  <data name="3D scan viewer" xml:space="preserve"><value>3D scan viewer</value></data>
+  <data name="Reset the view" xml:space="preserve"><value>Reset the view</value></data>
+  <data name="Occlusal view" xml:space="preserve"><value>Occlusal view</value></data>
+  <data name="Facial view" xml:space="preserve"><value>Facial view</value></data>
+  <data name="Side view" xml:space="preserve"><value>Side view</value></data>
+  <data name="Wireframe" xml:space="preserve"><value>Wireframe</value></data>
+  <data name="mm" xml:space="preserve"><value>mm</value></data>
+  <data name="triangles" xml:space="preserve"><value>triangles</value></data>
+  <data name="Loading the scan…" xml:space="preserve"><value>Loading the scan…</value></data>
+  <data name="This file could not be read as an STL scan" xml:space="preserve"><value>This file could not be read as an STL scan</value></data>
+  <data name="This browser cannot draw 3D (WebGL is off)" xml:space="preserve"><value>This browser cannot draw 3D (WebGL is off)</value></data>
+  <data name="Drag to turn the scan, right-drag or Shift-drag to move it, the wheel to zoom." xml:space="preserve"><value>Drag to turn the scan, right-drag or Shift-drag to move it, the wheel to zoom.</value></data>
 </root>

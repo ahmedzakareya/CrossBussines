@@ -60,7 +60,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 		public static AskText Line(HospitalToothImageOrder o)
 		{
 			var groups = HospitalRadImageRules.Groups(o.Files);
-			int series = groups.Count(g => g.First.IsDicom), pictures = groups.Count - series;
+			int series = groups.Count(g => g.First.IsDicom), scans = groups.Count(g => g.IsStl), pictures = groups.Count - series - scans;   // dental P2c: a 3D scan is said apart
 			var stage = RadiologyPage.Stage(o.Status);
 			string name = string.IsNullOrWhiteSpace(o.NameEn) ? o.Name : o.NameEn;
 			var attAr = groups.Count == 0 ? "لا ملف مرفق بعد" : string.Join(" و", new[]
@@ -68,11 +68,13 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				// Plain digits, never an isolate, right after the joining «و»: «و⁦3⁩» glued in the panel (live 2026-12-16).
 				pictures > 0 ? (pictures == 1 ? "صورة واحدة" : pictures == 2 ? "صورتان" : $"{pictures.ToString(CultureInfo.InvariantCulture)} صور") : null,
 				series > 0 ? (series == 1 ? "سلسلة ⁦DICOM⁩ واحدة" : series == 2 ? "سلسلتا ⁦DICOM⁩" : $"{series.ToString(CultureInfo.InvariantCulture)} سلاسل ⁦DICOM⁩") : null,
+				scans > 0 ? (scans == 1 ? "مسح ثلاثي الأبعاد واحد" : scans == 2 ? "مسحان ثلاثيا الأبعاد" : $"{scans.ToString(CultureInfo.InvariantCulture)} مسوح ثلاثية الأبعاد") : null,
 			}.Where(x => x != null));
 			var attEn = groups.Count == 0 ? "no file attached yet" : string.Join(" and ", new[]
 			{
 				pictures > 0 ? $"{pictures} picture{(pictures == 1 ? "" : "s")}" : null,
 				series > 0 ? $"{series} DICOM series" : null,
+				scans > 0 ? $"{scans} 3D scan{(scans == 1 ? "" : "s")}" : null,
 			}.Where(x => x != null));
 			return AskText.Of($"⁦{o.AccessionNo}⁩ — {o.Name} — ⁦{o.At:yyyy-MM-dd}⁩ — {stage.Ar} — {attAr}", $"{o.AccessionNo} — {name} — {o.At:yyyy-MM-dd} — {stage.En} — {attEn}");
 		}

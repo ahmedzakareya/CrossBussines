@@ -1238,6 +1238,16 @@
       "gatesCorePath": "No: the emergency board and the nursing station's diagnosis window only. Admission, ward and billing paths of patients who never came through the ER are unchanged.",
       "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-133: the ER visit note and bill, and the diagnosis history'. The ER visit entity maps AppointmentId, so every read of HospitalErVisits fails (invalid column) until this slice is installed: run it BEFORE that code.",
       "note": "ADDS dbo.HospitalErVisits.AppointmentId int NULL (FK_HospitalErVisits_Appointment to HospitalAppointments; UX_HospitalErVisits_Appointment unique, filtered on NOT NULL). CREATES HospitalAdmissionDiagnosisChanges (FK to HospitalAdmissions, CK_HospitalAdmissionDxChanges_Changed: before and after differ; IX_HospitalAdmissionDxChanges_Admission). No data written. Refuses loudly (52783/52784) over existing duplicate or orphan appointment links; read-back THROWs 52786 on any difference."
+    },
+    {
+      "sliceId": "SQL-134",
+      "slice": "hospital_dental_stl_scans.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (dental P2c: an imaging order may hold an intraoral surface scan as STL, read by the built-in 3D viewer on the order and in the dental chart's tooth panel)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-22 (-S ., run twice: idempotent). PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: an image row of type model/stl accepted, one of type text/plain refused 547; the check back to four types after the rollback. sha256 3107de2e42f1aa3bd8785ca09f719fc6378cf23d63c21eaa4c33fc83321d832b, 3426 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: the imaging order's attachments only. Every type allowed before stays allowed.",
+      "requiredByPublishedCode": "Soft - from the commit 'Dental P2c: intraoral scans (STL) in the imaging order, with a built-in 3D viewer'. Without it an STL upload fails the check (the save is refused, nothing half-kept); pictures and DICOM are unaffected.",
+      "note": "REBUILDS CK_HospitalRadImages_Type on dbo.HospitalRadImages to allow N'model/stl' beside JPEG, PNG, WebP and DICOM (WITH CHECK). No row written, nothing created or dropped besides the check. Refuses loudly (52790) over a row of a type the new check would refuse; read-back THROWs 52791."
     }
   ]
 }

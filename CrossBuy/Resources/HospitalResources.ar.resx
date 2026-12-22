@@ -12064,4 +12064,20 @@
   <data name="{0} given" xml:space="preserve"><value>أُعطي {0}</value></data>
   <data name="Save the bay {0}?" xml:space="preserve"><value>حفظ المكان {0}؟</value></data>
   <data name="Move the visit to disposition first" xml:space="preserve"><value>انقل الزيارة إلى مرحلة القرار أولاً</value></data>
+  <data name="Only JPEG, PNG, WebP, DICOM or STL files are attached" xml:space="preserve"><value>يُرفق ملف JPEG أو PNG أو WebP أو DICOM أو STL فقط</value></data>
+  <data name="An STL scan is up to 60 MB" xml:space="preserve"><value>حجم مسح STL حتى 60 ميغابايت</value></data>
+  <data name="Open in the 3D viewer" xml:space="preserve"><value>افتح في العارض ثلاثي الأبعاد</value></data>
+  <data name="3D scan - view it at the hospital" xml:space="preserve"><value>مسح ثلاثي الأبعاد - يُعرض في المستشفى</value></data>
+  <data name="3D scan viewer" xml:space="preserve"><value>عارض المسح ثلاثي الأبعاد</value></data>
+  <data name="Reset the view" xml:space="preserve"><value>إعادة العرض</value></data>
+  <data name="Occlusal view" xml:space="preserve"><value>منظر إطباقي</value></data>
+  <data name="Facial view" xml:space="preserve"><value>منظر أمامي</value></data>
+  <data name="Side view" xml:space="preserve"><value>منظر جانبي</value></data>
+  <data name="Wireframe" xml:space="preserve"><value>هيكل شبكي</value></data>
+  <data name="mm" xml:space="preserve"><value>مم</value></data>
+  <data name="triangles" xml:space="preserve"><value>مثلثًا</value></data>
+  <data name="Loading the scan…" xml:space="preserve"><value>جارٍ تحميل المسح…</value></data>
+  <data name="This file could not be read as an STL scan" xml:space="preserve"><value>تعذّرت قراءة هذا الملف مسحًا بصيغة STL</value></data>
+  <data name="This browser cannot draw 3D (WebGL is off)" xml:space="preserve"><value>لا يستطيع هذا المتصفح الرسم ثلاثي الأبعاد (WebGL متوقف)</value></data>
+  <data name="Drag to turn the scan, right-drag or Shift-drag to move it, the wheel to zoom." xml:space="preserve"><value>اسحب لتدوير المسح، واسحب بالزر الأيمن أو مع Shift لتحريكه، واستخدم العجلة للتكبير.</value></data>
 </root>

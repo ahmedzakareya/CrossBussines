@@ -49,7 +49,11 @@ namespace CrossBuy.Tests
 		[InlineData(HospitalRadStatus.Signed, 1000, "image/jpeg", "A signed report's images are locked")]
 		[InlineData(HospitalRadStatus.Scanning, 0, "image/jpeg", "An image is up to 15 MB")]
 		[InlineData(HospitalRadStatus.Scanning, HospitalRadImageRules.MaxBytes + 1, "image/jpeg", "An image is up to 15 MB")]
-		[InlineData(HospitalRadStatus.Scanning, 1000, null, "Only JPEG, PNG, WebP or DICOM images are attached")]
+		[InlineData(HospitalRadStatus.Scanning, 1000, null, "Only JPEG, PNG, WebP, DICOM or STL files are attached")]
+		[InlineData(HospitalRadStatus.Scanning, HospitalRadImageRules.StlMaxBytes, HospitalRadImageRules.Stl, null)]               // dental P2c: a scan is as large as a study
+		[InlineData(HospitalRadStatus.Scanning, HospitalRadImageRules.StlMaxBytes + 1, HospitalRadImageRules.Stl, "An STL scan is up to 60 MB")]
+		[InlineData(HospitalRadStatus.Scanning, 0, HospitalRadImageRules.Stl, "An STL scan is up to 60 MB")]
+		[InlineData(HospitalRadStatus.Signed, 1000, HospitalRadImageRules.Stl, "A signed report's images are locked")]
 		[InlineData(HospitalRadStatus.Scanning, HospitalRadImageRules.MaxBytes + 1, HospitalRadImageRules.Dicom, null)]          // GAP-1: a study is larger than a picture
 		[InlineData(HospitalRadStatus.Scanning, HospitalRadImageRules.DicomMaxBytes, HospitalRadImageRules.Dicom, null)]
 		[InlineData(HospitalRadStatus.Scanning, HospitalRadImageRules.DicomMaxBytes + 1, HospitalRadImageRules.Dicom, "A DICOM file is up to 60 MB")]
@@ -130,6 +134,79 @@ namespace CrossBuy.Tests
 		[InlineData(HospitalToothWork.Extraction, "extract")]
 		public void A_work_is_the_renderers_word(string work, string key) => Assert.Equal(key, HospitalDentalChartData.WorkKey(work));
 
+		// ---------------- dental P2c: an intraoral scan (STL) ----------------
+
+		/// A binary STL of n triangles: an 80-byte header, the count, then 50 bytes each (12 normal, 36 corners, 2 attribute).
+		private static byte[] BinaryStl(int n, string header = "binary scan", int extra = 0)
+		{
+			var b = new byte[84 + 50 * n + extra];
+			System.Text.Encoding.ASCII.GetBytes(header).CopyTo(b, 0);
+			BitConverter.GetBytes((uint)n).CopyTo(b, 80);
+			return b;
+		}
+		private const string AsciiCube = "solid cube\n facet normal 0 0 1\n  outer loop\n   vertex 0 0 0\n   vertex 1 0 0\n   vertex 1 1 0\n  endloop\n endfacet\nendsolid cube\n";
+
+		[Fact]
+		public void A_binary_scan_is_known_by_its_length_matching_its_triangle_count()
+		{
+			Assert.Equal(HospitalRadImageRules.Stl, HospitalRadImageRules.SniffStl(BinaryStl(1)));
+			Assert.Equal(HospitalRadImageRules.Stl, HospitalRadImageRules.SniffStl(BinaryStl(1200)));
+			// many scanners write "solid" into the binary header: the length still decides
+			Assert.Equal(HospitalRadImageRules.Stl, HospitalRadImageRules.SniffStl(BinaryStl(3, "solid exported by the scanner")));
+		}
+
+		[Fact]
+		public void A_binary_file_whose_length_does_not_match_its_count_is_not_a_scan()
+		{
+			Assert.Null(HospitalRadImageRules.SniffStl(BinaryStl(10, extra: 1)));
+			Assert.Null(HospitalRadImageRules.SniffStl(BinaryStl(10)[..^1]));
+			Assert.Null(HospitalRadImageRules.SniffStl(BinaryStl(0)));                 // no triangle, no scan
+			Assert.Null(HospitalRadImageRules.SniffStl(new byte[83]));
+		}
+
+		[Fact]
+		public void An_ascii_scan_opens_with_solid_carries_facets_and_closes_with_endsolid()
+		{
+			Assert.Equal(HospitalRadImageRules.Stl, HospitalRadImageRules.SniffStl(System.Text.Encoding.ASCII.GetBytes(AsciiCube)));
+			Assert.Equal(HospitalRadImageRules.Stl, HospitalRadImageRules.SniffStl(System.Text.Encoding.ASCII.GetBytes("\r\n  " + AsciiCube)));
+			Assert.Null(HospitalRadImageRules.SniffStl(System.Text.Encoding.ASCII.GetBytes(AsciiCube.Replace("endsolid", "endsoli"))));
+			Assert.Null(HospitalRadImageRules.SniffStl(System.Text.Encoding.ASCII.GetBytes("solid but no triangles at all\nendsolid\n")));
+			Assert.Null(HospitalRadImageRules.SniffStl(System.Text.Encoding.ASCII.GetBytes("a letter that mentions a solid facet vertex endsolid")));
+		}
+
+		[Fact]
+		public void Text_with_binary_bytes_after_solid_is_not_an_ascii_scan()
+		{
+			var b = System.Text.Encoding.ASCII.GetBytes(AsciiCube);
+			b[20] = 0;
+			Assert.Null(HospitalRadImageRules.SniffStl(b));
+		}
+
+		[Fact]
+		public void A_picture_is_never_taken_for_a_scan_and_a_scan_is_a_tile_of_its_own()
+		{
+			Assert.Equal("image/jpeg", HospitalRadImageRules.Sniff(B(0xFF, 0xD8, 0xFF, 0xE0)));   // the picture signature is read first
+			Assert.Null(HospitalRadImageRules.Sniff(BinaryStl(2)));                                // and STL has none of them
+			var rows = new[]
+			{
+				new HospitalRadImageRow(1, 9, "upper.stl", null, DateTime.UtcNow, HospitalRadImageRules.Stl),
+				new HospitalRadImageRow(2, 9, "lower.stl", null, DateTime.UtcNow, HospitalRadImageRules.Stl),
+			};
+			var g = HospitalRadImageRules.Groups(rows);
+			Assert.Equal(2, g.Count);
+			Assert.All(g, x => { Assert.True(x.IsStl); Assert.False(x.IsDicom); });
+		}
+
+		[Fact]
+		public void The_stl_slice_keeps_every_earlier_type_and_reads_back()
+		{
+			var s = HospitalSliceParity.Slice("hospital_dental_stl_scans.sql");
+			Assert.Contains("N''image/jpeg'', N''image/png'', N''image/webp'', N''application/dicom'', N''model/stl''", s);
+			Assert.Contains("THROW 52791", s);
+			Assert.DoesNotContain("DROP TABLE", s, StringComparison.OrdinalIgnoreCase);
+			Assert.DoesNotContain("INSERT", s, StringComparison.OrdinalIgnoreCase);
+		}
+
 		// ---------------- the model against its slice ----------------
 
 		private static string Slice() => HospitalSliceParity.Slice("hospital_h31_rad_images.sql");
@@ -146,7 +223,9 @@ namespace CrossBuy.Tests
 		{
 			Assert.Single(HospitalSliceParity.CheckedPrerequisites(Slice()));
 			var dicom = HospitalSliceParity.Slice("hospital_gap01_rad_images_dicom.sql");   // GAP-1 widens the type check
-			foreach (var t in HospitalRadImageRules.Types) Assert.Contains($"N'{t}'", t == HospitalRadImageRules.Dicom ? dicom : Slice());
+			var stl = HospitalSliceParity.Slice("hospital_dental_stl_scans.sql");   // dental P2c widens it again
+			foreach (var t in HospitalRadImageRules.Types)
+				Assert.Contains($"N'{t}'", t == HospitalRadImageRules.Dicom ? dicom : t == HospitalRadImageRules.Stl ? stl : Slice());
 			Assert.Contains("N'image/jpeg', N'image/png', N'image/webp', N'application/dicom'", dicom);   // the rebuilt check keeps every picture type
 			Assert.DoesNotContain("ALTER TABLE", Slice(), StringComparison.OrdinalIgnoreCase);
 		}
