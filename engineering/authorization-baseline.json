@@ -2,8 +2,8 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1533,
-    "attributeProtected": 1010,
+    "mutating": 1535,
+    "attributeProtected": 1012,
     "inBodyProtected": 472,
     "anonymousByDesign": 23,
     "gaps": 28
@@ -1170,6 +1170,27 @@
       "measured": {
         "mutating": 1533,
         "attributeProtected": 1010,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Hospital SQL-131: the structured patient handover (I-PASS)",
+      "date": "2026-12-22",
+      "change": "Two mutating endpoints were added, protected by attribute and carrying [ValidateAntiForgeryToken]: HospitalController.NursingPatientHandover ([HospitalPerm(\"admit\")]): the outgoing nurse writes or corrects a patient's handover for the shift that ends (the service refuses once it is accepted); HospitalController.NursingAcceptHandover ([HospitalPerm(\"admit\")]): a nurse of the following shift accepts it with their own words (the service refuses the giver, a second acceptance and any other shift). No gap entry added or removed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1533,
+        "attributeProtected": 1010,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1535,
+        "attributeProtected": 1012,
         "inBodyProtected": 472,
         "anonymousByDesign": 23,
         "gaps": 28

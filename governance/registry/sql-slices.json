@@ -1218,6 +1218,16 @@
       "gatesCorePath": "No: one more allowed value in a log table's channel check. Nothing reads it to decide; the HL7, MLLP and simulated paths are unchanged.",
       "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-130: analysers that speak ASTM'. Only a port configured with Protocol ASTM writes the channel ASTM; without this slice its message log line is refused and goes to the server log (the log never decides the answer: LoggedAsync), the results are still filed. Needs SQL-126 first.",
       "note": "Widens CK_HospitalInterfaceMessages_Channel to HTTPS, MLLP, SIM, ASTM (dropped and re-added WITH CHECK). No data written. Guard THROWs 52750 without SQL-126; read-back THROWs 52751 on any difference."
+    },
+    {
+      "sliceId": "SQL-131",
+      "slice": "hospital_patient_handover.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (the structured patient handover, I-PASS: the outgoing nurse writes how ill each patient is, the summary, the actions and what to do if the patient worsens; a nurse of the next shift accepts it by saying back what they took over)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-22 (-S ., run twice: idempotent). PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: a handover for admission 8 accepted, a second for the same shift refused 2601, an unknown severity refused 547, an acceptance without the receiver's words refused 547, with them accepted; the table gone after the rollback. sha256 f324bcd6605f58a4085e24d711eefd98ba80ff676a33cd6595da00330a49258d, 4091 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: a new table read and written only by the nursing station's patient handover. The ward's free handover note is unchanged.",
+      "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-131: the structured patient handover'. The nursing board reads the table inside a guard (SQL errors 207/208 give no handovers), so the station opens without it; writing or accepting a patient handover fails until it is installed.",
+      "note": "CREATES HospitalPatientHandovers (CK_HospitalPatientHandovers_Shift, _Severity Stable/Watcher/Unstable, _Accepted: AcceptedAt and Synthesis together; FKs to HospitalWards, HospitalAdmissions, HospitalPatients; UX_HospitalPatientHandovers_Shift unique on CompanyId, AdmissionId, ShiftDate, Shift; IX_HospitalPatientHandovers_Ward). No data written. Read-back THROWs 52761 on any difference."
     }
   ]
 }

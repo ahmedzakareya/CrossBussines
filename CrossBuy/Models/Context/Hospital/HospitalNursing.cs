@@ -124,6 +124,38 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? UpdatedByEmployeeId { get; set; }
 	}
 
+	/// SQL-131: the structured handover of one patient (I-PASS: illness severity, patient summary, action list,
+	/// situation awareness and contingency, synthesis by the receiver). The outgoing nurse writes it for the shift that
+	/// ends; a nurse of the next shift accepts it by saying back, in their own words, what they took over.
+	public class HospitalPatientHandover
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int WardId { get; set; }
+		public int AdmissionId { get; set; }
+		public int PatientId { get; set; }
+		public DateTime ShiftDate { get; set; }
+		public string Shift { get; set; } = HospitalShift.Day;
+		public string Severity { get; set; } = HospitalHandoverSeverity.Stable;
+		public string Summary { get; set; } = "";
+		public string? Actions { get; set; }
+		public string? Contingency { get; set; }
+		public DateTime GivenAt { get; set; }
+		public int? GivenByEmployeeId { get; set; }
+		public DateTime? AcceptedAt { get; set; }
+		public int? AcceptedByEmployeeId { get; set; }
+		public string? Synthesis { get; set; }
+	}
+
+	/// SQL-131: I-PASS illness severity.
+	public static class HospitalHandoverSeverity
+	{
+		public const string Stable = "Stable";
+		public const string Watcher = "Watcher";
+		public const string Unstable = "Unstable";
+		public static readonly IReadOnlyList<string> All = new[] { Stable, Watcher, Unstable };
+	}
+
 	public static class HospitalNursingModel
 	{
 		public static void Configure(ModelBuilder b)
@@ -157,6 +189,19 @@ namespace CrossBuy.Models.Context.Hospital
 				e.ToTable("HospitalShiftHandovers");
 				e.Property(x => x.ShiftDate).HasColumnType("date");
 				e.HasIndex(x => new { x.CompanyId, x.WardId, x.ShiftDate, x.Shift }).IsUnique();
+			});
+			b.Entity<HospitalPatientHandover>(e =>   // SQL-131
+			{
+				e.ToTable("HospitalPatientHandovers");
+				e.Property(x => x.ShiftDate).HasColumnType("date");
+				e.Property(x => x.Shift).HasMaxLength(8).IsUnicode(false);
+				e.Property(x => x.Severity).HasMaxLength(10).IsUnicode(false);
+				e.Property(x => x.Summary).HasMaxLength(1000);
+				e.Property(x => x.Actions).HasMaxLength(1000);
+				e.Property(x => x.Contingency).HasMaxLength(1000);
+				e.Property(x => x.Synthesis).HasMaxLength(500);
+				e.HasIndex(x => new { x.CompanyId, x.AdmissionId, x.ShiftDate, x.Shift }).IsUnique().HasDatabaseName("UX_HospitalPatientHandovers_Shift");
+				e.HasIndex(x => new { x.CompanyId, x.WardId, x.ShiftDate }).HasDatabaseName("IX_HospitalPatientHandovers_Ward");
 			});
 		}
 	}

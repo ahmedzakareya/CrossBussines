@@ -144,6 +144,23 @@
                                                     </div>}
                                                     @{ var cr = (ViewBag.Cr as IReadOnlyDictionary<int, IReadOnlyList<HospitalConsultBadge>>) is { } crAll && crAll.TryGetValue(p.AdmissionId, out var crOne) ? crOne : null; }
                                                     @if (cr != null) {<div class="d-flex flex-wrap gap-1 mt-2">@foreach (var c in cr) {<a href="@Url.Action("Consults", new { scope = "all" })" class="badge @(c.Overdue ? "badge-light-danger" : c.Status == HospitalConsultRequestStatus.Answered ? "badge-light-primary" : "badge-light-info") fs-8 fw-bold" title="@c.RequestNo"><i class="ki-outline ki-messages fs-8 me-1 @(c.Overdue ? "text-danger" : c.Status == HospitalConsultRequestStatus.Answered ? "text-primary" : "text-info")"></i>@DisplayName.Of(c.Department, c.DepartmentEn) · @(c.Overdue ? T["Overdue"].Value : T["crs:" + c.Status].Value)</a>}</div>}
+                                                    @* SQL-131: the structured handover (I-PASS) - the one this shift takes over, then the one it gives *@
+                                                    @if (p.HandoverIn != null || p.HandoverOut != null)
+                                                    {
+                                                        <div class="d-flex flex-wrap gap-1 mt-2">
+                                                            @if (p.HandoverIn is { } hin)
+                                                            {
+                                                                var inData = System.Text.Json.JsonSerializer.Serialize(new { id = hin.ID, severity = T["hsev:" + hin.Severity].Value, unstable = hin.Severity == HospitalHandoverSeverity.Unstable, summary = hin.Summary, actions = hin.Actions, contingency = hin.Contingency,
+                                                                    by = Person(hin.GivenByEmployeeId), shift = T["shift:" + hin.Shift].Value, accepted = hin.AcceptedAt != null, acceptedBy = Person(hin.AcceptedByEmployeeId), synthesis = hin.Synthesis });
+                                                                if (hin.AcceptedAt == null)
+                                                                {<button type="button" class="badge @(hin.Severity == HospitalHandoverSeverity.Unstable ? "badge-light-danger" : "badge-light-primary") fs-8 fw-bold border-0" data-ho-in="@inData" data-who="@who"><i class="ki-outline ki-arrow-right-left fs-8 me-1 @(hin.Severity == HospitalHandoverSeverity.Unstable ? "text-danger" : "text-primary")"></i>@T["Handover to accept"] · @T["hsev:" + hin.Severity]</button>}
+                                                                else
+                                                                {<button type="button" class="badge badge-light fs-8 fw-bold border-0" data-ho-in="@inData" data-who="@who" title="@T["Accepted by {0}", Person(hin.AcceptedByEmployeeId)]"><i class="ki-outline ki-check fs-8 me-1 text-primary"></i>@T["Handover accepted"] · @T["hsev:" + hin.Severity]</button>}
+                                                            }
+                                                            @if (p.HandoverOut is { } hout)
+                                                            {<span class="badge badge-light fs-8 fw-bold" title="@T["Written by {0}", Person(hout.GivenByEmployeeId)]"><i class="ki-outline ki-notepad-edit fs-8 me-1 text-primary"></i>@T["Handover written"] · @T["hsev:" + hout.Severity]@if (hout.AcceptedAt != null) {<text> · @T["accepted"]</text>}</span>}
+                                                        </div>
+                                                    }
                                                     <div class="d-flex flex-wrap gap-1 mt-2">
                                                         @if ((ViewBag.Fb as IReadOnlyDictionary<int, HospitalFluidBadge>) is { } fbAll && fbAll.TryGetValue(p.AdmissionId, out var fb)) {<button type="button" class="badge badge-light fs-8 fw-bold border-0" data-fluid="@p.AdmissionId" data-who="@who"><i class="ki-outline ki-drop fs-8 text-primary me-1"></i>@T["Fluid balance"] <bdi dir="ltr" class="hp-num ms-1 @(fb.Balance < 0 ? "text-danger" : "text-primary")">@((fb.Balance > 0 ? "+" : fb.Balance < 0 ? "−" : "") + Math.Abs(fb.Balance).ToString("#,0", System.Globalization.CultureInfo.InvariantCulture))&nbsp;ml</bdi></button>}
                                                         @if ((ViewBag.Cp as IReadOnlyDictionary<int, HospitalCareBadge>) is { } cpAll && cpAll.TryGetValue(p.AdmissionId, out var cpb)) {<button type="button" class="badge @(cpb.ReviewDue > 0 || cpb.Suggested > 0 ? "badge-light-danger" : "badge-light-primary") fs-8 fw-bold border-0" data-careplan="@p.AdmissionId" data-who="@who"><i class="ki-outline ki-notepad-edit fs-8 me-1"></i>@T["Care plan"] · <span class="hp-num">@cpb.ActivePlans</span>@if (cpb.ReviewDue > 0) {<text> · @T["Review due"]</text>}@if (cpb.Suggested > 0) {<text> · @T["Plan suggested"]</text>}</button>}
@@ -164,6 +181,11 @@
                                                                         <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-7 fw-semibold" data-diag-order="@p.AdmissionId" data-who="@who"><i class="ki-outline ki-flask fs-4 text-primary"></i>@T["Tests & imaging"]</button></li>
                                                                         <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-7 fw-semibold" data-cr-new="@p.AdmissionId" data-who="@who"><i class="ki-outline ki-messages fs-4 text-primary"></i>@T["Ask a specialty"]</button></li>
                                                                         <li><hr class="dropdown-divider" /></li>
+                                                                    }
+                                                                    @if (canAdmit)
+                                                                    {
+                                                                        var outData = p.HandoverOut is { } ho ? System.Text.Json.JsonSerializer.Serialize(new { severity = ho.Severity, summary = ho.Summary, actions = ho.Actions, contingency = ho.Contingency, accepted = ho.AcceptedAt != null }) : "";
+                                                                        <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-7 fw-semibold" data-ho-out="@p.AdmissionId" data-ho="@outData" data-who="@who"><i class="ki-outline ki-arrow-right-left fs-4 text-primary"></i>@T["Patient handover"]</button></li>
                                                                     }
                                                                     <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-7 fw-semibold" data-fluid="@p.AdmissionId" data-who="@who"><i class="ki-outline ki-drop fs-4 text-primary"></i>@T["Fluids"]</button></li>
                                                                     <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-7 fw-semibold" data-careplan="@p.AdmissionId" data-who="@who"><i class="ki-outline ki-notepad-edit fs-4 text-primary"></i>@T["Problems & care plan"]</button></li>
@@ -586,6 +608,32 @@
             </div></div>
         </div>
     </div>
+</div></div></div>
+@* SQL-131: the structured patient handover (I-PASS) - written by the outgoing nurse, accepted by the next shift *@
+<div class="modal fade" id="hoModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-650px"><div class="modal-content">
+    <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Patient handover"]</h2><div class="text-muted fs-7 mt-1" data-ho-who></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body py-6 px-lg-10"><div class="row g-4">
+        <div class="col-12"><div class="text-muted fs-7">@T["For the shift that follows: how ill the patient is, the summary, what is to be done, and what to do if the patient worsens."]</div></div>
+        <div class="col-12" data-ho-sev-wrap><label class="form-label required">@T["How ill the patient is"]</label><div class="d-flex flex-wrap gap-5">
+            @foreach (var sv in HospitalHandoverSeverity.All) {<label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="radio" name="hoSeverity" value="@sv" /><span class="form-check-label">@T["hsev:" + sv] <span class="text-muted fs-8">(@T["hsevw:" + sv])</span></span></label>}
+        </div></div>
+        <div class="col-12"><label class="form-label required">@T["Patient summary"]</label><textarea class="form-control form-control-solid" rows="4" maxlength="1000" dir="auto" data-ho="summary" placeholder="@T["The diagnosis, the course since admission, and where things stand now"]"></textarea></div>
+        <div class="col-12"><label class="form-label">@T["Action list"]</label><textarea class="form-control form-control-solid" rows="3" maxlength="1000" dir="auto" data-ho="actions" placeholder="@T["What the next shift is to do, and when"]"></textarea></div>
+        <div class="col-12"><label class="form-label" data-ho-con-label>@T["If the patient worsens"]</label><textarea class="form-control form-control-solid" rows="3" maxlength="1000" dir="auto" data-ho="contingency" placeholder="@T["What may happen, and what to do then"]"></textarea></div>
+    </div></div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-ho-save>@T["Save the handover"]</button></div>
+</div></div></div>
+<div class="modal fade" id="hoAcceptModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-650px"><div class="modal-content">
+    <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Handover from the previous shift"]</h2><div class="text-muted fs-7 mt-1" data-hoa-who></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body py-6 px-lg-10">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-5"><span class="badge fs-7 fw-bold" data-hoa="severity"></span><span class="text-gray-600 fs-7 fw-semibold" data-hoa="by"></span></div>
+        <div class="mb-4"><div class="text-gray-500 fs-8 fw-bold text-uppercase mb-1">@T["Patient summary"]</div><div class="text-gray-800 fs-6" dir="auto" style="white-space:pre-line" data-hoa="summary"></div></div>
+        <div class="mb-4" data-hoa-wrap="actions"><div class="text-gray-500 fs-8 fw-bold text-uppercase mb-1">@T["Action list"]</div><div class="text-gray-800 fs-6" dir="auto" style="white-space:pre-line" data-hoa="actions"></div></div>
+        <div class="mb-6" data-hoa-wrap="contingency"><div class="text-gray-500 fs-8 fw-bold text-uppercase mb-1">@T["If the patient worsens"]</div><div class="text-gray-800 fs-6" dir="auto" style="white-space:pre-line" data-hoa="contingency"></div></div>
+        <div data-hoa-take><label class="form-label required">@T["What you took over, in your own words"]</label><textarea class="form-control form-control-solid" rows="3" maxlength="500" dir="auto" data-hoa-synthesis placeholder="@T["The patient's state and what you will do this shift"]"></textarea></div>
+        <div class="d-none" data-hoa-done><div class="text-gray-500 fs-8 fw-bold text-uppercase mb-1" data-hoa="acceptedBy"></div><div class="text-gray-800 fs-6" dir="auto" style="white-space:pre-line" data-hoa="synthesis"></div></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Close"]</button>@if (canAdmit) {<button type="button" class="btn btn-primary" data-hoa-save>@T["Accept the handover"]</button>}</div>
 </div></div></div>
 <div class="modal fade" id="chartModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-900px"><div class="modal-content">
     <div class="modal-header"><h2 class="fw-bold m-0">@T["Observation chart"] — <span data-chart-who></span></h2><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
@@ -1168,6 +1216,71 @@
                 tab = '#cpProblems'; cbConfirm(W.addProblem).then(function (ok) { if (ok) post(base + 'Problems', g).then(done); }); return; }
             var r = e.target.closest('[data-pb-resolve]');
             if (r) { tab = '#cpProblems'; cbConfirm(W.resolve + '\n' + (r.getAttribute('data-what') || '')).then(function (ok) { if (ok) post(base + 'Problems/' + r.getAttribute('data-pb-resolve') + '/Resolve').then(done); }); }
+        });
+    })();
+    // SQL-131: the structured patient handover (I-PASS) - written by the outgoing nurse, accepted by the next shift saying back what they took over
+    (function () {
+        var hEl = document.getElementById('hoModal'), aEl = document.getElementById('hoAcceptModal'); if (!hEl || !aEl) return;
+        var tok = document.querySelector('input[name="__RequestVerificationToken"]'), root = @Json.Serialize(Url.Content("~/Hospital/Nursing")), adm = 0, hin = null;
+        var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
+            save: @Json.Serialize(T["Save the handover of {0}?"].Value), accept: @Json.Serialize(T["Accept the handover of {0}? You take the patient over for this shift."].Value),
+            locked: @Json.Serialize(T["This handover is already accepted: it can no longer be changed"].Value), by: @Json.Serialize(T["Handed over by {0} · {1}"].Value),
+            acceptedBy: @Json.Serialize(T["Accepted by {0}"].Value), needSev: @Json.Serialize(T["Choose how ill the patient is"].Value), needSum: @Json.Serialize(T["Write the patient summary"].Value),
+            needCon: @Json.Serialize(T["Write what to do if the patient worsens"].Value), needSyn: @Json.Serialize(T["Say back what you took over, in your own words"].Value) };
+        // a refusal goes in red under the field it is about
+        var at = { 'Choose how ill the patient is': '[data-ho-sev-wrap]', 'Write the patient summary': '[data-ho="summary"]', 'Write what to do if the patient worsens': '[data-ho="contingency"]',
+            'Say back what you took over, in your own words': '[data-hoa-synthesis]' };
+        function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok ? tok.value : '' }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
+        function clear(m) { m.querySelectorAll('[data-ho-err]').forEach(function (x) { x.remove(); }); }
+        function under(m, sel, msg) { var el = m.querySelector(sel); if (!el) return false; var host = el.closest('[class*="col-"]') || el.parentNode, d = document.createElement('div');
+            d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-ho-err', ''); d.textContent = msg; host.appendChild(d); return true; }
+        function sev() { var c = hEl.querySelector('[name=hoSeverity]:checked'); return c ? c.value : null; }
+        function conRequired() { hEl.querySelector('[data-ho-con-label]').classList.toggle('required', !!sev() && sev() !== 'Stable'); }
+        hEl.addEventListener('change', function (e) { if (e.target.name === 'hoSeverity') conRequired(); });
+        function refused(m, res, btn) { btn.disabled = false; if (res.ok) return false; if (!(res.key && at[res.key] && under(m, at[res.key], res.error))) toastr.error(res.error || W.failed); return true; }
+        document.addEventListener('click', function (e) {
+            var o = e.target.closest('[data-ho-out]');
+            if (o) {
+                adm = Number(o.getAttribute('data-ho-out')); var d = o.getAttribute('data-ho') ? JSON.parse(o.getAttribute('data-ho')) : {};
+                if (d.accepted) { toastr.info(W.locked); return; }
+                clear(hEl); hEl.querySelector('[data-ho-who]').textContent = o.getAttribute('data-who') || ''; hEl.setAttribute('data-who', o.getAttribute('data-who') || '');
+                hEl.querySelectorAll('[name=hoSeverity]').forEach(function (r) { r.checked = r.value === d.severity; });
+                ['summary', 'actions', 'contingency'].forEach(function (k) { hEl.querySelector('[data-ho="' + k + '"]').value = d[k] || ''; });
+                conRequired(); bootstrap.Modal.getOrCreateInstance(hEl).show(); return;
+            }
+            var a = e.target.closest('[data-ho-in]');
+            if (a) {
+                hin = JSON.parse(a.getAttribute('data-ho-in')); clear(aEl); aEl.setAttribute('data-who', a.getAttribute('data-who') || '');
+                aEl.querySelector('[data-hoa-who]').textContent = a.getAttribute('data-who') || '';
+                var b = aEl.querySelector('[data-hoa="severity"]'); b.textContent = hin.severity; b.className = 'badge fs-7 fw-bold ' + (hin.unstable ? 'badge-light-danger' : 'badge-light-primary');
+                aEl.querySelector('[data-hoa="by"]').textContent = W.by.replace('{0}', hin.by).replace('{1}', hin.shift);
+                ['summary', 'actions', 'contingency'].forEach(function (k) { aEl.querySelector('[data-hoa="' + k + '"]').textContent = hin[k] || '';
+                    var w = aEl.querySelector('[data-hoa-wrap="' + k + '"]'); if (w) w.classList.toggle('d-none', !hin[k]); });
+                aEl.querySelector('[data-hoa-take]').classList.toggle('d-none', hin.accepted); aEl.querySelector('[data-hoa-done]').classList.toggle('d-none', !hin.accepted);
+                aEl.querySelector('[data-hoa="acceptedBy"]').textContent = W.acceptedBy.replace('{0}', hin.acceptedBy); aEl.querySelector('[data-hoa="synthesis"]').textContent = hin.synthesis || '';
+                aEl.querySelector('[data-hoa-synthesis]').value = '';
+                var sb = aEl.querySelector('[data-hoa-save]'); if (sb) sb.classList.toggle('d-none', hin.accepted);
+                bootstrap.Modal.getOrCreateInstance(aEl).show(); return;
+            }
+            var s = e.target.closest('[data-ho-save]');
+            if (s) {
+                clear(hEl); var body = { admissionId: adm, severity: sev() }; ['summary', 'actions', 'contingency'].forEach(function (k) { body[k] = hEl.querySelector('[data-ho="' + k + '"]').value.trim() || null; });
+                var bad = false;
+                if (!body.severity) bad = under(hEl, '[data-ho-sev-wrap]', W.needSev) || true;
+                if (!body.summary) bad = under(hEl, '[data-ho="summary"]', W.needSum) || true;
+                if (body.severity && body.severity !== 'Stable' && !body.contingency) bad = under(hEl, '[data-ho="contingency"]', W.needCon) || true;
+                if (bad) return;
+                cbConfirm(W.save.replace('{0}', hEl.getAttribute('data-who') || '')).then(function (ok) { if (!ok) return; s.disabled = true;
+                    post(root + '/PatientHandover', body).then(function (res) { if (refused(hEl, res, s)) return; toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(hEl).hide(); location.reload(); }); });
+                return;
+            }
+            var t = e.target.closest('[data-hoa-save]');
+            if (t && hin) {
+                clear(aEl); var syn = aEl.querySelector('[data-hoa-synthesis]').value.trim();
+                if (!syn) { under(aEl, '[data-hoa-synthesis]', W.needSyn); return; }
+                cbConfirm(W.accept.replace('{0}', aEl.getAttribute('data-who') || '')).then(function (ok) { if (!ok) return; t.disabled = true;
+                    post(root + '/PatientHandover/' + hin.id + '/Accept', { synthesis: syn }).then(function (res) { if (refused(aEl, res, t)) return; toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(aEl).hide(); location.reload(); }); });
+            }
         });
     })();
 </script>

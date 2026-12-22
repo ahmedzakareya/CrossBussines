@@ -58,6 +58,48 @@ namespace CrossBuy.BL.Hospital
 		public static string? HoursRefusal(int hours) => hours is < MinHours or > MaxHours ? HoursRange : null;
 	}
 
+	/// SQL-131: the structured patient handover (I-PASS). Pure.
+	public static class HospitalHandoverRules
+	{
+		public const string ChooseSeverity = "Choose how ill the patient is";
+		public const string WriteSummary = "Write the patient summary";
+		public const string WriteContingency = "Write what to do if the patient worsens";
+		public const string Accepted = "This handover is already accepted: it can no longer be changed";
+		public const string NotGiven = "There is no handover to accept";
+		public const string OwnHandover = "The nurse who gave the handover does not accept it";
+		public const string WriteSynthesis = "Say back what you took over, in your own words";
+		public const string NotNextShift = "The handover is accepted by the shift that follows it";
+
+		/// Why this handover cannot be saved, or null. A patient on watch or unstable needs the plan if they worsen.
+		public static string? Refusal(string? severity, string? summary, string? contingency)
+		{
+			if (severity == null || !HospitalHandoverSeverity.All.Contains(severity)) return ChooseSeverity;
+			if (string.IsNullOrWhiteSpace(summary)) return WriteSummary;
+			return severity != HospitalHandoverSeverity.Stable && string.IsNullOrWhiteSpace(contingency) ? WriteContingency : null;
+		}
+
+		/// Why the outgoing nurse cannot change it now: once accepted it is the record of what was handed over.
+		public static string? EditRefusal(HospitalPatientHandover? h) => h?.AcceptedAt != null ? Accepted : null;
+
+		/// Why this nurse cannot accept it, or null.
+		public static string? AcceptRefusal(HospitalPatientHandover? h, int? employeeId, string? synthesis, DateTime nowShiftDate, string nowShift)
+		{
+			if (h == null) return NotGiven;
+			if (h.AcceptedAt != null) return Accepted;
+			if (Previous(nowShiftDate, nowShift) != (h.ShiftDate.Date, h.Shift)) return NotNextShift;
+			if (employeeId != null && employeeId == h.GivenByEmployeeId) return OwnHandover;
+			return string.IsNullOrWhiteSpace(synthesis) ? WriteSynthesis : null;
+		}
+
+		/// The shift before this one: the handover a nurse of this shift accepts.
+		public static (DateTime Date, string Shift) Previous(DateTime shiftDate, string shift) => shift switch
+		{
+			HospitalShift.Day => (shiftDate.AddDays(-1), HospitalShift.Night),
+			HospitalShift.Evening => (shiftDate, HospitalShift.Day),
+			_ => (shiftDate, HospitalShift.Evening),
+		};
+	}
+
 	public static class HospitalNursingRules
 	{
 		/// A dose is "due" from this many minutes before its hour to this many after; later it is overdue.

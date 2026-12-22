@@ -17,6 +17,7 @@ namespace CrossBuy.Controllers
 	{
 		public sealed class HospitalNursingTaskInput { public int AdmissionId { get; set; } public string? Title { get; set; } public DateTime DueAt { get; set; } }
 		public sealed class HospitalHandoverInput { public int WardId { get; set; } public string? Note { get; set; } }
+		public sealed class HospitalHandoverAcceptInput { public string? Synthesis { get; set; } }
 
 		private HospitalNursingService? _nursingSvc;
 		private HospitalNursingService NursingSvc => _nursingSvc ??= ActivatorUtilities.CreateInstance<HospitalNursingService>(HttpContext.RequestServices);
@@ -168,6 +169,24 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
 			return Result(await NursingSvc.SaveHandoverAsync(ctx, input.WardId, input.Note, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
+		/// SQL-131: the outgoing nurse writes one patient's structured handover (I-PASS).
+		[HttpPost("Nursing/PatientHandover"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		public async Task<IActionResult> NursingPatientHandover([FromBody] HospitalPatientHandoverInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await NursingSvc.SavePatientHandoverAsync(ctx, input, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
+		/// SQL-131: a nurse of the next shift accepts it, saying back what they took over.
+		[HttpPost("Nursing/PatientHandover/{id:int}/Accept"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		public async Task<IActionResult> NursingAcceptHandover(int id, [FromBody] HospitalHandoverAcceptInput? input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await NursingSvc.AcceptPatientHandoverAsync(ctx, id, input?.Synthesis, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 	}
 }

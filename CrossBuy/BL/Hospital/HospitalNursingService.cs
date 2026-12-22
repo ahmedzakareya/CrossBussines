@@ -19,6 +19,16 @@ namespace CrossBuy.BL.Hospital
 	//     an integration of its own. No job runs. The entities reach the model through HospitalNursingModel.Configure.
 	// ==========================================================================================
 
+	/// SQL-131: one patient's structured handover, as the outgoing nurse writes it.
+	public sealed class HospitalPatientHandoverInput
+	{
+		public int AdmissionId { get; set; }
+		public string? Severity { get; set; }
+		public string? Summary { get; set; }
+		public string? Actions { get; set; }
+		public string? Contingency { get; set; }
+	}
+
 	public sealed class HospitalMedOrderInput
 	{
 		public int AdmissionId { get; set; }
@@ -61,7 +71,8 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalMarLine(HospitalMedOrder Order, IReadOnlyList<HospitalMarDose> Doses, IReadOnlyList<HospitalMarEntry> AsNeededGiven);
 
 	public sealed record HospitalWardPatient(int AdmissionId, int PatientId, string Name, string NameEn, string Mrn, string? Photo, string Bed, string? Allergies,
-		IReadOnlyList<HospitalMarLine> Lines, IReadOnlyList<HospitalNursingTask> Tasks);
+		IReadOnlyList<HospitalMarLine> Lines, IReadOnlyList<HospitalNursingTask> Tasks,
+		HospitalPatientHandover? HandoverOut = null, HospitalPatientHandover? HandoverIn = null);   // SQL-131: this shift's handover, and the one it takes over
 
 	/// VerbalOrders, VerbalSignHours (SQL-129): whether nurses take verbal orders here, and the doctor's signing window.
 	public sealed record HospitalNursingBoard(HospitalWardOption Ward, IReadOnlyList<HospitalWardPatient> Patients, IReadOnlyList<int> Hours,
@@ -134,6 +145,12 @@ namespace CrossBuy.BL.Hospital
 			var entries = await Mar(ctx).AsNoTracking().Where(m => orderIds.Contains(m.OrderId) && ((m.DueAt >= dayStartUtc && m.DueAt < dayEndUtc) || (m.DueAt == null && m.RecordedAt >= dayStartUtc))).ToListAsync(ct);
 			var tasks = await Tasks(ctx).AsNoTracking().Where(t => admissions.Contains(t.AdmissionId) && (t.DoneAt == null || t.DoneAt >= dayStartUtc)).OrderBy(t => t.DueAt).ToListAsync(ct);
 
+			// SQL-131: each patient's structured handover - the one this shift writes, and the one it takes over
+			string shift = HospitalNursingRules.ShiftOf(wardNow);
+			var shiftDate = HospitalNursingRules.ShiftDate(wardNow);
+			var prev = HospitalHandoverRules.Previous(shiftDate, shift);
+			var patientHandovers = await PatientHandoversAsync(ctx, admissions, shiftDate, shift, prev, ct);
+
 			int dueNow = 0, overdue = 0;
 			var hoursUsed = new SortedSet<int>();
 			var patients = here.Select(h =>
@@ -152,14 +169,15 @@ namespace CrossBuy.BL.Hospital
 					}).ToList();
 					return new HospitalMarLine(o, doses, entries.Where(m => m.OrderId == o.ID && m.DueAt == null).OrderBy(m => m.RecordedAt).ToList());
 				}).ToList();
-				return new HospitalWardPatient(h.AdmissionId, h.ID, h.Name, h.NameEn, h.Mrn, h.PhotoPath, h.Bed, h.Allergies, lines, tasks.Where(t => t.AdmissionId == h.AdmissionId).ToList());
+				return new HospitalWardPatient(h.AdmissionId, h.ID, h.Name, h.NameEn, h.Mrn, h.PhotoPath, h.Bed, h.Allergies, lines, tasks.Where(t => t.AdmissionId == h.AdmissionId).ToList(),
+					patientHandovers.FirstOrDefault(x => x.AdmissionId == h.AdmissionId && x.ShiftDate == shiftDate && x.Shift == shift),
+					patientHandovers.FirstOrDefault(x => x.AdmissionId == h.AdmissionId && x.ShiftDate == prev.Date && x.Shift == prev.Shift));
 			}).ToList();
 			int tasksDue = tasks.Count(t => t.DoneAt == null && t.DueAt <= nowUtc.AddHours(1));
-			string shift = HospitalNursingRules.ShiftOf(wardNow);
-			var shiftDate = HospitalNursingRules.ShiftDate(wardNow);
 			var handover = await _db.Set<HospitalShiftHandover>().AsNoTracking().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId && x.WardId == wardId && x.ShiftDate == shiftDate && x.Shift == shift, ct);
 			var ids = entries.SelectMany(m => new[] { m.RecordedByEmployeeId, m.WitnessEmployeeId }).Concat(tasks.Select(t => t.DoneByEmployeeId)).Append(handover?.UpdatedByEmployeeId)
 				.Concat(orders.Where(o => o.OrderMode != null).SelectMany(o => new[] { o.OrderedByEmployeeId, o.ReceivedByEmployeeId, o.SignedByEmployeeId }))   // SQL-129
+				.Concat(patientHandovers.SelectMany(x => new[] { x.GivenByEmployeeId, x.AcceptedByEmployeeId }))   // SQL-131
 				.Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
 			var people = await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
 				.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);
@@ -318,6 +336,59 @@ namespace CrossBuy.BL.Hospital
 		}
 
 		/// The handover of the current shift: one note per ward, date and shift, rewritten until the shift ends.
+		/// SQL-131: the patient handovers of this shift and the one before, for these admissions. Empty until the slice is installed.
+		private async Task<List<HospitalPatientHandover>> PatientHandoversAsync(BusinessContext ctx, List<int> admissions, DateTime shiftDate, string shift, (DateTime Date, string Shift) prev, CancellationToken ct)
+		{
+			if (admissions.Count == 0) return new();
+			try
+			{
+				return await _db.Set<HospitalPatientHandover>().AsNoTracking()
+					.Where(x => x.CompanyId == ctx.CompanyId && admissions.Contains(x.AdmissionId)
+						&& ((x.ShiftDate == shiftDate && x.Shift == shift) || (x.ShiftDate == prev.Date && x.Shift == prev.Shift)))
+					.ToListAsync(ct);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return new(); }
+		}
+
+		/// SQL-131: the outgoing nurse writes (or corrects, until it is accepted) a patient's handover for the shift that ends.
+		public async Task<HospitalResult> SavePatientHandoverAsync(BusinessContext ctx, HospitalPatientHandoverInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await Can(ctx, HospitalActions.Admit, ct)) return HospitalResult.Fail("forbidden");
+			if (HospitalHandoverRules.Refusal(input.Severity, input.Summary, input.Contingency) is string why) return HospitalResult.Fail(why);
+			var adm = await AdmissionAsync(ctx, input.AdmissionId, ct);
+			if (adm == null) return HospitalResult.Fail("not_found");
+			int? wardId = await (from s in _db.HospitalBedStays.AsNoTracking()
+								 join r in _db.HospitalRooms.AsNoTracking() on s.RoomId equals r.ID
+								 where s.CompanyId == ctx.CompanyId && s.AdmissionId == adm.ID && s.EndedAt == null
+								 select (int?)r.WardId).FirstOrDefaultAsync(ct);
+			if (wardId == null) return HospitalResult.Fail("not_found");
+			var wardNow = UtcToWard(nowUtc);
+			string shift = HospitalNursingRules.ShiftOf(wardNow); var date = HospitalNursingRules.ShiftDate(wardNow);
+			var h = await _db.Set<HospitalPatientHandover>().FirstOrDefaultAsync(x => x.CompanyId == ctx.CompanyId && x.AdmissionId == adm.ID && x.ShiftDate == date && x.Shift == shift, ct);
+			if (HospitalHandoverRules.EditRefusal(h) is string locked) return HospitalResult.Fail(locked);
+			if (h == null) { h = new HospitalPatientHandover { CompanyId = ctx.CompanyId, AdmissionId = adm.ID, PatientId = adm.PatientId, ShiftDate = date, Shift = shift }; _db.Add(h); }
+			h.WardId = wardId.Value; h.Severity = input.Severity!; h.Summary = Clip(input.Summary, 1000)!;
+			h.Actions = Clip(input.Actions, 1000); h.Contingency = Clip(input.Contingency, 1000);
+			h.GivenAt = nowUtc; h.GivenByEmployeeId = employeeId;
+			try { await _db.SaveChangesAsync(ct); }
+			catch (DbUpdateException) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(ConcurrentChange); }
+			return HospitalResult.Success(h.ID);
+		}
+
+		/// SQL-131: a nurse of the following shift accepts the handover, saying back what they took over. Once, and never the giver.
+		public async Task<HospitalResult> AcceptPatientHandoverAsync(BusinessContext ctx, int handoverId, string? synthesis, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await Can(ctx, HospitalActions.Admit, ct)) return HospitalResult.Fail("forbidden");
+			var h = await _db.Set<HospitalPatientHandover>().AsNoTracking().FirstOrDefaultAsync(x => x.ID == handoverId && x.CompanyId == ctx.CompanyId, ct);
+			if (h == null) return HospitalResult.Fail("not_found");
+			var wardNow = UtcToWard(nowUtc);
+			if (HospitalHandoverRules.AcceptRefusal(h, employeeId, synthesis, HospitalNursingRules.ShiftDate(wardNow), HospitalNursingRules.ShiftOf(wardNow)) is string why) return HospitalResult.Fail(why);
+			var said = Clip(synthesis, 500);
+			int n = await _db.Set<HospitalPatientHandover>().Where(x => x.ID == h.ID && x.CompanyId == ctx.CompanyId && x.AcceptedAt == null)
+				.ExecuteUpdateAsync(u => u.SetProperty(x => x.AcceptedAt, (DateTime?)nowUtc).SetProperty(x => x.AcceptedByEmployeeId, employeeId).SetProperty(x => x.Synthesis, said), ct);
+			return n == 1 ? HospitalResult.Success(h.ID) : HospitalResult.Fail(HospitalHandoverRules.Accepted);
+		}
+
 		public async Task<HospitalResult> SaveHandoverAsync(BusinessContext ctx, int wardId, string? note, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
 			if (!await Can(ctx, HospitalActions.Admit, ct)) return HospitalResult.Fail("forbidden");

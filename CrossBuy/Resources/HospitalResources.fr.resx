@@ -11830,4 +11830,41 @@
   <data name="This order is already signed" xml:space="preserve"><value>Cette prescription est déjà signée</value></data>
   <data name="Only the doctor who gave the order signs it" xml:space="preserve"><value>Seul le médecin prescripteur la signe</value></data>
   <data name="The doctor signs within 1 to 168 hours" xml:space="preserve"><value>Le médecin signe dans un délai de 1 à 168 heures</value></data>
+  <data name="Accept the handover" xml:space="preserve"><value>Accepter la relève</value></data>
+  <data name="Accept the handover of {0}? You take the patient over for this shift." xml:space="preserve"><value>Accepter la relève de {0} ? Vous prenez le patient en charge pour cette équipe.</value></data>
+  <data name="Accepted by {0}" xml:space="preserve"><value>Acceptée par {0}</value></data>
+  <data name="Action list" xml:space="preserve"><value>Actions à mener</value></data>
+  <data name="Choose how ill the patient is" xml:space="preserve"><value>Choisissez la gravité de l'état du patient</value></data>
+  <data name="For the shift that follows: how ill the patient is, the summary, what is to be done, and what to do if the patient worsens." xml:space="preserve"><value>Pour l'équipe suivante : la gravité de l'état, le résumé, ce qu'il faut faire, et la conduite à tenir si le patient s'aggrave.</value></data>
+  <data name="Handed over by {0} · {1}" xml:space="preserve"><value>Transmise par {0} · {1}</value></data>
+  <data name="Handover accepted" xml:space="preserve"><value>Relève acceptée</value></data>
+  <data name="Handover from the previous shift" xml:space="preserve"><value>Relève de l'équipe précédente</value></data>
+  <data name="Handover to accept" xml:space="preserve"><value>Relève à accepter</value></data>
+  <data name="Handover written" xml:space="preserve"><value>Relève rédigée</value></data>
+  <data name="How ill the patient is" xml:space="preserve"><value>Gravité de l'état</value></data>
+  <data name="If the patient worsens" xml:space="preserve"><value>Si le patient s'aggrave</value></data>
+  <data name="Patient handover" xml:space="preserve"><value>Relève du patient</value></data>
+  <data name="Patient summary" xml:space="preserve"><value>Résumé du patient</value></data>
+  <data name="Save the handover" xml:space="preserve"><value>Enregistrer la relève</value></data>
+  <data name="Save the handover of {0}?" xml:space="preserve"><value>Enregistrer la relève de {0} ?</value></data>
+  <data name="Say back what you took over, in your own words" xml:space="preserve"><value>Reformulez avec vos mots ce que vous prenez en charge</value></data>
+  <data name="The diagnosis, the course since admission, and where things stand now" xml:space="preserve"><value>Le diagnostic, l'évolution depuis l'admission et la situation actuelle</value></data>
+  <data name="The patient's state and what you will do this shift" xml:space="preserve"><value>L'état du patient et ce que vous ferez pendant cette équipe</value></data>
+  <data name="This handover is already accepted: it can no longer be changed" xml:space="preserve"><value>Cette relève est déjà acceptée : elle ne peut plus être modifiée</value></data>
+  <data name="What may happen, and what to do then" xml:space="preserve"><value>Ce qui peut arriver, et la conduite à tenir</value></data>
+  <data name="What the next shift is to do, and when" xml:space="preserve"><value>Ce que l'équipe suivante doit faire, et quand</value></data>
+  <data name="What you took over, in your own words" xml:space="preserve"><value>Ce que vous prenez en charge, avec vos mots</value></data>
+  <data name="Write the patient summary" xml:space="preserve"><value>Rédigez le résumé du patient</value></data>
+  <data name="Write what to do if the patient worsens" xml:space="preserve"><value>Indiquez la conduite à tenir si le patient s'aggrave</value></data>
+  <data name="Written by {0}" xml:space="preserve"><value>Rédigée par {0}</value></data>
+  <data name="accepted" xml:space="preserve"><value>acceptée</value></data>
+  <data name="hsev:Stable" xml:space="preserve"><value>Stable</value></data>
+  <data name="hsev:Watcher" xml:space="preserve"><value>À surveiller</value></data>
+  <data name="hsev:Unstable" xml:space="preserve"><value>Instable</value></data>
+  <data name="hsevw:Stable" xml:space="preserve"><value>aucune inquiétude attendue</value></data>
+  <data name="hsevw:Watcher" xml:space="preserve"><value>peut s'aggraver : surveiller de près</value></data>
+  <data name="hsevw:Unstable" xml:space="preserve"><value>nécessite des soins rapprochés maintenant</value></data>
+  <data name="There is no handover to accept" xml:space="preserve"><value>Il n'y a pas de relève à accepter</value></data>
+  <data name="The nurse who gave the handover does not accept it" xml:space="preserve"><value>L'infirmier qui a transmis la relève ne l'accepte pas</value></data>
+  <data name="The handover is accepted by the shift that follows it" xml:space="preserve"><value>La relève est acceptée par l'équipe qui suit</value></data>
 </root>

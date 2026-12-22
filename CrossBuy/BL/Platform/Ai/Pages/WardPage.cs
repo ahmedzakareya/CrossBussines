@@ -161,6 +161,8 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			var allergic = board.Patients.Where(p => !string.IsNullOrWhiteSpace(p.Allergies)).ToList();
 			var unsigned = UnsignedVerbal(board);   // SQL-129
 			var lateSign = unsigned.Where(x => HospitalVerbalOrderRules.SignLate(x.O, board.VerbalSignHours, now)).ToList();
+			var toAccept = board.Patients.Where(p => p.HandoverIn != null && p.HandoverIn.AcceptedAt == null).ToList();   // SQL-131
+			var unstableIn = toAccept.Where(p => p.HandoverIn!.Severity == HospitalHandoverSeverity.Unstable).ToList();
 
 			static string N(int v) => v.ToString(CultureInfo.InvariantCulture);
 
@@ -172,6 +174,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				new("tasks", AskText.Of("مهام مفتوحة", "Open tasks"), N(tasks.Count), lateTasks.Count > 0),
 				new("lateTasks", AskText.Of("مهام فات موعدها", "Tasks past due"), N(lateTasks.Count), lateTasks.Count > 0),
 				new("allergies", AskText.Of("مرضى لديهم حساسية", "Patients with allergies"), N(allergic.Count), allergic.Count > 0),
+				new("handoverToAccept", AskText.Of("تسليمات مرضى لم تُستلم بعد", "Patient handovers not yet accepted"), N(toAccept.Count), unstableIn.Count > 0),
 				new("verbalUnsigned", AskText.Of("أوامر شفهية تنتظر توقيع الطبيب", "Verbal orders awaiting the doctor's signature"), N(unsigned.Count), lateSign.Count > 0),
 				new("shift", AskText.Of("الوردية", "Shift"), isAr ? ShiftText(board.Shift).Ar : ShiftText(board.Shift).En),
 				new("handover", AskText.Of("تسليم الوردية", "Shift handover"),
@@ -194,6 +197,14 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				findings.Add(new PageFinding(AskText.Of(
 					$"فات موعدها: {PageSay.Ar(lateTasks.Count, Tasks)}؛ أقدمها «{lateTasks[0].T.Title}» لـ{lateTasks[0].P.Name}.",
 					$"Past due: {PageSay.En(lateTasks.Count, "task", "tasks")}; the oldest is “{lateTasks[0].T.Title}” for {NameEn(lateTasks[0].P)}.")));
+			if (unstableIn.Count > 0)
+			{
+				string more = (unstableIn.Count - 1).ToString(CultureInfo.InvariantCulture);
+				string moreAr = unstableIn.Count > 1 ? "، ومعه " + more + " آخرون." : ".", moreEn = unstableIn.Count > 1 ? ", and " + more + " more." : ".";
+				findings.Add(new PageFinding(AskText.Of(
+					$"مريض غير مستقر لم يُستلم تسليمه: {unstableIn[0].Name} (سرير {unstableIn[0].Bed})" + moreAr,
+					$"An unstable patient whose handover is not accepted yet: {NameEn(unstableIn[0])} (bed {unstableIn[0].Bed})" + moreEn)));
+			}
 			if (lateSign.Count > 0)
 				findings.Add(new PageFinding(AskText.Of(
 					$"أوامر شفهية فات موعد توقيعها: {lateSign.Count.ToString(CultureInfo.InvariantCulture)}؛ أقدمها {lateSign[0].O.Drug} لـ{lateSign[0].P.Name}، وعلى الطبيب {Who(board, lateSign[0].O.OrderedByEmployeeId)} أن يوقّعه.",

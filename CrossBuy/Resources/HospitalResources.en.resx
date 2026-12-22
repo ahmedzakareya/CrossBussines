@@ -11854,4 +11854,41 @@
   <data name="This order is already signed" xml:space="preserve"><value>This order is already signed</value></data>
   <data name="Only the doctor who gave the order signs it" xml:space="preserve"><value>Only the doctor who gave the order signs it</value></data>
   <data name="The doctor signs within 1 to 168 hours" xml:space="preserve"><value>The doctor signs within 1 to 168 hours</value></data>
+  <data name="Accept the handover" xml:space="preserve"><value>Accept the handover</value></data>
+  <data name="Accept the handover of {0}? You take the patient over for this shift." xml:space="preserve"><value>Accept the handover of {0}? You take the patient over for this shift.</value></data>
+  <data name="Accepted by {0}" xml:space="preserve"><value>Accepted by {0}</value></data>
+  <data name="Action list" xml:space="preserve"><value>Action list</value></data>
+  <data name="Choose how ill the patient is" xml:space="preserve"><value>Choose how ill the patient is</value></data>
+  <data name="For the shift that follows: how ill the patient is, the summary, what is to be done, and what to do if the patient worsens." xml:space="preserve"><value>For the shift that follows: how ill the patient is, the summary, what is to be done, and what to do if the patient worsens.</value></data>
+  <data name="Handed over by {0} · {1}" xml:space="preserve"><value>Handed over by {0} · {1}</value></data>
+  <data name="Handover accepted" xml:space="preserve"><value>Handover accepted</value></data>
+  <data name="Handover from the previous shift" xml:space="preserve"><value>Handover from the previous shift</value></data>
+  <data name="Handover to accept" xml:space="preserve"><value>Handover to accept</value></data>
+  <data name="Handover written" xml:space="preserve"><value>Handover written</value></data>
+  <data name="How ill the patient is" xml:space="preserve"><value>How ill the patient is</value></data>
+  <data name="If the patient worsens" xml:space="preserve"><value>If the patient worsens</value></data>
+  <data name="Patient handover" xml:space="preserve"><value>Patient handover</value></data>
+  <data name="Patient summary" xml:space="preserve"><value>Patient summary</value></data>
+  <data name="Save the handover" xml:space="preserve"><value>Save the handover</value></data>
+  <data name="Save the handover of {0}?" xml:space="preserve"><value>Save the handover of {0}?</value></data>
+  <data name="Say back what you took over, in your own words" xml:space="preserve"><value>Say back what you took over, in your own words</value></data>
+  <data name="The diagnosis, the course since admission, and where things stand now" xml:space="preserve"><value>The diagnosis, the course since admission, and where things stand now</value></data>
+  <data name="The patient's state and what you will do this shift" xml:space="preserve"><value>The patient's state and what you will do this shift</value></data>
+  <data name="This handover is already accepted: it can no longer be changed" xml:space="preserve"><value>This handover is already accepted: it can no longer be changed</value></data>
+  <data name="What may happen, and what to do then" xml:space="preserve"><value>What may happen, and what to do then</value></data>
+  <data name="What the next shift is to do, and when" xml:space="preserve"><value>What the next shift is to do, and when</value></data>
+  <data name="What you took over, in your own words" xml:space="preserve"><value>What you took over, in your own words</value></data>
+  <data name="Write the patient summary" xml:space="preserve"><value>Write the patient summary</value></data>
+  <data name="Write what to do if the patient worsens" xml:space="preserve"><value>Write what to do if the patient worsens</value></data>
+  <data name="Written by {0}" xml:space="preserve"><value>Written by {0}</value></data>
+  <data name="accepted" xml:space="preserve"><value>accepted</value></data>
+  <data name="hsev:Stable" xml:space="preserve"><value>Stable</value></data>
+  <data name="hsev:Watcher" xml:space="preserve"><value>Under watch</value></data>
+  <data name="hsev:Unstable" xml:space="preserve"><value>Unstable</value></data>
+  <data name="hsevw:Stable" xml:space="preserve"><value>no concern expected</value></data>
+  <data name="hsevw:Watcher" xml:space="preserve"><value>may worsen: watch closely</value></data>
+  <data name="hsevw:Unstable" xml:space="preserve"><value>needs close care now</value></data>
+  <data name="There is no handover to accept" xml:space="preserve"><value>There is no handover to accept</value></data>
+  <data name="The nurse who gave the handover does not accept it" xml:space="preserve"><value>The nurse who gave the handover does not accept it</value></data>
+  <data name="The handover is accepted by the shift that follows it" xml:space="preserve"><value>The handover is accepted by the shift that follows it</value></data>
 </root>
