@@ -95,6 +95,7 @@ namespace CrossBuy.BL.Hospital
 				row.FamilyBooking = input.FamilyBooking; row.Waitlist = input.Waitlist; row.SelfRegistration = input.SelfRegistration; row.ShowFees = input.ShowFees;
 				row.InsuranceCheck = input.InsuranceCheck; row.Payment = input.Payment; row.UpdatedAt = nowUtc; row.UpdatedByEmployeeId = employeeId;
 				row.PayLinkTemplate = string.IsNullOrWhiteSpace(input.PayLinkTemplate) ? null : input.PayLinkTemplate.Trim();   // H251
+				row.SignInCode = input.SignInCode;   // SQL-127
 				await _db.SaveChangesAsync(ct);
 				return HospitalResult.Success(row.ID);
 			}

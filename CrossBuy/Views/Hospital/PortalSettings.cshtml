@@ -21,7 +21,8 @@
         ("waitlist", T["Earlier-slot waitlist"].Value, T["When an earlier slot frees up an email goes out in turn, each offer held for a set number of minutes"].Value, s.Waitlist),
         ("selfRegistration", T["New patients register online"].Value, T["The account stays unverified until the front desk matches it to a file; until then it books only a new visit"].Value, s.SelfRegistration),
         ("showFees", T["Show the cost before confirming"].Value, T["The visit fee, the insurer's share and the patient's"].Value, s.ShowFees),
-        ("insuranceCheck", T["Check insurance at booking"].Value, T["An expired policy books as self-pay"].Value, s.InsuranceCheck) };
+        ("insuranceCheck", T["Check insurance at booking"].Value, T["An expired policy books as self-pay"].Value, s.InsuranceCheck),
+        ("signInCode", T["A code by email at sign-in"].Value, T["After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone"].Value, s.SignInCode) };
     string ModeLabel(string m) => T["pm:" + m].Value;
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
@@ -194,7 +195,7 @@
                 g.querySelectorAll('input[type=checkbox]').forEach(function (i) { body[i.name] = i.checked; });
                 body.payment = g.querySelector('[name=payment]').value;
                 body.payLinkTemplate = (g.querySelector('[name=payLinkTemplate]') || {}).value || null;
-                b.disabled = true; post(urls.general, body).then(function (r) { b.disabled = false; told(r); });
+                cbConfirm(@Json.Serialize(T["Save the portal's general rules?"].Value)).then(function (ok) { if (!ok) return; b.disabled = true; post(urls.general, body).then(function (r) { b.disabled = false; told(r); }); });
             });
 
             // a clinic row saves whole, the moment any of it changes; a refused change is put back

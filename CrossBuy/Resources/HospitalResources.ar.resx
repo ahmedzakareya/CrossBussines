@@ -11926,4 +11926,20 @@
   <data name="Five wrong witness passwords: this witness can sign again in 15 minutes" xml:space="preserve"><value>خمس كلمات مرور خاطئة للشاهد: يستطيع هذا الشاهد التوقيع مجددًا بعد 15 دقيقة</value></data>
   <data name="Record this entry with the witness's signature?" xml:space="preserve"><value>تسجيل هذا القيد بتوقيع الشاهد؟</value></data>
   <data name="Save this count with the witness's signature?" xml:space="preserve"><value>حفظ هذا الجرد بتوقيع الشاهد؟</value></data>
+  <data name="Enter the 6-digit code" xml:space="preserve"><value>أدخل الرمز المكوّن من ستة أرقام</value></data>
+  <data name="The code is not right" xml:space="preserve"><value>الرمز غير صحيح</value></data>
+  <data name="The sign-in code could not be sent: try again in a moment, or call the hospital" xml:space="preserve"><value>تعذّر إرسال رمز الدخول: حاول بعد قليل، أو اتصل بالمستشفى</value></data>
+  <data name="This code has expired: sign in again for a new one" xml:space="preserve"><value>انتهت صلاحية هذا الرمز: سجّل الدخول من جديد ليصلك رمز جديد</value></data>
+  <data name="Too many wrong codes: sign in again for a new one" xml:space="preserve"><value>أُدخلت رموز خاطئة كثيرة: سجّل الدخول من جديد ليصلك رمز جديد</value></data>
+  <data name="The code works for {0} minutes, once. If you did not try to sign in, change your password: someone knows it." xml:space="preserve"><value>يصلح الرمز {0} دقائق ولمرة واحدة. إن لم تحاول الدخول فغيّر كلمة المرور: فهناك من يعرفها.</value></data>
+  <data name="Your patient portal sign-in code" xml:space="preserve"><value>رمز دخولك إلى بوابة المريض</value></data>
+  <data name="Your sign-in code is" xml:space="preserve"><value>رمز دخولك هو</value></data>
+  <data name="Enter the code we emailed you" xml:space="preserve"><value>أدخل الرمز الذي أرسلناه إلى بريدك</value></data>
+  <data name="We sent a 6-digit code to" xml:space="preserve"><value>أرسلنا رمزًا من ستة أرقام إلى</value></data>
+  <data name="It works for {0} minutes." xml:space="preserve"><value>يصلح {0} دقائق.</value></data>
+  <data name="No code? Sign in again for a new one" xml:space="preserve"><value>لم يصلك الرمز؟ سجّل الدخول من جديد ليصلك رمز جديد</value></data>
+  <data name="A code by email at sign-in" xml:space="preserve"><value>رمز بالبريد الإلكتروني عند الدخول</value></data>
+  <data name="After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>بعد كلمة المرور يكتب المريض رمزًا من ستة أرقام يُرسل إلى بريد الحساب؛ والحساب الذي لا بريد له يدخل بكلمة المرور وحدها</value></data>
+  <data name="Save the portal's general rules?" xml:space="preserve"><value>هل تحفظ القواعد العامة للبوابة؟</value></data>
+  <data name="Too many sign-in codes in one hour: try again later, or call the hospital" xml:space="preserve"><value>أُرسلت رموز دخول كثيرة خلال ساعة: حاول لاحقًا، أو اتصل بالمستشفى</value></data>
 </root>

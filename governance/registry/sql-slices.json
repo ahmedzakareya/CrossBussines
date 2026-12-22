@@ -1178,6 +1178,16 @@
       "gatesCorePath": "No: a new flag (default 0) and one more allowed channel. Real devices are untouched; the simulator only sends through an interface marked as simulated.",
       "requiredByPublishedCode": "Hard - from the commit 'Hospital SQL-126: simulated devices'. HospitalInterfaces is read by EF with IsSimulated, so the Interfaces screen, every device message (HTTPS and MLLP) and the MLLP listener fail without it (Invalid column name). Deploy this slice BEFORE that code.",
       "note": "ADDS HospitalInterfaces.IsSimulated bit NOT NULL DEFAULT 0 (DF_HospitalInterfaces_IsSimulated) and widens CK_HospitalInterfaceMessages_Channel to HTTPS, MLLP, SIM (dropped and re-added WITH CHECK). No data written. Read-back THROWs 52711 on any difference."
+    },
+    {
+      "sliceId": "SQL-127",
+      "slice": "hospital_portal_signin_code.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (patient portal two-step sign-in: where the company turns it on, the right password sends a 6-digit code to the account's email, typed within 10 minutes, five wrong codes end the attempt)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-22 (-S ., run twice: idempotent). PARSEONLY exit 0. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: a code row accepted, a second row with the same ticket refused 2601, negative tries refused 547, the 1 existing settings row left off (0); table and column absent after the rollback. sha256 49d79b97e84e49d256efc11917f36accc8f22a9dc00c4204765402886e7a62c4, 3311 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: a new table and a new flag (default 0). With the flag off every company signs in to the portal exactly as before.",
+      "requiredByPublishedCode": "Hard - from the commit 'Hospital SQL-127: patient portal sign-in code'. HospitalPortalSettings is read by EF with SignInCode, so the portal settings screen and every portal read of the rules fail without it (Invalid column name). Deploy this slice BEFORE that code.",
+      "note": "CREATES HospitalPortalSignInCodes (unique TicketHash, FK to HospitalPortalAccounts, CK Tries >= 0) and ADDS HospitalPortalSettings.SignInCode bit NOT NULL DEFAULT 0 (DF_HospitalPortalSettings_SignInCode). Only hashes of the code and the ticket are stored. No data written. Read-back THROWs 52721 on any difference."
     }
   ]
 }

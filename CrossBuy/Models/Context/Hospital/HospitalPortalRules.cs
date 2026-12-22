@@ -58,8 +58,25 @@ namespace CrossBuy.Models.Context.Hospital
 		/// H251: the payment provider's checkout address, entered by the administrator when the facility has one:
 		/// {ref}, {amount} and {currency} are filled per bill. Empty = bills are paid at the cashier.
 		public string? PayLinkTemplate { get; set; }
+		/// SQL-127: after the password the patient types a code emailed to the account (two-step sign-in). Off = as before.
+		public bool SignInCode { get; set; }
 		public DateTime UpdatedAt { get; set; }
 		public int? UpdatedByEmployeeId { get; set; }
+	}
+
+	/// SQL-127: one pending two-step sign-in — the password was right, the emailed code is awaited. Only hashes are kept.
+	public class HospitalPortalSignInCode
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int AccountId { get; set; }
+		/// the browser holds the ticket between the two steps; the code went to the account's email
+		public string TicketHash { get; set; } = "";
+		public string CodeHash { get; set; } = "";
+		public DateTime CreatedAt { get; set; }
+		public DateTime ExpiresAt { get; set; }
+		public int Tries { get; set; }
+		public DateTime? UsedAt { get; set; }
 	}
 
 	public class HospitalPortalClinicRule
@@ -101,6 +118,13 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.Mode).HasMaxLength(10);
 				e.Property(x => x.VisitTypes).HasMaxLength(100);
 				e.HasIndex(x => new { x.CompanyId, x.DepartmentId }).IsUnique();
+			});
+			b.Entity<HospitalPortalSignInCode>(e =>
+			{
+				e.ToTable("HospitalPortalSignInCodes");   // SQL-127 (hospital_portal_signin_code.sql)
+				e.Property(x => x.TicketHash).HasMaxLength(64).IsUnicode(false);
+				e.Property(x => x.CodeHash).HasMaxLength(64).IsUnicode(false);
+				e.HasIndex(x => x.TicketHash).IsUnique();
 			});
 			b.Entity<HospitalPortalDoctorRule>(e =>
 			{

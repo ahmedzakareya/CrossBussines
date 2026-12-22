@@ -20,6 +20,12 @@ namespace CrossBuy.BL.Hospital
 			 Box + "<p>" + E(t["We were asked to reset the password of your patient portal account"].Value) + " <b>" + E(userName) + "</b>.</p>" + Button(link, t["Set a new password"].Value) +
 			 "<p style=\"color:#6b7280\">" + E(t["The link works for {0} minutes, once. If you did not ask for it, ignore this email: your password stays as it is.", HospitalPortalPasswordRules.LinkMinutes].Value) + "</p></div>");
 
+		/// SQL-127: the two-step sign-in code.
+		public static (string Subject, string Html) SignInCode(IStringLocalizer t, string code) =>
+			(t["Your patient portal sign-in code"].Value,
+			 Box + "<p>" + E(t["Your sign-in code is"].Value) + "</p><p style=\"font-size:28px;font-weight:bold;letter-spacing:6px;direction:ltr\">" + E(code) + "</p>" +
+			 "<p style=\"color:#6b7280\">" + E(t["The code works for {0} minutes, once. If you did not try to sign in, change your password: someone knows it.", HospitalPortalCodeRules.Minutes].Value) + "</p></div>");
+
 		public static (string Subject, string Html) Invite(IStringLocalizer t, string link, string userName) =>
 			(t["Your patient portal account is ready"].Value,
 			 Box + "<p>" + E(t["The hospital opened a patient portal account for you. Your user name is"].Value) + " <b>" + E(userName) + "</b>.</p>" + Button(link, t["Set your password"].Value) +

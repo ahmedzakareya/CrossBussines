@@ -2,10 +2,10 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1528,
+    "mutating": 1529,
     "attributeProtected": 1005,
     "inBodyProtected": 472,
-    "anonymousByDesign": 23,
+    "anonymousByDesign": 24,
     "gaps": 28
   },
   "rules": [
@@ -1109,6 +1109,27 @@
         "attributeProtected": 1005,
         "inBodyProtected": 472,
         "anonymousByDesign": 23,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Hospital SQL-127: patient portal sign-in code",
+      "date": "2026-12-22",
+      "change": "One mutating endpoint was added, anonymous by design and carrying [ValidateAntiForgeryToken]: PatientPortalController.LoginCode ([AllowAnonymous][AnonymousByDesign]): the second step of the patient portal sign-in, where the company turns it on. It takes only the ticket the first step gave the browser (stored hashed, 10 minutes, once) and the code emailed to the account; five wrong codes end the ticket, and the user is checked again (active, end user, not locked out) before signing in. No company, patient or account id comes from the request. No gap entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1528,
+        "attributeProtected": 1005,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1529,
+        "attributeProtected": 1005,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 24,
         "gaps": 28
       }
     }

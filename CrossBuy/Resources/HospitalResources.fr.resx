@@ -11753,4 +11753,20 @@
   <data name="Five wrong witness passwords: this witness can sign again in 15 minutes" xml:space="preserve"><value>Cinq mots de passe de témoin erronés : ce témoin pourra signer de nouveau dans 15 minutes</value></data>
   <data name="Record this entry with the witness's signature?" xml:space="preserve"><value>Enregistrer cette entrée avec la signature du témoin ?</value></data>
   <data name="Save this count with the witness's signature?" xml:space="preserve"><value>Enregistrer ce comptage avec la signature du témoin ?</value></data>
+  <data name="Enter the 6-digit code" xml:space="preserve"><value>Saisissez le code à 6 chiffres</value></data>
+  <data name="The code is not right" xml:space="preserve"><value>Le code n'est pas correct</value></data>
+  <data name="The sign-in code could not be sent: try again in a moment, or call the hospital" xml:space="preserve"><value>Le code de connexion n'a pas pu être envoyé : réessayez dans un instant, ou appelez l'hôpital</value></data>
+  <data name="This code has expired: sign in again for a new one" xml:space="preserve"><value>Ce code a expiré : connectez-vous de nouveau pour en recevoir un autre</value></data>
+  <data name="Too many wrong codes: sign in again for a new one" xml:space="preserve"><value>Trop de codes erronés : connectez-vous de nouveau pour en recevoir un autre</value></data>
+  <data name="The code works for {0} minutes, once. If you did not try to sign in, change your password: someone knows it." xml:space="preserve"><value>Le code est valable {0} minutes, une seule fois. Si vous n'avez pas tenté de vous connecter, changez votre mot de passe : quelqu'un le connaît.</value></data>
+  <data name="Your patient portal sign-in code" xml:space="preserve"><value>Votre code de connexion au portail patient</value></data>
+  <data name="Your sign-in code is" xml:space="preserve"><value>Votre code de connexion est</value></data>
+  <data name="Enter the code we emailed you" xml:space="preserve"><value>Saisissez le code envoyé par e-mail</value></data>
+  <data name="We sent a 6-digit code to" xml:space="preserve"><value>Nous avons envoyé un code à 6 chiffres à</value></data>
+  <data name="It works for {0} minutes." xml:space="preserve"><value>Il est valable {0} minutes.</value></data>
+  <data name="No code? Sign in again for a new one" xml:space="preserve"><value>Pas de code ? Connectez-vous de nouveau pour en recevoir un autre</value></data>
+  <data name="A code by email at sign-in" xml:space="preserve"><value>Un code par e-mail à la connexion</value></data>
+  <data name="After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>Après le mot de passe, le patient saisit un code à 6 chiffres envoyé à l'e-mail du compte ; un compte sans e-mail se connecte avec son seul mot de passe</value></data>
+  <data name="Save the portal's general rules?" xml:space="preserve"><value>Enregistrer les règles générales du portail ?</value></data>
+  <data name="Too many sign-in codes in one hour: try again later, or call the hospital" xml:space="preserve"><value>Trop de codes de connexion en une heure : réessayez plus tard, ou appelez l'hôpital</value></data>
 </root>

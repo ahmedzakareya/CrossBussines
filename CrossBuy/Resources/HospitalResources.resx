@@ -11751,4 +11751,20 @@
   <data name="Five wrong witness passwords: this witness can sign again in 15 minutes" xml:space="preserve"><value>Five wrong witness passwords: this witness can sign again in 15 minutes</value></data>
   <data name="Record this entry with the witness's signature?" xml:space="preserve"><value>Record this entry with the witness's signature?</value></data>
   <data name="Save this count with the witness's signature?" xml:space="preserve"><value>Save this count with the witness's signature?</value></data>
+  <data name="Enter the 6-digit code" xml:space="preserve"><value>Enter the 6-digit code</value></data>
+  <data name="The code is not right" xml:space="preserve"><value>The code is not right</value></data>
+  <data name="The sign-in code could not be sent: try again in a moment, or call the hospital" xml:space="preserve"><value>The sign-in code could not be sent: try again in a moment, or call the hospital</value></data>
+  <data name="This code has expired: sign in again for a new one" xml:space="preserve"><value>This code has expired: sign in again for a new one</value></data>
+  <data name="Too many wrong codes: sign in again for a new one" xml:space="preserve"><value>Too many wrong codes: sign in again for a new one</value></data>
+  <data name="The code works for {0} minutes, once. If you did not try to sign in, change your password: someone knows it." xml:space="preserve"><value>The code works for {0} minutes, once. If you did not try to sign in, change your password: someone knows it.</value></data>
+  <data name="Your patient portal sign-in code" xml:space="preserve"><value>Your patient portal sign-in code</value></data>
+  <data name="Your sign-in code is" xml:space="preserve"><value>Your sign-in code is</value></data>
+  <data name="Enter the code we emailed you" xml:space="preserve"><value>Enter the code we emailed you</value></data>
+  <data name="We sent a 6-digit code to" xml:space="preserve"><value>We sent a 6-digit code to</value></data>
+  <data name="It works for {0} minutes." xml:space="preserve"><value>It works for {0} minutes.</value></data>
+  <data name="No code? Sign in again for a new one" xml:space="preserve"><value>No code? Sign in again for a new one</value></data>
+  <data name="A code by email at sign-in" xml:space="preserve"><value>A code by email at sign-in</value></data>
+  <data name="After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone" xml:space="preserve"><value>After the password the patient types a 6-digit code sent to the account's email; an account with no email signs in with its password alone</value></data>
+  <data name="Save the portal's general rules?" xml:space="preserve"><value>Save the portal's general rules?</value></data>
+  <data name="Too many sign-in codes in one hour: try again later, or call the hospital" xml:space="preserve"><value>Too many sign-in codes in one hour: try again later, or call the hospital</value></data>
 </root>

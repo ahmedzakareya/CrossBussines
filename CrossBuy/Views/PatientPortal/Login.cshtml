@@ -65,6 +65,20 @@
                                 <div class="text-gray-500 text-center fw-semibold fs-6">@T["New to the hospital?"] <a href="@Url.Action("Register", new { c = company })" class="link-primary">@T["Create an account"]</a></div>
                             }
                         </form>
+                        @* SQL-127: the second step, where the hospital asks for it — the code emailed after the right password *@
+                        <form id="ppCode" class="d-none" method="post" action="@Url.Action("LoginCode")" data-pp-form>
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="ticket" value="" /><input type="hidden" name="rememberMe" value="false" />
+                            <div class="text-center mb-11">
+                                <img alt="" class="h-40px mb-6" src="@Url.Content(CrossBuy.BL.Platform.ProductIdentity.Assets.LogoOnLight)" asp-append-version="true" />
+                                <h1 class="text-gray-900 fw-bolder mb-3">@T["Enter the code we emailed you"]</h1>
+                                <div class="text-gray-500 fw-semibold fs-6">@T["We sent a 6-digit code to"] <bdi dir="ltr" class="fw-bold text-gray-800" data-pp-code-to></bdi>. @string.Format(T["It works for {0} minutes."].Value, HospitalPortalCodeRules.Minutes)</div>
+                            </div>
+                            <div class="alert alert-danger d-none" role="alert" data-pp-error></div>
+                            <div class="fv-row mb-8"><input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" dir="ltr" class="form-control bg-transparent text-center fs-2 fw-bold" placeholder="••••••" data-cb-need="@T["Enter the 6-digit code"]" /></div>
+                            <div class="d-grid mb-6"><button type="submit" class="btn btn-primary" data-pp-submit><span class="indicator-label">@T["Sign in"]</span></button></div>
+                            <div class="text-gray-500 text-center fw-semibold fs-6"><a href="@Url.Action("Login")" class="link-primary">@T["No code? Sign in again for a new one"]</a></div>
+                        </form>
                         }
                         else if (mode == "forgot")
                         {
@@ -214,6 +228,9 @@
                         .then(function (res) {
                             if (res && res.success && res.redirectUrl) { window.location.href = res.redirectUrl; return; }
                             var next = (res && res.then) || then, block = form.closest('#ppOffer') || form;
+                            // SQL-127: the code step carries the ticket of this sign-in and says where the code went
+                            if (res && res.ticket) { var cf = document.getElementById('ppCode'); cf.querySelector('[name=ticket]').value = res.ticket; cf.querySelector('[name=rememberMe]').value = res.rememberMe ? 'true' : 'false';
+                                cf.querySelector('[data-pp-code-to]').textContent = res.to || ''; setTimeout(function () { cf.querySelector('[name=code]').focus(); }, 50); }
                             if (res && res.success && next) { block.classList.add('d-none'); document.getElementById(next).classList.remove('d-none'); return; }
                             if (res && res.expired) { window.location.reload(); return; }
                             btn.disabled = false;

@@ -102,7 +102,39 @@ namespace CrossBuy.Controllers
 		{
 			var hit = await Identity.CheckAsync(userName, password, ct);
 			if (hit == null) return base.Json(new { success = false, message = _t["The user name or the password is not right"].Value, field = new[] { "userName", "password" } });
-			var identity = new ClaimsIdentity(new[] { new Claim(PortalAuthenticationDefaults.RequiredClaim, hit.Value.User.Id), new Claim(PasswordClaim, PasswordStamp(hit.Value.Account)) }, PortalAuthenticationDefaults.AuthenticationScheme);
+			// SQL-127: where the company asks for it, the right password sends a code instead of signing in
+			var step = await Codes.StartAsync(hit.Value.Account, code => HospitalPortalMails.SignInCode(_t, code), DateTime.UtcNow, ct);
+			if (step is (_, _, string notSent)) return base.Json(new { success = false, message = _t[notSent].Value });
+			if (step is (string ticket, string to, null)) return base.Json(new { success = true, then = "ppCode", ticket, to, rememberMe });
+			return await SignInAsync(hit.Value.User.Id, hit.Value.Account, rememberMe);
+		}
+
+		private HospitalPortalSignInCodeService? _codes;
+		private HospitalPortalSignInCodeService Codes => _codes ??= ActivatorUtilities.CreateInstance<HospitalPortalSignInCodeService>(HttpContext.RequestServices,
+			(IHospitalPortalMailer)ActivatorUtilities.CreateInstance<SmtpHospitalPortalMailer>(HttpContext.RequestServices));
+
+		/// SQL-127: the second step — the code emailed after the right password.
+		[HttpPost("Login/Code")]
+		[AllowAnonymous]
+		[ValidateAntiForgeryToken]
+		[AnonymousByDesign("The second step of the patient portal sign-in, so it cannot require the credential it completes. It takes only the " +
+			"ticket the first step gave this browser (stored hashed, 10 minutes, once) and the code emailed to the account; five wrong codes end the ticket. " +
+			"It is anti-forgery protected and takes no company, patient or account id from the request.")]
+		public async Task<IActionResult> LoginCode(string? ticket, string? code, bool rememberMe = false, CancellationToken ct = default)
+		{
+			var (acc, why) = await Codes.FinishAsync(ticket, code, DateTime.UtcNow, ct);
+			if (acc == null) return base.Json(new { success = false, message = _t[why!].Value, field = new[] { "code" } });
+			// the person must still be allowed in: an account disabled or a user stopped between the two steps is refused
+			var users = HttpContext.RequestServices.GetRequiredService<Microsoft.AspNetCore.Identity.UserManager<CrossBuy.Models.Context.Admin.Users>>();
+			var user = acc.UserId == null ? null : await users.FindByIdAsync(acc.UserId);
+			if (user == null || !user.IsActive || !user.IsEndUser || await users.IsLockedOutAsync(user))
+				return base.Json(new { success = false, message = _t["The user name or the password is not right"].Value });
+			return await SignInAsync(user.Id, acc, rememberMe);
+		}
+
+		private async Task<IActionResult> SignInAsync(string userId, HospitalPortalAccount account, bool rememberMe)
+		{
+			var identity = new ClaimsIdentity(new[] { new Claim(PortalAuthenticationDefaults.RequiredClaim, userId), new Claim(PasswordClaim, PasswordStamp(account)) }, PortalAuthenticationDefaults.AuthenticationScheme);
 			await HttpContext.SignInAsync(PortalAuthenticationDefaults.AuthenticationScheme, new ClaimsPrincipal(identity),
 				new AuthenticationProperties { IsPersistent = rememberMe, IssuedUtc = DateTimeOffset.UtcNow });
 			return base.Json(new { success = true, redirectUrl = Url.Action(nameof(Index)) });
