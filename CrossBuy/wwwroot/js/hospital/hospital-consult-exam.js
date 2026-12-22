@@ -37,7 +37,8 @@
     function kindOf(key) { return key.indexOf('local:') === 0 ? key.slice(6) : (names[key] || (H ? 'consultant' : 'camera')); }
     function caption(key) {
         var k = kindOf(key);
-        if (key.indexOf('local:') === 0) return W.you + ' · ' + (W[k] || k);
+        // the consultant's own camera is just «you»: the room camera and the devices are the hospital's
+        if (key.indexOf('local:') === 0) return !H && k === 'camera' ? W.you : W.you + ' · ' + (W[k] || k);
         return k === 'consultant' ? W.other : (W[k] || W.other);
     }
     function streamOf(key) { return key.indexOf('local:') === 0 ? (sources[key.slice(6)] || {}).stream : (remote[key] || {}).stream; }

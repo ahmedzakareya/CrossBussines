@@ -13,8 +13,8 @@
         <span class="badge badge-light fs-7 fw-bold" data-state>@T["Waiting for the other side to join…"]</span>
     </div>
     <div class="position-absolute bottom-0 start-0 end-0 p-4 d-flex justify-content-center gap-3">
-        <button type="button" class="btn btn-icon btn-light rounded-circle w-50px h-50px" title="@T["Microphone"]" data-mute><i class="ki-outline ki-microphone fs-2"></i></button>
-        <button type="button" class="btn btn-icon btn-light rounded-circle w-50px h-50px" title="@T["Camera"]" data-cam><i class="ki-outline ki-screen fs-2"></i></button>
+        <button type="button" class="btn btn-icon btn-light rounded-circle w-50px h-50px" title="@T["Microphone"]" data-mute><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg></button>
+        <button type="button" class="btn btn-icon btn-light rounded-circle w-50px h-50px" title="@T["Camera"]" data-cam><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></button>
         <button type="button" class="btn btn-icon btn-danger rounded-circle w-50px h-50px" title="@(Model.Side == "D" ? T["End the video visit"] : T["Leave the call"])" data-leave><i class="ki-outline ki-minus-circle fs-2"></i></button>
     </div>
 </div>
