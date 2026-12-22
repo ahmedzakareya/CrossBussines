@@ -2,8 +2,8 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1535,
-    "attributeProtected": 1012,
+    "mutating": 1536,
+    "attributeProtected": 1013,
     "inBodyProtected": 472,
     "anonymousByDesign": 23,
     "gaps": 28
@@ -1189,6 +1189,20 @@
         "gaps": 28
       },
       "measured": {
+        "mutating": 1535,
+        "attributeProtected": 1012,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Hospital SQL-133: the ER visit note and bill, and the diagnosis history",
+      "date": "2026-12-22",
+      "change": "One mutating endpoint was added, protected by attribute and carrying [ValidateAntiForgeryToken]: HospitalController.ChangeAdmissionDiagnosis ([HospitalPerm(\"consult\")]): a doctor corrects a stay's working diagnosis; the service refuses the same text, an empty or over-long diagnosis, and a replacement without a reason, and keeps every change. The read beside it (GET Admissions/{id}/Diagnosis, [HospitalPerm(\"read\")]) does not mutate. No gap entry added or removed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
         "mutating": 1535,
         "attributeProtected": 1012,
         "inBodyProtected": 472,

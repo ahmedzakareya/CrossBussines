@@ -17,8 +17,13 @@ namespace CrossBuy.BL.Hospital
 	//     stamps SeenAt, the end of door-to-doctor.
 	//   · Closing (`consult` — the doctor's decision; `admit` for a patient who left without being seen):
 	//     the outcome and its note. Admission itself stays H3's (the accommodation window).
-	//   · Nothing is billed or posted here, and no job runs. The entity reaches the model through
-	//     HospitalEmergencyModel.Configure (wired in CrossDbContext).
+	//   · Batch 2b — the visit note and the bill: the first time a doctor has a KNOWN patient past the waiting room
+	//     (HospitalEmergencyRules.OpensEncounter), the visit gets an appointment (InRoom, at the doctor's first free
+	//     minute) and its draft encounter, in the move's own transaction. The doctor writes and signs that note on the
+	//     consultation screen; signing bills the visit (the Emergency consultation fee, HospitalBillingService). A visit
+	//     with a note closes only once it is signed; a patient admitted from here carries that bill into the stay.
+	//     Nothing is posted here and no job runs. The entity reaches the model through HospitalEmergencyModel.Configure
+	//     (wired in CrossDbContext).
 	// ==========================================================================================
 
 	public sealed class HospitalErArrivalInput
@@ -44,7 +49,7 @@ namespace CrossBuy.BL.Hospital
 	}
 
 	public sealed record HospitalErRow(HospitalErVisit Visit, string? PatientName, string? PatientNameEn, string? Mrn, string? Photo, string? Sex, DateTime? BirthDate, string? Allergies,
-		string? Bay, string? Doctor, string? DoctorEn, string? DoctorPhoto, int WaitMinutes, bool DangerZone);
+		string? Bay, string? Doctor, string? DoctorEn, string? DoctorPhoto, int WaitMinutes, bool DangerZone, int? EncounterId = null, bool NoteSigned = false);
 
 	public sealed record HospitalErBayRow(HospitalErBay Bay, int? VisitId);
 
@@ -116,15 +121,17 @@ namespace CrossBuy.BL.Hospital
 					from b in bs.DefaultIfEmpty()
 					join d0 in _db.HospitalPractitioners.AsNoTracking().Where(d => d.CompanyId == ctx.CompanyId) on v.PractitionerId equals d0.ID into ds
 					from d in ds.DefaultIfEmpty()
+					join e0 in _db.HospitalEncounters.AsNoTracking().Where(e => e.CompanyId == ctx.CompanyId) on v.AppointmentId equals (int?)e0.AppointmentId into es
+					from e in es.DefaultIfEmpty()
 					where onlyId != null ? v.ID == onlyId : v.Stage != HospitalErStage.Closed
-					select new { v, p, Bay = b == null ? null : b.Code, d };
+					select new { v, p, Bay = b == null ? null : b.Code, d, EncounterId = e == null ? (int?)null : e.ID, Signed = e != null && e.Status == HospitalEncounterStatus.Signed };
 			var rows = await q.Take(300).ToListAsync(ct);
 			var emps = rows.Where(x => x.d?.EmployeeId != null).Select(x => x.d!.EmployeeId!.Value).Distinct().ToList();
 			var photos = await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, emps, ct);
 			var list = rows.Select(x => new HospitalErRow(x.v, x.p?.Name, x.p?.NameEn, x.p?.Mrn, x.p?.PhotoPath, x.p?.Sex, x.p?.BirthDate, x.p?.Allergies, x.Bay,
 				x.d?.Name, x.d?.NameEn, x.d?.EmployeeId is int e ? photos.GetValueOrDefault(e) : null,
 				HospitalEmergencyRules.WaitMinutes(x.v.ArrivedAt, x.v.SeenAt, x.v.ClosedAt ?? nowUtc),
-				HospitalEmergencyRules.DangerZone(new HospitalErVitals(x.v.BpSystolic, x.v.HeartRate, x.v.RespRate, x.v.SpO2, x.v.TemperatureC))));
+				HospitalEmergencyRules.DangerZone(new HospitalErVitals(x.v.BpSystolic, x.v.HeartRate, x.v.RespRate, x.v.SpO2, x.v.TemperatureC)), x.EncounterId, x.Signed));
 			return HospitalEmergencyRules.BoardOrder(list, r => r.Visit.Esi, r => r.Visit.ArrivedAt).ToList();
 		}
 
@@ -224,13 +231,51 @@ namespace CrossBuy.BL.Hospital
 			if (stage == HospitalErStage.Treatment && v.PractitionerId == null) return HospitalResult.Fail("Choose the doctor who takes the patient");
 			if (!HospitalEmergencyRules.CanMove(v.Stage, stage, v.SeenAt != null || stage == HospitalErStage.Treatment)) return HospitalResult.Fail("The patient cannot go there from this lane");
 			if (stage == HospitalErStage.Treatment && v.SeenAt == null) v.SeenAt = nowUtc;
-			string from = v.Stage;
+			string from = v.Stage; int? readAppt = v.AppointmentId;
 			v.Stage = stage;
-			// guarded on the lane it was read in: two people moving one patient at once cannot both win
-			int n = await Visits(ctx).Where(x => x.ID == id && x.Stage == from).ExecuteUpdateAsync(u => u
-				.SetProperty(x => x.Stage, v.Stage).SetProperty(x => x.PractitionerId, v.PractitionerId).SetProperty(x => x.SeenAt, v.SeenAt), ct);
+			// the guarded update below is the visit's only write: nothing tracked may ride along on the encounter's save
 			_db.Entry(v).State = EntityState.Detached;
-			return n == 1 ? HospitalResult.Success(id) : HospitalResult.Fail(ConcurrentChange);
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			if (HospitalEmergencyRules.OpensEncounter(v.Stage, v.PractitionerId, v.PatientId, v.AppointmentId))
+			{
+				var opened = await OpenEncounterAsync(ctx, v, nowUtc, ct);
+				if (opened == null) { await tx.RollbackAsync(); return HospitalResult.Fail(NoFreeMinute); }
+				v.AppointmentId = opened;
+			}
+			// guarded on the lane and the note it was read with: two people moving one patient at once cannot both win,
+			// and the loser's appointment and encounter roll back with it
+			int n = await Visits(ctx).Where(x => x.ID == id && x.Stage == from && x.AppointmentId == readAppt).ExecuteUpdateAsync(u => u
+				.SetProperty(x => x.Stage, v.Stage).SetProperty(x => x.PractitionerId, v.PractitionerId).SetProperty(x => x.SeenAt, v.SeenAt)
+				.SetProperty(x => x.AppointmentId, v.AppointmentId), ct);
+			if (n != 1) { await tx.RollbackAsync(); return HospitalResult.Fail(ConcurrentChange); }
+			await tx.CommitAsync();
+			return HospitalResult.Success(id);
+		}
+
+		public const string NoFreeMinute = "The doctor has no free minute left today";
+
+		/// Batch 2b: the visit's appointment and its draft encounter (saved; the caller's transaction owns the commit).
+		/// The appointment is today's on the ward clock, InRoom (no check-in, no clinic room), at the doctor's first free
+		/// minute from now; its note says which ER visit it is. Null when the doctor's day has no free minute.
+		private async Task<int?> OpenEncounterAsync(BusinessContext ctx, HospitalErVisit v, DateTime nowUtc, CancellationToken ct)
+		{
+			var local = HospitalNursingService.UtcToWard(nowUtc);
+			var day = local.Date; int doc = v.PractitionerId!.Value;
+			var taken = await _db.HospitalAppointments.AsNoTracking()
+				.Where(a => a.CompanyId == ctx.CompanyId && a.PractitionerId == doc && a.AppointmentDate == day && a.Status != HospitalAppointmentStatus.Cancelled)
+				.Select(a => a.StartMinute).ToListAsync(ct);
+			if (HospitalEmergencyRules.FreeMinute(local.Hour * 60 + local.Minute, taken.ToHashSet()) is not int minute) return null;
+			var appt = new HospitalAppointment
+			{
+				CompanyId = ctx.CompanyId, PatientId = v.PatientId!.Value, PractitionerId = doc, AppointmentDate = day, StartMinute = minute, DurationMinutes = 15,
+				VisitType = HospitalVisitTypes.New, Status = HospitalAppointmentStatus.InRoom, Note = v.VisitNo, ArrivedAt = v.ArrivedAt, StartedAt = nowUtc,
+				CreatedAt = DateTime.UtcNow, CreatedByEmployeeId = ctx.EmployeeId,
+			};
+			_db.HospitalAppointments.Add(appt);
+			await _db.SaveChangesAsync(ct);
+			_db.HospitalEncounters.Add(HospitalConsultationService.NewDraft(appt, ctx.EmployeeId, nowUtc));
+			await _db.SaveChangesAsync(ct);
+			return appt.ID;
 		}
 
 		/// Closes the visit with its outcome: the doctor's decision, or — before any doctor — a patient who left.
@@ -242,6 +287,13 @@ namespace CrossBuy.BL.Hospital
 			if (!await Can(ctx, action, ct)) return HospitalResult.Fail("forbidden");
 			var refusal = HospitalEmergencyRules.CloseRefusal(v.Stage, v.SeenAt != null, outcome);
 			if (refusal != null) return HospitalResult.Fail(refusal);
+			if (v.AppointmentId is int appt)
+			{
+				// batch 2b: the visit note is signed before the visit closes — signing is what bills it
+				var noteStatus = await _db.HospitalEncounters.AsNoTracking().Where(e => e.CompanyId == ctx.CompanyId && e.AppointmentId == appt).Select(e => e.Status).FirstOrDefaultAsync(ct);
+				var unsigned = HospitalEmergencyRules.NoteRefusal(noteStatus != null, noteStatus == HospitalEncounterStatus.Signed);
+				if (unsigned != null) return HospitalResult.Fail(unsigned);
+			}
 			string? why = Clip(note, 500);
 			// batch 2a: the visit and its pathways close together — a pathway left open after the visit closed was
 			// hidden from the board and never closed (ER-000009's sepsis pathway)
@@ -267,8 +319,17 @@ namespace CrossBuy.BL.Hospital
 			if (v.Stage != HospitalErStage.Closed && await Visits(ctx).AnyAsync(x => x.PatientId == patientId && x.ID != id && x.Stage != HospitalErStage.Closed, ct))
 				return HospitalResult.Fail("This patient is already in the department");
 			v.PatientId = patientId;
-			try { await _db.SaveChangesAsync(ct); }
-			catch (DbUpdateException) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(ConcurrentChange); }
+			// batch 2b: identified while a doctor already has them past the waiting room — the visit note opens now
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			try
+			{
+				if (HospitalEmergencyRules.OpensEncounter(v.Stage, v.PractitionerId, v.PatientId, v.AppointmentId)
+					&& await OpenEncounterAsync(ctx, v, DateTime.UtcNow, ct) is int opened)
+					v.AppointmentId = opened;
+				await _db.SaveChangesAsync(ct);
+			}
+			catch (DbUpdateException) { await tx.RollbackAsync(); _db.ChangeTracker.Clear(); return HospitalResult.Fail(ConcurrentChange); }
+			await tx.CommitAsync();
 			return HospitalResult.Success(v.ID);
 		}
 	}

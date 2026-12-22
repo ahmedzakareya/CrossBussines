@@ -46,7 +46,8 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalMedStep(byte Stage, DateTime? At, HospitalMedPerson? By, bool Skipped);
 
 	public sealed record HospitalMedDeliveryRow(HospitalMedDelivery Delivery, string Drug, string Dose, string Route, bool Controlled, bool Stocked,
-		int PatientId, string PatientName, string PatientNameEn, string Mrn, string? PatientPhoto, string? Bed, IReadOnlyList<HospitalMedStep> Steps, bool Late);
+		int PatientId, string PatientName, string PatientNameEn, string Mrn, string? PatientPhoto, string? Bed, IReadOnlyList<HospitalMedStep> Steps, bool Late,
+		string? DrugEn = null);   // batch 2d: the stocked item's English name, for the English screen (the order keeps the text as written)
 
 	public sealed record HospitalMedOrderChoice(int OrderId, string Drug, string Dose, string Route, bool Controlled, bool Stocked, string PatientName, string PatientNameEn, string Mrn, string? Photo, string? Bed);
 
@@ -101,6 +102,8 @@ namespace CrossBuy.BL.Hospital
 			var beds = await BedsAsync(ctx, orders.Values.Select(o => o.AdmissionId), ct);
 			var people = await PeopleAsync(ctx, rows.SelectMany(r => new[] { r.PrescribedByEmployeeId, r.VerifiedByEmployeeId, r.PreparedByEmployeeId, r.DispatchedByEmployeeId, r.ReceivedByEmployeeId, r.AdministeredByEmployeeId }), ct);
 
+			var itemIds = orders.Values.Where(o => o.ItemId != null).Select(o => o.ItemId!.Value).Distinct().ToList();
+			var itemEn = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.ID) && i.CompanyID == ctx.CompanyId).ToDictionaryAsync(i => i.ID, i => i.NameEn, ct);
 			var list = rows.Select(r =>
 			{
 				var o = orders[r.MedOrderId]; var p = patients[r.PatientId];
@@ -108,7 +111,7 @@ namespace CrossBuy.BL.Hospital
 				var by = new int?[] { r.PrescribedByEmployeeId, r.VerifiedByEmployeeId, r.PreparedByEmployeeId, r.DispatchedByEmployeeId, r.ReceivedByEmployeeId, r.AdministeredByEmployeeId };
 				var steps = Enumerable.Range(0, 6).Select(i => new HospitalMedStep((byte)i, at[i], by[i] is int e ? people.GetValueOrDefault(e) : null, HospitalMedRoutingRules.Skips(r.Via, (byte)i))).ToList();
 				return new HospitalMedDeliveryRow(r, o.Drug, o.Dose, o.Route, o.Controlled, o.ItemId != null, r.PatientId, p.Name, p.NameEn, p.Mrn, p.PhotoPath, beds.GetValueOrDefault(r.AdmissionId), steps,
-					HospitalMedRoutingRules.IsLate(r.Priority, r.PrescribedAt, r.AdministeredAt, r.CancelledAt, nowUtc));
+					HospitalMedRoutingRules.IsLate(r.Priority, r.PrescribedAt, r.AdministeredAt, r.CancelledAt, nowUtc), o.ItemId is int it ? itemEn.GetValueOrDefault(it) : null);
 			}).ToList();
 			var counts = new int[6];
 			foreach (var r in rows) counts[r.Stage]++;

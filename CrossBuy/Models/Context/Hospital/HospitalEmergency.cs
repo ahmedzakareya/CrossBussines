@@ -104,6 +104,10 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? ClosedByEmployeeId { get; set; }
 		public DateTime CreatedAt { get; set; }
 		public int? CreatedByEmployeeId { get; set; }
+		/// Batch 2b (SQL slice hospital_er_encounter_dx_changes): the appointment the visit's encounter hangs on, set
+		/// once when a doctor first has the known patient past the waiting room. Its encounter is the ER visit note;
+		/// signing it bills the visit. Null for a visit no doctor took, or an unknown patient.
+		public int? AppointmentId { get; set; }
 	}
 
 	public static class HospitalEmergencyModel
@@ -131,6 +135,9 @@ namespace CrossBuy.Models.Context.Hospital
 				e.HasOne<HospitalErBay>().WithMany().HasForeignKey(x => x.BayId).OnDelete(DeleteBehavior.NoAction);
 				e.HasIndex(x => x.BayId, "UX_HospitalErVisits_OpenBay").IsUnique().HasFilter("[BayId] IS NOT NULL AND [Stage] <> 'Closed'");
 				e.HasIndex(x => new { x.CompanyId, x.PatientId }, "UX_HospitalErVisits_OpenPatient").IsUnique().HasFilter("[PatientId] IS NOT NULL AND [Stage] <> 'Closed'");
+				// batch 2b: the key named explicitly (EF's convention would look for HospitalAppointmentId); one visit per appointment
+				e.HasOne<HospitalAppointment>().WithMany().HasForeignKey(x => x.AppointmentId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_HospitalErVisits_Appointment");
+				e.HasIndex(x => x.AppointmentId, "UX_HospitalErVisits_Appointment").IsUnique().HasFilter("[AppointmentId] IS NOT NULL");
 			});
 		}
 	}

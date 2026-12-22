@@ -154,7 +154,7 @@
                                                     <span class="hp-num fs-5 @(flag != HospitalLabFlag.Normal ? "hp-result-out" : "text-gray-900")" dir="ltr">@(shown == "" ? "—" : shown)</span>
                                                 }
                                             </td>
-                                            <td class="text-muted fs-7" dir="ltr">@(r?.Unit ?? a.Unit)</td>
+                                            <td class="text-muted fs-7"><bdi dir="ltr">@(r?.Unit ?? a.Unit)</bdi></td>
                                             <td class="hp-num text-gray-700"><bdi dir="ltr">@HospitalUi.LabRange(r?.RefLow ?? a.RefLow, r?.RefHigh ?? a.RefHigh, r?.Decimals ?? a.Decimals)</bdi></td>
                                             <td class="text-center" data-flag-cell>@if (flag != HospitalLabFlag.Normal) {<span class="hp-flag hp-flag-@flag">@flag</span>} else if (r?.DeltaFailed != true) {<span class="text-gray-400">—</span>}@if (r?.DeltaFailed == true) {<span class="badge badge-light-danger fs-8 ms-1" title="@T["Changed beyond the delta limit since {0}", Num(r.DeltaPrevious, a.Decimals)]" data-bs-toggle="tooltip">D</span>}</td>
                                             <td class="pe-4 hp-num text-muted" dir="ltr">@(l.Previous != null ? Num(l.Previous, a.Decimals) : "—")</td>

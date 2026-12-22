@@ -94,6 +94,34 @@ namespace CrossBuy.Controllers
 			return Result(await _admissions.DischargeAsync(ctx, id, ctx.EmployeeId, DateTime.UtcNow, ct));
 		}
 
+		/// Batch 2b (item 13): the stay's working diagnosis and its change history, for the ward's edit window.
+		[HttpGet("Admissions/{id:int}/Diagnosis")]
+		[HospitalPerm(HospitalActions.Read)]
+		public async Task<IActionResult> AdmissionDiagnosis(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			var p = await _admissions.DiagnosisPanelAsync(ctx, id, ct);
+			if (p == null) return NotFound(new { ok = false, code = "not_found" });
+			return Json(new
+			{
+				ok = true, current = p.Current, active = p.Active,
+				canEdit = p.Active && await _access.CanAsync(ctx, HospitalActions.Consult, null, ct),
+				changes = p.Changes.Select(c => new { before = c.Before, after = c.After, reason = c.Reason, at = HospitalNursingService.UtcToWard(c.ChangedAt).ToString("yyyy-MM-dd HH:mm"), who = c.Who }),
+			});
+		}
+
+		public sealed class HospitalDiagnosisChangeInput { public string? Diagnosis { get; set; } public string? Reason { get; set; } }
+
+		/// The doctor's change; every rule is HospitalAdmissionService.ChangeDiagnosisAsync's.
+		[HttpPost("Admissions/{id:int}/Diagnosis"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> ChangeAdmissionDiagnosis(int id, [FromBody] HospitalDiagnosisChangeInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await _admissions.ChangeDiagnosisAsync(ctx, id, input.Diagnosis, input.Reason, ctx.EmployeeId, DateTime.UtcNow, ct));
+		}
+
 		private HospitalPatientPhotoService PhotoSvc => Microsoft.Extensions.DependencyInjection.ActivatorUtilities.CreateInstance<HospitalPatientPhotoService>(HttpContext.RequestServices);
 
 		/// The patient's photo, read through the document platform (it authorises the reader on this patient).

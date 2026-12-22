@@ -106,14 +106,15 @@
                             var last = r.Steps[d.Stage];
                             byte? next = HospitalMedRoutingRules.Next(d.Via, d.Stage);
                             bool mine = next is byte n && (n >= HospitalMedStage.Received ? canAdmit : canPharmacy);
-                            var what = HospitalUi.LatinDigits(string.IsNullOrWhiteSpace(r.Dose) ? r.Drug : string.Format(T["{0} · dose {1}"].Value, r.Drug, r.Dose));
+                            var drug = DisplayName.Of(r.Drug, r.DrugEn);   // batch 2d: the English screen reads the item's English name
+                            var what = HospitalUi.LatinDigits(string.IsNullOrWhiteSpace(r.Dose) ? drug : string.Format(T["{0} · dose {1}"].Value, drug, r.Dose));
                             <tr>
                                 <td class="ps-4"><span class="text-gray-900 fw-bold fs-6 hp-num">@d.DeliveryNo</span></td>
                                 <td><div class="d-flex align-items-center gap-3">
                                     <div class="symbol symbol-35px symbol-circle flex-shrink-0">@if (r.PatientPhoto != null) {<img src="@r.PatientPhoto" alt="" style="object-fit:cover" data-initials="@HospitalUi.Initials(r.PatientNameEn)" />} else {<span class="symbol-label fw-bold fs-8 hp-initials">@HospitalUi.Initials(r.PatientNameEn)</span>}</div>
                                     <div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.PatientId })" class="text-gray-900 fw-bold text-hover-primary fs-6">@DisplayName.Of(r.PatientName, r.PatientNameEn)</a>
                                         <span class="text-muted fw-semibold d-block fs-7">@T["Bed"] <bdi class="hp-num">@(r.Bed ?? "—")</bdi></span></div></div></td>
-                                <td><div class="text-gray-900 fw-bold"><bdi>@HospitalUi.LatinDigits(r.Drug)</bdi> <span class="hp-num" dir="ltr">@r.Dose</span></div><span class="text-muted fw-semibold d-block fs-7">@T["route:" + r.Route]</span>
+                                <td><div class="text-gray-900 fw-bold"><bdi>@HospitalUi.LatinDigits(drug)</bdi> <span class="hp-num" dir="ltr">@r.Dose</span></div><span class="text-muted fw-semibold d-block fs-7">@T["route:" + r.Route]</span>
                                     @if (r.Controlled) {<span class="badge badge-light-danger fs-8 fw-bold mt-1">@T["Controlled — two signatures"]</span>}
                                     @if (r.Late) {<span class="badge badge-light-danger fs-8 fw-bold ms-1 mt-1">@T["Late"]</span>}</td>
                                 <td class="text-nowrap">@if (d.Priority == HospitalMedPriority.Stat) {<span class="badge badge-danger fs-7 fw-bold">STAT</span>} else {<span class="badge badge-light-@PrioBadge(d.Priority) fs-7 fw-bold">@T["mp:" + d.Priority]</span>}

@@ -44,6 +44,30 @@ namespace CrossBuy.BL.Hospital
 			return stage == HospitalErStage.Disposition ? null : "Move the visit to disposition first";
 		}
 
+		/// Batch 2b: the moment an ER visit gets its encounter (the visit note, and at signing its bill): the first time a
+		/// doctor has a KNOWN patient in a lane past the waiting room. Never twice: a visit that has its appointment keeps it,
+		/// however often it moves between treatment and observation. An unknown patient gets none until identified.
+		public static bool OpensEncounter(string stage, int? practitionerId, int? patientId, int? appointmentId)
+			=> appointmentId == null && patientId != null && practitionerId != null
+			   && (stage == HospitalErStage.Treatment || stage == HospitalErStage.Observation || stage == HospitalErStage.Disposition);
+
+		/// Batch 2b: an ER visit with a visit note closes only once the note is signed (signing is what bills the visit and
+		/// what an admitted patient's stay takes over). A visit without a note — left before any doctor, never identified —
+		/// closes as before.
+		public const string SignNoteFirst = "Sign the visit note first";
+		public static string? NoteRefusal(bool hasEncounter, bool signed) => hasEncounter && !signed ? SignNoteFirst : null;
+
+		/// Batch 2b: the ER visit's appointment sits at the first free minute of the doctor's day from now (the doctor's
+		/// clinic slots and other ER patients hold theirs: one live appointment per doctor and minute), else the last free
+		/// one before; null when the whole day is taken.
+		public static int? FreeMinute(int from, IReadOnlyCollection<int> taken)
+		{
+			from = Math.Clamp(from, 0, 1439);
+			for (int m = from; m < 1440; m++) if (!taken.Contains(m)) return m;
+			for (int m = from - 1; m >= 0; m--) if (!taken.Contains(m)) return m;
+			return null;
+		}
+
 		/// The ESI "danger zone" vital signs (ESI v4, adults): any one of them makes an ESI 3–5 patient a candidate
 		/// for ESI 2. The triage nurse decides; the screen warns.
 		public static bool DangerZone(HospitalErVitals v)

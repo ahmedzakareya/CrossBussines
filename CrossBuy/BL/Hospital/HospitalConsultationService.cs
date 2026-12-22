@@ -274,6 +274,14 @@ namespace CrossBuy.BL.Hospital
 
 		/// Opens the consultation for an appointment: creates its encounter and, when the patient was
 		/// waiting, takes them into the room. Returns the encounter id.
+		/// The draft encounter an appointment opens — the clinic's, and (batch 2b) the emergency department's, which opens
+		/// it inside its own move with its own permission (the ER nurse moves the patient; the doctor signs).
+		internal static HospitalEncounter NewDraft(HospitalAppointment a, int? employeeId, DateTime now) => new()
+		{
+			CompanyId = a.CompanyId, AppointmentId = a.ID, PatientId = a.PatientId, PractitionerId = a.PractitionerId,
+			Status = HospitalEncounterStatus.Draft, StartedAt = now, CreatedAt = DateTime.UtcNow, CreatedByEmployeeId = employeeId,
+		};
+
 		public async Task<HospitalResult> OpenAsync(BusinessContext ctx, int appointmentId, int? employeeId, DateTime now, CancellationToken ct = default)
 		{
 			if (!await CanConsultAsync(ctx, ct)) return HospitalResult.Fail("forbidden");
@@ -291,11 +299,7 @@ namespace CrossBuy.BL.Hospital
 					return HospitalResult.Fail("The doctor already has a patient in the room");
 				a.Status = HospitalAppointmentStatus.InRoom; a.StartedAt = now; a.UpdatedAt = DateTime.UtcNow; a.UpdatedByEmployeeId = employeeId;
 			}
-			var e = new HospitalEncounter
-			{
-				CompanyId = ctx.CompanyId, AppointmentId = a.ID, PatientId = a.PatientId, PractitionerId = a.PractitionerId,
-				Status = HospitalEncounterStatus.Draft, StartedAt = now, CreatedAt = DateTime.UtcNow, CreatedByEmployeeId = employeeId,
-			};
+			var e = NewDraft(a, employeeId, now);
 			_db.HospitalEncounters.Add(e);
 			try { await _db.SaveChangesAsync(ct); }
 			catch (DbUpdateException)

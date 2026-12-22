@@ -1228,6 +1228,16 @@
       "gatesCorePath": "No: a new table read and written only by the nursing station's patient handover. The ward's free handover note is unchanged.",
       "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-131: the structured patient handover'. The nursing board reads the table inside a guard (SQL errors 207/208 give no handovers), so the station opens without it; writing or accepting a patient handover fails until it is installed.",
       "note": "CREATES HospitalPatientHandovers (CK_HospitalPatientHandovers_Shift, _Severity Stable/Watcher/Unstable, _Accepted: AcceptedAt and Synthesis together; FKs to HospitalWards, HospitalAdmissions, HospitalPatients; UX_HospitalPatientHandovers_Shift unique on CompanyId, AdmissionId, ShiftDate, Shift; IX_HospitalPatientHandovers_Ward). No data written. Read-back THROWs 52761 on any difference."
+    },
+    {
+      "sliceId": "SQL-133",
+      "slice": "hospital_er_encounter_dx_changes.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (the emergency visit's consultation note and bill, and the ward's diagnosis history: an ER visit opens one appointment whose encounter is the visit note, signing it bills the visit; a stay's working diagnosis can be corrected, every change kept with before, after, why, who and when)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-22 (-S ., run twice: idempotent). PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: a diagnosis change to the same text refused 547, a real change accepted, two ER visits on one appointment refused 2601; nothing left after the rollback. sha256 9055e29a35552e2f13ff4cc3210708db1bc768cc63814efae12f70aed7849c10, 10622 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: the emergency board and the nursing station's diagnosis window only. Admission, ward and billing paths of patients who never came through the ER are unchanged.",
+      "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-133: the ER visit note and bill, and the diagnosis history'. The ER visit entity maps AppointmentId, so every read of HospitalErVisits fails (invalid column) until this slice is installed: run it BEFORE that code.",
+      "note": "ADDS dbo.HospitalErVisits.AppointmentId int NULL (FK_HospitalErVisits_Appointment to HospitalAppointments; UX_HospitalErVisits_Appointment unique, filtered on NOT NULL). CREATES HospitalAdmissionDiagnosisChanges (FK to HospitalAdmissions, CK_HospitalAdmissionDxChanges_Changed: before and after differ; IX_HospitalAdmissionDxChanges_Admission). No data written. Refuses loudly (52783/52784) over existing duplicate or orphan appointment links; read-back THROWs 52786 on any difference."
     }
   ]
 }

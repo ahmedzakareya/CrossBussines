@@ -11866,4 +11866,25 @@
   <data name="The nurse who gave the handover does not accept it" xml:space="preserve"><value>The nurse who gave the handover does not accept it</value></data>
   <data name="The handover is accepted by the shift that follows it" xml:space="preserve"><value>The handover is accepted by the shift that follows it</value></data>
   <data name="You gave this handover: a nurse of the shift that follows accepts it." xml:space="preserve"><value>You gave this handover: a nurse of the shift that follows accepts it.</value></data>
+  <data name="Sign the visit note first" xml:space="preserve"><value>Sign the visit note first</value></data>
+  <data name="The doctor has no free minute left today" xml:space="preserve"><value>The doctor has no free minute left today</value></data>
+  <data name="Open the visit note" xml:space="preserve"><value>Open the visit note</value></data>
+  <data name="Visit note signed" xml:space="preserve"><value>Visit note signed</value></data>
+  <data name="Working diagnosis" xml:space="preserve"><value>Working diagnosis</value></data>
+  <data name="Current diagnosis" xml:space="preserve"><value>Current diagnosis</value></data>
+  <data name="New diagnosis" xml:space="preserve"><value>New diagnosis</value></data>
+  <data name="Why it changes" xml:space="preserve"><value>Why it changes</value></data>
+  <data name="Save the diagnosis" xml:space="preserve"><value>Save the diagnosis</value></data>
+  <data name="Only a doctor changes the diagnosis, while the stay is open." xml:space="preserve"><value>Only a doctor changes the diagnosis, while the stay is open.</value></data>
+  <data name="Earlier diagnoses" xml:space="preserve"><value>Earlier diagnoses</value></data>
+  <data name="Change the working diagnosis?" xml:space="preserve"><value>Change the working diagnosis?</value></data>
+  <data name="Enter the diagnosis" xml:space="preserve"><value>Enter the diagnosis</value></data>
+  <data name="The diagnosis is unchanged" xml:space="preserve"><value>The diagnosis is unchanged</value></data>
+  <data name="Say why the diagnosis changes" xml:space="preserve"><value>Say why the diagnosis changes</value></data>
+  <data name="No earlier diagnosis on this stay." xml:space="preserve"><value>No earlier diagnosis on this stay.</value></data>
+  <data name="First diagnosis" xml:space="preserve"><value>First diagnosis</value></data>
+  <data name="This stay has ended" xml:space="preserve"><value>This stay has ended</value></data>
+  <data name="The diagnosis is up to 400 characters" xml:space="preserve"><value>The diagnosis is up to 400 characters</value></data>
+  <data name="The reason is up to 300 characters" xml:space="preserve"><value>The reason is up to 300 characters</value></data>
+  <data name="{0} given" xml:space="preserve"><value>{0} given</value></data>
 </root>

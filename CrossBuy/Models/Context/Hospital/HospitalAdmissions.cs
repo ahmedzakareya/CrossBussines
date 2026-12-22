@@ -41,6 +41,20 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? DischargedByEmployeeId { get; set; }
 	}
 
+	/// Batch 2b (item 13; SQL slice hospital_er_encounter_dx_changes): every change to a stay's working diagnosis, with
+	/// what it was, what it became, why and who. The admission row holds the current one; this is its history.
+	public class HospitalAdmissionDiagnosisChange
+	{
+		public int ID { get; set; }
+		public int CompanyId { get; set; }
+		public int AdmissionId { get; set; }
+		public string? OldDiagnosis { get; set; }
+		public string NewDiagnosis { get; set; } = "";
+		public string? Reason { get; set; }
+		public DateTime ChangedAt { get; set; }
+		public int? ChangedByEmployeeId { get; set; }
+	}
+
 	public class HospitalBedStay
 	{
 		public int ID { get; set; }
@@ -65,6 +79,15 @@ namespace CrossBuy.Models.Context.Hospital
 			{
 				e.HasIndex(x => new { x.CompanyId, x.PatientId }).IsUnique().HasFilter("[Status] = 'Active'").HasDatabaseName("UX_HospitalAdmissions_OneOpenPerPatient");
 				e.HasIndex(x => new { x.CompanyId, x.PatientId, x.AdmittedAt }).HasDatabaseName("IX_HospitalAdmissions_Patient");
+			});
+			b.Entity<HospitalAdmissionDiagnosisChange>(e =>
+			{
+				e.ToTable("HospitalAdmissionDiagnosisChanges");   // no DbSet: without this EF would look for dbo.HospitalAdmissionDiagnosisChange
+				e.Property(x => x.OldDiagnosis).HasMaxLength(400);
+				e.Property(x => x.NewDiagnosis).HasMaxLength(400).IsRequired();
+				e.Property(x => x.Reason).HasMaxLength(300);
+				e.HasOne<HospitalAdmission>().WithMany().HasForeignKey(x => x.AdmissionId).OnDelete(DeleteBehavior.NoAction).HasConstraintName("FK_HospitalAdmissionDxChanges_Admission");
+				e.HasIndex(x => new { x.CompanyId, x.AdmissionId }).HasDatabaseName("IX_HospitalAdmissionDxChanges_Admission");
 			});
 			b.Entity<HospitalBedStay>(e =>
 			{

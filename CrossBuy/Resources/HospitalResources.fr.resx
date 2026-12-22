@@ -11868,4 +11868,25 @@
   <data name="The nurse who gave the handover does not accept it" xml:space="preserve"><value>L'infirmier qui a transmis la relève ne l'accepte pas</value></data>
   <data name="The handover is accepted by the shift that follows it" xml:space="preserve"><value>La relève est acceptée par l'équipe qui suit</value></data>
   <data name="You gave this handover: a nurse of the shift that follows accepts it." xml:space="preserve"><value>Vous avez transmis cette relève : un infirmier de l'équipe suivante l'accepte.</value></data>
+  <data name="Sign the visit note first" xml:space="preserve"><value>Signez d’abord la note de visite</value></data>
+  <data name="The doctor has no free minute left today" xml:space="preserve"><value>Le médecin n’a plus de minute libre aujourd’hui</value></data>
+  <data name="Open the visit note" xml:space="preserve"><value>Ouvrir la note de visite</value></data>
+  <data name="Visit note signed" xml:space="preserve"><value>Note de visite signée</value></data>
+  <data name="Working diagnosis" xml:space="preserve"><value>Diagnostic de travail</value></data>
+  <data name="Current diagnosis" xml:space="preserve"><value>Diagnostic actuel</value></data>
+  <data name="New diagnosis" xml:space="preserve"><value>Nouveau diagnostic</value></data>
+  <data name="Why it changes" xml:space="preserve"><value>Motif du changement</value></data>
+  <data name="Save the diagnosis" xml:space="preserve"><value>Enregistrer le diagnostic</value></data>
+  <data name="Only a doctor changes the diagnosis, while the stay is open." xml:space="preserve"><value>Seul un médecin modifie le diagnostic, tant que le séjour est ouvert.</value></data>
+  <data name="Earlier diagnoses" xml:space="preserve"><value>Diagnostics antérieurs</value></data>
+  <data name="Change the working diagnosis?" xml:space="preserve"><value>Modifier le diagnostic de travail ?</value></data>
+  <data name="Enter the diagnosis" xml:space="preserve"><value>Saisissez le diagnostic</value></data>
+  <data name="The diagnosis is unchanged" xml:space="preserve"><value>Le diagnostic est inchangé</value></data>
+  <data name="Say why the diagnosis changes" xml:space="preserve"><value>Indiquez pourquoi le diagnostic change</value></data>
+  <data name="No earlier diagnosis on this stay." xml:space="preserve"><value>Aucun diagnostic antérieur pour ce séjour.</value></data>
+  <data name="First diagnosis" xml:space="preserve"><value>Premier diagnostic</value></data>
+  <data name="This stay has ended" xml:space="preserve"><value>Ce séjour est terminé</value></data>
+  <data name="The diagnosis is up to 400 characters" xml:space="preserve"><value>Le diagnostic compte au plus 400 caractères</value></data>
+  <data name="The reason is up to 300 characters" xml:space="preserve"><value>Le motif compte au plus 300 caractères</value></data>
+  <data name="{0} given" xml:space="preserve"><value>{0} administré(s)</value></data>
 </root>

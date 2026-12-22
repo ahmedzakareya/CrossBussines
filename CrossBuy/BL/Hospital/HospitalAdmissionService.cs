@@ -231,6 +231,51 @@ namespace CrossBuy.BL.Hospital
 			return HospitalResult.Success(admission.ID);
 		}
 
+		/// Batch 2b (item 13): the doctor changes the stay's working diagnosis on the ward. The admission row keeps the
+		/// current one; HospitalAdmissionDiagnosisChanges keeps every change (before, after, why, who, when). Guarded on
+		/// the diagnosis as it was read: two doctors editing at once cannot silently overwrite each other.
+		public async Task<HospitalResult> ChangeDiagnosisAsync(BusinessContext ctx, int admissionId, string? diagnosis, string? reason, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (!await _access.CanAsync(ctx, HospitalActions.Consult, null, ct)) return HospitalResult.Fail("forbidden");
+			var a = await _db.HospitalAdmissions.AsNoTracking().FirstOrDefaultAsync(x => x.ID == admissionId && x.CompanyId == ctx.CompanyId, ct);
+			if (a == null) return HospitalResult.Fail("not_found");
+			if (a.Status != HospitalAdmissionStatus.Active) return HospitalResult.Fail("This stay has ended");
+			var refusal = HospitalDiagnosisRules.ChangeRefusal(a.Diagnosis, diagnosis, reason);
+			if (refusal != null) return HospitalResult.Fail(refusal);
+			string? before = Clean(a.Diagnosis, 400), after = Clean(diagnosis, 400), why = Clean(reason, 300);
+			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
+			string? read = a.Diagnosis;
+			int n = await _db.HospitalAdmissions.Where(x => x.ID == admissionId && x.CompanyId == ctx.CompanyId && x.Status == HospitalAdmissionStatus.Active && x.Diagnosis == read)
+				.ExecuteUpdateAsync(u => u.SetProperty(x => x.Diagnosis, after), ct);
+			if (n != 1) { await tx.RollbackAsync(); return HospitalResult.Fail(HospitalInsuranceService.ConcurrentChange); }
+			_db.Set<HospitalAdmissionDiagnosisChange>().Add(new HospitalAdmissionDiagnosisChange
+			{
+				CompanyId = ctx.CompanyId, AdmissionId = admissionId, OldDiagnosis = before, NewDiagnosis = after!, Reason = why, ChangedAt = nowUtc, ChangedByEmployeeId = employeeId,
+			});
+			await _db.SaveChangesAsync(ct);
+			await tx.CommitAsync();
+			return HospitalResult.Success(admissionId);
+		}
+
+		public sealed record DiagnosisChangeRow(string? Before, string? After, string? Reason, DateTime ChangedAt, string? Who);
+
+		public sealed record DiagnosisPanel(string? Current, bool Active, IReadOnlyList<DiagnosisChangeRow> Changes);
+
+		/// The stay's working diagnosis and its changes, newest first, with who made each (the edit window). Null for a
+		/// stay of another company.
+		public async Task<DiagnosisPanel?> DiagnosisPanelAsync(BusinessContext ctx, int admissionId, CancellationToken ct = default)
+		{
+			var a = await _db.HospitalAdmissions.AsNoTracking().Where(x => x.ID == admissionId && x.CompanyId == ctx.CompanyId).Select(x => new { x.Diagnosis, x.Status }).FirstOrDefaultAsync(ct);
+			if (a == null) return null;
+			var rows = await _db.Set<HospitalAdmissionDiagnosisChange>().AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && c.AdmissionId == admissionId)
+				.OrderByDescending(c => c.ChangedAt).ThenByDescending(c => c.ID).Take(50).ToListAsync(ct);
+			var ids = rows.Where(r => r.ChangedByEmployeeId != null).Select(r => r.ChangedByEmployeeId!.Value).Distinct().ToList();
+			var people = await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
+				.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);
+			return new DiagnosisPanel(a.Diagnosis, a.Status == HospitalAdmissionStatus.Active, rows.Select(r => new DiagnosisChangeRow(r.OldDiagnosis, r.NewDiagnosis, r.Reason, r.ChangedAt,
+				r.ChangedByEmployeeId is int i ? people.GetValueOrDefault(i) : null)).ToList());
+		}
+
 		private async Task<bool> SetBedAsync(BusinessContext ctx, int bedId, string status, int? employeeId, CancellationToken ct)
 		{
 			var bed = await _db.HospitalBeds.FirstOrDefaultAsync(b => b.ID == bedId && b.CompanyId == ctx.CompanyId, ct);
@@ -275,5 +320,27 @@ namespace CrossBuy.BL.Hospital
 				since = o.AdmittedAt.ToString("o"), diagnosis = o.Diagnosis, allergy = o.HasAllergy,
 			};
 		}
+	}
+
+	/// Batch 2b (item 13): the diagnosis edit's rules, pure (CrossBuy.Tests/HospitalErEncounterRulesTests, database-free).
+	public static class HospitalDiagnosisRules
+	{
+		public const string Unchanged = "The diagnosis is unchanged";
+		public const string ReasonNeeded = "Say why the diagnosis changes";
+
+		/// Why the change cannot be saved (null = it can). A diagnosis is required and at most 400 characters; saving the
+		/// same text is not a change; replacing an existing diagnosis needs a reason (the first one does not).
+		public static string? ChangeRefusal(string? before, string? after, string? reason)
+		{
+			string? b = Norm(before), a = Norm(after);
+			if (a == null) return "Enter the diagnosis";
+			if (a.Length > 400) return "The diagnosis is up to 400 characters";
+			if (string.Equals(a, b, StringComparison.Ordinal)) return Unchanged;
+			if (b != null && Norm(reason) == null) return ReasonNeeded;
+			if (Norm(reason) is string r && r.Length > 300) return "The reason is up to 300 characters";
+			return null;
+		}
+
+		private static string? Norm(string? s) { var v = (s ?? "").Trim(); return v.Length == 0 ? null : v; }
 	}
 }

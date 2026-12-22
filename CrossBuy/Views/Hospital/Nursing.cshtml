@@ -189,6 +189,7 @@
                                                                     }
                                                                     <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-7 fw-semibold" data-fluid="@p.AdmissionId" data-who="@who"><i class="ki-outline ki-drop fs-4 text-primary"></i>@T["Fluids"]</button></li>
                                                                     <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-7 fw-semibold" data-careplan="@p.AdmissionId" data-who="@who"><i class="ki-outline ki-notepad-edit fs-4 text-primary"></i>@T["Problems & care plan"]</button></li>
+                                                                    <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-7 fw-semibold" data-dx="@p.AdmissionId" data-who="@who"><i class="ki-outline ki-questionnaire-tablet fs-4 text-primary"></i>@T["Working diagnosis"]</button></li>
                                                                     <li><button type="button" class="dropdown-item d-flex align-items-center gap-2 py-2 fs-7 fw-semibold text-danger" data-ic="@p.AdmissionId" data-who="@who"><i class="ki-outline ki-shield-cross fs-4 text-danger"></i>@T["Infection control"]</button></li>
                                                                 </ul>
                                                             </div>
@@ -269,14 +270,14 @@
                                                     @if (!o.AsNeeded && !stopped && canAdmit)
                                                     {
                                                         <div class="d-flex align-items-center justify-content-end gap-2">
-                                                            @if (line.AsNeededGiven.Any()) {<span class="badge badge-light-primary fs-8 fw-bold hp-num" dir="ltr">@line.AsNeededGiven.Count(x => x.Status == HospitalMarStatus.Given)×</span>}
+                                                            @if (line.AsNeededGiven.Any()) {<span class="badge badge-light-primary fs-8 fw-bold hp-num">@T["{0} given", line.AsNeededGiven.Count(x => x.Status == HospitalMarStatus.Given)]</span>}
                                                             <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-dose="@o.ID" data-due="" data-extra="1" data-who="@DisplayName.Of(p.Name, p.NameEn)" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@o.Drug" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@T["Outside its hours"]" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@DisplayName.Of(p.Name, p.NameEn) — @o.Drug @o.Dose"><i class="ki-outline ki-time fs-5"></i>@T["Dose now"]</button>
                                                         </div>
                                                     }
                                                     @if (o.AsNeeded)
                                                     {
                                                         <div class="d-flex align-items-center justify-content-end gap-2">
-                                                            <span class="badge badge-light-primary fs-8 fw-bold hp-num" dir="ltr">@line.AsNeededGiven.Count(x => x.Status == HospitalMarStatus.Given)×</span>
+                                                            <span class="badge badge-light-primary fs-8 fw-bold hp-num">@T["{0} given", line.AsNeededGiven.Count(x => x.Status == HospitalMarStatus.Given)]</span>
                                                             @if (canAdmit && !stopped) {<button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7" data-dose="@o.ID" data-due="" data-who="@DisplayName.Of(p.Name, p.NameEn)" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@o.Drug" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@T["As needed"]" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@DisplayName.Of(p.Name, p.NameEn) — @o.Drug @o.Dose">@T["Give"]</button>}
                                                         </div>
                                                     }
@@ -545,6 +546,23 @@
         <input class="form-control form-control-solid mt-4" maxlength="300" dir="auto" data-risk-note placeholder="@T["Note"]" />
     </div>
     <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-risk-save>@T["Save"]</button></div>
+</div></div></div>
+@* batch 2b (item 13): the stay's working diagnosis — the doctor changes it with a reason; every change is kept *@
+<div class="modal fade" id="dxModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-650px"><div class="modal-content">
+    <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Working diagnosis"]</h2><div class="text-muted fs-7 mt-1" data-dx-who></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" role="button" title="@T["Close"]" aria-label="@T["Close"]"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+    <div class="modal-body py-6 px-lg-10">
+        <div class="fs-7 fw-semibold text-muted mb-1">@T["Current diagnosis"]</div>
+        <div class="fs-6 fw-bold text-gray-900 mb-6" dir="auto" data-dx-current>—</div>
+        <div data-dx-form>
+            <div class="mb-4"><label class="fs-7 fw-semibold mb-2 required">@T["New diagnosis"]</label><textarea class="form-control form-control-solid" rows="2" maxlength="400" dir="auto" data-dx-new></textarea><div class="text-danger fs-7 mt-1 d-none" data-dx-err="new"></div></div>
+            <div class="mb-4"><label class="fs-7 fw-semibold mb-2" data-dx-reason-label>@T["Why it changes"]</label><input class="form-control form-control-solid" maxlength="300" dir="auto" data-dx-reason /><div class="text-danger fs-7 mt-1 d-none" data-dx-err="reason"></div></div>
+            <div class="text-end"><button type="button" class="btn btn-sm btn-primary" data-dx-save><i class="ki-outline ki-check fs-5"></i>@T["Save the diagnosis"]</button></div>
+        </div>
+        <div class="text-muted fs-7 d-none" data-dx-readonly>@T["Only a doctor changes the diagnosis, while the stay is open."]</div>
+        <div class="separator separator-dashed my-6"></div>
+        <div class="fw-bold text-gray-800 fs-6 mb-3">@T["Earlier diagnoses"]</div>
+        <div data-dx-history></div>
+    </div>
 </div></div></div>
 <div class="modal fade" id="careModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered modal-dialog-scrollable mw-800px"><div class="modal-content">
     <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Problems & care plan"]</h2><div class="text-muted fs-7 mt-1" data-care-who></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
@@ -1168,6 +1186,59 @@
             cbConfirm(W.ask).then(function (ok) { if (!ok) return; s.disabled = true;
                 post(@Json.Serialize(Url.Action("AddFluid")), f).then(function (res) { s.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
                     toastr.success(W.saved); dirty = true; back = 0; mEl.querySelector('[data-ff="volumeMl"]').value = ''; mEl.querySelector('[data-ff="note"]').value = ''; load(); }); });
+        });
+    })();
+
+    // batch 2b (item 13) — the working diagnosis: read with its history, changed by a doctor with a reason
+    (function () {
+        var mEl = document.getElementById('dxModal'); if (!mEl) return;
+        var tok = document.querySelector('input[name="__RequestVerificationToken"]'), adm = 0, had = false;
+        var base = @Json.Serialize(Url.Content("~/Hospital/Admissions/"));
+        var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Change the working diagnosis?"].Value),
+            need: @Json.Serialize(T["Enter the diagnosis"].Value), same: @Json.Serialize(T["The diagnosis is unchanged"].Value), why: @Json.Serialize(T["Say why the diagnosis changes"].Value),
+            none: @Json.Serialize(T["No earlier diagnosis on this stay."].Value), first: @Json.Serialize(T["First diagnosis"].Value) };
+        function q(sel) { return mEl.querySelector(sel); }
+        function err(k, msg) { var e = q('[data-dx-err="' + k + '"]'); e.textContent = msg || ''; e.classList.toggle('d-none', !msg); }
+        function row(c) {
+            var d = document.createElement('div'); d.className = 'border-bottom border-gray-200 py-3';
+            var top = document.createElement('div'); top.className = 'd-flex flex-wrap gap-2 align-items-center fs-7';
+            var from = document.createElement('bdi'); from.className = 'text-gray-500 text-decoration-line-through'; from.textContent = c.before || W.first;
+            var arrow = document.createElement('i'); arrow.className = 'ki-outline ki-arrow-' + (document.documentElement.dir === 'rtl' ? 'left' : 'right') + ' fs-6 text-primary';
+            var to = document.createElement('bdi'); to.className = 'text-gray-900 fw-bold'; to.textContent = c.after || '—';
+            top.append(from, arrow, to); d.appendChild(top);
+            if (c.reason) { var r = document.createElement('div'); r.className = 'text-gray-700 fs-7 mt-1'; r.setAttribute('dir', 'auto'); r.textContent = c.reason; d.appendChild(r); }
+            var m = document.createElement('div'); m.className = 'text-muted fs-8 mt-1';
+            var who = document.createElement('span'); who.textContent = (c.who || '') + ' · ';
+            var at = document.createElement('bdi'); at.setAttribute('dir', 'ltr'); at.className = 'text-nowrap'; at.textContent = c.at;
+            m.append(who, at); d.appendChild(m); return d;
+        }
+        function load() {
+            fetch(base + adm + '/Diagnosis', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (d) {
+                if (!d.ok) { toastr.error(W.failed); return; }
+                had = !!(d.current && d.current.trim()); q('[data-dx-current]').textContent = d.current || '—';
+                q('[data-dx-form]').classList.toggle('d-none', !d.canEdit); q('[data-dx-readonly]').classList.toggle('d-none', !!d.canEdit);
+                q('[data-dx-reason-label]').classList.toggle('required', had);
+                var h = q('[data-dx-history]'); h.innerHTML = '';
+                if (!d.changes.length) { var n = document.createElement('div'); n.className = 'text-muted fs-7'; n.textContent = W.none; h.appendChild(n); }
+                d.changes.forEach(function (c) { h.appendChild(row(c)); });
+            });
+        }
+        document.addEventListener('click', function (e) {
+            var o = e.target.closest('[data-dx]');
+            if (o) { adm = Number(o.getAttribute('data-dx')); q('[data-dx-who]').textContent = o.getAttribute('data-who') || ''; q('[data-dx-new]').value = ''; q('[data-dx-reason]').value = '';
+                err('new'); err('reason'); q('[data-dx-current]').textContent = '…'; q('[data-dx-history]').innerHTML = ''; load(); bootstrap.Modal.getOrCreateInstance(mEl).show(); return; }
+            var s = e.target.closest('[data-dx-save]'); if (!s || !mEl.contains(s)) return;
+            var nv = q('[data-dx-new]').value.trim(), why = q('[data-dx-reason]').value.trim(), cur = q('[data-dx-current]').textContent.trim();
+            err('new'); err('reason');
+            if (!nv) { err('new', W.need); return; }
+            if (had && nv === cur) { err('new', W.same); return; }
+            if (had && !why) { err('reason', W.why); return; }
+            cbConfirm(W.ask).then(function (ok) { if (!ok) return; s.disabled = true;
+                fetch(base + adm + '/Diagnosis', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok ? tok.value : '' }, body: JSON.stringify({ diagnosis: nv, reason: why || null }) })
+                    .then(function (r) { return r.json(); }).then(function (res) { s.disabled = false;
+                        if (!res.ok) { var m = res.error || W.failed; if (m === W.why) err('reason', m); else err('new', m); return; }
+                        toastr.success(W.saved); q('[data-dx-new]').value = ''; q('[data-dx-reason]').value = ''; load(); });
+            });
         });
     })();
 

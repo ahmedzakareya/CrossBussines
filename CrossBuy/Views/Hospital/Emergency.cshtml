@@ -164,6 +164,12 @@
                                         }
                                         else { <span class="fs-8 text-muted">@T["No doctor yet"]</span> }
                                     </div>
+                                    @* batch 2b: the visit note the doctor writes and signs (signing bills the visit; the visit closes after it) *@
+                                    @if (r.EncounterId is int enc)
+                                    {
+                                        <a href="@Url.Action("Consult", new { id = enc })" class="btn btn-sm w-100 mt-3 @(r.NoteSigned ? "btn-light-primary" : "btn-primary")">
+                                            <i class="ki-outline ki-@(r.NoteSigned ? "check-circle" : "notepad-edit") fs-5"></i>@(r.NoteSigned ? T["Visit note signed"] : T["Open the visit note"])</a>
+                                    }
                                 </div>
                             }
                         </div></div>
