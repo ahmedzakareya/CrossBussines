@@ -10762,7 +10762,7 @@
   <data name="Journey step: dispense" xml:space="preserve"><value>Dispense the prescription</value></data>
   <data name="Journey step: ward" xml:space="preserve"><value>Care on the ward</value></data>
   <data name="Journey step: collect" xml:space="preserve"><value>Collect the payment at the counter</value></data>
-  <data name="Journey step: close-bill" xml:space="preserve"><value>Close the visit and post the bill</value></data>
+  <data name="Journey step: close-bill" xml:space="preserve"><value>Close and post the bill</value></data>
   <data name="Journey step: discharge" xml:space="preserve"><value>Discharge from the ward</value></data>
   <data name="Journey place: desk" xml:space="preserve"><value>Reception desk</value></data>
   <data name="Journey place: clinic" xml:space="preserve"><value>Clinic</value></data>
@@ -11391,7 +11391,7 @@
   <data name="Qty (packs)" xml:space="preserve"><value>Qty (packs)</value></data>
   <data name="Price of the medicines" xml:space="preserve"><value>Price of the medicines</value></data>
   <data name="the insurer pays the rest on the bill" xml:space="preserve"><value>the insurer pays the rest on the bill</value></data>
-  <data name="Journey step: close-bill {0}" xml:space="preserve"><value>Close the visit and post bill {0}</value></data>
+  <data name="Journey step: close-bill {0}" xml:space="preserve"><value>Close and post bill {0}</value></data>
   <data name="bedsfree:one" xml:space="preserve"><value>bed free</value></data>
   <data name="bedsfree:two" xml:space="preserve"><value>beds free</value></data>
   <data name="bedsfree:few" xml:space="preserve"><value>beds free</value></data>
@@ -11934,4 +11934,6 @@
   <data name="Record the step «{0}» for {1}?" xml:space="preserve"><value>Record the step «{0}» for {1}?</value></data>
   <data name="Record «{1}» for {0}?" xml:space="preserve"><value>Record «{1}» for {0}?</value></data>
   <data name="Counted to discharge — stored when the bill closes" xml:space="preserve"><value>Counted to discharge — stored when the bill closes</value></data>
+  <data name="Add {0} × {1} to the bill?" xml:space="preserve"><value>Add {0} × {1} to the bill?</value></data>
+  <data name="Remove {0} from the bill?" xml:space="preserve"><value>Remove {0} from the bill?</value></data>
 </root>

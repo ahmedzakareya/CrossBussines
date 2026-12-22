@@ -10762,7 +10762,7 @@
   <data name="Journey step: dispense" xml:space="preserve"><value>Délivrer l'ordonnance</value></data>
   <data name="Journey step: ward" xml:space="preserve"><value>Soins dans le service</value></data>
   <data name="Journey step: collect" xml:space="preserve"><value>Encaisser le paiement au guichet</value></data>
-  <data name="Journey step: close-bill" xml:space="preserve"><value>Clôturer la visite et comptabiliser la facture</value></data>
+  <data name="Journey step: close-bill" xml:space="preserve"><value>Clôturer et comptabiliser la facture</value></data>
   <data name="Journey step: discharge" xml:space="preserve"><value>Sortie du service</value></data>
   <data name="Journey place: desk" xml:space="preserve"><value>Accueil</value></data>
   <data name="Journey place: clinic" xml:space="preserve"><value>Consultation</value></data>
@@ -11391,7 +11391,7 @@
   <data name="Qty (packs)" xml:space="preserve"><value>Qté (boîtes)</value></data>
   <data name="Price of the medicines" xml:space="preserve"><value>Prix des médicaments</value></data>
   <data name="the insurer pays the rest on the bill" xml:space="preserve"><value>l'assureur paie le reste sur la facture</value></data>
-  <data name="Journey step: close-bill {0}" xml:space="preserve"><value>Clôturer la visite et comptabiliser la facture {0}</value></data>
+  <data name="Journey step: close-bill {0}" xml:space="preserve"><value>Clôturer et comptabiliser la facture {0}</value></data>
   <data name="(required to decline)" xml:space="preserve"><value>(obligatoire pour refuser)</value></data>
   <data name="A consultant may carry their own fee; a share keeps the fee of its day." xml:space="preserve"><value>Un consultant peut avoir son propre tarif ; un partage garde le tarif de son jour.</value></data>
   <data name="Accept this opinion for {0}?" xml:space="preserve"><value>Accepter cet avis pour {0} ?</value></data>
@@ -11910,4 +11910,6 @@
   <data name="Record the step «{0}» for {1}?" xml:space="preserve"><value>Enregistrer l’étape « {0} » pour {1} ?</value></data>
   <data name="Record «{1}» for {0}?" xml:space="preserve"><value>Enregistrer « {1} » pour {0} ?</value></data>
   <data name="Counted to discharge — stored when the bill closes" xml:space="preserve"><value>Comptée jusqu’à la sortie — enregistrée à la clôture de la facture</value></data>
+  <data name="Add {0} × {1} to the bill?" xml:space="preserve"><value>Ajouter {0} × {1} à la facture ?</value></data>
+  <data name="Remove {0} from the bill?" xml:space="preserve"><value>Retirer {0} de la facture ?</value></data>
 </root>
