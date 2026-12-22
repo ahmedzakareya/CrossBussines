@@ -134,9 +134,9 @@
                                 var i = row.Interface;
                                 <tr class="@(i.IsActive ? "" : "opacity-50")">
                                     <td class="ps-4"><span class="fw-bold text-gray-900 d-block">@i.Name</span><bdi class="text-muted fs-8 hp-num" dir="ltr">@i.Code</bdi>@if (i.IsSimulated) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 ms-2">@T["Simulated device"]</span>}</td>
-                                    <td><span class="badge badge-light-primary fs-8">@T["ifk:" + i.Kind]</span></td>
+                                    <td><span class="badge badge-light-primary fs-8 text-wrap text-start mw-175px">@T["ifk:" + i.Kind]</span></td>
                                     <td>@await Html.PartialAsync("_HospitalFace", row.ActsAs)</td>
-                                    <td class="fs-7">@if (i.LastUsedAt is DateTime lu) {<span class="hp-num" dir="ltr">@HospitalNursingService.UtcToWard(lu).ToString("yyyy-MM-dd HH:mm", inv)</span><span class="text-muted fs-8"> · @T["{0} uses", i.Uses]</span>} else {<span class="text-muted">@T["Never"]</span>}</td>
+                                    <td class="fs-7">@if (i.LastUsedAt is DateTime lu) {<span class="hp-num text-nowrap d-block" dir="ltr">@HospitalNursingService.UtcToWard(lu).ToString("yyyy-MM-dd HH:mm", inv)</span><span class="text-muted fs-8 text-nowrap">@T["{0} uses", i.Uses]</span>} else {<span class="text-muted">@T["Never"]</span>}</td>
                                     <td class="fs-7">
                                         @if (row.Health is HospitalInterfaceHealth h)
                                         {
@@ -161,10 +161,10 @@
                                     </td>
                                     <td><bdi class="hp-num text-muted" dir="ltr">…@i.KeyHint</bdi></td>
                                     <td><span class="badge badge-light-@(i.IsActive ? "primary" : "secondary") fs-8">@(i.IsActive ? T["On"] : T["Off"])</span></td>
-                                    <td class="text-end pe-4 text-nowrap">
-                                        @if (HospitalHl7TesterRules.Takes(i.Kind)) {<button type="button" class="btn btn-sm btn-light-primary me-1" data-if-test="@i.ID" data-name="@i.Name" data-astm="@(i.Kind == HospitalInterfaceKind.LabResults ? "1" : "0")"><i class="ki-outline ki-scan-barcode fs-4"></i>@T["Test a message"]</button>}
-                                        <button type="button" class="btn btn-sm btn-light-primary" data-if-rotate="@i.ID" data-name="@i.Name"><i class="ki-outline ki-key fs-4"></i>@T["New key"]</button>
-                                        <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary ms-1" title="@(i.IsActive ? T["Switch off"] : T["Switch on"])" data-bs-toggle="tooltip" data-if-toggle="@i.ID"><i class="ki-outline ki-switch fs-3"></i></button>
+                                    <td class="pe-4"><div class="d-flex justify-content-end align-items-center gap-2"><div class="d-flex flex-column gap-1">
+                                        @if (HospitalHl7TesterRules.Takes(i.Kind)) {<button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-test="@i.ID" data-name="@i.Name" data-astm="@(i.Kind == HospitalInterfaceKind.LabResults ? "1" : "0")"><i class="ki-outline ki-scan-barcode fs-4"></i>@T["Test a message"]</button>}
+                                        <button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-if-rotate="@i.ID" data-name="@i.Name"><i class="ki-outline ki-key fs-4"></i>@T["New key"]</button></div>
+                                        <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary flex-shrink-0" title="@(i.IsActive ? T["Switch off"] : T["Switch on"])" data-bs-toggle="tooltip" data-if-toggle="@i.ID"><i class="ki-outline ki-switch fs-3"></i></button></div>
                                     </td>
                                 </tr>
                             }
