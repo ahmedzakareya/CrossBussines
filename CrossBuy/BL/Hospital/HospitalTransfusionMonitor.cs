@@ -108,9 +108,12 @@ namespace CrossBuy.BL.Hospital
 			string before = startedAt is DateTime s
 				? (t.Any(x => x.Phase == HospitalTransfusionPhase.Before && x.At <= s && s - x.At <= BeforeWindow) ? HospitalTransfusionState.Done : HospitalTransfusionState.Missed)
 				: (t.Any(x => x.Phase == HospitalTransfusionPhase.Before && nowUtc - x.At <= BeforeWindow) ? HospitalTransfusionState.Done : HospitalTransfusionState.Due);
+			// once the bag has ended the 15-minute set can no longer be taken (WhenRefusal), so it is missed — even when the bag
+			// was stopped before its fifteenth minute
 			string first = t.Any(x => x.Phase == HospitalTransfusionPhase.Start15) ? HospitalTransfusionState.Done
-				: startedAt is not DateTime s2 || nowUtc < s2 + FirstCheck ? HospitalTransfusionState.Waiting
-				: endedAt != null ? HospitalTransfusionState.Missed : HospitalTransfusionState.Due;
+				: startedAt is not DateTime s2 ? HospitalTransfusionState.Waiting
+				: endedAt != null ? HospitalTransfusionState.Missed
+				: nowUtc < s2 + FirstCheck ? HospitalTransfusionState.Waiting : HospitalTransfusionState.Due;
 			string end = t.Any(x => x.Phase == HospitalTransfusionPhase.End) ? HospitalTransfusionState.Done
 				: endedAt is not DateTime e ? HospitalTransfusionState.Waiting
 				: nowUtc - e <= AfterWindow ? HospitalTransfusionState.Due : HospitalTransfusionState.Missed;

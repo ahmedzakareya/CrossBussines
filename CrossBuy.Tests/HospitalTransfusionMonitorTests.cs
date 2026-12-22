@@ -76,6 +76,7 @@ namespace CrossBuy.Tests
 			new object?[] { 0, 150, "Before@-10,Start15@16", 211, "Done|Done|Missed" },  // more than an hour after the end
 			new object?[] { 0, 150, "Before@-10,Start15@16,End@180", 300, "Done|Done|Done" },
 			new object?[] { 0, 10, "Before@-10", 30, "Done|Missed|Due" },               // stopped before 15 minutes: that set can no longer be taken
+			new object?[] { 0, 1, "Before@-10", 3, "Done|Missed|Due" },                 // ... even while the fifteenth minute has not come yet
 		};
 
 		[Theory, MemberData(nameof(Plans))]
