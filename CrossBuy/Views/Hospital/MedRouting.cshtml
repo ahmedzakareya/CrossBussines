@@ -216,6 +216,8 @@
         <div class="mb-6 d-none" data-s-witness-wrap><label class="fs-6 fw-semibold mb-2 required">@T["Witness"]</label><select class="form-select form-select-solid" data-s-witness data-person-select data-allow-clear data-placeholder="@T["Witness"]"><option value=""></option>@foreach (var s in staff) { <option value="@s.Id" data-photo="@s.Photo" data-initials="@HospitalUi.Initials(s.NameEn)">@s.Name</option> }</select>
             <div class="text-muted fs-7 mt-2">@T["A controlled drug is signed for by a second person."]</div></div>
         <div data-s-plain><div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-5"><i class="ki-outline ki-time fs-2tx text-primary me-4"></i><div class="fs-6 fw-semibold text-gray-700 align-self-center">@T["Stamp this step with your name and the time?"]</div></div></div>
+        @* SQL-135: when the hospital asks why a late dose is given late, the box opens with the refusal under it *@
+        <div class="mt-4 d-none" data-s-late-wrap><label class="form-label required">@T["Why the dose is given late"]</label><input class="form-control form-control-solid" maxlength="300" dir="auto" data-s-late placeholder="@T["e.g. the patient was in theatre until 20:30"]" /></div>
         <div class="text-danger fs-7 fw-semibold mt-4 d-none" data-s-err></div>
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-s-save>@T["Confirm"]</button></div>
     </div>
@@ -252,7 +254,7 @@
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 cancel: @Json.Serialize(T["Cancel the delivery of {0}? Write why:"].Value), send: @Json.Serialize(T["Send {0}?"].Value),
                 ret: @Json.Serialize(T["The store already issued {0}: cancelling returns it to the store, batch by batch. Write why:"].Value), returned: @Json.Serialize(T["Cancelled — the dose is back in the store"].Value),
-                stepAsk: @Json.Serialize(T["Record the step «{0}» for {1}?"].Value) };
+                stepAsk: @Json.Serialize(T["Record the step «{0}» for {1}?"].Value), lateKey: 'This dose is late: write why it is given late' };
             var root = @Json.Serialize(Url.Action("MedRouting"));
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) {
@@ -304,7 +306,7 @@
                 sEl.querySelector('[data-s-witness-wrap]').classList.toggle('d-none', !step.needWitness);
                 sEl.querySelector('[data-s-plain]').classList.toggle('d-none', step.needBand || step.needWitness);
                 ['band', 'pack', 'override'].forEach(function (k) { sEl.querySelector('[data-s-' + k + ']').value = ''; }); note('band', null); note('pack', null); scanMatched(false);
-                sEl.querySelector('[data-s-override-wrap]').classList.add('d-none'); err(null); $(sEl.querySelector('[data-s-witness]')).val(null).trigger('change');
+                sEl.querySelector('[data-s-override-wrap]').classList.add('d-none'); sEl.querySelector('[data-s-late-wrap]').classList.add('d-none'); sEl.querySelector('[data-s-late]').value = ''; err(null); $(sEl.querySelector('[data-s-witness]')).val(null).trigger('change');
                 bootstrap.Modal.getOrCreateInstance(sEl).show();
                 if (step.needBand) setTimeout(function () { sEl.querySelector('[data-s-band]').focus(); }, 400);
             });
@@ -316,8 +318,11 @@
                 cbConfirm(ask).then(function (ok) { if (!ok) return;
                 btn.disabled = true;
                 post(root + '/' + step.id + '/Step', { stage: step.next, witnessEmployeeId: w ? Number(w) : null, wristband: sEl.querySelector('[data-s-band]').value.trim() || null,
-                    pack: sEl.querySelector('[data-s-pack]').value.trim() || null, scanOverride: sEl.querySelector('[data-s-override]').value.trim() || null })
-                    .then(function (res) { if (!res.ok) { btn.disabled = false; err(res.error || W.failed); return; } done(btn, sEl)(res); });
+                    pack: sEl.querySelector('[data-s-pack]').value.trim() || null, scanOverride: sEl.querySelector('[data-s-override]').value.trim() || null,
+                    lateReason: sEl.querySelector('[data-s-late]').value.trim() || null })
+                    .then(function (res) { if (!res.ok) { btn.disabled = false;
+                        if (res.key === W.lateKey) { sEl.querySelector('[data-s-late-wrap]').classList.remove('d-none'); sEl.querySelector('[data-s-late]').focus(); }
+                        err(res.error || W.failed); return; } done(btn, sEl)(res); });
                 });
             });
             // a refusal stays in the dialog, in red under the fields, until the next try

@@ -39,6 +39,8 @@ namespace CrossBuy.BL.Hospital
 		/// Batch 2a: the medicine pack scanned at the bedside, or why the scan could not be made (H205's rule, via the MAR).
 		public string? Pack { get; set; }
 		public string? ScanOverride { get; set; }
+		/// SQL-135: why the dose is given late, when the hospital asks for it.
+		public string? LateReason { get; set; }
 	}
 
 	public sealed record HospitalMedPerson(int Id, string Name, string NameEn, string? Photo);
@@ -251,7 +253,7 @@ namespace CrossBuy.BL.Hospital
 				if (due == null) return HospitalResult.Fail("No dose of this order is due now");
 			}
 			// the wristband, the pack or the reason go with the dose: the MAR's bedside rule (H205) checks the patient and the medicine
-			var mar = await new HospitalNursingService(_db, _access).RecordAsync(ctx, HospitalMedRoutingRules.MarInput(o.ID, due, input.WitnessEmployeeId, input.Wristband, input.Pack, input.ScanOverride), employeeId, nowUtc, ct);
+			var mar = await new HospitalNursingService(_db, _access).RecordAsync(ctx, HospitalMedRoutingRules.MarInput(o.ID, due, input.WitnessEmployeeId, input.Wristband, input.Pack, input.ScanOverride, input.LateReason), employeeId, nowUtc, ct);
 			if (!mar.Ok) return mar;
 			row.MarEntryId = mar.Id;
 			if (o.ItemId is int itemId && row.Quantity > 0)

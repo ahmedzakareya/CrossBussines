@@ -595,6 +595,19 @@
                 <input type="number" min="1" max="168" class="form-control form-control-solid hp-num" data-k="verbalSignHours" value="@settings.VerbalSignHours" />
                 <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-err="verbalSignHours"></div>
             </div>
+            @* SQL-135: whether a late dose is given with its reason - off by default (nothing asked, as before) *@
+            <div class="d-flex flex-column mb-8 fv-row">
+                <label class="form-check form-switch form-check-custom form-check-solid align-items-start">
+                    <input class="form-check-input mt-1" type="checkbox" data-k="lateReasonOn" @(settings.LateReasonMinutes != null ? "checked" : "") />
+                    <span class="form-check-label"><span class="fs-6 fw-semibold text-gray-800 d-block">@T["A late dose is given with its reason"]</span>
+                        <span class="text-muted fs-7">@T["Past the minutes set here, the nurse writes why a scheduled dose is given late; it is kept on the administration record."]</span></span>
+                </label>
+            </div>
+            <div class="d-flex flex-column mb-8 fv-row">
+                <label class="fs-6 fw-semibold mb-2">@T["Minutes past the dose's time"]</label>
+                <input type="number" min="15" max="1440" class="form-control form-control-solid hp-num" data-k="lateReasonMinutes" value="@(settings.LateReasonMinutes ?? 60)" />
+                <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-err="lateReasonMinutes"></div>
+            </div>
             <div class="text-center pt-5"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-save-settings data-confirm="@T["Save the pharmacy settings?"]">@T["Save"]</button></div>
         </div>
     </div></div></div>
@@ -759,9 +772,12 @@
                 if (t.hasAttribute('data-save-settings')) {
                     var m = document.getElementById('pharmacySettings'), w = m.querySelector('[data-k="warehouseId"]').value, qw = m.querySelector('[data-k="quarantineWarehouseId"]').value;
                     var hErr = m.querySelector('[data-err="verbalSignHours"]'); hErr.classList.add('d-none');
+                    var lErr = m.querySelector('[data-err="lateReasonMinutes"]'); lErr.classList.add('d-none');
                     post(base + '/Settings', { warehouseId: w ? +w : null, nearExpiryDays: +m.querySelector('[data-k="nearExpiryDays"]').value || 60, quarantineWarehouseId: qw ? +qw : null,
-                        verbalOrders: m.querySelector('[data-k="verbalOrders"]').checked, verbalSignHours: Number(m.querySelector('[data-k="verbalSignHours"]').value || 0) }).then(function (r) {
+                        verbalOrders: m.querySelector('[data-k="verbalOrders"]').checked, verbalSignHours: Number(m.querySelector('[data-k="verbalSignHours"]').value || 0),
+                        lateReasonOn: m.querySelector('[data-k="lateReasonOn"]').checked, lateReasonMinutes: Number(m.querySelector('[data-k="lateReasonMinutes"]').value || 0) }).then(function (r) {
                         t.disabled = false;
+                        if (!r.ok && r.key === 'A late dose needs its reason after 15 to 1440 minutes') { lErr.textContent = r.error; lErr.classList.remove('d-none'); return; }
                         if (!r.ok && r.key === 'The doctor signs within 1 to 168 hours') { hErr.textContent = r.error; hErr.classList.remove('d-none'); return; }
                         if (!r.ok) { toast('error', r.error || W.failed); return; }
                         bootstrap.Modal.getOrCreateInstance(m).hide(); toast('success', W.saved); swap();

@@ -105,6 +105,17 @@ namespace CrossBuy.BL.Hospital
 		/// A dose is "due" from this many minutes before its hour to this many after; later it is overdue.
 		public const int WindowMinutes = 60;
 
+		/// SQL-135: the refusal of a late dose given with no reason, and the setting's range (NULL = off).
+		public const string LateNeedsReason = "This dose is late: write why it is given late";
+		public const string LateMinutesRange = "A late dose needs its reason after 15 to 1440 minutes";
+		public const int LateMinutesMin = 15, LateMinutesMax = 1440;
+		public static string? LateMinutesRefusal(int? minutes) => minutes is int m && (m < LateMinutesMin || m > LateMinutesMax) ? LateMinutesRange : null;
+
+		/// Whether a scheduled dose given now is past the hospital's late limit (never, when the setting is off or the dose
+		/// is as needed).
+		public static bool IsLate(DateTime? dueUtc, DateTime nowUtc, int? lateReasonMinutes)
+			=> dueUtc is DateTime d && lateReasonMinutes is int m && nowUtc > d.AddMinutes(m);
+
 		public const string Upcoming = "upcoming", Due = "due", Overdue = "overdue";
 
 		/// The schedule hours of an order, from "06,14,22" (sorted, distinct); null when the text is not a
@@ -150,7 +161,7 @@ namespace CrossBuy.BL.Hospital
 		/// Why an administration cannot be recorded (null = it can). A dose not given carries its reason; a
 		/// controlled drug given carries a witness who is not the nurse recording it; a dose is not recorded
 		/// before its window opens.
-		public static string? RecordRefusal(string status, string? reason, bool controlled, int? recorder, int? witness, DateTime? dueUtc, DateTime nowUtc)
+		public static string? RecordRefusal(string status, string? reason, bool controlled, int? recorder, int? witness, DateTime? dueUtc, DateTime nowUtc, int? lateReasonMinutes = null)
 		{
 			if (!HospitalMarStatus.All.Contains(status)) return "Choose what happened to the dose";
 			if (status != HospitalMarStatus.Given && string.IsNullOrWhiteSpace(reason)) return "Write why the dose was not given";
@@ -160,6 +171,8 @@ namespace CrossBuy.BL.Hospital
 				if (recorder != null && witness == recorder) return "The witness must be someone else";
 			}
 			if (dueUtc != null && status == HospitalMarStatus.Given && nowUtc < dueUtc.Value.AddMinutes(-WindowMinutes)) return "This dose is not due yet";
+			// SQL-135: past the hospital's limit, a dose given carries why it is late (off by default: nothing asked)
+			if (status == HospitalMarStatus.Given && IsLate(dueUtc, nowUtc, lateReasonMinutes) && string.IsNullOrWhiteSpace(reason)) return LateNeedsReason;
 			return null;
 		}
 

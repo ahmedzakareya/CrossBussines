@@ -11912,4 +11912,11 @@
   <data name="Counted to discharge — stored when the bill closes" xml:space="preserve"><value>Comptée jusqu’à la sortie — enregistrée à la clôture de la facture</value></data>
   <data name="Add {0} × {1} to the bill?" xml:space="preserve"><value>Ajouter {0} × {1} à la facture ?</value></data>
   <data name="Remove {0} from the bill?" xml:space="preserve"><value>Retirer {0} de la facture ?</value></data>
+  <data name="This dose is late: write why it is given late" xml:space="preserve"><value>Cette dose est en retard : écrivez pourquoi elle est donnée en retard</value></data>
+  <data name="A late dose needs its reason after 15 to 1440 minutes" xml:space="preserve"><value>Le motif d’une dose en retard est demandé après 15 à 1440 minutes</value></data>
+  <data name="Why the dose is given late" xml:space="preserve"><value>Pourquoi la dose est donnée en retard</value></data>
+  <data name="e.g. the patient was in theatre until 20:30" xml:space="preserve"><value>ex. le patient était au bloc jusqu’à 20 h 30</value></data>
+  <data name="A late dose is given with its reason" xml:space="preserve"><value>Une dose en retard est donnée avec son motif</value></data>
+  <data name="Past the minutes set here, the nurse writes why a scheduled dose is given late; it is kept on the administration record." xml:space="preserve"><value>Au-delà des minutes fixées ici, l’infirmière écrit pourquoi une dose programmée est donnée en retard ; c’est conservé dans le dossier d’administration.</value></data>
+  <data name="Minutes past the dose's time" xml:space="preserve"><value>Minutes après l’heure de la dose</value></data>
 </root>

@@ -11910,4 +11910,11 @@
   <data name="Counted to discharge — stored when the bill closes" xml:space="preserve"><value>Counted to discharge — stored when the bill closes</value></data>
   <data name="Add {0} × {1} to the bill?" xml:space="preserve"><value>Add {0} × {1} to the bill?</value></data>
   <data name="Remove {0} from the bill?" xml:space="preserve"><value>Remove {0} from the bill?</value></data>
+  <data name="This dose is late: write why it is given late" xml:space="preserve"><value>This dose is late: write why it is given late</value></data>
+  <data name="A late dose needs its reason after 15 to 1440 minutes" xml:space="preserve"><value>A late dose needs its reason after 15 to 1440 minutes</value></data>
+  <data name="Why the dose is given late" xml:space="preserve"><value>Why the dose is given late</value></data>
+  <data name="e.g. the patient was in theatre until 20:30" xml:space="preserve"><value>e.g. the patient was in theatre until 20:30</value></data>
+  <data name="A late dose is given with its reason" xml:space="preserve"><value>A late dose is given with its reason</value></data>
+  <data name="Past the minutes set here, the nurse writes why a scheduled dose is given late; it is kept on the administration record." xml:space="preserve"><value>Past the minutes set here, the nurse writes why a scheduled dose is given late; it is kept on the administration record.</value></data>
+  <data name="Minutes past the dose's time" xml:space="preserve"><value>Minutes past the dose's time</value></data>
 </root>

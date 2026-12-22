@@ -51,6 +51,9 @@ namespace CrossBuy.Models.Context.Hospital
 		/// and the hours the doctor has to sign it.
 		public bool VerbalOrders { get; set; }
 		public int VerbalSignHours { get; set; } = 24;
+		/// SQL-135: how many minutes past its time a scheduled dose may be given before the nurse must write why it is late.
+		/// NULL (the default) asks nothing, as before; else 15 to 1440.
+		public int? LateReasonMinutes { get; set; }
 	}
 
 	public class HospitalDispense

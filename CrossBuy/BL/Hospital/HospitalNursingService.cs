@@ -77,7 +77,7 @@ namespace CrossBuy.BL.Hospital
 	/// VerbalOrders, VerbalSignHours (SQL-129): whether nurses take verbal orders here, and the doctor's signing window.
 	public sealed record HospitalNursingBoard(HospitalWardOption Ward, IReadOnlyList<HospitalWardPatient> Patients, IReadOnlyList<int> Hours,
 		int DueNow, int Overdue, int TasksDue, string Shift, DateTime ShiftDate, HospitalShiftHandover? Handover, IReadOnlyDictionary<int, string> People,
-		bool VerbalOrders = false, int VerbalSignHours = 24);
+		bool VerbalOrders = false, int VerbalSignHours = 24, int? LateReasonMinutes = null);   // SQL-135: null = no reason asked for a late dose
 
 	public sealed class HospitalNursingService
 	{
@@ -102,6 +102,13 @@ namespace CrossBuy.BL.Hospital
 				return p == null ? (false, 24) : (p.VerbalOrders, p.VerbalSignHours);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (false, 24); }
+		}
+
+		/// SQL-135: after how many minutes a late dose needs its reason; null (the default, or a database without the slice): never.
+		public async Task<int?> LateReasonMinutesAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			try { return await _db.HospitalPharmacySettings.AsNoTracking().Where(s => s.CompanyId == ctx.CompanyId).Select(s => s.LateReasonMinutes).FirstOrDefaultAsync(ct); }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return null; }
 		}
 
 		/// SQL-129: the doctors a verbal order can come from — the hospital's practitioners who have an employee account.
@@ -182,7 +189,7 @@ namespace CrossBuy.BL.Hospital
 			var people = await _db.Employee.AsNoTracking().Where(e => ids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId)
 				.Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName ?? "", e.FullNameEn), ct);
 			var (verbal, signHours) = await VerbalPolicyAsync(ctx, ct);
-			return new HospitalNursingBoard(ward, patients, hoursUsed.ToList(), dueNow, overdue, tasksDue, shift, shiftDate, handover, people, verbal, signHours);
+			return new HospitalNursingBoard(ward, patients, hoursUsed.ToList(), dueNow, overdue, tasksDue, shift, shiftDate, handover, people, verbal, signHours, await LateReasonMinutesAsync(ctx, ct));
 		}
 
 		/// The colleagues who can witness a controlled drug: the company's active employees, the recorder excluded on save.
@@ -270,7 +277,8 @@ namespace CrossBuy.BL.Hospital
 				if (!HospitalNursingRules.DosesOn(wardDay, hours, o.StartAt, o.StoppedAt, WardToUtc).Contains(d)) return HospitalResult.Fail("This is not one of the order's doses");
 			}
 			else if (o.Status != HospitalMedOrderStatus.Active) return HospitalResult.Fail("This order is stopped");
-			var refusal = HospitalNursingRules.RecordRefusal(input.Status, input.Reason, o.Controlled, employeeId, input.WitnessEmployeeId, due, nowUtc);
+			var refusal = HospitalNursingRules.RecordRefusal(input.Status, input.Reason, o.Controlled, employeeId, input.WitnessEmployeeId, due, nowUtc,
+				due == null ? null : await LateReasonMinutesAsync(ctx, ct));
 			if (refusal != null) return HospitalResult.Fail(refusal);
 			if (input.WitnessEmployeeId is int w && !await _db.Employee.AnyAsync(e => e.ID == w && e.EmpCompanyID == ctx.CompanyId && e.IsActive, ct)) return HospitalResult.Fail("not_found");
 			// H205: a dose GIVEN is scanned at the bedside (wristband + pack), or given with the reason it could not be

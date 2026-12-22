@@ -12085,4 +12085,11 @@
   <data name="Counted to discharge — stored when the bill closes" xml:space="preserve"><value>محسوبة حتى الخروج — تُثبَّت عند إغلاق الفاتورة</value></data>
   <data name="Add {0} × {1} to the bill?" xml:space="preserve"><value>هل تضيف {0} × {1} إلى الفاتورة؟</value></data>
   <data name="Remove {0} from the bill?" xml:space="preserve"><value>هل تحذف {0} من الفاتورة؟</value></data>
+  <data name="This dose is late: write why it is given late" xml:space="preserve"><value>الجرعة متأخرة: اكتب سبب إعطائها متأخرة</value></data>
+  <data name="A late dose needs its reason after 15 to 1440 minutes" xml:space="preserve"><value>يُطلب سبب الجرعة المتأخرة بعد 15 إلى 1440 دقيقة</value></data>
+  <data name="Why the dose is given late" xml:space="preserve"><value>سبب إعطاء الجرعة متأخرة</value></data>
+  <data name="e.g. the patient was in theatre until 20:30" xml:space="preserve"><value>مثال: كان المريض في غرفة العمليات حتى 20:30</value></data>
+  <data name="A late dose is given with its reason" xml:space="preserve"><value>تُعطى الجرعة المتأخرة مع سببها</value></data>
+  <data name="Past the minutes set here, the nurse writes why a scheduled dose is given late; it is kept on the administration record." xml:space="preserve"><value>بعد الدقائق المحددة هنا تكتب الممرضة سبب إعطاء الجرعة المجدولة متأخرة، ويُحفظ في سجل إعطاء الأدوية.</value></data>
+  <data name="Minutes past the dose's time" xml:space="preserve"><value>الدقائق بعد موعد الجرعة</value></data>
 </root>

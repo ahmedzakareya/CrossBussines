@@ -1248,6 +1248,16 @@
       "gatesCorePath": "No: the imaging order's attachments only. Every type allowed before stays allowed.",
       "requiredByPublishedCode": "Soft - from the commit 'Dental P2c: intraoral scans (STL) in the imaging order, with a built-in 3D viewer'. Without it an STL upload fails the check (the save is refused, nothing half-kept); pictures and DICOM are unaffected.",
       "note": "REBUILDS CK_HospitalRadImages_Type on dbo.HospitalRadImages to allow N'model/stl' beside JPEG, PNG, WebP and DICOM (WITH CHECK). No row written, nothing created or dropped besides the check. Refuses loudly (52790) over a row of a type the new check would refuse; read-back THROWs 52791."
+    },
+    {
+      "sliceId": "SQL-135",
+      "slice": "hospital_late_dose_reason.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (SQL-135: a late dose is given with its reason when the hospital sets a limit; a pharmacy setting, off by default)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-22 (-S ., run twice: idempotent). PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: LateReasonMinutes read back as a nullable int; 5 refused 547, 60 accepted; every row NULL before the update; the column gone after the rollback. sha256 9b5e0593bdbe3098c85805c8d42cf62313cc7375b1fa92690d37dd3f7d796b1c, 3021 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one nullable column on the pharmacy settings; NULL keeps today's behaviour (no reason asked).",
+      "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-135: a late dose given with its reason'. Without it the setting reads as off (207 caught) and cannot be saved; doses are recorded as before.",
+      "note": "ADDS HospitalPharmacySettings.LateReasonMinutes int NULL with CK_HospitalPharmacySettings_LateReasonMinutes (NULL or 15 to 1440, WITH CHECK). No row written. Guard THROW 52800 when the table is missing; read-back THROWs 52801."
     }
   ]
 }

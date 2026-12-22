@@ -176,6 +176,9 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 				new("allergies", AskText.Of("مرضى لديهم حساسية", "Patients with allergies"), N(allergic.Count), allergic.Count > 0),
 				new("handoverToAccept", AskText.Of("تسليمات مرضى لم تُستلم بعد", "Patient handovers not yet accepted"), N(toAccept.Count), unstableIn.Count > 0),
 				new("verbalUnsigned", AskText.Of("أوامر شفهية تنتظر توقيع الطبيب", "Verbal orders awaiting the doctor's signature"), N(unsigned.Count), lateSign.Count > 0),
+				// SQL-135: whether a late dose is given with its reason here, and after how many minutes
+				new("lateDoseReason", AskText.Of("سبب الجرعة المتأخرة", "Reason for a late dose"),
+					board.LateReasonMinutes is int lm ? (isAr ? $"مطلوب بعد {N(lm)} دقيقة من موعدها" : $"required {N(lm)} minutes past its time") : (isAr ? "غير مطلوب" : "not required")),
 				new("shift", AskText.Of("الوردية", "Shift"), isAr ? ShiftText(board.Shift).Ar : ShiftText(board.Shift).En),
 				new("handover", AskText.Of("تسليم الوردية", "Shift handover"),
 					board.Handover == null || string.IsNullOrWhiteSpace(board.Handover.Note)

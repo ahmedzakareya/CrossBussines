@@ -407,6 +407,8 @@
         <div class="mb-2 d-none" data-d-witness-wrap><label class="form-label required">@T["Witness"]</label><select class="form-select form-select-solid" data-d-witness data-person-select data-allow-clear data-placeholder="@T["Witness"]"><option value=""></option>@foreach (var s in staff) { <option value="@s.Id" data-photo="@s.Photo" data-initials="@HospitalUi.Initials(s.NameEn)">@s.Name</option> }</select>
             <div class="form-text">@T["A controlled drug is given with a second signature."]</div></div>
     </div>
+    @* a refusal of the dose stays in the window, in red under the fields, until the next try *@
+    <div class="px-10 pb-2 text-danger fs-7 fw-semibold d-none" data-d-err></div>
     <div class="modal-footer flex-center"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-d-save><i class="ki-outline ki-check fs-4"></i>@T["Record the dose"]</button></div>
 </div></div></div>
 
@@ -674,6 +676,8 @@
                 noMed: @Json.Serialize(T["No medicine of the pharmacy's list has this name — for one outside it, use the switch below"].Value),
                 pickMed: @Json.Serialize(T["Choose a medicine of the pharmacy's list"].Value), outsideNeeds: @Json.Serialize(T["A drug outside the pharmacy's list needs its name and reason"].Value),
                 extraWhy: @Json.Serialize(T["Why this dose is given outside its hours"].Value), extraEg: @Json.Serialize(T["e.g. first dose now, as the doctor ordered"].Value),
+                // SQL-135: the hospital's late limit (null: no reason asked), and the words for a late dose
+                lateMin: @Json.Serialize(b?.LateReasonMinutes), lateWhy: @Json.Serialize(T["Why the dose is given late"].Value), lateEg: @Json.Serialize(T["e.g. the patient was in theatre until 20:30"].Value),
                 heldWhy: @Json.Serialize(T["Why the dose is held"].Value), heldEg: @Json.Serialize(T["e.g. BP 85/50, doctor informed"].Value),
                 missedWhy: @Json.Serialize(T["Why the dose was missed"].Value), missedEg: @Json.Serialize(T["e.g. the patient was off the ward for imaging"].Value) };
             var root = @Json.Serialize(Url.Action("Nursing")), wardId = @(b?.Ward.Id ?? 0);
@@ -703,9 +707,12 @@
             if (wardSel && window.CB && CB.onSelectChange) CB.onSelectChange(wardSel, function () { document.getElementById('wardForm').submit(); });
 
             var dEl = document.getElementById('doseModal'), dose = null;
-            function reasonShown() { var s = (dEl.querySelector('[name=d-status]:checked') || {}).value, extra = !!(dose && dose.extra);
+            // SQL-135: a scheduled dose past the hospital's late limit (the dose time is UTC)
+            function isLate() { if (!dose || !dose.dueAt || W.lateMin == null) return false; var due = Date.parse(/Z|[+-]\d\d:\d\d$/.test(dose.dueAt) ? dose.dueAt : dose.dueAt + 'Z');
+                return !isNaN(due) && Date.now() > due + W.lateMin * 60000; }
+            function reasonShown() { var s = (dEl.querySelector('[name=d-status]:checked') || {}).value, late = s === 'Given' && isLate(), extra = !!(dose && dose.extra) || late;
                 // H271: the reason's words follow the answer (the generic "Reason" read "why refused" on every choice)
-                var why = s === 'Held' ? [W.heldWhy, W.heldEg] : s === 'Missed' ? [W.missedWhy, W.missedEg] : [W.extraWhy, W.extraEg];
+                var why = s === 'Held' ? [W.heldWhy, W.heldEg] : s === 'Missed' ? [W.missedWhy, W.missedEg] : late ? [W.lateWhy, W.lateEg] : [W.extraWhy, W.extraEg];
                 dEl.querySelector('[data-d-reason-label]').textContent = why[0]; dEl.querySelector('[data-d-reason]').placeholder = why[1];
                 dEl.querySelector('[data-d-reason-wrap]').classList.toggle('d-none', s === 'Given' && !extra); dEl.querySelector('[data-d-scan-wrap]').classList.toggle('d-none', s !== 'Given'); dEl.querySelector('[data-d-witness-wrap]').classList.toggle('d-none', !(s === 'Given' && dose && dose.controlled)); }
             // H205: Enter from the scanner moves from the wristband to the pack; "cannot be scanned" opens the reason
@@ -793,6 +800,7 @@
                     dEl.querySelector('[data-d-allergy-wrap]').classList.toggle('d-none', !al); dEl.querySelector('[data-d-allergy-wrap]').classList.toggle('d-flex', !!al);
                     dEl.querySelector('[name=d-status][value=Given]').checked = true; dEl.querySelector('[data-d-reason]').value = ''; $(dEl.querySelector('[data-d-witness]')).val(null).trigger('change');
                     ['[data-d-wrist]', '[data-d-pack]', '[data-d-override]'].forEach(function (k) { dEl.querySelector(k).value = ''; }); dEl.querySelector('[data-d-override-wrap]').classList.add('d-none'); note('wrist', null); note('pack', null); scanMatched(false);
+                    var dErr0 = dEl.querySelector('[data-d-err]'); dErr0.textContent = ''; dErr0.classList.add('d-none');
                     reasonShown(); bootstrap.Modal.getOrCreateInstance(dEl).show(); return;
                 }
                 if (t.hasAttribute('data-stop-order')) {
@@ -827,7 +835,9 @@
                 var w = dEl.querySelector('[data-d-witness]').value;
                 var body = { orderId: dose.orderId, dueAt: dose.dueAt, status: status, reason: dEl.querySelector('[data-d-reason]').value.trim() || null, witnessEmployeeId: w ? Number(w) : null,
                     wristband: dEl.querySelector('[data-d-wrist]').value.trim() || null, pack: dEl.querySelector('[data-d-pack]').value.trim() || null, scanOverride: dEl.querySelector('[data-d-override]').value.trim() || null };
-                cbConfirm(W.record.replace('{0}', dose.what).replace('{1}', label), { kind: status === 'Given' ? 'primary' : 'danger' }).then(function (ok) { if (!ok) return; btn.disabled = true; post(root + '/Record', body).then(done(btn, dEl)); });
+                var dErr = dEl.querySelector('[data-d-err]'); dErr.textContent = ''; dErr.classList.add('d-none');
+                cbConfirm(W.record.replace('{0}', dose.what).replace('{1}', label), { kind: status === 'Given' ? 'primary' : 'danger' }).then(function (ok) { if (!ok) return; btn.disabled = true;
+                    post(root + '/Record', body).then(function (res) { if (!res.ok) { btn.disabled = false; dErr.textContent = res.error || W.failed; dErr.classList.remove('d-none'); return; } done(btn, dEl)(res); }); });
             });
             // H73: an order that meets a stopping alert (a contraindication, a major interaction, a dose above its limit)
             // comes back; the doctor reads the alerts and writes why it is still right, and the order goes again with it.
