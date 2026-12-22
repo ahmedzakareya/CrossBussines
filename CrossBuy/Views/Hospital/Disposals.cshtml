@@ -186,6 +186,7 @@
 }
 
 @section Scripts {
+    <partial name="_HospitalWitnessRefusal" />
     <script>
         (function () {
             var f = document.getElementById('f_filter'), tab = @Json.Serialize(tab);
@@ -227,10 +228,11 @@
                 var body = { itemId: row.itemId, batchNo: row.batchNo, warehouseId: row.warehouseId };
                 m.querySelectorAll('[data-x]').forEach(function (i) { var k = i.getAttribute('data-x'), v = i.value.trim();
                     body[k] = k === 'qty' ? (v === '' ? 0 : Number(v)) : (k === 'witnessId' || k === 'vendorId') ? (v ? Number(v) : null) : (v || null); });
+                hpWitnessClear(m);
                 cbConfirm(act === 'Destroy' ? W.askD : W.askR, { kind: act === 'Destroy' ? 'danger' : 'primary' }).then(function (ok) { if (!ok) return; g.disabled = true;
                     fetch(@Json.Serialize(Url.Content("~/Hospital/Pharmacy/Disposals/")) + act, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body) })
                         .then(function (x) { return x.json().catch(function () { return { ok: false }; }); })
-                        .then(function (res) { g.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                        .then(function (res) { g.disabled = false; if (!res.ok) { if (!hpWitnessRefusal(m, res, '[data-x="password"]', '[data-x="witnessId"]')) toastr.error(res.error || W.failed); return; }
                             toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(m).hide(); setTimeout(function () { location.reload(); }, 500); });
                 });
             });

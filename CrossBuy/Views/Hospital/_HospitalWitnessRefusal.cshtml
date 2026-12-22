@@ -1,0 +1,18 @@
+@* Assessment report, Phase A (the witness lock): a refusal about the witness — her password, the lock after five
+   wrong ones, the choice of witness — in red under the field it is about, never a toast. One copy, for every screen
+   where a witness signs (the controlled register, its counts, disposals). *@
+<script>
+    window.hpWitnessClear = function (scope) { scope.querySelectorAll('[data-w-err]').forEach(function (x) { x.remove(); }); };
+    window.hpWitnessRefusal = function (scope, res, passwordSel, witnessSel) {
+        var k = (res && res.key) || '';
+        if (!/^(The witness|Five wrong witness|Choose the witness)/.test(k)) return false;
+        var f = scope.querySelector(/^(Choose the witness|The witness must be)/.test(k) ? witnessSel : passwordSel);
+        if (!f) return false;
+        hpWitnessClear(scope);
+        var host = f.closest('.fv-row') || f.closest('[class*="col-"]') || f.parentNode, d = document.createElement('div');
+        d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-w-err', ''); d.textContent = res.error;
+        host.appendChild(d);
+        if (f.focus) f.focus();
+        return true;
+    };
+</script>

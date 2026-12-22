@@ -260,6 +260,7 @@ namespace CrossBuy.BL.Hospital
 			var (_, expiry, _, notHere) = await CheckAsync(ctx, input, ct);
 			if (notHere != null) return notHere;
 			if (!await _db.Employee.AnyAsync(e => e.ID == input.WitnessId && e.EmpCompanyID == ctx.CompanyId && e.IsActive, ct)) return HospitalResult.Fail("not_found");
+			if (_witness.LockRefusal(ctx.CompanyId, input.WitnessId!.Value, DateTime.UtcNow) is string locked) return HospitalResult.Fail(locked);
 			if (!await _witness.VerifyAsync(ctx.CompanyId, input.WitnessId!.Value, input.Password!, ct)) return HospitalResult.Fail("The witness's password is not correct");
 			var item = await _db.Items.AsNoTracking().FirstAsync(i => i.ID == input.ItemId && i.CompanyID == ctx.CompanyId, ct);
 

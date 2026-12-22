@@ -11750,4 +11750,7 @@
   <data name="This test has no numeric results to simulate" xml:space="preserve"><value>Cette analyse n'a pas de résultat numérique à simuler</value></data>
   <data name="No ECG is requested for this patient: request one first" xml:space="preserve"><value>Aucun ECG n'est demandé pour ce patient : demandez-en un d'abord</value></data>
   <data name="The receiver refused the message" xml:space="preserve"><value>Le destinataire a refusé le message</value></data>
+  <data name="Five wrong witness passwords: this witness can sign again in 15 minutes" xml:space="preserve"><value>Cinq mots de passe de témoin erronés : ce témoin pourra signer de nouveau dans 15 minutes</value></data>
+  <data name="Record this entry with the witness's signature?" xml:space="preserve"><value>Enregistrer cette entrée avec la signature du témoin ?</value></data>
+  <data name="Save this count with the witness's signature?" xml:space="preserve"><value>Enregistrer ce comptage avec la signature du témoin ?</value></data>
 </root>

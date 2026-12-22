@@ -200,6 +200,7 @@
 }
 
 @section Scripts {
+    <partial name="_HospitalWitnessRefusal" />
     @if (store != null)
     {
         <script>
@@ -224,7 +225,7 @@
 
                 var cEl = document.getElementById('countModal'), rEl = document.getElementById('resolveModal'); if (!cEl) return;
                 var token = document.querySelector('input[name="__RequestVerificationToken"]').value, row = null;
-                var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), matched: @Json.Serialize(T["The count matches the register"].Value),
+                var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), countAsk: @Json.Serialize(T["Save this count with the witness's signature?"].Value), matched: @Json.Serialize(T["The count matches the register"].Value),
                     gap: @Json.Serialize(T["The count does not match: a discrepancy is open — close it within the shift"].Value), saved: @Json.Serialize(T["Saved"].Value),
                     askLoss: @Json.Serialize(T["Write the missing units off as a loss?"].Value) };
                 function face(o) {
@@ -255,19 +256,23 @@
                     var cs = e.target.closest('[data-count-save]');
                     if (cs) {
                         var v = cEl.querySelector('[data-c="counted"]').value.trim();
+                        hpWitnessClear(cEl);
+                        cbConfirm(W.countAsk).then(function (ok) { if (!ok) return;
                         cs.disabled = true;
                         post(base + '/Count', { storeId: storeId, itemId: row.itemId, counted: v === '' ? -1 : Number(v), witnessId: Number(cEl.querySelector('[data-c="witnessId"]').value) || null, password: cEl.querySelector('[data-c="password"]').value })
-                            .then(function (res) { cs.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                            .then(function (res) { cs.disabled = false; if (!res.ok) { if (!hpWitnessRefusal(cEl, res, '[data-c="password"]', '[data-c="witnessId"]')) toastr.error(res.error || W.failed); return; }
                                 bootstrap.Modal.getOrCreateInstance(cEl).hide();
                                 if (res.matched) { toastr.success(W.matched); list.reload(); }
                                 else { toastr.error(W.gap); setTimeout(function () { location.href = base + '?store=' + storeId + '&tab=counts#Open'; }, 900); } });
+                        });
                         return;
                     }
                     var rs = e.target.closest('[data-resolve-save]');
                     if (rs) {
                         var body = {}; rEl.querySelectorAll('[data-r]').forEach(function (i) { var k = i.getAttribute('data-r'), val = i.value.trim();
                             body[k] = k === 'recounted' ? (val === '' ? null : Number(val)) : k === 'witnessId' ? (Number(val) || null) : (val || null); });
-                        var send = function () { rs.disabled = true; post(base + '/Counts/' + row.id + '/Resolve', body).then(function (res) { rs.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                        hpWitnessClear(rEl);
+                        var send = function () { rs.disabled = true; post(base + '/Counts/' + row.id + '/Resolve', body).then(function (res) { rs.disabled = false; if (!res.ok) { if (!hpWitnessRefusal(rEl, res, '[data-r="password"]', '[data-r="witnessId"]')) toastr.error(res.error || W.failed); return; }
                             bootstrap.Modal.getOrCreateInstance(rEl).hide(); toastr.success(W.saved); setTimeout(function () { location.reload(); }, 500); }); };
                         if (body.resolution === 'Loss') cbConfirm(W.askLoss, { kind: 'danger' }).then(function (ok) { if (ok) send(); }); else send();
                     }

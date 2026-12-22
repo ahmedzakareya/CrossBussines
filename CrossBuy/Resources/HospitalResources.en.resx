@@ -11774,4 +11774,7 @@
   <data name="This test has no numeric results to simulate" xml:space="preserve"><value>This test has no numeric results to simulate</value></data>
   <data name="No ECG is requested for this patient: request one first" xml:space="preserve"><value>No ECG is requested for this patient: request one first</value></data>
   <data name="The receiver refused the message" xml:space="preserve"><value>The receiver refused the message</value></data>
+  <data name="Five wrong witness passwords: this witness can sign again in 15 minutes" xml:space="preserve"><value>Five wrong witness passwords: this witness can sign again in 15 minutes</value></data>
+  <data name="Record this entry with the witness's signature?" xml:space="preserve"><value>Record this entry with the witness's signature?</value></data>
+  <data name="Save this count with the witness's signature?" xml:space="preserve"><value>Save this count with the witness's signature?</value></data>
 </root>

@@ -446,10 +446,11 @@
 
 @section Scripts {
     <partial name="_HospitalPrompt" />
+    <partial name="_HospitalWitnessRefusal" />
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Supply"));
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), why: @Json.Serialize(T["Why is the request cancelled?"].Value),
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), cdAsk: @Json.Serialize(T["Record this entry with the witness's signature?"].Value), why: @Json.Serialize(T["Why is the request cancelled?"].Value),
                 dispatch: @Json.Serialize(T["Dispatch now? The approved quantities move from the store to the ward (an inventory transfer is posted)."].Value),
                 consReturn: @Json.Serialize(T["Return this implant to its supplier?"].Value), cdOff: @Json.Serialize(T["This item will no longer be kept in the register. Continue?"].Value),
                 patients: @Json.Serialize(Url.Content("~/Hospital/Patients/Search")) };
@@ -534,14 +535,17 @@
                     if (cd.hasAttribute('data-cd-items')) { bootstrap.Modal.getOrCreateInstance(im2).show(); return; }
                     if (cd.hasAttribute('data-cd-save')) {
                         var d = function (k) { return dm.querySelector('[data-d=' + k + ']').value; }, kd = dm.querySelector('input[name=cdKind]:checked').value;
-                        cd.disabled = true;
-                        post('/Controlled/Record', { warehouseId: +document.querySelector('[data-cd-ward]').getAttribute('data-cd-ward'), itemId: +d('itemId') || 0, kind: kd, qty: +d('qty') || 0,
-                            patientId: kd === 'Given' ? (+d('patientId') || null) : null, note: d('note') || null, witnessId: +d('witnessId') || 0, password: d('password') })
-                            .then(function (res) {
-                                cd.disabled = false; dm.querySelector('[data-d=password]').value = '';
-                                if (!res.ok) { toast('error', res.error || W.failed); return; }
-                                bootstrap.Modal.getOrCreateInstance(dm).hide(); dm.querySelector('[data-d=note]').value = ''; toast('success', W.saved); swap();
-                            });
+                        hpWitnessClear(dm);
+                        cbConfirm(W.cdAsk).then(function (ok) {
+                            if (!ok) return; cd.disabled = true;
+                            post('/Controlled/Record', { warehouseId: +document.querySelector('[data-cd-ward]').getAttribute('data-cd-ward'), itemId: +d('itemId') || 0, kind: kd, qty: +d('qty') || 0,
+                                patientId: kd === 'Given' ? (+d('patientId') || null) : null, note: d('note') || null, witnessId: +d('witnessId') || 0, password: d('password') })
+                                .then(function (res) {
+                                    cd.disabled = false; dm.querySelector('[data-d=password]').value = '';
+                                    if (!res.ok) { if (!hpWitnessRefusal(dm, res, '[data-d=password]', '[data-d=witnessId]')) toast('error', res.error || W.failed); return; }
+                                    bootstrap.Modal.getOrCreateInstance(dm).hide(); dm.querySelector('[data-d=note]').value = ''; toast('success', W.saved); swap();
+                                });
+                        });
                         return;
                     }
                     if (cd.hasAttribute('data-cd-on')) {

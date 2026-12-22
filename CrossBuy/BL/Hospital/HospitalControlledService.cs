@@ -4,6 +4,7 @@ using CrossBuy.Models.Context.Hospital;
 using CrossBuy.Models.Platform;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace CrossBuy.BL.Hospital
 {
@@ -18,18 +19,58 @@ namespace CrossBuy.BL.Hospital
 	public sealed record HospitalControlledEntryRow(HospitalControlledEntry Entry, string Item, string ItemEn, string? Patient, string? PatientEn, string? Mrn,
 		string Nurse, string NurseEn, string? NursePhoto, string Witness, string WitnessEn, string? WitnessPhoto);
 
-	/// Confirms a witness: her own password, checked like a sign-in (no lockout, as the sign-in itself).
-	public interface IHospitalWitness { Task<bool> VerifyAsync(int companyId, int employeeId, string password, CancellationToken ct = default); }
-
-	public sealed class HospitalPasswordWitness(CrossDbContext db, UserManager<Users> users) : IHospitalWitness
+	/// Confirms a witness: her own password, checked like a sign-in. Assessment report, Phase A: five wrong witness
+	/// passwords in 15 minutes stop that witness from signing for 15 minutes (HospitalWitnessLockRules).
+	public interface IHospitalWitness
 	{
+		Task<bool> VerifyAsync(int companyId, int employeeId, string password, CancellationToken ct = default);
+		/// Why this witness cannot sign now (locked after wrong passwords), or null. A witness with no lock says null.
+		string? LockRefusal(int companyId, int employeeId, DateTime nowUtc) => null;
+	}
+
+	/// The witness lock: a count of wrong passwords per witness, apart from her own sign-in — guessing at a drug screen
+	/// must not lock a colleague out of the whole system, only out of witnessing. Kept in memory: a restart clears it.
+	public static class HospitalWitnessLockRules
+	{
+		public const int MaxFailures = 5;
+		public static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
+		public static readonly TimeSpan Lock = TimeSpan.FromMinutes(15);
+		public const string Locked = "Five wrong witness passwords: this witness can sign again in 15 minutes";
+
+		public sealed record State(int Failures, DateTime First, DateTime? LockedUntil);
+
+		/// One more wrong password: counted within the window, and the fifth locks.
+		public static State Failed(State? s, DateTime nowUtc)
+		{
+			if (s == null || nowUtc - s.First > Window) return MaxFailures <= 1 ? new State(0, nowUtc, nowUtc + Lock) : new State(1, nowUtc, null);
+			int n = s.Failures + 1;
+			return n >= MaxFailures ? new State(0, nowUtc, nowUtc + Lock) : s with { Failures = n };
+		}
+
+		public static bool IsLocked(State? s, DateTime nowUtc) => s?.LockedUntil is DateTime u && nowUtc < u;
+
+		public static string Key(int companyId, int employeeId) => $"hospital-witness:{companyId}:{employeeId}";
+	}
+
+	public sealed class HospitalPasswordWitness(CrossDbContext db, UserManager<Users> users, IMemoryCache cache) : IHospitalWitness
+	{
+		public string? LockRefusal(int companyId, int employeeId, DateTime nowUtc) =>
+			HospitalWitnessLockRules.IsLocked(cache.Get<HospitalWitnessLockRules.State>(HospitalWitnessLockRules.Key(companyId, employeeId)), nowUtc) ? HospitalWitnessLockRules.Locked : null;
+
 		public async Task<bool> VerifyAsync(int companyId, int employeeId, string password, CancellationToken ct = default)
 		{
 			if (string.IsNullOrEmpty(password)) return false;
+			var key = HospitalWitnessLockRules.Key(companyId, employeeId);
+			var now = DateTime.UtcNow;
+			var state = cache.Get<HospitalWitnessLockRules.State>(key);
+			if (HospitalWitnessLockRules.IsLocked(state, now)) return false;
 			var userId = await db.Employee.AsNoTracking().Where(e => e.ID == employeeId && e.EmpCompanyID == companyId && e.IsActive).Select(e => e.UserId).FirstOrDefaultAsync(ct);
 			if (string.IsNullOrEmpty(userId)) return false;
 			var user = await users.FindByIdAsync(userId);
-			return user != null && await users.CheckPasswordAsync(user, password);
+			if (user == null) return false;
+			if (await users.CheckPasswordAsync(user, password)) { cache.Remove(key); return true; }
+			cache.Set(key, HospitalWitnessLockRules.Failed(state, now), now + HospitalWitnessLockRules.Window + HospitalWitnessLockRules.Lock);
+			return false;
 		}
 	}
 
@@ -158,6 +199,7 @@ namespace CrossBuy.BL.Hospital
 			if (!(await ControlledItemsAsync(ctx, ct)).Any(i => i.Id == itemId)) return HospitalResult.Fail("This item is not a controlled drug");
 			if (patientId is int pid && !await _db.HospitalPatients.AnyAsync(p => p.ID == pid && p.CompanyId == ctx.CompanyId, ct)) return HospitalResult.Fail("not_found");
 			// the second signature: the witness's own password, on this screen
+			if (_witness.LockRefusal(ctx.CompanyId, witnessEmployeeId, DateTime.UtcNow) is string locked) return HospitalResult.Fail(locked);
 			if (!await _witness.VerifyAsync(ctx.CompanyId, witnessEmployeeId, witnessPassword ?? "", ct)) return HospitalResult.Fail("The witness's password is not correct");
 			var cat = await _db.Items.AsNoTracking().Where(i => i.ID == itemId && i.CompanyID == ctx.CompanyId).Select(i => i.ItemCategoryId).FirstAsync(ct);
 			var accounts = await _db.ItemCategories.AsNoTracking().Where(c => c.ID == cat).Select(c => new { c.CogsAccountId, c.AdjustmentAccountId }).FirstAsync(ct);

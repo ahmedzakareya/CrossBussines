@@ -202,6 +202,7 @@ namespace CrossBuy.BL.Hospital
 			if (w == self) return HospitalResult.Fail("The witness must be someone else");
 			if (string.IsNullOrEmpty(password)) return HospitalResult.Fail("The witness enters their password");
 			if (!await _db.Employee.AnyAsync(e => e.ID == w && e.EmpCompanyID == ctx.CompanyId && e.IsActive, ct)) return HospitalResult.Fail("not_found");
+			if (_witness.LockRefusal(ctx.CompanyId, w, DateTime.UtcNow) is string locked) return HospitalResult.Fail(locked);
 			return await _witness.VerifyAsync(ctx.CompanyId, w, password, ct) ? null : HospitalResult.Fail("The witness's password is not correct");
 		}
 

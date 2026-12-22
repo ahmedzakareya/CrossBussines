@@ -11923,4 +11923,7 @@
   <data name="This test has no numeric results to simulate" xml:space="preserve"><value>هذا التحليل ليست له نتائج رقمية تمكن محاكاتها</value></data>
   <data name="No ECG is requested for this patient: request one first" xml:space="preserve"><value>لا يوجد تخطيط قلب مطلوب لهذا المريض، فاطلبه أولًا</value></data>
   <data name="The receiver refused the message" xml:space="preserve"><value>رفض المستقبِل الرسالة</value></data>
+  <data name="Five wrong witness passwords: this witness can sign again in 15 minutes" xml:space="preserve"><value>خمس كلمات مرور خاطئة للشاهد: يستطيع هذا الشاهد التوقيع مجددًا بعد 15 دقيقة</value></data>
+  <data name="Record this entry with the witness's signature?" xml:space="preserve"><value>تسجيل هذا القيد بتوقيع الشاهد؟</value></data>
+  <data name="Save this count with the witness's signature?" xml:space="preserve"><value>حفظ هذا الجرد بتوقيع الشاهد؟</value></data>
 </root>
