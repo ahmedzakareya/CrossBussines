@@ -11581,6 +11581,7 @@
   <data name="Test a message" xml:space="preserve"><value>Test a message</value></data>
   <data name="Paste a message the device sent: each result line shows how it would be read. Nothing is saved." xml:space="preserve"><value>Paste a message the device sent: each result line shows how it would be read. Nothing is saved.</value></data>
   <data name="The device's message (HL7)" xml:space="preserve"><value>The device's message (HL7)</value></data>
+  <data name="The device's message (HL7 or ASTM)" xml:space="preserve"><value>The device's message (HL7 or ASTM)</value></data>
   <data name="Read the message" xml:space="preserve"><value>Read the message</value></data>
   <data name="Device code" xml:space="preserve"><value>Device code</value></data>
   <data name="Device text" xml:space="preserve"><value>Device text</value></data>

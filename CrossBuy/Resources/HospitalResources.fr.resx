@@ -11583,6 +11583,7 @@
   <data name="Test a message" xml:space="preserve"><value>Tester un message</value></data>
   <data name="Paste a message the device sent: each result line shows how it would be read. Nothing is saved." xml:space="preserve"><value>Collez un message envoyé par l'appareil : chaque ligne de résultat montre comment elle serait lue. Rien n'est enregistré.</value></data>
   <data name="The device's message (HL7)" xml:space="preserve"><value>Message de l'appareil (HL7)</value></data>
+  <data name="The device's message (HL7 or ASTM)" xml:space="preserve"><value>Message de l'appareil (HL7 ou ASTM)</value></data>
   <data name="Read the message" xml:space="preserve"><value>Lire le message</value></data>
   <data name="Device code" xml:space="preserve"><value>Code de l'appareil</value></data>
   <data name="Device text" xml:space="preserve"><value>Libellé de l'appareil</value></data>

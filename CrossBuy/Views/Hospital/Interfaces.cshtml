@@ -162,7 +162,7 @@
                                     <td><bdi class="hp-num text-muted" dir="ltr">…@i.KeyHint</bdi></td>
                                     <td><span class="badge badge-light-@(i.IsActive ? "primary" : "secondary") fs-8">@(i.IsActive ? T["On"] : T["Off"])</span></td>
                                     <td class="text-end pe-4 text-nowrap">
-                                        @if (HospitalHl7TesterRules.Takes(i.Kind)) {<button type="button" class="btn btn-sm btn-light-primary me-1" data-if-test="@i.ID" data-name="@i.Name"><i class="ki-outline ki-scan-barcode fs-4"></i>@T["Test a message"]</button>}
+                                        @if (HospitalHl7TesterRules.Takes(i.Kind)) {<button type="button" class="btn btn-sm btn-light-primary me-1" data-if-test="@i.ID" data-name="@i.Name" data-astm="@(i.Kind == HospitalInterfaceKind.LabResults ? "1" : "0")"><i class="ki-outline ki-scan-barcode fs-4"></i>@T["Test a message"]</button>}
                                         <button type="button" class="btn btn-sm btn-light-primary" data-if-rotate="@i.ID" data-name="@i.Name"><i class="ki-outline ki-key fs-4"></i>@T["New key"]</button>
                                         <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary ms-1" title="@(i.IsActive ? T["Switch off"] : T["Switch on"])" data-bs-toggle="tooltip" data-if-toggle="@i.ID"><i class="ki-outline ki-switch fs-3"></i></button>
                                     </td>
@@ -215,7 +215,7 @@
     <div class="modal-body px-10 pt-0 pb-10">
         <div class="mb-6 text-center"><h1 class="mb-3">@T["Test a message"] · <span data-ift-name></span></h1><div class="text-muted fw-semibold fs-6">@T["Paste a message the device sent: each result line shows how it would be read. Nothing is saved."]</div></div>
         <form data-ift-form novalidate>
-            <label class="fs-6 fw-semibold mb-2 required" for="iftRaw">@T["The device's message (HL7)"]</label>
+            <label class="fs-6 fw-semibold mb-2 required" for="iftRaw"><span data-ift-hl7>@T["The device's message (HL7)"]</span><span class="d-none" data-ift-astm>@T["The device's message (HL7 or ASTM)"]</span></label>
             <textarea id="iftRaw" name="raw" class="form-control form-control-solid font-monospace fs-7" dir="ltr" rows="8" maxlength="@HospitalHl7TesterRules.MaxLength" data-cb-need="@T["Paste the device's message"]" placeholder="MSH|^~\&amp;|SUDOSCAN|...&#10;OBR|1|NF-000001|...&#10;OBX|1|NM|...|..."></textarea>
             <div class="text-center pt-6"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Close"]</button><button type="submit" class="btn btn-primary" data-ift-go><i class="ki-outline ki-scan-barcode fs-4"></i>@T["Read the message"]</button></div>
         </form>
@@ -299,6 +299,7 @@
                 var tt = e.target.closest('[data-if-test]');
                 if (tt) {   // device linking: the message tester
                     testId = tt.getAttribute('data-if-test'); mt.querySelector('[data-ift-name]').textContent = tt.getAttribute('data-name');
+                    var astm = tt.getAttribute('data-astm') === '1'; mt.querySelector('[data-ift-hl7]').classList.toggle('d-none', astm); mt.querySelector('[data-ift-astm]').classList.toggle('d-none', !astm);
                     cbFieldError.clear(tf); mt.querySelector('[data-ift-out]').classList.add('d-none');
                     bootstrap.Modal.getOrCreateInstance(mt).show(); return;
                 }
