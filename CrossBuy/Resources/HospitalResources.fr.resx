@@ -11867,4 +11867,5 @@
   <data name="There is no handover to accept" xml:space="preserve"><value>Il n'y a pas de relève à accepter</value></data>
   <data name="The nurse who gave the handover does not accept it" xml:space="preserve"><value>L'infirmier qui a transmis la relève ne l'accepte pas</value></data>
   <data name="The handover is accepted by the shift that follows it" xml:space="preserve"><value>La relève est acceptée par l'équipe qui suit</value></data>
+  <data name="You gave this handover: a nurse of the shift that follows accepts it." xml:space="preserve"><value>Vous avez transmis cette relève : un infirmier de l'équipe suivante l'accepte.</value></data>
 </root>

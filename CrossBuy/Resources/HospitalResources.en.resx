@@ -11891,4 +11891,5 @@
   <data name="There is no handover to accept" xml:space="preserve"><value>There is no handover to accept</value></data>
   <data name="The nurse who gave the handover does not accept it" xml:space="preserve"><value>The nurse who gave the handover does not accept it</value></data>
   <data name="The handover is accepted by the shift that follows it" xml:space="preserve"><value>The handover is accepted by the shift that follows it</value></data>
+  <data name="You gave this handover: a nurse of the shift that follows accepts it." xml:space="preserve"><value>You gave this handover: a nurse of the shift that follows accepts it.</value></data>
 </root>

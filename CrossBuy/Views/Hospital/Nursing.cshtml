@@ -151,7 +151,7 @@
                                                             @if (p.HandoverIn is { } hin)
                                                             {
                                                                 var inData = System.Text.Json.JsonSerializer.Serialize(new { id = hin.ID, severity = T["hsev:" + hin.Severity].Value, unstable = hin.Severity == HospitalHandoverSeverity.Unstable, summary = hin.Summary, actions = hin.Actions, contingency = hin.Contingency,
-                                                                    by = Person(hin.GivenByEmployeeId), shift = T["shift:" + hin.Shift].Value, accepted = hin.AcceptedAt != null, acceptedBy = Person(hin.AcceptedByEmployeeId), synthesis = hin.Synthesis });
+                                                                    by = Person(hin.GivenByEmployeeId), mine = myEmployee != null && myEmployee == hin.GivenByEmployeeId, shift = T["shift:" + hin.Shift].Value, accepted = hin.AcceptedAt != null, acceptedBy = Person(hin.AcceptedByEmployeeId), synthesis = hin.Synthesis });
                                                                 if (hin.AcceptedAt == null)
                                                                 {<button type="button" class="badge @(hin.Severity == HospitalHandoverSeverity.Unstable ? "badge-light-danger" : "badge-light-primary") fs-8 fw-bold border-0" data-ho-in="@inData" data-who="@who"><i class="ki-outline ki-arrow-right-left fs-8 me-1 @(hin.Severity == HospitalHandoverSeverity.Unstable ? "text-danger" : "text-primary")"></i>@T["Handover to accept"] · @T["hsev:" + hin.Severity]</button>}
                                                                 else
@@ -614,6 +614,7 @@
     <div class="modal-header"><div><h2 class="fw-bold m-0">@T["Patient handover"]</h2><div class="text-muted fs-7 mt-1" data-ho-who></div></div><div class="btn btn-icon btn-sm btn-active-icon-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="modal-body py-6 px-lg-10"><div class="row g-4">
         <div class="col-12"><div class="text-muted fs-7">@T["For the shift that follows: how ill the patient is, the summary, what is to be done, and what to do if the patient worsens."]</div></div>
+        <div class="col-12 d-none" data-ho-locked><div class="text-danger fs-7 fw-semibold">@T["This handover is already accepted: it can no longer be changed"]</div></div>
         <div class="col-12" data-ho-sev-wrap><label class="form-label required">@T["How ill the patient is"]</label><div class="d-flex flex-wrap gap-5">
             @foreach (var sv in HospitalHandoverSeverity.All) {<label class="form-check form-check-custom form-check-solid"><input class="form-check-input" type="radio" name="hoSeverity" value="@sv" /><span class="form-check-label">@T["hsev:" + sv] <span class="text-muted fs-8">(@T["hsevw:" + sv])</span></span></label>}
         </div></div>
@@ -631,6 +632,7 @@
         <div class="mb-4" data-hoa-wrap="actions"><div class="text-gray-500 fs-8 fw-bold text-uppercase mb-1">@T["Action list"]</div><div class="text-gray-800 fs-6" dir="auto" style="white-space:pre-line" data-hoa="actions"></div></div>
         <div class="mb-6" data-hoa-wrap="contingency"><div class="text-gray-500 fs-8 fw-bold text-uppercase mb-1">@T["If the patient worsens"]</div><div class="text-gray-800 fs-6" dir="auto" style="white-space:pre-line" data-hoa="contingency"></div></div>
         <div data-hoa-take><label class="form-label required">@T["What you took over, in your own words"]</label><textarea class="form-control form-control-solid" rows="3" maxlength="500" dir="auto" data-hoa-synthesis placeholder="@T["The patient's state and what you will do this shift"]"></textarea></div>
+        <div class="d-none text-danger fs-7 fw-semibold" data-hoa-mine>@T["You gave this handover: a nurse of the shift that follows accepts it."]</div>
         <div class="d-none" data-hoa-done><div class="text-gray-500 fs-8 fw-bold text-uppercase mb-1" data-hoa="acceptedBy"></div><div class="text-gray-800 fs-6" dir="auto" style="white-space:pre-line" data-hoa="synthesis"></div></div>
     </div>
     <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">@T["Close"]</button>@if (canAdmit) {<button type="button" class="btn btn-primary" data-hoa-save>@T["Accept the handover"]</button>}</div>
@@ -1237,13 +1239,17 @@
         function sev() { var c = hEl.querySelector('[name=hoSeverity]:checked'); return c ? c.value : null; }
         function conRequired() { hEl.querySelector('[data-ho-con-label]').classList.toggle('required', !!sev() && sev() !== 'Stable'); }
         hEl.addEventListener('change', function (e) { if (e.target.name === 'hoSeverity') conRequired(); });
-        function refused(m, res, btn) { btn.disabled = false; if (res.ok) return false; if (!(res.key && at[res.key] && under(m, at[res.key], res.error))) toastr.error(res.error || W.failed); return true; }
+        // a refusal without a field of its own (already accepted, another shift, the giver) goes under the form's last field
+        function refused(m, res, btn) { btn.disabled = false; if (res.ok) return false;
+            if (!(res.key && at[res.key] && under(m, at[res.key], res.error || W.failed))) under(m, m === aEl ? '[data-hoa-synthesis]' : '[data-ho="contingency"]', res.error || W.failed); return true; }
         document.addEventListener('click', function (e) {
             var o = e.target.closest('[data-ho-out]');
             if (o) {
                 adm = Number(o.getAttribute('data-ho-out')); var d = o.getAttribute('data-ho') ? JSON.parse(o.getAttribute('data-ho')) : {};
-                if (d.accepted) { toastr.info(W.locked); return; }
-                clear(hEl); hEl.querySelector('[data-ho-who]').textContent = o.getAttribute('data-who') || ''; hEl.setAttribute('data-who', o.getAttribute('data-who') || '');
+                clear(hEl);
+                hEl.querySelector('[data-ho-locked]').classList.toggle('d-none', !d.accepted);
+                hEl.querySelectorAll('[name=hoSeverity],[data-ho]').forEach(function (x) { x.disabled = !!d.accepted; });
+                hEl.querySelector('[data-ho-save]').classList.toggle('d-none', !!d.accepted); hEl.querySelector('[data-ho-who]').textContent = o.getAttribute('data-who') || ''; hEl.setAttribute('data-who', o.getAttribute('data-who') || '');
                 hEl.querySelectorAll('[name=hoSeverity]').forEach(function (r) { r.checked = r.value === d.severity; });
                 ['summary', 'actions', 'contingency'].forEach(function (k) { hEl.querySelector('[data-ho="' + k + '"]').value = d[k] || ''; });
                 conRequired(); bootstrap.Modal.getOrCreateInstance(hEl).show(); return;
@@ -1256,10 +1262,12 @@
                 aEl.querySelector('[data-hoa="by"]').textContent = W.by.replace('{0}', hin.by).replace('{1}', hin.shift);
                 ['summary', 'actions', 'contingency'].forEach(function (k) { aEl.querySelector('[data-hoa="' + k + '"]').textContent = hin[k] || '';
                     var w = aEl.querySelector('[data-hoa-wrap="' + k + '"]'); if (w) w.classList.toggle('d-none', !hin[k]); });
-                aEl.querySelector('[data-hoa-take]').classList.toggle('d-none', hin.accepted); aEl.querySelector('[data-hoa-done]').classList.toggle('d-none', !hin.accepted);
+                var canTake = !hin.accepted && !hin.mine;
+                aEl.querySelector('[data-hoa-take]').classList.toggle('d-none', !canTake); aEl.querySelector('[data-hoa-done]').classList.toggle('d-none', !hin.accepted);
+                aEl.querySelector('[data-hoa-mine]').classList.toggle('d-none', !(hin.mine && !hin.accepted));
                 aEl.querySelector('[data-hoa="acceptedBy"]').textContent = W.acceptedBy.replace('{0}', hin.acceptedBy); aEl.querySelector('[data-hoa="synthesis"]').textContent = hin.synthesis || '';
                 aEl.querySelector('[data-hoa-synthesis]').value = '';
-                var sb = aEl.querySelector('[data-hoa-save]'); if (sb) sb.classList.toggle('d-none', hin.accepted);
+                var sb = aEl.querySelector('[data-hoa-save]'); if (sb) sb.classList.toggle('d-none', !canTake);
                 bootstrap.Modal.getOrCreateInstance(aEl).show(); return;
             }
             var s = e.target.closest('[data-ho-save]');
