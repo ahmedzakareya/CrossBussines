@@ -1,0 +1,139 @@
+using System.Reflection;
+using CrossBuy.BL;
+using CrossBuy.BL.Hospital;
+using CrossBuy.Controllers;
+using CrossBuy.Models;
+using CrossBuy.Models.Context.Hospital;
+using CrossBuy.Models.Platform;
+using Microsoft.AspNetCore.Mvc;
+using Xunit;
+
+namespace CrossBuy.Tests
+{
+	// SQL-126 — simulated devices for demonstrations (owner 2026-12-22). What a simulated monitor, analyser and ECG cart
+	// write must be read by the SAME parsers a real device's message meets, and nothing it writes can pass for a real
+	// device's. DATABASE-FREE.
+	public sealed class HospitalDeviceSimulatorTests
+	{
+		private static readonly DateTime Now = new(2026, 12, 22, 10, 0, 0, DateTimeKind.Utc);
+
+		[Fact]
+		public void A_simulated_monitor_set_is_read_by_the_monitor_parser_and_stays_in_a_resting_range()
+		{
+			for (int seed = 0; seed < 200; seed++)
+			{
+				var raw = HospitalDeviceSimulatorRules.Vitals("SIM-0000ABCD", "MRN-100003", "103-A", Now, new Random(seed));
+				var (s, why) = HospitalDeviceVitalRules.Parse(raw);
+				Assert.Null(why);
+				Assert.Equal(("SIMULATED-MONITOR", "SIM-0000ABCD", "MRN-100003", "103-A"), (s!.Device, s.MessageId, s.Mrn, s.BedCode));
+				Assert.InRange(s.HeartRate!.Value, 68, 96); Assert.InRange(s.SpO2!.Value, 95, 99); Assert.InRange(s.RespRate!.Value, 14, 20);
+				Assert.InRange(s.SystolicBp!.Value, 112, 134); Assert.InRange(s.DiastolicBp!.Value, 70, 84); Assert.InRange(s.TempC!.Value, 36.6m, 37.4m);
+				Assert.Equal(Now, s.TakenAt);   // the time is UTC and says so (+0000)
+			}
+		}
+
+		[Fact]
+		public void A_simulated_analyser_answers_the_order_with_each_analyte_in_its_own_unit_and_range()
+		{
+			var analytes = new[] { new HospitalSimAnalyte("WBC", "10*9/L", 4.0m, 11.0m, 1), new HospitalSimAnalyte("HGB", "g/dL", 13m, 17m, 1), new HospitalSimAnalyte("PLT", "10*9/L", 150m, 400m, 0) };
+			for (int seed = 0; seed < 100; seed++)
+			{
+				var raw = HospitalDeviceSimulatorRules.Lab("SIM-12345678", "MRN-100003", "LAB-000016", "Complete blood count", analytes, Now, new Random(seed));
+				var (m, why) = HospitalHl7.ParseOru(raw);
+				Assert.Null(why);
+				Assert.Equal(("SIMULATED-ANALYSER", "SIM-12345678", "LAB-000016"), (m!.Device, m.MessageId, m.Placer));
+				Assert.Equal(new[] { "WBC", "HGB", "PLT" }, m.Results.Select(r => r.Code));
+				Assert.Equal(new[] { "10*9/L", "g/dL", "10*9/L" }, m.Results.Select(r => r.Units));
+				Assert.All(m.Results, r => Assert.Equal("F", r.Status));
+				for (int i = 0; i < analytes.Length; i++)
+				{
+					var v = decimal.Parse(m.Results[i].Value, System.Globalization.CultureInfo.InvariantCulture);
+					Assert.InRange(v, analytes[i].Low, analytes[i].High);
+				}
+				Assert.DoesNotContain(".", m.Results[2].Value);   // the platelets keep the laboratory's 0 decimals
+			}
+		}
+
+		[Fact]
+		public void A_simulated_ecg_is_read_by_the_ecg_import_rule_line_by_line_and_never_sends_a_qtc()
+		{
+			var raw = HospitalDeviceSimulatorRules.Ecg("SIM-AAAABBBB", "MRN-100003", "ECG-000004", Now, new Random(7));
+			var (m, why) = HospitalHl7.ParseOru(raw);
+			Assert.Null(why);
+			Assert.Equal(("SIMULATED-ECG", "ECG-000004"), (m!.Device, m.Placer));
+			var read = m.Results.Select(HospitalEcgImportRules.Read).ToList();
+			Assert.All(read, r => Assert.Null(r.Problem));
+			Assert.Equal(new[] { "HR", "PR", "QRS", "QT", "AXIS", "TEXT" }, read.Select(r => r.Field));
+			Assert.DoesNotContain("QTc", raw, StringComparison.OrdinalIgnoreCase);
+			Assert.Contains("(simulated device)", m.Results.Last().Value);
+		}
+
+		[Fact]
+		public void Nothing_simulated_can_pass_for_a_real_device()
+		{
+			foreach (var k in HospitalSimulatedKind.All)
+			{
+				Assert.True(HospitalDeviceSimulatorRules.IsSimulated(HospitalDeviceSimulatorRules.Device(k)));
+				Assert.Equal(k, HospitalSimulatedKind.Of(HospitalSimulatedKind.InterfaceKind(k)));
+			}
+			Assert.False(HospitalDeviceSimulatorRules.IsSimulated("PHILIPS-MX450"));
+			Assert.False(HospitalDeviceSimulatorRules.IsSimulated(null));
+			Assert.StartsWith("SIM-", HospitalDeviceSimulatorRules.ControlId(new Random(1)));
+			// the HL7 delimiters in a name or number cannot break the message open
+			var raw = HospitalDeviceSimulatorRules.Vitals("SIM-1", "MRN|1^2", "B&3", Now, new Random(1));
+			Assert.Equal(("MRN12", "B3"), (HospitalDeviceVitalRules.Parse(raw).Set!.Mrn, HospitalDeviceVitalRules.Parse(raw).Set!.BedCode));
+		}
+
+		[Fact]
+		public void Only_a_monitor_an_analyser_or_an_ecg_cart_can_be_simulated()
+		{
+			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.VitalSigns));
+			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.LabResults));
+			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.CardioResults));
+			Assert.NotNull(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.ImagingWorklist));
+			Assert.NotNull(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.NerveResults));
+			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(false, HospitalInterfaceKind.ImagingWorklist));   // a real device: as before
+			Assert.Null(HospitalSimulatedKind.InterfaceKind("printer"));
+		}
+
+		[Fact]
+		public void The_receivers_answer_is_read_from_its_msa_segment()
+		{
+			Assert.Equal(("AA", (string?)null), HospitalDeviceSimulatorRules.Ack("MSH|^~\\&|A|B|C|D|1||ACK^R01|1|P|2.5\rMSA|AA|SIM-1\r"));
+			Assert.Equal(("AR", "No ECG study has this number"), HospitalDeviceSimulatorRules.Ack("MSH|x\rMSA|AR|SIM-1|No ECG study has this number\r"));
+			Assert.Equal("AR", HospitalDeviceSimulatorRules.Ack(null).Code);
+		}
+
+		[Fact]
+		public void An_ecg_reads_in_one_line()
+		{
+			var s = new HospitalCardioStudy { HeartRate = 72, PrMs = 160, QrsMs = 92, QtMs = 380, QtcMs = 412, Axis = 45, DeviceInterpretation = "Sinus rhythm." };
+			Assert.Equal("HR 72 · PR 160 ms · QRS 92 ms · QT 380 ms · QTc 412 ms · Axis 45° — Sinus rhythm.", HospitalConsultSessionRules.EcgLine(s));
+			s.Interpretation = "Normal ECG";   // the cardiologist's word replaces the cart's
+			Assert.EndsWith("— Normal ECG", HospitalConsultSessionRules.EcgLine(s));
+		}
+
+		[Fact]
+		public void The_flag_and_the_channel_match_their_slice()
+		{
+			var model = HospitalSliceParity.Model(HospitalInterfaceModel.Configure);
+			var p = model.FindEntityType(typeof(HospitalInterface))!.FindProperty(nameof(HospitalInterface.IsSimulated))!;
+			Assert.Equal(typeof(bool), p.ClrType); Assert.False(p.IsNullable);
+			Assert.True(HospitalInterfaceChannel.Simulated.Length <= 5);   // Channel nvarchar(5)
+			var s = HospitalSliceParity.Slice("hospital_simulated_devices.sql");
+			Assert.Contains("ALTER TABLE dbo.HospitalInterfaces ADD IsSimulated bit NOT NULL CONSTRAINT DF_HospitalInterfaces_IsSimulated DEFAULT (0);", s);
+			Assert.Contains("CHECK (Channel IN (''HTTPS'',''MLLP'',''SIM''))", s);
+			Assert.Contains("THROW 52711", s);
+		}
+
+		[Fact]
+		public void Sending_a_simulated_reading_is_the_treating_sides_and_anti_forgery()
+		{
+			var m = typeof(HospitalController).GetMethod(nameof(HospitalController.ConsultExamSimulate))!;
+			Assert.NotNull(m.GetCustomAttribute<HttpPostAttribute>());
+			Assert.NotNull(m.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
+			Assert.Equal(HospitalActions.Consult, (string)m.GetCustomAttributesData().Single(a => a.AttributeType == typeof(HospitalPermAttribute)).ConstructorArguments[0].Value!);
+			Assert.Null(typeof(ConsultPortalController).GetMethod("ExamSimulate"));   // the consultant abroad never makes a device send
+		}
+	}
+}

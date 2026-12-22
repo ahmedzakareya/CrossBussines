@@ -11725,4 +11725,29 @@
   <data name="Join the exam" xml:space="preserve"><value>Rejoindre l'examen</value></data>
   <data name="Start a remote exam" xml:space="preserve"><value>Démarrer un examen à distance</value></data>
   <data name="Start a remote exam for {0} with {1}? The consultant can join it from their portal." xml:space="preserve"><value>Démarrer un examen à distance pour {0} avec {1} ? Le consultant peut le rejoindre depuis son portail.</value></data>
+  <data name="Simulated devices" xml:space="preserve"><value>Appareils simulés</value></data>
+  <data name="For demonstrations" xml:space="preserve"><value>Pour les démonstrations</value></data>
+  <data name="Each sends this patient a realistic result through the same path as a real device; everything it sends is marked as simulated" xml:space="preserve"><value>Chacun envoie à ce patient un résultat réaliste par le même chemin qu'un appareil réel ; tout ce qu'il envoie est marqué comme simulé</value></data>
+  <data name="Bedside monitor" xml:space="preserve"><value>Moniteur de chevet</value></data>
+  <data name="A set of vital signs for the patient's bed: it waits for the nurse like a real monitor's" xml:space="preserve"><value>Une série de signes vitaux pour le lit du patient : elle attend l'infirmier comme celle d'un vrai moniteur</value></data>
+  <data name="Laboratory analyser" xml:space="preserve"><value>Analyseur de laboratoire</value></data>
+  <data name="The results of the patient's test waiting in the laboratory" xml:space="preserve"><value>Les résultats de l'analyse du patient en attente au laboratoire</value></data>
+  <data name="ECG cart" xml:space="preserve"><value>Électrocardiographe</value></data>
+  <data name="The measurements of the ECG requested for the patient: the cardiologist still reports it" xml:space="preserve"><value>Les mesures de l'ECG demandé pour le patient : le cardiologue en fait toujours le compte rendu</value></data>
+  <data name="Send a reading" xml:space="preserve"><value>Envoyer une mesure</value></data>
+  <data name="ECG" xml:space="preserve"><value>ECG</value></data>
+  <data name="Not verified yet" xml:space="preserve"><value>Pas encore validé</value></data>
+  <data name="Waiting for the cardiologist" xml:space="preserve"><value>En attente du cardiologue</value></data>
+  <data name="Simulated device" xml:space="preserve"><value>Appareil simulé</value></data>
+  <data name="Sent: it appears under the results in a moment" xml:space="preserve"><value>Envoyé : il apparaît dans les résultats dans un instant</value></data>
+  <data name="Send a simulated reading about this patient?" xml:space="preserve"><value>Envoyer une mesure simulée pour ce patient ?</value></data>
+  <data name="Simulated device, for demonstrations" xml:space="preserve"><value>Appareil simulé, pour les démonstrations</value></data>
+  <data name="A monitor, a laboratory analyser or an ECG cart that sends realistic results through the same path as a real device; everything it sends is marked as simulated" xml:space="preserve"><value>Un moniteur, un analyseur de laboratoire ou un électrocardiographe qui envoie des résultats réalistes par le même chemin qu'un appareil réel ; tout ce qu'il envoie est marqué comme simulé</value></data>
+  <data name="A simulated device can be a monitor, a laboratory analyser or an ECG cart" xml:space="preserve"><value>Un appareil simulé peut être un moniteur, un analyseur de laboratoire ou un électrocardiographe</value></data>
+  <data name="No simulated device of this kind is switched on: add one in Interfaces" xml:space="preserve"><value>Aucun appareil simulé de ce type n'est activé : ajoutez-en un dans Interfaces</value></data>
+  <data name="A monitor sends only for a patient in a bed: the patient is not admitted" xml:space="preserve"><value>Un moniteur n'envoie que pour un patient dans un lit : le patient n'est pas hospitalisé</value></data>
+  <data name="No laboratory test of this patient waits for its results: order one and collect the specimen" xml:space="preserve"><value>Aucune analyse de ce patient n'attend ses résultats : prescrivez-en une et prélevez l'échantillon</value></data>
+  <data name="This test has no numeric results to simulate" xml:space="preserve"><value>Cette analyse n'a pas de résultat numérique à simuler</value></data>
+  <data name="No ECG is requested for this patient: request one first" xml:space="preserve"><value>Aucun ECG n'est demandé pour ce patient : demandez-en un d'abord</value></data>
+  <data name="The receiver refused the message" xml:space="preserve"><value>Le destinataire a refusé le message</value></data>
 </root>

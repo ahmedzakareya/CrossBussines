@@ -132,7 +132,7 @@
                             {
                                 var i = row.Interface;
                                 <tr class="@(i.IsActive ? "" : "opacity-50")">
-                                    <td class="ps-4"><span class="fw-bold text-gray-900 d-block">@i.Name</span><bdi class="text-muted fs-8 hp-num" dir="ltr">@i.Code</bdi></td>
+                                    <td class="ps-4"><span class="fw-bold text-gray-900 d-block">@i.Name</span><bdi class="text-muted fs-8 hp-num" dir="ltr">@i.Code</bdi>@if (i.IsSimulated) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 ms-2">@T["Simulated device"]</span>}</td>
                                     <td><span class="badge badge-light-primary fs-8">@T["ifk:" + i.Kind]</span></td>
                                     <td>@await Html.PartialAsync("_HospitalFace", row.ActsAs)</td>
                                     <td class="fs-7">@if (i.LastUsedAt is DateTime lu) {<span class="hp-num" dir="ltr">@HospitalNursingService.UtcToWard(lu).ToString("yyyy-MM-dd HH:mm", inv)</span><span class="text-muted fs-8"> · @T["{0} uses", i.Uses]</span>} else {<span class="text-muted">@T["Never"]</span>}</td>
@@ -191,6 +191,9 @@
             <div class="col-md-5"><label class="fs-6 fw-semibold mb-2 required">@T["Interface code"]</label><input class="form-control form-control-solid" maxlength="30" dir="ltr" name="code" data-if="code" placeholder="COBAS-1" data-cb-need="@(T["Write a code of letters, digits and dashes"])" /></div>
             <div class="col-md-7"><label class="fs-6 fw-semibold mb-2 required">@T["Kind"]</label><select class="form-select form-select-solid" name="kind" data-if="kind">@foreach (var k in HospitalInterfaceKind.All) {<option value="@k">@T["ifk:" + k]</option>}</select></div>
             <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Name"]</label><input class="form-control form-control-solid" maxlength="100" name="name" data-if="name" data-cb-need="@(T["Write the interface's name"])" /></div>
+            @* SQL-126: a simulated device, for demonstrations: a monitor, an analyser or an ECG cart that sends realistic messages through the real path *@
+            <div class="col-12"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-if-sim /><span class="form-check-label fw-semibold text-gray-700">@T["Simulated device, for demonstrations"]</span></label>
+                <div class="text-muted fs-7 mt-2">@T["A monitor, a laboratory analyser or an ECG cart that sends realistic results through the same path as a real device; everything it sends is marked as simulated"]</div></div>
         </div>
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-if-save>@T["Save"]</button></div>
     </div>
@@ -240,7 +243,7 @@
                 rotate: @Json.Serialize(T["Make a new key for {0}? The current key stops at once."].Value),
                 addAsk: @Json.Serialize(T["Add the interface {0}?"].Value), mohAsk: @Json.Serialize(T["Save the Ministry gateway settings?"].Value),
                 codeRule: @Json.Serialize(T["Write a code of letters, digits and dashes"].Value), nameRule: @Json.Serialize(T["Write the interface's name"].Value),
-                kindRule: @Json.Serialize(T["Choose what the interface does"].Value), keyLong: @Json.Serialize(T["The key is too long"].Value),
+                kindRule: @Json.Serialize(T["Choose what the interface does"].Value), simRule: @Json.Serialize(T["A simulated device can be a monitor, a laboratory analyser or an ECG cart"].Value), keyLong: @Json.Serialize(T["The key is too long"].Value),
                 count: @Json.Serialize(T["{0} lines read · {1} not read"].Value),
                 quietTitle: @Json.Serialize(T["Silence alarm"].Value), quietAsk: @Json.Serialize(T["Flag {0} when no message has come for this many hours (0 switches the alarm off):"].Value),
                 quietRule: @Json.Serialize(T["Enter a number of hours from 0 to 720 (0 switches the alarm off)"].Value), noLines: @Json.Serialize(T["The message has no result line (OBX)"].Value) };
@@ -309,9 +312,9 @@
                     if (!/^[\p{L}\p{N}_-]{2,30}$/u.test(v('code').trim())) { cbFieldError.show(box, ['code'], W.codeRule); return; }
                     cbConfirm(W.addAsk.replace('{0}', v('name').trim())).then(function (ok) {
                         if (!ok) return; t.disabled = true;
-                        post(root, { code: v('code'), name: v('name'), kind: v('kind') }).then(function (res) {
+                        post(root, { code: v('code'), name: v('name'), kind: v('kind'), isSimulated: !!mn.querySelector('[data-if-sim]').checked }).then(function (res) {
                             t.disabled = false;
-                            if (!res.ok) { var f = res.error === W.nameRule ? 'name' : res.error === W.kindRule ? 'kind' : 'code'; if (!res.error || !cbFieldError.show(box, [f], res.error)) toastr.error(res.error || W.failed); return; }
+                            if (!res.ok) { var f = res.error === W.nameRule ? 'name' : res.error === W.kindRule || res.error === W.simRule ? 'kind' : 'code'; if (!res.error || !cbFieldError.show(box, [f], res.error)) toastr.error(res.error || W.failed); return; }
                             bootstrap.Modal.getOrCreateInstance(mn).hide(); showKey(res.key);
                         });
                     });

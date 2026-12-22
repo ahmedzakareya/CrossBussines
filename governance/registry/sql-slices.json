@@ -1168,6 +1168,16 @@
       "gatesCorePath": "No: the exam is a new screen. Until the tables exist the shared-consultants tab and the consultant portal show no exam buttons (the live-exam read catches 207/208) and starting one answers that the exam tables are not set up.",
       "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-124: remote exam sessions'. Without the slice the remote exam cannot start; nothing else changes.",
       "note": "CREATES HospitalConsultSessions (one live session per grant: UX_HospitalConsultSessions_LiveGrant filtered on Status = N'Live') and HospitalConsultSessionSignals (the call's set-up messages, Payload at most 20000 chars). FKs to HospitalConsultGrants and Employee; no data written. Read-back THROWs 52701 on any difference."
+    },
+    {
+      "sliceId": "SQL-126",
+      "slice": "hospital_simulated_devices.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (simulated devices for demonstrations: a monitor, a laboratory analyser and an ECG cart that send realistic HL7 results through the same receive path as a real device, named SIMULATED-... and logged as SIM)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-22 (-S ., run twice: idempotent). PARSEONLY exit 0. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: a SIM message line accepted, an FTP one refused 547, the 6 existing interfaces kept as real devices (0); the column absent after the rollback. sha256 a291c651b41b364156ad013e06968034bde7743f41ce7319f30f01a63cefa4a3, 2656 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: a new flag (default 0) and one more allowed channel. Real devices are untouched; the simulator only sends through an interface marked as simulated.",
+      "requiredByPublishedCode": "Hard - from the commit 'Hospital SQL-126: simulated devices'. HospitalInterfaces is read by EF with IsSimulated, so the Interfaces screen, every device message (HTTPS and MLLP) and the MLLP listener fail without it (Invalid column name). Deploy this slice BEFORE that code.",
+      "note": "ADDS HospitalInterfaces.IsSimulated bit NOT NULL DEFAULT 0 (DF_HospitalInterfaces_IsSimulated) and widens CK_HospitalInterfaceMessages_Channel to HTTPS, MLLP, SIM (dropped and re-added WITH CHECK). No data written. Read-back THROWs 52711 on any difference."
     }
   ]
 }

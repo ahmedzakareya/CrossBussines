@@ -11749,4 +11749,29 @@
   <data name="Join the exam" xml:space="preserve"><value>Join the exam</value></data>
   <data name="Start a remote exam" xml:space="preserve"><value>Start a remote exam</value></data>
   <data name="Start a remote exam for {0} with {1}? The consultant can join it from their portal." xml:space="preserve"><value>Start a remote exam for {0} with {1}? The consultant can join it from their portal.</value></data>
+  <data name="Simulated devices" xml:space="preserve"><value>Simulated devices</value></data>
+  <data name="For demonstrations" xml:space="preserve"><value>For demonstrations</value></data>
+  <data name="Each sends this patient a realistic result through the same path as a real device; everything it sends is marked as simulated" xml:space="preserve"><value>Each sends this patient a realistic result through the same path as a real device; everything it sends is marked as simulated</value></data>
+  <data name="Bedside monitor" xml:space="preserve"><value>Bedside monitor</value></data>
+  <data name="A set of vital signs for the patient's bed: it waits for the nurse like a real monitor's" xml:space="preserve"><value>A set of vital signs for the patient's bed: it waits for the nurse like a real monitor's</value></data>
+  <data name="Laboratory analyser" xml:space="preserve"><value>Laboratory analyser</value></data>
+  <data name="The results of the patient's test waiting in the laboratory" xml:space="preserve"><value>The results of the patient's test waiting in the laboratory</value></data>
+  <data name="ECG cart" xml:space="preserve"><value>ECG cart</value></data>
+  <data name="The measurements of the ECG requested for the patient: the cardiologist still reports it" xml:space="preserve"><value>The measurements of the ECG requested for the patient: the cardiologist still reports it</value></data>
+  <data name="Send a reading" xml:space="preserve"><value>Send a reading</value></data>
+  <data name="ECG" xml:space="preserve"><value>ECG</value></data>
+  <data name="Not verified yet" xml:space="preserve"><value>Not verified yet</value></data>
+  <data name="Waiting for the cardiologist" xml:space="preserve"><value>Waiting for the cardiologist</value></data>
+  <data name="Simulated device" xml:space="preserve"><value>Simulated device</value></data>
+  <data name="Sent: it appears under the results in a moment" xml:space="preserve"><value>Sent: it appears under the results in a moment</value></data>
+  <data name="Send a simulated reading about this patient?" xml:space="preserve"><value>Send a simulated reading about this patient?</value></data>
+  <data name="Simulated device, for demonstrations" xml:space="preserve"><value>Simulated device, for demonstrations</value></data>
+  <data name="A monitor, a laboratory analyser or an ECG cart that sends realistic results through the same path as a real device; everything it sends is marked as simulated" xml:space="preserve"><value>A monitor, a laboratory analyser or an ECG cart that sends realistic results through the same path as a real device; everything it sends is marked as simulated</value></data>
+  <data name="A simulated device can be a monitor, a laboratory analyser or an ECG cart" xml:space="preserve"><value>A simulated device can be a monitor, a laboratory analyser or an ECG cart</value></data>
+  <data name="No simulated device of this kind is switched on: add one in Interfaces" xml:space="preserve"><value>No simulated device of this kind is switched on: add one in Interfaces</value></data>
+  <data name="A monitor sends only for a patient in a bed: the patient is not admitted" xml:space="preserve"><value>A monitor sends only for a patient in a bed: the patient is not admitted</value></data>
+  <data name="No laboratory test of this patient waits for its results: order one and collect the specimen" xml:space="preserve"><value>No laboratory test of this patient waits for its results: order one and collect the specimen</value></data>
+  <data name="This test has no numeric results to simulate" xml:space="preserve"><value>This test has no numeric results to simulate</value></data>
+  <data name="No ECG is requested for this patient: request one first" xml:space="preserve"><value>No ECG is requested for this patient: request one first</value></data>
+  <data name="The receiver refused the message" xml:space="preserve"><value>The receiver refused the message</value></data>
 </root>

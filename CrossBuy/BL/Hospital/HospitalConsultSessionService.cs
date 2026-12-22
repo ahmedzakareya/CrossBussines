@@ -25,7 +25,8 @@ namespace CrossBuy.BL.Hospital
 		string Consultant, string? ConsultantEn, string? Country, string? Specialty);
 
 	/// One result that reached the record during the session: a monitor set, a verified lab order, a signed imaging report.
-	public sealed record HospitalExamFeedItem(string Kind, int Id, DateTime At, string Title, string TitleEn, string Text, string? TextEn, bool Critical, string? State);
+	/// SQL-126: Simulated — sent by a simulated device (HospitalDeviceSimulator), shown as such wherever it appears.
+	public sealed record HospitalExamFeedItem(string Kind, int Id, DateTime At, string Title, string TitleEn, string Text, string? TextEn, bool Critical, string? State, bool Simulated = false);
 
 	public static class HospitalConsultSessionRules
 	{
@@ -100,6 +101,22 @@ namespace CrossBuy.BL.Hospital
 			if (v.SystolicBp is int sys) parts.Add("BP " + sys.ToString(inv) + "/" + (v.DiastolicBp?.ToString(inv) ?? "–"));
 			if (v.TempC is decimal t) parts.Add("T " + t.ToString("0.0", inv) + " °C");
 			return string.Join(" · ", parts);
+		}
+
+		/// An ECG's measurements in one line: "HR 72 · PR 160 ms · QRS 92 ms · QT 380 ms · QTc 412 ms · Axis 45°", then the
+		/// device's statement (or the cardiologist's interpretation once reported).
+		public static string EcgLine(HospitalCardioStudy s)
+		{
+			var inv = CultureInfo.InvariantCulture;
+			var parts = new List<string>();
+			if (s.HeartRate is int hr) parts.Add("HR " + hr.ToString(inv));
+			if (s.PrMs is int pr) parts.Add("PR " + pr.ToString(inv) + " ms");
+			if (s.QrsMs is int q) parts.Add("QRS " + q.ToString(inv) + " ms");
+			if (s.QtMs is int qt) parts.Add("QT " + qt.ToString(inv) + " ms");
+			if (s.QtcMs is int qtc) parts.Add("QTc " + qtc.ToString(inv) + " ms");
+			if (s.Axis is int ax) parts.Add("Axis " + ax.ToString(inv) + "°");
+			var said = s.Interpretation ?? s.DeviceInterpretation;
+			return string.Join(" · ", parts) + (string.IsNullOrWhiteSpace(said) ? "" : (parts.Count > 0 ? " — " : "") + said.Trim());
 		}
 
 		/// A lab order's values in one line: "Hb 9.1 g/dL (L) · WBC 11.2 (H)"; the English or the Arabic analyte names.
@@ -243,19 +260,25 @@ namespace CrossBuy.BL.Hospital
 				.Where(v => v.CompanyId == co && v.PatientId == pid && v.ReceivedAt >= since
 					&& v.Status != HospitalDeviceVitalStatus.Refused && v.Status != HospitalDeviceVitalStatus.Duplicate).OrderByDescending(v => v.ReceivedAt).Take(20).ToListAsync(ct);
 			items.AddRange(sets.Select(v => new HospitalExamFeedItem("vitals", v.ID, v.TakenAt ?? v.ReceivedAt, v.Device, v.Device,
-				HospitalConsultSessionRules.VitalsLine(v), null, false, v.Status)));
+				HospitalConsultSessionRules.VitalsLine(v), null, false, v.Status, HospitalDeviceSimulatorRules.IsSimulated(v.Device))));
 
 			var labs = await _db.Set<HospitalLabOrder>().AsNoTracking()
-				.Where(o => o.CompanyId == co && o.PatientId == pid && o.Status == HospitalLabStatus.Verified && o.VerifiedAt >= since)
-				.OrderByDescending(o => o.VerifiedAt).Take(20).ToListAsync(ct);
+				.Where(o => o.CompanyId == co && o.PatientId == pid
+					&& ((o.Status == HospitalLabStatus.Verified && o.VerifiedAt >= since) || (o.Status == HospitalLabStatus.Resulted && o.ResultedAt >= since)))
+				.OrderByDescending(o => o.VerifiedAt ?? o.ResultedAt).Take(20).ToListAsync(ct);
 			var ids = labs.Select(o => o.ID).ToList();
 			var values = ids.Count == 0 ? new List<HospitalLabResult>()
 				: await _db.Set<HospitalLabResult>().AsNoTracking().Where(r => r.CompanyId == co && ids.Contains(r.LabOrderId)).OrderBy(r => r.SortOrder).ToListAsync(ct);
+			var simLabs = ids.Count == 0 ? new List<int>()
+				: await _db.Set<HospitalDeviceMessage>().AsNoTracking().Where(m => m.CompanyId == co && m.LabOrderId != null && ids.Contains(m.LabOrderId.Value) && m.Device.StartsWith(HospitalDeviceSimulatorRules.DevicePrefix))
+					.Select(m => m.LabOrderId!.Value).Distinct().ToListAsync(ct);
 			items.AddRange(labs.Select(o =>
 			{
 				var mine = values.Where(v => v.LabOrderId == o.ID).ToList();
-				return new HospitalExamFeedItem("lab", o.ID, o.VerifiedAt ?? o.OrderedAt, o.Name, o.NameEn,
-					HospitalConsultSessionRules.LabLine(mine, false), HospitalConsultSessionRules.LabLine(mine, true), o.IsCritical, null);
+				// results the analyser filed and the laboratory has not verified yet say so
+				return new HospitalExamFeedItem("lab", o.ID, o.VerifiedAt ?? o.ResultedAt ?? o.OrderedAt, o.Name, o.NameEn,
+					HospitalConsultSessionRules.LabLine(mine, false), HospitalConsultSessionRules.LabLine(mine, true), o.IsCritical,
+					o.Status == HospitalLabStatus.Verified ? null : "lab-unverified", simLabs.Contains(o.ID));
 			}));
 
 			var imaging = await _db.Set<HospitalRadOrder>().AsNoTracking()
@@ -264,6 +287,14 @@ namespace CrossBuy.BL.Hospital
 				.Select(o => new { o.ID, o.Name, o.NameEn, o.SignedAt, o.OrderedAt, o.Impression, o.ImpressionEn, o.IsCritical }).ToListAsync(ct);
 			items.AddRange(imaging.Select(o => new HospitalExamFeedItem("imaging", o.ID, o.SignedAt ?? o.OrderedAt, o.Name, o.NameEn,
 				o.Impression ?? "", o.ImpressionEn, o.IsCritical, null)));
+
+			// SQL-126: an ECG cart's measurements filed on a study, before and after the cardiologist reports it
+			var ecgs = await _db.Set<HospitalCardioStudy>().AsNoTracking()
+				.Where(s => s.CompanyId == co && s.PatientId == pid && s.Kind == HospitalCardioKind.Ecg && s.DeviceReadAt >= since)
+				.OrderByDescending(s => s.DeviceReadAt).Take(10).ToListAsync(ct);
+			items.AddRange(ecgs.Select(s => new HospitalExamFeedItem("ecg", s.ID, s.DeviceReadAt!.Value, s.StudyNo, s.StudyNo,
+				HospitalConsultSessionRules.EcgLine(s), null, s.Critical, s.Status == HospitalCardioStatus.Reported ? null : "ecg-unreported",
+				HospitalDeviceSimulatorRules.IsSimulated(s.DeviceName))));
 
 			return items.OrderByDescending(i => i.At).Take(30).ToList();
 		}

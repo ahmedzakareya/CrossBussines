@@ -51,6 +51,30 @@
                 </div>
             </div>
         }
+        @if (hospital && Model.Simulators.Count > 0 && Model.SimulateUrl != null)
+        {
+            @* SQL-126: simulated devices, for a demonstration: each sends a realistic message about this patient through the real receive path *@
+            <div class="card card-flush mt-5 border border-dashed border-primary" data-exam-sim="@Model.SimulateUrl"><div class="card-header pt-5"><h3 class="card-title align-items-start flex-column">
+                <span class="card-label fw-bold fs-5 text-gray-800 d-flex align-items-center gap-2">@T["Simulated devices"]<span class="badge badge-light-primary fs-8">@T["For demonstrations"]</span></span>
+                <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["Each sends this patient a realistic result through the same path as a real device; everything it sends is marked as simulated"]</span></h3></div>
+                <div class="card-body pt-2">
+                    @foreach (var k in Model.Simulators)
+                    {
+                        var (title, hint, icon) = k switch
+                        {
+                            "monitor" => (T["Bedside monitor"], T["A set of vital signs for the patient's bed: it waits for the nurse like a real monitor's"], "ki-heart-circle"),
+                            "lab" => (T["Laboratory analyser"], T["The results of the patient's test waiting in the laboratory"], "ki-test-tubes"),
+                            _ => (T["ECG cart"], T["The measurements of the ECG requested for the patient: the cardiologist still reports it"], "ki-pulse"),
+                        };
+                        <div class="d-flex flex-wrap align-items-center gap-3 py-3 border-bottom border-gray-200">
+                            <div class="flex-grow-1 min-w-200px"><div class="fw-bold text-gray-800">@title</div><div class="text-muted fs-7">@hint</div></div>
+                            <button type="button" class="btn btn-sm btn-light-primary" data-exam-sim-send="@k"><i class="ki-outline @icon fs-4"></i>@T["Send a reading"]</button>
+                        </div>
+                        <div class="text-danger fs-7 mt-1 d-none" data-exam-sim-err="@k"></div>
+                    }
+                </div>
+            </div>
+        }
     </div>
     <div class="col-xl-4">
         <div class="card card-flush h-xl-100"><div class="card-header pt-5"><h3 class="card-title align-items-start flex-column">
@@ -82,6 +106,9 @@
             ["you"] = T["You"].Value, ["other"] = hospital ? T["The consultant"].Value : T["The hospital"].Value,
             ["vitals"] = T["Monitor"].Value, ["lab"] = T["Lab"].Value, ["imaging"] = T["Imaging"].Value, ["critical"] = T["Critical"].Value,
             ["Pending"] = T["Waiting for the nurse"].Value, ["Accepted"] = T["Charted"].Value, ["Discarded"] = T["Discarded"].Value,
+            ["ecg"] = T["ECG"].Value, ["lab-unverified"] = T["Not verified yet"].Value, ["ecg-unreported"] = T["Waiting for the cardiologist"].Value,
+            ["simulated"] = T["Simulated device"].Value, ["simSent"] = T["Sent: it appears under the results in a moment"].Value,
+            ["simConfirm"] = T["Send a simulated reading about this patient?"].Value,
         })
     };
 </script>

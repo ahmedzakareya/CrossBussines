@@ -2,8 +2,8 @@
   "schema": 1,
   "generatedBy": "engineering/generate-authorization-baseline.py",
   "frozenBaseline": {
-    "mutating": 1527,
-    "attributeProtected": 1004,
+    "mutating": 1528,
+    "attributeProtected": 1005,
     "inBodyProtected": 472,
     "anonymousByDesign": 23,
     "gaps": 28
@@ -1086,6 +1086,27 @@
       "measured": {
         "mutating": 1527,
         "attributeProtected": 1004,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
+      }
+    },
+    {
+      "stage": "Hospital SQL-126: simulated devices",
+      "date": "2026-12-22",
+      "change": "One mutating endpoint was added, protected by attribute and carrying [ValidateAntiForgeryToken]: HospitalController.ConsultExamSimulate ([HospitalPerm(\"consult\")]): in a live remote exam the treating side asks a simulated device (an interface marked as simulated) to send one message about the exam's patient; the message goes through the real receive path AS the employee that interface acts for, with that person's rights checked by the receiver. No gap entry added or removed, no diagnostic suppressed.",
+      "gapEntriesRemoved": 0,
+      "gapEntriesAdded": 0,
+      "previous": {
+        "mutating": 1527,
+        "attributeProtected": 1004,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
+      },
+      "measured": {
+        "mutating": 1528,
+        "attributeProtected": 1005,
         "inBodyProtected": 472,
         "anonymousByDesign": 23,
         "gaps": 28

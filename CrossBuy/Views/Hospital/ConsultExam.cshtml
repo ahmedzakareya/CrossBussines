@@ -51,6 +51,7 @@
                         FeedUrl = Url.Action("ConsultExamFeed", new { id = s.ID })!, EndUrl = Url.Action("ConsultExamEnd", new { id = s.ID }),
                         DoneUrl = Url.Action("ExternalConsult")!, Side = HospitalConsultSessionSide.Doctor, Ice = (IReadOnlyList<object>)ViewBag.Ice, Relay = relay,
                         Token = Af.GetAndStoreTokens(Context).RequestToken ?? "",
+                        Simulators = (IReadOnlyList<string>)(ViewBag.Simulators ?? Array.Empty<string>()), SimulateUrl = Url.Action("ConsultExamSimulate", new { id = s.ID }),
                     })
                 }
             </div>

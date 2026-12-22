@@ -38,6 +38,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public int? CreatedByEmployeeId { get; set; }
 		public DateTime? LastUsedAt { get; set; }
 		public int Uses { get; set; }
+		/// SQL-126: a simulated device for demonstrations (HospitalDeviceSimulator); its messages are SIMULATED-... and logged as SIM.
+		public bool IsSimulated { get; set; }
 	}
 
 	/// Device linking (SQL-120): every message a results interface received, with the acknowledgement it got back, so the
@@ -54,7 +56,7 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? Detail { get; set; }
 	}
 
-	public static class HospitalInterfaceChannel { public const string Https = "HTTPS", Mllp = "MLLP"; }
+	public static class HospitalInterfaceChannel { public const string Https = "HTTPS", Mllp = "MLLP", Simulated = "SIM"; }   // SQL-126: SIM, a simulated device
 
 	/// SQL-120: the hours after which a silent interface is flagged (no row: never flagged, as before).
 	public class HospitalInterfaceWatch

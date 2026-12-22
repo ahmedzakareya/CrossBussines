@@ -25,6 +25,8 @@ namespace CrossBuy.BL.Hospital
 		public string? Code { get; set; }
 		public string? Name { get; set; }
 		public string? Kind { get; set; }
+		/// SQL-126: a simulated device for demonstrations.
+		public bool IsSimulated { get; set; }
 	}
 
 	public sealed record HospitalInterfaceRow(HospitalInterface Interface, HospitalFace? ActsAs, HospitalInterfaceHealth? Health = null);
@@ -223,14 +225,14 @@ namespace CrossBuy.BL.Hospital
 		public async Task<(HospitalResult Result, string? Key)> CreateAsync(BusinessContext ctx, HospitalInterfaceInput input, int? employeeId, DateTime nowUtc, CancellationToken ct = default)
 		{
 			if (!await _access.CanAsync(ctx, HospitalActions.Manage, null, ct) || employeeId is not int me) return (HospitalResult.Fail("forbidden"), null);
-			if (HospitalInterfaceRules.Refusal(input) is string why) return (HospitalResult.Fail(why), null);
+			if ((HospitalInterfaceRules.Refusal(input) ?? HospitalDeviceSimulatorRules.CreateRefusal(input.IsSimulated, input.Kind)) is string why) return (HospitalResult.Fail(why), null);
 			var code = input.Code!.Trim().ToUpperInvariant();
 			if (await Interfaces(ctx.CompanyId).AnyAsync(x => x.Code == code, ct)) return (HospitalResult.Fail("This code is already used"), null);
 			var key = HospitalInterfaceRules.NewKey();
 			var i = new HospitalInterface
 			{
 				CompanyId = ctx.CompanyId, Code = code, Name = input.Name!.Trim(), Kind = input.Kind!, KeyHash = HospitalInterfaceRules.Hash(key), KeyHint = key[^4..],
-				ActsAsEmployeeId = me, IsActive = true, CreatedAt = nowUtc, CreatedByEmployeeId = me,
+				ActsAsEmployeeId = me, IsActive = true, CreatedAt = nowUtc, CreatedByEmployeeId = me, IsSimulated = input.IsSimulated,
 			};
 			_db.Add(i);
 			await _db.SaveChangesAsync(ct);

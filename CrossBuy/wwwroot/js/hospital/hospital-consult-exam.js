@@ -282,7 +282,7 @@
     // ------------------------------------------------------------------ the results that reached the record
     var feedBox = root.querySelector('[data-exam-feed]'), feedEmpty = root.querySelector('[data-exam-feed-empty]');
     function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
-    async function feed() {
+    async function feedOnce() {
         if (stopped || !C.feed) return;
         try {
             var r = await fetch(C.feed, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
@@ -299,14 +299,32 @@
                 var at = el('span', 'text-muted fs-8 hp-num', it.at); at.setAttribute('dir', 'ltr'); head.appendChild(at);
                 if (it.critical) head.appendChild(el('span', 'badge badge-light-danger fs-8', W.critical));
                 if (it.state && W[it.state]) head.appendChild(el('span', 'badge badge-light fs-8', W[it.state]));
+                if (it.simulated) head.appendChild(el('span', 'badge badge-light-primary border border-dashed border-primary fs-8', W.simulated));   // SQL-126
                 mid.appendChild(head);
                 var tx = el('div', 'text-gray-700 fs-7 mt-1', it.text); tx.setAttribute('dir', 'auto'); mid.appendChild(tx);
                 row.appendChild(mid);
                 feedBox.appendChild(row);
             });
         } catch (e) { }
-        if (!stopped) setTimeout(feed, 8000);
     }
+    async function feed() { await feedOnce(); if (!stopped) setTimeout(feed, 8000); }
+
+    // ------------------------------------------------------------------ SQL-126: simulated devices (the hospital side, for demonstrations)
+    var sim = root.querySelector('[data-exam-sim]');
+    if (sim) sim.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-exam-sim-send]'); if (!b || b.disabled) return;
+        var k = b.getAttribute('data-exam-sim-send'), err = sim.querySelector('[data-exam-sim-err="' + k + '"]');
+        (window.cbConfirm ? cbConfirm(W.simConfirm) : Promise.resolve(true)).then(function (ok) {
+            if (!ok) return;
+            err.classList.add('d-none'); b.disabled = true;
+            post(sim.getAttribute('data-exam-sim'), { kind: k }).then(function (res) {
+                b.disabled = false;
+                if (!res || !res.ok) { err.textContent = (res && (res.error || res.code)) || W.failed; err.classList.remove('d-none'); return; }
+                if (window.toastr) toastr.success(W.simSent);
+                setTimeout(feedOnce, 600);
+            }, function () { b.disabled = false; err.textContent = W.failed; err.classList.remove('d-none'); });
+        });
+    });
 
     // ------------------------------------------------------------------ controls
     root.querySelector('[data-exam-mute]').addEventListener('click', function () {

@@ -142,7 +142,7 @@ namespace CrossBuy.Tests
 		public void The_hospital_side_is_the_treating_doctors_and_every_post_is_anti_forgery()
 		{
 			var exam = typeof(HospitalController).GetMethods().Where(m => m.Name.StartsWith("ConsultExam", StringComparison.Ordinal)).ToList();
-			Assert.Equal(6, exam.Count);
+			Assert.Equal(7, exam.Count);   // SQL-126 added ConsultExamSimulate
 			foreach (var m in exam)
 			{
 				var perm = m.GetCustomAttributesData().Single(a => a.AttributeType == typeof(HospitalPermAttribute));
