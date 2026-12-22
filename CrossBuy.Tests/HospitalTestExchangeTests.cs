@@ -74,6 +74,21 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void A_device_listener_on_the_same_port_comes_first()
+		{
+			IConfiguration Cfg(string port, string? key) => new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+			{
+				["Hospital:Mllp:Listeners:0:Port"] = port, ["Hospital:Mllp:Listeners:0:Bind"] = "127.0.0.1",
+				["Hospital:Mllp:Listeners:0:Interface"] = "ASTM-XN-1", ["Hospital:Mllp:Listeners:0:Key"] = key, ["Hospital:Mllp:Listeners:0:Protocol"] = "ASTM",
+			}).Build();
+			var dflt = HospitalTestExchange.DefaultMllpPort.ToString();
+			Assert.Null(HospitalTestExchange.MllpPort(Cfg(dflt, "k"), new Env()));                     // the analyser keeps 2576
+			Assert.True(HospitalTestExchange.TakenByDevice(Cfg(dflt, "k"), HospitalTestExchange.DefaultMllpPort));
+			Assert.Equal(HospitalTestExchange.DefaultMllpPort, HospitalTestExchange.MllpPort(Cfg("2577", "k"), new Env()));   // another port: both open
+			Assert.Equal(HospitalTestExchange.DefaultMllpPort, HospitalTestExchange.MllpPort(Cfg(dflt, null), new Env()));    // a listener with no key opens nothing, so it claims nothing
+		}
+
+		[Fact]
 		public async Task The_receiver_answers_AA_with_the_senders_control_id()
 		{
 			var probe = new TcpListener(IPAddress.Loopback, 0); probe.Start(); int port = ((IPEndPoint)probe.LocalEndpoint).Port; probe.Stop();

@@ -96,13 +96,19 @@ namespace CrossBuy.BL.Hospital
 		/// The test receiver's answer to one frame: AA, echoing its control id. It files nothing.
 		public static string Ack(string raw, DateTime nowUtc) => HospitalInterfaceRules.Ack(HospitalInterfaceRules.ControlId(raw) ?? "", "AA", "received by the test receiver", nowUtc);
 
-		/// The configured test receiver port in a Development process (null: closed).
+		/// The configured test receiver port in a Development process (null: closed). A real device listener
+		/// (Hospital:Mllp:Listeners) on the same port comes first: the test receiver then stands aside, or the two
+		/// race for the port at start-up and the device may lose it.
 		public static int? MllpPort(IConfiguration? config, IHostEnvironment? env)
 		{
 			if (env == null || !env.IsDevelopment()) return null;
 			var p = config?.GetValue<int?>("Hospital:TestExchange:MllpPort") ?? DefaultMllpPort;
-			return p is >= 1 and <= 65535 ? p : null;
+			if (p is < 1 or > 65535) return null;
+			return TakenByDevice(config, p) ? null : p;
 		}
+
+		/// True when a valid device listener is configured on this port.
+		public static bool TakenByDevice(IConfiguration? config, int port) => HospitalMllp.Read(config).Ok.Any(l => l.Port == port);
 	}
 
 	public sealed record HospitalTestReceipt(DateTime At, string Type, string ControlId, string Patient);
@@ -132,7 +138,13 @@ namespace CrossBuy.BL.Hospital
 
 		protected override async Task ExecuteAsync(CancellationToken stop)
 		{
-			if (HospitalTestExchange.MllpPort(_config, _env) is not int port) return;
+			if (HospitalTestExchange.MllpPort(_config, _env) is not int port)
+			{
+				var asked = _config?.GetValue<int?>("Hospital:TestExchange:MllpPort") ?? HospitalTestExchange.DefaultMllpPort;
+				if (_env?.IsDevelopment() == true && HospitalTestExchange.TakenByDevice(_config, asked))
+					_log.LogInformation("Hospital test receiver: port {Port} belongs to a device listener (Hospital:Mllp:Listeners); the test receiver stays closed.", asked);
+				return;
+			}
 			TcpListener tcp;
 			try { tcp = new TcpListener(IPAddress.Loopback, port); tcp.Start(); }
 			catch (Exception ex) { _log.LogWarning(ex, "Hospital test receiver: port {Port} could not be opened.", port); return; }
