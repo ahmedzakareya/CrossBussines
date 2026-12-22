@@ -1208,6 +1208,13 @@
         "inBodyProtected": 472,
         "anonymousByDesign": 23,
         "gaps": 28
+      },
+      "measured": {
+        "mutating": 1536,
+        "attributeProtected": 1013,
+        "inBodyProtected": 472,
+        "anonymousByDesign": 23,
+        "gaps": 28
       }
     }
   ]
