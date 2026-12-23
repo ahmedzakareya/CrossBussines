@@ -378,7 +378,7 @@
         snapsBox.innerHTML = '';
         list.forEach(function (x) {
             var a = el('a', 'd-block position-relative rounded overflow-hidden border border-gray-300'); a.href = C.snap + '/' + x.id; a.target = '_blank'; a.rel = 'noopener';
-            a.style.cssText = 'width:120px;height:76px;background:#0b1220';
+            a.style.cssText = 'width:calc(50% - .5rem);aspect-ratio:16/9;background:#0b1220';   // two a row in the narrow column
             var img = el('img'); img.src = C.snap + '/' + x.id; img.alt = W[x.source] || x.source; img.loading = 'lazy'; img.style.cssText = 'width:100%;height:100%;object-fit:contain';
             var cap = el('span', 'badge badge-dark position-absolute bottom-0 start-0 m-1 fs-9', (W[x.source] || x.source) + ' · ' + x.at);
             a.appendChild(img); a.appendChild(cap); snapsBox.appendChild(a);
