@@ -12045,4 +12045,14 @@
   <data name="Load the standard room types? They can be edited afterwards from Room types." xml:space="preserve"><value>Charger les types de chambre standard ? Ils pourront être modifiés ensuite depuis Types de chambre.</value></data>
   <data name="Add the room type {0}?" xml:space="preserve"><value>Ajouter le type de chambre {0} ?</value></data>
   <data name="Save the room type {0}?" xml:space="preserve"><value>Enregistrer le type de chambre {0} ?</value></data>
+  <data name="Record the hour {1} on the intensive-care chart of {0}?" xml:space="preserve"><value>Enregistrer l'heure {1} sur la feuille de soins intensifs de {0} ?</value></data>
+  <data name="Save the day's assessment of {0} for {1}?" xml:space="preserve"><value>Enregistrer l'évaluation du jour de {0} pour {1} ?</value></data>
+  <data name="Stop the infusion {1} for {0}?" xml:space="preserve"><value>Arrêter la perfusion {1} de {0} ?</value></data>
+  <data name="Record {1} of {0} as removed now?" xml:space="preserve"><value>Enregistrer le retrait de {1} de {0} maintenant ?</value></data>
+  <data name="Record the Glasgow scale of {0}: {1}?" xml:space="preserve"><value>Enregistrer l'échelle de Glasgow de {0} : {1} ?</value></data>
+  <data name="Save the APACHE II score of {0}?" xml:space="preserve"><value>Enregistrer le score APACHE II de {0} ?</value></data>
+  <data name="Start the infusion {1} for {0} at {2}?" xml:space="preserve"><value>Démarrer la perfusion {1} pour {0} à {2} ?</value></data>
+  <data name="Change {1} for {0} to {2}?" xml:space="preserve"><value>Modifier {1} pour {0} à {2} ?</value></data>
+  <data name="Record the device {1} for {0}?" xml:space="preserve"><value>Enregistrer le dispositif {1} pour {0} ?</value></data>
+  <data name="Record the care bundle of {1} for {0}: {2} of {3} items done?" xml:space="preserve"><value>Enregistrer le bundle de soins de {1} pour {0} : {2} éléments sur {3} faits ?</value></data>
 </root>

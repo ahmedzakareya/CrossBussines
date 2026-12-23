@@ -80,8 +80,8 @@
                                 @if (canRecord)
                                 {
                                     <div class="d-flex gap-1 flex-shrink-0">
-                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-3" data-icc-titrate="@i.ID" data-dose="@D(i.Dose)" data-min="@D(i.MinDose)" data-max="@D(i.MaxDose)" data-step="@D(i.MaxStep)" data-unit="@i.DoseUnit">@T["Titrate"]</button>
-                                        <button type="button" class="btn btn-sm btn-icon btn-light" title="@T["Stop"]" data-bs-toggle="tooltip" data-icc-stop="@i.ID"><i class="ki-outline ki-minus-square fs-3"></i></button>
+                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-3" data-icc-titrate="@i.ID" data-drug="@i.Drug" data-dose="@D(i.Dose)" data-min="@D(i.MinDose)" data-max="@D(i.MaxDose)" data-step="@D(i.MaxStep)" data-unit="@i.DoseUnit">@T["Titrate"]</button>
+                                        <button type="button" class="btn btn-sm btn-icon btn-light" title="@T["Stop"]" data-bs-toggle="tooltip" data-icc-stop="@i.ID" data-drug="@i.Drug"><i class="ki-outline ki-minus-square fs-3"></i></button>
                                     </div>
                                 }
                             </div>
@@ -109,7 +109,7 @@
                     {
                         var items = HospitalIcuCareRules.Bundles[d.Device.Kind];
                         var ticked = (d.Today?.Items ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
-                        <div class="py-3 border-bottom border-gray-200 border-bottom-dashed" data-icc-device="@d.Device.ID">
+                        <div class="py-3 border-bottom border-gray-200 border-bottom-dashed" data-icc-device="@d.Device.ID" data-what="@T["dev:" + d.Device.Kind]@(d.Device.Site != null ? " · " + d.Device.Site : "")">
                             <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                                 <div><span class="fw-bold text-gray-800">@T["dev:" + d.Device.Kind]</span>@if (d.Device.Site != null) {<span class="text-muted fs-7 ms-1" dir="auto">· @d.Device.Site</span>}
                                     <span class="badge badge-light fs-8 ms-1">@T["Day {0}", d.Days]</span>
@@ -211,7 +211,28 @@ else if (Model.Ready && canRecord)
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Icu"));
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), stop: @Json.Serialize(T["Stop this infusion?"].Value), remove: @Json.Serialize(T["Record this device as removed now?"].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), stop: @Json.Serialize(T["Stop the infusion {1} for {0}?"].Value), remove: @Json.Serialize(T["Record {1} of {0} as removed now?"].Value),
+                gcs: @Json.Serialize(T["Record the Glasgow scale of {0}: {1}?"].Value), apache: @Json.Serialize(T["Save the APACHE II score of {0}?"].Value),
+                inf: @Json.Serialize(T["Start the infusion {1} for {0} at {2}?"].Value), tit: @Json.Serialize(T["Change {1} for {0} to {2}?"].Value),
+                dev: @Json.Serialize(T["Record the device {1} for {0}?"].Value), bundle: @Json.Serialize(T["Record the care bundle of {1} for {0}: {2} of {3} items done?"].Value) };
+            function who() { var c = document.querySelector('[data-icu]'); return c ? (c.getAttribute('data-icu-who') || '') : ''; }
+            function fill(s) { var a = [].slice.call(arguments, 1); return s.replace(/\{(\d)\}/g, function (_, i) { return a[i] == null ? '' : a[i]; }); }
+            function picked(s) { return s && s.selectedIndex >= 0 ? s.options[s.selectedIndex].text.trim() : ''; }
+            // a refusal shows in red: under the field its key names, else above the window's buttons, or at the end of the row; never a toast
+            var FIELD = { 'Enter the drug': 'drug', 'Choose the dose unit': 'doseUnit', "The dose is outside the protocol's range": 'dose', 'The maximum dose must be above the minimum': 'maxDose',
+                'The largest step is above zero and within the range': 'maxStep', 'Write the target (for example MAP ≥ 65)': 'target', "One change is at most the protocol's step": 'dose',
+                'The new dose is the current dose': 'dose', 'Write why (the value against the target)': 'reason', 'Choose the device': 'kind', 'The site is 60 characters at most': 'site',
+                'The insertion is within the last 90 days': 'insertedAt', 'The insertion time has not come yet': 'insertedAt', 'FiO2 is 0.21 to 1': 'fiO2' };
+            function red(box, res) {
+                box.querySelectorAll('[data-icc-err]').forEach(function (x) { x.remove(); }); if (!res) return;
+                var d = document.createElement('div'); d.setAttribute('data-icc-err', ''); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.textContent = res.error || W.failed;
+                var k = res.key && FIELD[res.key], el = k && box.querySelector('[data-inf="' + k + '"],[data-tit="' + k + '"],[data-dev="' + k + '"],[data-ap="' + k + '"]');
+                if (el) { (el.closest('[class*="col-"]') || el.parentElement).appendChild(d); return; }
+                var foot = box.querySelectorAll('.text-center[class*="pt-"]'); foot = foot[foot.length - 1];
+                if (foot && box.classList.contains('modal')) { d.classList.add('text-center', 'mt-6'); foot.before(d); } else box.appendChild(d);
+            }
+            document.querySelectorAll('#icuGcsModal,#icuApacheModal,#icuInfModal,#icuTitModal,#icuDevModal').forEach(function (m) { m.addEventListener('show.bs.modal', function () { red(m); }); });
+            function ask(msg, box, send, kind) { red(box); cbConfirm(msg, kind ? { kind: kind } : undefined).then(function (ok) { if (ok) send(); }); }
             function adm() { var c = document.querySelector('[data-icu]'); return c ? +c.getAttribute('data-icu') : 0; }
             function post(u, b) { return fetch(root + u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             function swap() {
@@ -219,7 +240,7 @@ else if (Model.Ready && canRecord)
                     var f = new DOMParser().parseFromString(html, 'text/html').getElementById('kt_app_content'); if (f) document.getElementById('kt_app_content').innerHTML = f.innerHTML;
                 });
             }
-            function done(modal) { return function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); toastr.success(W.saved); swap(); }; }
+            function done(modal, box) { return function (res) { if (!res.ok) { red(box || modal, res); return; } if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); toastr.success(W.saved); swap(); }; }
             function n(el) { return el.value === '' ? null : +el.value; }
             var titId = 0;
             document.addEventListener('click', function (e) {
@@ -227,19 +248,21 @@ else if (Model.Ready && canRecord)
                 if (t.hasAttribute('data-icc-open')) { bootstrap.Modal.getOrCreateInstance(document.getElementById(t.getAttribute('data-icc-open'))).show(); return; }
                 if (t.hasAttribute('data-icc-gcs')) {
                     var m = document.getElementById('icuGcsModal'); function v(k) { return +m.querySelector('[data-gcs=' + k + ']').value; }
-                    post('/Gcs', { admissionId: adm(), eye: v('eye'), verbal: v('verbal'), motor: v('motor'), intubated: m.querySelector('[data-gcs=intubated]').checked }).then(done(m)); return;
+                    var tube = m.querySelector('[data-gcs=intubated]').checked;
+                    ask(fill(W.gcs, who(), 'E' + v('eye') + ' V' + (tube ? 'T' : v('verbal')) + ' M' + v('motor')), m, function () {
+                    post('/Gcs', { admissionId: adm(), eye: v('eye'), verbal: v('verbal'), motor: v('motor'), intubated: tube }).then(done(m)); }); return;
                 }
                 if (t.hasAttribute('data-icc-apache')) {
                     var am = document.getElementById('icuApacheModal'), vals = {};
                     am.querySelectorAll('input[data-ap]').forEach(function (i) { vals[i.getAttribute('data-ap')] = i.type === 'checkbox' ? i.checked : n(i); });
                     vals.admission = am.querySelector('[data-ap=admission]').value;
-                    post('/Apache', { admissionId: adm(), values: vals }).then(done(am)); return;
+                    ask(fill(W.apache, who()), am, function () { post('/Apache', { admissionId: adm(), values: vals }).then(done(am)); }); return;
                 }
                 if (t.hasAttribute('data-icc-inf')) {
                     var im = document.getElementById('icuInfModal'), b = { admissionId: adm() };
                     im.querySelectorAll('[data-inf]').forEach(function (i) { var k = i.getAttribute('data-inf'); b[k] = i.type === 'number' ? n(i) : (i.value || null); });
                     ['dose', 'minDose', 'maxDose', 'maxStep'].forEach(function (k) { if (b[k] === null) b[k] = -1; });
-                    post('/Infusions', b).then(done(im)); return;
+                    ask(fill(W.inf, who(), b.drug || '', (b.dose == null || b.dose < 0 ? '' : b.dose) + ' ' + picked(im.querySelector('[data-inf=doseUnit]'))), im, function () { post('/Infusions', b).then(done(im)); }); return;
                 }
                 if (t.hasAttribute('data-icc-titrate')) {
                     var tm = document.getElementById('icuTitModal'); titId = +t.getAttribute('data-icc-titrate');
@@ -249,17 +272,21 @@ else if (Model.Ready && canRecord)
                 }
                 if (t.hasAttribute('data-icc-tit')) {
                     var tm2 = document.getElementById('icuTitModal');
-                    post('/Infusions/' + titId + '/Titrate', { dose: n(tm2.querySelector('[data-tit=dose]')), reason: tm2.querySelector('[data-tit=reason]').value }).then(done(tm2)); return;
+                    var nd = n(tm2.querySelector('[data-tit=dose]')), rowT = document.querySelector('[data-icc-titrate="' + titId + '"]');
+                    ask(fill(W.tit, who(), rowT ? rowT.getAttribute('data-drug') : '', (nd == null ? '' : nd) + ' ' + (rowT ? rowT.getAttribute('data-unit') : '')), tm2, function () {
+                    post('/Infusions/' + titId + '/Titrate', { dose: nd, reason: tm2.querySelector('[data-tit=reason]').value }).then(done(tm2)); }); return;
                 }
-                if (t.hasAttribute('data-icc-stop')) { cbConfirm(W.stop, { kind: 'danger' }).then(function (ok) { if (ok) post('/Infusions/' + t.getAttribute('data-icc-stop') + '/Stop').then(done(null)); }); return; }
+                if (t.hasAttribute('data-icc-stop')) { var rowS = t.closest('.py-3'); ask(fill(W.stop, who(), t.getAttribute('data-drug') || ''), rowS, function () { post('/Infusions/' + t.getAttribute('data-icc-stop') + '/Stop').then(done(null, rowS)); }, 'danger'); return; }
                 if (t.hasAttribute('data-icc-dev')) {
                     var dm = document.getElementById('icuDevModal'), at = dm.querySelector('[data-dev=insertedAt]').value;
-                    post('/Devices', { admissionId: adm(), kind: dm.querySelector('[data-dev=kind]').value, site: dm.querySelector('[data-dev=site]').value || null, insertedAt: at || null }).then(done(dm)); return;
+                    ask(fill(W.dev, who(), picked(dm.querySelector('[data-dev=kind]'))), dm, function () {
+                    post('/Devices', { admissionId: adm(), kind: dm.querySelector('[data-dev=kind]').value, site: dm.querySelector('[data-dev=site]').value || null, insertedAt: at || null }).then(done(dm)); }); return;
                 }
-                if (t.hasAttribute('data-icc-remove')) { cbConfirm(W.remove).then(function (ok) { if (ok) post('/Devices/' + t.getAttribute('data-icc-remove') + '/Remove').then(done(null)); }); return; }
+                if (t.hasAttribute('data-icc-remove')) { var rowR = t.closest('[data-icc-device]'); ask(fill(W.remove, who(), rowR ? rowR.getAttribute('data-what') : ''), rowR, function () { post('/Devices/' + t.getAttribute('data-icc-remove') + '/Remove').then(done(null, rowR)); }); return; }
                 var box = t.closest('[data-icc-device]'), items = [];
                 box.querySelectorAll('input[type=checkbox]:checked').forEach(function (c) { items.push(c.value); });
-                post('/Devices/' + t.getAttribute('data-icc-bundle') + '/Bundle', { items: items }).then(done(null));
+                ask(fill(W.bundle, who(), box.getAttribute('data-what') || '', items.length, box.querySelectorAll('input[type=checkbox]').length), box, function () {
+                post('/Devices/' + t.getAttribute('data-icc-bundle') + '/Bundle', { items: items }).then(done(null, box)); });
             });
         })();
     </script>

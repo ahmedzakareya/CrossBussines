@@ -201,22 +201,24 @@
                 ruleOut: @Json.Serialize(T["Rule out this infection"].Value), ruleOutWhy: @Json.Serialize(T["Why it is ruled out"].Value)
             };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-            function done(res, reloadPage) { if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); if (reloadPage) location.reload(); else list.reload(); }
+            // a refusal shows in red in the row's cell, under the button; never a toast
+            function done(btn, res, reloadPage) { var cell = btn.closest('td') || btn.parentElement; cell.querySelectorAll('[data-ic-err]').forEach(function (x) { x.remove(); });
+                if (!res.ok) { var d = document.createElement('div'); d.setAttribute('data-ic-err', ''); d.className = 'text-danger fs-7 fw-semibold mt-2 text-wrap'; d.textContent = res.error || W.failed; cell.appendChild(d); return; } toastr.success(W.saved); if (reloadPage) location.reload(); else list.reload(); }
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-end-iso],[data-remove-dev],[data-confirm-case],[data-ruleout-case]'); if (!t) return;
                 var what = t.getAttribute('data-what') || '';
                 if (t.hasAttribute('data-end-iso')) {
                     cbPrompt(what, { title: W.endIso, placeholder: W.endNote }).then(function (note) { if (!note) return;
-                        post(@Json.Serialize(Url.Content("~/Hospital/Infection/Isolation/")) + t.getAttribute('data-end-iso') + '/End', { note: note }).then(function (r) { done(r, true); }); });
+                        post(@Json.Serialize(Url.Content("~/Hospital/Infection/Isolation/")) + t.getAttribute('data-end-iso') + '/End', { note: note }).then(function (r) { done(t, r, true); }); });
                 } else if (t.hasAttribute('data-remove-dev')) {
                     cbConfirm(W.removeDev + '\n' + what).then(function (ok) { if (!ok) return;
-                        post(@Json.Serialize(Url.Content("~/Hospital/Infection/Device/")) + t.getAttribute('data-remove-dev') + '/Remove', {}).then(function (r) { done(r, true); }); });
+                        post(@Json.Serialize(Url.Content("~/Hospital/Infection/Device/")) + t.getAttribute('data-remove-dev') + '/Remove', {}).then(function (r) { done(t, r, true); }); });
                 } else if (t.hasAttribute('data-confirm-case')) {
                     cbConfirm(W.confirm + '\n' + what).then(function (ok) { if (!ok) return;
-                        post(@Json.Serialize(Url.Content("~/Hospital/Infection/Case/")) + t.getAttribute('data-confirm-case') + '/Decide', { decision: 'Confirmed' }).then(function (r) { done(r, true); }); });
+                        post(@Json.Serialize(Url.Content("~/Hospital/Infection/Case/")) + t.getAttribute('data-confirm-case') + '/Decide', { decision: 'Confirmed' }).then(function (r) { done(t, r, true); }); });
                 } else {
                     cbPrompt(what, { title: W.ruleOut, placeholder: W.ruleOutWhy, kind: 'danger' }).then(function (note) { if (!note) return;
-                        post(@Json.Serialize(Url.Content("~/Hospital/Infection/Case/")) + t.getAttribute('data-ruleout-case') + '/Decide', { decision: 'RuledOut', note: note }).then(function (r) { done(r, false); }); });
+                        post(@Json.Serialize(Url.Content("~/Hospital/Infection/Case/")) + t.getAttribute('data-ruleout-case') + '/Decide', { decision: 'RuledOut', note: note }).then(function (r) { done(t, r, false); }); });
                 }
             });
         })();

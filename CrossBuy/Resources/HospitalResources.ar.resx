@@ -12218,4 +12218,14 @@
   <data name="Load the standard room types? They can be edited afterwards from Room types." xml:space="preserve"><value>هل تحمّل أنواع الغرف القياسية؟ يمكن تعديلها بعد ذلك من شاشة أنواع الغرف.</value></data>
   <data name="Add the room type {0}?" xml:space="preserve"><value>هل تضيف نوع الغرفة {0}؟</value></data>
   <data name="Save the room type {0}?" xml:space="preserve"><value>هل تحفظ التعديل على نوع الغرفة {0}؟</value></data>
+  <data name="Record the hour {1} on the intensive-care chart of {0}?" xml:space="preserve"><value>هل تسجّل الساعة {1} في جدول العناية المركزة للمريض {0}؟</value></data>
+  <data name="Save the day's assessment of {0} for {1}?" xml:space="preserve"><value>هل تحفظ تقييم اليوم للمريض {0} عن {1}؟</value></data>
+  <data name="Stop the infusion {1} for {0}?" xml:space="preserve"><value>هل توقف تسريب {1} للمريض {0}؟</value></data>
+  <data name="Record {1} of {0} as removed now?" xml:space="preserve"><value>هل تسجّل إزالة {1} من المريض {0} الآن؟</value></data>
+  <data name="Record the Glasgow scale of {0}: {1}?" xml:space="preserve"><value>هل تسجّل مقياس غلاسكو للمريض {0}: {1}؟</value></data>
+  <data name="Save the APACHE II score of {0}?" xml:space="preserve"><value>هل تحفظ درجة APACHE II للمريض {0}؟</value></data>
+  <data name="Start the infusion {1} for {0} at {2}?" xml:space="preserve"><value>هل تبدأ تسريب {1} للمريض {0} بجرعة {2}؟</value></data>
+  <data name="Change {1} for {0} to {2}?" xml:space="preserve"><value>هل تغيّر جرعة {1} للمريض {0} إلى {2}؟</value></data>
+  <data name="Record the device {1} for {0}?" xml:space="preserve"><value>هل تسجّل الجهاز {1} للمريض {0}؟</value></data>
+  <data name="Record the care bundle of {1} for {0}: {2} of {3} items done?" xml:space="preserve"><value>هل تسجّل حزمة الرعاية لـ{1} للمريض {0}: {2} من {3} بنود منجزة؟</value></data>
 </root>

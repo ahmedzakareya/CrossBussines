@@ -12069,4 +12069,14 @@
   <data name="Load the standard room types? They can be edited afterwards from Room types." xml:space="preserve"><value>Load the standard room types? They can be edited afterwards from Room types.</value></data>
   <data name="Add the room type {0}?" xml:space="preserve"><value>Add the room type {0}?</value></data>
   <data name="Save the room type {0}?" xml:space="preserve"><value>Save the room type {0}?</value></data>
+  <data name="Record the hour {1} on the intensive-care chart of {0}?" xml:space="preserve"><value>Record the hour {1} on the intensive-care chart of {0}?</value></data>
+  <data name="Save the day's assessment of {0} for {1}?" xml:space="preserve"><value>Save the day's assessment of {0} for {1}?</value></data>
+  <data name="Stop the infusion {1} for {0}?" xml:space="preserve"><value>Stop the infusion {1} for {0}?</value></data>
+  <data name="Record {1} of {0} as removed now?" xml:space="preserve"><value>Record {1} of {0} as removed now?</value></data>
+  <data name="Record the Glasgow scale of {0}: {1}?" xml:space="preserve"><value>Record the Glasgow scale of {0}: {1}?</value></data>
+  <data name="Save the APACHE II score of {0}?" xml:space="preserve"><value>Save the APACHE II score of {0}?</value></data>
+  <data name="Start the infusion {1} for {0} at {2}?" xml:space="preserve"><value>Start the infusion {1} for {0} at {2}?</value></data>
+  <data name="Change {1} for {0} to {2}?" xml:space="preserve"><value>Change {1} for {0} to {2}?</value></data>
+  <data name="Record the device {1} for {0}?" xml:space="preserve"><value>Record the device {1} for {0}?</value></data>
+  <data name="Record the care bundle of {1} for {0}: {2} of {3} items done?" xml:space="preserve"><value>Record the care bundle of {1} for {0}: {2} of {3} items done?</value></data>
 </root>

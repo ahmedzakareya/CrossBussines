@@ -52,7 +52,7 @@
         }
     </div></div>
 
-    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid" data-icu="@(p?.AdmissionId ?? 0)">
+    <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid" data-icu="@(p?.AdmissionId ?? 0)" data-icu-who="@(p == null ? "" : DisplayName.Of(p.Name, p.NameEn))">
         @if (!ready)
         {
             <div class="notice d-flex rounded border border-dashed p-6 mb-5 hp-notice"><div class="fs-6 text-gray-700">@T[HospitalIcuService.NoTables]</div></div>
@@ -216,7 +216,14 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Icu"));
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
+                hour: @Json.Serialize(T["Record the hour {1} on the intensive-care chart of {0}?"].Value), day: @Json.Serialize(T["Save the day's assessment of {0} for {1}?"].Value) };
+            function who() { var c = document.querySelector('[data-icu]'); return c ? (c.getAttribute('data-icu-who') || '') : ''; }
+            function picked(s) { return s && s.selectedIndex >= 0 ? s.options[s.selectedIndex].text.trim() : ''; }
+            // a refusal shows in red above the window's buttons; never a toast
+            function red(m, msg) { m.querySelectorAll('[data-icu-err]').forEach(function (x) { x.remove(); }); if (!msg) return;
+                var d = document.createElement('div'); d.setAttribute('data-icu-err', ''); d.className = 'text-danger fs-7 fw-semibold mt-6 text-center'; d.textContent = msg;
+                var foot = m.querySelectorAll('.text-center[class*="pt-"]'); foot = foot[foot.length - 1]; if (foot) foot.before(d); else m.querySelector('.modal-body').appendChild(d); }
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function adm() { var c = document.querySelector('[data-icu]'); return c ? +c.getAttribute('data-icu') : 0; }
             function post(url, body) {
@@ -250,19 +257,25 @@
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-icu-hour],[data-icu-hour-save],[data-icu-assess],[data-icu-assess-save]'); if (!t) return;
                 var hm = document.getElementById('icuHourModal'), am = document.getElementById('icuAssessModal');
-                if (t.hasAttribute('data-icu-hour')) { hm.querySelectorAll('input').forEach(function (i) { i.value = ''; }); bootstrap.Modal.getOrCreateInstance(hm).show(); return; }
-                if (t.hasAttribute('data-icu-assess')) { bootstrap.Modal.getOrCreateInstance(am).show(); return; }
+                if (t.hasAttribute('data-icu-hour')) { hm.querySelectorAll('input').forEach(function (i) { i.value = ''; }); red(hm); bootstrap.Modal.getOrCreateInstance(hm).show(); return; }
+                if (t.hasAttribute('data-icu-assess')) { red(am); bootstrap.Modal.getOrCreateInstance(am).show(); return; }
                 if (t.hasAttribute('data-icu-hour-save')) {
+                    red(hm);
+                    cbConfirm(W.hour.replace('{0}', who()).replace('{1}', picked(hm.querySelector('[data-h=hour]')))).then(function (ok) { if (!ok) return;
                     t.disabled = true;
                     post('/Hour', { admissionId: adm(), hour: hm.querySelector('[data-h=hour]').value, heartRate: num(hm, 'heartRate'), map: num(hm, 'map'), spO2: num(hm, 'spO2'),
                         respRate: num(hm, 'respRate'), tempC: num(hm, 'tempC'), urineMl: num(hm, 'urineMl') })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(hm).hide(); toast('success', W.saved); swap(); });
+                        .then(function (res) { t.disabled = false; if (!res.ok) { red(hm, res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(hm).hide(); toast('success', W.saved); swap(); });
+                    });
                     return;
                 }
+                red(am);
+                cbConfirm(W.day.replace('{0}', who()).replace('{1}', picked(am.querySelector('[data-a=day]')))).then(function (ok) { if (!ok) return;
                 t.disabled = true;
                 post('/Assess', { admissionId: adm(), day: am.querySelector('[data-a=day]').value, sofa: num(am, 'sofa'),
                     ventilated: am.querySelector('[data-a=ventilated]').checked, vasopressors: am.querySelector('[data-a=vasopressors]').checked })
-                    .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(am).hide(); toast('success', W.saved); swap(); });
+                    .then(function (res) { t.disabled = false; if (!res.ok) { red(am, res.error || W.failed); return; } bootstrap.Modal.getOrCreateInstance(am).hide(); toast('success', W.saved); swap(); });
+                });
             });
         })();
     </script>
