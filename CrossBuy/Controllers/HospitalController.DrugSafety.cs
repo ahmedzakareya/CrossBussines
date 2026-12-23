@@ -79,7 +79,7 @@ namespace CrossBuy.Controllers
 			return new
 			{
 				kind = a.Kind, severity = a.Severity, blocks = a.Blocks, severityText = _t["sev:" + a.Severity].Value,
-				text = string.Format(_t[a.Key].Value, a.Args.Select(RouteWord).Cast<object>().ToArray()) + (a.EffectEn != null ? " — " + (ar ? a.EffectAr : a.EffectEn) : ""),
+				text = string.Format(_t[a.Key].Value, HospitalDrugAlertText.Shown(a, System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, RouteWord).Cast<object>().ToArray()) + (a.EffectEn != null ? " — " + (ar ? a.EffectAr : a.EffectEn) : ""),
 			};
 		}
 	}

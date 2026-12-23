@@ -18,6 +18,16 @@ namespace CrossBuy.BL.Hospital
 	/// (the screen says it in the reader's language); an interaction carries its effect in both languages.
 	public sealed record HospitalDrugAlert(string Kind, string Severity, bool Blocks, string Key, IReadOnlyList<string> Args, string? EffectAr, string? EffectEn, string Detail);
 
+	/// What an alert's values read as on the screen. The values stay as recorded (an allergy as the file wrote it); only
+	/// their reading changes: the allergy of an allergy alert (its second value) in the reader's language, as the patient's
+	/// allergy chips show it (a substance no list knows stays as written), and any other value through the caller's own
+	/// mapping (the route code's word).
+	public static class HospitalDrugAlertText
+	{
+		public static IReadOnlyList<string> Shown(HospitalDrugAlert a, string lang, Func<string, string>? other = null) =>
+			a.Args.Select((v, i) => a.Kind == HospitalAlertKind.Allergy && i == 1 ? HospitalAllergyText.Display(v, lang) : other != null ? other(v) : v).ToList();
+	}
+
 	public sealed class HospitalInteractionInput
 	{
 		public int? Id { get; set; }
