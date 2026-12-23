@@ -73,7 +73,7 @@
             @if (canAdmit && current != null)
             {
                 <button type="button" class="btn btn-sm btn-light-primary" data-transfer-me="@current.Value.Admission.ID"><i class="ki-outline ki-arrows-loop fs-4"></i>@T["Transfer"]</button>
-                <button type="button" class="btn btn-sm btn-light" data-discharge-me="@current.Value.Admission.ID"><i class="ki-outline ki-exit-right fs-4"></i>@T["Discharge"]</button>
+                <button type="button" class="btn btn-sm btn-light" data-discharge-me="@current.Value.Admission.ID" data-name="@name"><i class="ki-outline ki-exit-right fs-4"></i>@T["Discharge"]</button>
             }
             @if (canRegister)
             {
@@ -88,6 +88,7 @@
     </div></div>
 
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
+        <div class="text-danger fs-6 fw-semibold mb-5 d-none" data-adm-bar-err></div>
         @if (whereNow.Count > 0)
         {
             @* H114: where the patient is this minute — the most immediate place first *@
@@ -606,7 +607,7 @@
             HospitalAdmit.onChange(reload);
             var a = document.querySelector('[data-admit-me]'); if (a) a.addEventListener('click', function () { HospitalAdmit.open({ patientId: id }); });
             var tr = document.querySelector('[data-transfer-me]'); if (tr) tr.addEventListener('click', function () { HospitalAdmit.open({ patientId: id, transferAdmissionId: +tr.getAttribute('data-transfer-me') }); });
-            var d = document.querySelector('[data-discharge-me]'); if (d) d.addEventListener('click', function () { HospitalAdmit.discharge(+d.getAttribute('data-discharge-me')); });
+            var d = document.querySelector('[data-discharge-me]'); if (d) d.addEventListener('click', function () { HospitalAdmit.discharge(+d.getAttribute('data-discharge-me'), d.getAttribute('data-name'), d); });
 
             // The photo: pick a file, it uploads at once and replaces the avatar in place.
             var input = document.querySelector('[data-photo-input]');

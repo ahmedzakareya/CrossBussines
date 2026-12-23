@@ -9,7 +9,7 @@
         "Room", "Bed", "Daily rate", "per day", "bedsfree:one", "bedsfree:two", "bedsfree:few", "bedsfree:many", "Accommodate {0} in room {1}, bed {2}?", "Transfer {0} to room {1}, bed {2}?", "Diagnosis", "Confirm accommodation", "Confirm transfer", "Cancel",
         "No suitable bed", "Every suitable room is full; choose another patient or free a bed first.", "Already admitted",
         "This patient is already in room {0}, bed {1}.", "Open file", "Transfer", "Discharge", "Close", "Accommodate a patient here",
-        "Discharge this patient? The bed goes to cleaning.", "Admitted", "Allergy", "Saved", "The change could not be saved",
+        "Discharge {0}? The bed goes to cleaning.", "Admitted", "Allergy", "Saved", "The change could not be saved",
         "Choose a patient first", "Choose a bed on the plan", "y", "Male", "Female", "Since", "Ward", "Vacant", "Occupied", "Cleaning", "Reserved", "Blocked",
         "This bed is not available to accommodate." })
     { words[k] = T[k].Value; }
@@ -23,8 +23,10 @@
         <div class="mb-8" data-admit-picker>
             <label class="fs-6 fw-semibold mb-2 required">@T["Patient"]</label>
             <select class="form-select form-select-solid" data-no-select2 data-admit-patient data-placeholder="@T["Search by name, MRN or ID"]"></select>
+            <div class="text-danger fs-7 fw-semibold mt-2 d-none" data-admit-err-patient></div>
         </div>
         <div data-admit-body></div>
+        <div class="text-danger fs-7 fw-semibold mt-5 d-none" data-admit-err></div>
     </div>
     <div class="modal-footer flex-center border-0 pt-0 pb-10">
         <button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button>
@@ -36,6 +38,7 @@
     <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
     <div class="px-10 px-lg-15 pb-2 text-center"><h1 class="mb-0" data-bed-title></h1></div>
     <div class="modal-body px-10 px-lg-15 pt-6 pb-5" data-bed-body></div>
+    <div class="px-10 px-lg-15 pb-5 text-danger fs-7 fw-semibold d-none" data-bed-err></div>
     <div class="modal-footer flex-center border-0 pt-0 pb-10" data-bed-footer></div>
 </div></div></div>
 

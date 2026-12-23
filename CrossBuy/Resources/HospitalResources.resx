@@ -264,7 +264,7 @@
   <data name="Current" xml:space="preserve"><value>Current</value></data>
   <data name="Diagnosis" xml:space="preserve"><value>Diagnosis</value></data>
   <data name="Discharge" xml:space="preserve"><value>Discharge</value></data>
-  <data name="Discharge this patient? The bed goes to cleaning." xml:space="preserve"><value>Discharge this patient? The bed goes to cleaning.</value></data>
+  <data name="Discharge {0}? The bed goes to cleaning." xml:space="preserve"><value>Discharge {0}? The bed goes to cleaning.</value></data>
   <data name="Every suitable room is full; choose another patient or free a bed first." xml:space="preserve"><value>Every suitable room is full; choose another patient or free a bed first.</value></data>
   <data name="Excluded automatically: shared rooms of the other sex and wards for the other sex" xml:space="preserve"><value>Excluded automatically: shared rooms of the other sex and wards for the other sex</value></data>
   <data name="From" xml:space="preserve"><value>From</value></data>

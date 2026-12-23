@@ -9,6 +9,7 @@
 	var admitEl = document.getElementById('admitModal'), bedEl = document.getElementById('bedModal');
 	var body = admitEl.querySelector('[data-admit-body]'), confirmBtn = admitEl.querySelector('[data-admit-confirm]');
 	var picker = admitEl.querySelector('[data-admit-patient]');
+	var errPatient = admitEl.querySelector('[data-admit-err-patient]'), errAdmit = admitEl.querySelector('[data-admit-err]');
 	// H270: the id goes where the route keeps its 0 ("Admissions/0/Transfer" has it in the middle). The old /0$/ replace
 	// left transfer and discharge posting for admission 0 - refused, behind a red toast read as "saved".
 	function withId(url, id) { return url.replace(/\/0(?=\/|\?|$)/, '/' + id); }
@@ -21,6 +22,13 @@
 	// batch 2a: the count agrees with its noun (Arabic: 1 سرير متاح، 2 سريران متاحان، 3–10 أسرّة متاحة، 11+ سريرًا متاحًا)
 	function bedsFree(n) { var m = n % 100; return w(n === 1 ? 'bedsfree:one' : n === 2 ? 'bedsfree:two' : m >= 3 && m <= 10 ? 'bedsfree:few' : 'bedsfree:many'); }
 	function toast(kind, msg) { if (window.toastr) toastr[kind](msg); }
+	// a refusal is said in red where it happened, never in a passing toast; an empty message hides it
+	function say(el, msg) { if (!el) return; el.textContent = msg || ''; el.classList.toggle('d-none', !msg); if (msg) el.scrollIntoView({ block: 'nearest' }); }
+	function errAfter(node, cls) {
+		var e = node.nextElementSibling;
+		if (!e || !e.hasAttribute('data-adm-err')) { e = document.createElement('div'); e.setAttribute('data-adm-err', ''); e.className = 'text-danger fw-semibold d-none ' + (cls || 'fs-7 mt-2'); node.after(e); }
+		return e;
+	}
 	function getJson(url) { return fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }); }
 	function post(url, payload) {
 		return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(payload || {}) })
@@ -60,7 +68,7 @@
 		});
 	}
 	function draw() {
-		var p = state.patient;
+		var p = state.patient; say(errPatient, ''); say(errAdmit, '');
 		if (!p) { body.innerHTML = ''; confirmBtn.disabled = true; return; }
 		var already = p.admitted && !state.transfer;
 		var head = '<div class="d-flex flex-wrap align-items-center gap-4 mb-5">' + person(p, 45) +
@@ -112,8 +120,9 @@
 			'<div class="fw-semibold"><h4 class="text-gray-900 fw-bold mb-1">' + esc(title) + '</h4><div class="fs-6 text-gray-700">' + esc(text) + '</div></div></div>';
 	}
 	confirmBtn.addEventListener('click', function () {
-		if (!state.patient) { toast('error', w('Choose a patient first')); return; }
-		if (!state.bedId) { toast('error', w('Choose a bed on the plan')); return; }
+		say(errPatient, ''); say(errAdmit, '');
+		if (!state.patient) { say(errPatient, w('Choose a patient first')); return; }
+		if (!state.bedId) { say(errAdmit, w('Choose a bed on the plan')); return; }
 		// batch 2a: nothing is saved before the themed confirm names the patient, the room and the bed
 		var dx = body.querySelector('[data-admit-dx]'), chosen = state.beds.filter(function (b) { return b.bedId === state.bedId; })[0] || {};
 		window.cbConfirm(fmt(state.transfer ? 'Transfer {0} to room {1}, bed {2}?' : 'Accommodate {0} in room {1}, bed {2}?', state.patient.name, chosen.room || '', chosen.bed || '')).then(function (ok) {
@@ -123,7 +132,7 @@
 				? post(withId(cfg.urls.transfer, state.transfer), { bedId: state.bedId })
 				: post(cfg.urls.admit, { patientId: state.patient.id, bedId: state.bedId, diagnosis: dx ? dx.value : null });
 			call.then(function (res) {
-				if (!res.ok) { confirmBtn.disabled = false; toast('error', res.error || w('The change could not be saved')); return; }
+				if (!res.ok) { confirmBtn.disabled = false; say(errAdmit, res.error || w('The change could not be saved')); return; }
 				bootstrap.Modal.getInstance(admitEl).hide(); toast('success', w('Saved'));
 				building().then(function () { onChange(); });
 			});
@@ -177,11 +186,12 @@
 			var tr = f.querySelector('[data-bed-transfer]'); if (tr) tr.addEventListener('click', function () { then(function () { open({ patientId: p.id, transferAdmissionId: p.admissionId }); }); });
 			var d = f.querySelector('[data-bed-discharge]');
 			if (d) d.addEventListener('click', function () {
-				window.cbConfirm(w('Discharge this patient? The bed goes to cleaning.'), { kind: 'danger' }).then(function (ok) {
+				var dErr = bedEl.querySelector('[data-bed-err]'); say(dErr, '');
+				window.cbConfirm(fmt('Discharge {0}? The bed goes to cleaning.', p.name), { kind: 'danger' }).then(function (ok) {
 					if (!ok) return;
 					d.disabled = true;
 					post(withId(cfg.urls.discharge, p.admissionId)).then(function (res) {
-						if (!res.ok) { d.disabled = false; toast('error', res.error || w('The change could not be saved')); return; }
+						if (!res.ok) { d.disabled = false; say(dErr, res.error || w('The change could not be saved')); return; }
 						modal.hide(); toast('success', w('Saved')); building().then(function () { onChange(); });
 						if (window.HospitalJourney) window.HospitalJourney.after(p.id, 'discharge', { root: cfg.root });   // H272: what the patient still has (the bill)
 					});
@@ -191,11 +201,15 @@
 		});
 	}
 
-	function discharge(admissionId) {
-		return window.cbConfirm(w('Discharge this patient? The bed goes to cleaning.'), { kind: 'danger' }).then(function (ok) {
+	/// name: the patient the confirm names; btn: the button pressed, so a refusal shows beside it
+	/// (the patient file's toolbar says it at the top of the page, in [data-adm-bar-err])
+	function discharge(admissionId, name, btn) {
+		var err = !btn ? null : btn.hasAttribute('data-discharge-me') ? document.querySelector('[data-adm-bar-err]') : errAfter(btn.parentElement, 'fs-8 mt-1');
+		say(err, '');
+		return window.cbConfirm(fmt('Discharge {0}? The bed goes to cleaning.', name || ''), { kind: 'danger' }).then(function (ok) {
 			if (!ok) return false;
 			return post(withId(cfg.urls.discharge, admissionId)).then(function (res) {
-				if (!res.ok) { toast('error', res.error || w('The change could not be saved')); return false; }
+				if (!res.ok) { var m = res.error || w('The change could not be saved'); if (err) say(err, m); else toast('error', m); return false; }
 				toast('success', w('Saved')); return building().then(function () { onChange(); return true; });
 			});
 		});

@@ -111,7 +111,7 @@
                                                 {
                                                     <div class="d-inline-flex gap-2">
                                                         <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" data-transfer="@o2.AdmissionId" data-patient="@o2.PatientId" title="@T["Transfer"]" data-bs-toggle="tooltip"><i class="ki-outline ki-arrows-loop fs-3"></i></button>
-                                                        <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" data-discharge="@o2.AdmissionId" title="@T["Discharge"]" data-bs-toggle="tooltip"><i class="ki-outline ki-exit-right fs-3"></i></button>
+                                                        <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-primary" data-discharge="@o2.AdmissionId" data-name="@DisplayName.Of(o2.Name, o2.NameEn)" title="@T["Discharge"]" data-bs-toggle="tooltip"><i class="ki-outline ki-exit-right fs-3"></i></button>
                                                     </div>
                                                 }
                                                 else if (canAdmit && b.Status == HospitalBedStatus.Vacant)
@@ -168,7 +168,7 @@
                 var t;
                 if ((t = e.target.closest('[data-admit-bed]'))) { HospitalAdmit.open({ bedId: +t.getAttribute('data-admit-bed') }); return; }
                 if ((t = e.target.closest('[data-transfer]'))) { HospitalAdmit.open({ patientId: +t.getAttribute('data-patient'), transferAdmissionId: +t.getAttribute('data-transfer') }); return; }
-                if ((t = e.target.closest('[data-discharge]'))) { HospitalAdmit.discharge(+t.getAttribute('data-discharge')); return; }
+                if ((t = e.target.closest('[data-discharge]'))) { HospitalAdmit.discharge(+t.getAttribute('data-discharge'), t.getAttribute('data-name'), t); return; }
                 var btn = e.target.closest('[data-setbed]'); if (!btn) return;
                 var fd = new FormData(); fd.append('status', btn.getAttribute('data-status')); fd.append('__RequestVerificationToken', token);
                 btn.disabled = true;
