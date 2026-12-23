@@ -342,12 +342,18 @@ namespace CrossBuy.BL.Hospital
 			if (input.To == HospitalSurgeryStatus.InProgress && !await HasConsentAsync(ctx, surgeryId, ct)) return HospitalResult.Fail(HospitalConsentRules.NoCaseConsent);
 			if (input.To == HospitalSurgeryStatus.InProgress && !await HasSterileSetAsync(ctx, surgeryId, ct)) return HospitalResult.Fail(NoSterileSet);
 
+			// a case booked before the patient was admitted joins the stay once it starts or closes, so its charge lands on the stay's bill
+			int? admId = c.AdmissionId;
+			if (admId == null && (input.To == HospitalSurgeryStatus.InProgress || input.To == HospitalSurgeryStatus.Done))
+				admId = await _db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.PatientId == c.PatientId && a.Status == HospitalAdmissionStatus.Active)
+					.OrderByDescending(a => a.AdmittedAt).Select(a => (int?)a.ID).FirstOrDefaultAsync(ct);
+
 			await using var tx = await ScopedTx.BeginOrJoinAsync(_db);
 			var q = Cases(ctx).Where(s => s.ID == surgeryId && s.Status == c.Status);   // nothing moves a case twice
 			int n = input.To switch
 			{
-				HospitalSurgeryStatus.InProgress => await q.ExecuteUpdateAsync(u => u.SetProperty(s => s.Status, input.To).SetProperty(s => s.StartedAt, nowLocal).SetProperty(s => s.UpdatedAt, DateTime.UtcNow).SetProperty(s => s.UpdatedByEmployeeId, employeeId), ct),
-				HospitalSurgeryStatus.Done => await q.ExecuteUpdateAsync(u => u.SetProperty(s => s.Status, input.To).SetProperty(s => s.EndedAt, nowLocal).SetProperty(s => s.UpdatedAt, DateTime.UtcNow).SetProperty(s => s.UpdatedByEmployeeId, employeeId), ct),
+				HospitalSurgeryStatus.InProgress => await q.ExecuteUpdateAsync(u => u.SetProperty(s => s.Status, input.To).SetProperty(s => s.StartedAt, nowLocal).SetProperty(s => s.AdmissionId, admId).SetProperty(s => s.UpdatedAt, DateTime.UtcNow).SetProperty(s => s.UpdatedByEmployeeId, employeeId), ct),
+				HospitalSurgeryStatus.Done => await q.ExecuteUpdateAsync(u => u.SetProperty(s => s.Status, input.To).SetProperty(s => s.EndedAt, nowLocal).SetProperty(s => s.AdmissionId, admId).SetProperty(s => s.UpdatedAt, DateTime.UtcNow).SetProperty(s => s.UpdatedByEmployeeId, employeeId), ct),
 				_ => await q.ExecuteUpdateAsync(u => u.SetProperty(s => s.Status, input.To).SetProperty(s => s.CancelReason, Clip(input.Reason, 300)).SetProperty(s => s.UpdatedAt, DateTime.UtcNow).SetProperty(s => s.UpdatedByEmployeeId, employeeId), ct),
 			};
 			if (n != 1) { await tx.RollbackAsync(); return HospitalResult.Fail("Someone else changed this operation: open it again"); }
@@ -355,7 +361,7 @@ namespace CrossBuy.BL.Hospital
 			{
 				// the stay's bill when admitted, otherwise the patient's own open bill
 				HospitalBill? bill = null;
-				if (c.AdmissionId is int adm && (await _billing.EnsureAdmissionBillAsync(ctx, adm, employeeId, nowLocal, ct)).Id is int billId)
+				if (admId is int adm && (await _billing.EnsureAdmissionBillAsync(ctx, adm, employeeId, nowLocal, ct)).Id is int billId)
 					bill = await _db.HospitalBills.FirstOrDefaultAsync(b => b.ID == billId && b.CompanyId == ctx.CompanyId && b.Status == HospitalBillStatus.Open, ct);
 				bill ??= await _billing.BillForDispenseAsync(ctx, c.PatientId, null, employeeId, nowLocal, ct);
 				var line = await _billing.AddServiceChargeAsync(ctx, bill, c.ServiceId, employeeId, nowLocal, ct);
