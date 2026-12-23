@@ -516,9 +516,13 @@
             function clearErrs() { document.querySelectorAll('[data-th-err],[data-case-err],[data-cs-err]').forEach(function (x) { x.classList.add('d-none'); }); }
             // a booking refusal under the field it is about; anything else at the foot of the form
             var BOOK_FIELD = { 'An operation cannot be booked in the past': 'date', 'An operation is 15 minutes to 12 hours, in steps of 5': 'minutes',
-                'The operation must end the same day': 'start', 'The surgeon needs the surgery privilege': 'surgeon', 'The anaesthetist needs the anaesthesia privilege': 'anaes' };
+                'The operation must end the same day': 'start', 'The surgeon needs the surgery privilege': 'surgeon', 'The anaesthetist needs the anaesthesia privilege': 'anaes',
+                "The surgeon's professional licence has expired": 'surgeon', "The anaesthetist's professional licence has expired": 'anaes',
+                'The surgeon is in another operation at that time': 'surgeon', 'The anaesthetist is in another operation at that time': 'anaes', 'The theatre is booked at that time': 'start' };
+            var BOOK_FIELDS = ['patient', 'service', 'room', 'date', 'start', 'minutes', 'surgeon', 'anaes'];
             function bookErr(key) {
-                var k = BOOK_FIELD[key] || key, f = k && m.querySelector('[data-cs=' + k + ']');
+                // only a known field is looked up: a server key is a sentence, never a selector
+                var k = BOOK_FIELD[key] || (BOOK_FIELDS.indexOf(key) >= 0 ? key : null), f = k && m.querySelector('[data-cs="' + k + '"]');
                 if (!f) return m.querySelector('[data-cs-err]');
                 var col = f.closest('.col-12, .col-md-6'), e = col.querySelector('[data-th-err]');
                 if (!e) { e = document.createElement('div'); e.setAttribute('data-th-err', ''); e.className = 'text-danger fs-7 fw-semibold mt-2 d-none'; col.appendChild(e); }
