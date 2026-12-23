@@ -58,6 +58,14 @@ AR = '''
   <figure><img src="img/158-snap-doctor-asked.png" alt=""><figcaption><span class="fn">الشكل 129</span>طلب الاستشاري كما يصل إلى طبيب المستشفى.</figcaption></figure>
   <p>يرى الطرفان لقطات الفحص بأصغر حجم فوق النتائج، وتُفتح كل لقطة بحجمها الكامل بالضغط عليها. والاستشاري يفتحها ما دامت مشاركة المريض سارية.</p>
   <figure><img src="img/159-snap-list.png" alt=""><figcaption><span class="fn">الشكل 130</span>«لقطات هذا الفحص» في جهة المستشفى.</figcaption></figure>
+  <h3>السمّاعة المحاكاة</h3>
+  <p>للعرض دون سمّاعة رقمية، في بطاقة <b>أجهزة المحاكاة</b> سطر <b>سمّاعة محاكاة</b>. يُولِّد متصفح المستشفى نبضة قلب واحدة بصوتيها الأول والثاني، ويكرّرها بنبض جهاز المراقبة المحاكي، أو 72 في الدقيقة إن لم يكن يبث، ويرسلها قناةً صوتية مستقلة كما تُرسَل السمّاعة الحقيقية. لا يُحفظ من هذا الصوت شيء في ملف المريض.</p>
+  <figure><img src="img/190-simsteth-card.png" alt=""><figcaption><span class="fn">الشكل 131</span>بطاقة «أجهزة المحاكاة» وفيها سطر «سمّاعة محاكاة».</figcaption></figure>
+  <p>بالضغط على <b>إرسال</b> يبدأ الصوت، ويصير الزر <b>إيقاف</b>.</p>
+  <figure><img src="img/191-simsteth-sending.png" alt=""><figcaption><span class="fn">الشكل 132</span>السمّاعة المحاكاة تُرسَل، والزر صار «إيقاف».</figcaption></figure>
+  <p>عند الاستشاري تظهر مربّعة مستقلة باسم <b>سمّاعة محاكاة</b> بجانب كاميرا الغرفة، ويُسمع منها صوت القلب. وفي التجربة قيس الصوت الواصل إلى متصفح الاستشاري فوُجد يزداد ما دامت السمّاعة تُرسَل، واختفت المربّعة عنده بعد <b>إيقاف</b>.</p>
+  <figure><img src="img/192-simsteth-consultant.png" alt=""><figcaption><span class="fn">الشكل 133</span>عند الاستشاري: مربّعة «سمّاعة محاكاة» بجانب كاميرا الغرفة. (صورة الكاميرا من ملف فيديو في متصفح الاختبار.)</figcaption></figure>
+  <figure><img src="img/193-simsteth-hospital.png" alt=""><figcaption><span class="fn">الشكل 134</span>في جهة المستشفى: «أنت · سمّاعة محاكاة» بين المصادر المُرسَلة.</figcaption></figure>
   <aside class="values"><h4>القيم المستخدمة</h4><dl>
     <dt>المريض</dt><dd>خالد عبد الرحمن · MRN-100003 (بيانات اختبار)</dd>
     <dt>الاستشاري</dt><dd>د. كلاوس فيبر · أمراض القلب · ألمانيا</dd>
@@ -120,6 +128,14 @@ EN = '''
   <figure><img src="img/en/158-snap-doctor-asked.png" alt=""><figcaption><span class="fn">Figure 129.</span>The consultant's ask as it reaches the hospital doctor.</figcaption></figure>
   <p>Both sides see the exam's snapshots as thumbnails above the results; a click opens one at its full size. The consultant opens them while the patient's share is live.</p>
   <figure><img src="img/en/159-snap-list.png" alt=""><figcaption><span class="fn">Figure 130.</span>«Snapshots of this exam» on the hospital's side.</figcaption></figure>
+  <h3>The simulated stethoscope</h3>
+  <p>For a demonstration without a digital stethoscope, the <b>Simulated devices</b> card has a <b>Simulated stethoscope</b> row. The hospital's browser makes one heartbeat, with its first and second sounds, and repeats it at the simulated monitor's rate, or 72 a minute when the monitor is not streaming, and sends it as a sound channel of its own, as a real stethoscope is sent. Nothing of this sound is kept on the patient's record.</p>
+  <figure><img src="img/en/190-simsteth-card.png" alt=""><figcaption><span class="fn">Figure 131.</span>The «Simulated devices» card with its «Simulated stethoscope» row.</figcaption></figure>
+  <p>Pressing <b>Send</b> starts the sound, and the button becomes <b>Stop</b>.</p>
+  <figure><img src="img/en/191-simsteth-sending.png" alt=""><figcaption><span class="fn">Figure 132.</span>The simulated stethoscope is being sent; the button reads «Stop».</figcaption></figure>
+  <p>The consultant sees a tile of its own, <b>Simulated stethoscope</b>, beside the room camera, and hears the heart through it. In the trial the sound reaching the consultant's browser was measured and kept growing while the stethoscope was sent; after <b>Stop</b> the consultant's tile went.</p>
+  <figure><img src="img/en/192-simsteth-consultant.png" alt=""><figcaption><span class="fn">Figure 133.</span>The consultant's side: the «Simulated stethoscope» tile beside the room camera. (The camera picture is a video file in the test browser.)</figcaption></figure>
+  <figure><img src="img/en/193-simsteth-hospital.png" alt=""><figcaption><span class="fn">Figure 134.</span>The hospital's side: «You · Simulated stethoscope» among the sources being sent.</figcaption></figure>
   <aside class="values"><h4>Values used</h4><dl>
     <dt>Patient</dt><dd>Khaled Abdelrahman · MRN-100003 (test data)</dd>
     <dt>Consultant</dt><dd>Dr. Klaus Weber · Cardiology · Germany</dd>
