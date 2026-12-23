@@ -47,15 +47,15 @@
                             @foreach (var (lead, name, color) in new[] { ("ECG_II", "II", "#8fb8ff"), ("PLETH", "Pleth", "#c9d7ff"), ("RESP", "Resp", "#e4e6ef") })
                             {
                                 <div class="position-relative" data-wave-row="@lead">
-                                    <span class="position-absolute top-0 start-0 ms-3 mt-1 fs-8 fw-bold" style="color:@color">@name</span>
+                                    <span class="position-absolute top-0 mt-1 fs-8 fw-bold" style="left:12px;color:@color">@name</span>
                                     <canvas class="d-block w-100" height="90" data-wave-canvas="@lead" data-wave-color="@color"></canvas>
                                 </div>
                             }
                         </div>
                         <div class="d-flex flex-column justify-content-around px-5 py-3 text-end" style="min-width:120px;border-left:1px solid #1e2a44">
-                            <div><div class="fs-8 fw-bold" style="color:#8fb8ff">HR</div><div class="fs-2x fw-bolder text-white lh-1" data-wave-num="hr">—</div><div class="fs-9" style="color:#8fb8ff">/min</div></div>
-                            <div><div class="fs-8 fw-bold" style="color:#c9d7ff">SpO₂</div><div class="fs-2x fw-bolder text-white lh-1" data-wave-num="spo2">—</div><div class="fs-9" style="color:#c9d7ff">%</div></div>
-                            <div><div class="fs-8 fw-bold" style="color:#e4e6ef">RR</div><div class="fs-2x fw-bolder text-white lh-1" data-wave-num="rr">—</div><div class="fs-9" style="color:#e4e6ef">/min</div></div>
+                            <div><div class="fs-8 fw-bold" style="color:#8fb8ff">HR</div><div class="fs-2x fw-bolder text-white lh-1" data-wave-num="hr" style="opacity:.35">—</div><div class="fs-9" style="color:#8fb8ff">/min</div></div>
+                            <div><div class="fs-8 fw-bold" style="color:#c9d7ff">SpO₂</div><div class="fs-2x fw-bolder text-white lh-1" data-wave-num="spo2" style="opacity:.35">—</div><div class="fs-9" style="color:#c9d7ff">%</div></div>
+                            <div><div class="fs-8 fw-bold" style="color:#e4e6ef">RR</div><div class="fs-2x fw-bolder text-white lh-1" data-wave-num="rr" style="opacity:.35">—</div><div class="fs-9" style="color:#e4e6ef">/min</div></div>
                         </div>
                     </div>
                     <div class="text-danger fs-7 mt-2 d-none" data-wave-err></div>

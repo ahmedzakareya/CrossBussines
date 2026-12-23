@@ -13,7 +13,7 @@
     var after = 0, stopped = false, streaming = false, live = false;
     var leads = {};
     box.querySelectorAll('[data-wave-canvas]').forEach(function (cv) {
-        leads[cv.getAttribute('data-wave-canvas')] = { cv: cv, ctx: cv.getContext('2d'), color: cv.getAttribute('data-wave-color'), queue: [], hz: 125, x: 0, lastY: null, lo: null, hi: null, clock: null, taken: 0 };
+        leads[cv.getAttribute('data-wave-canvas')] = { cv: cv, ctx: cv.getContext('2d'), color: cv.getAttribute('data-wave-color'), queue: [], hz: 125, x: 0, lastY: null, lo: null, hi: null, ranges: [], clock: null, taken: 0 };
     });
 
     function size() {
@@ -29,7 +29,7 @@
     function state(on, simulated) {
         if (on !== live) { live = on; stateEl.textContent = on ? W.waveLive : W.waveNone; stateEl.className = 'badge fs-8 fw-bold ' + (on ? 'badge-primary' : 'badge-light'); }
         simEl.classList.toggle('d-none', !(on && simulated));
-        if (!on) ['hr', 'spo2', 'rr'].forEach(function (k) { box.querySelector('[data-wave-num="' + k + '"]').textContent = '—'; });
+        ['hr', 'spo2', 'rr'].forEach(function (k) { var el = box.querySelector('[data-wave-num="' + k + '"]'); el.style.opacity = on ? '1' : '.35'; if (!on) el.textContent = '—'; });
     }
 
     function take(d) {
@@ -48,7 +48,9 @@
             // the range of the trace
             var lo = Infinity, hi = -Infinity; s.samples.forEach(function (v) { if (v < lo) lo = v; if (v > hi) hi = v; });
             if (hi - lo < 1e-6) { hi = lo + 1; }
-            L.lo = L.lo == null || lo < L.lo ? lo : L.lo + (lo - L.lo) * 0.05; L.hi = L.hi == null || hi > L.hi ? hi : L.hi + (hi - L.hi) * 0.05;   // widens at once, narrows slowly: no step where two pieces meet
+            // the range of the last four pieces (a whole breath, a few beats): it changes only as an old piece drops out
+            L.ranges.push([lo, hi]); if (L.ranges.length > 4) L.ranges.shift();
+            L.lo = Math.min.apply(null, L.ranges.map(function (q) { return q[0]; })); L.hi = Math.max.apply(null, L.ranges.map(function (q) { return q[1]; }));
             Array.prototype.push.apply(L.queue, s.samples);
             if (L.queue.length > L.hz * (DELAY + 4)) L.queue.splice(0, L.queue.length - Math.round(L.hz * DELAY));   // too far behind: catch up
         });
