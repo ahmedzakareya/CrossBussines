@@ -17,6 +17,9 @@
     string stage = ViewBag.Stage as string ?? HospitalMedReconStage.Admission;
     bool canDecide = ViewBag.CanDecide == true, canList = ViewBag.CanList == true, active = m.AdmissionStatus == HospitalAdmissionStatus.Active;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
+    // a hospital medicine of a stocked item reads its English name on the English screen (HospitalDrugNames)
+    var drugEn = ViewBag.DrugEn as IReadOnlyDictionary<int, string>;
+    string D(int? orderId, string drug) => HospitalDrugNames.Show(drug, orderId, drugEn);
     string At(DateTime u) => HospitalNursingService.UtcToWard(u).ToString("dd/MM/yyyy HH:mm", inv);
     string Who(int? id) => id is int i && m.People.TryGetValue(i, out var n) ? n : "—";
     bool admSigned = m.AdmissionDone != null, disSigned = m.DischargeDone != null;
@@ -127,11 +130,11 @@
                                     <tr>
                                         <td class="ps-4"><div class="d-flex align-items-center">
                                             <div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-capsule fs-3 text-primary"></i></span></div>
-                                            <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6" dir="auto">@l.Drug</span><span class="text-muted fw-semibold d-block fs-7" dir="auto">@Med(l.Drug, l.Dose, l.Route, l.Frequency)</span><span class="fs-8 text-gray-500">@Who(l.CreatedByEmployeeId)</span></div></div></td>
+                                            <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6" dir="auto">@D(l.MedOrderId, l.Drug)</span><span class="text-muted fw-semibold d-block fs-7" dir="auto">@Med(l.Drug, l.Dose, l.Route, l.Frequency)</span><span class="fs-8 text-gray-500">@Who(l.CreatedByEmployeeId)</span></div></div></td>
                                         <td class="text-gray-800 fw-semibold" dir="auto">@(l.LastTaken ?? "—")</td>
                                         <td>@if (l.Source != null) {<span class="badge badge-light fs-7 fw-bold">@T["mrs:" + l.Source]</span>} else {<span class="text-muted">—</span>}</td>
                                         <td>@DecideCell(HospitalMedReconStage.Admission, l.ID, null, l.AdmitDecision, l.AdmitReason, l.DecidedAt, Who(l.DecidedByEmployeeId), canDecide && !admSigned && active)</td>
-                                        <td class="text-end pe-4">@if (!admSigned && l.AdmitDecision == null && (canDecide || canList)) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["Remove"]" data-bs-toggle="tooltip" data-remove="@l.ID" data-what="@l.Drug"><i class="ki-outline ki-trash fs-4"></i></button> }</td>
+                                        <td class="text-end pe-4">@if (!admSigned && l.AdmitDecision == null && (canDecide || canList)) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" title="@T["Remove"]" data-bs-toggle="tooltip" data-remove="@l.ID" data-what="@D(l.MedOrderId, l.Drug)"><i class="ki-outline ki-trash fs-4"></i></button> }</td>
                                     </tr>
                                 }
                                 </tbody>
@@ -180,31 +183,31 @@
                             @foreach (var l in home)
                             {
                                 <tr><td class="ps-4"><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light"><i class="ki-outline ki-home-2 fs-3 text-gray-700"></i></span></div>
-                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6" dir="auto">@l.Drug</span><span class="text-muted fw-semibold d-block fs-7" dir="auto">@Med(l.Drug, l.Dose, l.Route, l.Frequency)</span></div></div></td>
+                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6" dir="auto">@D(l.MedOrderId, l.Drug)</span><span class="text-muted fw-semibold d-block fs-7" dir="auto">@Med(l.Drug, l.Dose, l.Route, l.Frequency)</span></div></div></td>
                                     <td><span class="badge badge-light fs-7 fw-bold">@T["Home medicine"]</span>@if (l.AdmitDecision != null) {<div class="fs-8 text-muted mt-1">@T["On admission:"] @T["mrd:" + l.AdmitDecision]</div>}</td>
                                     <td class="pe-4">@DecideCell(HospitalMedReconStage.Discharge, l.ID, null, l.DischargeDecision, l.DischargeNote, l.DecidedAt, Who(l.DecidedByEmployeeId), canDecide && !disSigned && active)</td></tr>
                             }
                             @foreach (var l in inpatient)
                             {
                                 <tr><td class="ps-4"><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-capsule fs-3 text-primary"></i></span></div>
-                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6" dir="auto">@l.Drug</span><span class="text-muted fw-semibold d-block fs-7" dir="auto">@Med(l.Drug, l.Dose, l.Route, l.Frequency)</span></div></div></td>
+                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6" dir="auto">@D(l.MedOrderId, l.Drug)</span><span class="text-muted fw-semibold d-block fs-7" dir="auto">@Med(l.Drug, l.Dose, l.Route, l.Frequency)</span></div></div></td>
                                     <td><span class="badge badge-light-primary fs-7 fw-bold">@T["Given in hospital"]</span></td>
                                     <td class="pe-4">@DecideCell(HospitalMedReconStage.Discharge, l.ID, null, l.DischargeDecision, l.DischargeNote, l.DecidedAt, Who(l.DecidedByEmployeeId), canDecide && !disSigned && active)</td></tr>
                             }
                             @foreach (var o in undecidedOrders)
                             {
                                 <tr><td class="ps-4"><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-capsule fs-3 text-primary"></i></span></div>
-                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6" dir="auto">@o.Drug</span><span class="text-muted fw-semibold d-block fs-7" dir="auto">@Med(o.Drug, o.Dose, o.Route, o.AsNeeded ? T["As needed (PRN)"].Value : o.Hours)</span></div></div></td>
+                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6" dir="auto">@D(o.ID, o.Drug)</span><span class="text-muted fw-semibold d-block fs-7" dir="auto">@Med(o.Drug, o.Dose, o.Route, o.AsNeeded ? T["As needed (PRN)"].Value : o.Hours)</span></div></div></td>
                                     <td><span class="badge badge-light-primary fs-7 fw-bold">@T["Given in hospital"]</span></td>
                                     <td class="pe-4">@DecideCell(HospitalMedReconStage.Discharge, null, o.ID, null, null, null, "", canDecide && !disSigned && active)</td></tr>
                             }
                             @foreach (var l in fresh)
                             {
                                 <tr><td class="ps-4"><div class="d-flex align-items-center"><div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label bg-light-primary"><i class="ki-outline ki-notepad-edit fs-3 text-primary"></i></span></div>
-                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6" dir="auto">@l.Drug</span><span class="text-muted fw-semibold d-block fs-7" dir="auto">@Med(l.Drug, l.Dose, l.Route, l.Frequency)</span>@if (l.DischargeNote != null) {<span class="fs-7 text-gray-700" dir="auto">@l.DischargeNote</span>}</div></div></td>
+                                        <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6" dir="auto">@D(l.MedOrderId, l.Drug)</span><span class="text-muted fw-semibold d-block fs-7" dir="auto">@Med(l.Drug, l.Dose, l.Route, l.Frequency)</span>@if (l.DischargeNote != null) {<span class="fs-7 text-gray-700" dir="auto">@l.DischargeNote</span>}</div></div></td>
                                     <td><span class="badge badge-light-primary fs-7 fw-bold">@T["New for home"]</span></td>
                                     <td class="pe-4"><span class="badge badge-light-primary fs-7 fw-bold">@T["mrd:Continue"]</span>
-                                        @if (!disSigned && active && canDecide) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-2" title="@T["Remove"]" data-bs-toggle="tooltip" data-remove="@l.ID" data-what="@l.Drug"><i class="ki-outline ki-trash fs-4"></i></button> }</td></tr>
+                                        @if (!disSigned && active && canDecide) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-2" title="@T["Remove"]" data-bs-toggle="tooltip" data-remove="@l.ID" data-what="@D(l.MedOrderId, l.Drug)"><i class="ki-outline ki-trash fs-4"></i></button> }</td></tr>
                             }
                             @if (home.Count + inpatient.Count + undecidedOrders.Count + fresh.Count == 0) { <tr><td colspan="3"><div class="text-center py-10"><i class="ki-outline ki-capsule fs-3x text-gray-300 mb-4 d-block"></i><div class="fs-6 fw-bold text-gray-700">@T["No medicines to reconcile."]</div></div></td></tr> }
                             </tbody>

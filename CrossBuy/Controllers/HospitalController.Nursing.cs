@@ -51,6 +51,8 @@ namespace CrossBuy.Controllers
 			if (board != null) ViewBag.Fb = await HospitalFluidService.BadgesAsync(_db, ctx.CompanyId, board.Patients.Select(p => p.AdmissionId).ToList(), DateTime.UtcNow, ct);
 			// H79: active care plans, reviews due and suggestions
 			if (board != null) ViewBag.Cp = await HospitalCarePlanService.BadgesAsync(_db, ctx.CompanyId, board.Patients.Select(p => p.AdmissionId).ToList(), DateTime.UtcNow, ct);
+			// the English screen reads a stocked medicine's English name (HospitalDrugNames)
+			if (board != null) ViewBag.DrugEn = await HospitalDrugNames.EnglishByOrderAsync(_db, ctx.CompanyId, board.Patients.Select(p => p.AdmissionId).ToList(), ct);
 			return View(board);
 		}
 

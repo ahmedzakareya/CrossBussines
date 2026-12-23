@@ -29,6 +29,7 @@ namespace CrossBuy.Controllers
 			ViewBag.Stage = stage == Models.Context.Hospital.HospitalMedReconStage.Discharge ? stage : Models.Context.Hospital.HospitalMedReconStage.Admission;
 			ViewBag.CanDecide = await _access.CanAsync(ctx, HospitalActions.Consult, null, ct);
 			ViewBag.CanList = ViewBag.CanDecide == true || await _access.CanAsync(ctx, HospitalActions.Admit, null, ct);
+			ViewBag.DrugEn = await HospitalDrugNames.EnglishByOrderAsync(_db, ctx.CompanyId, new[] { view.AdmissionId }, ct);   // the English screen reads a stocked medicine's English name
 			return View(view);
 		}
 
