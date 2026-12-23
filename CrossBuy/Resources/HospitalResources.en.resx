@@ -11846,6 +11846,8 @@
   <data name="Taken by {0}" xml:space="preserve"><value>Taken by {0}</value></data>
   <data name="Signed by {0}" xml:space="preserve"><value>Signed by {0}</value></data>
   <data name="Signature overdue: {0}" xml:space="preserve"><value>Signature overdue: {0}</value></data>
+  <data name="sign by" xml:space="preserve"><value>sign by</value></data>
+  <data name="deadline: since" xml:space="preserve"><value>since</value></data>
   <data name="Awaiting the signature of {0}" xml:space="preserve"><value>Awaiting the signature of {0}</value></data>
   <data name="Sign the order" xml:space="preserve"><value>Sign the order</value></data>
   <data name="How the order was given" xml:space="preserve"><value>How the order was given</value></data>

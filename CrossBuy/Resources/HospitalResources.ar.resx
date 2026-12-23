@@ -11995,6 +11995,8 @@
   <data name="Taken by {0}" xml:space="preserve"><value>تلقّاه {0}</value></data>
   <data name="Signed by {0}" xml:space="preserve"><value>وقّعه {0}</value></data>
   <data name="Signature overdue: {0}" xml:space="preserve"><value>فات موعد توقيع {0}</value></data>
+  <data name="sign by" xml:space="preserve"><value>التوقيع قبل</value></data>
+  <data name="deadline: since" xml:space="preserve"><value>منذ</value></data>
   <data name="Awaiting the signature of {0}" xml:space="preserve"><value>بانتظار توقيع {0}</value></data>
   <data name="Sign the order" xml:space="preserve"><value>وقّع الأمر</value></data>
   <data name="How the order was given" xml:space="preserve"><value>كيف صدر الأمر</value></data>
