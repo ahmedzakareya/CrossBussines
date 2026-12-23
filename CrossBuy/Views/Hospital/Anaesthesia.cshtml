@@ -289,7 +289,8 @@
                     em.querySelectorAll('[data-for]').forEach(function (d) { d.classList.toggle('d-none', d.getAttribute('data-for').split(' ').indexOf(kind) < 0); });
                     em.querySelectorAll('input[data-e]').forEach(function (i) { if (i._flatpickr) i._flatpickr.clear(); else i.value = ''; });
                     if (kind === 'Fluid') em.querySelector('[data-e=unit]').value = 'mL';
-                    bootstrap.Modal.getOrCreateInstance(em).show(); return;
+                    // no focus trap: it pulled the focus back to the time box when the confirm opened, and its calendar covered the confirm
+                    bootstrap.Modal.getOrCreateInstance(em, { focus: false }).show(); return;
                 }
                 if (t.hasAttribute('data-entry-save')) {
                     clearErrs();
