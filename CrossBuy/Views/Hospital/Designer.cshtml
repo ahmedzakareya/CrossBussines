@@ -18,6 +18,8 @@
     { words[k] = T[k].Value; }
     foreach (var k in HospitalRoomKinds.All) { words["kind:" + k] = T["kind:" + k].Value; }
     foreach (var k in new[] { "Add the floor {0}?", "Add the ward {0}?", "Add {0} {1} on {2}?" }) { words[k] = T[k].Value; }   // the named confirms of the three windows
+    foreach (var k in new[] { "Move room {0} to its new place on {1}?", "Change the size of room {0} on {1}?", "Room {0}: {1}", "Save the drawing of room {0} with {1} bed(s)?",
+        "Load the standard room types? They can be edited afterwards from Room types.", "Two items overlap", "The change could not be saved" }) { words[k] = T[k].Value; }   // the drawing's confirms and its red lines
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()

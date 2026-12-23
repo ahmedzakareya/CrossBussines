@@ -12036,4 +12036,11 @@
   <data name="A pump and a ventilator send only for a patient in a bed: the patient is not admitted" xml:space="preserve"><value>A pump and a ventilator send only for a patient in a bed: the patient is not admitted</value></data>
   <data name="The message holds no infusion pump or ventilator reading" xml:space="preserve"><value>The message holds no infusion pump or ventilator reading</value></data>
   <data name="No infusion pump or ventilator value in the message could be read" xml:space="preserve"><value>No infusion pump or ventilator value in the message could be read</value></data>
+  <data name="Move room {0} to its new place on {1}?" xml:space="preserve"><value>Move room {0} to its new place on {1}?</value></data>
+  <data name="Change the size of room {0} on {1}?" xml:space="preserve"><value>Change the size of room {0} on {1}?</value></data>
+  <data name="Room {0}: {1}" xml:space="preserve"><value>Room {0}: {1}</value></data>
+  <data name="Save the drawing of room {0} with {1} bed(s)?" xml:space="preserve"><value>Save the drawing of room {0} with {1} bed(s)?</value></data>
+  <data name="Load the standard room types? They can be edited afterwards from Room types." xml:space="preserve"><value>Load the standard room types? They can be edited afterwards from Room types.</value></data>
+  <data name="Add the room type {0}?" xml:space="preserve"><value>Add the room type {0}?</value></data>
+  <data name="Save the room type {0}?" xml:space="preserve"><value>Save the room type {0}?</value></data>
 </root>

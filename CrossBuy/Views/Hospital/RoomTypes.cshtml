@@ -47,6 +47,7 @@
                 <span class="badge badge-primary fs-7 fw-bold px-4 py-3 flex-shrink-0"><span class="hp-num" id="typeCount">@Model.Count</span>&nbsp;@T["types"]</span>
             </div>
         </div>
+        <div class="text-danger fs-7 fw-semibold mb-5 d-none" id="seedErr"></div>
         <div class="row g-5 g-xl-8" id="typeCards"></div>
     </div></div>
 </div>
@@ -81,6 +82,7 @@
                 </div>
             </form>
             <div class="text-center pt-5 pb-15">
+                <div class="text-danger fs-7 fw-semibold mb-4 d-none" id="typeErr"></div>
                 <button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button>
                 <button type="button" class="btn btn-primary" id="typeSave">@T["Save"]</button>
             </div>
@@ -100,7 +102,9 @@
                 rooms: @Json.Serialize(T["Rooms"].Value), bedsWord: @Json.Serialize(T["beds (count)"].Value), free: @Json.Serialize(T["free"].Value), full: @Json.Serialize(T["Full"].Value), inactive: @Json.Serialize(T["Inactive"].Value),
                 edit: @Json.Serialize(T["Edit"].Value), editTitle: @Json.Serialize(T["Edit room type"].Value), newTitle: @Json.Serialize(T["New room type"].Value),
                 empty: @Json.Serialize(T["No room types yet. Load the standard six, or add your own."].Value),
-                saved: @Json.Serialize(T["Saved"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value)
+                saved: @Json.Serialize(T["Saved"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value),
+                seedAsk: @Json.Serialize(T["Load the standard room types? They can be edited afterwards from Room types."].Value),
+                addAsk: @Json.Serialize(T["Add the room type {0}?"].Value), saveAsk: @Json.Serialize(T["Save the room type {0}?"].Value)
             };
             var features = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(HospitalRoomFeatures.All.ToDictionary(f => f, f => new { label = T["feature:" + f].Value, icon = IconOf(f) })));
             var data = { types: [], floors: [] };
@@ -154,21 +158,41 @@
             }
             if (canManage) {
                 document.getElementById('btnNew').addEventListener('click', function () { open(null); });
+                // a refusal shows in red: under the field its key names, else above the buttons (or under the notice for the seed); never a toast
+                var FIELD = { 'A room type holds between 1 and 20 beds': 'BedCount', 'Another room type already uses this code': 'Code', 'Enter a code of up to 40 characters': 'Code',
+                    'Enter the Arabic name': 'Name', 'The daily rate cannot be negative': 'DailyRate' };
+                function clearErrs() { document.querySelectorAll('#typeForm [data-type-ferr]').forEach(function (x) { x.remove(); }); var e = document.getElementById('typeErr'); e.textContent = ''; e.classList.add('d-none'); }
+                function typeRefused(res) {
+                    var msg = res.error || txt.failed, n = res.key && FIELD[res.key], el = n && document.querySelector('#typeForm [name="' + n + '"]');
+                    if (el) { var d = document.createElement('div'); d.setAttribute('data-type-ferr', ''); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.textContent = msg; el.closest('[class*="col-"]').appendChild(d); return; }
+                    var e = document.getElementById('typeErr'); e.textContent = msg; e.classList.remove('d-none');
+                }
+                document.getElementById('typeModal').addEventListener('show.bs.modal', clearErrs);
                 document.getElementById('btnSeed').addEventListener('click', function () {
-                    post(@Json.Serialize(Url.Action("SeedDefaultRoomTypes")), new FormData()).then(function (res) {
-                        if (!res.ok) { toastr.error(res.error || txt.failed); return; }
-                        toastr.success(txt.saved); load();
+                    var se = document.getElementById('seedErr'); se.classList.add('d-none');
+                    window.cbConfirm(txt.seedAsk).then(function (yes) {
+                        if (!yes) return;
+                        post(@Json.Serialize(Url.Action("SeedDefaultRoomTypes")), new FormData()).then(function (res) {
+                            if (!res.ok) { se.textContent = res.error || txt.failed; se.classList.remove('d-none'); return; }
+                            toastr.success(txt.saved); load();
+                        });
                     });
                 });
                 document.getElementById('typeSave').addEventListener('click', function () {
                     var f = document.getElementById('typeForm'), fd = new FormData(f);
                     if (!f.SameSexOnly.checked) fd.set('SameSexOnly', 'false');
                     if (!f.IsActive.checked) fd.set('IsActive', 'false');
-                    if (!f.Id.value) fd.delete('Id');
-                    post(@Json.Serialize(Url.Action("SaveRoomType")), fd).then(function (res) {
-                        if (!res.ok) { toastr.error(res.error || txt.failed); return; }
-                        bootstrap.Modal.getInstance(document.getElementById('typeModal')).hide();
-                        toastr.success(txt.saved); load();
+                    var isNew = !f.Id.value; if (isNew) fd.delete('Id');
+                    clearErrs();
+                    // the save is asked first, naming the type (owner rule)
+                    var label = (isAr ? f.Name.value : (f.NameEn.value || f.Name.value)).trim() || f.Code.value.trim();
+                    window.cbConfirm((isNew ? txt.addAsk : txt.saveAsk).replace('{0}', label)).then(function (yes) {
+                        if (!yes) return;
+                        post(@Json.Serialize(Url.Action("SaveRoomType")), fd).then(function (res) {
+                            if (!res.ok) { typeRefused(res); return; }
+                            bootstrap.Modal.getInstance(document.getElementById('typeModal')).hide();
+                            toastr.success(txt.saved); load();
+                        });
                     });
                 });
             }

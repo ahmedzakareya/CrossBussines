@@ -7,11 +7,13 @@
 	var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
 	var body = document.getElementById('designerBody');
 	var data = { types: [], floors: [] };
-	var st = { mode: 'floor', floorId: null, roomId: null, sel: null, dirty: false };
+	var st = { mode: 'floor', floorId: null, roomId: null, sel: null, dirty: false, floorErr: null, roomErr: null };
 	var items = null;
 	function w(k) { return W[k] || k; }
 	function name(o) { return cfg.isAr ? o.name : (o.nameEn || o.name); }
 	function toast(kind, msg) { if (window.toastr) toastr[kind](msg); }
+	// a refusal in the floor or room drawing: a red line kept in the state, so it survives the redraw; never a toast
+	function redLine(msg) { return msg ? '<div class="text-danger fs-7 fw-semibold mt-3" data-draw-err>' + esc(msg) + '</div>' : ''; }
 	function fmt(s) { var a = [].slice.call(arguments, 1); return s.replace(/\{(\d)\}/g, function (_, i) { return a[i] == null ? '' : a[i]; }); }
 	// a refusal of the floor, ward and room windows: in red under the field its key names, else above the buttons; never a toast
 	var FORM_FIELD = { 'Another room already uses this number': 'number', 'Enter a room number of up to 40 characters': 'number', 'Choose the room type': 'roomTypeId',
@@ -55,14 +57,14 @@
 		var tiles = f.rooms.map(function (r) {
 			var t = typeOf(r);
 			var sub = t ? esc(name(t)) + ' · <span class="hp-num">' + r.beds.length + '</span> ' + esc(w('bed(s)')) : esc(w('kind:' + r.kind));
-			return '<div class="hp-tile hp-k-' + r.kind + (st.sel === r.id ? ' sel' : '') + '" data-room="' + r.id + '" style="grid-column:' + r.col + ' / span ' + r.colSpan + ';grid-row:' + r.row + ' / span ' + r.rowSpan + '">' +
+			return '<div class="hp-tile hp-k-' + r.kind + (st.sel === r.id ? ' sel' : '') + (st.floorErr && st.floorErr.room === r.id ? ' border border-danger' : '') + '" data-room="' + r.id + '" style="grid-column:' + r.col + ' / span ' + r.colSpan + ';grid-row:' + r.row + ' / span ' + r.rowSpan + '">' +
 				'<div class="fw-bold fs-7 text-gray-900 text-truncate">' + esc(w('Room')) + ' <span class="hp-num">' + esc(r.number) + '</span>' + (r.name ? ' · ' + esc(cfg.isAr ? r.name : (r.nameEn || r.name)) : '') + '</div><div class="fs-9 text-muted text-truncate">' + sub + '</div>' +
 				'<button class="btn btn-icon btn-sm btn-light-primary hp-open w-25px h-25px" title="' + esc(w('Draw the room')) + '" data-draw="' + r.id + '"><i class="ki-outline ki-pencil fs-6"></i></button>' +
 				'<span class="hp-handle"></span></div>';
 		}).join('');
 		return nav + '<div class="text-muted fs-7 mb-3"><i class="ki-outline ki-information-5 fs-6 me-1"></i>' + esc(w('Drag a space to move it, drag its corner to resize it, and press the pencil to draw the room inside.')) + '</div>' +
 			(f.rooms.length ? '' : '<div class="text-muted fs-7 mb-3">' + esc(w('This floor has no rooms yet.')) + '</div>') +
-			'<div class="overflow-auto"><div class="hp-floor" id="floorGrid">' + tiles + '</div></div>';
+			'<div class="overflow-auto"><div class="hp-floor" id="floorGrid">' + tiles + '</div></div>' + redLine(st.floorErr && st.floorErr.msg);
 	}
 	function wireFloor() {
 		body.querySelectorAll('[data-floor]').forEach(function (b) { b.addEventListener('click', function () { st.floorId = +b.getAttribute('data-floor'); st.sel = null; draw(); }); });
@@ -70,7 +72,7 @@
 		var grid = document.getElementById('floorGrid'); if (!grid) return;
 		grid.addEventListener('pointerdown', function (e) {
 			var tile = e.target.closest('.hp-tile'); if (!tile || e.target.closest('[data-draw]')) return;
-			e.preventDefault();
+			e.preventDefault(); st.floorErr = null; var old = body.querySelector('[data-draw-err]'); if (old) old.remove();
 			var r = floor().rooms.filter(function (x) { return x.id === +tile.getAttribute('data-room'); })[0];
 			var resize = e.target.classList.contains('hp-handle');
 			var colW = grid.clientWidth / 12, rowH = 92 + 9.6, sx = e.clientX, sy = e.clientY, o = { col: r.col, row: r.row, colSpan: r.colSpan, rowSpan: r.rowSpan };
@@ -84,13 +86,18 @@
 			function up() {
 				document.removeEventListener('pointermove', move); document.removeEventListener('pointerup', up);
 				if (r.col === o.col && r.row === o.row && r.colSpan === o.colSpan && r.rowSpan === o.rowSpan) return;
-				request(cfg.urls.plan.replace(/0\/Plan$/, st.floorId + '/Plan'), [{ roomId: r.id, column: r.col, row: r.row, columnSpan: r.colSpan, rowSpan: r.rowSpan }])
-					.then(function (res) {
-						if (res.ok) { toast('success', w('Saved')); return; }
-						// Refused (an overlap, usually): put the room back where the server says it is.
-						r.col = o.col; r.row = o.row; r.colSpan = o.colSpan; r.rowSpan = o.rowSpan; draw();
-						toast('error', res.error || w('The change could not be saved'));
-					});
+				var putBack = function () { r.col = o.col; r.row = o.row; r.colSpan = o.colSpan; r.rowSpan = o.rowSpan; };
+				// the move or the new size is asked first (owner rule); No puts the room back where it was
+				var ask = fmt(w(resize ? 'Change the size of room {0} on {1}?' : 'Move room {0} to its new place on {1}?'), r.number, name(floor()));
+				window.cbConfirm(ask).then(function (yes) {
+					if (!yes) { putBack(); st.floorErr = null; draw(); return; }
+					request(cfg.urls.plan.replace(/0\/Plan$/, st.floorId + '/Plan'), [{ roomId: r.id, column: r.col, row: r.row, columnSpan: r.colSpan, rowSpan: r.rowSpan }])
+						.then(function (res) {
+							if (res.ok) { st.floorErr = null; draw(); toast('success', w('Saved')); return; }
+							// Refused (an overlap, usually): the room goes back, and the reason shows in red at it.
+							putBack(); st.floorErr = { room: r.id, msg: fmt(w('Room {0}: {1}'), r.number, res.error || w('The change could not be saved')) }; draw();
+						});
+				});
 			}
 			document.addEventListener('pointermove', move); document.addEventListener('pointerup', up);
 		});
@@ -115,7 +122,7 @@
 				'<div class="row g-2 mb-3">' + [['x', 'X %'], ['y', 'Y %'], ['w', 'W %'], ['h', 'H %']].map(function (p) { return '<div class="col-3"><label class="fs-9 text-muted d-block">' + esc(w(p[1])) + '</label><input class="form-control form-control-sm form-control-solid hp-num" data-prop="' + p[0] + '" value="' + Math.round(sel[p[0]] * 10) / 10 + '" /></div>'; }).join('') + '</div>' +
 				'<button class="btn btn-sm btn-light-danger w-100" data-delete' + (held ? ' disabled title="' + esc(w('This bed holds a patient and cannot be removed')) + '"' : '') + '><i class="ki-outline ki-trash fs-5"></i>' + esc(w('Delete item')) + '</button></div>'
 				: '<div class="text-muted fs-7 mb-4">' + esc(w('Click any item on the plan to select it.')) + '</div>') +
-			'<div class="d-flex gap-2"><button class="btn btn-sm btn-light flex-fill" data-reset>' + esc(w('Default drawing')) + '</button><button class="btn btn-sm btn-primary flex-fill" data-save><i class="ki-outline ki-check fs-5"></i>' + esc(w('Save drawing')) + '</button></div>';
+			'<div class="d-flex gap-2"><button class="btn btn-sm btn-light flex-fill" data-reset>' + esc(w('Default drawing')) + '</button><button class="btn btn-sm btn-primary flex-fill" data-save><i class="ki-outline ki-check fs-5"></i>' + esc(w('Save drawing')) + '</button></div>' + redLine(st.roomErr);
 		var head = '<div class="d-flex flex-stack mb-3"><a class="fw-bold fs-5 text-gray-900 text-hover-primary" href="' + cfg.urls.roomPage.replace(/0$/, r.id) + '">' + esc(w('Room')) + ' <span class="hp-num">' + esc(r.number) + '</span>' + (t ? ' — ' + esc(name(t)) : '') + '</a>' +
 			(st.dirty ? '<span class="badge badge-light-primary">' + esc(w('Unsaved changes')) + '</span>' : '<span class="badge badge-light-success">' + esc(w('Saved')) + '</span>') + '</div>';
 		var draft = { id: r.id, kind: r.kind, beds: r.beds.concat(items.filter(function (i) { return i.k === 'bed' && !beds[i.bed]; }).map(function (i) { return { code: i.bed, status: 'Vacant' }; })) };
@@ -161,10 +168,15 @@
 		var del = body.querySelector('[data-delete]'); if (del) del.addEventListener('click', function () { items.splice(st.sel, 1); st.sel = null; st.dirty = true; draw(); });
 		body.querySelector('[data-reset]').addEventListener('click', function () { items = JSON.parse(JSON.stringify(HospitalPlan.defaultItems(r, typeOf(r)))); st.sel = null; st.dirty = true; draw(); });
 		body.querySelector('[data-save]').addEventListener('click', function () {
-			if (clash()) { toast('error', w('Two items overlap')); return; }
-			request(cfg.urls.layout.replace(/0\/Layout$/, r.id + '/Layout'), items).then(function (res) {
-				if (!res.ok) { toast('error', res.error || w('The change could not be saved')); return; }
-				st.dirty = false; items = null; toast('success', w('Saved')); load();
+			st.roomErr = null;
+			if (clash()) { st.roomErr = w('Two items overlap'); draw(); return; }
+			var beds = items.filter(function (i) { return i.k === 'bed'; }).length;
+			window.cbConfirm(fmt(w('Save the drawing of room {0} with {1} bed(s)?'), r.number, beds)).then(function (yes) {
+				if (!yes) return;
+				request(cfg.urls.layout.replace(/0\/Layout$/, r.id + '/Layout'), items).then(function (res) {
+					if (!res.ok) { st.roomErr = res.error || w('The change could not be saved'); draw(); return; }
+					st.dirty = false; st.roomErr = null; items = null; toast('success', w('Saved')); load();
+				});
 			});
 		});
 		var canvas = document.getElementById('roomCanvas');
@@ -193,7 +205,7 @@
 		history.replaceState(null, '', '#room-' + id); draw();
 	}
 
-	function draw() { body.innerHTML = st.mode === 'room' ? roomView() : floorView(); if (st.mode === 'room') wireRoom(); else wireFloor(); }
+	function draw() { if (st.mode !== 'room') st.roomErr = null; body.innerHTML = st.mode === 'room' ? roomView() : floorView(); if (st.mode === 'room') wireRoom(); else wireFloor(); }
 
 	// ---------------- add floor / ward / room ----------------
 	// Every list in the modals is a Metronic select2 tied to its modal (the backend layout has no enhancer,
@@ -252,13 +264,17 @@
 	});
 	document.querySelectorAll('[data-seed-types]').forEach(function (b) {
 		b.addEventListener('click', function () {
-			b.disabled = true;
+			var f = b.closest('form');
+			window.cbConfirm(w('Load the standard room types? They can be edited afterwards from Room types.')).then(function (yes) {
+			if (!yes) return;
+			b.disabled = true; if (f) formErr(f, null);
 			request(cfg.urls.seedTypes, new FormData(), true).then(function (res) {
 				b.disabled = false;
-				if (!res.ok) { toast('error', res.error || w('The change could not be saved')); return; }
+				if (!res.ok) { if (f) formErr(f, null, res.error || w('The change could not be saved')); return; }
 				toast('success', w('Saved'));
 				return fetch(cfg.urls.building, { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); })
 					.then(function (d) { if (d.ok) { data = d; fillSelects(); } });
+			});
 			});
 		});
 	});

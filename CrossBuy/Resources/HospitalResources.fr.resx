@@ -12038,4 +12038,11 @@
   <data name="A pump and a ventilator send only for a patient in a bed: the patient is not admitted" xml:space="preserve"><value>Une pompe et un respirateur n'envoient que pour un patient dans un lit : le patient n'est pas hospitalisé</value></data>
   <data name="The message holds no infusion pump or ventilator reading" xml:space="preserve"><value>Le message ne contient aucune lecture de pompe ou de respirateur</value></data>
   <data name="No infusion pump or ventilator value in the message could be read" xml:space="preserve"><value>Aucune valeur de pompe ou de respirateur du message n'a pu être lue</value></data>
+  <data name="Move room {0} to its new place on {1}?" xml:space="preserve"><value>Déplacer la chambre {0} à sa nouvelle place sur {1} ?</value></data>
+  <data name="Change the size of room {0} on {1}?" xml:space="preserve"><value>Modifier la taille de la chambre {0} sur {1} ?</value></data>
+  <data name="Room {0}: {1}" xml:space="preserve"><value>Chambre {0} : {1}</value></data>
+  <data name="Save the drawing of room {0} with {1} bed(s)?" xml:space="preserve"><value>Enregistrer le plan de la chambre {0} avec {1} lit(s) ?</value></data>
+  <data name="Load the standard room types? They can be edited afterwards from Room types." xml:space="preserve"><value>Charger les types de chambre standard ? Ils pourront être modifiés ensuite depuis Types de chambre.</value></data>
+  <data name="Add the room type {0}?" xml:space="preserve"><value>Ajouter le type de chambre {0} ?</value></data>
+  <data name="Save the room type {0}?" xml:space="preserve"><value>Enregistrer le type de chambre {0} ?</value></data>
 </root>
