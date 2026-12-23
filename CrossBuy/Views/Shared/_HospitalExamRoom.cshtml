@@ -42,7 +42,7 @@
                 }
                 </div>
                 <div class="card-body pt-2">
-                    <div class="rounded overflow-hidden d-flex" style="background:#0b1220">
+                    <div class="rounded overflow-hidden d-flex" dir="ltr" style="background:#0b1220">
                         <div class="flex-grow-1 min-w-0 py-2" data-wave-traces>
                             @foreach (var (lead, name, color) in new[] { ("ECG_II", "II", "#8fb8ff"), ("PLETH", "Pleth", "#c9d7ff"), ("RESP", "Resp", "#e4e6ef") })
                             {
@@ -52,7 +52,7 @@
                                 </div>
                             }
                         </div>
-                        <div class="d-flex flex-column justify-content-around px-5 py-3 border-start border-gray-800 text-end" style="min-width:120px">
+                        <div class="d-flex flex-column justify-content-around px-5 py-3 text-end" style="min-width:120px;border-left:1px solid #1e2a44">
                             <div><div class="fs-8 fw-bold" style="color:#8fb8ff">HR</div><div class="fs-2x fw-bolder text-white lh-1" data-wave-num="hr">—</div><div class="fs-9" style="color:#8fb8ff">/min</div></div>
                             <div><div class="fs-8 fw-bold" style="color:#c9d7ff">SpO₂</div><div class="fs-2x fw-bolder text-white lh-1" data-wave-num="spo2">—</div><div class="fs-9" style="color:#c9d7ff">%</div></div>
                             <div><div class="fs-8 fw-bold" style="color:#e4e6ef">RR</div><div class="fs-2x fw-bolder text-white lh-1" data-wave-num="rr">—</div><div class="fs-9" style="color:#e4e6ef">/min</div></div>

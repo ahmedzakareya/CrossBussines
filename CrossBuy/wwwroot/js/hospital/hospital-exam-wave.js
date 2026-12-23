@@ -45,10 +45,10 @@
         (d.strips || []).forEach(function (s) {
             var L = leads[s.lead]; if (!L) return;
             L.hz = s.hz;
-            // the range of the trace, eased so one tall beat does not shrink the rest
+            // the range of the trace
             var lo = Infinity, hi = -Infinity; s.samples.forEach(function (v) { if (v < lo) lo = v; if (v > hi) hi = v; });
             if (hi - lo < 1e-6) { hi = lo + 1; }
-            L.lo = L.lo == null ? lo : L.lo * 0.7 + lo * 0.3; L.hi = L.hi == null ? hi : L.hi * 0.7 + hi * 0.3;
+            L.lo = L.lo == null || lo < L.lo ? lo : L.lo + (lo - L.lo) * 0.05; L.hi = L.hi == null || hi > L.hi ? hi : L.hi + (hi - L.hi) * 0.05;   // widens at once, narrows slowly: no step where two pieces meet
             Array.prototype.push.apply(L.queue, s.samples);
             if (L.queue.length > L.hz * (DELAY + 4)) L.queue.splice(0, L.queue.length - Math.round(L.hz * DELAY));   // too far behind: catch up
         });
