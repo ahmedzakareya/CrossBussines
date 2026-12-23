@@ -56,6 +56,7 @@ namespace CrossBuy.BL.Hospital
 					_ => Chest(rng),
 				};
 				var ds = new DicomDataset(DicomTransferSyntax.ExplicitVRLittleEndian).NotValidated();
+				ds.Add(DicomTag.SpecificCharacterSet, "ISO_IR 192");   // UTF-8: a patient's Arabic name and the exam's survive
 				ds.Add(DicomTag.SOPClassUID, SopClass(m));
 				ds.Add(DicomTag.SOPInstanceUID, DicomUIDGenerator.GenerateDerivedFromUUID());
 				ds.Add(DicomTag.StudyInstanceUID, study);
@@ -65,7 +66,7 @@ namespace CrossBuy.BL.Hospital
 				ds.Add(DicomTag.PatientID, Clip(o.Mrn, 64));
 				ds.Add(DicomTag.PatientName, Clip(o.PatientName ?? "", 64));
 				ds.Add(DicomTag.StudyDescription, Clip(o.Exam ?? m, 64));
-				ds.Add(DicomTag.SeriesDescription, Maker + " " + m + " · demonstration");
+				ds.Add(DicomTag.SeriesDescription, Maker + " " + m + " - demonstration");
 				ds.Add(DicomTag.Manufacturer, Maker);
 				ds.Add(DicomTag.StationName, Station);
 				ds.Add(DicomTag.ImageComments, Comment);
@@ -78,7 +79,7 @@ namespace CrossBuy.BL.Hospital
 					ds.Add(DicomTag.SliceThickness, "5");
 					ds.Add(DicomTag.ImagePositionPatient, "-192", "-192", ((i - 1) * 5).ToString(CultureInfo.InvariantCulture));
 					ds.Add(DicomTag.ImageOrientationPatient, "1", "0", "0", "0", "1", "0");
-					ds.Add(DicomTag.PixelSpacing, "1.5", "1.5");
+					ds.Add(DicomTag.PixelSpacing, "0.75", "0.75");
 				}
 				if (m == "CT")
 				{
@@ -102,19 +103,20 @@ namespace CrossBuy.BL.Hospital
 		static string Safe(string s) => new string(s.Where(c => char.IsLetterOrDigit(c) || c == '-').ToArray());
 		static bool In(double x, double y, double cx, double cy, double a, double b) => (x - cx) * (x - cx) / (a * a) + (y - cy) * (y - cy) / (b * b) <= 1;
 
-		/// One axial slice of a chest phantom at height z (0 the lung bases, 1 the apices), 256 × 256, 12 bits: CT in
-		/// Hounsfield units + 1024; MR as tissue brightness (fat bright, lung dark, bone marrow mid).
+		/// One axial slice of a chest phantom at height z (0 the lung bases, 1 the apices), 512 × 512, 12 bits: CT in
+		/// Hounsfield units + 1024; MR as tissue brightness (fat bright, lung dark, bone marrow mid). The shapes are drawn
+		/// on a 256 grid and sampled every half pixel, so their edges stay smooth.
 		static (int, int, int, byte[]) Axial(string m, double z, Random rng)
 		{
-			const int N = 256;
+			const int N = 512;
 			var px = new byte[N * N * 2];
 			double lung = 0.55 + 0.45 * Math.Sin(Math.PI * Math.Clamp(z * 0.9 + 0.1, 0, 1));   // the lungs widest mid-chest
 			double heart = Math.Max(0, 1 - Math.Abs(z - 0.35) * 2.4);                             // the heart sits low
 			bool ct = m == "CT";
-			for (int y = 0; y < N; y++)
-				for (int x = 0; x < N; x++)
+			for (int py = 0; py < N; py++)
+				for (int px0 = 0; px0 < N; px0++)
 				{
-					double v;   // CT: Hounsfield; MR: brightness 0..1000
+					double x = px0 / 2.0, y = py / 2.0, v;   // CT: Hounsfield; MR: brightness 0..1000
 					if (!In(x, y, 128, 134, 112, 84)) v = ct ? -1000 : 0;
 					else if (!In(x, y, 128, 134, 100, 74)) v = ct ? -100 : 900;                       // the fat under the skin
 					else
@@ -135,7 +137,7 @@ namespace CrossBuy.BL.Hospital
 					v += (rng.NextDouble() - 0.5) * (ct ? 30 : 40);
 					int s = ct ? (int)Math.Round(v + 1024) : (int)Math.Round(v * 4);
 					s = Math.Clamp(s, 0, 4095);
-					px[(y * N + x) * 2] = (byte)(s & 0xFF); px[(y * N + x) * 2 + 1] = (byte)(s >> 8);
+					px[(py * N + px0) * 2] = (byte)(s & 0xFF); px[(py * N + px0) * 2 + 1] = (byte)(s >> 8);
 				}
 			return (N, N, 16, px);
 		}

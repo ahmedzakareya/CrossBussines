@@ -142,7 +142,10 @@ namespace CrossBuy.Tests
 				(ds.GetString(FellowOakDicom.DicomTag.AccessionNumber), ds.GetString(FellowOakDicom.DicomTag.PatientID), ds.GetString(FellowOakDicom.DicomTag.StudyInstanceUID)));
 			Assert.Equal(HospitalSimulatedImagingRules.Comment, ds.GetString(FellowOakDicom.DicomTag.ImageComments));
 			Assert.Equal("SIMULATED", ds.GetString(FellowOakDicom.DicomTag.Manufacturer));
-			Assert.Equal((long)(256 * 256 * 2), FellowOakDicom.Imaging.DicomPixelData.Create(ds).GetFrame(0).Size);   // the pixels are there, uncompressed
+			Assert.Equal((long)(512 * 512 * 2), FellowOakDicom.Imaging.DicomPixelData.Create(ds).GetFrame(0).Size);   // the pixels are there, uncompressed
+			Assert.Equal("SIMULATED CT - demonstration", ds.GetString(FellowOakDicom.DicomTag.SeriesDescription));   // plain ASCII: every viewer reads it
+			var arabic = HospitalSimulatedImagingRules.Study(order with { Modality = "XR", PatientName = "خالد^عبد الرحمن" }, Now, new Random(1));
+			Assert.Equal("خالد^عبد الرحمن", FellowOakDicom.DicomFile.Open(new MemoryStream(arabic[0].Bytes)).Dataset.GetString(FellowOakDicom.DicomTag.PatientName));   // UTF-8 declared
 			foreach (var (m, want) in new[] { ("XR", "DX"), ("US", "US"), ("MR", "MR") })
 			{
 				var st = HospitalSimulatedImagingRules.Study(order with { Modality = m }, Now, new Random(1));
