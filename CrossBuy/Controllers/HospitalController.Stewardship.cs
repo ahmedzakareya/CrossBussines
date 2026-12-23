@@ -23,6 +23,8 @@ namespace CrossBuy.Controllers
 			const int size = 20;
 			var p = await StewSvc.PageAsync(ctx, q, state, page, size, DateTime.UtcNow, ct);
 			if (p == null) return Forbid();
+			// the English screen reads a stocked antibiotic's English name (HospitalDrugNames)
+			ViewBag.DrugEn = await HospitalDrugNames.EnglishByOrderAsync(_db, ctx.CompanyId, p.Rows.Select(r => r.Order.AdmissionId).Distinct().ToList(), ct);
 			ViewBag.Q = q; ViewBag.State = state; ViewBag.Page = Math.Max(1, page); ViewBag.Pages = Math.Max(1, (p.Total + size - 1) / size);
 			return View(p);
 		}

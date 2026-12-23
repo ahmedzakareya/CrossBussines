@@ -14,6 +14,8 @@
     string q = ViewBag.Q as string ?? "", state = ViewBag.State as string ?? ""; int page = (int)ViewBag.Page, pages = (int)ViewBag.Pages;
     string Link(int p, string? s = null) => Url.Action("Stewardship", new { q, state = s ?? state, page = p })!;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
+    var drugEn = ViewBag.DrugEn as IReadOnlyDictionary<int, string>;
+    string D(int id, string drug) => HospitalDrugNames.Show(drug, id, drugEn);   // a stocked antibiotic in English on the English screen
     string Tone(string s) => HospitalAbxState.Urgent(s) ? "danger" : s is HospitalAbxState.AwaitingApproval or HospitalAbxState.TimeOutDue ? "info" : "primary";
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
@@ -72,15 +74,15 @@
                                 {
                                     <tr>
                                         <td><div class="d-flex align-items-center gap-3">@HospitalUi.Avatar(r.Photo, DisplayName.Of(r.PatientName, r.PatientNameEn), 35)<div class="d-flex flex-column"><a href="@Url.Action("Patient", new { id = r.Order.PatientId })" class="text-gray-900 fw-bold text-hover-primary">@DisplayName.Of(r.PatientName, r.PatientNameEn)</a><span class="text-muted fs-7 hp-num" dir="ltr">@r.Mrn</span></div></div></td>
-                                        <td><div class="fw-bold text-gray-800" dir="ltr">@r.Order.Drug</div><div class="text-muted fs-7 hp-num" dir="ltr">@r.Order.Dose · @r.Order.Route@if (r.Restricted) {<span class="badge badge-light-danger fs-8 ms-2">@T["Restricted"]</span>}</div></td>
+                                        <td><div class="fw-bold text-gray-800" dir="ltr">@D(r.Order.ID, r.Order.Drug)</div><div class="text-muted fs-7 hp-num" dir="ltr">@r.Order.Dose · @r.Order.Route@if (r.Restricted) {<span class="badge badge-light-danger fs-8 ms-2">@T["Restricted"]</span>}</div></td>
                                         <td class="hp-num" dir="ltr">@((r.Hours / 24).ToString("0.0", inv)) @T["d"]</td>
                                         <td><span class="badge badge-light-@Tone(r.State) fs-7 fw-bold">@T["abx:" + r.State]</span>
                                             @if (r.LastReview is { } lr) {<div class="text-muted fs-8 mt-1">@T["abxd:" + lr.Decision]@if (lr.Note != null) {<text> — <span dir="auto">@lr.Note</span></text>}</div>}</td>
                                         <td class="text-end text-nowrap">
                                             @if (r.Restricted && r.State is HospitalAbxState.AwaitingApproval or HospitalAbxState.ApprovalOverdue or HospitalAbxState.RejectedRunning)
-                                            {<button type="button" class="btn btn-sm btn-light-primary" data-abx="@r.Order.ID" data-kind="Approval" data-name="@r.Order.Drug">@T["Approve or reject"]</button>}
+                                            {<button type="button" class="btn btn-sm btn-light-primary" data-abx="@r.Order.ID" data-kind="Approval" data-name="@D(r.Order.ID, r.Order.Drug)">@T["Approve or reject"]</button>}
                                             else if (r.State != HospitalAbxState.Reviewed)
-                                            {<button type="button" class="btn btn-sm btn-light-primary" data-abx="@r.Order.ID" data-kind="TimeOut" data-name="@r.Order.Drug">@T["Time-out"]</button>}
+                                            {<button type="button" class="btn btn-sm btn-light-primary" data-abx="@r.Order.ID" data-kind="TimeOut" data-name="@D(r.Order.ID, r.Order.Drug)">@T["Time-out"]</button>}
                                         </td>
                                     </tr>
                                 }
