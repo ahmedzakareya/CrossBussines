@@ -11568,7 +11568,7 @@
   <data name="setask:many" xml:space="preserve"><value>طلب {0} بندًا من هذه المجموعة لـ {1}؟</value></data>
   <data name="(required to decline)" xml:space="preserve"><value>(مطلوبة عند الرفض)</value></data>
   <data name="A consultant may carry their own fee; a share keeps the fee of its day." xml:space="preserve"><value>قد يكون للاستشاري أجره الخاص، وتحتفظ كل مشاركة بأجر يومها.</value></data>
-  <data name="Accept this opinion for {0}?" xml:space="preserve"><value>قبول هذا الرأي للمريض {0}؟</value></data>
+  <data name="Accept this opinion for {0}?" xml:space="preserve"><value>قبول هذا الرأي لـ{0}؟</value></data>
   <data name="Access" xml:space="preserve"><value>الإتاحة</value></data>
   <data name="Access for (days)" xml:space="preserve"><value>مدة الإتاحة (بالأيام)</value></data>
   <data name="Add a consultant" xml:space="preserve"><value>إضافة استشاري</value></data>
@@ -11584,7 +11584,7 @@
   <data name="Consultations are charged" xml:space="preserve"><value>الاستشارات مدفوعة</value></data>
   <data name="Consultations are not charged" xml:space="preserve"><value>الاستشارات غير مدفوعة</value></data>
   <data name="Country" xml:space="preserve"><value>الدولة</value></data>
-  <data name="Decline this opinion for {0}?" xml:space="preserve"><value>رفض هذا الرأي للمريض {0}؟</value></data>
+  <data name="Decline this opinion for {0}?" xml:space="preserve"><value>رفض هذا الرأي لـ{0}؟</value></data>
   <data name="Default fee per consultation" xml:space="preserve"><value>الأجر الافتراضي للاستشارة</value></data>
   <data name="Each patient is open to you until the time shown, for the question asked" xml:space="preserve"><value>كل مريض متاح لك حتى الموعد المبيَّن، وللسؤال المطروح</value></data>
   <data name="Edit the consultant" xml:space="preserve"><value>تعديل بيانات الاستشاري</value></data>
@@ -11720,7 +11720,7 @@
   <data name="Request a nerve function test" xml:space="preserve"><value>طلب فحص وظائف الأعصاب</value></data>
   <data name="Request a test" xml:space="preserve"><value>طلب فحص</value></data>
   <data name="Send the request for a nerve function test?" xml:space="preserve"><value>إرسال طلب فحص وظائف الأعصاب؟</value></data>
-  <data name="Sign the nerve function result for {0}? It cannot be changed after signing." xml:space="preserve"><value>توقيع نتيجة فحص وظائف الأعصاب للمريض {0}؟ لا يمكن تعديلها بعد التوقيع.</value></data>
+  <data name="Sign the nerve function result for {0}? It cannot be changed after signing." xml:space="preserve"><value>توقيع نتيجة فحص وظائف الأعصاب لـ{0}؟ لا يمكن تعديلها بعد التوقيع.</value></data>
   <data name="Sign the result" xml:space="preserve"><value>توقيع النتيجة</value></data>
   <data name="Someone else reported this test: open it again" xml:space="preserve"><value>وقّع شخص آخر هذا الفحص: افتحه من جديد</value></data>
   <data name="Sweat-gland nerve function, hands and feet (Sudoscan)" xml:space="preserve"><value>وظيفة أعصاب الغدد العرقية في اليدين والقدمين (Sudoscan)</value></data>
@@ -11898,7 +11898,7 @@
   <data name="This consultant is stopped: restore them before an exam" xml:space="preserve"><value>هذا الاستشاري موقوف: أعِده قبل إجراء فحص</value></data>
   <data name="Join the exam" xml:space="preserve"><value>الانضمام إلى الفحص</value></data>
   <data name="Start a remote exam" xml:space="preserve"><value>بدء كشف عن بُعد</value></data>
-  <data name="Start a remote exam for {0} with {1}? The consultant can join it from their portal." xml:space="preserve"><value>هل تريد بدء كشف عن بُعد للمريض {0} مع {1}؟ يستطيع الاستشاري الانضمام من بوابته.</value></data>
+  <data name="Start a remote exam for {0} with {1}? The consultant can join it from their portal." xml:space="preserve"><value>هل تريد بدء كشف عن بُعد لـ{0} مع {1}؟ يستطيع الاستشاري الانضمام من بوابته.</value></data>
   <data name="Simulated devices" xml:space="preserve"><value>أجهزة المحاكاة</value></data>
   <data name="For demonstrations" xml:space="preserve"><value>للعروض التوضيحية</value></data>
   <data name="Each sends this patient a realistic result through the same path as a real device; everything it sends is marked as simulated" xml:space="preserve"><value>يرسل كل جهاز إلى ملف هذا المريض نتيجة واقعية عبر المسار نفسه الذي يسلكه الجهاز الحقيقي، وكل ما يرسله يُوسَم بأنه محاكاة</value></data>
