@@ -12135,4 +12135,11 @@
   <data name="Only the device's screen or its video can be kept as a snapshot" xml:space="preserve"><value>لا تُحفظ لقطة إلا من شاشة الجهاز أو من الفيديو الخاص به</value></data>
   <data name="The snapshot must be an image of up to 5 MB" xml:space="preserve"><value>يجب أن تكون اللقطة صورة لا يزيد حجمها على 5 ميغابايت</value></data>
   <data name="This exam already keeps as many snapshots as it can" xml:space="preserve"><value>بلغ هذا الفحص الحد الأقصى من اللقطات</value></data>
+  <data name="Book {0} for {1} in {2} on {3} at {4}?" xml:space="preserve"><value>هل تحجز {0} للمريض {1} في {2} يوم {3} الساعة {4}؟</value></data>
+  <data name="Start {0}? The checklist's before-induction items are done." xml:space="preserve"><value>هل تبدأ {0}؟ بنود ما قبل التخدير في القائمة منجزة.</value></data>
+  <data name="Close the case {0}? The procedure goes on the patient's bill." xml:space="preserve"><value>هل تُغلق حالة {0}؟ يُضاف الإجراء إلى فاتورة المريض.</value></data>
+  <data name="Issue the kit of {0} from the theatre store now?" xml:space="preserve"><value>هل تصرف عدة {0} من مخزن العمليات الآن؟</value></data>
+  <data name="Record the skin incision of {0} now? The time out is complete." xml:space="preserve"><value>هل تسجّل شق الجلد في {0} الآن؟ الوقفة الجراحية مكتملة.</value></data>
+  <data name="Record the implant {1} on {0}? It goes on the patient's bill and a draft purchase order goes to its supplier." xml:space="preserve"><value>هل تسجّل الغرسة {1} على {0}؟ تُضاف إلى فاتورة المريض ويُرسل أمر شراء مسودة إلى مورّدها.</value></data>
+  <data name="Choose the implant first" xml:space="preserve"><value>اختر الغرسة أولًا</value></data>
 </root>

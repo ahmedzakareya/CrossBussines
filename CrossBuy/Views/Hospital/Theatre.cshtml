@@ -148,7 +148,8 @@
             var room = rooms.FirstOrDefault(r => r.Id == sc.RoomId);
             var issuedSets = (ViewBag.CaseSets as List<string>) ?? new List<string>();
             bool kitShort = kit != null && kit.IssuedAt == null && kit.Lines.Any(l => l.InStore < l.Qty);
-            <div class="row g-5 g-xl-8">
+            <div class="row g-5 g-xl-8" data-case-what="@DisplayName.Of(sc.Name, sc.NameEn) — @DisplayName.Of(sel.PatientName, sel.PatientNameEn)">
+                <div class="col-12 d-none text-danger fs-6 fw-semibold" data-case-err></div>
                 <div class="col-xl-7">
                     @* H126: the case — demo39 card-header (title over a muted line, actions in the toolbar) and list-widget rows *@
                     <div class="card card-flush mb-5">
@@ -477,6 +478,7 @@
                 </select></div>
             <div class="col-12"><label class="form-label">@T["Note"]</label><input type="text" maxlength="500" class="form-control form-control-solid" data-cs="note" /></div>
             </div>
+            <div class="text-danger fs-7 fw-semibold mt-5 d-none" data-cs-err></div>
             <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-case-save>@T["Book"]</button></div>
         </div>
     </div></div></div>
@@ -488,6 +490,12 @@
     <script>
         (function () {
             var token = function () { return document.querySelector('input[name="__RequestVerificationToken"]').value; }, root = @Json.Serialize(Url.Content("~/Hospital/Theatre"));
+            // every confirm names the operation and the patient; every refusal is said in red at its control (owner rules)
+            var W2 = { book: @Json.Serialize(T["Book {0} for {1} in {2} on {3} at {4}?"].Value), start: @Json.Serialize(T["Start {0}? The checklist's before-induction items are done."].Value),
+                done: @Json.Serialize(T["Close the case {0}? The procedure goes on the patient's bill."].Value), cancel: @Json.Serialize(T["Why is {0} cancelled?"].Value),
+                kit: @Json.Serialize(T["Issue the kit of {0} from the theatre store now?"].Value), incision: @Json.Serialize(T["Record the skin incision of {0} now? The time out is complete."].Value),
+                implant: @Json.Serialize(T["Record the implant {1} on {0}? It goes on the patient's bill and a draft purchase order goes to its supplier."].Value),
+                needPatient: @Json.Serialize(T["Choose a patient first"].Value), needService: @Json.Serialize(T["Choose the procedure"].Value), needSurgeon: @Json.Serialize(T["Choose the surgeon"].Value), needImplant: @Json.Serialize(T["Choose the implant first"].Value) };
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), book: @Json.Serialize(T["Book this operation?"].Value),
                 start: @Json.Serialize(T["Start this operation? The checklist's before-induction items are done."].Value), done: @Json.Serialize(T["Close this case? The procedure goes on the patient's bill."].Value),
                 cancel: @Json.Serialize(T["Why is the operation cancelled?"].Value),
@@ -497,6 +505,26 @@
                 short: @Json.Serialize(T["Go back to the short checklist (6 items) for every operation?"].Value),
                 implant: @Json.Serialize(T["Record this implant on the case? It goes on the patient's bill and a draft purchase order goes to its supplier."].Value), kitNot: @Json.Serialize(T["The case is closed, but its kit did not leave the store:"].Value) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
+            function fmt(s) { var a = [].slice.call(arguments, 1); return s.replace(/\{(\d)\}/g, function (_, i) { return a[i] == null ? '' : a[i]; }); }
+            function what() { var w = document.querySelector('[data-case-what]'); return w ? w.getAttribute('data-case-what') : ''; }
+            function say(el, msg) { if (!el) { if (msg) toast('error', msg); return; } el.textContent = msg || ''; el.classList.toggle('d-none', !msg); if (msg) el.scrollIntoView({ block: 'nearest' }); }
+            function errAfter(node) {
+                var e = node.nextElementSibling;
+                if (!e || !e.hasAttribute('data-th-err')) { e = document.createElement('div'); e.setAttribute('data-th-err', ''); e.className = 'text-danger fs-7 fw-semibold mt-2 w-100 d-none'; node.after(e); }
+                return e;
+            }
+            function clearErrs() { document.querySelectorAll('[data-th-err],[data-case-err],[data-cs-err]').forEach(function (x) { x.classList.add('d-none'); }); }
+            // a booking refusal under the field it is about; anything else at the foot of the form
+            var BOOK_FIELD = { 'An operation cannot be booked in the past': 'date', 'An operation is 15 minutes to 12 hours, in steps of 5': 'minutes',
+                'The operation must end the same day': 'start', 'The surgeon needs the surgery privilege': 'surgeon', 'The anaesthetist needs the anaesthesia privilege': 'anaes' };
+            function bookErr(key) {
+                var k = BOOK_FIELD[key] || key, f = k && m.querySelector('[data-cs=' + k + ']');
+                if (!f) return m.querySelector('[data-cs-err]');
+                var col = f.closest('.col-12, .col-md-6'), e = col.querySelector('[data-th-err]');
+                if (!e) { e = document.createElement('div'); e.setAttribute('data-th-err', ''); e.className = 'text-danger fs-7 fw-semibold mt-2 d-none'; col.appendChild(e); }
+                return e;
+            }
+            function optText(sel) { var o = sel && sel.options[sel.selectedIndex]; return o ? o.textContent.trim() : ''; }
             function post(url, body) {
                 return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token() }, body: JSON.stringify(body || {}) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); });
@@ -528,34 +556,35 @@
                     return;
                 }
                 if (t.matches('[data-who-full]')) {
-                    var want = t.checked; t.checked = !want;
+                    var want = t.checked; t.checked = !want; var we = errAfter(t.closest('.form-check, label') || t); say(we, '');
                     cbConfirm(want ? W.full : W.short).then(function (ok) {
                         if (!ok) return; t.disabled = true;
-                        post(root + '/Checklist', { full: want }).then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); });
+                        post(root + '/Checklist', { full: want }).then(function (res) { t.disabled = false; if (!res.ok) { say(we, res.error || W.failed); return; } toast('success', W.saved); swap(); });
                     });
                 }
             });
             function wireKit() {
                 var k = document.querySelector('[data-kit-pick]'), s = document.querySelector('[data-theatre-store]');
                 [k, s, document.querySelector('[data-implant-pick]')].forEach(function (x) { if (x && window.jQuery && !x.classList.contains('select2-hidden-accessible')) jQuery(x).select2({ allowClear: true, placeholder: x.getAttribute('data-placeholder') }); });
-                if (k && window.CB && CB.onSelectChange) CB.onSelectChange(k, function () { post(root + '/Kit', { serviceId: +k.getAttribute('data-kit-pick'), kitItemId: k.value ? +k.value : null }).then(function (res) { if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); }); });
-                if (s && window.CB && CB.onSelectChange) CB.onSelectChange(s, function () { post(root + '/Store', { warehouseId: s.value ? +s.value : null }).then(function (res) { if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); }); });
+                if (k && window.CB && CB.onSelectChange) CB.onSelectChange(k, function () { post(root + '/Kit', { serviceId: +k.getAttribute('data-kit-pick'), kitItemId: k.value ? +k.value : null }).then(function (res) { if (!res.ok) { say(errAfter(k.parentElement), res.error || W.failed); return; } toast('success', W.saved); swap(); }); });
+                if (s && window.CB && CB.onSelectChange) CB.onSelectChange(s, function () { post(root + '/Store', { warehouseId: s.value ? +s.value : null }).then(function (res) { if (!res.ok) { say(errAfter(s.parentElement), res.error || W.failed); return; } toast('success', W.saved); swap(); }); });
             }
             wireKit();
             document.addEventListener('click', function (e) {
                 var iu = e.target.closest('[data-implant-use]');
                 if (iu) {
-                    var ip = document.querySelector('[data-implant-pick]'); if (!ip || !ip.value) return;
-                    cbConfirm(W.implant).then(function (ok) {
+                    var ip = document.querySelector('[data-implant-pick]'), ipe = ip ? errAfter(ip.closest('.row')) : null; say(ipe, '');
+                    if (!ip || !ip.value) { say(ipe, W2.needImplant); return; }
+                    cbConfirm(fmt(W2.implant, what(), optText(ip))).then(function (ok) {
                         if (!ok) return; iu.disabled = true;
-                        post(root + '/' + iu.getAttribute('data-implant-use') + '/Implants', { consignmentId: +ip.value }).then(function (res) { iu.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); });
+                        post(root + '/' + iu.getAttribute('data-implant-use') + '/Implants', { consignmentId: +ip.value }).then(function (res) { iu.disabled = false; if (!res.ok) { say(ipe, res.error || W.failed); return; } toast('success', W.saved); swap(); });
                     });
                     return;
                 }
                 var inc = e.target.closest('[data-incision]');
                 if (inc) {
                     var ie = document.querySelector('[data-incision-err]'); if (ie) ie.classList.add('d-none');
-                    cbConfirm(W.incision).then(function (ok) {
+                    cbConfirm(fmt(W2.incision, what())).then(function (ok) {
                         if (!ok) return; inc.disabled = true;
                         post(root + '/' + inc.getAttribute('data-incision') + '/Incision').then(function (res) {
                             inc.disabled = false;
@@ -567,9 +596,10 @@
                 }
                 var ki = e.target.closest('[data-kit-issue]');
                 if (ki) {
-                    cbConfirm(W.kit).then(function (ok) {
+                    var kie = errAfter(ki); say(kie, '');
+                    cbConfirm(fmt(W2.kit, what())).then(function (ok) {
                         if (!ok) return; ki.disabled = true;
-                        post(root + '/' + ki.getAttribute('data-kit-issue') + '/Kit/Issue').then(function (res) { ki.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); });
+                        post(root + '/' + ki.getAttribute('data-kit-issue') + '/Kit/Issue').then(function (res) { ki.disabled = false; if (!res.ok) { say(kie, res.error || W.failed); return; } toast('success', W.saved); swap(); });
                     });
                     return;
                 }
@@ -584,21 +614,27 @@
                     var v = function (k) { return m.querySelector('[data-cs=' + k + ']').value; };
                     var body = { patientId: +v('patient') || 0, serviceId: +v('service') || 0, roomId: +v('room') || 0, date: v('date') || undefined, startMinute: minutes(v('start')),
                         durationMinutes: +v('minutes') || 0, surgeonId: +v('surgeon') || 0, anaesthetistId: +v('anaes') || null, note: v('note') };
-                    cbConfirm(W.book).then(function (ok) {
+                    clearErrs();
+                    if (!body.patientId) { say(bookErr('patient'), W2.needPatient); return; }
+                    if (!body.serviceId) { say(bookErr('service'), W2.needService); return; }
+                    if (!body.surgeonId) { say(bookErr('surgeon'), W2.needSurgeon); return; }
+                    var cs = function (k) { return m.querySelector('[data-cs=' + k + ']'); };
+                    cbConfirm(fmt(W2.book, optText(cs('service')), optText(cs('patient')), optText(cs('room')), v('date'), v('start'))).then(function (ok) {
                         if (!ok) return; t.disabled = true;
                         post(root + '/Book', body).then(function (res) {
-                            t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; }
+                            t.disabled = false; if (!res.ok) { say(bookErr(res.key), res.error || W.failed); return; }
                             toast('success', W.saved); bootstrap.Modal.getOrCreateInstance(m).hide(); swap(root + '?day=' + body.date + '&case=' + res.id);
                         });
                     });
                     return;
                 }
                 var to = t.getAttribute('data-case-move'), id = t.getAttribute('data-id');
-                var ask = to === 'Cancelled' ? cbPrompt(W.cancel, { kind: 'danger' }) : cbConfirm(to === 'Done' ? W.done : W.start).then(function (ok) { return ok ? '' : null; });
+                var ce = document.querySelector('[data-case-err]'); say(ce, '');
+                var ask = to === 'Cancelled' ? cbPrompt(fmt(W2.cancel, what()), { kind: 'danger' }) : cbConfirm(fmt(to === 'Done' ? W2.done : W2.start, what())).then(function (ok) { return ok ? '' : null; });
                 ask.then(function (reason) {
                     if (reason === null || reason === undefined) return; t.disabled = true;
                     post(root + '/' + id + '/Move', { to: to, reason: reason }).then(function (res) {
-                        t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; }
+                        t.disabled = false; if (!res.ok) { say(ce, res.error || W.failed); return; }
                         toast('success', W.saved);
                         if (res.kitError) toast('info', W.kitNot + ' ' + res.kitError);   // the case is closed; the kit waits for the store
                         swap();

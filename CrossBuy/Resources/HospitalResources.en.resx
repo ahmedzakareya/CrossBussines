@@ -11986,4 +11986,11 @@
   <data name="Only the device's screen or its video can be kept as a snapshot" xml:space="preserve"><value>Only the device's screen or its video can be kept as a snapshot</value></data>
   <data name="The snapshot must be an image of up to 5 MB" xml:space="preserve"><value>The snapshot must be an image of up to 5 MB</value></data>
   <data name="This exam already keeps as many snapshots as it can" xml:space="preserve"><value>This exam already keeps as many snapshots as it can</value></data>
+  <data name="Book {0} for {1} in {2} on {3} at {4}?" xml:space="preserve"><value>Book {0} for {1} in {2} on {3} at {4}?</value></data>
+  <data name="Start {0}? The checklist's before-induction items are done." xml:space="preserve"><value>Start {0}? The checklist's before-induction items are done.</value></data>
+  <data name="Close the case {0}? The procedure goes on the patient's bill." xml:space="preserve"><value>Close the case {0}? The procedure goes on the patient's bill.</value></data>
+  <data name="Issue the kit of {0} from the theatre store now?" xml:space="preserve"><value>Issue the kit of {0} from the theatre store now?</value></data>
+  <data name="Record the skin incision of {0} now? The time out is complete." xml:space="preserve"><value>Record the skin incision of {0} now? The time out is complete.</value></data>
+  <data name="Record the implant {1} on {0}? It goes on the patient's bill and a draft purchase order goes to its supplier." xml:space="preserve"><value>Record the implant {1} on {0}? It goes on the patient's bill and a draft purchase order goes to its supplier.</value></data>
+  <data name="Choose the implant first" xml:space="preserve"><value>Choose the implant first</value></data>
 </root>

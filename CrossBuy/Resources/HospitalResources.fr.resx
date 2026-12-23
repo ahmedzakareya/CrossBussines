@@ -11962,4 +11962,11 @@
   <data name="Only the device's screen or its video can be kept as a snapshot" xml:space="preserve"><value>Seuls l'écran de l'appareil ou sa vidéo peuvent être conservés en capture</value></data>
   <data name="The snapshot must be an image of up to 5 MB" xml:space="preserve"><value>La capture doit être une image de 5 Mo au plus</value></data>
   <data name="This exam already keeps as many snapshots as it can" xml:space="preserve"><value>Cet examen conserve déjà le nombre maximal de captures</value></data>
+  <data name="Book {0} for {1} in {2} on {3} at {4}?" xml:space="preserve"><value>Réserver {0} pour {1} en {2} le {3} à {4} ?</value></data>
+  <data name="Start {0}? The checklist's before-induction items are done." xml:space="preserve"><value>Commencer {0} ? Les points avant l'induction sont faits.</value></data>
+  <data name="Close the case {0}? The procedure goes on the patient's bill." xml:space="preserve"><value>Clôturer le cas {0} ? L'acte va sur la facture du patient.</value></data>
+  <data name="Issue the kit of {0} from the theatre store now?" xml:space="preserve"><value>Sortir le kit de {0} du magasin du bloc maintenant ?</value></data>
+  <data name="Record the skin incision of {0} now? The time out is complete." xml:space="preserve"><value>Enregistrer l'incision de {0} maintenant ? Le time out est complet.</value></data>
+  <data name="Record the implant {1} on {0}? It goes on the patient's bill and a draft purchase order goes to its supplier." xml:space="preserve"><value>Enregistrer l'implant {1} sur {0} ? Il va sur la facture du patient et un bon de commande brouillon part chez son fournisseur.</value></data>
+  <data name="Choose the implant first" xml:space="preserve"><value>Choisissez d'abord l'implant</value></data>
 </root>
