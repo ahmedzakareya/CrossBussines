@@ -11940,4 +11940,6 @@
   <data name="The message holds no waveform this hospital reads" xml:space="preserve"><value>The message holds no waveform this hospital reads</value></data>
   <data name="A waveform holds a value that is not a number" xml:space="preserve"><value>A waveform holds a value that is not a number</value></data>
   <data name="Bedside monitors may also stream their live waveforms (ECG, pleth, respiration) on the same path: arrays of numbers (OBX-2 NA) that the remote exam room draws live, not kept in the record." xml:space="preserve"><value>Bedside monitors may also stream their live waveforms (ECG, pleth, respiration) on the same path: arrays of numbers (OBX-2 NA) that the remote exam room draws live, not kept in the record.</value></data>
+  <data name="ifk:LabResults:ASTM" xml:space="preserve"><value>Lab results (ASTM)</value></data>
+  <data name="ifk:LabResults:POCT1A" xml:space="preserve"><value>Point-of-care results (POCT1-A)</value></data>
 </root>

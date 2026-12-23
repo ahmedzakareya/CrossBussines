@@ -3,6 +3,7 @@
 @using CrossBuy.Models.Context.Hospital
 @model IReadOnlyList<HospitalInterfaceRow>
 @inject Microsoft.AspNetCore.Mvc.Localization.IHtmlLocalizer<CrossBuy.HospitalResources> T
+@inject Microsoft.Extensions.Configuration.IConfiguration Config
 @*
     H215 — the interface channel, composed from the theme (demo39): how a machine connects (the address and header), the
     interfaces with their kind, the person each acts for, last use and key hint; a new one opens a modal and its key is
@@ -10,6 +11,8 @@
 *@
 @{
     Layout = "~/Views/Shared/_LayoutHospital.cshtml";
+    // the language of the port the server administrator opened for each interface: an ASTM or POCT1-A port is not HL7
+    var ports = HospitalMllp.Read(Config).Ok.GroupBy(l => l.Interface, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => HospitalMllp.ProtocolOf(g.First()), StringComparer.OrdinalIgnoreCase);
     ViewData["Title"] = T["Machine interfaces"].Value;
     string q = ViewBag.Q as string ?? "", bas = ViewBag.Base as string ?? "";
     int page = (int)ViewBag.Page, pages = (int)ViewBag.Pages, total = (int)ViewBag.Total; bool ready = ViewBag.Ready == true;
@@ -136,7 +139,8 @@
                                 var i = row.Interface;
                                 <tr class="@(i.IsActive ? "" : "opacity-50")">
                                     <td class="ps-4"><span class="fw-bold text-gray-900 d-block">@i.Name</span><bdi class="text-muted fs-8 hp-num" dir="ltr">@i.Code</bdi>@if (i.IsSimulated) {<span class="badge badge-light-primary border border-dashed border-primary fs-8 ms-2">@T["Simulated device"]</span>}</td>
-                                    <td><span class="badge badge-light-primary fs-8 text-wrap text-start mw-175px">@T["ifk:" + i.Kind]</span></td>
+                                    @{ var proto = i.Kind == HospitalInterfaceKind.LabResults && ports.TryGetValue(i.Code, out var pr) && pr != HospitalMllp.Hl7 ? pr : null; }
+                                    <td><span class="badge badge-light-primary fs-8 text-wrap text-start mw-175px">@(proto == null ? T["ifk:" + i.Kind] : T["ifk:" + i.Kind + ":" + proto])</span></td>
                                     <td>@await Html.PartialAsync("_HospitalFace", row.ActsAs)</td>
                                     <td class="fs-7">@if (i.LastUsedAt is DateTime lu) {<span class="hp-num text-nowrap d-block" dir="ltr">@HospitalNursingService.UtcToWard(lu).ToString("yyyy-MM-dd HH:mm", inv)</span><span class="text-muted fs-8 text-nowrap">@T["{0} uses", i.Uses]</span>} else {<span class="text-muted">@T["Never"]</span>}</td>
                                     <td class="fs-7">

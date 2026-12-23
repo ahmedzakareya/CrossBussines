@@ -11942,4 +11942,6 @@
   <data name="The message holds no waveform this hospital reads" xml:space="preserve"><value>Le message ne contient aucune courbe que cet hôpital lit</value></data>
   <data name="A waveform holds a value that is not a number" xml:space="preserve"><value>Une courbe contient une valeur qui n’est pas un nombre</value></data>
   <data name="Bedside monitors may also stream their live waveforms (ECG, pleth, respiration) on the same path: arrays of numbers (OBX-2 NA) that the remote exam room draws live, not kept in the record." xml:space="preserve"><value>Les moniteurs peuvent aussi diffuser leurs courbes en direct (ECG, pléthysmographie, respiration) par le même chemin : des tableaux de nombres (OBX-2 NA) que la salle d’examen à distance trace en direct, non conservés au dossier.</value></data>
+  <data name="ifk:LabResults:ASTM" xml:space="preserve"><value>Résultats labo (ASTM)</value></data>
+  <data name="ifk:LabResults:POCT1A" xml:space="preserve"><value>Résultats au point de soin (POCT1-A)</value></data>
 </root>

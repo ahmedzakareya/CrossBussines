@@ -12115,4 +12115,6 @@
   <data name="The message holds no waveform this hospital reads" xml:space="preserve"><value>لا تحمل الرسالة موجة يقرؤها هذا المستشفى</value></data>
   <data name="A waveform holds a value that is not a number" xml:space="preserve"><value>في إحدى الموجات قيمة ليست رقمًا</value></data>
   <data name="Bedside monitors may also stream their live waveforms (ECG, pleth, respiration) on the same path: arrays of numbers (OBX-2 NA) that the remote exam room draws live, not kept in the record." xml:space="preserve"><value>ويمكن لأجهزة مراقبة المرضى أن تبث موجاتها الحية (تخطيط القلب ومنحنى التأكسج والتنفس) على المسار نفسه: مصفوفات أرقام (OBX-2 NA) ترسمها غرفة الفحص عن بُعد مباشرة، ولا تُحفظ في الملف.</value></data>
+  <data name="ifk:LabResults:ASTM" xml:space="preserve"><value>نتائج المختبر (ASTM)</value></data>
+  <data name="ifk:LabResults:POCT1A" xml:space="preserve"><value>نتائج نقطة الرعاية (POCT1-A)</value></data>
 </root>
