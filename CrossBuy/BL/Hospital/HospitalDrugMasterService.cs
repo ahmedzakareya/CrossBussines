@@ -39,6 +39,8 @@ namespace CrossBuy.BL.Hospital
 		public string? TherapeuticClass { get; set; }
 		public string? FormularyStatus { get; set; }
 		public string? RestrictionNote { get; set; }
+		/// SQL-138: the restriction in English (optional).
+		public string? RestrictionNoteEn { get; set; }
 		public bool HighAlert { get; set; }
 		public string? LasaWith { get; set; }
 		/// GAP-2: trade names, comma-separated.
@@ -118,7 +120,7 @@ namespace CrossBuy.BL.Hospital
 		{
 			i.GenericName = Clean(i.GenericName, 150); i.GenericNameEn = Clean(i.GenericNameEn, 150); i.TallMan = Clean(i.TallMan, 150);
 			i.StrengthUnit = Clean(i.StrengthUnit, 10); i.Form = Clean(i.Form, 20); i.Atc = Clean(i.Atc, 10)?.ToUpperInvariant();
-			i.TherapeuticClass = Clean(i.TherapeuticClass, 120); i.RestrictionNote = Clean(i.RestrictionNote, 300); i.LasaWith = Clean(i.LasaWith, 200);
+			i.TherapeuticClass = Clean(i.TherapeuticClass, 120); i.RestrictionNote = Clean(i.RestrictionNote, 300); i.RestrictionNoteEn = Clean(i.RestrictionNoteEn, 300); i.LasaWith = Clean(i.LasaWith, 200);
 			i.BrandNames = Clean(i.BrandNames, 300);   // GAP-2
 			i.ControlledSchedule = Clean(i.ControlledSchedule, 20); i.Ven = Clean(i.Ven, 1); i.FormularyStatus = Clean(i.FormularyStatus, 20) ?? HospitalFormularyStatus.Formulary;
 			i.Routes = (i.Routes ?? new()).Select(r => r?.Trim()).Where(r => !string.IsNullOrEmpty(r)).Select(r => r!).Distinct().ToList();
@@ -135,6 +137,7 @@ namespace CrossBuy.BL.Hospital
 			if (i.Routes.Any(r => !HospitalDrugRoute.All.Contains(r))) return HospitalResult.Fail("Choose the routes from the list");
 			if (i.Atc != null && !IsAtc(i.Atc)) return HospitalResult.Fail("The ATC code is a letter, then two digits, then letters and digits — like A02BC01");
 			if (!HospitalFormularyStatus.All.Contains(i.FormularyStatus)) return HospitalResult.Fail("Choose the formulary status");
+			i.RestrictionNote ??= i.RestrictionNoteEn;   // SQL-138: the English note alone is enough, as the English generic is
 			if (i.FormularyStatus != HospitalFormularyStatus.Formulary && i.RestrictionNote == null)
 				return HospitalResult.Fail("Write who may prescribe it, or why it is off the list");
 			if (i.ControlledSchedule != null && !HospitalControlledSchedule.All.Contains(i.ControlledSchedule)) return HospitalResult.Fail("Choose the controlled schedule");
@@ -229,6 +232,7 @@ namespace CrossBuy.BL.Hospital
 			d.Routes = input.Routes!.Count == 0 ? null : string.Join(",", HospitalDrugRoute.All.Where(input.Routes.Contains));
 			d.Atc = input.Atc; d.TherapeuticClass = input.TherapeuticClass; d.FormularyStatus = input.FormularyStatus!;
 			d.RestrictionNote = input.FormularyStatus == HospitalFormularyStatus.Formulary ? null : input.RestrictionNote;
+			d.RestrictionNoteEn = input.FormularyStatus == HospitalFormularyStatus.Formulary ? null : input.RestrictionNoteEn;   // SQL-138
 			d.HighAlert = input.HighAlert; d.LasaWith = input.LasaWith; d.BrandNames = string.IsNullOrEmpty(input.BrandNames) ? null : input.BrandNames; d.ControlledSchedule = input.ControlledSchedule;
 			d.Hazardous = input.Hazardous; d.ColdChain = input.ColdChain; d.Ven = input.Ven;
 			d.PregnancyRisk = HospitalDrugRisk.All.Contains(input.PregnancyRisk ?? "") ? input.PregnancyRisk : null;   // H234

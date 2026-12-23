@@ -12245,4 +12245,7 @@
   <data name="Add the problem {1} to the list of {0}?" xml:space="preserve"><value>هل تضيف المشكلة {1} إلى قائمة مشكلات {0}؟</value></data>
   <data name="Mark the problem {1} of {0} as resolved?" xml:space="preserve"><value>هل تسجّل المشكلة {1} لدى {0} كمحلولة؟</value></data>
   <data name="Add the task «{1}» for {0} (bed {3}) at {2}?" xml:space="preserve"><value>هل تضيف المهمة «{1}» لـ{0} (سرير {3}) الساعة {2}؟</value></data>
+  <data name="The same in English (optional)" xml:space="preserve"><value>النص نفسه بالإنجليزية (اختياري)</value></data>
+  <data name="e.g. Infection or ICU consultant (antibiotic stewardship)" xml:space="preserve"><value>مثل: Infection or ICU consultant (antibiotic stewardship)</value></data>
+  <data name="Save the record of the medicine {0}?" xml:space="preserve"><value>هل تحفظ سجل الدواء {0}؟</value></data>
 </root>

@@ -47,7 +47,7 @@
         <td>@if (d != null)
             {
                 <span class="badge badge-light-@StatusTone(d.FormularyStatus) fs-7 fw-bold">@T["fstat:" + d.FormularyStatus]</span>
-                @if (d.RestrictionNote != null) {<span class="text-muted fw-semibold fs-8 d-block mt-1 text-truncate mw-150px" title="@d.RestrictionNote"><bdi>@d.RestrictionNote</bdi></span>}
+                @if (d.RestrictionNote != null) { var rn = DisplayName.Of(d.RestrictionNote, d.RestrictionNoteEn); <span class="text-muted fw-semibold fs-8 d-block mt-1 text-truncate mw-150px" title="@rn"><bdi>@rn</bdi></span>}
             }
             else {<span class="text-gray-400">—</span>}</td>
         <td><div class="d-flex flex-wrap gap-1">
@@ -64,7 +64,7 @@
                 var row = new { itemId = r.ItemId, title = brand + " · " + r.Code,
                     genericName = d?.GenericName, genericNameEn = d?.GenericNameEn,tallMan = d?.TallMan, strength = d?.Strength, strengthUnit = d?.StrengthUnit, form = d?.Form,
                     routes = d?.Routes?.Split(',') ?? Array.Empty<string>(), atc = d?.Atc, therapeuticClass = d?.TherapeuticClass,
-                    formularyStatus = d?.FormularyStatus ?? HospitalFormularyStatus.Formulary, restrictionNote = d?.RestrictionNote, highAlert = d?.HighAlert ?? false,
+                    formularyStatus = d?.FormularyStatus ?? HospitalFormularyStatus.Formulary, restrictionNote = d?.RestrictionNote, restrictionNoteEn = d?.RestrictionNoteEn, highAlert = d?.HighAlert ?? false,
                     lasaWith = d?.LasaWith, brandNames = d?.BrandNames, controlledSchedule = d?.ControlledSchedule ?? (r.Controlled ? HospitalControlledSchedule.Narcotic : null),
                     hazardous = d?.Hazardous ?? false, coldChain = d?.ColdChain ?? false, ven = d?.Ven,
                     pregnancyRisk = d?.PregnancyRisk, lactationRisk = d?.LactationRisk, isAntimicrobial = d?.IsAntimicrobial ?? false };   // H234/H235

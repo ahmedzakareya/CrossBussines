@@ -67,6 +67,14 @@ namespace CrossBuy.Tests
 			Assert.Equal("heparin", i.GenericName);
 		}
 
+		[Fact]
+		public void The_english_restriction_alone_is_enough_and_fills_the_arabic()
+		{
+			var i = Valid(); i.FormularyStatus = HospitalFormularyStatus.Restricted; i.RestrictionNoteEn = "  Infection or ICU consultant  ";
+			Assert.Null(HospitalDrugRules.Validate(i));
+			Assert.Equal(("Infection or ICU consultant", "Infection or ICU consultant"), (i.RestrictionNote, i.RestrictionNoteEn));
+		}
+
 		[Theory]
 		[InlineData("A", true)]
 		[InlineData("A02", true)]
@@ -98,7 +106,8 @@ namespace CrossBuy.Tests
 
 		private static Microsoft.EntityFrameworkCore.Metadata.IModel Model() => HospitalSliceParity.Model(HospitalDrugModel.Configure);
 		private static string Slice() => HospitalSliceParity.Slice("hospital_h133_drug_master.sql") + Environment.NewLine + HospitalSliceParity.Slice("hospital_h234_med_safety.sql")   // H234 pregnancy, lactation, antimicrobial
-			+ Environment.NewLine + HospitalSliceParity.Slice("hospital_gap02_drug_safety.sql");   // GAP-2 brand names
+			+ Environment.NewLine + HospitalSliceParity.Slice("hospital_gap02_drug_safety.sql")   // GAP-2 brand names
+			+ Environment.NewLine + HospitalSliceParity.Slice("hospital_drug_restriction_en.sql");   // SQL-138 the restriction in English
 
 		[Fact]
 		public void The_model_names_the_table_its_slice_creates() => HospitalSliceParity.NamesItsTable(Model(), Slice(), typeof(HospitalDrug), "HospitalDrugs");

@@ -1288,6 +1288,16 @@
       "gatesCorePath": "No: one more interface kind and one new table the pumps' and ventilators' readings are kept in. No earlier table changes.",
       "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-137: infusion pumps and ventilators, read only'. Without it the Pumps and ventilators screen says its table is not created, the exam room shows no pump or ventilator, and a TherapyDevices interface cannot be added (the kind check refuses it). Needs SQL-121 first.",
       "note": "Widens CK_HospitalInterfaces_Kind with 'TherapyDevices' (dropped and re-added WITH CHECK, same name) and creates dbo.HospitalTherapyReadings (CK on DeviceKind Pump/Ventilator and Status Shown/Refused/Duplicate; indexes on CompanyId+Device+MessageId and CompanyId+PatientId+ReceivedAt). No data written. Guard THROWs 53130 without SQL-121; read-back THROWs 53131 on any difference."
+    },
+    {
+      "sliceId": "SQL-138",
+      "slice": "hospital_drug_restriction_en.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (the English text of a drug's restriction: who may prescribe a restricted or non-formulary medicine, or why it is off the list, read in the screen's own language)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-23 (-S ., run twice: idempotent). PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: the column there inside (nvarchar(300), nullable), a row written to it, no column after the rollback (26 columns kept). sha256 3356137ebf84deb915a8f115443e300187cf910d5acd777213c0f45e2ffa46dc, 1502 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one nullable column on the drug master. Nothing else changes.",
+      "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-138: a drug's restriction in English'. EF reads HospitalDrugs.RestrictionNoteEn on every drug master read (formulary, pharmacy review, orders): without the column those reads fail. Needs the H133 drug master slice first.",
+      "note": "Adds dbo.HospitalDrugs.RestrictionNoteEn nvarchar(300) NULL. No data written. Guard THROWs 53140 without H133's HospitalDrugs.RestrictionNote; read-back THROWs 53141 on any difference."
     }
   ]
 }

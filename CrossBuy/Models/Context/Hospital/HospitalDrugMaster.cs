@@ -88,6 +88,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public string FormularyStatus { get; set; } = HospitalFormularyStatus.Formulary;
 		/// Who may prescribe a restricted drug, or why it is off the list.
 		public string? RestrictionNote { get; set; }
+		/// SQL-138: the same note in English; a screen reads the note of its own language, else the other one.
+		public string? RestrictionNoteEn { get; set; }
 		public bool HighAlert { get; set; }
 		/// The names it is confused with (look-alike / sound-alike), as the pharmacist writes them.
 		public string? LasaWith { get; set; }
@@ -133,6 +135,7 @@ namespace CrossBuy.Models.Context.Hospital
 				e.Property(x => x.TherapeuticClass).HasMaxLength(120);
 				e.Property(x => x.FormularyStatus).HasMaxLength(20);
 				e.Property(x => x.RestrictionNote).HasMaxLength(300);
+				e.Property(x => x.RestrictionNoteEn).HasMaxLength(300);   // SQL-138
 				e.Property(x => x.LasaWith).HasMaxLength(200);
 				e.Property(x => x.BrandNames).HasMaxLength(300);   // GAP-2
 				e.Property(x => x.ControlledSchedule).HasMaxLength(20);

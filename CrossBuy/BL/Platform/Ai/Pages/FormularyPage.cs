@@ -131,7 +131,7 @@ namespace CrossBuy.BL.Platform.Ai.Pages
 			if (d.HighAlert) flags.Add(AskText.Of("دواء عالي الخطورة: تحقق ثانٍ قبل الإعطاء", "high-alert: a second check before giving"));
 			if (!string.IsNullOrWhiteSpace(d.ControlledSchedule)) flags.Add(AskText.Of($"دواء خاضع للرقابة ({d.ControlledSchedule})", $"controlled ({d.ControlledSchedule})"));
 			if (!string.IsNullOrWhiteSpace(d.LasaWith)) flags.Add(AskText.Of($"يتشابه اسمًا أو شكلًا مع: {d.LasaWith}", $"looks or sounds alike: {d.LasaWith}"));
-			if (!string.IsNullOrWhiteSpace(d.RestrictionNote)) flags.Add(AskText.Of(d.RestrictionNote!, d.RestrictionNote!));
+			if (!string.IsNullOrWhiteSpace(d.RestrictionNote)) flags.Add(AskText.Of(d.RestrictionNote!, DisplayName.Or(d.RestrictionNoteEn, d.RestrictionNote)));
 			return new PageAnswer
 			{
 				Answered = true,

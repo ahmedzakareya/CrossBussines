@@ -12072,4 +12072,7 @@
   <data name="Add the problem {1} to the list of {0}?" xml:space="preserve"><value>Ajouter le problème {1} à la liste de {0} ?</value></data>
   <data name="Mark the problem {1} of {0} as resolved?" xml:space="preserve"><value>Marquer le problème {1} de {0} comme résolu ?</value></data>
   <data name="Add the task «{1}» for {0} (bed {3}) at {2}?" xml:space="preserve"><value>Ajouter la tâche « {1} » pour {0} (lit {3}) à {2} ?</value></data>
+  <data name="The same in English (optional)" xml:space="preserve"><value>Le même texte en anglais (facultatif)</value></data>
+  <data name="e.g. Infection or ICU consultant (antibiotic stewardship)" xml:space="preserve"><value>ex. Infection or ICU consultant (antibiotic stewardship)</value></data>
+  <data name="Save the record of the medicine {0}?" xml:space="preserve"><value>Enregistrer la fiche du médicament {0} ?</value></data>
 </root>
