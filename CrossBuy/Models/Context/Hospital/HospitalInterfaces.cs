@@ -17,7 +17,10 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-121: a bedside monitor (or its central station) sends each set of vital signs (HL7 v2 ORU^R01); the set waits
 		/// on Inpatient > Bedside monitors for a nurse to accept, as a pasted one does.
 		public const string VitalSigns = "VitalSigns";
-		public static readonly IReadOnlyList<string> All = new[] { LabResults, ImagingWorklist, CardioResults, ClinicalRead, NerveResults, VitalSigns };
+		/// SQL-137: an infusion pump or a ventilator (or its maker's gateway) says what it is doing (HL7 v2 ORU^R01, IEEE 11073
+		/// MDC codes); READ ONLY: shown on Inpatient > Pumps and ventilators, never charted, nothing sent back to the device.
+		public const string TherapyDevices = "TherapyDevices";
+		public static readonly IReadOnlyList<string> All = new[] { LabResults, ImagingWorklist, CardioResults, ClinicalRead, NerveResults, VitalSigns, TherapyDevices };
 	}
 
 	// HOSPITAL H215 — a machine allowed to talk to the hospital without a person at a screen: its key (kept only as a

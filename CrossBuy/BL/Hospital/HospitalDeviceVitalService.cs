@@ -256,31 +256,9 @@ namespace CrossBuy.BL.Hospital
 				else if (set.TakenAt is DateTime t && t > nowUtc.AddMinutes(5)) why = "The reading is dated in the future";
 				else
 				{
-					int? bedAdm = null, mrnAdm = null; bool bedKnown = false, mrnKnown = false;
-					if (set.BedCode != null)
-					{
-						var bed = await _db.HospitalBeds.AsNoTracking().Where(b => b.CompanyId == ctx.CompanyId && b.Code == set.BedCode).Select(b => (int?)b.ID).FirstOrDefaultAsync(ct);
-						bedKnown = bed != null;
-						if (bed != null)
-							bedAdm = await (from s in _db.HospitalBedStays.AsNoTracking()
-											join a in _db.HospitalAdmissions.AsNoTracking() on s.AdmissionId equals a.ID
-											where s.CompanyId == ctx.CompanyId && s.BedId == bed && s.EndedAt == null && a.Status == HospitalAdmissionStatus.Active
-											select (int?)a.ID).FirstOrDefaultAsync(ct);
-					}
-					if (set.Mrn != null)
-					{
-						var pid = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.Mrn == set.Mrn).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct);
-						mrnKnown = pid != null;
-						if (pid != null)
-							mrnAdm = await _db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.PatientId == pid && a.Status == HospitalAdmissionStatus.Active).Select(a => (int?)a.ID).FirstOrDefaultAsync(ct);
-					}
-					var who = HospitalDeviceVitalRules.WhoRefusal(set.BedCode, set.Mrn, bedAdm, bedKnown, mrnAdm, mrnKnown);
-					if (who != null) why = HospitalDeviceVitalRules.Pack(who, set.BedCode ?? "", set.Mrn ?? "");
-					else
-					{
-						row.AdmissionId = bedAdm ?? mrnAdm;
-						row.PatientId = await _db.HospitalAdmissions.AsNoTracking().Where(a => a.ID == row.AdmissionId).Select(a => (int?)a.PatientId).FirstOrDefaultAsync(ct);
-					}
+					var (adm, pat, who) = await PlaceAsync(ctx, set.BedCode, set.Mrn, ct);
+					if (who != null) why = who;
+					else { row.AdmissionId = adm; row.PatientId = pat; }
 				}
 			}
 			if (why == "duplicate") { row.Status = HospitalDeviceVitalStatus.Duplicate; row.Detail = null; }
@@ -289,6 +267,35 @@ namespace CrossBuy.BL.Hospital
 			_db.Add(row);
 			await _db.SaveChangesAsync(ct);
 			return HospitalResult.Success(row.ID);
+		}
+
+		/// Whom a device's reading belongs to: the patient in the bed it names and/or with the file number it names (both
+		/// must be the same admission), or why it is placed on nobody. Shared by the monitors and the pumps and ventilators.
+		public async Task<(int? AdmissionId, int? PatientId, string? Refusal)> PlaceAsync(BusinessContext ctx, string? bedCode, string? mrn, CancellationToken ct = default)
+		{
+			int? bedAdm = null, mrnAdm = null; bool bedKnown = false, mrnKnown = false;
+			if (bedCode != null)
+			{
+				var bed = await _db.HospitalBeds.AsNoTracking().Where(b => b.CompanyId == ctx.CompanyId && b.Code == bedCode).Select(b => (int?)b.ID).FirstOrDefaultAsync(ct);
+				bedKnown = bed != null;
+				if (bed != null)
+					bedAdm = await (from s in _db.HospitalBedStays.AsNoTracking()
+									join a in _db.HospitalAdmissions.AsNoTracking() on s.AdmissionId equals a.ID
+									where s.CompanyId == ctx.CompanyId && s.BedId == bed && s.EndedAt == null && a.Status == HospitalAdmissionStatus.Active
+									select (int?)a.ID).FirstOrDefaultAsync(ct);
+			}
+			if (mrn != null)
+			{
+				var pid = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && p.Mrn == mrn).Select(p => (int?)p.ID).FirstOrDefaultAsync(ct);
+				mrnKnown = pid != null;
+				if (pid != null)
+					mrnAdm = await _db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.PatientId == pid && a.Status == HospitalAdmissionStatus.Active).Select(a => (int?)a.ID).FirstOrDefaultAsync(ct);
+			}
+			var who = HospitalDeviceVitalRules.WhoRefusal(bedCode, mrn, bedAdm, bedKnown, mrnAdm, mrnKnown);
+			if (who != null) return (null, null, HospitalDeviceVitalRules.Pack(who, bedCode ?? "", mrn ?? ""));
+			int? admission = bedAdm ?? mrnAdm;
+			var patient = await _db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == ctx.CompanyId && a.ID == admission).Select(a => (int?)a.PatientId).FirstOrDefaultAsync(ct);
+			return (admission, patient, null);
 		}
 
 		/// The nurse charts a waiting set — with what no monitor measures — through the bedside path (NEWS2, escalation).

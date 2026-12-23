@@ -110,12 +110,13 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
-		public void Only_a_monitor_an_analyser_an_ecg_cart_or_an_imaging_device_can_be_simulated()
+		public void Only_a_monitor_an_analyser_an_ecg_cart_an_imaging_device_or_a_pump_and_ventilator_can_be_simulated()
 		{
 			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.VitalSigns));
 			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.LabResults));
 			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.CardioResults));
 			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.ImagingWorklist));          // the demonstration archive's scanner
+			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.TherapyDevices));          // SQL-137: the pump and ventilator
 			Assert.NotNull(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.NerveResults));
 			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(false, HospitalInterfaceKind.ImagingWorklist));   // a real device: as before
 			Assert.Null(HospitalSimulatedKind.InterfaceKind("printer"));

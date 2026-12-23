@@ -19,17 +19,19 @@ namespace CrossBuy.BL.Hospital
 		public const string Ecg = "ecg";
 		/// The demonstration imaging archive: a scanner that takes an imaging order from the worklist and files its study.
 		public const string Imaging = "imaging";
-		public static readonly IReadOnlyList<string> All = new[] { Monitor, Lab, Ecg, Imaging };
+		/// SQL-137: an infusion pump and a ventilator at the patient's bed, read only
+		public const string Therapy = "therapy";
+		public static readonly IReadOnlyList<string> All = new[] { Monitor, Lab, Ecg, Imaging, Therapy };
 
 		public static string? InterfaceKind(string? kind) => kind switch
 		{
 			Monitor => HospitalInterfaceKind.VitalSigns, Lab => HospitalInterfaceKind.LabResults, Ecg => HospitalInterfaceKind.CardioResults,
-			Imaging => HospitalInterfaceKind.ImagingWorklist, _ => null,
+			Imaging => HospitalInterfaceKind.ImagingWorklist, Therapy => HospitalInterfaceKind.TherapyDevices, _ => null,
 		};
 		public static string? Of(string? interfaceKind) => interfaceKind switch
 		{
 			HospitalInterfaceKind.VitalSigns => Monitor, HospitalInterfaceKind.LabResults => Lab, HospitalInterfaceKind.CardioResults => Ecg,
-			HospitalInterfaceKind.ImagingWorklist => Imaging, _ => null,
+			HospitalInterfaceKind.ImagingWorklist => Imaging, HospitalInterfaceKind.TherapyDevices => Therapy, _ => null,
 		};
 	}
 
@@ -52,13 +54,13 @@ namespace CrossBuy.BL.Hospital
 
 		public static string Device(string kind) => DevicePrefix + kind switch
 		{
-			HospitalSimulatedKind.Monitor => "MONITOR", HospitalSimulatedKind.Lab => "ANALYSER", HospitalSimulatedKind.Imaging => "IMAGING", _ => "ECG",
+			HospitalSimulatedKind.Monitor => "MONITOR", HospitalSimulatedKind.Lab => "ANALYSER", HospitalSimulatedKind.Imaging => "IMAGING", HospitalSimulatedKind.Therapy => "PUMP-VENT", _ => "ECG",
 		};
 		public static bool IsSimulated(string? device) => device != null && device.StartsWith(DevicePrefix, StringComparison.OrdinalIgnoreCase);
 
 		/// Only a monitor, an analyser, an ECG cart or an imaging device (a scanner reading the worklist) can be simulated;
 		/// a reader of the record sends nothing.
-		public const string NotSimulable = "A simulated device can be a monitor, a laboratory analyser, an ECG cart or an imaging device";
+		public const string NotSimulable = "A simulated device can be a monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator";
 		public static string? CreateRefusal(bool simulated, string? interfaceKind) =>
 			simulated && HospitalSimulatedKind.Of(interfaceKind) == null ? NotSimulable : null;
 
@@ -97,6 +99,33 @@ namespace CrossBuy.BL.Hospital
 			sb.Append($"OBX|4|NM|8480-6^Systolic BP^LN||{sbp}|mm[Hg]|||||F\r");
 			sb.Append($"OBX|5|NM|8462-4^Diastolic BP^LN||{dbp}|mm[Hg]|||||F\r");
 			sb.Append($"OBX|6|NM|8310-5^Body temperature^LN||{N(temp, 1)}|Cel|||||F\r");
+			return sb.ToString();
+		}
+
+		/// An infusion pump and a ventilator at the bed, in one message (IHE PCD-01: one OBR group a device): the pump runs a
+		/// drug at an ordinary rate, the ventilator a lung-protective setting (a demonstration should not raise an alarm by itself).
+		public static string Therapy(string control, string mrn, string? bed, DateTime nowUtc, Random rng)
+		{
+			string[] drugs = { "Noradrenaline 4 mg/50 mL", "Insulin 50 units/50 mL", "Propofol 1%", "Heparin 25000 units/50 mL", "Normal saline 0.9%" };
+			string[] modes = { "SIMV", "PC-AC", "VC-AC", "PSV" };
+			decimal rate = 4.5m + rng.Next(0, 76) / 10m, vtbi = 50m, infused = Math.Round(rng.Next(50, 450) / 10m, 1);
+			int rr = rng.Next(14, 19), vt = rng.Next(42, 53) * 10, peep = rng.Next(5, 9), fio2 = rng.Next(6, 10) * 5, peak = rng.Next(18, 27);
+			var sb = new StringBuilder(Msh(Device(HospitalSimulatedKind.Therapy), control, nowUtc));
+			sb.Append($"PID|1||{Clean(mrn)}^^^HOSP||SIMULATED^PATIENT\r");
+			sb.Append($"PV1|1|I|{(bed == null ? "" : "^^" + Clean(bed))}\r");
+			sb.Append($"OBR|1|||PUMP^Infusion pump|||{Ts(nowUtc)}\r");
+			sb.Append($"OBX|1|ST|MDC_DRUG_NAME_TYPE^Drug^MDC||{drugs[rng.Next(drugs.Length)]}||||||F|||{Ts(nowUtc)}\r");
+			sb.Append($"OBX|2|NM|MDC_FLOW_FLUID_PUMP^Rate^MDC||{N(rate, 1)}|mL/h^mL/h^UCUM|||||F\r");
+			sb.Append($"OBX|3|NM|MDC_VOL_FLUID_DELIV^Volume infused^MDC||{N(infused, 1)}|mL^mL^UCUM|||||F\r");
+			sb.Append($"OBX|4|NM|MDC_VOL_FLUID_TBI^Volume to be infused^MDC||{N(vtbi, 1)}|mL^mL^UCUM|||||F\r");
+			sb.Append($"OBX|5|ST|MDC_PUMP_STAT^Pump state^MDC||Infusing||||||F\r");
+			sb.Append($"OBR|2|||VENT^Ventilator|||{Ts(nowUtc)}\r");
+			sb.Append($"OBX|6|ST|MDC_VENT_MODE^Mode^MDC||{modes[rng.Next(modes.Length)]}||||||F|||{Ts(nowUtc)}\r");
+			sb.Append($"OBX|7|NM|MDC_VENT_RESP_RATE^Respiratory rate^MDC||{rr}|/min^/min^UCUM|||||F\r");
+			sb.Append($"OBX|8|NM|MDC_VOL_AWAY_TIDAL^Tidal volume^MDC||{vt}|mL^mL^UCUM|||||F\r");
+			sb.Append($"OBX|9|NM|MDC_PRESS_AWAY_END_EXP_POS^PEEP^MDC||{peep}|cm[H2O]^cmH2O^UCUM|||||F\r");
+			sb.Append($"OBX|10|NM|MDC_CONC_AWAY_O2_INSP^FiO2^MDC||{fio2}|%^%^UCUM|||||F\r");
+			sb.Append($"OBX|11|NM|MDC_PRESS_AWAY_INSP_PEAK^Peak pressure^MDC||{peak}|cm[H2O]^cmH2O^UCUM|||||F\r");
 			return sb.ToString();
 		}
 
@@ -147,6 +176,7 @@ namespace CrossBuy.BL.Hospital
 	{
 		public const string NoDevice = "No simulated device of this kind is switched on: add one in Interfaces";
 		public const string NotAdmitted = "A monitor sends only for a patient in a bed: the patient is not admitted";
+		public const string NotAdmittedTherapy = "A pump and a ventilator send only for a patient in a bed: the patient is not admitted";
 		public const string NoLabOrder = "No laboratory test of this patient waits for its results: order one and collect the specimen";
 		public const string NoNumbers = "This test has no numeric results to simulate";
 		public const string NoEcg = "No ECG is requested for this patient: request one first";
@@ -184,15 +214,15 @@ namespace CrossBuy.BL.Hospital
 			if (kind == HospitalSimulatedKind.Imaging) return await ImagingAsync(i, companyId, patientId, nowUtc, rng, ct);
 
 			string raw;
-			if (kind == HospitalSimulatedKind.Monitor)
+			if (kind is HospitalSimulatedKind.Monitor or HospitalSimulatedKind.Therapy)
 			{
 				var bed = await (from a in _db.HospitalAdmissions.AsNoTracking()
 								 join s in _db.HospitalBedStays.AsNoTracking() on a.ID equals s.AdmissionId
 								 join b in _db.HospitalBeds.AsNoTracking() on s.BedId equals b.ID
 								 where a.CompanyId == companyId && a.PatientId == patientId && a.Status == HospitalAdmissionStatus.Active && s.EndedAt == null
 								 select b.Code).FirstOrDefaultAsync(ct);
-				if (bed == null) return HospitalResult.Fail(NotAdmitted);
-				raw = HospitalDeviceSimulatorRules.Vitals(control, p.Mrn, bed, nowUtc, rng);
+				if (bed == null) return HospitalResult.Fail(kind == HospitalSimulatedKind.Therapy ? NotAdmittedTherapy : NotAdmitted);
+				raw = kind == HospitalSimulatedKind.Therapy ? HospitalDeviceSimulatorRules.Therapy(control, p.Mrn, bed, nowUtc, rng) : HospitalDeviceSimulatorRules.Vitals(control, p.Mrn, bed, nowUtc, rng);
 			}
 			else if (kind == HospitalSimulatedKind.Lab)
 			{
@@ -220,6 +250,7 @@ namespace CrossBuy.BL.Hospital
 			string ack = kind switch
 			{
 				HospitalSimulatedKind.Monitor => await HospitalInterfaceInbound.VitalsAsync(_sp, i, ictx, raw, ct, HospitalInterfaceChannel.Simulated),
+				HospitalSimulatedKind.Therapy => await HospitalInterfaceInbound.TherapyAsync(_sp, i, ictx, raw, ct, HospitalInterfaceChannel.Simulated),
 				HospitalSimulatedKind.Lab => await HospitalInterfaceInbound.LabAsync(_sp, i, ictx, raw, ct, HospitalInterfaceChannel.Simulated),
 				_ => await HospitalInterfaceInbound.EcgAsync(_sp, i, ictx, raw, ct, HospitalInterfaceChannel.Simulated),
 			};

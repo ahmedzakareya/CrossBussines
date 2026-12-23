@@ -701,6 +701,7 @@
 				new() { LabelAr = "الأسرة والغرف", LabelEn = "Beds & rooms", Action = "Index", Controller = "Hospital" },
 				new() { LabelAr = "محطة التمريض", LabelEn = "Nursing station", Action = "Nursing", Controller = "Hospital" },
 				new() { LabelAr = "أجهزة المراقبة", LabelEn = "Bedside monitors", Action = "DeviceVitals", Controller = "Hospital" },   // H201
+				new() { LabelAr = "مضخات المحاليل وأجهزة التنفس", LabelEn = "Pumps and ventilators", Action = "TherapyDevices", Controller = "Hospital" },   // SQL-137, read only
 				new() { LabelAr = "المسح عند السرير", LabelEn = "Bedside scanning", Action = "BedsideScans", Controller = "Hospital" },   // H205
 				new() { LabelAr = "نسخ وقت التوقف", LabelEn = "Downtime copies", Action = "Downtime", Controller = "Hospital" },   // H211
 				new() { LabelAr = "الرصد السريري", LabelEn = "Clinical surveillance", Action = "Surveillance", Controller = "Hospital" },   // H212

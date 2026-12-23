@@ -12185,4 +12185,30 @@
   <data name="Save the draft operative note of {0}?" xml:space="preserve"><value>هل تحفظ مسودة تقرير العملية للمريض {0}؟</value></data>
   <data name="Sign the operative note of {0}? Once signed it is locked and the case can close." xml:space="preserve"><value>هل توقّع تقرير العملية للمريض {0}؟ بعد التوقيع يُقفل ويمكن إغلاق الحالة.</value></data>
   <data name="Write this before signing" xml:space="preserve"><value>اكتب هذا قبل التوقيع</value></data>
+  <data name="ifk:TherapyDevices" xml:space="preserve"><value>مضخات المحاليل وأجهزة التنفس (قراءة فقط)</value></data>
+  <data name="Pumps and ventilators" xml:space="preserve"><value>مضخات المحاليل وأجهزة التنفس</value></data>
+  <data name="Read only" xml:space="preserve"><value>قراءة فقط</value></data>
+  <data name="Infusion pump" xml:space="preserve"><value>مضخة محاليل</value></data>
+  <data name="Ventilator" xml:space="preserve"><value>جهاز تنفس صناعي</value></data>
+  <data name="Infusion pump and ventilator" xml:space="preserve"><value>مضخة المحاليل وجهاز التنفس</value></data>
+  <data name="What the pump and the ventilator at the patient's bed are doing: shown as sent, read only, never charted" xml:space="preserve"><value>ما تعمله مضخة المحاليل وجهاز التنفس عند سرير المريض: يُعرض كما أُرسل، قراءةً فقط، ولا يُسجَّل في الملف</value></data>
+  <data name="What the pumps and ventilators say they are doing, as they sent it" xml:space="preserve"><value>ما تقول المضخات وأجهزة التنفس إنها تعمله، كما أرسلته</value></data>
+  <data name="Each reading (HL7 ORU^R01, IEEE 11073 codes) is placed on the patient its bed and file number name; when they disagree it is refused. It is never charted and nothing is sent back to a device: the pump and the ventilator are set at the bedside, as always." xml:space="preserve"><value>تُنسب كل قراءة (HL7 ORU^R01، برموز IEEE 11073) إلى المريض الذي يسمّيه السرير ورقم الملف، وتُرفض إذا اختلفا. لا تُسجَّل في الملف الطبي ولا يُرسَل إلى الجهاز أي أمر: تُضبط المضخة وجهاز التنفس عند السرير كالمعتاد.</value></data>
+  <data name="The pumps' and ventilators' table is not created yet (hospital_therapy_devices.sql)." xml:space="preserve"><value>جدول المضخات وأجهزة التنفس لم يُنشأ بعد (hospital_therapy_devices.sql).</value></data>
+  <data name="Device, bed, patient, drug" xml:space="preserve"><value>الجهاز، السرير، المريض، الدواء</value></data>
+  <data name="All devices" xml:space="preserve"><value>كل الأجهزة</value></data>
+  <data name="tdk:Pump" xml:space="preserve"><value>مضخة محاليل</value></data>
+  <data name="tdk:Ventilator" xml:space="preserve"><value>جهاز تنفس صناعي</value></data>
+  <data name="tds:Shown" xml:space="preserve"><value>معروضة</value></data>
+  <data name="tds:Refused" xml:space="preserve"><value>مرفوضة</value></data>
+  <data name="tds:Duplicate" xml:space="preserve"><value>مكررة</value></data>
+  <data name="No pump or ventilator reading received yet." xml:space="preserve"><value>لم تصل أي قراءة من مضخة أو جهاز تنفس بعد.</value></data>
+  <data name="Infused" xml:space="preserve"><value>المُعطى</value></data>
+  <data name="Mode" xml:space="preserve"><value>النمط</value></data>
+  <data name="Infusion pumps and ventilators, read only: each reading (ORU^R01, IEEE 11073 codes, one OBR group a device) is shown on Inpatient &gt; Pumps and ventilators; nothing is charted and nothing is sent back to a device." xml:space="preserve"><value>مضخات المحاليل وأجهزة التنفس، قراءة فقط: تُعرض كل قراءة (ORU^R01، برموز IEEE 11073، مجموعة OBR لكل جهاز) في التنويم &gt; مضخات المحاليل وأجهزة التنفس؛ لا يُسجَّل شيء في الملف ولا يُرسَل إلى الجهاز شيء.</value></data>
+  <data name="A monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator that sends realistic results through the same path as a real device; everything it sends is marked as simulated" xml:space="preserve"><value>جهاز مراقبة أو محلل مختبر أو جهاز تخطيط قلب أو جهاز تصوير أو مضخة محاليل وجهاز تنفس يرسل نتائج واقعية عبر المسار نفسه الذي يسلكه الجهاز الحقيقي؛ وكل ما يرسله مُعلَّم بأنه محاكاة</value></data>
+  <data name="A simulated device can be a monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator" xml:space="preserve"><value>الجهاز المحاكي يكون جهاز مراقبة أو محلل مختبر أو جهاز تخطيط قلب أو جهاز تصوير أو مضخة محاليل وجهاز تنفس</value></data>
+  <data name="A pump and a ventilator send only for a patient in a bed: the patient is not admitted" xml:space="preserve"><value>لا ترسل المضخة وجهاز التنفس إلا لمريض على سرير: المريض غير منوَّم</value></data>
+  <data name="The message holds no infusion pump or ventilator reading" xml:space="preserve"><value>الرسالة لا تحمل قراءة من مضخة محاليل أو جهاز تنفس</value></data>
+  <data name="No infusion pump or ventilator value in the message could be read" xml:space="preserve"><value>لم تُقرأ أي قيمة من مضخة المحاليل أو جهاز التنفس في الرسالة</value></data>
 </root>

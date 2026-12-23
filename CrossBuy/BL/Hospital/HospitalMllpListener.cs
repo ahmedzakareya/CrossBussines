@@ -193,6 +193,19 @@ namespace CrossBuy.BL.Hospital
 			return await LoggedAsync(sp, i, channel, control, code, text, ct, v?.Detail);   // the monitor reads English; the log keeps the key and its values
 		}
 
+		/// SQL-137: an infusion pump's or a ventilator's reading, READ ONLY: shown on the patient (placed by bed and file
+		/// number as a monitor's set is), never charted; the acknowledgement says only that it was read, never an order.
+		public static async Task<string> TherapyAsync(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel.Https)
+		{
+			raw = Unframe(raw);
+			var svc = ActivatorUtilities.CreateInstance<HospitalTherapyDeviceService>(sp, DeviceVitals(sp));
+			var (r, status, detail) = await svc.ReceiveAsync(ctx, raw, i.ActsAsEmployeeId, DateTime.UtcNow, ct);
+			string control = HospitalInterfaceRules.ControlId(raw) ?? "";
+			if (!r.Ok) return await LoggedAsync(sp, i, channel, control, "AR", r.Error, ct);
+			var (code, text) = HospitalTherapyRules.Ack(status, detail);
+			return await LoggedAsync(sp, i, channel, control, code, text, ct, detail);   // the device reads English; the log keeps the key and its values
+		}
+
 		/// SQL-120: the acknowledgement, after one line in the interface's message log (what came, when, what it was told).
 		/// The log never decides the answer: if it cannot be written (its slice not applied, the database busy) the device
 		/// still gets its acknowledgement and the failure goes to the server log.
@@ -217,12 +230,13 @@ namespace CrossBuy.BL.Hospital
 		/// One MLLP message on a configured port: refused (AR, nothing filed) unless the key still opens the interface.
 		public static async Task<string> MllpAsync(IServiceProvider sp, HospitalMllpListenerOptions l, string raw, CancellationToken ct)
 		{
-			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults, HospitalInterfaceKind.CardioResults, HospitalInterfaceKind.NerveResults, HospitalInterfaceKind.VitalSigns }, ct);
+			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults, HospitalInterfaceKind.CardioResults, HospitalInterfaceKind.NerveResults, HospitalInterfaceKind.VitalSigns, HospitalInterfaceKind.TherapyDevices }, ct);
 			if (open == null) return HospitalInterfaceRules.Ack(HospitalInterfaceRules.ControlId(raw) ?? "", "AR", "refused", DateTime.UtcNow);
 			var mllp = HospitalInterfaceChannel.Mllp;
 			return open.Value.I.Kind == HospitalInterfaceKind.CardioResults ? await EcgAsync(sp, open.Value.I, open.Value.Ctx, raw, ct, mllp)
 				: open.Value.I.Kind == HospitalInterfaceKind.NerveResults ? await NerveAsync(sp, open.Value.I, open.Value.Ctx, raw, ct, mllp)
 				: open.Value.I.Kind == HospitalInterfaceKind.VitalSigns ? await VitalsAsync(sp, open.Value.I, open.Value.Ctx, raw, ct, mllp)
+				: open.Value.I.Kind == HospitalInterfaceKind.TherapyDevices ? await TherapyAsync(sp, open.Value.I, open.Value.Ctx, raw, ct, mllp)
 				: await LabAsync(sp, open.Value.I, open.Value.Ctx, raw, ct, mllp);
 		}
 

@@ -123,11 +123,11 @@ namespace CrossBuy.Tests
 			var api = Src("CrossBuy/Controllers/HospitalInterfaceApiController.cs");
 			Assert.Matches(@"\[HttpPost\(""\{code\}/vitals""\)\][\s\S]{0,200}OpenAsync\(code, HospitalInterfaceKind\.VitalSigns, ct\)", api);
 			var inbound = Src("CrossBuy/BL/Hospital/HospitalMllpListener.cs");
-			Assert.Contains("HospitalInterfaceKind.NerveResults, HospitalInterfaceKind.VitalSigns }", inbound);   // the MLLP port opens the kind
+			Assert.Contains("HospitalInterfaceKind.NerveResults, HospitalInterfaceKind.VitalSigns", inbound);   // the MLLP port opens the kind
 			Assert.Contains("HospitalInterfaceKind.VitalSigns ? await VitalsAsync(", inbound);
 			var sql = Src("CrossBuy/deploy/sql/hospital_interface_vitals.sql");
 			var check = Regex.Match(sql, @"CHECK \(Kind IN \(([^)]*)\)\)").Groups[1].Value;
-			Assert.Equal(HospitalInterfaceKind.All.OrderBy(x => x), check.Split(',').Select(x => x.Trim().Trim('\'')).OrderBy(x => x));
+			Assert.Equal(HospitalInterfaceKind.All.Where(k => k != HospitalInterfaceKind.TherapyDevices).OrderBy(x => x), check.Split(',').Select(x => x.Trim().Trim('\'')).OrderBy(x => x));
 			Assert.Contains("\"sliceId\": \"SQL-121\"", Src("governance/registry/sql-slices.json"));
 			foreach (var r in new[] { "", ".en", ".ar", ".fr" })
 			{

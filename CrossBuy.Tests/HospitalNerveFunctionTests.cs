@@ -97,7 +97,7 @@ namespace CrossBuy.Tests
 			HospitalSliceParity.NamesItsTable(model, s, typeof(HospitalNerveStudy), "HospitalNerveStudies");
 			HospitalSliceParity.ColumnsMatch(model, s, typeof(HospitalNerveStudy), "HospitalNerveStudies");
 			foreach (var g in HospitalNerveGrade.All) Assert.Contains("'" + g + "'", s);
-			foreach (var k in HospitalInterfaceKind.All.Where(k => k != HospitalInterfaceKind.VitalSigns)) Assert.Contains("'" + k + "'", s);   // the widened CHECK keeps every earlier kind (SQL-121 adds VitalSigns)
+			foreach (var k in HospitalInterfaceKind.All.Where(k => k is not (HospitalInterfaceKind.VitalSigns or HospitalInterfaceKind.TherapyDevices))) Assert.Contains("'" + k + "'", s);   // the widened CHECK keeps every earlier kind (SQL-121 adds VitalSigns, SQL-137 TherapyDevices)
 		}
 
 		[Fact]

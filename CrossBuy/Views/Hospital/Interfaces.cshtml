@@ -56,6 +56,8 @@
                 <div class="mt-1"><code dir="ltr">POST @(bas){code}/nerve</code></div>
                 <div class="mt-2">@T["Bedside monitors: each set of vital signs (ORU^R01, the bed in PV1-3 and the file number in PID-3) waits on Inpatient > Bedside monitors for a nurse to accept it."]</div>
                 <div class="mt-1"><code dir="ltr">POST @(bas){code}/vitals</code></div>
+                <div class="mt-2">@T["Infusion pumps and ventilators, read only: each reading (ORU^R01, IEEE 11073 codes, one OBR group a device) is shown on Inpatient > Pumps and ventilators; nothing is charted and nothing is sent back to a device."]</div>
+                <div class="mt-1"><code dir="ltr">POST @(bas){code}/therapy</code></div>
                 <div class="mt-2">@T["Bedside monitors may also stream their live waveforms (ECG, pleth, respiration) on the same path: arrays of numbers (OBX-2 NA) that the remote exam room draws live, not kept in the record."]</div>
                 <div class="mt-2">@T["Every request carries the interface key in the header:"] <code dir="ltr">X-Interface-Key</code>. @T["A machine works with the rights of the person it acts for."]</div>
                 <div class="mt-2">@T["Machines that speak only HL7 over MLLP, and imaging machines that read their DICOM worklist, connect to the ports the server administrator opens for an interface and its key."]</div>
@@ -198,9 +200,9 @@
             <div class="col-md-5"><label class="fs-6 fw-semibold mb-2 required">@T["Interface code"]</label><input class="form-control form-control-solid" maxlength="30" dir="ltr" name="code" data-if="code" placeholder="COBAS-1" data-cb-need="@(T["Write a code of letters, digits and dashes"])" /></div>
             <div class="col-md-7"><label class="fs-6 fw-semibold mb-2 required">@T["Kind"]</label><select class="form-select form-select-solid" name="kind" data-if="kind">@foreach (var k in HospitalInterfaceKind.All) {<option value="@k">@T["ifk:" + k]</option>}</select></div>
             <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Name"]</label><input class="form-control form-control-solid" maxlength="100" name="name" data-if="name" data-cb-need="@(T["Write the interface's name"])" /></div>
-            @* SQL-126: a simulated device, for demonstrations: a monitor, an analyser, an ECG cart or an imaging device that sends realistic messages through the real path *@
+            @* SQL-126: a simulated device, for demonstrations: a monitor, an analyser, an ECG cart, an imaging device or a pump and ventilator that sends realistic messages through the real path *@
             <div class="col-12"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-if-sim /><span class="form-check-label fw-semibold text-gray-700">@T["Simulated device, for demonstrations"]</span></label>
-                <div class="text-muted fs-7 mt-2">@T["A monitor, a laboratory analyser, an ECG cart or an imaging device that sends realistic results through the same path as a real device; everything it sends is marked as simulated"]</div></div>
+                <div class="text-muted fs-7 mt-2">@T["A monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator that sends realistic results through the same path as a real device; everything it sends is marked as simulated"]</div></div>
         </div>
         <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-if-save>@T["Save"]</button></div>
     </div>
@@ -250,7 +252,7 @@
                 rotate: @Json.Serialize(T["Make a new key for {0}? The current key stops at once."].Value),
                 addAsk: @Json.Serialize(T["Add the interface {0}?"].Value), mohAsk: @Json.Serialize(T["Save the Ministry gateway settings?"].Value),
                 codeRule: @Json.Serialize(T["Write a code of letters, digits and dashes"].Value), nameRule: @Json.Serialize(T["Write the interface's name"].Value),
-                kindRule: @Json.Serialize(T["Choose what the interface does"].Value), simRule: @Json.Serialize(T["A simulated device can be a monitor, a laboratory analyser, an ECG cart or an imaging device"].Value), keyLong: @Json.Serialize(T["The key is too long"].Value),
+                kindRule: @Json.Serialize(T["Choose what the interface does"].Value), simRule: @Json.Serialize(T["A simulated device can be a monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator"].Value), keyLong: @Json.Serialize(T["The key is too long"].Value),
                 count: @Json.Serialize(T["{0} lines read · {1} not read"].Value),
                 quietTitle: @Json.Serialize(T["Silence alarm"].Value), quietAsk: @Json.Serialize(T["Flag {0} when no message has come for this many hours (0 switches the alarm off):"].Value),
                 quietRule: @Json.Serialize(T["Enter a number of hours from 0 to 720 (0 switches the alarm off)"].Value), noLines: @Json.Serialize(T["The message has no result line (OBX)"].Value) };

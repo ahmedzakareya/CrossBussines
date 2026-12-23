@@ -12036,4 +12036,30 @@
   <data name="Save the draft operative note of {0}?" xml:space="preserve"><value>Save the draft operative note of {0}?</value></data>
   <data name="Sign the operative note of {0}? Once signed it is locked and the case can close." xml:space="preserve"><value>Sign the operative note of {0}? Once signed it is locked and the case can close.</value></data>
   <data name="Write this before signing" xml:space="preserve"><value>Write this before signing</value></data>
+  <data name="ifk:TherapyDevices" xml:space="preserve"><value>Infusion pumps and ventilators (read only)</value></data>
+  <data name="Pumps and ventilators" xml:space="preserve"><value>Pumps and ventilators</value></data>
+  <data name="Read only" xml:space="preserve"><value>Read only</value></data>
+  <data name="Infusion pump" xml:space="preserve"><value>Infusion pump</value></data>
+  <data name="Ventilator" xml:space="preserve"><value>Ventilator</value></data>
+  <data name="Infusion pump and ventilator" xml:space="preserve"><value>Infusion pump and ventilator</value></data>
+  <data name="What the pump and the ventilator at the patient's bed are doing: shown as sent, read only, never charted" xml:space="preserve"><value>What the pump and the ventilator at the patient's bed are doing: shown as sent, read only, never charted</value></data>
+  <data name="What the pumps and ventilators say they are doing, as they sent it" xml:space="preserve"><value>What the pumps and ventilators say they are doing, as they sent it</value></data>
+  <data name="Each reading (HL7 ORU^R01, IEEE 11073 codes) is placed on the patient its bed and file number name; when they disagree it is refused. It is never charted and nothing is sent back to a device: the pump and the ventilator are set at the bedside, as always." xml:space="preserve"><value>Each reading (HL7 ORU^R01, IEEE 11073 codes) is placed on the patient its bed and file number name; when they disagree it is refused. It is never charted and nothing is sent back to a device: the pump and the ventilator are set at the bedside, as always.</value></data>
+  <data name="The pumps' and ventilators' table is not created yet (hospital_therapy_devices.sql)." xml:space="preserve"><value>The pumps' and ventilators' table is not created yet (hospital_therapy_devices.sql).</value></data>
+  <data name="Device, bed, patient, drug" xml:space="preserve"><value>Device, bed, patient, drug</value></data>
+  <data name="All devices" xml:space="preserve"><value>All devices</value></data>
+  <data name="tdk:Pump" xml:space="preserve"><value>Infusion pump</value></data>
+  <data name="tdk:Ventilator" xml:space="preserve"><value>Ventilator</value></data>
+  <data name="tds:Shown" xml:space="preserve"><value>Shown</value></data>
+  <data name="tds:Refused" xml:space="preserve"><value>Refused</value></data>
+  <data name="tds:Duplicate" xml:space="preserve"><value>Duplicate</value></data>
+  <data name="No pump or ventilator reading received yet." xml:space="preserve"><value>No pump or ventilator reading received yet.</value></data>
+  <data name="Infused" xml:space="preserve"><value>Infused</value></data>
+  <data name="Mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="Infusion pumps and ventilators, read only: each reading (ORU^R01, IEEE 11073 codes, one OBR group a device) is shown on Inpatient &gt; Pumps and ventilators; nothing is charted and nothing is sent back to a device." xml:space="preserve"><value>Infusion pumps and ventilators, read only: each reading (ORU^R01, IEEE 11073 codes, one OBR group a device) is shown on Inpatient &gt; Pumps and ventilators; nothing is charted and nothing is sent back to a device.</value></data>
+  <data name="A monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator that sends realistic results through the same path as a real device; everything it sends is marked as simulated" xml:space="preserve"><value>A monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator that sends realistic results through the same path as a real device; everything it sends is marked as simulated</value></data>
+  <data name="A simulated device can be a monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator" xml:space="preserve"><value>A simulated device can be a monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator</value></data>
+  <data name="A pump and a ventilator send only for a patient in a bed: the patient is not admitted" xml:space="preserve"><value>A pump and a ventilator send only for a patient in a bed: the patient is not admitted</value></data>
+  <data name="The message holds no infusion pump or ventilator reading" xml:space="preserve"><value>The message holds no infusion pump or ventilator reading</value></data>
+  <data name="No infusion pump or ventilator value in the message could be read" xml:space="preserve"><value>No infusion pump or ventilator value in the message could be read</value></data>
 </root>

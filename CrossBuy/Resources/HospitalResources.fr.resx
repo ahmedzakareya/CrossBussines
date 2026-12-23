@@ -12012,4 +12012,30 @@
   <data name="Save the draft operative note of {0}?" xml:space="preserve"><value>Enregistrer le brouillon du compte rendu opératoire de {0} ?</value></data>
   <data name="Sign the operative note of {0}? Once signed it is locked and the case can close." xml:space="preserve"><value>Signer le compte rendu opératoire de {0} ? Une fois signé il est verrouillé et le cas peut être clôturé.</value></data>
   <data name="Write this before signing" xml:space="preserve"><value>Renseignez ceci avant de signer</value></data>
+  <data name="ifk:TherapyDevices" xml:space="preserve"><value>Pompes à perfusion et respirateurs (lecture seule)</value></data>
+  <data name="Pumps and ventilators" xml:space="preserve"><value>Pompes et respirateurs</value></data>
+  <data name="Read only" xml:space="preserve"><value>Lecture seule</value></data>
+  <data name="Infusion pump" xml:space="preserve"><value>Pompe à perfusion</value></data>
+  <data name="Ventilator" xml:space="preserve"><value>Respirateur</value></data>
+  <data name="Infusion pump and ventilator" xml:space="preserve"><value>Pompe à perfusion et respirateur</value></data>
+  <data name="What the pump and the ventilator at the patient's bed are doing: shown as sent, read only, never charted" xml:space="preserve"><value>Ce que font la pompe et le respirateur au lit du patient : affiché tel qu'envoyé, en lecture seule, jamais consigné au dossier</value></data>
+  <data name="What the pumps and ventilators say they are doing, as they sent it" xml:space="preserve"><value>Ce que les pompes et les respirateurs disent faire, tel qu'ils l'ont envoyé</value></data>
+  <data name="Each reading (HL7 ORU^R01, IEEE 11073 codes) is placed on the patient its bed and file number name; when they disagree it is refused. It is never charted and nothing is sent back to a device: the pump and the ventilator are set at the bedside, as always." xml:space="preserve"><value>Chaque lecture (HL7 ORU^R01, codes IEEE 11073) est placée sur le patient que désignent son lit et son numéro de dossier ; s'ils divergent, elle est refusée. Elle n'est jamais consignée et rien n'est renvoyé à l'appareil : la pompe et le respirateur se règlent au lit, comme toujours.</value></data>
+  <data name="The pumps' and ventilators' table is not created yet (hospital_therapy_devices.sql)." xml:space="preserve"><value>La table des pompes et respirateurs n'est pas encore créée (hospital_therapy_devices.sql).</value></data>
+  <data name="Device, bed, patient, drug" xml:space="preserve"><value>Appareil, lit, patient, médicament</value></data>
+  <data name="All devices" xml:space="preserve"><value>Tous les appareils</value></data>
+  <data name="tdk:Pump" xml:space="preserve"><value>Pompe à perfusion</value></data>
+  <data name="tdk:Ventilator" xml:space="preserve"><value>Respirateur</value></data>
+  <data name="tds:Shown" xml:space="preserve"><value>Affichée</value></data>
+  <data name="tds:Refused" xml:space="preserve"><value>Refusée</value></data>
+  <data name="tds:Duplicate" xml:space="preserve"><value>Doublon</value></data>
+  <data name="No pump or ventilator reading received yet." xml:space="preserve"><value>Aucune lecture de pompe ou de respirateur reçue pour l'instant.</value></data>
+  <data name="Infused" xml:space="preserve"><value>Perfusé</value></data>
+  <data name="Mode" xml:space="preserve"><value>Mode</value></data>
+  <data name="Infusion pumps and ventilators, read only: each reading (ORU^R01, IEEE 11073 codes, one OBR group a device) is shown on Inpatient &gt; Pumps and ventilators; nothing is charted and nothing is sent back to a device." xml:space="preserve"><value>Pompes à perfusion et respirateurs, en lecture seule : chaque lecture (ORU^R01, codes IEEE 11073, un groupe OBR par appareil) s'affiche dans Hospitalisation &gt; Pompes et respirateurs ; rien n'est consigné et rien n'est renvoyé à l'appareil.</value></data>
+  <data name="A monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator that sends realistic results through the same path as a real device; everything it sends is marked as simulated" xml:space="preserve"><value>Un moniteur, un analyseur de laboratoire, un chariot ECG, un appareil d'imagerie ou une pompe et un respirateur qui envoie des résultats réalistes par le même chemin qu'un vrai appareil ; tout ce qu'il envoie est marqué comme simulé</value></data>
+  <data name="A simulated device can be a monitor, a laboratory analyser, an ECG cart, an imaging device or an infusion pump and ventilator" xml:space="preserve"><value>Un appareil simulé peut être un moniteur, un analyseur de laboratoire, un chariot ECG, un appareil d'imagerie ou une pompe et un respirateur</value></data>
+  <data name="A pump and a ventilator send only for a patient in a bed: the patient is not admitted" xml:space="preserve"><value>Une pompe et un respirateur n'envoient que pour un patient dans un lit : le patient n'est pas hospitalisé</value></data>
+  <data name="The message holds no infusion pump or ventilator reading" xml:space="preserve"><value>Le message ne contient aucune lecture de pompe ou de respirateur</value></data>
+  <data name="No infusion pump or ventilator value in the message could be read" xml:space="preserve"><value>Aucune valeur de pompe ou de respirateur du message n'a pu être lue</value></data>
 </root>

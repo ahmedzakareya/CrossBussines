@@ -94,6 +94,7 @@ namespace CrossBuy.Models.Context.Hospital
 			HospitalExternalConsultModel.Configure(b);   // SQL-116: external consultants, their grants, opinions and reads
 			HospitalNerveModel.Configure(b);   // SQL-117: nerve function test (Sudoscan)
 			HospitalConsultSessionModel.Configure(b);   // SQL-124: remote exam sessions on a consult grant
+			HospitalTherapyReadingModel.Configure(b);   // SQL-137: infusion pumps and ventilators, read only
 			b.Entity<HospitalObservation>(e =>
 			{
 				e.ToTable("HospitalObservations");   // no DbSet: each names its table

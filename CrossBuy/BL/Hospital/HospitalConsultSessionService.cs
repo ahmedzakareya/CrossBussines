@@ -316,6 +316,17 @@ namespace CrossBuy.BL.Hospital
 			}
 			catch (Microsoft.Data.SqlClient.SqlException e) when (e.Number is 207 or 208) { }   // the pictures table is not created yet
 
+			// SQL-137: what the patient's infusion pumps and ventilator say they are doing — read only, shown as sent
+			try
+			{
+				var therapy = await _db.Set<HospitalTherapyReading>().AsNoTracking()
+					.Where(r => r.CompanyId == co && r.PatientId == pid && r.ReceivedAt >= since && r.Status == HospitalTherapyReadingStatus.Shown)
+					.OrderByDescending(r => r.ReceivedAt).Take(20).ToListAsync(ct);
+				items.AddRange(therapy.Select(r => new HospitalExamFeedItem(r.DeviceKind == HospitalTherapyDeviceKind.Ventilator ? "vent" : "pump", r.ID, r.TakenAt ?? r.ReceivedAt, r.Device, r.Device,
+					HospitalTherapyRules.Line(r), null, false, "read-only", HospitalDeviceSimulatorRules.IsSimulated(r.Device))));
+			}
+			catch (Microsoft.Data.SqlClient.SqlException e) when (e.Number is 207 or 208) { }   // SQL-137 is not applied yet
+
 			// SQL-126: an ECG cart's measurements filed on a study, before and after the cardiologist reports it
 			var ecgs = await _db.Set<HospitalCardioStudy>().AsNoTracking()
 				.Where(s => s.CompanyId == co && s.PatientId == pid && s.Kind == HospitalCardioKind.Ecg && s.DeviceReadAt >= since)
