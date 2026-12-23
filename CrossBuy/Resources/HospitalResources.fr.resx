@@ -12008,4 +12008,8 @@
   <data name="Add the floor {0}?" xml:space="preserve"><value>Ajouter l'étage {0} ?</value></data>
   <data name="Add the ward {0}?" xml:space="preserve"><value>Ajouter l'unité {0} ?</value></data>
   <data name="Add {0} {1} on {2}?" xml:space="preserve"><value>Ajouter {0} {1} à {2} ?</value></data>
+  <data name="Record the skin incision of {0} now?" xml:space="preserve"><value>Enregistrer l'incision de {0} maintenant ?</value></data>
+  <data name="Save the draft operative note of {0}?" xml:space="preserve"><value>Enregistrer le brouillon du compte rendu opératoire de {0} ?</value></data>
+  <data name="Sign the operative note of {0}? Once signed it is locked and the case can close." xml:space="preserve"><value>Signer le compte rendu opératoire de {0} ? Une fois signé il est verrouillé et le cas peut être clôturé.</value></data>
+  <data name="Write this before signing" xml:space="preserve"><value>Renseignez ceci avant de signer</value></data>
 </root>

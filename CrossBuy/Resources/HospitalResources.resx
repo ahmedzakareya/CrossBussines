@@ -12006,4 +12006,8 @@
   <data name="Add the floor {0}?" xml:space="preserve"><value>Add the floor {0}?</value></data>
   <data name="Add the ward {0}?" xml:space="preserve"><value>Add the ward {0}?</value></data>
   <data name="Add {0} {1} on {2}?" xml:space="preserve"><value>Add {0} {1} on {2}?</value></data>
+  <data name="Record the skin incision of {0} now?" xml:space="preserve"><value>Record the skin incision of {0} now?</value></data>
+  <data name="Save the draft operative note of {0}?" xml:space="preserve"><value>Save the draft operative note of {0}?</value></data>
+  <data name="Sign the operative note of {0}? Once signed it is locked and the case can close." xml:space="preserve"><value>Sign the operative note of {0}? Once signed it is locked and the case can close.</value></data>
+  <data name="Write this before signing" xml:space="preserve"><value>Write this before signing</value></data>
 </root>

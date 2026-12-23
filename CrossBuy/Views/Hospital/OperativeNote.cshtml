@@ -113,7 +113,16 @@
     <script>
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Action("OperativeNote", new { id = c.ID }));
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), sign: @Json.Serialize(T["Sign the operative note? Once signed it is locked and the case can close."].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), sign: @Json.Serialize(T["Sign the operative note of {0}? Once signed it is locked and the case can close."].Value),
+                // every save names the patient; every refusal is said in red under its field or by the buttons, never a toast (owner rules)
+                draft: @Json.Serialize(T["Save the draft operative note of {0}?"].Value), need: @Json.Serialize(T["Write this before signing"].Value), who: @Json.Serialize(pname),
+                required: @Json.Serialize(HospitalOperativeNoteRules.Required.Select(r => r.Key)) };
+            function fmt(s, a) { return s.replace('{0}', a); }
+            function clearErrs() { document.querySelectorAll('[data-on-err]').forEach(function (x) { x.remove(); }); }
+            function line(msg) { var d = document.createElement('div'); d.setAttribute('data-on-err', ''); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.textContent = msg; return d; }
+            function under(key, msg) { var f = document.querySelector('[data-on="' + key + '"]'); if (f) f.parentNode.appendChild(line(msg)); return !!f; }
+            function atButtons(msg) { var b = document.querySelector('[data-on-save]'); var bar = b && b.parentNode; if (bar) { var d = line(msg); d.classList.add('w-100'); bar.parentNode.appendChild(d); } }
+            function refused(res) { if (res && res.key === 'Enter the blood loss in millilitres (0 to 20000)' && under('bloodLossMl', res.error)) return; atButtons((res && res.error) || W.failed); }
             function body() {
                 var b = {}; document.querySelectorAll('[data-on]').forEach(function (e) { var k = e.getAttribute('data-on'); b[k] = k === 'bloodLossMl' ? (e.value === '' ? null : +e.value) : (e.value || null); });
                 return b;
@@ -121,10 +130,17 @@
             function post(u) { return fetch(root + u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body()) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-on-save],[data-on-sign]'); if (!t) return;
-                if (t.hasAttribute('data-on-save')) { t.disabled = true; post('').then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); }); return; }
-                cbConfirm(W.sign).then(function (ok) {
+                clearErrs();
+                if (t.hasAttribute('data-on-save')) {
+                    cbConfirm(fmt(W.draft, W.who)).then(function (ok) { if (!ok) return; t.disabled = true; post('').then(function (res) { t.disabled = false; if (!res.ok) { refused(res); return; } toastr.success(W.saved); }); });
+                    return;
+                }
+                // a signature needs every required field: each empty one is said under itself before anything is sent
+                var b = body(), empty = W.required.filter(function (k) { return b[k] === null || b[k] === undefined || (typeof b[k] === 'string' && !b[k].trim()); });
+                if (empty.length) { empty.forEach(function (k) { under(k, W.need); }); var first = document.querySelector('[data-on="' + empty[0] + '"]'); if (first) first.scrollIntoView({ block: 'center' }); return; }
+                cbConfirm(fmt(W.sign, W.who)).then(function (ok) {
                     if (!ok) return;
-                    t.disabled = true; post('/Sign').then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } location.reload(); });
+                    t.disabled = true; post('/Sign').then(function (res) { t.disabled = false; if (!res.ok) { refused(res); return; } location.reload(); });
                 });
             });
         })();

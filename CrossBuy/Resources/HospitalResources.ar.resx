@@ -165,7 +165,7 @@
   <data name="kind:Imaging" xml:space="preserve"><value>أشعة</value></data>
   <data name="kind:Laboratory" xml:space="preserve"><value>معمل</value></data>
   <data name="kind:Pharmacy" xml:space="preserve"><value>صيدلية</value></data>
-  <data name="kind:Theatre" xml:space="preserve"><value>عمليات</value></data>
+  <data name="kind:Theatre" xml:space="preserve"><value>غرفة عمليات</value></data>
   <data name="kind:Service" xml:space="preserve"><value>خدمات</value></data>
   <data name="Choose a floor" xml:space="preserve"><value>اختر الدور</value></data>
   <data name="Without a ward" xml:space="preserve"><value>بدون جناح</value></data>
@@ -12181,4 +12181,8 @@
   <data name="Add the floor {0}?" xml:space="preserve"><value>هل تضيف الطابق {0}؟</value></data>
   <data name="Add the ward {0}?" xml:space="preserve"><value>هل تضيف الجناح {0}؟</value></data>
   <data name="Add {0} {1} on {2}?" xml:space="preserve"><value>هل تضيف {0} رقم {1} في {2}؟</value></data>
+  <data name="Record the skin incision of {0} now?" xml:space="preserve"><value>هل تسجّل شق الجلد في {0} الآن؟</value></data>
+  <data name="Save the draft operative note of {0}?" xml:space="preserve"><value>هل تحفظ مسودة تقرير العملية للمريض {0}؟</value></data>
+  <data name="Sign the operative note of {0}? Once signed it is locked and the case can close." xml:space="preserve"><value>هل توقّع تقرير العملية للمريض {0}؟ بعد التوقيع يُقفل ويمكن إغلاق الحالة.</value></data>
+  <data name="Write this before signing" xml:space="preserve"><value>اكتب هذا قبل التوقيع</value></data>
 </root>
