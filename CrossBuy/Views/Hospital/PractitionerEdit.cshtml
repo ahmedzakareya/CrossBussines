@@ -38,6 +38,7 @@
 
     <div id="kt_app_content" class="app-content flex-column-fluid"><div class="app-container container-fluid">
         <form id="docForm" autocomplete="off">
+            <div class="text-danger fs-6 fw-semibold mb-5 d-none" data-doc-err></div>
             <input type="hidden" name="id" value="@(isNew ? "" : p.ID.ToString())" />
             <div class="row g-5 g-xl-8">
                 <div class="col-xl-8">
@@ -140,8 +141,26 @@
                 if (!val('name')) form.elements.name.value = o.getAttribute('data-ar') || '';
                 if (!val('nameEn')) form.elements.nameEn.value = o.getAttribute('data-en') || '';
             });
+            // a refusal is said in red under the field it is about, anything else at the top of the form; the save asks first, naming the record
+            var FIELD = { 'Enter the Arabic name': 'name', 'Enter the English name': 'nameEn', 'Choose a clinic room': 'clinicRoomId',
+                'Choose a consultation service': 'consultationServiceId', 'A slot is 5 to 120 minutes': 'slotMinutes',
+                'The session must end after it starts and hold at least one slot': 'sessionEnd', 'Unknown privilege': 'privileges', 'Unknown weekday': 'workDays',
+                'Unknown engagement': 'engagement', 'Unknown payment channel': 'payChannel' };
+            function errFor(key) {
+                var n = FIELD[key], el = n && form.querySelector('[name="' + n + '"]');
+                if (!el) return form.querySelector('[data-doc-err]');
+                var box = el.closest('.col-12, .col-md-6, .col-md-4, .col-md-8, .fv-row') || el.parentElement, e = box.querySelector('[data-doc-ferr]');
+                if (!e) { e = document.createElement('div'); e.setAttribute('data-doc-ferr', ''); e.className = 'text-danger fs-7 fw-semibold mt-2 d-none'; box.appendChild(e); }
+                return e;
+            }
+            function say(el, msg) { el.textContent = msg || ''; el.classList.toggle('d-none', !msg); if (msg) el.scrollIntoView({ block: 'center' }); }
+            var ASK = @Json.Serialize(T["Save the record of {0}?"].Value);
             document.getElementById('docSave').addEventListener('click', function () {
-                var b = this; b.disabled = true;
+                var b = this;
+                form.querySelectorAll('[data-doc-err],[data-doc-ferr]').forEach(function (x) { x.classList.add('d-none'); });
+                var who = (document.documentElement.getAttribute('dir') === 'rtl' ? val('name') : val('nameEn')) || val('name') || val('nameEn');
+                window.cbConfirm(ASK.replace('{0}', who)).then(function (ok) {
+                if (!ok) return; b.disabled = true;
                 var payload = {
                     id: val('id') ? +val('id') : null, employeeId: val('employeeId') ? +val('employeeId') : null,
                     name: val('name'), nameEn: val('nameEn'), title: val('title') || null, titleEn: val('titleEn') || null,
@@ -154,10 +173,11 @@
                 fetch(@Json.Serialize(Url.Action("SavePractitioner")), { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(payload) })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
                     .then(function (res) {
-                        if (!res.ok) { b.disabled = false; if (window.toastr) toastr.error(res.error || @Json.Serialize(T["The change could not be saved"].Value)); return; }
+                        if (!res.ok) { b.disabled = false; say(errFor(res.key), res.error || @Json.Serialize(T["The change could not be saved"].Value)); return; }
                         var fileUrl = @Json.Serialize(Url.Action("Practitioner", new { id = 0 }));
                         location.href = fileUrl.replace(/0$/, res.id);
                     });
+                });
             });
         })();
     </script>

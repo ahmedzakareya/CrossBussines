@@ -11969,4 +11969,5 @@
   <data name="Record the skin incision of {0} now? The time out is complete." xml:space="preserve"><value>Enregistrer l'incision de {0} maintenant ? Le time out est complet.</value></data>
   <data name="Record the implant {1} on {0}? It goes on the patient's bill and a draft purchase order goes to its supplier." xml:space="preserve"><value>Enregistrer l'implant {1} sur {0} ? Il va sur la facture du patient et un bon de commande brouillon part chez son fournisseur.</value></data>
   <data name="Choose the implant first" xml:space="preserve"><value>Choisissez d'abord l'implant</value></data>
+  <data name="Save the record of {0}?" xml:space="preserve"><value>Enregistrer la fiche de {0} ?</value></data>
 </root>
