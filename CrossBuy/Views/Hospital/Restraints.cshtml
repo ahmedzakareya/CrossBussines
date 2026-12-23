@@ -124,7 +124,7 @@
             <div class="mb-8 text-center"><h1 class="mb-3">@T["Order a restraint"]</h1><div class="text-muted fw-semibold fs-6">@T["The last resort: say why, and what was tried first. The order lasts 24 hours."]</div></div>
             <div class="row g-4">
                 <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Patient"]</label>
-                    <select class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#rsNew" data-placeholder="@T["Choose"]" data-rs="admission"><option></option>@foreach (var p in inpatients) {<option value="@p.AdmissionId">@p.Bed · @DisplayName.Of(p.Name, p.NameEn) · @p.Mrn</option>}</select></div>
+                    <select class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#rsNew" data-placeholder="@T["Choose"]" data-rs="admission"><option></option>@foreach (var p in inpatients) {<option value="@p.AdmissionId">&#x2066;@p.Bed&#x2069; · @DisplayName.Of(p.Name, p.NameEn) · @p.Mrn</option>}</select></div>
                 <div class="col-md-6"><label class="fs-6 fw-semibold mb-2 required">@T["Kind"]</label><select class="form-select form-select-solid" data-rs="kind">@foreach (var k in HospitalRestraintKind.All) {<option value="@k">@T["rsk:" + k]</option>}</select></div>
                 <div class="col-md-6"><label class="fs-6 fw-semibold mb-2">@T["Device or drug"]</label><input class="form-control form-control-solid" maxlength="100" data-rs="device" /></div>
                 <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Why restrained"]</label><textarea class="form-control form-control-solid" rows="2" maxlength="500" data-rs="reason"></textarea></div>

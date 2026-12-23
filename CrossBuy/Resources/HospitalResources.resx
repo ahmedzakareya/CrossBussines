@@ -12070,5 +12070,4 @@
   <data name="Add the problem {1} to the list of {0}?" xml:space="preserve"><value>Add the problem {1} to the list of {0}?</value></data>
   <data name="Mark the problem {1} of {0} as resolved?" xml:space="preserve"><value>Mark the problem {1} of {0} as resolved?</value></data>
   <data name="Add the task «{1}» for {0} (bed {3}) at {2}?" xml:space="preserve"><value>Add the task «{1}» for {0} (bed {3}) at {2}?</value></data>
-  <data name="ml" xml:space="preserve"><value>ml</value></data>
 </root>
