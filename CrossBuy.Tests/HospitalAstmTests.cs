@@ -212,7 +212,7 @@ namespace CrossBuy.Tests
 			var (ok, skipped) = HospitalMllp.Validate(new[] { L(2575, null), L(2576, "astm"), L(2577, "HL7"), L(2578, "FTP") });
 			Assert.Equal(new[] { 2575, 2576, 2577 }, ok.Select(o => o.Port));
 			Assert.Equal(new[] { false, true, false }, ok.Select(HospitalMllp.IsAstm));
-			Assert.Contains("port 2578: protocol 'FTP' is neither HL7 nor ASTM", skipped);
+			Assert.Contains("port 2578: protocol 'FTP' is not HL7, ASTM or POCT1A", skipped);
 			Assert.Equal("HL7", new HospitalMllpListenerOptions().Protocol);
 		}
 

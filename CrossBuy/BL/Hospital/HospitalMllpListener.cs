@@ -31,6 +31,10 @@ namespace CrossBuy.BL.Hospital
 	// SQL-130: a port may speak ASTM instead ("Protocol": "ASTM"): the E1381 link (ENQ, numbered frames with their
 	// checksum, EOT) and the E1394 records, for a laboratory analyser's interface only (HospitalAstm). Same key, same
 	// allowed clients, same limits; the message log says ASTM.
+	//
+	// SQL-132: or POCT1-A ("Protocol": "POCT1A"): a point-of-care device's XML conversation (HospitalPoct) — each message
+	// answered ACK.R01, END.R01 after its EOT.R01. Each patient test becomes a laboratory order on the patient's active
+	// stay, collected at the bedside, filed through the laboratory's receive path; the message log says POCT.
 	// ==========================================================================================
 	public sealed class HospitalMllpListenerOptions
 	{
@@ -39,14 +43,16 @@ namespace CrossBuy.BL.Hospital
 		public string Interface { get; set; } = "";
 		public string Key { get; set; } = "";
 		public List<string> AllowedClients { get; set; } = new();
-		public string Protocol { get; set; } = HospitalMllp.Hl7;   // SQL-130: HL7 (framed by MLLP) or ASTM
+		public string Protocol { get; set; } = HospitalMllp.Hl7;   // SQL-130: HL7 (framed by MLLP) or ASTM; SQL-132: POCT1A
 	}
 
 	public static class HospitalMllp
 	{
 		public const byte Start = 0x0B, End = 0x1C, Cr = 0x0D;
 		public const int MaxFrame = 1_000_000;
-		public const string Hl7 = "HL7", Astm = "ASTM";
+		public const string Hl7 = "HL7", Astm = "ASTM", Poct = "POCT1A";
+		public static bool IsPoct(HospitalMllpListenerOptions l) => string.Equals(l.Protocol?.Trim(), Poct, StringComparison.OrdinalIgnoreCase);
+		public static string ProtocolOf(HospitalMllpListenerOptions l) => IsAstm(l) ? Astm : IsPoct(l) ? Poct : Hl7;
 
 		public static bool IsAstm(HospitalMllpListenerOptions l) => string.Equals(l.Protocol?.Trim(), Astm, StringComparison.OrdinalIgnoreCase);
 
@@ -67,8 +73,8 @@ namespace CrossBuy.BL.Hospital
 				if (string.IsNullOrWhiteSpace(l.Interface) || string.IsNullOrWhiteSpace(l.Key)) { skipped.Add($"port {l.Port}: no interface or key"); continue; }
 				if (!IPAddress.TryParse(l.Bind, out _)) { skipped.Add($"port {l.Port}: bind '{l.Bind}' is not an address"); continue; }
 				if (ok.Any(o => o.Port == l.Port)) { skipped.Add($"port {l.Port}: configured twice"); continue; }
-				if (!string.IsNullOrWhiteSpace(l.Protocol) && !IsAstm(l) && !string.Equals(l.Protocol.Trim(), Hl7, StringComparison.OrdinalIgnoreCase))
-				{ skipped.Add($"port {l.Port}: protocol '{l.Protocol}' is neither HL7 nor ASTM"); continue; }
+				if (!string.IsNullOrWhiteSpace(l.Protocol) && !IsAstm(l) && !IsPoct(l) && !string.Equals(l.Protocol.Trim(), Hl7, StringComparison.OrdinalIgnoreCase))
+				{ skipped.Add($"port {l.Port}: protocol '{l.Protocol}' is not HL7, ASTM or POCT1A"); continue; }
 				ok.Add(l);
 			}
 			return (ok, skipped);
@@ -235,6 +241,74 @@ namespace CrossBuy.BL.Hospital
 			return acks;
 		}
 
+		/// SQL-132: one POCT1-A observations message (OBS.R01) on a port configured for POCT1A, for a laboratory interface
+		/// only. Each patient test: the patient by file number, their active stay, the laboratory test that reads every
+		/// observation code; ordered on the stay (and its bill), collected at the bedside with the reason written, its
+		/// results filed through LabAsync on the channel POCT. A quality-control test is logged, not filed. The answer is
+		/// the ACK.R01 code (AA all filed, AE some, AR none) and its note.
+		public static async Task<(string Code, string? Note)> PoctAsync(IServiceProvider sp, HospitalMllpListenerOptions l, HospitalPoctMessage m, string? sessionDevice, CancellationToken ct)
+		{
+			var open = await OpenAsync(sp, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults }, ct);
+			if (open == null) return ("AR", "refused");
+			var (i, ctx) = open.Value;
+			var db = sp.GetRequiredService<CrossDbContext>();
+			string device = Clip((m.Device ?? sessionDevice ?? "POCT").Trim(), 60);
+			const string poct = HospitalInterfaceChannel.Poct;
+			int filed = 0, refused = 0; string? note = null;
+			for (int k = 0; k < m.Tests.Count; k++)
+			{
+				var t = m.Tests[k];
+				string control = Clip(HospitalPoct.ControlId(m, k), 60);
+				async Task Refuse(string key, params object[] args)
+				{
+					string why = args.Length == 0 ? key : string.Format(System.Globalization.CultureInfo.InvariantCulture, key, args);
+					refused++; note ??= why;
+					await LoggedAsync(sp, i, poct, control, "AR", why, ct, HospitalDeviceVitalRules.Pack(key, args));
+				}
+				if (t.Role != HospitalPoct.PatientRole)
+				{
+					filed++;
+					await LoggedAsync(sp, i, poct, control, "AA", string.Format(HospitalPoctFiling.QualityControl, t.Role), ct, HospitalDeviceVitalRules.Pack(HospitalPoctFiling.QualityControl, t.Role));
+					continue;
+				}
+				if (await db.Set<HospitalDeviceMessage>().AsNoTracking().AnyAsync(x => x.CompanyId == i.CompanyId && x.Device == device && x.MessageId == control
+					&& x.Status != HospitalDeviceMessageStatus.Refused && x.Status != HospitalDeviceMessageStatus.Duplicate, ct))
+				{ filed++; await LoggedAsync(sp, i, poct, control, "AA", "Already received: nothing changed", ct); continue; }
+				var (target, key, args) = await HospitalPoctFiling.ResolveAsync(db, i.CompanyId, t, device, ct);
+				if (target == null) { await Refuse(key!, args); continue; }
+				string mrn = t.PatientId!.Trim();
+				var adm = (int?)target.AdmissionId; var svc = (int?)target.ServiceId;
+
+				var now = DateTime.UtcNow;
+				var orders = ActivatorUtilities.CreateInstance<HospitalInpatientOrderService>(sp);
+				var (placed, _) = await orders.OrderAsync(ctx, new HospitalInpatientOrderInput { AdmissionId = adm.Value, ServiceIds = new() { svc.Value }, Note = $"Point of care: {device}" }, i.ActsAsEmployeeId, now, ct);
+				if (!placed.Ok) { await Refuse("The bedside test could not be ordered: {0}", placed.Error ?? ""); continue; }
+				var made = await db.Set<HospitalInpatientOrder>().AsNoTracking().Where(o => o.CompanyId == i.CompanyId && o.AdmissionId == adm && o.ServiceId == svc && o.LabOrderId != null)
+					.OrderByDescending(o => o.ID).Select(o => new { o.ID, LabOrderId = o.LabOrderId!.Value, o.AccessionNo }).FirstAsync(ct);
+				var collect = await sp.GetRequiredService<HospitalLabService>().CollectAsync(ctx, made.LabOrderId, i.ActsAsEmployeeId, now, ct,
+					scanOverride: $"Point of care: measured at the bedside by {device}" + (t.Operator != null ? $", operator {t.Operator}" : "") + $", patient {mrn} identified on the device");
+				string? ack = null;
+				if (collect.Ok) ack = await LabAsync(sp, i, ctx, HospitalPoct.ToHl7(m, k, device, made.AccessionNo, now), ct, poct);
+				string code = ack == null ? "AR" : System.Text.RegularExpressions.Regex.Match(ack, @"MSA\|(A[AER])").Groups[1].Value;
+				if (code == "AR" || code.Length == 0)
+				{
+					// not collected: nothing happened to it, it leaves the worklist and the bill. Collected but no result read: the
+					// cancel is refused and the order stays in the laboratory's worklist for a person to see.
+					await orders.CancelAsync(ctx, made.ID, "The point-of-care result was not filed", i.ActsAsEmployeeId, DateTime.UtcNow, ct);
+					refused++; note ??= collect.Ok ? "The results could not be filed" : collect.Error;
+					if (!collect.Ok) await LoggedAsync(sp, i, poct, control, "AR", collect.Error, ct);
+					continue;
+				}
+				filed++;
+				if (code == "AE") note ??= "Some results were not read";
+			}
+			string result = refused == 0 ? "AA" : filed == 0 ? "AR" : "AE";
+			if (result == "AA" && note == "Some results were not read") result = "AE";
+			return (result, note);
+		}
+
+		static string Clip(string s, int n) => s.Length > n ? s[..n] : s;
+
 		/// An MLLP frame passed on as it came: its start and end bytes dropped.
 		public static string Unframe(string raw) => raw.Trim('\v', '\x1c', '\r', '\n', ' ');
 	}
@@ -267,7 +341,7 @@ namespace CrossBuy.BL.Hospital
 			TcpListener tcp;
 			try { tcp = new TcpListener(IPAddress.Parse(l.Bind), l.Port); tcp.Start(); }
 			catch (Exception ex) { _log.LogError(ex, "Hospital MLLP: port {Port} on {Bind} could not be opened.", l.Port, l.Bind); return; }
-			_log.LogInformation("Hospital MLLP: listening on {Bind}:{Port} for interface {Interface} ({Protocol}).", l.Bind, l.Port, l.Interface, HospitalMllp.IsAstm(l) ? HospitalMllp.Astm : HospitalMllp.Hl7);
+			_log.LogInformation("Hospital MLLP: listening on {Bind}:{Port} for interface {Interface} ({Protocol}).", l.Bind, l.Port, l.Interface, HospitalMllp.ProtocolOf(l));
 			try
 			{
 				while (!stop.IsCancellationRequested)
@@ -286,6 +360,7 @@ namespace CrossBuy.BL.Hospital
 		private async Task ServeAsync(HospitalMllpListenerOptions l, TcpClient client, CancellationToken stop)
 		{
 			if (HospitalMllp.IsAstm(l)) { await ServeAstmAsync(l, client, stop); return; }
+			if (HospitalMllp.IsPoct(l)) { await ServePoctAsync(l, client, stop); return; }
 			var stream = client.GetStream();
 			var buffer = new List<byte>(); var chunk = new byte[8192]; var messages = new List<string>();
 			try
@@ -350,6 +425,63 @@ namespace CrossBuy.BL.Hospital
 							_log.LogError(ex, "Hospital ASTM: a message on port {Port} could not be filed.", l.Port);
 						}
 					}
+				}
+			}
+			catch (OperationCanceledException) { }
+			catch (IOException) { }
+		}
+
+		/// SQL-132: a POCT1-A conversation — every message answered ACK.R01 at once (an observations message after it is
+		/// filed), END.R01 after the device's EOT.R01. The device's id comes from its HEL.R01.
+		private async Task ServePoctAsync(HospitalMllpListenerOptions l, TcpClient client, CancellationToken stop)
+		{
+			var stream = client.GetStream();
+			var rx = new HospitalPoctReceiver(); var chunk = new byte[8192]; var docs = new List<string>();
+			string? device = null; int sent = 0;
+			string Next() => "CB-" + (++sent).ToString(System.Globalization.CultureInfo.InvariantCulture);
+			async Task Say(string xml) => await stream.WriteAsync(Encoding.UTF8.GetBytes(xml), stop);
+			try
+			{
+				while (!stop.IsCancellationRequested)
+				{
+					using var idle = CancellationTokenSource.CreateLinkedTokenSource(stop);
+					idle.CancelAfter(Idle);
+					int n = await stream.ReadAsync(chunk, idle.Token);
+					if (n == 0) return;
+					docs.Clear();
+					rx.Feed(chunk.AsSpan(0, n), docs);
+					foreach (var d in docs)
+					{
+						var (m, why) = HospitalPoct.Parse(d);
+						if (m == null)
+						{
+							using var scope = _scopes.CreateScope();
+							var open = await HospitalInterfaceInbound.OpenAsync(scope.ServiceProvider, l.Interface, l.Key, new[] { HospitalInterfaceKind.LabResults }, stop);
+							if (open != null) await HospitalInterfaceInbound.LoggedAsync(scope.ServiceProvider, open.Value.I, HospitalInterfaceChannel.Poct, HospitalPoct.RawControlId(d) ?? "", "AR", why, stop);
+							await Say(HospitalPoct.AckFor(HospitalPoct.RawControlId(d), "AR", why, Next(), DateTime.UtcNow));
+							continue;
+						}
+						if (m.Type is HospitalPoct.Ack or HospitalPoct.End) continue;   // the device's answer to us: nothing to answer
+						if (m.Device != null) device = m.Device;
+						string code = "AA"; string? note = null;
+						if (m.Type == HospitalPoct.Observations)
+						{
+							try
+							{
+								using var scope = _scopes.CreateScope();
+								(code, note) = await HospitalInterfaceInbound.PoctAsync(scope.ServiceProvider, l, m, device, stop);
+								if (note == "refused") _log.LogWarning("Hospital POCT: a message on port {Port} refused (the interface's key no longer opens it).", l.Port);
+							}
+							catch (Exception ex) when (ex is not OperationCanceledException)
+							{
+								_log.LogError(ex, "Hospital POCT: a message on port {Port} could not be filed.", l.Port);
+								code = "AR"; note = "not filed";
+							}
+						}
+						await Say(HospitalPoct.AckFor(m.ControlId, code, note, Next(), DateTime.UtcNow));
+						if (m.Type == HospitalPoct.EndOfTopic) await Say(HospitalPoct.EndFor(Next(), DateTime.UtcNow));
+					}
+					if (rx.Overflowed) { _log.LogWarning("Hospital POCT: a message over 1 MB on port {Port}; connection closed.", l.Port); return; }
 				}
 			}
 			catch (OperationCanceledException) { }

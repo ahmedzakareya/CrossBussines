@@ -70,8 +70,8 @@ namespace CrossBuy.BL.Hospital
 		public static HospitalInterfaceMessage LogRow(HospitalInterface i, string channel, string? control, string ack, string? detail, DateTime nowUtc) => new()
 		{
 			CompanyId = i.CompanyId, InterfaceId = i.ID, ReceivedAt = nowUtc,
-			// the channel the table allows (SQL-126 SIM, SQL-130 ASTM); anything else is logged as HTTPS rather than refused
-			Channel = channel is HospitalInterfaceChannel.Mllp or HospitalInterfaceChannel.Simulated or HospitalInterfaceChannel.Astm ? channel : HospitalInterfaceChannel.Https,
+			// the channel the table allows (SQL-126 SIM, SQL-130 ASTM, SQL-132 POCT); anything else is logged as HTTPS rather than refused
+			Channel = channel is HospitalInterfaceChannel.Mllp or HospitalInterfaceChannel.Simulated or HospitalInterfaceChannel.Astm or HospitalInterfaceChannel.Poct ? channel : HospitalInterfaceChannel.Https,
 			Ack = ack is "AA" or "AE" or "AR" ? ack : "AR",
 			MessageId = string.IsNullOrEmpty(control) ? null : control.Length <= 60 ? control : control[..60],
 			Detail = string.IsNullOrEmpty(detail) ? null : detail.Length <= 500 ? detail : detail[..500],

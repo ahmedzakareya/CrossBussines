@@ -1230,6 +1230,16 @@
       "note": "CREATES HospitalPatientHandovers (CK_HospitalPatientHandovers_Shift, _Severity Stable/Watcher/Unstable, _Accepted: AcceptedAt and Synthesis together; FKs to HospitalWards, HospitalAdmissions, HospitalPatients; UX_HospitalPatientHandovers_Shift unique on CompanyId, AdmissionId, ShiftDate, Shift; IX_HospitalPatientHandovers_Ward). No data written. Read-back THROWs 52761 on any difference."
     },
     {
+      "sliceId": "SQL-132",
+      "slice": "hospital_poct_channel.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (point-of-care devices that speak POCT1-A - glucose meters, blood gas, coagulation - on a port of the device listener; each patient test ordered on the stay, collected at the bedside and filed through the laboratory's own receive path, logged on the channel POCT)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-23 (-S ., run twice: idempotent). PARSEONLY exit 0. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: a POCT message line accepted, an FTP one refused 547; the check back to HTTPS, MLLP, SIM, ASTM after the rollback. sha256 4243dd42a1df0bfe8b0eda2427404824cac5c1b234762069a5b7555cd1c946e9, 2191 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one more allowed value in a log table's channel check. Nothing reads it to decide; the HL7, MLLP, simulated and ASTM paths are unchanged.",
+      "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-132: point-of-care devices that speak POCT1-A'. Only a port configured with Protocol POCT1A writes the channel POCT; without this slice its message log line is refused and goes to the server log (the log never decides the answer: LoggedAsync), the results are still filed. Needs SQL-130 first.",
+      "note": "Widens CK_HospitalInterfaceMessages_Channel to HTTPS, MLLP, SIM, ASTM, POCT (dropped and re-added WITH CHECK). No data written. Guard THROWs 52770 without SQL-130; read-back THROWs 52771 on any difference."
+    },
+    {
       "sliceId": "SQL-133",
       "slice": "hospital_er_encounter_dx_changes.sql",
       "tree": "CANONICAL",

@@ -11803,6 +11803,19 @@
   <data name="The skin incision is already recorded" xml:space="preserve"><value>L'incision est déjà enregistrée</value></data>
   <data name="Complete the time out before the skin incision" xml:space="preserve"><value>Terminez le temps de pause avant l'incision</value></data>
   <data name="Analysers that speak ASTM (LIS2-A2) connect the same way, to a port opened for ASTM: each order's results take the laboratory's own path." xml:space="preserve"><value>Les analyseurs qui parlent ASTM (LIS2-A2) se connectent de la même façon, sur un port ouvert pour ASTM : les résultats de chaque demande suivent le circuit du laboratoire.</value></data>
+  <data name="Bedside devices that speak POCT1-A (glucose meters, blood gas, coagulation) connect to a port opened for POCT1A: each patient test becomes a laboratory order on the patient's stay, collected at the bedside, and its results take the laboratory's own path." xml:space="preserve"><value>Les appareils au lit du patient qui parlent POCT1-A (glucomètres, gaz du sang, coagulation) se connectent à un port ouvert pour POCT1A : chaque test d'un patient devient une demande de laboratoire sur son séjour, prélevée au lit, et ses résultats suivent le circuit du laboratoire.</value></data>
+  <data name="This is not a POCT1-A message" xml:space="preserve"><value>Ce n'est pas un message POCT1-A</value></data>
+  <data name="This is not a POCT1-A message (the XML cannot be read)" xml:space="preserve"><value>Ce n'est pas un message POCT1-A (le XML est illisible)</value></data>
+  <data name="This is not a POCT1-A message (no header)" xml:space="preserve"><value>Ce n'est pas un message POCT1-A (aucun en-tête)</value></data>
+  <data name="The message holds no observations" xml:space="preserve"><value>Le message ne contient aucune observation</value></data>
+  <data name="The test names no patient" xml:space="preserve"><value>Le test ne nomme aucun patient</value></data>
+  <data name="No patient has the file number {0}" xml:space="preserve"><value>Aucun patient n'a le numéro de dossier {0}</value></data>
+  <data name="The patient {0} has no active stay: a bedside test is ordered on the stay" xml:space="preserve"><value>Le patient {0} n'a pas de séjour en cours : un test au lit est demandé sur le séjour</value></data>
+  <data name="No laboratory test reads {0}: add it under Lab tests &amp; analytes" xml:space="preserve"><value>Aucun test de laboratoire ne lit {0} : ajoutez-le dans Tests et analytes</value></data>
+  <data name="The test holds no observations" xml:space="preserve"><value>Le test ne contient aucune observation</value></data>
+  <data name="Quality control ({0}): kept in the log, not filed on a patient" xml:space="preserve"><value>Contrôle qualité ({0}) : gardé au journal, jamais classé sur un patient</value></data>
+  <data name="The message holds no patient test" xml:space="preserve"><value>Le message ne contient aucun test de patient</value></data>
+  <data name="The bedside test could not be ordered: {0}" xml:space="preserve"><value>Le test au lit n'a pas pu être demandé : {0}</value></data>
   <data name="Verbal order" xml:space="preserve"><value>Prescription orale</value></data>
   <data name="om:Verbal" xml:space="preserve"><value>Orale</value></data>
   <data name="om:Phone" xml:space="preserve"><value>Par téléphone</value></data>

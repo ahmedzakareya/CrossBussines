@@ -11801,6 +11801,19 @@
   <data name="The skin incision is already recorded" xml:space="preserve"><value>The skin incision is already recorded</value></data>
   <data name="Complete the time out before the skin incision" xml:space="preserve"><value>Complete the time out before the skin incision</value></data>
   <data name="Analysers that speak ASTM (LIS2-A2) connect the same way, to a port opened for ASTM: each order's results take the laboratory's own path." xml:space="preserve"><value>Analysers that speak ASTM (LIS2-A2) connect the same way, to a port opened for ASTM: each order's results take the laboratory's own path.</value></data>
+  <data name="Bedside devices that speak POCT1-A (glucose meters, blood gas, coagulation) connect to a port opened for POCT1A: each patient test becomes a laboratory order on the patient's stay, collected at the bedside, and its results take the laboratory's own path." xml:space="preserve"><value>Bedside devices that speak POCT1-A (glucose meters, blood gas, coagulation) connect to a port opened for POCT1A: each patient test becomes a laboratory order on the patient's stay, collected at the bedside, and its results take the laboratory's own path.</value></data>
+  <data name="This is not a POCT1-A message" xml:space="preserve"><value>This is not a POCT1-A message</value></data>
+  <data name="This is not a POCT1-A message (the XML cannot be read)" xml:space="preserve"><value>This is not a POCT1-A message (the XML cannot be read)</value></data>
+  <data name="This is not a POCT1-A message (no header)" xml:space="preserve"><value>This is not a POCT1-A message (no header)</value></data>
+  <data name="The message holds no observations" xml:space="preserve"><value>The message holds no observations</value></data>
+  <data name="The test names no patient" xml:space="preserve"><value>The test names no patient</value></data>
+  <data name="No patient has the file number {0}" xml:space="preserve"><value>No patient has the file number {0}</value></data>
+  <data name="The patient {0} has no active stay: a bedside test is ordered on the stay" xml:space="preserve"><value>The patient {0} has no active stay: a bedside test is ordered on the stay</value></data>
+  <data name="No laboratory test reads {0}: add it under Lab tests &amp; analytes" xml:space="preserve"><value>No laboratory test reads {0}: add it under Lab tests &amp; analytes</value></data>
+  <data name="The test holds no observations" xml:space="preserve"><value>The test holds no observations</value></data>
+  <data name="Quality control ({0}): kept in the log, not filed on a patient" xml:space="preserve"><value>Quality control ({0}): kept in the log, not filed on a patient</value></data>
+  <data name="The message holds no patient test" xml:space="preserve"><value>The message holds no patient test</value></data>
+  <data name="The bedside test could not be ordered: {0}" xml:space="preserve"><value>The bedside test could not be ordered: {0}</value></data>
   <data name="Verbal order" xml:space="preserve"><value>Verbal order</value></data>
   <data name="om:Verbal" xml:space="preserve"><value>Verbal</value></data>
   <data name="om:Phone" xml:space="preserve"><value>By telephone</value></data>

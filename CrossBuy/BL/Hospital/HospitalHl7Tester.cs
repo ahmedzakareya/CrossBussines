@@ -87,6 +87,7 @@ namespace CrossBuy.BL.Hospital
 			if (!HospitalHl7TesterRules.Takes(itf.Kind)) return new("This interface does not receive results", null, null, null, null, Array.Empty<HospitalHl7TestLine>());
 			if (HospitalHl7TesterRules.RawRefusal(raw) is string empty) return new(empty, null, null, null, null, Array.Empty<HospitalHl7TestLine>());
 			if (itf.Kind == HospitalInterfaceKind.VitalSigns) return await VitalsAsync(ctx.CompanyId, raw!, ct);
+			if (itf.Kind == HospitalInterfaceKind.LabResults && HospitalPoct.Looks(raw)) return await PoctAsync(ctx.CompanyId, raw!, arabic, ct);
 			if (itf.Kind == HospitalInterfaceKind.LabResults && HospitalAstm.Looks(raw))
 			{
 				// SQL-130: an analyser speaking ASTM — its first order read as the HL7 message the listener would file
@@ -118,17 +119,40 @@ namespace CrossBuy.BL.Hospital
 			string? lab = order == null ? "No order has this accession number"
 				: order.Status == HospitalLabStatus.Verified ? "This result is verified and locked"
 				: order.Status == HospitalLabStatus.Ordered ? "The specimen was never collected" : null;
-			var analytes = await _db.HospitalLabAnalytes.AsNoTracking().Where(a => a.CompanyId == co && a.IsActive && (order == null || a.ServiceId == order.ServiceId)).ToListAsync(ct);
+			var lines = await LabLinesAsync(co, msg, order?.ServiceId, arabic, ct);
+			return new(null, msg.Device, msg.MessageId, order?.AccessionNo ?? orderNo, lab, lines);
+		}
+
+		// each result line against the laboratory's analytes (one test's when it is known, else every active one) and the device's code map
+		private async Task<List<HospitalHl7TestLine>> LabLinesAsync(int co, HospitalHl7Oru msg, int? serviceId, bool arabic, CancellationToken ct)
+		{
+			var analytes = await _db.HospitalLabAnalytes.AsNoTracking().Where(a => a.CompanyId == co && a.IsActive && (serviceId == null || a.ServiceId == serviceId)).ToListAsync(ct);
 			string device = (msg.Device ?? "").Length <= 60 ? msg.Device ?? "" : msg.Device![..60];   // the import keys the code map on the device name clipped to 60
 			var maps = await _db.Set<HospitalDeviceCodeMap>().AsNoTracking().Where(m => m.CompanyId == co && m.Device == device).ToListAsync(ct);
-			var lines = msg.Results.Select((o, i) =>
+			return msg.Results.Select((o, i) =>
 			{
 				var mapped = maps.FirstOrDefault(m => string.Equals(m.DeviceCode, o.Code, StringComparison.OrdinalIgnoreCase))?.AnalyteId;
 				var a = analytes.FirstOrDefault(x => x.ID == mapped) ?? analytes.FirstOrDefault(x => string.Equals(x.Code, o.Code, StringComparison.OrdinalIgnoreCase));
 				var problem = HospitalHl7TesterRules.LabProblem(o, a);
 				return new HospitalHl7TestLine(i + 1, o.Code, o.Text, o.Value, o.Units, o.Status, a?.Code, a == null ? null : (arabic ? a.Name : a.NameEn), problem);
 			}).ToList();
-			return new(null, msg.Device, msg.MessageId, order?.AccessionNo ?? orderNo, lab, lines);
+		}
+
+		/// SQL-132: a bedside device's POCT1-A message — its first patient test: the patient, their stay and the laboratory
+		/// test it would be ordered as (the listener's own rules), and how each observation would be read. Nothing is ordered.
+		private async Task<HospitalHl7Test> PoctAsync(int co, string raw, bool arabic, CancellationToken ct)
+		{
+			var (m, why) = HospitalPoct.Parse(raw);
+			if (m == null) return new(why, null, null, null, null, Array.Empty<HospitalHl7TestLine>());
+			int k = m.Tests.Select((t, n) => (t, n)).Where(x => x.t.Role == HospitalPoct.PatientRole).Select(x => x.n).DefaultIfEmpty(-1).First();
+			if (k < 0) return new(HospitalPoctFiling.NoPatientTest, null, null, null, null, Array.Empty<HospitalHl7TestLine>());
+			string device = m.Device ?? "POCT"; if (device.Length > 60) device = device[..60];
+			var t = m.Tests[k];
+			var (target, key, args) = await HospitalPoctFiling.ResolveAsync(_db, co, t, device, ct);
+			var (msg, _) = HospitalHl7.ParseOru(HospitalPoct.ToHl7(m, k, device, "POCT", DateTime.UtcNow));
+			var lines = await LabLinesAsync(co, msg!, target?.ServiceId, arabic, ct);
+			string? refusal = target == null ? HospitalDeviceVitalRules.Pack(key!, args) : null;
+			return new(null, device, msg!.MessageId, target == null ? t.PatientId : $"{t.PatientId} → {target.ServiceCode}", refusal, lines);
 		}
 
 		/// A monitor's message: the patient it would be placed on (bed and file number, the same checks the receive path

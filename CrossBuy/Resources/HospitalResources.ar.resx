@@ -11976,6 +11976,19 @@
   <data name="The skin incision is already recorded" xml:space="preserve"><value>الشق الجراحي مسجَّل من قبل</value></data>
   <data name="Complete the time out before the skin incision" xml:space="preserve"><value>أكمل الوقفة قبل الشق الجراحي</value></data>
   <data name="Analysers that speak ASTM (LIS2-A2) connect the same way, to a port opened for ASTM: each order's results take the laboratory's own path." xml:space="preserve"><value>أجهزة التحليل التي تتصل بـ ASTM ‏(LIS2-A2) تتصل بالطريقة نفسها، بمنفذ يُفتح لـ ASTM: تسلك نتائج كل طلب مسار المختبر نفسه.</value></data>
+  <data name="Bedside devices that speak POCT1-A (glucose meters, blood gas, coagulation) connect to a port opened for POCT1A: each patient test becomes a laboratory order on the patient's stay, collected at the bedside, and its results take the laboratory's own path." xml:space="preserve"><value>أجهزة نقطة الرعاية التي تتكلم POCT1-A (أجهزة قياس السكر وغازات الدم والتخثر) تتصل بمنفذ مفتوح لـ POCT1A: كل فحص لمريض يصبح طلب مختبر على إقامته، مسحوب العينة بجانب السرير، وتأخذ نتائجه مسار المختبر نفسه.</value></data>
+  <data name="This is not a POCT1-A message" xml:space="preserve"><value>هذه ليست رسالة POCT1-A</value></data>
+  <data name="This is not a POCT1-A message (the XML cannot be read)" xml:space="preserve"><value>هذه ليست رسالة POCT1-A (تعذّرت قراءة XML)</value></data>
+  <data name="This is not a POCT1-A message (no header)" xml:space="preserve"><value>هذه ليست رسالة POCT1-A (لا ترويسة فيها)</value></data>
+  <data name="The message holds no observations" xml:space="preserve"><value>لا تحمل الرسالة أي قياسات</value></data>
+  <data name="The test names no patient" xml:space="preserve"><value>لا يذكر الفحص أي مريض</value></data>
+  <data name="No patient has the file number {0}" xml:space="preserve"><value>لا يوجد مريض برقم الملف {0}</value></data>
+  <data name="The patient {0} has no active stay: a bedside test is ordered on the stay" xml:space="preserve"><value>المريض {0} ليست له إقامة سارية: فحص نقطة الرعاية يُطلب على الإقامة</value></data>
+  <data name="No laboratory test reads {0}: add it under Lab tests &amp; analytes" xml:space="preserve"><value>لا يوجد تحليل في المختبر يقرأ {0}: أضفه من التحاليل ومؤشراتها</value></data>
+  <data name="The test holds no observations" xml:space="preserve"><value>لا يحمل الفحص أي قياسات</value></data>
+  <data name="Quality control ({0}): kept in the log, not filed on a patient" xml:space="preserve"><value>ضبط جودة ({0}): يُحفظ في السجل ولا يُسجَّل على مريض</value></data>
+  <data name="The message holds no patient test" xml:space="preserve"><value>لا تحمل الرسالة فحصاً لمريض</value></data>
+  <data name="The bedside test could not be ordered: {0}" xml:space="preserve"><value>تعذّر طلب فحص نقطة الرعاية: {0}</value></data>
   <data name="Verbal order" xml:space="preserve"><value>أمر شفهي</value></data>
   <data name="om:Verbal" xml:space="preserve"><value>شفهي</value></data>
   <data name="om:Phone" xml:space="preserve"><value>هاتفي</value></data>
