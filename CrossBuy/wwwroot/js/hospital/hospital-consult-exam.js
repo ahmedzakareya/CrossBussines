@@ -9,6 +9,9 @@
 //   · The stethoscope opens with the browser's voice filters OFF (stethConstraints): they take heart and lung sounds
 //     for noise and fade them out within seconds.
 //   · The device screen is sent tuned for detail (text and traces stay sharp), the device video tuned for motion.
+//   · SQL-136: a snapshot is a still of the device's screen or video, taken on the HOSPITAL side from the source itself
+//     (its full size, not the compressed picture the consultant gets) and kept on the patient's record. The consultant
+//     asks ('snap'); the doctor confirms. The room camera is never a snapshot: a photo of the patient has its own consent.
 // ==========================================================================================
 (function () {
     var R = window.cbExamRoom; if (!R) return;
@@ -80,6 +83,7 @@
         var k = kindOf(key);
         label.textContent = caption(key);
         guide.classList.toggle('d-none', !(k === 'screen' || k === 'device'));
+        if (askSnap) askSnap.classList.toggle('d-none', !(k === 'screen' || k === 'device') || stopped);
         refreshAll();
     }
     // what the large picture shows when the reader has not chosen: for the consultant the device first, then its screen,
@@ -94,7 +98,7 @@
         }
         if (keys.length) { if (keys[0] !== shown) show(keys[0]); return; }
         if (sources.camera && hasVideo(sources.camera.stream)) { if (shown !== 'local:camera') show('local:camera'); return; }
-        shown = null; main.srcObject = null; label.textContent = ''; guide.classList.add('d-none');
+        shown = null; main.srcObject = null; label.textContent = ''; guide.classList.add('d-none'); if (askSnap) askSnap.classList.add('d-none');
     }
 
     function ensureRemote(stream) {
@@ -179,6 +183,7 @@
             if (again) { again = false; offer(true); }
             return;
         }
+        if (s.kind === 'snap' && H) { var src = body && body.source; if (src === 'screen' || src === 'device') snapshot(src, W.snapAsked); return; }
         if (s.kind === 'ice') { if (pc && pc.remoteDescription) pc.addIceCandidate(body).catch(function () { }); else queued.push(body); }
     }
     // a page opened into a session already under way starts after the other side's last message: replaying old
@@ -205,6 +210,7 @@
     function finish() {
         if (stopped) return;
         stopped = true; say(W.ended, 'danger');
+        if (askSnap) askSnap.classList.add('d-none');
         if (pc) { try { pc.close(); } catch (e) { } }
         Object.keys(sources).forEach(function (k) { sources[k].stream.getTracks().forEach(function (t) { t.stop(); }); });
         if (C.done) setTimeout(function () { location.href = C.done; }, 2500);
@@ -234,6 +240,7 @@
         if (!quiet) offer(true);
     }
     function setButton(kind, on) {
+        var sb = root.querySelector('[data-exam-snap="' + kind + '"]'); if (sb) sb.classList.toggle('d-none', !on);
         var b = root.querySelector('[data-exam-src="' + kind + '"]'); if (!b) return;
         b.classList.toggle('btn-light-primary', !on); b.classList.toggle('btn-light-danger', on);
         b.querySelector('[data-exam-src-label]').textContent = on ? W.stop : (kind === 'screen' ? W.share : W.send);
@@ -289,6 +296,7 @@
             var d = await r.json();
             var items = (d && d.items) || [];
             feedEmpty.classList.toggle('d-none', items.length > 0);
+            drawSnaps((d && d.snaps) || []);
             feedBox.innerHTML = '';
             items.forEach(function (it) {
                 var row = el('div', 'd-flex align-items-start gap-3 py-3 border-bottom border-gray-200');
@@ -308,6 +316,67 @@
         } catch (e) { }
     }
     async function feed() { await feedOnce(); if (!stopped) setTimeout(feed, 8000); }
+
+    // ------------------------------------------------------------------ SQL-136: snapshots of a device's picture
+    var askSnap = root.querySelector('[data-exam-ask-snap]'), snapsBox = root.querySelector('[data-exam-snaps]'), snapsEmpty = root.querySelector('[data-exam-snaps-empty]');
+    function fmt(t, a) { return String(t).replace('{0}', a); }
+    function ask(text) { return window.cbConfirm ? cbConfirm(text) : Promise.resolve(true); }
+    // the source's own frame at its full size: PNG keeps a screen's text sharp; a large frame (or a video) goes as JPEG
+    function grab(stream) {
+        return new Promise(function (done, failed) {
+            var v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = stream;
+            v.onloadeddata = function () {
+                var c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+                if (!c.width || !c.height) { failed(); return; }
+                c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+                v.srcObject = null;
+                c.toBlob(function (png) {
+                    if (png && png.size <= 4.5 * 1024 * 1024) { done(png); return; }
+                    c.toBlob(function (jpg) { jpg ? done(jpg) : failed(); }, 'image/jpeg', 0.92);
+                }, 'image/png');
+            };
+            v.play().catch(function () { });
+        });
+    }
+    function snapshot(kind, question) {
+        var src = sources[kind];
+        if (!src || !hasVideo(src.stream)) { if (window.toastr) toastr.warning(fmt(W.snapOff, W[kind] || kind)); return; }
+        ask(fmt(question || W.snapConfirm, W[kind] || kind)).then(function (ok) {
+            if (!ok || !sources[kind]) return;
+            grab(sources[kind].stream).then(function (blob) {
+                var f = new FormData(); f.append('source', kind); f.append('image', blob, 'snapshot');
+                return fetch(C.snap, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': C.token }, body: f })
+                    .then(function (r) { return r.json().catch(function () { return {}; }); })
+                    .then(function (res) {
+                        if (!res || !res.ok) { if (window.toastr) toastr.error((res && res.error) || W.failed); return; }
+                        if (window.toastr) toastr.success(W.snapKept);
+                        feedOnce();
+                    });
+            }, function () { if (window.toastr) toastr.error(W.failed); });
+        });
+    }
+    root.querySelectorAll('[data-exam-snap]').forEach(function (b) {
+        b.addEventListener('click', function () { snapshot(b.getAttribute('data-exam-snap')); });
+    });
+    if (askSnap) askSnap.addEventListener('click', function () {
+        var k = shown ? kindOf(shown) : null; if (k !== 'screen' && k !== 'device') return;
+        ask(fmt(W.snapAskConfirm, W[k])).then(function (ok) {
+            if (!ok) return;
+            send('snap', { source: k }).then(function (res) { if (window.toastr) { if (res && res.ok) toastr.success(W.snapAskSent); else toastr.error((res && res.error) || W.failed); } });
+        });
+    });
+    function drawSnaps(list) {
+        if (!snapsBox || !C.snap) return;
+        snapsEmpty.classList.toggle('d-none', list.length > 0);
+        snapsBox.innerHTML = '';
+        list.forEach(function (x) {
+            var a = el('a', 'd-block position-relative rounded overflow-hidden border border-gray-300'); a.href = C.snap + '/' + x.id; a.target = '_blank'; a.rel = 'noopener';
+            a.style.cssText = 'width:120px;height:76px;background:#0b1220';
+            var img = el('img'); img.src = C.snap + '/' + x.id; img.alt = W[x.source] || x.source; img.loading = 'lazy'; img.style.cssText = 'width:100%;height:100%;object-fit:contain';
+            var cap = el('span', 'badge badge-dark position-absolute bottom-0 start-0 m-1 fs-9', (W[x.source] || x.source) + ' · ' + x.at);
+            a.appendChild(img); a.appendChild(cap); snapsBox.appendChild(a);
+        });
+    }
 
     // ------------------------------------------------------------------ SQL-126: simulated devices (the hospital side, for demonstrations)
     var sim = root.querySelector('[data-exam-sim]');

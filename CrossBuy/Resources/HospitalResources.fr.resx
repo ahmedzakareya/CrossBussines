@@ -11946,4 +11946,20 @@
   <data name="Bedside monitors may also stream their live waveforms (ECG, pleth, respiration) on the same path: arrays of numbers (OBX-2 NA) that the remote exam room draws live, not kept in the record." xml:space="preserve"><value>Les moniteurs peuvent aussi diffuser leurs courbes en direct (ECG, pléthysmographie, respiration) par le même chemin : des tableaux de nombres (OBX-2 NA) que la salle d’examen à distance trace en direct, non conservés au dossier.</value></data>
   <data name="ifk:LabResults:ASTM" xml:space="preserve"><value>Résultats labo (ASTM)</value></data>
   <data name="ifk:LabResults:POCT1A" xml:space="preserve"><value>Résultats au point de soin (POCT1-A)</value></data>
+  <data name="Ask for a snapshot" xml:space="preserve"><value>Demander une capture</value></data>
+  <data name="Keep a snapshot on the patient's record" xml:space="preserve"><value>Conserver une capture au dossier du patient</value></data>
+  <data name="Snapshot" xml:space="preserve"><value>Capture</value></data>
+  <data name="Snapshots of this exam" xml:space="preserve"><value>Captures de cet examen</value></data>
+  <data name="Kept on the patient's record, in the File Manager" xml:space="preserve"><value>Conservées au dossier du patient, dans le gestionnaire de fichiers</value></data>
+  <data name="The hospital keeps them on the patient's record" xml:space="preserve"><value>L'hôpital les conserve au dossier du patient</value></data>
+  <data name="No snapshot yet" xml:space="preserve"><value>Aucune capture pour l'instant</value></data>
+  <data name="Keep a snapshot of {0} on the patient's record?" xml:space="preserve"><value>Conserver une capture de {0} au dossier du patient ?</value></data>
+  <data name="The snapshot is on the patient's record" xml:space="preserve"><value>La capture est au dossier du patient</value></data>
+  <data name="The consultant asks for a snapshot of {0}: keep it on the patient's record?" xml:space="preserve"><value>Le consultant demande une capture de {0} : la conserver au dossier du patient ?</value></data>
+  <data name="Ask the hospital to keep a snapshot of {0}?" xml:space="preserve"><value>Demander à l'hôpital de conserver une capture de {0} ?</value></data>
+  <data name="Asked: the hospital decides" xml:space="preserve"><value>Demande envoyée : l'hôpital décide</value></data>
+  <data name="{0} is not being sent now" xml:space="preserve"><value>{0} n'est pas transmis en ce moment</value></data>
+  <data name="Only the device's screen or its video can be kept as a snapshot" xml:space="preserve"><value>Seuls l'écran de l'appareil ou sa vidéo peuvent être conservés en capture</value></data>
+  <data name="The snapshot must be an image of up to 5 MB" xml:space="preserve"><value>La capture doit être une image de 5 Mo au plus</value></data>
+  <data name="This exam already keeps as many snapshots as it can" xml:space="preserve"><value>Cet examen conserve déjà le nombre maximal de captures</value></data>
 </root>

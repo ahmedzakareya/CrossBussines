@@ -11970,4 +11970,20 @@
   <data name="Bedside monitors may also stream their live waveforms (ECG, pleth, respiration) on the same path: arrays of numbers (OBX-2 NA) that the remote exam room draws live, not kept in the record." xml:space="preserve"><value>Bedside monitors may also stream their live waveforms (ECG, pleth, respiration) on the same path: arrays of numbers (OBX-2 NA) that the remote exam room draws live, not kept in the record.</value></data>
   <data name="ifk:LabResults:ASTM" xml:space="preserve"><value>Lab results (ASTM)</value></data>
   <data name="ifk:LabResults:POCT1A" xml:space="preserve"><value>Point-of-care results (POCT1-A)</value></data>
+  <data name="Ask for a snapshot" xml:space="preserve"><value>Ask for a snapshot</value></data>
+  <data name="Keep a snapshot on the patient's record" xml:space="preserve"><value>Keep a snapshot on the patient's record</value></data>
+  <data name="Snapshot" xml:space="preserve"><value>Snapshot</value></data>
+  <data name="Snapshots of this exam" xml:space="preserve"><value>Snapshots of this exam</value></data>
+  <data name="Kept on the patient's record, in the File Manager" xml:space="preserve"><value>Kept on the patient's record, in the File Manager</value></data>
+  <data name="The hospital keeps them on the patient's record" xml:space="preserve"><value>The hospital keeps them on the patient's record</value></data>
+  <data name="No snapshot yet" xml:space="preserve"><value>No snapshot yet</value></data>
+  <data name="Keep a snapshot of {0} on the patient's record?" xml:space="preserve"><value>Keep a snapshot of {0} on the patient's record?</value></data>
+  <data name="The snapshot is on the patient's record" xml:space="preserve"><value>The snapshot is on the patient's record</value></data>
+  <data name="The consultant asks for a snapshot of {0}: keep it on the patient's record?" xml:space="preserve"><value>The consultant asks for a snapshot of {0}: keep it on the patient's record?</value></data>
+  <data name="Ask the hospital to keep a snapshot of {0}?" xml:space="preserve"><value>Ask the hospital to keep a snapshot of {0}?</value></data>
+  <data name="Asked: the hospital decides" xml:space="preserve"><value>Asked: the hospital decides</value></data>
+  <data name="{0} is not being sent now" xml:space="preserve"><value>{0} is not being sent now</value></data>
+  <data name="Only the device's screen or its video can be kept as a snapshot" xml:space="preserve"><value>Only the device's screen or its video can be kept as a snapshot</value></data>
+  <data name="The snapshot must be an image of up to 5 MB" xml:space="preserve"><value>The snapshot must be an image of up to 5 MB</value></data>
+  <data name="This exam already keeps as many snapshots as it can" xml:space="preserve"><value>This exam already keeps as many snapshots as it can</value></data>
 </root>

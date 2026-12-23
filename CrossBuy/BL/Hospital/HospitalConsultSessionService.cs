@@ -64,6 +64,8 @@ namespace CrossBuy.BL.Hospital
 			if (side == HospitalConsultSessionSide.Consultant && kind is HospitalConsultSessionSignalKind.Offer or HospitalConsultSessionSignalKind.Tracks) return "not_found";
 			if (kind == HospitalConsultSessionSignalKind.Bye) return "not_found";
 			if (kind == HospitalConsultSessionSignalKind.Tracks && TracksOf(payload) == null) return "not_found";
+			// SQL-136: only the consultant asks for a snapshot (the hospital side takes its own), and only of a device's picture
+			if (kind == HospitalConsultSessionSignalKind.Snap && (side != HospitalConsultSessionSide.Consultant || HospitalExamSnapshotRules.SourceOfAsk(payload) == null)) return "not_found";
 			return null;
 		}
 

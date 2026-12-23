@@ -1268,6 +1268,16 @@
       "gatesCorePath": "No: one nullable column on the pharmacy settings; NULL keeps today's behaviour (no reason asked).",
       "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-135: a late dose given with its reason'. Without it the setting reads as off (207 caught) and cannot be saved; doses are recorded as before.",
       "note": "ADDS HospitalPharmacySettings.LateReasonMinutes int NULL with CK_HospitalPharmacySettings_LateReasonMinutes (NULL or 15 to 1440, WITH CHECK). No row written. Guard THROW 52800 when the table is missing; read-back THROWs 52801."
+    },
+    {
+      "sliceId": "SQL-136",
+      "slice": "hospital_consult_exam_snapshot.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (snapshots of the remote exam: the hospital side keeps a still of a device's screen or video on the patient's record, in the File Manager; the consultant abroad may ask for one with a 'snap' message on the exam's channel)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-23 (-S ., run twice: idempotent); SQL-124's own read-back still OK after it. PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: a 'snap' message accepted, a 'zap' one refused 547; the check back to six kinds after the rollback, no row left. sha256 ae009f0ed071d6e235088207d9eadbcce3d9608e5cde65390b0f437ddcf4e86d, 2407 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: one more allowed value in the remote exam's set-up message check. The call's own messages are unchanged.",
+      "requiredByPublishedCode": "Soft - from the commit 'Hospital SQL-136: snapshots of the remote exam'. Without it the consultant's ask for a snapshot is refused by the check (the ask fails, the exam goes on); the hospital side's own snapshots need no slice (a document on the patient). Needs SQL-124 first.",
+      "note": "Widens CK_HospitalConsultSessionSignals_Kind to hello, offer, answer, ice, tracks, bye, snap (dropped and re-added WITH CHECK, same name: SQL-124's count of eight checks holds). No data written. Guard THROWs 52795 without SQL-124; read-back THROWs 52796 on any difference."
     }
   ]
 }

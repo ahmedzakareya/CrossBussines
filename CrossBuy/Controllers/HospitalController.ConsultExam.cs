@@ -27,6 +27,8 @@ namespace CrossBuy.Views.Hospital
 		/// Phase 4c: where to read the patient's live monitor traces; on the hospital side, where the demonstration monitor streams.
 		public string? WaveUrl { get; init; }
 		public string? StreamUrl { get; init; }
+		/// SQL-136: the session's snapshots — the hospital side posts here to keep one; both sides open one at SnapshotUrl/{document}.
+		public string? SnapshotUrl { get; init; }
 
 		/// The hospital's STUN/TURN from the call settings; without any, the STUN servers of Hospital:TeleIceServers.
 		public static (IReadOnlyList<object> Servers, bool Relay) IceFor(HospitalCallSettings s, Microsoft.Extensions.Configuration.IConfiguration? config, int who, DateTime nowUtc)
@@ -52,6 +54,7 @@ namespace CrossBuy.Controllers
 
 		public sealed class HospitalExamSignalInput { public string? Kind { get; set; } public string? Payload { get; set; } }
 		public sealed class HospitalExamSimulateInput { public string? Kind { get; set; } }
+		private HospitalExamSnapshotService Snaps => ActivatorUtilities.CreateInstance<HospitalExamSnapshotService>(HttpContext.RequestServices);
 		private HospitalDeviceSimulator Simulator => ActivatorUtilities.CreateInstance<HospitalDeviceSimulator>(HttpContext.RequestServices);
 
 		/// Starts the exam on a live grant (or opens the one already live) and says where the room is.
@@ -109,7 +112,36 @@ namespace CrossBuy.Controllers
 			var ctx = await ContextAsync(ct);
 			var room = ctx == null ? null : await ExamSvc.RoomAsync(ctx.CompanyId, id, ct);
 			if (room == null) return NotFound(new { ok = false, code = "not_found" });
-			return Json(new { ok = true, items = ExamFeedJson(await ExamSvc.FeedAsync(room, ct)) });
+			return Json(new { ok = true, items = ExamFeedJson(await ExamSvc.FeedAsync(room, ct)), snaps = SnapsJson(await Snaps.ListAsync(room, ct)) });
+		}
+
+		/// SQL-136: a still of the device's screen or video, taken here at its full size, onto the patient's record.
+		[HttpPost("ConsultExam/{id:int}/Snapshot"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult), RequestSizeLimit(6 * 1024 * 1024)]
+		public async Task<IActionResult> ConsultExamSnapshot(int id, [FromForm] string? source, IFormFile? image, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			var room = ctx == null ? null : await ExamSvc.RoomAsync(ctx.CompanyId, id, ct);
+			if (room == null) return NotFound(new { ok = false, code = "not_found" });
+			if (image == null) return Result(HospitalResult.Fail(HospitalExamSnapshotRules.BadImage));
+			await using var content = image.OpenReadStream();
+			return Result(await Snaps.TakeAsync(room, source, content, image.Length, DateTime.UtcNow, ct));
+		}
+
+		[HttpGet("ConsultExam/{id:int}/Snapshot/{doc:long}"), HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> ConsultExamSnapshotImage(int id, long doc, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			var room = ctx == null ? null : await ExamSvc.RoomAsync(ctx.CompanyId, id, ct);
+			if (room == null || await Snaps.OpenAsync(room, doc, ct) is not { } f) return NotFound();
+			Response.Headers["Cache-Control"] = "private, max-age=600";
+			return File(f.Content, f.ContentType);
+		}
+
+		/// The session's snapshots as the room lists them; times in the hospital's.
+		internal static IEnumerable<object> SnapsJson(IReadOnlyList<HospitalExamSnapshot> snaps)
+		{
+			var inv = System.Globalization.CultureInfo.InvariantCulture;
+			return snaps.Select(x => new { id = x.DocumentId, source = x.Source, at = HospitalNursingService.UtcToWard(x.At).ToString("HH:mm", inv) });
 		}
 
 		/// SQL-126: a simulated device sends one message about the exam's patient, through the real receive path — for a

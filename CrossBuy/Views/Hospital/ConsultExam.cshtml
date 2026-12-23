@@ -53,6 +53,7 @@
                         Token = Af.GetAndStoreTokens(Context).RequestToken ?? "",
                         Simulators = (IReadOnlyList<string>)(ViewBag.Simulators ?? Array.Empty<string>()), SimulateUrl = Url.Action("ConsultExamSimulate", new { id = s.ID }),
                         WaveUrl = Url.Action("ConsultExamWave", new { id = s.ID }), StreamUrl = Url.Action("ConsultExamStream", new { id = s.ID }),
+                        SnapshotUrl = Url.Action("ConsultExamSnapshot", new { id = s.ID }),
                     })
                 }
             </div>

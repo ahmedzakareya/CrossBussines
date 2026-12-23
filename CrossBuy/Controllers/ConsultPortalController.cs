@@ -170,7 +170,21 @@ namespace CrossBuy.Controllers
 			var room = await Exams.ConsultantRoomAsync(me, id, ct);
 			// the results are part of the record: only while the access is live
 			if (room == null || !HospitalConsultRules.Live(room.Grant, DateTime.UtcNow)) return NotFound(new { ok = false, code = "not_found" });
-			return Json(new { ok = true, items = HospitalController.ExamFeedJson(await Exams.FeedAsync(room, ct)) });
+			var snaps = ActivatorUtilities.CreateInstance<HospitalExamSnapshotService>(HttpContext.RequestServices);
+			return Json(new { ok = true, items = HospitalController.ExamFeedJson(await Exams.FeedAsync(room, ct)), snaps = HospitalController.SnapsJson(await snaps.ListAsync(room, ct)) });
+		}
+
+		/// SQL-136: a snapshot the hospital kept during this exam — only while the access is live, like the rest of the record.
+		[HttpGet("Exam/{id:int}/Snapshot/{doc:long}")]
+		public async Task<IActionResult> ExamSnapshot(int id, long doc, CancellationToken ct = default)
+		{
+			if (await MeAsync(ct) is not { } me) return Unauthorized();
+			var room = await Exams.ConsultantRoomAsync(me, id, ct);
+			if (room == null || !HospitalConsultRules.Live(room.Grant, DateTime.UtcNow)) return NotFound();
+			var snaps = ActivatorUtilities.CreateInstance<HospitalExamSnapshotService>(HttpContext.RequestServices);
+			if (await snaps.OpenAsync(room, doc, ct) is not { } f) return NotFound();
+			Response.Headers["Cache-Control"] = "private, max-age=600";
+			return File(f.Content, f.ContentType);
 		}
 
 		/// Phase 4c: the patient's live monitor traces, only while the exam (and so the access) is live.

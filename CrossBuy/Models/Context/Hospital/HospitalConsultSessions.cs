@@ -48,7 +48,9 @@ namespace CrossBuy.Models.Context.Hospital
 		/// The hospital side names each of its streams: which is the room camera, the device screen, the device video, the stethoscope.
 		public const string Tracks = "tracks";
 		public const string Bye = "bye";
-		public static readonly IReadOnlyList<string> All = new[] { Hello, Offer, Answer, Ice, Tracks, Bye };
+		/// SQL-136: the consultant asks the hospital side to keep a snapshot of a device's picture; the hospital decides.
+		public const string Snap = "snap";
+		public static readonly IReadOnlyList<string> All = new[] { Hello, Offer, Answer, Ice, Tracks, Bye, Snap };
 	}
 
 	/// What a stream of the exam is.

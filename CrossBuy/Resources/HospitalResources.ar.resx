@@ -12119,4 +12119,20 @@
   <data name="Bedside monitors may also stream their live waveforms (ECG, pleth, respiration) on the same path: arrays of numbers (OBX-2 NA) that the remote exam room draws live, not kept in the record." xml:space="preserve"><value>ويمكن لأجهزة مراقبة المرضى أن تبث موجاتها الحية (تخطيط القلب ومنحنى التأكسج والتنفس) على المسار نفسه: مصفوفات أرقام (OBX-2 NA) ترسمها غرفة الفحص عن بُعد مباشرة، ولا تُحفظ في الملف.</value></data>
   <data name="ifk:LabResults:ASTM" xml:space="preserve"><value>نتائج المختبر (ASTM)</value></data>
   <data name="ifk:LabResults:POCT1A" xml:space="preserve"><value>نتائج نقطة الرعاية (POCT1-A)</value></data>
+  <data name="Ask for a snapshot" xml:space="preserve"><value>اطلب لقطة</value></data>
+  <data name="Keep a snapshot on the patient's record" xml:space="preserve"><value>احفظ لقطة في ملف المريض</value></data>
+  <data name="Snapshot" xml:space="preserve"><value>لقطة</value></data>
+  <data name="Snapshots of this exam" xml:space="preserve"><value>لقطات هذا الفحص</value></data>
+  <data name="Kept on the patient's record, in the File Manager" xml:space="preserve"><value>محفوظة في ملف المريض، في مدير الملفات</value></data>
+  <data name="The hospital keeps them on the patient's record" xml:space="preserve"><value>يحفظها المستشفى في ملف المريض</value></data>
+  <data name="No snapshot yet" xml:space="preserve"><value>لا توجد لقطة بعد</value></data>
+  <data name="Keep a snapshot of {0} on the patient's record?" xml:space="preserve"><value>حفظ لقطة من {0} في ملف المريض؟</value></data>
+  <data name="The snapshot is on the patient's record" xml:space="preserve"><value>حُفظت اللقطة في ملف المريض</value></data>
+  <data name="The consultant asks for a snapshot of {0}: keep it on the patient's record?" xml:space="preserve"><value>يطلب الاستشاري لقطة من {0}: هل تحفظها في ملف المريض؟</value></data>
+  <data name="Ask the hospital to keep a snapshot of {0}?" xml:space="preserve"><value>هل تطلب من المستشفى حفظ لقطة من {0}؟</value></data>
+  <data name="Asked: the hospital decides" xml:space="preserve"><value>أُرسل الطلب: القرار للمستشفى</value></data>
+  <data name="{0} is not being sent now" xml:space="preserve"><value>لا يُرسَل الآن: {0}</value></data>
+  <data name="Only the device's screen or its video can be kept as a snapshot" xml:space="preserve"><value>لا تُحفظ لقطة إلا من شاشة الجهاز أو من الفيديو الخاص به</value></data>
+  <data name="The snapshot must be an image of up to 5 MB" xml:space="preserve"><value>يجب أن تكون اللقطة صورة لا يزيد حجمها على 5 ميغابايت</value></data>
+  <data name="This exam already keeps as many snapshots as it can" xml:space="preserve"><value>بلغ هذا الفحص الحد الأقصى من اللقطات</value></data>
 </root>

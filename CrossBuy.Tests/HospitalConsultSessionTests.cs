@@ -129,7 +129,8 @@ namespace CrossBuy.Tests
 			HospitalSliceParity.NamesItsTable(model, s, typeof(HospitalConsultSessionSignal), "HospitalConsultSessionSignals");
 			HospitalSliceParity.ColumnsMatch(model, s, typeof(HospitalConsultSessionSignal), "HospitalConsultSessionSignals");
 			Assert.Equal(new[] { "HospitalConsultGrants", "Employee" }.OrderBy(x => x), HospitalSliceParity.CheckedPrerequisites(s).OrderBy(x => x));
-			foreach (var k in HospitalConsultSessionSignalKind.All) Assert.Contains("N'" + k + "'", s);
+			// SQL-136 widened the kind check for 'snap' (HospitalExamSnapshotTests reads that slice): every other kind is SQL-124's own
+			foreach (var k in HospitalConsultSessionSignalKind.All.Where(k => k != HospitalConsultSessionSignalKind.Snap)) Assert.Contains("N'" + k + "'", s);
 			foreach (var st in HospitalConsultSessionStatus.All) Assert.Contains("N'" + st + "'", s);
 			foreach (var e in HospitalConsultSessionEnd.All) Assert.Contains("N'" + e + "'", s);
 			// one live session per grant: the model's filter and the slice's are the same
@@ -142,7 +143,7 @@ namespace CrossBuy.Tests
 		public void The_hospital_side_is_the_treating_doctors_and_every_post_is_anti_forgery()
 		{
 			var exam = typeof(HospitalController).GetMethods().Where(m => m.Name.StartsWith("ConsultExam", StringComparison.Ordinal)).ToList();
-			Assert.Equal(9, exam.Count);   // SQL-126 added ConsultExamSimulate; phase 4c ConsultExamWave and ConsultExamStream
+			Assert.Equal(11, exam.Count);   // SQL-126 added ConsultExamSimulate; phase 4c ConsultExamWave and ConsultExamStream; SQL-136 ConsultExamSnapshot and ConsultExamSnapshotImage
 			foreach (var m in exam)
 			{
 				var perm = m.GetCustomAttributesData().Single(a => a.AttributeType == typeof(HospitalPermAttribute));
@@ -157,7 +158,7 @@ namespace CrossBuy.Tests
 			Assert.NotNull(typeof(ConsultPortalController).GetCustomAttribute<PortalAuthorizeAttribute>());
 			var exam = typeof(ConsultPortalController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
 				.Where(m => m.Name.StartsWith("Exam", StringComparison.Ordinal)).ToList();
-			Assert.Equal(5, exam.Count);   // phase 4c added ExamWave
+			Assert.Equal(6, exam.Count);   // phase 4c added ExamWave; SQL-136 ExamSnapshot (reading only: the consultant asks, the hospital takes)
 			foreach (var m in exam)
 			{
 				Assert.Null(m.GetCustomAttribute<Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute>());
