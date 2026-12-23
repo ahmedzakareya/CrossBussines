@@ -362,7 +362,14 @@
         var k = shown ? kindOf(shown) : null; if (k !== 'screen' && k !== 'device') return;
         ask(fmt(W.snapAskConfirm, W[k])).then(function (ok) {
             if (!ok) return;
-            send('snap', { source: k }).then(function (res) { if (window.toastr) { if (res && res.ok) toastr.success(W.snapAskSent); else toastr.error((res && res.error) || W.failed); } });
+            // the portal has no toasts: the button itself says the ask went (or not) for a few seconds
+            var was = askSnap.innerHTML; askSnap.disabled = true;
+            send('snap', { source: k }).then(function (res) {
+                var ok2 = res && res.ok, text = ok2 ? W.snapAskSent : ((res && res.error) || W.failed);
+                if (window.toastr) { if (ok2) toastr.success(text); else toastr.error(text); }
+                askSnap.textContent = text; askSnap.classList.toggle('btn-light-danger', !ok2);
+                setTimeout(function () { askSnap.innerHTML = was; askSnap.disabled = false; askSnap.classList.remove('btn-light-danger'); }, 4000);
+            });
         });
     });
     function drawSnaps(list) {
