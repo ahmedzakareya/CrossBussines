@@ -12145,4 +12145,9 @@
   <data name="Save the record of {0}?" xml:space="preserve"><value>هل تحفظ سجل {0}؟</value></data>
   <data name="exam:sim-steth" xml:space="preserve"><value>سمّاعة محاكاة</value></data>
   <data name="A heart sound made in the browser at the simulated monitor's rate (72 a minute when it is not streaming): for a demonstration without a stethoscope" xml:space="preserve"><value>صوت قلب يُولَّد في المتصفح بنبض جهاز المراقبة المحاكي (72 في الدقيقة إن لم يكن يبث): للعرض دون سمّاعة</value></data>
+  <data name="Save the pre-anaesthetic assessment of {0} for {1}?" xml:space="preserve"><value>هل تحفظ تقييم ما قبل التخدير للمريض {0} في الحالة {1}؟</value></data>
+  <data name="Record in the anaesthesia record of {0}: {1}?" xml:space="preserve"><value>هل تسجّل في سجل تخدير {0}: {1}؟</value></data>
+  <data name="Record the Aldrete score {1}/10 for {0}?" xml:space="preserve"><value>هل تسجّل درجة ألدريت {1}/10 للمريض {0}؟</value></data>
+  <data name="{0} arrived in recovery now?" xml:space="preserve"><value>هل وصل {0} إلى الإفاقة الآن؟</value></data>
+  <data name="{0} leaves recovery now?" xml:space="preserve"><value>هل يغادر {0} الإفاقة الآن؟</value></data>
 </root>

@@ -66,6 +66,7 @@
                             @if (editable) {<div class="card-toolbar"><button type="button" class="btn btn-sm btn-primary" data-assess-save><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button></div>}
                         </div>
                         <div class="card-body pt-2">
+                            <div class="text-danger fs-7 fw-semibold d-none" data-assess-err></div>
                             @if (a != null && planned)
                             {
                                 @if (shortfall is var (why, hrs)) {<div class="notice d-flex bg-light-danger rounded border-danger border border-dashed p-4 mb-5"><div class="fs-7 fw-semibold text-gray-800">@T[why, hrs.ToString("0.0", inv)]@if (a.Emergency && !string.IsNullOrWhiteSpace(a.FastingOverride)) {<div class="text-gray-600 mt-1">@T["Emergency — induction allowed on the written reason"]</div>}</div></div>}
@@ -120,6 +121,7 @@
                             <div class="card-toolbar">@if (Model.LastAldrete is int la) {<span class="badge badge-@(la >= HospitalAnaesthesiaRules.AldreteToLeave ? "primary" : "danger") fs-5 fw-bold hp-num">Aldrete @la/10</span>}</div>
                         </div>
                         <div class="card-body pt-2">
+                            <div class="text-danger fs-7 fw-semibold d-none" data-pacu-err></div>
                             @if (a == null || c.Status != HospitalSurgeryStatus.Done) {<div class="text-muted fs-7">@T["The patient comes to recovery once the operation is closed."]</div>}
                             else if (a.PacuInAt == null) { if (canConsult) {<button type="button" class="btn btn-sm btn-primary" data-pacu-in><i class="ki-outline ki-entrance-left fs-4"></i>@T["Arrived in recovery"]</button>} }
                             else
@@ -230,6 +232,7 @@
                 <div class="col-3" data-for="Vitals"><label class="fs-7 fw-semibold mb-1">EtCO₂</label><input class="form-control form-control-solid hp-num" dir="ltr" inputmode="numeric" data-e="etCo2" /></div>
                 <div class="col-12"><label class="fs-7 fw-semibold mb-1">@T["Note"]</label><input class="form-control form-control-solid" maxlength="300" data-e="note" /></div>
             </div>
+            <div class="text-danger fs-7 fw-semibold d-none" mt-5" data-entry-err></div>
             <div class="text-center pt-8"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-entry-save><i class="ki-outline ki-check fs-4"></i>@T["Record"]</button></div>
         </div>
     </div></div></div>
@@ -243,9 +246,26 @@
             var token = tk.value, root = @Json.Serialize(Url.Content("~/Hospital/Theatre/" + (Model?.Case.ID ?? 0) + "/Anaesthesia/"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 kinds: { Event: @Json.Serialize(T["ae:Event"].Value), Drug: @Json.Serialize(T["ae:Drug"].Value), Fluid: @Json.Serialize(T["ae:Fluid"].Value), Vitals: @Json.Serialize(T["ae:Vitals"].Value) },
-                pacuIn: @Json.Serialize(T["The patient arrived in recovery now?"].Value), pacuOut: @Json.Serialize(T["The patient leaves recovery now?"].Value) };
+                pacuIn: @Json.Serialize(T["{0} arrived in recovery now?"].Value), pacuOut: @Json.Serialize(T["{0} leaves recovery now?"].Value),
+                // every confirm names the patient and what is saved; every refusal is said in red under its field (owner rules)
+                assess: @Json.Serialize(T["Save the pre-anaesthetic assessment of {0} for {1}?"].Value), entry: @Json.Serialize(T["Record in the anaesthesia record of {0}: {1}?"].Value),
+                aldrete: @Json.Serialize(T["Record the Aldrete score {1}/10 for {0}?"].Value),
+                who: @Json.Serialize(Model == null ? "" : DisplayName.Of(Model.PatientName, Model.PatientNameEn)), caseNo: @Json.Serialize(Model?.Case.CaseNo ?? "") };
+            // a refusal key to the field it is about; a key not listed is said at the top of its card or window
+            var AF = { "Choose the ASA class (1 to 6)": "asa", "Choose the planned technique": "technique", "Mallampati is 1 to 4": "mallampati",
+                "The airway measurements are out of range": "mouthOpeningCm", "The weight must be 0.3 to 400 kg": "weightKg", "A fasting time cannot be in the future": "lastSolidsAt",
+                "Record when the patient last ate and drank": "lastSolidsAt", "Only an emergency may start before fasting is complete": "fastingOverride" };
+            var EF = { "The time cannot be in the future": "at", "The time is before the assessment": "at", "Choose the milestone": "event", "Milestones are recorded once the operation has started": "event",
+                "This milestone is already recorded": "event", "Name the drug": "code", "Name the fluid": "code", "Enter the dose": "dose", "Enter the unit": "unit",
+                "EtCO₂ must be 0 to 100 mmHg": "etCo2", "Enter both pressures": "bp" };
+            function fmt(s) { var a = [].slice.call(arguments, 1); return s.replace(/\{(\d)\}/g, function (_, i) { return a[i] == null ? '' : a[i]; }); }
+            function clearErrs() { document.querySelectorAll('.hp-err').forEach(function (d) { d.remove(); }); document.querySelectorAll('[data-assess-err],[data-pacu-err],[data-entry-err]').forEach(function (d) { d.classList.add('d-none'); d.textContent = ''; }); }
+            function under(el, msg) { var box = el.closest('[class*="col-"]') || el.parentNode, d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2 hp-err'; d.textContent = msg; box.appendChild(d); }
+            function say(sel, msg) { var d = document.querySelector(sel); if (!d) return; d.textContent = msg; d.classList.remove('d-none'); }
+            // a refusal: under its field when the key names one, else in red at the top (sel); never a toast
+            function refused(res, map, fieldOf, sel) { var k = res && res.key && map[res.key], el = k && fieldOf(k); if (el) under(el, res.error || W.failed); else say(sel, (res && res.error) || W.failed); }
             function post(u, b) { return fetch(root + u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-            function done(t) { return function (res) { if (t) t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); setTimeout(function () { location.reload(); }, 500); }; }
+            function done(t, onFail) { return function (res) { if (t) t.disabled = false; if (!res.ok) { onFail(res); return; } toastr.success(W.saved); setTimeout(function () { location.reload(); }, 500); }; }
             function iso(v) { v = (v || '').trim(); return v ? v.replace(' ', 'T') + ':00' : null; }
             function num(v) { v = (v || '').trim().replace(',', '.'); return v === '' ? null : Number(v); }
             if (window.flatpickr) document.querySelectorAll('[data-dt]').forEach(function (el) { flatpickr(el, { enableTime: true, dateFormat: 'Y-m-d H:i', time_24hr: true, disableMobile: true, maxDate: new Date(Date.now() + 5 * 60000) }); });
@@ -254,11 +274,13 @@
                 var t = e.target.closest('[data-assess-save],[data-entry-open],[data-entry-save],[data-pacu-in],[data-pacu-out],[data-ald-save]'); if (!t) return;
                 if (t.hasAttribute('data-assess-save')) {
                     var f = document.querySelector('[data-assess]'), g = function (k) { return f.querySelector('[data-k="' + k + '"]'); };
-                    t.disabled = true;
-                    post('Assess', { asa: Number(g('asa').value), emergency: g('emergency').checked, technique: g('technique').value, weightKg: num(g('weightKg').value),
+                    clearErrs();
+                    var body = { asa: Number(g('asa').value), emergency: g('emergency').checked, technique: g('technique').value, weightKg: num(g('weightKg').value),
                         mallampati: g('mallampati').value ? Number(g('mallampati').value) : null, mouthOpeningCm: num(g('mouthOpeningCm').value), thyromentalCm: num(g('thyromentalCm').value),
                         lastSolidsAt: iso(g('lastSolidsAt').value), lastMilkAt: iso(g('lastMilkAt').value), lastClearAt: iso(g('lastClearAt').value),
-                        fastingOverride: g('fastingOverride').value, plan: g('plan').value }).then(done(t));
+                        fastingOverride: g('fastingOverride').value, plan: g('plan').value };
+                    cbConfirm(fmt(W.assess, W.who, W.caseNo)).then(function (ok) { if (!ok) return; t.disabled = true;
+                        post('Assess', body).then(done(t, function (res) { refused(res, AF, g, '[data-assess-err]'); })); });
                     return;
                 }
                 if (t.hasAttribute('data-entry-open')) {
@@ -270,19 +292,33 @@
                     bootstrap.Modal.getOrCreateInstance(em).show(); return;
                 }
                 if (t.hasAttribute('data-entry-save')) {
-                    var v = function (k) { return em.querySelector('[data-e="' + k + '"]').value; }, bp = (v('bp') || '').split('/');
+                    clearErrs();
+                    var ef = function (k) { return em.querySelector('[data-e="' + k + '"]'); }, v = function (k) { return ef(k).value; }, bp = (v('bp') || '').split('/');
                     var body = { kind: kind, at: iso(v('at')), note: v('note') };
                     if (kind === 'Event') body.code = v('event');
                     if (kind === 'Drug' || kind === 'Fluid') { body.code = v('code'); body.dose = num(v('dose')); body.unit = v('unit'); body.route = v('route'); }
                     if (kind === 'Vitals') { body.heartRate = num(v('heartRate')); body.spO2 = num(v('spO2')); body.etCo2 = num(v('etCo2')); if (bp.length === 2) { body.systolicBp = num(bp[0]); body.diastolicBp = num(bp[1]); } }
-                    t.disabled = true; post('Entry', body).then(done(t)); return;
+                    // the confirm says what goes on the record: the kind, then the milestone, the drug and its dose, or the readings
+                    var ev = ef('event'), parts = [W.kinds[kind]];
+                    if (kind === 'Event' && ev.selectedIndex >= 0) parts.push(ev.options[ev.selectedIndex].text);
+                    if (kind === 'Drug' || kind === 'Fluid') parts.push([v('code'), v('dose'), v('unit'), v('route')].filter(Boolean).join(' '));
+                    if (kind === 'Vitals') parts.push([v('heartRate') && 'HR ' + v('heartRate'), v('bp') && 'BP ' + v('bp'), v('spO2') && 'SpO₂ ' + v('spO2'), v('etCo2') && 'EtCO₂ ' + v('etCo2')].filter(Boolean).join(' · '));
+                    if (v('at')) parts.push(v('at'));
+                    cbConfirm(fmt(W.entry, W.who, parts.filter(Boolean).join(' — '))).then(function (ok) { if (!ok) return; t.disabled = true;
+                        post('Entry', body).then(done(t, function (res) { refused(res, EF, ef, '[data-entry-err]'); })); });
+                    return;
                 }
                 if (t.hasAttribute('data-ald-save')) {
                     var items = Array.prototype.map.call(document.querySelectorAll('[data-ald]'), function (s) { return Number(s.value); });
-                    t.disabled = true; post('Entry', { kind: 'Aldrete', items: items }).then(done(t)); return;
+                    clearErrs();
+                    var sum = items.reduce(function (s, x) { return s + (x || 0); }, 0);
+                    cbConfirm(fmt(W.aldrete, W.who, sum)).then(function (ok) { if (!ok) return; t.disabled = true;
+                        post('Entry', { kind: 'Aldrete', items: items }).then(done(t, function (res) { say('[data-pacu-err]', res.error || W.failed); })); });
+                    return;
                 }
                 var isIn = t.hasAttribute('data-pacu-in');
-                cbConfirm(isIn ? W.pacuIn : W.pacuOut).then(function (ok) { if (!ok) return; t.disabled = true; post(isIn ? 'PacuIn' : 'PacuOut').then(done(t)); });
+                clearErrs();
+                cbConfirm(fmt(isIn ? W.pacuIn : W.pacuOut, W.who)).then(function (ok) { if (!ok) return; t.disabled = true; post(isIn ? 'PacuIn' : 'PacuOut').then(done(t, function (res) { say('[data-pacu-err]', res.error || W.failed); })); });
             });
         })();
     </script>

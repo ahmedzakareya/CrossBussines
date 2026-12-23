@@ -11972,4 +11972,9 @@
   <data name="Save the record of {0}?" xml:space="preserve"><value>Enregistrer la fiche de {0} ?</value></data>
   <data name="exam:sim-steth" xml:space="preserve"><value>Stéthoscope simulé</value></data>
   <data name="A heart sound made in the browser at the simulated monitor's rate (72 a minute when it is not streaming): for a demonstration without a stethoscope" xml:space="preserve"><value>Un bruit cardiaque produit dans le navigateur au rythme du moniteur simulé (72 par minute s'il ne diffuse pas) : pour une démonstration sans stéthoscope</value></data>
+  <data name="Save the pre-anaesthetic assessment of {0} for {1}?" xml:space="preserve"><value>Enregistrer l'évaluation pré-anesthésique de {0} pour {1} ?</value></data>
+  <data name="Record in the anaesthesia record of {0}: {1}?" xml:space="preserve"><value>Inscrire au dossier d'anesthésie de {0} : {1} ?</value></data>
+  <data name="Record the Aldrete score {1}/10 for {0}?" xml:space="preserve"><value>Enregistrer le score d'Aldrete {1}/10 pour {0} ?</value></data>
+  <data name="{0} arrived in recovery now?" xml:space="preserve"><value>{0} est arrivé(e) en salle de réveil maintenant ?</value></data>
+  <data name="{0} leaves recovery now?" xml:space="preserve"><value>{0} quitte la salle de réveil maintenant ?</value></data>
 </root>
