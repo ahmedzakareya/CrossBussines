@@ -82,7 +82,7 @@ else
     {
         var i = iv.Isolate; var byAbx = iv.Results.ToDictionary(r => r.AntibioticId);
         var extra = iv.Results.Where(r => iv.Panel.All(p => p.AntibioticId != r.AntibioticId)).ToList();
-        <div class="card card-bordered mb-5" data-iso="@i.ID">
+        <div class="card card-bordered mb-5" data-iso="@i.ID" data-what="@iv.Organism.NameEn">
             <div class="card-header min-h-50px">
                 <h3 class="card-title align-items-start flex-column">
                     <span class="card-label fw-bold text-gray-800"><span class="hp-num">@i.No.</span> <i dir="ltr">@iv.Organism.NameEn</i> <span class="text-muted fs-7 fw-semibold ms-1">@iv.Organism.Name</span></span>

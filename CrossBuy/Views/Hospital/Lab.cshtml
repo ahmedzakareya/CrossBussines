@@ -173,6 +173,13 @@
                     if (!r) return; toast('success', W.saved); swap();
                 });
             });
+            // a refusal shows in red at what it is about: under the field, in the row's cell, or under the button; never a toast
+            function under(el, msg) {
+                document.querySelectorAll('[data-red]').forEach(function (x) { x.remove(); }); if (!el || !msg) return;
+                var d = document.createElement('div'); d.setAttribute('data-red', ''); d.className = 'text-danger fs-7 fw-semibold mt-2 text-wrap'; d.textContent = msg;
+                var host = el.closest('td') || (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) ? (el.closest('[class*="col-"]') || el.parentElement) : null);
+                if (host) host.appendChild(d); else el.parentElement.after(d);
+            }
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-step]'); if (!t) return;
                 var msg = t.getAttribute('data-confirm');
@@ -181,7 +188,7 @@
                 t.disabled = true;
                 fetch(base.replace(/0$/, t.getAttribute('data-id')) + '/' + t.getAttribute('data-step'), { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token } })
                     .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                    .then(function (res) { t.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); swap(); });
+                    .then(function (res) { t.disabled = false; if (!res.ok) { under(t, res.error || W.failed); return; } under(null); toast('success', W.saved); swap(); });
             });
             document.addEventListener('input', function (e) {
                 if (!e.target.matches('[data-filter]')) return;

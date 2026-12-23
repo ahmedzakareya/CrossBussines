@@ -244,7 +244,14 @@
             }
             // H272: after a lab step the patient's journey says what comes next and offers it to whoever may do it
             function journey(key) { swap(); if (window.HospitalJourney) HospitalJourney.after(@o.PatientId, key, { root: @Json.Serialize(Url.Content("~/Hospital")) }); }
-            function done(btn, msg, key) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } if (key) { journey(key); return; } toast('success', msg || W.saved); swap(); }; }
+            // a refusal shows in red at what it is about: under the field, in the row's cell, or under the button; never a toast
+            function under(el, msg) {
+                document.querySelectorAll('[data-red]').forEach(function (x) { x.remove(); }); if (!el || !msg) return;
+                var d = document.createElement('div'); d.setAttribute('data-red', ''); d.className = 'text-danger fs-7 fw-semibold mt-2 text-wrap'; d.textContent = msg;
+                var host = el.closest('td') || (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) ? (el.closest('[class*="col-"]') || el.parentElement) : null);
+                if (host) host.appendChild(d); else el.parentElement.after(d);
+            }
+            function done(btn, msg, key, field) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { under((field && field(res.key)) || btn, res.error || W.failed); return; } under(null); if (key) { journey(key); return; } toast('success', msg || W.saved); swap(); }; }
             // The flag as you type — the same rule as the server (HospitalLabService.Flag); the server's is the one stored.
             function flagOf(inp) {
                 var v = parseFloat(inp.value); if (inp.value.trim() === '' || isNaN(v)) return '';
@@ -274,20 +281,30 @@
                 });
             });
             // H230: the culture's bench work
-            var MW = { rm: @Json.Serialize(T["Remove this isolate and its susceptibility?"].Value) };
+            var MW = { rm: @Json.Serialize(T["Remove the isolate {1} and its susceptibility from {0}?"].Value), Start: @Json.Serialize(T["Start the culture of {0} from {1}?"].Value),
+                Preliminary: @Json.Serialize(T["Release the preliminary report of {0}?"].Value), Isolates: @Json.Serialize(T["Add the isolate {1} to {0}?"].Value),
+                Complete: @Json.Serialize(T["Complete the culture of {0} and release the final report?"].Value), ast: @Json.Serialize(T["Save the susceptibility of {1} in {0}: {2} antibiotic(s)?"].Value) };
+            function fill(s) { var a = [].slice.call(arguments, 1); return s.replace(/\{(\d)\}/g, function (_, i) { return a[i] == null ? '' : a[i]; }); }
+            // a micro refusal goes under the field its key names
+            var MF = { 'Choose the specimen source': 'source', 'Add the organism that grew': 'organism', 'Write the preliminary report': 'ptext', 'The quantity is 60 characters at most': 'qty',
+                'The Gram stain is 300 characters at most': 'gram', 'The comment is 1000 characters at most': 'comment' };
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-mc-act],[data-mc-ast],[data-mc-rm]'); if (!t) return;
                 var box = t.closest('[data-micro]'); if (!box) return;
                 function v(n) { var el = box.querySelector('[data-mc="' + n + '"]'); return el ? el.value : null; }
+                function shown(n) { var el = box.querySelector('[data-mc="' + n + '"]'); if (!el) return ''; return el.tagName === 'SELECT' ? (el.selectedIndex >= 0 && el.value ? el.options[el.selectedIndex].text.trim() : '') : el.value.trim(); }
+                function field(a) { return function (key) { var n = MF[key] || (key === 'Record whether there is growth' ? (a === 'Preliminary' ? 'pgrowth' : 'growth') : null); return n ? box.querySelector('[data-mc="' + n + '"]') : null; }; }
+                under(null);
                 if (t.hasAttribute('data-mc-rm')) {
-                    cbConfirm(MW.rm, { kind: 'danger' }).then(function (ok) { if (!ok) return; t.disabled = true; post('Micro/Isolates/' + t.getAttribute('data-mc-rm') + '/Remove').then(done(t)); });
+                    var rmCard = t.closest('[data-iso]');
+                    cbConfirm(fill(MW.rm, RS.test, rmCard ? rmCard.getAttribute('data-what') : ''), { kind: 'danger' }).then(function (ok) { if (!ok) return; t.disabled = true; post('Micro/Isolates/' + t.getAttribute('data-mc-rm') + '/Remove').then(done(t)); });
                     return;
                 }
-                t.disabled = true;
                 if (t.hasAttribute('data-mc-ast')) {
                     var card = t.closest('[data-iso]'), lines = [];
                     card.querySelectorAll('tr[data-abx]').forEach(function (r) { var res = r.querySelector('[data-r]'); if (res && res.value) lines.push({ antibioticId: +r.getAttribute('data-abx'), result: res.value, mic: (r.querySelector('[data-mic]') || {}).value || null }); });
-                    post('Micro/Isolates/' + t.getAttribute('data-mc-ast') + '/Ast', { lines: lines }).then(done(t));
+                    cbConfirm(fill(MW.ast, RS.test, card.getAttribute('data-what') || '', lines.length)).then(function (ok) { if (!ok) return; t.disabled = true;
+                        post('Micro/Isolates/' + t.getAttribute('data-mc-ast') + '/Ast', { lines: lines }).then(done(t)); });
                     return;
                 }
                 var a = t.getAttribute('data-mc-act');
@@ -295,7 +312,8 @@
                     : a === 'Preliminary' ? { growth: v('pgrowth'), gramStain: v('gram'), text: v('ptext') }
                     : a === 'Isolates' ? { organismId: +(v('organism') || 0), quantity: v('qty') }
                     : { growth: v('growth'), comment: v('comment') };
-                post('Micro/' + a, body).then(done(t));
+                var mAsk = a === 'Start' ? fill(MW.Start, RS.test, shown('source')) : a === 'Isolates' ? fill(MW.Isolates, RS.test, shown('organism')) : fill(MW[a] || MW.Complete, RS.test);
+                cbConfirm(mAsk).then(function (ok) { if (!ok) return; t.disabled = true; post('Micro/' + a, body).then(done(t, null, null, field(a))); });
             });
             // H272: the results are checked under their fields, then confirmed with what will be saved (the owner: a
             // confirmation before every save); a number typed on an Arabic keyboard is read as the number meant

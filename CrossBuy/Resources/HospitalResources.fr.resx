@@ -12055,4 +12055,10 @@
   <data name="Change {1} for {0} to {2}?" xml:space="preserve"><value>Modifier {1} pour {0} à {2} ?</value></data>
   <data name="Record the device {1} for {0}?" xml:space="preserve"><value>Enregistrer le dispositif {1} pour {0} ?</value></data>
   <data name="Record the care bundle of {1} for {0}: {2} of {3} items done?" xml:space="preserve"><value>Enregistrer le bundle de soins de {1} pour {0} : {2} éléments sur {3} faits ?</value></data>
+  <data name="Start the culture of {0} from {1}?" xml:space="preserve"><value>Démarrer la culture de {0} à partir de {1} ?</value></data>
+  <data name="Release the preliminary report of {0}?" xml:space="preserve"><value>Publier le rapport préliminaire de {0} ?</value></data>
+  <data name="Add the isolate {1} to {0}?" xml:space="preserve"><value>Ajouter l'isolat {1} à {0} ?</value></data>
+  <data name="Complete the culture of {0} and release the final report?" xml:space="preserve"><value>Terminer la culture de {0} et publier le rapport final ?</value></data>
+  <data name="Save the susceptibility of {1} in {0}: {2} antibiotic(s)?" xml:space="preserve"><value>Enregistrer l'antibiogramme de {1} dans {0} : {2} antibiotique(s) ?</value></data>
+  <data name="Remove the isolate {1} and its susceptibility from {0}?" xml:space="preserve"><value>Supprimer l'isolat {1} et son antibiogramme de {0} ?</value></data>
 </root>

@@ -12079,4 +12079,10 @@
   <data name="Change {1} for {0} to {2}?" xml:space="preserve"><value>Change {1} for {0} to {2}?</value></data>
   <data name="Record the device {1} for {0}?" xml:space="preserve"><value>Record the device {1} for {0}?</value></data>
   <data name="Record the care bundle of {1} for {0}: {2} of {3} items done?" xml:space="preserve"><value>Record the care bundle of {1} for {0}: {2} of {3} items done?</value></data>
+  <data name="Start the culture of {0} from {1}?" xml:space="preserve"><value>Start the culture of {0} from {1}?</value></data>
+  <data name="Release the preliminary report of {0}?" xml:space="preserve"><value>Release the preliminary report of {0}?</value></data>
+  <data name="Add the isolate {1} to {0}?" xml:space="preserve"><value>Add the isolate {1} to {0}?</value></data>
+  <data name="Complete the culture of {0} and release the final report?" xml:space="preserve"><value>Complete the culture of {0} and release the final report?</value></data>
+  <data name="Save the susceptibility of {1} in {0}: {2} antibiotic(s)?" xml:space="preserve"><value>Save the susceptibility of {1} in {0}: {2} antibiotic(s)?</value></data>
+  <data name="Remove the isolate {1} and its susceptibility from {0}?" xml:space="preserve"><value>Remove the isolate {1} and its susceptibility from {0}?</value></data>
 </root>
