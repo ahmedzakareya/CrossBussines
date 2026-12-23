@@ -11932,4 +11932,14 @@
   <data name="A late dose is given with its reason" xml:space="preserve"><value>Une dose en retard est donnée avec son motif</value></data>
   <data name="Past the minutes set here, the nurse writes why a scheduled dose is given late; it is kept on the administration record." xml:space="preserve"><value>Au-delà des minutes fixées ici, l’infirmière écrit pourquoi une dose programmée est donnée en retard ; c’est conservé dans le dossier d’administration.</value></data>
   <data name="Minutes past the dose's time" xml:space="preserve"><value>Minutes après l’heure de la dose</value></data>
+  <data name="Live monitor" xml:space="preserve"><value>Moniteur en direct</value></data>
+  <data name="No monitor is streaming" xml:space="preserve"><value>Aucun moniteur ne diffuse</value></data>
+  <data name="Streaming now" xml:space="preserve"><value>Diffusion en cours</value></data>
+  <data name="The patient's bedside monitor as it draws now: shown live, not kept in the record" xml:space="preserve"><value>Le moniteur du patient tel qu’il trace maintenant : affiché en direct, non conservé au dossier</value></data>
+  <data name="Stream from the simulated monitor" xml:space="preserve"><value>Diffuser depuis le moniteur simulé</value></data>
+  <data name="Stop the stream" xml:space="preserve"><value>Arrêter la diffusion</value></data>
+  <data name="A live waveform began" xml:space="preserve"><value>Une courbe en direct a commencé</value></data>
+  <data name="The message holds no waveform this hospital reads" xml:space="preserve"><value>Le message ne contient aucune courbe que cet hôpital lit</value></data>
+  <data name="A waveform holds a value that is not a number" xml:space="preserve"><value>Une courbe contient une valeur qui n’est pas un nombre</value></data>
+  <data name="Bedside monitors may also stream their live waveforms (ECG, pleth, respiration) on the same path: arrays of numbers (OBX-2 NA) that the remote exam room draws live, not kept in the record." xml:space="preserve"><value>Les moniteurs peuvent aussi diffuser leurs courbes en direct (ECG, pléthysmographie, respiration) par le même chemin : des tableaux de nombres (OBX-2 NA) que la salle d’examen à distance trace en direct, non conservés au dossier.</value></data>
 </root>

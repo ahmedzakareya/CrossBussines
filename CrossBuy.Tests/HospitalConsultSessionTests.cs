@@ -142,7 +142,7 @@ namespace CrossBuy.Tests
 		public void The_hospital_side_is_the_treating_doctors_and_every_post_is_anti_forgery()
 		{
 			var exam = typeof(HospitalController).GetMethods().Where(m => m.Name.StartsWith("ConsultExam", StringComparison.Ordinal)).ToList();
-			Assert.Equal(7, exam.Count);   // SQL-126 added ConsultExamSimulate
+			Assert.Equal(9, exam.Count);   // SQL-126 added ConsultExamSimulate; phase 4c ConsultExamWave and ConsultExamStream
 			foreach (var m in exam)
 			{
 				var perm = m.GetCustomAttributesData().Single(a => a.AttributeType == typeof(HospitalPermAttribute));
@@ -157,7 +157,7 @@ namespace CrossBuy.Tests
 			Assert.NotNull(typeof(ConsultPortalController).GetCustomAttribute<PortalAuthorizeAttribute>());
 			var exam = typeof(ConsultPortalController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
 				.Where(m => m.Name.StartsWith("Exam", StringComparison.Ordinal)).ToList();
-			Assert.Equal(4, exam.Count);
+			Assert.Equal(5, exam.Count);   // phase 4c added ExamWave
 			foreach (var m in exam)
 			{
 				Assert.Null(m.GetCustomAttribute<Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute>());

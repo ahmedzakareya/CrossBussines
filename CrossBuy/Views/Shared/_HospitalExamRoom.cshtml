@@ -27,6 +27,42 @@
         </div>
         <div class="d-flex flex-wrap gap-3 mt-4" data-exam-tiles></div>
 
+        @if (Model.WaveUrl != null)
+        {
+            @* Phase 4c: the bedside monitor's live traces, read from the server (not part of the call); nothing here is kept in the record *@
+            bool canStream = hospital && Model.StreamUrl != null && Model.Simulators.Contains("monitor");
+            <div class="card card-flush mt-5" data-wave="@Model.WaveUrl" data-wave-stream="@(canStream ? Model.StreamUrl : null)"><div class="card-header pt-5 flex-nowrap"><h3 class="card-title align-items-start flex-column min-w-0">
+                <span class="card-label fw-bold fs-5 text-gray-800 d-flex align-items-center flex-wrap gap-2">@T["Live monitor"]
+                    <span class="badge badge-light fs-8 fw-bold" data-wave-state>@T["No monitor is streaming"]</span>
+                    <span class="badge badge-light-primary fs-8 fw-bold d-none" data-wave-sim>@T["Simulated device"]</span></span>
+                <span class="text-gray-500 mt-1 fw-semibold fs-7">@T["The patient's bedside monitor as it draws now: shown live, not kept in the record"]</span></h3>
+                @if (canStream)
+                {
+                    <div class="card-toolbar flex-shrink-0"><button type="button" class="btn btn-sm btn-light-primary text-nowrap" data-wave-toggle><i class="ki-outline ki-pulse fs-4"></i><span data-wave-toggle-label>@T["Stream from the simulated monitor"]</span></button></div>
+                }
+                </div>
+                <div class="card-body pt-2">
+                    <div class="rounded overflow-hidden d-flex" style="background:#0b1220">
+                        <div class="flex-grow-1 min-w-0 py-2" data-wave-traces>
+                            @foreach (var (lead, name, color) in new[] { ("ECG_II", "II", "#8fb8ff"), ("PLETH", "Pleth", "#c9d7ff"), ("RESP", "Resp", "#e4e6ef") })
+                            {
+                                <div class="position-relative" data-wave-row="@lead">
+                                    <span class="position-absolute top-0 start-0 ms-3 mt-1 fs-8 fw-bold" style="color:@color">@name</span>
+                                    <canvas class="d-block w-100" height="90" data-wave-canvas="@lead" data-wave-color="@color"></canvas>
+                                </div>
+                            }
+                        </div>
+                        <div class="d-flex flex-column justify-content-around px-5 py-3 border-start border-gray-800 text-end" style="min-width:120px">
+                            <div><div class="fs-8 fw-bold" style="color:#8fb8ff">HR</div><div class="fs-2x fw-bolder text-white lh-1" data-wave-num="hr">—</div><div class="fs-9" style="color:#8fb8ff">/min</div></div>
+                            <div><div class="fs-8 fw-bold" style="color:#c9d7ff">SpO₂</div><div class="fs-2x fw-bolder text-white lh-1" data-wave-num="spo2">—</div><div class="fs-9" style="color:#c9d7ff">%</div></div>
+                            <div><div class="fs-8 fw-bold" style="color:#e4e6ef">RR</div><div class="fs-2x fw-bolder text-white lh-1" data-wave-num="rr">—</div><div class="fs-9" style="color:#e4e6ef">/min</div></div>
+                        </div>
+                    </div>
+                    <div class="text-danger fs-7 mt-2 d-none" data-wave-err></div>
+                </div>
+            </div>
+        }
+
         @if (hospital)
         {
             <div class="card card-flush mt-5"><div class="card-header pt-5"><h3 class="card-title align-items-start flex-column">
@@ -109,7 +145,13 @@
             ["ecg"] = T["ECG"].Value, ["lab-unverified"] = T["Not verified yet"].Value, ["ecg-unreported"] = T["Waiting for the cardiologist"].Value,
             ["simulated"] = T["Simulated device"].Value, ["simSent"] = T["Sent: it appears under the results in a moment"].Value,
             ["simConfirm"] = T["Send a simulated reading about this patient?"].Value,
+            ["waveLive"] = T["Streaming now"].Value, ["waveNone"] = T["No monitor is streaming"].Value, ["waveStream"] = T["Stream from the simulated monitor"].Value,
+            ["waveStop"] = T["Stop the stream"].Value,
         })
     };
 </script>
 <script src="~/js/hospital/hospital-consult-exam.js" asp-append-version="true"></script>
+@if (Model.WaveUrl != null)
+{
+    <script src="~/js/hospital/hospital-exam-wave.js" asp-append-version="true"></script>
+}

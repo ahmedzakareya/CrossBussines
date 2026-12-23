@@ -24,6 +24,9 @@ namespace CrossBuy.Views.Hospital
 		/// SQL-126: the simulated devices switched on (monitor, lab, ecg) and where to ask one to send; the hospital side only.
 		public IReadOnlyList<string> Simulators { get; init; } = Array.Empty<string>();
 		public string? SimulateUrl { get; init; }
+		/// Phase 4c: where to read the patient's live monitor traces; on the hospital side, where the demonstration monitor streams.
+		public string? WaveUrl { get; init; }
+		public string? StreamUrl { get; init; }
 
 		/// The hospital's STUN/TURN from the call settings; without any, the STUN servers of Hospital:TeleIceServers.
 		public static (IReadOnlyList<object> Servers, bool Relay) IceFor(HospitalCallSettings s, Microsoft.Extensions.Configuration.IConfiguration? config, int who, DateTime nowUtc)
@@ -120,6 +123,36 @@ namespace CrossBuy.Controllers
 			if (HospitalConsultSessionRules.JoinRefusal(room.Session, room.Grant, DateTime.UtcNow) is string why) return Result(HospitalResult.Fail(why));
 			return Result(await Simulator.SendAsync(ctx!.CompanyId, input?.Kind, room.Grant.PatientId, DateTime.UtcNow, ct));
 		}
+
+		/// Phase 4c: the patient's live monitor traces since the reader's last one, while the exam is live.
+		[HttpGet("ConsultExam/{id:int}/Wave"), HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> ConsultExamWave(int id, long after = 0, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			var room = ctx == null ? null : await ExamSvc.RoomAsync(ctx.CompanyId, id, ct);
+			if (room == null) return NotFound(new { ok = false, code = "not_found" });
+			var now = DateTime.UtcNow;
+			if (HospitalConsultSessionRules.JoinRefusal(room.Session, room.Grant, now) != null) return Json(new { ok = true, ended = true });
+			return Json(WaveJson(HospitalWaveHub.Shared.Read(ctx!.CompanyId, room.Grant.PatientId, after, now)));
+		}
+
+		/// Phase 4c: two seconds of the simulated monitor's traces for the exam's patient, through the real receive path.
+		[HttpPost("ConsultExam/{id:int}/Stream"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> ConsultExamStream(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			var room = ctx == null ? null : await ExamSvc.RoomAsync(ctx.CompanyId, id, ct);
+			if (room == null) return NotFound(new { ok = false, code = "not_found" });
+			if (HospitalConsultSessionRules.JoinRefusal(room.Session, room.Grant, DateTime.UtcNow) is string why) return Result(HospitalResult.Fail(why));
+			return Result(await ActivatorUtilities.CreateInstance<HospitalWaveSimulator>(HttpContext.RequestServices).StreamAsync(ctx!.CompanyId, room.Grant.PatientId, DateTime.UtcNow, ct));
+		}
+
+		internal static object WaveJson(HospitalWaveRead w) => new
+		{
+			ok = true, ended = false, seq = w.Seq, live = w.Live, simulated = HospitalDeviceSimulatorRules.IsSimulated(w.Device),
+			hr = w.HeartRate, spo2 = w.SpO2, rr = w.RespRate,
+			strips = w.Chunks.Select(c => new { seq = c.Seq, lead = c.Lead, hz = c.Hz, unit = c.Unit, samples = c.Samples }),
+		};
 
 		[HttpPost("ConsultExam/{id:int}/End"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
 		public async Task<IActionResult> ConsultExamEnd(int id, CancellationToken ct = default)

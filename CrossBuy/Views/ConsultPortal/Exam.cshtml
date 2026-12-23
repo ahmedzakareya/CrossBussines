@@ -29,7 +29,7 @@
     {
         @await Html.PartialAsync("_HospitalExamRoom", new CrossBuy.Views.Hospital.HospitalExamRoomModel
         {
-            SignalUrl = Url.Action("ExamSignal", new { id = s.ID })!, PollUrl = Url.Action("ExamPoll", new { id = s.ID })!, FeedUrl = Url.Action("ExamFeed", new { id = s.ID })!,
+            SignalUrl = Url.Action("ExamSignal", new { id = s.ID })!, PollUrl = Url.Action("ExamPoll", new { id = s.ID })!, FeedUrl = Url.Action("ExamFeed", new { id = s.ID })!, WaveUrl = Url.Action("ExamWave", new { id = s.ID }),
             DoneUrl = Url.Action("Index")!, RecordUrl = Url.Action("Patient", new { id = g.ID }), Side = HospitalConsultSessionSide.Consultant,
             Ice = (IReadOnlyList<object>)ViewBag.Ice, Relay = ViewBag.Relay is true, Token = Af.GetAndStoreTokens(Context).RequestToken ?? "",
         })

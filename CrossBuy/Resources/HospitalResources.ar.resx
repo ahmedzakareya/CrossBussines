@@ -12105,4 +12105,14 @@
   <data name="A late dose is given with its reason" xml:space="preserve"><value>تُعطى الجرعة المتأخرة مع سببها</value></data>
   <data name="Past the minutes set here, the nurse writes why a scheduled dose is given late; it is kept on the administration record." xml:space="preserve"><value>بعد الدقائق المحددة هنا تكتب الممرضة سبب إعطاء الجرعة المجدولة متأخرة، ويُحفظ في سجل إعطاء الأدوية.</value></data>
   <data name="Minutes past the dose's time" xml:space="preserve"><value>الدقائق بعد موعد الجرعة</value></data>
+  <data name="Live monitor" xml:space="preserve"><value>المراقبة الحية</value></data>
+  <data name="No monitor is streaming" xml:space="preserve"><value>لا يبث أي جهاز مراقبة</value></data>
+  <data name="Streaming now" xml:space="preserve"><value>يبث الآن</value></data>
+  <data name="The patient's bedside monitor as it draws now: shown live, not kept in the record" xml:space="preserve"><value>جهاز مراقبة المريض بجانب السرير كما يرسم الآن: يُعرض مباشرة ولا يُحفظ في الملف</value></data>
+  <data name="Stream from the simulated monitor" xml:space="preserve"><value>البث من جهاز المراقبة المحاكي</value></data>
+  <data name="Stop the stream" xml:space="preserve"><value>أوقف البث</value></data>
+  <data name="A live waveform began" xml:space="preserve"><value>بدأ بث موجات حية</value></data>
+  <data name="The message holds no waveform this hospital reads" xml:space="preserve"><value>لا تحمل الرسالة موجة يقرؤها هذا المستشفى</value></data>
+  <data name="A waveform holds a value that is not a number" xml:space="preserve"><value>في إحدى الموجات قيمة ليست رقمًا</value></data>
+  <data name="Bedside monitors may also stream their live waveforms (ECG, pleth, respiration) on the same path: arrays of numbers (OBX-2 NA) that the remote exam room draws live, not kept in the record." xml:space="preserve"><value>ويمكن لأجهزة مراقبة المرضى أن تبث موجاتها الحية (تخطيط القلب ومنحنى التأكسج والتنفس) على المسار نفسه: مصفوفات أرقام (OBX-2 NA) ترسمها غرفة الفحص عن بُعد مباشرة، ولا تُحفظ في الملف.</value></data>
 </root>

@@ -11930,4 +11930,14 @@
   <data name="A late dose is given with its reason" xml:space="preserve"><value>A late dose is given with its reason</value></data>
   <data name="Past the minutes set here, the nurse writes why a scheduled dose is given late; it is kept on the administration record." xml:space="preserve"><value>Past the minutes set here, the nurse writes why a scheduled dose is given late; it is kept on the administration record.</value></data>
   <data name="Minutes past the dose's time" xml:space="preserve"><value>Minutes past the dose's time</value></data>
+  <data name="Live monitor" xml:space="preserve"><value>Live monitor</value></data>
+  <data name="No monitor is streaming" xml:space="preserve"><value>No monitor is streaming</value></data>
+  <data name="Streaming now" xml:space="preserve"><value>Streaming now</value></data>
+  <data name="The patient's bedside monitor as it draws now: shown live, not kept in the record" xml:space="preserve"><value>The patient's bedside monitor as it draws now: shown live, not kept in the record</value></data>
+  <data name="Stream from the simulated monitor" xml:space="preserve"><value>Stream from the simulated monitor</value></data>
+  <data name="Stop the stream" xml:space="preserve"><value>Stop the stream</value></data>
+  <data name="A live waveform began" xml:space="preserve"><value>A live waveform began</value></data>
+  <data name="The message holds no waveform this hospital reads" xml:space="preserve"><value>The message holds no waveform this hospital reads</value></data>
+  <data name="A waveform holds a value that is not a number" xml:space="preserve"><value>A waveform holds a value that is not a number</value></data>
+  <data name="Bedside monitors may also stream their live waveforms (ECG, pleth, respiration) on the same path: arrays of numbers (OBX-2 NA) that the remote exam room draws live, not kept in the record." xml:space="preserve"><value>Bedside monitors may also stream their live waveforms (ECG, pleth, respiration) on the same path: arrays of numbers (OBX-2 NA) that the remote exam room draws live, not kept in the record.</value></data>
 </root>

@@ -182,6 +182,8 @@ namespace CrossBuy.BL.Hospital
 		public static async Task<string> VitalsAsync(IServiceProvider sp, HospitalInterface i, BusinessContext ctx, string raw, CancellationToken ct, string channel = HospitalInterfaceChannel.Https)
 		{
 			raw = Unframe(raw);
+			// phase 4c: a message of live waveforms goes to the live screens, not to the sets waiting for the nurse
+			if (HospitalWaveRules.IsLive(raw)) return await HospitalWaveInbound.ReceiveAsync(sp, i, ctx, raw, ct, channel);
 			var r = await DeviceVitals(sp).ReceiveAsync(ctx, raw, i.ActsAsEmployeeId, DateTime.UtcNow, ct);
 			string control = HospitalInterfaceRules.ControlId(raw) ?? "";
 			if (!r.Ok) return await LoggedAsync(sp, i, channel, control, "AR", r.Error, ct);

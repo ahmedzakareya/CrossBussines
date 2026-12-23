@@ -172,6 +172,18 @@ namespace CrossBuy.Controllers
 			if (room == null || !HospitalConsultRules.Live(room.Grant, DateTime.UtcNow)) return NotFound(new { ok = false, code = "not_found" });
 			return Json(new { ok = true, items = HospitalController.ExamFeedJson(await Exams.FeedAsync(room, ct)) });
 		}
+
+		/// Phase 4c: the patient's live monitor traces, only while the exam (and so the access) is live.
+		[HttpGet("Exam/{id:int}/Wave")]
+		public async Task<IActionResult> ExamWave(int id, long after = 0, CancellationToken ct = default)
+		{
+			if (await MeAsync(ct) is not { } me) return Unauthorized();
+			var room = await Exams.ConsultantRoomAsync(me, id, ct);
+			if (room == null) return NotFound(new { ok = false, code = "not_found" });
+			var now = DateTime.UtcNow;
+			if (HospitalConsultSessionRules.JoinRefusal(room.Session, room.Grant, now) != null) return Json(new { ok = true, ended = true });
+			return Json(HospitalController.WaveJson(HospitalWaveHub.Shared.Read(me.CompanyId, room.Grant.PatientId, after, now)));
+		}
 	}
 
 	public sealed class HospitalConsultOpinionInput { public string? Body { get; set; } }
