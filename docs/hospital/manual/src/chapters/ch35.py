@@ -46,6 +46,18 @@ AR = '''
   <p>ويرى الاستشاري في بوابته الموجات نفسها في اللحظة نفسها، ما دام الفحص جاريًا ومشاركة المريض سارية.</p>
   <figure><img src="img/148-wave-live-consultant.png" alt=""><figcaption><span class="fn">الشكل 125</span>الموجات نفسها عند الاستشاري في بوابته.</figcaption></figure>
   <p>وفي التجربة لم تُضف أي قراءة إلى قائمة الممرضة أثناء البث، وسُجِّل في سجل الواجهة سطر واحد لكل بث يذكر أنه بدأ.</p>
+  <h3>لقطات الفحص في ملف المريض</h3>
+  <p>تُحفظ أثناء الفحص لقطة ثابتة من <b>شاشة الجهاز</b> أو من <b>فيديو الجهاز</b> في ملف المريض، في مدير الملفات. تُؤخذ اللقطة دائمًا في جهة المستشفى من المصدر نفسه وبحجمه الكامل، لا من الصورة المضغوطة التي تصل إلى الاستشاري. ولا تُؤخذ لقطة من كاميرا الغرفة، لأنها تُظهر المريض، وصورة المريض لها موافقتها ومسارها الخاص.</p>
+  <p>في بطاقة <b>أجهزة الفحص</b> يظهر زر <b>لقطة</b> بجانب كل مصدر ما دام يُرسَل.</p>
+  <figure><img src="img/155-snap-device-button.png" alt=""><figcaption><span class="fn">الشكل 126</span>فيديو الجهاز يُرسَل، وبجانبه زر «لقطة». (اسم الجهاز في القائمة هو اسم ملف الفيديو في متصفح الاختبار.)</figcaption></figure>
+  <p>بالضغط على <b>لقطة</b> يسأل النظام: «حفظ لقطة من فيديو الجهاز في ملف المريض؟». وبعد <b>تأكيد</b> تُحفظ اللقطة وتظهر تحت <b>لقطات هذا الفحص</b>.</p>
+  <figure><img src="img/156-snap-keep-confirm.png" alt=""><figcaption><span class="fn">الشكل 127</span>تأكيد حفظ لقطة من فيديو الجهاز.</figcaption></figure>
+  <p>والاستشاري لا يحفظ شيئًا بنفسه، بل يطلب. إذا كانت الصورة الكبيرة عنده من الجهاز ظهر له زر <b>اطلب لقطة</b>.</p>
+  <figure><img src="img/157-snap-consultant-ask.png" alt=""><figcaption><span class="fn">الشكل 128</span>عند الاستشاري: فيديو الجهاز بالحجم الكبير، وزر «اطلب لقطة». (صورة الموجات فوق الصوتية من جهاز محاكاة للاختبار.)</figcaption></figure>
+  <p>وعند الطلب يسأل النظام طبيب المستشفى: «يطلب الاستشاري لقطة من فيديو الجهاز: هل تحفظها في ملف المريض؟». فالقرار للطبيب المعالج.</p>
+  <figure><img src="img/158-snap-doctor-asked.png" alt=""><figcaption><span class="fn">الشكل 129</span>طلب الاستشاري كما يصل إلى طبيب المستشفى.</figcaption></figure>
+  <p>يرى الطرفان لقطات الفحص بأصغر حجم فوق النتائج، وتُفتح كل لقطة بحجمها الكامل بالضغط عليها. والاستشاري يفتحها ما دامت مشاركة المريض سارية.</p>
+  <figure><img src="img/159-snap-list.png" alt=""><figcaption><span class="fn">الشكل 130</span>«لقطات هذا الفحص» في جهة المستشفى.</figcaption></figure>
   <aside class="values"><h4>القيم المستخدمة</h4><dl>
     <dt>المريض</dt><dd>خالد عبد الرحمن · MRN-100003 (بيانات اختبار)</dd>
     <dt>الاستشاري</dt><dd>د. كلاوس فيبر · أمراض القلب · ألمانيا</dd>
@@ -96,6 +108,18 @@ EN = '''
   <p>The consultant sees the same traces in the portal at the same moment, while the exam runs and the patient's share is live.</p>
   <figure><img src="img/en/148-wave-live-consultant.png" alt=""><figcaption><span class="fn">Figure 125.</span>The same traces on the consultant's portal.</figcaption></figure>
   <p>In the trial no reading was added to the nurse's list during the stream, and the interface log kept one line per stream saying it began.</p>
+  <h3>Snapshots of the exam on the patient's record</h3>
+  <p>During the exam a still of the <b>device screen</b> or the <b>device video</b> can be kept on the patient's record, in the File Manager. It is always taken on the hospital side, from the source itself at its full size, not from the compressed picture the consultant receives. The room camera is never a snapshot: it shows the patient, and a photo of the patient has its own consent and path.</p>
+  <p>In the <b>Exam devices</b> card a <b>Snapshot</b> button appears beside each source while it is being sent.</p>
+  <figure><img src="img/en/155-snap-device-button.png" alt=""><figcaption><span class="fn">Figure 126.</span>The device video is being sent, with its «Snapshot» button. (The device's name in the list is the test browser's video file.)</figcaption></figure>
+  <p>Pressing <b>Snapshot</b> asks: «Keep a snapshot of Device video on the patient's record?». After <b>Confirm</b> it is kept and appears under <b>Snapshots of this exam</b>.</p>
+  <figure><img src="img/en/156-snap-keep-confirm.png" alt=""><figcaption><span class="fn">Figure 127.</span>The confirmation before a snapshot of the device video is kept.</figcaption></figure>
+  <p>The consultant keeps nothing; they ask. When their large picture is a device, an <b>Ask for a snapshot</b> button appears.</p>
+  <figure><img src="img/en/157-snap-consultant-ask.png" alt=""><figcaption><span class="fn">Figure 128.</span>The consultant's side: the device video large, with «Ask for a snapshot». (The ultrasound picture is a simulated test device.)</figcaption></figure>
+  <p>The hospital doctor is then asked: «The consultant asks for a snapshot of Device video: keep it on the patient's record?». The treating doctor decides.</p>
+  <figure><img src="img/en/158-snap-doctor-asked.png" alt=""><figcaption><span class="fn">Figure 129.</span>The consultant's ask as it reaches the hospital doctor.</figcaption></figure>
+  <p>Both sides see the exam's snapshots as thumbnails above the results; a click opens one at its full size. The consultant opens them while the patient's share is live.</p>
+  <figure><img src="img/en/159-snap-list.png" alt=""><figcaption><span class="fn">Figure 130.</span>«Snapshots of this exam» on the hospital's side.</figcaption></figure>
   <aside class="values"><h4>Values used</h4><dl>
     <dt>Patient</dt><dd>Khaled Abdelrahman · MRN-100003 (test data)</dd>
     <dt>Consultant</dt><dd>Dr. Klaus Weber · Cardiology · Germany</dd>
