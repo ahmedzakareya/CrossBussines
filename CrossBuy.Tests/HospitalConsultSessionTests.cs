@@ -71,7 +71,7 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
-		public void Stream_names_are_the_four_sources_only()
+		public void Stream_names_are_the_known_sources_only()
 		{
 			Assert.Equal("steth", HospitalConsultSessionRules.TracksOf("{\"a\":\"camera\",\"b\":\"steth\"}")!["b"]);
 			Assert.Empty(HospitalConsultSessionRules.TracksOf("{}")!);                         // every source stopped
@@ -83,7 +83,8 @@ namespace CrossBuy.Tests
 			Assert.Null(HospitalConsultSessionRules.TracksOf("{\"" + new string('a', 101) + "\":\"camera\"}"));
 			var many = "{" + string.Join(",", Enumerable.Range(0, HospitalConsultSessionRules.MaxStreams + 1).Select(i => $"\"s{i}\":\"camera\"")) + "}";
 			Assert.Null(HospitalConsultSessionRules.TracksOf(many));
-			Assert.Equal(new[] { "camera", "screen", "device", "steth" }, HospitalExamSource.All);
+			Assert.Equal("sim-steth", HospitalConsultSessionRules.TracksOf("{\"a\":\"sim-steth\"}")!["a"]);
+			Assert.Equal(new[] { "camera", "screen", "device", "steth", "sim-steth" }, HospitalExamSource.All);
 		}
 
 		[Fact]

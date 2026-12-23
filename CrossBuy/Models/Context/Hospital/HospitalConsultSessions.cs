@@ -60,7 +60,9 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string Screen = "screen";
 		public const string Device = "device";
 		public const string Steth = "steth";
-		public static readonly IReadOnlyList<string> All = new[] { Camera, Screen, Device, Steth };
+		// a heart sound made in the hospital's browser at the simulated monitor's rate: a demonstration with no stethoscope
+		public const string SimSteth = "sim-steth";
+		public static readonly IReadOnlyList<string> All = new[] { Camera, Screen, Device, Steth, SimSteth };
 	}
 
 	public class HospitalConsultSession

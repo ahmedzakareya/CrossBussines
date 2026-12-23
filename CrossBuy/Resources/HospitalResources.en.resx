@@ -11994,4 +11994,6 @@
   <data name="Record the implant {1} on {0}? It goes on the patient's bill and a draft purchase order goes to its supplier." xml:space="preserve"><value>Record the implant {1} on {0}? It goes on the patient's bill and a draft purchase order goes to its supplier.</value></data>
   <data name="Choose the implant first" xml:space="preserve"><value>Choose the implant first</value></data>
   <data name="Save the record of {0}?" xml:space="preserve"><value>Save the record of {0}?</value></data>
+  <data name="exam:sim-steth" xml:space="preserve"><value>Simulated stethoscope</value></data>
+  <data name="A heart sound made in the browser at the simulated monitor's rate (72 a minute when it is not streaming): for a demonstration without a stethoscope" xml:space="preserve"><value>A heart sound made in the browser at the simulated monitor's rate (72 a minute when it is not streaming): for a demonstration without a stethoscope</value></data>
 </root>

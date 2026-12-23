@@ -212,7 +212,7 @@
         stopped = true; say(W.ended, 'danger');
         if (askSnap) askSnap.classList.add('d-none');
         if (pc) { try { pc.close(); } catch (e) { } }
-        Object.keys(sources).forEach(function (k) { sources[k].stream.getTracks().forEach(function (t) { t.stop(); }); });
+        Object.keys(sources).forEach(function (k) { sources[k].stream.getTracks().forEach(function (t) { t.stop(); }); if (sources[k].stream.simContext) sources[k].stream.simContext.close().catch(function () { }); });
         if (C.done) setTimeout(function () { location.href = C.done; }, 2500);
     }
 
@@ -231,6 +231,7 @@
     function dropSource(kind, quiet) {
         var src = sources[kind]; if (!src) return;
         src.stream.getTracks().forEach(function (t) { t.stop(); });
+        if (src.stream.simContext) src.stream.simContext.close().catch(function () { });
         if (pc && pc.connectionState !== 'closed') src.senders.forEach(function (x) { try { pc.removeTrack(x); } catch (e) { } });
         if (src.tile) src.tile.el.remove();
         delete sources[kind];
@@ -247,11 +248,40 @@
     }
     function fail(msg) { if (!srcErr) return; srcErr.textContent = msg; srcErr.classList.remove('d-none'); }
 
+    // the simulated stethoscope: one heartbeat (S1 then S2) made here and looped at the simulated monitor's rate,
+    // sent as a sound channel like a real stethoscope's; 72 a minute when the monitor is not streaming
+    function heartRate() {
+        var n = root.querySelector('[data-wave-num="hr"]'), v = n ? parseInt(n.textContent, 10) : NaN;
+        return v >= 30 && v <= 220 ? v : 72;
+    }
+    function simSteth() {
+        var AC = window.AudioContext || window.webkitAudioContext; if (!AC) throw new Error('no audio');
+        var ac = new AC(), rate = ac.sampleRate, hr = heartRate();
+        var len = Math.round(rate * 60 / hr), buf = ac.createBuffer(1, len, rate), d = buf.getChannelData(0);
+        function sound(at, freqs, decay, amp) {   // a short low thud: a few low tones that die away
+            for (var i = Math.round(at * rate); i < len; i++) {
+                var t = i / rate - at; if (t > decay * 7) break;
+                var s = 0; for (var f = 0; f < freqs.length; f++) s += Math.sin(2 * Math.PI * freqs[f] * t);
+                d[i] += amp * Math.min(1, t / 0.004) * Math.exp(-t / decay) * s / freqs.length;
+            }
+        }
+        sound(0.02, [45, 70, 110], 0.028, 0.9);                                   // S1: the valves between atria and ventricles close
+        sound(0.02 + Math.min(0.3, 0.45 * 60 / hr), [80, 120, 165], 0.02, 0.65);  // S2: the aortic and pulmonary valves close
+        var player = ac.createBufferSource(); player.buffer = buf; player.loop = true;
+        var out = ac.createMediaStreamDestination(); player.connect(out); player.start();
+        if (ac.state === 'suspended') ac.resume().catch(function () { });
+        out.stream.simContext = ac;
+        return out.stream;
+    }
+
     async function open(kind) {
         if (srcErr) srcErr.classList.add('d-none');
         try {
             var s;
-            if (kind === 'screen') {
+            if (kind === 'sim-steth') {
+                s = simSteth();
+                s.getAudioTracks().forEach(function (t) { try { t.contentHint = 'music'; } catch (e) { } });
+            } else if (kind === 'screen') {
                 s = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15 } }, audio: false });
                 s.getVideoTracks().forEach(function (t) { try { t.contentHint = 'detail'; } catch (e) { } });
             } else {

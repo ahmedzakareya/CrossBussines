@@ -115,6 +115,11 @@
                         </div>
                         <div class="text-danger fs-7 mt-1 d-none" data-exam-sim-err="@k"></div>
                     }
+                    @* a heart sound made in this browser at the simulated monitor's rate, sent as a sound channel like a stethoscope's *@
+                    <div class="d-flex align-items-center gap-3 py-3">
+                        <div class="flex-grow-1 min-w-0"><div class="fw-bold text-gray-800">@T["exam:sim-steth"]</div><div class="text-muted fs-7">@T["A heart sound made in the browser at the simulated monitor's rate (72 a minute when it is not streaming): for a demonstration without a stethoscope"]</div></div>
+                        <button type="button" class="btn btn-sm btn-light-primary flex-shrink-0 text-nowrap" data-exam-src="sim-steth"><i class="ki-outline ki-heart fs-4"></i><span data-exam-src-label>@T["Send"]</span></button>
+                    </div>
                 </div>
             </div>
         }
@@ -154,7 +159,7 @@
             ["nocam"] = T["No camera or microphone: you can still see and hear the other side"].Value,
             ["confirm"] = T["End the exam for both sides?"].Value, ["send"] = T["Send"].Value, ["stop"] = T["Stop"].Value,
             ["share"] = T["Share the screen"].Value, ["none"] = T["No such device is connected"].Value, ["failed"] = T["The device could not be opened"].Value,
-            ["camera"] = T["exam:camera"].Value, ["screen"] = T["exam:screen"].Value, ["device"] = T["exam:device"].Value, ["steth"] = T["exam:steth"].Value,
+            ["camera"] = T["exam:camera"].Value, ["screen"] = T["exam:screen"].Value, ["device"] = T["exam:device"].Value, ["steth"] = T["exam:steth"].Value, ["sim-steth"] = T["exam:sim-steth"].Value,
             ["you"] = T["You"].Value, ["other"] = hospital ? T["The consultant"].Value : T["The hospital"].Value,
             ["vitals"] = T["Monitor"].Value, ["lab"] = T["Lab"].Value, ["imaging"] = T["Imaging"].Value, ["critical"] = T["Critical"].Value,
             ["Pending"] = T["Waiting for the nurse"].Value, ["Accepted"] = T["Charted"].Value, ["Discarded"] = T["Discarded"].Value,
