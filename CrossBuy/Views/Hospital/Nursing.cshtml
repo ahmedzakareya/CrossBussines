@@ -143,7 +143,7 @@
                                                     @{ var ic = (ViewBag.Ic as IReadOnlyDictionary<int, HospitalIcBadge>) is { } icAll && icAll.TryGetValue(p.AdmissionId, out var icOne) ? icOne : null; }
                                                     @if (ic != null) {<div class="d-flex flex-wrap gap-1 mt-2">
                                                         @foreach (var iso in ic.Isolations) {<span class="badge badge-light-danger fs-8 fw-bold" title="@iso.Reason"><i class="ki-outline ki-shield-cross fs-8 text-danger me-1"></i>@T["prec:" + iso.Precaution]@if (iso.Organism != null) {<text> · <bdi dir="ltr">@iso.Organism</bdi></text>}</span>}
-                                                        @foreach (var dv in ic.Devices) {if (canAdmit || canConsult) {<button type="button" class="badge @(dv.Day >= 7 ? "badge-light-danger" : "badge-light-primary") fs-8 fw-bold border-0" data-ic-remove="@dv.Id" data-what="@who — @T["dev:" + dv.Kind]" title="@T["Record its removal"]">@T["dev:" + dv.Kind] · @T["Day {0}", dv.Day] <i class="ki-outline ki-minus-circle fs-8 ms-1"></i></button>} else {<span class="badge @(dv.Day >= 7 ? "badge-light-danger" : "badge-light-primary") fs-8 fw-bold">@T["dev:" + dv.Kind] · @T["Day {0}", dv.Day]</span>}}
+                                                        @foreach (var dv in ic.Devices) {if (canAdmit || canConsult) {<button type="button" class="badge @(dv.Day >= 7 ? "badge-light-danger" : "badge-light-primary") fs-8 fw-bold border-0" data-ic-remove="@dv.Id" data-who="@who" data-dev="@T["dev:" + dv.Kind]" title="@T["Record its removal"]">@T["dev:" + dv.Kind] · @T["Day {0}", dv.Day] <i class="ki-outline ki-minus-circle fs-8 ms-1"></i></button>} else {<span class="badge @(dv.Day >= 7 ? "badge-light-danger" : "badge-light-primary") fs-8 fw-bold">@T["dev:" + dv.Kind] · @T["Day {0}", dv.Day]</span>}}
                                                     </div>}
                                                     @{ var cr = (ViewBag.Cr as IReadOnlyDictionary<int, IReadOnlyList<HospitalConsultBadge>>) is { } crAll && crAll.TryGetValue(p.AdmissionId, out var crOne) ? crOne : null; }
                                                     @if (cr != null) {<div class="d-flex flex-wrap gap-1 mt-2">@foreach (var c in cr) {<a href="@Url.Action("Consults", new { scope = "all" })" class="badge @(c.Overdue ? "badge-light-danger" : c.Status == HospitalConsultRequestStatus.Answered ? "badge-light-primary" : "badge-light-info") fs-8 fw-bold" title="@c.RequestNo"><i class="ki-outline ki-messages fs-8 me-1 @(c.Overdue ? "text-danger" : c.Status == HospitalConsultRequestStatus.Answered ? "text-primary" : "text-info")"></i>@DisplayName.Of(c.Department, c.DepartmentEn) · @(c.Overdue ? T["Overdue"].Value : T["crs:" + c.Status].Value)</a>}</div>}
@@ -668,6 +668,14 @@
 @section Scripts {
     <partial name="_PersonSelect" />
     <script>
+        // the sweep: a refusal shows in red under the field or button it is about, never in a toast (owner rule)
+        window.nsRed = function (at, msg) {
+            document.querySelectorAll('[data-red]').forEach(function (x) { x.remove(); });
+            if (!at || !msg) return;
+            var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.setAttribute('data-red', ''); d.setAttribute('dir', 'auto'); d.textContent = msg;
+            var foot = at.closest('.modal-footer'); if (foot && foot.previousElementSibling) { foot.previousElementSibling.appendChild(d); return; }
+            (at.closest('td') || at.closest('[class*="col-"]') || at.parentNode).appendChild(d);
+        };
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
@@ -682,7 +690,9 @@
                 // SQL-135: the hospital's late limit (null: no reason asked), and the words for a late dose
                 lateMin: @Json.Serialize(b?.LateReasonMinutes), lateWhy: @Json.Serialize(T["Why the dose is given late"].Value), lateEg: @Json.Serialize(T["e.g. the patient was in theatre until 20:30"].Value),
                 heldWhy: @Json.Serialize(T["Why the dose is held"].Value), heldEg: @Json.Serialize(T["e.g. BP 85/50, doctor informed"].Value),
-                missedWhy: @Json.Serialize(T["Why the dose was missed"].Value), missedEg: @Json.Serialize(T["e.g. the patient was off the ward for imaging"].Value) };
+                missedWhy: @Json.Serialize(T["Why the dose was missed"].Value), missedEg: @Json.Serialize(T["e.g. the patient was off the ward for imaging"].Value),
+                taskAsk: @Json.Serialize(T["Add the task «{1}» for {0} at {2}?"].Value), hoAsk: @Json.Serialize(T["Save the shift handover of the ward {0}?"].Value),
+                ward: @Json.Serialize(b == null ? "" : DisplayName.Of(b.Ward.Name, b.Ward.NameEn ?? b.Ward.Name)) };
             var root = @Json.Serialize(Url.Action("Nursing")), wardId = @(b?.Ward.Id ?? 0);
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) {
@@ -704,7 +714,7 @@
                 if (tm && window.flatpickr && !tm._flatpickr) flatpickr(tm, { enableTime: true, noCalendar: true, dateFormat: 'H:i', time_24hr: true, disableMobile: true });
             }
             window.__themeTaskForm = themeTaskForm; themeTaskForm();
-            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
+            function done(btn, modal, at) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { if (at || btn) nsRed(at || btn, res.error || W.failed); else toast('error', res.error || W.failed); return; } toast('success', W.saved); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); swap(); }; }
             // Choosing another ward reloads the board for it (a filter is a GET, never a write).
             var wardSel = document.querySelector('#wardForm [name=ward]');
             if (wardSel && window.CB && CB.onSelectChange) CB.onSelectChange(wardSel, function () { document.getElementById('wardForm').submit(); });
@@ -784,7 +794,7 @@
                         if (!ok) return; sg.disabled = true;
                         post(root + '/Order/' + sg.getAttribute('data-sign-order') + '/Sign').then(function (res) {
                             sg.disabled = false;
-                            if (!res.ok) { if (se) { se.textContent = res.error || W.failed; se.classList.remove('d-none'); } else toast('error', res.error || W.failed); return; }
+                            if (!res.ok) { if (se) { se.textContent = res.error || W.failed; se.classList.remove('d-none'); } else nsRed(sg, res.error || W.failed); return; }
                             toast('success', W.saved); swap();
                         });
                     });
@@ -824,14 +834,17 @@
                     var f = t.closest('[data-task-form]'), title = f.querySelector('[data-k=title]').value.trim(), time = f.querySelector('[data-k=time]').value;
                     if (!title || !time) return;
                     var d = new Date(); var due = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + 'T' + time + ':00';
-                    t.disabled = true; post(root + '/Task', { admissionId: Number(f.querySelector('[data-k=admissionId]').value), title: title, dueAt: due }).then(done(t)); return;
+                    var who = f.querySelector('[data-k=admissionId]'), whoT = who.selectedIndex >= 0 ? who.options[who.selectedIndex].text : '';
+                    nsRed(null); cbConfirm(W.taskAsk.replace('{0}', whoT).replace('{1}', title).replace('{2}', time)).then(function (ok) { if (!ok) return; t.disabled = true;
+                        post(root + '/Task', { admissionId: Number(who.value), title: title, dueAt: due }).then(done(t, null, f.querySelector('[data-k=title]'))); }); return;
                 }
-                t.disabled = true; post(root + '/Handover', { wardId: wardId, note: document.querySelector('[data-handover]').value }).then(done(t));
+                var hoNote = document.querySelector('[data-handover]'); nsRed(null);
+                cbConfirm(W.hoAsk.replace('{0}', W.ward)).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/Handover', { wardId: wardId, note: hoNote.value }).then(done(t, null, hoNote)); });
             });
             document.addEventListener('change', function (e) {
                 var c = e.target.closest('[data-task-done]'); if (!c) return;
                 c.checked = false;
-                cbConfirm(W.done.replace('{0}', c.getAttribute('data-what'))).then(function (ok) { if (!ok) return; c.disabled = true; post(root + '/Task/' + c.getAttribute('data-task-done') + '/Done').then(done(null)); });
+                cbConfirm(W.done.replace('{0}', c.getAttribute('data-what'))).then(function (ok) { if (!ok) return; c.disabled = true; post(root + '/Task/' + c.getAttribute('data-task-done') + '/Done').then(done(c)); });
             });
             dEl.querySelector('[data-d-save]').addEventListener('click', function (e) {
                 var btn = e.currentTarget, status = (dEl.querySelector('[name=d-status]:checked') || {}).value, label = dEl.querySelector('[name=d-status]:checked').nextElementSibling.textContent.trim();
@@ -965,7 +978,7 @@
                     systolicBp: num(g('systolicBp').value), diastolicBp: num(g('diastolicBp').value), heartRate: num(g('heartRate').value), tempC: num(g('tempC').value),
                     painScore: num(g('painScore').value), consciousness: acvpu || null, note: g('note').value.trim() || null };
                 cbConfirm(W.askObs.replace('{0}', cur.who)).then(function (ok) { if (!ok) return; btn.disabled = true;
-                    post(base, body).then(function (res) { btn.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                    post(base, body).then(function (res) { btn.disabled = false; if (!res.ok) { nsRed(btn, res.error || W.failed); return; }
                         bootstrap.Modal.getOrCreateInstance(oEl).hide();
                         var text = res.news2 == null ? W.incomplete : W.score.replace('{0}', res.news2).replace('{1}', W.risk[res.risk] || '') + (res.escalated ? '\n' + W.escalated : '');
                         if (res.escalated && window.Swal) Swal.fire({ text: text, icon: 'error', confirmButtonText: 'OK', customClass: { confirmButton: 'btn btn-danger' }, buttonsStyling: false });
@@ -976,7 +989,7 @@
                 var btn = e.currentTarget, items = picks();
                 cbConfirm(W.askRisk.replace('{0}', cur.who)).then(function (ok) { if (!ok) return; btn.disabled = true;
                     post(base + '/Assess', { admissionId: cur.id, kind: cur.kind, items: items.map(function (x) { return x == null ? -1 : x; }), note: rEl.querySelector('[data-risk-note]').value.trim() || null })
-                        .then(function (res) { btn.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(rEl).hide(); redraw(); }); });
+                        .then(function (res) { btn.disabled = false; if (!res.ok) { nsRed(btn, res.error || W.failed); return; } toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(rEl).hide(); redraw(); }); });
             });
         })();
     </script>
@@ -1023,7 +1036,7 @@
                         cbPrompt(list + '\n\n' + W.why, { kind: 'danger', textarea: true, title: res.error, ok: W.go }).then(function (why) { if (why == null) return; body.overrideReason = why; btn.disabled = true; place(id, body, btn); });
                         return;
                     }
-                    if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                    if (!res.ok) { nsRed(btn, res.error || W.failed); return; }
                     (res.warnings || []).forEach(function (a) { toastr.info('[' + a.severityText + '] ' + a.text); });
                     toastr.success(W.placed.replace('{0}', res.placed));
                     bootstrap.Modal.getOrCreateInstance(sEl).hide();
@@ -1089,16 +1102,16 @@
                 if (t.hasAttribute('data-prio')) { prio = t.getAttribute('data-prio'); dEl.querySelectorAll('[data-prio]').forEach(function (b) { b.classList.toggle('btn-primary', b === t); b.classList.toggle('btn-light', b !== t); }); return; }
                 if (t.hasAttribute('data-diag-cancel')) {
                     cbPrompt(W.why.replace('{0}', t.getAttribute('data-what')), { kind: 'danger' }).then(function (v) { if (v == null) return; t.disabled = true;
-                        post(base + 'Diagnostics/' + t.getAttribute('data-diag-cancel') + '/Cancel', { reason: v }).then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } load(); }); });
+                        post(base + 'Diagnostics/' + t.getAttribute('data-diag-cancel') + '/Cancel', { reason: v }).then(function (res) { t.disabled = false; if (!res.ok) { nsRed(t, res.error || W.failed); return; } load(); }); });
                     return;
                 }
                 var ids = Array.prototype.map.call(dEl.querySelectorAll('[data-svc]:checked'), function (c) { return Number(c.getAttribute('data-svc')); });
                 if (!ids.length) return;
                 cbConfirm(W.askF[countForm(ids.length)].replace('{0}', ids.length).replace('{1}', cur.who)).then(function (ok) { if (!ok) return; t.disabled = true;
                     post(base + 'Diagnostics', { admissionId: cur.id, serviceIds: ids, priority: prio, note: dEl.querySelector('[data-diag-note]').value.trim() || null }).then(function (res) {
-                        t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+                        t.disabled = false; if (!res.ok) { nsRed(t, res.error || W.failed); return; }
                         toastr.success(W.placed.replace('{0}', res.placed));
-                        (res.contrast || []).forEach(function (c) { toastr.error(W.contrast.replace('{0}', c)); });
+                        (res.contrast || []).forEach(function (c) { toastr.info(W.contrast.replace('{0}', c)); });
                         load(); }); });
             });
         })();
@@ -1108,8 +1121,10 @@
         var mEl = document.getElementById('icModal'); if (!mEl) return;
         var tok = document.querySelector('input[name="__RequestVerificationToken"]'), adm = 0;
         var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
-            iso: @Json.Serialize(T["Start isolation for this patient?"].Value), dev: @Json.Serialize(T["Record this device?"].Value),
-            kase: @Json.Serialize(T["Report this infection to infection control?"].Value), remove: @Json.Serialize(T["Record that this device was removed now?"].Value) };
+            iso: @Json.Serialize(T["Start the isolation {1} for {0}?"].Value), dev: @Json.Serialize(T["Record the device {1} for {0}?"].Value),
+            kase: @Json.Serialize(T["Report {1} of {0} to infection control?"].Value), remove: @Json.Serialize(T["Record {1} of {0} as removed now?"].Value) };
+        var what = { iso: 'precaution', dev: 'kind', kase: 'kind' };
+        function optText(el) { return el && el.tagName === 'SELECT' && el.selectedIndex >= 0 ? el.options[el.selectedIndex].text.trim() : (el ? el.value.trim() : ''); }
         var urls = { iso: @Json.Serialize(Url.Content("~/Hospital/Infection/Isolation")), dev: @Json.Serialize(Url.Content("~/Hospital/Infection/Device")), kase: @Json.Serialize(Url.Content("~/Hospital/Infection/Case")) };
         function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok ? tok.value : '' }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
         function today() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -1125,16 +1140,17 @@
             }
             var r = e.target.closest('[data-ic-remove]');
             if (r) {
-                cbConfirm(W.remove + '\n' + (r.getAttribute('data-what') || '')).then(function (ok) { if (!ok) return;
-                    post(urls.dev + '/' + r.getAttribute('data-ic-remove') + '/Remove', {}).then(function (res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); location.reload(); }); });
+                nsRed(null); cbConfirm(W.remove.replace('{0}', r.getAttribute('data-who') || '').replace('{1}', r.getAttribute('data-dev') || '')).then(function (ok) { if (!ok) return;
+                    post(urls.dev + '/' + r.getAttribute('data-ic-remove') + '/Remove', {}).then(function (res) { if (!res.ok) { nsRed(r, res.error || W.failed); return; } toastr.success(W.saved); location.reload(); }); });
                 return;
             }
             var s = e.target.closest('[data-ic-save]'); if (!s) return;
             var k = s.getAttribute('data-ic-save'), pane = mEl.querySelector('[data-ic-form="' + k + '"]'), body = { admissionId: adm };
             pane.querySelectorAll('[data-f]').forEach(function (i) { body[i.getAttribute('data-f')] = i.value.trim() || null; });
             var key = k === 'case' ? 'kase' : k;
-            cbConfirm(W[key]).then(function (ok) { if (!ok) return; s.disabled = true;
-                post(urls[key], body).then(function (res) { s.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+            var icWho = mEl.querySelector('[data-ic-who]').textContent.trim(); nsRed(null);
+            cbConfirm(W[key].replace('{0}', icWho).replace('{1}', optText(pane.querySelector('[data-f="' + what[key] + '"]')))).then(function (ok) { if (!ok) return; s.disabled = true;
+                post(urls[key], body).then(function (res) { s.disabled = false; if (!res.ok) { nsRed(s, res.error || W.failed); return; }
                     toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(mEl).hide(); location.reload(); }); });
         });
     })();
@@ -1143,7 +1159,7 @@
     (function () {
         var mEl = document.getElementById('crModal'); if (!mEl) return;
         var tok = document.querySelector('input[name="__RequestVerificationToken"]'), adm = 0, specs = null;
-        var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Send this consultation request?"].Value),
+        var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Send a consultation request to {1} for {0}?"].Value),
             any: @Json.Serialize(T["Any doctor of the specialty"].Value), pick: @Json.Serialize(T["Choose the specialty"].Value) };
         var dep = mEl.querySelector('[data-cr="departmentId"]'), doc = mEl.querySelector('[data-cr="practitionerId"]');
         function opt(v, l) { var o = document.createElement('option'); o.value = v; o.textContent = l; return o; }
@@ -1166,8 +1182,9 @@
             var s = e.target.closest('[data-cr-save]'); if (!s) return;
             var u = mEl.querySelector('input[name="crUrgency"]:checked');
             var body = { admissionId: adm, departmentId: Number(dep.value || 0), practitionerId: doc.value ? Number(doc.value) : null, urgency: u ? u.value : null, question: mEl.querySelector('[data-cr="question"]').value.trim() || null };
-            cbConfirm(W.ask).then(function (ok) { if (!ok) return; s.disabled = true;
-                post(@Json.Serialize(Url.Action("RequestConsult")), body).then(function (res) { s.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+            var crTo = dep.selectedIndex > 0 ? dep.options[dep.selectedIndex].text + (doc.value ? ' — ' + doc.options[doc.selectedIndex].text : '') : ''; nsRed(null);
+            cbConfirm(W.ask.replace('{0}', mEl.querySelector('[data-cr-who]').textContent.trim()).replace('{1}', crTo)).then(function (ok) { if (!ok) return; s.disabled = true;
+                post(@Json.Serialize(Url.Action("RequestConsult")), body).then(function (res) { s.disabled = false; if (!res.ok) { nsRed(s, res.error || W.failed); return; }
                     toastr.success(W.saved); bootstrap.Modal.getOrCreateInstance(mEl).hide(); location.reload(); }); });
         });
     })();
@@ -1176,7 +1193,7 @@
     (function () {
         var mEl = document.getElementById('fluidModal'); if (!mEl) return;
         var tok = document.querySelector('input[name="__RequestVerificationToken"]'), adm = 0, back = 0, dirty = false;
-        var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Record this volume on the fluid chart?"].Value),
+        var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Record {1} ml ({2}) on the fluid chart of {0}?"].Value),
             voidTitle: @Json.Serialize(T["Void this entry"].Value), voidWhy: @Json.Serialize(T["Why it is voided"].Value) };
         var body = mEl.querySelector('[data-fluid-body]');
         function load() { fetch(@Json.Serialize(Url.Content("~/Hospital/Admissions/"))+ adm + '/Fluids?back=' + back, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
@@ -1193,11 +1210,12 @@
             var v = e.target.closest('[data-fluid-void]');
             if (v) { cbPrompt(v.getAttribute('data-what') || '', { title: W.voidTitle, placeholder: W.voidWhy, kind: 'danger' }).then(function (why) { if (!why) return;
                 post(@Json.Serialize(Url.Content("~/Hospital/Admissions/Fluids/")) + v.getAttribute('data-fluid-void') + '/Void', { reason: why }).then(function (res) {
-                    if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); dirty = true; load(); }); }); return; }
+                    if (!res.ok) { nsRed(v, res.error || W.failed); return; } toastr.success(W.saved); dirty = true; load(); }); }); return; }
             var s = e.target.closest('[data-fluid-save]'); if (!s) return;
             var f = { admissionId: adm }; mEl.querySelectorAll('[data-ff]').forEach(function (i) { var k = i.getAttribute('data-ff'); f[k] = k === 'volumeMl' ? Number(i.value || 0) : (i.value.trim() || null); });
-            cbConfirm(W.ask).then(function (ok) { if (!ok) return; s.disabled = true;
-                post(@Json.Serialize(Url.Action("AddFluid")), f).then(function (res) { s.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
+            var fk = mEl.querySelector('[data-ff="kind"]'); nsRed(null);
+            cbConfirm(W.ask.replace('{0}', mEl.querySelector('[data-fluid-who]').textContent.trim()).replace('{1}', f.volumeMl || 0).replace('{2}', fk && fk.selectedIndex >= 0 ? fk.options[fk.selectedIndex].text.trim() : '')).then(function (ok) { if (!ok) return; s.disabled = true;
+                post(@Json.Serialize(Url.Action("AddFluid")), f).then(function (res) { s.disabled = false; if (!res.ok) { nsRed(s, res.error || W.failed); return; }
                     toastr.success(W.saved); dirty = true; back = 0; mEl.querySelector('[data-ff="volumeMl"]').value = ''; mEl.querySelector('[data-ff="note"]').value = ''; load(); }); });
         });
     })();
@@ -1207,7 +1225,7 @@
         var mEl = document.getElementById('dxModal'); if (!mEl) return;
         var tok = document.querySelector('input[name="__RequestVerificationToken"]'), adm = 0, had = false;
         var base = @Json.Serialize(Url.Content("~/Hospital/Admissions/"));
-        var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Change the working diagnosis?"].Value),
+        var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Change the working diagnosis of {0} to «{1}»?"].Value),
             need: @Json.Serialize(T["Enter the diagnosis"].Value), same: @Json.Serialize(T["The diagnosis is unchanged"].Value), why: @Json.Serialize(T["Say why the diagnosis changes"].Value),
             none: @Json.Serialize(T["No earlier diagnosis on this stay."].Value), first: @Json.Serialize(T["First diagnosis"].Value) };
         function q(sel) { return mEl.querySelector(sel); }
@@ -1227,7 +1245,7 @@
         }
         function load() {
             fetch(base + adm + '/Diagnosis', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.json(); }).then(function (d) {
-                if (!d.ok) { toastr.error(W.failed); return; }
+                if (!d.ok) { err('new', W.failed); return; }
                 had = !!(d.current && d.current.trim()); q('[data-dx-current]').textContent = d.current || '—';
                 q('[data-dx-form]').classList.toggle('d-none', !d.canEdit); q('[data-dx-readonly]').classList.toggle('d-none', !!d.canEdit);
                 q('[data-dx-reason-label]').classList.toggle('required', had);
@@ -1246,7 +1264,7 @@
             if (!nv) { err('new', W.need); return; }
             if (had && nv === cur) { err('new', W.same); return; }
             if (had && !why) { err('reason', W.why); return; }
-            cbConfirm(W.ask).then(function (ok) { if (!ok) return; s.disabled = true;
+            cbConfirm(W.ask.replace('{0}', q('[data-dx-who]').textContent.trim()).replace('{1}', nv)).then(function (ok) { if (!ok) return; s.disabled = true;
                 fetch(base + adm + '/Diagnosis', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok ? tok.value : '' }, body: JSON.stringify({ diagnosis: nv, reason: why || null }) })
                     .then(function (r) { return r.json(); }).then(function (res) { s.disabled = false;
                         if (!res.ok) { var m = res.error || W.failed; if (m === W.why) err('reason', m); else err('new', m); return; }
@@ -1261,8 +1279,8 @@
         var tok = document.querySelector('input[name="__RequestVerificationToken"]'), adm = 0, dirty = false, tab = '#cpPlan';
         var body = mEl.querySelector('[data-care-body]'), isAr = document.documentElement.getAttribute('dir') === 'rtl';
         var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
-            addPlan: @Json.Serialize(T["Add this to the care plan?"].Value), addProblem: @Json.Serialize(T["Add this problem to the patient's list?"].Value),
-            resolve: @Json.Serialize(T["Mark this problem as resolved?"].Value), closeTitle: @Json.Serialize(T["Close this plan"].Value), outcome: @Json.Serialize(T["The outcome"].Value) };
+            addPlan: @Json.Serialize(T["Add {1} to the care plan of {0}?"].Value), addProblem: @Json.Serialize(T["Add the problem {1} to the list of {0}?"].Value),
+            resolve: @Json.Serialize(T["Mark the problem {1} of {0} as resolved?"].Value), closeTitle: @Json.Serialize(T["Close this plan"].Value), outcome: @Json.Serialize(T["The outcome"].Value) };
         var base = @Json.Serialize(Url.Content("~/Hospital/Admissions/"));
         function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok ? tok.value : '' }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
         function fill(need) { var f = mEl.querySelector('[data-cp-form]'); if (!f) return; var s = f.querySelector('[data-cp="need"]'); if (need) { s.value = need; if (window.jQuery && s.classList.contains('select2-hidden-accessible')) jQuery(s).trigger('change.select2'); }
@@ -1283,7 +1301,9 @@
                 ajax: { url: @Json.Serialize(Url.Action("SearchDiagnosisCodes")), dataType: 'json', delay: 200, data: function (p) { return { q: p.term || '' }; }, processResults: function (d) { return { results: d.results || [] }; } } });
         }
         function load() { fetch(base + adm + '/CarePlan', { headers: { 'X-Requested-With': 'XMLHttpRequest' } }).then(function (r) { return r.text(); }).then(function (h) { body.innerHTML = h; wire(); }); }
-        function done(res) { if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.saved); dirty = true; load(); }
+        function done(at) { return function (res) { if (!res.ok) { nsRed(at, res.error || W.failed); return; } toastr.success(W.saved); dirty = true; load(); }; }
+        function who() { return mEl.querySelector('[data-care-who]').textContent.trim(); }
+        function picked(el) { return el && el.tagName === 'SELECT' && el.selectedIndex >= 0 ? el.options[el.selectedIndex].text.trim() : (el ? el.value.trim() : ''); }
         mEl.addEventListener('hidden.bs.modal', function () { if (dirty) location.reload(); });
         document.addEventListener('click', function (e) {
             var o = e.target.closest('[data-careplan]');
@@ -1293,15 +1313,15 @@
             var u = e.target.closest('[data-cp-use]'); if (u) { fill(u.getAttribute('data-cp-use')); mEl.querySelector('[data-cp="goal"]').focus(); return; }
             var s = e.target.closest('[data-cp-save]');
             if (s) { var f = { admissionId: adm }; mEl.querySelectorAll('[data-cp]').forEach(function (i) { f[i.getAttribute('data-cp')] = i.value.trim() || null; });
-                cbConfirm(W.addPlan).then(function (ok) { if (ok) post(base + 'CarePlan', f).then(done); }); return; }
+                nsRed(null); cbConfirm(W.addPlan.replace('{0}', who()).replace('{1}', picked(mEl.querySelector('[data-cp="need"]')))).then(function (ok) { if (ok) post(base + 'CarePlan', f).then(done(s)); }); return; }
             var c = e.target.closest('[data-cp-close]');
             if (c) { cbPrompt(c.getAttribute('data-what') || '', { title: W.closeTitle, placeholder: W.outcome, textarea: true }).then(function (why) { if (!why) return;
-                post(base + 'CarePlan/' + c.getAttribute('data-cp-close') + '/Close', { status: c.getAttribute('data-status'), outcome: why }).then(done); }); return; }
+                post(base + 'CarePlan/' + c.getAttribute('data-cp-close') + '/Close', { status: c.getAttribute('data-status'), outcome: why }).then(done(c)); }); return; }
             var p = e.target.closest('[data-pb-save]');
             if (p) { var g = { admissionId: adm }; mEl.querySelectorAll('[data-pb]').forEach(function (i) { var v = window.jQuery && i.tagName === 'SELECT' && i.getAttribute('data-pb') === 'code' ? jQuery(i).val() : i.value; g[i.getAttribute('data-pb')] = (v || '').trim() || null; });
-                tab = '#cpProblems'; cbConfirm(W.addProblem).then(function (ok) { if (ok) post(base + 'Problems', g).then(done); }); return; }
+                tab = '#cpProblems'; nsRed(null); cbConfirm(W.addProblem.replace('{0}', who()).replace('{1}', g.name || picked(mEl.querySelector('[data-pb="code"]')))).then(function (ok) { if (ok) post(base + 'Problems', g).then(done(p)); }); return; }
             var r = e.target.closest('[data-pb-resolve]');
-            if (r) { tab = '#cpProblems'; cbConfirm(W.resolve + '\n' + (r.getAttribute('data-what') || '')).then(function (ok) { if (ok) post(base + 'Problems/' + r.getAttribute('data-pb-resolve') + '/Resolve').then(done); }); }
+            if (r) { tab = '#cpProblems'; nsRed(null); cbConfirm(W.resolve.replace('{0}', who()).replace('{1}', r.getAttribute('data-what') || '')).then(function (ok) { if (ok) post(base + 'Problems/' + r.getAttribute('data-pb-resolve') + '/Resolve').then(done(r)); }); }
         });
     })();
     // SQL-131: the structured patient handover (I-PASS) - written by the outgoing nurse, accepted by the next shift saying back what they took over

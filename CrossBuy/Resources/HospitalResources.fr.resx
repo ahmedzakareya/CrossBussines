@@ -12062,4 +12062,14 @@
   <data name="Save the susceptibility of {1} in {0}: {2} antibiotic(s)?" xml:space="preserve"><value>Enregistrer l'antibiogramme de {1} dans {0} : {2} antibiotique(s) ?</value></data>
   <data name="Remove the isolate {1} and its susceptibility from {0}?" xml:space="preserve"><value>Supprimer l'isolat {1} et son antibiogramme de {0} ?</value></data>
   <data name="Clear the scans of {0}? The packs go back on the shelf before anything is given." xml:space="preserve"><value>Effacer les lectures de {0} ? Les boîtes retournent en rayon avant toute administration.</value></data>
+  <data name="Add the task «{1}» for {0} at {2}?" xml:space="preserve"><value>Ajouter la tâche « {1} » pour {0} à {2} ?</value></data>
+  <data name="Save the shift handover of the ward {0}?" xml:space="preserve"><value>Enregistrer la relève du service {0} ?</value></data>
+  <data name="Start the isolation {1} for {0}?" xml:space="preserve"><value>Commencer l'isolement {1} pour {0} ?</value></data>
+  <data name="Report {1} of {0} to infection control?" xml:space="preserve"><value>Déclarer {1} de {0} à l'hygiène hospitalière ?</value></data>
+  <data name="Send a consultation request to {1} for {0}?" xml:space="preserve"><value>Envoyer une demande d'avis à {1} pour {0} ?</value></data>
+  <data name="Record {1} ml ({2}) on the fluid chart of {0}?" xml:space="preserve"><value>Inscrire {1} ml ({2}) sur le bilan hydrique de {0} ?</value></data>
+  <data name="Change the working diagnosis of {0} to «{1}»?" xml:space="preserve"><value>Changer le diagnostic de travail de {0} en « {1} » ?</value></data>
+  <data name="Add {1} to the care plan of {0}?" xml:space="preserve"><value>Ajouter {1} au plan de soins de {0} ?</value></data>
+  <data name="Add the problem {1} to the list of {0}?" xml:space="preserve"><value>Ajouter le problème {1} à la liste de {0} ?</value></data>
+  <data name="Mark the problem {1} of {0} as resolved?" xml:space="preserve"><value>Marquer le problème {1} de {0} comme résolu ?</value></data>
 </root>

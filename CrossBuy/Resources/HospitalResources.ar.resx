@@ -3902,7 +3902,7 @@
   <data name="Mark this opening justified?" xml:space="preserve"><value>اعتبار هذا الفتح مبرَّراً؟</value></data>
   <data name="No emergency opening yet." xml:space="preserve"><value>لا توجد مرات فتح طارئ بعد.</value></data>
   <data name="Only the patient's care team and those allowed to see confidential files open it. In an emergency you can open it now: write why. The opening is recorded and the hospital administrator reviews it." xml:space="preserve"><value>لا يفتحه إلا الفريق المعالج للمريض ومن لهم صلاحية الملفات السرية. في حالة طارئة يمكنك فتحه الآن بعد كتابة السبب، ويُسجَّل الفتح ويراجعه مدير المستشفى.</value></data>
-  <data name="Open {0}'s restricted file? Your name, the time and your reason are recorded for review." xml:space="preserve"><value>فتح الملف المقيّد للمريض {0}؟ يُسجَّل اسمك والوقت والسبب للمراجعة.</value></data>
+  <data name="Open {0}'s restricted file? Your name, the time and your reason are recorded for review." xml:space="preserve"><value>فتح الملف المقيّد لـ{0}؟ يُسجَّل اسمك والوقت والسبب للمراجعة.</value></data>
   <data name="Openings waiting for review" xml:space="preserve"><value>مرات فتح بانتظار المراجعة</value></data>
   <data name="Restrict the file" xml:space="preserve"><value>تقييد الملف</value></data>
   <data name="Restricted file" xml:space="preserve"><value>ملف مقيّد</value></data>
@@ -12221,7 +12221,7 @@
   <data name="Record the hour {1} on the intensive-care chart of {0}?" xml:space="preserve"><value>هل تسجّل الساعة {1} في جدول العناية المركزة لـ{0}؟</value></data>
   <data name="Save the day's assessment of {0} for {1}?" xml:space="preserve"><value>هل تحفظ تقييم اليوم لـ{0} عن {1}؟</value></data>
   <data name="Stop the infusion {1} for {0}?" xml:space="preserve"><value>هل توقف تسريب {1} لـ{0}؟</value></data>
-  <data name="Record {1} of {0} as removed now?" xml:space="preserve"><value>هل تسجّل إزالة {1} من المريض {0} الآن؟</value></data>
+  <data name="Record {1} of {0} as removed now?" xml:space="preserve"><value>هل تسجّل إزالة {1} من {0} الآن؟</value></data>
   <data name="Record the Glasgow scale of {0}: {1}?" xml:space="preserve"><value>هل تسجّل مقياس غلاسكو لـ{0}: {1}؟</value></data>
   <data name="Save the APACHE II score of {0}?" xml:space="preserve"><value>هل تحفظ درجة APACHE II لـ{0}؟</value></data>
   <data name="Start the infusion {1} for {0} at {2}?" xml:space="preserve"><value>هل تبدأ تسريب {1} لـ{0} بجرعة {2}؟</value></data>
@@ -12235,4 +12235,14 @@
   <data name="Save the susceptibility of {1} in {0}: {2} antibiotic(s)?" xml:space="preserve"><value>هل تحفظ الحساسية لـ{1} في {0}: {2} من المضادات الحيوية؟</value></data>
   <data name="Remove the isolate {1} and its susceptibility from {0}?" xml:space="preserve"><value>هل تحذف المعزول {1} وحساسيته من {0}؟</value></data>
   <data name="Clear the scans of {0}? The packs go back on the shelf before anything is given." xml:space="preserve"><value>هل تمسح مسح {0}؟ تعود العبوات إلى الرف قبل إعطاء أي شيء.</value></data>
+  <data name="Add the task «{1}» for {0} at {2}?" xml:space="preserve"><value>هل تضيف المهمة «{1}» لـ{0} الساعة {2}؟</value></data>
+  <data name="Save the shift handover of the ward {0}?" xml:space="preserve"><value>هل تحفظ تسليم المناوبة لجناح {0}؟</value></data>
+  <data name="Start the isolation {1} for {0}?" xml:space="preserve"><value>هل تبدأ العزل ({1}) لـ{0}؟</value></data>
+  <data name="Report {1} of {0} to infection control?" xml:space="preserve"><value>هل تبلّغ فريق مكافحة العدوى عن {1} لدى {0}؟</value></data>
+  <data name="Send a consultation request to {1} for {0}?" xml:space="preserve"><value>هل ترسل طلب استشارة إلى {1} لـ{0}؟</value></data>
+  <data name="Record {1} ml ({2}) on the fluid chart of {0}?" xml:space="preserve"><value>هل تسجّل {1} مل ({2}) في جدول السوائل لـ{0}؟</value></data>
+  <data name="Change the working diagnosis of {0} to «{1}»?" xml:space="preserve"><value>هل تغيّر التشخيص المبدئي لـ{0} إلى «{1}»؟</value></data>
+  <data name="Add {1} to the care plan of {0}?" xml:space="preserve"><value>هل تضيف {1} إلى خطة الرعاية لـ{0}؟</value></data>
+  <data name="Add the problem {1} to the list of {0}?" xml:space="preserve"><value>هل تضيف المشكلة {1} إلى قائمة مشكلات {0}؟</value></data>
+  <data name="Mark the problem {1} of {0} as resolved?" xml:space="preserve"><value>هل تسجّل المشكلة {1} لدى {0} كمحلولة؟</value></data>
 </root>

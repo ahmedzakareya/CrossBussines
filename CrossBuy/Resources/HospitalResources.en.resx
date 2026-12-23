@@ -12086,4 +12086,14 @@
   <data name="Save the susceptibility of {1} in {0}: {2} antibiotic(s)?" xml:space="preserve"><value>Save the susceptibility of {1} in {0}: {2} antibiotic(s)?</value></data>
   <data name="Remove the isolate {1} and its susceptibility from {0}?" xml:space="preserve"><value>Remove the isolate {1} and its susceptibility from {0}?</value></data>
   <data name="Clear the scans of {0}? The packs go back on the shelf before anything is given." xml:space="preserve"><value>Clear the scans of {0}? The packs go back on the shelf before anything is given.</value></data>
+  <data name="Add the task «{1}» for {0} at {2}?" xml:space="preserve"><value>Add the task «{1}» for {0} at {2}?</value></data>
+  <data name="Save the shift handover of the ward {0}?" xml:space="preserve"><value>Save the shift handover of the ward {0}?</value></data>
+  <data name="Start the isolation {1} for {0}?" xml:space="preserve"><value>Start the isolation {1} for {0}?</value></data>
+  <data name="Report {1} of {0} to infection control?" xml:space="preserve"><value>Report {1} of {0} to infection control?</value></data>
+  <data name="Send a consultation request to {1} for {0}?" xml:space="preserve"><value>Send a consultation request to {1} for {0}?</value></data>
+  <data name="Record {1} ml ({2}) on the fluid chart of {0}?" xml:space="preserve"><value>Record {1} ml ({2}) on the fluid chart of {0}?</value></data>
+  <data name="Change the working diagnosis of {0} to «{1}»?" xml:space="preserve"><value>Change the working diagnosis of {0} to «{1}»?</value></data>
+  <data name="Add {1} to the care plan of {0}?" xml:space="preserve"><value>Add {1} to the care plan of {0}?</value></data>
+  <data name="Add the problem {1} to the list of {0}?" xml:space="preserve"><value>Add the problem {1} to the list of {0}?</value></data>
+  <data name="Mark the problem {1} of {0} as resolved?" xml:space="preserve"><value>Mark the problem {1} of {0} as resolved?</value></data>
 </root>
