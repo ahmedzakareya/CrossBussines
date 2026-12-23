@@ -30,6 +30,14 @@ namespace CrossBuy.BL.Hospital
 
 	public static class HospitalConsultSessionRules
 	{
+		/// An imaging study's pictures before its report: the modality and how many, in Arabic or English.
+		public static string PicturesLine(string? modality, int n, bool en)
+		{
+			string m = string.IsNullOrWhiteSpace(modality) ? "" : modality.Trim() + " · ";
+			if (en) return m + n + (n == 1 ? " picture" : " pictures");
+			return m + (n == 1 ? "صورة واحدة" : n == 2 ? "صورتان" : n <= 10 ? n + " صور" : n + " صورة");
+		}
+
 		public const int MaxPayload = 20000;
 		public const int MaxStreams = 8;
 		public const string NoTables = "The remote exam tables are not created yet (hospital_consult_exam_sessions.sql)";
@@ -289,6 +297,24 @@ namespace CrossBuy.BL.Hospital
 				.Select(o => new { o.ID, o.Name, o.NameEn, o.SignedAt, o.OrderedAt, o.Impression, o.ImpressionEn, o.IsCritical }).ToListAsync(ct);
 			items.AddRange(imaging.Select(o => new HospitalExamFeedItem("imaging", o.ID, o.SignedAt ?? o.OrderedAt, o.Name, o.NameEn,
 				o.Impression ?? "", o.ImpressionEn, o.IsCritical, null)));
+
+			// the demonstration archive: a study whose pictures reached its order since the session began, before the
+			// radiologist signs it (once signed it is the report above)
+			try
+			{
+				var pictures = await (from img in _db.Set<HospitalRadImage>().AsNoTracking()
+									  join o in _db.HospitalRadOrders.AsNoTracking() on img.RadOrderId equals o.ID
+									  where img.CompanyId == co && o.CompanyId == co && o.PatientId == pid && img.UploadedAt >= since && o.Status != HospitalRadStatus.Signed
+									  select new { o.ID, o.Name, o.NameEn, o.Modality, img.UploadedAt, img.FileName }).ToListAsync(ct);
+				items.AddRange(pictures.GroupBy(x => x.ID).Take(10).Select(g =>
+				{
+					var f = g.First(); int n = g.Count();
+					return new HospitalExamFeedItem("imaging", f.ID, g.Max(x => x.UploadedAt), f.Name, f.NameEn,
+						HospitalConsultSessionRules.PicturesLine(f.Modality, n, false), HospitalConsultSessionRules.PicturesLine(f.Modality, n, true), false,
+						"imaging-unreported", g.Any(x => HospitalSimulatedImagingRules.IsSimulatedFile(x.FileName)));
+				}));
+			}
+			catch (Microsoft.Data.SqlClient.SqlException e) when (e.Number is 207 or 208) { }   // the pictures table is not created yet
 
 			// SQL-126: an ECG cart's measurements filed on a study, before and after the cardiologist reports it
 			var ecgs = await _db.Set<HospitalCardioStudy>().AsNoTracking()

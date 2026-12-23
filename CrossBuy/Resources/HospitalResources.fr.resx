@@ -11988,4 +11988,10 @@
   <data name="Record the readings of {0}? They are not changed afterwards." xml:space="preserve"><value>Enregistrer les relevés de {0} ? Ils ne sont plus modifiés ensuite.</value></data>
   <data name="Confirm «{1}» on the checklist of {0}?" xml:space="preserve"><value>Confirmer « {1} » sur la check-list de {0} ?</value></data>
   <data name="Untick «{1}» on the checklist of {0}?" xml:space="preserve"><value>Décocher « {1} » sur la check-list de {0} ?</value></data>
+  <data name="A monitor, a laboratory analyser, an ECG cart or an imaging device that sends realistic results through the same path as a real device; everything it sends is marked as simulated" xml:space="preserve"><value>Un moniteur, un analyseur de laboratoire, un électrocardiographe ou un appareil d'imagerie qui envoie des résultats réalistes par le même chemin qu'un vrai appareil ; tout ce qu'il envoie est marqué comme simulé</value></data>
+  <data name="A simulated device can be a monitor, a laboratory analyser, an ECG cart or an imaging device" xml:space="preserve"><value>Un appareil simulé peut être un moniteur, un analyseur de laboratoire, un électrocardiographe ou un appareil d'imagerie</value></data>
+  <data name="Imaging device" xml:space="preserve"><value>Appareil d'imagerie</value></data>
+  <data name="A study for the patient's waiting imaging order, made from a phantom and filed on the order as a scanner files it: the radiologist reports it" xml:space="preserve"><value>Une étude pour l'examen d'imagerie en attente du patient, faite à partir d'un fantôme et classée sur la demande comme le fait un scanner : le radiologue la commente</value></data>
+  <data name="Waiting for the radiologist" xml:space="preserve"><value>En attente du radiologue</value></data>
+  <data name="Sent: the pictures are on the imaging order, waiting for the radiologist" xml:space="preserve"><value>Envoyé : les images sont sur la demande d'imagerie, en attente du radiologue</value></data>
 </root>

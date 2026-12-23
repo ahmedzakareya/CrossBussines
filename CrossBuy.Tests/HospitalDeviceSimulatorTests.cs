@@ -110,15 +110,48 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
-		public void Only_a_monitor_an_analyser_or_an_ecg_cart_can_be_simulated()
+		public void Only_a_monitor_an_analyser_an_ecg_cart_or_an_imaging_device_can_be_simulated()
 		{
 			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.VitalSigns));
 			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.LabResults));
 			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.CardioResults));
-			Assert.NotNull(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.ImagingWorklist));
+			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.ImagingWorklist));          // the demonstration archive's scanner
 			Assert.NotNull(HospitalDeviceSimulatorRules.CreateRefusal(true, HospitalInterfaceKind.NerveResults));
 			Assert.Null(HospitalDeviceSimulatorRules.CreateRefusal(false, HospitalInterfaceKind.ImagingWorklist));   // a real device: as before
 			Assert.Null(HospitalSimulatedKind.InterfaceKind("printer"));
+		}
+
+		[Fact]
+		public void A_simulated_study_is_real_DICOM_filed_by_its_series_and_never_passes_for_a_patients()
+		{
+			var order = new HospitalSimImagingOrder(1, "RAD-000042", "CT", "MRN-100003", "Abdelrahman^Khaled", "Chest CT");
+			var ct = HospitalSimulatedImagingRules.Study(order, Now, new Random(3));
+			Assert.Equal(HospitalSimulatedImagingRules.Slices, ct.Count);
+			var heads = ct.Select(f =>
+			{
+				Assert.Equal(HospitalRadImageRules.Dicom, HospitalRadImageRules.Sniff(f.Bytes));          // what the upload's sniffing reads
+				Assert.True(HospitalSimulatedImagingRules.IsSimulatedFile(f.Name));
+				return HospitalRadImageRules.ReadHeader(new MemoryStream(f.Bytes))!;
+			}).ToList();
+			Assert.Single(heads.Select(h => h.SeriesUid).Distinct());                                    // one series: one tile of slices
+			Assert.Equal(Enumerable.Range(1, ct.Count), heads.Select(h => h.Instance!.Value));
+			Assert.All(heads, h => Assert.Equal("CT", h.Modality));
+			Assert.All(heads, h => Assert.StartsWith("SIMULATED", h.Series));
+			var ds = FellowOakDicom.DicomFile.Open(new MemoryStream(ct[0].Bytes)).Dataset;
+			Assert.Equal(("RAD-000042", "MRN-100003", HospitalDicomWorklistRules.StudyUid(1, "RAD-000042")),
+				(ds.GetString(FellowOakDicom.DicomTag.AccessionNumber), ds.GetString(FellowOakDicom.DicomTag.PatientID), ds.GetString(FellowOakDicom.DicomTag.StudyInstanceUID)));
+			Assert.Equal(HospitalSimulatedImagingRules.Comment, ds.GetString(FellowOakDicom.DicomTag.ImageComments));
+			Assert.Equal("SIMULATED", ds.GetString(FellowOakDicom.DicomTag.Manufacturer));
+			Assert.Equal((long)(256 * 256 * 2), FellowOakDicom.Imaging.DicomPixelData.Create(ds).GetFrame(0).Size);   // the pixels are there, uncompressed
+			foreach (var (m, want) in new[] { ("XR", "DX"), ("US", "US"), ("MR", "MR") })
+			{
+				var st = HospitalSimulatedImagingRules.Study(order with { Modality = m }, Now, new Random(1));
+				Assert.Equal(m == "MR" ? HospitalSimulatedImagingRules.Slices : 1, st.Count);
+				Assert.Equal(want, HospitalRadImageRules.ReadHeader(new MemoryStream(st[0].Bytes))!.Modality);
+			}
+			Assert.False(HospitalSimulatedImagingRules.IsSimulatedFile("chest.dcm"));
+			Assert.Equal(("CT · 12 pictures", "CT · 12 صورة", "صورة واحدة"), (HospitalConsultSessionRules.PicturesLine("CT", 12, true),
+				HospitalConsultSessionRules.PicturesLine("CT", 12, false), HospitalConsultSessionRules.PicturesLine(null, 1, false)));
 		}
 
 		[Fact]

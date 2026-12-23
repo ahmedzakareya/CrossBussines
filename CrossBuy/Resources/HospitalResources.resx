@@ -11986,4 +11986,10 @@
   <data name="Record the readings of {0}? They are not changed afterwards." xml:space="preserve"><value>Record the readings of {0}? They are not changed afterwards.</value></data>
   <data name="Confirm «{1}» on the checklist of {0}?" xml:space="preserve"><value>Confirm «{1}» on the checklist of {0}?</value></data>
   <data name="Untick «{1}» on the checklist of {0}?" xml:space="preserve"><value>Untick «{1}» on the checklist of {0}?</value></data>
+  <data name="A monitor, a laboratory analyser, an ECG cart or an imaging device that sends realistic results through the same path as a real device; everything it sends is marked as simulated" xml:space="preserve"><value>A monitor, a laboratory analyser, an ECG cart or an imaging device that sends realistic results through the same path as a real device; everything it sends is marked as simulated</value></data>
+  <data name="A simulated device can be a monitor, a laboratory analyser, an ECG cart or an imaging device" xml:space="preserve"><value>A simulated device can be a monitor, a laboratory analyser, an ECG cart or an imaging device</value></data>
+  <data name="Imaging device" xml:space="preserve"><value>Imaging device</value></data>
+  <data name="A study for the patient's waiting imaging order, made from a phantom and filed on the order as a scanner files it: the radiologist reports it" xml:space="preserve"><value>A study for the patient's waiting imaging order, made from a phantom and filed on the order as a scanner files it: the radiologist reports it</value></data>
+  <data name="Waiting for the radiologist" xml:space="preserve"><value>Waiting for the radiologist</value></data>
+  <data name="Sent: the pictures are on the imaging order, waiting for the radiologist" xml:space="preserve"><value>Sent: the pictures are on the imaging order, waiting for the radiologist</value></data>
 </root>

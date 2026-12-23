@@ -12161,4 +12161,10 @@
   <data name="Record the readings of {0}? They are not changed afterwards." xml:space="preserve"><value>هل تسجّل قراءات {0}؟ لا تُعدَّل بعد ذلك.</value></data>
   <data name="Confirm «{1}» on the checklist of {0}?" xml:space="preserve"><value>هل تؤكد بند «{1}» في قائمة التحقق لـ{0}؟</value></data>
   <data name="Untick «{1}» on the checklist of {0}?" xml:space="preserve"><value>هل تلغي تأكيد بند «{1}» في قائمة التحقق لـ{0}؟</value></data>
+  <data name="A monitor, a laboratory analyser, an ECG cart or an imaging device that sends realistic results through the same path as a real device; everything it sends is marked as simulated" xml:space="preserve"><value>جهاز مراقبة أو محلل مختبر أو جهاز تخطيط قلب أو جهاز تصوير يرسل نتائج واقعية عبر المسار نفسه الذي يسلكه الجهاز الحقيقي، وكل ما يرسله يوسم بأنه محاكاة</value></data>
+  <data name="A simulated device can be a monitor, a laboratory analyser, an ECG cart or an imaging device" xml:space="preserve"><value>الجهاز المحاكي يكون جهاز مراقبة أو محلل مختبر أو جهاز تخطيط قلب أو جهاز تصوير</value></data>
+  <data name="Imaging device" xml:space="preserve"><value>جهاز تصوير</value></data>
+  <data name="A study for the patient's waiting imaging order, made from a phantom and filed on the order as a scanner files it: the radiologist reports it" xml:space="preserve"><value>دراسة لطلب التصوير المنتظر للمريض، مصنوعة من نموذج محاكاة، تُحفظ على الطلب كما يحفظها جهاز الأشعة، ويكتب أخصائي الأشعة تقريرها</value></data>
+  <data name="Waiting for the radiologist" xml:space="preserve"><value>بانتظار أخصائي الأشعة</value></data>
+  <data name="Sent: the pictures are on the imaging order, waiting for the radiologist" xml:space="preserve"><value>أُرسلت: الصور على طلب التصوير بانتظار أخصائي الأشعة</value></data>
 </root>

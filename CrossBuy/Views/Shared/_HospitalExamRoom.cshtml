@@ -106,6 +106,7 @@
                         var (title, hint, icon) = k switch
                         {
                             "monitor" => (T["Bedside monitor"], T["A set of vital signs for the patient's bed: it waits for the nurse like a real monitor's"], "ki-heart-circle"),
+                            "imaging" => (T["Imaging device"], T["A study for the patient's waiting imaging order, made from a phantom and filed on the order as a scanner files it: the radiologist reports it"], "ki-scan-barcode"),
                             "lab" => (T["Laboratory analyser"], T["The results of the patient's test waiting in the laboratory"], "ki-test-tubes"),
                             _ => (T["ECG cart"], T["The measurements of the ECG requested for the patient: the cardiologist still reports it"], "ki-pulse"),
                         };
@@ -163,8 +164,8 @@
             ["you"] = T["You"].Value, ["other"] = hospital ? T["The consultant"].Value : T["The hospital"].Value,
             ["vitals"] = T["Monitor"].Value, ["lab"] = T["Lab"].Value, ["imaging"] = T["Imaging"].Value, ["critical"] = T["Critical"].Value,
             ["Pending"] = T["Waiting for the nurse"].Value, ["Accepted"] = T["Charted"].Value, ["Discarded"] = T["Discarded"].Value,
-            ["ecg"] = T["ECG"].Value, ["lab-unverified"] = T["Not verified yet"].Value, ["ecg-unreported"] = T["Waiting for the cardiologist"].Value,
-            ["simulated"] = T["Simulated device"].Value, ["simSent"] = T["Sent: it appears under the results in a moment"].Value,
+            ["ecg"] = T["ECG"].Value, ["lab-unverified"] = T["Not verified yet"].Value, ["ecg-unreported"] = T["Waiting for the cardiologist"].Value, ["imaging-unreported"] = T["Waiting for the radiologist"].Value,
+            ["simulated"] = T["Simulated device"].Value, ["simSent"] = T["Sent: it appears under the results in a moment"].Value, ["simSentImaging"] = T["Sent: the pictures are on the imaging order, waiting for the radiologist"].Value,
             ["simConfirm"] = T["Send a simulated reading about this patient?"].Value,
             ["waveLive"] = T["Streaming now"].Value, ["waveNone"] = T["No monitor is streaming"].Value, ["waveStream"] = T["Stream from the simulated monitor"].Value,
             ["waveStop"] = T["Stop the stream"].Value,

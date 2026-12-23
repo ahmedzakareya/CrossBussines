@@ -17,15 +17,19 @@ namespace CrossBuy.BL.Hospital
 		public const string Monitor = "monitor";
 		public const string Lab = "lab";
 		public const string Ecg = "ecg";
-		public static readonly IReadOnlyList<string> All = new[] { Monitor, Lab, Ecg };
+		/// The demonstration imaging archive: a scanner that takes an imaging order from the worklist and files its study.
+		public const string Imaging = "imaging";
+		public static readonly IReadOnlyList<string> All = new[] { Monitor, Lab, Ecg, Imaging };
 
 		public static string? InterfaceKind(string? kind) => kind switch
 		{
-			Monitor => HospitalInterfaceKind.VitalSigns, Lab => HospitalInterfaceKind.LabResults, Ecg => HospitalInterfaceKind.CardioResults, _ => null,
+			Monitor => HospitalInterfaceKind.VitalSigns, Lab => HospitalInterfaceKind.LabResults, Ecg => HospitalInterfaceKind.CardioResults,
+			Imaging => HospitalInterfaceKind.ImagingWorklist, _ => null,
 		};
 		public static string? Of(string? interfaceKind) => interfaceKind switch
 		{
-			HospitalInterfaceKind.VitalSigns => Monitor, HospitalInterfaceKind.LabResults => Lab, HospitalInterfaceKind.CardioResults => Ecg, _ => null,
+			HospitalInterfaceKind.VitalSigns => Monitor, HospitalInterfaceKind.LabResults => Lab, HospitalInterfaceKind.CardioResults => Ecg,
+			HospitalInterfaceKind.ImagingWorklist => Imaging, _ => null,
 		};
 	}
 
@@ -48,13 +52,15 @@ namespace CrossBuy.BL.Hospital
 
 		public static string Device(string kind) => DevicePrefix + kind switch
 		{
-			HospitalSimulatedKind.Monitor => "MONITOR", HospitalSimulatedKind.Lab => "ANALYSER", _ => "ECG",
+			HospitalSimulatedKind.Monitor => "MONITOR", HospitalSimulatedKind.Lab => "ANALYSER", HospitalSimulatedKind.Imaging => "IMAGING", _ => "ECG",
 		};
 		public static bool IsSimulated(string? device) => device != null && device.StartsWith(DevicePrefix, StringComparison.OrdinalIgnoreCase);
 
-		/// Only a monitor, an analyser or an ECG cart can be simulated (a worklist broker or a reader sends no result).
+		/// Only a monitor, an analyser, an ECG cart or an imaging device (a scanner reading the worklist) can be simulated;
+		/// a reader of the record sends nothing.
+		public const string NotSimulable = "A simulated device can be a monitor, a laboratory analyser, an ECG cart or an imaging device";
 		public static string? CreateRefusal(bool simulated, string? interfaceKind) =>
-			simulated && HospitalSimulatedKind.Of(interfaceKind) == null ? "A simulated device can be a monitor, a laboratory analyser or an ECG cart" : null;
+			simulated && HospitalSimulatedKind.Of(interfaceKind) == null ? NotSimulable : null;
 
 		/// The span a simulated value is drawn from, for a reference range the laboratory may have left open on one side:
 		/// only an upper limit (CRP below 5) draws from 0 to it, only a lower limit (HDL above 40) from it to half as much
@@ -144,6 +150,7 @@ namespace CrossBuy.BL.Hospital
 		public const string NoLabOrder = "No laboratory test of this patient waits for its results: order one and collect the specimen";
 		public const string NoNumbers = "This test has no numeric results to simulate";
 		public const string NoEcg = "No ECG is requested for this patient: request one first";
+		public const string NoImaging = "No imaging exam of this patient waits for its pictures: order one first";
 
 		private readonly CrossDbContext _db;
 		private readonly IServiceProvider _sp;
@@ -174,6 +181,7 @@ namespace CrossBuy.BL.Hospital
 			var p = await _db.HospitalPatients.AsNoTracking().Where(x => x.CompanyId == companyId && x.ID == patientId).Select(x => new { x.Mrn }).FirstOrDefaultAsync(ct);
 			if (p == null) return HospitalResult.Fail("not_found");
 			string control = HospitalDeviceSimulatorRules.ControlId(rng);
+			if (kind == HospitalSimulatedKind.Imaging) return await ImagingAsync(i, companyId, patientId, nowUtc, rng, ct);
 
 			string raw;
 			if (kind == HospitalSimulatedKind.Monitor)
@@ -217,6 +225,29 @@ namespace CrossBuy.BL.Hospital
 			};
 			var (code, text) = HospitalDeviceSimulatorRules.Ack(ack);
 			return code == "AR" ? HospitalResult.Fail(text ?? "The receiver refused the message") : HospitalResult.Success(i.ID);
+		}
+
+		/// The demonstration imaging archive: as a scanner, the newest imaging order of the patient still waiting for its
+		/// pictures (the worklist's), its study made from a phantom and filed on the order through the same path a
+		/// radiographer's upload takes, with the rights of the employee the device acts for.
+		private async Task<HospitalResult> ImagingAsync(HospitalInterface i, int companyId, int patientId, DateTime nowUtc, Random rng, CancellationToken ct)
+		{
+			var open = new[] { HospitalRadStatus.Scheduled, HospitalRadStatus.Arrived, HospitalRadStatus.Scanning, HospitalRadStatus.Reporting };
+			var o = await _db.HospitalRadOrders.AsNoTracking().Where(x => x.CompanyId == companyId && x.PatientId == patientId && open.Contains(x.Status))
+				.OrderByDescending(x => x.OrderedAt).Select(x => new { x.ID, x.AccessionNo, x.Modality, x.NameEn, x.Name }).FirstOrDefaultAsync(ct);
+			if (o == null) return HospitalResult.Fail(NoImaging);
+			var p = await _db.HospitalPatients.AsNoTracking().Where(x => x.CompanyId == companyId && x.ID == patientId).Select(x => new { x.Mrn, x.Name, x.NameEn }).FirstAsync(ct);
+			var ictx = await _sp.GetRequiredService<IBusinessContextFactory>().ForEmployeeAsync(i.ActsAsEmployeeId, null, ct);
+			if (ictx == null || ictx.CompanyId != companyId) return HospitalResult.Fail("forbidden");
+			var files = HospitalSimulatedImagingRules.Study(new HospitalSimImagingOrder(companyId, o.AccessionNo, o.Modality,
+				p.Mrn, HospitalPacsRules.PersonName(string.IsNullOrWhiteSpace(p.NameEn) ? p.Name : p.NameEn), string.IsNullOrWhiteSpace(o.NameEn) ? o.Name : o.NameEn), nowUtc, rng);
+			var images = ActivatorUtilities.CreateInstance<HospitalRadImageService>(_sp);
+			foreach (var (name, bytes) in files)
+			{
+				var r = await images.UploadAsync(ictx, o.ID, new MemoryStream(bytes), bytes.Length, name, null, ictx.EmployeeId, nowUtc, ct);
+				if (!r.Ok) return r;
+			}
+			return HospitalResult.Success(o.ID);
 		}
 	}
 }

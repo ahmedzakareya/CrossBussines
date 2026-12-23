@@ -428,7 +428,7 @@
             post(sim.getAttribute('data-exam-sim'), { kind: k }).then(function (res) {
                 b.disabled = false;
                 if (!res || !res.ok) { err.textContent = (res && (res.error || res.code)) || W.failed; err.classList.remove('d-none'); return; }
-                if (window.toastr) toastr.success(W.simSent);
+                if (window.toastr) toastr.success(k === 'imaging' ? W.simSentImaging : W.simSent);
                 setTimeout(feedOnce, 600);
             }, function () { b.disabled = false; err.textContent = W.failed; err.classList.remove('d-none'); });
         });
