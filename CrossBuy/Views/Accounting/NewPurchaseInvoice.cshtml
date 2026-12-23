@@ -58,12 +58,12 @@
                     <select name="vendorId" class="form-select form-select-solid" required><option value="">@Localizer["Select vendor"]</option>
                         @foreach (var v in vendors) { <option value="@v.ID" selected="@(isEdit && edit!.VendorId == v.ID)">@(isAr ? v.Name : (v.NameEn ?? v.Name))</option> }
                     </select></div>
-                <div class="col-md-2"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input type="date" name="invoiceDate" class="form-control form-control-solid" value="@(isEdit ? edit!.InvoiceDate.ToString("yyyy-MM-dd") : "2026-05-01")" required /></div>
+                <div class="col-md-3"><label class="required fw-semibold fs-6 mb-2">@SR["Date"]</label><input type="date" name="invoiceDate" class="form-control form-control-solid" value="@(isEdit ? edit!.InvoiceDate.ToString("yyyy-MM-dd") : "2026-05-01")" required /></div>
                 <div class="col-md-2"><label class="fw-semibold fs-6 mb-2">@SR["Currency"]</label>
                     <select name="currencyId" id="curSel" class="form-select form-select-solid">
                         @foreach (var c in currencies) { <option value="@c.ID" selected="@(isEdit ? edit!.CurrencyId == c.ID : c.ID == funcCur)">@c.Code</option> }
                     </select></div>
-                <div class="col-md-4"><label class="fw-semibold fs-6 mb-2">@Localizer["Project"]</label><select name="projectId" class="form-select form-select-solid" data-control="select2" data-placeholder="@Localizer["None"]"><option value="">@Localizer["None"]</option>@foreach (var p in (ViewBag.Projects as List<(int id, string text)> ?? new())) { <option value="@p.id" selected="@(isEdit && edit!.ProjectId == p.id)">@p.text</option> }</select></div>
+                <div class="col-md-3"><label class="fw-semibold fs-6 mb-2">@Localizer["Project"]</label><select name="projectId" class="form-select form-select-solid" data-control="select2" data-placeholder="@Localizer["None"]"><option value="">@Localizer["None"]</option>@foreach (var p in (ViewBag.Projects as List<(int id, string text)> ?? new())) { <option value="@p.id" selected="@(isEdit && edit!.ProjectId == p.id)">@p.text</option> }</select></div>
                 @await Html.PartialAsync("_DocumentBranchField", ((int?)edit?.BranchId, "col-md-3", true))
                 @if (!isEdit)
                 {
