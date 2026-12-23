@@ -51,7 +51,8 @@ namespace CrossBuy.BL.Hospital
 		int PatientId, string PatientName, string PatientNameEn, string Mrn, string? PatientPhoto, string? Bed, IReadOnlyList<HospitalMedStep> Steps, bool Late,
 		string? DrugEn = null);   // batch 2d: the stocked item's English name, for the English screen (the order keeps the text as written)
 
-	public sealed record HospitalMedOrderChoice(int OrderId, string Drug, string Dose, string Route, bool Controlled, bool Stocked, string PatientName, string PatientNameEn, string Mrn, string? Photo, string? Bed);
+	public sealed record HospitalMedOrderChoice(int OrderId, string Drug, string Dose, string Route, bool Controlled, bool Stocked, string PatientName, string PatientNameEn, string Mrn, string? Photo, string? Bed,
+		string? DrugEn = null);   // the stocked item's English name, as on the board's rows (batch 2d)
 
 	public sealed record HospitalMedBoard(IReadOnlyList<HospitalMedDeliveryRow> Rows, int[] StageCounts, int Active, int? StatTurnaround, int? RoutineTurnaround, int Late,
 		IReadOnlyList<HospitalMedOrderChoice> Orders);
@@ -104,7 +105,8 @@ namespace CrossBuy.BL.Hospital
 			var beds = await BedsAsync(ctx, orders.Values.Select(o => o.AdmissionId), ct);
 			var people = await PeopleAsync(ctx, rows.SelectMany(r => new[] { r.PrescribedByEmployeeId, r.VerifiedByEmployeeId, r.PreparedByEmployeeId, r.DispatchedByEmployeeId, r.ReceivedByEmployeeId, r.AdministeredByEmployeeId }), ct);
 
-			var itemIds = orders.Values.Where(o => o.ItemId != null).Select(o => o.ItemId!.Value).Distinct().ToList();
+			// the board's rows and the order choices both read a stocked item's English name on the English screen
+			var itemIds = orders.Values.Concat(choices).Where(o => o.ItemId != null).Select(o => o.ItemId!.Value).Distinct().ToList();
 			var itemEn = await _db.Items.AsNoTracking().Where(i => itemIds.Contains(i.ID) && i.CompanyID == ctx.CompanyId).ToDictionaryAsync(i => i.ID, i => i.NameEn, ct);
 			var list = rows.Select(r =>
 			{
@@ -122,7 +124,8 @@ namespace CrossBuy.BL.Hospital
 			var orderChoices = choices.Where(o => patients.ContainsKey(o.PatientId)).Select(o =>
 			{
 				var p = patients[o.PatientId];
-				return new HospitalMedOrderChoice(o.ID, o.Drug, o.Dose, o.Route, o.Controlled, o.ItemId != null, p.Name, p.NameEn, p.Mrn, p.PhotoPath, beds.GetValueOrDefault(o.AdmissionId));
+				return new HospitalMedOrderChoice(o.ID, o.Drug, o.Dose, o.Route, o.Controlled, o.ItemId != null, p.Name, p.NameEn, p.Mrn, p.PhotoPath, beds.GetValueOrDefault(o.AdmissionId),
+					o.ItemId is int it ? itemEn.GetValueOrDefault(it) : null);
 			}).ToList();
 			return new HospitalMedBoard(list, counts, rows.Count(r => r.Stage < HospitalMedStage.Administered), Avg(r => r.Priority == HospitalMedPriority.Stat),
 				Avg(r => r.Priority == HospitalMedPriority.Routine), list.Count(r => r.Late), orderChoices);

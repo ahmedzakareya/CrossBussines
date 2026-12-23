@@ -231,7 +231,7 @@
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Send a medication"]</h1><div class="text-muted fw-semibold fs-5">@T["From the prescription to the bedside"]</div></div>
             <div class="mb-8"><label class="fs-6 fw-semibold mb-2 required">@T["Medication order"]</label>
                 <select class="form-select form-select-solid" data-n-order data-person-select data-placeholder="@T["Medication order"]"><option value=""></option>
-                    @foreach (var o in Model.Orders) { <option value="@o.OrderId" data-photo="@o.Photo" data-initials="@HospitalUi.Initials(o.PatientNameEn)" data-controlled="@(o.Controlled ? "1" : "0")" data-stocked="@(o.Stocked ? "1" : "0")">@DisplayName.Of(o.PatientName, o.PatientNameEn) · @T["Bed"] @(o.Bed ?? "—") — @o.Drug @o.Dose</option> }
+                    @foreach (var o in Model.Orders) { <option value="@o.OrderId" data-photo="@o.Photo" data-initials="@HospitalUi.Initials(o.PatientNameEn)" data-controlled="@(o.Controlled ? "1" : "0")" data-stocked="@(o.Stocked ? "1" : "0")">@DisplayName.Of(o.PatientName, o.PatientNameEn) · @T["Bed"] @(o.Bed ?? "—") — @DisplayName.Of(o.Drug, o.DrugEn) @o.Dose</option> }
                 </select></div>
             <div class="mb-8"><label class="fs-6 fw-semibold mb-2 required">@T["Priority"]</label>
                 <div class="d-flex gap-3">@foreach (var p in HospitalMedPriority.All) { <label class="flex-fill"><input type="radio" class="btn-check" name="n-prio" value="@p" @(p == HospitalMedPriority.Routine ? "checked" : "") /><span class="btn btn-outline btn-outline-dashed btn-active-light-primary w-100 fw-bold">@(p == HospitalMedPriority.Stat ? "STAT" : T["mp:" + p].Value)</span></label> }</div></div>
