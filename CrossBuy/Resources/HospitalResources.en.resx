@@ -48,8 +48,8 @@
   <data name="Draw this room" xml:space="preserve"><value>Draw this room</value></data>
   <data name="Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="Edit room type" xml:space="preserve"><value>Edit room type</value></data>
-  <data name="Enter a code of up to 40 characters" xml:space="preserve"><value>Enter a code of up to 40 characters</value></data>
-  <data name="Enter a room number of up to 40 characters" xml:space="preserve"><value>Enter a room number of up to 40 characters</value></data>
+  <data name="Enter a code of up to 40 characters" xml:space="preserve"><value>Enter the code (40 characters at most)</value></data>
+  <data name="Enter a room number of up to 40 characters" xml:space="preserve"><value>Enter the room number (40 characters at most)</value></data>
   <data name="Enter the Arabic name" xml:space="preserve"><value>Enter the Arabic name</value></data>
   <data name="Every room takes its daily rate, its starting beds and the same-sex rule from its type." xml:space="preserve"><value>Every room takes its daily rate, its starting beds and the same-sex rule from its type.</value></data>
   <data name="Features" xml:space="preserve"><value>Features</value></data>
@@ -12085,4 +12085,5 @@
   <data name="Complete the culture of {0} and release the final report?" xml:space="preserve"><value>Complete the culture of {0} and release the final report?</value></data>
   <data name="Save the susceptibility of {1} in {0}: {2} antibiotic(s)?" xml:space="preserve"><value>Save the susceptibility of {1} in {0}: {2} antibiotic(s)?</value></data>
   <data name="Remove the isolate {1} and its susceptibility from {0}?" xml:space="preserve"><value>Remove the isolate {1} and its susceptibility from {0}?</value></data>
+  <data name="Clear the scans of {0}? The packs go back on the shelf before anything is given." xml:space="preserve"><value>Clear the scans of {0}? The packs go back on the shelf before anything is given.</value></data>
 </root>

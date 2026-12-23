@@ -298,7 +298,7 @@
                                 @if ((isNew || d.Status == HospitalDispenseStatus.Verified) && canPharmacy)
                                 {
                                     <label class="fs-6 fw-semibold mb-2">@T["Priority"]</label>
-                                    <select class="form-select form-select-solid mb-2" data-priority data-id="@d.ID" data-hide-search="true">@foreach (var pr in HospitalRxPriority.All) { <option value="@pr" selected="@(pr == pri)">@T["rxp:" + pr] (@Dur(HospitalRxPriority.TargetMinutes(pr)))</option> }</select>
+                                    <select class="form-select form-select-solid mb-2" data-priority data-id="@d.ID" data-what="@d.RxNo" data-hide-search="true">@foreach (var pr in HospitalRxPriority.All) { <option value="@pr" selected="@(pr == pri)">@T["rxp:" + pr] (@Dur(HospitalRxPriority.TargetMinutes(pr)))</option> }</select>
                                     <div class="text-muted fs-8 mb-5">@string.Format(T["review within {0}"].Value, Dur(HospitalRxPriority.TargetMinutes(pri))) · @string.Format(T["Waiting {0} since it was prescribed"].Value, Dur(selWait))</div>
                                 }
                                 @if (isNew && canPharmacy)
@@ -414,7 +414,7 @@
                                             <td class="text-center">@if (l.Line.ItemId != null && owed > 0)
                                                 {
                                                     <span class="badge @(full ? "badge-primary" : sc != null ? "badge-light-primary" : "badge-light") fs-7 fw-bold py-2 px-3" data-scanned="@l.Line.ID">@if (full) {@Duo("check-circle", "fs-5 text-white me-1")}<span class="hp-num">@(sc?.Count ?? 0)</span>&nbsp;@T["of"]&nbsp;<span class="hp-num">@HospitalUi.LabNum(owed, 0)</span></span>
-                                                    @if (sc != null) {<button type="button" class="btn btn-icon btn-sm btn-bg-light btn-active-color-danger ms-1" data-clear-scans="@l.Line.ID" data-id="@d.ID" title="@T["Clear the scans"]" data-bs-toggle="tooltip">@Duo("eraser", "fs-3")</button>}
+                                                    @if (sc != null) {<button type="button" class="btn btn-icon btn-sm btn-bg-light btn-active-color-danger ms-1" data-clear-scans="@l.Line.ID" data-id="@d.ID" data-drug="@l.Drug" title="@T["Clear the scans"]" data-bs-toggle="tooltip">@Duo("eraser", "fs-3")</button>}
                                                     @if (sc != null && sc.Batches.Count > 0) {<div class="text-muted fs-8 mt-1"><bdi class="hp-num" dir="ltr">@string.Join(", ", sc.Batches)</bdi></div>}
                                                 } else {<span class="text-muted">—</span>}</td>
                                             <td class="text-center">@if (l.Line.ItemId != null && owed > 0)
@@ -644,8 +644,17 @@
                 retQty: @Json.Serialize(T["How much of {0} did the patient bring back? (up to {1})"].Value), retWhy: @Json.Serialize(T["Why did it come back? It goes back on the shelf only if it can be sold again."].Value),
                 retAsk: @Json.Serialize(T["Put {0} of {1} back on the shelf and take it off the patient's bill?"].Value), returned: @Json.Serialize(T["Returned: back on the shelf and off the bill"].Value),
                 scanOk: @Json.Serialize(T["Pack checked: it will be given from its own batch"].Value),
-                frWhy: @Json.Serialize(T["Why does this patient need {0}? The committee reads this."].Value), frSent: @Json.Serialize(T["Sent to the committee"].Value), clearAsk: @Json.Serialize(T["Clear this medicine's scans? The packs go back on the shelf before anything is given."].Value) };
+                frWhy: @Json.Serialize(T["Why does this patient need {0}? The committee reads this."].Value), frSent: @Json.Serialize(T["Sent to the committee"].Value), clearAsk: @Json.Serialize(T["Clear the scans of {0}? The packs go back on the shelf before anything is given."].Value),
+                priAsk: @Json.Serialize(T["Change the priority of {0} to {1}?"].Value) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
+            // a refusal shows in red at what it is about: in the row's cell, under the field or under the button; never a toast
+            function under(el, msg) {
+                document.querySelectorAll('[data-red]').forEach(function (x) { x.remove(); }); if (!el || !msg) return;
+                var d = document.createElement('div'); d.setAttribute('data-red', ''); d.className = 'text-danger fs-7 fw-semibold mt-2 text-wrap'; d.textContent = msg;
+                var host = el.closest('td') || (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName) ? (el.closest('[class*="col-"]') || el.parentElement) : null);
+                if (host) host.appendChild(d); else el.parentElement.after(d);
+            }
+
             function scanNote(ok, msg) { var n = document.querySelector('[data-scan-note]'); if (!n) return;
                 n.className = 'fs-7 fw-bold mt-2 d-flex align-items-center gap-1 ' + (ok ? 'text-primary' : 'text-danger');
                 n.innerHTML = '<i class="ki-outline ki-' + (ok ? 'check-circle text-primary' : 'information-5 text-danger') + ' fs-5"></i><span></span>'; n.querySelector('span').textContent = msg;
@@ -689,7 +698,16 @@
                 var pri = document.querySelector('[data-priority]');
                 if (pri && !pri.__wired) {
                     pri.__wired = true; s2(pri, null);
-                    var onPri = function () { post(base + '/' + pri.getAttribute('data-id') + '/Priority', { priority: pri.value }).then(function (r) { if (!r.ok) { toast('error', r.error || W.failed); return; } toast('success', W.saved); swap(); }); };
+                    pri.setAttribute('data-was', pri.value);
+                    var onPri = function () {
+                        if (pri.value === pri.getAttribute('data-was')) return;
+                        var label = pri.selectedIndex >= 0 ? pri.options[pri.selectedIndex].text.trim() : pri.value;
+                        under(null);
+                        cbConfirm(W.priAsk.replace('{0}', pri.getAttribute('data-what') || '').replace('{1}', label)).then(function (ok) {
+                            if (!ok) { pri.value = pri.getAttribute('data-was'); if (window.jQuery) jQuery(pri).trigger('change.select2'); return; }
+                            post(base + '/' + pri.getAttribute('data-id') + '/Priority', { priority: pri.value }).then(function (r) { if (!r.ok) { under(pri, r.error || W.failed); return; } pri.setAttribute('data-was', pri.value); toast('success', W.saved); swap(); });
+                        });
+                    };
                     if (window.CB && CB.onSelectChange) CB.onSelectChange(pri, onPri); else pri.addEventListener('change', onPri);
                 }
             }
@@ -700,12 +718,12 @@
                 // H136: refuse with the reason; the prescriber's answer to an intervention; a new intervention
                 var rj = e.target.closest('[data-reject]');
                 if (rj) { cbPrompt(rj.getAttribute('data-ask'), { kind: 'danger' }).then(function (why) { if (!why) return; rj.disabled = true;
-                    post(base + '/' + rj.getAttribute('data-reject') + '/Reject', { reason: why }).then(function (r) { rj.disabled = false; if (!r.ok) { toast('error', r.error || W.failed); return; } toast('success', W.saved); swap(); }); }); return; }
+                    post(base + '/' + rj.getAttribute('data-reject') + '/Reject', { reason: why }).then(function (r) { rj.disabled = false; if (!r.ok) { under(rj, r.error || W.failed); return; } toast('success', W.saved); swap(); }); }); return; }
                 var oc = e.target.closest('[data-outcome]');
                 // H272: the prescriber's answer is confirmed first (the owner: a confirmation before every save)
                 if (oc && !oc.hasAttribute('data-confirmed')) { cbConfirm(IV.outcome.replace('{0}', oc.innerText.trim())).then(function (ok) { if (ok) { oc.setAttribute('data-confirmed', ''); oc.click(); } }); return; }
                 if (oc) { oc.removeAttribute('data-confirmed'); oc.disabled = true; post(base + '/Interventions/' + oc.getAttribute('data-iv') + '/Outcome', { outcome: oc.getAttribute('data-outcome') })
-                    .then(function (r) { oc.disabled = false; if (!r.ok) { toast('error', r.error || W.failed); return; } toast('success', W.saved); swap(); }); return; }
+                    .then(function (r) { oc.disabled = false; if (!r.ok) { under(oc, r.error || W.failed); return; } toast('success', W.saved); swap(); }); return; }
                 var sv = e.target.closest('[data-iv-save]');
                 if (sv) {
                     // H272: what is missing is said under its field, then the intervention is confirmed with what it records,
@@ -723,7 +741,7 @@
                     cbConfirm(IV.ask.replace('{0}', pick('lineId')).replace('{1}', pick('category')).replace('{2}', pick('severity'))).then(function (ok) {
                         if (!ok) return; sv.disabled = true;
                         post(base + '/' + sv.getAttribute('data-iv-save') + '/Interventions', body).then(function (r) { sv.disabled = false;
-                            if (!r.ok) { var f = IV.keys[r.key]; if (!f || !ivErr(m2, f, r.error || W.failed)) toast('error', r.error || W.failed); return; }
+                            if (!r.ok) { var f = IV.keys[r.key]; if (!f || !ivErr(m2, f, r.error || W.failed)) under(sv, r.error || W.failed); return; }
                             bootstrap.Modal.getOrCreateInstance(m2).hide(); toast('success', W.saved); swap(); });
                     });
                     return;
@@ -734,17 +752,17 @@
                     cbPrompt(W.frWhy.replace('{0}', fa.getAttribute('data-drug')), { textarea: true }).then(function (why) {
                         if (why == null) return;
                         post(base + '/' + fa.getAttribute('data-id') + '/Lines/' + fa.getAttribute('data-fr-ask') + '/FormularyRequest', { justification: why }).then(function (r) {
-                            if (!r.ok) { toast('error', r.error || W.failed); return; } toast('success', W.frSent); swap(); });
+                            if (!r.ok) { under(fa, r.error || W.failed); return; } toast('success', W.frSent); swap(); });
                     });
                     return;
                 }
                 var cs = e.target.closest('[data-clear-scans]');
                 if (cs) {
                     e.preventDefault();
-                    cbConfirm(W.clearAsk, { kind: 'primary' }).then(function (ok) {
+                    cbConfirm(W.clearAsk.replace('{0}', cs.getAttribute('data-drug') || ''), { kind: 'primary' }).then(function (ok) {
                         if (!ok) return;
                         post(base + '/' + cs.getAttribute('data-id') + '/Lines/' + cs.getAttribute('data-clear-scans') + '/ClearScans', {}).then(function (r) {
-                            if (!r.ok) { toast('error', r.error || W.failed); return; } swap().then(focusScan); });
+                            if (!r.ok) { under(cs, r.error || W.failed); return; } swap().then(focusScan); });
                     });
                     return;
                 }
@@ -758,7 +776,7 @@
                             cbConfirm(W.retAsk.replace('{0}', qty).replace('{1}', rb.getAttribute('data-drug')), { kind: 'primary' }).then(function (ok) {
                                 if (!ok) return;
                                 post(base + '/' + rb.getAttribute('data-id') + '/Lines/' + rb.getAttribute('data-return-line') + '/Return', { quantity: qty, reason: why }).then(function (r) {
-                                    if (!r.ok) { toast('error', r.error || W.failed); return; } toast('success', W.returned); swap(); });
+                                    if (!r.ok) { under(rb, r.error || W.failed); return; } toast('success', W.returned); swap(); });
                             });
                         });
                     });
@@ -779,7 +797,7 @@
                         t.disabled = false;
                         if (!r.ok && r.key === 'A late dose needs its reason after 15 to 1440 minutes') { lErr.textContent = r.error; lErr.classList.remove('d-none'); return; }
                         if (!r.ok && r.key === 'The doctor signs within 1 to 168 hours') { hErr.textContent = r.error; hErr.classList.remove('d-none'); return; }
-                        if (!r.ok) { toast('error', r.error || W.failed); return; }
+                        if (!r.ok) { under(t, r.error || W.failed); return; }
                         bootstrap.Modal.getOrCreateInstance(m).hide(); toast('success', W.saved); swap();
                     });
                     return;
@@ -788,8 +806,8 @@
                 var give = null;
                 if (step === 'Dispense') { give = {}; document.querySelectorAll('[data-give]').forEach(function (i) { give[i.getAttribute('data-give')] = Number(i.value || 0); }); }
                 post(base + '/' + t.getAttribute('data-id') + '/' + step, step === 'Verify' ? { note: note ? note.value : null } : step === 'Dispense' ? { quantities: give } : null).then(function (r) {
-                    t.disabled = false; if (!r.ok) { toast('error', r.error || W.failed); return; }
-                    toast('success', step === 'Dispense' ? W.dispensed : W.saved); swap();
+                    t.disabled = false; if (!r.ok) { under(t, r.error || W.failed); return; }
+                    under(null); toast('success', step === 'Dispense' ? W.dispensed : W.saved); swap();
                     // H272: the next step of this patient's way (go there, or stay on the queue)
                     if (step === 'Dispense' && t.getAttribute('data-patient')) HospitalJourney.after(t.getAttribute('data-patient'), 'dispense', { root: @Json.Serialize(Url.Content("~/Hospital")) });
                 });

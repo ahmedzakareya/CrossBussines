@@ -12061,4 +12061,5 @@
   <data name="Complete the culture of {0} and release the final report?" xml:space="preserve"><value>Terminer la culture de {0} et publier le rapport final ?</value></data>
   <data name="Save the susceptibility of {1} in {0}: {2} antibiotic(s)?" xml:space="preserve"><value>Enregistrer l'antibiogramme de {1} dans {0} : {2} antibiotique(s) ?</value></data>
   <data name="Remove the isolate {1} and its susceptibility from {0}?" xml:space="preserve"><value>Supprimer l'isolat {1} et son antibiogramme de {0} ?</value></data>
+  <data name="Clear the scans of {0}? The packs go back on the shelf before anything is given." xml:space="preserve"><value>Effacer les lectures de {0} ? Les boîtes retournent en rayon avant toute administration.</value></data>
 </root>

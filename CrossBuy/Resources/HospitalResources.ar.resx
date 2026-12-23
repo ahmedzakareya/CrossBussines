@@ -48,8 +48,8 @@
   <data name="Draw this room" xml:space="preserve"><value>رسم هذه الغرفة</value></data>
   <data name="Edit" xml:space="preserve"><value>تعديل</value></data>
   <data name="Edit room type" xml:space="preserve"><value>تعديل نوع الغرفة</value></data>
-  <data name="Enter a code of up to 40 characters" xml:space="preserve"><value>أدخل رمزاً لا يزيد عن 40 حرفاً</value></data>
-  <data name="Enter a room number of up to 40 characters" xml:space="preserve"><value>أدخل رقم غرفة لا يزيد عن 40 حرفاً</value></data>
+  <data name="Enter a code of up to 40 characters" xml:space="preserve"><value>أدخل الرمز (40 حرفًا على الأكثر)</value></data>
+  <data name="Enter a room number of up to 40 characters" xml:space="preserve"><value>أدخل رقم الغرفة (40 حرفًا على الأكثر)</value></data>
   <data name="Enter the Arabic name" xml:space="preserve"><value>أدخل الاسم بالعربية</value></data>
   <data name="Every room takes its daily rate, its starting beds and the same-sex rule from its type." xml:space="preserve"><value>كل غرفة تأخذ سعرها اليومي وأسرّتها الابتدائية وقاعدة نفس الجنس من نوعها.</value></data>
   <data name="Features" xml:space="preserve"><value>المميزات</value></data>
@@ -1008,8 +1008,8 @@
   <data name="still in the lab — shown once verified" xml:space="preserve"><value>ما زالت في المختبر — تظهر بعد الاعتماد</value></data>
   <data name="No verified lab results yet." xml:space="preserve"><value>لا توجد نتائج تحاليل معتمدة بعد.</value></data>
   <data name="Laboratory (module)" xml:space="preserve"><value>المختبر</value></data>
-  <data name="Collect the specimen of {0} for {1} ({2})?" xml:space="preserve"><value>تأكيد سحب عينة الطلب {0} للمريض {1} ({2})؟</value></data>
-  <data name="Receive the specimen of {0} for {1} ({2}) in the lab?" xml:space="preserve"><value>تأكيد استلام عينة الطلب {0} للمريض {1} ({2}) في المختبر؟</value></data>
+  <data name="Collect the specimen of {0} for {1} ({2})?" xml:space="preserve"><value>تأكيد سحب عينة الطلب {0} لـ{1} ({2})؟</value></data>
+  <data name="Receive the specimen of {0} for {1} ({2}) in the lab?" xml:space="preserve"><value>تأكيد استلام عينة الطلب {0} لـ{1} ({2}) في المختبر؟</value></data>
   <data name="Verify these results? Once verified they reach the doctor and the patient file and can no longer be changed." xml:space="preserve"><value>تأكيد اعتماد النتائج؟ بعد الاعتماد تصل للطبيب وملف المريض ولا يمكن تعديلها.</value></data>
   <data name="Record that the doctor was told of this critical value?" xml:space="preserve"><value>تأكيد تسجيل أن الطبيب أُبلغ بهذه القيمة الحرجة؟</value></data>
   <data name="Change the priority of {0} to {1}?" xml:space="preserve"><value>تأكيد تغيير أولوية الطلب {0} إلى {1}؟</value></data>
@@ -1091,7 +1091,7 @@
   <data name="The value you typed is not the value sent. Read it again" xml:space="preserve"><value>القيمة التي كتبتها ليست القيمة المرسلة. اقرأها مرة أخرى</value></data>
   <data name="This doctor has no user in the system, so an alert cannot reach him" xml:space="preserve"><value>هذا الطبيب ليس له مستخدم في النظام، فلا يصله التنبيه</value></data>
   <data name="Other values out of range" xml:space="preserve"><value>قيم أخرى خارج المعدل</value></data>
-  <data name="Confirm that you received the critical value {0} for {1}? It is recorded with your name and time in the patient file." xml:space="preserve"><value>تأكيد استلام القيمة الحرجة {0} للمريض {1}؟ سيُسجَّل الاستلام باسمك ووقتك في ملف المريض.</value></data>
+  <data name="Confirm that you received the critical value {0} for {1}? It is recorded with your name and time in the patient file." xml:space="preserve"><value>تأكيد استلام القيمة الحرجة {0} لـ{1}؟ سيُسجَّل الاستلام باسمك ووقتك في ملف المريض.</value></data>
   <data name="Confirm" xml:space="preserve"><value>تأكيد</value></data>
   <data name="A critical result — tell the doctor now" xml:space="preserve"><value>نتيجة حرجة — أبلغ الطبيب الآن</value></data>
   <data name="A patient is being scanned in this room" xml:space="preserve"><value>يوجد مريض قيد التصوير في هذه الغرفة</value></data>
@@ -1101,7 +1101,7 @@
   <data name="Arrived at radiology" xml:space="preserve"><value>حضر إلى الأشعة</value></data>
   <data name="Choose a working room of this exam's modality" xml:space="preserve"><value>اختر غرفة عاملة من نوع هذا الفحص</value></data>
   <data name="Choose whether the result is normal, abnormal or critical" xml:space="preserve"><value>اختر تصنيف النتيجة: طبيعي أو غير طبيعي أو حرج</value></data>
-  <data name="Confirm that you received the critical imaging result {0} for {1}? It is recorded with your name and time in the patient file." xml:space="preserve"><value>تأكيد استلام النتيجة الحرجة لفحص {0} للمريض {1}؟ سيُسجَّل الاستلام باسمك ووقتك في ملف المريض.</value></data>
+  <data name="Confirm that you received the critical imaging result {0} for {1}? It is recorded with your name and time in the patient file." xml:space="preserve"><value>تأكيد استلام النتيجة الحرجة لفحص {0} لـ{1}؟ سيُسجَّل الاستلام باسمك ووقتك في ملف المريض.</value></data>
   <data name="Contrast allergy" xml:space="preserve"><value>حساسية صبغة</value></data>
   <data name="Critical result:" xml:space="preserve"><value>نتيجة حرجة:</value></data>
   <data name="Each machine takes the patients of its modality; one in maintenance takes nobody" xml:space="preserve"><value>كل جهاز يستقبل مرضى نوعه، والجهاز في الصيانة لا يستقبل أحداً</value></data>
@@ -1210,7 +1210,7 @@
   <data name="Choose the pharmacy store in the pharmacy settings" xml:space="preserve"><value>اختر مستودع الصيدلية من إعدادات الصيدلية</value></data>
   <data name="Confirm dispensing" xml:space="preserve"><value>تأكيد الصرف</value></data>
   <data name="Dispense" xml:space="preserve"><value>صرف</value></data>
-  <data name="Dispense {0} to {1}? The stock leaves the pharmacy store and the items are charged on the bill." xml:space="preserve"><value>صرف الروشتة {0} للمريض {1}؟ سيُخصم المخزون من مستودع الصيدلية وتُضاف الأصناف على الفاتورة.</value></data>
+  <data name="Dispense {0} to {1}? The stock leaves the pharmacy store and the items are charged on the bill." xml:space="preserve"><value>صرف الروشتة {0} لـ{1}؟ سيُخصم المخزون من مستودع الصيدلية وتُضاف الأصناف على الفاتورة.</value></data>
   <data name="Dispensed" xml:space="preserve"><value>صُرفت</value></data>
   <data name="Dispensed — the stock left the store and the bill was charged" xml:space="preserve"><value>تم الصرف — خُصم المخزون وأُضيفت الأصناف على الفاتورة</value></data>
   <data name="Dispensing queue" xml:space="preserve"><value>قائمة الصرف</value></data>
@@ -2072,7 +2072,7 @@
   <data name="The amount paid on {0}" xml:space="preserve"><value>المبلغ المدفوع على {0}</value></data>
   <data name="The case" xml:space="preserve"><value>الحالة</value></data>
   <data name="The fixtures themselves are stock items: their quantities, lots and expiry are kept in Inventory, and a placed fixture's lot is recorded here so a recall finds its patients." xml:space="preserve"><value>الزرعات نفسها أصناف مخزون: كمياتها وتشغيلاتها وصلاحيتها في المخزون، وتشغيلة الزرعة المزروعة تُسجل هنا ليصل السحب إلى مرضاها.</value></data>
-  <data name="The instalment cannot be more than the contract" xml:space="preserve"><value>القسط لا يزيد عن قيمة العقد</value></data>
+  <data name="The instalment cannot be more than the contract" xml:space="preserve"><value>القسط لا يزيد على قيمة العقد</value></data>
   <data name="The next visit comes after this one" xml:space="preserve"><value>الزيارة القادمة بعد هذه الزيارة</value></data>
   <data name="The size is 2–8 mm wide and 4–20 mm long" xml:space="preserve"><value>المقاس قطر 2–8 مم وطول 4–20 مم</value></data>
   <data name="The stability (ISQ) of {0} before the crown" xml:space="preserve"><value>ثبات {0} (ISQ) قبل التاج</value></data>
@@ -2539,7 +2539,7 @@
   <data name="Free time" xml:space="preserve"><value>متاح</value></data>
   <data name="A day can hold a morning and an evening session; two sessions of one day may not overlap." xml:space="preserve"><value>اليوم الواحد يمكن أن يضم فترة صباحية وأخرى مسائية؛ ولا يجوز أن تتداخل فترتان في نفس اليوم.</value></data>
   <data name="A leave does not cancel what is already booked: the page shows how many appointments fall inside, and the front desk moves them." xml:space="preserve"><value>الإجازة لا تلغي المواعيد المحجوزة: الصفحة توضح عدد المواعيد الواقعة داخلها، والاستقبال يقوم بنقلها.</value></data>
-  <data name="A leave is at most a year" xml:space="preserve"><value>الإجازة لا تزيد عن سنة</value></data>
+  <data name="A leave is at most a year" xml:space="preserve"><value>الإجازة لا تزيد على سنة</value></data>
   <data name="Add a session" xml:space="preserve"><value>إضافة فترة</value></data>
   <data name="Add this session?" xml:space="preserve"><value>إضافة هذه الفترة؟</value></data>
   <data name="Choose the day" xml:space="preserve"><value>اختر اليوم</value></data>
@@ -3743,7 +3743,7 @@
   <data name="Edit the consent form" xml:space="preserve"><value>تعديل نموذج الموافقة</value></data>
   <data name="Explain it to the signer, in a language they understand, before they sign." xml:space="preserve"><value>اشرحها للموقّع بلغة يفهمها قبل أن يوقّع.</value></data>
   <data name="Form" xml:space="preserve"><value>النموذج</value></data>
-  <data name="Give the form a code of up to 30 characters" xml:space="preserve"><value>أعطِ النموذج رمزاً لا يزيد عن 30 حرفاً</value></data>
+  <data name="Give the form a code of up to 30 characters" xml:space="preserve"><value>أعطِ النموذج رمزًا (30 حرفًا على الأكثر)</value></data>
   <data name="Give the representative's name and relation to the patient" xml:space="preserve"><value>اكتب اسم الممثل وصلته بالمريض</value></data>
   <data name="Give the title in Arabic and English" xml:space="preserve"><value>اكتب العنوان بالعربية والإنجليزية</value></data>
   <data name="I give my consent" xml:space="preserve"><value>أوافق</value></data>
@@ -3864,7 +3864,7 @@
   <data name="Finance &amp; insurance" xml:space="preserve"><value>المالية والتأمين</value></data>
   <data name="Fund" xml:space="preserve"><value>الصندوق</value></data>
   <data name="Funds" xml:space="preserve"><value>الصناديق</value></data>
-  <data name="Give the fund a code of up to 20 characters" xml:space="preserve"><value>أعطِ الصندوق رمزاً لا يزيد عن 20 حرفاً</value></data>
+  <data name="Give the fund a code of up to 20 characters" xml:space="preserve"><value>أعطِ الصندوق رمزًا (20 حرفًا على الأكثر)</value></data>
   <data name="Give the name in Arabic and English" xml:space="preserve"><value>اكتب الاسم بالعربية والإنجليزية</value></data>
   <data name="Map the fund's expense account and the patients' receivable first" xml:space="preserve"><value>اربط حساب مصروف الصندوق وحساب ذمم المرضى أولاً</value></data>
   <data name="New fund" xml:space="preserve"><value>صندوق جديد</value></data>
@@ -3949,7 +3949,7 @@
   <data name="Each question" xml:space="preserve"><value>كل سؤال</value></data>
   <data name="Extremely likely" xml:space="preserve"><value>بالتأكيد</value></data>
   <data name="Follow-ups open" xml:space="preserve"><value>متابعات مفتوحة</value></data>
-  <data name="Give the question a code of up to 20 characters" xml:space="preserve"><value>أعطِ السؤال رمزاً لا يزيد عن 20 حرفاً</value></data>
+  <data name="Give the question a code of up to 20 characters" xml:space="preserve"><value>أعطِ السؤال رمزًا (20 حرفًا على الأكثر)</value></data>
   <data name="How likely are you to recommend us to family and friends?" xml:space="preserve"><value>ما مدى احتمال أن توصي بنا لعائلتك وأصدقائك؟</value></data>
   <data name="Net promoter score" xml:space="preserve"><value>صافي نقاط الترويج (NPS)</value></data>
   <data name="No follow-up needed or done" xml:space="preserve"><value>لا تحتاج متابعة أو تمت</value></data>
@@ -10999,8 +10999,8 @@
   <data name="Review and decide" xml:space="preserve"><value>مراجعة واتخاذ القرار</value></data>
   <data name="Prior approval request" xml:space="preserve"><value>طلب موافقة مسبقة</value></data>
   <data name="Choose the insurer's answer" xml:space="preserve"><value>اختر رد شركة التأمين</value></data>
-  <data name="Record the insurer's approval of {0} for {1}, reference {2}?" xml:space="preserve"><value>تسجيل موافقة شركة التأمين على {0} للمريض {1}، برقم {2}؟</value></data>
-  <data name="Record the insurer's rejection of {0} for {1}?" xml:space="preserve"><value>تسجيل رفض شركة التأمين لـ{0} للمريض {1}؟</value></data>
+  <data name="Record the insurer's approval of {0} for {1}, reference {2}?" xml:space="preserve"><value>تسجيل موافقة شركة التأمين على {0} لـ{1}، برقم {2}؟</value></data>
+  <data name="Record the insurer's rejection of {0} for {1}?" xml:space="preserve"><value>تسجيل رفض شركة التأمين {0} لـ{1}؟</value></data>
   <data name="Journey step: results-review" xml:space="preserve"><value>مراجعة النتائج عند الطبيب</value></data>
   <data name="Open now too - any order" xml:space="preserve"><value>متاح الآن أيضًا — بأي ترتيب</value></data>
   <data name="Image viewer" xml:space="preserve"><value>عارض الصور الطبية</value></data>
@@ -12003,7 +12003,7 @@
   <data name="Written by me" xml:space="preserve"><value>كتبتُه بنفسي</value></data>
   <data name="The doctor who gave the order" xml:space="preserve"><value>الطبيب الذي أصدر الأمر</value></data>
   <data name="I wrote the order down and read it back to the doctor, who confirmed it" xml:space="preserve"><value>دوّنتُ الأمر وأعدتُ قراءته على الطبيب فأكّده</value></data>
-  <data name="Record the verbal order {0} for {1}, given by {2}? The doctor signs it afterwards." xml:space="preserve"><value>هل تسجّل الأمر الشفهي {0} للمريض {1} الصادر عن {2}؟ يوقّعه الطبيب لاحقًا.</value></data>
+  <data name="Record the verbal order {0} for {1}, given by {2}? The doctor signs it afterwards." xml:space="preserve"><value>هل تسجّل الأمر الشفهي {0} لـ{1} الصادر عن {2}؟ يوقّعه الطبيب لاحقًا.</value></data>
   <data name="Sign the verbal order {0}? You confirm it is the order you gave." xml:space="preserve"><value>هل توقّع الأمر الشفهي {0}؟ أنت تؤكّد أنه الأمر الذي أصدرته.</value></data>
   <data name="Nurses take verbal and telephone orders" xml:space="preserve"><value>يتلقّى التمريض الأوامر الشفهية والهاتفية</value></data>
   <data name="The nurse writes the order down, reads it back to the doctor, and the doctor signs it afterwards." xml:space="preserve"><value>يدوّن الممرض الأمر ويعيد قراءته على الطبيب، ثم يوقّعه الطبيب لاحقًا.</value></data>
@@ -12135,7 +12135,7 @@
   <data name="Only the device's screen or its video can be kept as a snapshot" xml:space="preserve"><value>لا تُحفظ لقطة إلا من شاشة الجهاز أو من الفيديو الخاص به</value></data>
   <data name="The snapshot must be an image of up to 5 MB" xml:space="preserve"><value>يجب أن تكون اللقطة صورة لا يزيد حجمها على 5 ميغابايت</value></data>
   <data name="This exam already keeps as many snapshots as it can" xml:space="preserve"><value>بلغ هذا الفحص الحد الأقصى من اللقطات</value></data>
-  <data name="Book {0} for {1} in {2} on {3} at {4}?" xml:space="preserve"><value>هل تحجز {0} للمريض {1} في {2} يوم {3} الساعة {4}؟</value></data>
+  <data name="Book {0} for {1} in {2} on {3} at {4}?" xml:space="preserve"><value>هل تحجز {0} لـ{1} في {2} يوم {3} الساعة {4}؟</value></data>
   <data name="Start {0}? The checklist's before-induction items are done." xml:space="preserve"><value>هل تبدأ {0}؟ بنود ما قبل التخدير في القائمة منجزة.</value></data>
   <data name="Close the case {0}? The procedure goes on the patient's bill." xml:space="preserve"><value>هل تُغلق حالة {0}؟ يُضاف الإجراء إلى فاتورة المريض.</value></data>
   <data name="Issue the kit of {0} from the theatre store now?" xml:space="preserve"><value>هل تصرف عدة {0} من مخزن العمليات الآن؟</value></data>
@@ -12145,9 +12145,9 @@
   <data name="Save the record of {0}?" xml:space="preserve"><value>هل تحفظ سجل {0}؟</value></data>
   <data name="exam:sim-steth" xml:space="preserve"><value>سمّاعة محاكاة</value></data>
   <data name="A heart sound made in the browser at the simulated monitor's rate (72 a minute when it is not streaming): for a demonstration without a stethoscope" xml:space="preserve"><value>صوت قلب يُولَّد في المتصفح بنبض جهاز المراقبة المحاكي (72 في الدقيقة إن لم يكن يبث): للعرض دون سمّاعة</value></data>
-  <data name="Save the pre-anaesthetic assessment of {0} for {1}?" xml:space="preserve"><value>هل تحفظ تقييم ما قبل التخدير للمريض {0} في الحالة {1}؟</value></data>
+  <data name="Save the pre-anaesthetic assessment of {0} for {1}?" xml:space="preserve"><value>هل تحفظ تقييم ما قبل التخدير لـ{0} في الحالة {1}؟</value></data>
   <data name="Record in the anaesthesia record of {0}: {1}?" xml:space="preserve"><value>هل تسجّل في سجل تخدير {0}: {1}؟</value></data>
-  <data name="Record the Aldrete score {1}/10 for {0}?" xml:space="preserve"><value>هل تسجّل درجة ألدريت {1}/10 للمريض {0}؟</value></data>
+  <data name="Record the Aldrete score {1}/10 for {0}?" xml:space="preserve"><value>هل تسجّل درجة ألدريت {1}/10 لـ{0}؟</value></data>
   <data name="{0} arrived in recovery now?" xml:space="preserve"><value>هل وصل {0} إلى الإفاقة الآن؟</value></data>
   <data name="{0} leaves recovery now?" xml:space="preserve"><value>هل يغادر {0} الإفاقة الآن؟</value></data>
   <data name="Record the signed consent of {0} for {1}? It is final: a consent is withdrawn, never edited." xml:space="preserve"><value>هل تسجّل موافقة {0} الموقّعة على {1}؟ التسجيل نهائي: الموافقة تُسحب ولا تُعدَّل.</value></data>
@@ -12182,8 +12182,8 @@
   <data name="Add the ward {0}?" xml:space="preserve"><value>هل تضيف الجناح {0}؟</value></data>
   <data name="Add {0} {1} on {2}?" xml:space="preserve"><value>هل تضيف {0} رقم {1} في {2}؟</value></data>
   <data name="Record the skin incision of {0} now?" xml:space="preserve"><value>هل تسجّل شق الجلد في {0} الآن؟</value></data>
-  <data name="Save the draft operative note of {0}?" xml:space="preserve"><value>هل تحفظ مسودة تقرير العملية للمريض {0}؟</value></data>
-  <data name="Sign the operative note of {0}? Once signed it is locked and the case can close." xml:space="preserve"><value>هل توقّع تقرير العملية للمريض {0}؟ بعد التوقيع يُقفل ويمكن إغلاق الحالة.</value></data>
+  <data name="Save the draft operative note of {0}?" xml:space="preserve"><value>هل تحفظ مسودة تقرير العملية لـ{0}؟</value></data>
+  <data name="Sign the operative note of {0}? Once signed it is locked and the case can close." xml:space="preserve"><value>هل توقّع تقرير العملية لـ{0}؟ بعد التوقيع يُقفل ويمكن إغلاق الحالة.</value></data>
   <data name="Write this before signing" xml:space="preserve"><value>اكتب هذا قبل التوقيع</value></data>
   <data name="ifk:TherapyDevices" xml:space="preserve"><value>مضخات المحاليل وأجهزة التنفس (قراءة فقط)</value></data>
   <data name="Pumps and ventilators" xml:space="preserve"><value>مضخات المحاليل وأجهزة التنفس</value></data>
@@ -12218,20 +12218,21 @@
   <data name="Load the standard room types? They can be edited afterwards from Room types." xml:space="preserve"><value>هل تحمّل أنواع الغرف القياسية؟ يمكن تعديلها بعد ذلك من شاشة أنواع الغرف.</value></data>
   <data name="Add the room type {0}?" xml:space="preserve"><value>هل تضيف نوع الغرفة {0}؟</value></data>
   <data name="Save the room type {0}?" xml:space="preserve"><value>هل تحفظ التعديل على نوع الغرفة {0}؟</value></data>
-  <data name="Record the hour {1} on the intensive-care chart of {0}?" xml:space="preserve"><value>هل تسجّل الساعة {1} في جدول العناية المركزة للمريض {0}؟</value></data>
-  <data name="Save the day's assessment of {0} for {1}?" xml:space="preserve"><value>هل تحفظ تقييم اليوم للمريض {0} عن {1}؟</value></data>
-  <data name="Stop the infusion {1} for {0}?" xml:space="preserve"><value>هل توقف تسريب {1} للمريض {0}؟</value></data>
+  <data name="Record the hour {1} on the intensive-care chart of {0}?" xml:space="preserve"><value>هل تسجّل الساعة {1} في جدول العناية المركزة لـ{0}؟</value></data>
+  <data name="Save the day's assessment of {0} for {1}?" xml:space="preserve"><value>هل تحفظ تقييم اليوم لـ{0} عن {1}؟</value></data>
+  <data name="Stop the infusion {1} for {0}?" xml:space="preserve"><value>هل توقف تسريب {1} لـ{0}؟</value></data>
   <data name="Record {1} of {0} as removed now?" xml:space="preserve"><value>هل تسجّل إزالة {1} من المريض {0} الآن؟</value></data>
-  <data name="Record the Glasgow scale of {0}: {1}?" xml:space="preserve"><value>هل تسجّل مقياس غلاسكو للمريض {0}: {1}؟</value></data>
-  <data name="Save the APACHE II score of {0}?" xml:space="preserve"><value>هل تحفظ درجة APACHE II للمريض {0}؟</value></data>
-  <data name="Start the infusion {1} for {0} at {2}?" xml:space="preserve"><value>هل تبدأ تسريب {1} للمريض {0} بجرعة {2}؟</value></data>
-  <data name="Change {1} for {0} to {2}?" xml:space="preserve"><value>هل تغيّر جرعة {1} للمريض {0} إلى {2}؟</value></data>
-  <data name="Record the device {1} for {0}?" xml:space="preserve"><value>هل تسجّل الجهاز {1} للمريض {0}؟</value></data>
-  <data name="Record the care bundle of {1} for {0}: {2} of {3} items done?" xml:space="preserve"><value>هل تسجّل حزمة الرعاية لـ{1} للمريض {0}: {2} من {3} بنود منجزة؟</value></data>
+  <data name="Record the Glasgow scale of {0}: {1}?" xml:space="preserve"><value>هل تسجّل مقياس غلاسكو لـ{0}: {1}؟</value></data>
+  <data name="Save the APACHE II score of {0}?" xml:space="preserve"><value>هل تحفظ درجة APACHE II لـ{0}؟</value></data>
+  <data name="Start the infusion {1} for {0} at {2}?" xml:space="preserve"><value>هل تبدأ تسريب {1} لـ{0} بجرعة {2}؟</value></data>
+  <data name="Change {1} for {0} to {2}?" xml:space="preserve"><value>هل تغيّر جرعة {1} لـ{0} إلى {2}؟</value></data>
+  <data name="Record the device {1} for {0}?" xml:space="preserve"><value>هل تسجّل {1} لـ{0}؟</value></data>
+  <data name="Record the care bundle of {1} for {0}: {2} of {3} items done?" xml:space="preserve"><value>هل تسجّل حزمة الرعاية لـ{1} الخاصة بـ{0}: {2} من {3} بنود منجزة؟</value></data>
   <data name="Start the culture of {0} from {1}?" xml:space="preserve"><value>هل تبدأ زراعة {0} من {1}؟</value></data>
   <data name="Release the preliminary report of {0}?" xml:space="preserve"><value>هل تُصدر التقرير الأولي لـ{0}؟</value></data>
   <data name="Add the isolate {1} to {0}?" xml:space="preserve"><value>هل تضيف المعزول {1} إلى {0}؟</value></data>
   <data name="Complete the culture of {0} and release the final report?" xml:space="preserve"><value>هل تُكمل زراعة {0} وتُصدر التقرير النهائي؟</value></data>
   <data name="Save the susceptibility of {1} in {0}: {2} antibiotic(s)?" xml:space="preserve"><value>هل تحفظ الحساسية لـ{1} في {0}: {2} من المضادات الحيوية؟</value></data>
   <data name="Remove the isolate {1} and its susceptibility from {0}?" xml:space="preserve"><value>هل تحذف المعزول {1} وحساسيته من {0}؟</value></data>
+  <data name="Clear the scans of {0}? The packs go back on the shelf before anything is given." xml:space="preserve"><value>هل تمسح مسح {0}؟ تعود العبوات إلى الرف قبل إعطاء أي شيء.</value></data>
 </root>
