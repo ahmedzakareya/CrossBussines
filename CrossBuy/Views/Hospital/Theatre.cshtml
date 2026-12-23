@@ -26,7 +26,10 @@
     // the case card: the one chosen on the timeline, else the one in progress, else the next planned
     var sel = cases.FirstOrDefault(c => c.Case.ID == selectedId) ?? cases.FirstOrDefault(c => c.Case.Status == HospitalSurgeryStatus.InProgress)
         ?? cases.Where(c => c.Case.Status == HospitalSurgeryStatus.Planned).OrderBy(c => c.Case.StartMinute).FirstOrDefault();
-    int from = HospitalTheatreRules.DayStart, to = HospitalTheatreRules.DayEnd, span = to - from;
+    // the timeline spans the elective day (08:00-16:00) and stretches to whole hours to show any case outside it
+    int from = Math.Min(HospitalTheatreRules.DayStart, cases.Count == 0 ? int.MaxValue : cases.Min(c => c.Case.StartMinute) / 60 * 60),
+        to = Math.Max(HospitalTheatreRules.DayEnd, cases.Count == 0 ? 0 : (cases.Max(c => c.Case.StartMinute + c.Case.DurationMinutes) + 59) / 60 * 60),
+        span = to - from;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
     string Pct(double v) => Math.Clamp(v, 0, 100).ToString("0.##", inv);
     bool HasPriv(string privs, string p) => privs.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(p);
