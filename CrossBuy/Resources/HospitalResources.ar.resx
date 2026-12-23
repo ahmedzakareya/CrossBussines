@@ -12235,7 +12235,6 @@
   <data name="Save the susceptibility of {1} in {0}: {2} antibiotic(s)?" xml:space="preserve"><value>هل تحفظ الحساسية لـ{1} في {0}: {2} من المضادات الحيوية؟</value></data>
   <data name="Remove the isolate {1} and its susceptibility from {0}?" xml:space="preserve"><value>هل تحذف المعزول {1} وحساسيته من {0}؟</value></data>
   <data name="Clear the scans of {0}? The packs go back on the shelf before anything is given." xml:space="preserve"><value>هل تمسح مسح {0}؟ تعود العبوات إلى الرف قبل إعطاء أي شيء.</value></data>
-  <data name="Add the task «{1}» for {0} at {2}?" xml:space="preserve"><value>هل تضيف المهمة «{1}» لـ{0} الساعة {2}؟</value></data>
   <data name="Save the shift handover of the ward {0}?" xml:space="preserve"><value>هل تحفظ تسليم المناوبة لجناح {0}؟</value></data>
   <data name="Start the isolation {1} for {0}?" xml:space="preserve"><value>هل تبدأ العزل ({1}) لـ{0}؟</value></data>
   <data name="Report {1} of {0} to infection control?" xml:space="preserve"><value>هل تبلّغ فريق مكافحة العدوى عن {1} لدى {0}؟</value></data>
@@ -12245,4 +12244,6 @@
   <data name="Add {1} to the care plan of {0}?" xml:space="preserve"><value>هل تضيف {1} إلى خطة الرعاية لـ{0}؟</value></data>
   <data name="Add the problem {1} to the list of {0}?" xml:space="preserve"><value>هل تضيف المشكلة {1} إلى قائمة مشكلات {0}؟</value></data>
   <data name="Mark the problem {1} of {0} as resolved?" xml:space="preserve"><value>هل تسجّل المشكلة {1} لدى {0} كمحلولة؟</value></data>
+  <data name="Add the task «{1}» for {0} (bed {3}) at {2}?" xml:space="preserve"><value>هل تضيف المهمة «{1}» لـ{0} (سرير {3}) الساعة {2}؟</value></data>
+  <data name="ml" xml:space="preserve"><value>مل</value></data>
 </root>
