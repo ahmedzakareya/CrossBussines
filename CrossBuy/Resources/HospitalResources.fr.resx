@@ -11977,4 +11977,15 @@
   <data name="Record the Aldrete score {1}/10 for {0}?" xml:space="preserve"><value>Enregistrer le score d'Aldrete {1}/10 pour {0} ?</value></data>
   <data name="{0} arrived in recovery now?" xml:space="preserve"><value>{0} est arrivé(e) en salle de réveil maintenant ?</value></data>
   <data name="{0} leaves recovery now?" xml:space="preserve"><value>{0} quitte la salle de réveil maintenant ?</value></data>
+  <data name="Record the signed consent of {0} for {1}? It is final: a consent is withdrawn, never edited." xml:space="preserve"><value>Enregistrer le consentement signé de {0} pour {1} ? C'est définitif : un consentement se retire, il ne se modifie pas.</value></data>
+  <data name="Record the signed refusal of {0} for {1}? It is final and stays on the patient's file." xml:space="preserve"><value>Enregistrer le refus signé de {0} pour {1} ? C'est définitif et reste dans le dossier du patient.</value></data>
+  <data name="Register the set {0} — {1}, sterile for {2} days?" xml:space="preserve"><value>Enregistrer le plateau {0} — {1}, stérile {2} jours ?</value></data>
+  <data name="Load {0} into {1} and start the cycle?" xml:space="preserve"><value>Charger {0} dans {1} et lancer le cycle ?</value></data>
+  <data name="Record {0} as washed and packed?" xml:space="preserve"><value>Enregistrer {0} comme lavé et emballé ?</value></data>
+  <data name="Record {0} as returned from the case?" xml:space="preserve"><value>Enregistrer {0} comme revenu de l'intervention ?</value></data>
+  <data name="Send {0} back to be reprocessed?" xml:space="preserve"><value>Renvoyer {0} en retraitement ?</value></data>
+  <data name="Issue the set {0} to {1}?" xml:space="preserve"><value>Délivrer le plateau {0} à {1} ?</value></data>
+  <data name="Record the readings of {0}? They are not changed afterwards." xml:space="preserve"><value>Enregistrer les relevés de {0} ? Ils ne sont plus modifiés ensuite.</value></data>
+  <data name="Confirm «{1}» on the checklist of {0}?" xml:space="preserve"><value>Confirmer « {1} » sur la check-list de {0} ?</value></data>
+  <data name="Untick «{1}» on the checklist of {0}?" xml:space="preserve"><value>Décocher « {1} » sur la check-list de {0} ?</value></data>
 </root>

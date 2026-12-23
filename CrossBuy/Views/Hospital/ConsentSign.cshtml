@@ -171,8 +171,9 @@
             var forms = @Json.Serialize(forms.Select(f => new { id = f.ID, kind = f.Kind, title = f.Title, titleEn = f.TitleEn, body = f.Body, bodyEn = f.BodyEn, proc = HospitalConsentKind.NamesAProcedure(f.Kind) }));
             var P = { name: @Json.Serialize(Model.Name), nameEn: @Json.Serialize(string.IsNullOrWhiteSpace(Model.NameEn) ? Model.Name : Model.NameEn), mrn: @Json.Serialize(Model.Mrn),
                 doctor: @Json.Serialize((string)ViewBag.Doctor), doctorEn: @Json.Serialize((string)ViewBag.DoctorEn), today: @Json.Serialize(HospitalNursingService.UtcToWard(DateTime.UtcNow).ToString("yyyy-MM-dd", inv)) };
-            var W = { given: @Json.Serialize(T["Record this signed consent? It is final: a consent is withdrawn, never edited."].Value),
-                refused: @Json.Serialize(T["Record this signed refusal? It is final and stays on the patient's file."].Value),
+            // the confirm names the patient and what is signed for (owner rule)
+            var W = { given: @Json.Serialize(T["Record the signed consent of {0} for {1}? It is final: a consent is withdrawn, never edited."].Value),
+                refused: @Json.Serialize(T["Record the signed refusal of {0} for {1}? It is final and stays on the patient's file."].Value), who: @Json.Serialize(name),
                 done: @Json.Serialize(T["The consent is recorded"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value), sign: @Json.Serialize(T["Sign in the box"].Value) };
             var q = function (k) { return root.querySelector('[data-c=' + k + ']'); };
             var lang = function () { return root.querySelector('[data-c-lang]:checked').value; };
@@ -233,7 +234,8 @@
                 clearErr();
                 if (!strokes) { showErr('Sign in the box', W.sign); return; }
                 var decision = root.querySelector('[data-c-decision]:checked').value;
-                cbConfirm(decision === 'Given' ? W.given : W.refused).then(function (ok) {
+                var what = q('procedureName').value.trim() || root.querySelector('[data-c-title]').textContent.trim();
+                cbConfirm((decision === 'Given' ? W.given : W.refused).replace('{0}', W.who).replace('{1}', what)).then(function (ok) {
                     if (!ok) return; btn.disabled = true;
                     var body = { formId: +q('formId').value, language: lang(), procedureName: q('procedureName').value || null, risks: q('risks').value || null,
                         surgeryId: sc && sc.value ? +sc.value : null, dentalPhaseId: @Json.Serialize(dentalPhaseId), decision: decision, signerKind: signer() || null, signerName: q('signerName').value || null,

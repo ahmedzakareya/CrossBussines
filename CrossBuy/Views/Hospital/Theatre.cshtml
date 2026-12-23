@@ -491,7 +491,8 @@
         (function () {
             var token = function () { return document.querySelector('input[name="__RequestVerificationToken"]').value; }, root = @Json.Serialize(Url.Content("~/Hospital/Theatre"));
             // every confirm names the operation and the patient; every refusal is said in red at its control (owner rules)
-            var W2 = { book: @Json.Serialize(T["Book {0} for {1} in {2} on {3} at {4}?"].Value), start: @Json.Serialize(T["Start {0}? The checklist's before-induction items are done."].Value),
+            var W2 = { tick: @Json.Serialize(T["Confirm «{1}» on the checklist of {0}?"].Value), untick: @Json.Serialize(T["Untick «{1}» on the checklist of {0}?"].Value),
+                book: @Json.Serialize(T["Book {0} for {1} in {2} on {3} at {4}?"].Value), start: @Json.Serialize(T["Start {0}? The checklist's before-induction items are done."].Value),
                 done: @Json.Serialize(T["Close the case {0}? The procedure goes on the patient's bill."].Value), cancel: @Json.Serialize(T["Why is {0} cancelled?"].Value),
                 kit: @Json.Serialize(T["Issue the kit of {0} from the theatre store now?"].Value), incision: @Json.Serialize(T["Record the skin incision of {0} now? The time out is complete."].Value),
                 implant: @Json.Serialize(T["Record the implant {1} on {0}? It goes on the patient's bill and a draft purchase order goes to its supplier."].Value),
@@ -551,11 +552,16 @@
                     var on = t.checked; t.disabled = true;
                     var err = document.querySelector('[data-check-err="' + t.getAttribute('data-check') + '"]');
                     document.querySelectorAll('[data-check-err],[data-incision-err]').forEach(function (x) { x.classList.add('d-none'); });
+                    // each tick is a save: it confirms with the item and the operation's patient (owner rule)
+                    var lab = t.closest('label') && t.closest('label').querySelector('.form-check-label');
+                    cbConfirm(fmt(on ? W2.tick : W2.untick, what(), lab ? lab.textContent.trim() : '')).then(function (ok) {
+                    if (!ok) { t.checked = !on; t.disabled = false; return; }
                     post(root + '/' + t.getAttribute('data-id') + '/Check', { item: t.getAttribute('data-check'), on: on }).then(function (res) {
                         t.disabled = false;
                         // the refusal in red under the item it is about (SQL-128)
                         if (!res.ok) { t.checked = !on; if (err) { err.textContent = res.error || W.failed; err.classList.remove('d-none'); } else toast('error', res.error || W.failed); return; }
                         swap();
+                    });
                     });
                     return;
                 }

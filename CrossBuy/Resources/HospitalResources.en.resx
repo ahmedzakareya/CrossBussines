@@ -12001,4 +12001,15 @@
   <data name="Record the Aldrete score {1}/10 for {0}?" xml:space="preserve"><value>Record the Aldrete score {1}/10 for {0}?</value></data>
   <data name="{0} arrived in recovery now?" xml:space="preserve"><value>{0} arrived in recovery now?</value></data>
   <data name="{0} leaves recovery now?" xml:space="preserve"><value>{0} leaves recovery now?</value></data>
+  <data name="Record the signed consent of {0} for {1}? It is final: a consent is withdrawn, never edited." xml:space="preserve"><value>Record the signed consent of {0} for {1}? It is final: a consent is withdrawn, never edited.</value></data>
+  <data name="Record the signed refusal of {0} for {1}? It is final and stays on the patient's file." xml:space="preserve"><value>Record the signed refusal of {0} for {1}? It is final and stays on the patient's file.</value></data>
+  <data name="Register the set {0} — {1}, sterile for {2} days?" xml:space="preserve"><value>Register the set {0} — {1}, sterile for {2} days?</value></data>
+  <data name="Load {0} into {1} and start the cycle?" xml:space="preserve"><value>Load {0} into {1} and start the cycle?</value></data>
+  <data name="Record {0} as washed and packed?" xml:space="preserve"><value>Record {0} as washed and packed?</value></data>
+  <data name="Record {0} as returned from the case?" xml:space="preserve"><value>Record {0} as returned from the case?</value></data>
+  <data name="Send {0} back to be reprocessed?" xml:space="preserve"><value>Send {0} back to be reprocessed?</value></data>
+  <data name="Issue the set {0} to {1}?" xml:space="preserve"><value>Issue the set {0} to {1}?</value></data>
+  <data name="Record the readings of {0}? They are not changed afterwards." xml:space="preserve"><value>Record the readings of {0}? They are not changed afterwards.</value></data>
+  <data name="Confirm «{1}» on the checklist of {0}?" xml:space="preserve"><value>Confirm «{1}» on the checklist of {0}?</value></data>
+  <data name="Untick «{1}» on the checklist of {0}?" xml:space="preserve"><value>Untick «{1}» on the checklist of {0}?</value></data>
 </root>

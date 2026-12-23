@@ -114,14 +114,14 @@
                                             <div class="d-flex justify-content-end align-items-center flex-nowrap gap-2">
                                                 @switch (r.State)
                                                 {
-                                                    case HospitalSetStatus.AwaitingWash: <button type="button" class="btn btn-sm btn-light-primary" data-cs-step="@s.ID" data-step="Washed"><i class="ki-outline ki-drop fs-5"></i>@T["Washed & packed"]</button> break;
+                                                    case HospitalSetStatus.AwaitingWash: <button type="button" class="btn btn-sm btn-light-primary" data-cs-step="@s.ID" data-step="Washed" data-what="@s.Code"><i class="ki-outline ki-drop fs-5"></i>@T["Washed & packed"]</button> break;
                                                     case HospitalSetStatus.InAutoclave:
                                                         <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" data-cs-end="@s.CycleId" data-passed="0" title="@T["Cycle failed"]" data-bs-toggle="tooltip"><i class="ki-outline ki-minus-circle fs-3"></i></button>
                                                         <button type="button" class="btn btn-sm btn-primary" data-cs-endopen="@s.CycleId" data-what="@r.CycleNo"><i class="ki-outline ki-check fs-5"></i>@T["cssd:Cycle ended"]</button> break;
                                                     case HospitalSetStatus.Quarantine: <span class="text-muted fw-semibold fs-7">@T["rel:Awaiting"]</span> break;
-                                                    case HospitalSetStatus.Sterile: <button type="button" class="btn btn-sm btn-primary" data-cs-issue="@s.ID"><i class="ki-outline ki-delivery fs-5"></i>@T["Issue to a case"]</button> break;
-                                                    case HospitalSetStatus.InUse: <button type="button" class="btn btn-sm btn-light-primary" data-cs-step="@s.ID" data-step="Returned"><i class="ki-outline ki-exit-left fs-5"></i>@T["Returned from the case"]</button> break;
-                                                    case HospitalCssdRules.Expired: <button type="button" class="btn btn-sm btn-light-danger" data-cs-step="@s.ID" data-step="Reprocess"><i class="ki-outline ki-arrows-circle fs-5"></i>@T["Reprocess"]</button> break;
+                                                    case HospitalSetStatus.Sterile: <button type="button" class="btn btn-sm btn-primary" data-cs-issue="@s.ID" data-what="@s.Code"><i class="ki-outline ki-delivery fs-5"></i>@T["Issue to a case"]</button> break;
+                                                    case HospitalSetStatus.InUse: <button type="button" class="btn btn-sm btn-light-primary" data-cs-step="@s.ID" data-step="Returned" data-what="@s.Code"><i class="ki-outline ki-exit-left fs-5"></i>@T["Returned from the case"]</button> break;
+                                                    case HospitalCssdRules.Expired: <button type="button" class="btn btn-sm btn-light-danger" data-cs-step="@s.ID" data-step="Reprocess" data-what="@s.Code"><i class="ki-outline ki-arrows-circle fs-5"></i>@T["Reprocess"]</button> break;
                                                 }
                                             </div>
                                         }</td>
@@ -209,7 +209,7 @@
             @if (packed.Count == 0) { <div class="text-center py-6"><i class="ki-outline ki-shield-search fs-2x text-gray-300 mb-3 d-block"></i><div class="fs-7 fw-semibold text-gray-600">@T["No washed and packed set waits for a cycle."]</div></div> }
             @foreach (var r in packed)
             {
-                <label class="form-check form-check-custom form-check-solid py-3 border-bottom border-gray-200 border-bottom-dashed"><input class="form-check-input" type="checkbox" value="@r.Set.ID" data-cs-pick checked /><span class="form-check-label fs-6 fw-semibold text-gray-800"><span class="badge badge-light-primary fs-7 fw-bold hp-num me-2" dir="ltr">@r.Set.Code</span><bdi>@DisplayName.Of(r.Set.Name, r.Set.NameEn ?? r.Set.Name)</bdi></span></label>
+                <label class="form-check form-check-custom form-check-solid py-3 border-bottom border-gray-200 border-bottom-dashed"><input class="form-check-input" type="checkbox" value="@r.Set.ID" data-cs-pick data-what="@r.Set.Code" checked /><span class="form-check-label fs-6 fw-semibold text-gray-800"><span class="badge badge-light-primary fs-7 fw-bold hp-num me-2" dir="ltr">@r.Set.Code</span><bdi>@DisplayName.Of(r.Set.Name, r.Set.NameEn ?? r.Set.Name)</bdi></span></label>
             }
         </div>
         <div class="d-none" data-cs-cycles-body>
@@ -260,6 +260,7 @@
                 <div data-cs-packed-view></div></div>
             <div class="mt-8"><label class="form-check form-switch form-check-custom form-check-solid"><input class="form-check-input" type="checkbox" data-cs-implant /><span class="form-check-label fw-semibold text-gray-700">@T["The load holds implantable items"]</span></label>
                 <div class="text-muted fs-8 mt-2">@T["Such a load is released only after its biological indicator passes."]</div></div>
+            <div class="text-danger fs-7 fw-semibold mt-5 d-none" data-cs-err></div>
             <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-cs-load-save><i class="ki-outline ki-check fs-4"></i>@T["Load & start"]</button></div>
         </div>
     </div></div></div>
@@ -276,6 +277,7 @@
                 </select></div>
             }
             @if (b.Cases.Count > 0) { <label class="form-check form-check-custom form-check-solid mt-7"><input class="form-check-input" type="checkbox" data-cs-intact /><span class="form-check-label fw-semibold text-gray-700">@T["The pack was checked intact before opening: wrap and seal whole, dry, its indicator turned"]</span></label> }
+            <div class="text-danger fs-7 fw-semibold mt-5 d-none" data-cs-err></div>
             <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button>@if (b.Cases.Count > 0) {<button type="button" class="btn btn-primary" data-cs-issue-save><i class="ki-outline ki-check fs-4"></i>@T["Issue"]</button>}</div>
         </div>
     </div></div></div>
@@ -294,6 +296,7 @@
             </div>
             <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-4 mt-8"><i class="ki-outline ki-information-5 fs-2 text-primary me-3"></i>
                 <div class="fs-7 fw-semibold text-gray-700">@T["Recording the end means the run met its programme and the chemical indicator passed. The sets wait in quarantine until the cycle is released."]</div></div>
+            <div class="text-danger fs-7 fw-semibold mt-5 d-none" data-cs-err></div>
             <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-cs-end-save><i class="ki-outline ki-check fs-4"></i>@T["Record"]</button></div>
         </div>
     </div></div></div>
@@ -310,6 +313,7 @@
             <div class="col-12"><label class="fs-6 fw-semibold mb-2 required">@T["Name (Arabic)"]</label><input class="form-control form-control-solid" dir="rtl" maxlength="150" data-s="name" /></div>
             <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Name (English)"]</label><input class="form-control form-control-solid" dir="ltr" maxlength="150" data-s="nameEn" /></div>
             </div>
+            <div class="text-danger fs-7 fw-semibold mt-5 d-none" data-cs-err></div>
             <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-cs-set-save><i class="ki-outline ki-check fs-4"></i>@T["Save"]</button></div>
         </div>
     </div></div></div>
@@ -322,12 +326,31 @@
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/Cssd"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
                 failedWhy: @Json.Serialize(T["Why did the cycle fail?"].Value),
-                end: @Json.Serialize(T["Record these readings? They are not changed afterwards."].Value), release: @Json.Serialize(T["Release {0}? Its kits become usable."].Value),
+                end: @Json.Serialize(T["Record the readings of {0}? They are not changed afterwards."].Value),
+                // every save names what it saves; every refusal is said in red at its field or its row, never a toast (owner rules)
+                newSet: @Json.Serialize(T["Register the set {0} — {1}, sterile for {2} days?"].Value), load: @Json.Serialize(T["Load {0} into {1} and start the cycle?"].Value),
+                issue: @Json.Serialize(T["Issue the set {0} to {1}?"].Value), step: { Washed: @Json.Serialize(T["Record {0} as washed and packed?"].Value), Returned: @Json.Serialize(T["Record {0} as returned from the case?"].Value), Reprocess: @Json.Serialize(T["Send {0} back to be reprocessed?"].Value) }, release: @Json.Serialize(T["Release {0}? Its kits become usable."].Value),
                 ind: @Json.Serialize(T["Record {1} for {0}? A result is not changed afterwards."].Value), pass: @Json.Serialize(T["Pass"].Value), fail: @Json.Serialize(T["Fail"].Value),
                 recall: @Json.Serialize(T["Why is {0} recalled? Its kits are held and the patients they reached are listed."].Value), told: @Json.Serialize(T["Record that {0} was told?"].Value),
                 outcome: @Json.Serialize(T["The outcome of the follow-up"].Value), intact: @Json.Serialize(T["Confirm the pack was checked intact"].Value) };
-            var endCycle = null;
-            var issueSet = null;
+            var FIELD = { 'A set code is 1 to 30 characters': '[data-s=code]', 'That set code is already used': '[data-s=code]', "Write the set's name": '[data-s=name]',
+                'The shelf life is 1 to 365 days': '[data-s=shelfLifeDays]', 'Enter the exposure time in minutes': '[data-ce=min]', 'Enter the sterilisation temperature (100–150 °C)': '[data-ce=temp]',
+                'The pressure is out of range': '[data-ce=kpa]', 'Write which autoclave runs the cycle': '[data-cs-autoclave]', 'Choose the theatre case': '[data-cs-case]',
+                'A set is issued to a planned case or one in progress': '[data-cs-case]', 'A pack that is not intact is not used: send it back to be re-sterilised': '[data-cs-intact]' };
+            function fmt(s) { var a = [].slice.call(arguments, 1); return s.replace(/\{(\d)\}/g, function (_, i) { return a[i] == null ? '' : a[i]; }); }
+            function clearErrs() { document.querySelectorAll('.hp-err').forEach(function (d) { d.remove(); }); document.querySelectorAll('[data-cs-err]').forEach(function (d) { d.classList.add('d-none'); d.textContent = ''; }); }
+            function line(msg) { var d = document.createElement('div'); d.className = 'text-danger fs-7 fw-semibold mt-2 hp-err'; d.textContent = msg; return d; }
+            // a refusal: under the field its key names, else in red at the foot of its window, else under the button in its row
+            function refused(btn, modal, key, msg) {
+                clearErrs();
+                var sel = key && FIELD[key], el = sel && modal && modal.querySelector(sel);
+                if (el) { var lab = el.type === 'checkbox' && el.closest('label'); if (lab) lab.insertAdjacentElement('afterend', line(msg)); else (el.closest('.fv-row,[class*="col-"]') || el.parentNode).appendChild(line(msg)); return; }
+                var slot = modal && modal.querySelector('[data-cs-err]');
+                if (slot) { slot.textContent = msg; slot.classList.remove('d-none'); return; }
+                if (btn) (btn.closest('td') || btn.parentNode).appendChild(line(msg));
+            }
+            var endCycle = null, endWhat = '';
+            var issueSet = null, issueWhat = '';
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) {
                 return fetch(root + url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(body || {}) })
@@ -345,17 +368,18 @@
                     if (f) document.getElementById('kt_app_content').innerHTML = f.innerHTML; mirror();
                 });
             }
-            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { toast('error', res.error || W.failed); return; } if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); toast('success', W.saved); swap(); }; }
+            function done(btn, modal) { return function (res) { if (btn) btn.disabled = false; if (!res.ok) { refused(btn, modal, res.key, res.error || W.failed); return; } clearErrs(); if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); toast('success', W.saved); swap(); }; }
             mirror();
             document.addEventListener('click', function (e) {
                 var t = e.target.closest('[data-cs-cycles],[data-cs-newset],[data-cs-load],[data-cs-load-save],[data-cs-set-save],[data-cs-step],[data-cs-end],[data-cs-issue],[data-cs-issue-save],[data-cs-endopen],[data-cs-end-save],[data-cs-release],[data-cs-bio],[data-cs-recall],[data-cs-told],[data-cs-close]'); if (!t) return;
                 var lm = document.getElementById('csLoadModal'), sm = document.getElementById('csSetModal'), im = document.getElementById('csIssueModal'), em = document.getElementById('csEndModal');
                 // H170: the end record, release, the biological result, recall and its follow-up
-                if (t.hasAttribute('data-cs-endopen')) { endCycle = t.getAttribute('data-cs-endopen'); em.querySelector('[data-cs-end-what]').textContent = t.getAttribute('data-what') || ''; em.querySelectorAll('[data-ce]').forEach(function (i) { i.value = ''; }); bootstrap.Modal.getOrCreateInstance(em).show(); return; }
+                clearErrs();
+                if (t.hasAttribute('data-cs-endopen')) { endCycle = t.getAttribute('data-cs-endopen'); endWhat = t.getAttribute('data-what') || ''; em.querySelector('[data-cs-end-what]').textContent = t.getAttribute('data-what') || ''; em.querySelectorAll('[data-ce]').forEach(function (i) { i.value = ''; }); bootstrap.Modal.getOrCreateInstance(em).show(); return; }
                 if (t.hasAttribute('data-cs-end-save')) {
                     var g = function (k) { var x = em.querySelector('[data-ce=' + k + ']').value.trim(); return x === '' ? null : +x; };
                     var eb = { passed: true, exposureMinutes: g('min'), temperatureC: g('temp'), pressureKpa: g('kpa') };
-                    cbConfirm(W.end).then(function (ok) { if (!ok) return; t.disabled = true; post('/Cycles/' + endCycle + '/End', eb).then(done(t, em)); });
+                    cbConfirm(fmt(W.end, endWhat)).then(function (ok) { if (!ok) return; t.disabled = true; post('/Cycles/' + endCycle + '/End', eb).then(done(t, em)); });
                     return;
                 }
                 if (t.hasAttribute('data-cs-release')) { cbConfirm(W.release.replace('{0}', t.getAttribute('data-what'))).then(function (ok) { if (!ok) return; t.disabled = true; post('/Cycles/' + t.getAttribute('data-cs-release') + '/Release').then(done(t)); }); return; }
@@ -370,23 +394,27 @@
                 if (t.hasAttribute('data-cs-cycles')) { bootstrap.Modal.getOrCreateInstance(document.getElementById('csCyclesModal')).show(); return; }
                 if (t.hasAttribute('data-cs-newset')) { bootstrap.Modal.getOrCreateInstance(sm).show(); return; }
                 if (t.hasAttribute('data-cs-load')) { bootstrap.Modal.getOrCreateInstance(lm).show(); return; }
-                if (t.hasAttribute('data-cs-issue')) { issueSet = t.getAttribute('data-cs-issue'); var ic = im.querySelector('[data-cs-intact]'); if (ic) ic.checked = false; bootstrap.Modal.getOrCreateInstance(im).show(); return; }
+                if (t.hasAttribute('data-cs-issue')) { issueSet = t.getAttribute('data-cs-issue'); issueWhat = t.getAttribute('data-what') || ''; var ic = im.querySelector('[data-cs-intact]'); if (ic) ic.checked = false; bootstrap.Modal.getOrCreateInstance(im).show(); return; }
                 if (t.hasAttribute('data-cs-load-save')) {
-                    var ids = Array.prototype.slice.call(lm.querySelectorAll('[data-cs-pick]:checked')).map(function (c) { return +c.value; });
-                    t.disabled = true; post('/Cycles', { setIds: ids, autoclave: lm.querySelector('[data-cs-autoclave]').value, implantLoad: lm.querySelector('[data-cs-implant]').checked }).then(done(t, lm)); return;
+                    var picked = Array.prototype.slice.call(lm.querySelectorAll('[data-cs-pick]:checked')), ids = picked.map(function (c) { return +c.value; });
+                    var lb = { setIds: ids, autoclave: lm.querySelector('[data-cs-autoclave]').value, implantLoad: lm.querySelector('[data-cs-implant]').checked };
+                    if (!ids.length) { post('/Cycles', lb).then(done(t, lm)); return; }   // the server says why, in red
+                    cbConfirm(fmt(W.load, picked.map(function (c) { return c.getAttribute('data-what'); }).join('، '), lb.autoclave.trim())).then(function (ok) { if (!ok) return; t.disabled = true; post('/Cycles', lb).then(done(t, lm)); }); return;
                 }
                 if (t.hasAttribute('data-cs-set-save')) {
                     var v = function (k) { return sm.querySelector('[data-s=' + k + ']').value; };
-                    t.disabled = true;
-                    post('/Sets', { code: v('code'), name: v('name'), nameEn: v('nameEn') || null, shelfLifeDays: +v('shelfLifeDays') || 0, isActive: true })
-                        .then(function (res) { done(t, sm)(res); if (res.ok) sm.querySelectorAll('[data-s=code],[data-s=name],[data-s=nameEn]').forEach(function (i) { i.value = ''; }); });
+                    var nb = { code: v('code'), name: v('name'), nameEn: v('nameEn') || null, shelfLifeDays: +v('shelfLifeDays') || 0, isActive: true };
+                    var go = function () { t.disabled = true; post('/Sets', nb).then(function (res) { done(t, sm)(res); if (res.ok) sm.querySelectorAll('[data-s=code],[data-s=name],[data-s=nameEn]').forEach(function (i) { i.value = ''; }); }); };
+                    if (!nb.code.trim() || !nb.name.trim()) { go(); return; }   // nothing to name yet: the server's refusal goes under the field
+                    cbConfirm(fmt(W.newSet, nb.code.trim(), (@Json.Serialize(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar") ? nb.name : (nb.nameEn || nb.name)).trim(), nb.shelfLifeDays)).then(function (ok) { if (ok) go(); });
                     return;
                 }
                 if (t.hasAttribute('data-cs-issue-save')) {
-                    if (!im.querySelector('[data-cs-intact]').checked) { toast('error', W.intact); return; }
-                    t.disabled = true; post('/Sets/' + issueSet + '/Step', { step: 'Issued', surgeryId: +im.querySelector('[data-cs-case]').value, packIntact: true }).then(done(t, im)); return;
+                    if (!im.querySelector('[data-cs-intact]').checked) { refused(t, im, 'A pack that is not intact is not used: send it back to be re-sterilised', W.intact); return; }
+                    var cs = im.querySelector('[data-cs-case]'), caseText = cs.selectedIndex >= 0 ? cs.options[cs.selectedIndex].text : '';
+                    cbConfirm(fmt(W.issue, issueWhat, caseText)).then(function (ok) { if (!ok) return; t.disabled = true; post('/Sets/' + issueSet + '/Step', { step: 'Issued', surgeryId: +cs.value, packIntact: true }).then(done(t, im)); }); return;
                 }
-                if (t.hasAttribute('data-cs-step')) { t.disabled = true; post('/Sets/' + t.getAttribute('data-cs-step') + '/Step', { step: t.getAttribute('data-step') }).then(done(t)); return; }
+                if (t.hasAttribute('data-cs-step')) { var st = t.getAttribute('data-step'); cbConfirm(fmt(W.step[st] || W.step.Washed, t.getAttribute('data-what') || '')).then(function (ok) { if (!ok) return; t.disabled = true; post('/Sets/' + t.getAttribute('data-cs-step') + '/Step', { step: st }).then(done(t)); }); return; }
                 var cy = t.getAttribute('data-cs-end');
                 cbPrompt(W.failedWhy, { kind: 'danger' }).then(function (why) { if (!why) return; t.disabled = true; post('/Cycles/' + cy + '/End', { passed: false, note: why }).then(done(t)); });
             });
