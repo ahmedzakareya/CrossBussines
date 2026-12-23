@@ -28,6 +28,17 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed class HospitalSurgeryMoveInput { public string To { get; set; } = ""; public string? Reason { get; set; } }
 
+	/// Case four: a planned case moves to another theatre, day or time (a theatre still held by an unfinished case, a
+	/// surgeon's change of list). It keeps its consent, its issued set and its checklist; why it moved is written.
+	public sealed class HospitalSurgeryRescheduleInput
+	{
+		public int RoomId { get; set; }
+		public DateTime Date { get; set; }
+		public int StartMinute { get; set; }
+		public int DurationMinutes { get; set; }
+		public string? Reason { get; set; }
+	}
+
 	/// A case as the schedule shows it: the patient and the two doctors, each with their photo, and its ticked checks.
 	public sealed record HospitalTheatreCase(HospitalSurgery Case, string PatientName, string PatientNameEn, string Mrn, string? PatientPhoto,
 		HospitalPortalDoctorRef? Surgeon, HospitalPortalDoctorRef? Anaesthetist, IReadOnlyList<string> Checks);
@@ -86,6 +97,37 @@ namespace CrossBuy.BL.Hospital
 				default:
 					return "This operation cannot make that move";
 			}
+		}
+
+		public const string MoveOnlyPlanned = "Only a planned operation is moved";
+		public const string MoveNeedsReason = "Write why the operation is moved";
+		public const string MoveSameSlot = "Choose a different theatre or time";
+
+		/// Why a case cannot move to this theatre, day and time, or null — before the booking's own checks (the time, the
+		/// privileges and licences, the clashes), which a move runs again as a booking does. Only a planned case moves,
+		/// with a reason, and somewhere it is not already.
+		public static string? RescheduleRefusal(string status, (int Room, DateTime Day, int Start, int Minutes) from, (int Room, DateTime Day, int Start, int Minutes) to, string? reason)
+		{
+			if (status != HospitalSurgeryStatus.Planned) return MoveOnlyPlanned;
+			if (string.IsNullOrWhiteSpace(reason)) return MoveNeedsReason;
+			return from.Room == to.Room && from.Day.Date == to.Day.Date && from.Start == to.Start && from.Minutes == to.Minutes ? MoveSameSlot : null;
+		}
+
+		public static string Clock(int minute) => (minute / 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture) + ":" + (minute % 60).ToString("00", System.Globalization.CultureInfo.InvariantCulture);
+
+		/// The move's line on the case: when, from where to where, who, why — in figures any reader takes in either language.
+		public static string MoveLine(DateTime at, string fromRoom, DateTime fromDay, int fromStart, string toRoom, DateTime toDay, int toStart, string? who, string reason)
+		{
+			var inv = System.Globalization.CultureInfo.InvariantCulture;
+			return $"⇄ {at.ToString("yyyy-MM-dd HH:mm", inv)} · {fromRoom} {fromDay.ToString("yyyy-MM-dd", inv)} {Clock(fromStart)} → {toRoom} {toDay.ToString("yyyy-MM-dd", inv)} {Clock(toStart)}"
+				+ (string.IsNullOrWhiteSpace(who) ? "" : " · " + who.Trim()) + " · " + reason.Trim();
+		}
+
+		/// The note with the move's line added at its end; past the column's length the oldest text gives way, never the newest line.
+		public static string AppendNote(string? note, string line, int max = 1000)
+		{
+			var all = string.IsNullOrWhiteSpace(note) ? line : note.TrimEnd() + "\n" + line;
+			return all.Length <= max ? all : all[^max..];
 		}
 
 		public const string StepPassed = "This item was confirmed at its step and can no longer be unticked";
@@ -301,6 +343,46 @@ namespace CrossBuy.BL.Hospital
 				await _db.SaveChangesAsync(ct);
 				await tx.CommitAsync();
 				return HospitalResult.Success(row.ID);
+			}
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(NoTables); }
+		}
+
+		/// Case four: moves a planned case to another theatre, day or time (`book`). Every booking check runs again against
+		/// the new place — the time, the privileges, both licences on the new day, the theatre's and both doctors' clashes —
+		/// and nothing else of the case changes: its consent, its issued set and its ticks stay. The move's line goes on the case.
+		public async Task<HospitalResult> RescheduleAsync(BusinessContext ctx, int surgeryId, HospitalSurgeryRescheduleInput input, int? employeeId, DateTime nowLocal, CancellationToken ct = default)
+		{
+			if (!await Can(ctx, HospitalActions.Book, ct)) return HospitalResult.Fail("forbidden");
+			var c = await Cases(ctx).AsNoTracking().FirstOrDefaultAsync(s => s.ID == surgeryId, ct);
+			if (c == null) return HospitalResult.Fail("not_found");
+			var room = await _db.HospitalRooms.AsNoTracking().FirstOrDefaultAsync(r => r.ID == input.RoomId && r.CompanyId == ctx.CompanyId && r.IsActive && r.Kind == HospitalRoomKinds.Theatre, ct);
+			if (room == null) return HospitalResult.Fail("Choose the theatre");
+			var day = input.Date.Date;
+			if (HospitalTheatreRules.RescheduleRefusal(c.Status, (c.RoomId, c.CaseDate, c.StartMinute, c.DurationMinutes), (room.ID, day, input.StartMinute, input.DurationMinutes), input.Reason) is string no) return HospitalResult.Fail(no);
+			var surgeon = await _db.HospitalPractitioners.AsNoTracking().FirstOrDefaultAsync(p => p.ID == c.SurgeonId && p.CompanyId == ctx.CompanyId, ct);
+			var anaes = c.AnaesthetistId is int aid ? await _db.HospitalPractitioners.AsNoTracking().FirstOrDefaultAsync(p => p.ID == aid && p.CompanyId == ctx.CompanyId, ct) : null;
+			if (surgeon == null) return HospitalResult.Fail("not_found");
+			static bool Has(HospitalPractitioner p, string priv) => (p.Privileges ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Contains(priv);
+			if (HospitalTheatreRules.BookingRefusal(day, input.StartMinute, input.DurationMinutes, nowLocal, surgeon.IsActive && Has(surgeon, "surg"), anaes == null ? null : anaes.IsActive && Has(anaes, "anes")) is string why) return HospitalResult.Fail(why);
+			if (!HospitalOutpatientService.LicenseValidOn(surgeon, day)) return HospitalResult.Fail("The surgeon's professional licence has expired");
+			if (anaes != null && !HospitalOutpatientService.LicenseValidOn(anaes, day)) return HospitalResult.Fail("The anaesthetist's professional licence has expired");
+			var fromRoom = await _db.HospitalRooms.AsNoTracking().Where(r => r.ID == c.RoomId).Select(r => r.Number).FirstOrDefaultAsync(ct) ?? "—";
+			var who = employeeId is int eid ? await _db.Employee.AsNoTracking().Where(e => e.ID == eid).Select(e => e).FirstOrDefaultAsync(ct) : null;
+			var line = HospitalTheatreRules.MoveLine(nowLocal, fromRoom, c.CaseDate, c.StartMinute, room.Number, day, input.StartMinute, who == null ? null : EmployeeNames.Of(who), input.Reason!);
+			var note = HospitalTheatreRules.AppendNote(c.Note, line);
+			try
+			{
+				await using var tx = await ScopedTx.BeginOrJoinAsync(_db, System.Data.IsolationLevel.Serializable);
+				var others = await Cases(ctx).AsNoTracking().Where(s => s.ID != surgeryId && s.CaseDate == day && (s.Status == HospitalSurgeryStatus.Planned || s.Status == HospitalSurgeryStatus.InProgress))
+					.Select(s => new { s.RoomId, s.SurgeonId, s.AnaesthetistId, s.StartMinute, s.DurationMinutes }).ToListAsync(ct);
+				if (HospitalTheatreRules.ClashRefusal(room.ID, c.SurgeonId, c.AnaesthetistId, input.StartMinute, input.DurationMinutes,
+					others.Select(o => (o.RoomId, o.SurgeonId, o.AnaesthetistId, o.StartMinute, o.DurationMinutes))) is string clash) { await tx.RollbackAsync(); return HospitalResult.Fail(clash); }
+				int n = await Cases(ctx).Where(s => s.ID == surgeryId && s.Status == HospitalSurgeryStatus.Planned && s.RoomId == c.RoomId && s.CaseDate == c.CaseDate && s.StartMinute == c.StartMinute)
+					.ExecuteUpdateAsync(u => u.SetProperty(s => s.RoomId, room.ID).SetProperty(s => s.CaseDate, day).SetProperty(s => s.StartMinute, input.StartMinute)
+						.SetProperty(s => s.DurationMinutes, input.DurationMinutes).SetProperty(s => s.Note, note).SetProperty(s => s.UpdatedAt, DateTime.UtcNow).SetProperty(s => s.UpdatedByEmployeeId, employeeId), ct);
+				if (n != 1) { await tx.RollbackAsync(); return HospitalResult.Fail("Someone else changed this operation: open it again"); }
+				await tx.CommitAsync();
+				return HospitalResult.Success(surgeryId);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 208) { _db.ChangeTracker.Clear(); return HospitalResult.Fail(NoTables); }
 		}

@@ -72,6 +72,15 @@ namespace CrossBuy.Controllers
 			return Result(await TheatreSvc.BookAsync(ctx, input, ctx.EmployeeId, DateTime.Now, ct));
 		}
 
+		/// Case four: a planned case to another theatre, day or time; `book`, as booking it.
+		[HttpPost("Theatre/{id:int}/Reschedule"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		public async Task<IActionResult> TheatreReschedule(int id, [FromBody] HospitalSurgeryRescheduleInput input, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || input == null) return NotFound(new { ok = false, code = "not_found" });
+			return Result(await TheatreSvc.RescheduleAsync(ctx, id, input, ctx.EmployeeId, DateTime.Now, ct));
+		}
+
 		/// `read` at the door; the service asks `book` to cancel and `consult` to start or close.
 		[HttpPost("Theatre/{id:int}/Move"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
 		public async Task<IActionResult> TheatreMove(int id, [FromBody] HospitalSurgeryMoveInput input, CancellationToken ct = default)

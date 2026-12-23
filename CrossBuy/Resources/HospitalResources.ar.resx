@@ -12159,12 +12159,26 @@
   <data name="Send {0} back to be reprocessed?" xml:space="preserve"><value>هل تعيد {0} إلى إعادة المعالجة؟</value></data>
   <data name="Issue the set {0} to {1}?" xml:space="preserve"><value>هل تصرف الطقم {0} إلى {1}؟</value></data>
   <data name="Record the readings of {0}? They are not changed afterwards." xml:space="preserve"><value>هل تسجّل قراءات {0}؟ لا تُعدَّل بعد ذلك.</value></data>
-  <data name="Confirm «{1}» on the checklist of {0}?" xml:space="preserve"><value>هل تؤكد بند «{1}» في قائمة التحقق لـ{0}؟</value></data>
-  <data name="Untick «{1}» on the checklist of {0}?" xml:space="preserve"><value>هل تلغي تأكيد بند «{1}» في قائمة التحقق لـ{0}؟</value></data>
+  <data name="Confirm «{1}» on the checklist of {0}?" xml:space="preserve"><value>هل تؤكد بند «{1}» في قائمة التحقق — {0}؟</value></data>
+  <data name="Untick «{1}» on the checklist of {0}?" xml:space="preserve"><value>هل تلغي تأكيد بند «{1}» في قائمة التحقق — {0}؟</value></data>
   <data name="A monitor, a laboratory analyser, an ECG cart or an imaging device that sends realistic results through the same path as a real device; everything it sends is marked as simulated" xml:space="preserve"><value>جهاز مراقبة أو محلل مختبر أو جهاز تخطيط قلب أو جهاز تصوير يرسل نتائج واقعية عبر المسار نفسه الذي يسلكه الجهاز الحقيقي، وكل ما يرسله يوسم بأنه محاكاة</value></data>
   <data name="A simulated device can be a monitor, a laboratory analyser, an ECG cart or an imaging device" xml:space="preserve"><value>الجهاز المحاكي يكون جهاز مراقبة أو محلل مختبر أو جهاز تخطيط قلب أو جهاز تصوير</value></data>
   <data name="Imaging device" xml:space="preserve"><value>جهاز تصوير</value></data>
   <data name="A study for the patient's waiting imaging order, made from a phantom and filed on the order as a scanner files it: the radiologist reports it" xml:space="preserve"><value>دراسة لطلب التصوير المنتظر للمريض، مصنوعة من نموذج محاكاة، تُحفظ على الطلب كما يحفظها جهاز الأشعة، ويكتب أخصائي الأشعة تقريرها</value></data>
   <data name="Waiting for the radiologist" xml:space="preserve"><value>بانتظار أخصائي الأشعة</value></data>
   <data name="Sent: the pictures are on the imaging order, waiting for the radiologist" xml:space="preserve"><value>أُرسلت: الصور على طلب التصوير بانتظار أخصائي الأشعة</value></data>
+  <data name="Make {1} the kit of {0}? It is issued from the theatre store when each case closes." xml:space="preserve"><value>هل تجعل {1} عدة إجراء {0}؟ تُصرف من مخزن العمليات عند إغلاق كل حالة.</value></data>
+  <data name="Remove the kit of {0}?" xml:space="preserve"><value>هل تزيل عدة إجراء {0}؟</value></data>
+  <data name="Issue the theatre kits from {0}?" xml:space="preserve"><value>هل تُصرف عُدد العمليات من {0}؟</value></data>
+  <data name="Stop issuing the theatre kits from a store?" xml:space="preserve"><value>هل توقف صرف عُدد العمليات من المخزن؟</value></data>
+  <data name="Only a planned operation is moved" xml:space="preserve"><value>تُنقل العملية المجدولة فقط</value></data>
+  <data name="Write why the operation is moved" xml:space="preserve"><value>اكتب سبب نقل العملية</value></data>
+  <data name="Choose a different theatre or time" xml:space="preserve"><value>اختر غرفة عمليات أو وقتًا مختلفًا</value></data>
+  <data name="Choose the theatre" xml:space="preserve"><value>اختر غرفة العمليات</value></data>
+  <data name="Move to another theatre or time" xml:space="preserve"><value>النقل إلى غرفة أو وقت آخر</value></data>
+  <data name="Why it moves" xml:space="preserve"><value>سبب النقل</value></data>
+  <data name="Move {0} from {1} on {2} at {3} to {4} on {5} at {6}?" xml:space="preserve"><value>هل تنقل {0} من {1} يوم {2} الساعة {3} إلى {4} يوم {5} الساعة {6}؟</value></data>
+  <data name="Add the floor {0}?" xml:space="preserve"><value>هل تضيف الطابق {0}؟</value></data>
+  <data name="Add the ward {0}?" xml:space="preserve"><value>هل تضيف الجناح {0}؟</value></data>
+  <data name="Add {0} {1} on {2}?" xml:space="preserve"><value>هل تضيف {0} رقم {1} في {2}؟</value></data>
 </root>

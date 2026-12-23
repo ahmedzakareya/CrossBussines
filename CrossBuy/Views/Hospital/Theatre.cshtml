@@ -164,6 +164,7 @@
                                 @if (sc.Status is HospitalSurgeryStatus.InProgress or HospitalSurgeryStatus.Done) { <a href="@Url.Action("OperativeNote", new { id = sc.ID })" class="btn btn-sm btn-light-primary"><i class="ki-outline ki-notepad-edit fs-4"></i>@T["Operative note"]</a> }   @* H260 *@
                                 @if (canConsult && sc.Status == HospitalSurgeryStatus.InProgress) { <button type="button" class="btn btn-sm btn-primary" data-case-move="Done" data-id="@sc.ID"><i class="ki-outline ki-check-circle fs-4"></i>@T["Close the case"]</button> }
                                 @if (canBook && sc.Status == HospitalSurgeryStatus.Planned) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" data-case-move="Cancelled" data-id="@sc.ID" title="@T["Cancel"]" data-bs-toggle="tooltip"><i class="ki-outline ki-minus-circle fs-2"></i></button> }
+                                @if (canBook && sc.Status == HospitalSurgeryStatus.Planned) { var fromRoom = rooms.FirstOrDefault(r => r.Id == sc.RoomId); <button type="button" class="btn btn-sm btn-light-primary" data-case-resched="@sc.ID" data-room="@sc.RoomId" data-room-name="@(fromRoom == null ? "" : DisplayName.Of(fromRoom.Name, fromRoom.NameEn))" data-date="@sc.CaseDate.ToString("yyyy-MM-dd", inv)" data-start="@HospitalTheatreRules.Clock(sc.StartMinute)" data-minutes="@sc.DurationMinutes"><i class="ki-outline ki-arrows-loop fs-4"></i>@T["Move"]</button> }
                             </div>
                         </div>
                         <div class="card-body pt-2">
@@ -191,7 +192,7 @@
                             {
                                 <div class="notice d-flex bg-light-primary rounded border-primary border border-dashed p-4 mt-5">
                                     <i class="ki-outline ki-message-text fs-2tx text-primary me-4"></i>
-                                    <div class="fs-6 text-gray-700"><bdi>@sc.Note</bdi></div>
+                                    <div class="fs-6 text-gray-700" style="white-space: pre-line"><bdi>@sc.Note</bdi></div>
                                 </div>
                             }
                             @if (sc.Status != HospitalSurgeryStatus.Cancelled)
@@ -328,7 +329,7 @@
                                     <div class="separator separator-dashed my-4"></div>
                                     <div class="row g-3 mb-2">
                                         <div class="col-md-6"><label class="form-label fs-7 fw-semibold text-gray-600 mb-1">@T["Procedure kit"]</label>
-                                            <select class="form-select form-select-sm form-select-solid" data-kit-pick="@sc.ServiceId" data-control="select2" data-allow-clear="true" data-placeholder="@T["The procedure's kit..."]">
+                                            <select class="form-select form-select-sm form-select-solid" data-kit-pick="@sc.ServiceId" data-name="@DisplayName.Of(sc.Name, sc.NameEn)" data-control="select2" data-allow-clear="true" data-placeholder="@T["The procedure's kit..."]">
                                                 <option></option>
                                                 @foreach (var k in kitItems) { <option value="@k.Id" selected="@(k.Id == kit.KitItemId)">@k.Code · @DisplayName.Of(k.Name, k.NameEn)</option> }
                                             </select></div>
@@ -452,6 +453,24 @@
 
 @if (canBook)
 {
+    @* case four: a planned case to another theatre, day or time — the booking's checks run again; why it moves is written on the case *@
+    <div class="modal fade" id="mvModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-600px"><div class="modal-content rounded">
+        <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
+        <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
+            <div class="mb-10 text-center"><h1 class="mb-3">@T["Move to another theatre or time"]</h1><div class="text-muted fw-semibold fs-5" data-mv-what></div></div>
+            <div class="row g-6">
+            <div class="col-md-6"><label class="form-label required">@T["Theatre"]</label>
+                <select class="form-select form-select-solid" data-mv="room" data-control="select2" data-dropdown-parent="#mvModal" data-hide-search="true">@foreach (var r in rooms) { <option value="@r.Id">@DisplayName.Of(r.Name, r.NameEn)</option> }</select></div>
+            <div class="col-md-6"><label class="form-label required">@T["Date"]</label><input type="date" class="form-control form-control-solid hp-num" dir="ltr" data-mv="date" /></div>
+            <div class="col-md-6"><label class="form-label required">@T["From"]</label><input type="text" class="form-control form-control-solid hp-num" dir="ltr" data-mv="start" data-mv-time /></div>
+            <div class="col-md-6"><label class="form-label required">@T["Minutes"]</label><input type="number" min="15" max="720" step="5" class="form-control form-control-solid hp-num" dir="ltr" data-mv="minutes" /></div>
+            <div class="col-12"><label class="form-label required">@T["Why it moves"]</label><input type="text" maxlength="300" class="form-control form-control-solid" data-mv="reason" /></div>
+            </div>
+            <div class="text-danger fs-7 fw-semibold mt-5 d-none" data-mv-err></div>
+            <div class="text-center pt-10"><button type="button" class="btn btn-light me-3" data-bs-dismiss="modal">@T["Cancel"]</button><button type="button" class="btn btn-primary" data-mv-save><i class="ki-outline ki-arrows-loop fs-4"></i>@T["Move"]</button></div>
+        </div>
+    </div></div></div>
+
     <div class="modal fade" id="caseModal" tabindex="-1" aria-hidden="true"><div class="modal-dialog modal-dialog-centered mw-650px"><div class="modal-content rounded">
         <div class="modal-header pb-0 border-0 justify-content-end"><div class="btn btn-sm btn-icon btn-active-color-primary" data-bs-dismiss="modal" title="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")" aria-label="@(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar" ? "إغلاق" : "Close")"><i class="ki-outline ki-exit-right cb-close fs-1"></i></div></div>
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
@@ -491,7 +510,10 @@
         (function () {
             var token = function () { return document.querySelector('input[name="__RequestVerificationToken"]').value; }, root = @Json.Serialize(Url.Content("~/Hospital/Theatre"));
             // every confirm names the operation and the patient; every refusal is said in red at its control (owner rules)
-            var W2 = { tick: @Json.Serialize(T["Confirm «{1}» on the checklist of {0}?"].Value), untick: @Json.Serialize(T["Untick «{1}» on the checklist of {0}?"].Value),
+            var W2 = { resched: @Json.Serialize(T["Move {0} from {1} on {2} at {3} to {4} on {5} at {6}?"].Value), needReason: @Json.Serialize(T["Write why the operation is moved"].Value),
+                kitSet: @Json.Serialize(T["Make {1} the kit of {0}? It is issued from the theatre store when each case closes."].Value), kitClear: @Json.Serialize(T["Remove the kit of {0}?"].Value),
+                store: @Json.Serialize(T["Issue the theatre kits from {0}?"].Value), storeClear: @Json.Serialize(T["Stop issuing the theatre kits from a store?"].Value),
+                tick: @Json.Serialize(T["Confirm «{1}» on the checklist of {0}?"].Value), untick: @Json.Serialize(T["Untick «{1}» on the checklist of {0}?"].Value),
                 book: @Json.Serialize(T["Book {0} for {1} in {2} on {3} at {4}?"].Value), start: @Json.Serialize(T["Start {0}? The checklist's before-induction items are done."].Value),
                 done: @Json.Serialize(T["Close the case {0}? The procedure goes on the patient's bill."].Value), cancel: @Json.Serialize(T["Why is {0} cancelled?"].Value),
                 kit: @Json.Serialize(T["Issue the kit of {0} from the theatre store now?"].Value), incision: @Json.Serialize(T["Record the skin incision of {0} now? The time out is complete."].Value),
@@ -543,6 +565,7 @@
                     wireKit();
                 });
             }
+            var mvFrom = null;
             function minutes(v) { var x = (v || '').split(':'); return x.length < 2 ? -1 : (+x[0]) * 60 + (+x[1]); }
             var m = document.getElementById('caseModal');
             document.addEventListener('change', function (e) {
@@ -576,8 +599,20 @@
             function wireKit() {
                 var k = document.querySelector('[data-kit-pick]'), s = document.querySelector('[data-theatre-store]');
                 [k, s, document.querySelector('[data-implant-pick]')].forEach(function (x) { if (x && window.jQuery && !x.classList.contains('select2-hidden-accessible')) jQuery(x).select2({ allowClear: true, placeholder: x.getAttribute('data-placeholder') }); });
-                if (k && window.CB && CB.onSelectChange) CB.onSelectChange(k, function () { post(root + '/Kit', { serviceId: +k.getAttribute('data-kit-pick'), kitItemId: k.value ? +k.value : null }).then(function (res) { if (!res.ok) { say(errAfter(k.parentElement), res.error || W.failed); return; } toast('success', W.saved); swap(); }); });
-                if (s && window.CB && CB.onSelectChange) CB.onSelectChange(s, function () { post(root + '/Store', { warehouseId: s.value ? +s.value : null }).then(function (res) { if (!res.ok) { say(errAfter(s.parentElement), res.error || W.failed); return; } toast('success', W.saved); swap(); }); });
+                // a choice here is a save: it confirms with the procedure and the item or store, and a cancel puts the page back (owner rule)
+                var label = function (x) { return x.selectedIndex >= 0 && x.value ? x.options[x.selectedIndex].text.trim() : ''; };
+                if (k && window.CB && CB.onSelectChange) CB.onSelectChange(k, function () {
+                    cbConfirm(k.value ? fmt(W2.kitSet, k.getAttribute('data-name'), label(k)) : fmt(W2.kitClear, k.getAttribute('data-name'))).then(function (ok) {
+                        if (!ok) { swap(); return; }
+                        post(root + '/Kit', { serviceId: +k.getAttribute('data-kit-pick'), kitItemId: k.value ? +k.value : null }).then(function (res) { if (!res.ok) { say(errAfter(k.parentElement), res.error || W.failed); return; } toast('success', W.saved); swap(); });
+                    });
+                });
+                if (s && window.CB && CB.onSelectChange) CB.onSelectChange(s, function () {
+                    cbConfirm(s.value ? fmt(W2.store, label(s)) : W2.storeClear).then(function (ok) {
+                        if (!ok) { swap(); return; }
+                        post(root + '/Store', { warehouseId: s.value ? +s.value : null }).then(function (res) { if (!res.ok) { say(errAfter(s.parentElement), res.error || W.failed); return; } toast('success', W.saved); swap(); });
+                    });
+                });
             }
             wireKit();
             document.addEventListener('click', function (e) {
@@ -613,7 +648,40 @@
                     });
                     return;
                 }
-                var t = e.target.closest('[data-case-open],[data-case-save],[data-case-move]'); if (!t) return;
+                var t = e.target.closest('[data-case-open],[data-case-save],[data-case-move],[data-case-resched],[data-mv-save]'); if (!t) return;
+                var mv = document.getElementById('mvModal');
+                if (t.hasAttribute('data-case-resched')) {
+                    mvFrom = { id: t.getAttribute('data-case-resched'), room: t.getAttribute('data-room-name'), date: t.getAttribute('data-date'), start: t.getAttribute('data-start') };
+                    clearErrs(); mv.querySelectorAll('[data-mv-fe]').forEach(function (x) { x.remove(); });
+                    mv.querySelector('[data-mv-what]').textContent = what();
+                    var f = function (k) { return mv.querySelector('[data-mv=' + k + ']'); };
+                    if (window.jQuery) jQuery(f('room')).val(t.getAttribute('data-room')).trigger('change'); else f('room').value = t.getAttribute('data-room');
+                    f('date').value = mvFrom.date; f('start').value = mvFrom.start; f('minutes').value = t.getAttribute('data-minutes'); f('reason').value = '';
+                    var tm = f('start'); if (window.flatpickr) { if (!tm._flatpickr) flatpickr(tm, { enableTime: true, noCalendar: true, dateFormat: 'H:i', time_24hr: true, minuteIncrement: 5, static: true, disableMobile: true }); tm._flatpickr.setDate(mvFrom.start, false); }
+                    bootstrap.Modal.getOrCreateInstance(mv).show(); return;
+                }
+                if (t.hasAttribute('data-mv-save')) {
+                    var g = function (k) { return mv.querySelector('[data-mv=' + k + ']'); };
+                    // a refusal under the field it is about; anything else (a doctor's clash or licence) at the foot
+                    var MV = { 'Choose the theatre': 'room', 'Choose a different theatre or time': 'start', 'Write why the operation is moved': 'reason', 'The theatre is booked at that time': 'start',
+                        'An operation cannot be booked in the past': 'date', 'An operation is 15 minutes to 12 hours, in steps of 5': 'minutes', 'The operation must end the same day': 'start' };
+                    var under = function (key, msg) {
+                        mv.querySelectorAll('[data-mv-fe]').forEach(function (x) { x.remove(); }); say(mv.querySelector('[data-mv-err]'), '');
+                        var fld = MV[key] && g(MV[key]);
+                        if (!fld) { say(mv.querySelector('[data-mv-err]'), msg); return; }
+                        var d = document.createElement('div'); d.setAttribute('data-mv-fe', ''); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.textContent = msg; fld.closest('.col-12, .col-md-6').appendChild(d);
+                    };
+                    var mb = { roomId: +g('room').value || 0, date: g('date').value || undefined, startMinute: minutes(g('start').value), durationMinutes: +g('minutes').value || 0, reason: g('reason').value };
+                    if (!mb.reason.trim()) { under('Write why the operation is moved', W2.needReason); return; }
+                    cbConfirm(fmt(W2.resched, what(), mvFrom.room, mvFrom.date, mvFrom.start, optText(g('room')), g('date').value, g('start').value)).then(function (ok) {
+                        if (!ok) return; t.disabled = true;
+                        post(root + '/' + mvFrom.id + '/Reschedule', mb).then(function (res) {
+                            t.disabled = false; if (!res.ok) { under(res.key, res.error || W.failed); return; }
+                            toast('success', W.saved); bootstrap.Modal.getOrCreateInstance(mv).hide(); swap(root + '?day=' + mb.date + '&case=' + mvFrom.id);
+                        });
+                    });
+                    return;
+                }
                 if (t.hasAttribute('data-case-open')) {
                     bootstrap.Modal.getOrCreateInstance(m).show(); if (window.hpPersonSelect) hpPersonSelect(m);
                     var tm = m.querySelector('[data-cs-time]');   // H126: the start time in the theme's calendar, never a native time box

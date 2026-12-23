@@ -17,6 +17,7 @@
         "X %", "Y %", "W %", "H %", "Back to the floor", "Bed code", "Room type", "No type" })
     { words[k] = T[k].Value; }
     foreach (var k in HospitalRoomKinds.All) { words["kind:" + k] = T["kind:" + k].Value; }
+    foreach (var k in new[] { "Add the floor {0}?", "Add the ward {0}?", "Add {0} {1} on {2}?" }) { words[k] = T[k].Value; }   // the named confirms of the three windows
 }
 <link href="~/css/hospital.css" rel="stylesheet" asp-append-version="true" />
 @Html.AntiForgeryToken()

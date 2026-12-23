@@ -11994,4 +11994,18 @@
   <data name="A study for the patient's waiting imaging order, made from a phantom and filed on the order as a scanner files it: the radiologist reports it" xml:space="preserve"><value>Une étude pour l'examen d'imagerie en attente du patient, faite à partir d'un fantôme et classée sur la demande comme le fait un scanner : le radiologue la commente</value></data>
   <data name="Waiting for the radiologist" xml:space="preserve"><value>En attente du radiologue</value></data>
   <data name="Sent: the pictures are on the imaging order, waiting for the radiologist" xml:space="preserve"><value>Envoyé : les images sont sur la demande d'imagerie, en attente du radiologue</value></data>
+  <data name="Make {1} the kit of {0}? It is issued from the theatre store when each case closes." xml:space="preserve"><value>Faire de {1} le kit de {0} ? Il sort du magasin du bloc à la clôture de chaque cas.</value></data>
+  <data name="Remove the kit of {0}?" xml:space="preserve"><value>Retirer le kit de {0} ?</value></data>
+  <data name="Issue the theatre kits from {0}?" xml:space="preserve"><value>Sortir les kits du bloc depuis {0} ?</value></data>
+  <data name="Stop issuing the theatre kits from a store?" xml:space="preserve"><value>Arrêter de sortir les kits du bloc d'un magasin ?</value></data>
+  <data name="Only a planned operation is moved" xml:space="preserve"><value>Seule une intervention planifiée se déplace</value></data>
+  <data name="Write why the operation is moved" xml:space="preserve"><value>Écrivez pourquoi l'intervention est déplacée</value></data>
+  <data name="Choose a different theatre or time" xml:space="preserve"><value>Choisissez une autre salle ou une autre heure</value></data>
+  <data name="Choose the theatre" xml:space="preserve"><value>Choisissez la salle</value></data>
+  <data name="Move to another theatre or time" xml:space="preserve"><value>Déplacer vers une autre salle ou heure</value></data>
+  <data name="Why it moves" xml:space="preserve"><value>Pourquoi elle est déplacée</value></data>
+  <data name="Move {0} from {1} on {2} at {3} to {4} on {5} at {6}?" xml:space="preserve"><value>Déplacer {0} de {1} le {2} à {3} vers {4} le {5} à {6} ?</value></data>
+  <data name="Add the floor {0}?" xml:space="preserve"><value>Ajouter l'étage {0} ?</value></data>
+  <data name="Add the ward {0}?" xml:space="preserve"><value>Ajouter l'unité {0} ?</value></data>
+  <data name="Add {0} {1} on {2}?" xml:space="preserve"><value>Ajouter {0} {1} à {2} ?</value></data>
 </root>

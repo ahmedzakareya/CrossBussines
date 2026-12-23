@@ -12,6 +12,19 @@
 	function w(k) { return W[k] || k; }
 	function name(o) { return cfg.isAr ? o.name : (o.nameEn || o.name); }
 	function toast(kind, msg) { if (window.toastr) toastr[kind](msg); }
+	function fmt(s) { var a = [].slice.call(arguments, 1); return s.replace(/\{(\d)\}/g, function (_, i) { return a[i] == null ? '' : a[i]; }); }
+	// a refusal of the floor, ward and room windows: in red under the field its key names, else above the buttons; never a toast
+	var FORM_FIELD = { 'Another room already uses this number': 'number', 'Enter a room number of up to 40 characters': 'number', 'Choose the room type': 'roomTypeId',
+		'The ward is not on this floor': 'wardId', 'Unknown room kind': 'kind', 'Another ward already uses this code': 'code', 'Another floor already uses this code': 'code',
+		'Enter a code of up to 40 characters': 'code', 'Enter the Arabic name': 'name', 'Unknown sex policy': 'sexPolicy' };
+	function formErr(f, key, msg) {
+		f.querySelectorAll('[data-form-err]').forEach(function (x) { x.remove(); });
+		if (!msg) return;
+		var d = document.createElement('div'); d.setAttribute('data-form-err', ''); d.className = 'text-danger fs-7 fw-semibold mt-2'; d.textContent = msg;
+		var el = key && FORM_FIELD[key] && f.querySelector('[name="' + FORM_FIELD[key] + '"]'), col = el && el.closest('[class*="col-"]');
+		if (col) { col.appendChild(d); return; }
+		var foot = f.querySelector('.text-center.pt-10'); if (foot) foot.before(d); else f.appendChild(d);
+	}
 
 	function request(url, payload, form) {
 		var opts = { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token } };
@@ -222,7 +235,7 @@
 	}
 	CB.onSelectChange(document.querySelector('[data-form="room"] [name="floorId"]'), syncWards);
 	CB.onSelectChange(document.querySelector('[data-form="room"] [name="kind"]'), syncWards);
-	function resetForm(m) { m.querySelector('form').reset(); }
+	function resetForm(m) { var f = m.querySelector('form'); f.reset(); f.querySelectorAll('[data-form-err]').forEach(function (x) { x.remove(); }); }
 	document.querySelectorAll('[data-open]').forEach(function (b) {
 		b.addEventListener('click', function () {
 			var m = document.getElementById(b.getAttribute('data-open')); resetForm(m); fillSelects();
@@ -255,12 +268,21 @@
 			var payload = {}; new FormData(f).forEach(function (v, k) { payload[k] = v; });
 			['floorId', 'wardId', 'roomTypeId', 'sortOrder'].forEach(function (k) { if (k in payload) payload[k] = payload[k] === '' ? null : +payload[k]; });
 			if (kind === 'room' && cfg.bedKinds.indexOf(payload.kind) === -1) payload.roomTypeId = null;
+			formErr(f, null);
+			// a new floor, ward or room confirms with what it is (owner rule): the kind, number and floor, or the name
+			var pick = function (n) { var s = f.querySelector('[name="' + n + '"]'); return s && s.selectedIndex >= 0 && s.value ? s.options[s.selectedIndex].text.trim() : ''; };
+			var title = (payload.name || '').trim() || (payload.code || '').trim();
+			var ask = kind === 'room' ? fmt(w('Add {0} {1} on {2}?'), pick('kind'), (payload.number || '').trim(), pick('floorId'))
+				: fmt(w(kind === 'ward' ? 'Add the ward {0}?' : 'Add the floor {0}?'), title);
+			window.cbConfirm(ask).then(function (ok) { if (!ok) return; b.disabled = true;
 			request(cfg.urls[kind], payload).then(function (res) {
-				if (!res.ok) { toast('error', res.error || w('The change could not be saved')); return; }
+				b.disabled = false;
+				if (!res.ok) { formErr(f, res.key, res.error || w('The change could not be saved')); return; }
 				bootstrap.Modal.getInstance(b.closest('.modal')).hide(); toast('success', w('Saved'));
 				if (kind === 'floor') st.floorId = res.id;
 				if (kind === 'room') { st.floorId = payload.floorId; st.sel = res.id; st.mode = 'floor'; }
 				load();
+			});
 			});
 		});
 	});

@@ -12018,4 +12018,18 @@
   <data name="A study for the patient's waiting imaging order, made from a phantom and filed on the order as a scanner files it: the radiologist reports it" xml:space="preserve"><value>A study for the patient's waiting imaging order, made from a phantom and filed on the order as a scanner files it: the radiologist reports it</value></data>
   <data name="Waiting for the radiologist" xml:space="preserve"><value>Waiting for the radiologist</value></data>
   <data name="Sent: the pictures are on the imaging order, waiting for the radiologist" xml:space="preserve"><value>Sent: the pictures are on the imaging order, waiting for the radiologist</value></data>
+  <data name="Make {1} the kit of {0}? It is issued from the theatre store when each case closes." xml:space="preserve"><value>Make {1} the kit of {0}? It is issued from the theatre store when each case closes.</value></data>
+  <data name="Remove the kit of {0}?" xml:space="preserve"><value>Remove the kit of {0}?</value></data>
+  <data name="Issue the theatre kits from {0}?" xml:space="preserve"><value>Issue the theatre kits from {0}?</value></data>
+  <data name="Stop issuing the theatre kits from a store?" xml:space="preserve"><value>Stop issuing the theatre kits from a store?</value></data>
+  <data name="Only a planned operation is moved" xml:space="preserve"><value>Only a planned operation is moved</value></data>
+  <data name="Write why the operation is moved" xml:space="preserve"><value>Write why the operation is moved</value></data>
+  <data name="Choose a different theatre or time" xml:space="preserve"><value>Choose a different theatre or time</value></data>
+  <data name="Choose the theatre" xml:space="preserve"><value>Choose the theatre</value></data>
+  <data name="Move to another theatre or time" xml:space="preserve"><value>Move to another theatre or time</value></data>
+  <data name="Why it moves" xml:space="preserve"><value>Why it moves</value></data>
+  <data name="Move {0} from {1} on {2} at {3} to {4} on {5} at {6}?" xml:space="preserve"><value>Move {0} from {1} on {2} at {3} to {4} on {5} at {6}?</value></data>
+  <data name="Add the floor {0}?" xml:space="preserve"><value>Add the floor {0}?</value></data>
+  <data name="Add the ward {0}?" xml:space="preserve"><value>Add the ward {0}?</value></data>
+  <data name="Add {0} {1} on {2}?" xml:space="preserve"><value>Add {0} {1} on {2}?</value></data>
 </root>
