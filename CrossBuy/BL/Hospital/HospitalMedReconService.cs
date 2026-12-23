@@ -102,10 +102,11 @@ namespace CrossBuy.BL.Hospital
 
 		/// The medicines the patient goes home with — what continues or changes, and what is new — as their parts (the
 		/// screen isolates each part, since a Latin drug name and an Arabic frequency scramble when run together), and the
-		/// note that says how it changes or for how long.
-		public static IReadOnlyList<(string[] Parts, string? Note)> HomeLines(IReadOnlyList<HospitalMedReconLine> lines) => lines
+		/// note that says how it changes or for how long. name: how the screen names a medicine (a stocked one in English on
+		/// the English screen, HospitalDrugNames); left out, the name is the text as written, as the discharge summary keeps it.
+		public static IReadOnlyList<(string[] Parts, string? Note)> HomeLines(IReadOnlyList<HospitalMedReconLine> lines, Func<HospitalMedReconLine, string>? name = null) => lines
 			.Where(l => l.Kind == HospitalMedLineKind.New || l.DischargeDecision is HospitalMedDecision.Continue or HospitalMedDecision.Change)
-			.Select(l => (new[] { l.Drug, l.Dose, l.Route, l.Frequency }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).ToArray(),
+			.Select(l => (new[] { name == null ? l.Drug : name(l), l.Dose, l.Route, l.Frequency }.Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).ToArray(),
 				(l.DischargeDecision == HospitalMedDecision.Change || l.Kind == HospitalMedLineKind.New) && !string.IsNullOrWhiteSpace(l.DischargeNote) ? l.DischargeNote : null))
 			.ToList();
 
