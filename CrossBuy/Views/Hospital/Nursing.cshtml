@@ -215,15 +215,24 @@
                                             }
                                             else
                                             {
-                                                var o = line.Order; bool stopped = o.Status == HospitalMedOrderStatus.Stopped;
+                                                var o = line.Order; bool stopped = o.Status == HospitalMedOrderStatus.Stopped; var inf = line.Infusion;
                                                 <td class="@(stopped ? "opacity-50" : "")">
                                                     <div class="d-flex align-items-center">
                                                         <div class="symbol symbol-35px me-3 flex-shrink-0"><span class="symbol-label @(o.Controlled ? "bg-light-danger" : "bg-light-primary")"><i class="ki-outline ki-capsule fs-3 @(o.Controlled ? "text-danger" : "text-primary")"></i></span></div>
                                                         <div class="d-flex flex-column"><span class="text-gray-900 fw-bold fs-6"><bdi>@D(o.ID, o.Drug)</bdi></span>
-                                                            <span class="text-gray-500 fw-semibold fs-7"><bdi class="hp-num">@o.Dose</bdi> · @T["route:" + o.Route] · @if (o.AsNeeded) {@T["As needed"]} else {<bdi class="hp-num" dir="ltr">@o.Hours</bdi>}</span>
+                                                            <span class="text-gray-500 fw-semibold fs-7"><bdi class="hp-num">@o.Dose</bdi> · @T["route:" + o.Route]@if (o.AsNeeded) {<span> · @T["As needed"]</span>} else if (inf == null) {<span> · <bdi class="hp-num" dir="ltr">@o.Hours</bdi></span>}</span>
                                                             @* SQL-148: a continuous infusion's rate as ordered, and what the pump runs *@
                                                             @if (HospitalIvRateRules.Describe(o) is string ivRate)
-                                                            {<span class="fs-8 fw-semibold text-primary"><i class="ki-outline ki-drop fs-8 text-primary me-1"></i><bdi class="hp-num" dir="ltr">@ivRate</bdi>@if (o.VtbiMl is decimal vt) {<span> · <bdi class="hp-num" dir="ltr">@vt.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) mL</bdi></span>}@if (o.DurationMin is int dm) {<span> · @T["{0} min", dm]</span>}</span>}
+                                                            {<span class="fs-8 fw-semibold text-primary"><i class="ki-outline ki-drop fs-8 text-primary me-1"></i><bdi class="hp-num" dir="ltr">@ivRate</bdi>@if (o.VtbiMl is decimal vt) {<span> · <bdi class="hp-num" dir="ltr">@vt.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) mL</bdi></span>}@if (o.DurationMin is int dm) {<span> · <bdi class="hp-num">@T["{0} min", dm]</bdi></span>}</span>}
+                                                            @* SQL-148: a continuous infusion runs - where it stands, never a «next dose» *@
+                                                            @if (inf != null)
+                                                            {
+                                                                string Lt(DateTime? u) => u is DateTime x ? "\u2066" + HospitalNursingService.UtcToWard(x).ToString("dd/MM HH:mm", System.Globalization.CultureInfo.InvariantCulture) + "\u2069" : "";
+                                                                string rateTxt = "\u2066" + (o.RateMlH ?? 0m).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + " mL/h\u2069";
+                                                                if (inf.State == HospitalInfusionState.NotStarted) {<span class="fs-8 fw-bold text-danger mt-1" data-infusion="@inf.State"><i class="ki-outline ki-information-5 fs-8 text-danger me-1"></i>@T["The infusion has not started"]</span>}
+                                                                else if (inf.State == HospitalInfusionState.Running) {<span class="fs-8 fw-semibold text-primary mt-1" data-infusion="@inf.State"><i class="ki-outline ki-drop fs-8 text-primary me-1"></i>@T["Running at {0} since {1}", rateTxt, Lt(inf.Since)] · @(inf.EndsAt == null ? T["no end set"] : T["ends {0}", Lt(inf.EndsAt)])</span>}
+                                                                else if (inf.State == HospitalInfusionState.Ended) {<span class="fs-8 fw-semibold text-gray-600 mt-1" data-infusion="@inf.State"><i class="ki-outline ki-check-circle fs-8 text-gray-600 me-1"></i>@T["Ended {0}", Lt(inf.EndsAt)]</span>}
+                                                            }
                                                             @if (o.OrderMode != null)
                                                             {
                                                                 bool late = HospitalVerbalOrderRules.SignLate(o, b!.VerbalSignHours, DateTime.UtcNow);
@@ -246,7 +255,7 @@
                                                             }
                                                             @if (o.Controlled || stopped || o.ItemId == null) {<div class="d-flex flex-wrap gap-1 mt-1">@if (o.Controlled) {<span class="badge badge-light-danger fs-8 fw-bold">@T["Controlled — two signatures"]</span>}@if (o.ItemId == null) {<span class="badge badge-light-info fs-8 fw-bold" title="@o.Note">@T["Outside the pharmacy's list"]</span>}@if (stopped) {<span class="badge badge-light fs-8 fw-bold">@T["Stopped"]</span>}</div>}
                                                             @{ string? nextDose = null;
-                                                               if (!o.AsNeeded && !stopped)
+                                                               if (!o.AsNeeded && !stopped && inf == null)
                                                                {
                                                                    var up = line.Doses.FirstOrDefault(x => x.Entry == null && x.State == HospitalNursingRules.Upcoming);
                                                                    var hrs = HospitalNursingRules.ParseHours(o.Hours);
@@ -276,7 +285,11 @@
                                                     </td>
                                                 }
                                                 <td class="text-end pe-4"><div class="d-flex flex-column align-items-end gap-2">
-                                                    @if (!o.AsNeeded && !stopped && canAdmit)
+                                                    @if (inf != null && !stopped && canAdmit && inf.State != HospitalInfusionState.Running)
+                                                    {
+                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-3 fs-7 text-nowrap" data-dose="@o.ID" data-due="" data-who="@DisplayName.Of(p.Name, p.NameEn)" data-mrn="@p.Mrn" data-photo="@p.Photo" data-drug="@D(o.ID, o.Drug)" data-dosetxt="@o.Dose · @T["route:" + o.Route]" data-when="@T["Start infusion"]" data-allergy="@(p.Allergies == null ? "" : HospitalAllergyText.Display(p.Allergies))" data-controlled="@(o.Controlled ? "1" : "0")" data-what="@DisplayName.Of(p.Name, p.NameEn) — @D(o.ID, o.Drug) @o.Dose"><i class="ki-outline ki-drop fs-5"></i>@T["Start infusion"]</button>
+                                                    }
+                                                    @if (!o.AsNeeded && !stopped && canAdmit && inf == null)
                                                     {
                                                         <div class="d-flex align-items-center justify-content-end gap-2">
                                                             @if (line.AsNeededGiven.Any()) {<span class="badge badge-light-primary fs-8 fw-bold hp-num">@T["{0} given", line.AsNeededGiven.Count(x => x.Status == HospitalMarStatus.Given)]</span>}
@@ -810,6 +823,8 @@
                 if (!oEl) return;
                 var iv = oEl.querySelector('[data-k=route]').value === @Json.Serialize(HospitalMedRoute.Intravenous), on = oEl.querySelector('[data-iv-on]');
                 if (!iv) on.checked = false;
+                // a continuous infusion runs at its rate: it has no dose hours
+                var hrs = oEl.querySelector('[data-k=hours]'); hrs.closest('[class*="col-"]').classList.toggle('d-none', on.checked); if (on.checked) hrs.value = '';
                 oEl.querySelector('[data-iv-wrap]').classList.toggle('d-none', !iv);
                 oEl.querySelector('[data-iv-fields]').classList.toggle('d-none', !on.checked);
                 var u = ivv('rateUnit');

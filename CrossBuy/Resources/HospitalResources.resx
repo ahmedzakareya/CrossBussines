@@ -12769,4 +12769,28 @@
   <data name="{0} joins the medicines list. Its price group and its other uses (such as dialysis) stay as they are. Go on?" xml:space="preserve">
     <value>{0} joins the medicines list. Its price group and its other uses (such as dialysis) stay as they are. Go on?</value>
   </data>
+  <data name="The infusion has not started" xml:space="preserve">
+    <value>The infusion has not started</value>
+  </data>
+  <data name="Running at {0} since {1}" xml:space="preserve">
+    <value>Running at {0} since {1}</value>
+  </data>
+  <data name="ends {0}" xml:space="preserve">
+    <value>ends {0}</value>
+  </data>
+  <data name="no end set" xml:space="preserve">
+    <value>no end set</value>
+  </data>
+  <data name="Ended {0}" xml:space="preserve">
+    <value>Ended {0}</value>
+  </data>
+  <data name="Start infusion" xml:space="preserve">
+    <value>Start infusion</value>
+  </data>
+  <data name="A continuous infusion has no dose times: start it" xml:space="preserve">
+    <value>A continuous infusion has no dose times: start it</value>
+  </data>
+  <data name="The infusion is already running" xml:space="preserve">
+    <value>The infusion is already running</value>
+  </data>
 </root>

@@ -247,9 +247,9 @@ namespace CrossBuy.BL.Hospital
 		private async Task<HospitalResult?> AdministerAsync(BusinessContext ctx, HospitalMedDelivery row, HospitalMedOrder o, HospitalMedStepInput input, int? employeeId, DateTime nowUtc, CancellationToken ct)
 		{
 			DateTime? due = null;
-			if (!o.AsNeeded)
+			if (!o.AsNeeded && !HospitalInfusionRules.IsContinuous(o))   // SQL-148: a continuous infusion is started (no due dose); its bag is charged once, here
 			{
-				var hours = HospitalNursingRules.ParseHours(o.Hours) ?? Array.Empty<int>();
+				var hours = HospitalNursingRules.DoseHours(o);
 				var today = HospitalNursingRules.DosesOn(HospitalNursingService.UtcToWard(nowUtc).Date, hours, o.StartAt, o.StoppedAt, HospitalNursingService.WardToUtc);
 				var recorded = await _db.Set<HospitalMarEntry>().AsNoTracking().Where(m => m.CompanyId == ctx.CompanyId && m.OrderId == o.ID && m.DueAt != null).Select(m => m.DueAt!.Value).ToListAsync(ct);
 				due = HospitalMedRoutingRules.DoseToAnswer(today, recorded, nowUtc);

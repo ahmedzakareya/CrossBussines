@@ -12944,4 +12944,28 @@
   <data name="{0} joins the medicines list. Its price group and its other uses (such as dialysis) stay as they are. Go on?" xml:space="preserve">
     <value>سيُضاف {0} إلى قائمة الأدوية، وتبقى مجموعة تسعيره واستعمالاته الأخرى (كغسيل الكلى) كما هي. هل تتابع؟</value>
   </data>
+  <data name="The infusion has not started" xml:space="preserve">
+    <value>لم يبدأ التسريب</value>
+  </data>
+  <data name="Running at {0} since {1}" xml:space="preserve">
+    <value>يجري بمعدّل {0} منذ {1}</value>
+  </data>
+  <data name="ends {0}" xml:space="preserve">
+    <value>وينتهي {0}</value>
+  </data>
+  <data name="no end set" xml:space="preserve">
+    <value>دون موعد انتهاء محدد</value>
+  </data>
+  <data name="Ended {0}" xml:space="preserve">
+    <value>انتهى {0}</value>
+  </data>
+  <data name="Start infusion" xml:space="preserve">
+    <value>بدء التسريب</value>
+  </data>
+  <data name="A continuous infusion has no dose times: start it" xml:space="preserve">
+    <value>التسريب المستمر ليست له مواعيد جرعات: يُبدأ تشغيله</value>
+  </data>
+  <data name="The infusion is already running" xml:space="preserve">
+    <value>التسريب يجري الآن بالفعل</value>
+  </data>
 </root>

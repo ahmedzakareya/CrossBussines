@@ -87,7 +87,7 @@ namespace CrossBuy.BL.Reporting
 					};
 					if (o != null)
 					{
-						var hours = HospitalNursingRules.ParseHours(o.Hours) ?? Array.Empty<int>();
+						var hours = HospitalNursingRules.DoseHours(o);
 						DateTime? next = null;
 						if (!o.AsNeeded && hours.Count > 0)
 							next = HospitalNursingRules.DosesOn(wardNow.Date, hours, o.StartAt, o.StoppedAt, HospitalNursingService.WardToUtc)

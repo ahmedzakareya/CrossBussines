@@ -12771,4 +12771,28 @@
   <data name="{0} joins the medicines list. Its price group and its other uses (such as dialysis) stay as they are. Go on?" xml:space="preserve">
     <value>{0} rejoint la liste des médicaments. Son groupe de prix et ses autres usages (comme la dialyse) restent inchangés. Continuer ?</value>
   </data>
+  <data name="The infusion has not started" xml:space="preserve">
+    <value>La perfusion n'a pas commencé</value>
+  </data>
+  <data name="Running at {0} since {1}" xml:space="preserve">
+    <value>En cours à {0} depuis {1}</value>
+  </data>
+  <data name="ends {0}" xml:space="preserve">
+    <value>se termine {0}</value>
+  </data>
+  <data name="no end set" xml:space="preserve">
+    <value>sans fin fixée</value>
+  </data>
+  <data name="Ended {0}" xml:space="preserve">
+    <value>Terminée {0}</value>
+  </data>
+  <data name="Start infusion" xml:space="preserve">
+    <value>Démarrer la perfusion</value>
+  </data>
+  <data name="A continuous infusion has no dose times: start it" xml:space="preserve">
+    <value>Une perfusion continue n'a pas d'heures de dose : démarrez-la</value>
+  </data>
+  <data name="The infusion is already running" xml:space="preserve">
+    <value>La perfusion est déjà en cours</value>
+  </data>
 </root>

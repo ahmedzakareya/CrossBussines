@@ -132,15 +132,20 @@ namespace CrossBuy.BL.Hospital
 			return hours.ToList();
 		}
 
+		/// The hours an order's doses fall on. A continuous infusion (SQL-148: its rate in numbers) has none - it runs at
+		/// its rate - so no dose cell, no overdue dose, no cart dose and no late-dose reason ever comes from it.
+		public static IReadOnlyList<int> DoseHours(HospitalMedOrder o) => HospitalInfusionRules.IsContinuous(o) ? Array.Empty<int>() : ParseHours(o.Hours) ?? Array.Empty<int>();
+
 		public static string FormatHours(IEnumerable<int> hours) => string.Join(",", hours.Distinct().OrderBy(h => h).Select(h => h.ToString("00")));
 
 		/// Why an order cannot be written as it is (null = it can): a drug and a dose, a known route, and either
 		/// a schedule or "as needed" — not both, not neither.
-		public static string? OrderRefusal(string? drug, string? dose, string route, string? hours, bool asNeeded)
+		public static string? OrderRefusal(string? drug, string? dose, string route, string? hours, bool asNeeded, bool continuous = false)
 		{
 			if (string.IsNullOrWhiteSpace(drug)) return "Enter the drug";
 			if (string.IsNullOrWhiteSpace(dose)) return "Enter the dose";
 			if (!HospitalMedRoute.All.Contains(route)) return "Choose the route";
+			if (continuous) return null;   // SQL-148: it runs at its rate - its hours are not asked, and not kept
 			var h = ParseHours(hours);
 			if (h == null) return "The hours are a list like 06,14,22";
 			if (asNeeded && h.Count > 0) return "An as-needed order has no fixed hours";

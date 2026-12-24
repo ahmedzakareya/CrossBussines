@@ -81,7 +81,7 @@ namespace CrossBuy.BL.Hospital
 
 	public sealed record HospitalMarDose(DateTime DueAt, int Hour, string State, HospitalMarEntry? Entry);
 
-	public sealed record HospitalMarLine(HospitalMedOrder Order, IReadOnlyList<HospitalMarDose> Doses, IReadOnlyList<HospitalMarEntry> AsNeededGiven);
+	public sealed record HospitalMarLine(HospitalMedOrder Order, IReadOnlyList<HospitalMarDose> Doses, IReadOnlyList<HospitalMarEntry> AsNeededGiven, HospitalInfusionNow? Infusion = null);
 
 	public sealed record HospitalWardPatient(int AdmissionId, int PatientId, string Name, string NameEn, string Mrn, string? Photo, string Bed, string? Allergies,
 		IReadOnlyList<HospitalMarLine> Lines, IReadOnlyList<HospitalNursingTask> Tasks,
@@ -165,6 +165,10 @@ namespace CrossBuy.BL.Hospital
 			var orderIds = orders.Select(o => o.ID).ToList();
 			var entries = await Mar(ctx).AsNoTracking().Where(m => orderIds.Contains(m.OrderId) && ((m.DueAt >= dayStartUtc && m.DueAt < dayEndUtc) || (m.DueAt == null && m.RecordedAt >= dayStartUtc))).ToListAsync(ct);
 			var tasks = await Tasks(ctx).AsNoTracking().Where(t => admissions.Contains(t.AdmissionId) && (t.DoneAt == null || t.DoneAt >= dayStartUtc)).OrderBy(t => t.DueAt).ToListAsync(ct);
+			// SQL-148: each continuous infusion's last start, whenever it was (a bag started yesterday may still run)
+			var contIds = orders.Where(HospitalInfusionRules.IsContinuous).Select(o => o.ID).ToList();
+			var starts = contIds.Count == 0 ? new Dictionary<int, DateTime>() : await Mar(ctx).AsNoTracking().Where(m => contIds.Contains(m.OrderId) && m.DueAt == null && m.Status == HospitalMarStatus.Given)
+				.GroupBy(m => m.OrderId).Select(g => new { g.Key, At = g.Max(m => m.RecordedAt) }).ToDictionaryAsync(x => x.Key, x => x.At, ct);
 
 			// SQL-131: each patient's structured handover - the one this shift writes, and the one it takes over
 			string shift = HospitalNursingRules.ShiftOf(wardNow);
@@ -180,7 +184,7 @@ namespace CrossBuy.BL.Hospital
 			{
 				var lines = orders.Where(o => o.AdmissionId == h.AdmissionId).Select(o =>
 				{
-					var hours = HospitalNursingRules.ParseHours(o.Hours) ?? Array.Empty<int>();
+					var hours = HospitalNursingRules.DoseHours(o);
 					var doses = HospitalNursingRules.DosesOn(day, hours, o.StartAt, o.StoppedAt, WardToUtc).Select(t =>
 					{
 						var entry = entries.FirstOrDefault(m => m.OrderId == o.ID && m.DueAt == t);
@@ -190,7 +194,8 @@ namespace CrossBuy.BL.Hospital
 						int hour = UtcToWard(t).Hour; hoursUsed.Add(hour);
 						return new HospitalMarDose(t, hour, state, entry);
 					}).ToList();
-					return new HospitalMarLine(o, doses, entries.Where(m => m.OrderId == o.ID && m.DueAt == null).OrderBy(m => m.RecordedAt).ToList());
+					return new HospitalMarLine(o, doses, entries.Where(m => m.OrderId == o.ID && m.DueAt == null).OrderBy(m => m.RecordedAt).ToList(),
+						HospitalInfusionRules.IsContinuous(o) ? HospitalInfusionRules.Now(o, starts.TryGetValue(o.ID, out var st) ? st : null, nowUtc) : null);
 				}).ToList();
 				return new HospitalWardPatient(h.AdmissionId, h.ID, h.Name, h.NameEn, h.Mrn, h.PhotoPath, h.Bed, h.Allergies, lines, tasks.Where(t => t.AdmissionId == h.AdmissionId).ToList(),
 					patientHandovers.FirstOrDefault(x => x.AdmissionId == h.AdmissionId && x.ShiftDate == shiftDate && x.Shift == shift),
@@ -224,7 +229,7 @@ namespace CrossBuy.BL.Hospital
 			// SQL-129: the doctor writes an order (`consult`); a nurse takes a verbal one (`admit`) where the hospital allows it
 			bool verbal = input.Mode != null;
 			if (!await Can(ctx, verbal ? HospitalActions.Admit : HospitalActions.Consult, ct)) return HospitalResult.Fail("forbidden");
-			var refusal = HospitalNursingRules.OrderRefusal(input.Drug, input.Dose, input.Route, input.Hours, input.AsNeeded);
+			var refusal = HospitalNursingRules.OrderRefusal(input.Drug, input.Dose, input.Route, input.Hours, input.AsNeeded, input.Infusion);
 			if (refusal != null) return HospitalResult.Fail(refusal);
 			// SQL-148: a continuous infusion is checked here and its pump rate worked out here, whatever the screen showed
 			var iv = input.Infusion ? input.Iv() : null;
@@ -242,7 +247,7 @@ namespace CrossBuy.BL.Hospital
 			var o = new HospitalMedOrder
 			{
 				CompanyId = ctx.CompanyId, AdmissionId = adm.ID, PatientId = adm.PatientId, Drug = Clip(input.Drug, 200)!, ItemId = input.ItemId, Dose = Clip(input.Dose, 60)!,
-				Route = input.Route, Hours = input.AsNeeded ? null : HospitalNursingRules.FormatHours(HospitalNursingRules.ParseHours(input.Hours)!), AsNeeded = input.AsNeeded,
+				Route = input.Route, Hours = input.AsNeeded || input.Infusion ? null : HospitalNursingRules.FormatHours(HospitalNursingRules.ParseHours(input.Hours)!), AsNeeded = input.AsNeeded,
 				Controlled = input.Controlled, Note = Clip(input.Note, 300), StartAt = nowUtc, OrderedByEmployeeId = employeeId, CreatedAt = nowUtc,
 			};
 			if (verbal)
@@ -299,13 +304,21 @@ namespace CrossBuy.BL.Hospital
 			if (await AdmissionAsync(ctx, o.AdmissionId, ct) == null) return HospitalResult.Fail("The patient is no longer admitted");
 			DateTime? due = input.DueAt == null ? null : DateTime.SpecifyKind(input.DueAt.Value, DateTimeKind.Utc);
 			if (o.AsNeeded && due != null) return HospitalResult.Fail("An as-needed dose has no scheduled time");
+			// SQL-148: a continuous infusion is STARTED, with no due time and no reason, and not again while it runs
+			bool continuous = HospitalInfusionRules.IsContinuous(o);
+			if (continuous)
+			{
+				DateTime? lastStart = due != null ? null : await Mar(ctx).AsNoTracking().Where(m => m.OrderId == o.ID && m.DueAt == null && m.Status == HospitalMarStatus.Given)
+					.OrderByDescending(m => m.RecordedAt).Select(m => (DateTime?)m.RecordedAt).FirstOrDefaultAsync(ct);
+				if (HospitalInfusionRules.RecordRefusal(o, due, input.Status, lastStart, nowUtc) is string iw) return HospitalResult.Fail(iw);
+			}
 			// H270: a scheduled order's dose OUTSIDE its hours (the first dose now, when the order came after today's hour) is
 			// given with its reason - the owner's walk-through found no way to give the first dose of a morning order
-			if (!o.AsNeeded && due == null && (input.Status != HospitalMarStatus.Given || string.IsNullOrWhiteSpace(input.Reason)))
+			if (!o.AsNeeded && !continuous && due == null && (input.Status != HospitalMarStatus.Given || string.IsNullOrWhiteSpace(input.Reason)))
 				return HospitalResult.Fail("A dose outside the order's hours is given with its reason");
 			if (due is DateTime d)
 			{
-				var hours = HospitalNursingRules.ParseHours(o.Hours) ?? Array.Empty<int>();
+				var hours = HospitalNursingRules.DoseHours(o);
 				var wardDay = UtcToWard(d).Date;
 				if (!HospitalNursingRules.DosesOn(wardDay, hours, o.StartAt, o.StoppedAt, WardToUtc).Contains(d)) return HospitalResult.Fail("This is not one of the order's doses");
 			}

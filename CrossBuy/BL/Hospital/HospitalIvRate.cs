@@ -35,6 +35,48 @@ namespace CrossBuy.BL.Hospital
 	/// A refusal names the field it is about, so the order window puts it in red under that field.
 	public sealed record HospitalIvRateRefusal(string Field, string Error, object[] Args);
 
+	/// Where a continuous infusion stands: not started, running (since, and until when), ended, or stopped by the doctor.
+	public static class HospitalInfusionState
+	{
+		public const string NotStarted = "NotStarted", Running = "Running", Ended = "Ended", Stopped = "Stopped";
+	}
+
+	public sealed record HospitalInfusionNow(string State, DateTime? Since, DateTime? EndsAt);
+
+	/// A continuous infusion has no dose times: the nurse STARTS it (a MAR entry with no due time, status Given - the
+	/// bedside scan and a controlled drug's two signatures go with it), and it runs at its rate until its duration, or its
+	/// volume at that rate, is through. The nurse's actual end of a bag is not recorded yet: the end is worked out.
+	public static class HospitalInfusionRules
+	{
+		public const string NoDoseTimes = "A continuous infusion has no dose times: start it";
+		public const string AlreadyRunning = "The infusion is already running";
+
+		public static bool IsContinuous(HospitalMedOrder o) => o.RateMlH != null;
+
+		public static DateTime? EndOf(HospitalMedOrder o, DateTime startUtc) =>
+			o.DurationMin is int m ? startUtc.AddMinutes(m)
+			: o.VtbiMl is decimal v && o.RateMlH is decimal r && r > 0 ? startUtc.AddMinutes((double)Math.Round(v / r * 60m, 0, MidpointRounding.AwayFromZero))
+			: null;
+
+		public static HospitalInfusionNow Now(HospitalMedOrder o, DateTime? lastStartUtc, DateTime nowUtc)
+		{
+			if (o.Status == HospitalMedOrderStatus.Stopped) return new(HospitalInfusionState.Stopped, lastStartUtc, o.StoppedAt);
+			if (lastStartUtc is not DateTime s) return new(HospitalInfusionState.NotStarted, null, null);
+			var end = EndOf(o, s);
+			return end is DateTime e && e <= nowUtc ? new(HospitalInfusionState.Ended, s, e) : new(HospitalInfusionState.Running, s, end);
+		}
+
+		/// Why this entry cannot be recorded on a continuous infusion (null = it can): it has no due time, and it is not
+		/// started again while it runs; a new bag starts once the last has run through.
+		public static string? RecordRefusal(HospitalMedOrder o, DateTime? dueUtc, string status, DateTime? lastStartUtc, DateTime nowUtc)
+		{
+			if (!IsContinuous(o)) return null;
+			if (dueUtc != null) return NoDoseTimes;
+			if (status == HospitalMarStatus.Given && Now(o, lastStartUtc, nowUtc).State == HospitalInfusionState.Running) return AlreadyRunning;
+			return null;
+		}
+	}
+
 	public static class HospitalIvRateRules
 	{
 		// the fields of the order window

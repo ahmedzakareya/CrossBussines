@@ -137,7 +137,7 @@ namespace CrossBuy.BL.Hospital
 				{
 					var dm = o.ItemId is int iid ? drugs.GetValueOrDefault(iid) : null;
 					int doses = o.AsNeeded ? HospitalCartFillRules.AsNeededDoses
-						: HospitalCartFillRules.DosesIn(HospitalNursingRules.ParseHours(o.Hours) ?? Array.Empty<int>(), o.StartAt, o.StoppedAt, startUtc, endUtc, HospitalNursingService.WardToUtc, HospitalNursingService.UtcToWard);
+						: HospitalCartFillRules.DosesIn(HospitalNursingRules.DoseHours(o), o.StartAt, o.StoppedAt, startUtc, endUtc, HospitalNursingService.WardToUtc, HospitalNursingService.UtcToWard);
 					var (per, exact) = HospitalCartFillRules.UnitsPerDose(o.Dose, dm?.Strength, dm?.StrengthUnit);
 					decimal units = doses * per;
 					string state;
