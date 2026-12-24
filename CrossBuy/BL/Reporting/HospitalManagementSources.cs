@@ -41,7 +41,9 @@ namespace CrossBuy.BL.Reporting
     public abstract class HospitalRegisterSource : IReportDataSource
     {
         protected readonly CrossDbContext Db;
-        protected HospitalRegisterSource(CrossDbContext db) { Db = db; }
+        /// Resolved on use, like the document gate: the reporting pack builds from its platform services alone.
+        protected readonly IServiceProvider? Services;
+        protected HospitalRegisterSource(CrossDbContext db, IServiceProvider? services = null) { Db = db; Services = services; }
         public abstract string Key { get; }
 
         protected abstract Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool arabic, CancellationToken ct);
@@ -79,12 +81,18 @@ namespace CrossBuy.BL.Reporting
 
         protected static HospitalReportWindow Period(HospitalReportWindow w) => w;
 
-        protected async Task<Dictionary<int, (string Name, string Mrn)>> PatientsAsync(int c, IEnumerable<int> ids, bool arabic, CancellationToken ct)
+        /// The registers' one way to name a patient: a restricted file this reader may not open prints by its number only.
+        protected async Task<Dictionary<int, (string Name, string Mrn)>> PatientsAsync(BusinessContext ctx, IEnumerable<int> ids, bool arabic, CancellationToken ct)
         {
+            int c = ctx.CompanyId;
             var list = ids.Distinct().ToList();
+            var hidden = await HiddenAsync(ctx, ct);
             return (await Db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == c && list.Contains(p.ID)).Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn }).ToListAsync(ct))
-                .ToDictionary(p => p.ID, p => (P(arabic, p.Name, p.NameEn), p.Mrn));
+                .ToDictionary(p => p.ID, p => (hidden.Contains(p.ID) ? Masked(arabic) : P(arabic, p.Name, p.NameEn), p.Mrn));
         }
+
+        protected Task<IReadOnlySet<int>> HiddenAsync(BusinessContext ctx, CancellationToken ct) => HospitalDocumentGate.HiddenAsync(Services, Db, ctx, ct);
+        protected static string Masked(bool arabic) => arabic ? HospitalNameMask.Ar : HospitalNameMask.En;
 
         protected async Task<Dictionary<int, string>> DoctorsAsync(int c, IEnumerable<int> ids, bool arabic, CancellationToken ct)
         {
@@ -116,7 +124,7 @@ namespace CrossBuy.BL.Reporting
 
     // ================================= CLINICAL =================================
 
-    public sealed class HospitalTopDiagnosesSource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalTopDiagnosesSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.TopDiagnoses;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
@@ -134,7 +142,7 @@ namespace CrossBuy.BL.Reporting
         }
     }
 
-    public sealed class HospitalReadmissionsSource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalReadmissionsSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public const int Days = 30;
         public override string Key => HospitalReportCodes.Readmissions;
@@ -144,7 +152,7 @@ namespace CrossBuy.BL.Reporting
             var discharges = await Db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == c && a.DischargedAt >= f && a.DischargedAt < t).OrderBy(a => a.DischargedAt).ToListAsync(ct);
             var pids = discharges.Select(a => a.PatientId).Distinct().ToList();
             var later = await Db.HospitalAdmissions.AsNoTracking().Where(a => a.CompanyId == c && pids.Contains(a.PatientId)).Select(a => new { a.ID, a.PatientId, a.AdmittedAt }).ToListAsync(ct);
-            var pats = await PatientsAsync(c, pids, ar, ct);
+            var pats = await PatientsAsync(ctx, pids, ar, ct);
             return discharges.Select(a =>
             {
                 var back = later.Where(x => x.PatientId == a.PatientId && x.ID != a.ID && x.AdmittedAt > a.DischargedAt && x.AdmittedAt <= a.DischargedAt!.Value.AddDays(Days)).OrderBy(x => x.AdmittedAt).FirstOrDefault();
@@ -158,14 +166,14 @@ namespace CrossBuy.BL.Reporting
         }
     }
 
-    public sealed class HospitalLabTurnaroundSource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalLabTurnaroundSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.LabTurnaround;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
         {
             var (_, _, f, t) = Period(q); int c = ctx.CompanyId;
             var orders = await Db.HospitalLabOrders.AsNoTracking().Where(o => o.CompanyId == c && o.OrderedAt >= f && o.OrderedAt < t).OrderBy(o => o.OrderedAt).ToListAsync(ct);
-            var pats = await PatientsAsync(c, orders.Select(o => o.PatientId), ar, ct);
+            var pats = await PatientsAsync(ctx, orders.Select(o => o.PatientId), ar, ct);
             return orders.Select(o =>
             {
                 var r = Row(); r["AccessionNo"] = o.AccessionNo; r["Test"] = P(ar, o.Name, o.NameEn); r["Priority"] = Label(ar, o.Priority);
@@ -180,7 +188,7 @@ namespace CrossBuy.BL.Reporting
 
     /// H256: the read-only downtime copy — the inpatients now, their allergies and running medicines (the period is ignored:
     /// it is always the moment it is printed).
-    public sealed class HospitalDowntimeCensusSource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalDowntimeCensusSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.DowntimeCensus;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
@@ -192,7 +200,8 @@ namespace CrossBuy.BL.Reporting
                                join a in Db.HospitalAdmissions.AsNoTracking() on s.AdmissionId equals a.ID
                                join p in Db.HospitalPatients.AsNoTracking() on s.PatientId equals p.ID
                                where s.CompanyId == c && s.EndedAt == null && a.Status == HospitalAdmissionStatus.Active
-                               select new { AdmissionId = a.ID, a.AdmittedAt, a.Diagnosis, a.AttendingEmployeeId, Bed = b.Code, r.WardId, p.Name, p.NameEn, p.Mrn, p.Sex, p.BirthDate, p.Allergies }).ToListAsync(ct);
+                               select new { AdmissionId = a.ID, a.AdmittedAt, a.Diagnosis, a.AttendingEmployeeId, Bed = b.Code, r.WardId, PatientId = p.ID, p.Name, p.NameEn, p.Mrn, p.Sex, p.BirthDate, p.Allergies }).ToListAsync(ct);
+            var hidden = await HiddenAsync(ctx, ct);   // step 3: a restricted file this reader may not open prints by its number and bed only
             var wards = await Db.Set<HospitalWard>().AsNoTracking().Where(w => w.CompanyId == c).ToDictionaryAsync(w => w.ID, w => P(ar, w.Name, w.NameEn), ct);
             var ids = stays.Select(x => x.AdmissionId).ToList();
             var meds = await Db.Set<HospitalMedOrder>().AsNoTracking().Where(m => m.CompanyId == c && ids.Contains(m.AdmissionId) && m.Status == HospitalMedOrderStatus.Active).OrderBy(m => m.StartAt).ToListAsync(ct);
@@ -202,7 +211,7 @@ namespace CrossBuy.BL.Reporting
             return stays.OrderBy(x => x.WardId).ThenBy(x => x.Bed).Select(x =>
             {
                 var r = Row();
-                r["Ward"] = x.WardId is int w ? wards.GetValueOrDefault(w) : null; r["Bed"] = x.Bed; r["PatientName"] = P(ar, x.Name, x.NameEn); r["Mrn"] = x.Mrn;
+                r["Ward"] = x.WardId is int w ? wards.GetValueOrDefault(w) : null; r["Bed"] = x.Bed; r["PatientName"] = hidden.Contains(x.PatientId) ? Masked(ar) : P(ar, x.Name, x.NameEn); r["Mrn"] = x.Mrn;
                 r["AgeSex"] = (HospitalPatientService.AgeOn(x.BirthDate, today)?.ToString() ?? "") + " " + x.Sex;
                 r["Allergies"] = string.IsNullOrWhiteSpace(x.Allergies) ? (ar ? "لا يوجد مسجل" : "None recorded") : x.Allergies.Replace("\n", "; ");
                 r["Diagnosis"] = x.Diagnosis; r["Attending"] = x.AttendingEmployeeId is int d ? docs.GetValueOrDefault(d) : null;
@@ -214,7 +223,7 @@ namespace CrossBuy.BL.Reporting
     }
 
     /// H231: the cumulative antibiogram — the same cells the antibiogram screen shows (HospitalAntibiogramRules).
-    public sealed class HospitalAntibiogramSource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalAntibiogramSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.Antibiogram;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
@@ -231,7 +240,7 @@ namespace CrossBuy.BL.Reporting
     }
 
     /// The HIMSS EMRAM evidence: the bedside scans and the medication orders of the period, counted by HospitalHimssRules.
-    public sealed class HospitalHimssEvidenceSource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalHimssEvidenceSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.HimssEvidence;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
@@ -263,7 +272,7 @@ namespace CrossBuy.BL.Reporting
         };
     }
 
-    public sealed class HospitalCriticalValuesSource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalCriticalValuesSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.CriticalValues;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
@@ -274,7 +283,7 @@ namespace CrossBuy.BL.Reporting
             var radIds = alerts.Where(a => a.RadOrderId != null).Select(a => a.RadOrderId!.Value).ToList();
             var labs = await Db.HospitalLabOrders.AsNoTracking().Where(o => o.CompanyId == c && labIds.Contains(o.ID)).Select(o => new { o.ID, o.PatientId, o.Name, o.NameEn }).ToDictionaryAsync(o => o.ID, ct);
             var rads = await Db.Set<HospitalRadOrder>().AsNoTracking().Where(o => o.CompanyId == c && radIds.Contains(o.ID)).Select(o => new { o.ID, o.PatientId, o.Name, o.NameEn }).ToDictionaryAsync(o => o.ID, ct);
-            var pats = await PatientsAsync(c, labs.Values.Select(x => x.PatientId).Concat(rads.Values.Select(x => x.PatientId)), ar, ct);
+            var pats = await PatientsAsync(ctx, labs.Values.Select(x => x.PatientId).Concat(rads.Values.Select(x => x.PatientId)), ar, ct);
             var docs = await DoctorsAsync(c, alerts.Where(a => a.ToPractitionerId != null).Select(a => a.ToPractitionerId!.Value), ar, ct);
             return alerts.Select(a =>
             {
@@ -292,7 +301,7 @@ namespace CrossBuy.BL.Reporting
 
     // ================================= OPERATIONAL =================================
 
-    public sealed class HospitalBedOccupancySource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalBedOccupancySource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.BedOccupancy;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
@@ -322,14 +331,14 @@ namespace CrossBuy.BL.Reporting
         }
     }
 
-    public sealed class HospitalErWaitingSource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalErWaitingSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.ErWaiting;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
         {
             var (_, _, f, t) = Period(q); int c = ctx.CompanyId;
             var visits = await Db.Set<HospitalErVisit>().AsNoTracking().Where(v => v.CompanyId == c && v.ArrivedAt >= f && v.ArrivedAt < t).OrderBy(v => v.ArrivedAt).ToListAsync(ct);
-            var pats = await PatientsAsync(c, visits.Where(v => v.PatientId != null).Select(v => v.PatientId!.Value), ar, ct);
+            var pats = await PatientsAsync(ctx, visits.Where(v => v.PatientId != null).Select(v => v.PatientId!.Value), ar, ct);
             return visits.Select(v =>
             {
                 var r = Row(); r["VisitNo"] = v.VisitNo; r["ArrivedAt"] = Local(v.ArrivedAt); r["Esi"] = v.Esi;
@@ -343,7 +352,7 @@ namespace CrossBuy.BL.Reporting
         }
     }
 
-    public sealed class HospitalTheatreSource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalTheatreSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.Theatre;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
@@ -353,7 +362,7 @@ namespace CrossBuy.BL.Reporting
             var roomIds = cases.Select(s => s.RoomId).Distinct().ToList();
             var rooms = await Db.Set<HospitalRoom>().AsNoTracking().Where(r => r.CompanyId == c && roomIds.Contains(r.ID)).ToDictionaryAsync(r => r.ID, ct);
             var docs = await DoctorsAsync(c, cases.Select(s => s.SurgeonId), ar, ct);
-            var pats = await PatientsAsync(c, cases.Select(s => s.PatientId), ar, ct);
+            var pats = await PatientsAsync(ctx, cases.Select(s => s.PatientId), ar, ct);
             return cases.Select(s =>
             {
                 var room = rooms.GetValueOrDefault(s.RoomId); var r = Row();
@@ -367,7 +376,7 @@ namespace CrossBuy.BL.Reporting
         }
     }
 
-    public sealed class HospitalDoctorProductivitySource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalDoctorProductivitySource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.DoctorProductivity;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
@@ -400,7 +409,7 @@ namespace CrossBuy.BL.Reporting
 
     // ================================= FINANCIAL =================================
 
-    public sealed class HospitalRevenueSource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalRevenueSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.Revenue;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
@@ -416,7 +425,7 @@ namespace CrossBuy.BL.Reporting
             var docs = await DoctorsAsync(c, encDoc.Values, ar, ct);
             var docDep = await Db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == c).ToDictionaryAsync(p => p.ID, p => p.DepartmentId, ct);
             var deps = await DepartmentsAsync(c, ar, ct);
-            var pats = await PatientsAsync(c, lines.Select(x => x.PatientId), ar, ct);
+            var pats = await PatientsAsync(ctx, lines.Select(x => x.PatientId), ar, ct);
             return lines.Select(x =>
             {
                 int? doc = x.EncounterId is int e && encDoc.TryGetValue(e, out var d) ? d : null;
@@ -458,7 +467,7 @@ namespace CrossBuy.BL.Reporting
         }
     }
 
-    public sealed class HospitalCashierCollectionSource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalCashierCollectionSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.CashierCollection;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
@@ -470,7 +479,7 @@ namespace CrossBuy.BL.Reporting
                               where p.CompanyId == c && b.CompanyId == c && s.CompanyId == c && p.ReceivedAt >= f && p.ReceivedAt < t
                               orderby p.ReceivedAt
                               select new { p.ReceivedAt, s.Desk, p.ShiftId, p.ReceiptNo, b.BillNo, b.PatientId, p.Method, Amount = p.BaseAmount ?? p.Amount }).ToListAsync(ct);
-            var pats = await PatientsAsync(c, pays.Select(x => x.PatientId), ar, ct);
+            var pats = await PatientsAsync(ctx, pays.Select(x => x.PatientId), ar, ct);
             return pays.Select(x =>
             {
                 var at = Local(x.ReceivedAt)!.Value; var r = Row();
@@ -481,7 +490,7 @@ namespace CrossBuy.BL.Reporting
         }
     }
 
-    public sealed class HospitalServiceProfitabilitySource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalServiceProfitabilitySource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.ServiceProfitability;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
@@ -506,7 +515,7 @@ namespace CrossBuy.BL.Reporting
 
     // ================================= INSURANCE =================================
 
-    public sealed class HospitalRejectionReasonsSource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalRejectionReasonsSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.RejectionReasons;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)
@@ -520,7 +529,7 @@ namespace CrossBuy.BL.Reporting
                               select new { l.ID, l.Status, l.DecidedAt, b.PayerId, b.BatchNo, cl.PatientId, l.Code, l.Description, l.DescriptionEn, l.InsurerAmount, l.RejectCode, l.RejectReason }).ToListAsync(ct);
             var ids = rows.Select(x => x.ID).ToList();
             var again = (await Db.Set<HospitalClaimLine>().AsNoTracking().Where(x => x.CompanyId == c && x.ResubmitsLineId != null && ids.Contains(x.ResubmitsLineId.Value)).Select(x => x.ResubmitsLineId!.Value).ToListAsync(ct)).ToHashSet();
-            var payers = await PayersAsync(c, ar, ct); var pats = await PatientsAsync(c, rows.Select(x => x.PatientId), ar, ct);
+            var payers = await PayersAsync(c, ar, ct); var pats = await PatientsAsync(ctx, rows.Select(x => x.PatientId), ar, ct);
             return rows.Select(x =>
             {
                 var r = Row(); r["DecidedAt"] = Local(x.DecidedAt); r["Payer"] = payers.GetValueOrDefault(x.PayerId); r["BatchNo"] = x.BatchNo;
@@ -531,7 +540,7 @@ namespace CrossBuy.BL.Reporting
         }
     }
 
-    public sealed class HospitalPendingApprovalsSource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalPendingApprovalsSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.PendingApprovals;
         private static readonly string[] Waiting = { HospitalPreauthStatus.Pending };
@@ -541,7 +550,7 @@ namespace CrossBuy.BL.Reporting
             var rows = await Db.Set<HospitalPreauth>().AsNoTracking().Where(p => p.CompanyId == c && Waiting.Contains(p.Status)).OrderBy(p => p.RequestedAt).ToListAsync(ct);
             var sids = rows.Select(p => p.ServiceId).Distinct().ToList();
             var services = await Db.Set<HospitalService>().AsNoTracking().Where(s => s.CompanyId == c && sids.Contains(s.ID)).ToDictionaryAsync(s => s.ID, s => P(ar, s.Name, s.NameEn), ct);
-            var payers = await PayersAsync(c, ar, ct); var pats = await PatientsAsync(c, rows.Select(x => x.PatientId), ar, ct);
+            var payers = await PayersAsync(c, ar, ct); var pats = await PatientsAsync(ctx, rows.Select(x => x.PatientId), ar, ct);
             return rows.Select(p =>
             {
                 var pt = pats.GetValueOrDefault(p.PatientId); var r = Row();
@@ -553,7 +562,7 @@ namespace CrossBuy.BL.Reporting
         }
     }
 
-    public sealed class HospitalPayerPerformanceSource(CrossDbContext db) : HospitalRegisterSource(db)
+    public sealed class HospitalPayerPerformanceSource(CrossDbContext db, IServiceProvider? services = null) : HospitalRegisterSource(db, services)
     {
         public override string Key => HospitalReportCodes.PayerPerformance;
         protected override async Task<List<Dictionary<string, object?>>> RowsAsync(BusinessContext ctx, HospitalReportWindow q, bool ar, CancellationToken ct)

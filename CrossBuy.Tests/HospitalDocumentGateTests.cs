@@ -111,6 +111,35 @@ namespace CrossBuy.Tests
 		}
 
 		[Fact]
+		public void The_registers_and_the_downtime_sheet_print_a_restricted_file_by_its_number_only()
+		{
+			var bodies = Bodies.Value;
+			var reg = bodies["HospitalRegisterSource"];
+			Assert.Contains("HospitalDocumentGate.HiddenAsync(Services, Db, ctx, ct)", reg);
+			Assert.Contains("hidden.Contains(p.ID) ? Masked(arabic) : P(arabic, p.Name, p.NameEn)", reg);
+			// a register reads its patients through PatientsAsync, or masks the join it reads itself
+			int own = 0;
+			foreach (var t in HospitalSources().Where(IsRegister))
+			{
+				var b = bodies[t.Name];
+				Assert.DoesNotContain("PatientsAsync(c,", b);
+				if (!Regex.IsMatch(b, @"\.HospitalPatients\b")) continue;
+				own++;
+				Assert.Contains("await HiddenAsync(ctx, ct)", b);
+			}
+			Assert.True(own >= 1, "the census's own join was not found: the scan is broken");
+			Assert.Contains("HospitalDocumentGate.HiddenAsync(_services, _db, ctx, ct)", bodies["HospitalWardDowntimeSource"]);
+			Assert.Contains("[\"PatientName\"] = hidden.Contains(h.p.ID) ?", bodies["HospitalWardDowntimeSource"]);
+			// the caller's own mask when the access service is there; every live restriction hidden when it is not
+			var g = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "BL", "Reporting", "HospitalDocumentGate.cs"));
+			Assert.Contains("if (access != null) return (await HospitalNameMask.ForAsync(db, access, ctx, ct)).Hidden.ToHashSet();", g);
+			Assert.Contains("r.CompanyId == ctx.CompanyId && r.LiftedAt == null).Select(r => r.PatientId)", g);
+			// the dashboard reads the registers with the request's services, so it gets the reader's own mask
+			var dash = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "Controllers", "HospitalController.Dashboard.cs"));
+			Assert.DoesNotMatch(new Regex(@"new Hospital\w+Source\(_db\)"), dash);
+		}
+
+		[Fact]
 		public void The_gate_fails_closed()
 		{
 			var g = File.ReadAllText(Path.Combine(Root(), "CrossBuy", "BL", "Reporting", "HospitalDocumentGate.cs"));

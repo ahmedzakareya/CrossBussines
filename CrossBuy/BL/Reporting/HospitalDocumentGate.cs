@@ -30,6 +30,18 @@ namespace CrossBuy.BL.Reporting
 			return HospitalFileAccess.Allows(open);
 		}
 
+		/// Step 3 for printed lists (the management registers, the ward's downtime sheet): the files this reader may not
+		/// open, named on paper by their number only - the screens' own mask. Without the access service nobody can say who
+		/// may read a restricted file, so every file under a live restriction is hidden: it fails closed, as the gate does.
+		public static async Task<IReadOnlySet<int>> HiddenAsync(IServiceProvider? services, CrossDbContext db, BusinessContext ctx, CancellationToken ct)
+		{
+			if (ctx.CompanyId <= 0) return new HashSet<int>();
+			var access = services?.GetService<CrossBuy.BL.IHospitalAccessService>();
+			if (access != null) return (await HospitalNameMask.ForAsync(db, access, ctx, ct)).Hidden.ToHashSet();
+			try { return (await db.Set<HospitalRestrictedFile>().Where(r => r.CompanyId == ctx.CompanyId && r.LiftedAt == null).Select(r => r.PatientId).ToListAsync(ct)).ToHashSet(); }
+			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return new HashSet<int>(); }
+		}
+
 		/// Is the file under a live restriction (the tables not installed = no restriction, as the service reads it).
 		private static async Task<bool> RestrictedAsync(CrossDbContext db, int companyId, int patientId, CancellationToken ct)
 		{

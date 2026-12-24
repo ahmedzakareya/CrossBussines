@@ -16,7 +16,8 @@ namespace CrossBuy.BL.Reporting
 	public sealed class HospitalWardDowntimeSource : IReportDataSource
 	{
 		private readonly CrossDbContext _db;
-		public HospitalWardDowntimeSource(CrossDbContext db) { _db = db; }
+		private readonly IServiceProvider? _services;
+		public HospitalWardDowntimeSource(CrossDbContext db, IServiceProvider? services = null) { _db = db; _services = services; }
 		public string Key => HospitalDocumentDatasetCodes.WardDowntime;
 
 		public async Task<ReportDataSet> FetchAsync(ReportDataQuery query, CancellationToken cancellationToken = default)
@@ -42,6 +43,8 @@ namespace CrossBuy.BL.Reporting
 							  select new { Bed = b.Code, a, p }).ToListAsync(ct);
 			var admIds = here.Select(h => h.a.ID).ToList();
 			var patIds = here.Select(h => h.p.ID).ToList();
+			// step 3: a restricted file this reader may not open prints by its bed and number; what care needs stays (age, sex, allergies, isolation, medicines)
+			var hidden = await HospitalDocumentGate.HiddenAsync(_services, _db, ctx, ct);
 			var orders = await _db.Set<HospitalMedOrder>().AsNoTracking().Where(o => o.CompanyId == ctx.CompanyId && admIds.Contains(o.AdmissionId) && o.Status == HospitalMedOrderStatus.Active)
 				.OrderBy(o => o.CreatedAt).ToListAsync(ct);
 			var orderIds = orders.Select(o => o.ID).ToList();
@@ -74,7 +77,7 @@ namespace CrossBuy.BL.Reporting
 						["Ward"] = HospitalDocumentRows.P(ar, ward.Name, ward.NameEn),
 						["PatientKey"] = h.Bed + " · " + h.p.Mrn,
 						["Bed"] = h.Bed,
-						["PatientName"] = HospitalDocumentRows.P(ar, h.p.Name, h.p.NameEn),
+						["PatientName"] = hidden.Contains(h.p.ID) ? (ar ? HospitalNameMask.Ar : HospitalNameMask.En) : HospitalDocumentRows.P(ar, h.p.Name, h.p.NameEn),
 						["PatientMrn"] = h.p.Mrn,
 						["PatientAge"] = HospitalDocumentRows.Age(h.p.BirthDate, ar),
 						["PatientSex"] = HospitalDocumentRows.Sex(h.p.Sex, ar),

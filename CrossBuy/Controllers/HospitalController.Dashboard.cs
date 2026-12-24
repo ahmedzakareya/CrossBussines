@@ -66,12 +66,12 @@ namespace CrossBuy.Controllers
 
 			// ---- the lists: the same reports' rows ----
 			var todayWindow = HospitalReportWindow.Days(today, today);
-			var wards = await new HospitalBedOccupancySource(_db).ReadAsync(ctx, todayWindow, ar, ct);
-			var er = (await new HospitalErWaitingSource(_db).ReadAsync(ctx, HospitalReportWindow.Days(today.AddDays(-ErLookbackDays), today), ar, ct))
+			var wards = await new HospitalBedOccupancySource(_db, HttpContext.RequestServices).ReadAsync(ctx, todayWindow, ar, ct);
+			var er = (await new HospitalErWaitingSource(_db, HttpContext.RequestServices).ReadAsync(ctx, HospitalReportWindow.Days(today.AddDays(-ErLookbackDays), today), ar, ct))
 				.Where(r => r["OpenNow"] is 1).OrderBy(r => r["Esi"] as int? ?? 9).ThenBy(r => r["ArrivedAt"] as DateTime?).Take(5).ToList();
-			var doctors = (await new HospitalDoctorProductivitySource(_db).ReadAsync(ctx, todayWindow, ar, ct))
+			var doctors = (await new HospitalDoctorProductivitySource(_db, HttpContext.RequestServices).ReadAsync(ctx, todayWindow, ar, ct))
 				.Where(r => r["Appointments"] is int n && n > 0).OrderByDescending(r => (int)r["Appointments"]!).Take(6).ToList();
-			var theatre = (await new HospitalTheatreSource(_db).ReadAsync(ctx, todayWindow, ar, ct)).Take(4).ToList();
+			var theatre = (await new HospitalTheatreSource(_db, HttpContext.RequestServices).ReadAsync(ctx, todayWindow, ar, ct)).Take(4).ToList();
 
 			// the people, by their photos (the owner's rule): doctors through their employee photo, patients through their file
 			var pracIds = doctors.Select(r => (int)r["PractitionerId"]!).ToList();
