@@ -95,7 +95,7 @@
                                     <td class="text-end pe-4 text-nowrap">@if (!ended && ready)
                                     {
                                         @if (canNurse) {<button type="button" class="btn btn-sm btn-primary" data-rs-check="@r.ID"><i class="ki-outline ki-check-square fs-4"></i>@T["Record a check"]</button>}
-                                        @if (canOrder) {<button type="button" class="btn btn-sm btn-icon btn-light-primary ms-1" title="@T["Renew the order for 24 hours"]" data-bs-toggle="tooltip" data-rs-renew="@r.ID"><i class="ki-outline ki-arrows-circle fs-3"></i></button>}
+                                        @if (canOrder) {<button type="button" class="btn btn-sm btn-icon btn-light-primary ms-1" title="@T["Renew the order for 24 hours"]" data-bs-toggle="tooltip" data-rs-renew="@r.ID" data-who="@DisplayName.Of(row.Patient, row.PatientEn)"><i class="ki-outline ki-arrows-circle fs-3"></i></button>}
                                         @if (canNurse) {<button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger ms-1" title="@T["End the restraint"]" data-bs-toggle="tooltip" data-rs-end="@r.ID"><i class="ki-outline ki-lock-2 fs-3"></i></button>}
                                     }</td>
                                 </tr>
@@ -161,7 +161,7 @@
             var tk = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tk) return;
             var token = tk.value, root = @Json.Serialize(Url.Content("~/Hospital/Wards/Restraints")), id = null;
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
-                renew: @Json.Serialize(T["Renew this order for another 24 hours?"].Value), end: @Json.Serialize(T["Why does the restraint end?"].Value) };
+                renew: @Json.Serialize(T["Renew the restraint order of {0} for another 24 hours?"].Value), end: @Json.Serialize(T["Why does the restraint end?"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': token }, body: JSON.stringify(b || {}) }).then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             function done(t, modal) { return function (res) { if (t) t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } if (modal) bootstrap.Modal.getOrCreateInstance(modal).hide(); toastr.success(W.saved); setTimeout(function () { location.reload(); }, 400); }; }
             var mn = document.getElementById('rsNew'), mc = document.getElementById('rsCheck');
@@ -181,7 +181,7 @@
                     post(root + '/' + id + '/Check', { circulationOk: c('circulationOk').checked, skinOk: c('skinOk').checked, fluidsOffered: c('fluidsOffered').checked, toiletOffered: c('toiletOffered').checked, stillNeeded: c('stillNeeded').checked, behaviour: c('behaviour').value }).then(done(t, mc));
                     return;
                 }
-                if (t.hasAttribute('data-rs-renew')) { cbConfirm(W.renew).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/' + t.getAttribute('data-rs-renew') + '/Renew').then(done(t)); }); return; }
+                if (t.hasAttribute('data-rs-renew')) { cbConfirm(W.renew.replace('{0}', function () { return t.getAttribute('data-who') || ''; })).then(function (ok) { if (!ok) return; t.disabled = true; post(root + '/' + t.getAttribute('data-rs-renew') + '/Renew').then(done(t)); }); return; }
                 cbPrompt(W.end, { textarea: true }).then(function (why) { if (why == null) return; t.disabled = true; post(root + '/' + t.getAttribute('data-rs-end') + '/End', { reason: why }).then(done(t)); });
             });
         })();

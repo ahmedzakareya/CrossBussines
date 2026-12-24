@@ -126,7 +126,7 @@
         <div class="modal-body scroll-y px-10 px-lg-15 pt-0 pb-10">
             <div class="mb-10 text-center"><h1 class="mb-3">@T["Receive a body"]</h1><div class="text-muted fw-semibold fs-6">@T["A certificate whose manner is not natural becomes a police case, and its autopsy request carries over."]</div></div>
             <div class="row g-6">
-            <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Death certificate"]</label><select class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#recvModal" data-v="deathId"><option value="">@T["Unknown body (no certificate)"]</option>@foreach (var d in deaths) {<option value="@d.Id">@d.Text</option>}</select></div>
+            <div class="col-12"><label class="fs-6 fw-semibold mb-2">@T["Death certificate"]</label><select class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#recvModal" data-v="deathId"><option value="">@T["Unknown body (no certificate)"]</option>@foreach (var d in deaths) { var dp = d.Text.Split(" — "); <option value="@d.Id" data-no="@dp[0]" data-who="@(dp.Length > 2 ? string.Join(" — ", dp[1..^1]) : d.Text)">@d.Text</option>}</select></div>
             <div class="col-12" data-unknown><label class="required fs-6 fw-semibold mb-2">@T["Description of the unknown body"]</label><textarea rows="2" maxlength="500" class="form-control form-control-solid" data-v="description" placeholder="@T["Sex, apparent age, height, marks, clothing, where found…"]"></textarea>
                 <div class="text-danger fw-semibold fs-7 mt-1">@T["An unknown body is always a police case."]</div></div>
             <div class="col-4"><label class="required fs-6 fw-semibold mb-2">@T["Compartment"]</label><select class="form-select form-select-solid" data-control="select2" data-dropdown-parent="#recvModal" data-v="compartmentId">@foreach (var f in free) {<option value="@f.Compartment.ID">@f.Compartment.Code</option>}</select></div>
@@ -146,7 +146,7 @@
         (function () {
             if (document.getElementById('rows')) cbServerList({ url: @Json.Serialize(Url.Action("MorgueData")), isAr: @(isAr ? "true" : "false"), addParams: function (p) { p.set('filter', document.getElementById('f_filter').value); } });
             var tokEl = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tokEl) return; var tok = tokEl.value;
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), recv: @Json.Serialize(T["Receive this body into the mortuary?"].Value), comp: @Json.Serialize(T["Add these compartments?"].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), recv: @Json.Serialize(T["Receive this body into the mortuary?"].Value), recvOf: @Json.Serialize(T["Receive the body of {0} ({1}) into the mortuary?"].Value), comp: @Json.Serialize(T["Add these compartments?"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
             var rv = document.getElementById('recvModal');
@@ -162,7 +162,9 @@
                 var items = (val('belongings') || '').split('\n').map(function (l) { l = l.trim(); if (!l) return null; var m = l.match(/^(.*?)\s*[×x\*]\s*(\d+)$/); return m ? { item: m[1], quantity: Number(m[2]) } : { item: l, quantity: 1 }; }).filter(Boolean);
                 var b2 = { deathId: val('deathId') ? Number(val('deathId')) : null, description: val('description') || null, compartmentId: Number(val('compartmentId')), tagNo: val('tagNo') || null, broughtFrom: val('broughtFrom') || null,
                     medicoLegal: val('medicoLegal'), autopsyRequested: val('autopsyRequested'), policeRef: val('policeRef') || null, belongings: items };
-                cbConfirm(W.recv).then(function (ok) { if (!ok) return; s.disabled = true;
+                var dop = b2.deathId ? rv.querySelector('[data-v="deathId"] option[value="' + b2.deathId + '"]') : null;
+                // a body with a certificate is named in the confirm, with its certificate number
+                cbConfirm(dop ? W.recvOf.replace('{0}', dop.getAttribute('data-who')).replace('{1}', '\u2066' + dop.getAttribute('data-no') + '\u2069') : W.recv).then(function (ok) { if (!ok) return; s.disabled = true;
                     post(@Json.Serialize(Url.Action("ReceiveMorgue")), b2).then(function (res) { s.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } location.href = @Json.Serialize(Url.Content("~/Hospital/Morgue/")) + res.id; }); });
             });
         })();

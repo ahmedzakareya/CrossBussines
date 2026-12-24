@@ -171,7 +171,7 @@
                                         <td class="pe-4 min-w-175px">@if (prepared)
                                             {
                                                 <div class="d-flex flex-column gap-2">
-                                                    <button type="button" class="btn btn-sm btn-primary" data-verify="@y.ID"><i class="ki-outline ki-shield-tick fs-4"></i>@T["Checked: give it"]</button>
+                                                    <button type="button" class="btn btn-sm btn-primary" data-verify="@y.ID" data-cycle="@y.CycleNo"><i class="ki-outline ki-shield-tick fs-4"></i>@T["Checked: give it"]</button>
                                                     <button type="button" class="btn btn-sm btn-light-danger" data-reject="@y.ID">@T["Take it back"]</button>
                                                     <span class="text-muted fs-8">@T["By a second clinician, not the one who prepared it."]</span>
                                                 </div>
@@ -212,9 +212,9 @@
         (function () {
             var tokEl = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tokEl) return; var tok = tokEl.value;
             var base = @Json.Serialize(Url.Content("~/Hospital/Oncology/Course/" + c.ID));
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), give: @Json.Serialize(T["Record this cycle with these doses? A second clinician checks it before it is given."].Value),
-                      verify: @Json.Serialize(T["You checked the drugs, doses and patient independently: give this cycle?"].Value), reject: @Json.Serialize(T["What did the check find?"].Value),
-                      hold: @Json.Serialize(T["Hold this cycle?"].Value), complete: @Json.Serialize(T["Mark the course completed?"].Value), stop: @Json.Serialize(T["Why is the course stopped?"].Value),
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), who: @Json.Serialize(DisplayName.Of(Model.Name, Model.NameEn)), give: @Json.Serialize(string.Format(T["Record cycle {0} for {1} with these doses? A second clinician checks it before it is given."].Value, Model.Given + 1, DisplayName.Of(Model.Name, Model.NameEn))),
+                      verify: @Json.Serialize(T["You checked the drugs, doses and patient independently: give cycle {0} to {1}?"].Value), reject: @Json.Serialize(T["What did the check find?"].Value),
+                      hold: @Json.Serialize(string.Format(T["Hold cycle {0} of {1}?"].Value, Model.Given + 1, DisplayName.Of(Model.Name, Model.NameEn))), complete: @Json.Serialize(string.Format(T["Mark the course {0} of {1} completed?"].Value, "\u2066" + r.Code + "\u2069", DisplayName.Of(Model.Name, Model.NameEn))), stop: @Json.Serialize(T["Why is the course stopped?"].Value),
                       stopTitle: @Json.Serialize(T["Stop the course"].Value), noLimit: '—', ofN: @Json.Serialize(T["{0} of {1}"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
@@ -245,7 +245,7 @@
             document.addEventListener('click', function (e) {
                 var o = e.target.closest('[data-modal]'); if (o) { bootstrap.Modal.getOrCreateInstance(document.getElementById(o.getAttribute('data-modal'))).show(); return; }
                 var vf = e.target.closest('[data-verify]');   // H181: the independent check
-                if (vf) { cbConfirm(W.verify).then(function (ok) { if (!ok) return; vf.disabled = true; post(@Json.Serialize(Url.Content("~/Hospital/Oncology/Cycle/")) + vf.getAttribute('data-verify') + '/Verify', {}).then(done(vf)); }); return; }
+                if (vf) { cbConfirm(W.verify.replace('{0}', vf.getAttribute('data-cycle')).replace('{1}', W.who)).then(function (ok) { if (!ok) return; vf.disabled = true; post(@Json.Serialize(Url.Content("~/Hospital/Oncology/Cycle/")) + vf.getAttribute('data-verify') + '/Verify', {}).then(done(vf)); }); return; }
                 var rj = e.target.closest('[data-reject]');
                 if (rj) { cbPrompt(W.reject, { kind: 'danger' }).then(function (why) { if (!why) return; rj.disabled = true; post(@Json.Serialize(Url.Content("~/Hospital/Oncology/Cycle/")) + rj.getAttribute('data-reject') + '/Reject', { reason: why }).then(done(rj)); }); return; }
                 var g = e.target.closest('[data-give]');

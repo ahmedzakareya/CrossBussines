@@ -184,6 +184,8 @@
                       item: @Json.Serialize(T["The item (and quantity, like: watch × 1)"].Value), itemT: @Json.Serialize(T["Add an item"].Value),
                       move: @Json.Serialize(T["Move to which compartment? Free:"].Value), moveT: @Json.Serialize(T["Move"].Value),
                       rel: @Json.Serialize(T["Release the body to this person?"].Value), tra: @Json.Serialize(T["Transfer the body?"].Value),
+                      relTo: @Json.Serialize(T["Release the body of {0} to {1}?"].Value), traTo: @Json.Serialize(T["Transfer the body of {0} to {1}?"].Value),
+                      who: @Json.Serialize(c.PatientId != null ? DisplayName.Of(Model.Name!, Model.NameEn ?? Model.Name!) : "\u2066" + c.CaseNo + "\u2069"),
                       relT: @Json.Serialize(T["Release the body"].Value), traT: @Json.Serialize(T["Transfer"].Value), funeral: @Json.Serialize(T["Funeral home"].Value), dest: @Json.Serialize(T["Transferred to (facility)"].Value) };
             function post(u, b) { return fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(b) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
@@ -206,7 +208,9 @@
                 var s = e.target.closest('[data-rel-save]'); if (!s) return;
                 var b = { transfer: transfer }; rm.querySelectorAll('[data-l]').forEach(function (i) { var k = i.getAttribute('data-l'); b[k] = i.type === 'checkbox' ? i.checked : ((i.value || '').trim() || null); });
                 if (transfer) b.relation = null;
-                cbConfirm(transfer ? W.tra : W.rel).then(function (ok) { if (!ok) return; s.disabled = true; post(base + 'Release', b).then(done(s)); });
+                var to = transfer ? b.destination : b.releasedTo;
+                // the confirm names the deceased and whom the body goes to
+                cbConfirm(to ? (transfer ? W.traTo : W.relTo).replace('{0}', W.who).replace('{1}', function () { return to; }) : (transfer ? W.tra : W.rel)).then(function (ok) { if (!ok) return; s.disabled = true; post(base + 'Release', b).then(done(s)); });
             });
         })();
     </script>

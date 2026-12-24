@@ -134,12 +134,12 @@
                                                 </div>
                                                 @if (canAdmit) {
                                                     <div class="d-flex justify-content-end flex-wrap gap-1 mt-1">
-                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-2 fs-8" data-bb-check="@bg.Id" data-phase="@(next ?? (bg.TransfusedAt == null ? HospitalTransfusionPhase.Before : ""))" data-what="@bg.UnitNo — @DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-pulse fs-6"></i>@T["Observations"]</button>
+                                                        <button type="button" class="btn btn-sm btn-light-primary py-1 px-2 fs-8" data-bb-check="@bg.Id" data-unit="@bg.UnitNo" data-who="@DisplayName.Of(r.Patient, r.PatientEn)" data-phase="@(next ?? (bg.TransfusedAt == null ? HospitalTransfusionPhase.Before : ""))" data-what="@bg.UnitNo — @DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-pulse fs-6"></i>@T["Observations"]</button>
                                                         @if (bg.TransfusedAt != null && bg.EndedAt == null) {
-                                                            <button type="button" class="btn btn-sm btn-light py-1 px-2 fs-8" data-bb-end="@bg.Id" data-unit="@bg.UnitNo"><i class="ki-outline ki-check-square fs-6"></i>@T["End transfusion"]</button>
+                                                            <button type="button" class="btn btn-sm btn-light py-1 px-2 fs-8" data-bb-end="@bg.Id" data-unit="@bg.UnitNo" data-who="@DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-check-square fs-6"></i>@T["End transfusion"]</button>
                                                         }
                                                         @if (bg.TransfusedAt != null) {
-                                                            <button type="button" class="btn btn-sm btn-light-danger py-1 px-2 fs-8" data-bb-check="@bg.Id" data-phase="@HospitalTransfusionPhase.Reaction" data-what="@bg.UnitNo — @DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-information-5 fs-6"></i>@T["Suspected reaction"]</button>
+                                                            <button type="button" class="btn btn-sm btn-light-danger py-1 px-2 fs-8" data-bb-check="@bg.Id" data-unit="@bg.UnitNo" data-who="@DisplayName.Of(r.Patient, r.PatientEn)" data-phase="@HospitalTransfusionPhase.Reaction" data-what="@bg.UnitNo — @DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-information-5 fs-6"></i>@T["Suspected reaction"]</button>
                                                         }
                                                     </div>
                                                 }
@@ -153,7 +153,7 @@
                                             <button type="button" class="btn btn-sm btn-light-danger" data-bb-move="@r.Row.ID" data-to="Incompatible" data-reason="1">@T["tx:Incompatible"]</button>
                                             <button type="button" class="btn btn-sm btn-primary" data-bb-move="@r.Row.ID" data-to="Compatible">@T["tx:Compatible"]</button>
                                         }
-                                        @if (canLab && st == HospitalTransfusionStatus.Compatible) { <button type="button" class="btn btn-sm btn-primary" data-bb-move="@r.Row.ID" data-to="Issued" data-confirm="1"><i class="ki-outline ki-delivery fs-5"></i>@T["Issue"]</button> }
+                                        @if (canLab && st == HospitalTransfusionStatus.Compatible) { <button type="button" class="btn btn-sm btn-primary" data-bb-move="@r.Row.ID" data-to="Issued" data-confirm="1" data-who="@DisplayName.Of(r.Patient, r.PatientEn)"><i class="ki-outline ki-delivery fs-5"></i>@T["Issue"]</button> }
                                         @if ((canLab || canConsult) && open(st)) { <button type="button" class="btn btn-sm btn-icon btn-bg-light btn-active-color-danger" data-bb-move="@r.Row.ID" data-to="Cancelled" data-reason="1" title="@T["Cancel request"]"><i class="ki-outline ki-minus-circle fs-3"></i></button> }
                                     </div></td>
                                 </tr>
@@ -267,7 +267,7 @@
         (function () {
             var token = document.querySelector('input[name="__RequestVerificationToken"]').value, root = @Json.Serialize(Url.Content("~/Hospital/BloodBank"));
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), why: @Json.Serialize(T["Write the reason"].Value),
-                issue: @Json.Serialize(T["Issue the reserved bags to the ward now?"].Value), discard: @Json.Serialize(T["Why is this bag discarded?"].Value),
+                issue: @Json.Serialize(T["Issue the reserved bags of {0} to the ward now?"].Value), discard: @Json.Serialize(T["Why is this bag discarded?"].Value),
                 patients: @Json.Serialize(Url.Content("~/Hospital/Patients/Search")) };
             function toast(k, m) { if (window.toastr) toastr[k](m); }
             function post(url, body) {
@@ -294,9 +294,9 @@
                 });
             });
             // SQL-125: the sets around a bag, its end, and a suspected reaction
-            var CK = { ask: @Json.Serialize(T["Record these observations?"].Value), react: @Json.Serialize(T["Record the reaction and stop the transfusion?"].Value),
-                end: @Json.Serialize(T["End the transfusion of bag {0}?"].Value), need: @Json.Serialize(T["This field is required"].Value) };
-            var cm = document.getElementById('bbCheckModal'), ckUnit = null;
+            var CK = { ask: @Json.Serialize(T["Record these observations of bag {0} for {1}?"].Value), react: @Json.Serialize(T["Record the reaction to bag {0} in {1} and stop the transfusion?"].Value),
+                end: @Json.Serialize(T["End the transfusion of bag {0} for {1}?"].Value), need: @Json.Serialize(T["This field is required"].Value) };
+            var cm = document.getElementById('bbCheckModal'), ckUnit = null, ckBag = '', ckWho = '';
             function cv(k) { return cm.querySelector('[data-c=' + k + ']'); }
             function ckPhase() {
                 var ph = cv('phase').value, react = ph === 'Reaction', resp = ph === 'Before' || react;
@@ -311,7 +311,7 @@
             document.addEventListener('click', function (e) {
                 var b = e.target.closest('[data-bb-check]');
                 if (b) {
-                    ckUnit = b.getAttribute('data-bb-check'); ckClear();
+                    ckUnit = b.getAttribute('data-bb-check'); ckBag = b.getAttribute('data-unit') || ''; ckWho = b.getAttribute('data-who') || ''; ckClear();
                     ['pulse', 'sys', 'dia', 'temp', 'rr', 'note'].forEach(function (k) { cv(k).value = ''; });
                     cm.querySelectorAll('[data-c-sign]').forEach(function (x) { x.checked = false; });
                     if (b.getAttribute('data-phase')) cv('phase').value = b.getAttribute('data-phase');
@@ -319,7 +319,7 @@
                     ckPhase(); bootstrap.Modal.getOrCreateInstance(cm).show(); return;
                 }
                 var en = e.target.closest('[data-bb-end]');
-                if (en) { cbConfirm(CK.end.replace('{0}', '\u2066' + en.getAttribute('data-unit') + '\u2069')).then(function (ok) { if (!ok) return; en.disabled = true; post('/Units/' + en.getAttribute('data-bb-end') + '/End').then(done(en)); }); return; }
+                if (en) { cbConfirm(CK.end.replace('{0}', '\u2066' + en.getAttribute('data-unit') + '\u2069').replace('{1}', en.getAttribute('data-who') || '')).then(function (ok) { if (!ok) return; en.disabled = true; post('/Units/' + en.getAttribute('data-bb-end') + '/End').then(done(en)); }); return; }
                 var sv = e.target.closest('[data-bb-check-save]'); if (!sv) return;
                 ckClear();
                 var ph = cv('phase').value, react = ph === 'Reaction', miss = false;
@@ -329,7 +329,7 @@
                 var signs = Array.prototype.map.call(cm.querySelectorAll('[data-c-sign]:checked'), function (x) { return x.value; });
                 if (react && signs.length === 0) { ckErr(cm.querySelector('[data-c-sign]'), CK.need); miss = true; }
                 if (miss) return;
-                cbConfirm(react ? CK.react : CK.ask).then(function (ok) {
+                cbConfirm((react ? CK.react : CK.ask).replace('{0}', '\u2066' + ckBag + '\u2069').replace('{1}', ckWho)).then(function (ok) {
                     if (!ok) return; sv.disabled = true;
                     post('/Units/' + ckUnit + '/Checks', { phase: ph, pulse: num('pulse'), systolicBp: num('sys'), diastolicBp: num('dia'), tempC: num('temp'), respRate: num('rr'), symptoms: signs, note: cv('note').value || null })
                         .then(function (res) {
@@ -375,7 +375,7 @@
                 }
                 var id = t.getAttribute('data-bb-move'), to = t.getAttribute('data-to');
                 if (t.hasAttribute('data-reason')) { cbPrompt(W.why, { kind: 'danger' }).then(function (why) { if (!why) return; t.disabled = true; post('/Requests/' + id + '/Move', { to: to, reason: why }).then(done(t)); }); return; }
-                if (t.hasAttribute('data-confirm')) { cbConfirm(W.issue).then(function (ok) { if (!ok) return; t.disabled = true; post('/Requests/' + id + '/Move', { to: to }).then(done(t)); }); return; }
+                if (t.hasAttribute('data-confirm')) { cbConfirm(W.issue.replace('{0}', t.getAttribute('data-who') || '')).then(function (ok) { if (!ok) return; t.disabled = true; post('/Requests/' + id + '/Move', { to: to }).then(done(t)); }); return; }
                 t.disabled = true; post('/Requests/' + id + '/Move', { to: to }).then(done(t));
             });
         })();

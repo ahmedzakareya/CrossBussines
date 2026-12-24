@@ -119,14 +119,14 @@
                 var s = document.getElementById('f_state'); s.value = s.value === b.getAttribute('data-tile') ? '' : b.getAttribute('data-tile');
                 if (window.jQuery) jQuery(s).trigger('change'); else s.dispatchEvent(new Event('change')); }); });
             var tokEl = document.querySelector('input[name="__RequestVerificationToken"]'), tok = tokEl ? tokEl.value : '';
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Start this patient's session?"].Value),
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), ask: @Json.Serialize(T["Start the dialysis session of {0}?"].Value),
                       miss: @Json.Serialize(T["Why was the session missed?"].Value), missTitle: @Json.Serialize(T["Mark the day missed"].Value) };
             function post(url, body) { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(body) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }
-            var mEl = document.getElementById('startModal'), planId = 0;
+            var mEl = document.getElementById('startModal'), planId = 0, startName = '';
             document.addEventListener('click', function (e) {
                 var st = e.target.closest('[data-dx-start]');
-                if (st && mEl) { planId = Number(st.getAttribute('data-dx-start')); mEl.querySelectorAll('[data-s]').forEach(function (i) { i.value = ''; }); mEl.querySelector('[data-s-machine]').checked = false;
+                if (st && mEl) { planId = Number(st.getAttribute('data-dx-start')); startName = st.getAttribute('data-name') || ''; mEl.querySelectorAll('[data-s]').forEach(function (i) { i.value = ''; }); mEl.querySelector('[data-s-machine]').checked = false;
                     document.getElementById('startWho').textContent = st.getAttribute('data-who'); document.getElementById('startDry').value = st.getAttribute('data-dry');
                     bootstrap.Modal.getOrCreateInstance(mEl).show(); return; }
                 var ms = e.target.closest('[data-dx-miss]');
@@ -137,7 +137,7 @@
                 var b = { planId: planId }; mEl.querySelectorAll('[data-s]').forEach(function (i) { var k = i.getAttribute('data-s'), v = (i.value || '').trim();
                     b[k] = v === '' ? null : (i.type === 'number' ? Number(v) : v); });
                 b.machineChecked = mEl.querySelector('[data-s-machine]').checked;
-                cbConfirm(W.ask).then(function (ok) { if (!ok) return; sv.disabled = true;
+                cbConfirm(W.ask.replace('{0}', function () { return startName; })).then(function (ok) { if (!ok) return; sv.disabled = true;
                     post(@Json.Serialize(Url.Action("StartDialysis")), b).then(function (res) { sv.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; }
                         location.href = @Json.Serialize(Url.Content("~/Hospital/Dialysis/Session/")) + res.id; }); });
             });

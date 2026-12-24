@@ -149,8 +149,8 @@
     <script>
         (function () {
             var tok = document.querySelector('input[name="__RequestVerificationToken"]').value;
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), stop: @Json.Serialize(T["Stop this patient's dialysis plan? The sessions stay on the file."].Value),
-                verify: @Json.Serialize(T["You have reviewed the prescription against the doctor's order: dry weight, days, access, hours, dialyser, flows, dialysate and anticoagulation. Record the check?"].Value) };
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), stop: @Json.Serialize(string.Format(T["Stop the dialysis plan of {0}? The sessions stay on the file."].Value, DisplayName.Of(Model.Name, Model.NameEn))),
+                verify: @Json.Serialize(string.Format(T["You have reviewed the prescription of {0} against the doctor's order: dry weight, days, access, hours, dialyser, flows, dialysate and anticoagulation. Record the check?"].Value, DisplayName.Of(Model.Name, Model.NameEn))) };
             document.addEventListener('click', function (e) {
                 var v = e.target.closest('[data-plan-verify]');
                 if (v) { cbConfirm(W.verify).then(function (ok) { if (!ok) return; v.disabled = true;

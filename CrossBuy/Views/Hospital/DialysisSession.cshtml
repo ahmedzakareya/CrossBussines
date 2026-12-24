@@ -263,7 +263,7 @@
         (function () {
             var tokEl = document.querySelector('input[name="__RequestVerificationToken"]'); if (!tokEl) return; var tok = tokEl.value;
             var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value),
-                      obs: @Json.Serialize(T["Save this reading?"].Value), fin: @Json.Serialize(T["Finish this session? It cannot be reopened."].Value),
+                      obs: @Json.Serialize(string.Format(T["Save this reading for {0}?"].Value, DisplayName.Of(Model.Name, Model.NameEn))), fin: @Json.Serialize(string.Format(T["Finish the session of {0}? It cannot be reopened."].Value, DisplayName.Of(Model.Name, Model.NameEn))),
                       kitNot: @Json.Serialize(T["The session is finished, but its kit did not leave the store:"].Value) };
             function post(url, body) { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tok }, body: JSON.stringify(body || {}) })
                 .then(function (r) { return r.json().catch(function () { return { ok: false }; }); }); }

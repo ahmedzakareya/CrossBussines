@@ -153,7 +153,7 @@
         (function () {
             var mEl = document.getElementById('giveModal'); if (!mEl) return;
             var tok = document.querySelector('input[name="__RequestVerificationToken"]').value, item = null, pid = @m.PatientId;
-            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), give: @Json.Serialize(T["Record this dose as given?"].Value),
+            var W = { failed: @Json.Serialize(T["The change could not be saved"].Value), saved: @Json.Serialize(T["Saved"].Value), give: @Json.Serialize(T["Record this dose as given?"].Value), giveTo: @Json.Serialize(T["Record {0} as given to {1}?"].Value), who: @Json.Serialize(DisplayName.Of(m.Name, m.NameEn)),
                 aefi: @Json.Serialize(T["Record an adverse event"].Value), aefiWhat: @Json.Serialize(T["What was seen (fever, swelling, rash…)"].Value) };
             // H183: the override reason appears only for a precaution (moderate or severe illness)
             $(document.getElementById('giveModal').querySelector('[data-g=screening]')).on('change', function () { document.getElementById('giveModal').querySelector('[data-g-override]').classList.toggle('d-none', this.value !== 'Fever'); });
@@ -174,7 +174,9 @@
                 if (mEl.querySelector('[data-g=screening]').value === 'Fever' && !mEl.querySelector('[data-g=screenOverride]').value.trim()) { mEl.querySelector('[data-g=screenOverride]').focus(); }
                 var b = { patientId: pid, scheduleItemId: item };
                 mEl.querySelectorAll('[data-g]').forEach(function (i) { var k = i.getAttribute('data-g'); if (item != null && (k === 'code' || k === 'name' || k === 'doseNo')) return; b[k] = k === 'doseNo' ? Number(i.value || 0) : (i.value.trim() || null); });
-                cbConfirm(W.give).then(function (ok) { if (!ok) return; s.disabled = true; post(@Json.Serialize(Url.Action("GiveVaccine")), b).then(function (r) { s.disabled = false; done(r); }); });
+                var what = item != null ? (mEl.querySelector('[data-g-what]').textContent || '') : (b.name || '');
+                // the confirm names the vaccine (and dose) and the patient
+                cbConfirm(what ? W.giveTo.replace('{0}', function () { return what; }).replace('{1}', function () { return W.who; }) : W.give).then(function (ok) { if (!ok) return; s.disabled = true; post(@Json.Serialize(Url.Action("GiveVaccine")), b).then(function (r) { s.disabled = false; done(r); }); });
             });
         })();
     </script>

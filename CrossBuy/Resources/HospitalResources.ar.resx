@@ -12634,7 +12634,7 @@
   <data name="A pharmacist has already approved this pair" xml:space="preserve"><value>اعتمد صيدلي هذا الزوج من قبل</value></data>
   <data name="Add {0} × {1} to the bill of {2}?" xml:space="preserve"><value>هل تضيف {0} × {1} إلى فاتورة {2}؟</value></data>
   <data name="Remove {0} from the bill of {1}?" xml:space="preserve"><value>هل تحذف {0} من فاتورة {1}؟</value></data>
-  <data name="Collect {0} by {1} from {2}?" xml:space="preserve"><value>هل تحصّل {0} بطريقة {1} من {2}؟</value></data>
+  <data name="Collect {0} by {1} from {2}?" xml:space="preserve"><value>هل تحصّل {0} من {2}؟ طريقة الدفع: {1}</value></data>
   <data name="Close the bill {0} of {1} and post it to the ledger? It cannot be changed afterwards." xml:space="preserve"><value>هل تغلق الفاتورة {0} لـ{1} وتُرحّلها إلى الأستاذ العام؟ لا يمكن تعديلها بعد ذلك.</value></data>
   <data name="Observations and risk — early warning score" xml:space="preserve">
     <value>القياسات والمخاطر — درجة الإنذار المبكر</value>
@@ -12735,4 +12735,24 @@
   <data name="Choose the oxygen given" xml:space="preserve">
     <value>اختر الأكسجين المُعطى</value>
   </data>
+  <data name="Record cycle {0} for {1} with these doses? A second clinician checks it before it is given." xml:space="preserve"><value>هل تسجّل الدورة {0} لـ{1} بهذه الجرعات؟ يتحقق منها ممارس ثانٍ قبل إعطائها.</value></data>
+  <data name="You checked the drugs, doses and patient independently: give cycle {0} to {1}?" xml:space="preserve"><value>تحققت بنفسك من الأدوية والجرعات وهوية المريض: هل تُعطى الدورة {0} لـ{1}؟</value></data>
+  <data name="Hold cycle {0} of {1}?" xml:space="preserve"><value>هل تؤجّل الدورة {0} لـ{1}؟</value></data>
+  <data name="Mark the course {0} of {1} completed?" xml:space="preserve"><value>هل تسجّل الكورس {0} لـ{1} مكتملاً؟</value></data>
+  <data name="Issue the reserved bags of {0} to the ward now?" xml:space="preserve"><value>هل تصرف الأكياس المحجوزة لـ{0} إلى القسم الآن؟</value></data>
+  <data name="Record these observations of bag {0} for {1}?" xml:space="preserve"><value>هل تحفظ هذه القراءات للكيس {0} لـ{1}؟</value></data>
+  <data name="Record the reaction to bag {0} in {1} and stop the transfusion?" xml:space="preserve"><value>هل تسجّل التفاعل مع الكيس {0} لدى {1} وتوقف النقل؟</value></data>
+  <data name="End the transfusion of bag {0} for {1}?" xml:space="preserve"><value>هل تُنهي نقل الكيس {0} لـ{1}؟</value></data>
+  <data name="Receive the body of {0} ({1}) into the mortuary?" xml:space="preserve"><value>هل تستلم جثمان {0} ({1}) في المشرحة؟</value></data>
+  <data name="Release the body of {0} to {1}?" xml:space="preserve"><value>هل تسلّم جثمان {0} إلى {1}؟</value></data>
+  <data name="Transfer the body of {0} to {1}?" xml:space="preserve"><value>هل تنقل جثمان {0} إلى {1}؟</value></data>
+  <data name="Record {0} as given to {1}?" xml:space="preserve"><value>هل تسجّل إعطاء {0} لـ{1}؟</value></data>
+  <data name="Renew the restraint order of {0} for another 24 hours?" xml:space="preserve"><value>هل تجدّد أمر التقييد لـ{0} مدة 24 ساعة أخرى؟</value></data>
+  <data name="Start the dialysis session of {0}?" xml:space="preserve"><value>هل تبدأ جلسة الغسيل لـ{0}؟</value></data>
+  <data name="Stop the dialysis plan of {0}? The sessions stay on the file." xml:space="preserve"><value>هل توقف خطة الغسيل لـ{0}؟ تبقى الجلسات في الملف.</value></data>
+  <data name="You have reviewed the prescription of {0} against the doctor's order: dry weight, days, access, hours, dialyser, flows, dialysate and anticoagulation. Record the check?" xml:space="preserve"><value>راجعتَ وصفة {0} مقابل أمر الطبيب: الوزن الجاف، والأيام، والوصلة الوعائية، والساعات، والمرشّح، ومعدلات التدفق، والمحلول، ومضاد التخثر. هل تسجّل التحقق؟</value></data>
+  <data name="Save this reading for {0}?" xml:space="preserve"><value>هل تحفظ هذه القراءة لـ{0}؟</value></data>
+  <data name="Finish the session of {0}? It cannot be reopened." xml:space="preserve"><value>هل تُنهي جلسة {0}؟ لا يمكن إعادة فتحها.</value></data>
+  <data name="Start the chemotherapy course {0} for {1}?" xml:space="preserve"><value>هل تبدأ كورس العلاج الكيميائي {0} لـ{1}؟</value></data>
+  <data name="Attach the images ({0}) to the exam {1} of {2}?" xml:space="preserve"><value>هل ترفق الصور ({0}) بالفحص {1} لـ{2}؟</value></data>
 </root>

@@ -12562,4 +12562,24 @@
   <data name="Choose the oxygen given" xml:space="preserve">
     <value>Choisissez l'oxygène administré</value>
   </data>
+  <data name="Record cycle {0} for {1} with these doses? A second clinician checks it before it is given." xml:space="preserve"><value>Enregistrer le cycle {0} de {1} avec ces doses ? Un second clinicien le vérifie avant l'administration.</value></data>
+  <data name="You checked the drugs, doses and patient independently: give cycle {0} to {1}?" xml:space="preserve"><value>Vous avez vérifié vous-même les médicaments, les doses et le patient : administrer le cycle {0} à {1} ?</value></data>
+  <data name="Hold cycle {0} of {1}?" xml:space="preserve"><value>Suspendre le cycle {0} de {1} ?</value></data>
+  <data name="Mark the course {0} of {1} completed?" xml:space="preserve"><value>Marquer le protocole {0} de {1} comme terminé ?</value></data>
+  <data name="Issue the reserved bags of {0} to the ward now?" xml:space="preserve"><value>Délivrer maintenant au service les poches réservées de {0} ?</value></data>
+  <data name="Record these observations of bag {0} for {1}?" xml:space="preserve"><value>Enregistrer ces observations de la poche {0} pour {1} ?</value></data>
+  <data name="Record the reaction to bag {0} in {1} and stop the transfusion?" xml:space="preserve"><value>Enregistrer la réaction à la poche {0} chez {1} et arrêter la transfusion ?</value></data>
+  <data name="End the transfusion of bag {0} for {1}?" xml:space="preserve"><value>Terminer la transfusion de la poche {0} pour {1} ?</value></data>
+  <data name="Receive the body of {0} ({1}) into the mortuary?" xml:space="preserve"><value>Recevoir à la morgue le corps de {0} ({1}) ?</value></data>
+  <data name="Release the body of {0} to {1}?" xml:space="preserve"><value>Remettre le corps de {0} à {1} ?</value></data>
+  <data name="Transfer the body of {0} to {1}?" xml:space="preserve"><value>Transférer le corps de {0} vers {1} ?</value></data>
+  <data name="Record {0} as given to {1}?" xml:space="preserve"><value>Enregistrer {0} comme administré à {1} ?</value></data>
+  <data name="Renew the restraint order of {0} for another 24 hours?" xml:space="preserve"><value>Renouveler l'ordre de contention de {0} pour 24 heures de plus ?</value></data>
+  <data name="Start the dialysis session of {0}?" xml:space="preserve"><value>Commencer la séance de dialyse de {0} ?</value></data>
+  <data name="Stop the dialysis plan of {0}? The sessions stay on the file." xml:space="preserve"><value>Arrêter le plan de dialyse de {0} ? Les séances restent au dossier.</value></data>
+  <data name="You have reviewed the prescription of {0} against the doctor's order: dry weight, days, access, hours, dialyser, flows, dialysate and anticoagulation. Record the check?" xml:space="preserve"><value>Vous avez comparé la prescription de {0} à l'ordre du médecin : poids sec, jours, abord, heures, dialyseur, débits, dialysat et anticoagulation. Enregistrer la vérification ?</value></data>
+  <data name="Save this reading for {0}?" xml:space="preserve"><value>Enregistrer cette mesure pour {0} ?</value></data>
+  <data name="Finish the session of {0}? It cannot be reopened." xml:space="preserve"><value>Terminer la séance de {0} ? Elle ne peut pas être rouverte.</value></data>
+  <data name="Start the chemotherapy course {0} for {1}?" xml:space="preserve"><value>Commencer le protocole de chimiothérapie {0} pour {1} ?</value></data>
+  <data name="Attach the images ({0}) to the exam {1} of {2}?" xml:space="preserve"><value>Joindre les images ({0}) à l'examen {1} de {2} ?</value></data>
 </root>

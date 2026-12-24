@@ -12560,4 +12560,24 @@
   <data name="Choose the oxygen given" xml:space="preserve">
     <value>Choose the oxygen given</value>
   </data>
+  <data name="Record cycle {0} for {1} with these doses? A second clinician checks it before it is given." xml:space="preserve"><value>Record cycle {0} for {1} with these doses? A second clinician checks it before it is given.</value></data>
+  <data name="You checked the drugs, doses and patient independently: give cycle {0} to {1}?" xml:space="preserve"><value>You checked the drugs, doses and patient independently: give cycle {0} to {1}?</value></data>
+  <data name="Hold cycle {0} of {1}?" xml:space="preserve"><value>Hold cycle {0} of {1}?</value></data>
+  <data name="Mark the course {0} of {1} completed?" xml:space="preserve"><value>Mark the course {0} of {1} completed?</value></data>
+  <data name="Issue the reserved bags of {0} to the ward now?" xml:space="preserve"><value>Issue the reserved bags of {0} to the ward now?</value></data>
+  <data name="Record these observations of bag {0} for {1}?" xml:space="preserve"><value>Record these observations of bag {0} for {1}?</value></data>
+  <data name="Record the reaction to bag {0} in {1} and stop the transfusion?" xml:space="preserve"><value>Record the reaction to bag {0} in {1} and stop the transfusion?</value></data>
+  <data name="End the transfusion of bag {0} for {1}?" xml:space="preserve"><value>End the transfusion of bag {0} for {1}?</value></data>
+  <data name="Receive the body of {0} ({1}) into the mortuary?" xml:space="preserve"><value>Receive the body of {0} ({1}) into the mortuary?</value></data>
+  <data name="Release the body of {0} to {1}?" xml:space="preserve"><value>Release the body of {0} to {1}?</value></data>
+  <data name="Transfer the body of {0} to {1}?" xml:space="preserve"><value>Transfer the body of {0} to {1}?</value></data>
+  <data name="Record {0} as given to {1}?" xml:space="preserve"><value>Record {0} as given to {1}?</value></data>
+  <data name="Renew the restraint order of {0} for another 24 hours?" xml:space="preserve"><value>Renew the restraint order of {0} for another 24 hours?</value></data>
+  <data name="Start the dialysis session of {0}?" xml:space="preserve"><value>Start the dialysis session of {0}?</value></data>
+  <data name="Stop the dialysis plan of {0}? The sessions stay on the file." xml:space="preserve"><value>Stop the dialysis plan of {0}? The sessions stay on the file.</value></data>
+  <data name="You have reviewed the prescription of {0} against the doctor's order: dry weight, days, access, hours, dialyser, flows, dialysate and anticoagulation. Record the check?" xml:space="preserve"><value>You have reviewed the prescription of {0} against the doctor's order: dry weight, days, access, hours, dialyser, flows, dialysate and anticoagulation. Record the check?</value></data>
+  <data name="Save this reading for {0}?" xml:space="preserve"><value>Save this reading for {0}?</value></data>
+  <data name="Finish the session of {0}? It cannot be reopened." xml:space="preserve"><value>Finish the session of {0}? It cannot be reopened.</value></data>
+  <data name="Start the chemotherapy course {0} for {1}?" xml:space="preserve"><value>Start the chemotherapy course {0} for {1}?</value></data>
+  <data name="Attach the images ({0}) to the exam {1} of {2}?" xml:space="preserve"><value>Attach the images ({0}) to the exam {1} of {2}?</value></data>
 </root>
