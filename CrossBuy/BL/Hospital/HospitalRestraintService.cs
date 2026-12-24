@@ -149,7 +149,10 @@ namespace CrossBuy.BL.Hospital
 							join p in _db.HospitalPatients.AsNoTracking() on r.PatientId equals p.ID
 							where p.CompanyId == ctx.CompanyId && (ended ? r.EndedAt != null : r.EndedAt == null)
 							select new { r, p };
-				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(x => x.p.Name.Contains(s) || x.p.NameEn.Contains(s) || x.p.Mrn.Contains(s)); }
+				// a restricted file: found by its exact MRN, listed by its number and bed
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
+				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(x => hidden.Contains(x.p.ID) ? x.p.Mrn == s : x.p.Name.Contains(s) || x.p.NameEn.Contains(s) || x.p.Mrn.Contains(s)); }
 				int total = await query.CountAsync(ct);
 				page = Math.Max(1, page);
 				var rows = await (ended ? query.OrderByDescending(x => x.r.EndedAt) : query.OrderBy(x => x.r.StartedAt)).Skip((page - 1) * size).Take(size).ToListAsync(ct);
@@ -170,22 +173,25 @@ namespace CrossBuy.BL.Hospital
 				{
 					var mine = checks.Where(c => c.RestraintId == x.r.ID).OrderByDescending(c => c.At).ToList();
 					var last = mine.FirstOrDefault();
-					return new HospitalRestraintRow(x.r, x.p.Name, x.p.NameEn, x.p.Mrn, beds.GetValueOrDefault(x.r.AdmissionId), x.r.OrderedByEmployeeId is int oid ? faces.GetValueOrDefault(oid) : null, last, mine.Count,
-						HospitalRestraintRules.NextCheckAt(x.r, last?.At), HospitalRestraintRules.CheckOverdue(x.r, last?.At, nowUtc), HospitalRestraintRules.Expired(x.r, nowUtc)) { PatientPhoto = x.p.PhotoPath };
+					return new HospitalRestraintRow(x.r, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, beds.GetValueOrDefault(x.r.AdmissionId), x.r.OrderedByEmployeeId is int oid ? faces.GetValueOrDefault(oid) : null, last, mine.Count,
+						HospitalRestraintRules.NextCheckAt(x.r, last?.At), HospitalRestraintRules.CheckOverdue(x.r, last?.At, nowUtc), HospitalRestraintRules.Expired(x.r, nowUtc)) { PatientPhoto = mask.Detail(x.p.ID, x.p.PhotoPath) };
 				}).ToList(), total, active.Count, overdue, true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalRestraintRow>(), 0, 0, 0, false); }
 		}
 
 		/// The patients in a bed now, to start a restraint for (bed, name, file).
-		public async Task<IReadOnlyList<(int AdmissionId, string Bed, string Name, string NameEn, string Mrn)>> InpatientsAsync(BusinessContext ctx, CancellationToken ct = default) =>
-			(await (from st in _db.HospitalBedStays.AsNoTracking()
+		public async Task<IReadOnlyList<(int AdmissionId, string Bed, string Name, string NameEn, string Mrn)>> InpatientsAsync(BusinessContext ctx, CancellationToken ct = default)
+		{
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the pick list names a restricted file by its bed and number
+			return (await (from st in _db.HospitalBedStays.AsNoTracking()
 					join b in _db.HospitalBeds.AsNoTracking() on st.BedId equals b.ID
 					join a in _db.HospitalAdmissions.AsNoTracking() on st.AdmissionId equals a.ID
 					join p in _db.HospitalPatients.AsNoTracking() on st.PatientId equals p.ID
 					where st.CompanyId == ctx.CompanyId && st.EndedAt == null && a.Status == HospitalAdmissionStatus.Active && p.CompanyId == ctx.CompanyId
 					orderby b.Code
-					select new { st.AdmissionId, b.Code, p.Name, p.NameEn, p.Mrn }).ToListAsync(ct))
-				.Select(x => (x.AdmissionId, x.Code, x.Name, x.NameEn, x.Mrn)).ToList();
+					select new { st.AdmissionId, b.Code, p.ID, p.Name, p.NameEn, p.Mrn }).ToListAsync(ct))
+				.Select(x => (x.AdmissionId, x.Code, mask.Name(x.ID, x.Name), mask.NameEn(x.ID, x.NameEn), x.Mrn)).ToList();
+		}
 	}
 }

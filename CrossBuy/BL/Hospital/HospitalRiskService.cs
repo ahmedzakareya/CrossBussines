@@ -65,13 +65,15 @@ namespace CrossBuy.BL.Hospital
 
 			// the inpatients now, scored on their stay so far
 			var pats = await _db.HospitalPatients.AsNoTracking().Where(p => pids.Contains(p.ID)).Select(p => new { p.ID, p.Name, p.NameEn, p.PhotoPath, p.Mrn }).ToDictionaryAsync(p => p.ID, ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // a restricted file: listed by its number, found by its exact MRN only
 			var now = adms.Where(a => a.Status == HospitalAdmissionStatus.Active && pats.ContainsKey(a.PatientId)).Select(a =>
 			{
 				int s = Score(a.PatientId, a.AdmittedAt, nowUtc, out var acute, out var ch, out var ed, out var los);
 				var p = pats[a.PatientId];
-				return new HospitalRiskPatient(a.ID, a.PatientId, p.Name, p.NameEn, p.PhotoPath, p.Mrn, los, acute, ch, ed, s);
+				return new HospitalRiskPatient(a.ID, a.PatientId, mask.Name(a.PatientId, p.Name), p.NameEn == null ? null : mask.NameEn(a.PatientId, p.NameEn), mask.Detail(a.PatientId, p.PhotoPath), p.Mrn, los, acute, ch, ed, s);
 			}).ToList();
-			if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); now = now.Where(r => r.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || (r.NameEn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (r.Mrn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)).ToList(); }
+			if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); now = now.Where(r => mask.Hides(r.PatientId) ? r.Mrn == t
+				: r.Name.Contains(t, StringComparison.OrdinalIgnoreCase) || (r.NameEn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase) || (r.Mrn ?? "").Contains(t, StringComparison.OrdinalIgnoreCase)).ToList(); }
 			var ordered = now.OrderByDescending(r => r.Lace).ToList();
 			return new HospitalRiskPage(all.Count, all.Count(c => c.Outcome), HospitalReadmissionRules.Auc(all), HospitalReadmissionRules.Calibration(all), psi, HospitalReadmissionRules.Drift(psi), baseline.Count, recent.Count,
 				ordered.Skip((Math.Max(1, page) - 1) * size).Take(size).ToList(), ordered.Count, ordered.Count(r => r.Lace >= HospitalReadmissionRules.HighRisk));

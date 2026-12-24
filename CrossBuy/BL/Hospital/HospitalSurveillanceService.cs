@@ -207,7 +207,10 @@ namespace CrossBuy.BL.Hospital
 				if (!string.IsNullOrEmpty(kind)) query = query.Where(x => x.a.Kind == kind);
 				if (!string.IsNullOrEmpty(status)) query = query.Where(x => x.a.Status == status);
 				if (overdueOnly) query = query.Where(x => x.a.Status == HospitalSurveillanceStatus.Open && x.a.DueAt < nowUtc);
-				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(x => x.p.Name.Contains(s) || x.p.NameEn.Contains(s) || x.p.Mrn.Contains(s)); }
+				// a restricted file: found by its exact MRN, listed by its number and bed
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
+				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(x => hidden.Contains(x.p.ID) ? x.p.Mrn == s : x.p.Name.Contains(s) || x.p.NameEn.Contains(s) || x.p.Mrn.Contains(s)); }
 				int total = await query.CountAsync(ct);
 				var open = Alerts(ctx).Where(a => a.Status == HospitalSurveillanceStatus.Open);
 				int sepsis = await open.CountAsync(a => a.Kind == HospitalSurveillanceKind.Sepsis, ct), vte = await open.CountAsync(a => a.Kind == HospitalSurveillanceKind.Vte, ct);
@@ -227,8 +230,8 @@ namespace CrossBuy.BL.Hospital
 				return (rows.Select(x =>
 				{
 					var bd = beds.GetValueOrDefault(x.a.AdmissionId);
-					return new HospitalSurveillanceRow(x.a, x.p.Name, x.p.NameEn, x.p.Mrn, bd?.Bed, bd?.Name, bd?.NameEn, HospitalSurveillanceRules.Overdue(x.a, nowUtc),
-						x.a.AnsweredByEmployeeId is int e ? faces.GetValueOrDefault(e) : null) { PatientPhoto = x.p.PhotoPath };
+					return new HospitalSurveillanceRow(x.a, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, bd?.Bed, bd?.Name, bd?.NameEn, HospitalSurveillanceRules.Overdue(x.a, nowUtc),
+						x.a.AnsweredByEmployeeId is int e ? faces.GetValueOrDefault(e) : null) { PatientPhoto = mask.Detail(x.p.ID, x.p.PhotoPath) };
 				}).ToList(), total, sepsis, vte, late, true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalSurveillanceRow>(), 0, 0, 0, 0, false); }

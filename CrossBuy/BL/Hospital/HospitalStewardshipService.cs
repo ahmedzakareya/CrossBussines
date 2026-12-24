@@ -44,6 +44,7 @@ namespace CrossBuy.BL.Hospital
 				var reviews = await _db.Set<HospitalAbxReview>().AsNoTracking().Where(r => r.CompanyId == ctx.CompanyId && ids.Contains(r.MedOrderId)).ToListAsync(ct);
 				var pids = mine.Select(x => x.o.PatientId).Distinct().ToList();
 				var pats = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && pids.Contains(p.ID)).Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath }).ToDictionaryAsync(p => p.ID, ct);
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // a restricted file: listed by its number, found by its drug or exact MRN
 				var rows = mine.Select(x =>
 				{
 					var rs = reviews.Where(r => r.MedOrderId == x.o.ID).OrderBy(r => r.At).ToList();
@@ -51,13 +52,14 @@ namespace CrossBuy.BL.Hospital
 					bool restricted = x.f!.FormularyStatus == HospitalFormularyStatus.Restricted;
 					var st = HospitalStewardshipRules.State(restricted, x.o.StartAt, nowUtc, approval, rs.Any(r => r.Kind == HospitalAbxReviewKind.TimeOut));
 					var p = pats.GetValueOrDefault(x.o.PatientId);
-					return new HospitalAbxRow(x.o, p?.Name ?? "", p?.NameEn ?? "", p?.Mrn ?? "", p?.PhotoPath, restricted, st, Math.Round((nowUtc - x.o.StartAt).TotalHours, 1), rs.LastOrDefault());
+					return new HospitalAbxRow(x.o, mask.Name(x.o.PatientId, p?.Name ?? ""), mask.NameEn(x.o.PatientId, p?.NameEn ?? ""), p?.Mrn ?? "", mask.Detail(x.o.PatientId, p?.PhotoPath), restricted, st, Math.Round((nowUtc - x.o.StartAt).TotalHours, 1), rs.LastOrDefault());
 				}).ToList();
 				var counts = HospitalAbxState.All.ToDictionary(s => s, s => rows.Count(r => r.State == s));
 				if (!string.IsNullOrWhiteSpace(q))
 				{
 					var t = q.Trim();
-					rows = rows.Where(r => r.Order.Drug.Contains(t, StringComparison.OrdinalIgnoreCase) || r.PatientName.Contains(t) || r.PatientNameEn.Contains(t, StringComparison.OrdinalIgnoreCase) || r.Mrn.Contains(t, StringComparison.OrdinalIgnoreCase)).ToList();
+					rows = rows.Where(r => r.Order.Drug.Contains(t, StringComparison.OrdinalIgnoreCase) || (mask.Hides(r.Order.PatientId) ? r.Mrn == t
+						: r.PatientName.Contains(t) || r.PatientNameEn.Contains(t, StringComparison.OrdinalIgnoreCase) || r.Mrn.Contains(t, StringComparison.OrdinalIgnoreCase))).ToList();
 				}
 				if (HospitalAbxState.All.Contains(state ?? "")) rows = rows.Where(r => r.State == state).ToList();
 				rows = rows.OrderBy(r => Array.IndexOf(HospitalAbxState.All.ToArray(), r.State)).ThenByDescending(r => r.Hours).ToList();

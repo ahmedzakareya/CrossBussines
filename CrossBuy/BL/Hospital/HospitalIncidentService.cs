@@ -177,11 +177,12 @@ namespace CrossBuy.BL.Hospital
 				var people = await _db.Employee.AsNoTracking().Where(e => eids.Contains(e.ID) && e.EmpCompanyID == ctx.CompanyId).Select(e => new { e.ID, e.FullName, e.FullNameEn }).ToDictionaryAsync(e => e.ID, ct);
 				var photos = await CrossBuy.BL.Platform.EmployeePhotos.ResolveAsync(_db, ctx, eids, ct);
 				var follow = await FollowUpsAsync(ctx, rows.Select(r => r.ID).ToList(), nowUtc, ct);   // H54
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // an incident names a restricted file by its number only
 				var list = rows.Select(r =>
 				{
 					var w = r.WardId is int wid ? wards.GetValueOrDefault(wid) : null; var p = r.PatientId is int pid ? pats.GetValueOrDefault(pid) : null;
 					var e = r.ReporterEmployeeId is int eid ? people.GetValueOrDefault(eid) : null;
-					return new HospitalIncidentRow(r, w?.Name, w?.NameEn ?? w?.Name, p?.Name, p?.NameEn, p?.Mrn, e?.FullName, e?.FullNameEn ?? e?.FullName,
+					return new HospitalIncidentRow(r, w?.Name, w?.NameEn ?? w?.Name, p?.Name == null ? null : mask.Name(r.PatientId, p.Name), p?.NameEn == null ? null : mask.NameEn(r.PatientId, p.NameEn), p?.Mrn, e?.FullName, e?.FullNameEn ?? e?.FullName,
 						r.ReporterEmployeeId is int x ? photos.GetValueOrDefault(x) : null, follow.GetValueOrDefault(r.ID));
 				}).ToList();
 				var cur = month.Where(i => i.ReportedAt >= from).ToList();

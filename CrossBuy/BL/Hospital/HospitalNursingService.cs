@@ -169,6 +169,7 @@ namespace CrossBuy.BL.Hospital
 							  orderby b.Code
 							  select new { s.AdmissionId, p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, p.Allergies, Bed = b.Code }).ToListAsync(ct);
 			var admissions = here.Select(h => h.AdmissionId).ToList();
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the ward board: a restricted file keeps its bed, number and allergies
 			// SQL-129: a stopped verbal order the doctor has not signed stays on the board until it is signed
 			var orders = await Orders(ctx).AsNoTracking().Where(o => admissions.Contains(o.AdmissionId) && (o.Status == HospitalMedOrderStatus.Active || o.StoppedAt >= dayStartUtc
 					|| (o.OrderMode != null && o.SignedAt == null)))
@@ -213,7 +214,7 @@ namespace CrossBuy.BL.Hospital
 					return new HospitalMarLine(o, doses, entries.Where(m => m.OrderId == o.ID && m.DueAt == null && m.Status != HospitalMarStatus.Ended).OrderBy(m => m.RecordedAt).ToList(),
 						HospitalInfusionRules.IsContinuous(o) ? HospitalInfusionRules.Now(o, starts.TryGetValue(o.ID, out var st) ? st : null, nowUtc, ends.GetValueOrDefault(o.ID)) : null);
 				}).ToList();
-				return new HospitalWardPatient(h.AdmissionId, h.ID, h.Name, h.NameEn, h.Mrn, h.PhotoPath, h.Bed, h.Allergies, lines, tasks.Where(t => t.AdmissionId == h.AdmissionId).ToList(),
+				return new HospitalWardPatient(h.AdmissionId, h.ID, mask.Name(h.ID, h.Name), mask.NameEn(h.ID, h.NameEn!), h.Mrn, mask.Detail(h.ID, h.PhotoPath), h.Bed, h.Allergies, lines, tasks.Where(t => t.AdmissionId == h.AdmissionId).ToList(),
 					patientHandovers.FirstOrDefault(x => x.AdmissionId == h.AdmissionId && x.ShiftDate == shiftDate && x.Shift == shift),
 					patientHandovers.FirstOrDefault(x => x.AdmissionId == h.AdmissionId && x.ShiftDate == prev.Date && x.Shift == prev.Shift),
 					weights.GetValueOrDefault(h.ID).Kg, weights.GetValueOrDefault(h.ID).On);

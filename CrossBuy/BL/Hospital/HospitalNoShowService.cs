@@ -55,7 +55,10 @@ namespace CrossBuy.BL.Hospital
 						join p in _db.HospitalPatients.AsNoTracking() on a.PatientId equals p.ID
 						where a.CompanyId == ctx.CompanyId && a.Status == HospitalAppointmentStatus.Booked && a.AppointmentDate >= fromDay && a.AppointmentDate < toDay
 						select new { a, p.Name, p.NameEn, p.PhotoPath, p.Mrn, p.Phone };
-			if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); query = query.Where(x => x.Name.Contains(t) || (x.NameEn ?? "").Contains(t) || x.Mrn.Contains(t) || (x.Phone ?? "").Contains(t)); }
+			// a restricted file: found by its exact MRN, listed by its number (no name, face or phone)
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var hidden = mask.Hidden;
+			if (!string.IsNullOrWhiteSpace(q)) { var t = q.Trim(); query = query.Where(x => hidden.Contains(x.a.PatientId) ? x.Mrn == t : x.Name.Contains(t) || (x.NameEn ?? "").Contains(t) || x.Mrn.Contains(t) || (x.Phone ?? "").Contains(t)); }
 			var list = await query.ToListAsync(ct);
 			var conf = await ConfirmationsAsync(ctx.CompanyId, list.Select(x => x.a.ID).ToList(), ct);
 			var docs = await _db.HospitalPractitioners.AsNoTracking().Where(d => d.CompanyId == ctx.CompanyId).ToDictionaryAsync(d => d.ID, ct);
@@ -66,7 +69,7 @@ namespace CrossBuy.BL.Hospital
 				var inp = Inputs(x.a.PatientId, x.a.AppointmentDate, x.a.CreatedAt, c);
 				int s = HospitalNoShowRules.Score(inp);
 				HospitalFace? doc = docs.TryGetValue(x.a.PractitionerId, out var d) ? (d.EmployeeId is int e && faces.TryGetValue(e, out var f) ? f : new HospitalFace(d.Name, d.NameEn, null)) : null;
-				return new HospitalNoShowRow(x.a, x.Name, x.NameEn, x.PhotoPath, x.Mrn, x.Phone, doc, s, HospitalNoShowRules.Band(s), HospitalNoShowRules.Reasons(inp), c);
+				return new HospitalNoShowRow(x.a, mask.Name(x.a.PatientId, x.Name), x.NameEn == null ? null : mask.NameEn(x.a.PatientId, x.NameEn), mask.Detail(x.a.PatientId, x.PhotoPath), x.Mrn, mask.Detail(x.a.PatientId, x.Phone), doc, s, HospitalNoShowRules.Band(s), HospitalNoShowRules.Reasons(inp), c);
 			}).ToList();
 			int high = scored.Count(r => r.Band == "High");
 			if (HospitalNoShowRules.Bands.Contains(band ?? "")) scored = scored.Where(r => r.Band == band).ToList();

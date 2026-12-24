@@ -207,10 +207,13 @@ namespace CrossBuy.BL.Hospital
 				if (!string.IsNullOrEmpty(status)) query = query.Where(x => x.r.Status == status);
 				if (patientId is int pid) query = query.Where(x => x.r.PatientId == pid);
 				if (overdueOnly) query = query.Where(x => x.r.Status == HospitalDiseaseReportStatus.Due && x.r.DueAt < nowUtc);
+				// a restricted file: found by its report number, code, disease or exact MRN; listed by its number
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
 				if (!string.IsNullOrWhiteSpace(q))
 				{
 					var s = q.Trim();
-					query = query.Where(x => x.r.ReportNo.Contains(s) || x.r.Code.Contains(s) || x.p.Name.Contains(s) || x.p.NameEn.Contains(s) || x.p.Mrn.Contains(s)
+					query = query.Where(x => x.r.ReportNo.Contains(s) || x.r.Code.Contains(s) || (hidden.Contains(x.p.ID) ? x.p.Mrn == s : x.p.Name.Contains(s) || x.p.NameEn.Contains(s) || x.p.Mrn.Contains(s))
 						|| x.d.Name.Contains(s) || (x.d.NameEn != null && x.d.NameEn.Contains(s)) || (x.r.MohRef != null && x.r.MohRef.Contains(s)));
 				}
 				int total = await query.CountAsync(ct);
@@ -220,8 +223,8 @@ namespace CrossBuy.BL.Hospital
 				var rows = await query.OrderByDescending(x => x.r.Status == HospitalDiseaseReportStatus.Due).ThenBy(x => x.r.DueAt).ThenByDescending(x => x.r.ID)
 					.Skip((page - 1) * size).Take(size).ToListAsync(ct);
 				var docs = await HospitalFaces.OfPractitionersAsync(_db, ctx.CompanyId, rows.Select(x => x.r.PractitionerId), ct);
-				return (rows.Select(x => new HospitalDiseaseReportRow(x.r, x.p.Name, x.p.NameEn, x.p.Mrn, x.r.PractitionerId is int pr ? docs.GetValueOrDefault(pr) : null, x.d.Name, x.d.NameEn, x.d.Urgency,
-					HospitalNotifiableRules.Overdue(x.r, nowUtc)) { PatientPhoto = x.p.PhotoPath }).ToList(), total, dueN, lateN, true);
+				return (rows.Select(x => new HospitalDiseaseReportRow(x.r, mask.Name(x.p.ID, x.p.Name), mask.NameEn(x.p.ID, x.p.NameEn), x.p.Mrn, x.r.PractitionerId is int pr ? docs.GetValueOrDefault(pr) : null, x.d.Name, x.d.NameEn, x.d.Urgency,
+					HospitalNotifiableRules.Overdue(x.r, nowUtc)) { PatientPhoto = mask.Detail(x.p.ID, x.p.PhotoPath) }).ToList(), total, dueN, lateN, true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalDiseaseReportRow>(), 0, 0, 0, false); }
 		}
