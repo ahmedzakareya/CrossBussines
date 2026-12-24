@@ -18,6 +18,7 @@ namespace CrossBuy.Controllers
 
 		/// H207: the transfusion starts at the bedside — the wristband and the bag scanned, or the reason written.
 		[HttpPost("BloodBank/Units/{id:int}/Transfuse"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.BloodUnit, "id")]
 		public async Task<IActionResult> BloodTransfuse(int id, [FromBody] HospitalScanPairInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -28,6 +29,7 @@ namespace CrossBuy.Controllers
 		/// SQL-125: one set of observations for an issued bag (before, 15 minutes, after the end, or a suspected reaction —
 		/// which stops the bag and tells the blood bank and the doctor).
 		[HttpPost("BloodBank/Units/{id:int}/Checks"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.BloodUnit, "id")]
 		public async Task<IActionResult> BloodCheck(int id, [FromBody] HospitalTransfusionCheckInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -37,6 +39,7 @@ namespace CrossBuy.Controllers
 
 		/// SQL-125: the bag has run through.
 		[HttpPost("BloodBank/Units/{id:int}/End"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.BloodUnit, "id")]
 		public async Task<IActionResult> BloodEnd(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -46,6 +49,7 @@ namespace CrossBuy.Controllers
 
 		/// H207: the mother's band and the baby's band, checked together.
 		[HttpPost("Vital/Births/{id:int}/Bands"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Birth, "id")]
 		public async Task<IActionResult> BirthBands(int id, [FromBody] HospitalScanPairInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

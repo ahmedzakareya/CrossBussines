@@ -69,6 +69,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Vaccines/{id:int}/Aefi"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Immunization, "id")]
 		public async Task<IActionResult> VaccineAefi(int id, [FromBody] HospitalAefiInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

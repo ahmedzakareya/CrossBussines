@@ -49,6 +49,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("BloodBank/Units/{id:int}/Discard"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.BloodUnit, "id")]
 		public async Task<IActionResult> BloodDiscard(int id, [FromBody] HospitalBloodDiscardInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -65,6 +66,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("BloodBank/Requests/{id:int}/Move"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.TransfusionRequest, "id")]
 		public async Task<IActionResult> BloodMove(int id, [FromBody] HospitalBloodMoveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -75,6 +75,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalAccounts/{id:int}/Invite"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.PortalAccount, "id")]
 		public async Task<IActionResult> PortalAccountInvite(int id, [FromBody] HospitalPortalInviteInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -84,6 +85,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalAccounts/{id:int}/Reset"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.PortalAccount, "id")]
 		public async Task<IActionResult> PortalAccountReset(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -93,6 +95,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalAccounts/{id:int}/Unlock"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.PortalAccount, "id")]
 		public async Task<IActionResult> PortalAccountUnlock(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -102,6 +105,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalAccounts/{id:int}/Disable"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.PortalAccount, "id")]
 		public async Task<IActionResult> PortalAccountDisable(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -111,6 +115,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalAccounts/{id:int}/Enable"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.PortalAccount, "id")]
 		public async Task<IActionResult> PortalAccountEnable(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

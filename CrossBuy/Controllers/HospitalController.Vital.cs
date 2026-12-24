@@ -55,6 +55,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Vital/Deaths/{id:int}/Void"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Death, "id")]
 		public async Task<IActionResult> VoidDeath(int id, [FromBody] HospitalVoidInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -63,6 +64,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Vital/Births/{id:int}/Void"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Birth, "id")]
 		public async Task<IActionResult> VoidBirth(int id, [FromBody] HospitalVoidInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

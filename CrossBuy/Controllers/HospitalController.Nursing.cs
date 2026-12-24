@@ -185,6 +185,7 @@ namespace CrossBuy.Controllers
 
 		/// SQL-131: a nurse of the next shift accepts it, saying back what they took over.
 		[HttpPost("Nursing/PatientHandover/{id:int}/Accept"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.PatientHandover, "id")]
 		public async Task<IActionResult> NursingAcceptHandover(int id, [FromBody] HospitalHandoverAcceptInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -11,6 +11,7 @@ namespace CrossBuy.Controllers
 	{
 		[HospitalReceptionAllowed]
 		[HttpPost("PortalAccounts/{id:int}/Family/{patientId:int}/Proxy"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patientId")]
 		public async Task<IActionResult> PortalAccountProxy(int id, int patientId, [FromBody] HospitalProxyInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

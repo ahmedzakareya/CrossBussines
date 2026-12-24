@@ -16,6 +16,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalRecoupInput { public decimal Amount { get; set; } public string? Reason { get; set; } }
 
 		[HttpPost("Insurance/Line/{id:int}/Recoup"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.ClaimLine, "id")]
 		public async Task<IActionResult> RecoupClaimLine(int id, [FromBody] HospitalRecoupInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

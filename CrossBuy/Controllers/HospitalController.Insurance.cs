@@ -170,6 +170,7 @@ namespace CrossBuy.Controllers
 		/// H62: holds a claim back from its draft batch (its bill returns to the next build).
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Insurance/Claims/{id:int}/Hold"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.Claim, "id")]
 		public async Task<IActionResult> HoldClaim(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -189,6 +190,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Insurance/Line/{id:int}/Response"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.ClaimLine, "id")]
 		public async Task<IActionResult> ClaimLineResponse(int id, [FromBody] HospitalClaimResponseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -198,6 +200,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("Insurance/Line/{id:int}/Resubmit"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.ClaimLine, "id")]
 		public async Task<IActionResult> ResubmitClaimLine(int id, [FromBody] HospitalClaimResubmitInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

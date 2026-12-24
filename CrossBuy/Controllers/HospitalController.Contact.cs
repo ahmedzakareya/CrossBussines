@@ -56,6 +56,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H163
 		[HttpPost("FrontDesk/Representatives/{id:int}/Stop"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.Representative, "id")]
 		public async Task<IActionResult> FrontDeskStopRepresentative(int id, [FromBody] HospitalDeskReasonInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

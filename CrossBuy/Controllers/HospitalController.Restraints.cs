@@ -42,6 +42,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Wards/Restraints/{id:int}/Check"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Restraint, "id")]
 		public async Task<IActionResult> RestraintCheck(int id, [FromBody] HospitalRestraintCheckInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -50,6 +51,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Wards/Restraints/{id:int}/Renew"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Restraint, "id")]
 		public async Task<IActionResult> RestraintRenew(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -58,6 +60,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Wards/Restraints/{id:int}/End"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Restraint, "id")]
 		public async Task<IActionResult> RestraintEnd(int id, [FromBody] HospitalRestraintEndInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

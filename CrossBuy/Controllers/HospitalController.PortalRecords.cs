@@ -36,6 +36,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("PortalRefills/{id:int}/Decide"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.PortalRefill, "id")]
 		public async Task<IActionResult> PortalRefillDecide(int id, [FromBody] HospitalPortalDecisionInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

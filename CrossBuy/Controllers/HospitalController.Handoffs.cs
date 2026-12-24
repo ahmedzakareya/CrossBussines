@@ -56,6 +56,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H158
 		[HttpPost("FrontDesk/Handoffs/{id:int}/Remind"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.DeskHandoff, "id")]
 		public async Task<IActionResult> FrontDeskRemindHandoff(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -107,6 +108,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Handoffs/{id:int}/Accept"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.DeskHandoff, "id")]
 		public async Task<IActionResult> HandoffAccept(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -115,6 +117,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Handoffs/{id:int}/Arrived"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.DeskHandoff, "id")]
 		public async Task<IActionResult> HandoffArrived(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -123,6 +126,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Handoffs/{id:int}/Fail"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.DeskHandoff, "id")]
 		public async Task<IActionResult> HandoffFail(int id, [FromBody] HospitalHandoffFailInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

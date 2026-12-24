@@ -95,6 +95,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Rehab/Goal/{id:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.RehabGoal, "id")]
 		public async Task<IActionResult> MarkRehabGoal(int id, [FromBody] HospitalRehabGoalMarkInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

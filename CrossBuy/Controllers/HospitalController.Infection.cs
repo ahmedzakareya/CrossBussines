@@ -63,6 +63,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Infection/Isolation/{id:int}/End"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Isolation, "id")]
 		public async Task<IActionResult> EndIsolation(int id, [FromBody] HospitalEndIsolationInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -95,6 +96,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Infection/Case/{id:int}/Decide"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[HospitalRecord(HospitalRecordKind.InfectionCase, "id")]
 		public async Task<IActionResult> DecideInfection(int id, [FromBody] HospitalInfectionDecideInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

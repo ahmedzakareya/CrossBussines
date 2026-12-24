@@ -26,6 +26,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Immuno/Courses/{id:int}/Give"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ImmunoCourse, "id")]
 		public async Task<IActionResult> ImmunoGive(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -34,6 +35,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Immuno/Doses/{id:int}/Reaction"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ImmunoDose, "id")]
 		public async Task<IActionResult> ImmunoReaction(int id, [FromBody] HospitalImmunoReactionInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -42,6 +44,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Immuno/Courses/{id:int}/Decide"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ImmunoCourse, "id")]
 		public async Task<IActionResult> ImmunoDecide(int id, [FromBody] HospitalImmunoDecideInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

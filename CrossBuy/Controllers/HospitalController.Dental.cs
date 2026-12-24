@@ -98,6 +98,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Finding/{id:int}/Void"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.DentalFinding, "id")]
 		public async Task<IActionResult> DentalVoidFinding(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -262,6 +263,7 @@ namespace CrossBuy.Controllers
 
 		/// Dental phase 1 — plan alternatives: a new phase offered as an alternative to phase {id}.
 		[HttpPost("Dental/Phase/{id:int}/Alternative"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.DentalPhase, "id")]
 		public async Task<IActionResult> DentalAddAlternative(int id, [FromBody] HospitalDentalPhaseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -279,6 +281,7 @@ namespace CrossBuy.Controllers
 
 		/// `read` at the door; the service asks `consult` or `bill` (the desk takes the patient's signature too).
 		[HttpPost("Dental/Phase/{id:int}/Decide"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.DentalPhase, "id")]
 		public async Task<IActionResult> DentalDecidePhase(int id, [FromBody] HospitalDentalDecideInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -287,6 +290,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Line/{id:int}/Done"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.DentalLine, "id")]
 		public async Task<IActionResult> DentalLineDone(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -300,6 +304,7 @@ namespace CrossBuy.Controllers
 
 		/// Dental phase 0b: issue a done line's kit that could not leave when the work was marked done.
 		[HttpPost("Dental/Line/{id:int}/Kit"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.DentalLine, "id")]
 		public async Task<IActionResult> DentalLineKit(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -328,6 +333,7 @@ namespace CrossBuy.Controllers
 		public sealed class DentalUndoInput { public string? Reason { get; set; } }
 
 		[HttpPost("Dental/Line/{id:int}/Undo"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]   // H184
+		[HospitalRecord(HospitalRecordKind.DentalLine, "id")]
 		public async Task<IActionResult> DentalLineUndo(int id, [FromBody] DentalUndoInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -336,6 +342,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Line/{id:int}/Cancel"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.DentalLine, "id")]
 		public async Task<IActionResult> DentalLineCancel(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

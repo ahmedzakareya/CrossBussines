@@ -45,6 +45,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pathology/{id:int}/Step"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.ClinicalRead)]
+		[HospitalRecord(HospitalRecordKind.PathCase, "id")]
 		public async Task<IActionResult> PathologyStep(int id, [FromBody] HospitalPathStepInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -53,6 +54,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Pathology/{id:int}/Amend"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Lab)]
+		[HospitalRecord(HospitalRecordKind.PathCase, "id")]
 		public async Task<IActionResult> PathologyAmend(int id, [FromBody] HospitalPathAmendInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

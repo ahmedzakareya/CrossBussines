@@ -40,6 +40,7 @@ namespace CrossBuy.Controllers
 
 		/// H54: a task of the task module for an action the root-cause analysis agreed.
 		[HttpPost("Incidents/{id:int}/FollowUps"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[HospitalRecord(HospitalRecordKind.Incident, "id")]
 		public async Task<IActionResult> IncidentFollowUp(int id, [FromBody] HospitalIncidentFollowUpInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -56,6 +57,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Incidents/{id:int}/Move"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[HospitalRecord(HospitalRecordKind.Incident, "id")]
 		public async Task<IActionResult> IncidentMove(int id, [FromBody] HospitalIncidentMoveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -64,6 +66,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Incidents/{id:int}/Rca"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Manage)]
+		[HospitalRecord(HospitalRecordKind.Incident, "id")]
 		public async Task<IActionResult> IncidentRca(int id, [FromBody] HospitalIncidentMoveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -44,6 +44,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Radiology/FollowUps/{id:int}/Close"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.RadFollowUp, "id")]
 		public async Task<IActionResult> RadFollowUpClose(int id, [FromBody] HospitalRadFollowUpCloseInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

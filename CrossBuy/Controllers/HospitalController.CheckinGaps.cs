@@ -90,6 +90,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H159
 		[HttpPost("CheckinGaps/{id:int}/Done"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.CheckinGap, "id")]
 		public async Task<IActionResult> CheckinGapDone(int id, [FromBody] HospitalGapCloseInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -99,6 +100,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H159
 		[HttpPost("CheckinGaps/{id:int}/Waive"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.CheckinGap, "id")]
 		public async Task<IActionResult> CheckinGapWaive(int id, [FromBody] HospitalGapCloseInput? input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -108,6 +110,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H159
 		[HttpPost("CheckinGaps/{id:int}/Take"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.CheckinGap, "id")]
 		public async Task<IActionResult> CheckinGapTake(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

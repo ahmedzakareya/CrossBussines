@@ -49,6 +49,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalRequests/{id:int}/Book"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.PortalRequest, "id")]
 		public async Task<IActionResult> PortalRequestBook(int id, [FromBody] HospitalRequestBookInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -58,6 +59,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalRequests/{id:int}/Decline"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.PortalRequest, "id")]
 		public async Task<IActionResult> PortalRequestDecline(int id, [FromBody] HospitalDeclineInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -79,6 +81,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalAccounts/{id:int}/Family"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.PortalAccount, "id")]
 		public async Task<IActionResult> PortalAccountFamily(int id, [FromBody] HospitalFamilyInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -90,6 +93,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalAccounts/{id:int}/SignIn"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.PortalAccount, "id")]
 		public async Task<IActionResult> PortalAccountSignIn(int id, [FromBody] HospitalSignInInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -103,6 +107,7 @@ namespace CrossBuy.Controllers
 		/// H46: the address a patient's portal emails go to (a password-reset link, the notice of a change).
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalAccounts/{id:int}/Email"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.PortalAccount, "id")]
 		public async Task<IActionResult> PortalAccountEmail(int id, [FromBody] HospitalPortalEmailInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -114,6 +119,7 @@ namespace CrossBuy.Controllers
 
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpPost("PortalAccounts/{id:int}/Verify"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Register)]
+		[HospitalRecord(HospitalRecordKind.PortalAccount, "id")]
 		public async Task<IActionResult> PortalAccountVerify(int id, [FromBody] HospitalVerifyInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

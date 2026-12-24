@@ -28,6 +28,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Insurance/Denials/{id:int}"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.DenialWork, "id")]
 		public async Task<IActionResult> DenialUpdate(int id, [FromBody] HospitalDenialInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

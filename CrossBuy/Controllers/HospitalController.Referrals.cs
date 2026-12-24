@@ -43,6 +43,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Referrals/{id:int}/Move"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Referral, "id")]
 		public async Task<IActionResult> ReferralMove(int id, [FromBody] HospitalReferralMoveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

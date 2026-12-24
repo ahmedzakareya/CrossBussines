@@ -176,6 +176,7 @@ namespace CrossBuy.Controllers
 
 		/// `read` at the door; the service asks `consult` or `book` (the desk receives a case from the courier).
 		[HttpPost("Dental/LabCase/{id:int}/Move"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.DentalLabCase, "id")]
 		public async Task<IActionResult> DentalMoveCase(int id, [FromBody] HospitalLabCaseMoveInput input, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -186,6 +187,7 @@ namespace CrossBuy.Controllers
 		/// Dental phase 0a: bill a received case whose lab was not linked (or the account not mapped) when it arrived.
 		/// `read` at the door; the service asks `bill` or `manage`.
 		[HttpPost("Dental/LabCase/{id:int}/Bill"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.DentalLabCase, "id")]
 		public async Task<IActionResult> DentalBillCase(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -212,6 +214,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpPost("Dental/Recall/{id:int}/Contact"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.DentalRecall, "id")]
 		public async Task<IActionResult> DentalRecallContact(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -224,6 +227,7 @@ namespace CrossBuy.Controllers
 		private HospitalDentalRecallSmsService RecallSmsSvc => _recallSms ??= ActivatorUtilities.CreateInstance<HospitalDentalRecallSmsService>(HttpContext.RequestServices);
 
 		[HttpPost("Dental/Recall/{id:int}/Message"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.DentalRecall, "id")]
 		public async Task<IActionResult> DentalRecallMessage(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
