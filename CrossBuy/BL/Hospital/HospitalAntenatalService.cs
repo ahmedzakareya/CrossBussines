@@ -203,13 +203,17 @@ namespace CrossBuy.BL.Hospital
 		public async Task<(IReadOnlyList<HospitalPregnancyRow> Rows, int Total, bool Ready)> ListAsync(BusinessContext ctx, string? q, string? filter, int page, int pageSize, DateTime nowUtc, CancellationToken ct = default)
 		{
 			var today = Today(nowUtc);
+			// a restricted file: found by its pregnancy number or exact MRN, listed by its number
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var hidden = mask.Hidden;
 			try
 			{
 				var query = from x in Pregnancies(ctx).AsNoTracking()
 							join p in _db.HospitalPatients.AsNoTracking() on x.PatientId equals p.ID
 							where x.Status == HospitalPregnancyStatus.Active
 							select new { x, p.Name, p.NameEn, p.Mrn, p.Phone };
-				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(r => r.x.PregnancyNo.Contains(s) || r.Name.Contains(s) || (r.NameEn != null && r.NameEn.Contains(s)) || r.Mrn.Contains(s) || (r.Phone != null && r.Phone.Contains(s))); }
+				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(r => r.x.PregnancyNo.Contains(s) || (hidden.Contains(r.x.PatientId) ? r.Mrn == s
+					: r.Name.Contains(s) || (r.NameEn != null && r.NameEn.Contains(s)) || r.Mrn.Contains(s) || (r.Phone != null && r.Phone.Contains(s)))); }
 				var all = await query.ToListAsync(ct);
 				var ids = all.Select(r => r.x.ID).ToList();
 				var visits = await Visits(ctx).AsNoTracking().Where(v => ids.Contains(v.PregnancyId)).ToListAsync(ct);
@@ -219,7 +223,7 @@ namespace CrossBuy.BL.Hospital
 					var last = visits.Where(v => v.PregnancyId == r.x.ID).OrderByDescending(v => v.VisitDate).ThenByDescending(v => v.ID).FirstOrDefault();
 					var warn = last == null ? Array.Empty<string>() : HospitalAntenatalRules.Warnings(last, HospitalAntenatalRules.GaDays(edd, last.VisitDate));
 					bool missed = last?.NextVisitOn is DateTime n && n < today;
-					return new HospitalPregnancyRow(r.x, r.Name, r.NameEn ?? "", r.Mrn, r.Phone, edd, HospitalAntenatalRules.GaDays(edd, today), last, warn, missed);
+					return new HospitalPregnancyRow(r.x, mask.Name(r.x.PatientId, r.Name), mask.NameEn(r.x.PatientId, r.NameEn ?? ""), r.Mrn, mask.Detail(r.x.PatientId, r.Phone), edd, HospitalAntenatalRules.GaDays(edd, today), last, warn, missed);
 				});
 				rows = filter switch
 				{

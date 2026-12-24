@@ -178,19 +178,22 @@ namespace CrossBuy.BL.Hospital
 			else if (whose == "unassigned") rows = rows.Where(g => g.OwnerEmployeeId == null);
 			else if (whose == "desk") rows = rows.Where(g => g.OwnerEmployeeId == null || (me != null && g.OwnerEmployeeId == me));   // the desk tab: mine and nobody's
 			if (HospitalCheckinItem.All.Contains(item ?? "")) rows = rows.Where(g => g.Item == item);
+			// a restricted file: found by its exact MRN, listed by its number
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var hidden = mask.Hidden;
 			var joined = from g in rows
 						 join p in _db.HospitalPatients.AsNoTracking() on g.PatientId equals p.ID
 						 select new { g, p.Name, p.NameEn, p.Mrn };
 			if (!string.IsNullOrWhiteSpace(q))
 			{
 				var s = q.Trim();
-				joined = joined.Where(x => x.Name.Contains(s) || (x.NameEn ?? "").Contains(s) || x.Mrn.Contains(s) || x.g.Reason.Contains(s));
+				joined = joined.Where(x => hidden.Contains(x.g.PatientId) ? x.Mrn == s : x.Name.Contains(s) || (x.NameEn ?? "").Contains(s) || x.Mrn.Contains(s) || x.g.Reason.Contains(s));
 			}
 			int total = await joined.CountAsync(ct);
 			var page1 = await joined.OrderBy(x => x.g.Status == HospitalCheckinGapStatus.Open ? 0 : 1).ThenBy(x => x.g.DueDate).ThenBy(x => x.g.ID).Skip((page - 1) * size).Take(size).ToListAsync(ct);
 			var emp = page1.SelectMany(x => new[] { x.g.OwnerEmployeeId, x.g.OpenedByEmployeeId }).Where(e => e != null).Select(e => e!.Value).Distinct().ToList();
 			var names = await _db.Employee.AsNoTracking().Where(e => e.EmpCompanyID == ctx.CompanyId && emp.Contains(e.ID)).ToDictionaryAsync(e => e.ID, e => DisplayName.Of(e.FullName, e.FullNameEn), ct);
-			return (page1.Select(x => new HospitalCheckinGapRow(x.g, x.Name, x.NameEn, x.Mrn,
+			return (page1.Select(x => new HospitalCheckinGapRow(x.g, mask.Name(x.g.PatientId, x.Name), mask.NameEn(x.g.PatientId, x.NameEn!), x.Mrn,
 				x.g.OwnerEmployeeId is int o ? names.GetValueOrDefault(o) : null, x.g.OpenedByEmployeeId is int b ? names.GetValueOrDefault(b) : null,
 				HospitalCheckinGapRules.Overdue(x.g, todayLocal))).ToList(), total);
 		}

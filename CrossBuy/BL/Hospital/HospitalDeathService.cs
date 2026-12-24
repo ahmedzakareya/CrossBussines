@@ -66,6 +66,7 @@ namespace CrossBuy.BL.Hospital
 				var rows = await Deaths(ctx).AsNoTracking().OrderByDescending(d => d.ID).Take(200).ToListAsync(ct);
 				var pids = rows.Select(r => r.PatientId).Distinct().ToList();
 				var pats = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && pids.Contains(p.ID)).ToDictionaryAsync(p => p.ID, ct);
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 				var dids = rows.Where(r => r.PractitionerId != null).Select(r => r.PractitionerId!.Value).Distinct().ToList();
 				var docs = await _db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && dids.Contains(p.ID)).ToDictionaryAsync(p => p.ID, ct);
 				// The certifying doctor is shown by face, like the patient: the practitioner's employee record carries the photo.
@@ -73,7 +74,7 @@ namespace CrossBuy.BL.Hospital
 				return (rows.Select(r =>
 				{
 					var p = pats.GetValueOrDefault(r.PatientId); var d = r.PractitionerId is int did ? docs.GetValueOrDefault(did) : null;
-					return new HospitalDeathRow(r, p?.Name ?? "", p?.NameEn, p?.Mrn ?? "", p?.PhotoPath, d?.Name, d?.NameEn, d?.EmployeeId is int de ? photos.GetValueOrDefault(de) : null);
+					return new HospitalDeathRow(r, p == null ? "" : mask.Name(p.ID, p.Name), p == null ? null : mask.NameEn(p.ID, p.NameEn!), p?.Mrn ?? "", p == null ? null : mask.Detail(p.ID, p.PhotoPath), d?.Name, d?.NameEn, d?.EmployeeId is int de ? photos.GetValueOrDefault(de) : null);
 				}).ToList(), true);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 207 or 208) { return (Array.Empty<HospitalDeathRow>(), false); }

@@ -16,7 +16,7 @@ namespace CrossBuy.Controllers
 	{
 		private HospitalPortalWaitlistService? _waitlist;
 		private HospitalPortalWaitlistService WaitlistSvc => _waitlist ??= new HospitalPortalWaitlistService(_db,
-			ActivatorUtilities.CreateInstance<SmtpHospitalPortalMailer>(HttpContext.RequestServices));
+			ActivatorUtilities.CreateInstance<SmtpHospitalPortalMailer>(HttpContext.RequestServices), _access);
 
 		/// The offer email, its link to the portal's sign-in page (where it is taken or declined).
 		private (string Subject, string Html) WaitlistMail(string token, HospitalWaitlistOfferMail m) =>

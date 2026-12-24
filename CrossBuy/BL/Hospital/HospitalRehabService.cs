@@ -319,6 +319,9 @@ namespace CrossBuy.BL.Hospital
 		public async Task<(IReadOnlyList<HospitalRehabRow> Rows, int Total, bool Ready)> ListAsync(BusinessContext ctx, string? q, string? filter, int page, int pageSize, DateTime nowUtc, CancellationToken ct = default)
 		{
 			var today = Today(nowUtc);
+			// a restricted file: found by its episode number or exact MRN, listed by its number
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var hidden = mask.Hidden;
 			try
 			{
 				var query = from e in Episodes(ctx).AsNoTracking()
@@ -327,14 +330,15 @@ namespace CrossBuy.BL.Hospital
 				query = filter == "ended" ? query.Where(x => x.e.Status == HospitalRehabStatus.Discharged || x.e.Status == HospitalRehabStatus.Cancelled)
 					: query.Where(x => x.e.Status == HospitalRehabStatus.Referred || x.e.Status == HospitalRehabStatus.Active);
 				if (filter == "referred") query = query.Where(x => x.e.Status == HospitalRehabStatus.Referred);
-				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(x => x.e.EpisodeNo.Contains(s) || x.Name.Contains(s) || x.NameEn.Contains(s) || x.Mrn.Contains(s) || (x.Phone != null && x.Phone.Contains(s)) || x.e.Problem.Contains(s)); }
+				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(x => x.e.EpisodeNo.Contains(s) || (hidden.Contains(x.e.PatientId) ? x.Mrn == s
+					: x.Name.Contains(s) || x.NameEn.Contains(s) || x.Mrn.Contains(s) || (x.Phone != null && x.Phone.Contains(s)) || x.e.Problem.Contains(s))); }
 				var all = await query.ToListAsync(ct);
 				var ids = all.Select(x => x.e.ID).ToList();
 				var sessions = await Sessions(ctx).AsNoTracking().Where(s => ids.Contains(s.EpisodeId)).ToListAsync(ct);
 				var rows = all.Select(x =>
 				{
 					var mine = sessions.Where(s => s.EpisodeId == x.e.ID).ToList();
-					return new HospitalRehabRow(x.e, x.Name, x.NameEn, x.Mrn, HospitalRehabRules.Progress(x.e, mine, today), mine.Count == 0 ? null : mine.Max(s => s.SessionDate));
+					return new HospitalRehabRow(x.e, mask.Name(x.e.PatientId, x.Name), mask.NameEn(x.e.PatientId, x.NameEn), x.Mrn, HospitalRehabRules.Progress(x.e, mine, today), mine.Count == 0 ? null : mine.Max(s => s.SessionDate));
 				});
 				if (filter == "warning") rows = rows.Where(r => r.Progress.Warnings.Count > 0);
 				var ordered = (filter == "ended" ? rows.OrderByDescending(r => r.Episode.EndedAt) : rows.OrderBy(r => r.Episode.Status == HospitalRehabStatus.Referred ? 0 : 1)

@@ -394,6 +394,7 @@ namespace CrossBuy.BL.Hospital
 								where l.Status == HospitalLabourStatus.Active
 								select new { l, p.Name, p.NameEn, p.Mrn }).ToListAsync(ct);
 				var ids = ls.Select(x => x.l.ID).ToList();
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 				var obs = await Obs(ctx).AsNoTracking().Where(o => ids.Contains(o.LabourId)).ToListAsync(ct);
 				var adm = ls.Select(x => x.l.AdmissionId).ToList();
 				var beds = await (from s in _db.HospitalBedStays.AsNoTracking() join b in _db.HospitalBeds.AsNoTracking() on s.BedId equals b.ID
@@ -404,7 +405,7 @@ namespace CrossBuy.BL.Hospital
 					var last = mine.LastOrDefault();
 					var w = Current(mine, x.l, nowUtc);
 					int since = (int)Math.Round((nowUtc - (last?.At ?? x.l.StartedAt)).TotalMinutes);
-					return new HospitalLabourRow(x.l, x.l.PatientId, x.Name, x.NameEn ?? "", x.Mrn, beds.FirstOrDefault(b => b.AdmissionId == x.l.AdmissionId)?.Code, last, w, since);
+					return new HospitalLabourRow(x.l, x.l.PatientId, mask.Name(x.l.PatientId, x.Name), mask.NameEn(x.l.PatientId, x.NameEn ?? ""), x.Mrn, beds.FirstOrDefault(b => b.AdmissionId == x.l.AdmissionId)?.Code, last, w, since);
 				}).OrderByDescending(r => r.Warnings.Count).ThenByDescending(r => r.MinutesSinceLast).ToList();
 				return (rows, true);
 			}

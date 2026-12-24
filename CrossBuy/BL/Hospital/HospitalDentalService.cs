@@ -757,11 +757,12 @@ namespace CrossBuy.BL.Hospital
 			var patients = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && pids.Contains(p.ID))
 				.Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath }).ToListAsync(ct);
 			var dentists = await DentistsAsync(ctx, ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the plans list: a restricted file keeps its number
 			return d.Plans.Select(p =>
 			{
 				var pa = patients.First(x => x.ID == p.PatientId);
 				var q = quotes[p.ID];
-				return new HospitalDentalPlanRow(p, pa.Name, pa.NameEn, pa.Mrn, pa.PhotoPath, dentists.FirstOrDefault(x => x.Id == p.PractitionerId),
+				return new HospitalDentalPlanRow(p, mask.Name(pa.ID, pa.Name), mask.NameEn(pa.ID, pa.NameEn!), pa.Mrn, mask.Detail(pa.ID, pa.PhotoPath), dentists.FirstOrDefault(x => x.Id == p.PractitionerId),
 					d.Phases.Count(h => h.PlanId == p.ID), HospitalDentalOptionRules.PlanState(d.Phases.Where(h => h.PlanId == p.ID)), q.Quote, q.Currency, q.Decimals);
 			}).ToList();
 		}

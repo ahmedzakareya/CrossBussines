@@ -285,7 +285,11 @@ namespace CrossBuy.BL.Hospital
 				if (sched.Count == 0) return (Array.Empty<HospitalVaccineDueRow>(), 0, true);
 				var oldest = today.AddDays(-(sched.Max(x => x.AgeDays) + 730));
 				var pq = _db.HospitalPatients.AsNoTracking().Where(x => x.CompanyId == ctx.CompanyId && x.BirthDate != null && x.BirthDate >= oldest);
-				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); pq = pq.Where(x => x.Name.Contains(s) || (x.NameEn != null && x.NameEn.Contains(s)) || x.Mrn.Contains(s) || (x.Phone != null && x.Phone.Contains(s))); }
+				// a restricted file: found by its exact MRN, listed by its number
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+				var hidden = mask.Hidden;
+				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); pq = pq.Where(x => hidden.Contains(x.ID) ? x.Mrn == s
+					: x.Name.Contains(s) || (x.NameEn != null && x.NameEn.Contains(s)) || x.Mrn.Contains(s) || (x.Phone != null && x.Phone.Contains(s))); }
 				var pats = await pq.Select(x => new { x.ID, x.Name, x.NameEn, x.Mrn, x.Phone, BirthDate = x.BirthDate!.Value }).ToListAsync(ct);
 				var ids = pats.Select(x => x.ID).ToList();
 				var given = (await Doses(ctx).AsNoTracking().Where(x => ids.Contains(x.PatientId) && x.ScheduleItemId != null).Select(x => new { x.PatientId, S = x.ScheduleItemId!.Value }).ToListAsync(ct))
@@ -297,7 +301,7 @@ namespace CrossBuy.BL.Hospital
 						var due = HospitalImmunizationRules.DueOn(p.BirthDate, s.AgeDays);
 						var st = HospitalImmunizationRules.Status(due, false, today);
 						if (st == HospitalImmunizationStatus.Upcoming && due > today.AddDays(HospitalImmunizationRules.UpcomingWindowDays)) continue;
-						rows.Add(new HospitalVaccineDueRow(p.ID, p.Name, p.NameEn ?? "", p.Mrn, p.Phone, p.BirthDate, s.Name, s.NameEn, s.DoseNo, due, st, Math.Max(0, (today - due).Days)));
+						rows.Add(new HospitalVaccineDueRow(p.ID, mask.Name(p.ID, p.Name), mask.NameEn(p.ID, p.NameEn ?? ""), p.Mrn, mask.Detail(p.ID, p.Phone), p.BirthDate, s.Name, s.NameEn, s.DoseNo, due, st, Math.Max(0, (today - due).Days)));
 					}
 				if (state is HospitalImmunizationStatus.Overdue or HospitalImmunizationStatus.Due or HospitalImmunizationStatus.Upcoming) rows = rows.Where(r => r.Status == state).ToList();
 				var ordered = rows.OrderByDescending(r => r.DaysLate).ThenBy(r => r.DueOn).ThenBy(r => r.Name).ToList();

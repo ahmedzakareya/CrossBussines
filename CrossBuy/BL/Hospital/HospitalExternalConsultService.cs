@@ -296,6 +296,10 @@ namespace CrossBuy.BL.Hospital
 		/// The shared patients — live first — with who, why, how often read and what came back. state: live|ended|all.
 		public async Task<HospitalConsultPage<HospitalConsultGrantRow>> GrantsAsync(BusinessContext ctx, string? q, string? state, int page, DateTime nowUtc, CancellationToken ct = default)
 		{
+			// staff lists: a restricted file is found by its exact MRN and listed by its number (the consultant's own list,
+			// MyGrantsAsync, is the grant itself: not masked)
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var hidden = mask.Hidden;
 			var query = from g in Grants(ctx.CompanyId).AsNoTracking()
 						join c in Consultants(ctx.CompanyId).AsNoTracking() on g.ConsultantId equals c.ID
 						join p in _db.HospitalPatients.AsNoTracking() on g.PatientId equals p.ID
@@ -306,7 +310,8 @@ namespace CrossBuy.BL.Hospital
 			if (!string.IsNullOrWhiteSpace(q))
 			{
 				var s = q.Trim();
-				query = query.Where(x => x.p.Name.Contains(s) || x.p.NameEn.Contains(s) || x.p.Mrn.Contains(s) || x.c.Name.Contains(s) || (x.c.NameEn != null && x.c.NameEn.Contains(s)));
+				query = query.Where(x => x.c.Name.Contains(s) || (x.c.NameEn != null && x.c.NameEn.Contains(s)) || (hidden.Contains(x.p.ID) ? x.p.Mrn == s
+					: x.p.Name.Contains(s) || x.p.NameEn.Contains(s) || x.p.Mrn.Contains(s)));
 			}
 			int total = await query.CountAsync(ct);
 			page = Math.Max(1, Math.Min(page, Math.Max(1, (total + HospitalConsultRules.PageSize - 1) / HospitalConsultRules.PageSize)));
@@ -319,7 +324,7 @@ namespace CrossBuy.BL.Hospital
 				.Select(x => new { x.Key, N = x.Count(), P = x.Count(o => o.Status == HospitalConsultOpinionStatus.Pending) }).ToDictionaryAsync(x => x.Key, ct);
 			var empIds = rows.Select(r => r.g.RequestedByEmployeeId).Distinct().ToList();
 			var emps = await EmployeeNamesAsync(empIds, ct);
-			return new(rows.Select(r => new HospitalConsultGrantRow(r.g, r.c.Name, r.c.NameEn, r.c.Country, r.p.Name, r.p.NameEn, r.p.Mrn, r.p.PhotoPath,
+			return new(rows.Select(r => new HospitalConsultGrantRow(r.g, r.c.Name, r.c.NameEn, r.c.Country, mask.Name(r.p.ID, r.p.Name), mask.NameEn(r.p.ID, r.p.NameEn!), r.p.Mrn, mask.Detail(r.p.ID, r.p.PhotoPath),
 				emps.GetValueOrDefault(r.g.RequestedByEmployeeId), reads.TryGetValue(r.g.ID, out var rd) ? rd.N : 0, reads.TryGetValue(r.g.ID, out var rd2) ? rd2.Last : null,
 				ops.TryGetValue(r.g.ID, out var o) ? o.N : 0, ops.TryGetValue(r.g.ID, out var o2) ? o2.P : 0)).ToList(), total, page, HospitalConsultRules.PageSize);
 		}
@@ -327,6 +332,8 @@ namespace CrossBuy.BL.Hospital
 		/// The opinions that came back — waiting for the treating doctor first.
 		public async Task<HospitalConsultPage<HospitalConsultOpinionRow>> OpinionsAsync(BusinessContext ctx, string? q, int page, CancellationToken ct = default)
 		{
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var hidden = mask.Hidden;
 			var query = from o in Opinions(ctx.CompanyId).AsNoTracking()
 						join g in Grants(ctx.CompanyId).AsNoTracking() on o.GrantId equals g.ID
 						join c in Consultants(ctx.CompanyId).AsNoTracking() on g.ConsultantId equals c.ID
@@ -336,14 +343,15 @@ namespace CrossBuy.BL.Hospital
 			if (!string.IsNullOrWhiteSpace(q))
 			{
 				var s = q.Trim();
-				query = query.Where(x => x.p.Name.Contains(s) || x.p.NameEn.Contains(s) || x.p.Mrn.Contains(s) || x.c.Name.Contains(s) || (x.c.NameEn != null && x.c.NameEn.Contains(s)));
+				query = query.Where(x => x.c.Name.Contains(s) || (x.c.NameEn != null && x.c.NameEn.Contains(s)) || (hidden.Contains(x.p.ID) ? x.p.Mrn == s
+					: x.p.Name.Contains(s) || x.p.NameEn.Contains(s) || x.p.Mrn.Contains(s)));
 			}
 			int total = await query.CountAsync(ct);
 			page = Math.Max(1, Math.Min(page, Math.Max(1, (total + HospitalConsultRules.PageSize - 1) / HospitalConsultRules.PageSize)));
 			var rows = await query.OrderByDescending(x => x.o.Status == HospitalConsultOpinionStatus.Pending).ThenByDescending(x => x.o.CreatedAt)
 				.Skip((page - 1) * HospitalConsultRules.PageSize).Take(HospitalConsultRules.PageSize).ToListAsync(ct);
 			var emps = await EmployeeNamesAsync(rows.Where(r => r.o.DecidedByEmployeeId != null).Select(r => r.o.DecidedByEmployeeId!.Value).Distinct().ToList(), ct);
-			return new(rows.Select(r => new HospitalConsultOpinionRow(r.o, r.g, r.c.Name, r.c.NameEn, r.c.Country, r.p.Name, r.p.NameEn, r.p.Mrn, r.p.PhotoPath,
+			return new(rows.Select(r => new HospitalConsultOpinionRow(r.o, r.g, r.c.Name, r.c.NameEn, r.c.Country, mask.Name(r.p.ID, r.p.Name), mask.NameEn(r.p.ID, r.p.NameEn!), r.p.Mrn, mask.Detail(r.p.ID, r.p.PhotoPath),
 				r.o.DecidedByEmployeeId is int d ? emps.GetValueOrDefault(d) : null)).ToList(), total, page, HospitalConsultRules.PageSize);
 		}
 

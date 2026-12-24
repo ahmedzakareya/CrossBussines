@@ -76,7 +76,9 @@ namespace CrossBuy.BL.Hospital
 		private readonly CrossDbContext _db;
 		private readonly IHospitalPortalMailer _mail;
 
-		public HospitalPortalWaitlistService(CrossDbContext db, IHospitalPortalMailer mail) { _db = db; _mail = mail; }
+		private readonly IHospitalAccessService? _access;   // the staff board's mask; the portal's own pages name the patient to the patient
+
+		public HospitalPortalWaitlistService(CrossDbContext db, IHospitalPortalMailer mail, IHospitalAccessService? access = null) { _db = db; _mail = mail; _access = access; }
 
 		private static bool Missing(Microsoft.Data.SqlClient.SqlException ex) => ex.Number is 207 or 208;
 		private IQueryable<HospitalPortalOffer> Offers => _db.Set<HospitalPortalOffer>();
@@ -339,6 +341,8 @@ namespace CrossBuy.BL.Hospital
 				var pids = line.Select(w => w.PatientId).Concat(taken.Select(o => o.PatientId)).Distinct().ToList();
 				var dids = line.Select(w => w.PractitionerId).Concat(taken.Select(o => o.PractitionerId)).Distinct().ToList();
 				var pats = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == c && pids.Contains(p.ID)).Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath }).ToDictionaryAsync(p => p.ID, ct);
+				// the staff board names a restricted file by its number only; with no access service there is no board
+				var mask = await HospitalNameMask.ForAsync(_db, _access ?? throw new InvalidOperationException("the waitlist board needs the access service"), ctx, ct);
 				var docs = await _db.HospitalPractitioners.AsNoTracking().Where(p => p.CompanyId == c && dids.Contains(p.ID)).Select(p => new { p.ID, p.Name, p.NameEn, p.DepartmentId }).ToDictionaryAsync(p => p.ID, ct);
 				var depIds = docs.Values.Where(d => d.DepartmentId != null).Select(d => d.DepartmentId!.Value).Distinct().ToList();
 				var deps = await _db.HospitalDepartments.AsNoTracking().Where(d => depIds.Contains(d.ID)).Select(d => new { d.ID, d.Name, d.NameEn }).ToDictionaryAsync(d => d.ID, ct);
@@ -346,7 +350,7 @@ namespace CrossBuy.BL.Hospital
 				HospitalWaitlistRow Row(int bookingId, int? offerId, int pid, int did, DateTime current, DateTime since, string state, int place, int left, DateTime? offered, double gained)
 				{
 					var p = pats.GetValueOrDefault(pid); var d = docs.GetValueOrDefault(did); var dep = d?.DepartmentId is int x ? deps.GetValueOrDefault(x) : null;
-					return new HospitalWaitlistRow(bookingId, offerId, pid, p?.Name ?? "", p?.NameEn ?? "", p?.Mrn, p?.PhotoPath, dep?.Name ?? "", dep?.NameEn ?? "",
+					return new HospitalWaitlistRow(bookingId, offerId, pid, mask.Name(pid, p?.Name ?? ""), mask.NameEn(pid, p?.NameEn ?? ""), p?.Mrn, mask.Detail(pid, p?.PhotoPath), dep?.Name ?? "", dep?.NameEn ?? "",
 						d?.Name ?? "", d?.NameEn ?? "", current, since, state, place, left, offered, gained);
 				}
 
@@ -392,13 +396,13 @@ namespace CrossBuy.BL.Hospital
 					foreach (var o in chain)
 					{
 						var who = cn.GetValueOrDefault(o.PatientId);
-						events.Add(new HospitalWaitlistEvent(o.SentAt, "Sent", who?.Name ?? "", who?.NameEn ?? ""));
+						events.Add(new HospitalWaitlistEvent(o.SentAt, "Sent", mask.Name(o.PatientId, who?.Name ?? ""), mask.NameEn(o.PatientId, who?.NameEn ?? "")));
 						var end = o.Status switch
 						{
 							HospitalPortalOfferStatus.Taken => "Taken", HospitalPortalOfferStatus.Declined => "Declined", HospitalPortalOfferStatus.Passed => "Passed",
 							HospitalPortalOfferStatus.Lapsed => "Lapsed", _ => o.ExpiresAt <= nowUtc ? "Lapsed" : null,
 						};
-						if (end != null) events.Add(new HospitalWaitlistEvent(o.RespondedAt ?? o.ExpiresAt, end, who?.Name ?? "", who?.NameEn ?? ""));
+						if (end != null) events.Add(new HospitalWaitlistEvent(o.RespondedAt ?? o.ExpiresAt, end, mask.Name(o.PatientId, who?.Name ?? ""), mask.NameEn(o.PatientId, who?.NameEn ?? "")));
 					}
 					var ld = await _db.HospitalPractitioners.AsNoTracking().Where(p => p.ID == lastOffer.PractitionerId).Select(p => new { p.Name, p.NameEn }).FirstOrDefaultAsync(ct);
 					lastDoc = ld?.Name; lastDocEn = ld?.NameEn; lastSlot = lastOffer.OfferDate.Date.AddMinutes(lastOffer.StartMinute);

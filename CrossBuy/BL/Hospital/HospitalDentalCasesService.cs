@@ -155,6 +155,7 @@ namespace CrossBuy.BL.Hospital
 					select new { c, p.Name, p.NameEn, p.Mrn, p.PhotoPath, p.Sex, p.BirthDate };
 			var rows = await q.OrderBy(x => x.c.Status == HospitalOrthoStatus.Active ? 0 : x.c.Status == HospitalOrthoStatus.Retention ? 1 : 2).ThenBy(x => x.c.NextVisit).Take(300).ToListAsync(ct);
 			var ids = rows.Select(r => r.c.ID).ToList();
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			var visits = await _db.Set<HospitalOrthoVisit>().AsNoTracking().Where(v => v.CompanyId == ctx.CompanyId && ids.Contains(v.CaseId)).Select(v => new { v.CaseId, v.VisitDate, v.ID, v.Hygiene, v.Breakages }).ToListAsync(ct);
 			var paid = await _db.Set<HospitalOrthoPayment>().AsNoTracking().Where(v => v.CompanyId == ctx.CompanyId && ids.Contains(v.CaseId)).GroupBy(v => v.CaseId).Select(g => new { g.Key, Sum = g.Sum(x => x.Amount) }).ToListAsync(ct);
 			var list = rows.Select(r =>
@@ -164,7 +165,7 @@ namespace CrossBuy.BL.Hospital
 				// H185: the case's warnings and, in retention, its next review
 				var mine = visits.Where(v => v.CaseId == c.ID).OrderByDescending(v => v.VisitDate).ThenByDescending(v => v.ID).Select(v => (v.VisitDate, v.Hygiene, v.Breakages)).ToList();
 				DateTime? review = c.Status == HospitalOrthoStatus.Retention && c.DebondedOn is DateTime off ? HospitalOrthoClinicalRules.NextReview(off, HospitalOrthoClinicalRules.LastSeen(off, mine)) : null;
-				return new HospitalOrthoRow(c, r.Name, r.NameEn, r.Mrn, r.PhotoPath, r.Sex, r.BirthDate, visits.Count(v => v.CaseId == c.ID), p,
+				return new HospitalOrthoRow(c, mask.Name(c.PatientId, r.Name), mask.NameEn(c.PatientId, r.NameEn!), r.Mrn, mask.Detail(c.PatientId, r.PhotoPath), r.Sex, r.BirthDate, visits.Count(v => v.CaseId == c.ID), p,
 					open ? HospitalDentalCasesRules.Due(c.ContractTotal, c.MonthlyInstalment, c.StartDate, today, p) : Math.Max(0, c.ContractTotal - p),
 					c.Status == HospitalOrthoStatus.Completed ? 100 : HospitalDentalCasesRules.Progress(c.StartDate, c.PlannedMonths, today),
 					HospitalDentalCasesRules.Missed(c.Status, c.NextVisit, today), HospitalOrthoClinicalRules.Warnings(c, mine, today), review);
@@ -277,7 +278,8 @@ namespace CrossBuy.BL.Hospital
 					select new { m, p.Name, p.NameEn, p.Mrn, p.PhotoPath };
 			var rows = await q.OrderByDescending(x => x.m.CreatedAt).Take(500).ToListAsync(ct);
 			var people = await _dental.DentistsAsync(ctx, ct);
-			var list = rows.Select(r => new HospitalImplantRow(r.m, r.Name, r.NameEn, r.Mrn, r.PhotoPath, people.FirstOrDefault(d => d.Id == r.m.SurgeonId))).ToList();
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var list = rows.Select(r => new HospitalImplantRow(r.m, mask.Name(r.m.PatientId, r.Name), mask.NameEn(r.m.PatientId, r.NameEn!), r.Mrn, mask.Detail(r.m.PatientId, r.PhotoPath), people.FirstOrDefault(d => d.Id == r.m.SurgeonId))).ToList();
 			return (list, new HospitalImplantStats(list.Count(r => r.Implant.PlacedOn?.Year == today.Year), list.Count(r => r.Implant.Stage == HospitalImplantStage.Healing),
 				HospitalDentalCasesRules.SurvivalRate(list.Select(r => (r.Implant.PlacedOn, r.Implant.Stage)), today), list.Select(r => r.Implant.Lot).Where(l => l != null).Distinct().Count()));
 		}
@@ -390,10 +392,12 @@ namespace CrossBuy.BL.Hospital
 							  where (m.Lot != null && m.Lot.ToUpper() == key) || (m.GraftLot != null && m.GraftLot.ToUpper() == key) || (m.AbutmentLot != null && m.AbutmentLot.ToUpper() == key)
 							  orderby m.PlacedOn
 							  select new { m, p.Name, p.NameEn, p.Mrn, p.Phone }).Take(500).ToListAsync(ct);
+			// a lot recall reaches a restricted file by its number; its name and phone open with the file
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			var list = new List<HospitalLotTraceRow>();
 			foreach (var r in rows)
 			{
-				void Add(string what, string? l) { if (l != null && l.Trim().ToUpperInvariant() == key) list.Add(new HospitalLotTraceRow(r.m.ID, r.m.ImplantNo, r.m.PatientId, r.Name, r.NameEn ?? "", r.Mrn, r.Phone, r.m.Tooth, what, l, r.m.PlacedOn, r.m.Stage)); }
+				void Add(string what, string? l) { if (l != null && l.Trim().ToUpperInvariant() == key) list.Add(new HospitalLotTraceRow(r.m.ID, r.m.ImplantNo, r.m.PatientId, mask.Name(r.m.PatientId, r.Name), mask.NameEn(r.m.PatientId, r.NameEn ?? ""), r.Mrn, mask.Detail(r.m.PatientId, r.Phone), r.m.Tooth, what, l, r.m.PlacedOn, r.m.Stage)); }
 				Add("Implant", r.m.Lot); Add("Graft", r.m.GraftLot); Add("Abutment", r.m.AbutmentLot);
 			}
 			return list;

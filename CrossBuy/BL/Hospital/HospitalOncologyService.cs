@@ -553,6 +553,9 @@ namespace CrossBuy.BL.Hospital
 		public async Task<(IReadOnlyList<HospitalChemoCourseRow> Rows, int Total, bool Ready)> CoursesAsync(BusinessContext ctx, string? q, string? filter, int page, int pageSize, DateTime nowUtc, CancellationToken ct = default)
 		{
 			var today = Today(nowUtc);
+			// a restricted file: found by its course number or exact MRN, listed by its number
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var hidden = mask.Hidden;
 			try
 			{
 				var query = from c in Courses(ctx).AsNoTracking()
@@ -560,8 +563,8 @@ namespace CrossBuy.BL.Hospital
 							join r in Regimens(ctx).AsNoTracking() on c.RegimenId equals r.ID
 							where c.Status == HospitalChemoCourseStatus.Active
 							select new { c, p.Name, p.NameEn, p.Mrn, p.Phone, r.Code, RName = r.Name, RNameEn = r.NameEn, r.CycleDays, r.MaxCycles };
-				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(x => x.c.CourseNo.Contains(s) || x.Name.Contains(s) || x.NameEn.Contains(s) || x.Mrn.Contains(s) || (x.Phone != null && x.Phone.Contains(s))
-					|| x.Code.Contains(s) || x.c.Diagnosis.Contains(s)); }
+				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(x => x.c.CourseNo.Contains(s) || x.Code.Contains(s) || (hidden.Contains(x.c.PatientId) ? x.Mrn == s
+					: x.Name.Contains(s) || x.NameEn.Contains(s) || x.Mrn.Contains(s) || (x.Phone != null && x.Phone.Contains(s)) || x.c.Diagnosis.Contains(s))); }
 				var all = await query.ToListAsync(ct);
 				var ids = all.Select(x => x.c.ID).ToList();
 				var cycles = await Cycles(ctx).AsNoTracking().Where(y => ids.Contains(y.CourseId)).ToListAsync(ct);
@@ -573,7 +576,7 @@ namespace CrossBuy.BL.Hospital
 					var next = HospitalOncologyRules.NextDue(x.c, x.CycleDays, mine);
 					var lastGiven = mine.Where(y => y.Status == HospitalChemoCycleStatus.Given).Select(y => y.CycleNo).DefaultIfEmpty(0).Max();
 					bool held = mine.Any(y => y.Status == HospitalChemoCycleStatus.Held && y.CycleNo > lastGiven && y.HeldUntil >= today);
-					return new HospitalChemoCourseRow(x.c, x.Name, x.NameEn, x.Mrn, x.Code + " — " + DisplayName.Of(x.RName, x.RNameEn ?? x.RName), given, x.MaxCycles, given >= x.MaxCycles ? null : next,
+					return new HospitalChemoCourseRow(x.c, mask.Name(x.c.PatientId, x.Name), mask.NameEn(x.c.PatientId, x.NameEn), x.Mrn, x.Code + " — " + DisplayName.Of(x.RName, x.RNameEn ?? x.RName), given, x.MaxCycles, given >= x.MaxCycles ? null : next,
 						given < x.MaxCycles && next < today, tox, held);
 				});
 				rows = filter switch { "due" => rows.Where(r => r.NextDue != null && r.NextDue <= today.AddDays(7)), "overdue" => rows.Where(r => r.Overdue), "held" => rows.Where(r => r.Held), "toxic" => rows.Where(r => r.LastToxicity >= 3), _ => rows };

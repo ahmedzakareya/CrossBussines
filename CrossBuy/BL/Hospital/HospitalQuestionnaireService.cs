@@ -41,6 +41,9 @@ namespace CrossBuy.BL.Hospital
 		public async Task<(bool Ready, IReadOnlyList<HospitalQuestionnaireRow> Rows, int Total, int Urgent)?> ListAsync(BusinessContext ctx, string? q, string? view, int page, int size, CancellationToken ct = default)
 		{
 			if (!await _access.CanAsync(ctx, HospitalActions.ClinicalRead, null, ct)) return null;
+			// a restricted file: found by its exact MRN, listed by its number
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var hidden = mask.Hidden;
 			try
 			{
 				var b = from x in _db.Set<HospitalQuestionnaire>().AsNoTracking()
@@ -54,10 +57,10 @@ namespace CrossBuy.BL.Hospital
 					"all" => b,
 					_ => b.Where(r => r.x.Status == HospitalQuestionnaireStatus.Completed && r.x.ReviewedAt == null),
 				};
-				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); b = b.Where(r => r.Name.Contains(s) || (r.NameEn ?? "").Contains(s) || r.Mrn.Contains(s) || r.x.Instrument.Contains(s)); }
+				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); b = b.Where(r => r.x.Instrument.Contains(s) || (hidden.Contains(r.x.PatientId) ? r.Mrn == s : r.Name.Contains(s) || (r.NameEn ?? "").Contains(s) || r.Mrn.Contains(s))); }
 				int total = await b.CountAsync(ct);
 				var rows = await b.OrderByDescending(r => r.x.Urgent && r.x.ReviewedAt == null).ThenByDescending(r => r.x.CompletedAt ?? r.x.SentAt).Skip((Math.Max(1, page) - 1) * size).Take(size).ToListAsync(ct);
-				return (true, rows.Select(r => new HospitalQuestionnaireRow(r.x, r.Name, r.NameEn, r.PhotoPath, r.Mrn)).ToList(), total, urgent);
+				return (true, rows.Select(r => new HospitalQuestionnaireRow(r.x, mask.Name(r.x.PatientId, r.Name), mask.NameEn(r.x.PatientId, r.NameEn!), mask.Detail(r.x.PatientId, r.PhotoPath), r.Mrn)).ToList(), total, urgent);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return (false, Array.Empty<HospitalQuestionnaireRow>(), 0, 0); }
 		}

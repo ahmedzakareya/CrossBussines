@@ -321,6 +321,7 @@ namespace CrossBuy.BL.Hospital
 			try
 			{
 				var comps = await Compartments(ctx).AsNoTracking().Where(x => x.IsActive).ToListAsync(ct);
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 				var cases = await (from c in Cases(ctx).AsNoTracking() where c.Status == HospitalMorgueStatus.InStorage
 								   join p in _db.HospitalPatients.AsNoTracking() on c.PatientId equals p.ID into pj from p in pj.DefaultIfEmpty()
 								   select new { c, Name = p == null ? null : p.Name, NameEn = p == null ? null : p.NameEn }).ToListAsync(ct);
@@ -331,7 +332,7 @@ namespace CrossBuy.BL.Hospital
 					var x = cases.FirstOrDefault(y => y.c.CompartmentId == k.ID);
 					if (x == null) return new HospitalMorgueCompartmentView(k, null, null, null, Array.Empty<string>());
 					bool cert = x.c.DeathId is int d && valid.Contains(d);
-					return new HospitalMorgueCompartmentView(k, x.c, x.Name == null ? null : DisplayName.Of(x.Name, x.NameEn), HospitalMorgueRules.Hours(x.c, nowUtc), HospitalMorgueRules.Warnings(x.c, cert, nowUtc));
+					return new HospitalMorgueCompartmentView(k, x.c, x.Name == null ? null : DisplayName.Of(mask.Name(x.c.PatientId, x.Name), mask.NameEn(x.c.PatientId, x.NameEn!)), HospitalMorgueRules.Hours(x.c, nowUtc), HospitalMorgueRules.Warnings(x.c, cert, nowUtc));
 				}).ToList();
 				return (board, true);
 			}
@@ -340,6 +341,9 @@ namespace CrossBuy.BL.Hospital
 
 		public async Task<(IReadOnlyList<HospitalMorgueRow> Rows, int Total)> ListAsync(BusinessContext ctx, string? q, string? filter, int page, int pageSize, DateTime nowUtc, CancellationToken ct = default)
 		{
+			// a restricted file: found by its case or tag number or exact MRN, listed by its number
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var hidden = mask.Hidden;
 			try
 			{
 				var query = from c in Cases(ctx).AsNoTracking()
@@ -352,13 +356,14 @@ namespace CrossBuy.BL.Hospital
 					"police" => query.Where(x => x.c.Status == HospitalMorgueStatus.InStorage && x.c.MedicoLegal && x.c.PoliceClearedAt == null),
 					_ => query.Where(x => x.c.Status == HospitalMorgueStatus.InStorage),
 				};
-				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(x => x.c.CaseNo.Contains(s) || x.c.TagNo.Contains(s) || (x.Name != null && x.Name.Contains(s)) || (x.NameEn != null && x.NameEn.Contains(s))
-					|| (x.Mrn != null && x.Mrn.Contains(s)) || (x.c.Description != null && x.c.Description.Contains(s)) || (x.c.ReleasedTo != null && x.c.ReleasedTo.Contains(s))); }
+				if (!string.IsNullOrWhiteSpace(q)) { var s = q.Trim(); query = query.Where(x => x.c.CaseNo.Contains(s) || x.c.TagNo.Contains(s) || (x.c.PatientId != null && hidden.Contains(x.c.PatientId.Value) ? x.Mrn == s
+					: (x.Name != null && x.Name.Contains(s)) || (x.NameEn != null && x.NameEn.Contains(s))
+					|| (x.Mrn != null && x.Mrn.Contains(s)) || (x.c.Description != null && x.c.Description.Contains(s)) || (x.c.ReleasedTo != null && x.c.ReleasedTo.Contains(s)))); }
 				int total = await query.CountAsync(ct);
 				var list = await (filter == "out" ? query.OrderByDescending(x => x.c.ReleasedAt) : query.OrderBy(x => x.c.ReceivedAt)).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
 				var deathIds = list.Where(x => x.c.DeathId != null).Select(x => x.c.DeathId!.Value).ToList();
 				var valid = (await _db.Set<HospitalDeath>().AsNoTracking().Where(d => deathIds.Contains(d.ID) && d.VoidedAt == null).Select(d => d.ID).ToListAsync(ct)).ToHashSet();
-				return (list.Select(x => new HospitalMorgueRow(x.c, x.Name, x.NameEn, x.Mrn, x.Code, HospitalMorgueRules.Hours(x.c, nowUtc),
+				return (list.Select(x => new HospitalMorgueRow(x.c, x.Name == null ? null : mask.Name(x.c.PatientId, x.Name), x.NameEn == null ? null : mask.NameEn(x.c.PatientId, x.NameEn), x.Mrn, x.Code, HospitalMorgueRules.Hours(x.c, nowUtc),
 					HospitalMorgueRules.Warnings(x.c, x.c.DeathId is int d && valid.Contains(d), nowUtc))).ToList(), total);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return (Array.Empty<HospitalMorgueRow>(), 0); }
@@ -367,6 +372,7 @@ namespace CrossBuy.BL.Hospital
 		/// The certificates whose body is not yet in the register (the receive picker), the newest first.
 		public async Task<IReadOnlyList<(int Id, string Text)>> PendingDeathsAsync(BusinessContext ctx, CancellationToken ct = default)
 		{
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
 			try
 			{
 				var taken = Cases(ctx).Where(c => c.DeathId != null).Select(c => c.DeathId);
@@ -374,8 +380,8 @@ namespace CrossBuy.BL.Hospital
 							   join p in _db.HospitalPatients.AsNoTracking() on d.PatientId equals p.ID
 							   where d.CompanyId == ctx.CompanyId && d.VoidedAt == null && !taken.Contains(d.ID)
 							   orderby d.DiedAt descending
-							   select new { d.ID, d.DeathNo, p.Name, p.NameEn, p.Mrn }).Take(200).ToListAsync(ct))
-					.Select(x => (x.ID, x.DeathNo + " — " + DisplayName.Of(x.Name, x.NameEn) + " — " + x.Mrn)).ToList();
+							   select new { d.ID, d.DeathNo, PatientId = p.ID, p.Name, p.NameEn, p.Mrn }).Take(200).ToListAsync(ct))
+					.Select(x => (x.ID, x.DeathNo + " — " + DisplayName.Of(mask.Name(x.PatientId, x.Name), mask.NameEn(x.PatientId, x.NameEn!)) + " — " + x.Mrn)).ToList();
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return Array.Empty<(int, string)>(); }
 		}

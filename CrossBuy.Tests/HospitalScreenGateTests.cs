@@ -816,10 +816,8 @@ namespace CrossBuy.Tests
 			"HospitalAccessAuditService",
 			"HospitalAcuityService",
 			"HospitalAnaesthesiaService",
-			"HospitalAntenatalService",
 			"HospitalBedsideScanService",
 			"HospitalBirthService",
-			"HospitalBloodBankService",
 			"HospitalCallService",
 			"HospitalCapacityService",
 			"HospitalCardiologyService",
@@ -827,7 +825,6 @@ namespace CrossBuy.Tests
 			"HospitalCartFillService",
 			"HospitalCharityService",
 			"HospitalChartReviewService",
-			"HospitalCheckinGapService",
 			"HospitalClinicDisruptionService",
 			"HospitalClinicalFormService",
 			"HospitalCompoundingService",
@@ -836,11 +833,8 @@ namespace CrossBuy.Tests
 			"HospitalConsultSessionService",
 			"HospitalControlledService",
 			"HospitalCssdService",
-			"HospitalDeathService",
 			"HospitalDenialService",
-			"HospitalDentalCasesService",
 			"HospitalDentalCasesService.Ceph",
-			"HospitalDentalService",
 			"HospitalDeskCheckoutService",
 			"HospitalDeskHandoffService",
 			"HospitalDeskIdentityService",
@@ -856,7 +850,6 @@ namespace CrossBuy.Tests
 			"HospitalEndoscopyService",
 			"HospitalErPathwayService",
 			"HospitalEstimateService",
-			"HospitalExternalConsultService",
 			"HospitalFeeService",
 			"HospitalFhirExchangeService",
 			"HospitalFluidService",
@@ -864,26 +857,20 @@ namespace CrossBuy.Tests
 			"HospitalFrontDeskWork",
 			"HospitalHl7Tester",
 			"HospitalIcuService",
-			"HospitalImmunizationService",
 			"HospitalIncidentService",
-			"HospitalInfectionService",
 			"HospitalInpatientOrderService",
 			"HospitalInterfaceService",
 			"HospitalLabAlertService",
 			"HospitalLabDeviceService",
-			"HospitalLabourService",
 			"HospitalLotRecallService",
 			"HospitalMedReconService",
 			"HospitalMedRoutingService",
 			"HospitalMohGatewayService",
-			"HospitalMorgueService",
 			"HospitalNerveService",
 			"HospitalNicuService",
 			"HospitalNoShowService",
 			"HospitalNotifiableService",
 			"HospitalNursingService",
-			"HospitalObservationService",
-			"HospitalOncologyService",
 			"HospitalOutboundService",
 			"HospitalPacsService",
 			"HospitalPathologyService",
@@ -892,13 +879,10 @@ namespace CrossBuy.Tests
 			"HospitalPortalAccountsAdminService",
 			"HospitalPortalMessageService",
 			"HospitalPortalRecordsService",
-			"HospitalPortalWaitlistService",
 			"HospitalPreauthReview",
 			"HospitalPrivacyService",
 			"HospitalPumpPrograms",
-			"HospitalQuestionnaireService",
 			"HospitalRadQualityService",
-			"HospitalRehabService",
 			"HospitalRestraintService",
 			"HospitalRiskService",
 			"HospitalSickLeaveService",
@@ -957,6 +941,22 @@ namespace CrossBuy.Tests
 			Assert.True(masked.Count >= 12, $"only {masked.Count} registers masked");
 			// one rule: the population lists' helper is the mask, not a second decision
 			Assert.Contains("=> (await HospitalNameMask.ForAsync(db, access, ctx, ct)).Hidden.ToHashSet();", Src("CrossBuy/BL/Hospital/HospitalRestrictedLists.cs"));
+		}
+
+		[Fact]
+		public void The_second_registers_batch_searches_a_hidden_file_by_its_number_only()
+		{
+			// a case list and the vaccine due list: a hidden file is found by its exact MRN, never by its name or phone
+			Assert.Contains("|| (hidden.Contains(x.c.PatientId) ? x.Mrn == s", Src("CrossBuy/BL/Hospital/HospitalInfectionService.cs"));
+			Assert.Contains("pq.Where(x => hidden.Contains(x.ID) ? x.Mrn == s", Src("CrossBuy/BL/Hospital/HospitalImmunizationService.cs"));
+			// the consultant's own grants are the permission itself: not masked
+			var ec = Src("CrossBuy/BL/Hospital/HospitalExternalConsultService.cs");
+			var mine = ec[ec.IndexOf("MyGrantsAsync(", StringComparison.Ordinal)..];
+			mine = mine[..mine.IndexOf("\n\t\t}", StringComparison.Ordinal)];
+			Assert.DoesNotContain("HospitalNameMask", mine);
+			// the staff waitlist board has no board without its mask
+			Assert.Contains("_access ?? throw new InvalidOperationException(\"the waitlist board needs the access service\")", Src("CrossBuy/BL/Hospital/HospitalPortalWaitlistService.cs"));
+			Assert.Contains("SmtpHospitalPortalMailer>(HttpContext.RequestServices), _access);", Src("CrossBuy/Controllers/HospitalController.Waitlist.cs"));
 		}
 
 		[Fact]

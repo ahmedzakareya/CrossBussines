@@ -390,8 +390,10 @@ namespace CrossBuy.BL.Hospital
 
 		private async Task<Dictionary<int, HospitalIcPatientRow>> PatientRowsAsync(BusinessContext ctx, IReadOnlyCollection<int> patientIds, CancellationToken ct)
 		{
-			var pats = await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && patientIds.Contains(p.ID))
-				.Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath }).ToListAsync(ct);
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var pats = (await _db.HospitalPatients.AsNoTracking().Where(p => p.CompanyId == ctx.CompanyId && patientIds.Contains(p.ID))
+				.Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath }).ToListAsync(ct))
+				.Select(p => new { p.ID, Name = mask.Name(p.ID, p.Name), NameEn = (string?)mask.NameEn(p.ID, p.NameEn!), p.Mrn, PhotoPath = mask.Detail(p.ID, p.PhotoPath) }).ToList();
 			// where each one lies now (an open bed stay)
 			var beds = await (from s in _db.HospitalBedStays.AsNoTracking()
 							  join b in _db.HospitalBeds.AsNoTracking() on s.BedId equals b.ID
@@ -438,6 +440,9 @@ namespace CrossBuy.BL.Hospital
 		/// The case register, newest event first: searched by case number, patient, file number or organism.
 		public async Task<(IReadOnlyList<HospitalIcCaseRow> Rows, int Total)> CasesAsync(BusinessContext ctx, string? q, string? status, int page, int pageSize, CancellationToken ct = default)
 		{
+			// a restricted file: found by its case number or exact MRN, listed by its number
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);
+			var hidden = mask.Hidden;
 			try
 			{
 				var query = from c in Cases(ctx).AsNoTracking()
@@ -451,13 +456,14 @@ namespace CrossBuy.BL.Hospital
 				if (!string.IsNullOrWhiteSpace(q))
 				{
 					var s = q.Trim();
-					query = query.Where(x => x.c.CaseNo.Contains(s) || x.Name.Contains(s) || (x.NameEn != null && x.NameEn.Contains(s)) || x.Mrn.Contains(s) || (x.c.Organism != null && x.c.Organism.Contains(s)));
+					query = query.Where(x => x.c.CaseNo.Contains(s) || (x.c.Organism != null && x.c.Organism.Contains(s)) || (hidden.Contains(x.c.PatientId) ? x.Mrn == s
+						: x.Name.Contains(s) || (x.NameEn != null && x.NameEn.Contains(s)) || x.Mrn.Contains(s)));
 				}
 				int total = await query.CountAsync(ct);
 				pageSize = Math.Clamp(pageSize, 5, 100);
 				page = Math.Max(1, page);
 				var rows = await query.OrderByDescending(x => x.c.OnsetDate).ThenByDescending(x => x.c.ID).Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
-				return (rows.Select(x => new HospitalIcCaseRow(x.c, x.Name, x.NameEn ?? "", x.Mrn, x.Ward, x.WardEn, x.Device)).ToList(), total);
+				return (rows.Select(x => new HospitalIcCaseRow(x.c, mask.Name(x.c.PatientId, x.Name), mask.NameEn(x.c.PatientId, x.NameEn ?? ""), x.Mrn, x.Ward, x.WardEn, x.Device)).ToList(), total);
 			}
 			catch (Microsoft.Data.SqlClient.SqlException ex) when (Missing(ex)) { return (Array.Empty<HospitalIcCaseRow>(), 0); }
 		}

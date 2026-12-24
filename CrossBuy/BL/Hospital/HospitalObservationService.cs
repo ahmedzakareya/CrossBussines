@@ -298,6 +298,7 @@ namespace CrossBuy.BL.Hospital
 							  orderby b.Code
 							  select new { s.AdmissionId, p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, Bed = b.Code, a.AdmittedAt, p.BirthDate }).ToListAsync(ct);
 			var ids = here.Select(h => h.AdmissionId).ToList();
+			var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // the ward's round: a restricted file keeps its bed and number
 			// SQL-144: each patient's early warning scale (the record form asks a child's three extra PEWS readings)
 			var obstetric = await HospitalEarlyWarningRules.ObstetricSetAsync(_db, ctx.CompanyId, here.Select(h => h.ID).ToList(), nowUtc, ct);
 			var wardToday = HospitalNursingService.UtcToWard(nowUtc);
@@ -321,7 +322,7 @@ namespace CrossBuy.BL.Hospital
 				DateTime? next = HospitalNews2Rules.NextDueAt(last);
 				bool overdue = last == null || next <= nowUtc;
 				var pain = HospitalNews2Rules.PainReassessAt(last);
-				return new HospitalObsPatient(h.AdmissionId, h.ID, h.Name, h.NameEn, h.Mrn, h.PhotoPath, h.Bed, last, next, overdue,
+				return new HospitalObsPatient(h.AdmissionId, h.ID, mask.Name(h.ID, h.Name), mask.NameEn(h.ID, h.NameEn!), h.Mrn, mask.Detail(h.ID, h.PhotoPath), h.Bed, last, next, overdue,
 					morse, HospitalRiskRules.Due(morse, nowUtc), braden, HospitalRiskRules.Due(braden, nowUtc), pain,
 					HospitalMedReconRules.Badge(medRecReady, reconciled.Contains(h.AdmissionId), h.AdmittedAt, nowUtc).Signed,
 					HospitalMedReconRules.Badge(medRecReady, reconciled.Contains(h.AdmissionId), h.AdmittedAt, nowUtc).Overdue,

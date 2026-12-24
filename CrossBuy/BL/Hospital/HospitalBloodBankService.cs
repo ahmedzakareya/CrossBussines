@@ -171,8 +171,10 @@ namespace CrossBuy.BL.Hospital
 				var checks = issued.Count == 0 ? new List<HospitalTransfusionCheck>()
 					: await _db.Set<HospitalTransfusionCheck>().AsNoTracking().Where(c => c.CompanyId == ctx.CompanyId && issued.Contains(c.UnitId)).ToListAsync(ct);
 				var pids = reqs.Select(r => r.PatientId).Distinct().ToList();
-				var pats = await _db.HospitalPatients.AsNoTracking().Where(p => pids.Contains(p.ID) && p.CompanyId == ctx.CompanyId)
-					.Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, p.BloodGroup }).ToDictionaryAsync(p => p.ID, ct);
+				var mask = await HospitalNameMask.ForAsync(_db, _access, ctx, ct);   // a restricted file keeps its number and blood group, not its name or face
+				var pats = (await _db.HospitalPatients.AsNoTracking().Where(p => pids.Contains(p.ID) && p.CompanyId == ctx.CompanyId)
+					.Select(p => new { p.ID, p.Name, p.NameEn, p.Mrn, p.PhotoPath, p.BloodGroup }).ToListAsync(ct))
+					.Select(p => new { p.ID, Name = mask.Name(p.ID, p.Name), NameEn = (string?)mask.NameEn(p.ID, p.NameEn!), p.Mrn, PhotoPath = mask.Detail(p.ID, p.PhotoPath), p.BloodGroup }).ToDictionary(p => p.ID);
 				// where each patient lies now: the ward of their open bed stay (an ICU room says ICU)
 				var places = await (from s in _db.HospitalBedStays.AsNoTracking()
 									join r in _db.HospitalRooms.AsNoTracking() on s.RoomId equals r.ID
