@@ -18,6 +18,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H162
 		[HttpGet("FrontDesk/Coverage/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Appointment, "id")]
 		public async Task<IActionResult> FrontDeskCoverage(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -30,6 +30,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Consult/{id:int}/Canvas/{kind}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Encounter, "id")]
 		public async Task<IActionResult> CanvasSheet(int id, string kind, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -50,6 +51,7 @@ namespace CrossBuy.Controllers
 		/// no menu, large, Arabic first; what they draw is kept apart as patient-reported.
 		[HttpGet("Consult/{id:int}/Canvas/Pain/Patient")]
 		[HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Encounter, "id")]
 		public async Task<IActionResult> CanvasPatient(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -92,6 +94,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Canvas/Marks/{id:int}/Photo")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.CanvasMark, "id")]
 		public async Task<IActionResult> CanvasMarkPhotoImage(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

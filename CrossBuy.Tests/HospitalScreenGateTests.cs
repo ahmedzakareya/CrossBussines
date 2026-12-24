@@ -1,0 +1,133 @@
+using System.Reflection;
+using System.Text.RegularExpressions;
+using CrossBuy.BL.Hospital;
+using CrossBuy.Controllers;
+using CrossBuy.Models;
+using CrossBuy.Models.Context.Hospital;
+using Microsoft.AspNetCore.Mvc;
+using Xunit;
+
+namespace CrossBuy.Tests
+{
+	// ==========================================================================================
+	// HOSPITAL — the restricted-file guard on every screen (no database). Only the file screen asked whether a restricted
+	// file may be opened; every other screen opened a patient's record by id freely. Every HospitalController action that
+	// takes an id now names what the id is — [HospitalRecord(kind, parameter)] — or says it is not a patient's record —
+	// [NotAPatientRecord(reason)] — and one filter guards them all. This class enumerates EVERY action, so a new screen
+	// with an id that names neither fails here.
+	// ==========================================================================================
+	public class HospitalScreenGateTests
+	{
+		private static readonly Regex IdInRoute = new(@"\{(\w+):(?:int|long)\}");
+
+		private static bool TakesId(MethodInfo m, IEnumerable<string> templates) =>
+			templates.Any(t => IdInRoute.IsMatch(t))
+			|| m.GetParameters().Any(p => (p.ParameterType == typeof(int) || p.ParameterType == typeof(long) || p.ParameterType == typeof(int?) || p.ParameterType == typeof(long?))
+				&& (p.Name == "id" || p.Name!.EndsWith("Id", StringComparison.Ordinal)));
+
+		private static IEnumerable<(MethodInfo Method, string[] Templates)> GetActions() => typeof(HospitalController)
+			.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)
+			.Where(m => m.GetCustomAttribute<NonActionAttribute>() == null)
+			.Select(m => (m, m.GetCustomAttributes<HttpGetAttribute>().Select(a => a.Template ?? "").ToArray()))
+			.Where(x => x.Item2.Length > 0);
+
+		private static string Src(string rel)
+		{
+			var d = new DirectoryInfo(AppContext.BaseDirectory);
+			while (d != null && !File.Exists(Path.Combine(d.FullName, "CrossBuy", "CrossBuy.csproj"))) d = d.Parent;
+			Assert.NotNull(d);
+			return File.ReadAllText(Path.Combine(d!.FullName, rel));
+		}
+
+		[Fact]
+		public void Every_screen_that_takes_an_id_names_what_the_id_is()
+		{
+			var missing = new List<string>(); var both = new List<string>(); int guarded = 0;
+			foreach (var (m, templates) in GetActions())
+			{
+				if (!TakesId(m, templates)) continue;
+				bool rec = m.GetCustomAttribute<HospitalRecordAttribute>() != null, not = m.GetCustomAttribute<NotAPatientRecordAttribute>() != null;
+				if (!rec && !not) missing.Add(m.Name + " " + string.Join(",", templates));
+				if (rec && not) both.Add(m.Name);
+				if (rec) guarded++;
+			}
+			Assert.True(missing.Count == 0, "no [HospitalRecord] or [NotAPatientRecord] on: " + string.Join(" | ", missing));
+			Assert.Empty(both);
+			Assert.True(guarded >= 80, $"only {guarded} screens guarded");
+		}
+
+		[Fact]
+		public void Each_named_id_is_a_real_parameter_of_its_action()
+		{
+			foreach (var (m, templates) in GetActions())
+			{
+				var a = m.GetCustomAttribute<HospitalRecordAttribute>();
+				if (a == null) continue;
+				var names = m.GetParameters().Select(p => p.Name!).Concat(templates.SelectMany(t => IdInRoute.Matches(t).Select(x => x.Groups[1].Value))).ToHashSet();
+				Assert.True(names.Contains(a.Parameter), $"{m.Name}: no parameter '{a.Parameter}'");
+				if (a.Kind == HospitalRecordKind.FromParameter) Assert.True(a.KindParameter != null && names.Contains(a.KindParameter), $"{m.Name}: no kind parameter");
+				else Assert.Contains(a.Kind, HospitalRecordPatients.Kinds);
+			}
+		}
+
+		[Fact]
+		public void Every_kind_has_one_resolver_arm_and_every_parameter_kind_maps_to_one()
+		{
+			var kinds = typeof(HospitalRecordKind).GetFields(BindingFlags.Public | BindingFlags.Static).Where(f => f.IsLiteral)
+				.Select(f => (string)f.GetRawConstantValue()!).Where(k => k != HospitalRecordKind.FromParameter).OrderBy(k => k).ToList();
+			Assert.Equal(kinds, HospitalRecordPatients.Kinds.OrderBy(k => k).ToList());
+			foreach (var v in new[] { CrossBuy.BL.Platform.EntityRegistry.HospitalPatient, CrossBuy.BL.Platform.EntityRegistry.HospitalEncounter, CrossBuy.BL.Platform.EntityRegistry.HospitalLabOrder,
+				CrossBuy.BL.Platform.EntityRegistry.HospitalRadOrder, CrossBuy.BL.Platform.EntityRegistry.HospitalBill, HospitalSurveyKind.Visit, HospitalSurveyKind.Stay, HospitalSurveyKind.Emergency, HospitalSurveyKind.Dental })
+				Assert.Contains(HospitalRecordPatients.KindOf(v)!, HospitalRecordPatients.Kinds);
+			Assert.Null(HospitalRecordPatients.KindOf(CrossBuy.BL.Platform.EntityRegistry.HospitalRoom));   // a room's conversation is not a patient's
+		}
+
+		[Fact]
+		public void Every_resolver_arm_filters_by_the_company()
+		{
+			var s = Src("CrossBuy/BL/Hospital/HospitalRecordPatients.cs");
+			var arms = Regex.Matches(s, @"\[HospitalRecordKind\.(\w+)\] = async \(db, co, id, ct\) =>(.*?)FirstOrDefaultAsync\(ct\)", RegexOptions.Singleline);
+			Assert.Equal(HospitalRecordPatients.Kinds.Count, arms.Count);
+			foreach (Match a in arms)
+			{
+				var body = a.Groups[2].Value;
+				int joins = Regex.Matches(body, @"\bjoin\b").Count;
+				Assert.True(Regex.Matches(body, @"CompanyId == co").Count >= 1 + joins, $"{a.Groups[1].Value}: every table it reads is filtered by the company");
+			}
+			Assert.DoesNotContain("IgnoreQueryFilters", s);
+		}
+
+		[Fact]
+		public void The_guard_sits_on_the_controller_asks_the_one_gate_and_logs_before_it_refuses()
+		{
+			Assert.NotNull(typeof(HospitalController).GetCustomAttribute<HospitalRecordGuardAttribute>());
+			var g = Src("CrossBuy/Models/HospitalRecordGuard.cs");
+			int gate = g.IndexOf("HospitalDocumentGate.OpensAsync(", StringComparison.Ordinal),
+				log = g.IndexOf("HospitalAccessTrail.RefusedAsync(", StringComparison.Ordinal),
+				deny = g.IndexOf("await DenyAsync(context, pid)", StringComparison.Ordinal);
+			Assert.True(gate > 0 && log > gate && deny > log, "gate, then the refusal logged, then the refusal");
+			Assert.Contains("passes on to the action's own", g);   // a record not there leaks nothing
+		}
+
+		[Fact]
+		public void Only_the_file_and_its_summary_ask_the_gate_themselves()
+		{
+			var inline = GetActions().Where(x => x.Method.GetCustomAttribute<HospitalRecordAttribute>()?.Inline == true).Select(x => x.Method.Name).OrderBy(n => n).ToList();
+			Assert.Equal(new[] { "ChartSummary", "Patient" }, inline);
+			Assert.Contains("RestrictedSvc.AccessAsync(", Src("CrossBuy/Controllers/HospitalController.Patients.cs"));
+			Assert.Contains("RestrictedSvc.AccessAsync(", Src("CrossBuy/Controllers/HospitalController.ChartSummary.cs"));
+		}
+
+		[Fact]
+		public void An_exception_says_why_and_reads_no_patients_id()
+		{
+			foreach (var (m, _) in GetActions())
+			{
+				var n = m.GetCustomAttribute<NotAPatientRecordAttribute>();
+				if (n == null) continue;
+				Assert.False(string.IsNullOrWhiteSpace(n.Reason), m.Name);
+				Assert.DoesNotContain(m.GetParameters(), p => p.Name is "patientId" or "admissionId" or "encounterId");
+			}
+		}
+	}
+}

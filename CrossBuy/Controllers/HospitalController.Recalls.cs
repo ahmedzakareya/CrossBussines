@@ -44,6 +44,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Pharmacy/Recalls/Batches")]
 		[HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a stock item and its batches")]
 		public async Task<IActionResult> RecallBatches(int itemId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -61,6 +62,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Pharmacy/Recalls/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a drug recall: an item over many patients, under the pharmacy permission")]
 		public async Task<IActionResult> Recall(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

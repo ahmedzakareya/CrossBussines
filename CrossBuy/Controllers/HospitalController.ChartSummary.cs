@@ -14,6 +14,7 @@ namespace CrossBuy.Controllers
 	{
 		[HttpGet("Patient/{id:int}/Summary")]
 		[HospitalPerm(HospitalActions.ClinicalRead)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id", Inline = true)]
 		public async Task<IActionResult> ChartSummary(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

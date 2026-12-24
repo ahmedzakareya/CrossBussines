@@ -48,6 +48,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("OrderSets/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("an order set of the catalogue")]
 		public async Task<IActionResult> OrderSet(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

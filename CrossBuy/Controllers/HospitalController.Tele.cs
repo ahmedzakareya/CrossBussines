@@ -48,6 +48,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Tele/{id:int}")]
 		[HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.TeleVisit, "id")]
 		public async Task<IActionResult> Tele(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -70,6 +71,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpGet("Tele/{id:int}/Poll"), HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.TeleVisit, "id")]
 		public async Task<IActionResult> TelePoll(int id, long after = 0, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

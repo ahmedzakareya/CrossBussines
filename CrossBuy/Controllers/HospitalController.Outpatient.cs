@@ -47,6 +47,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("Practitioner/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a practitioner")]
 		public async Task<IActionResult> Practitioner(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -73,6 +74,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("Practitioner/{id:int}/Edit")]
 		[HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a practitioner")]
 		public async Task<IActionResult> EditPractitioner(int id, CancellationToken ct = default) => await PractitionerFormAsync(id, ct);
 
 		private async Task<IActionResult> PractitionerFormAsync(int? id, CancellationToken ct)
@@ -145,6 +147,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("Appointments/Availability")]
 		[HospitalPerm(HospitalActions.Book)]
+		[NotAPatientRecord("a practitioner's schedule")]
 		public async Task<IActionResult> AppointmentAvailability(int practitionerId, int days = 60, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

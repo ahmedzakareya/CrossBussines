@@ -73,6 +73,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H161
 		[HttpGet("ClinicDisruptions/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a clinic disruption: an operational event over many bookings")]
 		public async Task<IActionResult> ClinicDisruption(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

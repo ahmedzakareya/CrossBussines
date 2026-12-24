@@ -70,6 +70,7 @@ namespace CrossBuy.Controllers
 		/// The tablet page: the episode's questions, the recommend score, a comment, anonymous or not.
 		[HttpGet("Surveys/Take")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.FromParameter, "id", KindParameter = "kind")]
 		public async Task<IActionResult> TakeSurvey(string kind, int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

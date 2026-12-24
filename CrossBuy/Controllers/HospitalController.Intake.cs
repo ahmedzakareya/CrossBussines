@@ -96,6 +96,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("Intake/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.SelfIntake, "id")]
 		public async Task<IActionResult> IntakeReview(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

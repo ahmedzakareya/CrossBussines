@@ -38,6 +38,7 @@ namespace CrossBuy.Controllers
 
 		/// The study's tracing, as the paper draws it.
 		[HttpGet("Cardiology/{id:int}/Tracing"), HospitalPerm(HospitalActions.ClinicalRead)]
+		[HospitalRecord(HospitalRecordKind.CardioStudy, "id")]
 		public async Task<IActionResult> CardiologyTracing(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -60,6 +61,7 @@ namespace CrossBuy.Controllers
 
 		/// SQL-139: a Holter study's report (PDF), shown in the browser.
 		[HttpGet("Cardiology/{id:int}/HolterReport"), HospitalPerm(HospitalActions.ClinicalRead)]
+		[HospitalRecord(HospitalRecordKind.CardioStudy, "id")]
 		public async Task<IActionResult> CardiologyHolterReport(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -36,6 +36,7 @@ namespace CrossBuy.Controllers
 		[HttpGet("Dental/Chart")]
 		[HttpGet("Dental/Chart/{patientId:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patientId")]
 		public async Task<IActionResult> DentalChart(int? patientId, DateTime? asOf, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -125,6 +126,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Dental/Plan/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.DentalPlan, "id")]
 		public async Task<IActionResult> DentalPlan(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

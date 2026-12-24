@@ -18,6 +18,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Admissions/{id:int}/Diagnostics")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Admission, "id")]
 		public async Task<IActionResult> AdmissionDiagnostics(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -85,6 +85,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Pharmacy/Disposals/Supplier")]
 		[HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a stock item and its batch")]
 		public async Task<IActionResult> DisposalSupplier(int itemId, string batchNo, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

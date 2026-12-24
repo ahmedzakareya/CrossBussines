@@ -17,6 +17,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Dental/RootCanal")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patientId")]
 		public async Task<IActionResult> DentalRootCanal(int patientId, int tooth, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

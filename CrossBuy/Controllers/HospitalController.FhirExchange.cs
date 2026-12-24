@@ -55,6 +55,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpGet("Insurance/Fhir/{id:int}/File"), HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.FhirMessage, "id")]
 		public async Task<IActionResult> FhirFile(int id, bool answer = false, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

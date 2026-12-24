@@ -11,6 +11,7 @@ namespace CrossBuy.Controllers
 		// (pictures and DICOM), as the built-in viewer (GAP-1) reads them. On a past day (asOf) only what was ordered by then.
 		[HttpGet("Dental/Chart/{patientId:int}/Tooth/{tooth:int}/Images")]
 		[HospitalPerm(HospitalActions.ClinicalRead)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patientId")]
 		public async Task<IActionResult> DentalToothImages(int patientId, int tooth, DateTime? asOf, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

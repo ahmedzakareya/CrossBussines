@@ -44,6 +44,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Radiology/Images/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.RadImage, "id")]
 		public async Task<IActionResult> RadImage(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

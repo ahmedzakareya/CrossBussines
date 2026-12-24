@@ -38,6 +38,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("Admissions/Suitable")]
 		[HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patientId")]
 		public async Task<IActionResult> SuitableBeds(int patientId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -97,6 +98,7 @@ namespace CrossBuy.Controllers
 		/// Batch 2b (item 13): the stay's working diagnosis and its change history, for the ward's edit window.
 		[HttpGet("Admissions/{id:int}/Diagnosis")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Admission, "id")]
 		public async Task<IActionResult> AdmissionDiagnosis(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -128,6 +130,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("Patient/{id:int}/Photo")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> PatientPhotoImage(int id, long d, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

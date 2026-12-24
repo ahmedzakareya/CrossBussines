@@ -17,6 +17,7 @@ namespace CrossBuy.Controllers
 	{
 		[HttpGet("Consult/{id:int}/AllergyCheck")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Encounter, "id")]
 		public async Task<IActionResult> ConsultAllergyCheck(int id, string? drug, int? itemId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -30,6 +31,7 @@ namespace CrossBuy.Controllers
 		// and it signed a sulfa drop for a patient allergic to sulfa with no warning: only the consultation page asked.
 		[HttpGet("Consult/{id:int}/AllergyCheck/Visit")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Encounter, "id")]
 		public async Task<IActionResult> ConsultAllergyCheckVisit(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

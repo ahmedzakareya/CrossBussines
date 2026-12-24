@@ -53,5 +53,21 @@ namespace CrossBuy.BL.Hospital
 
 		public static Task ReadAsync(CrossDbContext db, int companyId, int? employeeId, string area, int patientId, DateTime nowUtc, CancellationToken ct = default) =>
 			ReadAsync(db, companyId, employeeId, area, new[] { patientId }, nowUtc, ct);
+
+		/// One line per refusal of the restricted-file guard: who, on which patient, the kind and id of the record the
+		/// screen was asked for, the screen, when (SQL-147). Every attempt is kept — no quiet window. Never throws: the
+		/// refusal stands whatever the log does.
+		public static async Task RefusedAsync(CrossDbContext db, int companyId, int? employeeId, int patientId, string kind, long recordId, string? screen, DateTime nowUtc, CancellationToken ct = default)
+		{
+			if (companyId <= 0 || patientId <= 0) return;
+			var row = new HospitalPatientAccessLog
+			{
+				CompanyId = companyId, PatientId = patientId, EmployeeId = employeeId, Action = HospitalPatientAccessActions.Refused, At = nowUtc,
+				RecordKind = kind.Length > 24 ? kind[..24] : kind, RecordId = recordId,
+				Screen = string.IsNullOrEmpty(screen) ? null : screen.Length > 200 ? screen[..200] : screen,
+			};
+			try { db.HospitalPatientAccessLogs.Add(row); await db.SaveChangesAsync(ct); }
+			catch (Exception ex) when (ex is not OperationCanceledException) { db.Entry(row).State = EntityState.Detached; }
+		}
 	}
 }

@@ -16,6 +16,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // the desk asks it after a check-in or a payment
 		[HttpGet("Journey/{patientId:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patientId")]
 		public async Task<IActionResult> Journey(int patientId, string? done, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -5,6 +5,7 @@ using CrossBuy.Models.Platform;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using CrossBuy.BL.Hospital;
 
 namespace CrossBuy.Controllers
 {
@@ -69,6 +70,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // the record-level gate decides clinical content (see the header)
 		[HttpGet("Records/Conversation")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.FromParameter, "id", KindParameter = "entity")]
 		public async Task<IActionResult> RecordConversation(string? entity, int id, CancellationToken ct = default)
 		{
 			var ctx = await RecordGateAsync(entity, id, ct);

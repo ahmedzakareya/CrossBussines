@@ -14,6 +14,7 @@ namespace CrossBuy.Controllers
 		public sealed class HospitalPortalClinicReplyInput { public string? Body { get; set; } public bool Close { get; set; } }
 
 		[HttpGet("PortalMessages"), HospitalPerm(HospitalActions.ClinicalRead)]
+		[HospitalRecord(HospitalRecordKind.PortalThread, "id")]
 		public async Task<IActionResult> PortalMessages(string? q, string? view, int? id, int page = 1, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

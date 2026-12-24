@@ -13,6 +13,7 @@ namespace CrossBuy.Controllers
 	{
 		[HttpGet("Dental/PerioCompare")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patientId")]
 		public async Task<IActionResult> DentalPerioCompare(int patientId, int? before, int? after, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

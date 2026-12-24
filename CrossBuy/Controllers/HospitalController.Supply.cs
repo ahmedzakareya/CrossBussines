@@ -40,6 +40,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Supply")]
 		[HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a ward supply request")]
 		public async Task<IActionResult> Supply(int? id, int? ward, string? cq, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -26,6 +26,7 @@ namespace CrossBuy.Controllers
 	// ==========================================================================================
 	[SessionValidation]
 	[HospitalClinicalGate]   // H156: every endpoint needs clinical-read unless marked [HospitalReceptionAllowed]
+	[HospitalRecordGuard]    // a restricted file is guarded on every screen that opens one of its records by id
 	[Route("Hospital")]
 	public partial class HospitalController : Controller
 	{
@@ -61,6 +62,17 @@ namespace CrossBuy.Controllers
 			: Json(new { ok = false, error = _t[r.Error!, r.Args ?? Array.Empty<object>()].Value, key = r.Error });   // service refusals translate from the module's own resx; H271: the untranslated key lets a form put the message under the field it is about
 
 		private void Chrome() { ViewBag.SidebarMenu = HospitalPracticeModeRules.Menu(_practiceMode, MainMenu.Hospital()); ViewBag.PracticeMode = _practiceMode; }   // dental phase 3j: a dental clinic sees its own menu
+		/// The break-glass gate for a restricted file, answering a screen the guard refused ([HospitalRecordGuard]);
+		/// breaking the glass there reloads the screen that was asked for.
+		[NonAction]
+		public async Task<IActionResult> RestrictedGateAsync(int patientId, CancellationToken ct)
+		{
+			var ctx = await ContextAsync(ct);
+			var gated = ctx == null ? null : await _db.HospitalPatients.AsNoTracking().FirstOrDefaultAsync(x => x.ID == patientId && x.CompanyId == ctx.CompanyId, ct);
+			if (gated == null) return NotFound();
+			Chrome();
+			return View("BreakGlassGate", gated);
+		}
 
 		// ====================================================================================
 		// SCREENS
@@ -85,6 +97,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("Room/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a room of the building")]
 		public async Task<IActionResult> Room(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -273,6 +286,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("Room/{id:int}/Conversation")]
 		[HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a room of the building")]
 		public async Task<IActionResult> RoomConversation(int id, CancellationToken ct = default)
 		{
 			var ctx = await RoomGateAsync(id, ct);

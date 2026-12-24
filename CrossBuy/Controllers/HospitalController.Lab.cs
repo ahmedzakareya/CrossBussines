@@ -37,6 +37,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Lab/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public async Task<IActionResult> LabOrder(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -119,6 +120,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Lab/{id:int}/Critical")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.LabOrder, "id")]
 		public Task<IActionResult> LabCritical(int id, CancellationToken ct = default) => CriticalPage(HospitalAlertSource.Lab, id, ct);
 
 		/// The critical-value page of a lab order or an imaging order: whom to tell, how, and following it up.

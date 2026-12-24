@@ -87,6 +87,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Concepts/{id:int}/Ranges")]
 		[HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a concept of the clinical catalogue")]
 		public async Task<IActionResult> ConceptRanges(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -122,6 +123,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Concepts/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a concept of the clinical catalogue")]
 		public async Task<IActionResult> ConceptGet(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

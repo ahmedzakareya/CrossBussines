@@ -70,6 +70,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Consult/{id:int}/Specialty")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Encounter, "id")]
 		public async Task<IActionResult> SpecialtyVisit(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

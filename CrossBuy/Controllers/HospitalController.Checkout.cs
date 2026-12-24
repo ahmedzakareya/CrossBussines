@@ -30,6 +30,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H160: the checkout window
 		[HttpGet("FrontDesk/Checkout/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Appointment, "id")]
 		public async Task<IActionResult> FrontDeskCheckout(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

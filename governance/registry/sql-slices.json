@@ -1378,6 +1378,16 @@
       "gatesCorePath": "No: one nullable column with a unique filtered index on the imaging pictures, and one value added to the interface log's channel check. No data written. The filtered index makes every write to dbo.HospitalRadImages need QUOTED_IDENTIFIER ON (EF sets it; no raw writer exists).",
       "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-146: a scanner's pictures arrive by DICOM C-STORE'. EF maps HospitalRadImages.DicomSopInstanceUid, so every read of the imaging pictures (the radiology order, the viewer, the dental films, the ceph) fails without the column; a DICOM picture's log line needs the DICOM channel. Needs hospital_gap01b and SQL-132 first.",
       "note": "Adds dbo.HospitalRadImages.DicomSopInstanceUid nvarchar(64) NULL and UX_HospitalRadImages_Company_Sop UNIQUE (CompanyId, DicomSopInstanceUid) WHERE NOT NULL; widens CK_HospitalInterfaceMessages_Channel with 'DICOM'. Pictures filed before keep NULL. Guard THROWs 53150 without its prerequisites; read-back THROWs 53151 on any difference."
+    },
+    {
+      "sliceId": "SQL-147",
+      "slice": "hospital_access_refusals.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (restricted-file privacy on every screen, step 1, Primary 2026-12-24: every refused attempt is logged in the access trail)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-24 (-S ., -I, run twice: idempotent). PARSEONLY exit 0. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: a 'refused' row with its kind, id and screen went in, an unknown action refused (547); no column and the old check after the rollback. sha256 6fa86688fbca79f281690fec598392c1ab9719ec9e5172e454a3d46dbe1149dd, 4013 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: three nullable columns on the access log and one value added to its action check. No data written. No trigger on the table (none in any slice), so no HasTrigger.",
+      "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-147: the restricted-file guard on every screen'. EF maps HospitalPatientAccessLogs.RecordKind, RecordId and Screen, so every write to the access log (every opening of a patient's file, every lab/radiology/pharmacy/FHIR read) fails without the columns, and a refusal's line needs 'refused' in the check. Needs the access log's own slice first.",
+      "note": "Adds dbo.HospitalPatientAccessLogs.RecordKind varchar(24) NULL, RecordId bigint NULL, Screen nvarchar(200) NULL; drops and re-creates CK_HospitalPatientAccessLogs_Action by name with 'refused' (open/create/update/refused), read back trusted. Earlier lines keep NULL. Guard THROWs 53430 without the table; read-backs THROW 53431 (columns) and 53432 (check)."
     }
   ]
 }

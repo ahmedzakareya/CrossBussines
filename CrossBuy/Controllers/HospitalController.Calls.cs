@@ -84,6 +84,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]
 		[HttpGet("Calls/Patient/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> CallPatient(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -136,6 +137,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]
 		[HttpGet("Calls/Recording/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.CallRecording, "id")]
 		public async Task<IActionResult> CallRecording(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -152,6 +154,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]
 		[HttpGet("Calls/Recording/{id:int}/Media")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.CallRecording, "id")]
 		public async Task<IActionResult> CallRecordingMedia(int id, int log = 0, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -44,6 +44,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Pregnancies/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Pregnancy, "id")]
 		public async Task<IActionResult> Pregnancy(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

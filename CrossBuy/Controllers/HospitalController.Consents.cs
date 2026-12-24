@@ -78,6 +78,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("Patient/{id:int}/Consents/New")]
 		[HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> NewConsent(int id, int? surgeryId, int? dentalPhaseId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -140,6 +141,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("Consents/{id:int}/Signature")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Consent, "id")]
 		public async Task<IActionResult> ConsentSignature(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -154,6 +156,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("Consents/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Consent, "id")]
 		public async Task<IActionResult> Consent(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -40,6 +40,7 @@ namespace CrossBuy.Controllers
 		/// The ward's alarm panel (a fragment the nursing station polls).
 		[HttpGet("Wards/Alarms/Ward/{wardId:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a ward: its alarm board")]
 		public async Task<IActionResult> DeviceAlarmPanel(int wardId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

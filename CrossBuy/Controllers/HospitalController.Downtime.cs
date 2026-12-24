@@ -77,6 +77,7 @@ namespace CrossBuy.Controllers
 		// H226: the archived copy of a ward's downtime summary, read through the archive (which re-checks the report's
 		// permission and the company) and only when the entry IS that report — this is not a general archive reader.
 		[HttpGet("Wards/Downtime/Copy/{entryId:long}"), HospitalPerm(HospitalActions.ClinicalRead)]
+		[NotAPatientRecord("the ward downtime sheet archive: every patient on a ward, for care during an outage")]
 		public async Task<IActionResult> DowntimeCopy(long entryId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

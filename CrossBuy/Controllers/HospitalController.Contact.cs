@@ -21,6 +21,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H163
 		[HttpGet("FrontDesk/Patient/{id:int}/Contact")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> FrontDeskContact(int id, int? appointment, string? tab, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -77,6 +78,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H163
 		[HttpGet("FrontDesk/Patient/{id:int}/Scans/{doc:long}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> FrontDeskScan(int id, long doc, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

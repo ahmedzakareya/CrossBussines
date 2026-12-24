@@ -78,6 +78,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("FrontDesk/Appointments/{id:int}/Reschedule")]
 		[HospitalPerm(HospitalActions.Book)]
+		[HospitalRecord(HospitalRecordKind.Appointment, "id")]
 		public async Task<IActionResult> FrontDeskRescheduleWindow(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

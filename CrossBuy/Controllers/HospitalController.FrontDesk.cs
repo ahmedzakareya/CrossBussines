@@ -151,6 +151,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("FrontDesk/Patient/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> FrontDeskPatient(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -191,6 +192,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("FrontDesk/Patient/{id:int}/Pay")]
 		[HospitalPerm(HospitalActions.Bill)]
+		[HospitalRecord(HospitalRecordKind.Patient, "id")]
 		public async Task<IActionResult> FrontDeskPay(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -75,6 +75,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("ConsultExam/{id:int}")]
 		[HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ConsultSession, "id")]
 		public async Task<IActionResult> ConsultExam(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -101,6 +102,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpGet("ConsultExam/{id:int}/Poll"), HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ConsultSession, "id")]
 		public async Task<IActionResult> ConsultExamPoll(int id, long after = 0, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -111,6 +113,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpGet("ConsultExam/{id:int}/Feed"), HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ConsultSession, "id")]
 		public async Task<IActionResult> ConsultExamFeed(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -132,6 +135,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpGet("ConsultExam/{id:int}/Snapshot/{doc:long}"), HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ConsultSession, "id")]
 		public async Task<IActionResult> ConsultExamSnapshotImage(int id, long doc, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -143,6 +147,7 @@ namespace CrossBuy.Controllers
 
 		/// An ECG tracing of the exam's own patient, drawn on paper in the room.
 		[HttpGet("ConsultExam/{id:int}/Ecg/{study:int}"), HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ConsultSession, "id")]
 		public async Task<IActionResult> ConsultExamEcg(int id, int study, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -154,6 +159,7 @@ namespace CrossBuy.Controllers
 
 		/// SQL-139: a Holter report of the exam's own patient, opened in the room.
 		[HttpGet("ConsultExam/{id:int}/Holter/{study:int}"), HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ConsultSession, "id")]
 		public async Task<IActionResult> ConsultExamHolter(int id, int study, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -185,6 +191,7 @@ namespace CrossBuy.Controllers
 
 		/// Phase 4c: the patient's live monitor traces since the reader's last one, while the exam is live.
 		[HttpGet("ConsultExam/{id:int}/Wave"), HospitalPerm(HospitalActions.Consult)]
+		[HospitalRecord(HospitalRecordKind.ConsultSession, "id")]
 		public async Task<IActionResult> ConsultExamWave(int id, long after = 0, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

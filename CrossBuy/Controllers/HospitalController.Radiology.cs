@@ -37,6 +37,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Radiology/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
 		public async Task<IActionResult> RadOrder(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -105,6 +106,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Radiology/{id:int}/Critical")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.RadOrder, "id")]
 		public Task<IActionResult> RadCritical(int id, CancellationToken ct = default) => CriticalPage(HospitalAlertSource.Radiology, id, ct);
 
 		[HttpPost("Radiology/{id:int}/Critical/Send"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Rad)]

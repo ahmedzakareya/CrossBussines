@@ -38,6 +38,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Labour/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Labour, "id")]
 		public async Task<IActionResult> Partograph(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

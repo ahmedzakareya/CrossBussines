@@ -60,6 +60,7 @@ namespace CrossBuy.Controllers
 		/// checked again when it is recorded). Spaces around a scan are ignored.
 		[HttpGet("Nursing/ScanLook")]
 		[HospitalPerm(HospitalActions.Admit)]
+		[HospitalRecord(HospitalRecordKind.MedOrder, "orderId")]
 		public async Task<IActionResult> NursingScanLook(int orderId, string? wristband, string? pack, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

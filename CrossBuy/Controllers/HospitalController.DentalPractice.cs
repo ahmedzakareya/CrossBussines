@@ -122,6 +122,7 @@ namespace CrossBuy.Controllers
 		/// A patient's coming chair appointments (the lab prescription's fit appointment picker).
 		[HttpGet("Dental/Patient/{patientId:int}/Visits")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patientId")]
 		public async Task<IActionResult> DentalPatientVisits(int patientId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

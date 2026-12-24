@@ -1,6 +1,7 @@
 using CrossBuy.BL;
 using CrossBuy.Models;
 using Microsoft.AspNetCore.Mvc;
+using CrossBuy.BL.Hospital;
 
 namespace CrossBuy.Controllers
 {
@@ -15,6 +16,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]
 		[HttpGet("Records/ConversationMentions")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.FromParameter, "id", KindParameter = "entity")]
 		public async Task<IActionResult> RecordConversationMentions(string? entity, int id, string? q, CancellationToken ct = default)
 		{
 			var ctx = await RecordGateAsync(entity, id, ct);

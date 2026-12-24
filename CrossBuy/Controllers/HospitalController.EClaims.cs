@@ -18,6 +18,7 @@ namespace CrossBuy.Controllers
 		private HospitalEClaimService EClaimSvc => _eclaimSvc ??= ActivatorUtilities.CreateInstance<HospitalEClaimService>(HttpContext.RequestServices, InsuranceSvc);
 
 		[HttpGet("Insurance/Batch/{id:int}/Fhir"), HospitalPerm(HospitalActions.Bill)]
+		[NotAPatientRecord("a claim batch: many patients for one payer, under the billing permission")]
 		public async Task<IActionResult> ClaimBatchFhir(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -29,6 +30,7 @@ namespace CrossBuy.Controllers
 
 		/// H210: the batch as the payer's claim sheet (CSV with its UTF-8 mark: a spreadsheet opens Arabic as Arabic).
 		[HttpGet("Insurance/Batch/{id:int}/Sheet"), HospitalPerm(HospitalActions.Bill)]
+		[NotAPatientRecord("a claim batch: many patients for one payer, under the billing permission")]
 		public async Task<IActionResult> ClaimBatchSheet(int id, string? format, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -45,6 +47,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpGet("Insurance/Payers/{id:int}/Sheet"), HospitalPerm(HospitalActions.Bill)]
+		[NotAPatientRecord("a payer")]
 		public async Task<IActionResult> PayerClaimSheet(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -110,6 +113,7 @@ namespace CrossBuy.Controllers
 		}
 
 		[HttpGet("Insurance/Exchange/{id:int}"), HospitalPerm(HospitalActions.Bill)]
+		[NotAPatientRecord("a payer exchange file: many claims, under the billing permission")]
 		public async Task<IActionResult> ClaimExchangeFile(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

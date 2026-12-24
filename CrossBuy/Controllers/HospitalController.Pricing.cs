@@ -166,6 +166,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("PriceList/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("a price list")]
 		public async Task<IActionResult> PriceList(int id, string? tab, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -217,6 +218,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("PriceList/{id:int}/ItemSearch")]
 		[HospitalPerm(HospitalActions.Manage)]
+		[NotAPatientRecord("a price list")]
 		public async Task<IActionResult> PriceListItemSearch(int id, string? q, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -312,6 +314,7 @@ namespace CrossBuy.Controllers
 		[HospitalReceptionAllowed]   // H156: the reception desk works here (administrative)
 		[HttpGet("PriceLists/Quote")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patientId")]
 		public async Task<IActionResult> QuotePrice(int patientId, int serviceId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

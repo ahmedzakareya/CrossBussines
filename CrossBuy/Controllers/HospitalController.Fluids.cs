@@ -18,6 +18,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Admissions/{id:int}/Fluids")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Admission, "id")]
 		public async Task<IActionResult> FluidChart(int id, int back = 0, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

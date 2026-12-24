@@ -41,6 +41,8 @@ namespace CrossBuy.Models.Context.Hospital
 		public const string Open = "open";
 		public const string Create = "create";
 		public const string Update = "update";
+		/// The restricted-file guard refused a screen (SQL-147: the kind, the id and the screen say which).
+		public const string Refused = "refused";
 	}
 
 	/// SQL-123: where a patient's results were read, beside the file itself (no area).
@@ -117,6 +119,10 @@ namespace CrossBuy.Models.Context.Hospital
 		/// SQL-123: null = the patient file; otherwise the area the results were read in (HospitalAccessArea).
 		public string? Area { get; set; }
 		public DateTime At { get; set; }
+		/// SQL-147: on a refusal — the kind of record the screen was asked for (HospitalRecordKind), its id, and the path.
+		public string? RecordKind { get; set; }
+		public long? RecordId { get; set; }
+		public string? Screen { get; set; }
 	}
 
 	/// H57: one merge of a duplicate file into a surviving one — who, when, why, and what moved (JSON: table → rows).
@@ -144,7 +150,8 @@ namespace CrossBuy.Models.Context.Hospital
 				e.HasIndex(x => new { x.CompanyId, x.NationalId }).IsUnique().HasFilter("[NationalId] IS NOT NULL");
 				e.HasIndex(x => new { x.CompanyId, x.Phone });
 			});
-			b.Entity<HospitalPatientAccessLog>(e => { e.HasIndex(x => new { x.CompanyId, x.PatientId, x.At }); e.Property(x => x.Area).HasMaxLength(12).IsUnicode(false); });
+			b.Entity<HospitalPatientAccessLog>(e => { e.HasIndex(x => new { x.CompanyId, x.PatientId, x.At }); e.Property(x => x.Area).HasMaxLength(12).IsUnicode(false);
+				e.Property(x => x.RecordKind).HasMaxLength(24).IsUnicode(false); e.Property(x => x.Screen).HasMaxLength(200); });   // SQL-147
 			b.Entity<HospitalPatientMerge>(e =>
 			{
 				e.ToTable("HospitalPatientMerges");   // H57 (hospital_h57_patient_merge.sql)

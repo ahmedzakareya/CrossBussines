@@ -10,6 +10,7 @@ namespace CrossBuy.Controllers
 	public partial class HospitalController
 	{
 		[HttpGet("LabTests/Analyte/{id:int}/Ranges"), HospitalPerm(HospitalActions.Read)]
+		[NotAPatientRecord("an analyte of the lab catalogue")]
 		public async Task<IActionResult> LabRanges(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

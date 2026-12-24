@@ -13,6 +13,7 @@ namespace CrossBuy.Controllers
 	{
 		[HttpGet("Insurance/Preauth/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Preauth, "id")]
 		public async Task<IActionResult> PreauthReview(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);

@@ -81,6 +81,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Dialysis/Patient/{patientId:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.Patient, "patientId")]
 		public async Task<IActionResult> DialysisPatient(int patientId, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
@@ -94,6 +95,7 @@ namespace CrossBuy.Controllers
 
 		[HttpGet("Dialysis/Session/{id:int}")]
 		[HospitalPerm(HospitalActions.Read)]
+		[HospitalRecord(HospitalRecordKind.DialysisSession, "id")]
 		public async Task<IActionResult> DialysisSession(int id, CancellationToken ct = default)
 		{
 			var ctx = await ContextAsync(ct);
