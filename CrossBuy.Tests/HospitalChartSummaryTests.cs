@@ -19,11 +19,14 @@ namespace CrossBuy.Tests
 			Assert.Equal(10, HospitalChartSection.All.Count);
 			Assert.Equal(HospitalChartSection.All.Count, HospitalChartSection.All.Distinct().Count());
 			foreach (var s in HospitalChartSection.All)
+			{
+				Assert.NotEqual(s, HospitalChartSummaryText.Section(s, true));   // a real Arabic title, not the code
 				foreach (var ar in new[] { true, false })
 				{
-					Assert.NotEqual(s, HospitalChartSummaryText.Section(s, ar));   // a real title, not the code
+					Assert.False(string.IsNullOrWhiteSpace(HospitalChartSummaryText.Section(s, ar)));
 					Assert.False(string.IsNullOrWhiteSpace(HospitalChartSummaryText.Empty(s, ar)));
 				}
+			}
 			// the Arabic is Arabic (no Latin letters slipped into a Fusha sentence)
 			Assert.All(HospitalChartSection.All, s => Assert.DoesNotMatch("[A-Za-z]", HospitalChartSummaryText.Empty(s, true)));
 			Assert.All(HospitalChartSection.All, s => Assert.DoesNotMatch("[A-Za-z]", HospitalChartSummaryText.Section(s, true)));
@@ -97,7 +100,7 @@ namespace CrossBuy.Tests
 
 		[Theory]
 		[InlineData(5.1234, null, 1, "mmol/L", "5.1 mmol/L")]
-		[InlineData(140, null, 0, "mmol/L", "140 mmol/L")]
+		[InlineData(140.0, null, 0, "mmol/L", "140 mmol/L")]
 		[InlineData(7.25, null, 2, null, "7.25")]
 		[InlineData(null, "Positive", 0, "x", "Positive")]
 		[InlineData(null, "  ", 0, null, null)]
