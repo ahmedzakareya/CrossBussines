@@ -55,6 +55,7 @@
                         WaveUrl = Url.Action("ConsultExamWave", new { id = s.ID }), StreamUrl = Url.Action("ConsultExamStream", new { id = s.ID }),
                         SnapshotUrl = Url.Action("ConsultExamSnapshot", new { id = s.ID }),
                         EcgUrl = Url.Content("~/Hospital/ConsultExam/" + s.ID + "/Ecg"),
+                        HolterUrl = Url.Content("~/Hospital/ConsultExam/" + s.ID + "/Holter"),
                     })
                 }
             </div>

@@ -29,9 +29,19 @@ namespace CrossBuy.BL.Hospital
 		public string? WallMotion { get; set; }
 		public string? Pericardium { get; set; }
 		public string? Interpretation { get; set; }
+		// SQL-139: a Holter recording's summary (the mean rate is HeartRate)
+		public int? HolterHours { get; set; }
+		public int? BeatsTotal { get; set; }
+		public int? HrMin { get; set; }
+		public int? HrMax { get; set; }
+		public int? VeBeats { get; set; }
+		public int? SveBeats { get; set; }
+		public int? LongestPauseMs { get; set; }
+		public int? AfBurdenPct { get; set; }
 	}
 
-	public sealed record HospitalEcgImport(string Ack, string? Detail, int? StudyId);
+	/// What the import made of a message; Report is the PDF a Holter station put inside it, for the caller to keep.
+	public sealed record HospitalEcgImport(string Ack, string? Detail, int? StudyId, byte[]? Report = null);
 
 	/// H221 — the ECG machine's message read into a study: which OBX is which measurement (LOINC, the IEEE 11073 MDC code,
 	/// or the measurement's own name), the machine's statement, the study it names (OBR-2 / OBR-3 = the study number).
@@ -101,6 +111,7 @@ namespace CrossBuy.BL.Hospital
 				if (string.IsNullOrWhiteSpace(i.Rhythm)) return "Write the rhythm";
 				if (i.QtMs is < 200 or > 700 || i.PrMs is < 40 or > 600 || i.QrsMs is < 40 or > 300 || i.Axis is < -180 or > 180) return "A measurement is outside what an ECG can show";
 			}
+			else if (s.Kind == HospitalCardioKind.Holter) { if (HospitalHolterRules.ReportRefusal(i) is string h) return h; }
 			else if (i.EfPercent is not (>= 5 and <= 90)) return "Write the ejection fraction (5 to 90%)";
 			return (i.Interpretation.Trim().Length > 2000) ? "The text is too long" : null;
 		}
@@ -139,11 +150,16 @@ namespace CrossBuy.BL.Hospital
 				s.HeartRate = input.HeartRate; s.Rhythm = Clip(input.Rhythm, 100); s.PrMs = input.PrMs; s.QrsMs = input.QrsMs; s.QtMs = input.QtMs; s.Axis = input.Axis;
 				s.QtcMs = HospitalCardioRules.Qtc(input.QtMs, input.HeartRate);
 			}
+			else if (s.Kind == HospitalCardioKind.Holter)
+			{
+				s.HolterHours = input.HolterHours; s.HeartRate = input.HeartRate; s.HrMin = input.HrMin; s.HrMax = input.HrMax; s.Rhythm = Clip(input.Rhythm, 100);
+				s.BeatsTotal = input.BeatsTotal; s.VeBeats = input.VeBeats; s.SveBeats = input.SveBeats; s.LongestPauseMs = input.LongestPauseMs; s.AfBurdenPct = input.AfBurdenPct;
+			}
 			else
 			{
 				s.EfPercent = input.EfPercent; s.Chambers = Clip(input.Chambers, 500); s.Valves = Clip(input.Valves, 500); s.WallMotion = Clip(input.WallMotion, 500); s.Pericardium = Clip(input.Pericardium, 200);
 			}
-			var crit = HospitalCardioRules.Critical(s.Kind, s.HeartRate, s.QtcMs, s.EfPercent);
+			var crit = s.Kind == HospitalCardioKind.Holter ? HospitalHolterRules.Critical(s.LongestPauseMs, s.HrMin) : HospitalCardioRules.Critical(s.Kind, s.HeartRate, s.QtcMs, s.EfPercent);
 			s.Critical = crit.Length > 0; s.CriticalWhy = crit.Length > 0 ? crit : null;
 			s.Interpretation = Clip(input.Interpretation, 2000); s.Status = HospitalCardioStatus.Reported; s.ReportedAt = nowUtc; s.ReportedByEmployeeId = employeeId;
 			try { await _db.SaveChangesAsync(ct); }
@@ -161,8 +177,9 @@ namespace CrossBuy.BL.Hospital
 			var nos = new[] { msg.Placer, msg.Filler }.Where(x => !string.IsNullOrEmpty(x)).ToList();
 			var s = await Studies(ctx).FirstOrDefaultAsync(x => nos.Contains(x.StudyNo), ct);
 			if (s == null) return new("AR", "No ECG study has this number", null);
-			if (s.Kind != HospitalCardioKind.Ecg) return new("AR", "This study is not an ECG", s.ID);
+			if (s.Kind == HospitalCardioKind.Echo) return new("AR", "This study is not an ECG", s.ID);
 			if (s.Status != HospitalCardioStatus.Requested) return new("AR", "This study is already reported", s.ID);
+			if (s.Kind == HospitalCardioKind.Holter) return await HolterAsync(s, msg, nowUtc, ct);
 			int known = 0; var unknown = new List<string>(); var text = new List<string>();
 			foreach (var o in msg.Results)
 			{
@@ -185,6 +202,41 @@ namespace CrossBuy.BL.Hospital
 			s.DeviceName = Clip(msg.Device, 60); s.DeviceInterpretation = Clip(string.Join(" · ", text), 1000); s.DeviceReadAt = nowUtc;
 			await _db.SaveChangesAsync(ct);
 			return new(unknown.Count == 0 ? "AA" : "AE", unknown.Count == 0 ? null : "Not read: " + string.Join(", ", unknown.Take(5)), s.ID);
+		}
+
+		/// SQL-139: a Holter station's summary filed on the requested Holter study as the device reading; the report it
+		/// carries (a PDF) handed back for the caller to keep on the patient's record. A pause of 3 s or more, or a slowest
+		/// rate under 30, is flagged at once: the cardiologist confirms it when reading.
+		private async Task<HospitalEcgImport> HolterAsync(HospitalCardioStudy s, HospitalHl7Oru msg, DateTime nowUtc, CancellationToken ct)
+		{
+			int known = 0; var unknown = new List<string>(); var text = new List<string>(); byte[]? pdf = null;
+			foreach (var o in msg.Results)
+			{
+				var r = HospitalHolterRules.Read(o);
+				if (r.Field == null || r.Problem != null) { unknown.Add(string.IsNullOrEmpty(o.Code) ? o.Text : o.Code); continue; }
+				int? n = r.Number is decimal d ? (int)d : null;
+				switch (r.Field)
+				{
+					case "HOURS": s.HolterHours = n; known++; break;
+					case "BEATS": s.BeatsTotal = n; known++; break;
+					case "HR": s.HeartRate = n; known++; break;
+					case "HRMIN": s.HrMin = n; known++; break;
+					case "HRMAX": s.HrMax = n; known++; break;
+					case "VE": s.VeBeats = n; known++; break;
+					case "SVE": s.SveBeats = n; known++; break;
+					case "PAUSE": s.LongestPauseMs = n; known++; break;
+					case "AF": s.AfBurdenPct = n; known++; break;
+					case "RHYTHM": if (!string.IsNullOrWhiteSpace(o.Value)) { s.Rhythm = Clip(o.Value, 100); known++; } break;
+					case "TEXT": if (!string.IsNullOrWhiteSpace(o.Value)) text.Add(o.Value.Trim()); break;
+					case "REPORT": pdf = HospitalHolterRules.EmbeddedPdf(o.Value); if (pdf == null) unknown.Add(string.IsNullOrEmpty(o.Code) ? o.Text : o.Code); break;
+				}
+			}
+			if (known == 0) return new("AE", HospitalHolterRules.NoMeasurement + (unknown.Count > 0 ? ": " + string.Join(", ", unknown.Take(5)) : ""), s.ID);
+			var crit = HospitalHolterRules.Critical(s.LongestPauseMs, s.HrMin);
+			s.Critical = crit.Length > 0; s.CriticalWhy = crit.Length > 0 ? crit : null;
+			s.DeviceName = Clip(msg.Device, 60); s.DeviceInterpretation = Clip(string.Join(" · ", text), 1000); s.DeviceReadAt = nowUtc;
+			await _db.SaveChangesAsync(ct);
+			return new(unknown.Count == 0 ? "AA" : "AE", unknown.Count == 0 ? null : "Not read: " + string.Join(", ", unknown.Take(5)), s.ID, pdf);
 		}
 
 		public async Task<(IReadOnlyList<HospitalCardioRow> Rows, int Total, int Waiting, int Critical, bool Ready)> ListAsync(BusinessContext ctx, string? q, string? kind, string? status, int page, int size, CancellationToken ct = default)

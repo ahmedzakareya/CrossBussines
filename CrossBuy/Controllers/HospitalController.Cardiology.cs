@@ -29,6 +29,8 @@ namespace CrossBuy.Controllers
 			ViewBag.CanConsult = await _access.CanAsync(ctx, HospitalActions.Consult, null, ct);
 			// the studies with a tracing (DICOM) on the patient's record
 			ViewBag.Traced = await HospitalEcgWaveformService.TracedAsync(_db, ctx.CompanyId, rows.Select(r => r.Study.PatientId).Distinct().ToList(), ct);
+			// SQL-139: the Holter studies with their station's report (PDF) on the record
+			ViewBag.HolterReports = await HospitalHolterReportService.ReportedAsync(_db, ctx.CompanyId, rows.Where(r => r.Study.Kind == HospitalCardioKind.Holter).Select(r => r.Study.PatientId).Distinct().ToList(), ct);
 			return View(rows);
 		}
 
@@ -52,6 +54,31 @@ namespace CrossBuy.Controllers
 			if (file == null) return Result(HospitalResult.Fail(HospitalEcgWaveformRules.NotDicom));
 			await using var content = file.OpenReadStream();
 			return Result(await EcgSvc.FileAsync(ctx, id, content, file.Length, DateTime.UtcNow, ct));
+		}
+
+		private HospitalHolterReportService HolterSvc => ActivatorUtilities.CreateInstance<HospitalHolterReportService>(HttpContext.RequestServices);
+
+		/// SQL-139: a Holter study's report (PDF), shown in the browser.
+		[HttpGet("Cardiology/{id:int}/HolterReport"), HospitalPerm(HospitalActions.ClinicalRead)]
+		public async Task<IActionResult> CardiologyHolterReport(int id, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null || await HolterSvc.OpenAsync(ctx, id, ct) is not { } pdf) return NotFound();
+			Response.Headers["Cache-Control"] = "private, no-store";
+			return File(pdf, HospitalHolterRules.ContentType);
+		}
+
+		/// SQL-139: a report the Holter station saved as a file, attached to its study by a member of staff.
+		[HttpPost("Cardiology/{id:int}/HolterReport"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult), RequestSizeLimit(21 * 1024 * 1024)]
+		public async Task<IActionResult> CardiologyAttachHolterReport(int id, IFormFile? file, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			if (ctx == null) return NotFound(new { ok = false, code = "not_found" });
+			if (file == null || file.Length == 0) return Result(HospitalResult.Fail(HospitalHolterRules.NotPdf));
+			if (file.Length > HospitalHolterRules.MaxBytes) return Result(HospitalResult.Fail(HospitalHolterRules.TooLarge));
+			using var buffer = new MemoryStream();
+			await using (var content = file.OpenReadStream()) await content.CopyToAsync(buffer, ct);
+			return Result(await HolterSvc.FileAsync(ctx, id, buffer.ToArray(), ct));
 		}
 
 		[HttpPost("Cardiology"), ValidateAntiForgeryToken, HospitalPerm(HospitalActions.Consult)]

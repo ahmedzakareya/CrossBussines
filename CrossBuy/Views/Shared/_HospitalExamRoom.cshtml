@@ -109,6 +109,7 @@
                             "imaging" => (T["Imaging device"], T["A study for the patient's waiting imaging order, made from a phantom and filed on the order as a scanner files it: the radiologist reports it"], "ki-scan-barcode"),
                             "therapy" => (T["Infusion pump and ventilator"], T["What the pump and the ventilator at the patient's bed are doing: shown as sent, read only, never charted"], "ki-drop"),
                             "lab" => (T["Laboratory analyser"], T["The results of the patient's test waiting in the laboratory"], "ki-test-tubes"),
+                            "holter" => (T["Holter station"], T["The summary and the report of the Holter requested for the patient: the cardiologist still reports it"], "ki-time"),
                             _ => (T["ECG cart"], T["The measurements of the ECG requested for the patient: the cardiologist still reports it"], "ki-pulse"),
                         };
                         <div class="d-flex align-items-center gap-3 py-3 border-bottom border-gray-200">
@@ -153,7 +154,7 @@
 </div>
 <script>
     window.cbExamRoom = {
-        cfg: @Json.Serialize(new { signal = Model.SignalUrl, poll = Model.PollUrl, feed = Model.FeedUrl, end = Model.EndUrl, done = Model.DoneUrl, side = Model.Side, ice = Model.Ice, relay = Model.Relay, token = Model.Token, snap = Model.SnapshotUrl, ecg = Model.EcgUrl }),
+        cfg: @Json.Serialize(new { signal = Model.SignalUrl, poll = Model.PollUrl, feed = Model.FeedUrl, end = Model.EndUrl, done = Model.DoneUrl, side = Model.Side, ice = Model.Ice, relay = Model.Relay, token = Model.Token, snap = Model.SnapshotUrl, ecg = Model.EcgUrl, holter = Model.HolterUrl }),
         words: @Json.Serialize(new Dictionary<string, string>
         {
             ["waiting"] = T["Waiting for the other side to join…"].Value, ["connecting"] = T["Connecting…"].Value, ["live"] = T["Connected"].Value,
@@ -176,6 +177,7 @@
             ["snapAskConfirm"] = T["Ask the hospital to keep a snapshot of {0}?"].Value, ["snapAskSent"] = T["Asked: the hospital decides"].Value,
             ["snapOff"] = T["{0} is not being sent now"].Value,
             ["trace"] = T["Show the tracing"].Value,
+            ["holter"] = T["Holter"].Value, ["holterReport"] = T["Open the Holter report"].Value, ["close"] = T["Close"].Value,
         }),
         ecgWords: @Json.Serialize(new { close = T["Close"].Value, none = T["No tracing is on the record for this study"].Value, leads = T["{0} leads"].Value, seconds = T["{0} seconds"].Value,
             simulated = T["Simulated device"].Value, paper = T["Paper speed 25 mm/s, gain 10 mm/mV; the first mark of each row is the 1 mV calibration pulse"].Value, title = T["ECG tracing"].Value })

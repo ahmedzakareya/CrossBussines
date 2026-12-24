@@ -31,6 +31,8 @@ namespace CrossBuy.Views.Hospital
 		public string? SnapshotUrl { get; init; }
 		/// An ECG study's tracing (DICOM), drawn on paper in the room: EcgUrl/{study}.
 		public string? EcgUrl { get; init; }
+		/// SQL-139: a Holter study's report (PDF) in the room: HolterUrl/{study}.
+		public string? HolterUrl { get; init; }
 
 		/// The hospital's STUN/TURN from the call settings; without any, the STUN servers of Hospital:TeleIceServers.
 		public static (IReadOnlyList<object> Servers, bool Relay) IceFor(HospitalCallSettings s, Microsoft.Extensions.Configuration.IConfiguration? config, int who, DateTime nowUtc)
@@ -150,6 +152,18 @@ namespace CrossBuy.Controllers
 			return Json(HospitalEcgWaveformRules.Json(t));
 		}
 
+		/// SQL-139: a Holter report of the exam's own patient, opened in the room.
+		[HttpGet("ConsultExam/{id:int}/Holter/{study:int}"), HospitalPerm(HospitalActions.Consult)]
+		public async Task<IActionResult> ConsultExamHolter(int id, int study, CancellationToken ct = default)
+		{
+			var ctx = await ContextAsync(ct);
+			var room = ctx == null ? null : await ExamSvc.RoomAsync(ctx.CompanyId, id, ct);
+			var holter = ActivatorUtilities.CreateInstance<HospitalHolterReportService>(HttpContext.RequestServices);
+			if (room == null || await holter.RoomOpenAsync(room, study, ct) is not { } pdf) return NotFound();
+			Response.Headers["Cache-Control"] = "private, no-store";
+			return File(pdf, HospitalHolterRules.ContentType);
+		}
+
 		/// The session's snapshots as the room lists them; times in the hospital's.
 		internal static IEnumerable<object> SnapsJson(IReadOnlyList<HospitalExamSnapshot> snaps)
 		{
@@ -215,7 +229,7 @@ namespace CrossBuy.Controllers
 			var inv = System.Globalization.CultureInfo.InvariantCulture;
 			return items.Select(i => new
 			{
-				kind = i.Kind, id = i.Id, critical = i.Critical, state = i.State, simulated = i.Simulated, trace = i.Trace,
+				kind = i.Kind, id = i.Id, critical = i.Critical, state = i.State, simulated = i.Simulated, trace = i.Trace, report = i.Report,
 				at = HospitalNursingService.UtcToWard(i.At).ToString("HH:mm", inv),
 				title = en ? DisplayName.Or(i.TitleEn, i.Title) : DisplayName.Or(i.Title, i.TitleEn),
 				text = en ? DisplayName.Or(i.TextEn, i.Text) : DisplayName.Or(i.Text, i.TextEn),

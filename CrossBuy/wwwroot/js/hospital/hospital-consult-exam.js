@@ -319,6 +319,23 @@
     // ------------------------------------------------------------------ the results that reached the record
     var feedBox = root.querySelector('[data-exam-feed]'), feedEmpty = root.querySelector('[data-exam-feed-empty]');
     function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    // SQL-139: a Holter report (PDF) in a large window over the room; the call goes on behind it
+    function holterReport(url, title) {
+        var m = document.querySelector('[data-holter-modal]');
+        if (!m) {
+            m = el('div', 'modal fade'); m.setAttribute('data-holter-modal', ''); m.tabIndex = -1;
+            var d = el('div', 'modal-dialog modal-dialog-centered modal-xl'), c = el('div', 'modal-content'), h = el('div', 'modal-header py-4');
+            var t = el('h3', 'modal-title fw-bold'); t.setAttribute('data-holter-title', ''); h.appendChild(t);
+            var x = el('div', 'btn btn-icon btn-sm btn-active-light-primary ms-2'); x.setAttribute('data-bs-dismiss', 'modal'); x.title = W.close || ''; x.setAttribute('aria-label', W.close || '');
+            x.appendChild(el('i', 'ki-outline ki-exit-right cb-close fs-1')); h.appendChild(x);
+            var b = el('div', 'modal-body p-0'), f = document.createElement('iframe'); f.setAttribute('data-holter-frame', ''); f.style.cssText = 'width:100%;height:78vh;border:0;display:block';
+            b.appendChild(f); c.appendChild(h); c.appendChild(b); d.appendChild(c); m.appendChild(d); document.body.appendChild(m);
+            m.addEventListener('hidden.bs.modal', function () { m.querySelector('[data-holter-frame]').src = 'about:blank'; });
+        }
+        m.querySelector('[data-holter-title]').textContent = (W.holter || '') + ' · ' + title;
+        m.querySelector('[data-holter-frame]').src = url;
+        bootstrap.Modal.getOrCreateInstance(m).show();
+    }
     async function feedOnce() {
         if (stopped || !C.feed) return;
         try {
@@ -345,6 +362,12 @@
                     tb.setAttribute('data-exam-ecg', it.id);
                     tb.addEventListener('click', function () { window.cbEcg.open({ url: C.ecg + '/' + it.id, title: (EW.title || '') + ' · ' + it.title, words: EW }); });
                     mid.appendChild(tb);
+                }
+                if (it.kind === 'holter' && it.report && C.holter) {   // SQL-139: the Holter station's report (PDF), read in the room
+                    var hb = el('button', 'btn btn-sm btn-light-primary mt-2', W.holterReport); hb.type = 'button';
+                    hb.setAttribute('data-exam-holter', it.id);
+                    hb.addEventListener('click', function () { holterReport(C.holter + '/' + it.id, it.title); });
+                    mid.appendChild(hb);
                 }
                 row.appendChild(mid);
                 feedBox.appendChild(row);

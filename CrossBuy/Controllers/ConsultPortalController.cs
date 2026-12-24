@@ -199,6 +199,19 @@ namespace CrossBuy.Controllers
 			return Json(HospitalEcgWaveformRules.Json(t));
 		}
 
+		/// SQL-139: a Holter report of the exam's patient - only while the access is live, like the rest of the record.
+		[HttpGet("Exam/{id:int}/Holter/{study:int}")]
+		public async Task<IActionResult> ExamHolter(int id, int study, CancellationToken ct = default)
+		{
+			if (await MeAsync(ct) is not { } me) return Unauthorized();
+			var room = await Exams.ConsultantRoomAsync(me, id, ct);
+			if (room == null || !HospitalConsultRules.Live(room.Grant, DateTime.UtcNow)) return NotFound();
+			var holter = ActivatorUtilities.CreateInstance<HospitalHolterReportService>(HttpContext.RequestServices);
+			if (await holter.RoomOpenAsync(room, study, ct) is not { } pdf) return NotFound();
+			Response.Headers["Cache-Control"] = "private, no-store";
+			return File(pdf, HospitalHolterRules.ContentType);
+		}
+
 		/// Phase 4c: the patient's live monitor traces, only while the exam (and so the access) is live.
 		[HttpGet("Exam/{id:int}/Wave")]
 		public async Task<IActionResult> ExamWave(int id, long after = 0, CancellationToken ct = default)

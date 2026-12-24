@@ -15,6 +15,7 @@
     int page = (int)ViewBag.Page, pages = (int)ViewBag.Pages, total = (int)ViewBag.Total, waiting = (int)ViewBag.Waiting, critical = (int)ViewBag.Critical;
     bool ready = ViewBag.Ready == true, canConsult = ViewBag.CanConsult == true;
     var traced = ViewBag.Traced as HashSet<int> ?? new HashSet<int>();
+    var holterReports = ViewBag.HolterReports as HashSet<int> ?? new HashSet<int>();   // SQL-139
     string Link(int p) => Url.Action("Cardiology", new { q, kind, status, page = p })!;
     var inv = System.Globalization.CultureInfo.InvariantCulture;
 }
@@ -58,14 +59,26 @@
                         <tbody>
                             @foreach (var row in Model)
                             {
-                                var s = row.Study; bool ecg = s.Kind == HospitalCardioKind.Ecg;
+                                var s = row.Study; bool ecg = s.Kind == HospitalCardioKind.Ecg, holter = s.Kind == HospitalCardioKind.Holter;
                                 <tr>
                                     <td class="ps-4"><a href="@Url.Action("Patient", new { id = s.PatientId })" class="text-gray-900 fw-bold text-hover-primary d-flex align-items-center gap-2 fs-7 mb-1">@HospitalUi.Avatar(row.PatientPhoto, row.PatientEn)<span>@DisplayName.Of(row.Patient, row.PatientEn)</span></a>
                                         <span class="text-muted fs-8"><bdi class="hp-num" dir="ltr">@row.Mrn</bdi> · <bdi class="hp-num" dir="ltr">@s.StudyNo</bdi></span></td>
                                     <td class="fs-7"><span class="badge badge-light-primary fw-bold">@T["cdk:" + s.Kind]</span><div class="text-muted fs-8 mt-1"><bdi>@s.Indication</bdi></div>
                                         <div class="text-muted fs-8 hp-num" dir="ltr">@HospitalNursingService.UtcToWard(s.RequestedAt).ToString("MM-dd HH:mm", inv)</div>
                                         <div class="mt-2">@await Html.PartialAsync("_HospitalFace", row.Requester)</div></td>
-                                    <td class="fs-8">@if (s.Status == HospitalCardioStatus.Reported)
+                                    <td class="fs-8">@if (holter && (s.Status == HospitalCardioStatus.Reported || s.DeviceReadAt != null))
+                                    {
+                                        @* SQL-139: the Holter summary - the station's until the cardiologist reports it *@
+                                        if (s.Status != HospitalCardioStatus.Reported) {<span class="badge badge-light-primary">@T["Device reading"]</span> <span class="text-muted">@s.DeviceName</span>}
+                                        <div><span class="text-muted">@T["Rhythm"]</span> <bdi>@s.Rhythm</bdi></div>
+                                        <div class="hp-num" dir="ltr">@HospitalHolterRules.Line(s)</div>
+                                        @if (s.Status != HospitalCardioStatus.Reported)
+                                        {
+                                            if (s.DeviceInterpretation != null) {<div class="text-gray-700 mt-1"><bdi>@s.DeviceInterpretation</bdi></div>}
+                                            <div class="text-muted">@T["To be confirmed by the cardiologist"]</div>
+                                        }
+                                    }
+                                    else if (s.Status == HospitalCardioStatus.Reported)
                                     {
                                         if (ecg)
                                         {
@@ -93,7 +106,10 @@
                                     <td class="text-end pe-4 text-nowrap">@if (s.Status == HospitalCardioStatus.Reported) {@await Html.PartialAsync("_ReportPrintMenu", new CrossBuy.BL.Reporting.ReportPrintMenuModel { ScreenKey = CrossBuy.BL.Reporting.ReportScreenKeys.HospitalCardiology, DocumentId = s.ID.ToString(), DocumentTitle = s.StudyNo })}
                                         @if (ecg && traced.Contains(s.ID)) {<button type="button" class="btn btn-sm btn-light-primary me-2" data-cd-trace="@s.ID" data-no="@s.StudyNo"><i class="ki-outline ki-pulse fs-4"></i>@T["Show the tracing"]</button>}
                                         @if (ready && canConsult && ecg && s.Status == HospitalCardioStatus.Requested) {<button type="button" class="btn btn-sm btn-light me-2" data-cd-attach="@s.ID" data-no="@s.StudyNo"><i class="ki-outline ki-paper-clip fs-4"></i>@T["Attach the tracing file"]</button>}
-                                        @if (ready && canConsult && s.Status == HospitalCardioStatus.Requested) {<button type="button" class="btn btn-sm btn-primary" data-cd-report="@s.ID" data-kind="@s.Kind" data-no="@s.StudyNo" data-hr="@s.HeartRate" data-pr="@s.PrMs" data-qrs="@s.QrsMs" data-qt="@s.QtMs" data-axis="@s.Axis" data-interp="@s.DeviceInterpretation">@T["Read the study"]</button>}</td>
+                                        @if (holter && holterReports.Contains(s.ID)) {<a class="btn btn-sm btn-light-primary me-2" href="@Url.Action("CardiologyHolterReport", new { id = s.ID })" target="_blank" rel="noopener" data-cd-holter="@s.ID"><i class="ki-outline ki-document fs-4"></i>@T["Open the Holter report"]</a>}
+                                        @if (ready && canConsult && holter && s.Status == HospitalCardioStatus.Requested) {<button type="button" class="btn btn-sm btn-light me-2" data-cd-attach-holter="@s.ID" data-no="@s.StudyNo"><i class="ki-outline ki-paper-clip fs-4"></i>@T["Attach the Holter report"]</button>}
+                                        @if (ready && canConsult && s.Status == HospitalCardioStatus.Requested) {<button type="button" class="btn btn-sm btn-primary" data-cd-report="@s.ID" data-kind="@s.Kind" data-no="@s.StudyNo" data-hr="@s.HeartRate" data-pr="@s.PrMs" data-qrs="@s.QrsMs" data-qt="@s.QtMs" data-axis="@s.Axis" data-interp="@s.DeviceInterpretation" data-rhythm="@s.Rhythm"
+                                            data-hours="@s.HolterHours" data-hrmin="@s.HrMin" data-hrmax="@s.HrMax" data-beats="@s.BeatsTotal" data-ve="@s.VeBeats" data-sve="@s.SveBeats" data-pause="@s.LongestPauseMs" data-af="@s.AfBurdenPct">@T["Read the study"]</button>}</td>
                                 </tr>
                             }
                         </tbody>
@@ -130,12 +146,20 @@
     <div class="modal-body px-10 pt-0 pb-10">
         <div class="mb-6 text-center"><h1 class="mb-3">@T["Report the study"]</h1><div class="text-muted fw-semibold fs-6 hp-num" dir="ltr" data-cr-no></div></div>
         <div class="row g-4">
-            <div class="col-md-4" data-cr-for="ECG"><label class="fs-6 fw-semibold mb-2 required">@T["Heart rate"]</label><input type="number" class="form-control form-control-solid" data-cr="heartRate" /></div>
-            <div class="col-md-8" data-cr-for="ECG"><label class="fs-6 fw-semibold mb-2 required">@T["Rhythm"]</label><input class="form-control form-control-solid" maxlength="100" data-cr="rhythm" /></div>
+            <div class="col-md-4" data-cr-for="Holter"><label class="fs-6 fw-semibold mb-2 required">@T["Recording (hours)"]</label><input type="number" min="1" max="336" class="form-control form-control-solid" data-cr="holterHours" /></div>
+            <div class="col-md-4" data-cr-for="Holter"><label class="fs-6 fw-semibold mb-2 required">@T["Slowest heart rate"]</label><input type="number" class="form-control form-control-solid" data-cr="hrMin" /></div>
+            <div class="col-md-4" data-cr-for="ECG Holter"><label class="fs-6 fw-semibold mb-2 required"><span data-cr-for="ECG">@T["Heart rate"]</span><span data-cr-for="Holter">@T["Mean heart rate"]</span></label><input type="number" class="form-control form-control-solid" data-cr="heartRate" /></div>
+            <div class="col-md-4" data-cr-for="Holter"><label class="fs-6 fw-semibold mb-2 required">@T["Fastest heart rate"]</label><input type="number" class="form-control form-control-solid" data-cr="hrMax" /></div>
+            <div class="col-md-8" data-cr-for="ECG Holter"><label class="fs-6 fw-semibold mb-2 required">@T["Rhythm"]</label><input class="form-control form-control-solid" maxlength="100" data-cr="rhythm" /></div>
             <div class="col-md-3" data-cr-for="ECG"><label class="fs-6 fw-semibold mb-2">PR (ms)</label><input type="number" class="form-control form-control-solid" data-cr="prMs" /></div>
             <div class="col-md-3" data-cr-for="ECG"><label class="fs-6 fw-semibold mb-2">QRS (ms)</label><input type="number" class="form-control form-control-solid" data-cr="qrsMs" /></div>
             <div class="col-md-3" data-cr-for="ECG"><label class="fs-6 fw-semibold mb-2">QT (ms)</label><input type="number" class="form-control form-control-solid" data-cr="qtMs" /></div>
             <div class="col-md-3" data-cr-for="ECG"><label class="fs-6 fw-semibold mb-2">@T["Axis"] (°)</label><input type="number" class="form-control form-control-solid" data-cr="axis" /></div>
+            <div class="col-md-4" data-cr-for="Holter"><label class="fs-6 fw-semibold mb-2">@T["Total beats"]</label><input type="number" min="1000" class="form-control form-control-solid" data-cr="beatsTotal" /></div>
+            <div class="col-md-4" data-cr-for="Holter"><label class="fs-6 fw-semibold mb-2">@T["Ventricular ectopic beats"]</label><input type="number" min="0" class="form-control form-control-solid" data-cr="veBeats" /></div>
+            <div class="col-md-4" data-cr-for="Holter"><label class="fs-6 fw-semibold mb-2">@T["Supraventricular ectopic beats"]</label><input type="number" min="0" class="form-control form-control-solid" data-cr="sveBeats" /></div>
+            <div class="col-md-6" data-cr-for="Holter"><label class="fs-6 fw-semibold mb-2">@T["Longest pause (ms)"]</label><input type="number" min="0" max="60000" class="form-control form-control-solid" data-cr="longestPauseMs" /></div>
+            <div class="col-md-6" data-cr-for="Holter"><label class="fs-6 fw-semibold mb-2">@T["Atrial fibrillation (% of the recording)"]</label><input type="number" min="0" max="100" class="form-control form-control-solid" data-cr="afBurdenPct" /></div>
             <div class="col-md-4" data-cr-for="Echo"><label class="fs-6 fw-semibold mb-2 required">@T["Ejection fraction"] (%)</label><input type="number" min="5" max="90" class="form-control form-control-solid" data-cr="efPercent" /></div>
             <div class="col-md-8" data-cr-for="Echo"><label class="fs-6 fw-semibold mb-2">@T["Chambers"]</label><input class="form-control form-control-solid" maxlength="500" data-cr="chambers" /></div>
             <div class="col-md-6" data-cr-for="Echo"><label class="fs-6 fw-semibold mb-2">@T["Valves"]</label><input class="form-control form-control-solid" maxlength="500" data-cr="valves" /></div>
@@ -148,36 +172,42 @@
 </div></div></div>
 
 <input type="file" class="d-none" accept=".dcm,application/dicom" data-cd-file />
+<input type="file" class="d-none" accept=".pdf,application/pdf" data-cd-pdf />
 
 @section Scripts {
     <script src="~/js/hospital/hospital-ecg.js" asp-append-version="true"></script>
     <script>
         // the ECG tracing (DICOM): shown on paper; a file the cart exported attached to its study, after a confirmation
         (function () {
-            var root = @Json.Serialize(Url.Content("~/Hospital/Cardiology")), file = document.querySelector('[data-cd-file]'), target = null;
+            var root = @Json.Serialize(Url.Content("~/Hospital/Cardiology")), dicom = document.querySelector('[data-cd-file]'), pdf = document.querySelector('[data-cd-pdf]'), target = null;
             var EW = @Json.Serialize(new { close = T["Close"].Value, none = T["No tracing is on the record for this study"].Value, leads = T["{0} leads"].Value, seconds = T["{0} seconds"].Value,
                 simulated = T["Simulated device"].Value, paper = T["Paper speed 25 mm/s, gain 10 mm/mV; the first mark of each row is the 1 mV calibration pulse"].Value });
             var W = { title: @Json.Serialize(T["ECG tracing"].Value), ask: @Json.Serialize(T["Attach this tracing (DICOM) to {0}? It is kept on the patient's record."].Value),
                 yes: @Json.Serialize(T["Attach the tracing file"].Value), no: @Json.Serialize(T["Cancel"].Value), kept: @Json.Serialize(T["The tracing is on the patient's record"].Value), failed: @Json.Serialize(T["The change could not be saved"].Value) };
+            // SQL-139: the Holter report (PDF) takes the same steps, with its own words and address
+            var HW = { ask: @Json.Serialize(T["Attach this Holter report (PDF) to {0}? It is kept on the patient's record."].Value), yes: @Json.Serialize(T["Attach the Holter report"].Value),
+                kept: @Json.Serialize(T["The Holter report is on the patient's record"].Value) };
             document.addEventListener('click', function (e) {
-                var t = e.target.closest('[data-cd-trace],[data-cd-attach]'); if (!t) return;
+                var t = e.target.closest('[data-cd-trace],[data-cd-attach],[data-cd-attach-holter]'); if (!t) return;
                 if (t.hasAttribute('data-cd-trace')) { cbEcg.open({ url: root + '/' + t.getAttribute('data-cd-trace') + '/Tracing', title: W.title + ' · ' + t.getAttribute('data-no'), words: EW }); return; }
-                target = t; file.value = ''; file.click();
+                var input = t.hasAttribute('data-cd-attach-holter') ? pdf : dicom;
+                target = t; input.value = ''; input.click();
             });
-            file.addEventListener('change', function () {
+            [dicom, pdf].forEach(function (file) { file.addEventListener('change', function () {
                 var f = file.files && file.files[0], t = target; if (!f || !t) return;
+                var isH = t.hasAttribute('data-cd-attach-holter'), V = isH ? HW : W, url = root + '/' + t.getAttribute(isH ? 'data-cd-attach-holter' : 'data-cd-attach') + (isH ? '/HolterReport' : '/Tracing');
                 var tk = document.querySelector('input[name="__RequestVerificationToken"]');
                 var no = document.createElement('bdi'); no.className = 'text-nowrap'; no.dir = 'ltr'; no.textContent = t.getAttribute('data-no');   // the study number never splits
-                var box = document.createElement('div'); box.textContent = W.ask; box.innerHTML = box.innerHTML.replace('{0}', no.outerHTML);
-                Swal.fire({ html: box.innerHTML, icon: 'question', showCancelButton: true, buttonsStyling: false, confirmButtonText: W.yes, cancelButtonText: W.no,
+                var box = document.createElement('div'); box.textContent = V.ask; box.innerHTML = box.innerHTML.replace('{0}', no.outerHTML);
+                Swal.fire({ html: box.innerHTML, icon: 'question', showCancelButton: true, buttonsStyling: false, confirmButtonText: V.yes, cancelButtonText: W.no,
                     customClass: { confirmButton: 'btn btn-primary', cancelButton: 'btn btn-light' } }).then(function (a) {
                     if (!a.isConfirmed) return;
                     var fd = new FormData(); fd.append('file', f); t.disabled = true;
-                    fetch(root + '/' + t.getAttribute('data-cd-attach') + '/Tracing', { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tk ? tk.value : '' }, body: fd })
+                    fetch(url, { method: 'POST', headers: { 'X-Requested-With': 'XMLHttpRequest', 'RequestVerificationToken': tk ? tk.value : '' }, body: fd })
                         .then(function (r) { return r.json().catch(function () { return { ok: false }; }); })
-                        .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(W.kept); setTimeout(function () { location.reload(); }, 500); });
+                        .then(function (res) { t.disabled = false; if (!res.ok) { toastr.error(res.error || W.failed); return; } toastr.success(V.kept); setTimeout(function () { location.reload(); }, 500); });
                 });
-            });
+            }); });
         })();
     </script>
     <script>
@@ -196,16 +226,19 @@
                 if (t.hasAttribute('data-cd-send')) { var v = function (k) { return mn.querySelector('[data-cd="' + k + '"]').value; }; t.disabled = true; post(root, { patientId: Number(v('patient')) || 0, kind: v('kind'), indication: v('indication') }).then(done(t, mn)); return; }
                 if (t.hasAttribute('data-cd-report')) {
                     id = t.getAttribute('data-cd-report'); var k = t.getAttribute('data-kind'); mr.querySelector('[data-cr-no]').textContent = t.getAttribute('data-no');
-                    mr.querySelectorAll('[data-cr-for]').forEach(function (d) { d.classList.toggle('d-none', d.getAttribute('data-cr-for') !== k); });
+                    mr.querySelectorAll('[data-cr-for]').forEach(function (d) { d.classList.toggle('d-none', d.getAttribute('data-cr-for').split(' ').indexOf(k) < 0); });
                     mr.querySelectorAll('[data-cr]').forEach(function (i) { i.value = ''; });
                     // a device reading prefills the report; the cardiologist confirms or corrects it
-                    [['heartRate', 'hr'], ['prMs', 'pr'], ['qrsMs', 'qrs'], ['qtMs', 'qt'], ['axis', 'axis'], ['interpretation', 'interp']].forEach(function (p) {
+                    [['heartRate', 'hr'], ['prMs', 'pr'], ['qrsMs', 'qrs'], ['qtMs', 'qt'], ['axis', 'axis'], ['interpretation', 'interp'], ['rhythm', 'rhythm'],
+                     ['holterHours', 'hours'], ['hrMin', 'hrmin'], ['hrMax', 'hrmax'], ['beatsTotal', 'beats'], ['veBeats', 've'], ['sveBeats', 'sve'], ['longestPauseMs', 'pause'], ['afBurdenPct', 'af']].forEach(function (p) {
                         var v = t.getAttribute('data-' + p[1]); if (v) mr.querySelector('[data-cr="' + p[0] + '"]').value = v; });
                     bootstrap.Modal.getOrCreateInstance(mr).show(); return;
                 }
                 var f = function (k) { return mr.querySelector('[data-cr="' + k + '"]').value; }; t.disabled = true;
                 post(root + '/' + id + '/Report', { heartRate: num(f('heartRate')), rhythm: f('rhythm'), prMs: num(f('prMs')), qrsMs: num(f('qrsMs')), qtMs: num(f('qtMs')), axis: num(f('axis')),
-                    efPercent: num(f('efPercent')), chambers: f('chambers'), valves: f('valves'), wallMotion: f('wallMotion'), pericardium: f('pericardium'), interpretation: f('interpretation') }).then(done(t, mr));
+                    efPercent: num(f('efPercent')), chambers: f('chambers'), valves: f('valves'), wallMotion: f('wallMotion'), pericardium: f('pericardium'), interpretation: f('interpretation'),
+                    holterHours: num(f('holterHours')), hrMin: num(f('hrMin')), hrMax: num(f('hrMax')), beatsTotal: num(f('beatsTotal')), veBeats: num(f('veBeats')), sveBeats: num(f('sveBeats')),
+                    longestPauseMs: num(f('longestPauseMs')), afBurdenPct: num(f('afBurdenPct')) }).then(done(t, mr));
             });
         })();
     </script>

@@ -54,6 +54,7 @@
                 <div class="mt-1"><code dir="ltr">POST @(bas){code}/images?accession=RAD-000001</code></div>
                 <div class="mt-2">@T["ECG machines: each study's measurements and reading (ORU^R01, the study number in OBR-2) are filed for the cardiologist to confirm."]</div>
                 <div class="mt-1"><code dir="ltr">POST @(bas){code}/ecg</code></div>
+                <div class="mt-2">@T["Holter stations send their summary on the same ECG interface (the Holter study's number in OBR-2), with the full report as a PDF inside the message (an OBX of type ED, Base64)."]</div>
                 <div class="mt-2">@T["Nerve function devices (Sudoscan): each test's hand and foot conductances (ORU^R01, the test number in OBR-2) are filed for the doctor to confirm."]</div>
                 <div class="mt-1"><code dir="ltr">POST @(bas){code}/nerve</code></div>
                 <div class="mt-2">@T["Bedside monitors: each set of vital signs (ORU^R01, the bed in PV1-3 and the file number in PID-3) waits on Inpatient > Bedside monitors for a nurse to accept it."]</div>

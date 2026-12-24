@@ -30,6 +30,8 @@ namespace CrossBuy.BL.Hospital
 	{
 		/// An ECG study whose tracing (DICOM) is on the record: the room draws it.
 		public bool Trace { get; init; }
+		/// SQL-139: a Holter study whose report (PDF) is on the record: the room opens it.
+		public bool Report { get; init; }
 	}
 
 	public static class HospitalConsultSessionRules
@@ -339,6 +341,15 @@ namespace CrossBuy.BL.Hospital
 			items.AddRange(ecgs.Select(s => new HospitalExamFeedItem("ecg", s.ID, s.DeviceReadAt!.Value, s.StudyNo, s.StudyNo,
 				HospitalConsultSessionRules.EcgLine(s), null, s.Critical, s.Status == HospitalCardioStatus.Reported ? null : "ecg-unreported",
 				HospitalDeviceSimulatorRules.IsSimulated(s.DeviceName)) { Trace = traced.Contains(s.ID) }));
+
+			// SQL-139: a Holter station's summary, before and after the cardiologist reports it, with its report (PDF)
+			var holters = await _db.Set<HospitalCardioStudy>().AsNoTracking()
+				.Where(s => s.CompanyId == co && s.PatientId == pid && s.Kind == HospitalCardioKind.Holter && s.DeviceReadAt >= since)
+				.OrderByDescending(s => s.DeviceReadAt).Take(10).ToListAsync(ct);
+			var reported = holters.Count == 0 ? new HashSet<int>() : await HospitalHolterReportService.ReportedAsync(_db, co, new[] { pid }, ct);
+			items.AddRange(holters.Select(s => new HospitalExamFeedItem("holter", s.ID, s.DeviceReadAt!.Value, s.StudyNo, s.StudyNo,
+				HospitalHolterRules.Line(s) + (string.IsNullOrWhiteSpace(s.Interpretation ?? s.DeviceInterpretation) ? "" : " — " + (s.Interpretation ?? s.DeviceInterpretation)), null,
+				s.Critical, s.Status == HospitalCardioStatus.Reported ? null : "ecg-unreported", HospitalDeviceSimulatorRules.IsSimulated(s.DeviceName)) { Report = reported.Contains(s.ID) }));
 
 			return items.OrderByDescending(i => i.At).Take(30).ToList();
 		}

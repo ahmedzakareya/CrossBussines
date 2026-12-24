@@ -67,8 +67,9 @@ namespace CrossBuy.Tests
 			var model = HospitalSliceParity.Model(HospitalCardiologyModel.Configure);
 			var s = HospitalSliceParity.Slice("hospital_h218_cardiology.sql");
 			HospitalSliceParity.NamesItsTable(model, s, typeof(HospitalCardioStudy), "HospitalCardioStudies");
-			HospitalSliceParity.ColumnsMatch(model, s + Environment.NewLine + HospitalSliceParity.Slice("hospital_h221_ecg_device.sql"), typeof(HospitalCardioStudy), "HospitalCardioStudies");   // + H221's device reading
-			foreach (var x in HospitalCardioKind.All.Concat(HospitalCardioStatus.All)) Assert.Contains("'" + x + "'", s);
+			var holter = HospitalSliceParity.Slice("hospital_holter.sql");   // SQL-139: the Holter's eight columns and its kind
+			HospitalSliceParity.ColumnsMatch(model, s + Environment.NewLine + HospitalSliceParity.Slice("hospital_h221_ecg_device.sql") + Environment.NewLine + holter, typeof(HospitalCardioStudy), "HospitalCardioStudies");   // + H221's device reading
+			foreach (var x in HospitalCardioKind.All.Concat(HospitalCardioStatus.All)) Assert.Contains("'" + x + "'", s + holter);
 		}
 	}
 }

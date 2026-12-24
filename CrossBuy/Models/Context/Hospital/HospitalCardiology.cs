@@ -6,7 +6,9 @@ namespace CrossBuy.Models.Context.Hospital
 	{
 		public const string Ecg = "ECG";
 		public const string Echo = "Echo";
-		public static readonly IReadOnlyList<string> All = new[] { Ecg, Echo };
+		/// SQL-139: a Holter (ambulatory ECG) recording of 24 hours or more, analysed by the Holter station
+		public const string Holter = "Holter";
+		public static readonly IReadOnlyList<string> All = new[] { Ecg, Echo, Holter };
 	}
 
 	public static class HospitalCardioStatus
@@ -51,6 +53,17 @@ namespace CrossBuy.Models.Context.Hospital
 		public string? DeviceName { get; set; }
 		public string? DeviceInterpretation { get; set; }
 		public DateTime? DeviceReadAt { get; set; }
+		/// SQL-139: a Holter recording's summary - how long it ran, the beats it counted, the slowest and fastest rate (the
+		/// mean is HeartRate), the ventricular and supraventricular ectopic beats, the longest pause and the share of the
+		/// recording in atrial fibrillation.
+		public int? HolterHours { get; set; }
+		public int? BeatsTotal { get; set; }
+		public int? HrMin { get; set; }
+		public int? HrMax { get; set; }
+		public int? VeBeats { get; set; }
+		public int? SveBeats { get; set; }
+		public int? LongestPauseMs { get; set; }
+		public int? AfBurdenPct { get; set; }
 	}
 
 	public static class HospitalCardiologyModel
@@ -61,7 +74,7 @@ namespace CrossBuy.Models.Context.Hospital
 			{
 				e.ToTable("HospitalCardioStudies");
 				e.Property(x => x.StudyNo).HasMaxLength(20);
-				e.Property(x => x.Kind).HasMaxLength(5);
+				e.Property(x => x.Kind).HasMaxLength(10);
 				e.Property(x => x.Indication).HasMaxLength(500);
 				e.Property(x => x.Status).HasMaxLength(10).IsConcurrencyToken();
 				e.Property(x => x.Rhythm).HasMaxLength(100);

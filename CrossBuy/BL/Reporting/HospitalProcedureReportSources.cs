@@ -102,9 +102,11 @@ namespace CrossBuy.BL.Reporting
 
 			var header = await HospitalDocumentRows.HeaderAsync(_db, ctx, ar, patient, doc, s.StudyNo, s.ReportedAt ?? s.RequestedAt, s.RequestedAt, ct);
 			header["LineNo"] = 1;
-			header["Study"] = ecg ? (ar ? "تخطيط القلب الكهربائي (12 قطبًا)" : "12-lead electrocardiogram") : (ar ? "صدى القلب عبر الصدر" : "Transthoracic echocardiogram");
+			bool holter = s.Kind == HospitalCardioKind.Holter;   // SQL-139
+			header["Study"] = ecg ? (ar ? "تخطيط القلب الكهربائي (12 قطبًا)" : "12-lead electrocardiogram")
+				: holter ? (ar ? "تخطيط القلب المتنقل (هولتر)" : "Ambulatory ECG (Holter)") : (ar ? "صدى القلب عبر الصدر" : "Transthoracic echocardiogram");
 			header["Indication"] = s.Indication;
-			header["Measurements"] = ecg
+			header["Measurements"] = holter ? HospitalHolterRules.ReportText(s, ar) : ecg
 				? (ar ? $"النبض {s.HeartRate} · النظم {s.Rhythm}" : $"Rate {s.HeartRate} · rhythm {s.Rhythm}") + $"\nPR {s.PrMs} ms · QRS {s.QrsMs} ms · QT {s.QtMs} ms · QTc {s.QtcMs} ms (Bazett) · " + (ar ? "المحور " : "axis ") + s.Axis + "°"
 				: (ar ? $"الكسر القذفي {s.EfPercent}%" : $"Ejection fraction {s.EfPercent}%")
 				  + (string.IsNullOrWhiteSpace(s.Chambers) ? "" : "\n" + (ar ? "حجرات القلب: " : "Chambers: ") + s.Chambers)

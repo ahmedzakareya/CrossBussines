@@ -99,7 +99,8 @@ namespace CrossBuy.Tests
 			foreach (var k in HospitalSimulatedKind.All)
 			{
 				Assert.True(HospitalDeviceSimulatorRules.IsSimulated(HospitalDeviceSimulatorRules.Device(k)));
-				Assert.Equal(k, HospitalSimulatedKind.Of(HospitalSimulatedKind.InterfaceKind(k)));
+				// SQL-139: the Holter station sends on the ECG cart's interface, so that interface reads back as the cart
+				Assert.Equal(k == HospitalSimulatedKind.Holter ? HospitalSimulatedKind.Ecg : k, HospitalSimulatedKind.Of(HospitalSimulatedKind.InterfaceKind(k)));
 			}
 			Assert.False(HospitalDeviceSimulatorRules.IsSimulated("PHILIPS-MX450"));
 			Assert.False(HospitalDeviceSimulatorRules.IsSimulated(null));

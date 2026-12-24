@@ -21,11 +21,13 @@ namespace CrossBuy.BL.Hospital
 		public const string Imaging = "imaging";
 		/// SQL-137: an infusion pump and a ventilator at the patient's bed, read only
 		public const string Therapy = "therapy";
-		public static readonly IReadOnlyList<string> All = new[] { Monitor, Lab, Ecg, Imaging, Therapy };
+		/// SQL-139: a Holter analysis station, on the ECG interface: the summary of the requested Holter and its report (PDF)
+		public const string Holter = "holter";
+		public static readonly IReadOnlyList<string> All = new[] { Monitor, Lab, Ecg, Holter, Imaging, Therapy };
 
 		public static string? InterfaceKind(string? kind) => kind switch
 		{
-			Monitor => HospitalInterfaceKind.VitalSigns, Lab => HospitalInterfaceKind.LabResults, Ecg => HospitalInterfaceKind.CardioResults,
+			Monitor => HospitalInterfaceKind.VitalSigns, Lab => HospitalInterfaceKind.LabResults, Ecg or Holter => HospitalInterfaceKind.CardioResults,
 			Imaging => HospitalInterfaceKind.ImagingWorklist, Therapy => HospitalInterfaceKind.TherapyDevices, _ => null,
 		};
 		public static string? Of(string? interfaceKind) => interfaceKind switch
@@ -54,7 +56,7 @@ namespace CrossBuy.BL.Hospital
 
 		public static string Device(string kind) => DevicePrefix + kind switch
 		{
-			HospitalSimulatedKind.Monitor => "MONITOR", HospitalSimulatedKind.Lab => "ANALYSER", HospitalSimulatedKind.Imaging => "IMAGING", HospitalSimulatedKind.Therapy => "PUMP-VENT", _ => "ECG",
+			HospitalSimulatedKind.Monitor => "MONITOR", HospitalSimulatedKind.Lab => "ANALYSER", HospitalSimulatedKind.Imaging => "IMAGING", HospitalSimulatedKind.Therapy => "PUMP-VENT", HospitalSimulatedKind.Holter => "HOLTER", _ => "ECG",
 		};
 		public static bool IsSimulated(string? device) => device != null && device.StartsWith(DevicePrefix, StringComparison.OrdinalIgnoreCase);
 
@@ -162,6 +164,38 @@ namespace CrossBuy.BL.Hospital
 			return sb.ToString();
 		}
 
+		/// SQL-139: a Holter station's summary of a 24-hour recording in sinus rhythm (a few ectopic beats, no long pause),
+		/// its statement, and its report as a PDF inside the message (OBX type ED, Base64), as stations send it.
+		public static string Holter(string control, string mrn, string studyNo, DateTime nowUtc, Random rng)
+		{
+			int hrMin = rng.Next(44, 56), hr = rng.Next(66, 79), hrMax = rng.Next(118, 141), ve = rng.Next(40, 400), sve = rng.Next(10, 160), pause = rng.Next(1100, 1900);
+			int beats = hr * 60 * 24 + rng.Next(-900, 900);
+			var inv = CultureInfo.InvariantCulture;
+			const string statement = "Sinus rhythm throughout. Occasional isolated ventricular and supraventricular ectopic beats. No pause of 2 seconds or more. No atrial fibrillation. (simulated device)";
+			var pdf = HospitalHolterRules.SimulatedPdf(studyNo, mrn, new[]
+			{
+				"Recording 24 h, analysed 24 h", "Heart rate: slowest " + hrMin + ", mean " + hr + ", fastest " + hrMax + " /min",
+				"Total beats " + beats.ToString("#,0", inv), "Ventricular ectopic beats " + ve + ", supraventricular " + sve,
+				"Longest pause " + (pause / 1000m).ToString("0.0", inv) + " s", "Atrial fibrillation 0% of the recording", "", statement,
+			}, nowUtc);
+			var sb = new StringBuilder(Msh(Device(HospitalSimulatedKind.Holter), control, nowUtc));
+			sb.Append($"PID|1||{Clean(mrn)}^^^HOSP||SIMULATED^PATIENT\r");
+			sb.Append($"OBR|1|{Clean(studyNo)}||HOLTER^24-hour Holter ECG|||{Ts(nowUtc)}\r");
+			sb.Append("OBX|1|NM|HOURS^Recording duration||24|h|||||F\r");
+			sb.Append($"OBX|2|NM|BEATS^Total beats||{beats}||||||F\r");
+			sb.Append($"OBX|3|NM|HR_MIN^Min HR||{hrMin}|/min|||||F\r");
+			sb.Append($"OBX|4|NM|HR_MEAN^Mean HR||{hr}|/min|||||F\r");
+			sb.Append($"OBX|5|NM|HR_MAX^Max HR||{hrMax}|/min|||||F\r");
+			sb.Append($"OBX|6|NM|VE^VE beats||{ve}||||||F\r");
+			sb.Append($"OBX|7|NM|SVE^SVE beats||{sve}||||||F\r");
+			sb.Append($"OBX|8|NM|PAUSE^Longest pause||{pause}|ms|||||F\r");
+			sb.Append("OBX|9|NM|AF^AF burden||0|%|||||F\r");
+			sb.Append("OBX|10|ST|RHYTHM^Dominant rhythm||Sinus rhythm||||||F\r");
+			sb.Append($"OBX|11|ST|INTERP^Conclusion||{statement}||||||F\r");
+			sb.Append("OBX|12|ED|REPORT^Holter report||SIMULATED-HOLTER^AP^PDF^Base64^" + Convert.ToBase64String(pdf) + "||||||F\r");
+			return sb.ToString();
+		}
+
 		/// The acknowledgement's code (AA, AE, AR) and text, read from its MSA segment.
 		public static (string Code, string? Text) Ack(string? ack)
 		{
@@ -180,6 +214,7 @@ namespace CrossBuy.BL.Hospital
 		public const string NoLabOrder = "No laboratory test of this patient waits for its results: order one and collect the specimen";
 		public const string NoNumbers = "This test has no numeric results to simulate";
 		public const string NoEcg = "No ECG is requested for this patient: request one first";
+		public const string NoHolter = HospitalHolterRules.NoHolter;
 		public const string NoImaging = "No imaging exam of this patient waits for its pictures: order one first";
 
 		private readonly CrossDbContext _db;
@@ -235,6 +270,13 @@ namespace CrossBuy.BL.Hospital
 					.Select(a => HospitalDeviceSimulatorRules.Analyte(a.Code, a.Unit, a.RefLow, a.RefHigh, a.Decimals)).OfType<HospitalSimAnalyte>().ToList();
 				if (analytes.Count == 0) return HospitalResult.Fail(NoNumbers);
 				raw = HospitalDeviceSimulatorRules.Lab(control, p.Mrn, o.AccessionNo, o.NameEn, analytes, nowUtc, rng);
+			}
+			else if (kind == HospitalSimulatedKind.Holter)
+			{
+				var study = await _db.Set<HospitalCardioStudy>().AsNoTracking().Where(x => x.CompanyId == companyId && x.PatientId == patientId && x.Kind == HospitalCardioKind.Holter && x.Status == HospitalCardioStatus.Requested)
+					.OrderByDescending(x => x.RequestedAt).Select(x => new { x.StudyNo }).FirstOrDefaultAsync(ct);
+				if (study == null) return HospitalResult.Fail(NoHolter);
+				raw = HospitalDeviceSimulatorRules.Holter(control, p.Mrn, study.StudyNo, nowUtc, rng);
 			}
 			else
 			{

@@ -53,7 +53,7 @@ namespace CrossBuy.Controllers
 			"names, as the device reading, AS the employee the interface acts for (consult rights checked on every message); the cardiologist " +
 			"still confirms and signs. A wrong, inactive or other-kind key gets a bare 401 and nothing is read.")]
 		[HttpPost("{code}/ecg")]
-		[RequestSizeLimit(1_000_000)]
+		[RequestSizeLimit(28_000_000)]   // SQL-139: a Holter station's report (PDF up to 20 MB) travels inside the message, in Base64
 		public async Task<IActionResult> Ecg(string code, CancellationToken ct = default)
 		{
 			var open = await OpenAsync(code, HospitalInterfaceKind.CardioResults, ct);

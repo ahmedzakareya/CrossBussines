@@ -144,7 +144,7 @@ namespace CrossBuy.Tests
 		public void The_hospital_side_is_the_treating_doctors_and_every_post_is_anti_forgery()
 		{
 			var exam = typeof(HospitalController).GetMethods().Where(m => m.Name.StartsWith("ConsultExam", StringComparison.Ordinal)).ToList();
-			Assert.Equal(12, exam.Count);   // SQL-126 added ConsultExamSimulate; phase 4c ConsultExamWave and ConsultExamStream; SQL-136 ConsultExamSnapshot and ConsultExamSnapshotImage; the DICOM ECG ConsultExamEcg (reading only)
+			Assert.Equal(13, exam.Count);   // SQL-126 added ConsultExamSimulate; phase 4c ConsultExamWave and ConsultExamStream; SQL-136 ConsultExamSnapshot and ConsultExamSnapshotImage; the DICOM ECG ConsultExamEcg (reading only); SQL-139 ConsultExamHolter (reading only)
 			foreach (var m in exam)
 			{
 				var perm = m.GetCustomAttributesData().Single(a => a.AttributeType == typeof(HospitalPermAttribute));
@@ -159,7 +159,7 @@ namespace CrossBuy.Tests
 			Assert.NotNull(typeof(ConsultPortalController).GetCustomAttribute<PortalAuthorizeAttribute>());
 			var exam = typeof(ConsultPortalController).GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
 				.Where(m => m.Name.StartsWith("Exam", StringComparison.Ordinal)).ToList();
-			Assert.Equal(7, exam.Count);   // phase 4c added ExamWave; SQL-136 ExamSnapshot (reading only: the consultant asks, the hospital takes); the DICOM ECG ExamEcg (reading only)
+			Assert.Equal(8, exam.Count);   // phase 4c added ExamWave; SQL-136 ExamSnapshot (reading only: the consultant asks, the hospital takes); the DICOM ECG ExamEcg (reading only); SQL-139 ExamHolter (reading only)
 			foreach (var m in exam)
 			{
 				Assert.Null(m.GetCustomAttribute<Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute>());

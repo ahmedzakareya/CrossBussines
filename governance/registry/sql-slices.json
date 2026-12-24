@@ -1298,6 +1298,16 @@
       "gatesCorePath": "No: one nullable column on the drug master. Nothing else changes.",
       "requiredByPublishedCode": "HARD - from the commit 'Hospital SQL-138: a drug's restriction in English'. EF reads HospitalDrugs.RestrictionNoteEn on every drug master read (formulary, pharmacy review, orders): without the column those reads fail. Needs the H133 drug master slice first.",
       "note": "Adds dbo.HospitalDrugs.RestrictionNoteEn nvarchar(300) NULL. No data written. Guard THROWs 53140 without H133's HospitalDrugs.RestrictionNote; read-back THROWs 53141 on any difference."
+    },
+    {
+      "sliceId": "SQL-139",
+      "slice": "hospital_holter.sql",
+      "tree": "CANONICAL",
+      "owner": "Hospital (the Holter recording: a cardiac study of kind Holter, the Holter station's summary filed as the device reading through the ECG interface, its report (PDF) kept on the patient's record; the cardiologist reads and signs)",
+      "appliedStatus": "NOT on live: for TARGET to hold (waits for the owner's word). APPLIED to local CrossBuyDB2 2026-12-24 (-S ., run twice: idempotent). PARSEONLY exit 0; a broken copy exit 1. A rolled-back dry run on local CrossBuyDB2, the slice run twice inside it: 37 columns and five checks, a Holter study inserted, a 400-hour recording refused 547; the two-kind check and 29 columns back after the rollback. sha256 7e9a532a91700e9f23d81bfbf732991ab0794eb91220bc6cc3ddb3d7293368a3, 5080 bytes, ASCII, LF, no BOM.",
+      "gatesCorePath": "No: eight nullable columns on the cardiac studies, the kind column widened from nvarchar(5) to nvarchar(10), and one more allowed kind. No other table changes.",
+      "requiredByPublishedCode": "Hard for the cardiac studies - from the commit 'Hospital SQL-139: the Holter recording'. The model maps the eight new columns, so without the slice Diagnostics > Cardiology says its table is not created and the remote exam room's results fail to load. Needs H218 and H221 first.",
+      "note": "Adds HolterHours, BeatsTotal, HrMin, HrMax, VeBeats, SveBeats, LongestPauseMs, AfBurdenPct (int NULL); drops CK_HospitalCardioStudies_Kind, widens Kind to nvarchar(10) NOT NULL and re-adds the check WITH CHECK with 'Holter'; adds CK_HospitalCardioStudies_Holter (the summary's ranges) in a second batch. No data written. Guard THROWs 53390 without H218/H221; read-back THROWs 53391 on any difference."
     }
   ]
 }

@@ -161,6 +161,12 @@ namespace CrossBuy.BL.Hospital
 		{
 			raw = Unframe(raw);
 			var r = await ActivatorUtilities.CreateInstance<HospitalCardiologyService>(sp).ImportAsync(ctx, raw, DateTime.UtcNow, ct);
+			if (r.Report != null && r.StudyId is int sid && r.Ack != "AR")
+			{
+				// SQL-139: the Holter station's report (PDF) inside the message, kept on the patient's record with its study
+				var kept = await ActivatorUtilities.CreateInstance<HospitalHolterReportService>(sp).FileAsync(ctx, sid, r.Report, ct);
+				if (!kept.Ok) r = r with { Ack = "AE", Detail = "The report was not kept: " + (kept.Error ?? "refused") };
+			}
 			return await LoggedAsync(sp, i, channel, HospitalInterfaceRules.ControlId(raw) ?? "", r.Ack, r.Detail, ct);
 		}
 

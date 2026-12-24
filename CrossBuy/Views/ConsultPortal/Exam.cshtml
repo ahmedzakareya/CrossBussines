@@ -32,6 +32,7 @@
             SignalUrl = Url.Action("ExamSignal", new { id = s.ID })!, PollUrl = Url.Action("ExamPoll", new { id = s.ID })!, FeedUrl = Url.Action("ExamFeed", new { id = s.ID })!, WaveUrl = Url.Action("ExamWave", new { id = s.ID }),
             SnapshotUrl = Url.Content("~/ConsultPortal/Exam/" + s.ID + "/Snapshot"),   // its images only: the consultant asks, the hospital takes
             EcgUrl = Url.Content("~/ConsultPortal/Exam/" + s.ID + "/Ecg"),   // an ECG study's tracing, while the access is live
+            HolterUrl = Url.Content("~/ConsultPortal/Exam/" + s.ID + "/Holter"),   // SQL-139: a Holter report, while the access is live
             DoneUrl = Url.Action("Index")!, RecordUrl = Url.Action("Patient", new { id = g.ID }), Side = HospitalConsultSessionSide.Consultant,
             Ice = (IReadOnlyList<object>)ViewBag.Ice, Relay = ViewBag.Relay is true, Token = Af.GetAndStoreTokens(Context).RequestToken ?? "",
         })
